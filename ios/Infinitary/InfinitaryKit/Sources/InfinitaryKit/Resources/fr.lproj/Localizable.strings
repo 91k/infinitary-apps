@@ -2452,7 +2452,6 @@
 "phoneRecordWaitDueReset" = "renouvellement en retard depuis %1$@";
 "phoneRecordWaitDueStart" = "démarrage en retard depuis %1$@";
 "phoneRecordWaitLabelRecorded" = "%1$@ · attente enregistrée %2$@";
-"phoneRecordWaitLabelRunningSince" = "%1$@ · en cours depuis %2$@";
 "phoneRecordWaitLine" = "%2$@ · %1$@";
 "phoneRecordWaitLineRecorded" = "%2$@ · %1$@ · attente enregistrée %3$@";
 "phoneRecordWaitNextCheckBack" = "nouveau point %1$@";
@@ -4923,13 +4922,13 @@
 "taskTagsRemovedByFirstMate" = "Votre second a retiré %1$@ de cette tâche.";
 "taskTagsRemovedByYou" = "Vous avez retiré %1$@ de cette tâche.";
 "taskTagsTagRemoved" = "L’étiquette %1$@ a été retirée de ce projet, donc cette tâche ne la porte plus.";
+"taskWaitBackgroundRunningSince" = "Travail en arrière-plan · en cours depuis %1$@";
 "taskWaitChainUntil" = "Attend %2$@ · %1$@ attend jusqu’à %3$@";
 "taskWaitChainUpdate" = "Attend %2$@ · %1$@ attend une mise à jour de l’app";
 "taskWaitChainVia" = "Attend %2$@ · qui attend %1$@";
 "taskWaitOn" = "Attend %1$@";
 "taskWaitOnUntil" = "Attend %1$@ · qui attend jusqu’à %2$@";
 "taskWaitOnUpdate" = "Attend %1$@ · qui attend une mise à jour de l’app";
-"taskWaitRunningSince" = "%1$@ · en cours depuis %2$@";
 "trayOpen" = "Ouvrir Infinitary";
 "trayQuit" = "Quitter Infinitary";
 "uiButtonPending" = "En cours...";

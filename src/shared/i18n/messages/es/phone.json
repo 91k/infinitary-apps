@@ -469,7 +469,6 @@
   "phoneRecordWaitDueReset": "renovación vencida {time}",
   "phoneRecordWaitDueStart": "hora de inicio vencida {time}",
   "phoneRecordWaitLabelRecorded": "{label} · espera registrada {time}",
-  "phoneRecordWaitLabelRunningSince": "{label} · en ejecución desde {time}",
   "phoneRecordWaitLine": "{label} · {event}",
   "phoneRecordWaitLineRecorded": "{label} · {event} · espera registrada {time}",
   "phoneRecordWaitNextCheckBack": "vuelta a mirar {time}",

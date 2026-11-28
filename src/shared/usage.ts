@@ -227,12 +227,15 @@ export const USAGE_TASK_PAGE = 10;
 /** The most tasks one read lists. */
 export const USAGE_TASKS_MAX = 5000;
 
+export const usageTaskSortSchema = z.enum(["newest", "highest-cost"]);
+export type UsageTaskSort = z.infer<typeof usageTaskSortSchema>;
+
 /** Recent tasks over a period and kind of work, ordered before the limit. */
 export const usageTasksQuerySchema = z.strictObject({
   period: usagePeriodSchema,
   scope: usageScopeSchema,
   limit: z.number().int().min(1).max(USAGE_TASKS_MAX),
-  sort: z.enum(["newest", "highest-cost"]).optional(),
+  sort: usageTaskSortSchema.optional(),
 });
 export type UsageTasksQuery = z.infer<typeof usageTasksQuerySchema>;
 

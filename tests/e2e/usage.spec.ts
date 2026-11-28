@@ -24,7 +24,7 @@ import {
   usageTaskCosts,
   usageTasks,
 } from "./usage";
-import { pressKey, runFromSearch, typeInto, untilWindowCommands } from "./windowKeys";
+import { focusOn, pressKey, runFromSearch, typeInto, untilWindowCommands } from "./windowKeys";
 
 /**
  * Settings → Usage, end to end and by keys alone (docs/usage.md): a real
@@ -137,8 +137,8 @@ test("Recent tasks sort by cost before paging, using the keyboard", async () => 
     if (!highestCostTitle || !newestTitle) throw new Error("The usage ledger needs seeded tasks");
     await expect(sort).toHaveValue("newest");
     await expect(usage.tasks.first()).toContainText(newestTitle);
-    await pressKey(sort, "End");
-    await pressKey(sort, "Enter");
+    await focusOn(sort);
+    await typeInto(sort, "h");
     await expect(sort).toHaveValue("highest-cost");
     await expect(usage.tasks.first()).toContainText(highestCostTitle);
     await expect(usage.tasks).toHaveCount(10);
@@ -151,17 +151,21 @@ test("Recent tasks sort by cost before paging, using the keyboard", async () => 
     await runFromSearch(app, page, "usage.unit");
     await expect(usage.tasks).toHaveCount(20);
     await expect(sort).toHaveValue("highest-cost");
+    await focusOn(usage.period);
     await typeInto(usage.period, "All");
     await expect(usage.period).toHaveValue("all");
     await expect(usage.tasks).toHaveCount(10);
     await expect(sort).toHaveValue("highest-cost");
     await expect(usage.tasks.first()).toContainText(highestCostTitle);
-    await pressKey(sort, "Home");
-    await pressKey(sort, "Enter");
+    await focusOn(sort);
+    await typeInto(sort, "n");
     await expect(sort).toHaveValue("newest");
     await expect(usage.tasks.first()).toContainText(newestTitle);
-    await page.reload();
-    await untilWindowCommands(page);
+    await focusOn(sort);
+    await typeInto(sort, "h");
+    await expect(sort).toHaveValue("highest-cost");
+    await pressKey(sort, "Escape");
+    await expect(usage.section).toBeHidden();
     await runFromSearch(app, page, "settings.usage");
     await expect(sort).toHaveValue("newest");
   } finally {

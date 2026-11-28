@@ -18517,11 +18517,12 @@ ${events}` : prompt;
     connectionRefusal: usageReportingRefusalReasonSchema.optional()
   });
   const USAGE_TASKS_MAX = 5e3;
+  const usageTaskSortSchema = _enum(["newest", "highest-cost"]);
   const usageTasksQuerySchema = strictObject({
     period: usagePeriodSchema,
     scope: usageScopeSchema,
     limit: number().int().min(1).max(USAGE_TASKS_MAX),
-    sort: _enum(["newest", "highest-cost"]).optional()
+    sort: usageTaskSortSchema.optional()
   });
   const usageTaskSchema = object({
     task: object({ key: string(), title: string(), project: string().nullable() }),

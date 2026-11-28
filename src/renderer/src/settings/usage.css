@@ -706,6 +706,6 @@
   text-align: center;
 }
 
-:where(.fm-usage-recent) .fm-usage-section-head h3 {
-  margin-inline-end: auto;
+.fm-usage-recent .fm-usage-section-head > :nth-child(2) {
+  margin-inline-start: auto;
 }

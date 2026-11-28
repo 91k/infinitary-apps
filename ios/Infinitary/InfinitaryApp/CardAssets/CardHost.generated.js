@@ -146485,11 +146485,12 @@ ${startersHtml()}`;
     connectionRefusal: usageReportingRefusalReasonSchema.optional()
   });
   const USAGE_TASKS_MAX = 5e3;
+  const usageTaskSortSchema = _enum(["newest", "highest-cost"]);
   const usageTasksQuerySchema = strictObject({
     period: usagePeriodSchema,
     scope: usageScopeSchema,
     limit: number().int().min(1).max(USAGE_TASKS_MAX),
-    sort: _enum(["newest", "highest-cost"]).optional()
+    sort: usageTaskSortSchema.optional()
   });
   const usageTaskSchema = object({
     task: object({ key: string(), title: string(), project: string().nullable() }),
@@ -146711,7 +146712,7 @@ ${startersHtml()}`;
         events: (event) => event.type === "turn_end" || event.type === "tool_end" && event.usage !== void 0,
         pushes: ["inf:tasks", "inf:tasks:delta"]
       },
-      description: "The newest tasks with recorded usage by period and kind of work, and their count."
+      description: "Tasks with recorded usage by period and kind of work, ordered by creation time or estimated cost, and their count."
     }),
     "usage.taskCosts": entry({
       channel: "inf:usage:task-costs",

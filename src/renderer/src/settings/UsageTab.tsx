@@ -12,6 +12,7 @@ import {
   type UsageReporting,
   type UsageScope,
   type UsageSummary,
+  type UsageTaskSort,
   type UsageTasks,
   type UsageUnit,
   type UsageWhere,
@@ -78,7 +79,7 @@ export function UsageTab() {
   const [openModel, setOpenModel] = useState<string | null>(null);
   // Cost per task's filters: All on every opening, kept across the period and work.
   const [costSelection, setCostSelection] = useState<CostSelection>(ALL_TASKS);
-  const [taskSort, setTaskSort] = useState<"newest" | "highest-cost">("newest");
+  const [taskSort, setTaskSort] = useState<UsageTaskSort>("newest");
   const thisMac = useShellStore((s) => s.thisMac);
   const canSortTasks = thisMac !== null && (!isView(thisMac) || thisMac.homeUsageTaskSort === true);
   const root = useRef<HTMLDivElement>(null);
@@ -249,8 +250,8 @@ function UsageBody({
   unit: UsageUnit;
   costSelection: CostSelection;
   onCostSelection: (next: CostSelection) => void;
-  taskSort: "newest" | "highest-cost";
-  onTaskSort?: (next: "newest" | "highest-cost") => void;
+  taskSort: UsageTaskSort;
+  onTaskSort?: (next: UsageTaskSort) => void;
   model: UsageModel | undefined;
   onModel: (id: string) => void;
   onClose: () => void;
@@ -682,8 +683,8 @@ function RecentTasks({
 }: {
   query: UsageQuery;
   unit: UsageUnit;
-  sort: "newest" | "highest-cost";
-  onSort?: (next: "newest" | "highest-cost") => void;
+  sort: UsageTaskSort;
+  onSort?: (next: UsageTaskSort) => void;
 }) {
   const [limit, setLimit] = useState(USAGE_TASK_PAGE);
   const [attempt, setAttempt] = useState(0);
@@ -754,8 +755,8 @@ export type RecentTasksViewProps = {
   value: UsageTasks | null;
   failed: boolean;
   unit: UsageUnit;
-  sort?: "newest" | "highest-cost";
-  onSort?: (next: "newest" | "highest-cost") => void;
+  sort?: UsageTaskSort;
+  onSort?: (next: UsageTaskSort) => void;
   listRef?: RefObject<HTMLOListElement | null>;
   onMore: () => void;
   onRetry: () => void;
@@ -783,7 +784,7 @@ export function RecentTasksView({
             <select
               data-usage-sort=""
               value={sort}
-              onChange={(event) => onSort(event.target.value as "newest" | "highest-cost")}
+              onChange={(event) => onSort(event.target.value as UsageTaskSort)}
             >
               <option value="newest">{m.settingsUsageSortNewest()}</option>
               <option value="highest-cost">{m.settingsUsageSortHighestCost()}</option>

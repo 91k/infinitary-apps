@@ -2452,6 +2452,7 @@
 "phoneRecordWaitDueReset" = "重置原定于 %1$@";
 "phoneRecordWaitDueStart" = "开始时间原定于 %1$@";
 "phoneRecordWaitLabelRecorded" = "%1$@ · 等待记录于 %2$@";
+"phoneRecordWaitLabelRunningSince" = "%1$@ · 自 %2$@ 起运行";
 "phoneRecordWaitLine" = "%2$@ · %1$@";
 "phoneRecordWaitLineRecorded" = "%2$@ · %1$@ · 等待记录于 %3$@";
 "phoneRecordWaitNextCheckBack" = "回头查看 %1$@";
@@ -4928,6 +4929,7 @@
 "taskWaitOn" = "正在等待 %1$@";
 "taskWaitOnUntil" = "正在等待 %1$@ · 它等到 %2$@";
 "taskWaitOnUpdate" = "正在等待 %1$@ · 它在等待应用更新";
+"taskWaitRunningSince" = "%1$@ · 自 %2$@ 起运行";
 "trayOpen" = "打开 Infinitary";
 "trayQuit" = "退出 Infinitary";
 "uiButtonPending" = "处理中...";

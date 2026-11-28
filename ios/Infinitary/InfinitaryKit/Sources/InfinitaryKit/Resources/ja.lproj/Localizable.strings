@@ -2452,6 +2452,7 @@
 "phoneRecordWaitDueReset" = "リセットは %1$@ の予定でした";
 "phoneRecordWaitDueStart" = "開始は %1$@ の予定でした";
 "phoneRecordWaitLabelRecorded" = "%1$@ · %2$@ に待機を記録";
+"phoneRecordWaitLabelRunningSince" = "%1$@ · %2$@ から実行中";
 "phoneRecordWaitLine" = "%2$@ · %1$@";
 "phoneRecordWaitLineRecorded" = "%2$@ · %1$@ · %3$@ に待機を記録";
 "phoneRecordWaitNextCheckBack" = "再確認 %1$@";
@@ -4928,6 +4929,7 @@
 "taskWaitOn" = "%1$@ 待ち";
 "taskWaitOnUntil" = "%1$@ 待ち · %2$@ まで待機";
 "taskWaitOnUpdate" = "%1$@ 待ち · アプリのアップデート待ち";
+"taskWaitRunningSince" = "%1$@ · %2$@ から実行中";
 "trayOpen" = "Infinitary を開く";
 "trayQuit" = "Infinitary を終了";
 "uiButtonPending" = "処理中...";

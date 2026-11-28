@@ -65,5 +65,6 @@
   "taskWaitChainVia": "正在等待 {on} · 它在等待 {end}",
   "taskWaitOn": "正在等待 {on}",
   "taskWaitOnUntil": "正在等待 {on} · 它等到 {time}",
-  "taskWaitOnUpdate": "正在等待 {on} · 它在等待應用程式更新"
+  "taskWaitOnUpdate": "正在等待 {on} · 它在等待應用程式更新",
+  "taskWaitRunningSince": "{label} · 自 {time} 起執行中"
 }

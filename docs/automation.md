@@ -192,9 +192,12 @@ The feed line says how many were taken back.
 ## Events
 
 An event rule (`kind: "event"`) names an integration by its id and one of the events that integration declares, such as the stand-in's `item_arrived` (`docs/integrations.md`, "What an integration can tell").
-It is the captain's q6 on INF-775: the app looks on its one tick at each kind's declared cadence, every minute for mail and every five minutes for calendars, and nothing leaves the computer to wait for an event.
+It is the captain's q6 on INF-775: the app looks on its one tick at each kind's declared cadence, every five minutes for mail and for calendars, and nothing leaves the computer to wait for an event.
+Mail's five minutes is the captain's "Every 5 minutes, like Calendar" on INF-7264, which keeps a rule inside Gmail's daily allowance at Google.
+A look that fails because Google asked the app to wait, until midnight Pacific time for a daily limit, fails with those words and tries again at the rule's next look (`docs/integrations.md`, "Google").
 
 - The Scheduler looks for each enabled event rule on its tick when the event's `every` comes round, counted in ticks, so a development run's shortened tick looks sooner (`tickPeriodFor`).
+  A `shared` event, such as Gmail's new mail, splits its `every` among its turned-on rules that look: with n of them, each looks every `every` times n ticks, so together they spend one rule's allowance; a rule waiting on a paused integration or a replaced connection is not counted.
   A look runs beside the tick, one per rule at a time, through `IntegrationsService.look`.
 - Each rule keeps its own cursor at the integration (`schedules.event_cursor`, migration 89).
   Its first look only finds its place, so what arrived before it was turned on never fires.

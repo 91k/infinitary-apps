@@ -63,6 +63,8 @@ export type ListenedEvent = {
   label: string;
   /** How often to look, in ticks. */
   every: number;
+  /** The turned-on rules on this event that look share `every`: n of them each look every `every` times n ticks. */
+  shared?: boolean;
   /** A `required` one must be named, since the integration cannot look without it. */
   filters?: readonly { name: string; label: string; defaultValue?: string; required?: true }[];
   /** The integration says when something arrives, so a rule finds its place as soon as it listens. */
@@ -253,6 +255,19 @@ const WEEKDAY_NAMES = [
 
 /** Most occurrences a catch-up counts one by one before it stops counting. */
 const MISSED_COUNT_CAP = 10_000;
+
+/** Whether a rule looks at the event it found: the same connection, its integration not paused. */
+function looksAt(
+  record: Pick<ScheduleRecord, "connection">,
+  listened: ListenedEvent | undefined,
+): listened is ListenedEvent {
+  return !!listened && listened.connection === record.connection && !listened.paused;
+}
+
+/** One event across every rule listening to it, whatever each one filters. */
+function listenerKey(spec: { integration: string; event: string }): string {
+  return `${spec.integration}\u0000${spec.event}`;
+}
 
 function label(record: Pick<ScheduleRecord, "name" | "prompt">): string {
   return record.name ?? cutText(record.prompt, PROMPT_EXCERPT);
@@ -454,9 +469,10 @@ export class Scheduler {
     // reading it per rule, and again per look, stalled the main process on
     // each tick (INF-6885).
     const reading = this.reading();
+    const listeners = this.listenersByEvent(reading);
     for (const record of this.options.store.list()) {
       if (record.spec.kind === "event") {
-        this.listen(record, false, reading);
+        this.listen(record, false, reading, listeners);
         continue;
       }
       if (record.state !== "enabled" || record.nextFire > now) continue;
@@ -641,7 +657,12 @@ export class Scheduler {
    * still looking looks again once that look ends, so nothing dropped
    * meanwhile waits for the next minute.
    */
-  private listen(record: ScheduleRecord, now = false, reading?: EventReading): void {
+  private listen(
+    record: ScheduleRecord,
+    now = false,
+    reading?: EventReading,
+    listeners?: Map<string, number>,
+  ): void {
     const events = this.options.events;
     if (!events || record.state !== "enabled" || record.spec.kind !== "event") {
       this.failedLooks.delete(record.id);
@@ -651,12 +672,16 @@ export class Scheduler {
       if (now) this.again.add(record.id);
       return;
     }
-    const found = (reading ?? events).find(record.spec.integration, record.spec.event);
+    const listened = (reading ?? events).find(record.spec.integration, record.spec.event);
     // A rule that does not look now has no row of failed looks to carry on.
-    if (!found || found.connection !== record.connection || found.paused) {
+    if (!looksAt(record, listened)) {
       this.failedLooks.delete(record.id);
       return;
     }
+    const sharing = listened.shared
+      ? ((listeners ?? this.listenersByEvent(reading)).get(listenerKey(record.spec)) ?? 1)
+      : 1;
+    const found = sharing > 1 ? { ...listened, every: listened.every * sharing } : listened;
     const last = this.looked.get(record.id);
     if (!now && last !== undefined && this.ticks - last < found.every) return;
     this.looked.set(record.id, this.ticks);
@@ -673,6 +698,26 @@ export class Scheduler {
         if (current) this.listen(current, true);
       });
     this.looking.set(record.id, look);
+  }
+
+  /**
+   * How many turned-on event rules look at each event, holds and put-offs
+   * included. A rule that waits without looking (its integration paused, or
+   * its id now another connection) spends none of a shared event's budget,
+   * so it is not counted.
+   */
+  private listenersByEvent(reading?: EventReading): Map<string, number> {
+    const events = reading ?? this.options.events;
+    const counts = new Map<string, number>();
+    if (!events) return counts;
+    const found = new Map<string, ListenedEvent | undefined>();
+    for (const record of this.options.store.list()) {
+      if (record.state !== "enabled" || record.spec.kind !== "event") continue;
+      const key = listenerKey(record.spec);
+      if (!found.has(key)) found.set(key, events.find(record.spec.integration, record.spec.event));
+      if (looksAt(record, found.get(key))) counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    return counts;
   }
 
   /**

@@ -14,6 +14,7 @@ import { renderWake } from "../../../orchestrator/wakes";
 import { createScheduleTools } from "../../../pi/scheduleTools";
 import { FIRSTMATE_RECIPIENT, InboxStore } from "../../../storage/inboxStore";
 import { ScheduleStore } from "../../../storage/scheduleStore";
+import { GMAIL_MESSAGE_EVENT } from "./gmail";
 
 /**
  * Gmail through its MCP server (INF-7012's approved plan, piece 1), as the
@@ -265,10 +266,13 @@ describe("Gmail through its MCP server", () => {
     })
       .find((tool) => tool.name === "schedule_prompt")
       ?.run({ on_event: "google/message_received", prompt: "Tell me: {{events}}" });
+    // The scheduler ticks each minute and a rule looks once every `every` ticks.
     const tick = async () => {
-      clock.now += 60_000;
-      scheduler.tick(clock.now);
-      await scheduler.settled();
+      for (let minute = 0; minute < GMAIL_MESSAGE_EVENT.every; minute += 1) {
+        clock.now += 60_000;
+        scheduler.tick(clock.now);
+        await scheduler.settled();
+      }
     };
     await tick();
     const first = google.deliver(ARRIVING);
@@ -300,6 +304,120 @@ describe("Gmail through its MCP server", () => {
     const delivered = inbox.allFor(FIRSTMATE_RECIPIENT);
     expect(delivered).toHaveLength(2);
     for (const wake of delivered) expect(renderWake(wake)).toContain(thread);
+  });
+
+  // INF-7264: looking each minute spent Gmail's 5,000 requests a day before 8 AM, and the
+  // captain chose "Every 5 minutes, like Calendar".
+  it("looks for new mail once every five minutes through the scheduler", async () => {
+    const { google, integrations, clock, db } = await signedIn();
+    const store = new ScheduleStore(db);
+    const inbox = new InboxStore(db);
+    const scheduler = new Scheduler({
+      store,
+      inbox,
+      notify: (wake, origin) => inbox.enqueue(FIRSTMATE_RECIPIENT, wake, undefined, origin),
+      broadcastEvent: () => {},
+      now: () => clock.now,
+      events: {
+        find: (integration, event) => integrations.listenable(integration, event),
+        look: (integration, event, cursor, filter) =>
+          integrations.look(integration, event, cursor, filter),
+      },
+    });
+    await scheduler.create(
+      { kind: "event", integration: "google", event: "message_received" },
+      "Tell me: {{events}}",
+      true,
+    );
+    const searches = () =>
+      google.calls("gmail").filter((call) => call.tool === "search_threads").length;
+    const lookedAt: number[] = [];
+    for (let minute = 1; minute <= 11; minute += 1) {
+      clock.now += 60_000;
+      const was = searches();
+      scheduler.tick(clock.now);
+      await scheduler.settled();
+      if (searches() > was) lookedAt.push(minute);
+    }
+    // Eleven minutes hold two looks five minutes apart, wherever the rule's first look fell.
+    expect(lookedAt).toHaveLength(2);
+    expect((lookedAt[1] ?? 0) - (lookedAt[0] ?? 0)).toBe(5);
+  });
+
+  // INF-7264's spec: "Keep all Gmail checks together under about 3,000 a day, for example by
+  // stretching the interval per automation", since each look spends the same daily allowance.
+  it("shares the five-minute look among every rule listening for new mail", async () => {
+    const { google, integrations, clock, db } = await signedIn();
+    const store = new ScheduleStore(db);
+    const inbox = new InboxStore(db);
+    const scheduler = new Scheduler({
+      store,
+      inbox,
+      notify: (wake, origin) => inbox.enqueue(FIRSTMATE_RECIPIENT, wake, undefined, origin),
+      broadcastEvent: () => {},
+      now: () => clock.now,
+      events: {
+        find: (integration, event) => integrations.listenable(integration, event),
+        look: (integration, event, cursor, filter) =>
+          integrations.look(integration, event, cursor, filter),
+      },
+    });
+    for (const prompt of ["Tell me: {{events}}", "File invoices: {{events}}"])
+      scheduler.create(
+        { kind: "event", integration: "google", event: "message_received" },
+        prompt,
+        true,
+      );
+    const searches = () =>
+      google.calls("gmail").filter((call) => call.tool === "search_threads").length;
+    const tick = async () => {
+      clock.now += 60_000;
+      scheduler.tick(clock.now);
+      await scheduler.settled();
+    };
+    // Past both rules' first looks, so the count below holds only looks on their cadence.
+    for (let minute = 0; minute < 10; minute += 1) await tick();
+    const before = searches();
+    for (let minute = 0; minute < 20; minute += 1) await tick();
+    // Twenty minutes hold four looks at one look per five minutes, two for each rule.
+    expect(searches() - before).toBe(4);
+  });
+
+  // The review of the shared look: a rule whose saved connection is another Google
+  // account's waits without looking, so it must not slow the rule that looks.
+  it("leaves the whole five-minute look to the one rule that looks when another waits on a replaced connection", async () => {
+    const { google, integrations, clock, db } = await signedIn();
+    const store = new ScheduleStore(db);
+    const inbox = new InboxStore(db);
+    const scheduler = new Scheduler({
+      store,
+      inbox,
+      notify: (wake, origin) => inbox.enqueue(FIRSTMATE_RECIPIENT, wake, undefined, origin),
+      broadcastEvent: () => {},
+      now: () => clock.now,
+      events: {
+        find: (integration, event) => integrations.listenable(integration, event),
+        look: (integration, event, cursor, filter) =>
+          integrations.look(integration, event, cursor, filter),
+      },
+    });
+    const spec = { kind: "event", integration: "google", event: "message_received" } as const;
+    scheduler.create(spec, "Tell me: {{events}}", true);
+    const waiting = scheduler.create(spec, "File invoices: {{events}}", true);
+    // Saved while another Google account was signed in.
+    store.save({ ...waiting, connection: "another-google-account" });
+    const searches = () =>
+      google.calls("gmail").filter((call) => call.tool === "search_threads").length;
+    const tick = async () => {
+      clock.now += 60_000;
+      scheduler.tick(clock.now);
+      await scheduler.settled();
+    };
+    for (let minute = 0; minute < 10; minute += 1) await tick();
+    const before = searches();
+    for (let minute = 0; minute < 20; minute += 1) await tick();
+    // Twenty minutes hold four looks at one look per five minutes, all the looking rule's.
+    expect(searches() - before).toBe(4);
   });
 
   // The captain's pick B on INF-7017's plan-mismatch card: a rule names only the conversation, and

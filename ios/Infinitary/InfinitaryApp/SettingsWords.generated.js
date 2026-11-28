@@ -15716,6 +15716,7 @@ ${events}` : prompt;
        * change), so Settings → General offers that row (docs/reset.md).
        */
       homeResets: literal(true).optional(),
+      homeUsageTaskSort: literal(true).optional(),
       heardAt: number().int().nonnegative().nullable(),
       caughtUp: number().int().nonnegative(),
       /**
@@ -18519,7 +18520,8 @@ ${events}` : prompt;
   const usageTasksQuerySchema = strictObject({
     period: usagePeriodSchema,
     scope: usageScopeSchema,
-    limit: number().int().min(1).max(USAGE_TASKS_MAX)
+    limit: number().int().min(1).max(USAGE_TASKS_MAX),
+    sort: _enum(["newest", "highest-cost"]).optional()
   });
   const usageTaskSchema = object({
     task: object({ key: string(), title: string(), project: string().nullable() }),
@@ -18531,7 +18533,7 @@ ${events}` : prompt;
   });
   object({
     query: usageTasksQuerySchema,
-    /** The newest tasks with recorded usage in the period and work, at most `limit`. */
+    /** The ordered tasks with recorded usage in the period and work, at most `limit`. */
     tasks: array(usageTaskSchema),
     /** How many tasks have recorded usage in the period and work. */
     matching: number()

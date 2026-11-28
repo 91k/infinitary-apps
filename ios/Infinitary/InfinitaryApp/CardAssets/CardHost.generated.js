@@ -106048,29 +106048,29 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function settingsUsageRecentLead() {
     switch (currentLanguage()) {
       case "ar":
-        return `الأحدث أولًا · المقادير في المدة المحددة`;
+        return `المقادير في المدة المحددة`;
       case "de":
-        return `Neueste Aufgaben zuerst · Beträge im gewählten Zeitraum`;
+        return `Beträge im gewählten Zeitraum`;
       case "es":
-        return `Las tareas más nuevas primero · Cantidades del período seleccionado`;
+        return `Cantidades del período seleccionado`;
       case "fr":
-        return `Les plus récentes d’abord · Montants sur la période sélectionnée`;
+        return `Montants sur la période sélectionnée`;
       case "ja":
-        return `新しいタスクから表示 · 金額は選択した期間のもの`;
+        return `選択した期間の金額`;
       case "ko":
-        return `최신 작업부터 · 선택한 기간의 양`;
+        return `선택한 기간의 양`;
       case "pt-BR":
-        return `Tarefas mais novas primeiro · Valores no período selecionado`;
+        return `Valores no período selecionado`;
       case "zh-Hans":
-        return `最新的任务在前 · 金额为所选时段内`;
+        return `所选时段内的金额`;
       case "zh-Hant":
-        return `最新的任務在前 · 金額為所選期間內`;
+        return `所選期間內的金額`;
       case "en-XA":
-        return `[Ñéŵéšţ ţášķš ƒîŕšţ · Åɱöûñţš îñ ţĥé šéļéçţéð þéŕîöð ~~~~~~~~~~~~~~~~~]`;
+        return `[Åɱöûñţš îñ ţĥé šéļéçţéð þéŕîöð ~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Newest tasks first · Amounts in the selected period‬`;
+        return `‮Amounts in the selected period‬`;
     }
-    return `Newest tasks first · Amounts in the selected period`;
+    return `Amounts in the selected period`;
   }
   function settingsUsageRecentList() {
     switch (currentLanguage()) {
@@ -106538,6 +106538,87 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Show usage as‬`;
     }
     return `Show usage as`;
+  }
+  function settingsUsageSortHighestCost() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الأعلى تكلفة`;
+      case "de":
+        return `Höchste Kosten`;
+      case "es":
+        return `Mayor coste`;
+      case "fr":
+        return `Coût le plus élevé`;
+      case "ja":
+        return `費用の高い順`;
+      case "ko":
+        return `비용 높은 순`;
+      case "pt-BR":
+        return `Maior custo`;
+      case "zh-Hans":
+        return `费用最高`;
+      case "zh-Hant":
+        return `費用最高`;
+      case "en-XA":
+        return `[Ĥîĝĥéšţ çöšţ ~~~~]`;
+      case "ar-XB":
+        return `‮Highest cost‬`;
+    }
+    return `Highest cost`;
+  }
+  function settingsUsageSortLabel() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الترتيب`;
+      case "de":
+        return `Sortieren`;
+      case "es":
+        return `Ordenar`;
+      case "fr":
+        return `Trier`;
+      case "ja":
+        return `並べ替え`;
+      case "ko":
+        return `정렬`;
+      case "pt-BR":
+        return `Ordenar`;
+      case "zh-Hans":
+        return `排序`;
+      case "zh-Hant":
+        return `排序`;
+      case "en-XA":
+        return `[Šöŕţ ~~]`;
+      case "ar-XB":
+        return `‮Sort‬`;
+    }
+    return `Sort`;
+  }
+  function settingsUsageSortNewest() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الأحدث`;
+      case "de":
+        return `Neueste`;
+      case "es":
+        return `Más recientes`;
+      case "fr":
+        return `Plus récentes`;
+      case "ja":
+        return `新しい順`;
+      case "ko":
+        return `최신순`;
+      case "pt-BR":
+        return `Mais recentes`;
+      case "zh-Hans":
+        return `最新`;
+      case "zh-Hant":
+        return `最新`;
+      case "en-XA":
+        return `[Ñéŵéšţ ~~]`;
+      case "ar-XB":
+        return `‮Newest‬`;
+    }
+    return `Newest`;
   }
   function settingsUsageSplitFor(input2) {
     const priced = input2.priced;
@@ -123000,6 +123081,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsUsageScopeTask,
     settingsUsageSeeMore,
     settingsUsageShowAs,
+    settingsUsageSortHighestCost,
+    settingsUsageSortLabel,
+    settingsUsageSortNewest,
     settingsUsageSplitFor,
     settingsUsageSubtotal,
     settingsUsageSummary,
@@ -126840,6 +126924,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsUsageScopeTask": [],
     "settingsUsageSeeMore": [],
     "settingsUsageShowAs": [],
+    "settingsUsageSortHighestCost": [],
+    "settingsUsageSortLabel": [],
+    "settingsUsageSortNewest": [],
     "settingsUsageSplitFor": ["priced", "split"],
     "settingsUsageSubtotal": [],
     "settingsUsageSummary": ["period", "tokens"],
@@ -139720,6 +139807,7 @@ ${startersHtml()}`;
        * change), so Settings → General offers that row (docs/reset.md).
        */
       homeResets: literal(true).optional(),
+      homeUsageTaskSort: literal(true).optional(),
       heardAt: number().int().nonnegative().nullable(),
       caughtUp: number().int().nonnegative(),
       /**
@@ -146400,7 +146488,8 @@ ${startersHtml()}`;
   const usageTasksQuerySchema = strictObject({
     period: usagePeriodSchema,
     scope: usageScopeSchema,
-    limit: number().int().min(1).max(USAGE_TASKS_MAX)
+    limit: number().int().min(1).max(USAGE_TASKS_MAX),
+    sort: _enum(["newest", "highest-cost"]).optional()
   });
   const usageTaskSchema = object({
     task: object({ key: string(), title: string(), project: string().nullable() }),
@@ -146412,7 +146501,7 @@ ${startersHtml()}`;
   });
   object({
     query: usageTasksQuerySchema,
-    /** The newest tasks with recorded usage in the period and work, at most `limit`. */
+    /** The ordered tasks with recorded usage in the period and work, at most `limit`. */
     tasks: array(usageTaskSchema),
     /** How many tasks have recorded usage in the period and work. */
     matching: number()

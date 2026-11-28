@@ -161,6 +161,7 @@ test("Recent tasks sort by cost before paging, using the keyboard", async () => 
     await typeInto(sort, "n");
     await expect(sort).toHaveValue("newest");
     await expect(usage.tasks.first()).toContainText(newestTitle);
+    await focusOn(usage.period);
     await focusOn(sort);
     await typeInto(sort, "h");
     await expect(sort).toHaveValue("highest-cost");

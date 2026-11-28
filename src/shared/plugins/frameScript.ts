@@ -754,6 +754,8 @@ ${FRAME_PRESS_SCRIPT}
     if (caps.pictures && !target.closest(DRAWING_CONTROL)) {
       var drawing = outermostDrawing(target);
       if (drawing && isDiagram(drawing)) {
+        // The browser sends a drag's release to the drawing both ends sit in as a click; words it selected stay, and nothing opens.
+        if (!getSelection().isCollapsed) return;
         openDrawing(drawing);
         return;
       }

@@ -125,7 +125,7 @@ test("Usage shows the recorded model usage and keeps the chosen unit, all from t
 
 test("Recent tasks sort by cost before paging, using the keyboard", async () => {
   const userDataDir = scratchDir("usage-sort-");
-  seedUsageLedger(userDataDir);
+  seedUsageLedger(userDataDir, { reverseChronology: true });
   const launched = await launchApp({ userDataDir, withMockProvider: true });
   try {
     const { app, page } = launched;

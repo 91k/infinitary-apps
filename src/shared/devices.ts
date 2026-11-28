@@ -1188,6 +1188,7 @@ export const thisMacSchema = z.discriminatedUnion("role", [
      * change), so Settings → General offers that row (docs/reset.md).
      */
     homeResets: z.literal(true).optional(),
+    homeUsageTaskSort: z.literal(true).optional(),
     heardAt: z.number().int().nonnegative().nullable(),
     caughtUp: z.number().int().nonnegative(),
     /**

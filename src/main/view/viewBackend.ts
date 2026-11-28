@@ -158,6 +158,7 @@ const PICTURE_CACHE_BYTES = 64 * 1024 * 1024;
 
 /** The home folds a Mac's two entries into one (`devices-fold.md`). */
 const DEVICES_FOLD = contractChange("devices-fold");
+const USAGE_TASK_SORT = contractChange("usage-task-sort");
 
 type Link = Pick<HomeLink, "start" | "invoke" | "state" | "leave" | "close">;
 
@@ -572,6 +573,9 @@ export class ViewBackend {
         ? { homeUpdates: true as const }
         : {}),
       ...(listsChange(state.homeChanges, HOME_RESET) ? { homeResets: true as const } : {}),
+      ...(listsChange(state.homeChanges, USAGE_TASK_SORT)
+        ? { homeUsageTaskSort: true as const }
+        : {}),
       heardAt: state.heardAt,
       caughtUp: this.caughtUp,
       ...(this.linkBack > 0 ? { linkBack: this.linkBack } : {}),

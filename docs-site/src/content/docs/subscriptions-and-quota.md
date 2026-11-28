@@ -156,6 +156,7 @@ A line that climbs means tasks are taking more work than before.
 **Projects** and **Kinds** narrow it to the work you want to compare.
 
 **Recent tasks** lists what each task used.
+Use **Sort** to show newest tasks or the highest estimated cost first; **See more** adds ten tasks at a time.
 
 Under **Intelligence**, **Ask before a task spends more than** sets an amount.
 A task that passes it stops at a safe point and asks you on a card before it spends more.

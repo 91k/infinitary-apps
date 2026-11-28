@@ -14,6 +14,7 @@ import {
   focusOnModel,
   focusOnTask,
   SEEDED_COST_PROJECT,
+  SEEDED_TASKS,
   SEEDED_USAGE_TASKS,
   seedCostPerTaskLedger,
   seedTokenCoverageLedger,
@@ -117,6 +118,53 @@ test("Usage shows the recorded model usage and keeps the chosen unit, all from t
         )
         .toBe("usd");
     });
+  } finally {
+    await launched.close();
+  }
+});
+
+test("Recent tasks sort by cost before paging, using the keyboard", async () => {
+  const userDataDir = scratchDir("usage-sort-");
+  seedUsageLedger(userDataDir);
+  const launched = await launchApp({ userDataDir, withMockProvider: true });
+  try {
+    const { app, page } = launched;
+    const usage = usageTab(page);
+    await runFromSearch(app, page, "settings.usage");
+    const sort = usage.section.locator("[data-usage-sort]");
+    await expect(sort).toHaveValue("newest");
+    await expect(usage.tasks.first()).toContainText(SEEDED_TASKS[SEEDED_TASKS.length - 1][0]);
+    await sort.focus();
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    await expect(sort).toHaveValue("highest-cost");
+    await expect(usage.tasks.first()).toContainText(SEEDED_TASKS[0][0]);
+    await expect(usage.tasks).toHaveCount(10);
+    await usage.more.focus();
+    await page.keyboard.press("Enter");
+    await expect(usage.tasks).toHaveCount(20);
+    await expect(usage.tasks.first()).toContainText(SEEDED_TASKS[0][0]);
+    const firstAdded = await usage.tasks.nth(10).getAttribute("data-usage-task");
+    expect(firstAdded).not.toBeNull();
+    await expect.poll(() => focusOnTask(page)).toBe(firstAdded);
+    await runFromSearch(app, page, "usage.unit");
+    await expect(usage.tasks).toHaveCount(20);
+    await expect(sort).toHaveValue("highest-cost");
+    await usage.period.focus();
+    await typeInto(usage.period, "All");
+    await expect(usage.period).toHaveValue("all");
+    await expect(usage.tasks).toHaveCount(10);
+    await expect(sort).toHaveValue("highest-cost");
+    await expect(usage.tasks.first()).toContainText(SEEDED_TASKS[0][0]);
+    await sort.focus();
+    await page.keyboard.press("Home");
+    await page.keyboard.press("Enter");
+    await expect(sort).toHaveValue("newest");
+    await expect(usage.tasks.first()).toContainText(SEEDED_TASKS[SEEDED_TASKS.length - 1][0]);
+    await page.reload();
+    await untilWindowCommands(page);
+    await runFromSearch(app, page, "settings.usage");
+    await expect(sort).toHaveValue("newest");
   } finally {
     await launched.close();
   }

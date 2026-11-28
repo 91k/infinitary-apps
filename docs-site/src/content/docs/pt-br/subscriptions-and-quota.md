@@ -1,5 +1,5 @@
 ---
-source: f152dcd8b0d392d5
+source: 5e315f8ecaed8af5
 title: Assinaturas e franquia
 description: Como adicionar suas assinaturas de IA, ver quanto ainda resta da franquia do seu plano e o que sua tripulação faz quando ela acaba.
 ---
@@ -157,6 +157,7 @@ Uma linha que sobe indica que as tarefas estão exigindo mais trabalho do que an
 **Projetos** e **Tipos** restringem o gráfico ao trabalho que você quer comparar.
 
 **Tarefas recentes** lista o que cada tarefa usou.
+Use **Ordenar** para mostrar primeiro as mais recentes ou o maior custo estimado; **Ver mais** acrescenta dez tarefas por vez.
 
 Em **Inteligência**, **Perguntar antes que uma tarefa gaste mais de** define um valor.
 Uma tarefa que passa dele para em um ponto seguro e pergunta a você em um cartão antes de gastar mais.

@@ -227,11 +227,12 @@ export const USAGE_TASK_PAGE = 10;
 /** The most tasks one read lists. */
 export const USAGE_TASKS_MAX = 5000;
 
-/** Recent tasks over a period and kind of work, the newest `limit` of them. */
+/** Recent tasks over a period and kind of work, ordered before the limit. */
 export const usageTasksQuerySchema = z.strictObject({
   period: usagePeriodSchema,
   scope: usageScopeSchema,
   limit: z.number().int().min(1).max(USAGE_TASKS_MAX),
+  sort: z.enum(["newest", "highest-cost"]).optional(),
 });
 export type UsageTasksQuery = z.infer<typeof usageTasksQuerySchema>;
 
@@ -253,7 +254,7 @@ export type UsageTask = z.infer<typeof usageTaskSchema>;
 
 export const usageTasksSchema = z.object({
   query: usageTasksQuerySchema,
-  /** The newest tasks with recorded usage in the period and work, at most `limit`. */
+  /** The ordered tasks with recorded usage in the period and work, at most `limit`. */
   tasks: z.array(usageTaskSchema),
   /** How many tasks have recorded usage in the period and work. */
   matching: z.number(),

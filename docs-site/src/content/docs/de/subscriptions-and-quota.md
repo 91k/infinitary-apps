@@ -1,5 +1,5 @@
 ---
-source: f152dcd8b0d392d5
+source: 5e315f8ecaed8af5
 title: Abos und Kontingent
 description: Wie du deine KI-Abos hinzufügst, das Kontingent deines Tarifs ablesen kannst und was deine Crew tut, wenn es aufgebraucht ist.
 ---
@@ -157,6 +157,7 @@ Eine steigende Linie heißt, dass Aufgaben mehr Arbeit brauchen als zuvor.
 **Projekte** und **Arten** grenzen das Diagramm auf die Arbeit ein, die du vergleichen willst.
 
 **Letzte Aufgaben** listet auf, was jede Aufgabe genutzt hat.
+Mit **Sortieren** stehen die neuesten Aufgaben oder die höchsten geschätzten Kosten zuerst; **Mehr anzeigen** ergänzt jeweils zehn Aufgaben.
 
 Unter **Intelligenz** legt **Fragen, bevor eine Aufgabe mehr ausgibt als** einen Betrag fest.
 Eine Aufgabe, die ihn überschreitet, hält an einem sicheren Punkt an und fragt dich auf einer Karte, bevor sie mehr ausgibt.

@@ -106,10 +106,6 @@
   flex-wrap: wrap;
 }
 
-:where(.fm-usage-recent) .fm-usage-section-head h3 {
-  margin-inline-end: auto;
-}
-
 .fm-usage-section-head h3 {
   margin: 0;
   font-size: var(--text-base);
@@ -708,4 +704,8 @@
   margin: 0;
   padding: var(--space-6) 0;
   text-align: center;
+}
+
+:where(.fm-usage-recent) .fm-usage-section-head h3 {
+  margin-inline-end: auto;
 }

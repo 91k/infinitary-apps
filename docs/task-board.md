@@ -209,6 +209,6 @@ The task card reconciles every structured wait into its existing header, Checks 
 Checks keeps each named watch and its own next read separate from other runs’ results.
 Dependencies retain their keys and recorded-since dates; a wait with no recorded event shows no time, except background work, which says when it started (`docs/task-record.md`, "What a background-work wait says of time").
 Only recorded events carry clock times: next read, check-back, reset or start time.
-The one other time is a fact that already happened: when background work started, shown in the task card header and the phone's record, never on a tile and never as an estimate of when it ends.
+The one other time is a fact that already happened: when background work started, shown in the task record (on the phone's record too) when it is known and no check-back owns the wait, in the header's status line or, where the record's attention section owns the wait, in that section, never on a tile and never as an estimate of when it ends.
 Past events say was due, not resumed; Backlog still requires Start.
 Older homes without the optional projection retain the previous presentation.

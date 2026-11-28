@@ -106,7 +106,7 @@
   flex-wrap: wrap;
 }
 
-.fm-usage-recent .fm-usage-section-head h3 {
+:where(.fm-usage-recent) .fm-usage-section-head h3 {
   margin-inline-end: auto;
 }
 

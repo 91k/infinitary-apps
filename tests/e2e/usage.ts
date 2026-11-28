@@ -115,7 +115,13 @@ export function focusOnModel(page: Page): Promise<string | null> {
 }
 
 /** The seeded ledger's tasks: title, project, saved kind (none for an older task), tokens, estimate. */
-export const SEEDED_TASKS: readonly [string, "fm" | "web", WorkKind | null, number, number | null][] = [
+export const SEEDED_TASKS: readonly [
+  string,
+  "fm" | "web",
+  WorkKind | null,
+  number,
+  number | null,
+][] = [
   ["Build command search", "fm", "implement", 6_800_000, 10.5],
   ["Repair the project picker", "fm", "fix", 5_400_000, 8.2],
   ["Refresh the homepage", "web", "implement", 2_100_000, 3.75],

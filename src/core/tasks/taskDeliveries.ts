@@ -1048,9 +1048,10 @@ export class TaskDeliveries {
           goal: first.criterion,
           updatedAt: this.writer.now(),
         });
+      // Only a dropped prerequisite unlinks; a link the first mate made stays.
       const needed = new Set(state.requirements.flatMap((entry) => entry.action.prerequisites));
-      for (const blocker of this.tasks.graph.blockers(id))
-        if (!needed.has(blocker.id)) this.tasks.graph.unlink(blocker.id, id, "blocks", "host");
+      for (const dropped of previous?.action.prerequisites ?? [])
+        if (!needed.has(dropped)) this.tasks.graph.unlink(dropped, id, "blocks", "host");
       this.tasks.graph.insertLink(sourceId, id, "related", "host", this.writer.now());
       for (const prerequisite of action.prerequisites) {
         if (!this.tasks.get(prerequisite))
@@ -1693,10 +1694,11 @@ export class TaskDeliveries {
     return next;
   }
 
-  deferCaptainAction(id: string): void {
+  /** "blocked" sends a shown step back to waiting for work it needs; the sweep shows it again. */
+  deferCaptainAction(id: string, state: "deferred" | "blocked" = "deferred"): void {
     const action = this.tasks.get(id)?.delivery?.captainAction;
     if (!action || this.tasks.get(id)?.status !== "open") return;
-    this.writer.writeDeliveryRecords(id, { captainAction: { ...action, state: "deferred" } });
+    this.writer.writeDeliveryRecords(id, { captainAction: { ...action, state } });
   }
 
   /** Only the host's human button or a fresh typed observation can finish this operation. */

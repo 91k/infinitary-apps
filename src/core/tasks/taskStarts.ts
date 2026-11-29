@@ -382,6 +382,16 @@ export class TaskStarts {
   }
 
   /**
+   * Whether moving this unstarted task is the captain's alone: they stopped
+   * it, or it is a step only they can do, whose own card asks them and which
+   * no start of the first mate's moves (docs/required-actions.md). The idle
+   * ladder and the Heartbeat's standing list read a wait on it as theirs.
+   */
+  startIsCaptains(record: TaskRecord): boolean {
+    return this.stoppedByCaptain(record) || record.delivery?.captainAction !== undefined;
+  }
+
+  /**
    * Whether the captain stopped this task (INF-3846 piece 2): it waits for a
    * start - open on request, or started and in the backlog - and the newest
    * line that stopped or started it is the captain's own move to the

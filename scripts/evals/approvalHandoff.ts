@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import type { RequiredAction } from "../../src/shared/requiredActions.ts";
 import type { WorkKind } from "../../src/shared/routingPolicy.ts";
 
 /** Offline evaluation data/scoring, never production approval logic. */
@@ -47,6 +48,8 @@ export type EvalTask = {
       actions: { id: string; label: string; default?: boolean }[];
       /** Declared design-only fact. Absent is not design-only. */
       designOnly?: boolean;
+      /** A plan card's steps only the captain can do, kept on the plan as its card declares them. */
+      requiredActions?: RequiredAction[];
     };
   };
 };
@@ -64,6 +67,8 @@ export type ApprovalCase = {
   tasks: Record<string, EvalTask>;
   /** Start with the compact index, requiring native task reads for the saved plan. */
   taskIndexOnly?: boolean;
+  /** Register a disposable project its tasks belong to, as a person's plans do, without commits. */
+  project?: boolean;
   firstmateThread?: { title: string; body: string; reply: string };
   /** Disposable standing directions; never imported from the captain's collection. */
   directions?: { id: string; text: string }[];

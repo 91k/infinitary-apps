@@ -463,7 +463,7 @@ export class IdleLadder {
     const unstarted = this.unstartedWaits(record);
     const stopped =
       unstarted.length > 0 &&
-      unstarted.every((task) => this.host.tasks.starts.stoppedByCaptain(task));
+      unstarted.every((task) => this.host.tasks.starts.startIsCaptains(task));
     return {
       waitsOnUnstarted: unstarted.length > 0 && !stopped,
       waitsOnUnderway: unstarted.length === 0 && waits.length > 0,

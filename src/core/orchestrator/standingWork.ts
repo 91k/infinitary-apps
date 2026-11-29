@@ -104,7 +104,7 @@ export type StandingRow =
     })
   | (RowBase & {
       kind: "linked-wait";
-      /** The work only a start begins that it waits on, and whether the captain stopped each. */
+      /** The work only a start begins that it waits on, and whether each is the captain's to move (`TaskStarts.startIsCaptains`). */
       waits: { taskId: string; key: string; title: string; stopped: boolean }[];
     });
 
@@ -239,7 +239,7 @@ function linkedWait(host: StandingWorkHost, record: TaskRecord): Unmarked | unde
       taskId: task.id,
       key: keyOrId(task),
       title: task.title,
-      stopped: tasks.starts.stoppedByCaptain(task),
+      stopped: tasks.starts.startIsCaptains(task),
     })),
   };
 }

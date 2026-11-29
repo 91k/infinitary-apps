@@ -381,6 +381,7 @@ The host writes it as the body document's own first part, an `inf-panel` above t
 Beside the risk chart it keeps its border clear of the chart, as any panel at the body's start does.
 The strip draws nothing when the card has neither required captain actions nor after-merge steps.
 The required captain actions come first, under the lead “After merging, you need to…” in `--warn`, the only tinted words in the strip: they are work only the captain can do.
+A card that merges nothing, such as a plan card, draws its steps for the captain in the same strip under the lead “Steps only you can do” in `--warn`, since no merge comes first; a merge card keeps the merge lead after its buttons go, read from its risk chart (`stepsWaitForMerge`).
 Each names its action, target and consequence in the normal body size, every one written out, with no count, disclosure or truncation.
 After successful merging, each independent obligation gets a decision card with inert instructions, a specific confirmation and Not now.
 Deferred obligations remain under Waiting on you in Tasks with Show the card; manual results read Confirmed by you and observed results Checked by your first mate.

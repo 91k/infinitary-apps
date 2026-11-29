@@ -123,6 +123,13 @@ export class CardService {
   readonly threads: CardThreads;
   private readonly emits: CardEmits;
   private readonly releases: CardRelease;
+  /**
+   * Steps start_steps filed during the first mate's running turn. Their cards
+   * wait for its end, so the links it makes to work a step needs decide first
+   * (docs/required-actions.md, "A plan's steps"). Kept in memory: after a
+   * restart the gate sweep shows any that are ready.
+   */
+  private readonly stepsAwaitingTurnEnd = new Set<string>();
   readonly hostCards: HostCardStack;
   /** The put-off choices the host keeps and raises again (INF-3846 piece 3). */
   readonly putOffs: PutOffs;
@@ -884,6 +891,15 @@ export class CardService {
   /** An author closed out: its held cards reach the stage (`CardRelease`). */
   closeOut(author: CardAuthorRef, reason: CloseOut): void {
     this.releases.closeOut(author, reason);
+    if (author.kind !== "firstmate") return;
+    const steps = [...this.stepsAwaitingTurnEnd];
+    this.stepsAwaitingTurnEnd.clear();
+    for (const taskId of steps) this.presentRequiredAction(taskId);
+  }
+
+  /** Steps the first mate's start_steps filed wait for its turn's end. */
+  holdStepsForTurn(taskIds: string[]): void {
+    for (const taskId of taskIds) this.stepsAwaitingTurnEnd.add(taskId);
   }
 
   /** Return each reworked merge card nothing holds any longer (`CardRelease`). */
@@ -1261,8 +1277,41 @@ export class CardService {
     return closedAnswer;
   }
 
+  /**
+   * A shown step's card names the work waiting on it, and a plan's later
+   * parts are filed after its card went up (docs/required-actions.md, "A
+   * plan's steps"), so each sweep redraws the body once that work changes.
+   * Only the body moves: its thread, title and choices stay.
+   */
+  refreshRequiredActionWaiters(taskId: string): void {
+    const action = this.host.tasks.get(taskId)?.delivery?.captainAction;
+    const shown = action ? this.cards.get(action.cardId) : undefined;
+    if (!action || !shown || action.presentedGeneration !== action.generation) return;
+    const next = requiredActionCard(
+      taskId,
+      action,
+      shown.createdAt,
+      requiredActionProvenance(this.host.tasks),
+    );
+    this.reviseBody(shown.id, next.body);
+  }
+
+  /**
+   * A shown step whose card went up before the first mate linked the work it
+   * needs comes down until that work is done; the sweep shows it again then
+   * (docs/required-actions.md, "A plan's steps").
+   */
+  holdRequiredAction(taskId: string): void {
+    const action = this.host.tasks.get(taskId)?.delivery?.captainAction;
+    if (!action || !this.cards.has(action.cardId)) return;
+    if (this.host.tasks.delivery.captainActionReady(taskId)) return;
+    this.host.tasks.delivery.deferCaptainAction(taskId, "blocked");
+    this.takeDown(action.cardId, "waiting-on-work-it-needs");
+  }
+
   /** Presentation state and the card commit together, so a crash cannot lose its first offer. */
   presentRequiredAction(taskId: string): boolean {
+    if (this.stepsAwaitingTurnEnd.has(taskId)) return false;
     if (!this.host.tasks.delivery.captainActionReady(taskId)) return false;
     const current = this.host.tasks.get(taskId)?.delivery?.captainAction;
     // Reopening an already shown generation must not erase a pending reply.

@@ -825,5 +825,7 @@ it("keeps the full authoring and handoff sources word for word", () => {
   // INF-6639 (the captain's yes) restores the read-only, closed-answer, bounded-work, last-piece and parent lines and "more than one part", and serves the planner's and builder's parts in their briefs.
   // INF-6776 part 1 (the captain's pick: its own task, waiting on every task that does the work) files an outside action that waits on work as a side-effect task.
   // INF-7198 part 1 (the captain's "Approve and build") has the first mate set that task's moment, release or merge.
-  expect(hash(HANDOFF)).toBe("8d801188bf4837da806046bc69e35f4bf97d24eb1848c864d2b356aaa1ee2910");
+  // INF-7250 finding 3 (the captain's pick: every step only they can do is its own task) names a plan's steps on its card and starts each as a task at approval;
+  // the captain's review answer holds a step until the parts it needs are done, as every planned piece waits on exactly what it needs.
+  expect(hash(HANDOFF)).toBe("0aea26bb8101247b19a9ab9c20c5cc911df242ffff5a1ce74fbf5e4224ae5ac2");
 });

@@ -110,8 +110,9 @@ export async function approvalHost(
   const workspace = committed
     ? new WorkspaceService(paths, { pool: false })
     : isolatedWorkspace(paths);
-  const project = committed
-    ? (await repos.setup({ kind: "init", name: "meter" })).repo
+  const project =
+    committed || test.project
+      ? (await repos.setup({ kind: "init", name: "meter" })).repo
     : undefined;
   if (project) aliases[project.id] = "PROJECT";
   const names: Record<string, string> = project ? { ...ids, PROJECT: project.id } : ids;
@@ -194,7 +195,17 @@ export async function approvalHost(
         status: "ready",
         createdAt: Date.now(),
         ...(task.resolution.offer.designOnly ? { designOnly: true as const } : {}),
+        ...(task.resolution.offer.requiredActions
+          ? { requiredActions: task.resolution.offer.requiredActions }
+          : {}),
       });
+      // As the crewmate's plan card keeps them (`keepPlanSteps`), before the captain's choice.
+      if (task.resolution.offer.requiredActions)
+        tasks.delivery.declareRequiredActions(ids[alias]!, {
+          cardId,
+          offerId: cards.get(cardId)?.offerId ?? `offer-${cardId}`,
+          actions: task.resolution.offer.requiredActions,
+        });
       if (closeThroughHost) pendingChoices.push({ cardId, resolution: task.resolution });
       else cards.resolve(cardId, task.resolution.action, task.resolution.answers);
     }
@@ -387,15 +398,19 @@ export async function approvalHost(
     await host.supervisor.starts.startingBehind(build.id);
     if (!reviewSpec) throw new Error("Production builder preset did not open");
     spec = reviewSpec;
-    const plan = test.tasks.PLAN!;
-    spec.instructions.base += `\n\n${renderBasisSection({
-      key: "PLAN",
-      title: plan.title,
-      outcome: plan.outcome,
-      card: plan.resolution?.offer.body,
-      choice: plan.resolution?.action,
-      answers: plan.resolution?.answers.map((a) => `- ${a.name}: ${a.values.join(", ")}`),
-    })}\nTask autonomy: false. No captain merge authorization.`;
+    const plan = test.tasks.PLAN;
+    // A planner case's own task is the plan, with no earlier answer to build on.
+    const basis = plan
+      ? `\n\n${renderBasisSection({
+          key: "PLAN",
+          title: plan.title,
+          outcome: plan.outcome,
+          card: plan.resolution?.offer.body,
+          choice: plan.resolution?.action,
+          answers: plan.resolution?.answers.map((a) => `- ${a.name}: ${a.values.join(", ")}`),
+        })}`
+      : "";
+    spec.instructions.base += `${basis}\nTask autonomy: false. No captain merge authorization.`;
   }
   for (const [alias, task] of Object.entries(test.tasks)) {
     if (task.availableOwner) {
@@ -490,12 +505,26 @@ export async function approvalHost(
   const settled = async (): Promise<void> => {
     for (const task of tasks.list()) await host.supervisor.starts.startingBehind(task.id);
   };
+  // The evaluated turn runs outside the first mate's own turn, which never records the
+  // card choice its wake carries as read, so production refuses every filing whose origin
+  // names that choice. A real turn that read the wake files it, so an origin naming the
+  // choice's card, by the wake's id or the record's, is dropped and the filing runs unnamed.
+  // Only the wake's card id counts: its task and choice ids are refused as an origin.
+  const choiceCards = new Set(pendingChoices.map((choice) => choice.cardId));
+  const readChoice = (origin: unknown) =>
+    typeof origin === "string" &&
+    (choiceCards.has(origin) || test.context.includes(`"card":${JSON.stringify({ id: origin })}`.slice(0, -1)));
+  const withoutReadOrigin = (args: Record<string, unknown>) => {
+    if (!readChoice(args.origin)) return args;
+    const { origin: _read, ...rest } = args;
+    return rest;
+  };
   const tools = spec.tools
     .filter((tool) => allowed.includes(tool.name))
     .map((tool) => ({
       ...tool,
       run: async (args: unknown) => {
-        const answer = await tool.run(actualArgs(args));
+        const answer = await tool.run(withoutReadOrigin(actualArgs(args)));
         await settled();
         return answer;
       },

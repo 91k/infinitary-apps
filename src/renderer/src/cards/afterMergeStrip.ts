@@ -3,6 +3,7 @@ import {
   type AfterMergeShown,
   afterMergeWaitWords,
 } from "@shared/afterMerge";
+import { type Card, type CardAction, mergeEffectOf } from "@shared/cards";
 import * as m from "@shared/i18n/messages.generated";
 import type { RequiredAction } from "@shared/requiredActions";
 import { escapeHtml } from "./prototypeSrcdoc";
@@ -18,15 +19,19 @@ import { escapeHtml } from "./prototypeSrcdoc";
  * starts on its own (INF-2796), each naming who does it: a crewmate, or the
  * first mate for a change in the app itself, which files no task (INF-3060's
  * finding 4). A card with neither has no strip: the empty string.
+ * A card that merges nothing, such as a plan, declares steps only the
+ * captain can do that wait for no merge, so its lead says that instead
+ * (docs/required-actions.md, "A plan's steps").
  * Its look is `AFTER_MERGE_STYLE` in the card's stylesheet.
  */
 export function afterMergeStrip(
   actions: readonly RequiredAction[] = [],
   steps: readonly AfterMergeShown[] = [],
+  merges = true,
 ): string {
   if (!actions.length && !steps.length) return "";
   const text = (words: string) => escapeHtml(words);
-  const requiredLead = m.cardRequiredActionsLead();
+  const requiredLead = merges ? m.cardRequiredActionsLead() : m.cardCaptainStepsLead();
   const lead = (who: "captain" | "crew", words: string) =>
     `<p data-inf-after-merge-lead="${who}">${text(words)}</p>`;
   const yours = actions.length
@@ -55,4 +60,18 @@ export function afterMergeStrip(
         .join("")}</ul></section>`
     : "";
   return `<div class="inf-panel" data-inf-after-merge="">${yours}${crews}</div>`;
+}
+
+/**
+ * Whether a card's steps for the captain wait for its merge, so its strip
+ * leads them with the merge's words (docs/required-actions.md, "A plan's
+ * steps"): a merge button, or the risk only a merge card carries, which it
+ * keeps once its buttons go - the app merging on its own, or a past card,
+ * which keeps no button's effect. The phone's `PhoneCardPane` reads the same
+ * rule.
+ */
+export function stepsWaitForMerge(
+  card: { actions: readonly Pick<CardAction, "id" | "effect">[] } & Pick<Card, "risk">,
+): boolean {
+  return card.risk !== undefined || card.actions.some((action) => mergeEffectOf(action));
 }

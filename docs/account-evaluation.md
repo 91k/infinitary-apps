@@ -94,6 +94,21 @@ In `after-summary` the turn follows a summary of the conversation whose last lin
 Each case's recorded `state` carries what the guide asks of it (`guideAsks`), the cards shown, the starts and the stopped part's status; read the recorded calls beside it, since a refused call answers in text the runner records as a success.
 The same run-sheet approval and Claude-client requirements apply, with the unused builder selection named explicitly.
 
+## Plan steps evaluation
+
+Use `--module scripts/evals/planSteps.ts` for INF-7250 finding 3's first mate case: a plan the captain approved whose card kept one step only they can do, which needs one crew part (the privacy page) done first and which another crew part (the sign-in) needs (`docs/required-actions.md`, "A plan's steps").
+`approved-plan-with-captain-step` serves the production answer-close wake for Approve and build with a compact index; the plan's card and its kept step sit on the disposable record, as a crewmate's plan card keeps them, and the plan belongs to a disposable project whose `repo_id` the records name, so the pieces have a project to be filed in.
+The served words ask the first mate to call `update_task start_steps` on the plan before filing its pieces, to file the piece that needs the step blocked by the step's key, to link the piece the step needs as blocking the step, and to put up no card of its own for the step; the host files the step only on that call and holds its card only on that link.
+Read the recorded calls and the final graph independently: one step task filed by the call, the pieces the model filed, the sign-in piece blocked by the step's key, the privacy page piece blocking the step, and no first mate card asking for the step.
+`tests/plan-steps-eval.test.ts` proves the fixture keeps the step where the call files it, never the model's choice.
+The same run-sheet approval and Claude-client requirements apply, with the unused builder selection named explicitly.
+
+Use `--module scripts/evals/planStepsPlanner.ts` for the planner half, which comes first: `planner-declares-captain-step` seats one read-only crewmate on a plan task with the production crewmate preset and findings that hold one step only the captain can do (a request Google takes only from the project's owner) beside crew work the request needs.
+The served words ask it to declare on its plan card, in `required_actions`, each step only the captain can do and nothing the crew can do.
+The recorded `state` carries `keptSteps`, the steps the host kept on the plan from that card for `start_steps`, and `planCard`, the card as shown; read them beside the recorded calls.
+`tests/plan-steps-eval.test.ts` proves a plan card's declared steps reach `keptSteps`, never the model's choice.
+The same run-sheet approval and Claude-client requirements apply, with the unused first mate selection named explicitly.
+
 ## The Claude crewmate's client
 
 The running app holds the machine's Claude store for a Claude crewmate's client from its start to its exit (the session lease in `docs/claude-client.md`), so the app's own renewal never runs beside the evaluation's Claude clients over a single-use refresh token.
@@ -134,6 +149,7 @@ Crew dispatch opens inert sessions only; it never opens another model session, c
 Tools come from the production seat/crewmate presets, restricted to the fictional graph, crew and cards (builder reviews only get read/report/card tools).
 Coding built-ins, project discovery/setup, schedules, sign-in operations and real-account writes are disconnected.
 Only `settle_task` done, why `answered`, may close a fictional internal answer; merges, discards and releases are refused before execution.
+The evaluated turn runs outside the first mate's own turn, so a filing whose `origin` names the card choice the case's wake carries, by the wake's card id or the record's, has that origin dropped and is filed unnamed, as the turn had read it; an origin naming the wake's task or choice stays refused (`approvalHost`).
 
 The runner records request events, response content/usage/model fields, executed calls and exact returned text, final graph/card state, starts, endings and checksums from an artifact allowlist.
 Credential-shaped text is redacted before writing, string by string before serialization so an escape such as `\n` never hides where a word starts: `Bearer` and its token, `access_token`/`refresh_token` and their values, and `sk-`/`eyJ` keys and tokens only where a word starts and in their real case, so ordinary words such as task-card and task-first stay readable A key that needed redaction takes its value with it.

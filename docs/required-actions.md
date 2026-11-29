@@ -32,7 +32,24 @@ A requirement added after completion creates a new operation, never inherits the
 A changed outstanding requirement or code version changes its generation and invalidates the previous confirmation button.
 An otherwise revised offer with identical requirements preserves its deferred state without another card.
 Prerequisites use existing blocks links; dropped prerequisites never clear a wait.
+A card may leave `prerequisites` out of a step that has none, as a plan's step before any of its tasks exist; the app reads it as an empty list (`declaredRequiredActionsSchema`).
 The blocked action stays visible in its record, but its card appears only when prerequisites finish successfully.
+
+## A plan's steps
+
+A plan can hold a step only the captain can do, such as a purchase, a new account or a request in their name (INF-7250, finding 3).
+A plan card declares such steps in `required_actions`, the same shape a merge card uses, and only the steps the captain alone can give: the plan's author names each one, and the app never judges whose a step is.
+The crewmate's card on an answer task keeps the declaration on the plan as its `requiredActionOffer` and starts nothing (`keepPlanSteps`); a revision of that card replaces the declaration with its own, and one that declares none takes the steps back, so the first mate starts only what the approved card showed.
+The card's strip leads them with "Steps only you can do", on the phone too, since no merge comes first; a card with a merge button, or the risk chart a merge card keeps once its buttons go, leads them with the merge's words (`stepsWaitForMerge`).
+
+Whether the captain's choice approved the plan is the first mate's reading (`docs/orchestrator-contract.md`), so its `update_task start_steps` on the plan's key starts them (`startPlanSteps` in `src/core/tasks/planSteps.ts`, which activates the kept declaration as `activateRequiredActions` does a merged one).
+Each step becomes its own `operation` task with its own card, as a merge's required action does; a second call answers the same tasks and files nothing new, and a `sharedId` the first mate's own required action names joins the same task, so a step never goes up twice.
+The answer names each step's key, and the first mate files every piece that waits on a step blocked by it, by the usual `blocks` links, and links each piece a step needs done first, such as a page a request names, as blocking the step.
+A step's card goes up only once the first mate's turn that started it has ended, so the links that turn makes decide first (`holdStepsForTurn`), and every task blocking it is done (`captainActionReady`); a card already shown when such a link arrives comes back down until that work is done (`holdRequiredAction`), and activating the step again drops only a prerequisite the replaced declaration named, never a link the first mate made.
+A plan saved for later starts its steps only when its build starts, and an abandoned one never does; only a plan, an answer task, takes the call, and a change's required actions still wait for its merge.
+
+A step's card names the open work that waits on it, one catalog line each (`cardRequiredActionWaits`), and the gate sweep redraws the shown card's body when that work changes, since the pieces are filed after the step's card went up.
+Work that waits only on a step reads as waiting on the captain, as work they stopped does (`waitsOnStopped`, `docs/report-sort.md`), so the first mate is not woken to start it.
 
 ## Confirmation and deferral
 

@@ -9,6 +9,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { freshDatabase } from "../../../tests/helpers/database";
 import { InboxStore } from "../storage/inboxStore";
+import { startPlanSteps } from "../tasks/planSteps";
 import { seedTask } from "../tasks/seedTask";
 import { TaskService } from "../tasks/taskService";
 import { IdleLadder, type IdleLadderHost } from "./idleLadder";
@@ -298,6 +299,51 @@ describe("the standing list", () => {
     expect(f.tasks.starts.declareCaptainStop("stable", "firstmate").ok).toBe(true);
     expect(f.read().rows).toMatchObject([
       { kind: "linked-wait", waits: [{ key: release.key, stopped: true }] },
+    ]);
+  });
+
+  // A wait on a step only the captain can do is theirs here as it is on the idle ladder,
+  // so the first mate never asks to start it.
+  it("marks a linked wait on a step only the captain can do as theirs", () => {
+    const f = fixture();
+    seedTask(f.tasks, {
+      id: "gemini-plan",
+      title: "Plan the Gemini sign-in",
+      status: "completed",
+      shape: { kind: "research", deliverable: "answer" },
+      createdAt: T0,
+    });
+    f.tasks.delivery.declareRequiredActions("gemini-plan", {
+      cardId: "card-gemini-plan",
+      offerId: "offer-plan",
+      actions: [
+        {
+          id: "google-request",
+          target: "Google Cloud",
+          title: "Ask Google to verify the app's sign-in",
+          consequence: "Until Google answers, the Gemini sign-in cannot start.",
+          instructions: ["Submit the verification request in the Google Cloud console."],
+          criterion: "Google shows the request as submitted.",
+          prerequisites: [],
+          completion: { kind: "manual", label: "I submitted it" },
+        },
+      ],
+    });
+    f.tasks.close("gemini-plan", { status: "done", reason: "answered", actor: "captain" });
+    const started = startPlanSteps(f.tasks, "gemini-plan");
+    const step = "steps" in started ? started.steps[0] : undefined;
+    if (!step) throw new Error("the plan's step filed no task");
+    seedTask(f.tasks, {
+      id: "sign-in",
+      title: "Add the Gemini sign-in",
+      status: "completed",
+      createdAt: T0,
+    });
+    f.at(1 * HOUR);
+    f.tasks.graph.link(step.id, "sign-in", "blocks", "firstmate");
+    f.at(2 * HOUR);
+    expect(f.read().rows).toMatchObject([
+      { kind: "linked-wait", taskId: "sign-in", waits: [{ taskId: step.id, stopped: true }] },
     ]);
   });
 

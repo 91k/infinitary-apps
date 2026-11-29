@@ -213,6 +213,7 @@ describe("a combine's result on the record", () => {
     expect(batchStatus({ state: "left-out", reason })).toEqual({
       kind: "failed",
       words: BATCH_STATUS_WORDS.leftOut(reason),
+      leftOut: true,
     });
     const repaired = enqueue(record, { ...EXPORT, head: LEGEND.head, at: 6_000 });
     expect(repaired.leftOut).toEqual([]);

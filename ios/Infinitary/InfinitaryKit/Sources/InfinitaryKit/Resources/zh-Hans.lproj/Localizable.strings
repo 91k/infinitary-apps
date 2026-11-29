@@ -1610,6 +1610,7 @@
 "mergedInPull" = "已通过拉取请求 %1$@ 合并";
 "mergedOn" = "已在 %1$@ 上合并";
 "mergedOnItsOwnAt" = "已于 %1$@ 自动合并";
+"mergedOutsideNewerOpen" = "已在 %2$@ 上合并 %1$@ 的批准版本；它因之后的推送仍保持打开，需要新的审查";
 "mergedWhereItLives" = "已在项目托管处合并";
 "mergedWithBatchOn" = "已随批量拉取请求 %1$@ 在 %2$@ 上合并";
 "mergedWithBatchWhereItLives" = "已随批量拉取请求 %1$@ 在项目托管处合并";

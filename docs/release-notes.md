@@ -127,7 +127,7 @@ The captain's INF-6704 plan: the docs site (`docs/docs-site.md`) changes in the 
   An entry that names commits in `covers` need not declare either, and any page it names need only exist, since they may have changed in the commits it covers.
 - **The check.**
   `change` and `batch` (below) read only the note files the change adds.
-  They refuse an entry that should declare and declares neither, a page that is not a hand-written page, and a page whose English file the change did not add or modify; in a batch, the commit that adds the note must edit the page.
+  They refuse an entry that should declare and declares neither, a page that is not a hand-written page, and a page whose English file the change did not add or modify; in a batch, the commit that adds the note must edit the page, or for an outside pull request, the merge that carries it ("The release check").
   The refusal lists the page names.
   Every other check parses the fields by shape only, so renaming a page never breaks an older note, and the packaged catalog leaves both fields out.
 - **Translations** follow the English page through the languages check (`docs/docs-site.md`, "The languages check"), which makes the same change carry all nine.
@@ -167,9 +167,14 @@ It also refuses a missing or wrong docs site declaration in the files the change
 The same step runs the part of `validate` that needs no git history over the real ledger (`ledgerProblems`), so a note with no area, a new `maintenance` note, a visible change with neither picture nor reason, a picture over the caps, or a manifest that no longer matches the record of past releases also fails on its own change rather than at the next alpha.
 `tests/release-notes-ledger.test.ts` runs that part again with main's unit tests.
 A branch built on a held batch's version skips that step (`docs/testing.md`, "A pushed branch"), so the batch's own run reads its note instead: `batch-checks.yml`'s `notes` job runs `node scripts/release-notes.ts batch --base <the main version the batch left>` with full history on the batch's version.
-It refuses a batch with any commit since that version, one per change, that no note or exclusion covers, as `check` counts it for the alpha, and runs `ledgerProblems` the same way, so a held batch's fix with no note of its own fails the batch before it merges.
+It refuses a batch with any change since that version, one commit per change or one merge commit for an outside pull request (below), that no note or exclusion covers, as `check` counts it for the alpha, and runs `ledgerProblems` the same way, so a held batch's fix with no note of its own fails the batch before it merges.
 It reads each change's docs site declaration against the pages that change's own commit edits.
 A batch's regenerated commit is no change of its own: a commit carrying the trailer `Batch-regenerated: phone`, with one parent, whose every file the `.gitattributes` of that parent marks `linguist-generated`, needs no note in the batch or at the alpha (`Repo.regenerated`; `docs/testing.md`, "The swept batch"), and the changes whose sources it follows carry their own.
+An outside contributor's pull request in a batch is one change: the app carries it as one merge commit whose first parent is the batch so far and whose second is the contributor's approved head, with the crew's verified title and body and the trailer `Infinitary-Outside-Pull-Request: <owner>/<repo>#<number>`, and leaves the contributor's commits as they wrote them.
+That merge commit and the commits it brings in through its second parent, those its first parent does not reach, count as one change in the batch and at the alpha (`Repo.commits`, `uncoveredCommits`), covered when the merge commit or any one of those commits adds a note or an exclusion, so a contributor writes no note per commit; the refusal names the merge commit.
+The trailer alone marks such a merge, never its shape or subjects: any other merge commit is no change, and the commits it brings in each count as their own.
+A note the merge commit adds is credited to it, since each merge reads as what it adds to its first parent, and its docs site declaration reads against everything the merge adds to the batch so far, whichever of its commits added the note.
+Its release type comes from the merge commit's subject alone: `scripts/resolve-release.sh` skips the commits it brings in, so a contributor's `feat!:` or free-form subject never numbers a release.
 
 A development or end-to-end build carries a placeholder (`generate --dev`) with an empty pictures folder that never passes `verify-package`; the app reads it as notes unavailable.
 `docs/alpha.md` covers the dispatch inputs and rehearsal.

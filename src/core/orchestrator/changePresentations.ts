@@ -1006,9 +1006,13 @@ export class ChangePresentations {
     branch: string,
     head: string,
     forge: Forge,
+    number?: number,
   ): Promise<{ story: ChangePresentation; region: string }> {
     return this.serial(taskId, async () => {
-      const story = await this.atWidenedAudience(this.publishedStory(taskId, branch, head), forge);
+      const story = await this.atWidenedAudience(
+        this.publishedStory(taskId, branch, head, undefined, number),
+        forge,
+      );
       if (!hostedPresentation(story.destination))
         throw new Error("A batch needs a host that keeps a description.");
       await this.validatePrepared(story, forge, true);

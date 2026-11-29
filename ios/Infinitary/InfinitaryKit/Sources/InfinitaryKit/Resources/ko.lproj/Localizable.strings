@@ -1610,6 +1610,7 @@
 "mergedInPull" = "끌어오기 요청 %1$@에서 병합됨";
 "mergedOn" = "%1$@에서 병합됨";
 "mergedOnItsOwnAt" = "%1$@에 알아서 병합됨";
+"mergedOutsideNewerOpen" = "%2$@에서 %1$@의 승인된 버전을 병합함, 이후 푸시가 있어 열린 상태로 남아 새 검토가 필요함";
 "mergedWhereItLives" = "프로젝트가 있는 곳에서 병합됨";
 "mergedWithBatchOn" = "%2$@에서 일괄 끌어오기 요청 %1$@와 함께 병합됨";
 "mergedWithBatchWhereItLives" = "프로젝트가 있는 곳에서 일괄 끌어오기 요청 %1$@와 함께 병합됨";

@@ -529,6 +529,33 @@ describe("a crewmate's merge cards and refusals", () => {
     ]);
   });
 
+  // Intent: the approved plan for outside pull requests in batches - the click on a reviewed
+  // outside pull request in a batched project puts it in line, so its button says so.
+  it("labels the merge of a reviewed outside pull request its batch will carry as the next batch's", async () => {
+    const h = await crewmateOn();
+    const batched = {
+      id: "mr-1",
+      kind: "github" as const,
+      host: "github.com",
+      owner: "o",
+      name: "r",
+      number: 151,
+      headSha: "4f2a9c1d7e3b8a6f5c0d2e9b1a7c4f3e8d6b2a10",
+      headRepo: "contributor/r",
+      base: "main",
+      branch: "contribution",
+      method: "squash" as const,
+      title: "fix: read the meter on time",
+      batch: true as const,
+      at: 1,
+    };
+    seedDelivery(h.tasks, h.taskId, { mergeReviews: [batched] });
+    await h.emitCard.run(MERGE_REQUEST);
+    expect(h.own()[0]?.actions.find((action) => action.id === "merge")?.label).toBe(
+      "Merge in the next batch",
+    );
+  });
+
   it("keeps a refused completion card on a task that owes one, and nothing on a task that ships no change", async () => {
     const h = await crewmateOn();
     const merge = {

@@ -1610,6 +1610,7 @@
 "mergedInPull" = "已透過 pull request %1$@ 合併";
 "mergedOn" = "已在 %1$@ 合併";
 "mergedOnItsOwnAt" = "已於 %1$@ 自行合併";
+"mergedOutsideNewerOpen" = "已在 %2$@ 合併 %1$@ 的核准版本；它因之後的推送仍保持開啟，需要新的審查";
 "mergedWhereItLives" = "已在專案所在處合併";
 "mergedWithBatchOn" = "已隨批次 %1$@ 在 %2$@ 合併";
 "mergedWithBatchWhereItLives" = "已隨批次 %1$@ 在專案所在處合併";

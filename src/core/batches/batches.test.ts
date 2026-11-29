@@ -519,6 +519,31 @@ describe("merging a batch of several", () => {
     expect(home.place(EXPORT)).toMatchObject({ state: "merged", receipt: { sha: written[1] } });
   });
 
+  // Intent: INF-7279's approved plan, "If merge commits stop being allowed before the batch merges,
+  // the combine leaves the outside change out and its kept approval merges it alone".
+  it("combines again without an outside pull request once the project stops allowing merge commits, and merges the rest", async () => {
+    const home = setup();
+    const outside: BatchChange = { ...EXPORT, number: 111, fork: "lin/meter" };
+    home.approve(PARSER);
+    home.approve(outside);
+    await home.pass();
+    expect(home.members()).toEqual(["t-parser", "t-export"]);
+    home.host.ways = { squash: true, rebase: true, merge: false };
+    home.host.report([passed("build")]);
+    home.host.ready("clean");
+    await home.pass();
+    expect(home.open().hold).toBeUndefined();
+    expect(home.place(outside)).toMatchObject({
+      state: "left-out",
+      reason: LEFT_OUT_WORDS.outsideNoMergeCommit,
+      alone: true,
+    });
+    // No batch carries it now, so its reading has no failed batch check to stop its merge alone.
+    expect(home.batches.status(REPO, outside.taskId, outside.head)).toBeUndefined();
+    expect(home.heard.settled).toContainEqual(["t-export"]);
+    expect(home.members()).toEqual(["t-parser"]);
+  });
+
   it("holds where the project allows only squash merges, says so once, and merges once it allows another", async () => {
     const home = await batchOfTwo({ squash: true, rebase: false, merge: false });
     home.host.report([passed("build")]);

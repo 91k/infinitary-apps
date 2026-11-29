@@ -1610,6 +1610,7 @@
 "mergedInPull" = "Mesclada na solicitação de pull %1$@";
 "mergedOn" = "Mesclada no %1$@";
 "mergedOnItsOwnAt" = "Mesclada por conta própria às %1$@";
+"mergedOutsideNewerOpen" = "Versão aprovada de %1$@ mesclada no %2$@; ela continua aberta com um envio posterior que precisa de uma nova revisão";
 "mergedWhereItLives" = "Mesclada onde o projeto fica";
 "mergedWithBatchOn" = "Mesclada com o lote %1$@ no %2$@";
 "mergedWithBatchWhereItLives" = "Mesclada com o lote %1$@ onde o projeto fica";

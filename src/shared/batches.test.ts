@@ -43,6 +43,14 @@ describe("the merge a batch takes, from what the project's host allows", () => {
     expect(mergeWayFor({ squash: false, rebase: true, merge: true }, 1)).toBe("rebase");
     expect(mergeWayFor({ squash: false, rebase: false, merge: true }, 1)).toBe("merge");
   });
+
+  // Intent: the plan for outside pull requests joining the merge batch: only a merge commit
+  // keeps a contributor's own commits, so the host reads their pull request merged.
+  it("merges a batch holding an outside pull request with a merge commit, a batch of one too", () => {
+    expect(mergeWayFor(EVERY_WAY, 1, true)).toBe("merge");
+    expect(mergeWayFor(EVERY_WAY, 3, true)).toBe("merge");
+    expect(mergeWayFor({ squash: true, rebase: true, merge: false }, 2, true)).toBeUndefined();
+  });
 });
 
 describe("a by-hand answer to a held batch", () => {

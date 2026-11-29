@@ -251,6 +251,12 @@ export type DeliveryFacts =
        * where the captain's approval still covers that version (INF-5097).
        */
       kind: "batch-sent-back";
+      /**
+       * The change is an outside pull request the task reviewed: its author
+       * repairs it, after a reply the captain's click sends (docs/forge.md,
+       * "An outside pull request in a batch").
+       */
+      outside?: true;
       /** Earlier send-backs of the same change, oldest first. */
       earlier?: SentBackFacts[];
       /** The kept approval's line and what clears it; absent when no approval covers the version. */
@@ -373,6 +379,9 @@ export const BATCH_SENT_BACK_WORDS = {
   once: "This change has been sent back once, this time: no earlier send-back is on its record.",
   reproof:
     "Run at the repaired version the checks your project's rules name for a change sent back from its batch, and the checks that never ran on it, and let them finish before you declare the repair with check_change conflictRepair or put up a new merge card for it: a repair declared with impact none rejoins the next batch with no card, and a batch can be the first place many of a project's tests run, so a repair that re-proves only the failure named can be sent back again.",
+  // i18n-exempt: served to a crewmate, never shown to a person (docs/i18n.md, "What stays English")
+  outside:
+    "This change is a contributor's pull request, so its author repairs it, never you on their branch. Read the failed checks and name what in their code fails, then draft a reply asking them for changes, following the project's own method for outside pull requests, and show it on a card: it goes to their pull request only on the captain's click. Their next version needs a new review with check_change pull and a new merge card.",
 } as const;
 
 function renderBatchSentBack(facts: Extract<WakeFacts, { kind: "batch-sent-back" }>): string {
@@ -397,11 +406,15 @@ function renderBatchSentBack(facts: Extract<WakeFacts, { kind: "batch-sent-back"
       ? ` ${BATCH_SENT_BACK_WORDS.neverRan(facts.notRun)}`
       : "";
   // A change that left the line for a moved project address carries no batch checks:
-  // there is nothing of the batch's to re-prove.
-  const reproof = facts.failed === undefined ? "" : ` ${BATCH_SENT_BACK_WORDS.reproof}`;
-  const next = facts.approval
-    ? ` Repair it on your branch and push. ${facts.approval}`
-    : " Repair it on your branch, push and confirm its story, then put up a new merge card for the new version: once approved it joins the project's next batch.";
+  // there is nothing of the batch's to re-prove. An outside pull request's author repairs it,
+  // and its next version takes a new review, so no repair of the crew's rejoins the batch.
+  const reproof =
+    facts.failed === undefined || facts.outside ? "" : ` ${BATCH_SENT_BACK_WORDS.reproof}`;
+  const next = facts.outside
+    ? ` ${BATCH_SENT_BACK_WORDS.outside}`
+    : facts.approval
+      ? ` Repair it on your branch and push. ${facts.approval}`
+      : " Repair it on your branch, push and confirm its story, then put up a new merge card for the new version: once approved it joins the project's next batch.";
   const reason = facts.reason.trim();
   const ended = /[.!?]["')]?$/.test(reason) ? reason : `${reason}.`;
   return `Your change at ${facts.head} ${BATCH_SENT_BACK_WORDS.opening}${facts.change ? `, ${facts.change},` : ""} with this reason: ${ended}${before}${failed}${never} The other changes of that batch go on without it.${reproof}${next}`;

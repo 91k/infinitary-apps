@@ -1610,6 +1610,7 @@
 "mergedInPull" = "Se fusionó en la solicitud de incorporación de cambios %1$@";
 "mergedOn" = "Se fusionó en %1$@";
 "mergedOnItsOwnAt" = "Se fusionó por su cuenta a las %1$@";
+"mergedOutsideNewerOpen" = "Se fusionó la versión aprobada de %1$@ en %2$@; sigue abierta con un envío posterior que necesita una nueva revisión";
 "mergedWhereItLives" = "Se fusionó donde se aloja el proyecto";
 "mergedWithBatchOn" = "Se fusionó con el lote %1$@ en %2$@";
 "mergedWithBatchWhereItLives" = "Se fusionó con el lote %1$@ donde se aloja el proyecto";

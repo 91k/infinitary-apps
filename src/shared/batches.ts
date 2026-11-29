@@ -26,6 +26,14 @@ export const batchChangeSchema = z.object({
   /** Its own pull request, where it has one; closed with a link once the batch merges. */
   number: z.number().int().positive().optional(),
   /**
+   * The repository an outside pull request comes from (`owner/name`), whose
+   * approved head the batch carries unchanged as a merge commit's second
+   * parent, so the host reads that pull request merged once the batch merges
+   * and its author keeps their own commits (docs/forge.md, "An outside pull
+   * request in a batch"). `number` names it, and is never closed with a note.
+   */
+  fork: z.string().optional(),
+  /**
    * The branch its own pull request targets, when that is not the default
    * branch: a change stacked on another. It joins a batch only once that
    * branch's work is already in, so a batch never carries unapproved work.
@@ -267,6 +275,12 @@ export const batchLeftOutSchema = z.object({
    * since the rebuilt version goes in line behind it.
    */
   rebuild: z.object({ head: z.string(), branch: z.string() }).optional(),
+  /**
+   * An outside pull request left out because the project stopped allowing
+   * merge commits: no batch carries it, so it has no batch check, and its
+   * kept approval merges it alone (docs/forge.md, "An outside pull request in a batch").
+   */
+  alone: z.literal(true).optional(),
 });
 export type BatchLeftOut = z.infer<typeof batchLeftOutSchema>;
 
@@ -434,6 +448,8 @@ export type BatchStatus = {
   words: string;
   /** The batch's pull request. */
   link?: string;
+  /** Left out of its batch, rather than failed by its batch's checks; its words say why. */
+  leftOut?: true;
 };
 
 /**
@@ -457,6 +473,7 @@ export type BatchCheckFact = {
   kind?: BatchStatus["kind"];
   words?: string;
   link?: string;
+  leftOut?: true;
   /**
    * Every time the task's change was sent back from its batch, at any
    * version, oldest first: a version not in line yet carries them too.
@@ -506,12 +523,21 @@ export const SQUASH_ONLY_WORDS =
   "Batched pull requests are not offered for this project: it allows only squash merges, and a batch keeps one commit for each change.";
 
 /**
- * The merge a batch takes, from what the host allows. A batch of one merges
- * as that change's pull request does, by squash, where the project allows
- * it. A batch of several keeps one commit per change: a rebase merge where
- * allowed, a merge commit otherwise. Undefined when no allowed merge fits.
+ * The merge a batch takes, from what the host allows. A batch holding an
+ * outside pull request (`outside`) merges with a merge commit alone, a batch
+ * of one included: a squash or a rebase would write new commits in place of
+ * its author's, and the host would not read that pull request merged. A
+ * batch of one otherwise merges as that change's pull request does, by
+ * squash, where the project allows it. A batch of several keeps one commit
+ * per change: a rebase merge where allowed, a merge commit otherwise.
+ * Undefined when no allowed merge fits.
  */
-export function mergeWayFor(ways: MergeWays, members: number): MergeWay | undefined {
+export function mergeWayFor(
+  ways: MergeWays,
+  members: number,
+  outside = false,
+): MergeWay | undefined {
+  if (outside) return ways.merge ? "merge" : undefined;
   if (members === 1 && ways.squash) return "squash";
   if (ways.rebase) return "rebase";
   if (ways.merge) return "merge";

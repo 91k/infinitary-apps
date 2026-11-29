@@ -563,6 +563,14 @@ export interface Forge {
   /** Close a change with a note saying where its work went. */
   closeWithNote?(change: ForgeChange, note: string): Promise<void>;
   /**
+   * Approve pull request `number` at version `head` with a review that says
+   * nothing more, under the person's own sign-in: what an outside pull
+   * request's author sees at the captain's click when it joins the next
+   * batch (docs/forge.md, "An outside pull request in a batch"). Sent once;
+   * the caller never repeats one whose outcome is unknown.
+   */
+  approveChange?(number: number, head: string): Promise<void>;
+  /**
    * The pull request by its number, open or not, with whether it may merge
    * now: the pinned read a kept merge approval runs on. Absent on a kind
    * with no pull requests.

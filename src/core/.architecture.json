@@ -1610,7 +1610,12 @@
     {
       "from": "batches",
       "to": "git",
-      "why": "writes one commit per change and pushes the batch branch"
+      "why": "writes one commit per change, or one merge commit over an outside pull request, and pushes the batch branch"
+    },
+    {
+      "from": "batches",
+      "to": "releaseNotes",
+      "why": "marks an outside pull request's merge commit with the trailer the release check reads"
     },
     {
       "from": "update",

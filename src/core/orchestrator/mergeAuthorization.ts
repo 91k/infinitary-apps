@@ -25,6 +25,7 @@ import type {
 import { TaskGraph } from "../tasks/taskGraph";
 import type { TaskService } from "../tasks/taskService";
 import type { PrOutcome } from "./changeMerge";
+import { BATCH_SENT_BACK_WORDS } from "./deliveryWakes";
 import { publicationRepo } from "./publicationRepo";
 import type { WakeBody } from "./wakes";
 
@@ -348,6 +349,14 @@ export function coveringApproval(
  */
 export type CoveredFailure = "none" | "checks" | "batch";
 
+/**
+ * The step for a contributor's pull request its batch left out
+ * (docs/forge.md, "An outside pull request in a batch"): nothing in their
+ * code failed, so no changes are asked of them.
+ */
+export const COVERED_OUTSIDE_LEFT_OUT_STEP =
+  "Put up no merge card and ask the contributor for no changes: their pull request was left out of its batch, as the batch check's words say, and nothing in their code failed. Where it no longer combines, bring it up to date on the author's branch where they allow edits and declare that update with check_change conflictRepair, impact none; where their branch moved past the approved version, that newer version needs a new review with check_change pull and a new merge card.";
+
 export const COVERED_BATCH_STEP =
   "Put up no merge card: this version's batch failed with it alone, sent it back or left it out, as the batch check's words say, and no checks override passes a batch, so there is no Merge anyway. Fix the cause in a new version and declare it with check_change conflictRepair: with impact none the approval goes ahead without a new card and the new version joins the project's next batch once its checks pass; with changed-work the approval ends and you put up a new merge card.";
 
@@ -358,9 +367,17 @@ export const COVERED_BATCH_STEP =
  * a change its batch failed, sent back or left out (FAILED_BATCH_NOTE); or nothing,
  * since the app runs the merge once nothing holds it.
  */
-export function coveredNextStep(kept: MergeAuthorization, failure: CoveredFailure): string {
+export function coveredNextStep(
+  kept: MergeAuthorization,
+  failure: CoveredFailure,
+  outside?: "failed" | "left-out",
+): string {
   if (outstandingGuidance(kept) !== undefined)
     return "Put up no merge card: declare the impact of the captain's newer words with check_change captainGuidance instead.";
+  // An outside pull request's author repairs what their code fails; the reply asking them goes
+  // on the captain's click. One left out failed nothing of theirs.
+  if (failure === "batch" && outside === "left-out") return COVERED_OUTSIDE_LEFT_OUT_STEP;
+  if (failure === "batch" && outside) return BATCH_SENT_BACK_WORDS.outside;
   if (failure === "batch") return COVERED_BATCH_STEP;
   if (failure === "checks")
     return "Put up no merge card: the approval waits for these checks. Push a fix and declare it with check_change conflictRepair, record a rerun with check_change rerun, or, when it is a Merge anyway case, report it naming each failed check and your diagnosis so the first mate records the captain's override; the approval then goes ahead without a new card.";

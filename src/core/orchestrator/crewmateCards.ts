@@ -1411,13 +1411,18 @@ export class CrewmateCards {
     const review = declaredMerge.review
       ? this.mergeReviewOf(taskId, declaredMerge.review)
       : undefined;
+    const reviewed = declaredMerge.review
+      ? review
+      : this.options.tasks.get(taskId)?.delivery?.checkTarget;
     const merge: EmittedAction = {
       id: "merge",
       label: review?.skips
         ? SKIP_RULES_MERGE_WORDS
-        : declaredMerge.review
-          ? MERGE_WORDS["merge-pr"]
-          : mergeWordsFor(this.host.taskDelivery(taskId), this.inOwnBatch(taskId)),
+        : reviewed?.batch
+          ? MERGE_WORDS.batch
+          : declaredMerge.review
+            ? MERGE_WORDS["merge-pr"]
+            : mergeWordsFor(this.host.taskDelivery(taskId), this.inOwnBatch(taskId)),
       default: true,
       effect: declaredMerge,
     };

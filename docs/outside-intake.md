@@ -254,6 +254,7 @@ The first mate reads none of the pull request's words, so the review's goal carr
 
 The review's crewmate first confirms on GitHub that the pull request carries `accepted` and that every check passed on its newest version; if not, it shows a note saying which, and stops.
 It reads the code and GitHub's runs, runs nothing from the change on the project's machines or the maintainer's computers, and shows a merge card with `asks_first` (`docs/public-ci.md`, "How an outside pull request moves").
+On a project that merges in batches, `check_change pull`'s answer says whether the click puts it in line for the next batch, with one approving review sent at once under the maintainer's sign-in, or merges it alone (`docs/forge.md`, "An outside pull request in a batch"); a reply the review drafts promises neither a merge nor a date.
 For a pull request labeled `edits checks`, it first shows the maintainer those check files on a card, since that pull request's runs wait for the maintainer's approval on GitHub.
 
 ### Carrying it to the merge
@@ -279,7 +280,8 @@ When both hold, the review's crewmate:
    A check that fails because of the update is the crew's to fix the same way; one that fails because of the author's change sends the pull request back to its author ("Check starts").
 6. Once every check passed, publishes the story at the new version, saying that the crew brought it up to date and what that changed, and shows one merge card with `asks_first`.
 
-If `main` moves again after the maintainer's click and GitHub refuses the merge, the crewmate repeats steps 1 to 3 and declares the update with `check_change` `conflictRepair` and impact `none`: the host keeps the click's approval for that update and merges it once its checks pass (`docs/forge.md`, "A requested merge").
+If `main` moves again after the maintainer's click and GitHub refuses the merge, or the batch leaves the pull request out for a clash, the crewmate repeats steps 1 to 3 and declares the update with `check_change` `conflictRepair` and impact `none`: the host keeps the click's approval for that update and merges it once its checks pass (`docs/forge.md`, "A requested merge").
+A batch that fails because of the author's change sends it back to the review, which shows the maintainer a `changes-requested` reply on a card naming the failed checks and sends it only on their click; the author's next version needs a new review and a new click.
 An author's own later push needs a new review and a new click.
 Run approvals for an author's own new versions stay on the intake round's card ("Check starts"), and every merge stays the maintainer's click.
 

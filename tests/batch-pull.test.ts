@@ -842,6 +842,8 @@ describe("main's check sorting a push that merged a batch pull request", () => {
 
   it("reads the merged pull request, its files and its own run from GitHub", async () => {
     const merge = "5d8e2c1b0a9f8e7d6c5b4a3f2e1d0c9b8a7f6e5d";
+    // An outside pull request the batch carried, which GitHub may name with the batch's merge.
+    let carried: object[] = [];
     const github = {
       rest: {
         repos: {
@@ -849,6 +851,7 @@ describe("main's check sorting a push that merged a batch pull request", () => {
             data:
               commit_sha === merge
                 ? [
+                    ...carried,
                     {
                       number: rehearsal.number,
                       merge_commit_sha: merge,
@@ -892,6 +895,18 @@ describe("main's check sorting a push that merged a batch pull request", () => {
     expect(await readMainPush(github, repo, { ...push, tree: "d".repeat(40) })).toEqual({
       kind: "full",
     });
+    // Intent: INF-7279's approved plan, a batch carrying an outside pull request merges as the
+    // batch it is: its push reuses the batch's own run, never left to the next batch as an outside merge.
+    carried = [
+      {
+        number: 111,
+        merge_commit_sha: merge,
+        head: { ref: "patch-1", sha: "f".repeat(40), repo: { full_name: "someone/infinitary" } },
+        base: { ref: "main", repo: { full_name: REPOSITORY } },
+      },
+    ];
+    expect(await readMainPush(github, repo, push)).toEqual({ kind: "covered", run: rehearsal.run });
+    carried = [];
     // A fork's branch of that name is no batch: main's sort reads it as an
     // outside pull request (below).
     // A commit that merged no pull request is checked in full.

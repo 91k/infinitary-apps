@@ -920,7 +920,7 @@ A merge card's click, for the task's own change or a reviewed pull request, read
 A project that allows none of them holds the merge with nothing sent, and the click's answer names the project's settings to change.
 `putIn` has no way of its own to fall back on: every caller passes the way it read, and GitHub and GitLab refuse one that was not read.
 The verified story supplies the fork's squash commit title, summary and breaking-change footer, without renaming the contributor's request.
-The captain's click merges the reviewed version as its own pull request, under the crew's title, on a batched project too: a pull request named by number joins no batch.
+The captain's click merges the reviewed version as its own pull request, under the crew's title, except where it joins the next batch ("An outside pull request in a batch"): another pull request named by number joins no batch.
 Fork stories carry their pull request number beside their branch in the ledger, so a fork using the task's branch name cannot share its story.
 A merge and its attachment receipts read that request's ledger explicitly, even when another change is selected.
 Comment reads use the gateway's smaller-page recovery when a long thread exceeds its response limit.
@@ -1093,7 +1093,7 @@ Batched pull requests is off by default, and a project chooses it in Settings â†
 The choice exists only while the Batched pull requests runbook is on, which starts off: until it is turned on in Settings â†’ Runbooks, Settings does not list or mention the choice, and choosing it is refused with `BATCHES_OFF_REFUSAL` (`docs/runbooks.md`, "Built-ins").
 A project already on batched pull requests keeps the choice and keeps the runbook on.
 A person reads it as "batched pull requests" in Settings and "Batched pull request" on a task (`PROJECT_DELIVERY_WORDS`, `POLICY_DELIVERY_WORDS`).
-The app combines the approved changes at home into one batch pull request per project, one commit for each change, and merges it once its checks pass.
+The app combines the approved changes at home into one batch pull request per project, one commit for each change, or one merge commit over an outside pull request ("An outside pull request in a batch"), and merges it once its checks pass.
 Nothing is written into the project for it: no workflow, status, label or issue.
 The typed fact that chooses it is the batched delivery on a host that takes a batch pull request (`ownsBatches`, `hostTakesBatches`, `src/shared/repos.ts`).
 A project whose host takes none is refused the choice with its reason (`BATCH_HOST_REFUSAL`).
@@ -1188,7 +1188,7 @@ A project's record has one writer at a time: a pass keeps the record it read thr
 Checks all passed or skipped, with the host reading the pull request as mergeable, merge it; a reading where no check ran, none at all or only skipped ones, counts as passed only where every member's version was declared to run none.
 On GitHub the batch's checks are the runs its pull request and the push of its own branch started, so a project can check a batch by either, telling it by the branch's `infinitary-batch/` prefix (`GitHubChecks.scopeWorkflows`).
 A pull request the host reads as behind or conflicting is combined again onto the default branch as it is now.
-The merge keeps one commit per change (`mergeWayFor`, `src/shared/batches.ts`).
+The merge keeps one commit per change (`mergeWayFor`, `src/shared/batches.ts`); a batch holding an outside pull request takes a merge commit ("An outside pull request in a batch").
 A batch of one merges as that change's pull request does, by squash, where the project allows it.
 A batch of several takes a rebase merge where allowed and a merge commit otherwise; on GitLab that is a merge without squash, which keeps every commit under each of its merge methods.
 The merges a project allows are read where it lives (`Forge.mergeWays`): GitHub's merge buttons narrowed by the default branch's rules, the one way of a merge queue among them (`waysUnderRules`, `src/core/forge/mergeWays.ts`), GitLab's squash setting, the merge strategies Bitbucket's main branch allows, and those a Bitbucket Data Center repository enables.
@@ -1222,10 +1222,37 @@ A pull request can trail its pushed branch for a moment, so a pass that reads th
 A branch at a version the record never kept, such as a push whose record was lost in a crash or a commit someone else pushed there, is combined over with a lease on the version just read, so nothing but an approved change merges through it, less the one generated commit the project's own checks may push on it ("A generated commit").
 The record is local to this home: a batch waits while the app is closed, and nothing merges it meanwhile.
 The first pass after a start reconciles each open batch from the host: a pull request merged meanwhile is recorded with its receipts, one closed without a merge puts its changes back in line, and a branch pushed with no pull request yet is read before one is opened.
-Another person's pull request is untouched: one the captain reviews merges as its own pull request through the merge review ("A requested merge").
-It merges at the captain's click and joins no batch, and so does a contribution through a fork (`ChangeContext.ownBatch`).
+Another person's pull request is untouched: one the captain reviews merges as its own pull request through the merge review ("A requested merge"), at the captain's click, unless it comes from outside the project and joins the next batch ("An outside pull request in a batch").
+The person's own contribution through a fork joins no batch (`ChangeContext.ownBatch`).
 
 Evidence: `src/core/batches/line.test.ts`, `combine.test.ts` and `combine.held.test.ts` (real git against a bare repository) and `batches.test.ts`, `batches.held.test.ts` and `batches.trial.test.ts` (a held batch's early run with its fix); `src/shared/batches.test.ts`; `batches.unconfirmed.test.ts`; `src/core/forge/providers/github/batches.test.ts`, `gitlab/batches.test.ts`, `bitbucket/bitbucketForge.test.ts` and `mergeWays.test.ts`; `src/core/orchestrator/ownBatchChange.test.ts`, `ownBatchChange.held.test.ts`, `ownBatches.test.ts` and `mergeReviews.test.ts` (a pull request named by number); and the journeys `tests/e2e/own-batches.spec.ts` on GitHub, `tests/e2e/gitlab-own-batches.spec.ts` on GitLab and `tests/e2e/bitbucket-own-batches.spec.ts` on Bitbucket, whose last batch goes through Bitbucket's merge queue.
+
+### An outside pull request in a batch
+
+A reviewed pull request from another repository joins the project's next batch at the captain's click, instead of merging alone, when three things hold as its review reads them (`MergeReviews.joinsBatch`, `MergeReview.batch`): the task's own project is batched on GitHub, its default branch's rules allow a merge commit (`waysUnderRules`), and the pull request targets that branch.
+`check_change pull` says which: its answer tells the crewmate the click puts it in line, so its comment for the contributor may say an approved change waits for the next batch, or that it merges alone; the merge card reads as a batched change's ("Merge in the next batch").
+Every other outside pull request merges alone as before, and so does any on GitLab or Bitbucket.
+
+At the click the app runs every gate a merge alone runs, reads the project's merges again, and makes the last look before anything is sent.
+It then sends one approving review with no words to the pull request at the approved version, under the captain's sign-in (`Forge.approveChange`), so its author sees the approval at once; the review is marked on the merge review before it goes out (`MergeReview.approval`) and never sent again, whatever came back.
+The approved version goes in line with its number and source repository (`BatchChange.number`, `BatchChange.fork`), carrying the crew's story title and words; the saved-story card's merge and a merge card naming the review do the same (`ChangeMerge.outsideInLine`).
+A project that stopped allowing merge commits by the click merges it alone, with no approving review.
+
+The combine reads its approved head from the host's own pull request ref (`refs/pull/<n>/head`) and leaves it out as moved unless the ref is at that version (`combineOutside` in `combine.ts`).
+It writes one merge commit on the batch so far: the batch as its first parent, the approved head as its second, the crew's title and story words and a trailer naming the pull request (`Infinitary-Outside-Pull-Request: owner/name#n`, `OUTSIDE_PULL_REQUEST_TRAILER`), under the name the project folder's own git settings give, as GitHub's merge commits carry their merger's.
+None of its author's commits is written again, so each keeps its id, author, message, date and any signature.
+A clash leaves it out as with any change, never rebuilt on the batch, which would put the batch's commits on its author's branch; its review crewmate brings it up to date on the author's branch, where the author allows edits, and declares that update with `check_change conflictRepair`, impact none.
+A project that stops allowing merge commits while the change waits, even after the combine, has the batch combined again without it (`LEFT_OUT_WORDS.outsideNoMergeCommit`), marked as merging alone (`BatchLeftOut.alone`): no batch carries it, so its reading has no batch check, and its kept approval then merges it alone while the rest of the batch goes on.
+The batch's description names each outside pull request by number, so GitHub shows the batch in its timeline (`BATCH_DESCRIPTION_WORDS.outside`).
+
+A batch holding an outside pull request merges with a merge commit, a batch of one included (`mergeWayFor`): a squash or rebase would write new commits, and GitHub marks a pull request merged when its head commits reach the default branch through another pull request.
+After the merge its pull request is not closed with a note, since GitHub reads it merged; its review task's kept approval reads the batch's receipt and closes as merged.
+A push by its author after the combine leaves the approved commits in the batch and their pull request open with only the newer ones, which need a new review and click: the merge answer tells the review task so, and the task's merge line tells the captain (`ChangeMerge.outsidePlace`).
+A batch its own code fails sends it back to its review task, which drafts a reply asking its author for changes and shows it on a card; the reply goes only on the captain's click (`batch-sent-back` with `outside`).
+The review task's check watch follows the batch as it does a change of the person's own, so a failed batch of one wakes that task with the same step (`coveredNextStep`).
+One left out of its batch failed nothing in its author's code, so that wake asks them for no changes and names the step for its reason: bring it up to date on the author's branch, or review a newer version its author pushed (`COVERED_OUTSIDE_LEFT_OUT_STEP`, `BatchStatus.leftOut`).
+
+Evidence: `src/core/batches/combine.outside.test.ts` (real git with a pull request ref), `src/shared/batches.test.ts`, `src/core/orchestrator/mergeReviews.outside.test.ts` and `src/core/forge/providers/github/batches.test.ts` (the approving review).
 
 ### A generated commit
 

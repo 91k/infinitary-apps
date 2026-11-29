@@ -2788,6 +2788,9 @@
                         "exclusiveMinimum": 0,
                         "maximum": 9007199254740991
                       },
+                      "fork": {
+                        "type": "string"
+                      },
                       "base": {
                         "type": "string"
                       },
@@ -2906,6 +2909,9 @@
                             "type": "integer",
                             "exclusiveMinimum": 0,
                             "maximum": 9007199254740991
+                          },
+                          "fork": {
+                            "type": "string"
                           },
                           "base": {
                             "type": "string"
@@ -3107,6 +3113,9 @@
                                 "exclusiveMinimum": 0,
                                 "maximum": 9007199254740991
                               },
+                              "fork": {
+                                "type": "string"
+                              },
                               "base": {
                                 "type": "string"
                               },
@@ -3271,6 +3280,10 @@
                           "head",
                           "branch"
                         ]
+                      },
+                      "alone": {
+                        "type": "boolean",
+                        "const": true
                       }
                     },
                     "required": [
@@ -3983,6 +3996,9 @@
                           "exclusiveMinimum": 0,
                           "maximum": 9007199254740991
                         },
+                        "fork": {
+                          "type": "string"
+                        },
                         "base": {
                           "type": "string"
                         },
@@ -4101,6 +4117,9 @@
                               "type": "integer",
                               "exclusiveMinimum": 0,
                               "maximum": 9007199254740991
+                            },
+                            "fork": {
+                              "type": "string"
                             },
                             "base": {
                               "type": "string"
@@ -4302,6 +4321,9 @@
                                   "exclusiveMinimum": 0,
                                   "maximum": 9007199254740991
                                 },
+                                "fork": {
+                                  "type": "string"
+                                },
                                 "base": {
                                   "type": "string"
                                 },
@@ -4466,6 +4488,10 @@
                             "head",
                             "branch"
                           ]
+                        },
+                        "alone": {
+                          "type": "boolean",
+                          "const": true
                         }
                       },
                       "required": [
@@ -5526,6 +5552,9 @@
                       "exclusiveMinimum": 0,
                       "maximum": 9007199254740991
                     },
+                    "fork": {
+                      "type": "string"
+                    },
                     "base": {
                       "type": "string"
                     },
@@ -5644,6 +5673,9 @@
                           "type": "integer",
                           "exclusiveMinimum": 0,
                           "maximum": 9007199254740991
+                        },
+                        "fork": {
+                          "type": "string"
                         },
                         "base": {
                           "type": "string"
@@ -5845,6 +5877,9 @@
                               "exclusiveMinimum": 0,
                               "maximum": 9007199254740991
                             },
+                            "fork": {
+                              "type": "string"
+                            },
                             "base": {
                               "type": "string"
                             },
@@ -6009,6 +6044,10 @@
                         "head",
                         "branch"
                       ]
+                    },
+                    "alone": {
+                      "type": "boolean",
+                      "const": true
                     }
                   },
                   "required": [
@@ -12756,6 +12795,9 @@
                       "exclusiveMinimum": 0,
                       "maximum": 9007199254740991
                     },
+                    "fork": {
+                      "type": "string"
+                    },
                     "base": {
                       "type": "string"
                     },
@@ -12874,6 +12916,9 @@
                           "type": "integer",
                           "exclusiveMinimum": 0,
                           "maximum": 9007199254740991
+                        },
+                        "fork": {
+                          "type": "string"
                         },
                         "base": {
                           "type": "string"
@@ -13075,6 +13120,9 @@
                               "exclusiveMinimum": 0,
                               "maximum": 9007199254740991
                             },
+                            "fork": {
+                              "type": "string"
+                            },
                             "base": {
                               "type": "string"
                             },
@@ -13239,6 +13287,10 @@
                         "head",
                         "branch"
                       ]
+                    },
+                    "alone": {
+                      "type": "boolean",
+                      "const": true
                     }
                   },
                   "required": [

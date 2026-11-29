@@ -13,7 +13,7 @@ import {
 } from "../forge";
 import { composedName } from "../workspace/naming";
 import type { BatchesOptions } from "./batches";
-import { type BatchLimits, batchDescription } from "./description";
+import { BATCH_DESCRIPTION_WORDS, type BatchLimits, batchDescription } from "./description";
 import { BATCH_WORDS } from "./words";
 
 /**
@@ -203,9 +203,23 @@ export class BatchStories {
     const stories = await Promise.all(
       open.members.map((member) => this.host.options.story(member, forge).catch(() => undefined)),
     );
+    // Named by number, so the host links the batch from each outside pull request it carries.
+    const outside = open.members.flatMap((member) =>
+      member.fork !== undefined && member.number !== undefined
+        ? [
+            forge.label({
+              number: member.number,
+              branch: member.branch,
+              headSha: member.head,
+              url: null,
+            }),
+          ]
+        : [],
+    );
+    const carried = outside.length ? BATCH_DESCRIPTION_WORDS.outside(outside) : undefined;
     if (open.members.length === 1)
       return {
-        body: [stories[0]?.projectText, stories[0]?.region].filter(Boolean).join("\n\n"),
+        body: [stories[0]?.projectText, carried, stories[0]?.region].filter(Boolean).join("\n\n"),
         comments: [],
         missing: stories[0] ? [] : open.members,
       };
@@ -216,6 +230,7 @@ export class BatchStories {
       })),
       this.limits(forge),
       trial ? open.members.at(-1)?.title : undefined,
+      carried,
     );
     return {
       body,

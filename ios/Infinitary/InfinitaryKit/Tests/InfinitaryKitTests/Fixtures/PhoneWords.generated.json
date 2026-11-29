@@ -1505,6 +1505,7 @@
   {"said":{"m":"mergedInPull","a":{"change":"‹change›"}},"words":"Merged in pull request ‹change›"},
   {"said":{"m":"mergedOn","a":{"place":"‹place›"}},"words":"Merged on ‹place›"},
   {"said":{"m":"mergedOnItsOwnAt","a":{"at":"‹at›"}},"words":"Merged on its own at ‹at›"},
+  {"said":{"m":"mergedOutsideNewerOpen","a":{"change":"‹change›","place":"‹place›"}},"words":"Merged the approved version of ‹change› on ‹place›; it stays open with a later push that needs a new review"},
   {"said":{"m":"mergedWhereItLives"},"words":"Merged where the project lives"},
   {"said":{"m":"mergedWithBatchOn","a":{"change":"‹change›","place":"‹place›"}},"words":"Merged with batch ‹change› on ‹place›"},
   {"said":{"m":"mergedWithBatchWhereItLives","a":{"change":"‹change›"}},"words":"Merged with batch ‹change› where the project lives"},

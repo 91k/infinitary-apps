@@ -8,6 +8,7 @@
   "mergedInPull": "プルリクエスト {change} でマージしました",
   "mergedOn": "{place} でマージしました",
   "mergedOnItsOwnAt": "{at} に自動でマージ",
+  "mergedOutsideNewerOpen": "{place} で {change} の承認済みバージョンをマージしました。後のプッシュがあるため開いたままで、新しいレビューが必要です",
   "mergedWhereItLives": "プロジェクトの保管先でマージしました",
   "mergedWithBatchOn": "{place} で一括プルリクエスト {change} と一緒にマージしました",
   "mergedWithBatchWhereItLives": "プロジェクトの保管先で一括プルリクエスト {change} と一緒にマージしました"

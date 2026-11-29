@@ -19,6 +19,7 @@ import {
   coveredNextStep,
   standInFront,
   standingAuthorization,
+  taskPull,
 } from "./mergeAuthorization";
 import type { PullComments } from "./pullComments";
 import { TICK_PERIOD_MS, type Ticker } from "./ticker";
@@ -100,10 +101,21 @@ export function createOwnBatches(owners: {
     const record = tasks.get(taskId);
     const top = standingAuthorization(record?.delivery);
     if (!record || TaskService.isClosed(record) || !top) return undefined;
-    return [top, ...(top.queued ?? [])].find(
-      (entry) =>
-        !entry.review && entry.target.branch === record.branch && candidateHead(entry) === head,
-    );
+    // A reviewed outside pull request joins only where its review read that it does. A
+    // saved-story card's approval names the review only by its pull request, as selectCovered reads it.
+    const reviewOf = (entry: MergeAuthorization) =>
+      entry.review ??
+      taskPull(record, tasks.changesFor(taskId), entry.target.prNumber, {
+        repoId: entry.target.repoId,
+        branch: entry.target.branch,
+      })?.review;
+    return [top, ...(top.queued ?? [])].find((entry) => {
+      const review = reviewOf(entry);
+      return (
+        (review ? review.batch === true : entry.target.branch === record.branch) &&
+        candidateHead(entry) === head
+      );
+    });
   };
   const named = (repo: RepoView | undefined, entry: BatchSendBack) => {
     const change =
@@ -152,6 +164,8 @@ export function createOwnBatches(owners: {
         member.branch,
         member.head,
         forge,
+        // An outside pull request's story is kept by its number, its branch being its author's.
+        member.fork !== undefined ? member.number : undefined,
       );
       return { region, projectText: story.projectText ?? "" };
     },
@@ -172,8 +186,9 @@ export function createOwnBatches(owners: {
         facts: {
           kind: "batch-sent-back",
           ...named(repo, sent),
+          ...(change.fork !== undefined ? { outside: true as const } : {}),
           earlier: earlier.map((entry) => named(repo, entry)),
-          ...(front
+          ...(front && change.fork === undefined
             ? {
                 approval: `The captain's merge approval is kept and covers ${candidateHead(front)}. ${coveredNextStep(front, "batch")}`,
               }

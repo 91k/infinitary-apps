@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "outside-pull-requests-join-batches",
+      "kind": "feature",
+      "area": "projects",
+      "title": "Approved outside pull requests join your next batch",
+      "body": "On a GitHub project that merges in batches, approving another person's pull request now puts it in line for your next batch instead of merging it alone. Your click sends them one approving review at once. The batch carries their own commits unchanged under a merge commit, so their pull request reads merged and every commit keeps their name once the batch merges.",
+      "noPicture": "On screen only the merge card's button changes, to the Merge in the next batch words a batched change already shows; the rest happens on GitHub.",
+      "noDocsSite": "The docs site's Projects page already names the Merge in the next batch button and does not describe reviewing other people's pull requests.",
+      "provenance": { "origin": "change" }
+    }
+  ]
+}

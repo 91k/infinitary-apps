@@ -1,7 +1,16 @@
 import { rm } from "node:fs/promises";
 import { resolve } from "node:path";
 import type { BatchChange, BatchMember } from "@shared/batches";
-import { APP_GIT_IDENTITY, git, gitFailure, REMOTE_TIMEOUT_MS } from "../workspace/git";
+import { OUTSIDE_PULL_REQUEST_TRAILER } from "../releaseNotes/catalog";
+import { resolveCommitName } from "../workspace/commitName";
+import {
+  APP_GIT_EMAIL,
+  APP_GIT_IDENTITY,
+  APP_GIT_NAME,
+  git,
+  gitFailure,
+  REMOTE_TIMEOUT_MS,
+} from "../workspace/git";
 
 /**
  * The combine of batches of your own (docs/forge.md, "Batches of your
@@ -53,6 +62,12 @@ export type CombineInput = {
   /** The project's folder at home. */
   repoDir: string;
   defaultBranch: string;
+  /**
+   * Whether the project's host allows a merge commit, as last read. False
+   * leaves every outside pull request out, since only a merge commit keeps
+   * its author's commits; absent, it is not known yet and the merge decides.
+   */
+  mergeCommits?: boolean;
   /** The changes to combine, in approval order. */
   changes: readonly BatchChange[];
   /** The commits' date (epoch ms). */
@@ -106,6 +121,8 @@ export type Combined = {
      * answers it (docs/forge.md, "A change rebuilt on an open batch").
      */
     clash?: true;
+    /** An outside pull request left out once merge commits are not allowed (`BatchLeftOut.alone`). */
+    alone?: true;
   }[];
   /**
    * The changes built on another change's approved version (`after`) whose
@@ -144,6 +161,9 @@ export const LEFT_OUT_WORDS = {
   batchClash: (head: string) =>
     `it was rebuilt on ${head}, a version of the open batch, and what it changes since that version no longer combines with the batch as it is now; rebuild your branch on the batch's version as it is now and show a new version`,
   // i18n-exempt: a left-out reason is English the crewmate reads, carried in the batch check's English words beside its siblings
+  outsideNoMergeCommit:
+    "it is an outside pull request, which a batch carries only as a merge commit, and the project no longer allows merge commits; the captain's kept approval merges it alone, so nothing is needed from you",
+  // i18n-exempt: a left-out reason is English the crewmate reads, carried in the batch check's English words beside its siblings
   clashesBatch:
     "it no longer combines with the changes of the open batch ahead of it, which are not merged yet",
   // i18n-exempt: a left-out reason is English the crewmate reads, carried in the batch check's English words beside its siblings
@@ -161,12 +181,13 @@ export const LEFT_OUT_WORDS = {
  */
 export async function combine(input: CombineInput): Promise<Combined> {
   const origin = input.remote ?? "origin";
-  const fetch = (from: string, to: string) =>
+  const fetchRef = (from: string, to: string) =>
     git(
       input.repoDir,
-      ["fetch", "--quiet", "--no-tags", origin, `+refs/heads/${from}:${to}`],
+      ["fetch", "--quiet", "--no-tags", origin, `+${from}:${to}`],
       network(input.timeoutMs),
     );
+  const fetch = (from: string, to: string) => fetchRef(`refs/heads/${from}`, to);
   await fetch(input.defaultBranch, BASE_REF);
   const base = await git(input.repoDir, ["rev-parse", "--verify", `${BASE_REF}^{commit}`]);
   let head = base;
@@ -182,6 +203,15 @@ export async function combine(input: CombineInput): Promise<Combined> {
     const unmerged = change.after && !builtOn ? input.unmergedBase?.(change) : undefined;
     if (change.after && !builtOn && !unmerged?.length) {
       waiting.push(change);
+      continue;
+    }
+    if (change.fork !== undefined) {
+      const outside = await combineOutside(input, base, head, members, change, fetchRef);
+      if ("reason" in outside) leftOut.push({ change, ...outside });
+      else {
+        head = outside.commit;
+        members.push({ ...change, commit: head });
+      }
       continue;
     }
     const fetched = await fetch(change.branch, CHANGE_REF)
@@ -301,7 +331,10 @@ export async function combine(input: CombineInput): Promise<Combined> {
     let committedAt = input.at;
     do {
       committedAt += 1_000;
-      head = await commit(input.repoDir, tree, parent, last, input.at, committedAt);
+      head =
+        last.fork !== undefined
+          ? await outsideMerge(input.repoDir, tree, parent, last, input.at, committedAt)
+          : await commit(input.repoDir, tree, parent, last, input.at, committedAt);
     } while (excluded.has(head));
     last.commit = head;
   }
@@ -502,6 +535,78 @@ async function mergedTree(repoDir: string, ours: string, theirs: string): Promis
     if ((caught as { code?: unknown }).code === CONFLICT) return null;
     throw caught;
   }
+}
+
+/**
+ * An outside pull request's place in the batch (docs/forge.md, "An outside
+ * pull request in a batch"): its approved head, read from the host's own
+ * pull request ref since its branch lives in its author's repository, goes
+ * in unchanged as the second parent of one merge commit on the batch so far.
+ * None of its author's commits is written again, so the host reads that pull
+ * request merged once the batch merges with a merge commit. A clash is never
+ * rebuilt on the batch, which would put the batch's commits on its author's
+ * branch: it is left out, as one with the default branch is.
+ */
+async function combineOutside(
+  input: CombineInput,
+  base: string,
+  head: string,
+  members: readonly BatchMember[],
+  change: BatchChange,
+  fetchRef: (from: string, to: string) => Promise<unknown>,
+): Promise<{ commit: string } | { reason: string; ahead?: string; alone?: true }> {
+  if (input.mergeCommits === false)
+    return { reason: LEFT_OUT_WORDS.outsideNoMergeCommit, alone: true };
+  const fetched =
+    change.number === undefined
+      ? null
+      : await fetchRef(`refs/pull/${change.number}/head`, CHANGE_REF)
+          .then(() => git(input.repoDir, ["rev-parse", "--verify", `${CHANGE_REF}^{commit}`]))
+          .catch(unread);
+  if (fetched !== change.head) return { reason: LEFT_OUT_WORDS.moved };
+  if (!(await sharesHistory(input.repoDir, base, change.head)))
+    return { reason: LEFT_OUT_WORDS.unrelated };
+  const tree = await mergedTree(input.repoDir, head, change.head);
+  if (tree === null) {
+    const clash = await clashAhead(input.repoDir, base, members, change.head);
+    return clash
+      ? { reason: LEFT_OUT_WORDS.ahead(clash.title), ahead: clash.taskId }
+      : { reason: LEFT_OUT_WORDS.conflict };
+  }
+  if (tree === (await git(input.repoDir, ["rev-parse", `${head}^{tree}`])))
+    return { reason: LEFT_OUT_WORDS.nothing };
+  return { commit: await outsideMerge(input.repoDir, tree, head, change, input.at) };
+}
+
+/**
+ * The merge commit that carries an outside pull request: the batch so far
+ * as its first parent and the approved head as its second, with the crew's
+ * checked title and story words and a trailer naming the pull request. It is
+ * written under the name of the person whose click approved it, read from
+ * the project folder's own git settings, as the host's own merge commits
+ * carry their merger's; the app's name where none is set.
+ */
+async function outsideMerge(
+  repoDir: string,
+  tree: string,
+  parent: string,
+  change: BatchChange,
+  at: number,
+  committedAt = at,
+): Promise<string> {
+  const { name, email } = await resolveCommitName(repoDir);
+  const trailer = `${OUTSIDE_PULL_REQUEST_TRAILER}: ${change.fork}#${change.number}`;
+  const words = [change.title, change.body.trim(), trailer].filter(Boolean).join("\n\n");
+  return git(repoDir, ["commit-tree", tree, "-p", parent, "-p", change.head, "-m", `${words}\n`], {
+    env: {
+      GIT_AUTHOR_NAME: name,
+      GIT_AUTHOR_EMAIL: email,
+      GIT_AUTHOR_DATE: `${Math.floor(at / 1000)} +0000`,
+      GIT_COMMITTER_NAME: name,
+      GIT_COMMITTER_EMAIL: email,
+      GIT_COMMITTER_DATE: `${Math.floor(committedAt / 1000)} +0000`,
+    },
+  });
 }
 
 /** One commit for a change, under the name its own last commit carries. */

@@ -602,6 +602,65 @@ describe("the batch's notes step", () => {
     });
     expect(() => f.cli("batch", "--base", "main")).toThrow(/\(1 of 2\)/);
   });
+
+  // An outside pull request joining a batch counts as one change (plan for
+  // outside pull requests joining the merge batch): the app carries it as one
+  // merge commit with the crew's title and the outside pull request trailer,
+  // whose second parent is the contributor's head, and leaves the
+  // contributor's commits as they wrote them.
+  describe("an outside pull request", () => {
+    const OUTSIDE_TITLE = "feat(cards): sort cards by their project";
+    const OUTSIDE_MESSAGE = `${OUTSIDE_TITLE}\n\nThe crew's verified words.\n\nInfinitary-Outside-Pull-Request: someone/infinitary#42`;
+
+    /** A batch holding one crew change, ready to carry the contributor's three commits. */
+    function withContributor(contributorNote: Record<string, unknown> = {}): Fixture {
+      const { f } = released();
+      f.git("checkout", "-q", "-b", "contributor");
+      f.commit("random words", { "contrib.txt": "1" });
+      f.commit("feat!: x", { "contrib.txt": "2", ...contributorNote });
+      f.commit("wip", { "contrib.txt": "3" });
+      f.git("checkout", "-q", "main");
+      f.git("checkout", "-q", "-b", "infinitary-batch/1");
+      f.commit("fix: noted", { "src.txt": "1", "release-notes/changes/noted.json": note("noted") });
+      f.git("merge", "-q", "--no-ff", "--no-commit", "contributor");
+      return f;
+    }
+
+    it("passes with one note for all its commits, on the merge commit or on one of the contributor's", () => {
+      const f = withContributor();
+      f.commit(OUTSIDE_MESSAGE, { "release-notes/changes/sorted.json": note("sorted") });
+      expect(f.cli("batch", "--base", "main")).toContain("each of this batch's 2 change(s)");
+      // The batch reaches main by a merge commit of its own, which is no change.
+      f.git("checkout", "-q", "main");
+      f.git("merge", "-q", "--no-ff", "-m", "Merge the batch", "infinitary-batch/1");
+      const source = f.git("rev-parse", "HEAD");
+      expect(f.cli("check", "--source", source, "--reviewed", source)).toBe(
+        "3 source change(s) since v1.0.0 are all covered",
+      );
+
+      const g = withContributor({ "release-notes/changes/sorted.json": note("sorted") });
+      g.commit(OUTSIDE_MESSAGE, {});
+      expect(g.cli("batch", "--base", "main")).toContain("each of this batch's 2 change(s)");
+    });
+
+    it("refuses it without a note, naming its merge commit, not the contributor's commits", () => {
+      const f = withContributor();
+      const merge = f.commit(OUTSIDE_MESSAGE, {});
+      expect(() => f.cli("batch", "--base", "main")).toThrow(
+        `(1 of 2):\n  ${merge.slice(0, 12)} ${OUTSIDE_TITLE}\n`,
+      );
+    });
+
+    it("is known by its trailer alone: an ordinary merge leaves each brought commit a change of its own", () => {
+      const f = withContributor();
+      f.commit("Merge branch 'contributor'", {
+        "release-notes/changes/sorted.json": note("sorted"),
+      });
+      expect(() => f.cli("batch", "--base", "main")).toThrow(
+        /\(3 of 4\):\n\s+[0-9a-f]{12} wip\n\s+[0-9a-f]{12} feat!: x\n\s+[0-9a-f]{12} random words\n/,
+      );
+    });
+  });
 });
 
 describe("a stable promotion", () => {

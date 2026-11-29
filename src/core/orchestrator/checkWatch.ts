@@ -1,3 +1,4 @@
+import { isForkReview } from "@shared/mergeReview";
 import { allowanceResetOf, BATCH_CHECK, isRedCheckState } from "../forge";
 import type { InboxStore } from "../storage/inboxStore";
 import type { CiWatch, TaskRecord } from "../storage/taskRecords";
@@ -413,7 +414,8 @@ export class CheckWatcher {
    */
   private withApproval(taskId: string, facts: SettledWakeFacts): SettledWakeFacts | undefined {
     const record = this.host.tasks.get(taskId);
-    const kept = coveringApproval(record, facts.head ?? record?.delivery?.headSha);
+    const head = facts.head ?? record?.delivery?.headSha;
+    const kept = coveringApproval(record, head);
     // A pull request merged outside the app leaves nothing for the approval
     // to merge or repair (INF-4161): the notice stays as it is, and the
     // crewmate's check_change reads the merge.
@@ -436,7 +438,18 @@ export class CheckWatcher {
         : red.some((check) => check.name === BATCH_CHECK)
           ? "batch"
           : "checks";
-    return { ...facts, approval: `${keptApprovalLine(kept)} ${coveredNextStep(kept, failure)}` };
+    const target = record?.delivery?.checkTarget;
+    const batch = record?.delivery?.queueStatus;
+    const outside =
+      target?.batch === true && isForkReview(target)
+        ? batch?.head === head && batch?.leftOut
+          ? "left-out"
+          : "failed"
+        : undefined;
+    return {
+      ...facts,
+      approval: `${keptApprovalLine(kept)} ${coveredNextStep(kept, failure, outside)}`,
+    };
   }
 
   /** Persist the notice identity before enqueue; a restart reads its inbox receipt. */

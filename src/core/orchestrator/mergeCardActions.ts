@@ -183,9 +183,15 @@ export class MergeCardActions {
     // goes in by its project's way, a batched one in the next batch (INF-4196).
     const delivery = this.core.facts.taskDelivery(record.id);
     const merge = card.actions.map(mergeEffectOf).find(Boolean);
-    const passed = merge?.review
-      ? MERGE_WORDS["merge-pr"]
-      : mergeWordsFor(delivery, mergesInOwnBatch(record, repo));
+    // An outside pull request its review put in the next batch reads as a batched change does.
+    const reviewed = merge?.review
+      ? record.delivery?.mergeReviews?.find((item) => item.id === merge.review)
+      : record.delivery?.checkTarget;
+    const passed = reviewed?.batch
+      ? MERGE_WORDS.batch
+      : merge?.review
+        ? MERGE_WORDS["merge-pr"]
+        : mergeWordsFor(delivery, mergesInOwnBatch(record, repo));
     const head = offer.baseline.headSha;
     if (
       record.delivery?.headSha === head &&

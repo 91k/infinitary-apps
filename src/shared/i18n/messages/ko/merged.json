@@ -8,6 +8,7 @@
   "mergedInPull": "끌어오기 요청 {change}에서 병합됨",
   "mergedOn": "{place}에서 병합됨",
   "mergedOnItsOwnAt": "{at}에 알아서 병합됨",
+  "mergedOutsideNewerOpen": "{place}에서 {change}의 승인된 버전을 병합함, 이후 푸시가 있어 열린 상태로 남아 새 검토가 필요함",
   "mergedWhereItLives": "프로젝트가 있는 곳에서 병합됨",
   "mergedWithBatchOn": "{place}에서 일괄 끌어오기 요청 {change}와 함께 병합됨",
   "mergedWithBatchWhereItLives": "프로젝트가 있는 곳에서 일괄 끌어오기 요청 {change}와 함께 병합됨"

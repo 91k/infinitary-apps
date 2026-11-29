@@ -313,7 +313,8 @@ export class Batches {
   /** A change's place as its batch check says it; undefined when it has none at that version. */
   status(repoId: string, taskId: string, head: string): BatchStatus | undefined {
     const place = this.standing(repoId, taskId, head);
-    if (!place) return undefined;
+    // No batch carries an outside pull request that merges alone, so it has no batch check.
+    if (!place || (place.state === "left-out" && place.alone)) return undefined;
     // In line while the project's batch gap runs: it says when the next batch starts.
     const record = this.record(repoId);
     const next =
@@ -1053,7 +1054,17 @@ export class Batches {
     const ways = await this.ways(repo, forge);
     // The read keeps the allowed merges on the saved record; this pass's copy carries them too.
     const record = ways ? { ...followed, ways } : followed;
-    const way = ways ? mergeWayFor(ways, open.members.length) : undefined;
+    const way = ways
+      ? mergeWayFor(
+          ways,
+          open.members.length,
+          open.members.some((member) => member.fork !== undefined),
+        )
+      : undefined;
+    // An outside pull request goes in only as a merge commit: once the project stops allowing
+    // one, the combine leaves it out and its kept approval merges it alone, while the rest go on.
+    if (!way && ways && !ways.merge && open.members.some((member) => member.fork !== undefined))
+      return this.recombine(repo, this.save(repo.id, record), "none");
     if (!way) {
       const held = hold(record, {
         at: this.options.now(),
@@ -1173,6 +1184,8 @@ export class Batches {
     );
     this.options.note(BATCH_WORDS.merged(repo.name, label, open.members.length));
     for (const member of open.members) {
+      // An outside pull request's commits went in as they were, so the host reads it merged.
+      if (member.fork !== undefined) continue;
       if (member.number === undefined || !forge.closeWithNote) continue;
       // The change's own pull request carries commits the batch rewrote, so the host leaves it open.
       await forge
@@ -1250,6 +1263,7 @@ export class Batches {
       repoDir: repo.path,
       defaultBranch: await forge.defaultBranch(),
       ...(repo.origin ? { remote: repo.origin } : {}),
+      ...(record.ways ? { mergeCommits: record.ways.merge } : {}),
       changes,
       at,
       ...(merged ? { merged } : {}),

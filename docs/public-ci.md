@@ -35,10 +35,9 @@ An outside contributor's pull request runs only on GitHub's hosted machines, wha
 - each journey file the change edits three rounds and then by itself on hosted Ubuntu, and once on hosted macOS;
 - the Windows installer's build on hosted Windows, when the change reaches it.
 
-Nothing from an outside change runs on the project's own machines, before or after the captain's merge click.
-An outside change never joins the swept batch: once approved it merges as its own pull request (`docs/forge.md`, "Batches of your own").
-So the fresh Windows 11 check, the signed installer checks and signing first meet it after it reaches `main`, in the captain's next batch and that batch's alpha (`docs/alpha.md`), and the phone check and TestFlight at the next phone release (`docs/ios.md`).
-Its merge starts no main check and no alpha of its own: main's check leaves it to the next batch, which, combined on top of `main`, checks it with the batch's own changes, and that batch's alpha ships it (`docs/testing.md`, "Main's desktop release check").
+Nothing from an outside change runs on the project's own machines before the captain's merge click.
+The click puts it in line for the swept batch, which carries it with its author's own commits under one merge commit, and GitHub reads its pull request merged once the batch merges (`docs/forge.md`, "An outside pull request in a batch").
+So from the click on, the batch's checks run it on the project's own machines with the batch's other changes, the fresh Windows 11 check and the signed installer checks included, and that batch's alpha ships it (`docs/alpha.md`); the phone check and TestFlight meet it at the next phone release (`docs/ios.md`).
 
 ### How an outside pull request moves
 
@@ -62,10 +61,11 @@ Its merge starts no main check and no alpha of its own: main's check leaves it t
    The next round files its review, and the first mate starts it under the intake rules' standing yes as a fresh review task naming the pull request's number, never the filed follow-up itself, unless a review of that pull request has already started and not closed ("The review" in `docs/outside-intake.md`).
    A crewmate reads its code and GitHub's runs, never runs the change, and shows the merge card with `asks_first`.
    When GitHub cannot merge it as it stands and its author allows edits by maintainers, the crew first brings it up to date on the author's own branch with an update that leaves the reviewed behavior as it was, reviews only that update, and lets the checks run again on GitHub's machines ("Carrying it to the merge" in `docs/outside-intake.md`).
-6. **The captain merges it.**
-   Only the captain's click merges the contributor's pull request; no standing rule that lets a change merge on its own covers an outside one.
+6. **The captain approves it into the next batch.**
+   Only the captain's click approves the contributor's pull request; no standing rule that lets a change merge on its own covers an outside one.
+   The click sends one approving review under the captain's sign-in and puts the approved version in line; the batch carries it unchanged, and its pull request reads merged when the batch merges.
+   A batch its code fails sends it back, and the captain chooses whether the crew's reply asking its author for changes goes out.
    An author's later push needs a new review and a new click; the crew's own update after the click keeps it, once the crew declares that the update changed nothing reviewed.
-   The merge cuts no alpha of its own: the captain's next batch checks the change on top of `main`, and that batch's alpha ships it.
 
 The crew's safety rule: a crewmate reviewing an outside pull request runs nothing from it on the project's own machines or the captain's computers before the click; it reads the change and GitHub's runs, and starts nothing on the project's own runners for it.
 The fork guard on the project's own runners refuses a job whose pull request comes from another copy of the project in any case.

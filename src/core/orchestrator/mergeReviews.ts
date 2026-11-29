@@ -33,6 +33,7 @@ import {
 } from "./changeContext";
 import {
   atDispatch,
+  BATCH_MERGE_WORDS,
   branchInProject,
   type ChangeMerge,
   hostQueued,
@@ -51,7 +52,7 @@ import {
   UNDECIDED_REREAD_MS,
 } from "./changeMerge";
 import { MERGE_CHECKS_HOLD_REASON, standingAuthorization } from "./mergeAuthorization";
-import { taskContributesUpstream } from "./workShape";
+import { mergesInOwnBatch, taskContributesUpstream } from "./workShape";
 
 /**
  * What naming a pull request does, in the answer that names it (INF-2490):
@@ -124,6 +125,7 @@ export class MergeReviews {
       }
       absentChecks = { headSha: pull.headSha, evidence, localGate };
     }
+    const batch = await this.joinsBatch(located, pull, `${origin.owner}/${origin.name}`);
     const review = reviewOf(
       forge,
       { host: origin.host, owner: origin.owner, name: origin.name },
@@ -132,6 +134,7 @@ export class MergeReviews {
       {
         ...(located.elsewhere && located.repo ? { repoId: located.repo.id } : {}),
         ...(absentChecks ? { absentChecks } : {}),
+        ...(batch ? { batch: true as const } : {}),
       },
     );
     this.context.select(record, review, pull.url ?? null);
@@ -145,6 +148,11 @@ export class MergeReviews {
         ? [
             "This change comes from a contributor's fork. Read its code before running it. Check out the reviewed commit unchanged, then prepare_change and open_change with presentation to publish the crew's story in a comment and the merged commit, keeping the contributor's description.",
             "Offer this contributor change with asks_first on its merge effect: the captain's click authorizes merging this version. A later push needs a new review and a new click.",
+            batch
+              ? // i18n-exempt: served to the reviewing crewmate, never shown to a person
+                "The captain's click puts this pull request in line for the project's next batch instead of merging it alone, and approves it on the host at once under the captain's sign-in. The batch carries the contributor's own commits unchanged under a merge commit, so the pull request reads merged when that batch merges. Your review comment for the contributor may say an approved change waits for the next batch; it never promises the merge."
+              : // i18n-exempt: served to the reviewing crewmate, never shown to a person
+                "The captain's click merges this pull request alone, not in a batch.",
             ...(pull.maintainerCanModify
               ? [
                   // i18n-exempt: served to the reviewing crewmate, never shown to a person
@@ -160,6 +168,28 @@ export class MergeReviews {
           ? "No absence declaration stored for this version; none is needed while the project is recorded as running no checks."
           : "No absence declaration stored. An empty hosted reading alone does not establish that checks are absent.",
     ].join("\n");
+  }
+
+  /**
+   * Whether the captain's click puts this pull request in line for the
+   * project's next batch (docs/forge.md, "An outside pull request in a
+   * batch"): one from another repository onto the default branch of the
+   * task's own batched project on GitHub, whose rules allow the merge commit
+   * that carries its author's commits unchanged. Every other merges alone.
+   */
+  private async joinsBatch(located: Located, pull: ForgePull, project: string): Promise<boolean> {
+    const { forge, record, repo } = located;
+    if (located.elsewhere || forge.kind !== "github" || !forge.mergeWays || !this.context.batches)
+      return false;
+    if (!pull.headRepo || pull.headRepo.toLowerCase() === project.toLowerCase()) return false;
+    if (!mergesInOwnBatch(record, repo, "own")) return false;
+    try {
+      if (pull.base !== (await forge.defaultBranch())) return false;
+      return (await forge.mergeWays()).merge;
+    } catch {
+      // Unread rules never put a change in line: it merges alone, as before.
+      return false;
+    }
   }
 
   /**
@@ -777,6 +807,26 @@ export class MergeReviews {
         text: "Cannot merge: a contributor's later version needs a new review and a new click.",
       };
     const candidate = guard ? { ...review, headSha: guard.head } : review;
+    // An outside pull request already in line reads its place in the batch, and nothing is sent.
+    if (review.batch && !guard)
+      return {
+        ok: false,
+        text: BATCH_MERGE_WORDS.needsCard,
+        plain: BATCH_MERGE_WORDS.needsCardPlain,
+      };
+    const batched =
+      review.batch && guard ? await this.merges.outsidePlace(taskId, review, guard) : undefined;
+    if (batched?.ok)
+      return {
+        ...batched,
+        receipt: this.storeReviewReceipt(
+          taskId,
+          review.id,
+          guard?.head ?? review.headSha,
+          batched.receipt?.sha,
+        ),
+      };
+    if (batched) return batched;
     // The host's own merge queue took this version: its place there is read
     // before any gate (docs/forge.md, "The host's merge queue"). One it
     // merged is read as merged just below.
@@ -908,6 +958,10 @@ export class MergeReviews {
           waited: 0,
         }));
         if (!last.ok) return { ok: false, text: `Cannot merge: ${last.text}`, stop: last.stop };
+      }
+      if (review.batch && guard) {
+        const lined = await this.merges.outsideInLine(taskId, review, forge, change, guard);
+        if (lined) return lined;
       }
       // The merge the project allows, read where it lives before anything is sent.
       const way = await wayToSend(forge, change);

@@ -39,13 +39,19 @@ export async function readCheckFiles(root) {
   return files;
 }
 
-/** The pull request a commit merged, or undefined when it merged none. */
+/**
+ * The pull request a commit merged, or undefined when it merged none. A
+ * batch that carried an outside pull request merged both, and GitHub may
+ * name the batch's merge on each: the batch pull request is the one merged.
+ */
 async function mergedPull(github, repo, sha) {
   const { data: pulls } = await github.rest.repos.listPullRequestsAssociatedWithCommit({
     ...repo,
     commit_sha: sha,
   });
-  return pulls.find((candidate) => candidate.merge_commit_sha === sha);
+  const merged = pulls.filter((candidate) => candidate.merge_commit_sha === sha);
+  const repository = `${repo.owner}/${repo.repo}`;
+  return merged.find((candidate) => isBatchPull(candidate, repository)) ?? merged[0];
 }
 
 /**

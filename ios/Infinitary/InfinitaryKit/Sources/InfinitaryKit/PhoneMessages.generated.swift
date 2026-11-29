@@ -1687,6 +1687,7 @@ public enum PhoneMessages {
     public static func `mergedInPull`(`change`: String) -> String { PhoneWords.format("mergedInPull", [`change`]) }
     public static func `mergedOn`(`place`: String) -> String { PhoneWords.format("mergedOn", [`place`]) }
     public static func `mergedOnItsOwnAt`(`at`: String) -> String { PhoneWords.format("mergedOnItsOwnAt", [`at`]) }
+    public static func `mergedOutsideNewerOpen`(`change`: String, `place`: String) -> String { PhoneWords.format("mergedOutsideNewerOpen", [`change`, `place`]) }
     public static func `mergedWhereItLives`() -> String { PhoneWords.format("mergedWhereItLives", []) }
     public static func `mergedWithBatchOn`(`change`: String, `place`: String) -> String { PhoneWords.format("mergedWithBatchOn", [`change`, `place`]) }
     public static func `mergedWithBatchWhereItLives`(`change`: String) -> String { PhoneWords.format("mergedWithBatchWhereItLives", [`change`]) }
@@ -6615,6 +6616,7 @@ extension PhoneWords {
         "mergedInPull": ["change"],
         "mergedOn": ["place"],
         "mergedOnItsOwnAt": ["at"],
+        "mergedOutsideNewerOpen": ["change", "place"],
         "mergedWhereItLives": [],
         "mergedWithBatchOn": ["change", "place"],
         "mergedWithBatchWhereItLives": ["change"],

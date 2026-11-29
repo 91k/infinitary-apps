@@ -1610,6 +1610,7 @@
 "mergedInPull" = "Im Pull Request %1$@ zusammengeführt";
 "mergedOn" = "Auf %1$@ zusammengeführt";
 "mergedOnItsOwnAt" = "Um %1$@ selbst zusammengeführt";
+"mergedOutsideNewerOpen" = "Die freigegebene Version von %1$@ auf %2$@ zusammengeführt; sie bleibt mit einem späteren Push offen, der eine neue Prüfung braucht";
 "mergedWhereItLives" = "Dort zusammengeführt, wo das Projekt liegt";
 "mergedWithBatchOn" = "Mit Bündel %1$@ auf %2$@ zusammengeführt";
 "mergedWithBatchWhereItLives" = "Mit Bündel %1$@ dort zusammengeführt, wo das Projekt liegt";

@@ -1610,6 +1610,7 @@
 "mergedInPull" = "プルリクエスト %1$@ でマージしました";
 "mergedOn" = "%1$@ でマージしました";
 "mergedOnItsOwnAt" = "%1$@ に自動でマージ";
+"mergedOutsideNewerOpen" = "%2$@ で %1$@ の承認済みバージョンをマージしました。後のプッシュがあるため開いたままで、新しいレビューが必要です";
 "mergedWhereItLives" = "プロジェクトの保管先でマージしました";
 "mergedWithBatchOn" = "%2$@ で一括プルリクエスト %1$@ と一緒にマージしました";
 "mergedWithBatchWhereItLives" = "プロジェクトの保管先で一括プルリクエスト %1$@ と一緒にマージしました";

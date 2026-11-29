@@ -127,6 +127,8 @@ export type GitHubStub = {
   openIssueState: () => "open" | "closed";
   /** Every merge GitHub accepted, in order; a refused one is only a request. */
   merges: () => StubMerge[];
+  /** Every review GitHub accepted on a pull request, by its number, as the JSON body came. */
+  reviews: () => Array<{ number: number; body: unknown }>;
   /**
    * Every merge the app asked GitHub for, as `requests` logs it, in order:
    * the background merge (`PUT .../pulls/N/merge-async`) and the direct one
@@ -409,6 +411,7 @@ export async function startGitHubStub(
   const deletedBranches: string[] = [];
   let openedChecks: StubCheckRun[] | undefined;
   let mergeButtons = { squash: true, merge: true, rebase: true };
+  const reviews: Array<{ number: number; body: unknown }> = [];
   let priorPullRequestWorkflows = false;
   let conflicted: (head: string) => boolean = () => false;
   const knownConflicts = new Set<string>();
@@ -1187,6 +1190,13 @@ export async function startGitHubStub(
             });
           return;
         }
+        const review = method === "POST" ? /^\/pulls\/(\d+)\/reviews$/.exec(rest) : null;
+        if (review) {
+          const number = Number(review[1]);
+          reviews.push({ number, body: JSON.parse(raw) });
+          send(200, { id: reviews.length, state: "APPROVED" });
+          return;
+        }
         const mergeAsync = /^\/pulls\/(\d+)\/merge-async$/.exec(rest);
         // A GitHub Enterprise Server that supports only the older API version
         // refuses the background merge's version with GitHub's own 400, the
@@ -1393,6 +1403,7 @@ export async function startGitHubStub(
     commentsOn: (number) => (issueComments.get(number) ?? []).map((row) => row.body),
     openIssueState: () => openIssueState,
     merges: () => [...merges],
+    reviews: () => [...reviews],
     mergeRequests: () =>
       log.filter((request) => /^PUT \S+\/pulls\/\d+\/merge(?:-async)?$/.test(request)),
     dispatches: () => [...dispatches],

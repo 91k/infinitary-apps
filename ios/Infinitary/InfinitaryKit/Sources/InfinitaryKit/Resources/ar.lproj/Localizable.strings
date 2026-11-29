@@ -1610,6 +1610,7 @@
 "mergedInPull" = "دُمج في طلب السحب %1$@";
 "mergedOn" = "دُمج على %1$@";
 "mergedOnItsOwnAt" = "دُمج تلقائيًا في %1$@";
+"mergedOutsideNewerOpen" = "دُمجت النسخة المعتمدة من %1$@ على %2$@، ويبقى مفتوحًا مع دفع لاحق يحتاج إلى مراجعة جديدة";
 "mergedWhereItLives" = "دُمج حيث يُستضاف المشروع";
 "mergedWithBatchOn" = "دُمج مع الدفعة %1$@ على %2$@";
 "mergedWithBatchWhereItLives" = "دُمج مع الدفعة %1$@ حيث يُستضاف المشروع";

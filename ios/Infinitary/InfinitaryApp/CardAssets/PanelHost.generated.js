@@ -47333,6 +47333,35 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Merged on its own at ${at}`;
   }
+  function mergedOutsideNewerOpen(input2) {
+    const change = input2.change;
+    const place = input2.place;
+    switch (currentLanguage()) {
+      case "ar":
+        return `دُمجت النسخة المعتمدة من ${change} على ${place}، ويبقى مفتوحًا مع دفع لاحق يحتاج إلى مراجعة جديدة`;
+      case "de":
+        return `Die freigegebene Version von ${change} auf ${place} zusammengeführt; sie bleibt mit einem späteren Push offen, der eine neue Prüfung braucht`;
+      case "es":
+        return `Se fusionó la versión aprobada de ${change} en ${place}; sigue abierta con un envío posterior que necesita una nueva revisión`;
+      case "fr":
+        return `Version approuvée de ${change} fusionnée sur ${place} ; elle reste ouverte avec un envoi ultérieur qui demande une nouvelle revue`;
+      case "ja":
+        return `${place} で ${change} の承認済みバージョンをマージしました。後のプッシュがあるため開いたままで、新しいレビューが必要です`;
+      case "ko":
+        return `${place}에서 ${change}의 승인된 버전을 병합함, 이후 푸시가 있어 열린 상태로 남아 새 검토가 필요함`;
+      case "pt-BR":
+        return `Versão aprovada de ${change} mesclada no ${place}; ela continua aberta com um envio posterior que precisa de uma nova revisão`;
+      case "zh-Hans":
+        return `已在 ${place} 上合并 ${change} 的批准版本；它因之后的推送仍保持打开，需要新的审查`;
+      case "zh-Hant":
+        return `已在 ${place} 合併 ${change} 的核准版本；它因之後的推送仍保持開啟，需要新的審查`;
+      case "en-XA":
+        return `[Ṁéŕĝéð ţĥé áþþŕöṽéð ṽéŕšîöñ öƒ ${change} öñ ${place}; îţ šţáýš öþéñ ŵîţĥ á ļáţéŕ þûšĥ ţĥáţ ñééðš á ñéŵ ŕéṽîéŵ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Merged the approved version of ‬${change}‮ on ‬${place}‮; it stays open with a later push that needs a new review‬`;
+    }
+    return `Merged the approved version of ${change} on ${place}; it stays open with a later push that needs a new review`;
+  }
   function mergedWhereItLives() {
     switch (currentLanguage()) {
       case "ar":
@@ -120509,6 +120538,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     mergedInPull,
     mergedOn,
     mergedOnItsOwnAt,
+    mergedOutsideNewerOpen,
     mergedWhereItLives,
     mergedWithBatchOn,
     mergedWithBatchWhereItLives,
@@ -124324,6 +124354,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "mergedInPull": ["change"],
     "mergedOn": ["place"],
     "mergedOnItsOwnAt": ["at"],
+    "mergedOutsideNewerOpen": ["change", "place"],
     "mergedWhereItLives": [],
     "mergedWithBatchOn": ["change", "place"],
     "mergedWithBatchWhereItLives": ["change"],
@@ -135239,6 +135270,14 @@ ${FRAME_KEYBOARD_SCRIPT}
     /** Its own pull request, where it has one; closed with a link once the batch merges. */
     number: number().int().positive().optional(),
     /**
+     * The repository an outside pull request comes from (`owner/name`), whose
+     * approved head the batch carries unchanged as a merge commit's second
+     * parent, so the host reads that pull request merged once the batch merges
+     * and its author keeps their own commits (docs/forge.md, "An outside pull
+     * request in a batch"). `number` names it, and is never closed with a note.
+     */
+    fork: string().optional(),
+    /**
      * The branch its own pull request targets, when that is not the default
      * branch: a change stacked on another. It joins a batch only once that
      * branch's work is already in, so a batch never carries unapproved work.
@@ -135426,7 +135465,13 @@ ${FRAME_KEYBOARD_SCRIPT}
      * that batch's branch: while that batch is open nothing else is asked,
      * since the rebuilt version goes in line behind it.
      */
-    rebuild: object({ head: string(), branch: string() }).optional()
+    rebuild: object({ head: string(), branch: string() }).optional(),
+    /**
+     * An outside pull request left out because the project stopped allowing
+     * merge commits: no batch carries it, so it has no batch check, and its
+     * kept approval merges it alone (docs/forge.md, "An outside pull request in a batch").
+     */
+    alone: literal(true).optional()
   });
   const mergeWaysSchema = object({
     squash: boolean(),

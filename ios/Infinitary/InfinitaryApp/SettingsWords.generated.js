@@ -14573,6 +14573,14 @@ ${events}` : prompt;
     /** Its own pull request, where it has one; closed with a link once the batch merges. */
     number: number().int().positive().optional(),
     /**
+     * The repository an outside pull request comes from (`owner/name`), whose
+     * approved head the batch carries unchanged as a merge commit's second
+     * parent, so the host reads that pull request merged once the batch merges
+     * and its author keeps their own commits (docs/forge.md, "An outside pull
+     * request in a batch"). `number` names it, and is never closed with a note.
+     */
+    fork: string().optional(),
+    /**
      * The branch its own pull request targets, when that is not the default
      * branch: a change stacked on another. It joins a batch only once that
      * branch's work is already in, so a batch never carries unapproved work.
@@ -14760,7 +14768,13 @@ ${events}` : prompt;
      * that batch's branch: while that batch is open nothing else is asked,
      * since the rebuilt version goes in line behind it.
      */
-    rebuild: object({ head: string(), branch: string() }).optional()
+    rebuild: object({ head: string(), branch: string() }).optional(),
+    /**
+     * An outside pull request left out because the project stopped allowing
+     * merge commits: no batch carries it, so it has no batch check, and its
+     * kept approval merges it alone (docs/forge.md, "An outside pull request in a batch").
+     */
+    alone: literal(true).optional()
   });
   const mergeWaysSchema = object({
     squash: boolean(),

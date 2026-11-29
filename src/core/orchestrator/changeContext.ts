@@ -575,7 +575,7 @@ export function reviewOf(
     headRepoId?: number;
   },
   at: number,
-  more: Partial<Pick<MergeReview, "repoId" | "absentChecks" | "skips">> = {},
+  more: Partial<Pick<MergeReview, "repoId" | "absentChecks" | "skips" | "batch">> = {},
 ): MergeReview {
   const { repoId, ...added } = more;
   return {

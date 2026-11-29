@@ -535,6 +535,11 @@ export function setup(
             leftOut.push({ change, reason: LEFT_OUT_WORDS.conflict, clash: true });
             continue;
           }
+          // As git answers it (combine.outside.test.ts): an outside pull request goes in only as a merge commit.
+          if (change.fork !== undefined && input.mergeCommits === false) {
+            leftOut.push({ change, reason: LEFT_OUT_WORDS.outsideNoMergeCommit, alone: true });
+            continue;
+          }
           const ahead = members.find((member) => member.taskId === clashing.get(change.taskId));
           if (ahead) {
             leftOut.push({

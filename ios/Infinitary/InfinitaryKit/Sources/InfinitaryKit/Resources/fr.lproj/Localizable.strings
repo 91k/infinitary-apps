@@ -1610,6 +1610,7 @@
 "mergedInPull" = "Fusionnée dans la demande de tirage %1$@";
 "mergedOn" = "Fusionnée sur %1$@";
 "mergedOnItsOwnAt" = "Fusionnée seule à %1$@";
+"mergedOutsideNewerOpen" = "Version approuvée de %1$@ fusionnée sur %2$@ ; elle reste ouverte avec un envoi ultérieur qui demande une nouvelle revue";
 "mergedWhereItLives" = "Fusionnée là où le projet est hébergé";
 "mergedWithBatchOn" = "Fusionnée avec le lot %1$@ sur %2$@";
 "mergedWithBatchWhereItLives" = "Fusionnée avec le lot %1$@ là où le projet est hébergé";

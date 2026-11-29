@@ -53,6 +53,7 @@ export type Standing =
       reason: string;
       ahead?: string;
       rebuild?: { head: string; branch: string };
+      alone?: true;
     }
   /**
    * Sent back from its batch at this version (INF-5097 piece 1): like the
@@ -101,6 +102,7 @@ export function standing(record: BatchRecord, taskId: string, head: string): Sta
       state: "left-out",
       reason: left.reason,
       ...(left.ahead ? { ahead: left.ahead } : {}),
+      ...(left.alone ? { alone: true as const } : {}),
       // The rebuild it was told stands while the batch it names is open, and after it merged.
       ...(left.rebuild &&
       (record.open?.branch === left.rebuild.branch || rebuildStands(record, left))
@@ -170,6 +172,7 @@ export function batchStatus(place: Standing): BatchStatus {
       return {
         kind: place.ahead || place.rebuild ? "paused" : "failed",
         words: BATCH_STATUS_WORDS.leftOut(place.reason),
+        leftOut: true,
       };
     case "waiting":
       return place.place === "line"
@@ -614,6 +617,7 @@ export function combined(
         reason: entry.reason,
         at: batch.at,
         ...(entry.ahead ? { ahead: entry.ahead } : {}),
+        ...(entry.alone ? { alone: true as const } : {}),
       })),
     ],
   };

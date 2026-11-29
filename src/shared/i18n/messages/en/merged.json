@@ -8,6 +8,7 @@
   "mergedInPull": "Merged in pull request {change}",
   "mergedOn": "Merged on {place}",
   "mergedOnItsOwnAt": "Merged on its own at {at}",
+  "mergedOutsideNewerOpen": "Merged the approved version of {change} on {place}; it stays open with a later push that needs a new review",
   "mergedWhereItLives": "Merged where the project lives",
   "mergedWithBatchOn": "Merged with batch {change} on {place}",
   "mergedWithBatchWhereItLives": "Merged with batch {change} where the project lives"

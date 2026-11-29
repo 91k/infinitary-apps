@@ -1610,6 +1610,7 @@
 "mergedInPull" = "Merged in pull request %1$@";
 "mergedOn" = "Merged on %1$@";
 "mergedOnItsOwnAt" = "Merged on its own at %1$@";
+"mergedOutsideNewerOpen" = "Merged the approved version of %1$@ on %2$@; it stays open with a later push that needs a new review";
 "mergedWhereItLives" = "Merged where the project lives";
 "mergedWithBatchOn" = "Merged with batch %1$@ on %2$@";
 "mergedWithBatchWhereItLives" = "Merged with batch %1$@ where the project lives";

@@ -8,6 +8,7 @@
   "mergedInPull": "Se fusionó en la solicitud de incorporación de cambios {change}",
   "mergedOn": "Se fusionó en {place}",
   "mergedOnItsOwnAt": "Se fusionó por su cuenta a las {at}",
+  "mergedOutsideNewerOpen": "Se fusionó la versión aprobada de {change} en {place}; sigue abierta con un envío posterior que necesita una nueva revisión",
   "mergedWhereItLives": "Se fusionó donde se aloja el proyecto",
   "mergedWithBatchOn": "Se fusionó con el lote {change} en {place}",
   "mergedWithBatchWhereItLives": "Se fusionó con el lote {change} donde se aloja el proyecto"

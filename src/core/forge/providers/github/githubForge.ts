@@ -1115,6 +1115,13 @@ export class GitHubForge implements Forge {
     await this.close(change);
   }
 
+  async approveChange(number: number, head: string): Promise<void> {
+    await this.request("POST", `${this.repoPath()}/pulls/${number}/reviews`, {
+      commit_id: head,
+      event: "APPROVE",
+    });
+  }
+
   label(change: ForgeChange): string {
     return change.number !== undefined ? `#${change.number}` : change.branch;
   }

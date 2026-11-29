@@ -2,6 +2,7 @@ import {
   copyFileSync,
   existsSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
   renameSync,
   rmSync,
@@ -14,6 +15,7 @@ import { LOCAL_DOOR_FOLDER } from "@shared/connection";
 import {
   HOME_ABANDON_ORDER,
   HOME_ARRIVE_ORDER,
+  HOME_LOCK_ORDER,
   HOME_MOVE_MANIFEST,
   HOME_READY_ORDER,
   HOME_RECEIVE_ORDER,
@@ -27,6 +29,9 @@ import { readLocalDoor } from "../connection/localDoor";
 import { HOME_NUMBER_FILE, readHomeNumber, writeHomeNumber } from "../devices/homeNumber";
 import { writePrivate } from "../devices/identity";
 import { rewriteDatabases } from "../folderMove/rewrite";
+import type { SecretCustody } from "../secrets/custody";
+import { readStandbyLock } from "../standby/lock";
+import { makeLock } from "../standby/sealedSecrets";
 import { git } from "../workspace/git";
 import { hashFile, landingOf, removePlaced, restoreAside, setAsideRecord } from "./record";
 import { keepSignInsToAsk } from "./signInAgain";
@@ -40,6 +45,8 @@ export const HOME_ARRIVING_DIR = "home-arriving";
 const ARRIVED_FILE = "arrived.json";
 /** Written before the destination changes anything of its own, and gone once the arrive finished or was undone. */
 const ARRIVING_FILE = "arriving.json";
+/** The lock this computer made for the move, which the move's abandon removes: its public half. */
+const LOCK_MADE_FILE = "lock-made.json";
 /** What the destination's data folder holds of its own beside the record, set aside with it. */
 const ALSO_ASIDE = ["joined", "default-workspace"] as const;
 
@@ -75,8 +82,23 @@ export type IncomingHomeMoveOptions = {
   free?: FreeBytes;
   /** Starts the first mate here in the background; answers whether it started. */
   startHome: () => Promise<boolean>;
+  /**
+   * This computer's own lock for the first mate's Secrets, the custody a
+   * copy's lock lives in (docs/devices.md, "Secrets in a move"); absent, no
+   * Secrets cross to it.
+   */
+  lock?: SecretCustody;
   log: (line: string) => void;
 };
+
+/** Whether the data folder keeps Secrets of its own, sealed by this computer's keychain. */
+function keepsSecrets(homeData: string): boolean {
+  try {
+    return readdirSync(join(homeData, "secrets")).length > 0;
+  } catch {
+    return false;
+  }
+}
 
 /** As `inf:home:arrive` answers: an arrival is only kept once its first mate started. */
 type Arrived = { addresses: string[]; started: true };
@@ -113,6 +135,51 @@ export class IncomingHomeMove {
         const [{ move }] = homeMoveOrders[HOME_ABANDON_ORDER].request.parse(args);
         return this.abandon(move);
       }
+      case HOME_LOCK_ORDER: {
+        const [{ move }] = homeMoveOrders[HOME_LOCK_ORDER].request.parse(args);
+        return this.lock(move);
+      }
+    }
+  }
+
+  /**
+   * The lock the first mate's Secrets cross sealed to (docs/devices.md,
+   * "Secrets in a move"): this computer's own, or one made now when it keeps
+   * none, whose public half alone leaves. The person here is not asked: the
+   * captain confirms on the computer the Secrets leave. A lock made for a
+   * move is noted in its folder, so the move's abandon removes it.
+   */
+  private async lock(move: string): Promise<{ key: string | null }> {
+    const custody = this.options.lock;
+    const dir = this.dirOf(move);
+    if (!custody || existsSync(join(dir, ARRIVED_FILE))) return { key: null };
+    const held = await readStandbyLock(custody);
+    if (held === "unavailable") return { key: null };
+    if (held) return { key: held.publicKey };
+    const made = makeLock();
+    const bytes = Buffer.from(JSON.stringify(made));
+    try {
+      if ((await custody.write("root", bytes)) !== "stored") return { key: null };
+    } finally {
+      bytes.fill(0);
+    }
+    mkdirSync(dir, { recursive: true, mode: 0o700 });
+    writePrivate(join(dir, LOCK_MADE_FILE), `${JSON.stringify({ key: made.publicKey })}\n`);
+    return { key: made.publicKey };
+  }
+
+  /** A lock made for a move that did not finish goes, while it is still the one made then. */
+  private async dropLockMade(move: string): Promise<void> {
+    const file = join(this.dirOf(move), LOCK_MADE_FILE);
+    const custody = this.options.lock;
+    if (!custody || !existsSync(file)) return;
+    try {
+      const { key } = JSON.parse(readFileSync(file, "utf8")) as { key?: unknown };
+      const held = await readStandbyLock(custody);
+      if (held && held !== "unavailable" && held.publicKey === key) await custody.remove?.("root");
+    } catch (caught) {
+      // i18n-exempt: a line of the work log, not shown
+      this.options.log(`could not remove the lock made for a move: ${String(caught)}`);
     }
   }
 
@@ -174,6 +241,7 @@ export class IncomingHomeMove {
     if (this.arriving.has(move) || existsSync(join(dir, ARRIVED_FILE))) return { dropped: false };
     if (await this.settleStarting(move)) return { dropped: false };
     this.undo(move);
+    await this.dropLockMade(move);
     rmSync(dir, { recursive: true, force: true });
     return { dropped: true };
   }
@@ -254,6 +322,7 @@ export class IncomingHomeMove {
       ownRecord: existsSync(join(homeData, "firstmate.db")),
       firstMateRunning: await firstMateAnswers(join(homeData, LOCAL_DOOR_FOLDER)),
       background: this.options.background,
+      secrets: { lock: this.options.lock !== undefined, own: keepsSecrets(homeData) },
     };
   }
 

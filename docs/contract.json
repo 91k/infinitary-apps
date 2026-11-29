@@ -130168,6 +130168,21 @@
             },
             "background": {
               "type": "boolean"
+            },
+            "secrets": {
+              "type": "object",
+              "properties": {
+                "lock": {
+                  "type": "boolean"
+                },
+                "own": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "lock",
+                "own"
+              ]
             }
           },
           "required": [
@@ -130295,6 +130310,50 @@
           "required": [
             "addresses",
             "started"
+          ]
+        }
+      },
+      "inf:home:lock": {
+        "effect": "change",
+        "request": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "object",
+              "properties": {
+                "move": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                }
+              },
+              "required": [
+                "move"
+              ]
+            }
+          ],
+          "items": false,
+          "minItems": 1,
+          "maxItems": 1
+        },
+        "response": {
+          "type": "object",
+          "properties": {
+            "key": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "key"
           ]
         }
       },

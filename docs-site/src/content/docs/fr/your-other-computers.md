@@ -1,5 +1,5 @@
 ---
-source: 74efc9cd832fcc88
+source: ce1f0a9f23bdc014
 title: Vos autres ordinateurs
 description: Ajoutez vos autres ordinateurs pour piloter votre second depuis n’importe lequel d’entre eux, leur confier le travail de vos projets et garder une copie capable de prendre le relais.
 ---
@@ -104,7 +104,7 @@ Chaque copie ajoute une ligne à l’Activité de la tâche, qui nomme le fichie
 
 Dans le menu d’un ordinateur qui exécute le travail, les trois points sur sa ligne, **Déplacer votre second ici** y déplace votre second.
 Une liste montre d’abord tout ce qui fait obstacle.
-Les [Secrets](/fr/secrets/) restent sur l’ordinateur qu’il quitte, et vous vous reconnectez là-bas à vos abonnements.
+Vos [Secrets](/fr/secrets/#when-your-first-mate-moves) partent avec lui une fois que vous confirmez sur l’ordinateur qu’il quitte, et vous vous reconnectez là-bas à vos abonnements.
 
 ## Garder une copie sur un autre ordinateur {#keep-a-copy-on-another-computer}
 

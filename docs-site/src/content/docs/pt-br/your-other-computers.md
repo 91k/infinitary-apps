@@ -1,5 +1,5 @@
 ---
-source: 74efc9cd832fcc88
+source: ce1f0a9f23bdc014
 title: Seus outros computadores
 description: Adicione seus outros computadores para controlar seu imediato de qualquer um deles, deixar que eles rodem o trabalho dos seus projetos e manter uma cópia que possa assumir.
 ---
@@ -104,7 +104,7 @@ Cada cópia acrescenta uma linha à Atividade da tarefa, com o nome do arquivo e
 
 No menu de um computador que roda trabalho, os três pontos na linha dele, **Mudar seu imediato para cá** leva seu imediato para lá.
 Uma lista mostra antes qualquer coisa que esteja no caminho.
-Os [Segredos](/pt-br/secrets/) ficam no computador que ele deixa, e você faz login de novo nas suas assinaturas lá.
+Seus [Segredos](/pt-br/secrets/#when-your-first-mate-moves) vão junto quando você confirma no computador que ele deixa, e você faz login de novo nas suas assinaturas lá.
 
 ## Manter uma cópia em outro computador {#keep-a-copy-on-another-computer}
 

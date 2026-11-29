@@ -83,7 +83,11 @@ const heldLockSchema = z.object({
 });
 export type HeldLock = z.infer<typeof heldLockSchema>;
 
-/** A new lock, made on the computer that keeps it, once the captain confirmed there. */
+/**
+ * A new lock, made on the computer that keeps it: for a copy once the captain
+ * confirmed there, for a move once the destination is asked its lock
+ * (docs/devices.md, "Secrets in a move").
+ */
 export function makeLock(): HeldLock {
   const pair = generateKeyPairSync("x25519");
   return {
@@ -250,9 +254,32 @@ export function sealedFileId(sealed: SealedSecrets): string {
   return `${sealed.source}:${sealed.made}:${sealed.at}`;
 }
 
+/**
+ * The exact sealed file this computer wrote as the home, beside the record
+ * and never in it, so a start whose store is locked tells its own file for
+ * the copies from values another home sealed to it (`StandbySecrets`).
+ */
+export const SEALED_HERE_FILE = "standby-secrets-sealed-here.json";
+
 export function readTakenFile(userData: string): string | undefined {
+  return readFileId(userData, TAKEN_SECRETS_FILE);
+}
+
+export function writeTakenFile(userData: string, sealed: SealedSecrets): void {
+  writeFileId(userData, TAKEN_SECRETS_FILE, sealed);
+}
+
+export function readSealedHere(userData: string): string | undefined {
+  return readFileId(userData, SEALED_HERE_FILE);
+}
+
+export function writeSealedHere(userData: string, sealed: SealedSecrets): void {
+  writeFileId(userData, SEALED_HERE_FILE, sealed);
+}
+
+function readFileId(userData: string, name: string): string | undefined {
   try {
-    const parsed = JSON.parse(readFileSync(join(userData, TAKEN_SECRETS_FILE), "utf8")) as unknown;
+    const parsed = JSON.parse(readFileSync(join(userData, name), "utf8")) as unknown;
     return parsed &&
       typeof parsed === "object" &&
       typeof (parsed as { file?: unknown }).file === "string"
@@ -263,12 +290,9 @@ export function readTakenFile(userData: string): string | undefined {
   }
 }
 
-export function writeTakenFile(userData: string, sealed: SealedSecrets): void {
+function writeFileId(userData: string, name: string, sealed: SealedSecrets): void {
   mkdirSync(userData, { recursive: true });
-  writePrivate(
-    join(userData, TAKEN_SECRETS_FILE),
-    `${JSON.stringify({ file: sealedFileId(sealed) })}\n`,
-  );
+  writePrivate(join(userData, name), `${JSON.stringify({ file: sealedFileId(sealed) })}\n`);
 }
 
 export function readStandbyLocks(record: string): StandbyLocks {

@@ -538,6 +538,7 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     addresses: ownAddresses,
     background: Boolean(options.startHome),
     ...(options.homeMoveFree ? { free: options.homeMoveFree } : {}),
+    ...(options.standbyLock ? { lock: options.standbyLock.custody } : {}),
     // The first mate running here keeps no copy of its own record: the copy goes once it starts.
     startHome: async () => {
       const started = (await options.startHome?.()) ?? false;

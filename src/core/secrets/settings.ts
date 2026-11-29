@@ -799,6 +799,11 @@ export class SecretsSettings {
     return (await this.openOwner())?.protected.sealForStandbys(seal) ?? "unavailable";
   }
 
+  /** The owner's side of a move's Secrets (`ProtectedSecrets.confirmMove`, `sealForMove`). */
+  async moveOwner(): Promise<import("./protected").MoveOwner | undefined> {
+    return (await this.openOwner())?.protected;
+  }
+
   /** Takes a copy's sealed values as a restore would, where none are kept here or by choice. */
   async adoptStandby(
     files: RecoveryFiles,

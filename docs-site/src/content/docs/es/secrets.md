@@ -1,5 +1,5 @@
 ---
-source: e6f03d456d32e7d5
+source: 4958bf57a574cd44
 title: Secretos
 description: Guarda las contraseñas y claves que necesita tu tripulación, permite cada uso en una tarjeta y mira qué las usó.
 ---
@@ -175,7 +175,13 @@ Consulta [El navegador de la tripulación](/es/the-crews-browser/#signed-in-site
 
 ## Cuando tu primer oficial se muda {#when-your-first-mate-moves}
 
-Cuando tu primer oficial se muda a otra computadora, tus secretos se quedan en la computadora que deja, y vuelves a agregarlos en la nueva.
+Cuando tu primer oficial se muda a otra computadora, tus secretos se van con él.
+Pulsa **Mudar ahora** y confirma una vez en la computadora que deja: en una Mac con Touch ID o tu contraseña, en Linux con tu contraseña, y en Windows con Windows Hello o tu contraseña de Windows.
+Pasan sellados para que solo la nueva computadora pueda abrirlos, y ahí no se pregunta nada.
+Si el llavero de esa computadora está bloqueado cuando tu primer oficial arranca ahí, una tarjeta ahí te pide desbloquearlo y pulsar **Volver a intentar**.
+Las decisiones guardadas y los dispositivos que aprueban empiezan vacíos en la nueva computadora.
+Si no confirmas, tu primer oficial se queda donde está.
+Una computadora más antigua, o una que no puede guardarlos, no recibe ninguno: tus secretos se quedan entonces en la computadora que deja tu primer oficial, y vuelves a agregarlos en la nueva.
 
 Una computadora que [guarda una copia de tu primer oficial](/es/your-other-computers/#keep-a-copy-on-another-computer) también puede guardar tus secretos.
 Elige **Guardar los Secretos allí** en su lista **Listo para tomar el relevo**, en Configuración → **Dispositivos**, y luego confirma en esa misma computadora.

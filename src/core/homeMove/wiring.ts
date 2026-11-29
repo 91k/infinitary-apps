@@ -2,7 +2,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { deviceLabel, deviceRunsWork } from "@shared/devices";
-import { HOME_MOVE_CHANGE } from "@shared/homeMove";
+import { HOME_MOVE_CHANGE, HOME_MOVE_SECRETS_CHANGE } from "@shared/homeMove";
 import { forgeSignInHost } from "@shared/integrations";
 import { catalogEntry } from "@shared/providers";
 import { RUNS_ON_THIS_MAC } from "@shared/repos";
@@ -16,6 +16,7 @@ import { sealedFor } from "../standby/sealedSecrets";
 import { readStandIns } from "../standIns";
 import { type HomeHandOver, type LocalTask, OutgoingHomeMove } from "./outgoing";
 import { HOME_MOVING } from "./record";
+import { moveSecretsHost } from "./secrets";
 import { askSignInsAgain } from "./signInAgain";
 
 /**
@@ -187,13 +188,29 @@ export function outgoingHomeMove(
       return existsSync(dir) && readdirSync(dir).length > 0;
     },
     secretsGoTo: (deviceId) => sealedFor(userData, deviceId),
+    moveSecrets: moveSecretsHost(
+      userData,
+      services.secrets,
+      (deviceId) =>
+        services.workDevices.inReach(deviceId) &&
+        (services.workDevices.version(deviceId)?.changes?.includes(HOME_MOVE_SECRETS_CHANGE) ??
+          false),
+    ),
     integrationsSignedIn: () =>
       services.integrations
         .view()
         .integrations.filter((integration) => integration.account !== null)
         .map((integration) => {
           const forgeHost = forgeSignInHost(integration);
-          return { name: integration.name, ...(forgeHost ? { forgeHost } : {}) };
+          // Google's sign-in and an MCP server's keys live in Secrets where this run keeps them (docs/secrets.md, "App services").
+          const inSecrets =
+            services.secrets.shown() &&
+            (integration.kind === "google" || integration.kind === "mcp");
+          return {
+            name: integration.name,
+            ...(forgeHost ? { forgeHost } : {}),
+            ...(inSecrets ? { inSecrets } : {}),
+          };
         }),
     dictationOn: () => services.settings.getDictation().enabled,
     quiesce: () => quiesce(services, stopCopies),

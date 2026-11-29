@@ -1,5 +1,5 @@
 ---
-source: e6f03d456d32e7d5
+source: 4958bf57a574cd44
 title: Secrets
 description: Gardez les mots de passe et les clés dont votre équipage a besoin, autorisez chaque utilisation sur une carte et voyez ce qui les a utilisés.
 ---
@@ -175,7 +175,13 @@ Voir [Le navigateur de l’équipage](/fr/the-crews-browser/#signed-in-sites).
 
 ## Quand votre second déménage {#when-your-first-mate-moves}
 
-Quand votre second déménage sur un autre ordinateur, vos secrets restent sur l’ordinateur qu’il quitte, et vous les ajoutez de nouveau sur le nouveau.
+Quand votre second déménage sur un autre ordinateur, vos secrets partent avec lui.
+Appuyez sur **Déplacer maintenant** et confirmez une fois sur l’ordinateur qu’il quitte : sur un Mac avec Touch ID ou votre mot de passe, sous Linux avec votre mot de passe, et sous Windows avec Windows Hello ou votre mot de passe Windows.
+Ils passent scellés pour que seul le nouvel ordinateur puisse les ouvrir, et rien n’est demandé là-bas.
+Si le trousseau de cet ordinateur est verrouillé quand votre second y démarre, une carte là-bas vous demande de le déverrouiller et d’appuyer sur **Réessayer**.
+Les décisions enregistrées et les appareils qui approuvent repartent de zéro sur le nouvel ordinateur.
+Si vous ne confirmez pas, votre second reste où il est.
+Un ordinateur plus ancien, ou qui ne peut pas les garder, n’en reçoit aucun : vos secrets restent alors sur l’ordinateur que votre second quitte, et vous les ajoutez de nouveau sur le nouveau.
 
 Un ordinateur qui [garde une copie de votre second](/fr/your-other-computers/#keep-a-copy-on-another-computer) peut aussi garder vos secrets.
 Choisissez **Y garder les Secrets** dans sa liste **Prêt à prendre le relais** dans Réglages → **Appareils**, puis confirmez sur cet ordinateur lui-même.

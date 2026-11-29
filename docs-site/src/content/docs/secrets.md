@@ -174,7 +174,13 @@ See [The crew's browser](/the-crews-browser/#signed-in-sites).
 
 ## When your first mate moves
 
-When your first mate moves to another computer, your secrets stay on the computer it leaves, and you add them again on the new one.
+When your first mate moves to another computer, your secrets go along.
+Press **Move now** and confirm once on the computer it leaves: on a Mac with Touch ID or your password, on Linux with your password, and on Windows with Windows Hello or your Windows password.
+They cross sealed so only the new computer can open them, and nothing is asked there.
+If that computer's keychain is locked when your first mate starts there, a card there asks you to unlock it and press **Try again**.
+Saved choices and approving devices start empty on the new computer.
+If you do not confirm, your first mate stays where it is.
+An older computer, or one that cannot keep them, gets none: your secrets then stay on the computer your first mate leaves, and you add them again on the new one.
 
 A computer that [keeps a copy of your first mate](/your-other-computers/#keep-a-copy-on-another-computer) can keep your secrets too.
 Choose **Keep Secrets there** in its **Ready to take over** list in Settings → **Devices**, then confirm on that computer itself.

@@ -258,6 +258,10 @@ This computer then controls it and keeps running work, and your other devices fo
 While that computer is checked the aside says "Checking Mac mini…".
 Then one line per gap, a plain list at `--text-sm`: a gap that keeps the move from starting in `--warn`, a note about what differs after it in `--fg-2`; with none, "Nothing stands in the way.".
 The actions are a primary "Move now", disabled while any gap blocks, and a ghost "Not now", focused so Enter never moves.
+Where the Secrets go along, their note says so before the click ("Your Secrets go along, sealed with Mac mini's own lock, once you confirm on this computer at Move now."), and Move now asks this computer's own Touch ID, password or polkit prompt once, naming Mac mini, before anything crosses; nothing is asked on Mac mini.
+Where they cannot, the note says why they stay (an older Infinitary there, no keychain there, Secrets not open here, or no way to confirm you here).
+A refused confirmation starts no move: the aside stays as it was and says "You did not confirm on this computer, so your first mate stays here.
+Press Move now to try again." in `--warn` above the actions.
 Once moving, the aside says each step as one `role="status"` line and offers a ghost "Cancel the move" until the first mate stops for the last copy.
 The first line, "Moving your first mate to Mac mini.", stands from the moment the move is accepted, so Move now never shows again while nothing has crossed yet; later lines say each step ("Copying your first mate's record to Mac mini.", with a mono count when it counts).
 A move that fails or is cancelled says why in the same line, with "Not now" to close the aside.
@@ -265,6 +269,9 @@ When Mac mini is out of reach for three minutes after the first mate stopped for
 It never starts anything by itself: it turns the actions into a confirmation in `--warn`, "If Mac mini comes back, it may run your first mate too.
 Your devices stay with this computer and refuse Mac mini.", over a primary "Start it here", and a ghost "Keep waiting" that is focused, so Enter never starts it.
 Start it here starts the first mate on this computer again with its record as it was, and the step line says so.
+When the Secrets are kept here and do not go along, the first and last step lines say so ("Moving your first mate to Mac mini.
+Your Secrets could not be sealed for Mac mini, so they stay on this computer."); when they went, the last line says they went along, sealed so only Mac mini can open them.
+On the new home, values its keychain was locked or busy to take wait under one card, "Your Secrets wait for this computer's keychain", whose Try again takes them once it is unlocked.
 Nothing moves the first mate by itself; only this click does.
 
 **Keeping a copy** (INF-4207 piece 7).

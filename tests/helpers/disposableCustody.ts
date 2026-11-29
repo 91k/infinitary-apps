@@ -1,5 +1,6 @@
 import type {
   CustodyRead,
+  CustodyRemove,
   CustodySlot,
   CustodyWrite,
   SecretCustody,
@@ -32,6 +33,10 @@ export function disposableCustody(): DisposableCustody {
       custody.slots.set(slot, Buffer.from(bytes));
       custody.writes.push(slot);
       return "stored";
+    },
+    async remove(slot): Promise<CustodyRemove> {
+      if (custody.state !== "open") return custody.state;
+      return custody.slots.delete(slot) ? "removed" : "absent";
     },
   };
   return custody;

@@ -2807,7 +2807,10 @@
 "secretsAskGone" = "這張卡片已不再請求。沒有儲存任何內容。";
 "secretsAskHowMany" = "取得方法";
 "secretsAskHowOne" = "取得方法";
-"secretsAskLocked" = "機密儲存區已鎖定。請先解鎖，再重新儲存。";
+"secretsAskLockedHow" = "解鎖後才能儲存；系統的機密儲存區詢問時，請將其解鎖。";
+"secretsAskLockedHowMac" = "解鎖後才能儲存。如果鑰匙圈詢問，請輸入 Mac 密碼並選擇「永遠允許」。";
+"secretsAskLockedTitle" = "機密儲存區已鎖定";
+"secretsAskNotSaved" = "未儲存任何內容。";
 "secretsAskNoteMany" = "每個都會直接存入機密，之後不再顯示。大副和船員只拿到名稱，拿不到值，每次使用仍會詢問你。";
 "secretsAskNoteOne" = "它會直接存入機密，之後不再顯示。大副和船員只拿到它的名稱，拿不到值，每次使用仍會詢問你。";
 "secretsAskPlace" = "位置：%1$@";
@@ -2819,6 +2822,9 @@
 "secretsAskSaveMany" = "儲存機密";
 "secretsAskSaveOne" = "儲存機密";
 "secretsAskStale" = "卡片提出請求後，這個機密有了變化。卡片現在顯示它的目前版本。";
+"secretsAskStillLocked" = "請再次解鎖；系統的機密儲存區詢問時，請將其解鎖。";
+"secretsAskStillLockedMac" = "請再次解鎖，並在每個鑰匙圈對話框中選擇「永遠允許」。只選「允許」僅生效一次。";
+"secretsAskStillLockedTitle" = "機密儲存區仍處於鎖定狀態";
 "secretsAskTitleOne" = "將 %1$@ 新增到機密？";
 "secretsAskTitleTwo" = "將 %1$@ 和 %2$@ 新增到機密？";
 "secretsAskUnavailable" = "機密暫時無法儲存它。沒有儲存任何內容；請再試一次儲存。";

@@ -27,11 +27,14 @@ export function secretAskTitle(ask: WaitingSecretAsk): string {
  * older window or phone: the frame's own stylesheet hides it. The asker's
  * own words, its reason and its how-to, take the direction of their own
  * language (`dir="auto"`), so English steps read left to right in Arabic.
+ * While storage is locked, `lock` heads the body as a warning saying what to
+ * do; the card then offers Unlock in place of Save.
  */
 export function secretAskBody(
   ask: WaitingSecretAsk,
   taskTitle: string | null,
   notice?: string,
+  lock?: { title: string; how: string },
 ): string {
   const text = escapeCardText;
   const words = SECRET_ASK_CARD_WORDS;
@@ -68,9 +71,21 @@ export function secretAskBody(
     .secret-ask-how-body :is(th, td) { padding:4px 8px; border-bottom:1px solid var(--line-1); text-align:start; vertical-align:top; }
     .secret-ask-how-body th { font-weight:500; color:var(--fg-3); }
     .secret-ask-by { margin:10px 0 0; font-size:var(--text-sm); color:var(--fg-3); }
+    .secret-ask-lock { margin:0 0 var(--space-4); padding:var(--space-3) var(--space-4); background:var(--warn-dim); border-radius:var(--radius-m); color:var(--fg-1); }
+    .secret-ask-lock > h3 { display:flex; align-items:center; gap:var(--space-2); margin:0; font-size:var(--text-base); font-weight:600; color:var(--fg-1); }
+    .secret-ask-lock > h3 > svg { flex:none; color:var(--warn); }
+    .secret-ask-lock > p { margin:var(--space-1) 0 0; padding-inline-start:24px; color:var(--fg-2); }
     .secret-ask-elsewhere { margin:10px 0 0; font-size:var(--text-sm); color:var(--fg-3); }
   </style>
   <div class="secret-ask">
+    ${
+      lock
+        ? `<section class="secret-ask-lock" role="alert" aria-labelledby="secret-ask-lock">
+      <h3 id="secret-ask-lock"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 15 14H1z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 6v3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="11.75" r="0.9" fill="currentColor"/></svg>${text(lock.title)}</h3>
+      <p>${text(lock.how)}</p>
+    </section>`
+        : ""
+    }
     ${notice ? `<p role="status">${text(notice)}</p>` : ""}
     <p class="secret-ask-reason" dir="auto">“${text(ask.reason)}”</p>
     <p class="secret-ask-asked">${text(words.asked(ask.task ? (taskTitle ?? ask.task) : null))}</p>

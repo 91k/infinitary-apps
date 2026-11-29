@@ -5,6 +5,7 @@ import {
   decisionWords,
   SAVED_DECISION_WORDS,
   SECRET_APPROVAL_CARD_WORDS,
+  SECRET_ASK_CARD_WORDS,
   SECRET_COPY_SECONDS,
   SECRET_COPY_WORDS,
   SECRET_DEVICE_WORDS,
@@ -36,6 +37,7 @@ import type {
 import { askingView } from "../askedFromAView";
 import type { HostSecretsRecovery } from "../host";
 import { escapeCardText } from "../orchestrator/cardText";
+import { hostPlatform } from "../platform";
 import {
   brokerCheckedFacts,
   checkedFacts,
@@ -560,11 +562,14 @@ export class SecretsSettings {
       case "start-over":
         await this.startOver(owner);
         break;
-      case "unlock":
-        if (this.options.unlock) await this.options.unlock();
+      case "unlock": {
+        const unlocked = this.options.unlock ? await this.options.unlock() : true;
         if (owner.protected.availability !== "available") this.owner = undefined;
-        this.message = null;
+        this.message = unlocked
+          ? null
+          : SECRET_ASK_CARD_WORDS.stillLocked(hostPlatform() === "darwin");
         break;
+      }
       case "review-use": {
         const group = `use-${action.request}`;
         const id = `card-secrets-${group}`;
@@ -1562,8 +1567,8 @@ export class SecretsSettings {
     return this.asks.cancelAsk(task, id);
   }
 
-  resumeAsks(): void {
-    this.asks.resumeAsks();
+  resumeAsks(): Promise<void> {
+    return this.asks.resumeAsks();
   }
 
   /** Keep on an ask card, with the values typed on it (`SecretAsks.keep`). */

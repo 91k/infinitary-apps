@@ -314,7 +314,8 @@ export function SecretsTab() {
         <p role="status">{m.settingsSecretsReading()}</p>
       ) : (
         <>
-          {view.message && <p role="status">{view.message}</p>}
+          {/* While storage is locked or unavailable, every message sits inside the notice under Unlock instead. */}
+          {view.message && (canWrite || recoveryNeeded) && <p role="status">{view.message}</p>}
           {recoveryNeeded ? (
             <div className="fm-secrets-notice">
               <p>{SECRETS_RECOVERY_WORDS.needed}</p>
@@ -351,6 +352,11 @@ export function SecretsTab() {
                 >
                   {m.settingsSecretsUnlockAgain()}
                 </Button>
+                {view.message && (
+                  <p role="status" className="fm-secrets-locked-said">
+                    {view.message}
+                  </p>
+                )}
               </div>
             )
           )}

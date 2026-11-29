@@ -2807,7 +2807,10 @@
 "secretsAskGone" = "このカードはもう頼んでいません。何も保存されませんでした。";
 "secretsAskHowMany" = "入手方法";
 "secretsAskHowOne" = "入手方法";
-"secretsAskLocked" = "シークレットの保管場所がロックされています。ロックを解除してから、もう一度保存してください。";
+"secretsAskLockedHow" = "保存するにはロックを解除し、システムのシークレット保管場所を求められたら解除してください。";
+"secretsAskLockedHowMac" = "保存するにはロックを解除してください。キーチェーンに求められたら、Mac のパスワードを入力して「常に許可」を選んでください。";
+"secretsAskLockedTitle" = "シークレットの保管場所がロックされています";
+"secretsAskNotSaved" = "何も保存されませんでした。";
 "secretsAskNoteMany" = "各値はそのままシークレットに保存され、二度と表示されません。一等航海士と乗組員には名前だけが渡り、値は渡りません。使うたびに、引き続きあなたに確認します。";
 "secretsAskNoteOne" = "値はそのままシークレットに保存され、二度と表示されません。一等航海士と乗組員には名前だけが渡り、値は渡りません。使うたびに、引き続きあなたに確認します。";
 "secretsAskPlace" = "場所: %1$@";
@@ -2819,6 +2822,9 @@
 "secretsAskSaveMany" = "シークレットを保存";
 "secretsAskSaveOne" = "シークレットを保存";
 "secretsAskStale" = "カードが頼んだ後に、このシークレットが変更されました。カードには現在のバージョンが表示されています。";
+"secretsAskStillLocked" = "もう一度ロックを解除し、システムのシークレット保管場所を求められたら解除してください。";
+"secretsAskStillLockedMac" = "もう一度ロックを解除し、キーチェーンの各ダイアログで「常に許可」を選んでください。「許可」だけでは一度しか効きません。";
+"secretsAskStillLockedTitle" = "シークレットの保管場所はまだロックされています";
 "secretsAskTitleOne" = "%1$@ をシークレットに追加しますか？";
 "secretsAskTitleTwo" = "%1$@ と %2$@ をシークレットに追加しますか？";
 "secretsAskUnavailable" = "シークレットは今これを保存できませんでした。何も保存されていません。もう一度「保存」を押してください。";

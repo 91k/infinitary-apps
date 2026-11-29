@@ -87,8 +87,13 @@ describe("nativeSecrets", () => {
   });
 });
 
+// Intent: INF-7345 - after a release signed by another team, the Keychain's
+// default Allow hands an item's value once and keeps no trust, so Save read
+// locked again after an Unlock that answered yes. Unlock answers yes only when
+// Secrets' own silent reads then work.
 describe("interactiveUnlock", () => {
-  function custody(answers: Record<CustodySlot, CustodyRead["kind"]>) {
+  type Answers = Record<CustodySlot, CustodyRead["kind"]>;
+  function custody(answers: Answers) {
     const reads: CustodySlot[] = [];
     const handed: Buffer[] = [];
     const store: SecretCustody = {
@@ -103,24 +108,32 @@ describe("interactiveUnlock", () => {
     };
     return { store, reads, handed };
   }
+  const both = (kind: CustodyRead["kind"]): Answers => ({ root: kind, "authority-head": kind });
+  const unlock = (interactive: Answers, silent: Answers) =>
+    interactiveUnlock(custody(interactive).store, custody(silent).store)();
 
   it("asks for both slots, so a rules item still untrusted keeps Secrets locked", async () => {
     const trusted = custody({ root: "value", "authority-head": "locked" });
-    expect(await interactiveUnlock(trusted.store)()).toBe(false);
+    const silent = custody(both("value"));
+    expect(await interactiveUnlock(trusted.store, silent.store)()).toBe(false);
     expect(trusted.reads).toEqual(["root", "authority-head"]);
     expect(trusted.handed.every((bytes) => bytes.every((byte) => byte === 0))).toBe(true);
   });
 
-  it("is unlocked once every slot answers, whether or not it holds an item yet", async () => {
-    expect(
-      await interactiveUnlock(custody({ root: "value", "authority-head": "value" }).store)(),
-    ).toBe(true);
-    expect(
-      await interactiveUnlock(custody({ root: "absent", "authority-head": "absent" }).store)(),
-    ).toBe(true);
-    expect(
-      await interactiveUnlock(custody({ root: "unavailable", "authority-head": "absent" }).store)(),
-    ).toBe(false);
+  it("is unlocked once every slot answers and then reads silently, present or not", async () => {
+    expect(await unlock(both("value"), both("value"))).toBe(true);
+    expect(await unlock(both("absent"), both("absent"))).toBe(true);
+    expect(await unlock({ root: "unavailable", "authority-head": "absent" }, both("value"))).toBe(
+      false,
+    );
+  });
+
+  it("stays locked when the dialog handed each value once but the silent reads still refuse", async () => {
+    const silent = custody(both("locked"));
+    expect(await interactiveUnlock(custody(both("value")).store, silent.store)()).toBe(false);
+    expect(silent.reads).toEqual(["root", "authority-head"]);
+    // Always Allow on one dialog only: the other item still refuses a silent read.
+    expect(await unlock(both("value"), { root: "value", "authority-head": "locked" })).toBe(false);
   });
 });
 

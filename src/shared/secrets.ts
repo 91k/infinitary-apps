@@ -991,10 +991,26 @@ export const SECRET_ASK_CARD_WORDS = {
   get unlock() {
     return m.secretsAskUnlock();
   },
-  /** Above the card's body when the last Save could not finish. */
-  get locked() {
-    return m.secretsAskLocked();
+  /** Save's answer when storage was locked: the card itself then says why and offers Unlock. */
+  get notSaved() {
+    return m.secretsAskNotSaved();
   },
+  /**
+   * The warning at the top of a card while storage is locked, which holds
+   * Unlock instead of Save (`still` after an Unlock that left it locked). On a
+   * Mac the Keychain's Allow reads an item once and keeps no trust, so only
+   * Always Allow opens Secrets.
+   */
+  lock: (still: boolean, mac: boolean) => ({
+    title: still ? m.secretsAskStillLockedTitle() : m.secretsAskLockedTitle(),
+    how: still
+      ? SECRET_ASK_CARD_WORDS.stillLocked(mac)
+      : mac
+        ? m.secretsAskLockedHowMac()
+        : m.secretsAskLockedHow(),
+  }),
+  /** What to do after an Unlock that left storage locked, on the card and in Settings. */
+  stillLocked: (mac: boolean) => (mac ? m.secretsAskStillLockedMac() : m.secretsAskStillLocked()),
   get recovery() {
     return m.secretsAskRecovery();
   },

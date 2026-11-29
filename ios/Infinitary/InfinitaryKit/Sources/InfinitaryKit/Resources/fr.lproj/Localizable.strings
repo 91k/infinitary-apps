@@ -2807,7 +2807,10 @@
 "secretsAskGone" = "Cette carte ne demande plus rien. Rien n’a été enregistré.";
 "secretsAskHowMany" = "Comment les obtenir";
 "secretsAskHowOne" = "Comment l’obtenir";
-"secretsAskLocked" = "Le stockage de Secrets est verrouillé. Déverrouillez-le, puis enregistrez à nouveau.";
+"secretsAskLockedHow" = "Déverrouillez-le pour enregistrer, et déverrouillez le stockage des secrets de votre système quand il le demande.";
+"secretsAskLockedHowMac" = "Déverrouillez-le pour enregistrer. Si le trousseau le demande, saisissez le mot de passe du Mac et choisissez « Toujours autoriser ».";
+"secretsAskLockedTitle" = "Le stockage de Secrets est verrouillé";
+"secretsAskNotSaved" = "Rien n'a été enregistré.";
 "secretsAskNoteMany" = "Chacun va directement dans Secrets et n’est plus jamais affiché. Votre second et votre équipage reçoivent leurs noms, jamais leurs valeurs, et chaque utilisation vous est encore demandée.";
 "secretsAskNoteOne" = "Il va directement dans Secrets et n’est plus jamais affiché. Votre second et votre équipage reçoivent son nom, jamais sa valeur, et chaque utilisation vous est encore demandée.";
 "secretsAskPlace" = "Emplacement : %1$@";
@@ -2819,6 +2822,9 @@
 "secretsAskSaveMany" = "Enregistrer les secrets";
 "secretsAskSaveOne" = "Enregistrer le secret";
 "secretsAskStale" = "Ce secret a changé depuis la demande de la carte. La carte indique maintenant sa version actuelle.";
+"secretsAskStillLocked" = "Déverrouillez à nouveau et déverrouillez le stockage des secrets de votre système quand il le demande.";
+"secretsAskStillLockedMac" = "Déverrouillez à nouveau et choisissez « Toujours autoriser » dans chaque fenêtre du trousseau. « Autoriser » seul ne vaut qu'une fois.";
+"secretsAskStillLockedTitle" = "Le stockage de Secrets est toujours verrouillé";
 "secretsAskTitleOne" = "Ajouter %1$@ à Secrets ?";
 "secretsAskTitleTwo" = "Ajouter %1$@ et %2$@ à Secrets ?";
 "secretsAskUnavailable" = "Secrets n’a pas pu enregistrer cela pour l’instant. Rien n’a été enregistré ; réessayez Enregistrer.";

@@ -2807,7 +2807,10 @@
 "secretsAskGone" = "Diese Karte fragt nicht mehr. Nichts wurde gespeichert.";
 "secretsAskHowMany" = "So bekommst du sie";
 "secretsAskHowOne" = "So bekommst du es";
-"secretsAskLocked" = "Der Speicher für Geheimnisse ist gesperrt. Entsperre ihn und speichere dann erneut.";
+"secretsAskLockedHow" = "Entsperre ihn, um zu speichern, und entsperre den Geheimnisspeicher deines Systems, wenn er fragt.";
+"secretsAskLockedHowMac" = "Entsperre ihn, um zu speichern. Wenn der Schlüsselbund fragt, gib dein Mac-Passwort ein und wähle „Immer erlauben“.";
+"secretsAskLockedTitle" = "Der Speicher für Geheimnisse ist gesperrt";
+"secretsAskNotSaved" = "Es wurde nichts gespeichert.";
 "secretsAskNoteMany" = "Jedes geht direkt in Geheimnisse und wird nie wieder gezeigt. Dein erster Offizier und deine Crew bekommen ihre Namen, nie die Werte, und jede Nutzung fragt dich weiterhin.";
 "secretsAskNoteOne" = "Es geht direkt in Geheimnisse und wird nie wieder gezeigt. Dein erster Offizier und deine Crew bekommen seinen Namen, nie den Wert, und jede Nutzung fragt dich weiterhin.";
 "secretsAskPlace" = "Ort: %1$@";
@@ -2819,6 +2822,9 @@
 "secretsAskSaveMany" = "Geheimnisse speichern";
 "secretsAskSaveOne" = "Geheimnis speichern";
 "secretsAskStale" = "Dieses Geheimnis hat sich geändert, seit die Karte gefragt hat. Die Karte nennt jetzt seine aktuelle Version.";
+"secretsAskStillLocked" = "Entsperre erneut und entsperre den Geheimnisspeicher deines Systems, wenn er fragt.";
+"secretsAskStillLockedMac" = "Entsperre erneut und wähle in jedem Schlüsselbund-Dialog „Immer erlauben“. „Erlauben“ allein wirkt nur einmal.";
+"secretsAskStillLockedTitle" = "Der Speicher für Geheimnisse ist noch gesperrt";
 "secretsAskTitleOne" = "%1$@ zu Geheimnisse hinzufügen?";
 "secretsAskTitleTwo" = "%1$@ und %2$@ zu Geheimnisse hinzufügen?";
 "secretsAskUnavailable" = "Geheimnisse konnte das gerade nicht speichern. Nichts wurde gespeichert; versuche es mit Speichern erneut.";

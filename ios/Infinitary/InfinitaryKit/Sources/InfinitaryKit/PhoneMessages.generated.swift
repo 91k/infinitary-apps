@@ -2946,7 +2946,10 @@ public enum PhoneMessages {
     public static func `secretsAskGone`() -> String { PhoneWords.format("secretsAskGone", []) }
     public static func `secretsAskHowMany`() -> String { PhoneWords.format("secretsAskHowMany", []) }
     public static func `secretsAskHowOne`() -> String { PhoneWords.format("secretsAskHowOne", []) }
-    public static func `secretsAskLocked`() -> String { PhoneWords.format("secretsAskLocked", []) }
+    public static func `secretsAskLockedHow`() -> String { PhoneWords.format("secretsAskLockedHow", []) }
+    public static func `secretsAskLockedHowMac`() -> String { PhoneWords.format("secretsAskLockedHowMac", []) }
+    public static func `secretsAskLockedTitle`() -> String { PhoneWords.format("secretsAskLockedTitle", []) }
+    public static func `secretsAskNotSaved`() -> String { PhoneWords.format("secretsAskNotSaved", []) }
     public static func `secretsAskNoteMany`() -> String { PhoneWords.format("secretsAskNoteMany", []) }
     public static func `secretsAskNoteOne`() -> String { PhoneWords.format("secretsAskNoteOne", []) }
     public static func `secretsAskPlace`(`place`: String) -> String { PhoneWords.format("secretsAskPlace", [`place`]) }
@@ -2959,6 +2962,9 @@ public enum PhoneMessages {
     public static func `secretsAskSaveMany`() -> String { PhoneWords.format("secretsAskSaveMany", []) }
     public static func `secretsAskSaveOne`() -> String { PhoneWords.format("secretsAskSaveOne", []) }
     public static func `secretsAskStale`() -> String { PhoneWords.format("secretsAskStale", []) }
+    public static func `secretsAskStillLocked`() -> String { PhoneWords.format("secretsAskStillLocked", []) }
+    public static func `secretsAskStillLockedMac`() -> String { PhoneWords.format("secretsAskStillLockedMac", []) }
+    public static func `secretsAskStillLockedTitle`() -> String { PhoneWords.format("secretsAskStillLockedTitle", []) }
     public static func `secretsAskTitleMany`(`count`: Int) -> String { PhoneWords.format("secretsAskTitleMany", [`count`]) }
     public static func `secretsAskTitleOne`(`name`: String) -> String { PhoneWords.format("secretsAskTitleOne", [`name`]) }
     public static func `secretsAskTitleTwo`(`first`: String, `second`: String) -> String { PhoneWords.format("secretsAskTitleTwo", [`first`, `second`]) }
@@ -7893,7 +7899,10 @@ extension PhoneWords {
         "secretsAskGone": [],
         "secretsAskHowMany": [],
         "secretsAskHowOne": [],
-        "secretsAskLocked": [],
+        "secretsAskLockedHow": [],
+        "secretsAskLockedHowMac": [],
+        "secretsAskLockedTitle": [],
+        "secretsAskNotSaved": [],
         "secretsAskNoteMany": [],
         "secretsAskNoteOne": [],
         "secretsAskPlace": ["place"],
@@ -7906,6 +7915,9 @@ extension PhoneWords {
         "secretsAskSaveMany": [],
         "secretsAskSaveOne": [],
         "secretsAskStale": [],
+        "secretsAskStillLocked": [],
+        "secretsAskStillLockedMac": [],
+        "secretsAskStillLockedTitle": [],
         "secretsAskTitleMany": ["count"],
         "secretsAskTitleOne": ["name"],
         "secretsAskTitleTwo": ["first", "second"],

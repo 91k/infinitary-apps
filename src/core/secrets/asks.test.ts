@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { disposableCustody } from "../../../tests/helpers/disposableCustody";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { SecretUsesThere } from "../helper/secretUses";
+import { escapeCardText } from "../orchestrator/cardText";
 import type { SecretAskEnded } from "./asks";
 import { SECRET_ASK_WORDS } from "./commandWords";
 import { ProtectedSecrets } from "./protected";
@@ -272,7 +273,10 @@ describe("asking to keep a secret", () => {
     });
   });
 
-  it("a locked store leaves the card up with Unlock, and keeps once unlocked", async () => {
+  // INF-7345's review, the captain's "unlock needs to be its own step that blocks
+  // anything else" and "clearly shown as an error or warning": while storage is
+  // locked the card heads its body with the warning and offers Unlock in Save's place.
+  it("a locked store turns the card into Unlock alone, and Save comes back once unlocked", async () => {
     const f = fixture();
     // An owner already open, with a secret kept, locks under it.
     await f.settings.put({
@@ -289,16 +293,21 @@ describe("asking to keep a secret", () => {
     const first = f.keepOf();
     expect(
       await f.settings.keep({ pass: first.pass, values: [{ field: "s1", value: VALUE }] }),
-    ).toEqual({ kept: false, words: SECRET_ASK_CARD_WORDS.locked });
-    // Save's answer says why where it was pressed; the card's body does not say it again.
-    expect(f.cards.at(-1)?.body).not.toContain(SECRET_ASK_CARD_WORDS.locked);
+    ).toEqual({ kept: false, words: SECRET_ASK_CARD_WORDS.notSaved });
+    const lock = SECRET_ASK_CARD_WORDS.lock(false, process.platform === "darwin");
+    expect(f.cards.at(-1)?.body).toContain(lock.title);
+    expect(f.cards.at(-1)?.body).toContain(escapeCardText(lock.how));
     expect(f.cards.at(-1)?.actions.map((action) => action.label)).toEqual([
       SECRET_ASK_CARD_WORDS.dontSave,
       SECRET_ASK_CARD_WORDS.unlock,
-      SECRET_ASK_CARD_WORDS.save(false),
     ]);
     await f.press(SECRET_ASK_CARD_WORDS.unlock);
     expect(f.unlocks()).toBe(1);
+    expect(f.cards.at(-1)?.body).not.toContain(lock.title);
+    expect(f.cards.at(-1)?.actions.map((action) => action.label)).toEqual([
+      SECRET_ASK_CARD_WORDS.dontSave,
+      SECRET_ASK_CARD_WORDS.save(false),
+    ]);
     const after = f.keepOf();
     expect(after.pass).not.toBe(first.pass);
     expect(
@@ -308,6 +317,25 @@ describe("asking to keep a secret", () => {
     expect(f.opens()).toBe(opened);
   });
 
+  it("an ask made while storage is locked comes up with Unlock, never a Save that cannot work", async () => {
+    const f = fixture();
+    await f.settings.put({
+      ref: "webhook",
+      label: "Webhook secret",
+      value: "whsec_invented",
+      expectedVersion: 0,
+      expectedRevision: null,
+      environment: "",
+    });
+    f.custody.state = "locked";
+    await f.settings.askToKeep("task-a", { id: "a", reason: "Tests", secrets: [STRIPE] });
+    expect(f.cards.at(-1)?.actions.map((action) => action.label)).toEqual([
+      SECRET_ASK_CARD_WORDS.dontSave,
+      SECRET_ASK_CARD_WORDS.unlock,
+    ]);
+    expect(secretKeepFields({ ...(f.cards.at(-1) as Raised), author: "host" })).toBeUndefined();
+  });
+
   it("a waiting ask comes back after a restart with a new pass; the old one does nothing", async () => {
     const asksFile = join(scratchDir("secret-asks-book-"), "secret-asks.json");
     const f = fixture({ asksFile });
@@ -315,7 +343,7 @@ describe("asking to keep a secret", () => {
     const before = f.keepOf();
     expect(await readFile(asksFile, "utf8")).not.toContain(VALUE);
     const restarted = f.make();
-    restarted.resumeAsks();
+    await restarted.resumeAsks();
     const after = f.keepOf();
     expect(after.pass).not.toBe(before.pass);
     expect(

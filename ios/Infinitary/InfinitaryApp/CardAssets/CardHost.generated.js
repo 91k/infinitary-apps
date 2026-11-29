@@ -61546,32 +61546,113 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `How to get it`;
   }
-  function secretsAskLocked() {
+  function secretsAskLockedHow() {
     switch (currentLanguage()) {
       case "ar":
-        return `تخزين الأسرار مقفل. افتح قفله، ثم احفظ مرة أخرى.`;
+        return `افتح قفله لتحفظ، وافتح مخزن الأسرار في نظامك عندما يطلب ذلك.`;
       case "de":
-        return `Der Speicher für Geheimnisse ist gesperrt. Entsperre ihn und speichere dann erneut.`;
+        return `Entsperre ihn, um zu speichern, und entsperre den Geheimnisspeicher deines Systems, wenn er fragt.`;
       case "es":
-        return `El almacén de Secretos está bloqueado. Desbloquéalo y vuelve a guardar.`;
+        return `Desbloquéalo para guardar y desbloquea el almacén de secretos de tu sistema cuando lo pida.`;
       case "fr":
-        return `Le stockage de Secrets est verrouillé. Déverrouillez-le, puis enregistrez à nouveau.`;
+        return `Déverrouillez-le pour enregistrer, et déverrouillez le stockage des secrets de votre système quand il le demande.`;
       case "ja":
-        return `シークレットの保管場所がロックされています。ロックを解除してから、もう一度保存してください。`;
+        return `保存するにはロックを解除し、システムのシークレット保管場所を求められたら解除してください。`;
       case "ko":
-        return `비밀 정보 저장소가 잠겨 있어요. 잠금을 해제한 다음 다시 저장하세요.`;
+        return `저장하려면 잠금을 해제하고, 시스템 비밀 저장소가 물어보면 잠금을 해제하세요.`;
       case "pt-BR":
-        return `O armazenamento de Segredos está bloqueado. Desbloqueie e salve de novo.`;
+        return `Desbloqueie para salvar e desbloqueie o armazenamento de segredos do sistema quando ele pedir.`;
       case "zh-Hans":
-        return `机密存储已锁定。请先解锁，再重新保存。`;
+        return `解锁后才能保存；系统的机密存储询问时，请将其解锁。`;
       case "zh-Hant":
-        return `機密儲存區已鎖定。請先解鎖，再重新儲存。`;
+        return `解鎖後才能儲存；系統的機密儲存區詢問時，請將其解鎖。`;
       case "en-XA":
-        return `[Šéçŕéţš šţöŕáĝé îš ļöçķéð. Ûñļöçķ îţ, ţĥéñ šáṽé áĝáîñ. ~~~~~~~~~~~~~~~~~~]`;
+        return `[Ûñļöçķ îţ ţö šáṽé ţĥîš, áñð ûñļöçķ ýöûŕ šýšţéɱ'š šéçŕéţ šţöŕé ŵĥéñ îţ ášķš. ~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Secrets storage is locked. Unlock it, then save again.‬`;
+        return `‮Unlock it to save this, and unlock your system's secret store when it asks.‬`;
     }
-    return `Secrets storage is locked. Unlock it, then save again.`;
+    return `Unlock it to save this, and unlock your system's secret store when it asks.`;
+  }
+  function secretsAskLockedHowMac() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `افتح قفله لتحفظ. إذا طلبت سلسلة المفاتيح ذلك، فأدخل كلمة سر Mac واختر «السماح دائمًا».`;
+      case "de":
+        return `Entsperre ihn, um zu speichern. Wenn der Schlüsselbund fragt, gib dein Mac-Passwort ein und wähle „Immer erlauben“.`;
+      case "es":
+        return `Desbloquéalo para guardar. Si el llavero lo pide, escribe la contraseña del Mac y elige «Permitir siempre».`;
+      case "fr":
+        return `Déverrouillez-le pour enregistrer. Si le trousseau le demande, saisissez le mot de passe du Mac et choisissez « Toujours autoriser ».`;
+      case "ja":
+        return `保存するにはロックを解除してください。キーチェーンに求められたら、Mac のパスワードを入力して「常に許可」を選んでください。`;
+      case "ko":
+        return `저장하려면 잠금을 해제하세요. 키체인이 물어보면 Mac 암호를 입력하고 '항상 허용'을 선택하세요.`;
+      case "pt-BR":
+        return `Desbloqueie para salvar. Se as Chaves pedirem, digite a senha do Mac e escolha “Sempre Permitir”.`;
+      case "zh-Hans":
+        return `解锁后才能保存。如果钥匙串询问，请输入 Mac 密码并选择“始终允许”。`;
+      case "zh-Hant":
+        return `解鎖後才能儲存。如果鑰匙圈詢問，請輸入 Mac 密碼並選擇「永遠允許」。`;
+      case "en-XA":
+        return `[Ûñļöçķ îţ ţö šáṽé ţĥîš. Îƒ ţĥé Ķéýçĥáîñ ášķš, éñţéŕ ýöûŕ Ṁáç þáššŵöŕð áñð çĥööšé Åļŵáýš Åļļöŵ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Unlock it to save this. If the Keychain asks, enter your Mac password and choose Always Allow.‬`;
+    }
+    return `Unlock it to save this. If the Keychain asks, enter your Mac password and choose Always Allow.`;
+  }
+  function secretsAskLockedTitle() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تخزين الأسرار مقفل`;
+      case "de":
+        return `Der Speicher für Geheimnisse ist gesperrt`;
+      case "es":
+        return `El almacén de Secretos está bloqueado`;
+      case "fr":
+        return `Le stockage de Secrets est verrouillé`;
+      case "ja":
+        return `シークレットの保管場所がロックされています`;
+      case "ko":
+        return `비밀 정보 저장소가 잠겨 있어요`;
+      case "pt-BR":
+        return `O armazenamento de Segredos está bloqueado`;
+      case "zh-Hans":
+        return `机密存储已锁定`;
+      case "zh-Hant":
+        return `機密儲存區已鎖定`;
+      case "en-XA":
+        return `[Šéçŕéţš šţöŕáĝé îš ļöçķéð ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Secrets storage is locked‬`;
+    }
+    return `Secrets storage is locked`;
+  }
+  function secretsAskNotSaved() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يُحفظ أي شيء.`;
+      case "de":
+        return `Es wurde nichts gespeichert.`;
+      case "es":
+        return `No se guardó nada.`;
+      case "fr":
+        return `Rien n'a été enregistré.`;
+      case "ja":
+        return `何も保存されませんでした。`;
+      case "ko":
+        return `아무것도 저장되지 않았어요.`;
+      case "pt-BR":
+        return `Nada foi salvo.`;
+      case "zh-Hans":
+        return `未保存任何内容。`;
+      case "zh-Hant":
+        return `未儲存任何內容。`;
+      case "en-XA":
+        return `[Ñöţĥîñĝ ŵáš šáṽéð. ~~~~~~]`;
+      case "ar-XB":
+        return `‮Nothing was saved.‬`;
+    }
+    return `Nothing was saved.`;
   }
   function secretsAskNoteMany() {
     switch (currentLanguage()) {
@@ -61968,6 +62049,87 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮This secret changed since the card asked. The card now names its current version.‬`;
     }
     return `This secret changed since the card asked. The card now names its current version.`;
+  }
+  function secretsAskStillLocked() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `افتح القفل مرة أخرى، وافتح مخزن الأسرار في نظامك عندما يطلب ذلك.`;
+      case "de":
+        return `Entsperre erneut und entsperre den Geheimnisspeicher deines Systems, wenn er fragt.`;
+      case "es":
+        return `Vuelve a desbloquear y desbloquea el almacén de secretos de tu sistema cuando lo pida.`;
+      case "fr":
+        return `Déverrouillez à nouveau et déverrouillez le stockage des secrets de votre système quand il le demande.`;
+      case "ja":
+        return `もう一度ロックを解除し、システムのシークレット保管場所を求められたら解除してください。`;
+      case "ko":
+        return `다시 잠금 해제하고, 시스템 비밀 저장소가 물어보면 잠금을 해제하세요.`;
+      case "pt-BR":
+        return `Desbloqueie de novo e desbloqueie o armazenamento de segredos do sistema quando ele pedir.`;
+      case "zh-Hans":
+        return `请再次解锁；系统的机密存储询问时，请将其解锁。`;
+      case "zh-Hant":
+        return `請再次解鎖；系統的機密儲存區詢問時，請將其解鎖。`;
+      case "en-XA":
+        return `[Ûñļöçķ áĝáîñ áñð ûñļöçķ ýöûŕ šýšţéɱ'š šéçŕéţ šţöŕé ŵĥéñ îţ ášķš. ~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Unlock again and unlock your system's secret store when it asks.‬`;
+    }
+    return `Unlock again and unlock your system's secret store when it asks.`;
+  }
+  function secretsAskStillLockedMac() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `افتح القفل مرة أخرى واختر «السماح دائمًا» في كل نافذة من سلسلة المفاتيح. «السماح» وحده يعمل مرة واحدة فقط.`;
+      case "de":
+        return `Entsperre erneut und wähle in jedem Schlüsselbund-Dialog „Immer erlauben“. „Erlauben“ allein wirkt nur einmal.`;
+      case "es":
+        return `Vuelve a desbloquear y elige «Permitir siempre» en cada diálogo del llavero. «Permitir» solo funciona una vez.`;
+      case "fr":
+        return `Déverrouillez à nouveau et choisissez « Toujours autoriser » dans chaque fenêtre du trousseau. « Autoriser » seul ne vaut qu'une fois.`;
+      case "ja":
+        return `もう一度ロックを解除し、キーチェーンの各ダイアログで「常に許可」を選んでください。「許可」だけでは一度しか効きません。`;
+      case "ko":
+        return `다시 잠금 해제하고 키체인 대화상자마다 '항상 허용'을 선택하세요. '허용'만 누르면 한 번만 적용돼요.`;
+      case "pt-BR":
+        return `Desbloqueie de novo e escolha “Sempre Permitir” em cada janela das Chaves. “Permitir” sozinho vale só uma vez.`;
+      case "zh-Hans":
+        return `请再次解锁，并在每个钥匙串对话框中选择“始终允许”。只选“允许”仅生效一次。`;
+      case "zh-Hant":
+        return `請再次解鎖，並在每個鑰匙圈對話框中選擇「永遠允許」。只選「允許」僅生效一次。`;
+      case "en-XA":
+        return `[Ûñļöçķ áĝáîñ áñð çĥööšé Åļŵáýš Åļļöŵ öñ éáçĥ Ķéýçĥáîñ ðîáļöĝ. Åļļöŵ áļöñé ŵöŕķš öñļý öñçé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Unlock again and choose Always Allow on each Keychain dialog. Allow alone works only once.‬`;
+    }
+    return `Unlock again and choose Always Allow on each Keychain dialog. Allow alone works only once.`;
+  }
+  function secretsAskStillLockedTitle() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يزال تخزين الأسرار مقفلًا`;
+      case "de":
+        return `Der Speicher für Geheimnisse ist noch gesperrt`;
+      case "es":
+        return `El almacén de Secretos sigue bloqueado`;
+      case "fr":
+        return `Le stockage de Secrets est toujours verrouillé`;
+      case "ja":
+        return `シークレットの保管場所はまだロックされています`;
+      case "ko":
+        return `비밀 정보 저장소가 아직 잠겨 있어요`;
+      case "pt-BR":
+        return `O armazenamento de Segredos continua bloqueado`;
+      case "zh-Hans":
+        return `机密存储仍处于锁定状态`;
+      case "zh-Hant":
+        return `機密儲存區仍處於鎖定狀態`;
+      case "en-XA":
+        return `[Šéçŕéţš šţöŕáĝé îš šţîļļ ļöçķéð ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Secrets storage is still locked‬`;
+    }
+    return `Secrets storage is still locked`;
   }
   function secretsAskTitleMany(input2) {
     const count = formatNumber(input2.count);
@@ -121288,7 +121450,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     secretsAskGone,
     secretsAskHowMany,
     secretsAskHowOne,
-    secretsAskLocked,
+    secretsAskLockedHow,
+    secretsAskLockedHowMac,
+    secretsAskLockedTitle,
+    secretsAskNotSaved,
     secretsAskNoteMany,
     secretsAskNoteOne,
     secretsAskPlace,
@@ -121301,6 +121466,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     secretsAskSaveMany,
     secretsAskSaveOne,
     secretsAskStale,
+    secretsAskStillLocked,
+    secretsAskStillLockedMac,
+    secretsAskStillLockedTitle,
     secretsAskTitleMany,
     secretsAskTitleOne,
     secretsAskTitleTwo,
@@ -125122,7 +125290,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "secretsAskGone": [],
     "secretsAskHowMany": [],
     "secretsAskHowOne": [],
-    "secretsAskLocked": [],
+    "secretsAskLockedHow": [],
+    "secretsAskLockedHowMac": [],
+    "secretsAskLockedTitle": [],
+    "secretsAskNotSaved": [],
     "secretsAskNoteMany": [],
     "secretsAskNoteOne": [],
     "secretsAskPlace": ["place"],
@@ -125135,6 +125306,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "secretsAskSaveMany": [],
     "secretsAskSaveOne": [],
     "secretsAskStale": [],
+    "secretsAskStillLocked": [],
+    "secretsAskStillLockedMac": [],
+    "secretsAskStillLockedTitle": [],
     "secretsAskTitleMany": ["count"],
     "secretsAskTitleOne": ["name"],
     "secretsAskTitleTwo": ["first", "second"],

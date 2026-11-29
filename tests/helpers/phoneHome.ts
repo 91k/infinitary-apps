@@ -1202,8 +1202,7 @@ export async function startPhoneHome(
         case "POST biometry-enroll":
         case "POST face-in-view":
         case "POST face-away":
-          if (!controls?.biometry)
-            throw new Error("Only the owned simulator can change its Face ID");
+          if (!controls?.biometry) throw new Error("Only the owned simulator can change Face ID");
           await controls.biometry(
             command === "biometry-enroll" ? "enroll" : (command as "face-in-view" | "face-away"),
           );

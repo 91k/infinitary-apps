@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "intake-build-rows-start-now",
+      "kind": "improvement",
+      "area": "crewmates",
+      "title": "Tasks proposed from your issues come set to Start now",
+      "body": "When a crewmate that reads your project's issues proposes a task on its approval card, the task's row now comes with Start now picked instead of Keep for later. Approve the card as it comes and each proposed task starts right away; pick Keep for later or Don't file on a row to hold it back.",
+      "picture": {
+        "dark": "intake-build-rows-start-now-dark.webp",
+        "light": "intake-build-rows-start-now-light.webp",
+        "alt": "A proposed task's row on an approval card, its choice When to start it set to Start now, with Keep for later and Don't file beside it"
+      },
+      "noDocsSite": "The Integrations page names the three choices a proposed task offers, which are unchanged; which one comes picked shows on the card itself.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

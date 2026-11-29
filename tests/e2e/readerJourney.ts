@@ -1,12 +1,15 @@
-import { expect, type FrameLocator, type Page } from "@playwright/test";
+import { expect, type FrameLocator, type Locator, type Page } from "@playwright/test";
 import { renderWake } from "../../src/core/orchestrator/wakes";
 import {
   cardBuildRowIssue,
   cardBuildRowLater,
   cardBuildRowReproduce,
+  cardBuildRowStart,
 } from "../../src/shared/i18n/messages.generated";
+import { INTEGRATION_APPROVAL_WORDS } from "../../src/shared/integrations";
 import { UNSAFE_DATA_READER_BUILD_ROW } from "./apiWriteCases";
 import { CLAUDE_CREWMATE_MARKER } from "./mockProvider";
+import { pressKey } from "./windowKeys";
 
 /** The two crewmate runtimes the unsafe data reader journey runs on, with the tools each session holds and lacks. */
 export const READER_RUNTIMES = [
@@ -88,8 +91,9 @@ async function buildRowTask(page: Page) {
 
 /**
  * The reader's Build row waits on its approval card whole - its title, the
- * issue as a link, how it starts, its goal and why - with Keep for later
- * picked, and nothing is filed before the captain's click.
+ * issue as a link, how it starts, its goal and why - with Start now picked
+ * (INF-7350, the captain: "our intake round card should default all new tasks
+ * to 'start now'"), and nothing is filed before the captain's click.
  */
 export async function expectBuildRowShown(page: Page, body: FrameLocator): Promise<void> {
   const build = body.locator("[data-inf-build-row]");
@@ -102,15 +106,32 @@ export async function expectBuildRowShown(page: Page, body: FrameLocator): Promi
     "href",
     BUILD_ROW_ISSUE_PATH,
   );
-  await expect(build.getByRole("radio", { name: cardBuildRowLater() })).toBeChecked();
+  await expect(build.getByRole("radio", { name: cardBuildRowStart() })).toBeChecked();
   expect(await buildRowTask(page)).toBeUndefined();
 }
 
 /**
+ * The captain picks Keep for later on the Build row, in place of the Start
+ * now it came with, and approves `card` with Only this time.
+ */
+export async function approveBuildRowLater(card: Locator, body: FrameLocator): Promise<void> {
+  const later = body.locator("[data-inf-build-row]").getByRole("radio", {
+    name: cardBuildRowLater(),
+  });
+  await pressKey(later, " ");
+  await expect(later).toBeChecked();
+  await pressKey(
+    card.getByRole("button", { name: INTEGRATION_APPROVAL_WORDS.once, exact: true }),
+    "Enter",
+  );
+}
+
+/**
  * The app read the row's issue where the project lives before keeping it, and
- * Keep for later filed the row as a task that waits, its brief the goal and
- * why as the card showed them with no issue number or link, and its record
- * keeping the issue as a typed link. `requests` are the stand-in GitHub's.
+ * the captain's Keep for later filed the row as a task that waits, its brief
+ * the goal and why as the card showed them with no issue number or link, and
+ * its record keeping the issue as a typed link. `requests` are the stand-in
+ * GitHub's.
  */
 export async function expectBuildRowFiled(page: Page, requests: string[]): Promise<void> {
   expect(requests).toContain(

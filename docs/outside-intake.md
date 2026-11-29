@@ -162,7 +162,7 @@ A report the round cannot turn into steps, because it says neither what the repo
 
 For every other bug, the round drafts a first reply with no mark, for the send task's follow-up, saying only that the maintainer's crew read it and will reply when it knows more; the issue keeps `needs triage`.
 Beside that reply it drafts one Build row by calling `file_followup` with the issue's number and the kind reproduce first.
-The app keeps the call as a row on the round's approval card instead of filing it (`docs/forge.md`, "A reader's writes"); the row shows the whole brief its crewmate will get, and nothing starts until the maintainer picks Start now.
+The app keeps the call as a row on the round's approval card instead of filing it (`docs/forge.md`, "A reader's writes"); the row shows the whole brief its crewmate will get and comes with Start now picked, and nothing starts until the maintainer approves the card with Start now still picked.
 The brief holds:
 
 1. the problem first, in the round's own words;

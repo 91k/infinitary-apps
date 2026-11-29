@@ -91,6 +91,7 @@ import { promptInput } from "./prompt";
 import { served } from "./providerRequest";
 import { putInLine } from "./rails";
 import {
+  approveBuildRowLater,
   copiesOf,
   crewmateTurnTools,
   expectBuildRowFiled,
@@ -986,7 +987,8 @@ test("a task that only answers asks before writing even to its own project, and 
  * outside its working copy is refused, GitHub answers come fenced, a read of
  * another project is refused, and both its writes to its own project, an
  * issue and a run start, wait on the app's one approval card. The captain
- * unticks the run start, so only the issue is sent, once.
+ * unticks the run start, so only the issue is sent, once, and picks Keep for
+ * later on its Build row, so the row's task is filed and waits.
  */
 for (const runtime of READER_RUNTIMES) {
   test(`an unsafe data reader on ${runtime.name} reads only its own project and its writes wait on one approval card`, async () => {
@@ -1108,10 +1110,7 @@ for (const runtime of READER_RUNTIMES) {
     }
     await pressKey(rows.nth(1).getByRole("checkbox"), " ");
     await expect(rows.nth(1).getByRole("checkbox")).not.toBeChecked();
-    await pressKey(
-      card.getByRole("button", { name: INTEGRATION_APPROVAL_WORDS.once, exact: true }),
-      "Enter",
-    );
+    await approveBuildRowLater(card, cardBody(page, cardTitle));
     await expect
       .poll(() => github.requests().filter((entry) => entry === issue), { timeout: 20_000 })
       .toEqual([issue]);

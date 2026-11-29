@@ -112,7 +112,7 @@ export type BuildRowAsk = {
   outcome?: WriteAskOutcome;
 };
 
-/** A Build row's three answers on its card, Keep for later the one it comes picked with. */
+/** A Build row's three answers on its card, Start now the one it comes picked with. */
 export const BUILD_ROW_CHOICES = ["start", "later", "skip"] as const;
 export type BuildRowChoice = (typeof BUILD_ROW_CHOICES)[number];
 export const BUILD_ROW_FIELD = "inf-build-";
@@ -121,7 +121,8 @@ export function buildRowFieldOf(askId: string): string {
 }
 /**
  * Each Build row's answer as the click read it; a row the click carries no
- * reading of keeps Keep for later, which starts nothing.
+ * reading of answers as its card drew it, Start now, as an unread write row
+ * stays allowed (`notAllowedAsks`).
  */
 export function buildRowChoiceOf(
   answers: readonly { name: string; values: readonly string[] }[] | undefined,
@@ -130,7 +131,7 @@ export function buildRowChoiceOf(
   const value = answers?.find((answer) => answer.name === buildRowFieldOf(askId))?.values[0];
   return (BUILD_ROW_CHOICES as readonly string[]).includes(value ?? "")
     ? (value as BuildRowChoice)
-    : "later";
+    : "start";
 }
 
 /** What a feedback write is, beside its exact call: its kind, title, the issue it comments on and whose account sends it. */

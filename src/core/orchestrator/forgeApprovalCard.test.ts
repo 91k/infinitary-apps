@@ -5,9 +5,10 @@ import { readerApprovalCard } from "./forgeApprovalCard";
 
 // Intent: INF-6426's approved plan, piece A. A Build row on the reader's
 // approval card shows its title, the issue as a link, Reproduce first or Plan
-// first, and its goal and why whole, with one choice whose default is Keep for
-// later; the click reads that choice, and a row it carries no reading of keeps
-// Keep for later.
+// first, and its goal and why whole, with one choice the click reads. INF-7350,
+// the captain: "our intake round card should default all new tasks to 'start
+// now' not 'file it for later'", so the choice comes picked on Start now, and a
+// row the click carries no reading of answers Start now too.
 
 const BUILD: BuildRowAsk = {
   id: "wa0123456789ab",
@@ -60,7 +61,7 @@ function textOf(node: Node | undefined): string {
 }
 
 describe("the reader's approval card with a Build row", () => {
-  it("draws the row whole with its choice set to Keep for later, outside the ticked writes", () => {
+  it("draws the row whole with its choice set to Start now, outside the ticked writes", () => {
     const card = readerApprovalCard([WRITE, BUILD], { id: "reader", title: "Triage the issues" });
     const doc = parse(card.body ?? "");
     const [row] = all(doc, (node) => node.attribs?.["data-inf-build-row"] === BUILD.id);
@@ -78,8 +79,8 @@ describe("the reader's approval card with a Build row", () => {
         "checked" in (radio.attribs ?? {}),
       ]),
     ).toEqual([
-      [`inf-build-${BUILD.id}`, "start", false],
-      [`inf-build-${BUILD.id}`, "later", true],
+      [`inf-build-${BUILD.id}`, "start", true],
+      [`inf-build-${BUILD.id}`, "later", false],
       [`inf-build-${BUILD.id}`, "skip", false],
     ]);
     expect(all(row, (node) => node.name === "label").map((label) => textOf(label).trim())).toEqual([
@@ -106,12 +107,12 @@ describe("the reader's approval card with a Build row", () => {
     ).toEqual(["Not now"]);
   });
 
-  it("reads each row's pick from the click, and Keep for later where it carries none", () => {
+  it("reads each row's pick from the click, and Start now where it carries none", () => {
     const field = `inf-build-${BUILD.id}`;
-    expect(buildRowChoiceOf([{ name: field, values: ["start"] }], BUILD.id)).toBe("start");
+    expect(buildRowChoiceOf([{ name: field, values: ["later"] }], BUILD.id)).toBe("later");
     expect(buildRowChoiceOf([{ name: field, values: ["skip"] }], BUILD.id)).toBe("skip");
-    expect(buildRowChoiceOf([{ name: field, values: ["merge"] }], BUILD.id)).toBe("later");
-    expect(buildRowChoiceOf(undefined, BUILD.id)).toBe("later");
+    expect(buildRowChoiceOf([{ name: field, values: ["merge"] }], BUILD.id)).toBe("start");
+    expect(buildRowChoiceOf(undefined, BUILD.id)).toBe("start");
   });
 });
 

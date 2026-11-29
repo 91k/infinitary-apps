@@ -33,8 +33,8 @@ import { APPROVAL_CARD_META, inputLines } from "./integrationApprovalCard";
  *
  * A Build row (docs/agents-reach.md, "A reader's Build rows") shows the task
  * the reader proposes from an open issue: its title, the issue as a link,
- * how it starts, its goal and why whole, and one choice that arrives on Keep
- * for later. It has no tick, so it is drawn outside the tally's rows.
+ * how it starts, its goal and why whole, and one choice that arrives on Start
+ * now. It has no tick, so it is drawn outside the tally's rows.
  */
 export function readerApprovalCard(
   listed: readonly WriteAsk[],
@@ -177,7 +177,7 @@ const BUILD_ROW_CHOICE_WORDS: Record<BuildRowChoice, () => string> = {
   skip: m.cardBuildRowSkip,
 };
 
-/** One Build row: what its task would be told, and its one choice, Keep for later picked. */
+/** One Build row: what its task would be told, and its one choice, Start now picked. */
 function buildRowLines(ask: BuildRowAsk, n: number, joined: boolean): string {
   const text = escapeCardText;
   const field = text(buildRowFieldOf(ask.id));
@@ -199,7 +199,7 @@ function buildRowLines(ask: BuildRowAsk, n: number, joined: boolean): string {
     `<fieldset class="inf-build-choice" data-inf-options-only><legend>${text(m.cardBuildRowChoice())}</legend>`,
     ...BUILD_ROW_CHOICES.map(
       (choice) =>
-        `<label><input type="radio" name="${field}" value="${choice}"${choice === "later" ? " checked" : ""}> ${text(BUILD_ROW_CHOICE_WORDS[choice]())}</label>`,
+        `<label><input type="radio" name="${field}" value="${choice}"${choice === "start" ? " checked" : ""}> ${text(BUILD_ROW_CHOICE_WORDS[choice]())}</label>`,
     ),
     "</fieldset>",
     "</li>",

@@ -4437,6 +4437,7 @@
 "shellProjectMoreMenu" = "更多專案";
 "shellProjectPillWords" = "%1$@ · %2$@ 項等你處理 · %3$@ 項進行中";
 "shellProjectShowAll" = "顯示所有專案";
+"shellPromptMessageFirstMate" = "給你的大副傳訊息";
 "shellPromptReturnToMessage" = "按 %1$@ 撰寫訊息";
 "shellPromptTranscribing" = "正在把你說的話轉成文字";
 "shellPromptTranscribingShort" = "轉文字中";

@@ -120,7 +120,7 @@ A press while the page is still starting, or while it is letting go, does nothin
 The captain asked to bring the first mate's message box into the overlay.
 It hangs 12 points under the pager, or under the card where no pager shows, centred with the card and no wider than the card or the window's 560-point message, on the overlay's opaque pill surface so it reads over any scene.
 With no card it stands alone, centred in the panel, and the hide button sits above its corner; a card made large hides it.
-It is the window's own main message, typed only - no dictation - with its chips, Up to recall the last message and its replacing mark, and its hint is the window's, such as "type a task for a crewmate".
+It is the window's own main message, typed only - no dictation - with its chips, Up to recall the last message and its replacing mark, and its hint is the window's (`inputPlaceholder`, `src/renderer/src/app/HomePrompt.tsx`), such as "message your first mate", or "press i to write a message" under Vim's keys while the box does not hold focus.
 
 One message lives in two places, in memory only, as the window's composer does.
 As the panel opens, `inf:overlay:start` asks the main window for its unsent message (`inf:composer:lend-ask`, answered on `inf:composer:lent`) and waits at most `LEND_LIMIT_MS` for it, so the box opens with the window's words.

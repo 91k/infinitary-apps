@@ -9,7 +9,7 @@
       "picture": {
         "dark": "card-overlay-message-box-dark.webp",
         "light": "card-overlay-message-box-light.webp",
-        "alt": "Cards over another app with a message box under them, and above it a sent message and the first mate's reply that it started a crewmate"
+        "alt": "Cards over another app with a message box under them reading message your first mate, and above it a sent message and the first mate's reply that it started a crewmate"
       },
       "noDocsSite": "The Keyboard page, which a script writes from the site's own words, now says the message box sits under the cards, and no hand-written page covers them.",
       "provenance": { "origin": "change" }

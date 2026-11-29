@@ -8,7 +8,7 @@ Recording keeps the draft on screen and turns the foot row into abandon (left) /
 ```
 Settings → General has one Dictation row with a key button just before the switch.
 The picker accepts right ⌥, right ⌘ or right ⌃; Esc keeps the old key.
-While off the button dims and is disabled, the key is retained, and the hint is "type a task for a crewmate".
+While off the button dims and is disabled, the key is retained, and the hint is "message your first mate".
 Off drops capture/pending transcription, leaves keys and microphone to other apps, and hides voice notices; the local model stays.
 
 Default hint: "type, or press/hold right ⌥ to talk" (keybind configurable).
@@ -17,7 +17,7 @@ Disabled dims the whole pill to 45%, takes no typing, shows no submit control, a
 Before the host has read whether the gate is up, it holds the input the same way but keeps the pill at full strength with its usual hint, so a launch that is ready never fades in.
 No error color: an empty app is not a fault.
 The empty field is one line, so an input too narrow for a hint shows its shorter form, never a hint cut off mid-sentence.
-Each shorter form keeps what the empty box does not already say: "press/hold right ⌥ to talk", "give your first mate a task", "type a task" (dictation off) and "transcribing".
+Each shorter form keeps what the empty box does not already say: "press/hold right ⌥ to talk", "give your first mate a task" and "transcribing"; "message your first mate" (dictation off) fits whole.
 A key whose name is longer than a Mac's glyph, such as Linux's right Ctrl, can overflow even the shorter form, so the voice hint has a shortest one: "hold right Ctrl to talk".
 The first-run hint keeps its key the same way, before its frame: "give your first mate a task, or hold right Ctrl to talk".
 The gated line fits the disabled input whole.

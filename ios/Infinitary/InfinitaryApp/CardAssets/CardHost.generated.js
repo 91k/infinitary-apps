@@ -109966,6 +109966,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Show all projects`;
   }
+  function shellPromptMessageFirstMate() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `راسل نائب القبطان`;
+      case "de":
+        return `an deinen ersten Offizier`;
+      case "es":
+        return `escribe a tu primer oficial`;
+      case "fr":
+        return `écrivez à votre second`;
+      case "ja":
+        return `一等航海士にメッセージ`;
+      case "ko":
+        return `일등항해사에게 메시지 보내기`;
+      case "pt-BR":
+        return `escreva ao seu imediato`;
+      case "zh-Hans":
+        return `给你的大副发消息`;
+      case "zh-Hant":
+        return `給你的大副傳訊息`;
+      case "en-XA":
+        return `[ɱéššáĝé ýöûŕ ƒîŕšţ ɱáţé ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮message your first mate‬`;
+    }
+    return `message your first mate`;
+  }
   function shellPromptReturnToMessage(input2) {
     const key = input2.key;
     switch (currentLanguage()) {
@@ -122380,6 +122407,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     shellProjectMoreMenu,
     shellProjectPillWords,
     shellProjectShowAll,
+    shellPromptMessageFirstMate,
     shellPromptReturnToMessage,
     shellPromptTranscribing,
     shellPromptTranscribingShort,
@@ -126193,6 +126221,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "shellProjectMoreMenu": [],
     "shellProjectPillWords": ["name", "waiting", "working"],
     "shellProjectShowAll": [],
+    "shellPromptMessageFirstMate": [],
     "shellPromptReturnToMessage": ["key"],
     "shellPromptTranscribing": [],
     "shellPromptTranscribingShort": [],

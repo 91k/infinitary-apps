@@ -4439,6 +4439,7 @@
 "shellProjectMoreMenu" = "프로젝트 더 보기";
 "shellProjectPillWords" = "%1$@ · 내 응답 대기 %2$@ · 작업 중 %3$@";
 "shellProjectShowAll" = "모든 프로젝트 보기";
+"shellPromptMessageFirstMate" = "일등항해사에게 메시지 보내기";
 "shellPromptReturnToMessage" = "%1$@ 키를 눌러 메시지 쓰기";
 "shellPromptTranscribing" = "말한 내용을 받아쓰는 중";
 "shellPromptTranscribingShort" = "받아쓰는 중";

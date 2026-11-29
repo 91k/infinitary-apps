@@ -4437,6 +4437,7 @@
 "shellProjectMoreMenu" = "Weitere Projekte";
 "shellProjectPillWords" = "%1$@ · %2$@ warten auf dich · %3$@ in Arbeit";
 "shellProjectShowAll" = "Alle Projekte anzeigen";
+"shellPromptMessageFirstMate" = "an deinen ersten Offizier";
 "shellPromptReturnToMessage" = "drück %1$@, um eine Nachricht zu schreiben";
 "shellPromptTranscribing" = "wandle um, was du gesagt hast";
 "shellPromptTranscribingShort" = "wandle um";

@@ -2,7 +2,7 @@ import type { LastTurn } from "@shared/lastTurn";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ComposerNotice } from "../app/ComposerNotice";
 import { mainInputHeld } from "../app/composer";
-import { inputPlaceholder } from "../app/HomePrompt";
+import { inputPlaceholder, useReturnToMessageKey } from "../app/HomePrompt";
 import { LastTurnRound } from "../app/LastTurn";
 import { useShellStore } from "../app/store";
 import { mainDestination } from "../attachments/destinations";
@@ -51,6 +51,8 @@ export function OverlayMessage({ alone }: { alone: boolean }) {
   const focusRequest = useShellStore((s) => s.focusRequest);
   const focusCaret = useShellStore((s) => s.focusCaret);
   const [sentAt, setSentAt] = useState<number | null>(null);
+  const [focused, setFocused] = useState(false);
+  const returnToMessageKey = useReturnToMessageKey(focused, held);
   const round = roundAfter(sentAt, lastTurnSeq, lastTurn);
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -140,7 +142,9 @@ export function OverlayMessage({ alone }: { alone: boolean }) {
           voiceSupported: false,
           dictation: null,
           transcribing: false,
+          returnToMessageKey,
         })}
+        onFocusChange={setFocused}
         attachments={attachments}
         onAttach={attachImages}
         onPictureTooBig={() => showComposerNotice("picture-too-big")}

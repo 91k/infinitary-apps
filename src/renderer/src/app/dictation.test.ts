@@ -67,8 +67,7 @@ describe("dictation off", () => {
   it("hides the voice hint while off and names the saved key in every form while on", () => {
     const base = { firstRun: null, voiceSupported: true, transcribing: false };
     expect(inputPlaceholder({ ...base, dictation: { enabled: false, key: "MetaRight" } })).toEqual([
-      "type a task for a crewmate",
-      "type a task",
+      "message your first mate",
     ]);
     expect(inputPlaceholder({ ...base, dictation: { enabled: true, key: "MetaRight" } })).toEqual([
       "type, or press/hold right ⌘ to talk",

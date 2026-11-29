@@ -4437,6 +4437,7 @@
 "shellProjectMoreMenu" = "مشاريع أخرى";
 "shellProjectPillWords" = "%1$@ · %2$@ بانتظارك · %3$@ قيد العمل";
 "shellProjectShowAll" = "عرض كل المشاريع";
+"shellPromptMessageFirstMate" = "راسل نائب القبطان";
 "shellPromptReturnToMessage" = "اضغط %1$@ لكتابة رسالة";
 "shellPromptTranscribing" = "جارٍ تحويل ما قلته إلى نص";
 "shellPromptTranscribingShort" = "جارٍ التحويل إلى نص";

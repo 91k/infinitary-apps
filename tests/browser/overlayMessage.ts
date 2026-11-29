@@ -1,5 +1,6 @@
 import { CARD_OVERLAY_ATTRIBUTE } from "@shared/cardOverlay";
 import type { Card } from "@shared/cards";
+import { keymapSnapshot, type SavedKeymap } from "@shared/keymap";
 import type { MainDraft } from "@shared/overlayDraft";
 import { page } from "vitest/browser";
 import { type FakeBridge, fakeBridge } from "./bridge";
@@ -27,9 +28,16 @@ export const draft = (text: string): MainDraft => ({
   replacing: null,
 });
 
-export async function openOverlay(titles: string[], lent: MainDraft | null): Promise<FakeBridge> {
+/** `keys` is the installed keys' saved choice, the home's own when left out. */
+export async function openOverlay(
+  titles: string[],
+  lent: MainDraft | null,
+  keys?: SavedKeymap,
+): Promise<FakeBridge> {
   const home = subscribed(await seededHome({ titles }));
   const bridge = fakeBridge(home);
+  if (keys)
+    bridge.answer("inf:keyboard:keymap", keymapSnapshot({ saved: keys, unreadable: false }, 1));
   answerStack(bridge, home);
   let cards = home["inf:cards:list"] as Card[];
   bridge.answer("inf:cards:act", (id) => {

@@ -8,8 +8,6 @@ import {
   GATED_PLACEHOLDER,
   isFirstRunHint,
   STANDARD_PLACEHOLDER,
-  STANDARD_PLACEHOLDER_NO_VOICE,
-  STANDARD_PLACEHOLDER_NO_VOICE_SHORT,
   STANDARD_PLACEHOLDER_SHORT,
   STANDARD_PLACEHOLDER_SHORTEST,
   withDictationKey,
@@ -71,7 +69,7 @@ export function inputPlaceholder(input: {
     input.voiceSupported === false ||
     input.dictation === null ||
     input.dictation?.enabled === false;
-  const typeOnly = [STANDARD_PLACEHOLDER_NO_VOICE, STANDARD_PLACEHOLDER_NO_VOICE_SHORT];
+  const typeOnly = [m.shellPromptMessageFirstMate()];
   if (input.dictation?.enabled === false) return typeOnly;
   const desktop = thisDesktop();
   const key = dictationKeyLabel(input.dictation?.key ?? desktop.dictationKey, desktop.keys);
@@ -95,6 +93,18 @@ export function inputPlaceholder(input: {
 }
 
 /**
+ * The key `inputPlaceholder` names to come back to the main message, in the
+ * window and the card overlay alike: only while the box is neither focused nor
+ * held, and only when the installed keys hold a not-typing key, since only
+ * then does a typed letter run a command instead of writing.
+ */
+export function useReturnToMessageKey(focused: boolean, held: boolean): string | undefined {
+  const { bindings } = useInstalledKeymap();
+  const messageKeys = useCommandKeys("focus.main-message");
+  return !focused && !held && hasNotTypingKeys(bindings) ? messageKeys.keys : undefined;
+}
+
+/**
  * The input's room between the docked rails (docs/renderer.md, "Docked rails
  * and the input's room"): where they would leave it narrower than
  * `PROMPT_MIN_WIDTH`, they fold for it as they do for a card, with no card
@@ -115,8 +125,6 @@ const PromptRoom = memo(function PromptRoom() {
 /** Prompt, window-centred, painted above the stage so it stays clickable. */
 export const HomePrompt = memo(function HomePrompt() {
   const [focused, setFocused] = useState(false);
-  const { bindings } = useInstalledKeymap();
-  const messageKeys = useCommandKeys("focus.main-message");
   const inputText = useShellStore((s) => s.inputText);
   const setInputText = useShellStore((s) => s.setInputText);
   const setInputCaret = useShellStore((s) => s.setInputCaret);
@@ -139,6 +147,7 @@ export const HomePrompt = memo(function HomePrompt() {
   const transcribing = useShellStore((s) => s.transcribing && s.voiceField === null);
   const firstRun = useShellStore((s) => s.firstRun);
   const held = useShellStore(mainInputHeld);
+  const returnToMessageKey = useReturnToMessageKey(focused, held);
   const view = useShellStore((s) => s.view);
   const recording = useShellStore((s) => s.recording);
   const recordingHere = useShellStore(recordingIntoMain);
@@ -308,8 +317,7 @@ export const HomePrompt = memo(function HomePrompt() {
             voiceSupported,
             dictation,
             transcribing,
-            returnToMessageKey:
-              !focused && !held && hasNotTypingKeys(bindings) ? messageKeys.keys : undefined,
+            returnToMessageKey,
           })}
           attachments={attachments}
           onAttach={attachImages}

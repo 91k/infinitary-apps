@@ -4437,6 +4437,7 @@
 "shellProjectMoreMenu" = "Plus de projets";
 "shellProjectPillWords" = "%1$@ · %2$@ en attente de vous · %3$@ en cours";
 "shellProjectShowAll" = "Afficher tous les projets";
+"shellPromptMessageFirstMate" = "écrivez à votre second";
 "shellPromptReturnToMessage" = "appuyez sur %1$@ pour écrire un message";
 "shellPromptTranscribing" = "transcription de ce que vous avez dit";
 "shellPromptTranscribingShort" = "transcription";

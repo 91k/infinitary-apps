@@ -4437,6 +4437,7 @@
 "shellProjectMoreMenu" = "その他のプロジェクト";
 "shellProjectPillWords" = "%1$@ · %2$@件があなた待ち · %3$@件が作業中";
 "shellProjectShowAll" = "すべてのプロジェクトを表示";
+"shellPromptMessageFirstMate" = "一等航海士にメッセージ";
 "shellPromptReturnToMessage" = "%1$@ を押してメッセージを書く";
 "shellPromptTranscribing" = "話した内容を文字に起こしています";
 "shellPromptTranscribingShort" = "文字起こし中";

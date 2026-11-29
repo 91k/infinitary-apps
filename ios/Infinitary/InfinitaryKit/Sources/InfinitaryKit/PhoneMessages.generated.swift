@@ -4617,6 +4617,7 @@ public enum PhoneMessages {
     public static func `shellProjectMoreMenu`() -> String { PhoneWords.format("shellProjectMoreMenu", []) }
     public static func `shellProjectPillWords`(`name`: String, `waiting`: String, `working`: String) -> String { PhoneWords.format("shellProjectPillWords", [`name`, `waiting`, `working`]) }
     public static func `shellProjectShowAll`() -> String { PhoneWords.format("shellProjectShowAll", []) }
+    public static func `shellPromptMessageFirstMate`() -> String { PhoneWords.format("shellPromptMessageFirstMate", []) }
     public static func `shellPromptReturnToMessage`(`key`: String) -> String { PhoneWords.format("shellPromptReturnToMessage", [`key`]) }
     public static func `shellPromptTranscribing`() -> String { PhoneWords.format("shellPromptTranscribing", []) }
     public static func `shellPromptTranscribingShort`() -> String { PhoneWords.format("shellPromptTranscribingShort", []) }
@@ -9543,6 +9544,7 @@ extension PhoneWords {
         "shellProjectMoreMenu": [],
         "shellProjectPillWords": ["name", "waiting", "working"],
         "shellProjectShowAll": [],
+        "shellPromptMessageFirstMate": [],
         "shellPromptReturnToMessage": ["key"],
         "shellPromptTranscribing": [],
         "shellPromptTranscribingShort": [],

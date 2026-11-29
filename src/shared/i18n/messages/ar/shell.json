@@ -101,6 +101,7 @@
   "shellProjectMoreMenu": "مشاريع أخرى",
   "shellProjectPillWords": "{name} · {waiting} بانتظارك · {working} قيد العمل",
   "shellProjectShowAll": "عرض كل المشاريع",
+  "shellPromptMessageFirstMate": "راسل نائب القبطان",
   "shellPromptReturnToMessage": "اضغط {key} لكتابة رسالة",
   "shellPromptTranscribing": "جارٍ تحويل ما قلته إلى نص",
   "shellPromptTranscribingShort": "جارٍ التحويل إلى نص",

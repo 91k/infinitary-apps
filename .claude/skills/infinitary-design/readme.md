@@ -288,7 +288,7 @@ What differs is decided by the system, never by the person's choice of desktop: 
   Words that name a key elsewhere follow it: "Ctrl+Plus and Ctrl+Minus change the same size", "Hold Alt as you drop".
 - **The dictation key:** right Ctrl by default, because right Alt types accented letters on many Linux keyboards; the choices read right Alt, right Super and right Ctrl, and the key cap shows `Ctrl`, `Alt` or `Super`.
   The input's placeholder names it: "type, or press/hold right Ctrl to talk", and an input too narrow even for "press/hold right Ctrl to talk" reads "hold right Ctrl to talk".
-- **Dictation without a graphics card:** a Linux computer with no graphics card speech can run on has no dictation, as on a Mac without one: the placeholder reads "type a task for a crewmate", the key does nothing, and nothing says why.
+- **Dictation without a graphics card:** a Linux computer with no graphics card speech can run on has no dictation, as on a Mac without one: the placeholder reads "message your first mate", the key does nothing, and nothing says why.
 - **Window controls:** the window has no system title bar and no menu bar.
   The top bar keeps its 52 px, its drag and its 16 px left edge, with no 80 px room for the Mac's buttons.
   Its right end holds the window controls, as Linux desktops put them: three neutral 32 px `IconButton`s, 6 px apart like the top bar's other buttons, Minimize (Lucide `minus`), Maximize or Restore (Lucide `square`, or `copy` while the window is maximized) and Close window (Lucide `x`), 16 px from the window's right edge and `--space-3` past the app's own buttons.

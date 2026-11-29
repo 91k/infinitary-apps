@@ -322,7 +322,8 @@ The artwork source is `packaging/build/dmg-background.svg`, with literal colors 
   Chosen for its thin, even stroke that matches the wireframe character.
   Used sparingly: controls on the voice input (x / check / arrow-up), card actions, settings rows.
 - No icon font, no emoji, no unicode-as-icon (except keybind glyphs ⌥ ⌘ ⇧ in KeyCap, which are legitimate keyboard symbols).
-- **App icon:** `assets/app-icon.svg` — two nested hexagon rings (outer bright accent, inner twisted 30°, dim) with a center dot: the first mate's listening form, calm and geometric.
+- **App icon:** `assets/app-icon.svg` — two nested hexagon rings (outer bright accent with a dot at each corner, inner twisted 30° in the deeper accent) with a center dot on a navy tile: the first mate's listening form, calm and geometric.
+  Its lines are bold so it holds at 16–24 px beside other apps: the outer ring is 60 and the inner 42 of the 1024 base, and the outer ring spans 75% of the tile; the tile is lifted navy so its edge shows on black.
   The source is a square 1024 base; `scripts/render-app-icon.mjs` scales it into an 824px rounded body (185px radius) with a 100px transparent margin for macOS packaging. macOS 12–15 draw the supplied shape; macOS 26 normalizes it with the system squircle.
   Do not depend on the system mask to shape the legacy icon.
   No logo was provided; this mark derives from the character itself.

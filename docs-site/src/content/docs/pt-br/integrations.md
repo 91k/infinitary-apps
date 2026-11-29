@@ -1,5 +1,5 @@
 ---
-source: 986fc1734c8e8607
+source: c1040610fd5cb77d
 title: Integrações
 description: Conecte GitHub, GitLab, Bitbucket, Google e servidores MCP para que seu imediato e sua tripulação possam alcançá-los, e escolha o que cada um pode fazer sem perguntar a você.
 ---
@@ -222,6 +222,7 @@ Uma linha aberta lista esses avisos marcados com **avisa**.
 - Um servidor MCP que ofereça isso: **Um recurso mudou**.
 
 Uma automação do Gmail fica sabendo qual conversa recebeu e-mail novo em até cerca de seis minutos depois que ele chega, e mais tarde quando várias automações do Gmail dividem a cota diária do Google; ler o e-mail é uma etapa à parte, sobre a qual o Google pode perguntar a você antes.
+Para ouvir só parte do e-mail, dê a ela palavras de busca no formato do próprio Gmail, como `from:ada@example.com`: só o e-mail novo que corresponder a aciona, e o Google faz a comparação, então nada lê seu e-mail para decidir.
 
 Escolha um em **Quando algo acontece**, em Automação.
 Veja [Automação](/pt-br/automation/#when-it-runs).

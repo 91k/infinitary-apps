@@ -196,6 +196,7 @@ export type IntegrationListen = {
   /** `IntegrationEventSpec.shared`. */
   shared?: true;
   filters?: readonly IntegrationEventFilter[];
+  checkFilter?: IntegrationEventSpec["checkFilter"];
   atOnce?: boolean;
   /** Paused in Settings → Integrations: it answers no look until resumed. */
   paused?: boolean;
@@ -401,6 +402,7 @@ export class IntegrationsService {
       every: spec.every,
       ...(spec.shared ? { shared: true } : {}),
       ...(spec.filters ? { filters: [...spec.filters] } : {}),
+      ...(spec.checkFilter ? { checkFilter: spec.checkFilter } : {}),
       ...(spec.atOnce ? { atOnce: true } : {}),
       ...(row.settings.paused ? { paused: true } : {}),
     };

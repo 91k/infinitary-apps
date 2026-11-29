@@ -28,14 +28,45 @@ export const GMAIL_MESSAGE_EVENT: IntegrationEventSpec = {
   name: "message_received",
   label: "A message arrives",
   description:
-    "Each Gmail conversation that gets new mail in the inbox, once a look; a later reply in it is a new event. Google asks the captain before anything reads who sent mail or what it says, so the summary names only the conversation's id: read_message with that id as thread reads its newest message, which Google may ask the captain about first.",
+    "Each Gmail conversation that gets new mail in the inbox, once a look; a later reply in it is a new event. Google asks the captain before anything reads who sent mail or what it says, so the summary names only the conversation's id: read_message with that id as thread reads its newest message, which Google may ask the captain about first. The search filter takes Gmail's own search words, such as from:ada@example.com or subject:invoice, and only new mail matching them fires: Google matches them, so no mail is read to decide. Put in it only what the person's words name, such as the sender they expect; empty fires for every new mail.",
   // Each look is one search_threads, which Google counts as 10 of the Gmail MCP server's
   // 5,000 requests a day for the person's Google Cloud project: looking each five minutes
   // spends 2,880, where each minute ran out before 8 AM. Every rule on it shares that
   // budget, so two rules would not spend 5,760 and run out by evening.
   every: 5,
   shared: true,
+  filters: [
+    {
+      name: "search",
+      // i18n-exempt: the agents' name for the field; Settings shows the catalog's words
+      label: "Search words (Gmail's own, such as from:ada@example.com; empty for every message)",
+    },
+  ],
+  checkFilter: (filter) => searchWordsProblem(filter?.search ?? ""),
 };
+
+/**
+ * Why a rule's search words cannot go inside the look's search, or undefined.
+ * The look wraps them in parentheses after its own inbox and time words, so
+ * they must stay inside that group: one line, every quote closed, and every
+ * parenthesis and brace outside quotes closed in order. An `OR` in them then
+ * joins only their own words, never the inbox or the window.
+ */
+export function searchWordsProblem(words: string): string | undefined {
+  const open: string[] = [];
+  let quoted = false;
+  let fits = !/[\r\n]/.test(words);
+  for (const char of words) {
+    if (char === '"') quoted = !quoted;
+    else if (quoted) continue;
+    else if (char === "(") open.push(")");
+    else if (char === "{") open.push("}");
+    else if ((char === ")" || char === "}") && open.pop() !== char) fits = false;
+  }
+  if (fits && !quoted && open.length === 0) return undefined;
+  // i18n-exempt: a save refusal served to the first mate's schedule tool, as the scheduler's others are
+  return "Gmail search words for a rule are one line, with every quote, parenthesis and brace closed in order.";
+}
 
 const messageIdSchema = z
   .string()
@@ -544,7 +575,9 @@ function mailCursor(text: string, account: string): MailCursor | undefined {
  * or subject from someone else, and a look runs with nobody to ask, so it
  * asks Gmail for conversation ids alone (`THREAD_VIEW_IDS_ONLY`), which
  * Google answers without asking; the crewmate reads the conversation by its
- * id (read_message's thread). Consecutive looks search windows that meet and
+ * id (read_message's thread). A rule's search words join that search in
+ * parentheses, so Google matches them and the look still asks for ids alone.
+ * Consecutive looks search windows that meet and
  * never overlap: in seconds since 1970 Gmail's `before:` holds its own second
  * as `after:` does, so a look searches up to the second before the next one
  * starts. A conversation that gets more mail later is told again. The first
@@ -556,7 +589,11 @@ export async function lookForMail(
   account: string,
   cursor: string | null,
   now: () => number,
+  filter?: Record<string, string>,
 ): Promise<IntegrationLook> {
+  const words = filter?.search?.trim() ?? "";
+  const problem = searchWordsProblem(words);
+  if (problem) throw new Error(problem);
   const seconds = Math.floor(now() / 1000);
   const until = seconds - SETTLE_SECONDS;
   const start = (): string => JSON.stringify({ account, since: seconds } satisfies MailCursor);
@@ -569,7 +606,7 @@ export async function lookForMail(
   let pages = 0;
   do {
     const body = await gmail("search_threads", {
-      query: `in:inbox after:${saved.since} before:${until - 1}`,
+      query: `in:inbox after:${saved.since} before:${until - 1}${words ? ` (${words})` : ""}`,
       pageSize: THREADS_A_PAGE,
       view: "THREAD_VIEW_IDS_ONLY",
       ...(page ? { pageToken: page } : {}),

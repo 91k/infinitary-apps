@@ -7,7 +7,7 @@ import type { FolderRefreshRefusal } from "@shared/folderRefresh";
 import { fixedHoldWords, overridePasses, softHoldWords, withoutHoldWords } from "@shared/holds";
 import { englishOf, type Said, said } from "@shared/i18n/said";
 import type { MergeReview } from "@shared/mergeReview";
-import { plainProblem } from "@shared/plainProblem";
+import { plainProblemSaid } from "@shared/plainProblem";
 import { hostedPresentation } from "@shared/presentationDestination";
 import { opensPullRequest } from "@shared/repos";
 import type { ForgePull } from "../forge";
@@ -73,7 +73,7 @@ export function settleFeedSaid(
 ): string | Said {
   // A hold's sentence tells an agent how it passes; his line leaves it out.
   if (!result.problem && !result.plain) return withoutHoldWords(result.text);
-  const plain = result.problem ? plainProblem(result.problem) : (result.plain as string);
+  const plain = result.problem ? plainProblemSaid(result.problem) : (result.plain as string);
   if (mode === "discard") {
     if (!result.ok) return said("settleCouldNotDiscard", { problem: plain });
     return result.followup
@@ -335,7 +335,7 @@ export class SettleService {
           throw new Error("The current local story cannot be checked.");
         storyHead = await this.host.validateLocalStory(taskId);
       }
-      const { mode } = await this.host.workspace.landTaskWork(
+      const { mode, into } = await this.host.workspace.landTaskWork(
         {
           taskId,
           cwd: record.worktreeDir,
@@ -357,7 +357,7 @@ export class SettleService {
         });
         const continued = {
           ok: true,
-          text: `Merged "${record.title}" into main.`,
+          text: `Merged "${record.title}" into ${into}.`,
           continued: true,
           stillOpen,
         };
@@ -372,7 +372,7 @@ export class SettleService {
       });
       // Landing releases any queued row waiting on this task (R1).
       void this.host.sweepGates(this.host.now());
-      return { ok: true, text: `Merged "${record.title}" into main.` };
+      return { ok: true, text: `Merged "${record.title}" into ${into}.` };
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : String(caught);
       return { ok: false, text: `Cannot merge: ${message}`, problem: message };

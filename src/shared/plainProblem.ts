@@ -7,6 +7,7 @@ import {
 import { CLAUDE_ACCESS_REFUSED_LINE, type ClaudeAccessSource } from "./claudeAccess";
 import { HERE } from "./deviceNames";
 import { formatTime } from "./i18n/format";
+import { englishOf, type SaidPart, saidPart } from "./i18n/said.ts";
 
 /**
  * What a failure means for the person, in the vocabulary's words (roadmap
@@ -67,7 +68,12 @@ export function isRunawayProviderError(error: string): boolean {
 
 type Rule = {
   test: (error: string) => boolean;
-  line: string;
+  /**
+   * A catalog message where the line is the app's own words in every
+   * language, kept as a fact so a saved line is worded where it is shown
+   * (docs/i18n.md, "Saved facts").
+   */
+  line: string | SaidPart;
   /** The rule reads a cut-off class out of words; a typed failure never uses it. */
   readsClass?: true;
 };
@@ -91,7 +97,7 @@ const ALLOWANCE_LINE = "your plan's allowance ran out - it comes back when it re
 /**
  * Git and GitHub failures, checked FIRST so a project's host never reads as
  * the AI provider: git's and gh's own words for a sign-in the host refused,
- * a project it cannot find, and a host it cannot reach, plus the three
+ * a project it cannot find, and a host it cannot reach, plus the four
  * refusals the local put-in writes itself (`WorkspaceService.landTaskWork`).
  * Keyed on the exact texts those programs print, never on loose words.
  */
@@ -156,6 +162,11 @@ const GIT_RULES: readonly Rule[] = [
   {
     test: (error) => /hit a conflict; resolve it manually/.test(error),
     line: "could not bring it up to date - the work and your project changed the same place",
+  },
+  {
+    test: (error) =>
+      /^\S+ is checked out at .+; switch that folder to another branch first\./m.test(error),
+    line: saidPart("settleBranchOpenElsewhere"),
   },
 ];
 
@@ -272,6 +283,18 @@ const WORD_RULES = RULES.filter((rule) => !rule.readsClass);
 
 /** The plain line for a raw error, or the fallback; a typed failure by its class. */
 export function plainProblem(error: string | undefined, typed?: TypedFailure): string {
+  const line = plainProblemSaid(error, typed);
+  return typeof line === "string" ? line : englishOf(line);
+}
+
+/**
+ * The plain line as `plainProblem` finds it, a catalog line still a fact,
+ * for a saved fact to fill a blank with (`settleFeedSaid`).
+ */
+export function plainProblemSaid(
+  error: string | undefined,
+  typed?: TypedFailure,
+): string | SaidPart {
   if (typed?.cutOff?.class === "signed_out" && typed.access)
     return CLAUDE_ACCESS_REFUSED_LINE[typed.access];
   if (typed?.cutOff) return CUT_OFF_LINES[typed.cutOff.class];

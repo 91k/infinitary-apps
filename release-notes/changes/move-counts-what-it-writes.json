@@ -1,0 +1,18 @@
+{
+  "entries": [
+    {
+      "id": "move-counts-what-it-writes",
+      "kind": "improvement",
+      "title": "Moving your first mate asks for the room it really needs",
+      "body": "Before you move your first mate to another computer, its list now counts what the move writes there: your first mate's record once, your projects, and 20 GB kept free after the move, instead of twice the record. It says how much to free, checks a second disk where the move's files wait, and also says when the computer your first mate leaves lacks the room to prepare the move.",
+      "area": "devices",
+      "picture": {
+        "dark": "move-counts-what-it-writes-dark.webp",
+        "light": "move-counts-what-it-writes-light.webp",
+        "alt": "Mac mini's row in Settings, Devices, with the list before moving your first mate there, saying Mac mini has 57.0 GB free, the move needs about 108.2 GB, and to free about 51.2 GB there first"
+      },
+      "noDocsSite": "The docs site's Move your first mate section says a list first shows anything in the way, which stays true; it names no space figures.",
+      "provenance": { "origin": "change" }
+    }
+  ]
+}

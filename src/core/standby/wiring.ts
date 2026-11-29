@@ -388,7 +388,10 @@ export function standbyCopies(
           : usesSignIns > 0
             ? [{ id: "sign-ins", level: "notes", text: STANDBY_WORDS.signInsThere(name) }]
             : [];
-      const rest = move.gaps.filter((gap) => gap.id !== "secrets" && gap.id !== "sign-ins");
+      // A takeover stages nothing on the home: it runs from the copy while the home is out of reach.
+      const rest = move.gaps.filter(
+        (gap) => gap.id !== "secrets" && gap.id !== "sign-ins" && gap.id !== "space-here",
+      );
       return {
         deviceId,
         name,

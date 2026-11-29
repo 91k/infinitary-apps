@@ -66,6 +66,9 @@ export const UNHEARD_END_NOTE =
  * opens on, when the failed turn carried nothing but the brief.
  */
 const CONTEXT_CONTINUE_TEXT = "Carry on with your task from where its record shows it stands.";
+/** The task's timeline line when a new conversation replaces one over the model's context limit. */
+const CONTEXT_RENEWED_NOTE =
+  "its conversation reached the model's context limit, so it continues in a new one; the earlier one is kept";
 
 /** Lane rows that are the crewmate's own work, sent by nobody: they draw no spark (INF-759). */
 const OWN_LANE_KINDS: ReadonlySet<string> = new Set([
@@ -689,7 +692,9 @@ export class CrewTurns {
     // conversation fails the same way however long the retry waits, and
     // every retry appends its rows to it again. The first one continues in
     // one fresh conversation, as the first mate's does; a second one, in
-    // that fresh conversation, is the first mate's to act on.
+    // that fresh conversation, is the first mate's to act on, and whatever
+    // wakes the task next opens another fresh conversation rather than
+    // failing in this one again (`contextSpent`).
     const overflowed = providerError !== undefined && task.lastTurnContextOverflow === true;
     // The words the stuck count compares a refusal by: the backend's typed
     // refusal of the conversation, whose words name a fresh message each
@@ -709,6 +714,7 @@ export class CrewTurns {
     task.lastTurnRefused = undefined;
     const recoverContext = overflowed && !task.contextRecovered;
     if (!providerError && !paused) task.contextRecovered = undefined;
+    if (overflowed && !recoverContext) task.contextSpent = true;
     // A cut-off is a fact about the account, not only this turn: it stands
     // there until a fact changes (docs/quota.md "Typed cut-offs"). A turn on
     // another computer met it on that computer's own sign-in, which records
@@ -1013,6 +1019,9 @@ export class CrewTurns {
               error,
               ...(keptReport ? { keptReport } : {}),
               ...(sameAccount ? { sameAccount } : {}),
+              ...(task.contextSpent
+                ? { conversationFull: this.core.options.tasks.get(task.id)?.key || task.id }
+                : {}),
             },
           };
       if (signInFailure) {
@@ -1185,14 +1194,16 @@ export class CrewTurns {
    * The first mate's answer to a task stuck at its provider (update_task
    * unstick): `restart` lets the conversation go and opens a fresh one told
    * why, which serves its brief and the kept guidance; `move` moves it to
-   * the app's pick off the provider that refused it. A task that is not
-   * stuck is refused as text and nothing changes.
+   * the app's pick off the provider that refused it. A task whose
+   * conversation is over the model's context limit (`contextSpent`) takes
+   * `restart` too. Any other task is refused as text and nothing changes.
    */
   async unstick(taskId: string, how: "restart" | "move"): Promise<{ ok: boolean; text: string }> {
     const record = this.core.options.tasks.get(taskId);
     if (!record) return { ok: false, text: `Unknown task "${taskId}".` };
     const handle = `${record.key || record.id} "${record.title}"`;
-    if (!this.core.options.inbox.stuck(taskId))
+    const full = how === "restart" && this.core.tasks.get(taskId)?.contextSpent === true;
+    if (!full && !this.core.options.inbox.stuck(taskId))
       return { ok: false, text: `${handle} is not stuck at its provider, so nothing changed.` };
     if (how === "move") {
       const moved = await this.core.moves.requestMove(taskId, { by: "firstmate" });
@@ -1210,7 +1221,9 @@ export class CrewTurns {
     this.core.options.inbox.unstick(taskId);
     this.core.options.tasks.note(
       taskId,
-      "the first mate restarted it in a new conversation, because the provider kept refusing its requests the same way; the earlier one is kept",
+      full
+        ? CONTEXT_RENEWED_NOTE
+        : "the first mate restarted it in a new conversation, because the provider kept refusing its requests the same way; the earlier one is kept",
       { news: false },
     );
     if (task) {
@@ -1220,9 +1233,15 @@ export class CrewTurns {
     try {
       const resumed = await this.core.sessions.resumeTask(taskId, undefined, {
         from,
-        changed: "refused",
+        changed: full ? "context" : "refused",
       });
-      this.deliverPendingToTask(resumed);
+      // The full conversation's last words were acknowledged as it failed,
+      // so with nothing waiting the new one still takes its turn, on the
+      // restart's words, as `recoverContext`'s does.
+      if (full && this.core.facts.deliverableRows(taskId, this.core.now()).length === 0) {
+        if (!resumed.turn.busy && !resumed.turn.closing)
+          void this.runTurn(resumed, CONTEXT_CONTINUE_TEXT);
+      } else this.deliverPendingToTask(resumed);
       return {
         ok: true,
         text: `${handle} continues in a new conversation with its brief and kept guidance.`,
@@ -1312,22 +1331,20 @@ export class CrewTurns {
   }
 
   /**
-   * A turn the model's context limit failed, in a conversation that is not
-   * already the recovery: the crewmate lets that conversation go and opens
-   * a fresh one through the restart path, which tells it why and serves its
-   * brief and where the earlier transcript is kept; the rows the failed
-   * turn held go again as its first turn. The earlier conversation's file
-   * stays. A reopen that fails is a note on the task, and the first mate
+   * A conversation over the model's context limit is let go, and the
+   * crewmate opens a fresh one through the restart path, which tells it why
+   * and serves its brief and where the earlier transcript is kept. It runs
+   * for two callers: a turn the limit failed in a conversation that is not
+   * already the recovery, whose held rows go again as the fresh
+   * conversation's first turn; and a wake of a conversation marked full
+   * (`contextSpent`, from `deliverPendingToTask`), whose waking rows go
+   * there instead. The earlier conversation's file stays. A reopen that fails is a note on the task, and the first mate
    * hears it as the failed turn it is.
    */
-  private async recoverContext(task: TaskRuntime): Promise<void> {
+  private async recoverContext(task: TaskRuntime, deliver: { sent?: boolean } = {}): Promise<void> {
     if (this.core.tasks.get(task.id) !== task) return;
     const from = this.core.options.tasks.get(task.id)?.sessionFile;
-    this.core.options.tasks.note(
-      task.id,
-      "its conversation reached the model's context limit, so it continues in a new one; the earlier one is kept",
-      { news: false },
-    );
+    this.core.options.tasks.note(task.id, CONTEXT_RENEWED_NOTE, { news: false });
     this.core.sessions.releaseSession(task);
     this.core.tasks.delete(task.id);
     try {
@@ -1340,7 +1357,7 @@ export class CrewTurns {
       // The failed turn held only the brief, which the restart serves: the
       // new conversation still takes its turn, on the restart's words.
       if (this.core.facts.deliverableRows(task.id, this.core.now()).length > 0)
-        this.deliverPendingToTask(resumed);
+        this.deliverPendingToTask(resumed, deliver);
       else if (!resumed.turn.busy && !resumed.turn.closing)
         void this.runTurn(resumed, CONTEXT_CONTINUE_TEXT);
     } catch (caught) {
@@ -1485,6 +1502,13 @@ export class CrewTurns {
         feed: true,
         data: { feedLine: true, feedOnce: QUEUED_GUIDANCE_FOLD },
       });
+    }
+    // Every turn sent into a conversation over the model's context limit
+    // fails the same way: what woke the task opens a new conversation and
+    // goes there as its first turn.
+    if (task.contextSpent) {
+      void this.recoverContext(task, { sent: options.sent });
+      return;
     }
     const ids = this.deliverRows(task.id, rows);
     const text = laneTurnText(rows);

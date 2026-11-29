@@ -138171,6 +138171,7 @@ ${FRAME_KEYBOARD_SCRIPT}
     text: string(),
     tools: array(observeLiveToolSchema)
   });
+  const HOST_UNREACHED_LINE = "could not reach the project's host - try again";
   const FORGE_PLACE = String.raw`(?:GitHub|GitLab|[a-z0-9-]+(?:\.[a-z0-9-]+)+)`;
   const ANSWERED = `^${FORGE_PLACE} answered`;
   function answered(statuses) {
@@ -138214,7 +138215,7 @@ ${FRAME_KEYBOARD_SCRIPT}
     },
     {
       test: (error2) => new RegExp(`^could not reach ${FORGE_PLACE}: `).test(error2) || answered("50[234]").test(error2),
-      line: "could not reach the project's host - try again"
+      line: HOST_UNREACHED_LINE
     },
     {
       test: (error2) => /could not read (?:Username|Password) for '|Authentication failed for '|Permission denied \(publickey\)|gh auth login|HTTP 401: Bad credentials/.test(
@@ -138230,7 +138231,7 @@ ${FRAME_KEYBOARD_SCRIPT}
       test: (error2) => /Could not resolve host: |Failed to connect to \S+ port \d+|error connecting to api\.github\.com/.test(
         error2
       ),
-      line: "could not reach the project's host - try again"
+      line: HOST_UNREACHED_LINE
     },
     {
       test: (error2) => /^The repository has uncommitted changes/m.test(error2),
@@ -138249,6 +138250,7 @@ ${FRAME_KEYBOARD_SCRIPT}
       line: saidPart("settleBranchOpenElsewhere")
     }
   ];
+  const CONVERSATION_FULL_LINE = "the conversation grew too long for the model - try again";
   const RULES = [
     ...GIT_RULES,
     {
@@ -138277,7 +138279,7 @@ ${FRAME_KEYBOARD_SCRIPT}
       test: (error2) => /\b(?:context[_ ]length|context window|maximum context|prompt is too long|context_length_exceeded)\b/i.test(
         error2
       ),
-      line: "the conversation grew too long for the model - try again"
+      line: CONVERSATION_FULL_LINE
     },
     {
       test: (error2) => /\b(?:ECONNREFUSED|ECONNRESET|ENOTFOUND|ETIMEDOUT|EAI_AGAIN|EHOSTUNREACH|ENETUNREACH)\b|\bconnection error\b|\bfetch failed\b|\bsocket hang up\b|\bnetwork error\b/i.test(

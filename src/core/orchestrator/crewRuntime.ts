@@ -281,9 +281,18 @@ export type TaskRuntime = {
   /**
    * This conversation is the one fresh conversation a context-limit failure
    * opened (`CrewTurns.recoverContext`), and no turn in it has ended clean
-   * yet: a second context-limit failure is not recovered again.
+   * yet: a second context-limit failure is not recovered at once.
    */
   contextRecovered?: true;
+  /**
+   * This conversation is over the model's context limit and was not
+   * recovered at once: the next turn anything wakes it for opens a new
+   * conversation instead (`CrewTurns.deliverPendingToTask`), since every
+   * turn sent into this one fails the same way. Held in memory only: after
+   * an app restart the conversation reopens unmarked, and its next overflow
+   * is recovered as a first one.
+   */
+  contextSpent?: true;
 };
 
 /** A steer handed into a running turn, by its words' digest and when it was handed over. */

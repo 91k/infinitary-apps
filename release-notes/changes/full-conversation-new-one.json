@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "full-conversation-new-one",
+      "kind": "fix",
+      "area": "crewmates",
+      "title": "A task whose conversation fills up twice starts a new one instead of staying stuck",
+      "body": "When a crewmate's conversation grew too long for its model even after one fresh start, every later message, check result or Nudge failed the same way, and only a replacement task got the work going again. Now the next thing that wakes the task starts it in a new conversation from its brief, your first mate can restart it at once, and the stall card says it goes on in a new conversation instead of asking you to try again.",
+      "noPicture": "This changes what happens after a failed turn and one line of the existing stall card's words, not how any view is laid out.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

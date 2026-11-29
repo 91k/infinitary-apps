@@ -31,6 +31,12 @@ export type TurnFacts =
       keptReport?: string;
       /** For a provider refusal: the other open tasks on the same account (`sameAccountWords`). */
       sameAccount?: WakeTask[];
+      /**
+       * Its conversation is over the model's context limit even after one
+       * fresh start (`TaskRuntime.contextSpent`), named by the task's key
+       * for the restart the words offer.
+       */
+      conversationFull?: string;
     }
   | {
       /**
@@ -212,8 +218,9 @@ function openCallsText(calls: readonly OpenCallFact[] | undefined): string {
 }
 
 export const TURN_WORDS: KindWords<TurnFacts> = {
+  // i18n-exempt: a wake served to the first mate, not shown to a person
   "turn-failed": (facts) =>
-    `[fm-op] ${facts.crewmate}'s turn on task ${facts.task.id} "${facts.task.title}" failed: ${facts.error}.${keptReportWords(facts.keptReport)}${sameAccountWords(facts.sameAccount)} The crewmate is still steerable; you can retry, steer, or interrupt it.`,
+    `[fm-op] ${facts.crewmate}'s turn on task ${facts.task.id} "${facts.task.title}" failed: ${facts.error}.${keptReportWords(facts.keptReport)}${sameAccountWords(facts.sameAccount)}${facts.conversationFull ? ` Its conversation is over the model's context limit, so it has to be replaced: whatever wakes it next, such as steer_crewmate, starts it in a new conversation from its brief; update_task task ${facts.conversationFull} unstick restart starts one now.` : " The crewmate is still steerable; you can retry, steer, or interrupt it."}`,
   "commit-failed": (facts) =>
     `[fm-op] the host could not commit the personal workspace at the end of ${facts.crewmate}'s turn on task ${facts.task.id} "${facts.task.title}", so the task stays open and cannot close as finished. What it changed is saved in the workspace but not committed. Its crewmate's next report tries the commit again: steer it to look into the error and report again, or tell the captain. The error: ${facts.error}`,
   "task-failed": (facts) =>

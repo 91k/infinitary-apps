@@ -97,6 +97,20 @@ const CASES: WordsCases<FirstmateTurnWakeKind> = {
       words:
         '[fm-op] crewmate 61\'s turn on task 479823ee "Restructure the wakes file" failed: the Claude client exited with code 1. The crewmate is still steerable; you can retry, steer, or interrupt it.',
     },
+    {
+      name: "a conversation over the context limit after one fresh start (a user report: the task stayed stuck)",
+      wake: {
+        facts: {
+          kind: "turn-failed",
+          task: TASK,
+          crewmate: "crewmate 61",
+          error: "This request exceeds the context window. Shorten it before trying again.",
+          conversationFull: "INF-12",
+        },
+      },
+      words:
+        "[fm-op] crewmate 61's turn on task 479823ee \"Restructure the wakes file\" failed: This request exceeds the context window. Shorten it before trying again.. Its conversation is over the model's context limit, so it has to be replaced: whatever wakes it next, such as steer_crewmate, starts it in a new conversation from its brief; update_task task INF-12 unstick restart starts one now.",
+    },
   ],
   "commit-failed": [
     {

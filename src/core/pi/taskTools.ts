@@ -427,7 +427,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
       unstick: Type.Optional(
         stringEnum(["restart", "move"], {
           description:
-            "Provider-stuck tasks only: restart continues in a fresh conversation; move takes the app's pick on another provider.",
+            "Provider-stuck tasks, or restart for one whose conversation is full: restart continues in a fresh conversation; move takes the app's pick on another provider.",
         }),
       ),
       reasoning: Type.Optional(

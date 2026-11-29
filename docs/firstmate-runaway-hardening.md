@@ -118,3 +118,7 @@ The first one lets the full conversation go, keeps its file, and opens a fresh o
 The rows the failed turn held go again once, as the fresh conversation's first turn, except the brief row, which the restart already serves; a failed turn that held only the brief still takes that turn.
 The feed says so, and the first mate is not woken.
 A second refusal in that fresh conversation, before any turn there ends clean, is not retried: its rows are acknowledged, since they are already in the conversation that overflowed, and the first mate is woken once with the failed turn (`turn-failed`) to act on.
+That conversation is marked full (`TaskRuntime.contextSpent`): whatever next wakes the task - a steer, a check or job result, a card answer or reply, the stall card's Nudge - opens another fresh conversation the same way and goes there as its first turn, instead of failing in the full one again.
+The wake says the conversation has to be replaced and names `update_task unstick restart`, which replaces it at once (`CrewTurns.unstick`), and the crewmate's failure line on the feed, the task record and the stall card says it goes on in a new conversation (`crewProblem`); the first mate's own failure line keeps "try again", since its full conversation stays.
+Each fresh conversation waits for something to wake it, so a brief that alone overflows fails once per wake, never in a loop.
+The mark lives in memory: after an app restart the full conversation reopens unmarked, and its next overflow is recovered as a first one.

@@ -1,5 +1,5 @@
 ---
-source: 044b0e78f614d1f2
+source: 1c741a474a5660f4
 title: الحصول على المساعدة
 description: أين تطرح سؤالًا عن Infinitary، أو تبلّغ عن مشكلة، أو تبلّغ عن مشكلة أمنية.
 ---
@@ -29,6 +29,10 @@ description: أين تطرح سؤالًا عن Infinitary، أو تبلّغ عن
 
 لا يتضمن التقرير أسماءك ولا مجلداتك ولا مشاريعك ولا تسجيلات دخولك.
 راجع [ما الذي يخرج من حاسوبك](/ar/what-leaves-your-computer/#feedback-you-send).
+
+## تابع الأخبار {#follow-the-news}
+
+تابع [@getinfinitary على X](https://x.com/getinfinitary) لمعرفة الأخبار والإصدارات الجديدة.
 
 ## الإبلاغ عن مشكلة أمنية {#report-a-security-issue}
 

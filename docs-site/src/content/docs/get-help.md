@@ -29,6 +29,10 @@ It opens GitHub's issue form with the report filled in, for you to publish there
 The report leaves out your names, folders, projects and sign-ins.
 See [What leaves your computer](/what-leaves-your-computer/#feedback-you-send).
 
+## Follow the news
+
+Follow [@getinfinitary on X](https://x.com/getinfinitary) for news and new releases.
+
 ## Report a security issue
 
 Write privately to [help@getinfinitary.com](mailto:help@getinfinitary.com).

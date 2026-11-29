@@ -1363,6 +1363,8 @@
   {"said":{"m":"firstCrewmateNowWorks"},"words":"A crewmate works"},
   {"said":{"m":"firstCrewmatePutAway"},"words":"You can put this card away. The work goes on, and you can ask me for something else meanwhile."},
   {"said":{"m":"firstCrewmateTitle"},"words":"A crewmate is on it"},
+  {"said":{"m":"followOnXLead"},"words":"Infinitary is on X: follow "},
+  {"said":{"m":"followOnXTail"},"words":" for news between releases."},
   {"said":{"m":"handoverQuit"},"words":"Quit"},
   {"said":{"m":"handoverRunBothFolders","a":{"from":"‹from›","to":"‹to›"}},"words":"‹to› found saved work in two places, in its own folder and in ‹from›'s. Open ‹to› with its window once to choose the work it opens, then run this again."},
   {"said":{"m":"handoverRunBusy","a":{"to":"‹to›"}},"words":"‹to› is already moving your saved work. Run this again once that move has finished."},

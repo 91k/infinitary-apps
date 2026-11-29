@@ -203,7 +203,10 @@ export default defineConfig({
         SiteTitle: "./src/components/SiteTitle.astro",
         FallbackContentNotice: "./src/components/FallbackContentNotice.astro",
       },
-      social: [{ icon: "discord", label: "Discord", href: "https://discord.gg/Wsy2NpnZDu" }],
+      social: [
+        { icon: "discord", label: "Discord", href: "https://discord.gg/Wsy2NpnZDu" },
+        { icon: "x.com", label: "X", href: "https://x.com/getinfinitary" },
+      ],
       // The sidebar lists only pages that exist.
       sidebar: [
         {

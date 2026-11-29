@@ -1,5 +1,5 @@
 ---
-source: 044b0e78f614d1f2
+source: 1c741a474a5660f4
 title: 도움 받기
 description: Infinitary에 대해 질문하거나, 문제를 알리거나, 보안 문제를 알리는 곳이에요.
 ---
@@ -29,6 +29,10 @@ Infinitary에 GitHub 로그인이 없으면 카드가 대신 링크를 줘요.
 
 보고에는 선장님의 이름, 폴더, 프로젝트, 로그인이 들어가지 않아요.
 [컴퓨터 밖으로 나가는 것](/ko/what-leaves-your-computer/#feedback-you-send)을 보세요.
+
+## 소식 받아 보기 {#follow-the-news}
+
+소식과 새 릴리스는 [X의 @getinfinitary](https://x.com/getinfinitary) 계정을 팔로우해 받아 보세요.
 
 ## 보안 문제 알리기 {#report-a-security-issue}
 

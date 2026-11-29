@@ -16,10 +16,10 @@
       alt="Platform"
       src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-blue?style=flat-square"
   /></a>
-  <a href="https://x.com/kunchenguid"
+  <a href="https://x.com/getinfinitary"
     ><img
       alt="X"
-      src="https://img.shields.io/badge/X-@kunchenguid-black?style=flat-square"
+      src="https://img.shields.io/badge/X-@getinfinitary-black?style=flat-square"
   /></a>
   <a href="https://discord.gg/Wsy2NpnZDu"
     ><img
@@ -93,6 +93,7 @@ Your work goes to the model provider you chose, and to GitHub or GitLab for a pr
 
 - [Docs](https://docs.getinfinitary.com/) - how a task goes, cards, projects, automation and panels.
 - [Discord](https://discord.gg/Wsy2NpnZDu) - questions, and what people build.
+- [X](https://x.com/getinfinitary) - news and new releases.
 - [Releases](https://github.com/infinitary-labs/infinitary-apps/releases) - what changed in each version.
 
 ## Build from source

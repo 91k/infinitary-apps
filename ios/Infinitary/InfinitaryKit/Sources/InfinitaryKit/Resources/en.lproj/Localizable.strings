@@ -1255,6 +1255,8 @@
 "firstCrewmateNowWorks" = "A crewmate works";
 "firstCrewmatePutAway" = "You can put this card away. The work goes on, and you can ask me for something else meanwhile.";
 "firstCrewmateTitle" = "A crewmate is on it";
+"followOnXLead" = "Infinitary is on X: follow ";
+"followOnXTail" = " for news between releases.";
 "handoverQuit" = "Quit";
 "handoverRunBothFolders" = "%2$@ found saved work in two places, in its own folder and in %1$@'s. Open %2$@ with its window once to choose the work it opens, then run this again.";
 "handoverRunBusy" = "%1$@ is already moving your saved work. Run this again once that move has finished.";

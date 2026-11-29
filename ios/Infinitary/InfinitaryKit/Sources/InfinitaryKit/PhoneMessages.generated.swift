@@ -1315,6 +1315,8 @@ public enum PhoneMessages {
     public static func `firstCrewmateNowWorks`() -> String { PhoneWords.format("firstCrewmateNowWorks", []) }
     public static func `firstCrewmatePutAway`() -> String { PhoneWords.format("firstCrewmatePutAway", []) }
     public static func `firstCrewmateTitle`() -> String { PhoneWords.format("firstCrewmateTitle", []) }
+    public static func `followOnXLead`() -> String { PhoneWords.format("followOnXLead", []) }
+    public static func `followOnXTail`() -> String { PhoneWords.format("followOnXTail", []) }
     public static func `handoverQuit`() -> String { PhoneWords.format("handoverQuit", []) }
     public static func `handoverRunBothFolders`(`from`: String, `to`: String) -> String { PhoneWords.format("handoverRunBothFolders", [`from`, `to`]) }
     public static func `handoverRunBusy`(`to`: String) -> String { PhoneWords.format("handoverRunBusy", [`to`]) }
@@ -6244,6 +6246,8 @@ extension PhoneWords {
         "firstCrewmateNowWorks": [],
         "firstCrewmatePutAway": [],
         "firstCrewmateTitle": [],
+        "followOnXLead": [],
+        "followOnXTail": [],
         "handoverQuit": [],
         "handoverRunBothFolders": ["from", "to"],
         "handoverRunBusy": ["to"],

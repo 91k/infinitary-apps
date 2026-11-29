@@ -43235,6 +43235,60 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `A crewmate is on it`;
   }
+  function followOnXLead() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `Infinitary موجود على X: تابع `;
+      case "de":
+        return `Infinitary ist auf X: Folge `;
+      case "es":
+        return `Infinitary está en X: sigue a `;
+      case "fr":
+        return `Infinitary est sur X : suivez `;
+      case "ja":
+        return `Infinitary は X にいます。リリースの合間のニュースは `;
+      case "ko":
+        return `Infinitary가 X에 있어요. 릴리스 사이의 소식은 `;
+      case "pt-BR":
+        return `O Infinitary está no X: siga `;
+      case "zh-Hans":
+        return `Infinitary 已入驻 X：关注 `;
+      case "zh-Hant":
+        return `Infinitary 已進駐 X：追蹤 `;
+      case "en-XA":
+        return `[Îñƒîñîţáŕý îš öñ Ẋ: ƒöļļöŵ  ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Infinitary is on X: follow ‬`;
+    }
+    return `Infinitary is on X: follow `;
+  }
+  function followOnXTail() {
+    switch (currentLanguage()) {
+      case "ar":
+        return ` لمعرفة الأخبار بين الإصدارات.`;
+      case "de":
+        return ` für Neuigkeiten zwischen den Releases.`;
+      case "es":
+        return ` para enterarte de las novedades entre versiones.`;
+      case "fr":
+        return ` pour les nouvelles entre les versions.`;
+      case "ja":
+        return ` をフォローしてください。`;
+      case "ko":
+        return ` 계정을 팔로우해 받아 보세요.`;
+      case "pt-BR":
+        return ` para ver as novidades entre as versões.`;
+      case "zh-Hans":
+        return `，获取版本之间的最新消息。`;
+      case "zh-Hant":
+        return `，取得版本之間的最新消息。`;
+      case "en-XA":
+        return `[ ƒöŕ ñéŵš ƀéţŵééñ ŕéļéášéš. ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮ for news between releases.‬`;
+    }
+    return ` for news between releases.`;
+  }
   function handoverQuit() {
     switch (currentLanguage()) {
       case "ar":
@@ -120192,6 +120246,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     firstCrewmateNowWorks,
     firstCrewmatePutAway,
     firstCrewmateTitle,
+    followOnXLead,
+    followOnXTail,
     handoverQuit,
     handoverRunBothFolders,
     handoverRunBusy,
@@ -124008,6 +124064,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "firstCrewmateNowWorks": [],
     "firstCrewmatePutAway": [],
     "firstCrewmateTitle": [],
+    "followOnXLead": [],
+    "followOnXTail": [],
     "handoverQuit": [],
     "handoverRunBothFolders": ["from", "to"],
     "handoverRunBusy": ["to"],

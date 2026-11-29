@@ -1255,6 +1255,8 @@
 "firstCrewmateNowWorks" = "Ein Crewmitglied arbeitet";
 "firstCrewmatePutAway" = "Du kannst diese Karte weglegen. Die Arbeit geht weiter, und du kannst mich in der Zwischenzeit um etwas anderes bitten.";
 "firstCrewmateTitle" = "Ein Crewmitglied ist dran";
+"followOnXLead" = "Infinitary ist auf X: Folge ";
+"followOnXTail" = " für Neuigkeiten zwischen den Releases.";
 "handoverQuit" = "Beenden";
 "handoverRunBothFolders" = "%2$@ hat an zwei Orten gespeicherte Arbeit gefunden: in seinem eigenen Ordner und in dem von %1$@. Öffne %2$@ einmal mit seinem Fenster, um die Arbeit zu wählen, die es öffnet, und führ diesen Befehl dann erneut aus.";
 "handoverRunBusy" = "%1$@ verschiebt deine gespeicherte Arbeit bereits. Führ diesen Befehl erneut aus, sobald das Verschieben fertig ist.";

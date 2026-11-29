@@ -210,8 +210,8 @@ A run from source on the person's own data records nothing, since its package.js
   The full list groups by area in the `NOTE_AREAS` order, skipping empty ones, features first inside each, then improvements, fixes, removals and maintenance, each tagged with its kind; an entry with no area is under Other changes, and the range line, not the list, names the versions.
   With no highlights the disclosure starts open.
   Between the highlights and the full list, a note may carry the ask to star the project ("The star ask").
-  It closes on where the notes came from and then, for a note that lists changes, on where to read it again: the Help menu's What’s New (`READ_AGAIN`).
-  A note that says nothing is new, or that the notes could not be read, names no way back, because What's new opens the newest note that listed changes ("Reading a note again").
+  It closes on where the notes came from and then, for a note that lists changes, on where to read it again: the Help menu's What’s New (`READ_AGAIN`), and last on a line naming the project's account on X, whose handle alone links to it (`X_PAGE_URL` in `src/shared/releaseTracking.ts`); the words before and after the handle are saved facts, so each window and the phone word them in their own language.
+  A note that says nothing is new, or that the notes could not be read, names no way back and no account, because What's new opens the newest note that listed changes ("Reading a note again").
   Catalog text is escaped into these templates; the catalog never supplies markup, and the body carries no script or stylesheet of its own.
 - **Its pictures.**
   Both pictures of a highlight's pair ride the note, each `<img>` marked `data-inf-theme`; the frame stylesheet shows the one matching the frame's theme, so a theme switch swaps them live.

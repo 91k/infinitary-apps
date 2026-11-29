@@ -1255,6 +1255,8 @@
 "firstCrewmateNowWorks" = "Un équipier travaille";
 "firstCrewmatePutAway" = "Vous pouvez ranger cette carte. Le travail continue, et vous pouvez me demander autre chose en attendant.";
 "firstCrewmateTitle" = "Un équipier s'en occupe";
+"followOnXLead" = "Infinitary est sur X : suivez ";
+"followOnXTail" = " pour les nouvelles entre les versions.";
 "handoverQuit" = "Quitter";
 "handoverRunBothFolders" = "%2$@ a trouvé du travail enregistré à deux endroits : dans son propre dossier et dans celui de %1$@. Ouvrez %2$@ une fois avec sa fenêtre pour choisir le travail qu’il ouvre, puis relancez cette commande.";
 "handoverRunBusy" = "%1$@ déplace déjà votre travail enregistré. Relancez cette commande une fois ce déplacement terminé.";

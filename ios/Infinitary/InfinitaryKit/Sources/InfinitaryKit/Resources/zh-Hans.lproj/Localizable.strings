@@ -1255,6 +1255,8 @@
 "firstCrewmateNowWorks" = "船员在工作";
 "firstCrewmatePutAway" = "你可以收起这张卡片。工作会继续进行，同时你也可以让我做别的事。";
 "firstCrewmateTitle" = "一位船员已接手";
+"followOnXLead" = "Infinitary 已入驻 X：关注 ";
+"followOnXTail" = "，获取版本之间的最新消息。";
 "handoverQuit" = "退出";
 "handoverRunBothFolders" = "%2$@ 在两个地方找到了保存的工作：它自己的文件夹和 %1$@ 的文件夹。请用窗口打开一次 %2$@，选择它要打开的工作，然后再次运行此命令。";
 "handoverRunBusy" = "%1$@ 已在移动你保存的工作。等这次移动完成后，再次运行此命令。";

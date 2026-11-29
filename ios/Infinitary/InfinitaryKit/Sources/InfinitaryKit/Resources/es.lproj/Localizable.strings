@@ -1255,6 +1255,8 @@
 "firstCrewmateNowWorks" = "Un tripulante trabaja";
 "firstCrewmatePutAway" = "Puedes guardar esta tarjeta. El trabajo sigue, y mientras tanto puedes pedirme otra cosa.";
 "firstCrewmateTitle" = "Un tripulante se encarga";
+"followOnXLead" = "Infinitary está en X: sigue a ";
+"followOnXTail" = " para enterarte de las novedades entre versiones.";
 "handoverQuit" = "Salir";
 "handoverRunBothFolders" = "%2$@ encontró trabajo guardado en dos lugares: en su propia carpeta y en la de %1$@. Abre %2$@ con su ventana una vez para elegir el trabajo que abre y luego vuelve a ejecutar este comando.";
 "handoverRunBusy" = "%1$@ ya está moviendo tu trabajo guardado. Vuelve a ejecutar este comando cuando termine ese traslado.";

@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { inLanguage } from "../../shared/i18n/current";
+import { wordSaidMarks } from "../../shared/i18n/said";
 import { type HeroPicture, READ_AGAIN, renderNote } from "./briefing";
 import { MAX_HIGHLIGHTS, type NoteArea } from "./catalog";
 import { selectEntries } from "./select";
@@ -105,10 +107,11 @@ describe("the Briefing of an upgrade", () => {
     expect(all(history, "li").at(-1)).toBe("Change change-a Added");
   });
 
-  it("closes on where the notes come from, then where to read them again", () => {
-    expect(all(body, "p").slice(-2)).toEqual([
+  it("closes on where the notes come from, where to read them again, then the account on X (INF-7353)", () => {
+    expect(all(body, "p").slice(-3)).toEqual([
       "Notes carried in this version · available offline",
       "You can read this again from What’s New in the Help menu.",
+      "Infinitary is on X: follow @getinfinitary for news between releases.",
     ]);
   });
 
@@ -324,5 +327,30 @@ describe("the star ask", () => {
   it("is left out when not asked for, and from a note with nothing new", () => {
     expect(withAsk("0.1.25", "0.1.27", false)).not.toContain("data-star-ask");
     expect(withAsk("0.1.27-alpha.20", "0.1.27", true)).not.toContain("data-star-ask");
+  });
+});
+
+/** The closing line the captain chose on INF-7353: a note that lists changes ends by pointing at the project's account on X. */
+describe("the line about the account on X", () => {
+  it("links only the account's handle, the words around it in the reader's language", () => {
+    const { body } = note("0.1.25", "0.1.27");
+    const line =
+      /<p>(<span data-inf-said[^>]*>[^<]*<\/span>)<a href="([^"]*)">([^<]*)<\/a>(<span data-inf-said[^>]*>[^<]*<\/span>)<\/p>$/.exec(
+        body,
+      );
+    expect(line?.[2]).toBe("https://x.com/getinfinitary");
+    expect(line?.[3]).toBe("@getinfinitary");
+    const german = inLanguage("de", () => wordSaidMarks(line?.[0] ?? ""));
+    expect(text(german)).toBe(
+      "Infinitary ist auf X: Folge @getinfinitary für Neuigkeiten zwischen den Releases.",
+    );
+  });
+
+  it("is left out of a note with nothing new and one whose notes could not be read", () => {
+    const nothingNew = note("0.1.25", "0.1.27", {
+      delivered: new Set(["change-b", "change-c", "change-d"]),
+    });
+    expect(nothingNew.body).not.toContain("x.com/getinfinitary");
+    expect(note("0.1.25", "0.1.27", { catalog: null }).body).not.toContain("x.com/getinfinitary");
   });
 });

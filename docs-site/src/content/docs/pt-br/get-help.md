@@ -1,5 +1,5 @@
 ---
-source: 044b0e78f614d1f2
+source: 1c741a474a5660f4
 title: Obter ajuda
 description: Onde fazer uma pergunta sobre o Infinitary, relatar um problema ou relatar uma falha de segurança.
 ---
@@ -29,6 +29,10 @@ Ele abre o formulário de issue do GitHub com o relatório preenchido, para voc�
 
 O relatório deixa de fora seus nomes, suas pastas, seus projetos e seus logins.
 Veja [O que sai do seu computador](/pt-br/what-leaves-your-computer/#feedback-you-send).
+
+## Acompanhe as novidades {#follow-the-news}
+
+Siga [@getinfinitary no X](https://x.com/getinfinitary) para ver as novidades e as novas versões.
 
 ## Relatar uma falha de segurança {#report-a-security-issue}
 

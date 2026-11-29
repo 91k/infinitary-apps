@@ -135,5 +135,9 @@
   },
   "project-filter-cards": {
     "iphone": 120000
+  },
+  "cards-secret-bring": {
+    "iphone": 112425,
+    "ipad": 70191
   }
 }

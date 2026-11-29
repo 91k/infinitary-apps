@@ -78,6 +78,7 @@
   "InfinitaryUITests/PhoneJourney/testProjectFilterCards",
   "InfinitaryUITests/PhoneJourney/testReaderCardUnsafeLine",
   "InfinitaryUITests/PhoneJourney/testSecretAskKeptFromPhone",
+  "InfinitaryUITests/PhoneJourney/testSecretBringFromPhone",
   "InfinitaryUITests/PhoneJourney/testSettingsPages",
   "InfinitaryUITests/PhoneJourney/testSeveralComputers",
   "InfinitaryUITests/PhoneJourney/testTakeOverFromThePhone",

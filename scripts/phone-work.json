@@ -270,5 +270,15 @@
       "reads": 350,
       "launches": 1
     }
+  },
+  "cards-secret-bring": {
+    "iphone": {
+      "reads": 271,
+      "launches": 1
+    },
+    "ipad": {
+      "reads": 188,
+      "launches": 1
+    }
   }
 }

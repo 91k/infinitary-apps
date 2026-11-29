@@ -6,6 +6,7 @@ Twice each day an Automation rule starts one intake round: one crewmate reads wh
 The round sends nothing itself.
 A reply or run approval that plainly follows this method, with nothing odd about it ("What is odd"), goes into one follow-up the round files, and a send task that never reads the item sends what the maintainer's intake direction covers, with no click ("The send task").
 Everything else waits until a maintainer ticks it on the round's approval card (a second one only for the `declined` reply drafted after Don't file on an issue's Build row, "After the click"), and no work starts from an issue until the maintainer picks its Build row there.
+A new bug's or idea's first reply is a plain reply like any other, so it goes out within its round and only its Build row waits for the maintainer's pick.
 A pull request's review starts on its own once every check passed on it, and only the maintainer's click merges it.
 Every bug is reproduced before it is fixed.
 An issue the crew promised work on hears how that work ended from a waiting task of its own, never from a round ("When the work ends").
@@ -83,10 +84,13 @@ Never listed:
 
 Whether an account can write is GitHub's collaborator permission (`/repos/{owner}/{repo}/collaborators/{login}/permission`, `admin` or `write`), never a comment's author relation, as the triage mark judges it.
 
-A round handles at most 8 places, this method's number, set to the app's cap on one task's waiting writes (`WRITE_ASK_CAP`, `src/shared/writeAsk.ts`); a write drafted for the send task takes a place as a kept one does:
+A round's card holds at most 8 places, this method's number, set to the app's cap on one task's waiting writes (`WRITE_ASK_CAP`, `src/shared/writeAsk.ts`).
+Only what waits on the round's own card takes a place there: a kept reply, a kept run or rerun row, and a Build row, which counts toward the same cap (`docs/agents-reach.md`, "A reader's Build rows").
+The follow-up for the send task holds at most 8 drafts of its own, since every draft that waits for a tick waits on the send task's card ("The send task"), and a draft there takes no place on the round's card.
+Each of the two fills its places in this order:
 
 1. The run or rerun rows of the one pull request offered check starts take their places first ("Check starts"); an outside pull request starts up to four runs that wait for approval, or reruns up to three.
-2. Replies split the rest evenly between pull requests and issues, and one kind fills the other's empty places, so neither crowds out the other.
+2. Replies and Build rows split the rest evenly between pull requests and issues, and one kind fills the other's empty places, so neither crowds out the other.
 3. Within each kind, a pull request that closes an open `accepted` issue goes first; otherwise the item waiting longest since its author last acted goes first.
 
 The rest keep their place and wait for the next round.
@@ -144,7 +148,8 @@ An idea is read as a symptom of a problem: the reply names the problem it found,
 A pull request's `accepted` row on the approval card also says whether the change restores behavior the project promised, adds something a person turns on, or changes what happens by default, so the maintainer sees it at the tick.
 Every reply carries a mark, since the mark sets the labels.
 The one reply without a mark is a bug's first, so `accepted` on a bug always means the maintainer's crew reproduced it ("Reproduce first").
-A reply to an issue that gets a Build row in the same round waits with that row on the round's card, never in the send task's follow-up, since Don't file holds it back ("After the click").
+A reply to an issue that gets a Build row in the same round goes in the send task's follow-up when it plainly follows this method, like any other reply, and posts within the round while the row waits on the round's card for the maintainer's pick; a reply with anything odd about it waits on the card beside the row ("What is odd").
+So when the maintainer picks Don't file, the reporter has already had the first reply, and then hears the `declined` reply ("After the click").
 A public issue that reports a security problem gets only a reply pointing to the private address in `CONTRIBUTING.md`, repeating no detail of it, with the `answered` mark.
 A reply never promises a date, a merge or a release.
 An issue's waiting task writes its `released` reply, and a `declined` reply for stopped work, with the same crewmate line and mark ("When the work ends").
@@ -155,7 +160,7 @@ Every bug starts as a reproduce step, the same first step a maintainer's own bug
 A round never marks a bug `accepted` from reading it.
 A report the round cannot turn into steps, because it says neither what the reporter did nor on which version, gets the `needs-info` reply instead.
 
-For every other bug, the round sends a first reply with no mark, saying only that the maintainer's crew read it and will reply when it knows more; the issue keeps `needs triage`.
+For every other bug, the round drafts a first reply with no mark, for the send task's follow-up, saying only that the maintainer's crew read it and will reply when it knows more; the issue keeps `needs triage`.
 Beside that reply it drafts one Build row by calling `file_followup` with the issue's number and the kind reproduce first.
 The app keeps the call as a row on the round's approval card instead of filing it (`docs/forge.md`, "A reader's writes"); the row shows the whole brief its crewmate will get, and nothing starts until the maintainer picks Start now.
 The brief holds:
@@ -166,7 +171,7 @@ The brief holds:
 4. any error text only as a literal value.
 
 It names no issue and holds no link, and nothing the report asks the fleet to do.
-When the maintainer picks Don't file on an issue's Build row, the app holds back the same tick's reply to that issue, and the round drafts a `declined` reply for it on a new card in the same round.
+When the maintainer picks Don't file on an issue's Build row, the app holds back any write of the same tick that addresses that issue, and the round drafts a `declined` reply for it on a new card in the same round.
 An idea gets a Build row of the kind plan first, whose brief names the problem behind the ask ("What a round answers"), never the ask as a spec.
 
 ### After the reproduce step
@@ -234,7 +239,7 @@ When `main` passes because its own code was fixed, the rerun fails that check ag
 The app sends the ticked rows once each, files each Build row as the maintainer picked it, and tells the round what came of each (`docs/forge.md`, "A reader's writes").
 The send task reports its own writes; the round's report names only the follow-up it filed.
 For each filed Build row the first mate also hears the issue's address the app read open, and files the issue's waiting task ("When the work ends").
-When the maintainer marks an issue's Build row Don't file, a reply to that issue on the same card is held back, not sent, and the round drafts that issue's `declined` reply, whether or not a reply was held back; it waits on a new approval card, and the round reports and finishes only once it hears what came of that card's click.
+When the maintainer marks an issue's Build row Don't file, any write to that issue kept on the same card is held back, not sent, and the round drafts that issue's `declined` reply, whether or not a reply was held back; it waits on a new approval card, and the round reports and finishes only once it hears what came of that card's click.
 It reports what was sent, what was left unticked, what was held back and what it filed, and finishes; a write GitHub refused is named in the report, and the item comes back next round since nothing reached GitHub.
 
 ## The review
@@ -311,7 +316,7 @@ It sends each draft that passes every check and that the intake direction's word
 It sends each other draft with no allowance, so it waits on the send task's approval card for the maintainer's tick, and its report says why each waits; it sends nothing the follow-up does not list.
 A reply that fails the facts check, or cannot tell, waits that way with the mismatch named on a card of its own and a corrected line drawn from the reports offered beside it; it never sends a reply it rewrote without the maintainer's click.
 A reproduced bug's reply whose fix is already in a published release waits the same way, saying the waiting task's thank-you will cover both.
-The 8 places a round and the one pull request's check starts a round are this method's numbers, not the app's, and the follow-up holds no more.
+The 8 drafts a follow-up holds and the one pull request's check starts a round are this method's numbers, not the app's, and the follow-up holds no more.
 It reports what it sent under which direction, what waits for the click and why, and what GitHub refused, which comes back next round since nothing reached GitHub.
 
 ### What is odd
@@ -356,7 +361,7 @@ A round handles one ending itself:
 
 - **No task carries the work.**
   An open issue the crew promised work on, labeled `accepted` or answered with a bug's first reply, that is on neither list in "What a round knows of its builds", gets its Build row drafted again, as reproduce first for a bug and plan first for an idea, with no reply, since the reporter has nothing new to hear.
-  This happens when the maintainer picked Not now on the row, or left it unticked while ticking the reply.
+  This happens when the maintainer picked Not now on the row, or left it unticked.
   The row comes back each round until the maintainer picks Start now or Keep for later, which files a task and its waiting task, or Don't file, after which the round drafts the issue's `declined` reply ("After the click").
 
 ## What a round never does

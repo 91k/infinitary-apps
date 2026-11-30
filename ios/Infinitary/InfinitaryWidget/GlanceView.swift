@@ -85,7 +85,7 @@ struct GlanceSmall: View {
                 Text(facts.when).font(GlanceFont.micro).foregroundStyle(colors.muted).lineLimit(1)
             }
         }
-        .widgetURL(facts.glance.cards.first.map(facts.link) ?? PhoneGlanceLink.home.url)
+        .modifier(GlanceURL(url: facts.glance.cards.first.map(facts.link) ?? PhoneGlanceLink.home.url))
     }
 }
 
@@ -110,7 +110,7 @@ struct GlanceMedium: View {
                 if facts.waiting {
                     let (shown, more) = facts.cards(2)
                     ForEach(shown, id: \.id) { card in
-                        Link(destination: facts.link(card)) { GlanceCardRow(card: card, lines: 2) }
+                        GlanceLink(url: facts.link(card)) { GlanceCardRow(card: card, lines: 2) }
                     }
                     if more > 0 {
                         Text(PhoneMessages.phoneWidgetMore(count: more)).font(GlanceFont.micro).foregroundStyle(colors.muted)
@@ -119,14 +119,14 @@ struct GlanceMedium: View {
                     Text(PhoneMessages.cardOverlayNothing()).font(GlanceFont.body)
                     GlanceWorking(count: facts.glance.working)
                     ForEach(facts.glance.tasks.prefix(2), id: \.id) { task in
-                        Link(destination: facts.link(task)) { GlanceTaskRow(task: task) }
+                        GlanceLink(url: facts.link(task)) { GlanceTaskRow(task: task) }
                     }
                 }
                 Spacer(minLength: 0)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .widgetURL(PhoneGlanceLink.home.url)
+        .modifier(GlanceURL(url: PhoneGlanceLink.home.url))
     }
 }
 
@@ -151,7 +151,7 @@ struct GlanceLarge: View {
             if facts.waiting {
                 let (shown, more) = facts.cards(3)
                 ForEach(shown, id: \.id) { card in
-                    Link(destination: facts.link(card)) { GlanceCardRow(card: card, lines: 1) }
+                    GlanceLink(url: facts.link(card)) { GlanceCardRow(card: card, lines: 1) }
                 }
                 if more > 0 {
                     Text(PhoneMessages.phoneWidgetMore(count: more)).font(GlanceFont.micro).foregroundStyle(colors.muted)
@@ -162,14 +162,14 @@ struct GlanceLarge: View {
             Rectangle().fill(colors.line).frame(height: 1)
             GlanceWorking(count: facts.glance.working)
             ForEach(facts.glance.tasks, id: \.id) { task in
-                Link(destination: facts.link(task)) { GlanceTaskRow(task: task) }
+                GlanceLink(url: facts.link(task)) { GlanceTaskRow(task: task) }
             }
             Spacer(minLength: 0)
             // The captain's pick on INF-7404's preview, {"v":1,"largeMessageBox":true}: the large widget carries the
             // message box, which only opens Home ready to type.
-            Link(destination: PhoneGlanceLink.message.url) { GlanceMessageBox() }
+            GlanceLink(url: PhoneGlanceLink.message.url) { GlanceMessageBox() }
         }
-        .widgetURL(PhoneGlanceLink.home.url)
+        .modifier(GlanceURL(url: PhoneGlanceLink.home.url))
     }
 }
 
@@ -185,7 +185,7 @@ struct GlanceJoin: View {
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .widgetURL(PhoneGlanceLink.home.url)
+        .modifier(GlanceURL(url: PhoneGlanceLink.home.url))
     }
 }
 

@@ -1,5 +1,5 @@
 ---
-source: 77706db1951fe1ec
+source: da19b10c457c3ff5
 title: iPhone et iPad
 description: Demandez une invitation TestFlight privée pour Infinitary sur iPhone et iPad, puis rejoignez votre ordinateur pour lire les cartes et envoyer des messages.
 ---
@@ -98,6 +98,20 @@ Le widget montre ce qu’Infinitary a vu en dernier, avec l’heure, dans le th�
 Il se met à jour tant qu’Infinitary est ouvert sur votre téléphone ; quand Infinitary est fermé, il se met à jour chaque fois que votre ordinateur envoie la notification d’une carte ou en retire une.
 Les noms des cartes et des tâches s’affichent tant que votre téléphone est déverrouillé.
 Quand vous quittez ou oubliez l’ordinateur affiché, le widget se vide et vous invite à ouvrir Infinitary.
+
+## Raccourcis et Siri {#shortcuts-and-siri}
+
+Infinitary ajoute trois actions à l’app Raccourcis, que vous pouvez aussi lancer depuis Siri ou Spotlight.
+
+- **Écrire à votre second** envoie un message au second de l’ordinateur que montre votre téléphone, sans ouvrir Infinitary.
+  Elle ne dit l’avoir envoyé qu’une fois le message reçu par votre ordinateur ; si votre ordinateur reste hors de portée pendant 15 secondes, elle dit que rien n’a été envoyé et ne réessaie pas.
+- **Voir ce qui attend** dit combien de tâches vous attendent et combien sont en cours, nomme les cartes en attente et montre le widget moyen.
+  Si votre ordinateur est hors de portée, elle répond avec ce qu’Infinitary a vu en dernier, et quand.
+  Dans un raccourci, elle transmet les nombres et les cartes en attente à l’action suivante.
+- **Ouvrir une carte en attente** ouvre Infinitary sur la première carte en attente, ou sur celle que vous choisissez.
+
+Quand votre téléphone est verrouillé, chaque action demande d’abord Face ID ou votre code.
+Aucune action ne répond à une carte ni ne change votre travail.
 
 ## Les réglages sur le téléphone {#settings-on-the-phone}
 

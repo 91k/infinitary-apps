@@ -1911,6 +1911,60 @@
       <string>Programme, %1$ld parties en cours</string>
     </dict>
   </dict>
+  <key>phoneShortcutMoreCards</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld autre carte</string>
+      <key>many</key>
+      <string>%1$ld autres cartes</string>
+      <key>other</key>
+      <string>%1$ld autres cartes</string>
+    </dict>
+  </dict>
+  <key>phoneShortcutWaiting</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%2$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%2$ld tâche vous attend sur %1$@.</string>
+      <key>many</key>
+      <string>%2$ld tâches vous attendent sur %1$@.</string>
+      <key>other</key>
+      <string>%2$ld tâches vous attendent sur %1$@.</string>
+    </dict>
+  </dict>
+  <key>phoneShortcutWorking</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld tâche est en cours.</string>
+      <key>many</key>
+      <string>%1$ld tâches sont en cours.</string>
+      <key>other</key>
+      <string>%1$ld tâches sont en cours.</string>
+    </dict>
+  </dict>
   <key>phoneTaskFactsPartsDoWork</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

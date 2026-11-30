@@ -195,6 +195,9 @@ public struct PhoneNotice: Equatable, Sendable {
     public var messagesWhileReading: Bool { contact == "in-reach" && access != "full" && homeHearsWhileReading }
     /// Whether the message box sends: everything while changes are on, plain words while `messagesWhileReading`.
     public var canMessage: Bool { canChange || messagesWhileReading }
+    /// INF-7418: the computer is in reach and what this phone shows of it is current: every first read, the board
+    /// included, has answered and no catch-up is still being read, so Check what's waiting answers from it.
+    public var readsCurrent: Bool { contact == "in-reach" && caughtUp && catchingUp == nil && held == nil }
     /// The line under the message box: that the first mate still hears this phone, or why changes are off.
     public var messageLine: String? {
         guard reach == "in-reach", messagesWhileReading else { return nil }

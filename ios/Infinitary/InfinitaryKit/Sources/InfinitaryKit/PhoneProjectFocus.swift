@@ -37,7 +37,7 @@ public enum PhoneProjectFocus {
             var entry = counts[task.projectId] ?? (0, 0, 0)
             entry.listed += 1
             if group == .waiting { entry.waiting += 1; waiting += 1 }
-            else if group == .working && PhoneTaskList.rest(task) == nil { entry.working += 1; working += 1 }
+            else if countsAsWorking(task) { entry.working += 1; working += 1 }
             counts[task.projectId] = entry
         }
         let projects = board.projects.filter { project in
@@ -49,6 +49,12 @@ public enum PhoneProjectFocus {
                  waiting: counts[project.id]?.waiting ?? 0, working: counts[project.id]?.working ?? 0)
         }
         return Pills(projects: projects, waiting: waiting, working: working)
+    }
+
+    /// The Mac's `countsAsWorking`: in the Working group and not resting at its end. The widget's record lists its
+    /// working rows by this rule too, so its rows agree with the counts.
+    public static func countsAsWorking(_ task: PhoneTask) -> Bool {
+        task.group == .working && PhoneTaskList.rest(task) == nil
     }
 
     /// The Mac's `heldFocus`: the saved project while it still has a pill and the pills show, otherwise All projects

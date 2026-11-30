@@ -7,7 +7,7 @@
 000000000000000000000005 = { isa = PBXFileSystemSynchronizedRootGroup; path = InfinitaryUITests; sourceTree = "<group>"; };
 000000000000000000000008 = { isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Infinitary.app; sourceTree = BUILT_PRODUCTS_DIR; };
 000000000000000000000009 = { isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = InfinitaryUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-000000000000000000000006 = { isa = PBXNativeTarget; buildConfigurationList = 000000000000000000000016; buildPhases = (00000000000000000000000A, 00000000000000000000000C, 00000000000000000000000B, 000000000000000000000036); buildRules = (); dependencies = (000000000000000000000038, 000000000000000000000046); fileSystemSynchronizedGroups = (000000000000000000000004); name = Infinitary; packageProductDependencies = (000000000000000000000011); productName = Infinitary; productReference = 000000000000000000000008; productType = "com.apple.product-type.application"; };
+000000000000000000000006 = { isa = PBXNativeTarget; buildConfigurationList = 000000000000000000000016; buildPhases = (00000000000000000000000A, 00000000000000000000000C, 00000000000000000000000B, 000000000000000000000036); buildRules = (); dependencies = (000000000000000000000038, 000000000000000000000046); fileSystemSynchronizedGroups = (000000000000000000000004, 00000000000000000000003A); name = Infinitary; packageProductDependencies = (000000000000000000000011); productName = Infinitary; productReference = 000000000000000000000008; productType = "com.apple.product-type.application"; };
 00000000000000000000000A = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 00000000000000000000000B = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 00000000000000000000000C = { isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (000000000000000000000012); runOnlyForDeploymentPostprocessing = 0; };
@@ -54,7 +54,7 @@
 000000000000000000000037 = { isa = PBXBuildFile; fileRef = 00000000000000000000002C; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 000000000000000000000038 = { isa = PBXTargetDependency; target = 00000000000000000000002D; targetProxy = 000000000000000000000039; };
 000000000000000000000039 = { isa = PBXContainerItemProxy; containerPortal = 000000000000000000000001; proxyType = 1; remoteGlobalIDString = 00000000000000000000002D; remoteInfo = InfinitaryNotifications; };
-00000000000000000000003A = { isa = PBXFileSystemSynchronizedRootGroup; path = InfinitaryWidget; sourceTree = "<group>"; };
+00000000000000000000003A = { isa = PBXFileSystemSynchronizedRootGroup; exceptions = (00000000000000000000004D); path = InfinitaryWidget; sourceTree = "<group>"; };
 00000000000000000000003B = { isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = InfinitaryWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 00000000000000000000003C = { isa = PBXNativeTarget; buildConfigurationList = 000000000000000000000042; buildPhases = (00000000000000000000003D, 00000000000000000000003E, 00000000000000000000003F); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (00000000000000000000003A); name = InfinitaryWidget; packageProductDependencies = (000000000000000000000040); productName = InfinitaryWidget; productReference = 00000000000000000000003B; productType = "com.apple.product-type.app-extension"; };
 00000000000000000000003D = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
@@ -73,4 +73,5 @@
 00000000000000000000004A = { isa = PBXFileReference; lastKnownFileType = file; path = JetBrainsMono.ttf; sourceTree = "<group>"; };
 00000000000000000000004B = { isa = PBXBuildFile; fileRef = 000000000000000000000049; };
 00000000000000000000004C = { isa = PBXBuildFile; fileRef = 00000000000000000000004A; };
+00000000000000000000004D = { isa = PBXFileSystemSynchronizedBuildFileExceptionSet; membershipExceptions = (InfinitaryWidget.swift); target = 000000000000000000000006; };
 }; rootObject = 000000000000000000000001; }

@@ -28,6 +28,30 @@ struct GlanceColors {
 
 extension EnvironmentValues {
     @Entry var glanceColors = GlanceColors(nil, dark: true)
+    /// Whether taps on the glance open Infinitary. Check what's waiting turns it off: iOS draws nothing of an action's
+    /// view that holds a `Link` or a `widgetURL`, so its medium view shows the same rows without them.
+    @Entry var glanceOpens = true
+}
+
+/// A row that opens `url` from the widget and is a plain row where the glance opens nothing.
+struct GlanceLink<Label: View>: View {
+    let url: URL
+    @ViewBuilder let label: Label
+    @Environment(\.glanceOpens) private var opens
+
+    var body: some View {
+        if opens { Link(destination: url) { label } } else { label }
+    }
+}
+
+/// The widget's tap target, left off where the glance opens nothing.
+struct GlanceURL: ViewModifier {
+    let url: URL
+    @Environment(\.glanceOpens) private var opens
+
+    func body(content: Content) -> some View {
+        if opens { content.widgetURL(url) } else { content }
+    }
 }
 
 /// The first mate as Home draws it at rest, a tesseract in its settled pose, still: a widget plays no motion. Each

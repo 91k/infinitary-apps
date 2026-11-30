@@ -1,5 +1,5 @@
 ---
-source: 77706db1951fe1ec
+source: da19b10c457c3ff5
 title: iPhone und iPad
 description: Fordere eine private TestFlight-Einladung für Infinitary auf iPhone und iPad an und verbinde dich dann mit deinem Computer, um Karten zu lesen und Nachrichten zu senden.
 ---
@@ -98,6 +98,20 @@ Das Widget zeigt, was Infinitary zuletzt gesehen hat, mit der Uhrzeit, im eigene
 Es wird aktualisiert, solange Infinitary auf deinem Telefon geöffnet ist; ist Infinitary geschlossen, wird es jedes Mal aktualisiert, wenn dein Computer die Mitteilung einer Karte sendet oder eine entfernt.
 Namen von Karten und Aufgaben erscheinen, solange dein Telefon entsperrt ist.
 Wenn du den gezeigten Computer verlässt oder vergisst, leert sich das Widget und bittet dich, Infinitary zu öffnen.
+
+## Kurzbefehle und Siri {#shortcuts-and-siri}
+
+Infinitary fügt der App Kurzbefehle drei Aktionen hinzu, die du auch über Siri oder Spotlight ausführen kannst.
+
+- **Deinem ersten Offizier schreiben** sendet eine Nachricht an den ersten Offizier auf dem Computer, den dein Telefon zeigt, ohne Infinitary zu öffnen.
+  Erst wenn dein Computer die Nachricht hat, meldet die Aktion, dass sie gesendet wurde; bleibt dein Computer 15 Sekunden außer Reichweite, meldet sie, dass nichts gesendet wurde, und versucht es nicht erneut.
+- **Nachsehen, was wartet** sagt, wie viele Aufgaben auf dich warten und wie viele laufen, nennt die wartenden Karten und zeigt das mittlere Widget.
+  Ist dein Computer außer Reichweite, antwortet die Aktion mit dem, was Infinitary zuletzt gesehen hat, und wann.
+  In einem Kurzbefehl gibt sie die Anzahlen und die wartenden Karten an die nächste Aktion weiter.
+- **Wartende Karte öffnen** öffnet Infinitary mit der ersten wartenden Karte oder einer, die du auswählst.
+
+Ist dein Telefon gesperrt, fragt jede Aktion zuerst nach Face ID oder deinem Code.
+Keine Aktion beantwortet eine Karte oder ändert deine Arbeit.
 
 ## Einstellungen auf dem Telefon {#settings-on-the-phone}
 

@@ -1699,6 +1699,54 @@
       <string>Program, %1$ld running parts</string>
     </dict>
   </dict>
+  <key>phoneShortcutMoreCards</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld more card</string>
+      <key>other</key>
+      <string>%1$ld more cards</string>
+    </dict>
+  </dict>
+  <key>phoneShortcutWaiting</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%2$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%2$ld task waits on you on %1$@.</string>
+      <key>other</key>
+      <string>%2$ld tasks wait on you on %1$@.</string>
+    </dict>
+  </dict>
+  <key>phoneShortcutWorking</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld task is working.</string>
+      <key>other</key>
+      <string>%1$ld tasks are working.</string>
+    </dict>
+  </dict>
   <key>phoneTaskFactsPartsDoWork</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

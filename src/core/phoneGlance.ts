@@ -30,9 +30,9 @@ export const GLANCE_TITLE_CUT = 100;
  * grouping (`nowGroupOf`) calls waiting, and every one that counts as working
  * (`countsAsWorking`), so a task resting at Working's end is left out; the
  * cards are the open stack in the broadcast's order, minimized, ended and
- * author-awaited ones left out; the working tasks, resting ones included as
- * the phone's `PhoneGlance.of` lists them, the most recently written first,
- * the board's order breaking a tie.
+ * author-awaited ones left out; the working tasks are the ones the working
+ * count counts, as the phone's `PhoneGlance.of` lists them, the most recently
+ * written first, the board's order breaking a tie.
  */
 export function glanceOf(
   board: Pick<TaskBoard, "tasks" | "projects">,
@@ -41,11 +41,8 @@ export function glanceOf(
 ): PhonePushGlance {
   let waiting = 0;
   let working = 0;
-  const groups = new Map<string, ReturnType<typeof nowGroupOf>>();
   for (const task of board.tasks) {
-    const group = nowGroupOf(task);
-    groups.set(task.id, group);
-    if (group === "waiting") waiting += 1;
+    if (nowGroupOf(task) === "waiting") waiting += 1;
     else if (countsAsWorking(task)) working += 1;
   }
   const tasks = new Map(board.tasks.map((task) => [task.id, task]));
@@ -70,7 +67,7 @@ export function glanceOf(
     }),
     tasks: board.tasks
       .map((task, index) => ({ task, index }))
-      .filter(({ task }) => groups.get(task.id) === "working")
+      .filter(({ task }) => countsAsWorking(task))
       .sort((a, b) => b.task.updatedAt - a.task.updatedAt || a.index - b.index)
       .slice(0, GLANCE_TASK_LIMIT)
       .map(({ task }) => ({

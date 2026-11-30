@@ -1,5 +1,5 @@
 ---
-source: 77706db1951fe1ec
+source: da19b10c457c3ff5
 title: iPhone e iPad
 description: Peça um convite privado do TestFlight para o Infinitary no iPhone e no iPad e depois conecte-se ao seu computador para ler cartões e enviar mensagens.
 ---
@@ -98,6 +98,20 @@ O widget mostra o que o Infinitary viu por último, com o horário em que viu, n
 Ele se atualiza enquanto o Infinitary está aberto no seu celular; enquanto o Infinitary está fechado, ele se atualiza sempre que o seu computador envia a notificação de um cartão ou remove uma.
 Os nomes de cartões e tarefas aparecem enquanto seu celular está desbloqueado.
 Quando você sai do computador mostrado ou o esquece, o widget se esvazia e pede que você abra o Infinitary.
+
+## Atalhos e Siri {#shortcuts-and-siri}
+
+O Infinitary adiciona três ações ao app Atalhos, que você também pode executar pela Siri ou pelo Spotlight.
+
+- **Escrever ao seu imediato** envia uma mensagem ao imediato do computador que seu celular mostra, sem abrir o Infinitary.
+  Ela só diz que enviou quando seu computador já tem a mensagem; se seu computador continuar fora de alcance por 15 segundos, ela diz que nada foi enviado e não tenta de novo.
+- **Ver o que está aguardando** diz quantas tarefas aguardam você e quantas estão em andamento, nomeia os cartões em espera e mostra o widget médio.
+  Se seu computador estiver fora de alcance, ela responde com o que o Infinitary viu por último, e quando.
+  Em um atalho, ela passa as contagens e os cartões em espera para a próxima ação.
+- **Abrir um cartão aguardando** abre o Infinitary no primeiro cartão em espera, ou em um que você escolher.
+
+Quando seu celular está bloqueado, cada ação pede primeiro o Face ID ou seu código.
+Nenhuma ação responde a um cartão ou muda seu trabalho.
 
 ## Ajustes no celular {#settings-on-the-phone}
 

@@ -614,6 +614,31 @@ struct AddressJoin: Equatable {
         glanceOpening = opening
     }
 
+    /// INF-7418: the session a Shortcuts action uses, the computer the app shows; nil when the phone shows none. An action
+    /// can run while the app is in the background or not running, so its session starts then and stays for the
+    /// background time iOS gives, as a short trip away keeps it (`keepThroughBackgroundTime`).
+    func shortcutSession() -> ReadOnlySession? {
+        _ = restore()
+        guard let session = connection, !removed else { return nil }
+        if !foreground { session.start(); keepThroughBackgroundTime() }
+        return session
+    }
+
+    /// INF-7418: Check what's waiting's fresh facts, the record written from them as Home's own change writes it; nil
+    /// when the computer shown does not answer within `PhoneShortcut.checkLimit`, and the action answers from the record.
+    func shortcutGlance() async -> PhoneGlance? {
+        guard let session = shortcutSession() else { return nil }
+        guard await PhoneShortcut.until(.now + PhoneShortcut.checkLimit, { session.readsCurrent }),
+              let board = session.board, let heard = session.heardAt else { return nil }
+        // Launched by the action, the app has drawn no window to give the theme, so the record keeps the colors it had.
+        let colors = glance.colors ?? (try? PhoneGlanceStore.read(.app))?.colors
+        var facts = PhoneGlance.of(computer: .init(pin: session.mac.pin, name: session.mac.name), board: board,
+                                   stack: session.openStack, at: heard, colors: colors)
+        glance.shown(facts, heard: heard)
+        facts.at = min(heard, Date()).timeIntervalSince1970
+        return facts
+    }
+
     /// Forgets the shown computer's record; the kept computer shown most recently becomes the shown one.
     private func forget() throws {
         var next = kept; next.forgetShown()

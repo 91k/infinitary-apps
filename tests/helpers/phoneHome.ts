@@ -579,9 +579,9 @@ export async function startPhoneHome(
       return typeof value === "function" ? value.bind(target) : value;
     },
   });
-  // "after": the computer takes the message, then the connection drops before its answer; "before": the
-  // connection drops first, so the computer never takes it (INF-2553's unconfirmed take-back).
-  let loseNextReply: "after" | "before" | undefined;
+  // "after": the computer takes the message, then the connection drops before its answer; "before": the connection drops
+  // first, so it never takes it (INF-2553); a number: it takes it and holds the answer that many ms (INF-7418's stall).
+  let loseNextReply: "after" | "before" | number | undefined;
   // INF-4012's direction 1: the home's own update as `home-update` sets it, standing in for an
   // updater with a newer version out; null answers from the core's own updater. Install moves it to
   // saving the crew's work and Update later back to offered; nothing is ever installed.
@@ -684,10 +684,10 @@ export async function startPhoneHome(
           return homeUpdate as Awaited<ReturnType<typeof core.dispatch<typeof channel>>>;
         }
         const result = await core.dispatch(channel, args, actor);
-        if (loseNextReply === "after" && channel === "inf:converse") {
-          loseNextReply = undefined;
-          await connection.close();
-        }
+        const lost = channel === "inf:converse" ? loseNextReply : undefined;
+        if (lost === "after" || typeof lost === "number") loseNextReply = undefined;
+        if (lost === "after") await connection.close();
+        if (typeof lost === "number") await new Promise((resolve) => setTimeout(resolve, lost));
         return result;
       },
       events: core.events,
@@ -3195,8 +3195,8 @@ export async function startPhoneHome(
           break;
         case "POST lose-reply": {
           const said = await controlBody(request);
-          const { before = false } = (said ? JSON.parse(said) : {}) as { before?: boolean };
-          loseNextReply = before ? "before" : "after";
+          const ask: { before?: boolean; holdMs?: number } = JSON.parse(said || "{}");
+          loseNextReply = ask.holdMs ?? (ask.before ? "before" : "after");
           result = { ok: true };
           break;
         }

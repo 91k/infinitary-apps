@@ -97,6 +97,19 @@ describe("glanceOf", () => {
     expect(glance.tasks.map((task) => task.id)).toEqual(["t-7", "t-2", "t-3"]);
   });
 
+  // INF-7418's review of the combined version: a task resting at Working's end, waiting on others (t-11) or put off by
+  // you (t-12), is not working in the count, so it never takes a working row, however recently it was written.
+  it("gives a task resting at Working's end no working row, however recently it was written", () => {
+    const home = focus();
+    const written: Record<string, number> = { "t-11": AT, "t-12": AT - 10_000 };
+    const tasks = home.board.tasks.map((task) =>
+      written[task.id] === undefined ? task : { ...task, updatedAt: written[task.id] as number },
+    );
+    const glance = glanceOf({ ...home.board, tasks }, home.cards, AT);
+    expect(glance.tasks.map((task) => task.id)).toEqual(["t-2", "t-3", "t-4"]);
+    expect(glance.working).toBe(home.pills.working);
+  });
+
   it("says what each card asks, and cuts a long title", () => {
     const home = focus();
     const merge = { kind: "merge" as const, after: "close" as const };

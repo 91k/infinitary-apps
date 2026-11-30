@@ -1,3 +1,4 @@
+import AppIntents
 import InfinitaryKit
 import SwiftUI
 import UIKit
@@ -12,6 +13,9 @@ import WidgetKit
     override init() {
         super.init()
         model.pushes = PhonePushes.live()
+        // INF-7418: the Shortcuts actions reach the one model, so an action run in the background uses the app's session.
+        let model = model
+        AppDependencyManager.shared.add(dependency: model)
     }
 
     func application(_ application: UIApplication,

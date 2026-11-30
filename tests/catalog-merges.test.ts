@@ -18,6 +18,7 @@ import {
   catalogFile,
   GLOSSARY_DIR,
   PHONE_INFO_PLIST,
+  PHONE_SHORTCUTS_SWIFT,
   readCatalogs,
 } from "../scripts/generate-messages";
 import { scratchDir } from "./helpers/scratchDirs";
@@ -123,9 +124,10 @@ function withMessage(host: string, id: string, beside: string): string {
 
 /**
  * A throwaway project holding what the catalog check reads: the compiler,
- * the move script, the language modules, the real catalogs and glossaries
- * and the phone's Info.plist, with the project's packages linked in; with
- * `phoneCards`, also what the phone's card generator reads and writes.
+ * the move script, the language modules, the real catalogs and glossaries,
+ * the phone's Info.plist and the Swift holding its Shortcuts phrases, with the
+ * project's packages linked in; with `phoneCards`, also what the phone's card
+ * generator reads and writes.
  */
 function project({ phoneCards = false } = {}): string {
   const root = scratchDir("catalog-merges-");
@@ -142,6 +144,7 @@ function project({ phoneCards = false } = {}): string {
     // How the checks print a refusal, which the compiler and the card generator import.
     "scripts/github-errors.ts",
     PHONE_INFO_PLIST,
+    PHONE_SHORTCUTS_SWIFT,
   ]) {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     copyFileSync(join(REPO, path), join(root, path));

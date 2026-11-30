@@ -20,7 +20,8 @@ const GROUPS: { parts: readonly string[]; files: readonly string[] }[] = [
     "ios/Infinitary/InfinitaryApp/Fonts/Font-licenses.txt",
     "ios/Infinitary/InfinitaryApp/Fonts/JetBrainsMono.ttf",
     "ios/Infinitary/InfinitaryApp/Fonts/SpaceGrotesk.ttf",
-    // Each language's InfoPlist.strings, the words of the permission prompts every part can raise.
+    // Each language's InfoPlist.strings, the words of the permission prompts every part can raise, and the Shortcuts
+    // actions' Localizable.strings and AppShortcuts.strings, which iOS reads beside them.
     "ios/Infinitary/InfinitaryApp/ar.lproj/",
     "ios/Infinitary/InfinitaryApp/de.lproj/",
     "ios/Infinitary/InfinitaryApp/en.lproj/",
@@ -225,6 +226,9 @@ const GROUPS: { parts: readonly string[]; files: readonly string[] }[] = [
     // Secrets setup, exact approvals and damaged-key recovery, plus ApprovalKeyTests, run in rest.
     "ios/Infinitary/InfinitaryKit/Sources/InfinitaryKit/ApprovalKey.swift",
     "ios/Infinitary/InfinitaryKit/Sources/InfinitaryKit/PhoneSecrets.swift",
+    // INF-7418: the Shortcuts actions, which no journey drives; PhoneShortcutSendTests, app-hosted, runs in rest.
+    "ios/Infinitary/InfinitaryApp/PhoneShortcuts.swift",
+    "ios/Infinitary/InfinitaryKit/Sources/InfinitaryKit/PhoneShortcuts.swift",
   ] },
   { parts: family("join"), files: [
     "ios/Infinitary/InfinitaryApp/CodeScanner.swift",

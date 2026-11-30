@@ -95,6 +95,15 @@ struct PhoneGlanceTests {
         #expect(record.tasks.map(\.id) == ["t-7", "t-3", "t-2"])
     }
 
+    // INF-7418's review: a task resting at Working's end, waiting on others or put off by you, is not working in the
+    // counts, so it never takes a working row, however recently it was written.
+    @Test func aRestingTaskTakesNoWorkingRow() throws {
+        let home = try fixture(changing: ["t-11": ["updatedAt": 1_793_984_400_000], "t-12": ["updatedAt": 1_793_984_390_000]])
+        let record = PhoneGlance.of(computer: mac, board: home.board, stack: home.cards, at: Date(timeIntervalSince1970: 1), colors: nil)
+        #expect(record.tasks.map(\.id) == ["t-2", "t-3", "t-4"])
+        #expect(record.working == home.pills.working)
+    }
+
     // The fixture waits on four tasks and works four, so one task closed tells the waiting total from the working one.
     @Test func theCountsAreWaitingThenWorking() throws {
         let home = try fixture(changing: ["t-7": ["status": "done", "closedAt": 1_793_984_400_000]])

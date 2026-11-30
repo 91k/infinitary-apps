@@ -285,6 +285,8 @@ type Held = {
   backend: SessionBackend | null;
   /** The version of the home's personal set the open conversation read, when it read one. */
   personal?: PersonalVersion | undefined;
+  /** Lets the version folder the open conversation reads go once it ends (`PersonalCopy.forHome`). */
+  releasePersonal?: (() => void) | undefined;
   /** The last Pi shell count sent, so another task's job does not repeat it. */
   jobs: number | undefined;
   /** The job that count last named, so a change of its longest-running job is sent too. */
@@ -967,12 +969,19 @@ export class SessionHost {
         bounds: { request: { retries: spec.retries ?? RETRIES } },
         compaction: () => held.compaction ?? SESSION_COMPACTION,
       };
-      const session = await factory.open(sessionSpec);
+      let session: ModelSession;
+      try {
+        session = await factory.open(sessionSpec);
+      } catch (caught) {
+        personal?.release();
+        throw caught;
+      }
       // An open that fails once its conversation began lets it go, and says
       // it left nothing new here only once that let-go is over.
       try {
         if (this.stopped) throw new Error("This computer is stopping.");
         held.session = session;
+        held.releasePersonal = personal?.release;
         held.opened = {
           tools: spec.tools,
           instructions: spec.instructions,
@@ -1026,7 +1035,10 @@ export class SessionHost {
       } catch (caught) {
         lingering = true;
         if (held.session === session) await this.releaseConversation(held);
-        else session.dispose();
+        else {
+          session.dispose();
+          personal?.release();
+        }
         lingering = false;
         throw caught;
       }
@@ -1190,6 +1202,8 @@ export class SessionHost {
     this.clientEnded(held);
     session.dispose();
     await session.closed().catch(() => undefined);
+    held.releasePersonal?.();
+    held.releasePersonal = undefined;
   }
 
   private prompt(
@@ -1290,6 +1304,8 @@ export class SessionHost {
       session.dispose();
       await session.closed();
     }
+    held.releasePersonal?.();
+    held.releasePersonal = undefined;
   }
 
   /**

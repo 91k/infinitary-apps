@@ -88,8 +88,11 @@ on:
       - "fm/task-*"
   pull_request:
 
+# The change's base reads the batch's runs to find an earlier batch version a
+# pushed branch is built on (.github/actions/change-base).
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -134,14 +137,16 @@ jobs:
       # commit, and for a pushed branch the commit it left main at, so main's
       # newer commits are never read as the branch's own changes. A pushed
       # branch built on a batch's version, as a held batch's repair is,
-      # starts at the newest such version instead (INF-5379's plan, piece 2)
-      # and names it as the step's `batch` output. Every later step skips on
+      # starts at the newest such version instead (INF-5379's plan, piece 2),
+      # including an earlier version the batch's runs name after the batch
+      # moved on, and names it as the step's `batch` output. Every later step skips on
       # it, so the check passes in about a minute: the batch's own run checks
       # the branch with every change beside it once it joins, its release
       # notes and phone contract flag included (batch-checks.yml's notes job;
       # docs/testing.md, "A pushed branch"). The full checkout fetches every
-      # batch branch; a pull request's fetches none, so it never skips. Plain
-      # git, so it runs before anything is set up.
+      # batch branch; a pull request's fetches none and asks for no earlier
+      # version, so it never skips. Plain git and the runner's Python, so it
+      # runs before anything is set up.
       - name: Find the change's base
         id: base
         if: ${{ (github.event_name != 'workflow_dispatch' || inputs.branch_check) }}

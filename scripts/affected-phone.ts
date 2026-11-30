@@ -1035,8 +1035,9 @@ export function requestBase(
 /**
  * A branch rebuilt on an open batch's version, as a held batch's repair is, starts at the newest version of a batch
  * branch, `infinitary-batch/<id>`, that it holds and that holds its merge point with its base, as
- * `.github/actions/change-base` finds it for the branch's own check; the batch's other changes then count as none of
- * the branch's edits. Each of them ran its own phone check, and the batch runs none (docs/testing.md, "The phone check
+ * `.github/actions/change-base` finds a batch branch's current version for the branch's own check; unlike that step,
+ * it does not look up an earlier version no batch branch points at any more. The batch's other changes then count as
+ * none of the branch's edits. Each of them ran its own phone check, and the batch runs none (docs/testing.md, "The phone check
  * on request"). A branch no batch version is under, or a clone whose batch branches cannot be read, keeps its base.
  */
 export function batchBase(

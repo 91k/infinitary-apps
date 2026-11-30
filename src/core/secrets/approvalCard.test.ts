@@ -14,7 +14,10 @@ import { runWords, type SecretAsk, secretApprovalBody } from "./approvalCard";
 // holds: two secrets of one name stay apart, and checked facts stay reachable.
 // INF-4087's accepted plan (the captain's answers): labelled rows, the task's
 // name in quotes, the command in single quotes, "Not checked" still folded,
-// and one line per allow button saying what it covers.
+// and one line per allow button saying what it covers. INF-7339's approved
+// plan, piece 4, with the captain's answer-in-footer layout: the lines sit just
+// above the footer, Allow for this task's names the program that runs, and the
+// sentence on separate actions folds under "Everything that was checked".
 const request: SecretsView["uses"][number] = {
   request: "website-credential-check",
   state: "waiting",
@@ -79,15 +82,14 @@ function outsideDetails(body: string): string {
 }
 
 describe("the approval card that asks the person's question", () => {
-  it("says which secrets go in as what, what runs where, and why, one row each", () => {
+  it("says which secrets go in as what, what runs and the crewmate's reason, one row each", () => {
     const body = secretApprovalBody(request, ask, request.secrets);
     const words = SECRET_APPROVAL_CARD_WORDS;
     const open = rows(body, SECRET_APPROVAL_CARD_WORDS.listRequest);
     expect(open.map(([label]) => label)).toEqual([
       words.secrets,
       words.runs,
-      words.in,
-      words.reason,
+      words.reason("Deploy the site"),
     ]);
     const named = region(body, SECRET_APPROVAL_CARD_WORDS.listSecrets);
     expect(DomUtils.getElementsByTagName("li", named, true).map(DomUtils.textContent)).toEqual([
@@ -97,8 +99,8 @@ describe("the approval card that asks the person's question", () => {
     // The captain's review answer: "The program's checked location, so a
     // look-alike script is visible", never the requester's own word for it.
     expect(open[1]?.[1]).toBe("/workspace/website/sh check-website.sh --both");
-    expect(open[2]?.[1]).toBe("/workspace/website");
-    expect(open[3]?.[1]).toBe(`“${request.reason}”${words.asked("Deploy the site")}`);
+    // INF-7339's approved card: the folder sits in the fold, and no line explains who wrote the reason.
+    expect(open[2]?.[1]).toBe(`“${request.reason}”`);
     // The title names the task, so the open body does not repeat it.
     expect(outsideDetails(body)).not.toContain("Deploy the site");
     expect(words.title("the Website deployment secret", ask.task)).toBe(
@@ -147,7 +149,7 @@ describe("the approval card that asks the person's question", () => {
       ],
     };
     const body = secretApprovalBody(three, { ...ask, task: null }, three.secrets);
-    expect(outsideDetails(body)).toContain(SECRET_APPROVAL_CARD_WORDS.asked(null));
+    expect(outsideDetails(body)).toContain(SECRET_APPROVAL_CARD_WORDS.askedApp);
     const listed = region(body, SECRET_APPROVAL_CARD_WORDS.listSecrets);
     const names = DomUtils.findAll((node) => "data-secret-name" in node.attribs, [listed]);
     expect(names.map(DomUtils.textContent)).toEqual([
@@ -204,24 +206,44 @@ describe("the approval card that asks the person's question", () => {
       words.secret,
       words.sends,
       words.request,
-      words.reason,
+      words.reason(service.task),
     ]);
     expect(outsideDetails(readBody)).toContain(
       service.run.kind === "service" ? service.run.destination : "",
     );
     expect(rows(readBody, SECRET_APPROVAL_CARD_WORDS.listAllows)).toEqual([
-      [SECRETS_WORDS.once, words.once(false)],
+      [SECRETS_WORDS.once, words.once],
       [SECRETS_WORDS.short, words.read],
     ]);
     expect(outsideDetails(readBody)).toContain(words.keep(false));
     const program = secretApprovalBody(request, ask, request.secrets);
     expect(rows(program, SECRET_APPROVAL_CARD_WORDS.listAllows)).toEqual([
-      [SECRETS_WORDS.once, words.once(true)],
+      [SECRETS_WORDS.once, words.once],
       [SECRETS_WORDS.always, words.always],
     ]);
+    const forTask = secretApprovalBody(
+      request,
+      { ...ask, runner: "/usr/bin/python3" },
+      request.secrets,
+      undefined,
+      true,
+    );
+    expect(rows(forTask, SECRET_APPROVAL_CARD_WORDS.listAllows)).toEqual([
+      [SECRETS_WORDS.once, words.once],
+      [SECRETS_WORDS.task, words.task("python3", true)],
+      [SECRETS_WORDS.always, words.always],
+    ]);
+    // A window that offers fewer allows (a phone, another Mac) hides the lasting lines.
+    expect(
+      DomUtils.getElementsByTagName("div", region(forTask, words.listAllows), true).map(
+        (row) => row.attribs["data-secret-allow"],
+      ),
+    ).toEqual(["once", "lasting", "lasting"]);
     const text = outsideDetails(program);
     expect(text).not.toContain(SECRETS_WORDS.short);
-    expect(text).toContain(`${words.keep(true)} ${words.never} ${words.confirm}`);
+    expect(text).toContain(`${words.keep(true)} ${words.confirm}`);
+    expect(text).not.toContain(words.never);
+    expect(DomUtils.textContent(parseDocument(program))).toContain(words.never);
     // The same body reaches an enrolled phone, so it names no device.
     expect(text).not.toMatch(/Your (computer|Mac) asks/);
     expect(runWords(service.run)).toBe("Planning calendar: Read planning meetings");

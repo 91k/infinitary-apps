@@ -8,6 +8,7 @@ import {
   secretUseAnswerOf,
 } from "@shared/secrets";
 import { escapeCardText } from "../../core/orchestrator/cardText";
+import { secretAllowLinesHidden } from "../../core/secrets/approvalCard";
 import {
   approvalCode,
   type DecisionFields,
@@ -129,8 +130,8 @@ export class MacApprover {
 
   /**
    * The home's own cards as this Mac's window shows them, as a phone shows
-   * them: a use card offers Allow once and Don't allow while this Mac
-   * approves, and only Don't allow with where to set it up while it does not,
+   * them: a use card offers Only this time and Not now while this Mac
+   * approves, and only Not now with where to set it up while it does not,
    * or where to answer where no approver can exist here;
    * a lasting allowance stays the home's. A bring that hands kept keys to its
    * program says, while this Mac does not approve, where to set it up or
@@ -149,7 +150,7 @@ export class MacApprover {
           ...shown,
           body: `${shown.body}<p>${SECRET_MAC_WORDS.code(approvalCode(held.publicKey))}</p>`,
         };
-      // A key bring's Bring signs here as Allow once does, so while this Mac does not approve its card says where to.
+      // A key bring's Bring signs here as Only this time does, so while this Mac does not approve its card says where to.
       if (this.keyCards.has(shown.id))
         return this.approves
           ? card
@@ -182,11 +183,9 @@ export class MacApprover {
    */
   private noteUnderUse(): string {
     const home = this.options.home();
-    const hidden = this.approves
-      ? '.secret-request .secret-request-allows > [data-secret-allow="lasting"]'
-      : ".secret-request .secret-request-allows";
+    const hidden = secretAllowLinesHidden(this.approves ? "once" : "none");
     const words = this.approves ? SECRET_MAC_WORDS.saveOnHome(home) : this.notApproving(home);
-    return `<style>${hidden} { display:none; } .secret-request-window { max-width:44rem; }</style><p class="secret-request-fine secret-request-window">${escapeCardText(words)}</p>`;
+    return `<style>${hidden} .secret-request-window { max-width:44rem; }</style><p class="inf-muted secret-request-window">${escapeCardText(words)}</p>`;
   }
 
   /** Why this window offers no Allow: where to set it up, or, with no approver here at all, where to answer. */
@@ -204,7 +203,6 @@ export class MacApprover {
     if (!answer || answer === "deny") return undefined;
     const home = this.options.home();
     if (answer !== "allow-once") return { refusal: SECRET_MAC_WORDS.saveOnHome(home) };
-    const request = card.slice(USE_CARD.length);
     if (!this.approver()) return { refusal: SECRET_MAC_WORDS.cannotApprove(home) };
     const held = await this.key(false).catch(() => undefined);
     if (!held) return { refusal: SECRET_MAC_WORDS.notSetUp(home) };
@@ -213,8 +211,12 @@ export class MacApprover {
     ])) as SecretApprovals;
     if (!approvals.device || approvals.device.key !== held.publicKey || !approvals.home)
       return { refusal: SECRET_MAC_WORDS.notSetUp(home) };
-    const waiting = approvals.waiting.find((use) => use.request === request);
+    // A card a later ask revised in place names that ask's use, never the card's first.
+    const waiting =
+      approvals.waiting.find((use) => use.card === card) ??
+      approvals.waiting.find((use) => use.request === card.slice(USE_CARD.length));
     if (!waiting?.nonce) return { refusal: SECRET_MAC_WORDS.gone };
+    const request = waiting.request;
     let confirmed = false;
     try {
       confirmed =

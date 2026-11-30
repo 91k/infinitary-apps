@@ -1,5 +1,5 @@
 ---
-source: f5c6a296eac9450b
+source: 04e64fc6723b7ef8
 title: Geheimnisse
 description: Bewahre die Passwörter und Schlüssel auf, die deine Crew braucht, erlaube jede Nutzung auf einer Karte und sieh, was sie genutzt hat.
 ---
@@ -71,26 +71,33 @@ Bitte ihn um einen, und er bringt dir eine Karte, zum Beispiel „Website-Veröf
 
 ## Eine Nutzung erlauben {#allow-a-use}
 
-Wenn ein Crewmitglied ein Geheimnis nutzen möchte, zeigt Infinitary eine Karte, zum Beispiel „Das Geheimnis Website-Veröffentlichung an „Die Website veröffentlichen“ geben?“.
+Wenn ein Crewmitglied ein Geheimnis nutzen möchte, zeigt Infinitary eine Karte, zum Beispiel „App-Store-Connect-Schlüssel an python3 geben?“, mit der Aufgabe, die gefragt hat, über dem Titel.
 Die Karte sagt genau, was es erhalten würde:
 
 - **Geheimnis**: jedes Geheimnis und der Name, unter dem das Programm es bekommt.
 - **Führt aus**: der genaue Befehl.
-- **Im Ordner**: wo er läuft.
-- **Die Begründung**: der Grund des Crewmitglieds, in seinen eigenen Worten.
+- **Grund des Crewmitglieds**: der Grund des Crewmitglieds, in seinen eigenen Worten.
 
 **Alles, was überprüft wurde** listet auf, was Infinitary am Programm überprüft hat und was es nicht überprüfen konnte.
 Wähl dann:
 
-- **Einmal erlauben** gibt das Geheimnis nur diesem Lauf.
-- **Immer erlauben** gibt es diesem Lauf und speichert genau diesen Lauf: dasselbe Programm, dieselben Dateien, dieselben Argumente und denselben Ordner.
+- **Nur dieses Mal** gibt das Geheimnis nur diesem Lauf.
+- **Für diese Aufgabe erlauben** gibt es diesem Lauf und lässt dasselbe Programm, etwa python3, dasselbe Geheimnis für diese Aufgabe erneut nutzen, mit beliebigen Argumenten oder Skripten.
+  Das gilt, bis die Aufgabe geschlossen wird, Infinitary neu startet, du das Geheimnis ersetzt oder in Einstellungen → Geheimnisse in der Zeile des Geheimnisses auf **Zugriff beenden** drückst.
+  Es wird nur auf deinem Computer angeboten und nie für ein Geheimnis, das jedes Mal fragen soll.
+- **Immer erlauben** gibt es diesem Lauf und speichert genau diesen Lauf, für jede Aufgabe: dasselbe Programm, dieselben Dateien, dieselben Argumente und denselben Ordner.
   Alles andere fragt erneut.
-- **Nicht erlauben** lehnt ab, und der nächste Lauf fragt erneut.
+- **Nicht jetzt** lehnt ab, und der nächste Lauf fragt erneut.
+
+Eine Zeile über den Schaltflächen sagt, wie weit jede reicht.
 
 Jedes Erlauben bittet dich zuerst um eine Bestätigung: auf einem Mac mit Touch ID oder deinem Passwort, unter Linux mit deinem Passwort und unter Windows mit Windows Hello oder deinem Windows-Passwort.
 Was ein Geheimnis erhält, kann es behalten.
 Erlauben bestätigt nie eine eigene Handlung, etwa ein Deployment oder das Senden von etwas.
 Das Crewmitglied erfährt, wann sein Programm startet, damit es weiterarbeitet, und ob der Lauf zu Ende gegangen ist, nie, was er ausgegeben hat.
+Eine Anfrage wartet auf dich, solange ihre Aufgabe offen ist, du kannst sie also auch Stunden später beantworten.
+Hat sich inzwischen etwas geändert, das sie nutzen würde, etwa das Programm oder das Geheimnis, führt Infinitary nichts aus, und das Crewmitglied fragt erneut.
+Fragt ein Crewmitglied erneut nach demselben Geheimnis, aktualisiert es die wartende Karte, statt eine neue hinzuzufügen.
 Schließt sich Infinitary, während eine Anfrage wartet oder ihr Programm läuft, erfährt das Crewmitglied beim nächsten Öffnen von Infinitary, wie es ausgegangen ist.
 
 Solange eine Anfrage wartet, zeigt Einstellungen → Geheimnisse sie ganz oben, mit **Anfrage prüfen**, um ihre Karte zu öffnen.
@@ -112,9 +119,9 @@ Du kannst eine Nutzung von deinem iPhone oder iPad aus erlauben, während du nic
 3. Wähl **Codes vergleichen** und prüf, ob der Code auf der Karte deines Computers mit dem in den Einstellungen des Telefons übereinstimmt.
 4. Wähl auf deinem Computer **Bestätigen und erlauben**, der dich um eine Bestätigung bittet.
 
-Von da an bietet die Karte einer Anfrage auf dem Telefon **Einmal erlauben** und **Nicht erlauben** an.
+Von da an bietet die Karte einer Anfrage auf dem Telefon **Nur dieses Mal** und **Nicht jetzt** an.
 Jedes Erlauben fragt nach Face ID, Touch ID oder dem Code des Telefons.
-Eine Entscheidung, die einen Lauf immer erlaubt, wird nur auf deinem Computer gespeichert.
+Eine Entscheidung, die einen Lauf immer oder für eine Aufgabe erlaubt, triffst du nur auf deinem Computer.
 Ein Mac, der deinen ersten Offizier von woanders aus steuert, kann Nutzungen ebenfalls freigeben, auf dieselbe Weise eingerichtet in seiner Zeile.
 
 Zum Beenden schalte den Schalter aus oder wähl **Freigaben beenden** unter **Freigebende Geräte** in **Zugriff, Verlauf & Wiederherstellung**.

@@ -38,7 +38,7 @@ export function startSecrets(options: {
   userData: string;
   beforeUse: () => Promise<void>;
   supervisor: SecretsSupervisor;
-  tasks: Pick<TaskService, "get">;
+  tasks: Pick<TaskService, "get" | "onChange">;
   emit: CoreEventSink;
 }): { secrets: SecretsSettings; secretBrings: SecretBrings } {
   const { host, userData, supervisor, tasks, emit } = options;
@@ -92,6 +92,17 @@ export function startSecrets(options: {
   supervisor.hostOps.setSecretsDecision((offer) =>
     secretBrings.owns(offer) ? secretBrings.decide(offer) : secrets.decide(offer),
   );
+  // A closed task's waiting asks and its allowances end (docs/secrets.md, "Allow for this task").
+  const closed = new Set<string>();
+  tasks.onChange(({ taskIds }) => {
+    for (const task of taskIds) {
+      if (taskOpen(task)) closed.delete(task);
+      else if (!closed.has(task)) {
+        closed.add(task);
+        void secrets.taskClosed(task);
+      }
+    }
+  });
   void secrets.resumeAsks(); // An ask that waited through a restart comes back with a new pass.
   void secrets.resumeUses(); // A use a restart ended is told to its requester now.
   secretBrings.resume(); // A bring that waited through a restart ends, and its asker hears so.

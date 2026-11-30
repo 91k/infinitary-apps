@@ -19,7 +19,9 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | address (of a computer) | 位址 | A computer's SSH address; a browser page's address is 網址. |
 | agent plugins | 代理程式外掛 | Only the plugins turned on in the person's coding agent; a panel stays 面板, never 外掛. |
 | AI-powered agent (what Google's Gmail and Calendar servers serve) | AI 代理程式 | The same 代理程式 as agent plugins. |
+| Allow for this task (secrets approval button) | 在此任務中允許 | Lets the same program use the secret again within one task. |
 | allowance left | 剩餘 {percent}% | The meter's own short form. |
+| Always allow (secrets approval button) | 一律允許 | Saves one exact run for any task. |
 | Always use | 一律使用 | The setting that sends all crew work to one model; quoted as「一律使用」in sentences. |
 | Appearance | 外觀 | Standard. |
 | Approves secret uses (switch) | 核准使用機密 | The computer's Settings → Devices should show the same words. |
@@ -60,6 +62,7 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | Done / Got it | 完成 / 知道了 | The note's two buttons. |
 | drop (a task) | 放棄 | Kept apart from 捨棄 so both words stay distinct. |
 | Dynamic routing | 動態分配 | Plain words for sending work to a level and then to the model with the most allowance left. |
+| End access (on a secret's row) | 結束存取 | Ends what Allow for this task allowed. |
 | escalation (never said) | 更強的模型 | Never 升級處理. |
 | estimate / estimated (cost) | 估計 | As in 估計美元. |
 | evidence / source | 證據 / 來源 | A finding's support and what it cites. |
@@ -110,6 +113,7 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | Not now | 暫時不要 | The decline button. |
 | note (a comment pointed at part of a card) | 筆記 | The queued comment, counter 則: 「送出 2 則筆記」. |
 | offline, disconnected (never said) | 連絡不上 | Never 離線. |
+| Only this time (secrets approval button) | 僅此一次 | Gives the secret to one run. |
 | out of reach | 連絡不上 | Avoids 離線 (offline) and 斷線 (disconnected). |
 | panel | 面板 | Counter 個. |
 | part (of a task) | 部分 | 各個部分 for its parts. |

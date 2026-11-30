@@ -225,6 +225,7 @@ When one card lists several integration asks of a task to one connection, each a
 Under the head sit the input on `--bg-0` with `--radius-s`, a flat object one field per line with its name in `--fg-3`, and the crewmate's reason in `--text-sm` `--fg-2`.
 An unticked row loses its bar and fill and its name, input and reason are struck through at reduced opacity; a tally under the rows reads how many of them are ticked to run on the click, and a two-column legend says what each button does to the rows.
 When every row offers Allow for this task, the single ask's muted line (`.inf-grants-note`) follows the legend and names what the task's yes leaves asking.
+That legend is the choice line, which also closes a Secrets use card: it sits at the end of the body, where only short muted notes follow it, such as the task yes's line on what still asks or the line saying calls run oldest first; each button's name is `--fg-1` weight 500 and its reach `--text-sm` `--fg-2`, such as Secrets' “This run”; a button that only says no or does what its label already says has no line, and the lines follow the footer's order right to left, so the default comes first.
 A live validation gap decision ends in the same `.inf-call` panel, without a heading: its micro label reads “<approval button label> lets this go ahead without live proof of”, followed by the scenario in the call line.
 The muted line reads “This version and later ones while this gap stays the same.
 It records no live pass and merges nothing.”

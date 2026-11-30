@@ -19,6 +19,8 @@ A count in a message without a plural form sits after a colon ("nuevos: 3", "eli
 | add | agregar | Chosen over "añadir" for consistency with "computadora". |
 | agent plugins | plugins de agente | Only the plugins turned on in the person's coding agent; a panel stays "panel". |
 | AI-powered agent (what Google's Gmail and Calendar servers serve) | agente con IA | "agentes de IA" for AI agents in general. |
+| Allow for this task (secrets approval button) | Permitir para esta tarea | Lets the same program use the secret again within one task. |
+| Always allow (secrets approval button) | Permitir siempre | Saves one exact run for any task. |
 | Appearance | Apariencia | |
 | Approves secret uses (switch) | Aprueba usos de secretos | The computer's Settings → Devices should show the same words. |
 | automation | automatización | The Settings section and each scheduled prompt in it; feminine ("creada por tu primer oficial"). |
@@ -57,6 +59,7 @@ A count in a message without a plural form sits after a colon ("nuevos: 3", "eli
 | Done / Got it | Hecho / Entendido | |
 | draft (a pull request) | borrador | As in GitHub's Spanish docs. |
 | drop (a task) | abandonar | "Abandonada", kept apart from "descartar". |
+| End access (on a secret's row) | Terminar acceso | Ends what Allow for this task allowed. |
 | escalate (never said) | un modelo más potente | |
 | exclusive full screen (a game's display mode) | pantalla completa exclusiva | As games name it in their display settings. |
 | extra usage (Claude's credits past the allowance) | uso adicional | |
@@ -106,6 +109,7 @@ A count in a message without a plural form sits after a colon ("nuevos: 3", "eli
 | note (a comment pointed at part of a card) | nota | The queued comment, "Enviar 2 notas". |
 | offline, disconnected (never said) | fuera de alcance | |
 | on pace / empty (an allowance) | al ritmo / se agota, agotada | "se agota en 2h", "agotada"; never "vacía". |
+| Only this time (secrets approval button) | Solo esta vez | Gives the secret to one run. |
 | out of reach | fuera de alcance | Never "desconectado" or "sin conexión". |
 | panel | panel | |
 | part (of a task) | parte | Feminine: "todas las partes". |

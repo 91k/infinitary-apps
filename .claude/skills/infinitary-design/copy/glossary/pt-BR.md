@@ -17,6 +17,8 @@ The plural forms are "one", "many" and "other"; "many" repeats the "other" wordi
 | account | conta | |
 | agent plugins | plugins de agente | Only the plugins turned on in the person's coding agent; a panel stays "painel". |
 | AI-powered agent (what Google's Gmail and Calendar servers serve) | agente com IA | "agentes de IA" for AI agents in general. |
+| Allow for this task (secrets approval button) | Permitir nesta tarefa | Lets the same program use the secret again within one task. |
+| Always allow (secrets approval button) | Sempre permitir | Saves one exact run for any task. |
 | app | app | Short and common in Brazil; "o app". |
 | Appearance | Aparência | |
 | Approves secret uses (switch) | Aprova usos de segredos | The computer's Settings → Devices should show the same words. |
@@ -60,6 +62,7 @@ The plural forms are "one", "many" and "other"; "many" repeats the "other" wordi
 | discard | descartar | |
 | draft | rascunho | As in GitHub's Portuguese docs. |
 | drop (a task) | abandonar | "Abandonada", as the board's lines say. |
+| End access (on a secret's row) | Encerrar acesso | Ends what Allow for this task allowed. |
 | exclusive full screen (a game's display mode) | tela cheia exclusiva | As games name it in their display settings. |
 | extra usage (Claude's credits past the allowance) | uso extra | |
 | feed / activity | Atividade | |
@@ -103,6 +106,7 @@ The plural forms are "one", "many" and "other"; "many" repeats the "other" wordi
 | model | modelo | |
 | Not now | Agora não | |
 | note (a comment pointed at part of a card) | nota | The queued comment, feminine: "Não enviada", "Enviar 2 notas". |
+| Only this time (secrets approval button) | Só desta vez | Gives the secret to one run. |
 | out of reach | fora de alcance | |
 | panel | painel | |
 | part (of a task) | parte | Feminine: "todas as partes". |

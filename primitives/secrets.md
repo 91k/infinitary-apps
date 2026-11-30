@@ -16,6 +16,8 @@ Use this contract for owned persistent credentials, explicit adapters to vendor 
 Do not copy platform root keys into the store they unlock.
 Do not use task names, project labels, working directories, process names or task-channel bearer files as authenticated secret authority.
 The captain selected program-and-exact-operation authority in INF-1093; ordinary task shells remain unrestricted and there is no cross-task isolation guarantee.
+INF-7339 added one task-sized yes, Allow for this task: one program with exactly these secrets for one task, any arguments or script, held only in the protected owner's memory and confirmed by the person on this computer ([`../docs/secrets.md`](../docs/secrets.md), "Allow for this task").
+The task it names is the app's own channel's word for who asked, so any same-user program holding that task's channel can use the allowance while it lasts; that is the accepted boundary, not a task identity.
 Do not use secret permission as deployment, purchase, submission, release or merge consent.
 
 ## Owner and entry points
@@ -56,7 +58,9 @@ The journal makes each use durable: after a restart a consumed use with no recor
 Protected rules apply conjunctively to all required secrets and operation facts; Never precedes Ask, then Allow, and no match asks.
 Rules live in a record checked by a custody key, with its head in custody, and are saved only with fresh local authentication of that exact revision; an Allow rule always names one operation.
 New operations begin at Ask and human Allow requires fresh system authentication, except an app sign-in's own brokered use ("App sign-ins").
-Requests expire after 300 seconds.
+A task's ask waits for the captain until it is answered, withdrawn, a bound fact changes or its task closes; any other use, such as an app service's, ends after 300 seconds.
+Each confirmation, local or a phone's, binds a fresh 300-second window from when it is asked, and the click still re-checks every bound fact.
+A waiting program use binds only its own facts: its program and files, its secrets' exact records and the saved decisions that meet its run, so another secret's write or a decision for another run leaves it waiting.
 An optional bounded permission covers eligible brokered reads for at most 600 seconds or 20 uses, never program launches, renewals, writes or direct value disclosure.
 It binds the exact operation and sealed-record revisions, and disappears on restart, secret replacement, a protected rule change or End access.
 Saved reusable permission binds protected code, operation, delivery and destinations, not a task name.

@@ -18,6 +18,8 @@ Particles after a filled value are avoided by word order, or written in the pair
 | action (an integration action) | 동작 | Kept apart from 작업 (task) |
 | agent plugins | 에이전트 플러그인 | Only the plugins turned on in the person's coding agent; a panel stays 패널. |
 | AI-powered agent (what Google's Gmail and Calendar servers serve) | AI 기반 에이전트 | "AI 에이전트" for AI agents in general. |
+| Allow for this task (secrets approval button) | 이 작업에 허용 | Lets the same program use the secret again within one task. |
+| Always allow (secrets approval button) | 항상 허용 | Saves one exact run for any task. |
 | Always use | 항상 사용 | The model setting that skips levels |
 | Appearance | 모양 | As macOS's Korean System Settings names it |
 | Approves secret uses (switch) | 비밀 정보 사용 승인 | The computer's Settings → Devices should show the same words. |
@@ -63,6 +65,7 @@ Particles after a filled value are avoided by word order, or written in the pair
 | draft | 초안 | |
 | drop (a task) | 중단 | As the feed already says 중단됨 |
 | Dynamic routing | 동적 배분 | Sending work by level, then by allowance left |
+| End access (on a secret's row) | 접근 끝내기 | Ends what Allow for this task allowed. |
 | evidence | 근거 | "Differing evidence" is 엇갈리는 근거 |
 | exclusive full screen (a game's display mode) | 독점 전체 화면 | As games name it in their display settings. |
 | extra usage (Claude's credits past the allowance) | 추가 사용량 | |
@@ -112,6 +115,7 @@ Particles after a filled value are avoided by word order, or written in the pair
 | note (a comment pointed at part of a card) | 메모 | The queued comment, "메모 2개 보내기". |
 | Observe | 관찰 | |
 | offline, disconnected | (not used) | 연락 닿지 않음 instead |
+| Only this time (secrets approval button) | 이번만 | Gives the secret to one run. |
 | out of reach | 연락 닿지 않음 | Avoids 오프라인 and 연결 끊김 |
 | panel | 패널 | |
 | part (of a program) | 부분 | "Part of" is 상위 작업 |

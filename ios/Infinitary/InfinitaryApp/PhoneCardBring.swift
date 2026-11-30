@@ -70,7 +70,7 @@ extension PhoneCardPane {
             }
             Text(PhoneMessages.secretsBringNote()).font(PhoneFont.caption).foregroundStyle(PhoneTheme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            // A bring that gives kept keys to its program asks this phone's confirmation, in Allow once's words.
+            // A bring that gives kept keys to its program asks this phone's confirmation, in Only this time's words.
             if let secrets, let keyed = secrets.keyBring(card: card.id) {
                 Text(secrets.allows(keyed) ? PhoneMessages.phoneCardsApprovalAsks(confirmation: ApprovalKey.confirmation)
                      : PhoneMessages.phoneCardsApprovalTurnOn(computer: session.mac.name))
@@ -122,7 +122,8 @@ extension PhoneCardPane {
             pending = bring.pass
             defer { pending = nil }
             // A bring that gives kept keys to its program goes with this phone's Face ID-signed Allow, read from the
-            // computer's answer now, so the computer asks nothing of its own; a phone not set up says how, as Allow once does.
+            // computer's answer now, so the computer asks nothing of its own; a phone not set up says how, as Only
+            // this time does.
             var decision: [String: Any]?
             if let secrets {
                 await secrets.read()

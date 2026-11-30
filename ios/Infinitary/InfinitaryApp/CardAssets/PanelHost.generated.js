@@ -61381,38 +61381,38 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "zh-Hant":
         return `一律允許`;
       case "en-XA":
-        return `[Åļŵáýš áļļöŵ ţĥîš ~~~~~~]`;
+        return `[Åļŵáýš áļļöŵ ~~~~]`;
       case "ar-XB":
-        return `‮Always allow this‬`;
+        return `‮Always allow‬`;
     }
-    return `Always allow this`;
+    return `Always allow`;
   }
   function secretsAllowOnce() {
     switch (currentLanguage()) {
       case "ar":
-        return `السماح مرة واحدة`;
+        return `هذه المرة فقط`;
       case "de":
-        return `Einmal erlauben`;
+        return `Nur dieses Mal`;
       case "es":
-        return `Permitir una vez`;
+        return `Solo esta vez`;
       case "fr":
-        return `Autoriser une fois`;
+        return `Seulement cette fois`;
       case "ja":
-        return `今回のみ許可`;
+        return `今回のみ`;
       case "ko":
-        return `한 번만 허용`;
+        return `이번만`;
       case "pt-BR":
-        return `Permitir uma vez`;
+        return `Só desta vez`;
       case "zh-Hans":
-        return `允许一次`;
+        return `仅此一次`;
       case "zh-Hant":
-        return `允許一次`;
+        return `僅此一次`;
       case "en-XA":
-        return `[Åļļöŵ öñçé ~~~~]`;
+        return `[Öñļý ţĥîš ţîɱé ~~~~~]`;
       case "ar-XB":
-        return `‮Allow once‬`;
+        return `‮Only this time‬`;
     }
-    return `Allow once`;
+    return `Only this time`;
   }
   function secretsAllowShort(input2) {
     const minutes = formatNumber(input2.minutes);
@@ -61508,6 +61508,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `Allow for ${minutes} minutes`;
     }
   }
+  function secretsAllowTask() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `السماح لهذه المهمة`;
+      case "de":
+        return `Für diese Aufgabe erlauben`;
+      case "es":
+        return `Permitir para esta tarea`;
+      case "fr":
+        return `Autoriser pour cette tâche`;
+      case "ja":
+        return `このタスクで許可`;
+      case "ko":
+        return `이 작업에 허용`;
+      case "pt-BR":
+        return `Permitir nesta tarefa`;
+      case "zh-Hans":
+        return `在此任务中允许`;
+      case "zh-Hant":
+        return `在此任務中允許`;
+      case "en-XA":
+        return `[Åļļöŵ ƒöŕ ţĥîš ţášķ ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Allow for this task‬`;
+    }
+    return `Allow for this task`;
+  }
   function secretsApprovalAllowed() {
     switch (currentLanguage()) {
       case "ar":
@@ -61538,57 +61565,57 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function secretsApprovalAlways() {
     switch (currentLanguage()) {
       case "ar":
-        return `على حاسوبك، يحفظ هذا التشغيل نفسه: البرنامج والملفات والوسائط والمجلد نفسها. أي اختلاف يسأل من جديد.`;
+        return `هذا التشغيل نفسه، من أي مهمة، حتى تزيله من الإعدادات`;
       case "de":
-        return `Speichert auf deinem Computer genau diesen Lauf: dasselbe Programm, dieselben Dateien, Argumente und derselbe Ordner. Alles andere fragt erneut.`;
+        return `Genau dieser Lauf, aus jeder Aufgabe, bis du ihn in den Einstellungen entfernst`;
       case "es":
-        return `En tu computadora, guarda esta ejecución exacta: el mismo programa, archivos, argumentos y carpeta. Cualquier diferencia vuelve a preguntar.`;
+        return `Esta ejecución exacta, desde cualquier tarea, hasta que la quites en Configuración`;
       case "fr":
-        return `Sur votre ordinateur, enregistre cette exécution exacte : le même programme, les mêmes fichiers, arguments et dossier. Toute différence redemande.`;
+        return `Cette exécution exacte, depuis n’importe quelle tâche, jusqu’à ce que vous la retiriez dans les Réglages`;
       case "ja":
-        return `このコンピューターで、この実行をそのまま保存します：同じプログラム、ファイル、引数、フォルダー。少しでも違えば、もう一度確認します。`;
+        return `この実行そのもの。どのタスクからでも、設定で削除するまで`;
       case "ko":
-        return `이 컴퓨터에서 정확히 이 실행을 저장해요: 같은 프로그램, 파일, 인수, 폴더. 조금이라도 다르면 다시 물어봐요.`;
+        return `이 실행 그대로, 어느 작업에서든, 설정에서 제거할 때까지`;
       case "pt-BR":
-        return `No seu computador, salva esta execução exata: o mesmo programa, arquivos, argumentos e pasta. Qualquer diferença pergunta de novo.`;
+        return `Esta execução exata, de qualquer tarefa, até você remover nos Ajustes`;
       case "zh-Hans":
-        return `在你的电脑上，保存这次完全相同的运行：同样的程序、文件、参数和文件夹。有任何不同都会再问。`;
+        return `完全相同的这次运行，来自任何任务，直到在设置中移除`;
       case "zh-Hant":
-        return `在你的電腦上，儲存這次完全相同的執行：同樣的程式、檔案、參數和資料夾。有任何不同都會再問。`;
+        return `完全相同的這次執行，來自任何任務，直到在設定中移除`;
       case "en-XA":
-        return `[Öñ ýöûŕ çöɱþûţéŕ, šáṽéš ţĥîš éẋáçţ ŕûñ: ţĥé šáɱé þŕöĝŕáɱ, ƒîļéš, áŕĝûɱéñţš áñð ƒöļðéŕ. Åñýţĥîñĝ ðîƒƒéŕéñţ ášķš áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Ţĥîš éẋáçţ ŕûñ, ƒŕöɱ áñý ţášķ, ûñţîļ ŕéɱöṽéð îñ Šéţţîñĝš ~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮On your computer, saves this exact run: the same program, files, arguments and folder. Anything different asks again.‬`;
+        return `‮This exact run, from any task, until removed in Settings‬`;
     }
-    return `On your computer, saves this exact run: the same program, files, arguments and folder. Anything different asks again.`;
+    return `This exact run, from any task, until removed in Settings`;
   }
   function secretsApprovalAlwaysOn(input2) {
     const computer = input2.computer;
     switch (currentLanguage()) {
       case "ar":
-        return `يحفظ هذا التشغيل نفسه على ${computer} فقط: البرنامج والملفات والوسائط والمجلد نفسها. أي اختلاف، أو حاسوب آخر، يسأل من جديد.`;
+        return `هذا التشغيل نفسه على ${computer}، من أي مهمة، حتى تزيله من الإعدادات`;
       case "de":
-        return `Speichert genau diesen Lauf nur auf ${computer}: dasselbe Programm, dieselben Dateien, Argumente und derselbe Ordner. Alles andere oder ein anderer Computer fragt erneut.`;
+        return `Genau dieser Lauf auf ${computer}, aus jeder Aufgabe, bis du ihn in den Einstellungen entfernst`;
       case "es":
-        return `Guarda esta ejecución exacta solo en ${computer}: el mismo programa, archivos, argumentos y carpeta. Cualquier diferencia, u otra computadora, vuelve a preguntar.`;
+        return `Esta ejecución exacta en ${computer}, desde cualquier tarea, hasta que la quites en Configuración`;
       case "fr":
-        return `Enregistre cette exécution exacte sur ${computer} seulement : le même programme, les mêmes fichiers, arguments et dossier. Toute différence, ou un autre ordinateur, redemande.`;
+        return `Cette exécution exacte sur ${computer}, depuis n’importe quelle tâche, jusqu’à ce que vous la retiriez dans les Réglages`;
       case "ja":
-        return `この実行を ${computer} でだけそのまま保存します：同じプログラム、ファイル、引数、フォルダー。少しでも違うか、別のコンピューターなら、もう一度確認します。`;
+        return `${computer} でのこの実行そのもの。どのタスクからでも、設定で削除するまで`;
       case "ko":
-        return `정확히 이 실행을 ${computer}에서만 저장해요: 같은 프로그램, 파일, 인수, 폴더. 조금이라도 다르거나 다른 컴퓨터면 다시 물어봐요.`;
+        return `${computer}에서의 이 실행 그대로, 어느 작업에서든, 설정에서 제거할 때까지`;
       case "pt-BR":
-        return `Salva esta execução exata só no ${computer}: o mesmo programa, arquivos, argumentos e pasta. Qualquer diferença, ou outro computador, pergunta de novo.`;
+        return `Esta execução exata em ${computer}, de qualquer tarefa, até você remover nos Ajustes`;
       case "zh-Hans":
-        return `只在 ${computer} 上保存这次完全相同的运行：同样的程序、文件、参数和文件夹。有任何不同，或换一台电脑，都会再问。`;
+        return `${computer} 上完全相同的这次运行，来自任何任务，直到在设置中移除`;
       case "zh-Hant":
-        return `只在 ${computer} 上儲存這次完全相同的執行：同樣的程式、檔案、參數和資料夾。有任何不同，或換一台電腦，都會再問。`;
+        return `${computer} 上完全相同的這次執行，來自任何任務，直到在設定中移除`;
       case "en-XA":
-        return `[Šáṽéš ţĥîš éẋáçţ ŕûñ öñ ${computer} öñļý: ţĥé šáɱé þŕöĝŕáɱ, ƒîļéš, áŕĝûɱéñţš áñð ƒöļðéŕ. Åñýţĥîñĝ ðîƒƒéŕéñţ, öŕ áñöţĥéŕ çöɱþûţéŕ, ášķš áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Ţĥîš éẋáçţ ŕûñ öñ ${computer}, ƒŕöɱ áñý ţášķ, ûñţîļ ŕéɱöṽéð îñ Šéţţîñĝš ~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Saves this exact run on ‬${computer}‮ only: the same program, files, arguments and folder. Anything different, or another computer, asks again.‬`;
+        return `‮This exact run on ‬${computer}‮, from any task, until removed in Settings‬`;
     }
-    return `Saves this exact run on ${computer} only: the same program, files, arguments and folder. Anything different, or another computer, asks again.`;
+    return `This exact run on ${computer}, from any task, until removed in Settings`;
   }
   function secretsApprovalAskedApp() {
     switch (currentLanguage()) {
@@ -61617,32 +61644,32 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Asked by Infinitary itself, not by a task.`;
   }
-  function secretsApprovalAskedTask() {
+  function secretsApprovalChanged() {
     switch (currentLanguage()) {
       case "ar":
-        return `طلبه فرد الطاقم في هذه المهمة، بكلماته.`;
+        return `تغيّر شيء سيستخدمه هذا الطلب، لذلك لم يُشغَّل أي شيء. يمكن لفرد الطاقم أن يطلب مرة أخرى.`;
       case "de":
-        return `Vom Crewmitglied dieser Aufgabe erbeten, in seinen eigenen Worten.`;
+        return `Etwas, das diese Anfrage nutzen würde, hat sich geändert, deshalb lief nichts. Das Crewmitglied kann erneut fragen.`;
       case "es":
-        return `Lo pidió el tripulante de esta tarea, con sus propias palabras.`;
+        return `Algo que esta solicitud usaría cambió, así que no se ejecutó nada. El tripulante puede volver a pedirlo.`;
       case "fr":
-        return `Demandé par l’équipier de cette tâche, dans ses propres mots.`;
+        return `Quelque chose que cette demande utiliserait a changé, donc rien n’a été exécuté. L’équipier peut redemander.`;
       case "ja":
-        return `このタスクの乗組員が、自分の言葉で頼んでいます。`;
+        return `このリクエストが使うものが変わったため、何も実行されませんでした。乗組員はもう一度依頼できます。`;
       case "ko":
-        return `이 작업의 선원이 직접 쓴 말로 요청했어요.`;
+        return `이 요청이 사용할 항목이 바뀌어 아무것도 실행하지 않았어요. 선원이 다시 요청할 수 있어요.`;
       case "pt-BR":
-        return `Pedido pelo tripulante desta tarefa, com as próprias palavras.`;
+        return `Algo que este pedido usaria mudou, então nada foi executado. O tripulante pode pedir de novo.`;
       case "zh-Hans":
-        return `由这个任务的船员用自己的话提出。`;
+        return `此请求要用到的内容已更改，因此没有运行任何内容。船员可以再次请求。`;
       case "zh-Hant":
-        return `由這項任務的船員用自己的話提出。`;
+        return `此請求要用到的內容已變更，因此沒有執行任何內容。船員可以再次請求。`;
       case "en-XA":
-        return `[Åšķéð ƀý ţĥé çŕéŵɱáţé öñ ţĥîš ţášķ, îñ îţš öŵñ ŵöŕðš. ~~~~~~~~~~~~~~~~~~]`;
+        return `[Šöɱéţĥîñĝ ţĥîš ŕéǫûéšţ ŵöûļð ûšé çĥáñĝéð, šö ñöţĥîñĝ ŕáñ. Ţĥé çŕéŵɱáţé çáñ ášķ áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Asked by the crewmate on this task, in its own words.‬`;
+        return `‮Something this request would use changed, so nothing ran. The crewmate can ask again.‬`;
     }
-    return `Asked by the crewmate on this task, in its own words.`;
+    return `Something this request would use changed, so nothing ran. The crewmate can ask again.`;
   }
   function secretsApprovalChecked() {
     switch (currentLanguage()) {
@@ -61701,29 +61728,29 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function secretsApprovalConfirm() {
     switch (currentLanguage()) {
       case "ar":
-        return `كل سماح يطلب منك التأكيد أولًا.`;
+        return `كل موافقة تطلب بصمتك أو كلمة السر.`;
       case "de":
-        return `Jedes Erlauben fragt zuerst nach deiner Bestätigung.`;
+        return `Jedes Ja fragt nach deinem Fingerabdruck oder Passwort.`;
       case "es":
-        return `Cada permiso te pide confirmar primero.`;
+        return `Cada sí pide tu huella digital o tu contraseña.`;
       case "fr":
-        return `Chaque autorisation vous demande d’abord de confirmer.`;
+        return `Chaque oui demande votre empreinte digitale ou votre mot de passe.`;
       case "ja":
-        return `どの許可も、先に確認を求めます。`;
+        return `どの許可も、指紋かパスワードを求めます。`;
       case "ko":
-        return `모든 허용은 먼저 확인을 요청해요.`;
+        return `허용할 때마다 지문이나 암호를 요청해요.`;
       case "pt-BR":
-        return `Cada permissão pede que você confirme antes.`;
+        return `Cada sim pede sua impressão digital ou senha.`;
       case "zh-Hans":
-        return `每次允许都会先请你确认。`;
+        return `每次允许都会要求你的指纹或密码。`;
       case "zh-Hant":
-        return `每次允許都會先請你確認。`;
+        return `每次允許都會要求你的指紋或密碼。`;
       case "en-XA":
-        return `[Éáçĥ áļļöŵ ášķš ýöû ţö çöñƒîŕɱ ƒîŕšţ. ~~~~~~~~~~~~~]`;
+        return `[Éáçĥ ýéš ášķš ƒöŕ ýöûŕ ƒîñĝéŕþŕîñţ öŕ þáššŵöŕð. ~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Each allow asks you to confirm first.‬`;
+        return `‮Each yes asks for your fingerprint or password.‬`;
     }
-    return `Each allow asks you to confirm first.`;
+    return `Each yes asks for your fingerprint or password.`;
   }
   function secretsApprovalConfirmAlways() {
     switch (currentLanguage()) {
@@ -61874,32 +61901,32 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `Allow this exact read for ${minutes} minutes or ${uses} uses, whichever ends first.`;
     }
   }
-  function secretsApprovalFolder() {
+  function secretsApprovalConfirmTask() {
     switch (currentLanguage()) {
       case "ar":
-        return `في المجلد`;
+        return `السماح للبرنامج المعروض في Infinitary باستخدام هذه الأسرار طوال ما تبقى من مهمته.`;
       case "de":
-        return `Im Ordner`;
+        return `Erlaube dem in Infinitary gezeigten Programm, diese Geheimnisse für den Rest seiner Aufgabe zu nutzen.`;
       case "es":
-        return `En la carpeta`;
+        return `Permite que el programa que muestra Infinitary use estos secretos durante el resto de su tarea.`;
       case "fr":
-        return `Dans le dossier`;
+        return `Autoriser le programme affiché dans Infinitary à utiliser ces secrets pendant le reste de sa tâche.`;
       case "ja":
-        return `フォルダー`;
+        return `Infinitary に表示されたプログラムに、このタスクが終わるまでこれらのシークレットの使用を許可します。`;
       case "ko":
-        return `폴더`;
+        return `Infinitary에 표시된 프로그램이 작업이 끝날 때까지 이 비밀 정보를 쓰도록 허용합니다.`;
       case "pt-BR":
-        return `Na pasta`;
+        return `Permitir que o programa mostrado no Infinitary use estes segredos pelo resto da tarefa.`;
       case "zh-Hans":
-        return `所在文件夹`;
+        return `允许 Infinitary 中显示的程序在其任务剩余期间使用这些机密。`;
       case "zh-Hant":
-        return `所在資料夾`;
+        return `允許 Infinitary 中顯示的程式在其任務剩餘期間使用這些機密。`;
       case "en-XA":
-        return `[Îñ ƒöļðéŕ ~~~]`;
+        return `[Åļļöŵ ţĥé þŕöĝŕáɱ šĥöŵñ îñ Îñƒîñîţáŕý ţö ûšé ţĥéšé šéçŕéţš ƒöŕ ţĥé ŕéšţ öƒ îţš ţášķ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮In folder‬`;
+        return `‮Allow the program shown in Infinitary to use these secrets for the rest of its task.‬`;
     }
-    return `In folder`;
+    return `Allow the program shown in Infinitary to use these secrets for the rest of its task.`;
   }
   function secretsApprovalGoesIn() {
     switch (currentLanguage()) {
@@ -61927,6 +61954,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮goes in as‬`;
     }
     return `goes in as`;
+  }
+  function secretsApprovalGone() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يعد هذا الطلب ينتظر. تحقّق من نتيجته الحالية في الأسرار.`;
+      case "de":
+        return `Diese Anfrage wartet nicht mehr. Ihr aktuelles Ergebnis findest du in Geheimnisse.`;
+      case "es":
+        return `Esta solicitud ya no está esperando. Consulta su resultado actual en Secretos.`;
+      case "fr":
+        return `Cette demande n’attend plus. Consultez son résultat actuel dans Secrets.`;
+      case "ja":
+        return `このリクエストはもう待機していません。現在の結果はシークレットで確認してください。`;
+      case "ko":
+        return `이 요청은 더 이상 기다리지 않아요. 현재 결과는 비밀 정보에서 확인하세요.`;
+      case "pt-BR":
+        return `Este pedido não está mais aguardando. Veja o resultado atual em Segredos.`;
+      case "zh-Hans":
+        return `此请求已不再等待。请在机密中查看它当前的结果。`;
+      case "zh-Hant":
+        return `此請求已不再等待。請在機密中查看它目前的結果。`;
+      case "en-XA":
+        return `[Ţĥîš ŕéǫûéšţ îš ñö ļöñĝéŕ ŵáîţîñĝ. Çĥéçķ îţš çûŕŕéñţ ŕéšûļţ îñ Šéçŕéţš. ~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This request is no longer waiting. Check its current result in Secrets.‬`;
+    }
+    return `This request is no longer waiting. Check its current result in Secrets.`;
   }
   function secretsApprovalKeepMany() {
     switch (currentLanguage()) {
@@ -62089,6 +62143,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Secrets requested‬`;
     }
     return `Secrets requested`;
+  }
+  function secretsApprovalLocked() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يزال هذا الاستخدام ينتظر. افتح مخزن الأسرار في النظام، ثم راجعه مرة أخرى.`;
+      case "de":
+        return `Diese Nutzung wartet noch. Entsperre den Geheimnisspeicher des Systems und prüf sie dann erneut.`;
+      case "es":
+        return `Este uso sigue esperando. Desbloquea el almacén de secretos del sistema y vuelve a revisarlo.`;
+      case "fr":
+        return `Cette utilisation attend toujours. Déverrouillez le coffre de secrets du système, puis examinez-la de nouveau.`;
+      case "ja":
+        return `この使用はまだ待機しています。システムのシークレット保管庫のロックを解除してから、もう一度確認してください。`;
+      case "ko":
+        return `이 사용은 아직 기다리고 있어요. 시스템의 비밀 정보 저장소를 잠금 해제한 다음 다시 검토하세요.`;
+      case "pt-BR":
+        return `Este uso ainda está aguardando. Desbloqueie o armazenamento de segredos do sistema e revise de novo.`;
+      case "zh-Hans":
+        return `此使用仍在等待。请解锁系统的机密存储，然后再次查看。`;
+      case "zh-Hant":
+        return `此使用仍在等待。請解鎖系統的機密儲存區，然後再次檢視。`;
+      case "en-XA":
+        return `[Ţĥîš ûšé îš šţîļļ ŵáîţîñĝ. Ûñļöçķ ţĥé šýšţéɱ’š šéçŕéţ šţöŕé, ţĥéñ ŕéṽîéŵ îţ áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This use is still waiting. Unlock the system’s secret store, then review it again.‬`;
+    }
+    return `This use is still waiting. Unlock the system’s secret store, then review it again.`;
   }
   function secretsApprovalNamedMany(input2) {
     const count = formatNumber(input2.count);
@@ -62295,59 +62376,32 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `This run was allowed, but the saved decision was not kept because your decisions changed while it ran. Nothing else changed.`;
   }
-  function secretsApprovalOnceMany() {
+  function secretsApprovalOnce() {
     switch (currentLanguage()) {
       case "ar":
-        return `هذه الأسرار فقط، لهذا التشغيل فقط.`;
+        return `هذا التشغيل`;
       case "de":
-        return `Nur diese Geheimnisse, nur dieser Lauf.`;
+        return `Dieser Lauf`;
       case "es":
-        return `Solo estos secretos, solo esta ejecución.`;
+        return `Esta ejecución`;
       case "fr":
-        return `Seulement ces secrets, seulement cette exécution.`;
+        return `Cette exécution`;
       case "ja":
-        return `これらのシークレットだけを、今回の実行だけに。`;
+        return `今回の実行`;
       case "ko":
-        return `이 비밀 정보들만, 이번 실행에만.`;
+        return `이번 실행`;
       case "pt-BR":
-        return `Só estes segredos, só esta execução.`;
+        return `Esta execução`;
       case "zh-Hans":
-        return `仅限这些机密，仅限这一次运行。`;
+        return `本次运行`;
       case "zh-Hant":
-        return `只限這些機密，只限這一次執行。`;
+        return `本次執行`;
       case "en-XA":
-        return `[Öñļý ţĥéšé šéçŕéţš, öñļý ţĥîš ŕûñ. ~~~~~~~~~~~~]`;
+        return `[Ţĥîš ŕûñ ~~~]`;
       case "ar-XB":
-        return `‮Only these secrets, only this run.‬`;
+        return `‮This run‬`;
     }
-    return `Only these secrets, only this run.`;
-  }
-  function secretsApprovalOnceOne() {
-    switch (currentLanguage()) {
-      case "ar":
-        return `هذا السر فقط، لهذا التشغيل فقط.`;
-      case "de":
-        return `Nur dieses Geheimnis, nur dieser Lauf.`;
-      case "es":
-        return `Solo este secreto, solo esta ejecución.`;
-      case "fr":
-        return `Seulement ce secret, seulement cette exécution.`;
-      case "ja":
-        return `このシークレットだけを、今回の実行だけに。`;
-      case "ko":
-        return `이 비밀 정보만, 이번 실행에만.`;
-      case "pt-BR":
-        return `Só este segredo, só esta execução.`;
-      case "zh-Hans":
-        return `仅限这个机密，仅限这一次运行。`;
-      case "zh-Hant":
-        return `只限這項機密，只限這一次執行。`;
-      case "en-XA":
-        return `[Öñļý ţĥîš šéçŕéţ, öñļý ţĥîš ŕûñ. ~~~~~~~~~~~]`;
-      case "ar-XB":
-        return `‮Only this secret, only this run.‬`;
-    }
-    return `Only this secret, only this run.`;
+    return `This run`;
   }
   function secretsApprovalRead(input2) {
     const uses = formatNumber(input2.uses);
@@ -62469,6 +62523,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Its reason‬`;
     }
     return `Its reason`;
+  }
+  function secretsApprovalReasonCrewmate() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `سبب فرد الطاقم`;
+      case "de":
+        return `Grund des Crewmitglieds`;
+      case "es":
+        return `Motivo del tripulante`;
+      case "fr":
+        return `Raison de l’équipier`;
+      case "ja":
+        return `乗組員の理由`;
+      case "ko":
+        return `선원의 이유`;
+      case "pt-BR":
+        return `Motivo do tripulante`;
+      case "zh-Hans":
+        return `船员的理由`;
+      case "zh-Hant":
+        return `船員的理由`;
+      case "en-XA":
+        return `[Çŕéŵɱáţé'š ŕéášöñ ~~~~~~]`;
+      case "ar-XB":
+        return `‮Crewmate's reason‬`;
+    }
+    return `Crewmate's reason`;
   }
   function secretsApprovalRequest() {
     switch (currentLanguage()) {
@@ -62605,6 +62686,62 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Sends to`;
   }
+  function secretsApprovalTaskMany(input2) {
+    const program = input2.program;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${program} مع هذه الأسرار، مهما كان البرنامج النصي`;
+      case "de":
+        return `${program} mit diesen Geheimnissen, mit jedem Skript`;
+      case "es":
+        return `${program} con estos secretos, con cualquier script`;
+      case "fr":
+        return `${program} avec ces secrets, quel que soit le script`;
+      case "ja":
+        return `これらのシークレットを使う ${program}。どのスクリプトでも`;
+      case "ko":
+        return `이 비밀 정보들을 쓰는 ${program}, 어떤 스크립트든`;
+      case "pt-BR":
+        return `${program} com estes segredos, rodando qualquer script`;
+      case "zh-Hans":
+        return `使用这些机密的 ${program}，可运行任何脚本`;
+      case "zh-Hant":
+        return `使用這些機密的 ${program}，可執行任何指令碼`;
+      case "en-XA":
+        return `[${program} ŵîţĥ ţĥéšé šéçŕéţš, ŕûññîñĝ áñý šçŕîþţ ~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${program}‮ with these secrets, running any script‬`;
+    }
+    return `${program} with these secrets, running any script`;
+  }
+  function secretsApprovalTaskOne(input2) {
+    const program = input2.program;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${program} مع هذا السر، مهما كان البرنامج النصي`;
+      case "de":
+        return `${program} mit diesem Geheimnis, mit jedem Skript`;
+      case "es":
+        return `${program} con este secreto, con cualquier script`;
+      case "fr":
+        return `${program} avec ce secret, quel que soit le script`;
+      case "ja":
+        return `このシークレットを使う ${program}。どのスクリプトでも`;
+      case "ko":
+        return `이 비밀 정보를 쓰는 ${program}, 어떤 스크립트든`;
+      case "pt-BR":
+        return `${program} com este segredo, rodando qualquer script`;
+      case "zh-Hans":
+        return `使用此机密的 ${program}，可运行任何脚本`;
+      case "zh-Hant":
+        return `使用此機密的 ${program}，可執行任何指令碼`;
+      case "en-XA":
+        return `[${program} ŵîţĥ ţĥîš šéçŕéţ, ŕûññîñĝ áñý šçŕîþţ ~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${program}‮ with this secret, running any script‬`;
+    }
+    return `${program} with this secret, running any script`;
+  }
   function secretsApprovalTitleApp(input2) {
     const secrets = input2.secrets;
     switch (currentLanguage()) {
@@ -62632,6 +62769,64 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Give ‬${secrets}‮ to Infinitary?‬`;
     }
     return `Give ${secrets} to Infinitary?`;
+  }
+  function secretsApprovalTitleProgram(input2) {
+    const program = input2.program;
+    const secrets = input2.secrets;
+    switch (currentLanguage()) {
+      case "ar":
+        return `هل تعطي ${secrets} إلى ${program}؟`;
+      case "de":
+        return `${secrets} an ${program} geben?`;
+      case "es":
+        return `¿Dar ${secrets} a ${program}?`;
+      case "fr":
+        return `Donner ${secrets} à ${program} ?`;
+      case "ja":
+        return `${secrets} を ${program} に渡しますか？`;
+      case "ko":
+        return `${secrets}을(를) ${program}에 줄까요?`;
+      case "pt-BR":
+        return `Dar ${secrets} a ${program}?`;
+      case "zh-Hans":
+        return `将 ${secrets} 交给 ${program}？`;
+      case "zh-Hant":
+        return `將 ${secrets} 交給 ${program}？`;
+      case "en-XA":
+        return `[Ĝîṽé ${secrets} ţö ${program}? ~~~~]`;
+      case "ar-XB":
+        return `‮Give ‬${secrets}‮ to ‬${program}‮?‬`;
+    }
+    return `Give ${secrets} to ${program}?`;
+  }
+  function secretsApprovalTitleProgramOne(input2) {
+    const name = input2.name;
+    const program = input2.program;
+    switch (currentLanguage()) {
+      case "ar":
+        return `هل تعطي ${name} إلى ${program}؟`;
+      case "de":
+        return `${name} an ${program} geben?`;
+      case "es":
+        return `¿Dar ${name} a ${program}?`;
+      case "fr":
+        return `Donner ${name} à ${program} ?`;
+      case "ja":
+        return `${name} を ${program} に渡しますか？`;
+      case "ko":
+        return `${name}을(를) ${program}에 줄까요?`;
+      case "pt-BR":
+        return `Dar ${name} a ${program}?`;
+      case "zh-Hans":
+        return `将 ${name} 交给 ${program}？`;
+      case "zh-Hant":
+        return `將 ${name} 交給 ${program}？`;
+      case "en-XA":
+        return `[Ĝîṽé ţĥé ${name} ţö ${program}? ~~~~~]`;
+      case "ar-XB":
+        return `‮Give the ‬${name}‮ to ‬${program}‮?‬`;
+    }
+    return `Give the ${name} to ${program}?`;
   }
   function secretsApprovalTitleTask(input2) {
     const secrets = input2.secrets;
@@ -62661,6 +62856,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Give ‬${secrets}‮ to “‬${task}‮”?‬`;
     }
     return `Give ${secrets} to “${task}”?`;
+  }
+  function secretsApprovalUnconfirmed() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يُقبل أي تأكيد. لا يزال هذا الطلب ينتظر.`;
+      case "de":
+        return `Es wurde keine Bestätigung angenommen. Diese Anfrage wartet noch.`;
+      case "es":
+        return `No se aceptó ninguna confirmación. Esta solicitud sigue esperando.`;
+      case "fr":
+        return `Aucune confirmation n’a été acceptée. Cette demande attend toujours.`;
+      case "ja":
+        return `確認は受け付けられませんでした。このリクエストはまだ待機しています。`;
+      case "ko":
+        return `확인이 받아들여지지 않았어요. 이 요청은 아직 기다리고 있어요.`;
+      case "pt-BR":
+        return `Nenhuma confirmação foi aceita. Este pedido ainda está aguardando.`;
+      case "zh-Hans":
+        return `没有接受任何确认。此请求仍在等待。`;
+      case "zh-Hant":
+        return `沒有接受任何確認。此請求仍在等待。`;
+      case "en-XA":
+        return `[Ñö çöñƒîŕɱáţîöñ ŵáš áççéþţéð. Ţĥîš ŕéǫûéšţ îš šţîļļ ŵáîţîñĝ. ~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮No confirmation was accepted. This request is still waiting.‬`;
+    }
+    return `No confirmation was accepted. This request is still waiting.`;
   }
   function secretsArchiveOpenTitle() {
     switch (currentLanguage()) {
@@ -64078,29 +64300,29 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function secretsDeny() {
     switch (currentLanguage()) {
       case "ar":
-        return `عدم السماح`;
+        return `ليس الآن`;
       case "de":
-        return `Nicht erlauben`;
+        return `Nicht jetzt`;
       case "es":
-        return `No permitir`;
+        return `Ahora no`;
       case "fr":
-        return `Ne pas autoriser`;
+        return `Pas maintenant`;
       case "ja":
-        return `許可しない`;
+        return `今はしない`;
       case "ko":
-        return `허용 안 함`;
+        return `나중에`;
       case "pt-BR":
-        return `Não permitir`;
+        return `Agora não`;
       case "zh-Hans":
-        return `不允许`;
+        return `暂不`;
       case "zh-Hant":
-        return `不允許`;
+        return `暫時不要`;
       case "en-XA":
-        return `[Ðöñ'ţ áļļöŵ ~~~~]`;
+        return `[Ñöţ ñöŵ ~~~]`;
       case "ar-XB":
-        return `‮Don't allow‬`;
+        return `‮Not now‬`;
     }
-    return `Don't allow`;
+    return `Not now`;
   }
   function secretsHistoryExportTitle() {
     switch (currentLanguage()) {
@@ -95975,6 +96197,62 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Added with the program`;
   }
+  function settingsSecretsAllowedForItsTask() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `مسموح لمهمته`;
+      case "de":
+        return `Für ihre Aufgabe erlaubt`;
+      case "es":
+        return `Permitido para su tarea`;
+      case "fr":
+        return `Autorisé pour sa tâche`;
+      case "ja":
+        return `そのタスクで許可済み`;
+      case "ko":
+        return `해당 작업에 허용됨`;
+      case "pt-BR":
+        return `Permitido para a tarefa`;
+      case "zh-Hans":
+        return `已为其任务允许`;
+      case "zh-Hant":
+        return `已為其任務允許`;
+      case "en-XA":
+        return `[Åļļöŵéð ƒöŕ îţš ţášķ ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Allowed for its task‬`;
+    }
+    return `Allowed for its task`;
+  }
+  function settingsSecretsAllowedForTaskRow(input2) {
+    const program = input2.program;
+    const task = input2.task;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يمكن لـ ${program} استخدامه في «${task}»`;
+      case "de":
+        return `${program} darf es für „${task}“ nutzen`;
+      case "es":
+        return `${program} puede usarlo para «${task}»`;
+      case "fr":
+        return `${program} peut l’utiliser pour « ${task} »`;
+      case "ja":
+        return `${program} は「${task}」で使えます`;
+      case "ko":
+        return `${program}이(가) “${task}”에 사용할 수 있어요`;
+      case "pt-BR":
+        return `${program} pode usá-lo em “${task}”`;
+      case "zh-Hans":
+        return `${program} 可在“${task}”中使用`;
+      case "zh-Hant":
+        return `${program} 可在「${task}」中使用`;
+      case "en-XA":
+        return `[${program} ɱáý ûšé îţ ƒöŕ “${task}” ~~~~~~]`;
+      case "ar-XB":
+        return `${program}‮ may use it for “‬${task}‮”‬`;
+    }
+    return `${program} may use it for “${task}”`;
+  }
   function settingsSecretsBackupNote() {
     switch (currentLanguage()) {
       case "ar":
@@ -96493,6 +96771,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Code ‬${code}`;
     }
     return `Code ${code}`;
+  }
+  function settingsSecretsEndAllowance() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إنهاء الوصول`;
+      case "de":
+        return `Zugriff beenden`;
+      case "es":
+        return `Terminar acceso`;
+      case "fr":
+        return `Mettre fin à l’accès`;
+      case "ja":
+        return `アクセスを終了`;
+      case "ko":
+        return `접근 끝내기`;
+      case "pt-BR":
+        return `Encerrar acesso`;
+      case "zh-Hans":
+        return `结束访问`;
+      case "zh-Hant":
+        return `結束存取`;
+      case "en-XA":
+        return `[Éñð áççéšš ~~~~]`;
+      case "ar-XB":
+        return `‮End access‬`;
+    }
+    return `End access`;
   }
   function settingsSecretsExportFailed() {
     switch (currentLanguage()) {
@@ -123413,41 +123718,49 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     secretsAllowAlways,
     secretsAllowOnce,
     secretsAllowShort,
+    secretsAllowTask,
     secretsApprovalAllowed,
     secretsApprovalAlways,
     secretsApprovalAlwaysOn,
     secretsApprovalAskedApp,
-    secretsApprovalAskedTask,
+    secretsApprovalChanged,
     secretsApprovalChecked,
     secretsApprovalComputer,
     secretsApprovalConfirm,
     secretsApprovalConfirmAlways,
     secretsApprovalConfirmOnce,
     secretsApprovalConfirmRead,
-    secretsApprovalFolder,
+    secretsApprovalConfirmTask,
     secretsApprovalGoesIn,
+    secretsApprovalGone,
     secretsApprovalKeepMany,
     secretsApprovalKeepOne,
     secretsApprovalListAllows,
     secretsApprovalListChecked,
     secretsApprovalListRequest,
     secretsApprovalListSecrets,
+    secretsApprovalLocked,
     secretsApprovalNamedMany,
     secretsApprovalNamedOne,
     secretsApprovalNamedTwo,
     secretsApprovalNever,
     secretsApprovalNotKept,
-    secretsApprovalOnceMany,
-    secretsApprovalOnceOne,
+    secretsApprovalOnce,
     secretsApprovalRead,
     secretsApprovalReason,
+    secretsApprovalReasonCrewmate,
     secretsApprovalRequest,
     secretsApprovalRuns,
     secretsApprovalSecret,
     secretsApprovalSecrets,
     secretsApprovalSends,
+    secretsApprovalTaskMany,
+    secretsApprovalTaskOne,
     secretsApprovalTitleApp,
+    secretsApprovalTitleProgram,
+    secretsApprovalTitleProgramOne,
     secretsApprovalTitleTask,
+    secretsApprovalUnconfirmed,
     secretsArchiveOpenTitle,
     secretsArchiveSaveMessage,
     secretsArchiveSaveTitle,
@@ -124587,6 +124900,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsSaveReloadFailed,
     settingsScreenSections,
     settingsSecretsAddedWithProgram,
+    settingsSecretsAllowedForItsTask,
+    settingsSecretsAllowedForTaskRow,
     settingsSecretsBackupNote,
     settingsSecretsBroughtFrom,
     settingsSecretsCancel,
@@ -124606,6 +124921,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsSecretsCustodyMac,
     settingsSecretsDeleteHistory,
     settingsSecretsDeviceCode,
+    settingsSecretsEndAllowance,
     settingsSecretsExportFailed,
     settingsSecretsExportHistory,
     settingsSecretsFinishForm,
@@ -127317,41 +127633,49 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "secretsAllowAlways": [],
     "secretsAllowOnce": [],
     "secretsAllowShort": ["minutes"],
+    "secretsAllowTask": [],
     "secretsApprovalAllowed": [],
     "secretsApprovalAlways": [],
     "secretsApprovalAlwaysOn": ["computer"],
     "secretsApprovalAskedApp": [],
-    "secretsApprovalAskedTask": [],
+    "secretsApprovalChanged": [],
     "secretsApprovalChecked": [],
     "secretsApprovalComputer": [],
     "secretsApprovalConfirm": [],
     "secretsApprovalConfirmAlways": [],
     "secretsApprovalConfirmOnce": [],
     "secretsApprovalConfirmRead": ["minutes", "uses"],
-    "secretsApprovalFolder": [],
+    "secretsApprovalConfirmTask": [],
     "secretsApprovalGoesIn": [],
+    "secretsApprovalGone": [],
     "secretsApprovalKeepMany": [],
     "secretsApprovalKeepOne": [],
     "secretsApprovalListAllows": [],
     "secretsApprovalListChecked": [],
     "secretsApprovalListRequest": [],
     "secretsApprovalListSecrets": [],
+    "secretsApprovalLocked": [],
     "secretsApprovalNamedMany": ["count"],
     "secretsApprovalNamedOne": ["name"],
     "secretsApprovalNamedTwo": ["first", "second"],
     "secretsApprovalNever": [],
     "secretsApprovalNotKept": [],
-    "secretsApprovalOnceMany": [],
-    "secretsApprovalOnceOne": [],
+    "secretsApprovalOnce": [],
     "secretsApprovalRead": ["uses"],
     "secretsApprovalReason": [],
+    "secretsApprovalReasonCrewmate": [],
     "secretsApprovalRequest": [],
     "secretsApprovalRuns": [],
     "secretsApprovalSecret": [],
     "secretsApprovalSecrets": [],
     "secretsApprovalSends": [],
+    "secretsApprovalTaskMany": ["program"],
+    "secretsApprovalTaskOne": ["program"],
     "secretsApprovalTitleApp": ["secrets"],
+    "secretsApprovalTitleProgram": ["program", "secrets"],
+    "secretsApprovalTitleProgramOne": ["name", "program"],
     "secretsApprovalTitleTask": ["secrets", "task"],
+    "secretsApprovalUnconfirmed": [],
     "secretsArchiveOpenTitle": [],
     "secretsArchiveSaveMessage": [],
     "secretsArchiveSaveTitle": [],
@@ -128491,6 +128815,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsSaveReloadFailed": ["hint", "message"],
     "settingsScreenSections": [],
     "settingsSecretsAddedWithProgram": [],
+    "settingsSecretsAllowedForItsTask": [],
+    "settingsSecretsAllowedForTaskRow": ["program", "task"],
     "settingsSecretsBackupNote": [],
     "settingsSecretsBroughtFrom": ["tool"],
     "settingsSecretsCancel": [],
@@ -128510,6 +128836,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsSecretsCustodyMac": [],
     "settingsSecretsDeleteHistory": [],
     "settingsSecretsDeviceCode": ["code"],
+    "settingsSecretsEndAllowance": [],
     "settingsSecretsExportFailed": [],
     "settingsSecretsExportHistory": [],
     "settingsSecretsFinishForm": [],

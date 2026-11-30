@@ -591,8 +591,8 @@ import XCTest
             XCTAssertTrue(close.waitForAbsence(timeout: 10))
         }
 
-        // INF-6221: a phone not set up keeps every choice the computer's card carries. Allow once says where to set
-        // up and the computer's short allowance says to do it on the computer; neither sends anything, and Don't allow
+        // INF-6221: a phone not set up keeps every choice the computer's card carries. Only this time says where to
+        // set up and the computer's short allowance says to do it on the computer; neither sends anything, and Not now
         // still refuses here.
         let unset = try await home("secrets-request")
         let unsetTitle = try XCTUnwrap(unset["title"] as? String)
@@ -603,9 +603,9 @@ import XCTest
         let allowHere = passed("allow-once"), allowOnComputer = passed("allow-short"), denyHere = app.buttons["approval-deny"]
         XCTAssertTrue(denyHere.waitForPresence(timeout: 20), app.debugDescription)
         XCTAssertTrue(allowHere.exists && allowOnComputer.exists, app.debugDescription)
-        XCTAssertEqual(allowHere.label, "Allow once")
+        XCTAssertEqual(allowHere.label, "Only this time")
         XCTAssertEqual(allowOnComputer.label, "Allow for 10 minutes")
-        XCTAssertFalse(app.buttons["approval-allow"].exists, "Allow once here needs this phone's key first")
+        XCTAssertFalse(app.buttons["approval-allow"].exists, "Only this time here needs this phone's key first")
         waitUntilEnabled(allowHere)
         // The note and three choices can leave the body less room than they take, so the whole card scrolls and its
         // choices sit below the fold until revealed; a picture reads only what is on the screen.
@@ -704,18 +704,18 @@ import XCTest
         showCard(title)
         let allow = app.buttons["approval-allow"]
         XCTAssertTrue(allow.waitForPresence(timeout: 20), app.debugDescription)
-        XCTAssertEqual(allow.label, "Allow once")
+        XCTAssertEqual(allow.label, "Only this time")
         XCTAssertTrue(app.staticTexts["approval-note"].label.hasPrefix("Each Allow here asks for Face ID"), app.staticTexts["approval-note"].label)
         // The computer's own approval body (INF-1690's plan) says who asks and why, in the open.
         func body(_ words: String) -> XCUIElement {
             app.webViews.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
         }
-        for words in ["Asked by the crewmate on", "Read my next planning meeting"] {
+        for words in ["Crewmate's reason", "Read my next planning meeting"] {
             XCTAssertTrue(body(words).waitForPresence(timeout: 20), app.debugDescription)
         }
         // INF-1109: the shared body says confirmation comes before sharing without naming a device, and that
         // temporary access is only the computer's; no Allow here offers it.
-        XCTAssertTrue(body("asks you to confirm first").exists, app.debugDescription)
+        XCTAssertTrue(body("Each yes asks for your fingerprint or password").exists, app.debugDescription)
         XCTAssertFalse(body("Your computer asks you to confirm").exists, app.debugDescription)
         // INF-4087: the line beside the computer's Allow for 10 minutes says the read is only the computer's.
         let temporary = body("On your computer, repeats only this exact read")

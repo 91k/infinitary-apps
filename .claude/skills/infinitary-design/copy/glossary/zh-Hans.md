@@ -20,6 +20,8 @@ Counts take a measure word after the number (3 个部分, 2 条消息, 1 张卡�
 | address (of a computer) | 地址 | The address used with SSH; also a browser page's address. |
 | agent plugins | 智能体插件 | Only the plugins turned on in the person's coding agent; a panel stays 面板. |
 | AI-powered agent (what Google's Gmail and Calendar servers serve) | AI 智能体 | The same 智能体 as agent plugins. |
+| Allow for this task (secrets approval button) | 在此任务中允许 | Lets the same program use the secret again within one task. |
+| Always allow (secrets approval button) | 始终允许 | Saves one exact run for any task. |
 | Always use | 始终使用 | The setting that sends all crew work to one model; quoted as “始终使用” in sentences. |
 | Appearance | 外观 | |
 | Approves secret uses (switch) | 批准机密使用 | The computer's Settings → Devices should show the same words. |
@@ -62,6 +64,7 @@ Counts take a measure word after the number (3 个部分, 2 条消息, 1 张卡�
 | Done / Got it | 完成 / 知道了 | |
 | drop (a task) | 放弃 | |
 | Dynamic routing | 动态分配 | Plain words for sending work to a level and then to the model with the most allowance left. |
+| End access (on a secret's row) | 结束访问 | Ends what Allow for this task allowed. |
 | estimate / estimated (cost) | 估算 | As in 估算美元. |
 | evidence / source | 证据 / 来源 | A finding's support and what it cites. |
 | exclusive full screen (a game's display mode) | 独占全屏 | As games name it in their display settings. |
@@ -111,6 +114,7 @@ Counts take a measure word after the number (3 个部分, 2 条消息, 1 张卡�
 | note (a card kind) | 便笺 | |
 | note (a comment pointed at part of a card) | 批注 | The queued comment, measure word 条: “发送 2 条批注”; a note card stays 便笺. |
 | Observe | 观测 | |
+| Only this time (secrets approval button) | 仅此一次 | Gives the secret to one run. |
 | out of reach | 无法联系 | Used instead of offline or disconnected. |
 | panel | 面板 | |
 | part (of a program or task) | 部分 / 组成部分 | |

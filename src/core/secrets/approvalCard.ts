@@ -4,9 +4,11 @@ import {
   SECRET_CHECKED_WORDS,
   SECRETS_WORDS,
   type SecretsView,
+  secretProgramName,
 } from "@shared/secrets";
 import { escapeCardText } from "../orchestrator/cardText";
 import type { BrokerFacts } from "./brokers";
+import type { ProtectedSecrets } from "./protected";
 import type { RecipientFacts } from "./recipient";
 
 type Use = SecretsView["uses"][number];
@@ -31,8 +33,12 @@ type ProgramRun = {
   computer?: string;
 };
 
-/** Who asks and what runs, beside the use: the task's own title when a task asked. */
-export type SecretAsk = { task: string | null; run: SecretRun };
+/**
+ * Who asks and what runs, beside the use: the task's own title when a task
+ * asked. `runner` is the program a task allowance would name: a script's
+ * interpreter, or the program itself.
+ */
+export type SecretAsk = { task: string | null; run: SecretRun; runner?: string };
 
 /** The use's own secrets as prepared, then every other saved one, so the card names each as Settings does (`secretNames.secretName`). */
 export type SecretIdentities = readonly { ref: string; label: string; environment: string }[];
@@ -175,19 +181,36 @@ export function brokerCheckedFacts(
 }
 
 /**
- * App-authored presentation only (INF-1690's plan, piece 2; INF-4087's rows):
- * one labelled row per fact - each secret and the variable it goes in as,
- * what runs and where or what is sent and to whom, and the reason in quotes
- * with who wrote it - then every checked fact one click deeper, then one line
- * per allow button saying what it covers. The controller still owns the exact
- * offer and every approval, and the same body reaches an enrolled phone, so
- * it names no device.
+ * The rule a window adds to a use card to leave out the lines for allows it
+ * does not offer: the lasting ones where it allows one use, every one where
+ * it allows none. Each outranks the card's own `dl.inf-asks-buttons` rules
+ * (0,2,1 and 0,2,2), whatever order the window adds it in.
+ */
+export function secretAllowLinesHidden(offers: "once" | "none"): string {
+  const hidden =
+    offers === "once"
+      ? '.secret-request dl.inf-asks-buttons > [data-secret-allow="lasting"]'
+      : ".secret-request dl.inf-asks-buttons[aria-label]";
+  return `${hidden} { display:none; }`;
+}
+
+/**
+ * App-authored presentation only (INF-1690's plan, piece 2; INF-4087's rows;
+ * INF-7339's answer-in-footer shape): one labelled row per fact - each secret
+ * and the variable it goes in as, what runs and where or what is sent and to
+ * whom, and the reason in quotes with who wrote it - then every checked fact
+ * one click deeper, then one line per allow button, just above the footer,
+ * saying how far it reaches, then one muted line on what holds for every yes.
+ * The controller still owns the exact offer and every approval, and the same
+ * body reaches an enrolled phone, so it names no device. `forTask` adds Allow
+ * for this task's line, which only this computer's window offers.
  */
 export function secretApprovalBody(
   use: Use,
   ask: SecretAsk,
   identities: SecretIdentities,
   notice?: string,
+  forTask = false,
 ): string {
   const text = escapeCardText;
   const words = SECRET_APPROVAL_CARD_WORDS;
@@ -195,6 +218,10 @@ export function secretApprovalBody(
   const many = use.secrets.length > 1;
   const row = (name: string, value: string, quiet = false, allow?: "once" | "lasting") =>
     `<div${allow ? ` data-secret-allow="${allow}"` : ""}><dt>${text(name)}</dt><dd${quiet ? ' class="secret-request-quiet"' : ""}>${value}</dd></div>`;
+  // Each button line says which kind of allow it explains, so a window that
+  // offers fewer (a phone, another Mac) can leave the lasting ones out.
+  const choice = (label: string, line: string, allow: "once" | "lasting") =>
+    `<div data-secret-allow="${allow}"><dt>${text(label)}</dt><dd>${text(line)}</dd></div>`;
   const variables = (ref: string) =>
     run.kind === "program"
       ? Object.entries(run.env)
@@ -210,7 +237,6 @@ export function secretApprovalBody(
   const what =
     run.kind === "program"
       ? row(words.runs, `<code class="secret-request-cmd">${text(runWords(run))}</code>`) +
-        row(words.in, `<code>${text(run.cwd)}</code>`) +
         (run.computer ? row(words.on, `<b>${text(run.computer)}</b>`) : "")
       : row(words.sends, `<code class="secret-request-cmd">${text(run.destination)}</code>`) +
         row(words.request, text(run.operation));
@@ -224,15 +250,20 @@ export function secretApprovalBody(
     // Each check reads as words; a path inside one wraps anywhere.
     ...use.facts.map((fact) => row(fact.name, text(fact.value))),
   ].join("");
-  // Each allow line says which kind of allow it explains, so a window that offers fewer can leave it out.
-  const second = use.shortReadEligible
-    ? row(SECRETS_WORDS.short, text(words.read), false, "lasting")
-    : row(
-        SECRETS_WORDS.always,
-        text(run.kind === "program" && run.computer ? words.alwaysOn(run.computer) : words.always),
-        false,
-        "lasting",
-      );
+  const runner = run.kind === "program" ? secretProgramName(ask.runner ?? run.program) : "";
+  const choices = [
+    choice(SECRETS_WORDS.once, words.once, "once"),
+    forTask && run.kind === "program"
+      ? choice(SECRETS_WORDS.task, words.task(runner, many), "lasting")
+      : "",
+    use.shortReadEligible
+      ? choice(SECRETS_WORDS.short, words.read, "lasting")
+      : choice(
+          SECRETS_WORDS.always,
+          run.kind === "program" && run.computer ? words.alwaysOn(run.computer) : words.always,
+          "lasting",
+        ),
+  ].join("");
   return `<style>
     .secret-request { max-width:44rem; color:var(--fg-2); }
     .secret-request :is(p, dl, ul, summary) { max-width:none; }
@@ -255,10 +286,11 @@ export function secretApprovalBody(
     .secret-request-deep { row-gap:8px; }
     .secret-request-deep dd { font-size:var(--text-sm); color:var(--fg-2); }
     .secret-request-deep code { color:var(--fg-2); }
-    .secret-request-allows { row-gap:8px; margin:14px 0 0; padding-top:14px; border-top:1px solid var(--line-1); }
-    .secret-request-allows dt { font-size:var(--text-base); font-weight:500; color:var(--fg-1); }
-    .secret-request-allows dd { color:var(--fg-2); }
-    .secret-request-fine { margin:10px 0 0; font-size:var(--text-sm); color:var(--fg-3); }
+    .secret-request-deep + p { margin:8px 0 0; font-size:var(--text-sm); color:var(--fg-2); }
+    .secret-request dl.inf-asks-buttons { display:grid; grid-template-columns:max-content minmax(0,1fr); row-gap:var(--space-1); margin:var(--space-4) 0 var(--space-2); }
+    .secret-request dl.inf-asks-buttons > div { display:contents; }
+    .secret-request dl.inf-asks-buttons dt { font-size:var(--text-sm); font-weight:500; color:var(--fg-1); }
+    .secret-request dl.inf-asks-buttons dd { font-size:var(--text-sm); color:var(--fg-2); }
     @media (max-width:480px) {
       .secret-request dl > div { grid-template-columns:minmax(0,1fr); row-gap:2px; }
       .secret-request-as { display:block; margin-left:0; }
@@ -269,15 +301,47 @@ export function secretApprovalBody(
     <dl aria-label="${text(words.listRequest)}">
       ${row(many ? words.secrets : words.secret, secrets)}
       ${what}
-      ${row(words.reason, `“${text(use.reason)}”<small>${text(words.asked(ask.task))}</small>`, true)}
+      ${row(words.reason(ask.task), `“${text(use.reason)}”${ask.task ? "" : `<small>${text(words.askedApp)}</small>`}`, true)}
     </dl>
     <details><summary>${text(words.checked)}</summary>
       <dl class="secret-request-deep" aria-label="${text(words.listChecked)}">${checked}</dl>
+      <p>${text(words.never)}</p>
     </details>
-    <dl class="secret-request-allows" aria-label="${text(words.listAllows)}">
-      ${row(SECRETS_WORDS.once, text(words.once(many)), false, "once")}
-      ${second}
-    </dl>
-    <p class="secret-request-fine">${text(`${words.keep(many)} ${words.never} ${words.confirm}`)}</p>
+    <dl class="inf-asks-buttons" aria-label="${text(words.listAllows)}">${choices}</dl>
+    <p class="inf-muted">${text(`${words.keep(many)} ${words.confirm}`)}</p>
   </div>`;
+}
+
+/** Who asks and what runs for a use, from the protected owner's own description of it. */
+export function secretAskOf(
+  owner: Pick<ProtectedSecrets, "describe" | "describeBrokered">,
+  request: string,
+  task: string | null,
+): SecretAsk & { operation: string } {
+  const script = owner.describe(request);
+  if (script)
+    return {
+      task,
+      operation: script.operation,
+      runner: (script.facts.interpreter ?? script.facts.executable).path,
+      run: {
+        kind: "program",
+        program: script.facts.executable.path,
+        argv: script.facts.argv,
+        cwd: script.facts.cwd,
+        env: script.facts.env,
+        ...(script.computer ? { computer: script.computer.label } : {}),
+      },
+    };
+  const broker = owner.describeBrokered(request);
+  return {
+    task,
+    operation: broker?.operation ?? "",
+    run: {
+      kind: "service",
+      label: broker?.facts.label ?? "",
+      destination: broker?.facts.destination ?? "",
+      operation: broker?.facts.operation ?? "",
+    },
+  };
 }

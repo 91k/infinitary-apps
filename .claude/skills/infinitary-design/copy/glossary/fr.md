@@ -18,7 +18,9 @@ A no-break space sits between a number and its unit or the percent sign ("1,6 Go
 | agent plugins | plugins d’agent | Only the plugins turned on in the person's coding agent; a panel stays "panneau". |
 | AI-powered agent (what Google's Gmail and Calendar servers serve) | agent basé sur l’IA | "agents d’IA" for AI agents in general. |
 | Allow (secrets approval button) | « Autoriser » |  |
+| Allow for this task (secrets approval button) | Autoriser pour cette tâche | Lets the same program use the secret again within one task. |
 | allowance left | restant | "40 % restant". |
+| Always allow (secrets approval button) | Toujours autoriser | Saves one exact run for any task. |
 | Appearance | Apparence | |
 | Approves secret uses (switch) | Approuve l’utilisation des secrets | The computer's Settings → Devices should show the same words. |
 | Ask before merging | Demander avant de fusionner | |
@@ -60,6 +62,7 @@ A no-break space sits between a number and its unit or the percent sign ("1,6 Go
 | discard | abandonner | "Abandonnée", "Abandon impossible". |
 | Done / Got it (a note's button) | Terminé / Compris | |
 | drop (a task) | écarter | "Écartée", kept apart from "abandonner" so each English word keeps one French word. |
+| End access (on a secret's row) | Mettre fin à l’accès | Ends what Allow for this task allowed. |
 | error (never said) | what happened | "Fusion impossible", "n’a pas pu", never "erreur". |
 | evidence | éléments | "Éléments divergents", "Ouvrez ses éléments"; plain and countable. |
 | exclusive full screen (a game's display mode) | plein écran exclusif | As games name it in their display settings. |
@@ -107,6 +110,7 @@ A no-break space sits between a number and its unit or the percent sign ("1,6 Go
 | Not now | Pas maintenant | |
 | note (a comment pointed at part of a card) | note | The queued comment, feminine: "Non envoyée", "Envoyer 2 notes". |
 | offline, disconnected (never said) | hors de portée | |
+| Only this time (secrets approval button) | Seulement cette fois | Gives the secret to one run. |
 | out of reach | hors de portée | Never "hors ligne" or "déconnecté". |
 | panel | panneau | |
 | part (of a task) | partie | Feminine: "toutes les parties". |

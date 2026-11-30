@@ -201,12 +201,20 @@ export type PreparedRecipient = {
  * never asked to evaluate a command string the request did not name as a
  * file. Sibling files a script reads while it runs are not bound, and the
  * approval says so.
+ *
+ * `inPlace` is a run a task's allowance covers (docs/secrets.md, "Allow for
+ * this task"), which names only the program that runs: that program - the
+ * binary, or a script's interpreter - is bound as above, while the script and
+ * file arguments run where they are, unchecked at launch, so a script's own
+ * imports work. Its facts and operation key are the same as the exact run's,
+ * so every saved decision meets it as it meets that run.
  */
 export async function prepareRecipient(
   input: { argv: string[]; cwd: string; env: Record<string, string> },
   runDir: string,
   searchPath: string,
   capture?: { limitMs: number; authorized(): boolean; receive(output: SourceOutput): void },
+  inPlace = false,
 ): Promise<PreparedRecipient | RecipientRefusal> {
   if (!isAbsolute(input.cwd)) return { refused: "folder" };
   const platform = hostPlatform();
@@ -261,7 +269,15 @@ export async function prepareRecipient(
     return { path: from, sha256: digest, copied: true };
   };
 
-  const executable = await bind("program", source, 0o500);
+  // In place, a script is read where it is; only its interpreter is bound.
+  const placed = async (from: string): Promise<Bound> => ({
+    path: from,
+    sha256: await digestFile(from),
+    copied: !((windows && windowsProgram(from)) || !(await changeable(from))),
+  });
+  const scripted =
+    inPlace && !capture && (await scriptInterpreter(source, lookup, windows)) !== undefined;
+  const executable = scripted ? await placed(source) : await bind("program", source, 0o500);
   const programPath = runs.get("program")?.path ?? source;
   const shebang = await scriptInterpreter(programPath, lookup, windows);
   if (shebang === "unbound") return { refused: "interpreter" };
@@ -285,6 +301,12 @@ export async function prepareRecipient(
     }
     // A bring cannot snapshot a file that might hold source values.
     if (capture) return { refused: "program" };
+    if (inPlace) {
+      // Read where it is, by the argument as named; its digest is still a fact.
+      inputs.push({ index, path: file, sha256: await digestFile(file) });
+      launchArgs.push(arg);
+      continue;
+    }
     // A file argument is always copied: it is input the recipient reads, not a program.
     const folder = join(runDir, "inputs", String(index));
     await mkdir(folder, { recursive: true, mode: 0o700 });

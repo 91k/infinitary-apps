@@ -486,6 +486,10 @@ export const ACTION_FIELD_EXCEPTIONS: Partial<
     ],
     "kind=save-rules": ["consent", "Which tasks may use which secret is the captain's consent"],
     "kind=forget": ["destructive", "Forgetting a secret deletes it"],
+    "kind=end-allowance": [
+      "consent",
+      "Which task's program may use a secret is the captain's consent",
+    ],
     "kind=delete-history": ["destructive", "Deleting the record of secret uses"],
     "kind=backup-recovery": ["credential", "A recovery backup holds the key to every secret"],
     "kind=restore-recovery": ["credential", "Restoring takes the captain's recovery key"],

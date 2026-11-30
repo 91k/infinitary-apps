@@ -212,13 +212,24 @@ export class RemoteApprovals {
 
   constructor(private readonly now: () => number = Date.now) {}
 
-  challenge(request: string, digest: string, expires: number): { nonce: string } | undefined {
+  /**
+   * The nonce a device signs, with the expiry it signs beside it. A live
+   * challenge is answered again unchanged, so a device that read it can still
+   * sign it; once its own expiry passed, a use still waiting gets a new one
+   * with the expiry asked for now.
+   */
+  challenge(
+    request: string,
+    digest: string,
+    expires: number,
+  ): { nonce: string; expires: number } | undefined {
     if (this.now() >= expires) return undefined;
     const kept = this.challenges.get(request);
-    if (kept && !kept.used && kept.digest === digest) return { nonce: kept.nonce };
+    if (kept && !kept.used && kept.digest === digest && this.now() < kept.expires)
+      return { nonce: kept.nonce, expires: kept.expires };
     const nonce = randomBytes(32).toString("base64url");
     this.challenges.set(request, { nonce, digest, expires, used: false });
-    return { nonce };
+    return { nonce, expires };
   }
 
   /** The device that decided, or nothing when the decision does not pass. */

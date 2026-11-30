@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import { generateKeyPairSync } from "node:crypto";
 import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { userInfo } from "node:os";
-import { delimiter, join } from "node:path";
+import { basename, delimiter, join } from "node:path";
 import { promisify } from "node:util";
 import { claimLink } from "@core/devices/dial";
 import { expect, test } from "@playwright/test";
@@ -54,7 +54,7 @@ import {
 } from "./scenarios/protectedSecretUse";
 import { launchSecrets, type SecretsJourneyGlobal, secretsArea } from "./secretsHarness";
 import { settingsSection } from "./settings";
-import { shownCard } from "./stack";
+import { cardMeta, shownCard } from "./stack";
 import { setThemeViaSettings } from "./theme";
 import {
   commandSearch,
@@ -80,25 +80,24 @@ const REFERENCE = "staging-deploy";
 const ENTERED = newReference(LABEL, []);
 const TOKEN = "invented-staging-proof-token";
 const REASON = "Check the staging deployment";
-/**
- * The approval card's title, from its owners: the requested secrets named among
- * every saved one as Settings names them, and the task that asked.
- */
-const approvalTitle = (
-  saved: readonly { ref: string; label: string; environment?: string }[],
-  task: string | null = null,
-) =>
-  SECRET_APPROVAL_CARD_WORDS.title(
-    secretsNamed(
-      saved.map((one) =>
-        secretName(
-          saved.map((entry) => ({ ...entry, environment: entry.environment ?? "" })),
-          one.ref,
-        ),
-      ),
+type SavedForTitle = readonly { ref: string; label: string; environment?: string }[];
+/** The requested secrets named among every saved one, as Settings names them. */
+const titleNames = (saved: SavedForTitle) =>
+  saved.map((one) =>
+    secretName(
+      saved.map((entry) => ({ ...entry, environment: entry.environment ?? "" })),
+      one.ref,
     ),
-    task,
   );
+/** A service use's approval card title: the named secrets and the task that asked. */
+const approvalTitle = (saved: SavedForTitle, task: string | null = null) =>
+  SECRET_APPROVAL_CARD_WORDS.title(secretsNamed(titleNames(saved)), task);
+/** A program run's approval card title: the named secrets and the program that receives them. */
+const programTitle = (saved: SavedForTitle, program: string) =>
+  SECRET_APPROVAL_CARD_WORDS.titleProgram(titleNames(saved), program);
+// A run names the real file behind its program: on Debian and Ubuntu /bin/sh is dash.
+const SH = basename(realpathSync("/bin/sh"));
+const TRUE = basename(realpathSync("/usr/bin/true"));
 
 // Intent: INF-1109's Settings secure entry and trusted exact-use approval, and
 // the captain's keyboard ruling. Real renderer, IPC, AXI, sealed files and
@@ -209,9 +208,11 @@ test("secure entry and an exact command meet at the app's trusted approval", asy
       section.getByRole("button", { name: SECRETS_WORDS.waiting, exact: true }),
       "Enter",
     );
-    const title = approvalTitle([{ ref: ENTERED, label: LABEL }], USING_TASK.title);
+    const title = programTitle([{ ref: ENTERED, label: LABEL }], SH);
     const card = shownCard(page, title);
     await expect(card).toBeVisible();
+    // Since INF-7339's plan, piece 4, the task that asked sits in the line above the title.
+    await expect(cardMeta(page, title)).toContainText(USING_TASK.title);
     const body = cardBody(page, title);
     await expect(body.locator("body")).toContainText(REASON);
     await expect(body.locator("body")).not.toContainText(TOKEN);
@@ -244,7 +245,13 @@ test("secure entry and an exact command meet at the app's trusted approval", asy
       `${LABEL} ${SECRET_APPROVAL_CARD_WORDS.goesIn} SERVICE_TOKEN`,
     );
     await expect(open(SECRET_APPROVAL_CARD_WORDS.runs)).toHaveText(`${shPath} check.sh`);
-    await expect(open(SECRET_APPROVAL_CARD_WORDS.in)).toHaveText(cwd);
+    // INF-7339's plan, piece 4: the folder left the open rows, and the reason is the crewmate's.
+    await expect(body.locator('dl[aria-label="The request"] > div > dt')).toHaveText([
+      SECRET_APPROVAL_CARD_WORDS.secret,
+      SECRET_APPROVAL_CARD_WORDS.runs,
+      SECRET_APPROVAL_CARD_WORDS.reason(USING_TASK.title),
+    ]);
+    await expect(open(SECRET_APPROVAL_CARD_WORDS.reason(USING_TASK.title))).toContainText(REASON);
     // Answer 5: Don't allow stands apart, left of the two allows.
     const left = async (name: string) =>
       (await card.getByRole("button", { name, exact: true }).boundingBox())?.x ?? Number.NaN;
@@ -474,7 +481,7 @@ test("saved decisions are made on the approval card and removed from Settings", 
         (await (globalThis as SecretsJourneyGlobal).secretsJourney.core.services.secrets.view())
           .rules.length,
     );
-  const title = approvalTitle([entry]);
+  const title = programTitle([entry], SH);
   const answer = async (card: string, label: string) => {
     // The shown card's frame, never one page-wide: the card answered just
     // before, with the same title, keeps its frame drawn while it leaves, and
@@ -648,9 +655,9 @@ test("saved decisions are made on the approval card and removed from Settings", 
           cwd,
         },
       );
-    const previewTitle = SECRET_APPROVAL_CARD_WORDS.title(
-      secretsNamed([secretName([entry, preview], preview.ref)]),
-      null,
+    const previewTitle = SECRET_APPROVAL_CARD_WORDS.titleProgram(
+      [secretName([entry, preview], preview.ref)],
+      SH,
     );
     const long = await previewRun("preview-held", ["/bin/sh", held]);
     expect(long.state).toBe("waiting");
@@ -684,10 +691,7 @@ test("saved decisions are made on the approval card and removed from Settings", 
     await pressKey(review, "Enter");
     await expect(cardBody(page, previewTitle).locator("body")).toBeVisible();
     await expect(
-      shownCard(
-        page,
-        SECRET_APPROVAL_CARD_WORDS.title(secretsNamed(["Old website preview"]), null),
-      ),
+      shownCard(page, SECRET_APPROVAL_CARD_WORDS.titleProgram(["Old website preview"], SH)),
     ).toHaveCount(0);
     await answer(previewTitle, SECRETS_WORDS.deny);
     await expect.poll(() => state(renamed.request)).toEqual({ state: "denied", confirmations: 4 });
@@ -1032,15 +1036,15 @@ printf '%s' "$SERVICE_TOKEN"
       },
     );
     await askFirstmate(page, PROTECTED_USE_PROMPT);
-    // INF-1690's card names the secret and the task that asked, and says who asks.
-    const title = approvalTitle(
-      [{ ref: REFERENCE, label: LABEL, environment: "Disposable" }],
-      PROTECTED_USE_TITLE,
-    );
+    // INF-1690's card names the secret and the task that asked, and says who asks:
+    // since INF-7339's plan, piece 4, the task sits in the line above the title
+    // and the reason's label names the crewmate.
+    const title = programTitle([{ ref: REFERENCE, label: LABEL, environment: "Disposable" }], SH);
     const approval = shownCard(page, title);
     await expect(approval).toBeVisible();
+    await expect(cardMeta(page, title)).toContainText(PROTECTED_USE_TITLE);
     await expect(cardBody(page, title).locator("body")).toContainText(
-      SECRET_APPROVAL_CARD_WORDS.asked(PROTECTED_USE_TITLE),
+      SECRET_APPROVAL_CARD_WORDS.reason(PROTECTED_USE_TITLE),
     );
     await pressKey(
       approval.getByRole("button", { name: SECRETS_WORDS.once, exact: true }),
@@ -1117,10 +1121,7 @@ printf 'ran\n' >> "$PWD/executions"
       },
     );
     await askFirstmate(page, PROTECTED_USE_PROMPT);
-    const title = approvalTitle(
-      [{ ref: REFERENCE, label: LABEL, environment: "Disposable" }],
-      PROTECTED_USE_TITLE,
-    );
+    const title = programTitle([{ ref: REFERENCE, label: LABEL, environment: "Disposable" }], SH);
     const approval = shownCard(page, title);
     await expect(approval).toBeVisible();
     await pressKey(
@@ -1188,10 +1189,7 @@ done
       },
     );
     await askFirstmate(page, PROTECTED_USE_PROMPT);
-    const title = approvalTitle(
-      [{ ref: REFERENCE, label: LABEL, environment: "Disposable" }],
-      PROTECTED_USE_TITLE,
-    );
+    const title = programTitle([{ ref: REFERENCE, label: LABEL, environment: "Disposable" }], SH);
     const approval = shownCard(page, title);
     await expect(approval).toBeVisible();
     await pressKey(
@@ -1532,7 +1530,7 @@ for (const theme of ["dark", "light"] as const) {
         section.getByRole("button", { name: SECRETS_WORDS.waiting, exact: true }),
         "Enter",
       );
-      const title = approvalTitle(entries);
+      const title = programTitle(entries, TRUE);
       const body = cardBody(page, title);
       // e2e-typed-words: this list names the exact identities the captain is approving.
       const requested = body.getByRole("list", { name: "Secrets requested", exact: true });

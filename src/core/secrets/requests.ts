@@ -125,8 +125,17 @@ export type PreparedUse = {
 export interface SecretsBackend {
   /** The captain's own entries' metadata, never system credentials or values. */
   list(): Promise<SecretReference[]>;
-  /** Unsupported or unavailable protection refuses before policy; no plaintext fallback. */
-  prepare(input: Injection, request: string, expires: number): Promise<PreparedUse | undefined>;
+  /**
+   * Unsupported or unavailable protection refuses before policy; no plaintext fallback.
+   * `asker` names the task whose channel asked, as the app's own channel names it:
+   * it can meet that task's own allowance (docs/secrets.md, "Allow for this task").
+   */
+  prepare(
+    input: Injection,
+    request: string,
+    expires: number,
+    asker?: UseAsker,
+  ): Promise<PreparedUse | undefined>;
   /** The same checks `prepare` makes, and nothing recorded, approved or run. */
   check?(input: UseCheckInput): Promise<UseCheck>;
   /** A use whose program runs on a computer that runs work, bound there. */
@@ -152,14 +161,23 @@ export interface SecretsBackend {
   restored?(): { intent: string; inputDigest: string; receipt: UseReceipt }[];
 }
 
-/** The existing exact-use confirmation lifetime, also used for a Settings rule proposal. */
+/**
+ * How long one confirmation stays good once it is asked for, also used for a
+ * Settings rule proposal. A use a task asked for waits for the captain without
+ * it (docs/secrets.md, "Trusted approvals"); one no task asked for still ends
+ * once this passes.
+ */
 export const SECRET_REQUEST_LIFETIME_MS = 300_000;
+
+/** The task whose channel asked for a use: the app's own word for it, never the request's. */
+export type UseAsker = { task: string };
 
 type Kept = {
   inputDigest: string;
   prepared?: PreparedUse;
   receipt: UseReceipt;
-  expires: number;
+  /** When a waiting use ends unanswered; null while it waits for the captain however long. */
+  expires: number | null;
   disposing?: boolean;
   notified?: UseReceipt;
 };
@@ -242,12 +260,24 @@ export class SecretRequests {
     return [...this.requests.values()].map((kept) => this.view(kept));
   }
 
-  async inject(input: Injection): Promise<UseReceipt> {
+  /**
+   * A task's use (`asker`) waits until it is answered, withdrawn or a fact
+   * it binds changes; any other use ends unanswered after
+   * SECRET_REQUEST_LIFETIME_MS.
+   */
+  async inject(input: Injection, asker?: UseAsker): Promise<UseReceipt> {
     // Copy before awaiting: the requesting program cannot mutate approved input.
     const copied: Injection = JSON.parse(JSON.stringify(input));
     if (!validInjection(copied)) throw new Error("Invalid injection request.");
-    return this.submit(copied.id, inputDigest(copied), (request, expires) =>
-      this.backend.prepare(copied, request, expires),
+    const by = asker?.task ? { task: asker.task } : undefined;
+    return this.submit(
+      copied.id,
+      inputDigest(copied),
+      (request, expires) =>
+        by
+          ? this.backend.prepare(copied, request, expires, by)
+          : this.backend.prepare(copied, request, expires),
+      !!by,
     );
   }
 
@@ -275,7 +305,7 @@ export class SecretRequests {
    * namespaced to that computer and task, so one task's id never answers
    * another's.
    */
-  async injectElsewhere(intent: string, use: ElsewhereUse): Promise<UseReceipt> {
+  async injectElsewhere(intent: string, use: ElsewhereUse, asker?: UseAsker): Promise<UseReceipt> {
     const copied: ElsewhereUse = {
       ...structuredClone({ ...use, hand: undefined }),
       hand: use.hand,
@@ -299,10 +329,14 @@ export class SecretRequests {
         }),
       )
       .digest("hex");
-    return this.submit(intent, digest, (request, expires) =>
-      this.backend.prepareElsewhere
-        ? this.backend.prepareElsewhere(copied, request, expires)
-        : Promise.resolve(undefined),
+    return this.submit(
+      intent,
+      digest,
+      (request, expires) =>
+        this.backend.prepareElsewhere
+          ? this.backend.prepareElsewhere(copied, request, expires)
+          : Promise.resolve(undefined),
+      !!asker?.task,
     );
   }
 
@@ -333,11 +367,12 @@ export class SecretRequests {
     intent: string,
     digest: string,
     prepare: (request: string, expires: number) => Promise<PreparedUse | undefined>,
+    waits = false,
   ): Promise<UseReceipt> {
     if (this.paused) return { request: randomUUID(), state: "unavailable" };
     let work = this.intents.get(intent);
     if (!work) {
-      work = this.track(this.prepare(prepare, digest));
+      work = this.track(this.prepare(prepare, digest, waits));
       this.intents.set(intent, work);
     }
     const kept = await work;
@@ -349,15 +384,16 @@ export class SecretRequests {
   private async prepare(
     prepare: (request: string, expires: number) => Promise<PreparedUse | undefined>,
     inputDigest: string,
+    waits: boolean,
   ): Promise<Kept> {
     const kept: Kept = {
       inputDigest,
-      expires: this.now() + SECRET_REQUEST_LIFETIME_MS,
+      expires: waits ? null : this.now() + SECRET_REQUEST_LIFETIME_MS,
       receipt: { request: randomUUID(), state: "unavailable" },
     };
     this.requests.set(kept.receipt.request, kept);
     try {
-      kept.prepared = await prepare(kept.receipt.request, kept.expires);
+      kept.prepared = await prepare(kept.receipt.request, this.window(kept));
       if (kept.prepared) {
         kept.receipt.state = kept.prepared.rule === "never" ? "denied" : "waiting";
         if (kept.prepared.rule === "allow") void this.start(kept);
@@ -371,11 +407,22 @@ export class SecretRequests {
     return kept;
   }
 
-  /** What a trusted controller approves: the checked digest and its expiry. Never an agent operation. */
+  /**
+   * What a trusted controller approves: the checked digest, and until when a
+   * confirmation asked for now stays good. Never an agent operation.
+   */
   pending(request: string): { digest: string; expires: number } | undefined {
     const kept = this.requests.get(request);
     if (!kept?.prepared || this.view(kept).state !== "waiting") return undefined;
-    return { digest: kept.prepared.digest, expires: kept.expires };
+    return { digest: kept.prepared.digest, expires: this.window(kept) };
+  }
+
+  /**
+   * A waiting task's use has no end of its own, so each confirmation gets a
+   * fresh window from when it is asked; any other use's window is its own end.
+   */
+  private window(kept: Kept): number {
+    return kept.expires ?? this.now() + SECRET_REQUEST_LIFETIME_MS;
   }
 
   status(request: string): UseReceipt | undefined {
@@ -392,7 +439,12 @@ export class SecretRequests {
   }
 
   private view(kept: Kept): UseReceipt {
-    if (!this.paused && kept.receipt.state === "waiting" && this.now() >= kept.expires) {
+    if (
+      !this.paused &&
+      kept.receipt.state === "waiting" &&
+      kept.expires !== null &&
+      this.now() >= kept.expires
+    ) {
       kept.receipt.state = "expired";
       void this.dispose(kept).then(() => this.notify(kept));
     }
@@ -434,6 +486,26 @@ export class SecretRequests {
   }
 
   /**
+   * Whether a waiting use still binds what it checked, read before the person
+   * is asked to confirm: one whose facts changed ends `invalidated` now, so no
+   * fingerprint or password is asked for a run that cannot start.
+   */
+  recheck(request: string): Promise<boolean> {
+    return this.paused ? Promise.resolve(false) : this.track(this.recheckNow(request));
+  }
+
+  private async recheckNow(request: string): Promise<boolean> {
+    const kept = this.requests.get(request);
+    if (!kept?.prepared || this.view(kept).state !== "waiting") return false;
+    if (await kept.prepared.current()) return true;
+    if (this.view(kept).state !== "waiting") return false;
+    kept.receipt.state = "invalidated";
+    await this.dispose(kept);
+    this.notify(kept);
+    return false;
+  }
+
+  /**
    * Called by trusted app chrome/native authentication only, never through AXI.
    * `until: "started"` answers once the proof passed and the use began, for a
    * caller on another device that hears the end through Secrets' own change;
@@ -463,7 +535,7 @@ export class SecretRequests {
       authenticated = await this.backend.authenticate(
         request,
         kept.prepared.digest,
-        kept.expires,
+        this.window(kept),
         proof,
       );
     } catch {
@@ -494,7 +566,7 @@ export class SecretRequests {
     try {
       await this.beforeUse();
       const current = await kept.prepared.current();
-      if (this.now() >= kept.expires || !current) {
+      if ((kept.expires !== null && this.now() >= kept.expires) || !current) {
         kept.receipt.state = "invalidated";
       } else {
         let begun = false;

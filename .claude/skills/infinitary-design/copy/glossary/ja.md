@@ -19,6 +19,8 @@ A number placeholder sits directly against its counter with no space (「{count}
 | address (of a computer) | アドレス | A computer's SSH address, and a browser page's address. |
 | agent plugins | エージェントプラグイン | Only the plugins turned on in the person's coding agent; a panel stays パネル. |
 | AI-powered agent (what Google's Gmail and Calendar servers serve) | AI エージェント | Plain loanword, with a half-width space after AI. |
+| Allow for this task (secrets approval button) | このタスクで許可 | Lets the same program use the secret again within one task. |
+| Always allow (secrets approval button) | 常に許可 | Saves one exact run for any task. |
 | Always use | 常に使う | The setting that sends all crew work to one model; quoted as 「常に使う」 in sentences. |
 | Appearance | 外観 | macOS Japanese. |
 | Approves secret uses (switch) | シークレットの使用を承認 | The computer's Settings → Devices should show the same words. |
@@ -68,6 +70,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | draft (pull request) | ドラフト | GitHub's Japanese interface word. |
 | drop (a task) | 取りやめ | Softer than 中止 and distinct from 破棄. |
 | Dynamic routing | 動的な振り分け | Plain words for sending work to a level and then to the model with the most allowance left; ルーティング would be jargon. |
+| End access (on a secret's row) | アクセスを終了 | Ends what Allow for this task allowed. |
 | estimate / estimated (cost) | 推定 | As in 推定値 and 推定（米ドル）; the command search keeps 見積もり as a search word. |
 | evidence / source | 根拠 / 出典 | A finding's support and what it cites. |
 | exclusive full screen (a game's display mode) | 排他的フルスクリーン | As games name it in their display settings. |
@@ -121,6 +124,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | Not now | 今はしない | Consent button. |
 | note (a comment pointed at part of a card) | メモ | The queued comment, 「2件のメモを送信」; a note card stays お知らせ. |
 | note (card kind) | お知らせ | A note card carries a fact for the person; メモ is kept for a crewmate's own notes and first mate's noted lines. |
+| Only this time (secrets approval button) | 今回のみ | Gives the secret to one run. |
 | out of reach | 連絡がつきません | Replaces offline; the short label is the same phrase. |
 | panel | パネル | Plain loanword. |
 | part (of a program) | パート | A program's sub-task. |

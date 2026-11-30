@@ -29,6 +29,11 @@ export class UseRequesters {
     return this.named.get(request)?.has(task) ?? false;
   }
 
+  /** Every task that named the request. */
+  tasks(request: string): string[] {
+    return [...(this.named.get(request) ?? [])];
+  }
+
   /** The task cancelled: it receives that answer directly, so it hears neither the start nor the end. */
   left(request: string, task: string): void {
     this.awaiting.get(request)?.delete(task);

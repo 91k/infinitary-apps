@@ -1,5 +1,5 @@
 ---
-source: f5c6a296eac9450b
+source: 04e64fc6723b7ef8
 title: Secretos
 description: Guarda las contraseñas y claves que necesita tu tripulación, permite cada uso en una tarjeta y mira qué las usó.
 ---
@@ -71,26 +71,33 @@ Pídele uno, y te trae una tarjeta, como «Abrir Despliegue del sitio web en Sec
 
 ## Permitir un uso {#allow-a-use}
 
-Cuando un tripulante quiere usar un secreto, Infinitary pone una tarjeta, como «¿Dar el secreto Despliegue del sitio web a «Publicar el sitio»?».
+Cuando un tripulante quiere usar un secreto, Infinitary pone una tarjeta, como «¿Dar la clave de App Store Connect a python3?», con la tarea que lo pidió encima del título.
 La tarjeta dice exactamente qué lo recibiría:
 
 - **Secreto**: cada secreto, y el nombre con el que lo recibe el programa.
 - **Ejecuta**: el comando exacto.
-- **En la carpeta**: dónde se ejecuta.
-- **Su motivo**: el motivo del tripulante, con sus propias palabras.
+- **Motivo del tripulante**: el motivo del tripulante, con sus propias palabras.
 
 **Todo lo que se comprobó** enumera lo que Infinitary comprobó sobre el programa, y lo que no pudo comprobar.
 Luego elige:
 
-- **Permitir una vez** da el secreto solo a esta ejecución.
-- **Permitir siempre** lo da a esta ejecución y guarda esta ejecución exacta: el mismo programa, archivos, argumentos y carpeta.
+- **Solo esta vez** da el secreto solo a esta ejecución.
+- **Permitir para esta tarea** lo da a esta ejecución, y deja que el mismo programa, como python3, vuelva a usar el mismo secreto en esa tarea con cualquier argumento o script.
+  Dura hasta que la tarea se cierra, Infinitary se reinicia, reemplazas el secreto o pulsas **Terminar acceso** en la fila del secreto en Configuración → Secretos.
+  Solo se ofrece en tu computadora, y nunca para un secreto configurado para preguntar cada vez.
+- **Permitir siempre** lo da a esta ejecución y guarda esta ejecución exacta, para cualquier tarea: el mismo programa, archivos, argumentos y carpeta.
   Cualquier diferencia vuelve a preguntar.
-- **No permitir** lo rechaza, y la próxima ejecución vuelve a preguntar.
+- **Ahora no** lo rechaza, y la próxima ejecución vuelve a preguntar.
+
+Una línea encima de los botones dice hasta dónde llega cada uno.
 
 Cada permiso te pide confirmar primero: en una Mac con Touch ID o tu contraseña, en Linux con tu contraseña, y en Windows con Windows Hello o tu contraseña de Windows.
 Lo que recibe un secreto puede guardarlo.
 Permitir nunca aprueba una acción aparte, como desplegar o enviar algo.
 El tripulante se entera de cuándo empieza su programa, para seguir trabajando, y de si la ejecución terminó, nunca de lo que imprimió.
+Una petición te espera mientras su tarea siga abierta, así que puedes responderla horas después.
+Si mientras tanto cambió algo que usaría, como el programa o el secreto, Infinitary no ejecuta nada y el tripulante vuelve a preguntar.
+Un tripulante que vuelve a pedir el mismo secreto actualiza la tarjeta en espera en lugar de añadir otra.
 Si Infinitary se cierra mientras una petición espera o su programa se ejecuta, el tripulante se entera de cómo terminó cuando Infinitary vuelve a abrirse.
 
 Mientras una petición espera, Configuración → Secretos la muestra arriba, con **Revisar la petición** para abrir su tarjeta.
@@ -112,9 +119,9 @@ Puedes permitir un uso desde tu iPhone o iPad mientras estás lejos de tu comput
 3. Elige **Comparar códigos**, y comprueba que el código de la tarjeta de tu computadora coincide con el de la Configuración del teléfono.
 4. Elige **Confirmar y permitir** en tu computadora, que te pide confirmar.
 
-A partir de entonces, la tarjeta de una petición en el teléfono ofrece **Permitir una vez** y **No permitir**.
+A partir de entonces, la tarjeta de una petición en el teléfono ofrece **Solo esta vez** y **Ahora no**.
 Cada permiso pide Face ID, Touch ID o el código del teléfono.
-Una decisión que siempre permite una ejecución solo se guarda en tu computadora.
+Una decisión que siempre permite una ejecución, o que la permite para una tarea, solo se toma en tu computadora.
 Una Mac que controla a tu primer oficial desde otro lugar también puede aprobar usos, configurada de la misma forma desde su fila.
 
 Para dejar de hacerlo, desactiva el interruptor, o elige **Dejar de aprobar** en **Dispositivos que aprueban**, en **Acceso, historial y recuperación**.

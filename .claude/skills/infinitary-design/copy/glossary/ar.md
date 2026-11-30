@@ -19,6 +19,8 @@ Numbers reach the messages as digits from the runtime, a unit follows the number
 | agent plugins | إضافات الوكلاء | Only the plugins turned on in the person's coding agent; a panel stays "لوحة". |
 | AI-powered agent (what Google's Gmail and Calendar servers serve) | وكيل مدعوم بالذكاء الاصطناعي | "وكلاء الذكاء الاصطناعي" for AI agents in general. |
 | Allow (secrets approval button) | «سماح» |  |
+| Allow for this task (secrets approval button) | السماح لهذه المهمة | Lets the same program use the secret again within one task. |
+| Always allow (secrets approval button) | السماح دائمًا | Saves one exact run for any task. |
 | Always use | الاستخدام دائمًا | Quoted «الاستخدام دائمًا» mid-sentence. |
 | an automation | أتمتة | One is "أتمتة" ("هذه الأتمتة"), several are "عمليات الأتمتة". |
 | Appearance | المظهر | |
@@ -66,6 +68,7 @@ Numbers reach the messages as digits from the runtime, a unit follows the number
 | discard | تجاهل | The word Arabic interfaces use for discarding changes; "تم التجاهل" for "Discarded". |
 | drop (a task) | إسقاط | "أُسقطت" for "Dropped". |
 | Dynamic routing | التوزيع الديناميكي | |
+| End access (on a secret's row) | إنهاء الوصول | Ends what Allow for this task allowed. |
 | error (never said) | تعذّر … | A line says what could not be done ("تعذّر فتح هذه اللوحة."). |
 | estimated (Usage) | تقديري | |
 | evidence | الأدلة | "أدلة متعارضة" for differing evidence. |
@@ -120,6 +123,7 @@ Numbers reach the messages as digits from the runtime, a unit follows the number
 | note (a comment pointed at part of a card) | ملاحظة | The queued comment, "إرسال ملاحظتين"; the same word as feedback in the singular, so the sentence names which. |
 | Observe | المراقبة | |
 | offline, disconnected (never said) | خارج المتناول | |
+| Only this time (secrets approval button) | هذه المرة فقط | Gives the secret to one run. |
 | out of reach | خارج المتناول | Chosen over "غير متصل", which is the "offline" the vocabulary avoids. |
 | panel | لوحة | Plural "لوحات"; "لوحة المفاتيح" stays the keyboard. |
 | part (of a task) | جزء | Plural "أجزاء"; the task that holds them is "المهمة الحاوية". |

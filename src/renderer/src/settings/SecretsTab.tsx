@@ -559,6 +559,7 @@ function SecretRow({
   const { view } = asking;
   const uses = view.uses.filter((use) => use.secrets.some((secret) => secret.ref === entry.ref));
   const reads = view.reads.filter((read) => read.secrets.includes(entry.ref));
+  const allowances = (view.allowances ?? []).filter((kept) => kept.secrets.includes(entry.ref));
   const rules = view.rules.filter((rule) => rule.secret === entry.ref);
   const status = uses.some((use) => use.state === "executing")
     ? SECRETS_WORDS.inUse
@@ -624,6 +625,22 @@ function SecretRow({
           <span>{SECRETS_WORDS.readingUntil(timeOf(read.expires))}</span>
           <Button variant="secondary" onClick={() => void act({ kind: "end-read", id: read.id })}>
             {SECRETS_WORDS.end}
+          </Button>
+        </div>
+      ))}
+      {allowances.map((kept) => (
+        <div key={kept.id} className="fm-secrets-key-read">
+          <span>
+            {m.settingsSecretsAllowedForTaskRow({
+              program: kept.program,
+              task: kept.task,
+            })}
+          </span>
+          <Button
+            variant="secondary"
+            onClick={() => void act({ kind: "end-allowance", id: kept.id })}
+          >
+            {m.settingsSecretsEndAllowance()}
           </Button>
         </div>
       ))}
@@ -1189,6 +1206,7 @@ function History({ asking, refresh }: { asking: Asking; refresh: () => Promise<v
               {item.approval ? ` · ${SECRET_APPROVAL_WORDS[item.approval]}` : ""}
               {item.signIn ? ` · ${SECRETS_WORDS.yourSignIn}` : ""}
               {item.given ? ` · ${m.settingsSecretsAddedWithProgram()}` : ""}
+              {item.forTask ? ` · ${m.settingsSecretsAllowedForItsTask()}` : ""}
               {item.brought ? ` · ${m.settingsSecretsBroughtFrom({ tool: item.brought })}` : ""}
               {item.reconciled && !item.recoveredFrom
                 ? ` · ${SECRETS_RECOVERY_WORDS.reconciledAfterRestart}`

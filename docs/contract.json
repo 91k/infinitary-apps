@@ -77863,6 +77863,10 @@
                   "type": "boolean",
                   "const": true
                 },
+                "forTask": {
+                  "type": "boolean",
+                  "const": true
+                },
                 "device": {
                   "type": "string"
                 },
@@ -77935,6 +77939,35 @@
                 "secrets",
                 "expires",
                 "remaining"
+              ]
+            }
+          },
+          "allowances": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "program": {
+                  "type": "string"
+                },
+                "secrets": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "task": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "program",
+                "secrets",
+                "task"
               ]
             }
           },
@@ -78563,6 +78596,10 @@
                   "type": "boolean",
                   "const": true
                 },
+                "forTask": {
+                  "type": "boolean",
+                  "const": true
+                },
                 "device": {
                   "type": "string"
                 },
@@ -78635,6 +78672,35 @@
                 "secrets",
                 "expires",
                 "remaining"
+              ]
+            }
+          },
+          "allowances": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "program": {
+                  "type": "string"
+                },
+                "secrets": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "task": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "program",
+                "secrets",
+                "task"
               ]
             }
           },
@@ -78830,6 +78896,23 @@
                   "kind": {
                     "type": "string",
                     "const": "end-read"
+                  },
+                  "id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "end-allowance"
                   },
                   "id": {
                     "type": "string"
@@ -79524,6 +79607,10 @@
                   "type": "boolean",
                   "const": true
                 },
+                "forTask": {
+                  "type": "boolean",
+                  "const": true
+                },
                 "device": {
                   "type": "string"
                 },
@@ -79596,6 +79683,35 @@
                 "secrets",
                 "expires",
                 "remaining"
+              ]
+            }
+          },
+          "allowances": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "program": {
+                  "type": "string"
+                },
+                "secrets": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "task": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "program",
+                "secrets",
+                "task"
               ]
             }
           },

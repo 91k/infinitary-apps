@@ -73,9 +73,9 @@ Turning it off before the card is confirmed takes the card down; turning it off 
 The switch takes Tab and answers Space, like every switch.
 On the phone, its Settings shows the same switch under Secrets approvals; it only turns on there, and while on it says to turn it off in Settings → Devices on the computer.
 On a Mac, Infinitary's window shows this computer's own cards: the code card adds one line, "This Mac shows the code 1234 5678.", for the comparison.
-A use card there is cut down as a phone's is: while that Mac approves, it offers "Allow once", the primary, and "Don't allow", a ghost; a lasting allowance stays this computer's, so the card leaves out the line explaining it and adds one line in its own fine print: "Save a decision on MacBook Pro.
+A use card there is cut down as a phone's is: while that Mac approves, it offers "Only this time", the primary, and "Not now", a ghost; a lasting allowance stays this computer's, so the card leaves out the line explaining it and adds one line in its own fine print: "Save a decision on MacBook Pro.
 This Mac can allow one use at a time."
-While it does not approve, the card offers only "Don't allow", leaves out the lines explaining each allow, and adds one line in its fine print naming where to set it up: "This Mac does not approve Secrets uses.
+While it does not approve, the card offers only "Not now", leaves out the lines explaining each allow, and adds one line in its fine print naming where to set it up: "This Mac does not approve Secrets uses.
 To set it up, turn on Approves secret uses on its row in Settings, Devices, then confirm it on MacBook Pro."
 A window that can keep no approval key, as on Linux, names where to answer instead: "This computer cannot approve Secrets uses.
 Allow this use on MacBook Pro, or on a phone or Mac set up to approve them."

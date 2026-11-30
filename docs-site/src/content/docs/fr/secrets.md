@@ -1,5 +1,5 @@
 ---
-source: f5c6a296eac9450b
+source: 04e64fc6723b7ef8
 title: Secrets
 description: Gardez les mots de passe et les clés dont votre équipage a besoin, autorisez chaque utilisation sur une carte et voyez ce qui les a utilisés.
 ---
@@ -71,26 +71,33 @@ Demandez-lui-en une, et il vous apporte une carte, comme « Ouvrir Déploiement
 
 ## Autoriser une utilisation {#allow-a-use}
 
-Quand un équipier veut utiliser un secret, Infinitary affiche une carte, comme « Donner le secret Déploiement du site web à « Publier le site » ? ».
+Quand un équipier veut utiliser un secret, Infinitary affiche une carte, comme « Donner la clé App Store Connect à python3 ? », avec la tâche qui l’a demandé au-dessus du titre.
 La carte indique exactement ce qui le recevrait :
 
 - **Secret** : chaque secret, et le nom sous lequel le programme le reçoit.
 - **Exécute** : la commande exacte.
-- **Dans le dossier** : où elle s’exécute.
-- **Sa raison** : la raison de l’équipier, dans ses propres mots.
+- **Raison de l’équipier** : la raison de l’équipier, dans ses propres mots.
 
 **Tout ce qui a été vérifié** liste ce qu’Infinitary a vérifié sur le programme, et ce qu’il n’a pas pu vérifier.
 Choisissez ensuite :
 
-- **Autoriser une fois** donne le secret à cette exécution seulement.
-- **Toujours autoriser** le donne à cette exécution et enregistre cette exécution exacte : le même programme, les mêmes fichiers, arguments et dossier.
+- **Seulement cette fois** donne le secret à cette exécution seulement.
+- **Autoriser pour cette tâche** le donne à cette exécution, et permet au même programme, comme python3, d’utiliser de nouveau le même secret pour cette tâche, avec n’importe quels arguments ou script.
+  Cela dure jusqu’à ce que la tâche se ferme, qu’Infinitary redémarre, que vous remplaciez le secret ou que vous appuyiez sur **Mettre fin à l’accès** sur la ligne du secret dans Réglages → Secrets.
+  Ce choix n’est proposé que sur votre ordinateur, et jamais pour un secret réglé pour demander à chaque fois.
+- **Toujours autoriser** le donne à cette exécution et enregistre cette exécution exacte, pour n’importe quelle tâche : le même programme, les mêmes fichiers, arguments et dossier.
   Tout ce qui diffère demande de nouveau.
-- **Ne pas autoriser** refuse, et la prochaine exécution demande de nouveau.
+- **Pas maintenant** refuse, et la prochaine exécution demande de nouveau.
+
+Une ligne au-dessus des boutons indique jusqu’où va chacun.
 
 Chaque autorisation vous demande d’abord de confirmer : sur un Mac avec Touch ID ou votre mot de passe, sous Linux avec votre mot de passe, et sous Windows avec Windows Hello ou votre mot de passe Windows.
 Ce qui reçoit un secret peut le garder.
 Autoriser n’approuve jamais une action distincte, comme déployer ou envoyer quelque chose.
 L’équipier apprend quand son programme démarre, pour continuer son travail, puis si l’exécution s’est terminée, jamais ce qu’elle a affiché.
+Une demande vous attend tant que sa tâche est ouverte, vous pouvez donc y répondre des heures plus tard.
+Si quelque chose qu’elle utiliserait a changé entre-temps, comme le programme ou le secret, Infinitary n’exécute rien et l’équipier demande de nouveau.
+Un équipier qui redemande le même secret met à jour la carte en attente au lieu d’en ajouter une.
 Si Infinitary se ferme pendant qu’une demande attend ou que son programme tourne, l’équipier apprend comment elle s’est terminée à la prochaine ouverture d’Infinitary.
 
 Pendant qu’une demande attend, Réglages → Secrets l’affiche en haut, avec **Examiner la demande** pour ouvrir sa carte.
@@ -112,9 +119,9 @@ Vous pouvez autoriser une utilisation depuis votre iPhone ou votre iPad quand vo
 3. Choisissez **Comparer les codes**, et vérifiez que le code de la carte sur votre ordinateur correspond à celui des Réglages du téléphone.
 4. Choisissez **Confirmer et autoriser** sur votre ordinateur, qui vous demande de confirmer.
 
-Dès lors, la carte d’une demande sur le téléphone propose **Autoriser une fois** et **Ne pas autoriser**.
+Dès lors, la carte d’une demande sur le téléphone propose **Seulement cette fois** et **Pas maintenant**.
 Chaque autorisation demande Face ID, Touch ID ou le code du téléphone.
-Une décision qui autorise toujours une exécution n’est enregistrée que sur votre ordinateur.
+Une décision qui autorise toujours une exécution, ou l’autorise pour une tâche, ne se prend que sur votre ordinateur.
 Un Mac qui contrôle votre second depuis ailleurs peut aussi approuver des utilisations, configuré de la même façon depuis sa ligne.
 
 Pour arrêter, désactivez l’interrupteur, ou choisissez **Arrêter les approbations** sous **Appareils qui approuvent** dans **Accès, historique et récupération**.

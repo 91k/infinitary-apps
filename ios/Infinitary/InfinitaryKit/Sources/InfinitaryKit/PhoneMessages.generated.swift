@@ -2950,41 +2950,49 @@ public enum PhoneMessages {
     public static func `secretsAllowAlways`() -> String { PhoneWords.format("secretsAllowAlways", []) }
     public static func `secretsAllowOnce`() -> String { PhoneWords.format("secretsAllowOnce", []) }
     public static func `secretsAllowShort`(`minutes`: Int) -> String { PhoneWords.format("secretsAllowShort", [`minutes`]) }
+    public static func `secretsAllowTask`() -> String { PhoneWords.format("secretsAllowTask", []) }
     public static func `secretsApprovalAllowed`() -> String { PhoneWords.format("secretsApprovalAllowed", []) }
     public static func `secretsApprovalAlways`() -> String { PhoneWords.format("secretsApprovalAlways", []) }
     public static func `secretsApprovalAlwaysOn`(`computer`: String) -> String { PhoneWords.format("secretsApprovalAlwaysOn", [`computer`]) }
     public static func `secretsApprovalAskedApp`() -> String { PhoneWords.format("secretsApprovalAskedApp", []) }
-    public static func `secretsApprovalAskedTask`() -> String { PhoneWords.format("secretsApprovalAskedTask", []) }
+    public static func `secretsApprovalChanged`() -> String { PhoneWords.format("secretsApprovalChanged", []) }
     public static func `secretsApprovalChecked`() -> String { PhoneWords.format("secretsApprovalChecked", []) }
     public static func `secretsApprovalComputer`() -> String { PhoneWords.format("secretsApprovalComputer", []) }
     public static func `secretsApprovalConfirm`() -> String { PhoneWords.format("secretsApprovalConfirm", []) }
     public static func `secretsApprovalConfirmAlways`() -> String { PhoneWords.format("secretsApprovalConfirmAlways", []) }
     public static func `secretsApprovalConfirmOnce`() -> String { PhoneWords.format("secretsApprovalConfirmOnce", []) }
     public static func `secretsApprovalConfirmRead`(`minutes`: String, `uses`: Int) -> String { PhoneWords.format("secretsApprovalConfirmRead", [`minutes`, `uses`]) }
-    public static func `secretsApprovalFolder`() -> String { PhoneWords.format("secretsApprovalFolder", []) }
+    public static func `secretsApprovalConfirmTask`() -> String { PhoneWords.format("secretsApprovalConfirmTask", []) }
     public static func `secretsApprovalGoesIn`() -> String { PhoneWords.format("secretsApprovalGoesIn", []) }
+    public static func `secretsApprovalGone`() -> String { PhoneWords.format("secretsApprovalGone", []) }
     public static func `secretsApprovalKeepMany`() -> String { PhoneWords.format("secretsApprovalKeepMany", []) }
     public static func `secretsApprovalKeepOne`() -> String { PhoneWords.format("secretsApprovalKeepOne", []) }
     public static func `secretsApprovalListAllows`() -> String { PhoneWords.format("secretsApprovalListAllows", []) }
     public static func `secretsApprovalListChecked`() -> String { PhoneWords.format("secretsApprovalListChecked", []) }
     public static func `secretsApprovalListRequest`() -> String { PhoneWords.format("secretsApprovalListRequest", []) }
     public static func `secretsApprovalListSecrets`() -> String { PhoneWords.format("secretsApprovalListSecrets", []) }
+    public static func `secretsApprovalLocked`() -> String { PhoneWords.format("secretsApprovalLocked", []) }
     public static func `secretsApprovalNamedMany`(`count`: Int) -> String { PhoneWords.format("secretsApprovalNamedMany", [`count`]) }
     public static func `secretsApprovalNamedOne`(`name`: String) -> String { PhoneWords.format("secretsApprovalNamedOne", [`name`]) }
     public static func `secretsApprovalNamedTwo`(`first`: String, `second`: String) -> String { PhoneWords.format("secretsApprovalNamedTwo", [`first`, `second`]) }
     public static func `secretsApprovalNever`() -> String { PhoneWords.format("secretsApprovalNever", []) }
     public static func `secretsApprovalNotKept`() -> String { PhoneWords.format("secretsApprovalNotKept", []) }
-    public static func `secretsApprovalOnceMany`() -> String { PhoneWords.format("secretsApprovalOnceMany", []) }
-    public static func `secretsApprovalOnceOne`() -> String { PhoneWords.format("secretsApprovalOnceOne", []) }
+    public static func `secretsApprovalOnce`() -> String { PhoneWords.format("secretsApprovalOnce", []) }
     public static func `secretsApprovalRead`(`uses`: Int) -> String { PhoneWords.format("secretsApprovalRead", [`uses`]) }
     public static func `secretsApprovalReason`() -> String { PhoneWords.format("secretsApprovalReason", []) }
+    public static func `secretsApprovalReasonCrewmate`() -> String { PhoneWords.format("secretsApprovalReasonCrewmate", []) }
     public static func `secretsApprovalRequest`() -> String { PhoneWords.format("secretsApprovalRequest", []) }
     public static func `secretsApprovalRuns`() -> String { PhoneWords.format("secretsApprovalRuns", []) }
     public static func `secretsApprovalSecret`() -> String { PhoneWords.format("secretsApprovalSecret", []) }
     public static func `secretsApprovalSecrets`() -> String { PhoneWords.format("secretsApprovalSecrets", []) }
     public static func `secretsApprovalSends`() -> String { PhoneWords.format("secretsApprovalSends", []) }
+    public static func `secretsApprovalTaskMany`(`program`: String) -> String { PhoneWords.format("secretsApprovalTaskMany", [`program`]) }
+    public static func `secretsApprovalTaskOne`(`program`: String) -> String { PhoneWords.format("secretsApprovalTaskOne", [`program`]) }
     public static func `secretsApprovalTitleApp`(`secrets`: String) -> String { PhoneWords.format("secretsApprovalTitleApp", [`secrets`]) }
+    public static func `secretsApprovalTitleProgram`(`program`: String, `secrets`: String) -> String { PhoneWords.format("secretsApprovalTitleProgram", [`program`, `secrets`]) }
+    public static func `secretsApprovalTitleProgramOne`(`name`: String, `program`: String) -> String { PhoneWords.format("secretsApprovalTitleProgramOne", [`name`, `program`]) }
     public static func `secretsApprovalTitleTask`(`secrets`: String, `task`: String) -> String { PhoneWords.format("secretsApprovalTitleTask", [`secrets`, `task`]) }
+    public static func `secretsApprovalUnconfirmed`() -> String { PhoneWords.format("secretsApprovalUnconfirmed", []) }
     public static func `secretsArchiveOpenTitle`() -> String { PhoneWords.format("secretsArchiveOpenTitle", []) }
     public static func `secretsArchiveSaveMessage`() -> String { PhoneWords.format("secretsArchiveSaveMessage", []) }
     public static func `secretsArchiveSaveTitle`() -> String { PhoneWords.format("secretsArchiveSaveTitle", []) }
@@ -4124,6 +4132,8 @@ public enum PhoneMessages {
     public static func `settingsSaveReloadFailed`(`hint`: String, `message`: String) -> String { PhoneWords.format("settingsSaveReloadFailed", [`hint`, `message`]) }
     public static func `settingsScreenSections`() -> String { PhoneWords.format("settingsScreenSections", []) }
     public static func `settingsSecretsAddedWithProgram`() -> String { PhoneWords.format("settingsSecretsAddedWithProgram", []) }
+    public static func `settingsSecretsAllowedForItsTask`() -> String { PhoneWords.format("settingsSecretsAllowedForItsTask", []) }
+    public static func `settingsSecretsAllowedForTaskRow`(`program`: String, `task`: String) -> String { PhoneWords.format("settingsSecretsAllowedForTaskRow", [`program`, `task`]) }
     public static func `settingsSecretsBackupNote`() -> String { PhoneWords.format("settingsSecretsBackupNote", []) }
     public static func `settingsSecretsBroughtFrom`(`tool`: String) -> String { PhoneWords.format("settingsSecretsBroughtFrom", [`tool`]) }
     public static func `settingsSecretsCancel`() -> String { PhoneWords.format("settingsSecretsCancel", []) }
@@ -4143,6 +4153,7 @@ public enum PhoneMessages {
     public static func `settingsSecretsCustodyMac`() -> String { PhoneWords.format("settingsSecretsCustodyMac", []) }
     public static func `settingsSecretsDeleteHistory`() -> String { PhoneWords.format("settingsSecretsDeleteHistory", []) }
     public static func `settingsSecretsDeviceCode`(`code`: String) -> String { PhoneWords.format("settingsSecretsDeviceCode", [`code`]) }
+    public static func `settingsSecretsEndAllowance`() -> String { PhoneWords.format("settingsSecretsEndAllowance", []) }
     public static func `settingsSecretsExportFailed`() -> String { PhoneWords.format("settingsSecretsExportFailed", []) }
     public static func `settingsSecretsExportHistory`() -> String { PhoneWords.format("settingsSecretsExportHistory", []) }
     public static func `settingsSecretsFinishForm`() -> String { PhoneWords.format("settingsSecretsFinishForm", []) }
@@ -7973,41 +7984,49 @@ extension PhoneWords {
         "secretsAllowAlways": [],
         "secretsAllowOnce": [],
         "secretsAllowShort": ["minutes"],
+        "secretsAllowTask": [],
         "secretsApprovalAllowed": [],
         "secretsApprovalAlways": [],
         "secretsApprovalAlwaysOn": ["computer"],
         "secretsApprovalAskedApp": [],
-        "secretsApprovalAskedTask": [],
+        "secretsApprovalChanged": [],
         "secretsApprovalChecked": [],
         "secretsApprovalComputer": [],
         "secretsApprovalConfirm": [],
         "secretsApprovalConfirmAlways": [],
         "secretsApprovalConfirmOnce": [],
         "secretsApprovalConfirmRead": ["minutes", "uses"],
-        "secretsApprovalFolder": [],
+        "secretsApprovalConfirmTask": [],
         "secretsApprovalGoesIn": [],
+        "secretsApprovalGone": [],
         "secretsApprovalKeepMany": [],
         "secretsApprovalKeepOne": [],
         "secretsApprovalListAllows": [],
         "secretsApprovalListChecked": [],
         "secretsApprovalListRequest": [],
         "secretsApprovalListSecrets": [],
+        "secretsApprovalLocked": [],
         "secretsApprovalNamedMany": ["count"],
         "secretsApprovalNamedOne": ["name"],
         "secretsApprovalNamedTwo": ["first", "second"],
         "secretsApprovalNever": [],
         "secretsApprovalNotKept": [],
-        "secretsApprovalOnceMany": [],
-        "secretsApprovalOnceOne": [],
+        "secretsApprovalOnce": [],
         "secretsApprovalRead": ["uses"],
         "secretsApprovalReason": [],
+        "secretsApprovalReasonCrewmate": [],
         "secretsApprovalRequest": [],
         "secretsApprovalRuns": [],
         "secretsApprovalSecret": [],
         "secretsApprovalSecrets": [],
         "secretsApprovalSends": [],
+        "secretsApprovalTaskMany": ["program"],
+        "secretsApprovalTaskOne": ["program"],
         "secretsApprovalTitleApp": ["secrets"],
+        "secretsApprovalTitleProgram": ["program", "secrets"],
+        "secretsApprovalTitleProgramOne": ["name", "program"],
         "secretsApprovalTitleTask": ["secrets", "task"],
+        "secretsApprovalUnconfirmed": [],
         "secretsArchiveOpenTitle": [],
         "secretsArchiveSaveMessage": [],
         "secretsArchiveSaveTitle": [],
@@ -9147,6 +9166,8 @@ extension PhoneWords {
         "settingsSaveReloadFailed": ["hint", "message"],
         "settingsScreenSections": [],
         "settingsSecretsAddedWithProgram": [],
+        "settingsSecretsAllowedForItsTask": [],
+        "settingsSecretsAllowedForTaskRow": ["program", "task"],
         "settingsSecretsBackupNote": [],
         "settingsSecretsBroughtFrom": ["tool"],
         "settingsSecretsCancel": [],
@@ -9166,6 +9187,7 @@ extension PhoneWords {
         "settingsSecretsCustodyMac": [],
         "settingsSecretsDeleteHistory": [],
         "settingsSecretsDeviceCode": ["code"],
+        "settingsSecretsEndAllowance": [],
         "settingsSecretsExportFailed": [],
         "settingsSecretsExportHistory": [],
         "settingsSecretsFinishForm": [],

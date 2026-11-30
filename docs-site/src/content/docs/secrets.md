@@ -70,26 +70,33 @@ Ask it for one, and it brings you a card, such as "Open Website deployment in Se
 
 ## Allow a use
 
-When a crewmate wants to use a secret, Infinitary puts up a card, such as "Give the Website deployment secret to “Publish the site”?".
+When a crewmate wants to use a secret, Infinitary puts up a card, such as "Give the App Store Connect key to python3?", with the task that asked above the title.
 The card says exactly what would receive it:
 
 - **Secret**: each secret, and the name the program gets it under.
 - **Runs**: the exact command.
-- **In folder**: where it runs.
-- **Its reason**: the crewmate's reason, in its own words.
+- **Crewmate's reason**: the crewmate's reason, in its own words.
 
 **Everything that was checked** lists what Infinitary checked about the program, and what it could not check.
 Then choose:
 
-- **Allow once** gives the secret to this run only.
-- **Always allow this** gives it to this run and saves this exact run: the same program, files, arguments and folder.
+- **Only this time** gives the secret to this run only.
+- **Allow for this task** gives it to this run, and lets the same program, such as python3, use the same secret again for that task with any arguments or script.
+  It lasts until the task closes, Infinitary restarts, you replace the secret, or you press **End access** on the secret's row in Settings → Secrets.
+  It is offered only on your computer, and never for a secret set to ask every time.
+- **Always allow** gives it to this run and saves this exact run, for any task: the same program, files, arguments and folder.
   Anything different asks again.
-- **Don't allow** refuses, and the next run asks again.
+- **Not now** refuses, and the next run asks again.
+
+A line above the buttons says how far each one reaches.
 
 Each allow asks you to confirm first: on a Mac with Touch ID or your password, on Linux with your password, and on Windows with Windows Hello or your Windows password.
 What receives a secret can keep it.
 Allowing never approves a separate action, such as deploying or sending something.
 The crewmate hears when its program starts, so it carries on, and whether the run finished, never what it printed.
+A request waits for you as long as its task is open, so you can answer it hours later.
+If anything it would use changed meanwhile, such as the program or the secret, Infinitary runs nothing and the crewmate asks again.
+A crewmate that asks again for the same secret updates the waiting card instead of adding one.
 If Infinitary closes while a request waits or its program runs, the crewmate hears how it ended when Infinitary opens again.
 
 While a request waits, Settings → Secrets shows it at the top, with **Review request** to open its card.
@@ -97,7 +104,7 @@ While a request waits, Settings → Secrets shows it at the top, with **Review r
 ## Saved decisions
 
 Open **Access, history & recovery** under the list of secrets, then **Saved decisions**.
-Each decision you saved with **Always allow this** is listed as one sentence.
+Each decision you saved with **Always allow** is listed as one sentence.
 
 You save a decision only on a request's card.
 Here you can **Remove** one: your computer asks you to confirm, and the crew asks you again before its next use.
@@ -111,9 +118,9 @@ You can allow a use from your iPhone or iPad while you are away from your comput
 3. Choose **Compare codes**, and check that the code on your computer's card matches the one in the phone's Settings.
 4. Choose **Confirm and allow** on your computer, which asks you to confirm.
 
-From then on, a request's card on the phone offers **Allow once** and **Don't allow**.
+From then on, a request's card on the phone offers **Only this time** and **Not now**.
 Each Allow asks for Face ID, Touch ID or the phone's passcode.
-A decision that always allows a run is saved only on your computer.
+A decision that always allows a run, or allows it for a task, is made only on your computer.
 A Mac that controls your first mate from elsewhere can approve uses too, set up the same way from its row.
 
 To stop, turn the switch off, or choose **Stop approvals** under **Approving devices** in **Access, history & recovery**.

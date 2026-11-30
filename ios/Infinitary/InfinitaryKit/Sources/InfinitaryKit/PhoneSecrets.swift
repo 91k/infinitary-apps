@@ -63,8 +63,8 @@ public struct PhoneApprovals: Decodable, Sendable, Equatable {
     /// phone offers its key now. An older home never says it.
     public let asked: Bool?
     public let waiting: [Use]
-    /// One waiting bring that gives kept keys to its program: its Bring into Secrets signs as an Allow once does, and
-    /// the computer then asks nothing of its own (docs/secrets.md, "Remote decisions"). Never a value.
+    /// One waiting bring that gives kept keys to its program: its Bring into Secrets signs as an Only this time does,
+    /// and the computer then asks nothing of its own (docs/secrets.md, "Remote decisions"). Never a value.
     public struct Bring: Decodable, Sendable, Equatable {
         public let card: String
         public let pass: String
@@ -156,11 +156,11 @@ public struct PhoneApprovals: Decodable, Sendable, Equatable {
 
     /// What a press on one of a use card's own choices does here (docs/secrets.md, "Remote decisions").
     public enum Choice: Equatable, Sendable {
-        /// The phone confirms the person and signs an Allow once with its own key.
+        /// The phone confirms the person and signs an Only this time with its own key.
         case allow
         /// The phone refuses; a refusal needs no key.
         case deny
-        /// An Allow once on a phone not enrolled: the press says where to set up, or to allow on the computer.
+        /// An Only this time on a phone not enrolled: the press says where to set up, or to allow on the computer.
         case setUpFirst
         /// A lasting or short allowance, which only the computer's own confirmation saves.
         case onComputer
@@ -174,7 +174,7 @@ public struct PhoneApprovals: Decodable, Sendable, Equatable {
             }
         }
 
-        /// The choice's name for UI tests: the phone's own Allow once and Don't allow keep theirs, and any other
+        /// The choice's name for UI tests: the phone's own Only this time and Not now keep theirs, and any other
         /// choice is named by its pass, as every card's choices are.
         public func identifier(_ pass: String?) -> String {
             self == .allow ? "approval-allow" : self == .deny ? "approval-deny" : "card-action-\(pass ?? "")"
@@ -312,7 +312,7 @@ public struct PhoneApprovals: Decodable, Sendable, Equatable {
             "generation": enrolled.generation, "nonce": nonce, "signature": signature])
     }
 
-    /// Decides one use by a choice the phone makes itself: Allow once signs and Don't allow refuses. A choice made
+    /// Decides one use by a choice the phone makes itself: Only this time signs and Not now refuses. A choice made
     /// elsewhere sends nothing.
     public func decide(_ choice: Choice, _ use: PhoneApprovals.Use) async throws -> Outcome {
         switch choice {

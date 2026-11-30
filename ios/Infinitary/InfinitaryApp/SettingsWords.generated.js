@@ -14808,13 +14808,37 @@ ${events}` : prompt;
   });
   const batchRebuildSchema = object({
     taskId: string(),
-    /** The change's version that clashed with the batch. */
+    /** The change's version that clashed. */
     head: string(),
-    /** The open batch's version it was told to rebuild on, and that batch's branch. */
+    /**
+     * The version it was told to rebuild on, and where to fetch it: the open
+     * batch's version and branch, or as `practice` says.
+     */
     on: string(),
     branch: string(),
     members: array(object({ taskId: string(), head: string() })),
     at: number(),
+    /**
+     * Told while the change waited in line, on a practice version of the next
+     * batch (docs/forge.md, "A change rebuilt while it waits"): `on` is the
+     * practice version just ahead of it, published at the ref `branch`, which
+     * is no branch of the project (`BatchRecord.practiced`), and `members`
+     * the changes it carries, the open batch's first. With no members, it was
+     * told to bring the change up to date with the default branch at `on`.
+     */
+    practice: literal(true).optional(),
+    /**
+     * Each version the crewmate was told before `on` for this task, with the
+     * changes it carried, oldest first: a version the crewmate rebuilt on one
+     * of them before the newer tell reached it still goes behind those changes.
+     * Kept until the task closes.
+     */
+    earlier: array(
+      object({
+        on: string(),
+        members: array(object({ taskId: string(), head: string() }))
+      })
+    ).optional(),
     /**
      * That batch merged carrying each of `members` at its version: the rebuild
      * stands, so the clashing version stays out of later batches and its merge
@@ -14871,7 +14895,13 @@ ${events}` : prompt;
      * repair declared on that version goes in line as built on them. Kept
      * until the task closes.
      */
-    rebuilds: array(batchRebuildSchema).optional()
+    rebuilds: array(batchRebuildSchema).optional(),
+    /**
+     * The refs, outside the project's branches, where the app published a
+     * practice version for a crewmate to rebuild on, until it deletes each
+     * once no told rebuild names it.
+     */
+    practiced: array(string()).optional()
   });
   discriminatedUnion("action", [
     object({ action: literal("try-again"), head: string().min(1) }),

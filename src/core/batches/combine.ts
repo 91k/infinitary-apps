@@ -20,7 +20,8 @@ import { APP_GIT_IDENTITY, git, gitFailure, REMOTE_TIMEOUT_MS } from "../workspa
  * default branch, one commit per change. It runs in the project's own
  * folder with git's plumbing alone, so no file of that folder moves and
  * no branch of it changes; the fetched and written commits are kept under
- * `refs/infinitary/batch/`.
+ * `refs/infinitary/batch/`, and a practice combine's under
+ * `refs/infinitary/practice/` (docs/forge.md, "A change rebuilt while it waits").
  */
 
 const BASE_REF = "refs/infinitary/batch/base";
@@ -100,10 +101,24 @@ export type CombineInput = {
    * of it at the same version or merged at it.
    */
   mergedWith?: (taskId: string) => string | undefined;
+  /**
+   * A version this clone holds to combine onto instead of the freshly
+   * fetched default branch: the open batch's version or the default branch
+   * as a practice combine read it (docs/forge.md, "A change rebuilt while it waits").
+   */
+  onto?: string;
+  /**
+   * The ref that keeps the combined version until the next combine of its
+   * kind, so a practice combine never replaces the batch's own.
+   */
+  keep?: string;
 };
 
 export type Combined = {
-  /** The default branch's commit the batch was combined onto. */
+  /**
+   * The commit the batch was combined onto: the default branch's, or the
+   * version given as `CombineInput.onto`.
+   */
   base: string;
   /** The batch's version: the last member's commit, or `base` when nothing combined. */
   head: string;
@@ -155,19 +170,22 @@ export const LEFT_OUT_WORDS = {
     `it builds on ${head}, the approved version of a change that closed without merging, so the batch would carry that change's work that never merged; rebuild your branch on the default branch without that work`,
   // i18n-exempt: a left-out reason is English the crewmate reads, carried in the batch check's English words beside its siblings
   batchChanged: (head: string) =>
-    `it was rebuilt on ${head}, a version of the open batch, and the batch's changes it was built on are no longer all ahead of it at their versions, so the batch would carry work that was not approved with it; rebuild your branch on the batch's version as it is now and show a new version`,
+    `it was rebuilt on ${head} and the changes it was built on are no longer all ahead of it at their versions, so the batch would carry work that was not approved with it; rebuild your branch on the batch's version as it is now and show a new version`,
   // i18n-exempt: a left-out reason is English the crewmate reads, carried in the batch check's English words beside its siblings
   batchLost: (head: string) =>
-    `it was declared rebuilt on ${head}, a version of the open batch, and its pushed branch does not build on that version; rebuild your branch on the batch's version as it is now and show a new version`,
+    `it was declared rebuilt on ${head} and its pushed branch does not build on that version; rebuild your branch on the batch's version as it is now and show a new version`,
   // i18n-exempt: a left-out reason is English the crewmate reads, carried in the batch check's English words beside its siblings
   batchClash: (head: string) =>
-    `it was rebuilt on ${head}, a version of the open batch, and what it changes since that version no longer combines with the batch as it is now; rebuild your branch on the batch's version as it is now and show a new version`,
+    `it was rebuilt on ${head} and what it changes since that version no longer combines with the batch as it is now; rebuild your branch on the batch's version as it is now and show a new version`,
   // i18n-exempt: a left-out reason is English the crewmate reads, carried in the batch check's English words beside its siblings
   outsideNoMergeCommit:
     "it is an outside pull request, which a batch carries only as a merge commit, and the project no longer allows merge commits; the captain's kept approval merges it alone, so nothing is needed from you",
   // i18n-exempt: a left-out reason is English the crewmate reads, carried in the batch check's English words beside its siblings
   clashesBatch:
     "it no longer combines with the changes of the open batch ahead of it, which are not merged yet",
+  // i18n-exempt: a left-out reason is English the crewmate reads, carried in the batch check's English words beside its siblings
+  aheadInLine: (title: string) =>
+    `it clashes with "${title}", an approved change ahead of it in line for the next batch`,
   // i18n-exempt: a left-out reason is English the crewmate reads, carried in the batch check's English words beside its siblings
   batchMerged: (head: string) =>
     `it clashed with a batch that has since merged, and waits for its version rebuilt on that batch's version ${head}, which goes first in the next batch`,
@@ -176,10 +194,10 @@ export const LEFT_OUT_WORDS = {
 } as const;
 
 /**
- * Fetch the default branch and each change's pushed branch, then write one
- * commit per change on top: the change's title as its subject and its
- * story's words as its body. A change that does not combine is left out
- * with its reason, and the rest go on.
+ * Fetch the default branch, or take `onto`, and each change's pushed
+ * branch, then write one commit per change on top: the change's title as
+ * its subject and its story's words as its body. A change that does not
+ * combine is left out with its reason, and the rest go on.
  */
 export async function combine(input: CombineInput): Promise<Combined> {
   const origin = input.remote ?? "origin";
@@ -190,8 +208,12 @@ export async function combine(input: CombineInput): Promise<Combined> {
       network(input.timeoutMs),
     );
   const fetch = (from: string, to: string) => fetchRef(`refs/heads/${from}`, to);
-  await fetch(input.defaultBranch, BASE_REF);
-  const base = await git(input.repoDir, ["rev-parse", "--verify", `${BASE_REF}^{commit}`]);
+  if (input.onto === undefined) await fetch(input.defaultBranch, BASE_REF);
+  const base = await git(input.repoDir, [
+    "rev-parse",
+    "--verify",
+    `${input.onto ?? BASE_REF}^{commit}`,
+  ]);
   let head = base;
   const members: BatchMember[] = [];
   const leftOut: Combined["leftOut"] = [];
@@ -352,7 +374,7 @@ export async function combine(input: CombineInput): Promise<Combined> {
     last.commit = head;
   }
   // Kept until the next combine, so the written commits outlive a cleanup before their push.
-  await git(input.repoDir, ["update-ref", HEAD_REF, head]);
+  await git(input.repoDir, ["update-ref", input.keep ?? HEAD_REF, head]);
   return { base, head, members, leftOut, ...(waiting.length ? { waiting } : {}) };
 }
 
@@ -392,8 +414,38 @@ export async function clashesWithBatch(input: {
 }
 
 /**
- * The first of `versions`, open batch versions, that a change's branch at
- * `head` builds on (docs/forge.md, "A change rebuilt on an open batch"),
+ * Whether two versions this clone holds no longer combine with each other,
+ * read with `merge-tree` from their own merge base.
+ */
+export async function versionsClash(repoDir: string, ours: string, theirs: string) {
+  return (await mergedTree(repoDir, ours, theirs)) === null;
+}
+
+/** The default branch's version where the project lives, fetched into `ref`. */
+export async function fetchDefault(input: {
+  repoDir: string;
+  defaultBranch: string;
+  ref: string;
+  remote?: string;
+  timeoutMs?: number;
+}): Promise<string> {
+  await git(
+    input.repoDir,
+    [
+      "fetch",
+      "--quiet",
+      "--no-tags",
+      input.remote ?? "origin",
+      `+refs/heads/${input.defaultBranch}:${input.ref}`,
+    ],
+    network(input.timeoutMs),
+  );
+  return git(input.repoDir, ["rev-parse", "--verify", `${input.ref}^{commit}`]);
+}
+
+/**
+ * The nearest of `versions`, batch or practice versions, that a change's
+ * branch at `head` builds on (docs/forge.md, "A change rebuilt on an open batch"),
  * read from git's history whatever repair was declared: undefined when it
  * builds on none it can read; null when its branch could not be read at
  * `head`, so a later pass reads again. A head this clone does not hold yet
@@ -423,14 +475,18 @@ export async function batchVersionIn(input: {
       .catch(unread);
     if (fetched !== input.head) return null;
   }
+  // The nearest match: a practice version descends from the open batch's version or the
+  // default branch, both also offered, and the version built on it holds them all.
+  let nearest: string | undefined;
   for (const version of input.versions)
     if (
       version !== input.head &&
       (await readable(input.repoDir, version)) &&
-      (await contains(input.repoDir, input.head, version))
+      (await contains(input.repoDir, input.head, version)) &&
+      (nearest === undefined || (await contains(input.repoDir, version, nearest)))
     )
-      return version;
-  return undefined;
+      nearest = version;
+  return nearest;
 }
 
 /** A missing merge base is an expected Git result, unlike an unreadable commit. */
@@ -478,7 +534,8 @@ export async function fixBase(
   return undefined;
 }
 
-async function readable(repoDir: string, version: string): Promise<boolean> {
+/** Whether this clone holds `version` as a commit. */
+export async function readable(repoDir: string, version: string): Promise<boolean> {
   return git(repoDir, ["cat-file", "-e", `${version}^{commit}`]).then(
     () => true,
     () => false,
@@ -861,6 +918,63 @@ export async function pushBatch(input: {
     ],
     network(input.timeoutMs),
   );
+}
+
+/**
+ * Where the project lives, the ref a practice version of the next batch is
+ * published under (docs/forge.md, "A change rebuilt while it waits"): outside
+ * `refs/heads/` and `refs/tags/`, the only refs a host's branch and tag push
+ * triggers watch, so publishing one starts no check run on any project.
+ */
+export const PRACTICE_REF_PREFIX = "refs/infinitary/practice/";
+
+/** Publish `head` at `ref` where the project lives; refused when the ref is there already. */
+export async function pushRef(input: {
+  repoDir: string;
+  ref: string;
+  head: string;
+  remote?: string;
+  timeoutMs?: number;
+}): Promise<void> {
+  await git(
+    input.repoDir,
+    [
+      "push",
+      "--quiet",
+      `--force-with-lease=${input.ref}:`,
+      input.remote ?? "origin",
+      `${input.head}:${input.ref}`,
+    ],
+    network(input.timeoutMs),
+  );
+}
+
+/**
+ * Delete `ref` where the project lives. A ref already gone counts as
+ * deleted; a host that cannot be reached throws, to be tried again.
+ */
+export async function deleteRef(input: {
+  repoDir: string;
+  ref: string;
+  remote?: string;
+  timeoutMs?: number;
+}): Promise<void> {
+  const remote = input.remote ?? "origin";
+  try {
+    await git(
+      input.repoDir,
+      ["push", "--quiet", remote, `:${input.ref}`],
+      network(input.timeoutMs),
+    );
+  } catch (caught) {
+    // git refuses to delete a ref the host no longer has; only a listing that reads it gone says so.
+    const listed = await git(
+      input.repoDir,
+      ["ls-remote", remote, input.ref],
+      network(input.timeoutMs),
+    );
+    if (listed.trim() !== "") throw caught;
+  }
 }
 
 /**

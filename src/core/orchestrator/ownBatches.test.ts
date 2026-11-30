@@ -7,8 +7,8 @@ import { insertTask } from "../../../tests/helpers/prCiHarness";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { standingApproval } from "../../../tests/helpers/settleHarness";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
-import type { Batches } from "../batches/batches";
-import type { CombineInput } from "../batches/combine";
+import type { Batches, BatchesOptions } from "../batches/batches";
+import { type CombineInput, LEFT_OUT_WORDS } from "../batches/combine";
 import type { MergeAuthorization } from "../storage/taskRecordTypes";
 import { TaskService } from "../tasks/taskService";
 import { RepoRegistry } from "../workspace/repoRegistry";
@@ -705,6 +705,96 @@ describe("the batches of a person's own, wired to the task record", () => {
     expect(
       runBatchFacts(owners, "watcher9", { branch: "fm/task-watcher9", headSha: open.head }),
     ).toBeUndefined();
+  });
+});
+
+// Intent: INF-7484's approved plan, from the captain's ask to use the time approved changes wait
+// for a batch to resolve their clashes: a crewmate told while its change waits in line hears
+// the practice version or the default branch it rebuilds on, under its kept approval, and no
+// pull request, since a practice version is no batch's.
+describe("a change told to rebuild while it waits, wired to the task record", () => {
+  it("wakes its crewmate with the practice version or the default branch, naming no batch's pull request", async () => {
+    const at = home();
+    at.approve(PARSER);
+    await at.pass();
+    const open = at.record().open as NonNullable<ReturnType<typeof at.record>["open"]>;
+    at.approve(EXPORT);
+    at.approve(LEGEND);
+    // The real practice reads git, which this in-memory file does not run: the wiring's own
+    // callback is handed the tells it makes.
+    const { rebuild } = (at.batches() as unknown as { options: BatchesOptions }).options;
+    const change = {
+      taskId: LEGEND.id,
+      branch: branchOf(LEGEND),
+      head: LEGEND.head,
+      title: LEGEND.title,
+      body: "",
+      at: 1,
+    };
+    const practice = commitId("a practice version");
+    rebuild?.({
+      change,
+      reason: "it clashes with an approved change ahead of it in line",
+      told: {
+        taskId: LEGEND.id,
+        head: LEGEND.head,
+        on: practice,
+        branch: "refs/infinitary/practice/1a2b3c4d",
+        members: [
+          { taskId: PARSER.id, head: PARSER.head },
+          { taskId: EXPORT.id, head: EXPORT.head },
+        ],
+        at: 2,
+        practice: true,
+      },
+      open,
+      carries: [
+        { taskId: PARSER.id, title: PARSER.title },
+        { taskId: EXPORT.id, title: EXPORT.title },
+      ],
+    });
+    rebuild?.({
+      change,
+      reason: LEFT_OUT_WORDS.conflict,
+      told: {
+        taskId: LEGEND.id,
+        head: LEGEND.head,
+        on: commitId("main"),
+        branch: "main",
+        members: [],
+        at: 3,
+        practice: true,
+      },
+      carries: [],
+    });
+    const facts = at.heard.steered
+      .filter((entry) => entry.taskId === LEGEND.id)
+      .map((entry) => entry.wake.facts);
+    expect(facts).toEqual([
+      {
+        kind: "batch-rebuild",
+        head: LEGEND.head,
+        reason: "it clashes with an approved change ahead of it in line",
+        waiting: "line",
+        branch: "refs/infinitary/practice/1a2b3c4d",
+        on: practice,
+        members: [
+          { task: at.tasks.get(PARSER.id)?.key, title: PARSER.title },
+          { task: at.tasks.get(EXPORT.id)?.key, title: EXPORT.title },
+        ],
+        approval: `The captain's merge approval is kept and covers ${LEGEND.head}: impact none keeps it, with no new card.`,
+      },
+      {
+        kind: "batch-rebuild",
+        head: LEGEND.head,
+        reason: LEFT_OUT_WORDS.conflict,
+        waiting: "main",
+        branch: "main",
+        on: commitId("main"),
+        members: [],
+        approval: `The captain's merge approval is kept and covers ${LEGEND.head}: impact none keeps it, with no new card.`,
+      },
+    ]);
   });
 });
 

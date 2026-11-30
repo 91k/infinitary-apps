@@ -89,6 +89,7 @@ import {
   withBases,
   withdraw,
 } from "./line";
+import { BatchPractice } from "./practice";
 import { BatchRebuilds } from "./rebuild";
 import { BatchStories, batchTitle, trialMark } from "./stories";
 import {
@@ -183,18 +184,30 @@ export type BatchesOptions = {
    */
   addressMoved: (change: BatchChange, reason: string) => void;
   /**
-   * A change that clashes with the open batch, left out of it or waiting in
-   * line (`reason`), and its crewmate rebuilds it on that batch's version
-   * now (docs/forge.md, "A change rebuilt on an open batch"): it hears so
-   * once per version of the change and set of changes in the batch, with
-   * the batch's branch, version and changes. Absent, nobody hears it.
+   * A change that clashes (`reason`), and its crewmate rebuilds it now: on
+   * the open batch's version when it clashes with that batch, left out of
+   * it or waiting in line (docs/forge.md, "A change rebuilt on an open
+   * batch"), or, while it waits in line, on a practice version of the next
+   * batch or the default branch (`BatchRebuild.practice`, "A change rebuilt
+   * while it waits"). It hears so once per version of the change and set of
+   * changes the version to rebuild on carries, with where to fetch that
+   * version and those changes. Absent, nobody hears it.
    */
   rebuild?: (facts: {
     change: Pick<BatchChange, "taskId" | "head">;
     reason: string;
     told: BatchRebuild;
-    open: OpenBatch;
+    /** The open batch, where one is open. */
+    open?: OpenBatch;
+    /** The changes the version to rebuild on carries, in order, with their titles. */
+    carries: { taskId: string; title: string }[];
   }) => void;
+  /**
+   * Whether passes practice the next batch's combine while changes wait in
+   * line, and tell each clashing change's crewmate to rebuild it now
+   * (docs/forge.md, "A change rebuilt while it waits"). It needs `rebuild`.
+   */
+  practice?: boolean;
   /** A batch of several is held: the first mate hears it once. */
   held: (held: BatchHeld) => void;
   /**
@@ -257,6 +270,7 @@ export class Batches {
   private readonly readings = new Map<string, BatchChecksReading>();
 
   private readonly rebuilds: BatchRebuilds;
+  private readonly practice: BatchPractice;
   private readonly stories: BatchStories;
 
   constructor(private readonly options: BatchesOptions) {
@@ -265,6 +279,13 @@ export class Batches {
       record: (repoId) => this.record(repoId),
       save: (repoId, record) => this.save(repoId, record),
       stillAt: (repo) => this.stillAt(repo),
+    });
+    this.practice = new BatchPractice({
+      options,
+      record: (repoId) => this.record(repoId),
+      save: (repoId, record) => this.save(repoId, record),
+      stillAt: (repo) => this.stillAt(repo),
+      tellOpen: (repoId, change, reason) => this.rebuilds.tellRebuild(repoId, change, reason),
     });
     this.stories = new BatchStories({ options, label: (repo, open) => this.label(repo, open) });
   }
@@ -690,6 +711,7 @@ export class Batches {
       record = await this.recombine(repo, record, "none");
     await this.rebuilds.tryLine(repo);
     this.clashesEnded(repoId);
+    if (this.options.practice) await this.practice.run(repo);
   }
 
   /** A kept approval covers a version only at its approved repository. */

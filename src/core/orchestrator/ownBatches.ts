@@ -196,7 +196,8 @@ export function createOwnBatches(owners: {
         },
       });
     },
-    rebuild: ({ change, reason, told, open }) => {
+    practice: true,
+    rebuild: ({ change, reason, told, open, carries }) => {
       // The approval stays kept: the rebuilt version is declared as its repair.
       const kept = approval(change.taskId, change.head);
       const front = kept ? standingAuthorization(tasks.get(change.taskId)?.delivery) : undefined;
@@ -204,12 +205,14 @@ export function createOwnBatches(owners: {
       if (!front) return;
       const repoId = tasks.get(change.taskId)?.repoId;
       const repo = repoId ? owners.repos.get(repoId) : undefined;
+      // A practice version is no batch's: it names no pull request.
+      const batch = told.practice ? undefined : open;
       const label =
-        repo && open.number !== undefined
+        repo && batch?.number !== undefined
           ? forgeFor(repo).label({
-              number: open.number,
-              branch: open.branch,
-              headSha: open.head,
+              number: batch.number,
+              branch: batch.branch,
+              headSha: batch.head,
               url: null,
             })
           : undefined;
@@ -219,12 +222,13 @@ export function createOwnBatches(owners: {
           head: change.head,
           reason,
           ...(label ? { change: label } : {}),
-          ...(open.url ? { url: open.url } : {}),
+          ...(batch?.url ? { url: batch.url } : {}),
+          ...(told.practice ? { waiting: told.members.length ? "line" : "main" } : {}),
           branch: told.branch,
           on: told.on,
           members: told.members.map((member) => ({
             task: tasks.get(member.taskId)?.key || member.taskId,
-            title: open.members.find((entry) => entry.taskId === member.taskId)?.title ?? "",
+            title: carries.find((entry) => entry.taskId === member.taskId)?.title ?? "",
           })),
           // i18n-exempt: served to a crewmate, never shown to a person (docs/i18n.md, "What stays English")
           approval: `The captain's merge approval is kept and covers ${candidateHead(front)}: impact none keeps it, with no new card.`,

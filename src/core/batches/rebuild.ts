@@ -2,7 +2,14 @@ import type { BatchChange, BatchRecord } from "@shared/batches";
 import type { RepoView } from "@shared/repos";
 import type { BatchesOptions } from "./batches";
 import { batchVersionIn, clashesWithBatch, LEFT_OUT_WORDS } from "./combine";
-import { builtOnBatch, declarationsOf, rebuildStands, rebuildTold, toldRebuild } from "./line";
+import {
+  builtOnBatch,
+  declarationsOf,
+  practiceStands,
+  rebuildStands,
+  rebuildTold,
+  toldRebuild,
+} from "./line";
 import { BATCH_WORDS } from "./words";
 
 /**
@@ -59,8 +66,14 @@ export class BatchRebuilds {
     for (const change of record.line) {
       if (change.onBatch || change.fix || change.after || change.base) continue;
       if (declarationsOf(record, change).length) continue;
-      const told = record.rebuilds?.find((entry) => entry.taskId === change.taskId)?.on;
-      const versions = [...new Set([told, open].filter((version) => version !== undefined))];
+      const told = record.rebuilds?.find((entry) => entry.taskId === change.taskId);
+      const versions = [
+        ...new Set(
+          [told?.on, ...(told?.earlier ?? []).map((entry) => entry.on), open].filter(
+            (version) => version !== undefined,
+          ),
+        ),
+      ];
       if (versions.length === 0) continue;
       const key = `built:${change.taskId}:${change.head}:${versions.join(",")}`;
       if (tried.has(key)) continue;
@@ -131,17 +144,14 @@ export class BatchRebuilds {
 
   /**
    * Whether every change a rebuilt version was built on still stands where
-   * the combine carries it: in the open batch at that version, or merged at it.
+   * the combine carries it: in the open batch at that version, merged at it,
+   * or, for a practice version, waiting in line at it ahead of the next batch.
    */
   private batchStands(record: BatchRecord, onBatch: NonNullable<BatchChange["onBatch"]>): boolean {
-    return onBatch.members.every(
-      (carried) =>
-        record.open?.members.some(
-          (member) => member.taskId === carried.taskId && member.head === carried.head,
-        ) ||
-        record.receipts.some(
-          (receipt) => receipt.taskId === carried.taskId && receipt.head === carried.head,
-        ),
+    return practiceStands(
+      record,
+      onBatch.members,
+      record.line.map(({ taskId, head }) => ({ taskId, head })),
     );
   }
 
@@ -173,6 +183,12 @@ export class BatchRebuilds {
     const saved = this.host.save(repoId, told.record);
     if (!told.fresh || !saved.open) return;
     this.host.options.taskNote(change.taskId, BATCH_WORDS.rebuild(reason, told.told.on));
-    this.host.options.rebuild?.({ change, reason, told: told.told, open: saved.open });
+    this.host.options.rebuild?.({
+      change,
+      reason,
+      told: told.told,
+      open: saved.open,
+      carries: saved.open.members.map(({ taskId, title }) => ({ taskId, title })),
+    });
   }
 }

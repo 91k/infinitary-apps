@@ -3607,6 +3607,43 @@
                       "at": {
                         "type": "number"
                       },
+                      "practice": {
+                        "type": "boolean",
+                        "const": true
+                      },
+                      "earlier": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "on": {
+                              "type": "string"
+                            },
+                            "members": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "taskId": {
+                                    "type": "string"
+                                  },
+                                  "head": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "taskId",
+                                  "head"
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "on",
+                            "members"
+                          ]
+                        }
+                      },
                       "merged": {
                         "type": "boolean",
                         "const": true
@@ -3620,6 +3657,12 @@
                       "members",
                       "at"
                     ]
+                  }
+                },
+                "practiced": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
                   }
                 }
               },
@@ -4917,6 +4960,43 @@
                         "at": {
                           "type": "number"
                         },
+                        "practice": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "earlier": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "on": {
+                                "type": "string"
+                              },
+                              "members": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "taskId": {
+                                      "type": "string"
+                                    },
+                                    "head": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "taskId",
+                                    "head"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "on",
+                              "members"
+                            ]
+                          }
+                        },
                         "merged": {
                           "type": "boolean",
                           "const": true
@@ -4930,6 +5010,12 @@
                         "members",
                         "at"
                       ]
+                    }
+                  },
+                  "practiced": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
                     }
                   }
                 },
@@ -6575,6 +6661,43 @@
                     "at": {
                       "type": "number"
                     },
+                    "practice": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "earlier": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "on": {
+                            "type": "string"
+                          },
+                          "members": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "taskId": {
+                                  "type": "string"
+                                },
+                                "head": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "taskId",
+                                "head"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "on",
+                          "members"
+                        ]
+                      }
+                    },
                     "merged": {
                       "type": "boolean",
                       "const": true
@@ -6588,6 +6711,12 @@
                     "members",
                     "at"
                   ]
+                }
+              },
+              "practiced": {
+                "type": "array",
+                "items": {
+                  "type": "string"
                 }
               }
             },
@@ -14007,6 +14136,43 @@
                     "at": {
                       "type": "number"
                     },
+                    "practice": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "earlier": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "on": {
+                            "type": "string"
+                          },
+                          "members": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "taskId": {
+                                  "type": "string"
+                                },
+                                "head": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "taskId",
+                                "head"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "on",
+                          "members"
+                        ]
+                      }
+                    },
                     "merged": {
                       "type": "boolean",
                       "const": true
@@ -14020,6 +14186,12 @@
                     "members",
                     "at"
                   ]
+                }
+              },
+              "practiced": {
+                "type": "array",
+                "items": {
+                  "type": "string"
                 }
               }
             },

@@ -346,6 +346,7 @@
         "!src/core/claude/claudeToolSurface.test.ts",
         "!src/core/batches/combine.test.ts",
         "!src/core/batches/combine.held.test.ts",
+        "!src/core/batches/practice.test.ts",
         "!src/core/orchestrator/baseFollow.test.ts",
         "!src/core/core.boot.test.ts",
         "!src/core/core.capture.test.ts",

@@ -1,4 +1,5 @@
-import type { BatchChange } from "@shared/batches";
+import { type BatchChange, type BatchRecord, EMPTY_BATCH_RECORD } from "@shared/batches";
+import type { RepoView } from "@shared/repos";
 import { describe, expect, it } from "vitest";
 import {
   EVERY_WAY,
@@ -9,7 +10,9 @@ import {
   setup,
 } from "../../../tests/helpers/batchesHarness";
 import { BATCH_WORDS } from "./batches";
-import { LEFT_OUT_WORDS } from "./combine";
+import { type Combined, LEFT_OUT_WORDS } from "./combine";
+import { combined, enqueue } from "./line";
+import { BatchRebuilds } from "./rebuild";
 
 // Intent: INF-6147's accepted plan, piece 1, from the captain's ask that batches stop paying
 // again and again to bring a large change up to date that never gets in: a change that
@@ -266,5 +269,97 @@ describe("a change that clashes with the open batch", () => {
     expect(home.open().hold).toBeUndefined();
     expect(home.record().fixBases).toEqual({ [FIX.taskId]: held.head });
     expect(home.heard.rebuilds).toEqual([]);
+  });
+});
+
+describe("a change rebuilt while it waits", () => {
+  // Intent: INF-7484's approved plan, from the captain's ask to use the time approved changes
+  // wait for a batch to resolve their clashes: a version rebuilt on any version its crewmate
+  // was told goes right behind that version's changes, and one rebuilt on a practice version
+  // stands while the changes it carries stand in the open batch or still wait ahead in line.
+  it("reads a version rebuilt on an earlier version its crewmate was told, after a newer tell, as built on that earlier version", async () => {
+    const home = setup(EVERY_WAY, { rebuilding: true });
+    home.approve(PARSER);
+    home.approve(EXPORT);
+    await home.pass();
+    const first = home.open();
+    home.clashingOpen.add(LEGEND.head);
+    home.approve(LEGEND);
+    await home.pass();
+    home.approvals.delete("t-export");
+    await home.batches.withdraw(REPO, "t-export");
+    await home.pass();
+    await home.pass();
+    const now = home.open();
+    expect(home.heard.rebuilds.map((told) => told.on)).toEqual([first.head, now.head]);
+
+    // The crewmate rebuilt on the first version before the newer tell reached it.
+    const rebuilt = { ...LEGEND, head: "e6f708192a3b4c5d6e7f8091a2b3c4d5e6f70819", at: 8_000 };
+    home.builtOn.set(rebuilt.head, first.head);
+    await home.approve(rebuilt);
+    await home.pass();
+    expect(home.record().line.find((entry) => entry.taskId === "t-legend")?.onBatch).toEqual({
+      head: first.head,
+      members: [
+        { taskId: PARSER.taskId, head: PARSER.head },
+        { taskId: EXPORT.taskId, head: EXPORT.head },
+      ],
+    });
+  });
+
+  /** PARSER open in a batch, with `line` waiting behind it. */
+  function rebuildsOver(line: BatchChange[]) {
+    const pushed = combined(
+      enqueue(EMPTY_BATCH_RECORD, PARSER),
+      {
+        base: "9d1c7e2a4b6f8091a3c5e7d9f1b3a5c7e9d1f3b5",
+        head: "1".repeat(40),
+        members: [{ ...PARSER, commit: "1".repeat(40) }],
+        leftOut: [],
+      } satisfies Combined,
+      { branch: "infinitary-batch/31", at: 5_000 },
+    );
+    let record: BatchRecord = line.reduce(enqueue, pushed);
+    const told: { taskId: string; reason: string }[] = [];
+    const rebuilds = new BatchRebuilds({
+      options: {
+        now: () => 9_000,
+        settle: () => {},
+        taskNote: () => {},
+        rebuild: ({ change, reason }) => told.push({ taskId: change.taskId, reason }),
+        clashes: async () => false,
+      },
+      record: () => record,
+      save: (_id, next) => {
+        record = next;
+        return next;
+      },
+      stillAt: () => true,
+    });
+    return { told, tryLine: () => rebuilds.tryLine({ id: REPO } as RepoView) };
+  }
+  const PRACTICE = "8".repeat(40);
+  const rebuiltOnPractice = {
+    ...LEGEND,
+    head: "f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a",
+    onBatch: {
+      head: PRACTICE,
+      members: [
+        { taskId: PARSER.taskId, head: PARSER.head },
+        { taskId: EXPORT.taskId, head: EXPORT.head },
+      ],
+    },
+  };
+
+  it("tells a version rebuilt on a practice version nothing while the change it carries still waits ahead in line, and tells it once that change is gone", async () => {
+    const waiting = rebuildsOver([EXPORT, rebuiltOnPractice]);
+    await waiting.tryLine();
+    expect(waiting.told).toEqual([]);
+
+    const gone = rebuildsOver([rebuiltOnPractice]);
+    await gone.tryLine();
+    expect(gone.told).toEqual([
+      { taskId: LEGEND.taskId, reason: LEFT_OUT_WORDS.batchChanged(PRACTICE) },
+    ]);
   });
 });

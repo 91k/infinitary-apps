@@ -183,6 +183,48 @@ const CASES: WordsCases<OwnBatchWakeKind> = {
       words:
         'Your change at 7c3e9a1f5b2d8c4a0e6f1b9d3a7c5e2f8b4d0a6c clashes with this project\'s open batch of approved changes, #34 (https://github.com/acme/meter/pull/34): it combines with the default branch but clashes with "feat(meter): show the weekly window", an approved change ahead of it in the batch that is not merged yet. Rebuild it on that batch\'s version now rather than waiting for the batch to merge: git fetch origin infinitary-batch/3f9a0c1d, then bring only your own commits onto 9a1e4c7b2d8f0a3e6c5b1d9f7a2e4c8b0d6f3a1e, resolve the clash, run your validation again and push. That version carries, in order: MTR-12 "fix(meter): read the reset date", MTR-14 "feat(meter): show the weekly window". Declare that push with check_change conflictRepair, giving 9a1e4c7b2d8f0a3e6c5b1d9f7a2e4c8b0d6f3a1e as newBase. The captain\'s merge approval is kept and covers 7c3e9a1f5b2d8c4a0e6f1b9d3a7c5e2f8b4d0a6c: impact none keeps it, with no new card. Once its own checks pass, the rebuilt version waits right behind that batch\'s changes, joins it if the batch is combined again, and goes first in the next batch as one commit of its own difference from 9a1e4c7b2d8f0a3e6c5b1d9f7a2e4c8b0d6f3a1e. If the batch merges first with those changes, rebuild on 9a1e4c7b2d8f0a3e6c5b1d9f7a2e4c8b0d6f3a1e all the same: your current version stays out of later batches until the rebuilt one arrives. If the batch\'s changes change before it merges, you are told once to rebuild on its new version.',
     },
+    {
+      // INF-7484: a practice combine of the waiting line finds a clash with a change ahead in line.
+      name: "a waiting change that clashes with a change ahead of it in line",
+      wake: {
+        facts: {
+          kind: "batch-rebuild",
+          head: "7c3e9a1f5b2d8c4a0e6f1b9d3a7c5e2f8b4d0a6c",
+          reason:
+            'it clashes with "feat(meter): show the weekly window", an approved change ahead of it in line for the next batch',
+          waiting: "line",
+          branch: "refs/infinitary/practice/3f9a0c1d",
+          on: "9a1e4c7b2d8f0a3e6c5b1d9f7a2e4c8b0d6f3a1e",
+          members: [
+            { task: "MTR-12", title: "fix(meter): read the reset date" },
+            { task: "MTR-14", title: "feat(meter): show the weekly window" },
+          ],
+          approval:
+            "The captain's merge approval is kept and covers 7c3e9a1f5b2d8c4a0e6f1b9d3a7c5e2f8b4d0a6c: impact none keeps it, with no new card.",
+        },
+      },
+      words:
+        'Your change at 7c3e9a1f5b2d8c4a0e6f1b9d3a7c5e2f8b4d0a6c waits in line for this project\'s next batch of approved changes, and a practice combine of that batch found it clashes with the changes ahead of it: it clashes with "feat(meter): show the weekly window", an approved change ahead of it in line for the next batch. Rebuild it now rather than waiting to be left out of that batch: git fetch origin refs/infinitary/practice/3f9a0c1d, then bring only your own commits onto 9a1e4c7b2d8f0a3e6c5b1d9f7a2e4c8b0d6f3a1e, a practice version of the next batch, resolve the clash, run your validation again and push. That version carries, in order: MTR-12 "fix(meter): read the reset date", MTR-14 "feat(meter): show the weekly window". Declare that push with check_change conflictRepair, giving 9a1e4c7b2d8f0a3e6c5b1d9f7a2e4c8b0d6f3a1e as newBase. The captain\'s merge approval is kept and covers 7c3e9a1f5b2d8c4a0e6f1b9d3a7c5e2f8b4d0a6c: impact none keeps it, with no new card. Once its own checks pass, the rebuilt version goes in line right behind those changes and joins the batch that carries them as one commit of its own difference from 9a1e4c7b2d8f0a3e6c5b1d9f7a2e4c8b0d6f3a1e; if that batch forms before then, it goes in the next one. If one of those changes leaves the line or changes before then, you are told once to rebuild again.',
+    },
+    {
+      // INF-7484: a practice combine finds a waiting change no longer combines with the default branch.
+      name: "a waiting change that no longer combines with the default branch",
+      wake: {
+        facts: {
+          kind: "batch-rebuild",
+          head: "7c3e9a1f5b2d8c4a0e6f1b9d3a7c5e2f8b4d0a6c",
+          reason: "it no longer combines with the default branch as it is now",
+          waiting: "main",
+          branch: "main",
+          on: "2b8d4f6a0c1e3a5c7e9b1d3f5a7c9e1b3d5f7a9c",
+          members: [],
+          approval:
+            "The captain's merge approval is kept and covers 7c3e9a1f5b2d8c4a0e6f1b9d3a7c5e2f8b4d0a6c: impact none keeps it, with no new card.",
+        },
+      },
+      words:
+        "Your change at 7c3e9a1f5b2d8c4a0e6f1b9d3a7c5e2f8b4d0a6c waits in line for this project's next batch of approved changes, but it no longer combines with the default branch as it is now. Bring it up to date with the default branch now rather than waiting to be left out of that batch: git fetch origin main, then bring only your own commits onto 2b8d4f6a0c1e3a5c7e9b1d3f5a7c9e1b3d5f7a9c, resolve the clash, run your validation again and push. Declare that push with check_change conflictRepair, giving 2b8d4f6a0c1e3a5c7e9b1d3f5a7c9e1b3d5f7a9c as newBase. The captain's merge approval is kept and covers 7c3e9a1f5b2d8c4a0e6f1b9d3a7c5e2f8b4d0a6c: impact none keeps it, with no new card. Once its own checks pass, the new version takes this one's place in line.",
+    },
   ],
   "batch-trial-failed": [
     {

@@ -1610,7 +1610,7 @@
     {
       "from": "batches",
       "to": "git",
-      "why": "writes one commit per change, or one merge commit over an outside pull request, and pushes the batch branch"
+      "why": "writes one commit per change, or one merge commit over an outside pull request, pushes the batch branch, and publishes and deletes practice versions under a name that is no branch"
     },
     {
       "from": "batches",

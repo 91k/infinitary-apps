@@ -603,6 +603,7 @@ A phone build keeps changing things on a release when the release's view floor r
   The release run's phone job (`scripts/phone-order.ts`) looks for such a build on TestFlight: an `ios-release.yml` run whose availability job passed, also while its external testing job still runs, or a later status check of its build that passed.
   The release-notes checks start only after the phone job passes; the shared release workflow applies this order to stable releases too.
   A build Apple once confirmed stays enough, and the job does not ask Apple whether it is still on TestFlight (the captain's "A past success is enough").
+  Such a release run also tags its source commit `phone-v<version>`, which no desktop release reads, so work can wait on the phone's tags with `^phone-v` and on desktop releases with `^v[0-9]` (`docs/ios.md`, "The phone's tag").
   A major that kept views leaves the build already on TestFlight enough, so the alpha waits for nothing.
   After a major that broke views, the release crewmate dispatches `ios-release.yml` from main first, with the next phone version, and dispatches the alpha once its availability job has passed.
   The change that moves the major or the view floor is flagged earlier, by its branch check's phone contract flag, and its story carries that phone build as an after-merge step (`docs/testing.md`, "What a pull request runs").

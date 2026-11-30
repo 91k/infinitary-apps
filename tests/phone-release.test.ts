@@ -18,6 +18,7 @@ import {
   releaseVersion,
   resolveRelease,
   shareExternally,
+  tagRelease,
   waitForBuild,
 } from "../scripts/phone-release";
 import { workflowString, workflowValue } from "./helpers/releaseWorkflows";
@@ -764,3 +765,114 @@ describe("the dispatched workflow's gate", () => {
     ).toEqual([]);
   });
 });
+
+// INF-7716's plan, part 4: the release tags the source of a build Apple confirmed as
+// phone-v<version>, so work can wait on a phone tag, and the token writes nothing else.
+describe("the TestFlight tag", () => {
+  it("runs only for a release whose availability passed, and is the one job that may write", () => {
+    const job = workflow.jobs.tag;
+    expect(job.needs).toEqual(["resolve", "availability"]);
+    expect(job.permissions).toEqual({ contents: "write" });
+    expect(job.environment).toBeUndefined();
+    expect(workflow.permissions).toEqual({ contents: "read" });
+    expect(
+      Object.entries(workflow.jobs)
+        .filter(([, other]) =>
+          Object.values((other as { permissions?: object }).permissions ?? {}).includes("write"),
+        )
+        .map(([id]) => id),
+    ).toEqual(["tag"]);
+    const needs = (mode: string, availability: string) => ({
+      resolve: { result: "success", outputs: { mode } },
+      availability: { result: availability },
+    });
+    expect(eligible(job.if, { needs: needs("release", "success") })).toBe(true);
+    // A status request's skipped Mac job leaves success() false, and its source is not the build's.
+    expect(eligible(job.if, { needs: needs("status", "success") }, false)).toBe(false);
+    for (const result of ["failure", "skipped", "cancelled"])
+      expect(eligible(job.if, { needs: needs("release", result) }, false)).toBe(false);
+    expect(eligible(job.if, { needs: needs("release", "success") }, true, true)).toBe(false);
+    const step = job.steps.find((item: { run?: string }) => item.run?.includes("phone-release.ts"));
+    expect(step.run).toBe("node scripts/phone-release.ts tag");
+    const resolved = { resolve: { outputs: { version: "0.24.0", source_commit: tagSource } } };
+    expect(workflowString(step.env.PHONE_VERSION, { needs: resolved })).toBe("0.24.0");
+    expect(workflowString(step.env.SOURCE_COMMIT, { needs: resolved })).toBe(tagSource);
+  });
+
+  it("creates only refs/tags/phone-v<version> at the source commit", async () => {
+    const { request, calls } = github([[201, {}]]);
+    await expect(tagRelease(tagEnv, request)).resolves.toBe(
+      `Tagged ${tagSource} as phone-v0.24.0.`,
+    );
+    expect(calls).toEqual([
+      {
+        method: "POST",
+        url: "https://api.github.com/repos/infinitary-labs/infinitary-apps/git/refs",
+        body: { ref: "refs/tags/phone-v0.24.0", sha: tagSource },
+      },
+    ]);
+  });
+
+  it("passes when the tag already names the same commit, and fails naming both when it names another", async () => {
+    const same = github([
+      [422, {}],
+      [200, { object: { type: "commit", sha: tagSource } }],
+    ]);
+    await expect(tagRelease(tagEnv, same.request)).resolves.toBe(
+      `phone-v0.24.0 already names ${tagSource}.`,
+    );
+    expect(same.calls.map((call) => call.method)).toEqual(["POST", "GET"]);
+    const other = github([
+      [422, {}],
+      [200, { object: { type: "commit", sha: earlierSource } }],
+    ]);
+    const refusal = tagRelease(tagEnv, other.request);
+    await expect(refusal).rejects.toThrow(earlierSource);
+    await expect(refusal).rejects.toThrow(tagSource);
+    // A refused name that left no tag is not taken for an existing one.
+    const refused = github([
+      [422, {}],
+      [404, {}],
+    ]);
+    await expect(tagRelease(tagEnv, refused.request)).rejects.toThrow(
+      "reading it answered HTTP 404",
+    );
+    const denied = github([[403, {}]]);
+    await expect(tagRelease(tagEnv, denied.request)).rejects.toThrow("answered HTTP 403");
+    expect(denied.calls).toHaveLength(1);
+  });
+
+  it("writes nothing for a version or source it cannot name exactly", async () => {
+    for (const env of [
+      { ...tagEnv, PHONE_VERSION: "v0.24.0" },
+      { ...tagEnv, SOURCE_COMMIT: "7054356e12" },
+    ]) {
+      const { request, calls } = github([[201, {}]]);
+      await expect(tagRelease(env, request)).rejects.toThrow();
+      expect(calls).toEqual([]);
+    }
+  });
+});
+
+// Real commits of this project.
+const tagSource = "7054356e12548f935aa11b9c5a81e3c849c52559";
+const earlierSource = "d623a92ba591f19989b0364c2ebee17b6399d298";
+const tagEnv = {
+  PHONE_VERSION: "0.24.0",
+  SOURCE_COMMIT: tagSource,
+  GITHUB_REPOSITORY: "infinitary-labs/infinitary-apps",
+  GITHUB_TOKEN: "test-token",
+};
+function github(answers: [number, unknown][]) {
+  const calls: { method: string; url: string; body?: unknown }[] = [];
+  const request = (async (url: string, init: RequestInit) => {
+    calls.push({
+      method: String(init.method),
+      url,
+      ...(init.body ? { body: JSON.parse(String(init.body)) } : {}),
+    });
+    const [status, json] = answers.shift() ?? [500, {}];
+    return new Response(JSON.stringify(json), { status });
+  }) as unknown as typeof fetch;
+  return { request, calls };
+}

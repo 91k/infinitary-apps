@@ -477,6 +477,8 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     "ios-release.yml:preflight",
     "ios-release.yml:availability",
     "ios-release.yml:external",
+    // Its token alone may write, so it never reaches the fleet (INF-7716's plan, part 4).
+    "ios-release.yml:tag",
     // Its callers (INF-2441): main.yml, the swept batch and a Linux-only request.
     "linux-startup.yml:runtime-facts",
     // INF-2465: main's wait for the alpha cut, which main.yml alone calls;

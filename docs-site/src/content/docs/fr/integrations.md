@@ -1,5 +1,5 @@
 ---
-source: c1040610fd5cb77d
+source: 1c71b7e22ff5e51e
 title: Intégrations
 description: Connectez GitHub, GitLab, Bitbucket, Google et des serveurs MCP pour que votre second et votre équipage puissent les joindre, et choisissez ce que chacun peut faire sans vous demander.
 ---
@@ -41,7 +41,7 @@ Voir [Projets](/fr/projects/#your-github-gitlab-or-bitbucket-sign-in) pour savoi
 - **GitHub Enterprise** : vous créez une clé sur votre propre serveur et la collez ici.
 - **Bitbucket** : vous créez un jeton d’API sur votre compte Atlassian et le collez ici, pour bitbucket.org.
   Pour votre propre serveur Bitbucket Data Center, en version 8.19 ou plus récente, vous saisissez son adresse et collez un jeton d’accès HTTP que vous créez dessus, avec les autorisations Project read et Repository write.
-  Une ligne Data Center propose les mêmes actions de lecture et d’écriture, sur les chemins propres au serveur, et **Autoriser pour le reste de cette tâche** couvre un dépôt.
+  Une ligne Data Center propose les mêmes actions de lecture et d’écriture, sur les chemins propres au serveur, et **Autoriser pour cette tâche** couvre un dépôt.
 
 Chaque ligne a deux actions : l’une qui lit, et l’autre qui modifie quelque chose, comme **Modifier quelque chose sur GitHub**.
 Ce sont elles que votre second et votre équipage utilisent pour chercher des informations ou agir là-bas au-delà du travail propre à une tâche.
@@ -102,7 +102,7 @@ Aucune action ne supprime un événement d’agenda.
 Dans Drive, ils peuvent chercher dans vos fichiers, lire un fichier sous forme de texte et enregistrer un fichier dans le dossier d’une tâche, un document, une feuille de calcul ou une présentation Google étant exporté en PDF ou en fichier Office.
 Dans Docs, ils peuvent créer un document à partir d’un texte avec des titres, des listes, du gras et des liens, ajouter du texte à la fin d’un document et y remplacer des mots.
 Dans Sheets, ils peuvent lire les onglets ou les cellules d’une feuille de calcul, créer une feuille de calcul avec ses onglets et ses premières lignes, définir des cellules et ajouter des lignes après la dernière remplie.
-Chacune de ces modifications attend votre accord, et **Autoriser pour le reste de cette tâche** couvre un document ou une feuille de calcul.
+Chacune de ces modifications attend votre accord, et **Autoriser pour cette tâche** couvre un document ou une feuille de calcul.
 Aucune action ne supprime, ne déplace ni ne partage un fichier.
 
 Google peut arrêter un appel pour vous consulter d’abord, même un appel que vous avez autorisé.
@@ -174,8 +174,9 @@ Quand votre second ou un équipier utilise une action qui vous demande, Infinita
 La carte montre exactement ce qui s’exécuterait, et la raison qui a été donnée.
 
 - **Toujours autoriser** l’exécute, et cette action s’exécute ensuite sans demander jusqu’à ce que vous la changiez dans les Réglages, que vous remplaciez la connexion ou que l’action change.
-- **Autoriser pour le reste de cette tâche**, sur une demande d’équipier, l’exécute et laisse cet équipier exécuter la même action au même endroit sans demander jusqu’à la fermeture de sa tâche.
+- **Autoriser pour cette tâche**, sur une demande d’équipier, l’exécute et laisse cet équipier exécuter la même action au même endroit sans demander jusqu’à la fermeture de sa tâche.
   La carte précise quel est cet endroit, comme un dépôt sur GitHub ou les destinataires d’un message.
+  Sur GitHub, GitLab et Bitbucket, l’endroit est un projet : tout ajout ou toute modification dedans est couvert, et supprimer quoi que ce soit dedans demande toujours.
 - **Seulement cette fois** l’exécute une fois.
 - **Pas maintenant** n’exécute rien.
 

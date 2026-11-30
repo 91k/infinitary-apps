@@ -1,5 +1,5 @@
 ---
-source: c1040610fd5cb77d
+source: 1c71b7e22ff5e51e
 title: Integrações
 description: Conecte GitHub, GitLab, Bitbucket, Google e servidores MCP para que seu imediato e sua tripulação possam alcançá-los, e escolha o que cada um pode fazer sem perguntar a você.
 ---
@@ -41,7 +41,7 @@ Veja em [Projetos](/pt-br/projects/#your-github-gitlab-or-bitbucket-sign-in) com
 - **GitHub Enterprise**: você cria uma chave no seu próprio servidor e a cola aqui.
 - **Bitbucket**: você cria um token de API na sua conta da Atlassian e o cola aqui, para o bitbucket.org.
   Para o seu próprio servidor Bitbucket Data Center, versão 8.19 ou mais recente, você informa o endereço dele e cola um token de acesso HTTP que cria nele, com as permissões Project read e Repository write.
-  Uma linha do Data Center oferece as mesmas ações de leitura e escrita, nos caminhos do próprio servidor, e **Permitir pelo resto desta tarefa** vale para um repositório.
+  Uma linha do Data Center oferece as mesmas ações de leitura e escrita, nos caminhos do próprio servidor, e **Permitir nesta tarefa** vale para um repositório.
 
 Cada linha tem duas ações: uma que lê e outra que altera algo, como **Alterar algo no GitHub**.
 São elas que seu imediato e sua tripulação usam para consultar coisas ou agir ali além do trabalho da própria tarefa.
@@ -102,7 +102,7 @@ Nenhuma ação exclui um evento da agenda.
 No Drive, eles podem buscar seus arquivos, ler um arquivo como texto e salvar um arquivo na pasta de uma tarefa, com um documento, uma planilha ou uma apresentação do Google exportados como PDF ou como arquivo do Office.
 No Documentos, eles podem criar um documento a partir de um texto com títulos, listas, negrito e links, adicionar texto no fim de um documento e substituir palavras nele.
 No Planilhas, eles podem ler as abas ou as células de uma planilha, criar uma planilha com suas abas e primeiras linhas, definir células e adicionar linhas depois da última preenchida.
-Cada uma dessas alterações espera a sua aprovação, e **Permitir pelo resto desta tarefa** vale para um documento ou uma planilha.
+Cada uma dessas alterações espera a sua aprovação, e **Permitir nesta tarefa** vale para um documento ou uma planilha.
 Nenhuma ação exclui, move ou compartilha um arquivo.
 
 O Google pode parar uma chamada para perguntar a você primeiro, mesmo uma que você permitiu.
@@ -174,8 +174,9 @@ Quando seu imediato ou um tripulante usa uma ação que pergunta a você, o Infi
 O cartão mostra exatamente o que seria executado e o motivo informado.
 
 - **Sempre permitir** a executa, e a partir daí essa ação roda sem perguntar até você mudá-la em Ajustes, substituir a conexão ou a ação mudar.
-- **Permitir pelo resto desta tarefa**, quando um tripulante pergunta, a executa e deixa esse tripulante executar a mesma ação no mesmo lugar sem perguntar até a tarefa dele ser encerrada.
+- **Permitir nesta tarefa**, quando um tripulante pergunta, a executa e deixa esse tripulante executar a mesma ação no mesmo lugar sem perguntar até a tarefa dele ser encerrada.
   O cartão diz qual é o lugar, como um repositório no GitHub ou os destinatários de uma mensagem.
+  No GitHub, GitLab e Bitbucket o lugar é um projeto: vale para qualquer adição ou alteração nele, e excluir qualquer coisa nele ainda pede permissão.
 - **Só desta vez** a executa uma vez.
 - **Agora não** não executa nada.
 

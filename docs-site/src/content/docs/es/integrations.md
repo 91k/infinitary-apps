@@ -1,5 +1,5 @@
 ---
-source: c1040610fd5cb77d
+source: 1c71b7e22ff5e51e
 title: Integraciones
 description: Conecta GitHub, GitLab, Bitbucket, Google y servidores MCP para que tu primer oficial y tu tripulación puedan alcanzarlos, y elige lo que cada uno puede hacer sin preguntarte.
 ---
@@ -41,7 +41,7 @@ Consulta [Proyectos](/es/projects/#your-github-gitlab-or-bitbucket-sign-in) para
 - **GitHub Enterprise**: creas una clave en tu propio servidor y la pegas aquí.
 - **Bitbucket**: creas un token de API en tu cuenta de Atlassian y lo pegas aquí, para bitbucket.org.
   Para tu propio servidor de Bitbucket Data Center, versión 8.19 o posterior, escribes su dirección y pegas un token de acceso HTTP que creas en él, con los permisos Project read y Repository write.
-  Una fila de Data Center ofrece las mismas acciones de lectura y escritura, en las rutas propias del servidor, y **Permitir durante el resto de esta tarea** abarca un repositorio.
+  Una fila de Data Center ofrece las mismas acciones de lectura y escritura, en las rutas propias del servidor, y **Permitir para esta tarea** abarca un repositorio.
 
 Cada fila tiene dos acciones: una que lee y otra que cambia algo, como **Cambiar algo en GitHub**.
 Son las que usan tu primer oficial y tu tripulación para consultar cosas o actuar ahí más allá del trabajo propio de una tarea.
@@ -102,7 +102,7 @@ Ninguna acción elimina un evento del calendario.
 En Drive pueden buscar tus archivos, leer un archivo como texto y guardar un archivo en la carpeta de una tarea, con un documento, una hoja de cálculo o una presentación de Google exportados como PDF o como archivo de Office.
 En Documentos pueden crear un documento a partir de texto con títulos, listas, negrita y enlaces, agregar texto al final de un documento y reemplazar palabras en él.
 En Hojas de cálculo pueden leer las pestañas o las celdas de una hoja, crear una hoja con sus pestañas y primeras filas, establecer celdas y agregar filas después de la última con datos.
-Cada uno de esos cambios espera tu aprobación, y **Permitir durante el resto de esta tarea** abarca un documento o una hoja.
+Cada uno de esos cambios espera tu aprobación, y **Permitir para esta tarea** abarca un documento o una hoja.
 Ninguna acción elimina, mueve ni comparte un archivo.
 
 Google puede detener una llamada para preguntarte primero, incluso una que permitiste.
@@ -174,8 +174,9 @@ Cuando tu primer oficial o un tripulante usa una acción que te pregunta, Infini
 La tarjeta muestra exactamente lo que se ejecutaría, y el motivo que se dio.
 
 - **Permitir siempre** la ejecuta, y esa acción se ejecuta desde entonces sin preguntar hasta que la cambies en Configuración, reemplaces la conexión o la acción cambie.
-- **Permitir durante el resto de esta tarea**, en la petición de un tripulante, la ejecuta y deja que ese tripulante ejecute la misma acción en el mismo lugar sin preguntar hasta que se cierre su tarea.
+- **Permitir para esta tarea**, en la petición de un tripulante, la ejecuta y deja que ese tripulante ejecute la misma acción en el mismo lugar sin preguntar hasta que se cierre su tarea.
   La tarjeta dice cuál es el lugar, como un repositorio en GitHub o los destinatarios de un mensaje.
+  En GitHub, GitLab y Bitbucket el lugar es un proyecto: cubre cualquier adición o cambio en él, y eliminar cualquier cosa en él sigue preguntando.
 - **Solo esta vez** la ejecuta una vez.
 - **Ahora no** no ejecuta nada.
 

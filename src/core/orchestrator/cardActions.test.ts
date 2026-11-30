@@ -211,13 +211,14 @@ describe("a click on a card, as CardActions takes it", () => {
   });
 });
 
-// INF-2993, the captain's picks: Allow for the rest of this task covers "The
-// same action, kind of request and place", and "Every ask that arrives while
-// the card waits" joins that card (piece 2), so one click answers them all.
+// INF-2993, the captain's picks: Allow for this task covers one place of one
+// action (adds and changes in one repository since INF-7339 piece 1), and
+// "Every ask that arrives while the card waits" joins that card (piece 2), so
+// one click answers them all.
 describe("a crewmate's integration approval card (INF-2993)", () => {
   const SCOPE = {
-    key: "POST /repos/octo/queue-proof-4ca5",
-    words: "POST requests to octo/queue-proof-4ca5",
+    key: "changes /repos/octo/queue-proof-4ca5",
+    words: "adds and changes in octo/queue-proof-4ca5",
   };
   const SIGNATURE = '["POST, PATCH, PUT or DELETE one path","changes"]';
   function integrationAsk(id: string, path: string, scope = SCOPE, at = 1): IntegrationAsk {
@@ -323,13 +324,13 @@ describe("a crewmate's integration approval card (INF-2993)", () => {
         .filter((event) => event.kind === "note")
         .map((event) => event.text),
     ).toContain(
-      "The captain allowed write on GitHub for the rest of this task, for POST requests to octo/queue-proof-4ca5.",
+      "The captain allowed write on GitHub for the rest of this task, for adds and changes in octo/queue-proof-4ca5.",
     );
     // One click, one message naming both outcomes.
     const heard = crewmate.promptCalls.slice(prompts);
     expect(heard).toHaveLength(1);
     expect(heard[0]).toContain(
-      `${INTEGRATION_APPROVAL_WORDS.task}: your later calls of write on GitHub for POST requests to octo/queue-proof-4ca5 run at once`,
+      `${INTEGRATION_APPROVAL_WORDS.task}: your later calls of write on GitHub for adds and changes in octo/queue-proof-4ca5 run at once`,
     );
     expect(heard[0]).toContain('{"opened":"statuses"}');
   });

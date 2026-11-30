@@ -867,25 +867,31 @@ describe("Allow for the rest of this task (INF-2993)", () => {
     return { service, signIns, writes, kept, allowances, write, allow, reason };
   }
 
-  it("runs the task's later calls of the same kind to the same repository without a card, and asks for any other", async () => {
+  // INF-7339 piece 1, the captain's pick "Adds and changes inside the same
+  // place; removals ask separately".
+  it("runs the task's later adds and changes in the same repository without a card, and asks for any other", async () => {
     const f = fixture();
-    const sent = await f.allow("task-1", "POST", "/repos/Octo/Queue-Proof-4ca5/pulls");
+    const sent = await f.allow("task-1", "PUT", "/repos/Octo/Queue-Proof-4ca5/contents/a");
     expect(sent).toMatchObject({ ok: true, outcome: { kind: "ran" } });
     expect(sent.allowance).toMatchObject({
       action: "write",
-      scope: "POST /repos/octo/queue-proof-4ca5",
-      words: "POST requests to octo/queue-proof-4ca5",
+      scope: "changes /repos/octo/queue-proof-4ca5",
+      words: "adds and changes in octo/queue-proof-4ca5",
     });
     const asksBefore = f.kept.size;
-    expect(
-      await f.write("task-1", "POST", "/repos/octo/queue-proof-4ca5/statuses/0be4f05"),
-    ).not.toHaveProperty("refused");
+    for (const [method, path] of [
+      ["POST", "/repos/octo/queue-proof-4ca5/git/refs"],
+      ["PATCH", "/repos/octo/queue-proof-4ca5/issues/1"],
+    ] as const)
+      expect(await f.write("task-1", method, path)).not.toHaveProperty("refused");
     expect(f.kept.size).toBe(asksBefore);
     for (const [taskId, method, path] of [
+      ["task-1", "DELETE", "/repos/octo/queue-proof-4ca5/contents/a"],
+      ["task-1", "PATCH", "/repos/octo/queue-proof-4ca5"],
       ["task-1", "DELETE", "/repos/octo/queue-proof-4ca5"],
-      ["task-1", "POST", "/repos/octo/meter/pulls"],
+      ["task-1", "PUT", "/repos/octo/meter/contents/a"],
       ["task-1", "POST", "/repos/octo/queue-proof-4ca5/../../meter/pulls"],
-      ["task-2", "POST", "/repos/octo/queue-proof-4ca5/pulls"],
+      ["task-2", "PUT", "/repos/octo/queue-proof-4ca5/contents/a"],
     ] as const)
       expect((await f.write(taskId, method, path)).refused).toBe("refused");
     const firstmate = await f.service.call(
@@ -896,13 +902,33 @@ describe("Allow for the rest of this task (INF-2993)", () => {
       f.reason,
     );
     expect(firstmate.refused).toBe("refused");
-    expect(f.kept.size).toBe(asksBefore + 5);
+    expect(f.kept.size).toBe(asksBefore + 7);
     expect(f.writes.map((w) => `${w.by} ${w.method} ${w.path}`)).toEqual([
-      "task-1 POST /repos/Octo/Queue-Proof-4ca5/pulls",
-      "task-1 POST /repos/octo/queue-proof-4ca5/statuses/0be4f05",
+      "task-1 PUT /repos/Octo/Queue-Proof-4ca5/contents/a",
+      "task-1 POST /repos/octo/queue-proof-4ca5/git/refs",
+      "task-1 PATCH /repos/octo/queue-proof-4ca5/issues/1",
     ]);
     // The rule in Settings stays Ask: the choice kept nothing there.
     expect(f.service.view().integrations[0]?.actions.map((a) => a.rule)).toEqual(["ask", "ask"]);
+  });
+
+  it("gives a yes kept before INF-7339 no new reach: its older key matches no change now", async () => {
+    const f = fixture();
+    await f.allow("task-1", "POST", "/repos/octo/queue-proof-4ca5/pulls");
+    const [allowance] = f.allowances.get("task-1")!;
+    // The key INF-2993 kept for this yes: one method in one repository.
+    f.allowances.set("task-1", [
+      {
+        ...allowance!,
+        scope: "POST /repos/octo/queue-proof-4ca5",
+        words: "POST requests to octo/queue-proof-4ca5",
+      },
+    ]);
+    for (const [method, path] of [
+      ["POST", "/repos/octo/queue-proof-4ca5/pulls"],
+      ["PUT", "/repos/octo/queue-proof-4ca5/contents/a"],
+    ] as const)
+      expect((await f.write("task-1", method, path)).refused).toBe("refused");
   });
 
   it("ends when the action is turned off and on, its rule changes, or the account changes", async () => {

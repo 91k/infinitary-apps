@@ -216,9 +216,27 @@ export type IntegrationAsk = {
 /**
  * The calls one allowance covers (`IntegrationActionSpec.scope`): `key`
  * compares two calls, and `words` say it to the captain and the crewmate,
- * such as "POST requests to octo/repo".
+ * such as "adds and changes in octo/repo". `forge` is a forge change's place
+ * as typed facts, which the approval card words in the reader's language;
+ * only `key` decides what an allowance covers.
  */
-export type IntegrationScope = { key: string; words: string };
+export type IntegrationScope = { key: string; words: string; forge?: ForgePlace };
+
+/**
+ * Where a change through a forge's sign-in lands (INF-7339 piece 1):
+ * `changes` is a POST, PATCH or PUT inside a project, `removals` a DELETE
+ * inside it, `project` any change to the project's own path, and `outside`
+ * a path in no project or one that could leave it, kept exact.
+ */
+export type ForgePlace = {
+  size: "changes" | "removals" | "project" | "outside";
+  /** The project as its host names it, such as `octo/meterlab`; absent outside one. */
+  project?: string;
+  /** The call's path inside the project, or the whole path outside one, without its query. */
+  path: string;
+  /** A DELETE: the call removes rather than adds or changes. */
+  removes: boolean;
+};
 
 /**
  * The captain's Allow for the rest of this task (INF-2993), kept on the

@@ -2,13 +2,14 @@ import type { Card } from "@shared/cards";
 import {
   ASK_ROW_WORDS,
   allowFieldOf,
-  INTEGRATION_APPROVAL_WORDS,
+  INTEGRATION_ASK_WORDS,
+  integrationApprovalLabel,
   integrationApprovalsButtonLines,
   integrationApprovalsTitle,
   integrationApprovalTitle,
-  integrationTaskAllowLine,
 } from "@shared/integrations";
-import type { IntegrationAsk } from "@shared/writeAsk";
+import type { IntegrationAsk, IntegrationScope } from "@shared/writeAsk";
+import { WHOLE_ACTION } from "../integrations/scopes";
 import { escapeCardText } from "./cardText";
 import { HOST_CARD_PRIORITY } from "./hostCards";
 import { integrationConfirmCard } from "./integrationConfirmCard";
@@ -61,27 +62,33 @@ export function integrationApprovalCard(
     : panel
       ? "the panel's manifest"
       : "your first mate's words";
+  const forge = scope?.forge;
   return {
     id: options.id ?? `integration-ask-${ask.id}`,
     ...(task ? { taskId: task.id } : {}),
     author: "host",
     priority: HOST_CARD_PRIORITY,
-    title: integrationApprovalTitle(ask.label ?? ask.action, ask.place),
+    title: forge
+      ? forge.removes
+        ? INTEGRATION_ASK_WORDS.removalTitle(ask.place)
+        : INTEGRATION_ASK_WORDS.changeTitle(ask.place)
+      : integrationApprovalTitle(ask.label ?? ask.action, ask.place),
     // Whoever asked answers a reply under the card, and a crewmate's heads
     // with its task; a panel cannot answer one, so the first mate does.
     meta: task ? task.title : APPROVAL_CARD_META,
     answeredBy: task ? "crewmate" : "firstmate",
-    body: [
-      `<p>${asker} wants to use this action. ${effect}</p>`,
-      `<p>${text(ask.description ?? "")}</p>`,
-      `<h3>Why, in ${words}</h3><blockquote>${text(ask.reason ?? "")}</blockquote>`,
-      ...(scope ? [`<p>${integrationTaskAllowLine(text(scope.words))}</p>`] : []),
-      `<p>Always allow lasts until you change it in Settings, replace the connection, or the action changes.</p>`,
-      writeAskStrip(ask),
-    ].join(""),
+    body: scope
+      ? scopedAskBody(ask, scope)
+      : [
+          `<p>${asker} wants to use this action. ${effect}</p>`,
+          `<p>${text(ask.description ?? "")}</p>`,
+          `<h3>Why, in ${words}</h3><blockquote>${text(ask.reason ?? "")}</blockquote>`,
+          `<p>Always allow lasts until you change it in Settings, replace the connection, or the action changes.</p>`,
+          writeAskStrip(ask),
+        ].join(""),
     actions: choices.map((choice) => ({
       id: choice,
-      label: INTEGRATION_APPROVAL_WORDS[choice],
+      label: integrationApprovalLabel(choice),
       variant: choice === preferred ? "primary" : "secondary",
       default: choice === preferred,
       effect: { kind: "request_write", ask: ask.id, integration: choice },
@@ -89,6 +96,86 @@ export function integrationApprovalCard(
     status: "ready",
     createdAt: ask.at,
   };
+}
+
+/**
+ * A crewmate's ask that offers its task's yes (INF-7339 piece 1, the
+ * captain's pick "Answer in the footer"): rows naming the project, the
+ * request in plain words and the crewmate's reason, with the exact call
+ * folded; then one line beside each yes saying how far it reaches, in the
+ * order of a change card's keys (⌘1 to ⌘3), and one quiet line naming what the
+ * task's yes leaves asking. No method or path text shows until the fold
+ * opens, except the path inside the plain words.
+ */
+function scopedAskBody(ask: IntegrationAsk, scope: IntegrationScope): string {
+  const text = escapeCardText;
+  const words = INTEGRATION_ASK_WORDS;
+  const forge = scope.forge;
+  const request = !forge
+    ? text(ask.label ?? ask.action)
+    : forge.size === "project"
+      ? text(forge.removes ? words.removeProject : words.changeProject)
+      : withMono(forge.removes ? words.remove : words.addOrChange, forge.path);
+  const reach = !forge
+    ? // New files in My Drive share the whole action's empty key, not its words.
+      scope.key === WHOLE_ACTION.key && scope.words === WHOLE_ACTION.words
+      ? text(words.taskWhole)
+      : text(words.taskFor(scope.words))
+    : text(
+        forge.size === "changes"
+          ? words.taskChanges
+          : forge.size === "removals"
+            ? words.taskRemovals
+            : forge.size === "project"
+              ? words.taskProject
+              : words.taskExact,
+      );
+  const still = stillAsks([scope]);
+  return [
+    '<dl class="inf-grants" data-inf-ask-facts>',
+    forge?.project
+      ? `<dt>${text(words.project)}</dt><dd><span class="inf-mono">${text(forge.project)}</span></dd>`
+      : "",
+    `<dt>${text(words.request)}</dt><dd>${request}`,
+    `<details class="inf-grants-more" data-inf-ask-whole><summary>${text(words.whole)}</summary>`,
+    ask.description ? `<p>${text(ask.description)}</p>` : "",
+    writeAskStrip(ask),
+    "</details></dd>",
+    ask.reason ? `<dt>${text(words.reason)}</dt><dd>${text(ask.reason)}</dd>` : "",
+    "</dl>",
+    '<dl class="inf-asks-buttons" data-inf-ask-reach>',
+    `<dt>${text(integrationApprovalLabel("once"))}</dt><dd>${text(words.onceLine)}</dd>`,
+    `<dt>${text(integrationApprovalLabel("task"))}</dt><dd>${reach}</dd>`,
+    `<dt>${text(integrationApprovalLabel("always"))}</dt><dd>${text(words.alwaysLine)}</dd>`,
+    "</dl>",
+    `<p class="inf-grants-note" data-inf-ask-still>${text(still)}</p>`,
+  ].join("");
+}
+
+/**
+ * What the task's yes on these scopes leaves asking: removals when every one
+ * is an add or change in a project, adds and changes when every one is a
+ * removal there, and anything else otherwise.
+ */
+function stillAsks(scopes: readonly (IntegrationScope | undefined)[]): string {
+  const words = INTEGRATION_ASK_WORDS;
+  const sizes = new Set(scopes.map((scope) => scope?.forge?.size));
+  if (sizes.size === 1 && sizes.has("changes")) return words.stillRemovals;
+  if (sizes.size === 1 && sizes.has("removals")) return words.stillChanges;
+  return words.stillElse;
+}
+
+/**
+ * A catalog sentence with one fill, escaped as a whole: the catalog's own
+ * functions put a fill in raw, so a marker stands in for it until the
+ * sentence is escaped. Split and join, not a replacement string, so a `$`
+ * in the value stays as written.
+ */
+const FILL = "\u0000fill\u0000";
+function withMono(sentence: (fill: string) => string, value: string): string {
+  return escapeCardText(sentence(FILL))
+    .split(FILL)
+    .join(`<span class="inf-mono">${escapeCardText(value)}</span>`);
 }
 
 /**
@@ -161,14 +248,20 @@ function integrationApprovalsCard(
       `<ol class="inf-asks">${rows.join("")}<li class="inf-asks-tally" data-of="${ASK_ROW_WORDS.of}" data-ticked="${ASK_ROW_WORDS.ticked}"></li></ol>`,
       '<dl class="inf-asks-buttons">',
       ...legend.map(
-        ({ choice, words }) => `<dt>${INTEGRATION_APPROVAL_WORDS[choice]}</dt><dd>${words}</dd>`,
+        ({ choice, words }) =>
+          `<dt>${escapeCardText(integrationApprovalLabel(choice))}</dt><dd>${words}</dd>`,
       ),
       "</dl>",
+      ...(scoped
+        ? [
+            `<p class="inf-grants-note" data-inf-ask-still>${text(stillAsks(listed.map((ask) => ask.scope)))}</p>`,
+          ]
+        : []),
       `<p class="inf-muted">Calls run oldest first, each once, with your ${place} sign-in.</p>`,
     ].join(""),
     actions: choices.map((choice) => ({
       id: choice,
-      label: INTEGRATION_APPROVAL_WORDS[choice],
+      label: integrationApprovalLabel(choice),
       variant: choice === preferred ? "primary" : "secondary",
       default: choice === preferred,
       effect: { kind: "request_write", ask: first.id, integration: choice },

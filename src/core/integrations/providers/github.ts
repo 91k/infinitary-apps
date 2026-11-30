@@ -156,7 +156,7 @@ export function githubIntegration(
   // Data Center) speaks its own REST API.
   const dialect = apiDialectAt(kind, host) ?? kind;
   const api = KIND_API[dialect];
-  // Allow for the rest of this task covers one kind of request to one repository or project.
+  // Allow for this task covers adds and changes in one repository or project; removals and the project itself ask apart.
   const scope = api ? forgeScope(dialect) : undefined;
   const actions =
     api && scope

@@ -771,25 +771,93 @@ export function integrationNoticeRefusal(name: string): string {
 }
 
 /**
- * The app's approval card buttons, shared with keyboard journeys. `task`
- * is the allowance for the rest of the asking task (INF-2993), offered only
- * on a crewmate's ask.
+ * The app's approval card buttons in English: an unsafe data reader's card
+ * (`forgeApprovalCard.ts`) draws them as they are, the crew's click wake
+ * names `task` from here, and keyboard journeys press them. `task` is the
+ * allowance for the rest of the asking task (INF-2993), offered only on a
+ * crewmate's ask; an integration approval card draws each in the reader's
+ * language instead (`integrationApprovalLabel`).
  */
 export const INTEGRATION_APPROVAL_WORDS = {
   always: "Always allow",
-  task: "Allow for the rest of this task",
+  task: "Allow for this task",
   once: "Only this time",
   deny: "Not now",
 } as const;
 export type IntegrationApprovalChoice = keyof typeof INTEGRATION_APPROVAL_WORDS;
 
-/**
- * The approval card's one line on what Allow for the rest of this task
- * covers (INF-2993), given the place's words, already escaped for HTML.
- */
-export function integrationTaskAllowLine(covers: string): string {
-  return `${INTEGRATION_APPROVAL_WORDS.task} lets this crewmate run this action for ${covers} without asking, until the task closes.`;
+/** An approval card's button as the card draws it, in the app's language. */
+export function integrationApprovalLabel(choice: IntegrationApprovalChoice): string {
+  if (choice === "always") return m.integrationsAskAlways();
+  if (choice === "task") return m.integrationsAskTask();
+  if (choice === "once") return m.integrationsAskOnce();
+  return m.integrationsAskDeny();
 }
+
+/**
+ * The words of a crewmate's approval card for one call (INF-7339, the
+ * captain's pick "Answer in the footer"): the rows naming what is asked,
+ * one line per yes saying how far it reaches beside the label saying how
+ * long it lasts, and one quiet line naming what still asks.
+ */
+export const INTEGRATION_ASK_WORDS = {
+  changeTitle: (place: string) => m.integrationsAskChangeTitle({ place }),
+  removalTitle: (place: string) => m.integrationsAskRemovalTitle({ place }),
+  get project() {
+    return m.integrationsAskProject();
+  },
+  get request() {
+    return m.integrationsAskRequest();
+  },
+  get reason() {
+    return m.integrationsAskReason();
+  },
+  addOrChange: (path: string) => m.integrationsAskAddOrChange({ path }),
+  remove: (path: string) => m.integrationsAskRemove({ path }),
+  get changeProject() {
+    return m.integrationsAskChangeProject();
+  },
+  get removeProject() {
+    return m.integrationsAskRemoveProject();
+  },
+  get whole() {
+    return m.integrationsAskWhole();
+  },
+  /** Each yes's reach, beside its label. */
+  get onceLine() {
+    return m.integrationsAskOnceLine();
+  },
+  get taskChanges() {
+    return m.integrationsAskTaskChanges();
+  },
+  get taskRemovals() {
+    return m.integrationsAskTaskRemovals();
+  },
+  get taskProject() {
+    return m.integrationsAskTaskProject();
+  },
+  get taskExact() {
+    return m.integrationsAskTaskExact();
+  },
+  get taskWhole() {
+    return m.integrationsAskTaskWhole();
+  },
+  /** A scope that names its own place, in the English words the crew is also told. */
+  taskFor: (covers: string) => m.integrationsAskTaskFor({ covers }),
+  get alwaysLine() {
+    return m.integrationsAskAlwaysLine();
+  },
+  /** What a task yes leaves asking. */
+  get stillRemovals() {
+    return m.integrationsAskStillRemovals();
+  },
+  get stillChanges() {
+    return m.integrationsAskStillChanges();
+  },
+  get stillElse() {
+    return m.integrationsAskStillElse();
+  },
+};
 
 /**
  * One approval card listing several asks of one task to one connection

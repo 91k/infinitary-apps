@@ -74,9 +74,14 @@ The service keeps its exact checked input as an `IntegrationAsk` on the crewmate
 The first mate's calls follow the same rule (INF-1108): it has no task, so its card is a host card with no task, the host files that card's own row (`TaskService.capture.fileHostCardTask`), and the ask, marked `by: "firstmate"`, waits on it with the reason marked as the first mate's words.
 The buttons are Always allow, Only this time and Not now; reads highlight Always allow, while changes and sends highlight Only this time.
 Always allow runs the call and saves its action's grant; Only this time runs it once and leaves Asks you; Not now refuses the call without running it.
-A crewmate's ask also offers Allow for the rest of this task, between Only this time and Always allow, with one line saying what it covers (INF-2993).
-It covers the same action, the same kind of request and the same place, which the kind reads from the call's checked input (`IntegrationActionSpec.scope`, `src/core/integrations/scopes.ts`).
-GitHub and GitHub Enterprise use the method and the repository (`/repos/{owner}/{repo}`, in lower case), and GitLab the method and the project (`/projects/{id}`); a path outside one, or one with a dot segment or an escaped slash that could leave it, is its own place, exactly as written without its query.
+A crewmate's ask also offers Allow for this task, between Only this time and Always allow (INF-2993).
+It covers the same action in the same place, which the kind reads from the call's checked input (`IntegrationActionSpec.scope`, `src/core/integrations/scopes.ts`).
+A forge's change (GitHub, GitHub Enterprise, GitLab, Bitbucket and Bitbucket Data Center) has one of four places (INF-7339 piece 1, `ForgePlace`): any POST, PATCH or PUT inside one project; any DELETE inside it; the project's own path, with its exact method; and a path outside a project, or one with a dot segment or an escaped slash that could leave it, exactly as written without its query.
+A project is a repository (`/repos/{owner}/{repo}`, `/repositories/{workspace}/{repo}`, `projects/{KEY}/repos/{slug}`, in lower case) or a GitLab project (`/projects/{id}`); a read keeps one method in one project.
+The keys inside a project begin with a word no older key has (`changes`, `removals`, `project`), so a yes kept before them covers no call it did not cover then.
+A crewmate's card that offers Allow for this task is drawn in the captain's language with its answer beside the footer (the captain's pick "Answer in the footer"): rows name the project, the request in plain words (Add or change and the path inside the project) and the crewmate's reason; the exact call, the action's description and the sign-in line fold under The whole request, so no method or request text shows until it opens.
+A list under the rows gives each yes one line on how far it reaches, in the order of a change card's keys (⌘1 to ⌘3): Only this time, this one request; Allow for this task, any add or change in this project, or any removal, the same kind of request to the project itself, or to this address; Always allow, every use of the action from any task until removed in Settings.
+One muted line names what the task's yes leaves asking, such as Deleting anything in it still asks; a removal's card is titled apart (Allow a removal on GitHub?).
 Calendar's `create_event` and `update_event` use the calendar, primary when omitted, and whom `send_updates` notifies; Gmail's `send_message` uses its recipients, to and cc together in any order.
 Every other action, and every MCP server's, is covered whole on its connection.
 The choice runs the call and keeps an `IntegrationAllowance` on the task (`delivery.integrationAllowances`), bound to the connection reference, the action's signature and the action's rule mark (`rule-marks.json`, renewed by every change of the action's rule or switch, Always allow's click included).
@@ -89,6 +94,7 @@ A crewmate's ask that arrives while an unanswered approval card of its task wait
 Each row leads with the ask's action and its exact input, then the crewmate's reason, and carries an Allow box, ticked as the card comes (`allowFieldOf`, one question per row so a row that joins comes ticked): the captain asked that a selection read positive.
 A ticked row has a bar on its left; an unticked one loses it and is struck through, and a tally under the rows counts the ticked ones (`.inf-asks` in the frame stylesheet).
 The buttons keep the one-ask card's words, and a legend under the tally says what each does to the rows (`integrationApprovalsButtonLines`).
+When every row offers Allow for this task, the one-ask card's muted line follows the legend: Deleting anything in it still asks when every row is an add or change in a project, and Anything else still asks otherwise.
 A click answers exactly the asks the offer it showed listed: a click on an older offer of the card is refused as `action-changed` and the card shows its current list.
 The click takes every listed ask before the first runs; a row unticked is refused with `NOT_ALLOWED_WHY`, and the others run once each, oldest first, with the choice; a row the click carries no reading of stays allowed.
 One `write-answered` steer names every outcome of that click, the waiting asks an allowance ran included (`also`).
@@ -341,7 +347,7 @@ Drive's actions (`drive.ts`, INF-7009) all read, and none deletes, trashes, move
 `read_file` reads `read_file_content`, cut after 100,000 characters with `cut` and the whole length, and says so when Drive reads no text from a file.
 `save_file` reads the file's facts first (`get_file_metadata`), then `download_file_content`: an ordinary file byte for byte, and a Google Doc, Sheet or Slides deck exported as PDF, or as Word, Excel or PowerPoint when `as` names it.
 It refuses a folder, another of Google's own types, and a file past 25 MB, Gmail's own attachment limit, before downloading it and again once an export arrives; like `save_attachment` it declares `delivers: "file"`, and the service saves it the same way.
-Docs' actions (`docs.ts`) and Sheets' (`sheets.ts`), INF-7010, make and change files, and none deletes, clears, moves or shares one; every change starts at Asks you, and Allow for the rest of this task covers one doc or one spreadsheet by its id, or new ones in one folder (`googleFileScope`, `newGoogleFileScope`, `scopes.ts`).
+Docs' actions (`docs.ts`) and Sheets' (`sheets.ts`), INF-7010, make and change files, and none deletes, clears, moves or shares one; every change starts at Asks you, and Allow for this task covers one doc or one spreadsheet by its id, or new ones in one folder (`googleFileScope`, `newGoogleFileScope`, `scopes.ts`).
 `create_document` is Drive's `create_file` with the text as Markdown, which Drive imports into a Doc's own headings, lists, bold and links; `append_to_document` is Docs' `update_doc` inserting plain text at the body's end, and `replace_in_document` its `replaceAllText`, answering how many places changed.
 `read_sheet` reads Sheets' `get_spreadsheet` for the tabs and their sizes when no range is named, and `get_values` for a range in A1 notation, as the sheet shows the values, cut after 100,000 characters.
 `create_spreadsheet` is Drive's `create_file` for an empty Sheet, then Sheets' `update_spreadsheet` naming its tabs and `update_formulas` entering its first rows; once Drive made the file, a later step that fails is answered with the new sheet and `incomplete`, so the crew never makes a second.
@@ -396,13 +402,13 @@ These kinds declare no Automation events, and their sign-ins stay with the proje
 The signed-in bitbucket.org host is the `bitbucket` integration, one row named Bitbucket over `ForgeSignIns` and its per-host file and health, like GitLab's public row (`docs/forge.md`, "Bitbucket sign-in and projects").
 The Bitbucket chip opens the key form for an Atlassian API token, naming the scopes to tick.
 The row shows its account and health, with `read` and `write`, action switches, the Paused switch, Check now, and Sign out and remove, using the same gateway and captain approval as GitLab's row.
-Its paths are relative to `/2.0`, its page size is `pagelen`, and Allow for the rest of this task covers one kind of request to one repository (`/repositories/{workspace}/{repo}`, without case).
+Its paths are relative to `/2.0`, its page size is `pagelen`, and Allow for this task covers adds and changes in one repository (`/repositories/{workspace}/{repo}`, without case), with removals and the repository itself asking apart.
 A task reaches bitbucket.org through the gateway's account route with no project, so even a write to its own repository asks; its own project's calls go through `github_read` and `github_write` (`docs/forge.md`, "On Bitbucket").
 Bitbucket's runs are not events an Automation rule looks at.
 The app's own pull requests, checks and merges on Bitbucket use the same sign-in (`docs/forge.md`, "Bitbucket pull requests").
 A typed `bitbucket:bitbucket.org` arrival opens its form like GitLab's.
 A Bitbucket Data Center server is a `bitbucket` row named by its host, signed in with an HTTP access token through the same form's address field (`docs/forge.md`, "Bitbucket Data Center").
-Its `read` and `write` take the server's own REST paths, starting with `/rest/`, its page size is `limit`, and Allow for the rest of this task covers one kind of request to one repository (`projects/{KEY}/repos/{slug}`, or a person's own `~slug`, keyed by their user slug, without case), whichever of the server's APIs a path names (`docs/forge.md`, "On Bitbucket Data Center").
+Its `read` and `write` take the server's own REST paths, starting with `/rest/`, its page size is `limit`, and Allow for this task covers adds and changes in one repository, with removals and the repository itself asking apart (`projects/{KEY}/repos/{slug}`, or a person's own `~slug`, keyed by their user slug, without case), whichever of the server's APIs a path names (`docs/forge.md`, "On Bitbucket Data Center").
 
 ## The inbox
 

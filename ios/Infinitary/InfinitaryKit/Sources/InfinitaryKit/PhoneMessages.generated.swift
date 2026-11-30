@@ -1344,6 +1344,31 @@ public enum PhoneMessages {
     public static func `handoverStoppingTitle`(`from`: String) -> String { PhoneWords.format("handoverStoppingTitle", [`from`]) }
     public static func `handoverWontStopText`(`to`: String) -> String { PhoneWords.format("handoverWontStopText", [`to`]) }
     public static func `handoverWontStopTitle`(`from`: String) -> String { PhoneWords.format("handoverWontStopTitle", [`from`]) }
+    public static func `integrationsAskAddOrChange`(`path`: String) -> String { PhoneWords.format("integrationsAskAddOrChange", [`path`]) }
+    public static func `integrationsAskAlways`() -> String { PhoneWords.format("integrationsAskAlways", []) }
+    public static func `integrationsAskAlwaysLine`() -> String { PhoneWords.format("integrationsAskAlwaysLine", []) }
+    public static func `integrationsAskChangeProject`() -> String { PhoneWords.format("integrationsAskChangeProject", []) }
+    public static func `integrationsAskChangeTitle`(`place`: String) -> String { PhoneWords.format("integrationsAskChangeTitle", [`place`]) }
+    public static func `integrationsAskDeny`() -> String { PhoneWords.format("integrationsAskDeny", []) }
+    public static func `integrationsAskOnce`() -> String { PhoneWords.format("integrationsAskOnce", []) }
+    public static func `integrationsAskOnceLine`() -> String { PhoneWords.format("integrationsAskOnceLine", []) }
+    public static func `integrationsAskProject`() -> String { PhoneWords.format("integrationsAskProject", []) }
+    public static func `integrationsAskReason`() -> String { PhoneWords.format("integrationsAskReason", []) }
+    public static func `integrationsAskRemovalTitle`(`place`: String) -> String { PhoneWords.format("integrationsAskRemovalTitle", [`place`]) }
+    public static func `integrationsAskRemove`(`path`: String) -> String { PhoneWords.format("integrationsAskRemove", [`path`]) }
+    public static func `integrationsAskRemoveProject`() -> String { PhoneWords.format("integrationsAskRemoveProject", []) }
+    public static func `integrationsAskRequest`() -> String { PhoneWords.format("integrationsAskRequest", []) }
+    public static func `integrationsAskStillChanges`() -> String { PhoneWords.format("integrationsAskStillChanges", []) }
+    public static func `integrationsAskStillElse`() -> String { PhoneWords.format("integrationsAskStillElse", []) }
+    public static func `integrationsAskStillRemovals`() -> String { PhoneWords.format("integrationsAskStillRemovals", []) }
+    public static func `integrationsAskTask`() -> String { PhoneWords.format("integrationsAskTask", []) }
+    public static func `integrationsAskTaskChanges`() -> String { PhoneWords.format("integrationsAskTaskChanges", []) }
+    public static func `integrationsAskTaskExact`() -> String { PhoneWords.format("integrationsAskTaskExact", []) }
+    public static func `integrationsAskTaskFor`(`covers`: String) -> String { PhoneWords.format("integrationsAskTaskFor", [`covers`]) }
+    public static func `integrationsAskTaskProject`() -> String { PhoneWords.format("integrationsAskTaskProject", []) }
+    public static func `integrationsAskTaskRemovals`() -> String { PhoneWords.format("integrationsAskTaskRemovals", []) }
+    public static func `integrationsAskTaskWhole`() -> String { PhoneWords.format("integrationsAskTaskWhole", []) }
+    public static func `integrationsAskWhole`() -> String { PhoneWords.format("integrationsAskWhole", []) }
     public static func `integrationsClientFileNotTaken`(`name`: String) -> String { PhoneWords.format("integrationsClientFileNotTaken", [`name`]) }
     public static func `integrationsConfirmKeeps`(`asker`: String) -> String { PhoneWords.format("integrationsConfirmKeeps", [`asker`]) }
     public static func `integrationsConfirmNotNow`() -> String { PhoneWords.format("integrationsConfirmNotNow", []) }
@@ -6300,6 +6325,31 @@ extension PhoneWords {
         "handoverStoppingTitle": ["from"],
         "handoverWontStopText": ["to"],
         "handoverWontStopTitle": ["from"],
+        "integrationsAskAddOrChange": ["path"],
+        "integrationsAskAlways": [],
+        "integrationsAskAlwaysLine": [],
+        "integrationsAskChangeProject": [],
+        "integrationsAskChangeTitle": ["place"],
+        "integrationsAskDeny": [],
+        "integrationsAskOnce": [],
+        "integrationsAskOnceLine": [],
+        "integrationsAskProject": [],
+        "integrationsAskReason": [],
+        "integrationsAskRemovalTitle": ["place"],
+        "integrationsAskRemove": ["path"],
+        "integrationsAskRemoveProject": [],
+        "integrationsAskRequest": [],
+        "integrationsAskStillChanges": [],
+        "integrationsAskStillElse": [],
+        "integrationsAskStillRemovals": [],
+        "integrationsAskTask": [],
+        "integrationsAskTaskChanges": [],
+        "integrationsAskTaskExact": [],
+        "integrationsAskTaskFor": ["covers"],
+        "integrationsAskTaskProject": [],
+        "integrationsAskTaskRemovals": [],
+        "integrationsAskTaskWhole": [],
+        "integrationsAskWhole": [],
         "integrationsClientFileNotTaken": ["name"],
         "integrationsConfirmKeeps": ["asker"],
         "integrationsConfirmNotNow": [],

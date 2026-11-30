@@ -44256,6 +44256,686 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `${from} has not stopped`;
   }
+  function integrationsAskAddOrChange(input2) {
+    const path = input2.path;
+    switch (currentLanguage()) {
+      case "ar":
+        return `إضافة ${path} أو تغييره`;
+      case "de":
+        return `${path} hinzufügen oder ändern`;
+      case "es":
+        return `Añadir o cambiar ${path}`;
+      case "fr":
+        return `Ajouter ou modifier ${path}`;
+      case "ja":
+        return `${path} を追加または変更`;
+      case "ko":
+        return `${path} 추가 또는 변경`;
+      case "pt-BR":
+        return `Adicionar ou alterar ${path}`;
+      case "zh-Hans":
+        return `添加或更改 ${path}`;
+      case "zh-Hant":
+        return `新增或變更 ${path}`;
+      case "en-XA":
+        return `[Åðð öŕ çĥáñĝé ${path} ~~~~~]`;
+      case "ar-XB":
+        return `‮Add or change ‬${path}`;
+    }
+    return `Add or change ${path}`;
+  }
+  function integrationsAskAlways() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `السماح دائمًا`;
+      case "de":
+        return `Immer erlauben`;
+      case "es":
+        return `Permitir siempre`;
+      case "fr":
+        return `Toujours autoriser`;
+      case "ja":
+        return `常に許可`;
+      case "ko":
+        return `항상 허용`;
+      case "pt-BR":
+        return `Sempre permitir`;
+      case "zh-Hans":
+        return `始终允许`;
+      case "zh-Hant":
+        return `一律允許`;
+      case "en-XA":
+        return `[Åļŵáýš áļļöŵ ~~~~]`;
+      case "ar-XB":
+        return `‮Always allow‬`;
+    }
+    return `Always allow`;
+  }
+  function integrationsAskAlwaysLine() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `كل استخدام لهذا الإجراء، من أي مهمة، حتى تزيله من الإعدادات`;
+      case "de":
+        return `Jede Nutzung dieser Aktion, aus jeder Aufgabe, bis du es in den Einstellungen entfernst`;
+      case "es":
+        return `Cada uso de esta acción, desde cualquier tarea, hasta que lo quites en Ajustes`;
+      case "fr":
+        return `Chaque utilisation de cette action, depuis n’importe quelle tâche, jusqu’à son retrait dans les Réglages`;
+      case "ja":
+        return `このアクションのすべての使用。どのタスクからでも、設定で削除するまで`;
+      case "ko":
+        return `이 작업의 모든 사용. 어느 작업에서든, 설정에서 제거할 때까지`;
+      case "pt-BR":
+        return `Todo uso desta ação, de qualquer tarefa, até ser removido em Ajustes`;
+      case "zh-Hans":
+        return `此操作的每次使用，来自任何任务，直到在设置中移除`;
+      case "zh-Hant":
+        return `此動作的每次使用，來自任何任務，直到在設定中移除`;
+      case "en-XA":
+        return `[Éṽéŕý ûšé öƒ ţĥîš áçţîöñ, ƒŕöɱ áñý ţášķ, ûñţîļ ŕéɱöṽéð îñ Šéţţîñĝš ~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Every use of this action, from any task, until removed in Settings‬`;
+    }
+    return `Every use of this action, from any task, until removed in Settings`;
+  }
+  function integrationsAskChangeProject() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تغيير إعدادات المشروع نفسه`;
+      case "de":
+        return `Die Einstellungen des Projekts selbst ändern`;
+      case "es":
+        return `Cambiar la configuración del propio proyecto`;
+      case "fr":
+        return `Modifier les réglages du projet lui-même`;
+      case "ja":
+        return `プロジェクト自体の設定を変更`;
+      case "ko":
+        return `프로젝트 자체의 설정 변경`;
+      case "pt-BR":
+        return `Alterar as configurações do próprio projeto`;
+      case "zh-Hans":
+        return `更改项目本身的设置`;
+      case "zh-Hant":
+        return `變更專案本身的設定`;
+      case "en-XA":
+        return `[Çĥáñĝé ţĥé þŕöĵéçţ’š öŵñ šéţţîñĝš ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Change the project’s own settings‬`;
+    }
+    return `Change the project’s own settings`;
+  }
+  function integrationsAskChangeTitle(input2) {
+    const place = input2.place;
+    switch (currentLanguage()) {
+      case "ar":
+        return `هل تسمح بتغيير على ${place}؟`;
+      case "de":
+        return `Eine Änderung auf ${place} erlauben?`;
+      case "es":
+        return `¿Permitir un cambio en ${place}?`;
+      case "fr":
+        return `Autoriser une modification sur ${place} ?`;
+      case "ja":
+        return `${place} での変更を許可しますか？`;
+      case "ko":
+        return `${place}에서 변경을 허용할까요?`;
+      case "pt-BR":
+        return `Permitir uma alteração no ${place}?`;
+      case "zh-Hans":
+        return `允许在 ${place} 上进行更改吗？`;
+      case "zh-Hant":
+        return `允許在 ${place} 上進行變更嗎？`;
+      case "en-XA":
+        return `[Åļļöŵ á çĥáñĝé öñ ${place}? ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Allow a change on ‬${place}‮?‬`;
+    }
+    return `Allow a change on ${place}?`;
+  }
+  function integrationsAskDeny() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `ليس الآن`;
+      case "de":
+        return `Nicht jetzt`;
+      case "es":
+        return `Ahora no`;
+      case "fr":
+        return `Pas maintenant`;
+      case "ja":
+        return `今はしない`;
+      case "ko":
+        return `나중에`;
+      case "pt-BR":
+        return `Agora não`;
+      case "zh-Hans":
+        return `暂不`;
+      case "zh-Hant":
+        return `暫時不要`;
+      case "en-XA":
+        return `[Ñöţ ñöŵ ~~~]`;
+      case "ar-XB":
+        return `‮Not now‬`;
+    }
+    return `Not now`;
+  }
+  function integrationsAskOnce() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `هذه المرة فقط`;
+      case "de":
+        return `Nur dieses Mal`;
+      case "es":
+        return `Solo esta vez`;
+      case "fr":
+        return `Cette fois seulement`;
+      case "ja":
+        return `今回のみ`;
+      case "ko":
+        return `이번만`;
+      case "pt-BR":
+        return `Só desta vez`;
+      case "zh-Hans":
+        return `仅此一次`;
+      case "zh-Hant":
+        return `僅此一次`;
+      case "en-XA":
+        return `[Öñļý ţĥîš ţîɱé ~~~~~]`;
+      case "ar-XB":
+        return `‮Only this time‬`;
+    }
+    return `Only this time`;
+  }
+  function integrationsAskOnceLine() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `هذا الطلب وحده`;
+      case "de":
+        return `Nur diese eine Anfrage`;
+      case "es":
+        return `Solo esta solicitud`;
+      case "fr":
+        return `Cette seule requête`;
+      case "ja":
+        return `このリクエストのみ`;
+      case "ko":
+        return `이 요청 하나만`;
+      case "pt-BR":
+        return `Só esta solicitação`;
+      case "zh-Hans":
+        return `仅这一个请求`;
+      case "zh-Hant":
+        return `僅這一個請求`;
+      case "en-XA":
+        return `[Ţĥîš öñé ŕéǫûéšţ ~~~~~~]`;
+      case "ar-XB":
+        return `‮This one request‬`;
+    }
+    return `This one request`;
+  }
+  function integrationsAskProject() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `المشروع`;
+      case "de":
+        return `Projekt`;
+      case "es":
+        return `Proyecto`;
+      case "fr":
+        return `Projet`;
+      case "ja":
+        return `プロジェクト`;
+      case "ko":
+        return `프로젝트`;
+      case "pt-BR":
+        return `Projeto`;
+      case "zh-Hans":
+        return `项目`;
+      case "zh-Hant":
+        return `專案`;
+      case "en-XA":
+        return `[Þŕöĵéçţ ~~~]`;
+      case "ar-XB":
+        return `‮Project‬`;
+    }
+    return `Project`;
+  }
+  function integrationsAskReason() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `سبب عضو الطاقم`;
+      case "de":
+        return `Grund des Crewmitglieds`;
+      case "es":
+        return `Motivo del tripulante`;
+      case "fr":
+        return `Raison du membre d’équipage`;
+      case "ja":
+        return `クルーの理由`;
+      case "ko":
+        return `크루원의 이유`;
+      case "pt-BR":
+        return `Motivo do tripulante`;
+      case "zh-Hans":
+        return `船员的理由`;
+      case "zh-Hant":
+        return `船員的理由`;
+      case "en-XA":
+        return `[Çŕéŵɱáţé’š ŕéášöñ ~~~~~~]`;
+      case "ar-XB":
+        return `‮Crewmate’s reason‬`;
+    }
+    return `Crewmate’s reason`;
+  }
+  function integrationsAskRemovalTitle(input2) {
+    const place = input2.place;
+    switch (currentLanguage()) {
+      case "ar":
+        return `هل تسمح بحذف على ${place}؟`;
+      case "de":
+        return `Ein Entfernen auf ${place} erlauben?`;
+      case "es":
+        return `¿Permitir una eliminación en ${place}?`;
+      case "fr":
+        return `Autoriser une suppression sur ${place} ?`;
+      case "ja":
+        return `${place} での削除を許可しますか？`;
+      case "ko":
+        return `${place}에서 삭제를 허용할까요?`;
+      case "pt-BR":
+        return `Permitir uma remoção no ${place}?`;
+      case "zh-Hans":
+        return `允许在 ${place} 上进行删除吗？`;
+      case "zh-Hant":
+        return `允許在 ${place} 上進行刪除嗎？`;
+      case "en-XA":
+        return `[Åļļöŵ á ŕéɱöṽáļ öñ ${place}? ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Allow a removal on ‬${place}‮?‬`;
+    }
+    return `Allow a removal on ${place}?`;
+  }
+  function integrationsAskRemove(input2) {
+    const path = input2.path;
+    switch (currentLanguage()) {
+      case "ar":
+        return `حذف ${path}`;
+      case "de":
+        return `${path} entfernen`;
+      case "es":
+        return `Eliminar ${path}`;
+      case "fr":
+        return `Supprimer ${path}`;
+      case "ja":
+        return `${path} を削除`;
+      case "ko":
+        return `${path} 삭제`;
+      case "pt-BR":
+        return `Remover ${path}`;
+      case "zh-Hans":
+        return `删除 ${path}`;
+      case "zh-Hant":
+        return `刪除 ${path}`;
+      case "en-XA":
+        return `[Ŕéɱöṽé ${path} ~~~]`;
+      case "ar-XB":
+        return `‮Remove ‬${path}`;
+    }
+    return `Remove ${path}`;
+  }
+  function integrationsAskRemoveProject() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `حذف المشروع`;
+      case "de":
+        return `Das Projekt löschen`;
+      case "es":
+        return `Eliminar el proyecto`;
+      case "fr":
+        return `Supprimer le projet`;
+      case "ja":
+        return `プロジェクトを削除`;
+      case "ko":
+        return `프로젝트 삭제`;
+      case "pt-BR":
+        return `Excluir o projeto`;
+      case "zh-Hans":
+        return `删除项目`;
+      case "zh-Hant":
+        return `刪除專案`;
+      case "en-XA":
+        return `[Ðéļéţé ţĥé þŕöĵéçţ ~~~~~~]`;
+      case "ar-XB":
+        return `‮Delete the project‬`;
+    }
+    return `Delete the project`;
+  }
+  function integrationsAskRequest() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الطلب`;
+      case "de":
+        return `Anfrage`;
+      case "es":
+        return `Solicitud`;
+      case "fr":
+        return `Requête`;
+      case "ja":
+        return `リクエスト`;
+      case "ko":
+        return `요청`;
+      case "pt-BR":
+        return `Solicitação`;
+      case "zh-Hans":
+        return `请求`;
+      case "zh-Hant":
+        return `請求`;
+      case "en-XA":
+        return `[Ŕéǫûéšţ ~~~]`;
+      case "ar-XB":
+        return `‮Request‬`;
+    }
+    return `Request`;
+  }
+  function integrationsAskStillChanges() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إضافة أي شيء فيه أو تغييره لا يزال يطلب إذنك.`;
+      case "de":
+        return `Darin etwas hinzuzufügen oder zu ändern, fragt weiterhin.`;
+      case "es":
+        return `Añadir o cambiar cualquier cosa en él sigue preguntando.`;
+      case "fr":
+        return `Ajouter ou modifier quoi que ce soit dedans demande toujours.`;
+      case "ja":
+        return `その中の追加や変更は引き続き確認します。`;
+      case "ko":
+        return `그 안의 추가나 변경은 계속 확인합니다.`;
+      case "pt-BR":
+        return `Adicionar ou alterar qualquer coisa nele ainda pede permissão.`;
+      case "zh-Hans":
+        return `在其中添加或更改任何内容仍会询问。`;
+      case "zh-Hant":
+        return `在其中新增或變更任何內容仍會詢問。`;
+      case "en-XA":
+        return `[Åððîñĝ öŕ çĥáñĝîñĝ áñýţĥîñĝ îñ îţ šţîļļ ášķš. ~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Adding or changing anything in it still asks.‬`;
+    }
+    return `Adding or changing anything in it still asks.`;
+  }
+  function integrationsAskStillElse() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أي شيء آخر لا يزال يطلب إذنك.`;
+      case "de":
+        return `Alles andere fragt weiterhin.`;
+      case "es":
+        return `Todo lo demás sigue preguntando.`;
+      case "fr":
+        return `Tout le reste demande toujours.`;
+      case "ja":
+        return `それ以外は引き続き確認します。`;
+      case "ko":
+        return `그 밖의 것은 계속 확인합니다.`;
+      case "pt-BR":
+        return `Todo o resto ainda pede permissão.`;
+      case "zh-Hans":
+        return `其他一切仍会询问。`;
+      case "zh-Hant":
+        return `其他一切仍會詢問。`;
+      case "en-XA":
+        return `[Åñýţĥîñĝ éļšé šţîļļ ášķš. ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Anything else still asks.‬`;
+    }
+    return `Anything else still asks.`;
+  }
+  function integrationsAskStillRemovals() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `حذف أي شيء فيه لا يزال يطلب إذنك.`;
+      case "de":
+        return `Etwas darin zu löschen, fragt weiterhin.`;
+      case "es":
+        return `Eliminar cualquier cosa en él sigue preguntando.`;
+      case "fr":
+        return `Supprimer quoi que ce soit dedans demande toujours.`;
+      case "ja":
+        return `その中の削除は引き続き確認します。`;
+      case "ko":
+        return `그 안의 삭제는 계속 확인합니다.`;
+      case "pt-BR":
+        return `Excluir qualquer coisa nele ainda pede permissão.`;
+      case "zh-Hans":
+        return `删除其中任何内容仍会询问。`;
+      case "zh-Hant":
+        return `刪除其中任何內容仍會詢問。`;
+      case "en-XA":
+        return `[Ðéļéţîñĝ áñýţĥîñĝ îñ îţ šţîļļ ášķš. ~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Deleting anything in it still asks.‬`;
+    }
+    return `Deleting anything in it still asks.`;
+  }
+  function integrationsAskTask() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `السماح لهذه المهمة`;
+      case "de":
+        return `Für diese Aufgabe erlauben`;
+      case "es":
+        return `Permitir para esta tarea`;
+      case "fr":
+        return `Autoriser pour cette tâche`;
+      case "ja":
+        return `このタスクで許可`;
+      case "ko":
+        return `이 작업에 허용`;
+      case "pt-BR":
+        return `Permitir nesta tarefa`;
+      case "zh-Hans":
+        return `在此任务中允许`;
+      case "zh-Hant":
+        return `在此任務中允許`;
+      case "en-XA":
+        return `[Åļļöŵ ƒöŕ ţĥîš ţášķ ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Allow for this task‬`;
+    }
+    return `Allow for this task`;
+  }
+  function integrationsAskTaskChanges() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أي إضافة أو تغيير في هذا المشروع`;
+      case "de":
+        return `Jedes Hinzufügen oder Ändern in diesem Projekt`;
+      case "es":
+        return `Cualquier adición o cambio en este proyecto`;
+      case "fr":
+        return `Tout ajout ou toute modification dans ce projet`;
+      case "ja":
+        return `このプロジェクト内の追加や変更すべて`;
+      case "ko":
+        return `이 프로젝트의 모든 추가 또는 변경`;
+      case "pt-BR":
+        return `Qualquer adição ou alteração neste projeto`;
+      case "zh-Hans":
+        return `此项目中的任何添加或更改`;
+      case "zh-Hant":
+        return `此專案中的任何新增或變更`;
+      case "en-XA":
+        return `[Åñý áðð öŕ çĥáñĝé îñ ţĥîš þŕöĵéçţ ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Any add or change in this project‬`;
+    }
+    return `Any add or change in this project`;
+  }
+  function integrationsAskTaskExact() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `النوع نفسه من الطلبات إلى هذا العنوان`;
+      case "de":
+        return `Dieselbe Art von Anfrage an diese Adresse`;
+      case "es":
+        return `El mismo tipo de solicitud a esta dirección`;
+      case "fr":
+        return `Le même type de requête à cette adresse`;
+      case "ja":
+        return `このアドレスへの同じ種類のリクエスト`;
+      case "ko":
+        return `이 주소에 대한 같은 종류의 요청`;
+      case "pt-BR":
+        return `O mesmo tipo de solicitação a este endereço`;
+      case "zh-Hans":
+        return `对此地址的同类请求`;
+      case "zh-Hant":
+        return `對此位址的同類請求`;
+      case "en-XA":
+        return `[Ţĥé šáɱé ķîñð öƒ ŕéǫûéšţ ţö ţĥîš áððŕéšš ~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The same kind of request to this address‬`;
+    }
+    return `The same kind of request to this address`;
+  }
+  function integrationsAskTaskFor(input2) {
+    const covers = input2.covers;
+    switch (currentLanguage()) {
+      case "ar":
+        return `هذا الإجراء لـ ${covers}`;
+      case "de":
+        return `Diese Aktion für ${covers}`;
+      case "es":
+        return `Esta acción para ${covers}`;
+      case "fr":
+        return `Cette action pour ${covers}`;
+      case "ja":
+        return `${covers} に対するこのアクション`;
+      case "ko":
+        return `${covers}에 대한 이 작업`;
+      case "pt-BR":
+        return `Esta ação para ${covers}`;
+      case "zh-Hans":
+        return `针对 ${covers} 的此操作`;
+      case "zh-Hant":
+        return `針對 ${covers} 的此動作`;
+      case "en-XA":
+        return `[Ţĥîš áçţîöñ ƒöŕ ${covers} ~~~~~~]`;
+      case "ar-XB":
+        return `‮This action for ‬${covers}`;
+    }
+    return `This action for ${covers}`;
+  }
+  function integrationsAskTaskProject() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `النوع نفسه من الطلبات إلى المشروع نفسه`;
+      case "de":
+        return `Dieselbe Art von Anfrage an das Projekt selbst`;
+      case "es":
+        return `El mismo tipo de solicitud al propio proyecto`;
+      case "fr":
+        return `Le même type de requête au projet lui-même`;
+      case "ja":
+        return `プロジェクト自体への同じ種類のリクエスト`;
+      case "ko":
+        return `프로젝트 자체에 대한 같은 종류의 요청`;
+      case "pt-BR":
+        return `O mesmo tipo de solicitação ao próprio projeto`;
+      case "zh-Hans":
+        return `对项目本身的同类请求`;
+      case "zh-Hant":
+        return `對專案本身的同類請求`;
+      case "en-XA":
+        return `[Ţĥé šáɱé ķîñð öƒ ŕéǫûéšţ ţö ţĥé þŕöĵéçţ îţšéļƒ ~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The same kind of request to the project itself‬`;
+    }
+    return `The same kind of request to the project itself`;
+  }
+  function integrationsAskTaskRemovals() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أي حذف في هذا المشروع`;
+      case "de":
+        return `Jedes Entfernen in diesem Projekt`;
+      case "es":
+        return `Cualquier eliminación en este proyecto`;
+      case "fr":
+        return `Toute suppression dans ce projet`;
+      case "ja":
+        return `このプロジェクト内の削除すべて`;
+      case "ko":
+        return `이 프로젝트의 모든 삭제`;
+      case "pt-BR":
+        return `Qualquer remoção neste projeto`;
+      case "zh-Hans":
+        return `此项目中的任何删除`;
+      case "zh-Hant":
+        return `此專案中的任何刪除`;
+      case "en-XA":
+        return `[Åñý ŕéɱöṽáļ îñ ţĥîš þŕöĵéçţ ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Any removal in this project‬`;
+    }
+    return `Any removal in this project`;
+  }
+  function integrationsAskTaskWhole() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `كل استخدام لهذا الإجراء`;
+      case "de":
+        return `Jede Nutzung dieser Aktion`;
+      case "es":
+        return `Cada uso de esta acción`;
+      case "fr":
+        return `Chaque utilisation de cette action`;
+      case "ja":
+        return `このアクションのすべての使用`;
+      case "ko":
+        return `이 작업의 모든 사용`;
+      case "pt-BR":
+        return `Todo uso desta ação`;
+      case "zh-Hans":
+        return `此操作的每次使用`;
+      case "zh-Hant":
+        return `此動作的每次使用`;
+      case "en-XA":
+        return `[Éṽéŕý ûšé öƒ ţĥîš áçţîöñ ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Every use of this action‬`;
+    }
+    return `Every use of this action`;
+  }
+  function integrationsAskWhole() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الطلب كاملًا`;
+      case "de":
+        return `Die ganze Anfrage`;
+      case "es":
+        return `La solicitud completa`;
+      case "fr":
+        return `La requête complète`;
+      case "ja":
+        return `リクエスト全体`;
+      case "ko":
+        return `요청 전체`;
+      case "pt-BR":
+        return `A solicitação completa`;
+      case "zh-Hans":
+        return `完整请求`;
+      case "zh-Hant":
+        return `完整請求`;
+      case "en-XA":
+        return `[Ţĥé ŵĥöļé ŕéǫûéšţ ~~~~~~]`;
+      case "ar-XB":
+        return `‮The whole request‬`;
+    }
+    return `The whole request`;
+  }
   function integrationsClientFileNotTaken(input2) {
     const name = input2.name;
     switch (currentLanguage()) {
@@ -121169,6 +121849,31 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     handoverStoppingTitle,
     handoverWontStopText,
     handoverWontStopTitle,
+    integrationsAskAddOrChange,
+    integrationsAskAlways,
+    integrationsAskAlwaysLine,
+    integrationsAskChangeProject,
+    integrationsAskChangeTitle,
+    integrationsAskDeny,
+    integrationsAskOnce,
+    integrationsAskOnceLine,
+    integrationsAskProject,
+    integrationsAskReason,
+    integrationsAskRemovalTitle,
+    integrationsAskRemove,
+    integrationsAskRemoveProject,
+    integrationsAskRequest,
+    integrationsAskStillChanges,
+    integrationsAskStillElse,
+    integrationsAskStillRemovals,
+    integrationsAskTask,
+    integrationsAskTaskChanges,
+    integrationsAskTaskExact,
+    integrationsAskTaskFor,
+    integrationsAskTaskProject,
+    integrationsAskTaskRemovals,
+    integrationsAskTaskWhole,
+    integrationsAskWhole,
     integrationsClientFileNotTaken,
     integrationsConfirmKeeps,
     integrationsConfirmNotNow,
@@ -125012,6 +125717,31 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "handoverStoppingTitle": ["from"],
     "handoverWontStopText": ["to"],
     "handoverWontStopTitle": ["from"],
+    "integrationsAskAddOrChange": ["path"],
+    "integrationsAskAlways": [],
+    "integrationsAskAlwaysLine": [],
+    "integrationsAskChangeProject": [],
+    "integrationsAskChangeTitle": ["place"],
+    "integrationsAskDeny": [],
+    "integrationsAskOnce": [],
+    "integrationsAskOnceLine": [],
+    "integrationsAskProject": [],
+    "integrationsAskReason": [],
+    "integrationsAskRemovalTitle": ["place"],
+    "integrationsAskRemove": ["path"],
+    "integrationsAskRemoveProject": [],
+    "integrationsAskRequest": [],
+    "integrationsAskStillChanges": [],
+    "integrationsAskStillElse": [],
+    "integrationsAskStillRemovals": [],
+    "integrationsAskTask": [],
+    "integrationsAskTaskChanges": [],
+    "integrationsAskTaskExact": [],
+    "integrationsAskTaskFor": ["covers"],
+    "integrationsAskTaskProject": [],
+    "integrationsAskTaskRemovals": [],
+    "integrationsAskTaskWhole": [],
+    "integrationsAskWhole": [],
     "integrationsClientFileNotTaken": ["name"],
     "integrationsConfirmKeeps": ["asker"],
     "integrationsConfirmNotNow": [],

@@ -1315,6 +1315,12 @@
 "handoverStoppingTitle" = "正在停止 %1$@ 的背景工作";
 "handoverWontStopText" = "%1$@ 已請它儲存並停止，但它仍佔用著你儲存的工作。「立即停止」會直接結束它，不再等待。沒有做任何變更。";
 "handoverWontStopTitle" = "%1$@ 沒有停止";
+"integrationsAheadAllow" = "允許";
+"integrationsAheadExact" = "對 %1$@ 的同類請求";
+"integrationsAheadExample" = "範例請求";
+"integrationsAheadNeeds" = "這項工作需要";
+"integrationsAheadNote" = "你的同意涵蓋已勾選的各行，直到此任務關閉。其他任何操作仍會詢問。";
+"integrationsAheadTitle" = "允許此任務使用 %1$@ 嗎？";
 "integrationsAskAddOrChange" = "新增或變更 %1$@";
 "integrationsAskAlways" = "一律允許";
 "integrationsAskAlwaysHere" = "在這裡一律允許";

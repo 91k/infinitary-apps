@@ -1,4 +1,10 @@
 {
+  "integrationsAheadAllow": "Autoriser",
+  "integrationsAheadExact": "Le même type de requête à {path}",
+  "integrationsAheadExample": "La requête d’exemple",
+  "integrationsAheadNeeds": "Le travail a besoin de",
+  "integrationsAheadNote": "Votre oui couvre les lignes cochées jusqu’à la fermeture de cette tâche. Tout le reste demande toujours.",
+  "integrationsAheadTitle": "Autoriser cette tâche à utiliser {place} ?",
   "integrationsAskAddOrChange": "Ajouter ou modifier {path}",
   "integrationsAskAlways": "Toujours autoriser",
   "integrationsAskAlwaysHere": "Toujours autoriser ici",

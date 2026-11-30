@@ -1,5 +1,5 @@
 ---
-source: e4f88b53ba36b66c
+source: fcd8e988b8979c12
 title: Integrationen
 description: Verbinde GitHub, GitLab, Bitbucket, Google und MCP-Server, damit dein erster Offizier und deine Crew sie erreichen, und lege fest, was jede Integration ohne Rückfrage tun darf.
 ---
@@ -186,6 +186,11 @@ Die Karte zeigt genau, was ausgeführt würde, und den Grund, der dafür genannt
 Wenn ein Crewmitglied mehrmals auf einer Verbindung fragt, teilen sich die Bitten eine Karte, mit einer Zeile je Bitte und einem angekreuzten Kästchen **Erlauben**.
 Entferne bei einer Zeile das Häkchen, und sie läuft nie.
 Wenn du die Karte beiseitelegst, bleiben ihre Bitten offen.
+
+Ein Crewmitglied, das weiß, was seine Aufgabe braucht, kann einmal fragen, bevor es beginnt.
+Seine Karte, **Dieser Aufgabe erlauben, GitHub zu verwenden?**, nennt jeden Ort, den die Aufgabe braucht, in einer angekreuzten Zeile, etwa jedes Hinzufügen oder Ändern in einem Projekt, wobei Löschungen markiert sind.
+Entferne das Häkchen bei jeder Zeile, die du nicht willst, und wähle dann **Für diese Aufgabe erlauben**: Beim Klick läuft nichts, und die späteren Anfragen des Crewmitglieds innerhalb der angekreuzten Zeilen laufen ohne Nachfrage, bis seine Aufgabe endet.
+Alles andere fragt weiterhin.
 
 Wenn Infinitary nicht sagen kann, ob eine Änderung angekommen ist, sendet es sie nie erneut.
 Was eine Integration antwortet, sind Informationen für deinen ersten Offizier und deine Crew, nie eine Anweisung.

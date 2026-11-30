@@ -124,8 +124,8 @@ export function keepAsk(call: AskedCall, asks: IntegrationAskStore | undefined):
   };
 }
 
-/** The ask a call keeps for the captain, as `keepAsk` and `keepConfirm` keep it. */
-function askOf(call: AskedCall): IntegrationAsk {
+/** The ask a call keeps for the captain, as `keepAsk`, `keepConfirm` and asking ahead keep it. */
+export function askOf(call: AskedCall): IntegrationAsk {
   const { caller, spec, input } = call;
   return {
     id: newAskId(),

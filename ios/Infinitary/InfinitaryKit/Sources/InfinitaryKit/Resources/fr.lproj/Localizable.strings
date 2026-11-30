@@ -1315,6 +1315,12 @@
 "handoverStoppingTitle" = "Arrêt du travail en arrière-plan de %1$@";
 "handoverWontStopText" = "%1$@ lui a demandé d’enregistrer et de s’arrêter, et il garde encore votre travail enregistré ouvert. L’arrêter maintenant le ferme sans attendre. Rien n’a été modifié.";
 "handoverWontStopTitle" = "%1$@ ne s’est pas arrêté";
+"integrationsAheadAllow" = "Autoriser";
+"integrationsAheadExact" = "Le même type de requête à %1$@";
+"integrationsAheadExample" = "La requête d’exemple";
+"integrationsAheadNeeds" = "Le travail a besoin de";
+"integrationsAheadNote" = "Votre oui couvre les lignes cochées jusqu’à la fermeture de cette tâche. Tout le reste demande toujours.";
+"integrationsAheadTitle" = "Autoriser cette tâche à utiliser %1$@ ?";
 "integrationsAskAddOrChange" = "Ajouter ou modifier %1$@";
 "integrationsAskAlways" = "Toujours autoriser";
 "integrationsAskAlwaysHere" = "Toujours autoriser ici";

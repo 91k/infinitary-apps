@@ -1315,6 +1315,12 @@
 "handoverStoppingTitle" = "Parando o trabalho em segundo plano do %1$@";
 "handoverWontStopText" = "O %1$@ pediu que ele salvasse e parasse, e ele ainda mantém seu trabalho salvo aberto. Parar agora o encerra sem esperar. Nada foi alterado.";
 "handoverWontStopTitle" = "O %1$@ não parou";
+"integrationsAheadAllow" = "Permitir";
+"integrationsAheadExact" = "O mesmo tipo de solicitação a %1$@";
+"integrationsAheadExample" = "A solicitação de exemplo";
+"integrationsAheadNeeds" = "O trabalho precisa de";
+"integrationsAheadNote" = "Seu sim cobre as linhas marcadas até esta tarefa ser fechada. Todo o resto continua perguntando.";
+"integrationsAheadTitle" = "Permitir que esta tarefa use %1$@?";
 "integrationsAskAddOrChange" = "Adicionar ou alterar %1$@";
 "integrationsAskAlways" = "Sempre permitir";
 "integrationsAskAlwaysHere" = "Sempre permitir aqui";

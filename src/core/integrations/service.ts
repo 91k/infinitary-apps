@@ -22,15 +22,11 @@ import { type Fence, fenced, fencedAnswer } from "@shared/outsideData";
 import type { PanelIntegrationUse } from "@shared/personal/contracts";
 import { undeclaredIntegrationMessage } from "@shared/personal/manifest";
 import type { KeptOutsideData } from "@shared/savedOutsideData";
-import type {
-  IntegrationAllowance,
-  IntegrationAsk,
-  IntegrationScope,
-  WriteAskOutcome,
-} from "@shared/writeAsk";
+import type { WriteAskOutcome } from "@shared/writeAsk";
 import type { LegacyCalls } from "../storage/outsideDataScrub";
 import { APP_EVENTS, appEventSource } from "./appEvents";
-import type { IntegrationAskSent, IntegrationAskStore, IntegrationAskTaken } from "./askStore";
+import { AHEAD_WORDS, type AheadAnswer, askAhead } from "./askAhead";
+import type { IntegrationAskSent, IntegrationAskTaken } from "./askStore";
 import {
   type IntegrationActionSpec,
   type IntegrationAnswer,
@@ -38,7 +34,6 @@ import {
   type IntegrationCaller,
   type IntegrationConfirmed,
   type IntegrationConnection,
-  type IntegrationEventFilter,
   type IntegrationEventSpec,
   type IntegrationLook,
   IntegrationOutcomeUnknown,
@@ -53,13 +48,20 @@ import {
   READER_WORDS,
   type ReaderRule,
 } from "./readerReach";
-import type { IntegrationSettings, IntegrationSettingsStore } from "./store";
+import {
+  type IntegrationListen,
+  IntegrationRefusal,
+  type IntegrationsServiceOptions,
+  isIntegrationAnswer,
+  type PanelIntegrationsReach,
+  type TaskIntegrations,
+} from "./serviceTypes";
+import type { IntegrationSettings } from "./store";
 import {
   actionSignature,
   IntegrationYeses,
   lastingYes,
   NO_LASTING_YES,
-  type OpenTaskAllowances,
   PLACE_TOO_LONG,
   scopeOf,
   type YesRow,
@@ -75,69 +77,18 @@ import {
  * actions are off - are this service's, in `IntegrationSettingsStore`.
  */
 
+export {
+  type IntegrationListen,
+  IntegrationRefusal,
+  type IntegrationsServiceOptions,
+  isIntegrationAnswer,
+  type PanelIntegrationsReach,
+  type TaskIntegrations,
+} from "./serviceTypes";
+
 function yesRow(row: Row): YesRow {
   return { id: row.connection.id, ref: row.ref, actions: row.connection.actions };
 }
-
-export type IntegrationsServiceOptions = {
-  bindings: readonly IntegrationBinding[];
-  store: IntegrationSettingsStore;
-  /**
-   * An unapproved action is kept with its reason and exact input - on the
-   * caller's task, or for the first mate on the row the host files - the
-   * host presents its card and the captain's choice takes it once.
-   */
-  asks?: IntegrationAskStore;
-  /**
-   * Which conversation received fenced words, and when (`OutsideReads`):
-   * a call's caller, and the first mate for a rule's events.
-   */
-  reads?: {
-    note: (reader: string, at: number) => void;
-    /** A file from outside a task's call saved, by its kept name, so it goes when due. */
-    saved?: (reader: string, file: string, label: string, at: number) => void;
-  };
-  /**
-   * A panel received fenced words of a kind kept for a while
-   * (`IntegrationBinding.kept`), by the fence's label: its store keys not
-   * rewritten in that kind's days go, and the captain's delete empties its
-   * store (`PanelOutsideData`).
-   */
-  panelReads?: (panel: string, label: string, at: number) => void;
-  /**
-   * Saves a file an action delivers (`IntegrationActionSpec.delivers`) into
-   * the calling task's hand-over folder, on whichever computer runs it, and
-   * answers its kept name and path there. `refusal` says why that task
-   * cannot take one now - its computer needs an update - before anything
-   * runs. Absent, such an action is refused.
-   */
-  files?: {
-    refusal: (taskId: string) => string | undefined;
-    save: (taskId: string, name: string, bytes: Buffer) => Promise<{ file: string; path: string }>;
-  };
-  /**
-   * Unsafe data readers (docs/agents-reach.md, "An unsafe data reader"):
-   * which tasks are readers, and the host's record of the first time one
-   * held something of the captain's (`TaskDeliveries.markReaderHolds`),
-   * named by the integration it came from. Absent, no task is a reader.
-   */
-  readers?: {
-    is: (taskId: string) => boolean;
-    holds: (taskId: string, what: string) => void;
-  };
-  /**
-   * The captain's delete of words from outside (`SavedOutsideData.deleteNow`),
-   * which a removed connection whose kind keeps them for days starts: what
-   * agents read through it may not outlive the connection (docs/integrations.md,
-   * "Google"). It covers every kept kind, as the Settings delete does.
-   */
-  deleteOutside?: () => Promise<unknown>;
-  now?: () => number;
-  /** Each open task's Allow for this task, for Settings' list (INF-7339 piece 2). */
-  openAllowances?: () => readonly OpenTaskAllowances[];
-  /** The whole view, after every change (`inf:integrations`). */
-  push?: (view: IntegrationsView) => void;
-};
 
 /**
  * A connection with its kind's binding, its settings and its reference:
@@ -148,74 +99,6 @@ type Row = {
   connection: IntegrationConnection;
   settings: IntegrationSettings;
   ref: string;
-};
-
-/**
- * One task's reach, as its crewmate's command asks it
- * (`infinitary-integrations-axi`): this service's `forTask` on this Mac, and
- * on a computer that runs work the home asked each time (`SessionHost`,
- * docs/integrations.md "On a computer that runs work"); or, for an unsafe
- * data reader, as its two typed tools ask it (`forReader`). `signal` ends a
- * wait the command could no longer answer.
- */
-export type TaskIntegrations = {
-  list: (signal?: AbortSignal) => Promise<Record<string, unknown>[]>;
-  show: (
-    name: string,
-    signal?: AbortSignal,
-  ) => Promise<Record<string, unknown> | IntegrationAnswer>;
-  call: (
-    name: string,
-    action: string,
-    input: unknown,
-    signal?: AbortSignal,
-    reason?: string,
-  ) => Promise<IntegrationAnswer>;
-};
-
-/**
- * One panel's reach (`forPanel`): the verbs a crewmate's command has, over
- * only the connections, actions and events its manifest names, plus `look`
- * for the events it hears.
- */
-export type PanelIntegrationsReach = {
-  list: () => Record<string, unknown>[];
-  show: (name: string) => Record<string, unknown> | IntegrationAnswer;
-  call: (name: string, action: string, input: unknown) => Promise<IntegrationAnswer>;
-  look: (
-    name: string,
-    event: string,
-    cursor: string | null,
-  ) => Promise<IntegrationLook | IntegrationAnswer>;
-  /** How often, in minutes, the event wants looking at; undefined when it cannot be heard. */
-  every: (name: string, event: string) => number | undefined;
-};
-
-/** Whether `show` answered a refusal's words rather than an integration's actions. */
-export function isIntegrationAnswer(
-  shown: Record<string, unknown> | IntegrationAnswer,
-): shown is IntegrationAnswer {
-  return "refused" in shown && typeof shown.text === "string";
-}
-
-/** An event an Automation rule may listen for, found by its integration's id or name. */
-export type IntegrationListen = {
-  /** The integration's id, which a rule keeps. */
-  integration: string;
-  /** Which connection the id stands for now, which a rule keeps beside it. */
-  connection: string;
-  name: string;
-  event: string;
-  label: string;
-  /** How often the app looks, in the tick's minutes. */
-  every: number;
-  /** `IntegrationEventSpec.shared`. */
-  shared?: true;
-  filters?: readonly IntegrationEventFilter[];
-  checkFilter?: IntegrationEventSpec["checkFilter"];
-  atOnce?: boolean;
-  /** Paused in Settings → Integrations: it answers no look until resumed. */
-  paused?: boolean;
 };
 
 /** A connection's reference as `referenceConnections` gives it. */
@@ -230,9 +113,6 @@ type Holder =
 
 /** A fence's random value: 64 bits, which nobody who wrote the fenced words could guess. */
 const FENCE_VALUE_BYTES = 8;
-
-/** A refusal the catalog line's caller reads as the reason. */
-export class IntegrationRefusal extends Error {}
 
 export class IntegrationsService {
   /** The sign-in waiting for the person's browser, at most one at a time. */
@@ -435,32 +315,100 @@ export class IntegrationsService {
     input: unknown,
     reason?: string,
   ): Promise<IntegrationAnswer> {
+    const checked = await this.checked(caller, name, action, input);
+    if (!("spec" in checked)) return checked;
+    const { row, view, spec, parsed } = checked;
+    if (
+      this.isReader(caller)
+        ? !this.runsForReader(row, spec)
+        : !this.covered(caller, row, spec, parsed)
+    )
+      return keepAsk(
+        {
+          ...this.asked(caller, row, view.name, spec, parsed),
+          reason: caller.kind === "panel" ? this.panelUse(caller.panel, row)?.why : reason,
+        },
+        this.options.asks,
+      );
+    const { answer } = await this.run(row, view.name, spec.name, parsed, caller);
+    if (answer.confirm)
+      return keepConfirm(
+        {
+          ...this.asked(caller, row, view.name, spec, parsed),
+          reason: caller.kind === "panel" ? this.panelUse(caller.panel, row)?.why : reason,
+        },
+        answer.confirm,
+        this.options.asks,
+      );
+    this.panelRead(caller, row, view.name, action, answer.refused ? answer.text : null);
+    return caller.kind === "firstmate" && spec.effect !== "reads" && !answer.refused
+      ? { ...answer, ran: spec.effect }
+      : answer;
+  }
+
+  /**
+   * Whether a yes already lets this call run without a card: the action
+   * Always allowed, a place Always allow here kept, or, for a task's
+   * crewmate, its task's own yes.
+   */
+  private covered(
+    caller: IntegrationCaller,
+    row: Row,
+    spec: IntegrationActionSpec,
+    input: unknown,
+  ) {
+    return (
+      this.allowed(row, spec) ||
+      this.yeses.placeAllows(row.ref, spec, input) ||
+      (caller.kind === "task" && this.yeses.taskAllows(caller.taskId, row.ref, spec, input))
+    );
+  }
+
+  /** A panel's call is counted toward its reads that keep failing, by where it reached and how it ended. */
+  private panelRead(
+    caller: IntegrationCaller,
+    row: Row,
+    place: string,
+    action: string,
+    failure: string | null,
+  ): void {
+    if (caller.kind !== "panel") return;
+    caller.panel.reads?.({ kind: "call", integration: row.connection.id, place, action }, failure);
+  }
+
+  /**
+   * Every check a call passes before a rule decides it: the connection by
+   * its name, a panel's manifest, a reader's reach, paused, the kind's own
+   * preparation, the action, Off, the input's schema and a file it would
+   * save. A row asked ahead passes the same checks.
+   */
+  private async checked(
+    caller: IntegrationCaller,
+    name: string,
+    action: string,
+    input: unknown,
+  ): Promise<
+    | { row: Row; view: IntegrationView; spec: IntegrationActionSpec; parsed: unknown }
+    | IntegrationAnswer
+  > {
     let row = this.find(name);
     if (!("connection" in row)) return row;
     if (caller.kind === "panel") {
       const unnamed = this.panelRefusal(caller.panel, row, { action });
       if (unnamed) return unnamed;
     }
-    const reader = this.isReader(caller);
-    if (reader && READER_REFUSED_KINDS.has(row.binding.kind))
+    if (this.isReader(caller) && READER_REFUSED_KINDS.has(row.binding.kind))
       return { text: READER_WORDS.forge, refused: "refused" };
     if (row.settings.paused)
       return {
         text: `${this.viewOf(row).name} is paused. The captain resumes it in Settings → Integrations.`,
         refused: "refused",
       };
-    const read = (place: string, failure: string | null) => {
-      if (caller.kind !== "panel" || !("connection" in row)) return;
-      caller.panel.reads?.(
-        { kind: "call", integration: row.connection.id, place, action },
-        failure,
-      );
-    };
     try {
       await row.binding.prepare?.(row.connection.id);
     } catch (error) {
       const text = this.redact(String(error));
-      read(this.rowName(row), text);
+      this.panelRead(caller, row, this.rowName(row), action, text);
       return { text, refused: "refused" };
     }
     row = this.find(name);
@@ -493,37 +441,27 @@ export class IntegrationsService {
       };
     const noFile = this.fileRefusal(caller, view.name, spec);
     if (noFile) return { text: noFile, refused: "refused" };
-    if (
-      reader
-        ? !this.runsForReader(row, spec)
-        : !this.allowed(row, spec) &&
-          !this.yeses.placeAllows(row.ref, spec, parsed.data) &&
-          !(
-            caller.kind === "task" &&
-            this.yeses.taskAllows(caller.taskId, row.ref, spec, parsed.data)
-          )
-    )
-      return keepAsk(
-        {
-          ...this.asked(caller, row, view.name, spec, parsed.data),
-          reason: caller.kind === "panel" ? this.panelUse(caller.panel, row)?.why : reason,
-        },
-        this.options.asks,
-      );
-    const { answer } = await this.run(row, view.name, spec.name, parsed.data, caller);
-    if (answer.confirm)
-      return keepConfirm(
-        {
-          ...this.asked(caller, row, view.name, spec, parsed.data),
-          reason: caller.kind === "panel" ? this.panelUse(caller.panel, row)?.why : reason,
-        },
-        answer.confirm,
-        this.options.asks,
-      );
-    read(view.name, answer.refused ? answer.text : null);
-    return caller.kind === "firstmate" && spec.effect !== "reads" && !answer.refused
-      ? { ...answer, ran: spec.effect }
-      : answer;
+    return { row, view, spec, parsed: parsed.data };
+  }
+
+  /**
+   * A task's crewmate asks ahead for its job's calls (INF-7339 piece 3,
+   * `askAhead`): each row is checked as its call would be and nothing runs.
+   */
+  private ahead(taskId: string, rows: unknown): Promise<AheadAnswer> {
+    const caller: IntegrationCaller = { kind: "task", taskId };
+    return askAhead(taskId, rows, {
+      reader: this.isReader(caller),
+      asks: this.options.asks,
+      check: async (one) => {
+        const checked = await this.checked(caller, one.name, one.action, one.input);
+        if (!("spec" in checked)) return { refused: checked };
+        const { row, view, spec, parsed } = checked;
+        if (this.covered(caller, row, spec, parsed))
+          return { covered: scopeOf(spec, parsed).words };
+        return { call: this.asked(caller, row, view.name, spec, parsed) };
+      },
+    });
   }
 
   /** The caller is an unsafe data reader's task (docs/agents-reach.md, "An unsafe data reader"). */
@@ -585,7 +523,7 @@ export class IntegrationsService {
     const done = (outcome: WriteAskOutcome, answer?: string): IntegrationAskSent => {
       asks?.record(taskId, ask.id, outcome);
       return {
-        ok: outcome.kind === "ran",
+        ok: outcome.kind === "ran" || outcome.kind === "allowed",
         ask,
         call: ask.action,
         place: ask.place,
@@ -595,6 +533,7 @@ export class IntegrationsService {
     };
     if (choice === "deny")
       return done({ kind: "refused", why: "The captain chose Not now. Nothing ran." });
+    if (ask.ahead && choice !== "task") return done({ kind: "refused", why: AHEAD_WORDS.onlyTask });
     if (ask.confirm && choice !== "once")
       return done({
         kind: "refused",
@@ -638,7 +577,8 @@ export class IntegrationsService {
     if (view.paused) return done({ kind: "refused", why: `${view.name} is paused` });
     if (!spec || row.settings.off?.includes(spec.name))
       return done({ kind: "refused", why: `${view.name}'s action ${ask.action} is off` });
-    if (!ask.signature || ask.signature !== actionSignature(spec))
+    const signature = ask.ahead?.signature ?? ask.signature;
+    if (!signature || signature !== actionSignature(spec))
       return done({
         kind: "refused",
         why: "The action changed since it was asked; call again with a reason.",
@@ -655,6 +595,15 @@ export class IntegrationsService {
           : { kind: "task", taskId };
     const noFile = this.fileRefusal(caller, view.name, spec);
     if (noFile) return done({ kind: "refused", why: noFile });
+    // A row asked ahead keeps its task yes, for the scope its input still names, and runs nothing.
+    if (ask.ahead) {
+      if (caller.kind !== "task" || scopeOf(spec, parsed.data).key !== ask.scope?.key)
+        return done({ kind: "refused", why: AHEAD_WORDS.scopeChanged });
+      const allowance = this.yeses.allowForTask(taskId, row.ref, spec, ask);
+      if (!allowance) return done({ kind: "refused", why: AHEAD_WORDS.notKept });
+      this.changed();
+      return { ...done({ kind: "allowed" }), allowance };
+    }
     // Always allow saves what its card said (`IntegrationAsk.always`), before the call runs.
     if (choice === "always" && ask.always === "none")
       return done({ kind: "refused", why: NO_LASTING_YES });
@@ -1037,6 +986,7 @@ Do not repeat this call; read ${name} to check what happened first.`
       show: async (name) => this.show(name),
       call: (name, action, input, _signal, reason) =>
         this.call({ kind: "task", taskId }, name, action, input, reason),
+      ahead: (rows) => this.ahead(taskId, rows),
     };
   }
 
@@ -1088,6 +1038,8 @@ Do not repeat this call; read ${name} to check what happened first.`
       },
       call: (name, action, input, _signal, reason) =>
         this.call({ kind: "task", taskId }, name, action, input, reason),
+      // A reader's task is refused there: its calls wait one at a time.
+      ahead: (rows) => this.ahead(taskId, rows),
     };
   }
 

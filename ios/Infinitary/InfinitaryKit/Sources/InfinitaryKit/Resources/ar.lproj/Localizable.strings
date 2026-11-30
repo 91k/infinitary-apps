@@ -1315,6 +1315,12 @@
 "handoverStoppingTitle" = "جارٍ إيقاف العمل في الخلفية لـ %1$@";
 "handoverWontStopText" = "طلب %1$@ منه أن يحفظ ويتوقف، ولا يزال يُبقي عملك المحفوظ مفتوحًا. يُنهيه «إيقافه الآن» دون انتظار. لم يتغير شيء.";
 "handoverWontStopTitle" = "لم يتوقف %1$@";
+"integrationsAheadAllow" = "سماح";
+"integrationsAheadExact" = "النوع نفسه من الطلبات إلى %1$@";
+"integrationsAheadExample" = "الطلب المثال";
+"integrationsAheadNeeds" = "ما تحتاجه المهمة";
+"integrationsAheadNote" = "موافقتك تشمل الأسطر المحددة حتى تُغلق هذه المهمة. أي شيء آخر سيظل يطلب إذنك.";
+"integrationsAheadTitle" = "هل تسمح لهذه المهمة باستخدام %1$@؟";
 "integrationsAskAddOrChange" = "إضافة %1$@ أو تغييره";
 "integrationsAskAlways" = "السماح دائمًا";
 "integrationsAskAlwaysHere" = "السماح دائمًا هنا";

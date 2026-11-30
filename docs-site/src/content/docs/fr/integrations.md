@@ -1,5 +1,5 @@
 ---
-source: e4f88b53ba36b66c
+source: fcd8e988b8979c12
 title: Intégrations
 description: Connectez GitHub, GitLab, Bitbucket, Google et des serveurs MCP pour que votre second et votre équipage puissent les joindre, et choisissez ce que chacun peut faire sans vous demander.
 ---
@@ -186,6 +186,11 @@ La carte montre exactement ce qui s’exécuterait, et la raison qui a été don
 Quand un équipier demande plusieurs fois sur une même connexion, les demandes partagent une seule carte, une ligne chacune avec une case **Autoriser** cochée.
 Décochez une ligne, et elle ne s’exécute jamais.
 Mettre la carte de côté laisse ses demandes en attente.
+
+Un équipier qui sait ce dont son travail a besoin peut demander une seule fois, avant de commencer.
+Sa carte, **Autoriser cette tâche à utiliser GitHub ?**, liste chaque endroit dont le travail a besoin sur une ligne cochée, comme tout ajout ou toute modification dans un projet, les suppressions étant signalées.
+Décochez toute ligne dont vous ne voulez pas, puis choisissez **Autoriser pour cette tâche** : rien ne s’exécute au clic, et les requêtes suivantes de l’équipier dans les lignes cochées s’exécutent sans demander jusqu’à la fermeture de sa tâche.
+Tout le reste demande toujours.
 
 Si Infinitary ne peut pas savoir si une modification est arrivée, il ne l’envoie jamais une seconde fois.
 Ce que répond une intégration est une information pour votre second et votre équipage, jamais une instruction.

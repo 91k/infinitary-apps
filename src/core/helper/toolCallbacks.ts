@@ -373,15 +373,23 @@ export function filesCommand(asks: TaskAsks): TaskFiles {
   });
 }
 
-export function integrationsCommand(asks: TaskAsks): TaskIntegrations {
-  return integrationsAskedOfHome((channel, input, signal) =>
-    asks.withDeadline(
-      channel,
-      (deadline) => asks.call(channel, { callId: randomUUID(), input }, deadline),
-      signal,
-    ),
+export function integrationsCommand(
+  asks: TaskAsks,
+  homeChanges?: () => readonly string[] | null,
+): TaskIntegrations {
+  return integrationsAskedOfHome(
+    (channel, input, signal) =>
+      asks.withDeadline(
+        channel,
+        (deadline) => asks.call(channel, { callId: randomUUID(), input }, deadline),
+        signal,
+      ),
+    () => listsChange(homeChanges?.() ?? null, INTEGRATIONS_ASK_AHEAD),
   );
 }
+
+/** A home that keeps rows asked ahead (`integrations-ask-ahead.md`). */
+const INTEGRATIONS_ASK_AHEAD = contractChange("integrations-ask-ahead");
 
 /**
  * The secrets a task's command lists here (docs/secrets.md, "Current

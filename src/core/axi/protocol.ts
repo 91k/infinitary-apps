@@ -48,14 +48,20 @@ export type ChannelAnswer = Omit<BrowserAnswer, "image">;
 /**
  * The integrations' operations a command may ask for (docs/integrations.md,
  * "How a crewmate reaches them"): the roster, one integration's actions,
- * and one call - `IntegrationsService`'s, for this task, nothing more.
+ * one call, and one ask ahead - `IntegrationsService`'s, for this task, nothing more.
  */
-export type IntegrationOp = "integrations.list" | "integrations.show" | "integrations.call";
+export type IntegrationOp =
+  | "integrations.list"
+  | "integrations.show"
+  | "integrations.call"
+  | "integrations.ahead";
 
 export type IntegrationOpInput = {
   "integrations.list": Record<string, never>;
   "integrations.show": { name: string };
   "integrations.call": { name: string; action: string; input: unknown; reason?: string };
+  /** Ask ahead (docs/integrations.md, "Asking ahead"): the rows as the crewmate gave them. */
+  "integrations.ahead": { rows: unknown };
 };
 
 /**

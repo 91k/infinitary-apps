@@ -7,7 +7,7 @@ type IntegrationWireAnswer = ReturnType<typeof integrationAnswerSchema.parse>;
 
 /** What a computer that runs work asks its home for the integrations command, by work request. */
 export type AskHomeForIntegrations = (
-  channel: "inf:work:integrations" | "inf:work:use-integration",
+  channel: "inf:work:integrations" | "inf:work:use-integration" | "inf:work:ask-integrations-ahead",
   input: object,
   signal?: AbortSignal,
 ) => Promise<unknown>;
@@ -22,9 +22,15 @@ export type AskHomeForIntegrations = (
  * command's `signal` ends a wait it could no longer answer: one never sent
  * then is not sent when the home returns.
  */
-export function integrationsAskedOfHome(ask: AskHomeForIntegrations): TaskIntegrations {
+export function integrationsAskedOfHome(
+  ask: AskHomeForIntegrations,
+  homeAsksAhead: () => boolean = () => false,
+): TaskIntegrations {
   const asked = async (
-    channel: "inf:work:integrations" | "inf:work:use-integration",
+    channel:
+      | "inf:work:integrations"
+      | "inf:work:use-integration"
+      | "inf:work:ask-integrations-ahead",
     input: object,
     signal?: AbortSignal,
   ): Promise<IntegrationWireAnswer> =>
@@ -52,5 +58,15 @@ export function integrationsAskedOfHome(ask: AskHomeForIntegrations): TaskIntegr
           signal,
         ),
       ),
+    // Asked only of a home that keeps rows asked ahead (`integrations-ask-ahead.md`).
+    ahead: async (rows, signal) => {
+      if (!homeAsksAhead())
+        return {
+          text: `Refused: ${HOME.the} runs an older Infinitary that cannot ask ahead. Call each action when it is needed; nothing was kept.`,
+          refused: "refused",
+        };
+      const answer = await asked("inf:work:ask-integrations-ahead", { rows }, signal);
+      return { ...words(answer), ...(answer.data ? { data: answer.data } : {}) };
+    },
   };
 }

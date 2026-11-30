@@ -1,4 +1,10 @@
 {
+  "integrationsAheadAllow": "Allow",
+  "integrationsAheadExact": "The same kind of request to {path}",
+  "integrationsAheadExample": "The example request",
+  "integrationsAheadNeeds": "The job needs",
+  "integrationsAheadNote": "Your yes covers the ticked lines until this task closes. Anything else still asks.",
+  "integrationsAheadTitle": "Allow this task to use {place}?",
   "integrationsAskAddOrChange": "Add or change {path}",
   "integrationsAskAlways": "Always allow",
   "integrationsAskAlwaysHere": "Always allow here",

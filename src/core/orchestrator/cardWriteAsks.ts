@@ -151,7 +151,14 @@ export class CardWriteAsks {
         actor: "host",
       });
       const allowed = sent.allowance && `${sent.allowance.action}\n${sent.allowance.scope}`;
-      if (allowed && !named.has(allowed) && sent.allowance && sent.ask.kind === "integration") {
+      // A row asked ahead already said its yes on its own line.
+      if (allowed && sent.outcome.kind === "allowed") named.add(allowed);
+      else if (
+        allowed &&
+        !named.has(allowed) &&
+        sent.allowance &&
+        sent.ask.kind === "integration"
+      ) {
         named.add(allowed);
         this.core.options.tasks.note(
           taskId,

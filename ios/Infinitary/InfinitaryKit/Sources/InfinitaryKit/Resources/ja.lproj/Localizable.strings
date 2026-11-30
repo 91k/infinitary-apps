@@ -1315,6 +1315,12 @@
 "handoverStoppingTitle" = "%1$@ のバックグラウンドの作業を停止しています";
 "handoverWontStopText" = "%1$@ は保存して停止するよう求めましたが、保存した作業をまだ開いたままです。「今すぐ停止」を選ぶと、待たずに終了させます。何も変更していません。";
 "handoverWontStopTitle" = "%1$@ が停止していません";
+"integrationsAheadAllow" = "許可";
+"integrationsAheadExact" = "%1$@ への同じ種類のリクエスト";
+"integrationsAheadExample" = "例のリクエスト";
+"integrationsAheadNeeds" = "この作業に必要なもの";
+"integrationsAheadNote" = "許可はこのタスクが終わるまで、チェックした行に適用されます。それ以外は引き続き確認します。";
+"integrationsAheadTitle" = "このタスクに %1$@ の使用を許可しますか？";
 "integrationsAskAddOrChange" = "%1$@ を追加または変更";
 "integrationsAskAlways" = "常に許可";
 "integrationsAskAlwaysHere" = "ここでは常に許可";

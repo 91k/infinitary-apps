@@ -44438,6 +44438,170 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `${from} has not stopped`;
   }
+  function integrationsAheadAllow() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `سماح`;
+      case "de":
+        return `Erlauben`;
+      case "es":
+        return `Permitir`;
+      case "fr":
+        return `Autoriser`;
+      case "ja":
+        return `許可`;
+      case "ko":
+        return `허용`;
+      case "pt-BR":
+        return `Permitir`;
+      case "zh-Hans":
+        return `允许`;
+      case "zh-Hant":
+        return `允許`;
+      case "en-XA":
+        return `[Åļļöŵ ~~]`;
+      case "ar-XB":
+        return `‮Allow‬`;
+    }
+    return `Allow`;
+  }
+  function integrationsAheadExact(input2) {
+    const path = input2.path;
+    switch (currentLanguage()) {
+      case "ar":
+        return `النوع نفسه من الطلبات إلى ${path}`;
+      case "de":
+        return `Dieselbe Art von Anfrage an ${path}`;
+      case "es":
+        return `El mismo tipo de solicitud a ${path}`;
+      case "fr":
+        return `Le même type de requête à ${path}`;
+      case "ja":
+        return `${path} への同じ種類のリクエスト`;
+      case "ko":
+        return `${path}에 대한 같은 종류의 요청`;
+      case "pt-BR":
+        return `O mesmo tipo de solicitação a ${path}`;
+      case "zh-Hans":
+        return `对 ${path} 的同类请求`;
+      case "zh-Hant":
+        return `對 ${path} 的同類請求`;
+      case "en-XA":
+        return `[Ţĥé šáɱé ķîñð öƒ ŕéǫûéšţ ţö ${path} ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The same kind of request to ‬${path}`;
+    }
+    return `The same kind of request to ${path}`;
+  }
+  function integrationsAheadExample() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الطلب المثال`;
+      case "de":
+        return `Die Beispielanfrage`;
+      case "es":
+        return `La solicitud de ejemplo`;
+      case "fr":
+        return `La requête d’exemple`;
+      case "ja":
+        return `例のリクエスト`;
+      case "ko":
+        return `예시 요청`;
+      case "pt-BR":
+        return `A solicitação de exemplo`;
+      case "zh-Hans":
+        return `示例请求`;
+      case "zh-Hant":
+        return `範例請求`;
+      case "en-XA":
+        return `[Ţĥé éẋáɱþļé ŕéǫûéšţ ~~~~~~~]`;
+      case "ar-XB":
+        return `‮The example request‬`;
+    }
+    return `The example request`;
+  }
+  function integrationsAheadNeeds() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `ما تحتاجه المهمة`;
+      case "de":
+        return `Die Aufgabe braucht`;
+      case "es":
+        return `El trabajo necesita`;
+      case "fr":
+        return `Le travail a besoin de`;
+      case "ja":
+        return `この作業に必要なもの`;
+      case "ko":
+        return `이 작업에 필요한 것`;
+      case "pt-BR":
+        return `O trabalho precisa de`;
+      case "zh-Hans":
+        return `这项工作需要`;
+      case "zh-Hant":
+        return `這項工作需要`;
+      case "en-XA":
+        return `[Ţĥé ĵöƀ ñééðš ~~~~~]`;
+      case "ar-XB":
+        return `‮The job needs‬`;
+    }
+    return `The job needs`;
+  }
+  function integrationsAheadNote() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `موافقتك تشمل الأسطر المحددة حتى تُغلق هذه المهمة. أي شيء آخر سيظل يطلب إذنك.`;
+      case "de":
+        return `Dein Ja gilt für die angehakten Zeilen, bis diese Aufgabe endet. Alles andere fragt weiterhin.`;
+      case "es":
+        return `Tu sí cubre las líneas marcadas hasta que se cierre esta tarea. Todo lo demás sigue preguntando.`;
+      case "fr":
+        return `Votre oui couvre les lignes cochées jusqu’à la fermeture de cette tâche. Tout le reste demande toujours.`;
+      case "ja":
+        return `許可はこのタスクが終わるまで、チェックした行に適用されます。それ以外は引き続き確認します。`;
+      case "ko":
+        return `허용은 이 작업이 끝날 때까지 체크한 줄에 적용됩니다. 그 밖의 것은 계속 묻습니다.`;
+      case "pt-BR":
+        return `Seu sim cobre as linhas marcadas até esta tarefa ser fechada. Todo o resto continua perguntando.`;
+      case "zh-Hans":
+        return `你的同意涵盖已勾选的各行，直到此任务关闭。其他任何操作仍会询问。`;
+      case "zh-Hant":
+        return `你的同意涵蓋已勾選的各行，直到此任務關閉。其他任何操作仍會詢問。`;
+      case "en-XA":
+        return `[Ýöûŕ ýéš çöṽéŕš ţĥé ţîçķéð ļîñéš ûñţîļ ţĥîš ţášķ çļöšéš. Åñýţĥîñĝ éļšé šţîļļ ášķš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Your yes covers the ticked lines until this task closes. Anything else still asks.‬`;
+    }
+    return `Your yes covers the ticked lines until this task closes. Anything else still asks.`;
+  }
+  function integrationsAheadTitle(input2) {
+    const place = input2.place;
+    switch (currentLanguage()) {
+      case "ar":
+        return `هل تسمح لهذه المهمة باستخدام ${place}؟`;
+      case "de":
+        return `Dieser Aufgabe erlauben, ${place} zu verwenden?`;
+      case "es":
+        return `¿Permitir que esta tarea use ${place}?`;
+      case "fr":
+        return `Autoriser cette tâche à utiliser ${place} ?`;
+      case "ja":
+        return `このタスクに ${place} の使用を許可しますか？`;
+      case "ko":
+        return `이 작업이 ${place}을(를) 사용하도록 허용할까요?`;
+      case "pt-BR":
+        return `Permitir que esta tarefa use ${place}?`;
+      case "zh-Hans":
+        return `允许此任务使用 ${place} 吗？`;
+      case "zh-Hant":
+        return `允許此任務使用 ${place} 嗎？`;
+      case "en-XA":
+        return `[Åļļöŵ ţĥîš ţášķ ţö ûšé ${place}? ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Allow this task to use ‬${place}‮?‬`;
+    }
+    return `Allow this task to use ${place}?`;
+  }
   function integrationsAskAddOrChange(input2) {
     const path = input2.path;
     switch (currentLanguage()) {
@@ -123894,6 +124058,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     handoverStoppingTitle,
     handoverWontStopText,
     handoverWontStopTitle,
+    integrationsAheadAllow,
+    integrationsAheadExact,
+    integrationsAheadExample,
+    integrationsAheadNeeds,
+    integrationsAheadNote,
+    integrationsAheadTitle,
     integrationsAskAddOrChange,
     integrationsAskAlways,
     integrationsAskAlwaysHere,
@@ -127843,6 +128013,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "handoverStoppingTitle": ["from"],
     "handoverWontStopText": ["to"],
     "handoverWontStopTitle": ["from"],
+    "integrationsAheadAllow": [],
+    "integrationsAheadExact": ["path"],
+    "integrationsAheadExample": [],
+    "integrationsAheadNeeds": [],
+    "integrationsAheadNote": [],
+    "integrationsAheadTitle": ["place"],
     "integrationsAskAddOrChange": ["path"],
     "integrationsAskAlways": [],
     "integrationsAskAlwaysHere": [],
@@ -141366,6 +141542,8 @@ a:hover {
   .inf-asks { list-style: none; margin: var(--space-3) 0; padding: 0; counter-reset: inf-runs inf-out inf-all; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
   .inf-ask { counter-increment: inf-runs inf-all; margin: 0; padding: var(--space-2) var(--space-3); border: 1px solid var(--line-1); border-left: 3px solid var(--ok); border-radius: var(--radius-m); background: var(--bg-1); transition: opacity var(--dur-med) ease, border-color var(--dur-med) ease; }
   .inf-ask:has(input:not(:checked)) { counter-increment: inf-out inf-all; border-left-color: var(--line-2); background: transparent; }
+  .inf-ask-removes { border-left-color: var(--warn); }
+  .inf-ask-removes .inf-ask-name { color: var(--warn); }
   /* A grid, not a one-line flex row: the joined tag and the Allow box cannot shrink, so beside them on one line
      the request took the whole shortfall and drew one character per line on a phone. The tag sits under the
      request, so a joined row's request is as wide as any other's. */

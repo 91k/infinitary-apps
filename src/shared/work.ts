@@ -835,6 +835,16 @@ export const workRequests = {
     response: integrationAnswerSchema,
   },
   /**
+   * The integrations command's ask ahead there (`integrations-ask-ahead.md`;
+   * docs/integrations.md, "Asking ahead"): the home checks each row under
+   * the task's rules and keeps the rest on its approval card. Nothing runs.
+   */
+  "inf:work:ask-integrations-ahead": {
+    effect: "change",
+    request: asked({ input: z.object({ rows: z.unknown() }) }),
+    response: integrationAnswerSchema,
+  },
+  /**
    * The files command's computers and one folder's listing on another of
    * them (docs/files.md): the home answers as for a crewmate of its own.
    */

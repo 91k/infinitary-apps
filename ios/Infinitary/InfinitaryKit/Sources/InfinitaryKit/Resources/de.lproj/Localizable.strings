@@ -1315,6 +1315,12 @@
 "handoverStoppingTitle" = "Die Hintergrundarbeit von %1$@ wird gestoppt";
 "handoverWontStopText" = "%1$@ hat es gebeten, zu speichern und zu stoppen, und es hält deine gespeicherte Arbeit noch. Jetzt stoppen beendet es, ohne zu warten. Es wurde nichts geändert.";
 "handoverWontStopTitle" = "%1$@ hat nicht gestoppt";
+"integrationsAheadAllow" = "Erlauben";
+"integrationsAheadExact" = "Dieselbe Art von Anfrage an %1$@";
+"integrationsAheadExample" = "Die Beispielanfrage";
+"integrationsAheadNeeds" = "Die Aufgabe braucht";
+"integrationsAheadNote" = "Dein Ja gilt für die angehakten Zeilen, bis diese Aufgabe endet. Alles andere fragt weiterhin.";
+"integrationsAheadTitle" = "Dieser Aufgabe erlauben, %1$@ zu verwenden?";
 "integrationsAskAddOrChange" = "%1$@ hinzufügen oder ändern";
 "integrationsAskAlways" = "Immer erlauben";
 "integrationsAskAlwaysHere" = "Hier immer erlauben";

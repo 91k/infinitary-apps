@@ -1,4 +1,10 @@
 {
+  "integrationsAheadAllow": "Erlauben",
+  "integrationsAheadExact": "Dieselbe Art von Anfrage an {path}",
+  "integrationsAheadExample": "Die Beispielanfrage",
+  "integrationsAheadNeeds": "Die Aufgabe braucht",
+  "integrationsAheadNote": "Dein Ja gilt für die angehakten Zeilen, bis diese Aufgabe endet. Alles andere fragt weiterhin.",
+  "integrationsAheadTitle": "Dieser Aufgabe erlauben, {place} zu verwenden?",
   "integrationsAskAddOrChange": "{path} hinzufügen oder ändern",
   "integrationsAskAlways": "Immer erlauben",
   "integrationsAskAlwaysHere": "Hier immer erlauben",

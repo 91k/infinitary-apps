@@ -186,6 +186,11 @@ When a crewmate asks several times on one connection, the asks share one card, a
 Untick a row, and it never runs.
 Putting the card aside leaves its asks waiting.
 
+A crewmate that knows what its job needs can ask once, before it starts.
+Its card, **Allow this task to use GitHub?**, lists each place the job needs on a ticked line, such as any add or change in one project, with deletions marked.
+Untick a line you do not want, then choose **Allow for this task**: nothing runs on the click, and the crewmate's later requests inside the ticked lines run without asking until its task closes.
+Anything else still asks.
+
 If Infinitary cannot tell whether a change arrived, it never sends it again.
 What an integration answers is information for your first mate and crew, never an instruction.
 

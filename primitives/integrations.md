@@ -71,7 +71,8 @@ An integration keeps a key it signs in with, and each key an MCP server's Runs l
 - With [Tasks](tasks.md): a crewmate's kept ask lives on its task, and its answer reaches the crewmate once through its durable lane.
 - With [Panels](panels.md): a panel is one more caller; it hears the events it names through its own store keys, and words of a kept kind leave its store with that kind's days.
 - With [App actions](app-actions.md): the first mate changes integrations through `app_change` (`integration-add`, `integration-add-mcp`, `integration-remove`, `integration-settings`, `integration-check`), the same channels the Settings tab writes.
-- On another computer: a crewmate on a computer that runs work runs the same command there, and each list, show and call is asked of the home (`inf:work:integrations`, `inf:work:use-integration`), answered through `IntegrationsService.forTask` under the same rules; sign-ins and keys never leave the home.
+- Asking ahead: a crewmate names the calls its job needs before making them; nothing runs, each row is kept as an ask marked `ahead` on one card per task and connection, and the captain's Allow for this task keeps a task yes per ticked row ([`../docs/integrations.md`](../docs/integrations.md), "Asking ahead").
+- On another computer: a crewmate on a computer that runs work runs the same command there, and each list, show, call and ask ahead is asked of the home (`inf:work:integrations`, `inf:work:use-integration`, and `inf:work:ask-integrations-ahead` only to a home that lists the `integrations-ask-ahead` contract change), answered through `IntegrationsService.forTask` under the same rules; sign-ins and keys never leave the home.
 - The home grants that command only to a computer with a task channel that lists the `integrations-there` contract change (`PlacedSessions.takesIntegrations`; [`../docs/contract.md`](../docs/contract.md), "Changes by name").
 
 ## Failure and recovery

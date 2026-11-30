@@ -1315,6 +1315,12 @@
 "handoverStoppingTitle" = "Stopping %1$@'s background work";
 "handoverWontStopText" = "%1$@ asked it to save and stop, and it still holds your saved work. Stop it now ends it without waiting. Nothing has been changed.";
 "handoverWontStopTitle" = "%1$@ has not stopped";
+"integrationsAheadAllow" = "Allow";
+"integrationsAheadExact" = "The same kind of request to %1$@";
+"integrationsAheadExample" = "The example request";
+"integrationsAheadNeeds" = "The job needs";
+"integrationsAheadNote" = "Your yes covers the ticked lines until this task closes. Anything else still asks.";
+"integrationsAheadTitle" = "Allow this task to use %1$@?";
 "integrationsAskAddOrChange" = "Add or change %1$@";
 "integrationsAskAlways" = "Always allow";
 "integrationsAskAlwaysHere" = "Always allow here";

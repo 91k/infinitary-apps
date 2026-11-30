@@ -1375,6 +1375,12 @@ public enum PhoneMessages {
     public static func `handoverStoppingTitle`(`from`: String) -> String { PhoneWords.format("handoverStoppingTitle", [`from`]) }
     public static func `handoverWontStopText`(`to`: String) -> String { PhoneWords.format("handoverWontStopText", [`to`]) }
     public static func `handoverWontStopTitle`(`from`: String) -> String { PhoneWords.format("handoverWontStopTitle", [`from`]) }
+    public static func `integrationsAheadAllow`() -> String { PhoneWords.format("integrationsAheadAllow", []) }
+    public static func `integrationsAheadExact`(`path`: String) -> String { PhoneWords.format("integrationsAheadExact", [`path`]) }
+    public static func `integrationsAheadExample`() -> String { PhoneWords.format("integrationsAheadExample", []) }
+    public static func `integrationsAheadNeeds`() -> String { PhoneWords.format("integrationsAheadNeeds", []) }
+    public static func `integrationsAheadNote`() -> String { PhoneWords.format("integrationsAheadNote", []) }
+    public static func `integrationsAheadTitle`(`place`: String) -> String { PhoneWords.format("integrationsAheadTitle", [`place`]) }
     public static func `integrationsAskAddOrChange`(`path`: String) -> String { PhoneWords.format("integrationsAskAddOrChange", [`path`]) }
     public static func `integrationsAskAlways`() -> String { PhoneWords.format("integrationsAskAlways", []) }
     public static func `integrationsAskAlwaysHere`() -> String { PhoneWords.format("integrationsAskAlwaysHere", []) }
@@ -6489,6 +6495,12 @@ extension PhoneWords {
         "handoverStoppingTitle": ["from"],
         "handoverWontStopText": ["to"],
         "handoverWontStopTitle": ["from"],
+        "integrationsAheadAllow": [],
+        "integrationsAheadExact": ["path"],
+        "integrationsAheadExample": [],
+        "integrationsAheadNeeds": [],
+        "integrationsAheadNote": [],
+        "integrationsAheadTitle": ["place"],
         "integrationsAskAddOrChange": ["path"],
         "integrationsAskAlways": [],
         "integrationsAskAlwaysHere": [],

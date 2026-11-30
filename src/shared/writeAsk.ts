@@ -201,6 +201,16 @@ export type IntegrationAsk = {
    */
   card?: string;
   /**
+   * A row a crewmate asked ahead of the call (INF-7339 piece 3): its input
+   * is an example in the action's own shape, never run; the captain's Allow
+   * for this task keeps a yes for its scope and nothing else. Such an ask
+   * carries its signature here and none at the top, so a build that
+   * predates asking ahead refuses it as a changed action instead of running
+   * the example. `request` is the `at` of the first row its one request
+   * kept, shared by every row of that request.
+   */
+  ahead?: { signature: string; request?: number };
+  /**
    * The place stopped this call to ask the captain first (Google's
    * confirmation, docs/integrations.md, "Google"): its own words, question
    * line and choices, shown on a card of its own that no other ask joins,
@@ -305,6 +315,8 @@ export type WriteAskOutcome =
   | { kind: "answered"; status: number; requestId: string | null }
   /** An integration's action ran and answered. */
   | { kind: "ran" }
+  /** A row asked ahead (`IntegrationAsk.ahead`): the captain kept its yes for this task; nothing ran. */
+  | { kind: "allowed" }
   | { kind: "unknown"; why: string }
   | {
       kind: "refused";

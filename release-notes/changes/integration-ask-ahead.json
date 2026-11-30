@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "integration-ask-ahead",
+      "kind": "feature",
+      "area": "cards",
+      "title": "A crewmate can ask once for everything its job needs on GitHub",
+      "body": "A crewmate that knows which changes its job will make on GitHub, GitLab or Bitbucket can now ask for them all on one card before it starts, instead of one card per request. The card lists each place on a ticked line, such as any add or change in one project, and marks deletions. Untick a line you do not want and choose Allow for this task: nothing runs on the click, and the crewmate's later requests inside the ticked lines run without asking until its task closes. Anything else still asks.",
+      "picture": {
+        "dark": "integration-ask-ahead-dark.webp",
+        "light": "integration-ask-ahead-light.webp",
+        "alt": "The card Allow this task to use GitHub? lists the crewmate's reason and three ticked lines, the deletion marked, above Not now and Allow for this task"
+      },
+      "docsSite": ["integrations"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

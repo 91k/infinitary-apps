@@ -716,7 +716,7 @@ describe("ipc contract", () => {
    * (src/shared/work.ts): one request per tool callback - the change and
    * artifact tools among them, which the home does with its own sign-in,
    * the knowledge pair, which reads and writes the home's knowledge, and
-   * the integrations pair, which the integrations command asks, the files
+   * the integrations requests, which the integrations command asks, the files
    * pair, which the files command asks (docs/files.md), and the
    * shared-card pair that reads one card and corrects a required action's
    * words (INF-2214, docs/card-threads.md "Shared cards"), the start of a
@@ -726,6 +726,7 @@ describe("ipc contract", () => {
    */
   it("lets a computer that runs work ask only the work requests", () => {
     expect([...WORK_INVOKE_CHANNELS].sort()).toEqual([
+      "inf:work:ask-integrations-ahead",
       "inf:work:browser",
       "inf:work:browser-event",
       "inf:work:browser-frame",

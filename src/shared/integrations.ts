@@ -994,6 +994,28 @@ export const ASK_ROW_WORDS = {
 } as const;
 
 /**
+ * The card for rows a crewmate asked ahead (INF-7339 piece 3,
+ * docs/integrations.md "Asking ahead"): one ticked line per row, and a yes
+ * kept for the task, never a call run.
+ */
+export const AHEAD_CARD_WORDS = {
+  title: (place: string) => m.integrationsAheadTitle({ place }),
+  get needs() {
+    return m.integrationsAheadNeeds();
+  },
+  get note() {
+    return m.integrationsAheadNote();
+  },
+  get example() {
+    return m.integrationsAheadExample();
+  },
+  exact: (path: string) => m.integrationsAheadExact({ path }),
+  get allow() {
+    return m.integrationsAheadAllow();
+  },
+};
+
+/**
  * What each button does on a card listing several asks (INF-2993 piece 2),
  * given what the rest of the task would cover, already escaped for HTML.
  */

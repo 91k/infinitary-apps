@@ -15,7 +15,7 @@ import type { AddressInfo } from "node:net";
 import { dirname, join, relative } from "node:path";
 import type { Card } from "@shared/cards";
 import { FILES_COMMAND } from "@shared/files";
-import { GOOGLE_DATA_KEPT, NOTICE_ACCEPTED } from "@shared/integrations";
+import { AHEAD_CARD_WORDS, GOOGLE_DATA_KEPT, NOTICE_ACCEPTED } from "@shared/integrations";
 import { PROTOCOL_VERSION } from "@shared/ipc";
 import { outsideDataDeletedNote } from "@shared/savedOutsideData";
 import { secretBringRows } from "@shared/secretBring";
@@ -230,6 +230,49 @@ describe("the integrations command on a computer that runs work", () => {
     expect(filesHolding(at.dataDir, "The Octocat")).toContainEqual(
       expect.stringMatching(/^tasks\/t-reach\/sessions\//),
     );
+  });
+
+  // INF-7339 piece 3: an ask ahead from there crosses to this Mac, which keeps
+  // its rows on its own card for the task and runs none of them.
+  it("asks ahead from the crewmate's shell there, with the rows kept on this Mac's card and nothing sent", async () => {
+    const github = await standInGitHub();
+    const at = await world(undefined, {
+      jobs: true,
+      taskChannel: entry,
+      github: { apiBaseUrl: github.base, token: GITHUB_TOKEN, login: "octo" },
+    });
+    const rows = [
+      {
+        name: "GitHub",
+        action: "write",
+        input: { method: "POST", path: "/repos/acme/site/issues", body: "{}" },
+        reason: "File the footer bug you asked me to report.",
+      },
+    ];
+    const answers = collectEach(
+      [`${INTEGRATIONS_COMMAND} ask-ahead '${JSON.stringify(rows)}'`],
+      INTEGRATIONS_KEPT,
+      "The job's calls wait for the captain.",
+    );
+    await at.start("t-ahead");
+    const home = at.home();
+    await expect
+      .poll(() => home.tasks.get("t-ahead")?.outcome)
+      .toBe("The job's calls wait for the captain.");
+    expect(answers[0]?.exit).toBe(0);
+    const kept = home.tasks.get("t-ahead")?.delivery?.writeAsks ?? [];
+    expect(kept).toEqual([
+      expect.objectContaining({
+        kind: "integration",
+        action: "write",
+        input: JSON.stringify(rows[0]?.input),
+        ahead: expect.objectContaining({ signature: expect.any(String) }),
+      }),
+    ]);
+    expect(answers[0]?.output).toContain(kept[0]?.id);
+    const card = home.supervisor.cards.snapshot().find((one) => one.taskId === "t-ahead");
+    expect(card?.title).toBe(AHEAD_CARD_WORDS.title("GitHub"));
+    expect(github.seen).toEqual([]);
   });
 
   it("starts no integrations work on an older major and supplies the command after updating", async () => {

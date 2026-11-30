@@ -889,7 +889,9 @@ export class SessionHost {
               browser: spec.browser === true,
               ...(spec.load ? { load: true } : {}),
               ...(spec.stops ? { stops: true, keeps: spec.keeps } : {}),
-              ...(spec.integrations ? { integrations: integrationsCommand(this.asks(held)) } : {}),
+              ...(spec.integrations
+                ? { integrations: integrationsCommand(this.asks(held), this.options.homeChanges) }
+                : {}),
               ...(spec.files ? { files: filesCommand(this.asks(held)) } : {}),
               ...(spec.secrets ? { secretsCatalog: secretsCommand(this.asks(held)) } : {}),
               // Its uses, decided by the home and run here (docs/secrets.md, "On a computer that runs work").

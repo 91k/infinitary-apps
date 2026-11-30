@@ -199,7 +199,7 @@ function stillAsks(scopes: readonly (IntegrationScope | undefined)[]): string {
  * in the value stays as written.
  */
 const FILL = "\u0000fill\u0000";
-function withMono(sentence: (fill: string) => string, value: string): string {
+export function withMono(sentence: (fill: string) => string, value: string): string {
   return escapeCardText(sentence(FILL))
     .split(FILL)
     .join(`<span class="inf-mono">${escapeCardText(value)}</span>`);

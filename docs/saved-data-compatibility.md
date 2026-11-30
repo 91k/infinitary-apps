@@ -654,6 +654,13 @@ An older build never reads that file: every call a place covers asks there again
 An integration ask may carry an optional `always`, what its card's Always allow keeps, and a task's `integrationAllowances` and a place may carry `forge`, the place as typed facts for Settings' words; each rides the existing JSON.
 An ask kept before `always` keeps the whole action's Always allow its card showed; an older build ignores the field, so its card for a removal kept by this build offers Always allow for the whole action, as every card there does.
 
+## Asking ahead
+
+An integration ask a crewmate asked ahead of its call carries an optional `ahead`, its action's signature and the request it came in, and no signature at the top (`docs/integrations.md`, "Asking ahead"); a write ask's outcome may read `allowed`, a task yes kept with nothing run.
+Both ride the task's existing `writeAsks` JSON and add no migration, and an ask kept before them has neither.
+An older build ignores `ahead` and shows such an ask as an ordinary approval card; its click finds no signature, so it is refused as a changed action and the example input never runs.
+An ask with an `allowed` outcome was taken like any answered ask, so it carries `sentAt`, and an older build counts it as answered and never shows or sends it again.
+
 ## Task tags
 
 A migration adds `project_tags`, each project's own tags, and `task_tags`, the tags each task carries with who set each (`docs/task-tags.md`); both start empty, so every project starts with no tags and every task carries none.

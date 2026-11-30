@@ -50,7 +50,7 @@ So from the click on, the batch's checks run it on the project's own machines wi
    Once both pass, the round judges it against five criteria, among them its size and how it fits `STRATEGY.md` ("Which pull requests reach the tick"), and drafts the reply that fits; one that passes all five also gets a run approval drafted for each run waiting for approval, one pull request a round, unless the project's own batch or alpha checks are running.
 3. **A send task sends the plain ones, and the captain ticks the rest.**
    A reply or run approval that plainly follows the method goes to a send task that never reads the pull request's words: it checks each draft, and sends the ones the captain's intake direction covers with no click (`docs/outside-intake.md`, "The send task").
-   It approves a run only for an author whose checks GitHub ran here before and a change that leaves the check files alone.
+   It approves a run only for an author whose checks that wait for approval already ran here once, and a change that leaves the check files alone.
    Anything odd, or that no direction covers, waits on a card: the ticked replies go out and each ticked row approves its run on GitHub.
    A pull request labeled `edits checks` gets no run rows: the captain approves its runs on GitHub after its review shows the check files, since a pull request runs the check files it carries.
 4. **GitHub's machines run them.**

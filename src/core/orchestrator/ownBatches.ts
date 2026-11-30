@@ -158,6 +158,17 @@ export function createOwnBatches(owners: {
         ...new Set([builtOn.head, ...(approval ? [TaskGraph.newestApproved(approval)] : [])]),
       ];
     },
+    mergedBase: (change) => {
+      const builtOn = tasks.graph.startedOn(tasks.get(change.taskId));
+      const merged = builtOn ? TaskGraph.mergedAt(builtOn.task) : undefined;
+      if (!builtOn || !merged) return undefined;
+      // Every version that task pushed: the change may have been built on any of them.
+      const pushed = (tasks.changeFor(builtOn.task.id)?.versions ?? []).map(
+        (version) => version.head,
+      );
+      const versions = [...new Set([builtOn.head, ...pushed])].filter((head) => head !== merged);
+      return { versions, landed: builtOn.task.delivery?.mergeAuthorization?.receipt?.sha };
+    },
     story: async (member, forge) => {
       const { story, region } = await owners.presentations.batchRegion(
         member.taskId,
@@ -197,12 +208,13 @@ export function createOwnBatches(owners: {
       });
     },
     practice: true,
-    rebuild: ({ change, reason, told, open, carries }) => {
+    rebuild: ({ change, reason, told, open, carries, merged }) => {
       // The approval stays kept: the rebuilt version is declared as its repair.
       const kept = approval(change.taskId, change.head);
       const front = kept ? standingAuthorization(tasks.get(change.taskId)?.delivery) : undefined;
-      // No approval covers the version any more: its line and merge card say what follows.
-      if (!front) return;
+      // No approval covers the version any more: its line and merge card say what follows,
+      // except once the batch it waited on merged, when nothing else would tell it (INF-6854).
+      if (!front && !merged) return;
       const repoId = tasks.get(change.taskId)?.repoId;
       const repo = repoId ? owners.repos.get(repoId) : undefined;
       // A practice version is no batch's: it names no pull request.
@@ -230,8 +242,12 @@ export function createOwnBatches(owners: {
             task: tasks.get(member.taskId)?.key || member.taskId,
             title: carries.find((entry) => entry.taskId === member.taskId)?.title ?? "",
           })),
-          // i18n-exempt: served to a crewmate, never shown to a person (docs/i18n.md, "What stays English")
-          approval: `The captain's merge approval is kept and covers ${candidateHead(front)}: impact none keeps it, with no new card.`,
+          ...(front ? {} : { unapproved: true as const }),
+          approval: front
+            ? // i18n-exempt: served to a crewmate, never shown to a person (docs/i18n.md, "What stays English")
+              `The captain's merge approval is kept and covers ${candidateHead(front)}: impact none keeps it, with no new card.`
+            : // i18n-exempt: served to a crewmate, never shown to a person (docs/i18n.md, "What stays English")
+              "No merge approval of the captain's covers this version any more: once the new version's own checks pass, show a new merge card.",
         },
       });
     },

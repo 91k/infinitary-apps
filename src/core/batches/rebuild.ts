@@ -1,5 +1,6 @@
 import type { BatchChange, BatchRecord } from "@shared/batches";
 import type { RepoView } from "@shared/repos";
+import type { Forge } from "../forge";
 import type { BatchesOptions } from "./batches";
 import { batchVersionIn, clashesWithBatch, LEFT_OUT_WORDS } from "./combine";
 import {
@@ -8,6 +9,7 @@ import {
   practiceStands,
   rebuildStands,
   rebuildTold,
+  toldPractice,
   toldRebuild,
 } from "./line";
 import { BATCH_WORDS } from "./words";
@@ -22,12 +24,17 @@ import { BATCH_WORDS } from "./words";
 export type RebuildOwner = {
   options: Pick<
     BatchesOptions,
-    "builtOnVersion" | "clashes" | "now" | "rebuild" | "settle" | "taskNote"
+    "builtOnVersion" | "clashes" | "merged" | "now" | "rebuild" | "settle" | "taskNote"
   >;
   record: (repoId: string) => BatchRecord;
   save: (repoId: string, record: BatchRecord) => BatchRecord;
   stillAt: (repo: RepoView) => boolean;
 };
+
+/** A change stacked on another pull request's branch, rather than built on another task's version. */
+export function stacked(change: Pick<BatchChange, "after" | "base">): boolean {
+  return change.base !== undefined && change.after === undefined;
+}
 
 export class BatchRebuilds {
   /**
@@ -64,7 +71,9 @@ export class BatchRebuilds {
     const tried = this.triedAt(repo.id, record.open?.head ?? "");
     let next = record;
     for (const change of record.line) {
-      if (change.onBatch || change.fix || change.after || change.base) continue;
+      // A part built on another's version is marked too: the combine counts a batch version
+      // that carried that part as built on it (INF-6854). A stacked pull request is not.
+      if (change.onBatch || change.fix || stacked(change)) continue;
       if (declarationsOf(record, change).length) continue;
       const told = record.rebuilds?.find((entry) => entry.taskId === change.taskId);
       const versions = [
@@ -122,9 +131,11 @@ export class BatchRebuilds {
           this.tellRebuild(repo.id, change, LEFT_OUT_WORDS.batchChanged(change.onBatch.head));
         continue;
       }
-      // A fix, a part built on another's version and a stacked change each have their own
-      // place; the combine judges them.
-      if (change.fix || change.after || change.base) continue;
+      // A fix, a stacked change and a part built on another's version that has not merged each
+      // have their own place; the combine judges them. Once that part merged, the part's own
+      // difference from it is tried, as the combine carries it (INF-6854).
+      const merged = change.after ? this.mergedBase(record, change.after) : undefined;
+      if (change.fix || stacked(change) || (change.after && !merged)) continue;
       const key = `${change.taskId}:${change.head}:${open.head}`;
       if (tried.has(key) || rebuildTold(record, change) || rebuildStands(record, change)) continue;
       const clashes = await (this.host.options.clashes ?? clashesWithBatch)({
@@ -133,6 +144,7 @@ export class BatchRebuilds {
         branch: change.branch,
         head: change.head,
         batch: open.head,
+        ...(merged ? { merged } : {}),
       });
       // One that cannot be read at this version, as a moved branch, is tried again only once
       // the batch's version or the change's version moves.
@@ -140,6 +152,61 @@ export class BatchRebuilds {
       if (!clashes || !this.host.stillAt(repo)) continue;
       this.tellRebuild(repo.id, change, LEFT_OUT_WORDS.clashesBatch);
     }
+  }
+
+  /** The version of `taskId` that merged, while no open batch carries it. */
+  private mergedBase(record: BatchRecord, taskId: string): string | undefined {
+    if (record.open?.members.some((member) => member.taskId === taskId)) return undefined;
+    return this.host.options.merged?.(taskId);
+  }
+
+  /**
+   * Each change still at the version a merged batch told it to rebuild
+   * (`rebuildStands`), in line or left out, has its crewmate told once to
+   * bring it up to date with the default branch, as a practice tells a clash
+   * with it, approved or not (`merged` on the wake; INF-6854). The told
+   * rebuild then no longer stands, so that version goes in line as any other
+   * and the combine judges it; a version rebuilt on the merged batch is still
+   * read as built on it (`BatchRebuild.earlier`). Its merge reads its place
+   * again. Nothing is told while the default branch cannot be read.
+   */
+  async wakeStanding(repo: RepoView, forge: Forge): Promise<BatchRecord> {
+    const record = this.host.record(repo.id);
+    const standing = [...record.line, ...record.leftOut].filter((change) =>
+      rebuildStands(record, change),
+    );
+    if (standing.length === 0 || !this.host.options.rebuild) return record;
+    const defaultBranch = await forge.defaultBranch().catch(() => undefined);
+    const main = defaultBranch
+      ? await forge.branchHead?.(defaultBranch).catch(() => undefined)
+      : undefined;
+    if (!defaultBranch || !main || !this.host.stillAt(repo)) return this.host.record(repo.id);
+    const woken: string[] = [];
+    for (const change of standing) {
+      const current = this.host.record(repo.id);
+      const overdue = current.rebuilds?.find((told) => told.taskId === change.taskId);
+      if (!overdue || !rebuildStands(current, change)) continue;
+      const reason = LEFT_OUT_WORDS.rebuildOverdue(overdue.on);
+      const told = toldPractice(
+        current,
+        change,
+        { on: main, branch: defaultBranch, members: [] },
+        this.host.options.now(),
+      );
+      const saved = this.host.save(repo.id, told.record);
+      woken.push(change.taskId);
+      this.host.options.taskNote(change.taskId, BATCH_WORDS.rebuildMain(reason, main));
+      this.host.options.rebuild?.({
+        change,
+        reason,
+        told: told.told,
+        ...(saved.open ? { open: saved.open } : {}),
+        carries: [],
+        merged: true,
+      });
+    }
+    if (woken.length) this.host.options.settle(woken);
+    return this.host.record(repo.id);
   }
 
   /**

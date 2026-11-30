@@ -7,6 +7,7 @@ import {
   deleteRef,
   fetchDefault,
   LEFT_OUT_WORDS,
+  mergedBaseIn,
   PRACTICE_REF_PREFIX,
   pushRef,
   readable,
@@ -22,7 +23,15 @@ const PRACTICE_HEAD_REF = "refs/infinitary/practice/head";
 export type PracticeOwner = {
   options: Pick<
     BatchesOptions,
-    "combine" | "forgeFor" | "live" | "merged" | "now" | "rebuild" | "taskNote" | "unmergedBase"
+    | "combine"
+    | "forgeFor"
+    | "live"
+    | "merged"
+    | "mergedBase"
+    | "now"
+    | "rebuild"
+    | "taskNote"
+    | "unmergedBase"
   >;
   record: (repoId: string) => BatchRecord;
   save: (repoId: string, record: BatchRecord) => BatchRecord;
@@ -99,8 +108,10 @@ export class BatchPractice {
       keep: PRACTICE_HEAD_REF,
       merged: mergedWith,
       ...(this.host.options.unmergedBase ? { unmergedBase: this.host.options.unmergedBase } : {}),
+      ...(this.host.options.mergedBase ? { mergedBase: this.host.options.mergedBase } : {}),
       mergedWith,
     });
+    const baseMerged = (taskId: string) => !inOpen(taskId) && merged?.(taskId) !== undefined;
     const openMembers = (open?.members ?? []).map(({ taskId, head, title }) => ({
       taskId,
       head,
@@ -111,16 +122,21 @@ export class BatchPractice {
     for (const [index, change] of line.entries()) {
       const left = result.leftOut.find((entry) => entry.change.taskId === change.taskId);
       if (!left?.clash) continue;
-      // A part built on another's version and a stacked change keep their own place.
-      if (change.after || change.base) continue;
+      // A stacked change and a part built on another's version keep their own place, until
+      // that part merged: then it is a change of its own (INF-6854).
+      if (change.after ? !baseMerged(change.after) : change.base) continue;
       const earlier = [...clashing];
       clashing.push(change);
       const current = this.host.record(repo.id);
       if (rebuildTold(current, change) || rebuildStands(current, change)) continue;
+      // Tried as the combine carries it: a part whose base merged, as its own difference from it.
+      const from = change.after
+        ? await mergedBaseIn(repo.path, change.head, merged?.(change.after))
+        : undefined;
       // A change that no longer combines with the default branch alone, with no batch to build
       // on, is brought up to date with it: no version carrying the changes ahead is needed.
       const mainClash =
-        !open && !change.onBatch && (await versionsClash(repo.path, main, change.head));
+        !open && !change.onBatch && (await versionsClash(repo.path, main, change.head, from));
       const ahead = mainClash
         ? []
         : result.members.filter((member) =>
@@ -136,7 +152,7 @@ export class BatchPractice {
       // rebuild, so its crewmate rebuilds once, on a version that carries both.
       let waits = false;
       for (const before of mainClash ? [] : earlier)
-        if (await versionsClash(repo.path, before.head, change.head)) {
+        if (await versionsClash(repo.path, before.head, change.head, from)) {
           waits = true;
           break;
         }
@@ -160,7 +176,7 @@ export class BatchPractice {
           const inVersion = change.onBatch?.members.some(
             (built) => built.taskId === member.taskId && built.head === member.head,
           );
-          if (!inVersion && (await versionsClash(repo.path, member.head, change.head))) {
+          if (!inVersion && (await versionsClash(repo.path, member.head, change.head, from))) {
             reason = LEFT_OUT_WORDS.aheadInLine(member.title);
             break;
           }

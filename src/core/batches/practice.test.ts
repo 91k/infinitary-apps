@@ -55,7 +55,13 @@ function rebuild(at: Host, old: BatchChange, ref: string, on: string, rows: stri
 
 type Told = { taskId: string; reason: string; told: BatchRebuild; carries: string[] };
 
-function practiceAt(at: Host, start: Partial<BatchRecord> = {}, combined: CombineInput[] = []) {
+function practiceAt(
+  at: Host,
+  start: Partial<BatchRecord> = {},
+  combined: CombineInput[] = [],
+  /** The approved version each task's work merged at, where it merged. */
+  merged?: (taskId: string) => string | undefined,
+) {
   let record: BatchRecord = { ...EMPTY_BATCH_RECORD, ...start };
   const told: Told[] = [];
   const notes: { taskId: string; text: string }[] = [];
@@ -69,7 +75,9 @@ function practiceAt(at: Host, start: Partial<BatchRecord> = {}, combined: Combin
         return combine(input);
       },
       forgeFor: () => forge,
-      live: () => true,
+      // A task closes once its work merged.
+      live: (taskId) => merged?.(taskId) === undefined,
+      ...(merged ? { merged } : {}),
       now: () => AT,
       rebuild: ({ change: c, reason, told: t, carries }) =>
         told.push({ taskId: c.taskId, reason, told: t, carries: carries.map((x) => x.title) }),
@@ -305,6 +313,39 @@ describe("a practice combine of the changes waiting in line", () => {
     expect(told).toMatchObject({ taskId: "task-second", on: main, branch: "main", members: [] });
     expect(carries).toEqual([]);
     expect(home.published()).toEqual([]);
+  });
+
+  // INF-7706's approved plan, piece A (INF-6854): once the part a change was built on merged,
+  // practice tells that change as a change of its own; before then it keeps its own place.
+  it("tells a part built on another part that merged to bring it up to date, and not before", async () => {
+    const at = host();
+    const base = report(at, "task-base", "'date', 'total', 'tax'", 1_000);
+    const part: BatchChange = {
+      ...report(at, "task-part", "'date', 'total', 'tax', 'fee'", 2_000, base.head),
+      after: base.taskId,
+      base: base.branch,
+    };
+    // The base merged as one rewritten commit, then a later change wrote the same line.
+    run(at.work, "checkout", "--quiet", "-B", "main", "origin/main");
+    run(at.work, "checkout", base.head, "--", SHARED);
+    run(at.work, "commit", "-qm", "feat(report): task-base (#31)");
+    write(at.work, SHARED, "export const rows = ['date', 'net'];\n");
+    run(at.work, "commit", "-qam", "feat(report): show the net");
+    run(at.work, "push", "--quiet", "origin", "HEAD:refs/heads/main");
+    const main = run(at.bare, "rev-parse", "main");
+
+    const unmerged = practiceAt(at, { line: [part] });
+    await unmerged.run();
+    expect(unmerged.told).toEqual([]);
+
+    const home = practiceAt(at, { line: [part] }, [], (taskId) =>
+      taskId === base.taskId ? base.head : undefined,
+    );
+    await home.run();
+    expect(home.told).toHaveLength(1);
+    const [{ told, reason }] = home.told as [Told];
+    expect(reason).toBe(LEFT_OUT_WORDS.conflict);
+    expect(told).toMatchObject({ taskId: "task-part", on: main, branch: "main", members: [] });
   });
 
   it("practices with the project's merge setting, as the next batch combines", async () => {

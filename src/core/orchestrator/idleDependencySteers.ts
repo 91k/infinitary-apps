@@ -1,3 +1,5 @@
+import type { BatchRecord } from "@shared/batches";
+import { rebuiltOnCarrier } from "../batches/line";
 import type { InboxStore } from "../storage/inboxStore";
 import type { TaskRecord } from "../storage/taskRecords";
 import type { DependencyWait } from "../tasks/dependencyWaits";
@@ -25,6 +27,8 @@ export type TaskWait = DependencyWait & { kind: "baseline" | "blocks" };
 export type DependencySteersHost = {
   tasks: TaskService;
   inbox: InboxStore;
+  /** A project's batch record, where it keeps one. */
+  batchOf?: (repoId: string) => BatchRecord | undefined;
   steer(taskId: string, message: TypedWake): Promise<unknown>;
 };
 
@@ -116,7 +120,10 @@ export class DependencySteers {
     }
     // The newest version the earlier part's approval covers: a kept approval's repair moves it.
     const newest = candidateHead(approval);
-    if (newest !== builtOn.head)
+    // A part told to rebuild on a batch carrying that version, or rebuilt on one, reaches it there.
+    const batch = record.repoId ? this.host.batchOf?.(record.repoId) : undefined;
+    const carrier = batch && rebuiltOnCarrier(batch, record.id, { taskId: base.id, head: newest });
+    if (newest !== builtOn.head && !carrier)
       this.steerOnce(
         record.id,
         baseMovedWake({

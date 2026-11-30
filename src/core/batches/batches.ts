@@ -55,6 +55,7 @@ import {
   generatedOnTop,
   LEFT_OUT_WORDS,
   landedCommits,
+  type MergedBase,
   missingCredit,
   pushBatch,
 } from "./combine";
@@ -93,7 +94,7 @@ import {
   withdraw,
 } from "./line";
 import { BatchPractice } from "./practice";
-import { BatchRebuilds } from "./rebuild";
+import { BatchRebuilds, stacked } from "./rebuild";
 import { BatchStories, batchTitle, trialMark } from "./stories";
 import {
   approvedFixInLine,
@@ -165,6 +166,12 @@ export type BatchesOptions = {
    * Absent, none is.
    */
   unmergedBase?: (change: BatchChange) => readonly string[] | undefined;
+  /**
+   * For a change built on another task's approved version whose task merged:
+   * that task's other versions the change's branch may still carry
+   * (`CombineInput.mergedBase`). Absent, none is known.
+   */
+  mergedBase?: (change: BatchChange) => MergedBase | undefined;
   /** A member's story as the batch's pull request shows it, with the words around it. */
   story: (
     member: BatchChange,
@@ -219,6 +226,12 @@ export type BatchesOptions = {
     open?: OpenBatch;
     /** The changes the version to rebuild on carries, in order, with their titles. */
     carries: { taskId: string; title: string }[];
+    /**
+     * The batch it was told to rebuild on merged while it still sat at the
+     * version told (`BatchRebuilds.wakeStanding`): its crewmate hears it even
+     * with no approval covering that version, and then needs a new merge card.
+     */
+    merged?: true;
   }) => void;
   /**
    * Whether passes practice the next batch's combine while changes wait in
@@ -738,10 +751,12 @@ export class Batches {
     // Only a line with an ordinary change and a batch version to build on waits on git here.
     if (
       ((record.open?.members.length && !record.open.hold) || record.rebuilds?.length) &&
-      record.line.some((entry) => !entry.onBatch && !entry.fix && !entry.after && !entry.base)
+      record.line.some((entry) => !entry.onBatch && !entry.fix && !stacked(entry))
     )
       record = await this.rebuilds.markRebuilt(repo, record);
     if (record.open) record = await this.follow(repo, record);
+    if (record.rebuilds?.some((told) => told.merged))
+      record = await this.rebuilds.wakeStanding(repo, this.options.forgeFor(repo));
     if (forms(record, repo.batchGap, this.options.now()))
       record = await this.recombine(repo, record, "none");
     await this.rebuilds.tryLine(repo);
@@ -785,7 +800,8 @@ export class Batches {
         entry.taskId,
         entry.how === "merged" ? BATCH_WORDS.clashMerged : BATCH_WORDS.clashLeft,
       );
-      if (entry.how === "merged") this.options.clashMerged?.(entry);
+      // A version already told to bring it up to date with the default branch hears that once.
+      if (entry.how === "merged" && !entry.mainTold) this.options.clashMerged?.(entry);
     }
     // One whose rebuild stands since that batch merged keeps waiting for its rebuilt version.
     const read = ended.filter((entry) => !(entry.how === "merged" && entry.rebuilt));
@@ -1336,7 +1352,7 @@ export class Batches {
     if (record.open && !this.atBatchAddress(repo, record.open)) return record;
     const current = this.withCurrentApprovals(repo, record);
     if (current !== record) record = this.save(repo.id, current);
-    const { merged, unmergedBase } = this.options;
+    const { merged, unmergedBase, mergedBase } = this.options;
     // A change waits for its base while that task is live; once it closed, merged or not, the combine decides.
     const changes = carried(
       record,
@@ -1357,6 +1373,7 @@ export class Batches {
       at,
       ...(merged ? { merged } : {}),
       ...(unmergedBase ? { unmergedBase } : {}),
+      ...(mergedBase ? { mergedBase } : {}),
       held,
       ...(retry && retryHead ? { excludeHeads: [retry.head, retryHead, ...held] } : {}),
       mergedWith: (taskId) =>

@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { type BatchRecord, EMPTY_BATCH_RECORD } from "@shared/batches";
 import { describe, expect, it, vi } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
@@ -81,6 +82,7 @@ function setup(facts: ReturnType<typeof chain>) {
     title: "Show the export in the panel",
     status: "completed",
     repoDir: facts.repo,
+    repoId: "r1",
     shape: {
       kind: "implement",
       built_on: { task: base.key, branch: "inf/csv-export", head: facts.first },
@@ -133,6 +135,54 @@ describe("following the part under it", () => {
       LEFT_OUT_WORDS.behindBase(facts.newer),
     );
     expect(tasks.get(later.id)?.shape?.built_on?.head).toBe(facts.first);
+  });
+
+  // INF-7706's approved plan, piece A (INF-6854): a version rebuilt on a batch that carries the
+  // part's newest approved version, as one rewritten commit, is built on that part.
+  it("takes a version rebuilt on a batch that carries the part's newest approved version", async () => {
+    const facts = chain();
+    const { tasks, later } = setup(facts);
+    run(facts.repo, "checkout", "-b", "batch", "main");
+    const batch = commit(
+      facts.repo,
+      "export.ts",
+      "export const csv = 1;\n",
+      "feat: add the CSV export (#31)",
+    );
+    const rebuilt = commit(
+      facts.repo,
+      "panel.ts",
+      "export const panel = 1;\n",
+      "feat: show the export",
+    );
+    expect(await followBase(tasks, later.id, rebuilt)).toBe(LEFT_OUT_WORDS.behindBase(facts.newer));
+    const member = {
+      taskId: "base",
+      branch: "inf/csv-export",
+      head: facts.newer,
+      title: "feat: add the CSV export",
+      body: "",
+      at: 1,
+      commit: batch,
+    };
+    const open = {
+      branch: "infinitary-batch/3fa9c1d2",
+      head: batch,
+      base: run(facts.repo, "rev-parse", "main"),
+      members: [member],
+      since: 1,
+    };
+    const project = (record: BatchRecord) => ({
+      get: (repoId: string) => (repoId === "r1" ? { batch: record } : undefined),
+    });
+    expect(
+      await followBase(tasks, later.id, rebuilt, project({ ...EMPTY_BATCH_RECORD, open })),
+    ).toBeUndefined();
+    // A batch carrying an earlier version of the part is no such batch.
+    const earlier = { ...open, members: [{ ...member, head: facts.first }] };
+    expect(
+      await followBase(tasks, later.id, rebuilt, project({ ...EMPTY_BATCH_RECORD, open: earlier })),
+    ).toBe(LEFT_OUT_WORDS.behindBase(facts.newer));
   });
 
   it("moves the recorded base once the part's version holds the newer approved version", async () => {

@@ -16,6 +16,8 @@ import { gitRepo } from "../../../tests/helpers/crewHarnessGit";
 import { BUNDLED_NAMING } from "../../../tests/helpers/namingRunbook";
 import { BRANCH, HEAD, home, REPO, STORY, TASK } from "../../../tests/helpers/ownBatchChangeHome";
 import { insertTask } from "../../../tests/helpers/prCiHarness";
+import { standingApproval } from "../../../tests/helpers/settleHarness";
+import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { BATCH_WORDS } from "../batches/batches";
 import { LEFT_OUT_WORDS } from "../batches/combine";
 import { BATCH_CHECK, BATCH_WAITING_WORDS, presentationCommitMessage } from "../forge";
@@ -387,7 +389,7 @@ describe("the merge of a change that joins a batch", () => {
       expect(offerId).not.toBe("");
       const outcome = await kept.settle.settleTaskDetailed(TASK, "merge-pr");
       expect(outcome.ok).toBe(false);
-      expect(outcome.text).toContain("Approved and in line");
+      expect(outcome.text).toContain("Approved and in the batch being opened");
       expect(outcome.text).not.toContain(BATCH_MERGE_WORDS.needsCard);
       expect(at.tasks.get(TASK)?.delivery?.mergeAuthorization).toMatchObject({
         status: "standing",
@@ -452,7 +454,7 @@ describe("the merge of a change that joins a batch", () => {
         },
       });
       const outcome = await kept.settle.settleTaskDetailed(TASK, "merge-pr");
-      expect(outcome.text).toContain("Approved and in line");
+      expect(outcome.text).toContain("Approved and in the batch being opened");
       expect(at.tasks.get(TASK)?.delivery?.mergeAuthorization).toMatchObject({
         status: "standing",
         approvedHead: HEAD,
@@ -475,7 +477,7 @@ describe("the merge of a change that joins a batch", () => {
       const { at, kept } = await merging();
       at.forge.states = ["pending"];
       const waiting = await kept.settle.settleTaskDetailed(TASK, "merge-pr");
-      expect(waiting.text).not.toContain("Approved and in line");
+      expect(waiting.text).not.toContain("Approved and in ");
       expect(at.tasks.get(TASK)?.delivery?.mergeAuthorization).toMatchObject({
         status: "standing",
         issuer: "captain",
@@ -638,13 +640,15 @@ describe("the merge of a change that joins a batch", () => {
     });
   });
 
+  // INF-6854's review: the approval answers the change's true place, the batch being opened
+  // when no batch is open, and in line while another batch is.
   it("puts the approved version in line with its story's title and commit words, and sends no merge", async () => {
     const at = home();
     await at.confirmed();
     const outcome = await at.service.merges.merge(TASK, at.guard());
     expect(outcome).toEqual({
       ok: false,
-      text: `Approved and in line: ${BATCH_WAITING_WORDS.toLowerCase()}. The change merges with this project's next batch, as one commit of its own.`,
+      text: `Approved and in the batch being opened: ${BATCH_WAITING_WORDS.toLowerCase()}. The change merges with that batch once its checks pass, as one commit of its own.`,
       plain: BATCH_WAITING_WORDS.toLowerCase(),
       stop: "queue",
     });
@@ -661,6 +665,81 @@ describe("the merge of a change that joins a batch", () => {
     expect(at.forge.calls.filter((call) => call.startsWith("putIn"))).toEqual([]);
     // The batch of one opened as this change's own pull request would read.
     expect(at.forge.batch).toMatchObject({ number: 31, title: STORY.title });
+  });
+
+  it("answers that the approved version is in line while another change's batch is open", async () => {
+    const at = home();
+    at.other("t-legend", "feat(panel): label the panel", "4".repeat(40));
+    await at.pass();
+    expect(at.open()?.members.map((member) => member.taskId)).toEqual(["t-legend"]);
+    await at.confirmed();
+    const outcome = await at.service.merges.merge(TASK, at.guard());
+    expect(outcome).toEqual({
+      ok: false,
+      text: `Approved and in line: ${BATCH_WAITING_WORDS.toLowerCase()}. The change merges with this project's next batch, as one commit of its own.`,
+      plain: BATCH_WAITING_WORDS.toLowerCase(),
+      stop: "queue",
+    });
+  });
+
+  // Intent: INF-6854's review: a part approved after the part it was built on merged still names
+  // that part in line, so the combine carries only its own difference from the merged version.
+  it("names the part it was built on in line even when that part merged before this approval", async () => {
+    const at = home();
+    const base = "ba5e0001";
+    const baseHead = "3".repeat(40);
+    insertTask(at.tasks, { id: base, repoId: REPO, branch: `fm/task-${base}` });
+    seedDelivery(at.tasks, base, {
+      mergeAuthorization: standingApproval({
+        id: `approval-${base}`,
+        status: "consumed",
+        target: {
+          repoId: REPO,
+          host: "github.com",
+          owner: "acme",
+          name: "meter",
+          branch: `fm/task-${base}`,
+          delivery: "direct-pr",
+          method: "squash",
+        },
+        approvedHead: baseHead,
+      }),
+    });
+    at.tasks.close(base, { status: "done", reason: "merged", actor: "host" });
+    at.tasks.placement.setBuiltOn(TASK, { task: base, branch: `fm/task-${base}`, head: baseHead });
+    await at.confirmed();
+    await at.service.merges.merge(TASK, at.guard());
+    const record = at.batches.record(REPO);
+    const queued = [...record.line, ...record.leftOut, ...(record.open?.members ?? [])].find(
+      (entry) => entry.taskId === TASK,
+    );
+    expect(queued).toMatchObject({ after: base, base: `fm/task-${base}` });
+  });
+
+  // Intent: INF-7706's approved piece A: the kept merge's answer reads the change's true standing,
+  // never "in line", as for a version a merged batch's rebuild still holds out.
+  it("answers with the rebuild a merged batch still asks of this version rather than that it is in line", async () => {
+    const at = home();
+    const batchHead = "4".repeat(40);
+    at.repos.recordBatch(REPO, {
+      ...at.batches.record(REPO),
+      rebuilds: [
+        {
+          taskId: TASK,
+          head: HEAD,
+          on: batchHead,
+          branch: "infinitary-batch/5d6e7f80",
+          members: [{ taskId: "aa11bb22", head: "1".repeat(40) }],
+          at: 1,
+          merged: true,
+        },
+      ],
+    });
+    await at.confirmed();
+    const outcome = await at.service.merges.merge(TASK, at.guard());
+    expect(outcome.text).not.toContain("Approved and in ");
+    expect(outcome.text).toContain(LEFT_OUT_WORDS.batchMerged(batchHead));
+    expect(outcome).toMatchObject({ ok: false, stop: "queue" });
   });
 
   it("keeps the order of the approvals in line when a later approval's merge run reaches the line first", async () => {
@@ -1107,7 +1186,7 @@ describe("the merge of a change that joins a batch", () => {
       await at.confirmed();
       const outcome = await at.service.merges.merge(TASK, repaired(at));
       expect(outcome).toMatchObject({ ok: false, stop: "queue" });
-      expect(outcome.text).toMatch(/^Approved and in line/);
+      expect(outcome.text).toMatch(/^Approved and in the batch being opened/);
       await at.pass();
       expect(at.open()?.members).toMatchObject([
         {

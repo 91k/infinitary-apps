@@ -832,8 +832,9 @@ export class ChangeMerge {
           : undefined;
       // A part built on an earlier part's approved version waits in line
       // behind it until that work is in (docs/task-graph.md, "A part that
-      // starts at approval").
-      const builtOn = stacked ? undefined : this.options.tasks.graph.unmergedBuiltOn(fresh);
+      // starts at approval"), and keeps naming it once it merged, so the
+      // combine carries only the part's own difference from it (INF-6854).
+      const builtOn = stacked ? undefined : this.options.tasks.graph.startedOn(fresh);
       const held = guard.held?.();
       if (held) return { ok: false, text: `Cannot merge yet: ${held}.`, stop: "guidance" };
       // The settle's own last look follows the approval's, as before a merge
@@ -865,6 +866,22 @@ export class ChangeMerge {
       // The reading now carries the change's place in the batch, so the
       // check watch follows it and wakes its crewmate if the batch fails it.
       await this.checks.run(taskId).catch(() => {});
+      // A version already in a batch, left out, as one a merged batch's rebuild still holds out,
+      // or merged says so rather than that it waits for the next batch.
+      const place = batches.standing(repo.id, taskId, change.headSha);
+      if (place?.state === "waiting" && place.place === "batch")
+        return {
+          ok: false,
+          // i18n-exempt: served to the crewmate in the merge answer, stays English
+          text: `Approved and in ${place.number === undefined ? "the batch being opened" : `batch ${numberLabel(forge, place.number)}`}: ${BATCH_WAITING_WORDS.toLowerCase()}. The change merges with that batch once its checks pass, as one commit of its own.`,
+          plain: BATCH_WAITING_WORDS.toLowerCase(),
+          stop: "queue",
+        };
+      const elsewhere =
+        !place || (place.state === "waiting" && place.place === "line")
+          ? undefined
+          : batchPlaceAttempt(forge, place, { head: change.headSha });
+      if (elsewhere) return elsewhere;
       return {
         ok: false,
         text: `Approved and in line: ${BATCH_WAITING_WORDS.toLowerCase()}. The change merges with this project's next batch, as one commit of its own.`,

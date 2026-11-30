@@ -615,7 +615,7 @@ export class CrewmateCards {
           // batch carries it (docs/task-graph.md, "Following the part under it").
           const behind = contributing
             ? undefined
-            : await followBase(this.options.tasks, task.id, head);
+            : await followBase(this.options.tasks, task.id, head, this.options.repos);
           if (behind) throw new Error(`Card refused: ${behind}.`);
           const { presentationRevision: _revision, selectedRequest: _selected, ...rest } = input;
           return await this.addCrewmateCard(

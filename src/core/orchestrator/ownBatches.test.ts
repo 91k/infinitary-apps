@@ -8,7 +8,8 @@ import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { standingApproval } from "../../../tests/helpers/settleHarness";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import type { Batches, BatchesOptions } from "../batches/batches";
-import { type CombineInput, LEFT_OUT_WORDS } from "../batches/combine";
+import { type CombineInput, LEFT_OUT_WORDS, type MergedBase } from "../batches/combine";
+import { BATCH_WORDS } from "../batches/words";
 import { FIRSTMATE_RECIPIENT, InboxStore } from "../storage/inboxStore";
 import type { MergeAuthorization, QueueApprovalRemoval } from "../storage/taskRecordTypes";
 import { TaskService } from "../tasks/taskService";
@@ -817,12 +818,58 @@ describe("a change told to rebuild while it waits, wired to the task record", ()
   });
 });
 
+// Intent: INF-7706's approved plan, piece A (INF-6854): a change still at the version a merged
+// batch told it to rebuild has its crewmate told even when no approval covers that version,
+// saying a new merge card is needed; any other tell still needs the kept approval.
+describe("a change whose batch merged before its rebuild, wired to the task record", () => {
+  it("wakes its crewmate with no approval and names the new merge card, only for that tell", async () => {
+    const at = home();
+    at.approve(PARSER);
+    await at.pass();
+    const { rebuild } = (at.batches() as unknown as { options: BatchesOptions }).options;
+    const change = { taskId: LEGEND.id, head: LEGEND.head };
+    const told = {
+      taskId: LEGEND.id,
+      head: LEGEND.head,
+      on: commitId("main"),
+      branch: "main",
+      members: [],
+      at: 3,
+      practice: true as const,
+    };
+    rebuild?.({ change, reason: LEFT_OUT_WORDS.conflict, told, carries: [] });
+    const reason = LEFT_OUT_WORDS.rebuildOverdue(commitId("the merged batch"));
+    rebuild?.({ change, reason, told, carries: [], merged: true });
+    const facts = at.heard.steered
+      .filter((entry) => entry.taskId === LEGEND.id)
+      .map((entry) => entry.wake.facts);
+    expect(facts).toEqual([
+      {
+        kind: "batch-rebuild",
+        head: LEGEND.head,
+        reason,
+        waiting: "main",
+        branch: "main",
+        on: commitId("main"),
+        members: [],
+        unapproved: true,
+        approval:
+          "No merge approval of the captain's covers this version any more: once the new version's own checks pass, show a new merge card.",
+      },
+    ]);
+  });
+});
+
 // Intent: INF-4517 piece 3 with the captain's choice on the review's question ("Follow the next
 // part's commits; tell its crewmate to rebuild without it"): the wiring answers the batch, from
 // the task record, which earlier part merged and which closed without merging.
 describe("a later part built on an earlier part's approved version, wired to the task record", () => {
   it("names the version an earlier part merged at, and the version a later part was built on once its earlier part closed unmerged", async () => {
-    const seen: { merged?: string; unmergedBase?: readonly string[] }[] = [];
+    const seen: {
+      merged?: string;
+      unmergedBase?: readonly string[];
+      mergedBase?: MergedBase;
+    }[] = [];
     const forge = new BatchHostForge();
     const git = standInGit(forge);
     const at = home({
@@ -833,6 +880,7 @@ describe("a later part built on an earlier part's approved version, wired to the
             seen.push({
               ...(input.merged?.(change.after) ? { merged: input.merged(change.after) } : {}),
               ...(input.unmergedBase?.(change) ? { unmergedBase: input.unmergedBase(change) } : {}),
+              ...(input.mergedBase?.(change) ? { mergedBase: input.mergedBase(change) } : {}),
             });
         return git.combine({ ...input, changes: input.changes.filter((change) => !change.after) });
       },
@@ -896,7 +944,8 @@ describe("a later part built on an earlier part's approved version, wired to the
     expect(new Set(seen.map((answer) => JSON.stringify(answer)))).toEqual(
       new Set([
         JSON.stringify({ unmergedBase: [EXPORT.head, repaired] }),
-        JSON.stringify({ merged: PARSER.head }),
+        // The version it was built on merged: no other version of it may be carried.
+        JSON.stringify({ merged: PARSER.head, mergedBase: { versions: [] } }),
       ]),
     );
   });
@@ -1171,6 +1220,39 @@ describe("an approval that ends while its change waits, wired to the task record
     expect(notices(at, EXPORT.id).firstmate).toMatchObject([
       { kind: "approval-left-line", lane: "firstmate", place: "left-out", head: EXPORT.head },
     ]);
+  });
+
+  it("wakes a left-out change once, with no approval, when its standing rebuild's batch merges with the change ahead", async () => {
+    const at = home(clashAhead);
+    await rebuiltAfterClash(at);
+    await stop(removing(at), EXPORT.id);
+    await at.pass();
+    const before = at.heard.steered.length;
+    // The default branch as the merge-time wake reads it.
+    const main = commitId("main after the batch");
+    at.forge.branchHead = async () => main;
+    at.forge.report([{ name: "unit-tests", state: "success" }], "clean");
+    await at.pass();
+    expect(at.record().receipts.map((receipt) => receipt.taskId)).toEqual([PARSER.id, LEGEND.id]);
+    await at.pass();
+    const heard = at.heard.steered
+      .slice(before)
+      .filter((entry) => entry.taskId === EXPORT.id)
+      .map((entry) => entry.wake.facts);
+    expect(heard.map((facts) => facts.kind)).toEqual(["batch-rebuild"]);
+    expect(heard[0]).toMatchObject({
+      on: main,
+      head: EXPORT.head,
+      waiting: "main",
+      unapproved: true,
+    });
+    // The clash's end is still recorded on the task's timeline; only its second wake is dropped.
+    expect(
+      at.tasks
+        .timeline(EXPORT.id)
+        .filter((event) => event.kind === "note")
+        .map((event) => event.text),
+    ).toContain(BATCH_WORDS.clashMerged);
   });
 
   it("leaves a clash that ends at a merge to the kept merge while the approval stands", async () => {

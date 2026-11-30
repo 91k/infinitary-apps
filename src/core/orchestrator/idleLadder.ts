@@ -1,4 +1,5 @@
 import type { CutOffClass } from "@shared/authFailure";
+import type { BatchRecord } from "@shared/batches";
 import { type Card, cardWord } from "@shared/cards";
 import type { ProofAwaitingReader } from "@shared/liveValidation";
 import { answeringAgainLine, providerOutageFold } from "@shared/plainProblem";
@@ -164,6 +165,8 @@ export type IdleLadderHost = {
   now: () => number;
   tasks: TaskService;
   inbox: InboxStore;
+  /** A project's batch record, where it keeps one (`DependencySteersHost.batchOf`). */
+  batchOf?: (repoId: string) => BatchRecord | undefined;
   /** Guidance on the task's lane a turn will serve, inside its bound (`CrewFacts.servesTurn`). */
   servesTurn(taskId: string, now: number): boolean;
   runtime(taskId: string):

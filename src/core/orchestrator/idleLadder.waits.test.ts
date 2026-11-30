@@ -6,6 +6,7 @@
  * One case drives real git, so the file is an integration test.
  */
 
+import type { BatchRecord } from "@shared/batches";
 import { type Card, withAnythingElse } from "@shared/cards";
 import { formatDurationShort } from "@shared/quotaSignals";
 import { describe, expect, it, vi } from "vitest";
@@ -735,6 +736,132 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
       const told = heard().length;
       await sweep();
       expect(heard()).toHaveLength(told);
+    });
+
+    // INF-6854's reviews: a part told to rebuild on an open batch version that carries its base's
+    // newer approved version reaches that version there, so it is not also told to follow the
+    // base; once that batch is combined again without it, the old tell reaches nothing.
+    it("tells a part told to rebuild on an open batch carrying its base's newer version nothing about that version, until that batch no longer carries it", async () => {
+      const crewmate = fakeCrewmate();
+      const harness = clockedSetup(crewmate);
+      const { supervisor, tasks } = harness;
+      const { repo } = await harness.repos.setup({ kind: "init", name: "meter" });
+      const head = "4c2e8a1f6b3d9e7a5c1f8b2d4e6a9c3f7b1d5e8a";
+      const newer = "7d1b3f5a9c2e4d6f8a1b3c5e7f9a2b4d6c8e1f3a";
+      const base = seedTask(tasks, {
+        id: "base",
+        title: "Add the CSV export",
+        status: "completed",
+        repoId: repo.id,
+        worktreeDir: "/work/base",
+        sessionFile: "/tmp/base.jsonl",
+      });
+      const later = seedTask(tasks, {
+        id: "later",
+        title: "Show the export in the panel",
+        status: "completed",
+        repoId: repo.id,
+        worktreeDir: "/work/later",
+        sessionFile: "/tmp/later.jsonl",
+        shape: {
+          kind: "implement",
+          built_on: { task: base.key, branch: "inf/csv-export-a1b2", head },
+        },
+      });
+      tasks.graph.link(base.id, later.id, "blocks", "firstmate");
+      seedDelivery(tasks, base.id, {
+        mergeAuthorization: {
+          version: 1,
+          id: "approval-newer",
+          generation: 1,
+          issuer: "captain",
+          at: 1,
+          card: { id: "merge-card", offerId: "offer-1", actionId: "merge" },
+          target: {
+            repoId: repo.id,
+            host: "github.com",
+            owner: "example",
+            name: "meter",
+            branch: "inf/csv-export-a1b2",
+            delivery: "direct-pr",
+            method: "squash",
+          },
+          approvedHead: newer,
+          proceedWithOpen: false,
+          status: "standing",
+          lineage: [],
+        },
+      });
+      const moved = renderWake(
+        baseMovedWake({
+          id: base.id,
+          key: base.key,
+          title: base.title,
+          branch: "inf/csv-export-a1b2",
+          from: head,
+          to: newer,
+        }),
+      );
+      const heard = () => [
+        ...crewmate.promptCalls,
+        ...vi.mocked(crewmate.steer).mock.calls.map(([text]) => String(text)),
+      ];
+      const sweep = async () => {
+        clock.now += minutes(30);
+        await supervisor.watch.sweepGates(clock.now);
+        await settle();
+      };
+      const told = {
+        taskId: later.id,
+        head,
+        on: "9b3d5f7a1c2e4f6a8b1d3e5f7a9c2b4d6e8f1a3c",
+        branch: "infinitary-batch/c71d5e90",
+        members: [{ taskId: base.id, head: newer }],
+        at: 2,
+      };
+      const member = (taskId: string, head: string, title: string) => ({
+        taskId,
+        branch: `inf/${taskId}`,
+        head,
+        title,
+        body: "",
+        at: 1,
+        commit: head,
+      });
+      const open = (members: ReturnType<typeof member>[]) => ({
+        branch: told.branch,
+        head: told.on,
+        base: "0a1b2c3d4e5f0a1b2c3d4e5f0a1b2c3d4e5f0a1b",
+        members,
+        since: 2,
+      });
+      const legend = member(
+        "legend",
+        "5e7f9a2b4d6c8e1f3a7d1b3f5a9c2e4d6f8a1b3c",
+        "Label the panel",
+      );
+      const batch = (members: ReturnType<typeof member>[]) =>
+        harness.repos.recordBatch(repo.id, {
+          line: [],
+          receipts: [],
+          leftOut: [],
+          open: open(members),
+          rebuilds: [{ ...told, members: members.map(({ taskId, head }) => ({ taskId, head })) }],
+        });
+      batch([member(base.id, newer, base.title), legend]);
+
+      await sweep();
+      await sweep();
+      expect(heard().filter((text) => text.includes(moved))).toEqual([]);
+
+      // Combined again on the same branch without the base's version, the tell no longer applies.
+      harness.repos.recordBatch(repo.id, {
+        ...(harness.repos.get(repo.id)?.batch as BatchRecord),
+        open: open([legend]),
+      });
+      await sweep();
+      await sweep();
+      expect(heard().filter((text) => text.includes(moved))).toHaveLength(1);
     });
 
     // INF-5297's review: the steer about a closed base names the newest version its ended

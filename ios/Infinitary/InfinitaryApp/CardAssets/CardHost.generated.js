@@ -68667,6 +68667,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Work ships in a release`;
   }
+  function settingsAutomationEventTaskTagged() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يصل العمل إلى وسم`;
+      case "de":
+        return `Arbeit erreicht ein Tag`;
+      case "es":
+        return `El trabajo llega a un tag`;
+      case "fr":
+        return `Le travail atteint un tag`;
+      case "ja":
+        return `作業がタグに含まれる`;
+      case "ko":
+        return `작업이 태그에 포함됨`;
+      case "pt-BR":
+        return `O trabalho chega a uma tag`;
+      case "zh-Hans":
+        return `工作进入标签`;
+      case "zh-Hant":
+        return `工作進入標籤`;
+      case "en-XA":
+        return `[Ŵöŕķ ŕéáçĥéš á ţáĝ ~~~~~~]`;
+      case "ar-XB":
+        return `‮Work reaches a tag‬`;
+    }
+    return `Work reaches a tag`;
+  }
   function settingsAutomationEventsPreview() {
     switch (currentLanguage()) {
       case "ar":
@@ -68774,6 +68801,60 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Repository (owner/name)‬`;
     }
     return `Repository (owner/name)`;
+  }
+  function settingsAutomationFilterTaggedTag() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `نمط اسم الوسم، مثل ^v[0-9]`;
+      case "de":
+        return `Muster für den Tag-Namen, etwa ^v[0-9]`;
+      case "es":
+        return `Patrón del nombre del tag, como ^v[0-9]`;
+      case "fr":
+        return `Motif du nom du tag, comme ^v[0-9]`;
+      case "ja":
+        return `タグ名のパターン（例：^v[0-9]）`;
+      case "ko":
+        return `태그 이름 패턴(예: ^v[0-9])`;
+      case "pt-BR":
+        return `Padrão do nome da tag, como ^v[0-9]`;
+      case "zh-Hans":
+        return `标签名称模式，例如 ^v[0-9]`;
+      case "zh-Hant":
+        return `標籤名稱模式，例如 ^v[0-9]`;
+      case "en-XA":
+        return `[Ţáĝ ñáɱé þáţţéŕñ, šûçĥ áš ^ṽ[0-9] ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Tag name pattern, such as ^v[0-9]‬`;
+    }
+    return `Tag name pattern, such as ^v[0-9]`;
+  }
+  function settingsAutomationFilterTaggedTasks() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `المهام (واحدة أو أكثر، مفصولة بفواصل)`;
+      case "de":
+        return `Aufgaben (eine oder mehrere, durch Kommas getrennt)`;
+      case "es":
+        return `Tareas (una o más, separadas por comas)`;
+      case "fr":
+        return `Tâches (une ou plusieurs, séparées par des virgules)`;
+      case "ja":
+        return `タスク（1 つ以上をカンマ区切りで）`;
+      case "ko":
+        return `작업(하나 이상, 쉼표로 구분)`;
+      case "pt-BR":
+        return `Tarefas (uma ou mais, separadas por vírgulas)`;
+      case "zh-Hans":
+        return `任务（一个或多个，用逗号分隔）`;
+      case "zh-Hant":
+        return `任務（一個或多個，以逗號分隔）`;
+      case "en-XA":
+        return `[Ţášķš (öñé öŕ ɱöŕé, šéþáŕáţéð ƀý çöɱɱáš) ~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Tasks (one or more, separated by commas)‬`;
+    }
+    return `Tasks (one or more, separated by commas)`;
   }
   function settingsAutomationFirstMateGets() {
     switch (currentLanguage()) {
@@ -117092,6 +117173,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Waiting for ${tasks} to ship in a release`;
   }
+  function taskQueueWaitTag(input2) {
+    const tasks = input2.tasks;
+    switch (currentLanguage()) {
+      case "ar":
+        return `بانتظار وسم يتضمن ${tasks}`;
+      case "de":
+        return `Wartet auf ein Tag, das ${tasks} enthält`;
+      case "es":
+        return `Esperando un tag que contenga ${tasks}`;
+      case "fr":
+        return `Attend un tag qui contienne ${tasks}`;
+      case "ja":
+        return `${tasks} を含むタグ待ち`;
+      case "ko":
+        return `${tasks}을(를) 포함한 태그 대기 중`;
+      case "pt-BR":
+        return `Aguardando uma tag que contenha ${tasks}`;
+      case "zh-Hans":
+        return `正在等待包含 ${tasks} 的标签`;
+      case "zh-Hant":
+        return `正在等待包含 ${tasks} 的標籤`;
+      case "en-XA":
+        return `[Ŵáîţîñĝ ƒöŕ á ţáĝ ĥöļðîñĝ ${tasks} ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Waiting for a tag holding ‬${tasks}`;
+    }
+    return `Waiting for a tag holding ${tasks}`;
+  }
   function taskReleaseCheckClosed() {
     switch (currentLanguage()) {
       case "ar":
@@ -117172,6 +117281,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Find the first release of merged work‬`;
     }
     return `Find the first release of merged work`;
+  }
+  function taskStartWaitsTag(input2) {
+    const task = input2.task;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يمكن بدء ${task} بعد: تبدأ حين يحمل أحد وسوم مشروعها كل العمل المدمج الذي تنتظره.`;
+      case "de":
+        return `${task} kann noch nicht starten: Sie startet, sobald eines der Tags ihres Projekts die gesamte zusammengeführte Arbeit enthält, auf die sie wartet.`;
+      case "es":
+        return `Todavía no se puede iniciar ${task}: se inicia cuando uno de los tags de su proyecto contiene todo el trabajo fusionado que espera.`;
+      case "fr":
+        return `Impossible de démarrer ${task} pour l’instant : elle démarre dès qu’un des tags de son projet contient tout le travail fusionné qu’elle attend.`;
+      case "ja":
+        return `${task} はまだ開始できません。待っているマージ済みの作業すべてをプロジェクトのいずれかのタグが含んだときに開始します。`;
+      case "ko":
+        return `${task}은(는) 아직 시작할 수 없어요. 기다리는 병합된 일을 프로젝트의 태그 하나가 모두 담게 되면 시작해요.`;
+      case "pt-BR":
+        return `Ainda não é possível iniciar ${task}: ela começa quando uma das tags do projeto contém todo o trabalho mesclado que ela aguarda.`;
+      case "zh-Hans":
+        return `暂时无法开始 ${task}：当其项目的某个标签包含它所等待的全部已合并工作时，它才会开始。`;
+      case "zh-Hant":
+        return `暫時無法開始 ${task}：當其專案的某個標籤包含它所等待的全部已合併工作時，它才會開始。`;
+      case "en-XA":
+        return `[Çáññöţ šţáŕţ ${task} ýéţ: îţ šţáŕţš öñçé öñé öƒ îţš þŕöĵéçţ'š ţáĝš ĥöļðš áļļ ţĥé ɱéŕĝéð ŵöŕķ îţ ŵáîţš öñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Cannot start ‬${task}‮ yet: it starts once one of its project's tags holds all the merged work it waits on.‬`;
+    }
+    return `Cannot start ${task} yet: it starts once one of its project's tags holds all the merged work it waits on.`;
   }
   function taskStatusComputerUpdating(input2) {
     const computer = input2.computer;
@@ -125847,10 +125984,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsAutomationEventReleasePublished,
     settingsAutomationEventTaskClosed,
     settingsAutomationEventTaskReleased,
+    settingsAutomationEventTaskTagged,
     settingsAutomationEventsPreview,
     settingsAutomationFilterGmailSearch,
     settingsAutomationFilterReleaseAtLeast,
     settingsAutomationFilterReleaseRepository,
+    settingsAutomationFilterTaggedTag,
+    settingsAutomationFilterTaggedTasks,
     settingsAutomationFirstMateGets,
     settingsAutomationFri,
     settingsAutomationFriday,
@@ -127528,9 +127668,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     taskQueueWaitEvent,
     taskQueueWaitPlanParts,
     taskQueueWaitRelease,
+    taskQueueWaitTag,
     taskReleaseCheckClosed,
     taskReleaseCheckReported,
     taskReleaseCheckTitle,
+    taskStartWaitsTag,
     taskStatusComputerUpdating,
     taskTabActivity,
     taskTabCards,
@@ -129831,10 +129973,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsAutomationEventReleasePublished": [],
     "settingsAutomationEventTaskClosed": [],
     "settingsAutomationEventTaskReleased": [],
+    "settingsAutomationEventTaskTagged": [],
     "settingsAutomationEventsPreview": [],
     "settingsAutomationFilterGmailSearch": [],
     "settingsAutomationFilterReleaseAtLeast": [],
     "settingsAutomationFilterReleaseRepository": [],
+    "settingsAutomationFilterTaggedTag": [],
+    "settingsAutomationFilterTaggedTasks": [],
     "settingsAutomationFirstMateGets": [],
     "settingsAutomationFri": [],
     "settingsAutomationFriday": [],
@@ -131512,9 +131657,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "taskQueueWaitEvent": ["event"],
     "taskQueueWaitPlanParts": [],
     "taskQueueWaitRelease": ["tasks"],
+    "taskQueueWaitTag": ["tasks"],
     "taskReleaseCheckClosed": [],
     "taskReleaseCheckReported": [],
     "taskReleaseCheckTitle": [],
+    "taskStartWaitsTag": ["task"],
     "taskStatusComputerUpdating": ["computer"],
     "taskTabActivity": [],
     "taskTabCards": [],
@@ -148537,10 +148684,17 @@ ${startersHtml()}`;
      * mate from how the project ships (docs/task-graph.md, "A side-effect
      * task"): `release` keeps it unstarted while any merged work it waits
      * on, a merged wait or a finished wait's merged part, has no recorded
-     * first release; `merge`, or none, starts it once every wait closed
-     * done. Only on a task marked `side_effect`.
+     * first release; `tag` keeps it unstarted until one tag, matching
+     * `side_effect_tag` when set, holds all of that merged work; `merge`, or
+     * none, starts it once every wait closed done. Only on a task marked
+     * `side_effect`.
      */
-    side_effect_moment: _enum(["release", "merge"]).optional(),
+    side_effect_moment: _enum(["release", "tag", "merge"]).optional(),
+    /**
+     * The regular expression a tag-moment task's tag name must match, such as
+     * `^v[0-9]`; none means any tag. Refused when it does not compile.
+     */
+    side_effect_tag: string().optional(),
     /**
      * The approved version of an earlier part this task's working copy
      * started on (`start_at_approval`): that task, its pushed branch and the
@@ -148719,6 +148873,7 @@ ${startersHtml()}`;
     needs_merge: true,
     side_effect: true,
     side_effect_moment: true,
+    side_effect_tag: true,
     branch: true,
     program: true
   }).extend({

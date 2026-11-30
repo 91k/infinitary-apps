@@ -397,6 +397,7 @@ export class CrewFacts {
                 this.core.options.tasks.graph.children(record.id),
                 this.core.options.tasks.graph.awaitsFirstmateGo(record),
                 this.core.options.tasks.graph.awaitingRelease(record),
+                this.core.options.tasks.graph.awaitingTag(record),
               ),
             );
       // A started task in the backlog (INF-2062) waits for start_now, with how long it has.

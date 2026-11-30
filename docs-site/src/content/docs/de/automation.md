@@ -1,5 +1,5 @@
 ---
-source: e0dc8618b3364025
+source: ed157fe79313969d
 title: Automatisierung
 description: Gib deinem ersten Offizier eine Nachricht, die nach Zeitplan oder bei einem Ereignis läuft, und pausiere, ändere oder lies jede davon in den Einstellungen nach.
 ---
@@ -47,6 +47,8 @@ Es wird nichts gesendet.
 
 **Arbeit erscheint in einem Release** passiert, wenn deine Crew die Arbeit einer Aufgabe zum ersten Mal in einem Release deines Projekts festhält, was sie tut, wenn sie eines veröffentlicht oder prüft.
 Ein Projekt, das nie Releases festhält, hat es nie.
+
+**Arbeit erreicht ein Tag** passiert, sobald eines der Tags deines Projekts die gesamte zusammengeführte Arbeit der Aufgaben enthält, die du nennst, und es sagt, welches Tag. Du kannst ein Muster für den Tag-Namen angeben, etwa `^v[0-9]`, damit nur Tags zählen, deren Namen passen. Infinitary sieht alle 5 Minuten nach, und ein Tag, das entstand, während die App geschlossen war, zählt beim nächsten Nachsehen.
 
 Eine tägliche oder wöchentliche Automatisierung behält die **Zeitzone**, die du wählst, und läuft deshalb zur selben Zeit, wo auch immer dein Computer steht.
 

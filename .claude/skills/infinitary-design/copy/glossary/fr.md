@@ -169,6 +169,7 @@ A no-break space sits between a number and its unit or the percent sign ("1,6 Go
 | stop | arrêter | |
 | story (a change's) | récit | |
 | subscription | abonnement | "Connectez un abonnement pour commencer". |
+| tag (a name a project gives one commit, such as v1.2.0) | tag | Kept as Git says it, masculine ("un tag"), so it never reads as a task's "étiquette". |
 | tag (a project's name for a kind of task) | étiquette | The catalog's own word ("Étiquettes", "Ajouter une étiquette"), plain French for a label put on a thing; feminine, so "une étiquette renommée"; a task "porte" one and the verb is "étiqueter". |
 | task | tâche | Feminine, so feed lines about a task agree ("Terminée", "Écartée"). |
 | task board / its lanes | tableau des tâches / En attente de vous, Réserve, En attente, En cours, Terminées · 7 j | |

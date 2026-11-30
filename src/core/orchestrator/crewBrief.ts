@@ -297,6 +297,7 @@ export class CrewBrief {
             };
           }),
           record.shape.side_effect_moment,
+          record.shape.side_effect_tag,
         ),
       ]);
     // A typed hand-off (INF-799): the result shape the report must fit, and

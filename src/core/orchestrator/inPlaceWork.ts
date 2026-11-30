@@ -33,6 +33,7 @@ import {
 import { ReleaseChecks, releaseCheckReported } from "./releaseChecks";
 import type { SettleOwners } from "./settleOwners";
 import { folderMissingText } from "./settleWords";
+import { TagWaits } from "./tagWaits";
 
 /** What the in-place work reaches of the supervisor beyond its options. */
 export type InPlaceWorkHost = {
@@ -64,12 +65,15 @@ export class InPlaceWork {
   private readonly closingFolders = new Set<string>();
   /** The host's release check for each project with work waiting on a release. */
   readonly releaseChecks: ReleaseChecks;
+  /** The host's tag waits: task_tagged rules and tag-moment tasks. */
+  readonly tagWaits: TagWaits;
 
   constructor(
     private readonly options: CrewSupervisorOptions,
     private readonly host: InPlaceWorkHost,
   ) {
     this.releaseChecks = new ReleaseChecks(options, host);
+    this.tagWaits = new TagWaits(options, host);
   }
 
   /**

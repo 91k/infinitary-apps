@@ -54,7 +54,8 @@ function closedWords(wait: SideEffectWait): string {
  */
 export function renderSideEffectSection(
   waits: readonly SideEffectWait[],
-  moment: "release" | "merge" = "merge",
+  moment: "release" | "tag" | "merge" = "merge",
+  tag?: string,
 ): string {
   const lines = waits.flatMap((wait) => {
     const line = `- ${wait.key || wait.id} "${wait.title}": ${closedWords(wait)}`;
@@ -84,7 +85,9 @@ export function renderSideEffectSection(
     ...(lines.length ? lines : ["- none"]),
     moment === "release"
       ? "Its moment is the release: act only once every merged wait or part above shows its first release. While one is in no release yet, do nothing outside: report with needs_firstmate naming it, and end your turn."
-      : "Its moment is the merge. When the words name a release as the moment and a merged wait is in no release yet, report with needs_firstmate naming those tasks, so the first mate holds you until the work ships in a release, and end your turn.",
+      : moment === "tag"
+        ? `Its moment is a tag: Infinitary started this task once one of the project's tags${tag ? ` whose name matches the regular expression ${tag}` : ""} held every merged wait or part above, which git's merge-base --is-ancestor shows. Name that tag in what you do and in your report.`
+        : "Its moment is the merge. When the words name a release as the moment and a merged wait is in no release yet, report with needs_firstmate naming those tasks, so the first mate holds you until the work ships in a release, and end your turn.",
     "Act only when every wait that ships a change merged; a wait done with no change, such as an answer, counts as done. Do the action through the integration for the item's tracker, or where the project lives, and say in your report what you did and where. When a wait was dropped, or its change closed with no merge, do nothing outside: report which wait and how it closed.",
   ].join("\n");
 }

@@ -7,6 +7,7 @@ import type {
   TaskMoveFrom,
 } from "@shared/cards";
 import { softHoldWords } from "@shared/holds";
+import * as m from "@shared/i18n/messages.generated";
 import { TASK_CARD_VIA } from "@shared/provenance";
 import {
   closeDoneClosedRefusal,
@@ -57,6 +58,16 @@ function startWaitRefusal(
   const edges = dead.map((blocker) => `blocks ${blocker.key || blocker.id} -> ${key}`).join(", ");
   const rest = dead.length < blockers.length ? "; it can start once the rest is done" : "";
   return `${waits} Dropped work never clears a wait: remove the dead edge${plural(dead)} ${edges} with link_tasks remove${rest}.`;
+}
+
+/**
+ * Why tag-moment work cannot start yet (docs/task-graph.md, "A side-effect
+ * task"): no tag the watcher read holds its merged waits, or it has none.
+ */
+function tagWaitRefusal(handle: string, audience: "tool" | "captain"): string {
+  if (audience === "captain") return m.taskStartWaitsTag({ task: handle });
+  // i18n-exempt: served to the first mate's start tools, never shown to a person
+  return `Cannot start ${handle} now: its moment is a tag, and it starts once one of its project's tags, matching its moment_tag when one is set, holds all the merged work it waits on, which Infinitary looks for every few minutes. Work that waits on nothing merged never reaches a tag.`;
 }
 
 /** The one line a Start puts before what waited on a started task's lane in the backlog. */
@@ -608,6 +619,8 @@ export class HostOps {
       .blockers(record.id)
       .filter((blocker) => !TaskService.blockerCleared(blocker));
     if (blockers.length > 0) return startWaitRefusal(record, handle, blockers, audience);
+    if (!this.core.options.tasks.graph.tagStartable(record))
+      return tagWaitRefusal(handle, audience);
     return undefined;
   }
 

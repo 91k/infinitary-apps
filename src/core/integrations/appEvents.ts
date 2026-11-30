@@ -1,9 +1,10 @@
+import { TAG_LOOK_MINUTES } from "@shared/tagExpression";
 import type { IntegrationEventSpec } from "./binding";
 
 /**
  * Events the app itself tells, listed beside the integrations' events so
  * Settings → Automation and the agents' integrations tool name them
- * (docs/automation.md, "A task closes" and "Work ships in a release"). Nothing is connected for them:
+ * (docs/automation.md, "A task closes", "Work ships in a release" and "Work reaches a tag"). Nothing is connected for them:
  * they are always there. Each is declared here and looked at by its owner,
  * the task events by `taskEvents` (src/core/orchestrator/taskEvents.ts).
  */
@@ -43,8 +44,28 @@ export const TASK_RELEASED_EVENT: IntegrationEventSpec = {
   atOnce: true,
 };
 
+export const TASK_TAGGED_EVENT: IntegrationEventSpec = {
+  name: "task_tagged",
+  // i18n-exempt: the agents' name for the event; Settings shows the catalog's words
+  label: "Work reaches a tag",
+  // i18n-exempt: served to the agents, never shown to a person
+  description:
+    "One of the project's tags holds every merged part of the named tasks: each merge commit is in that tag's history, which Infinitary reads with git. Name the tasks by their keys in the tasks filter, separated by commas; a parent stands for its merged parts. The optional tag filter is a regular expression the tag's name must match, such as ^v[0-9] for one kind of tag: name a kind of tag, never a predicted tag name. The rule runs once, naming the earliest such tag. Work that closed with nothing merged never reaches a tag.",
+  every: TAG_LOOK_MINUTES,
+  // i18n-exempt: the agents' names for the filters; Settings shows the catalog's words
+  filters: [
+    { name: "tasks", label: "Tasks", required: true },
+    { name: "tag", label: "Tag" },
+  ],
+  atOnce: true,
+};
+
 export const APP_EVENTS: readonly AppEventSource[] = [
-  { id: TASK_EVENTS_ID, name: "Tasks", events: [TASK_CLOSED_EVENT, TASK_RELEASED_EVENT] },
+  {
+    id: TASK_EVENTS_ID,
+    name: "Tasks",
+    events: [TASK_CLOSED_EVENT, TASK_RELEASED_EVENT, TASK_TAGGED_EVENT],
+  },
 ];
 
 export function appEventSource(integration: string): AppEventSource | undefined {

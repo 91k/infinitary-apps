@@ -165,7 +165,7 @@ Every wait of a side-effect task needs the merge, a wait added later too: `TaskG
 A `start_at_approval` on it is refused, on filing and on `update_task`, and nothing is filed or changed.
 It starts as any task does once each wait closed done and at least one of them merged; dropped work never clears its wait, and the first mate hears of that dead wait once (`listDeadBlocked`), so it points the action at the work that carries on, or drops it.
 
-Its moment, `side_effect_moment` on its shape, says when the action happens: `release` or `merge`, set by the first mate on `create_task`'s or `update_task`'s `moment` before it starts, and refused, with nothing filed or changed, on work that is not a side-effect task; clearing the mark clears it, and the tasks reader shows it.
+Its moment, `side_effect_moment` on its shape, says when the action happens: `release`, `tag` or `merge`, set by the first mate on `create_task`'s or `update_task`'s `moment` before it starts, and refused, with nothing filed or changed, on work that is not a side-effect task; clearing the mark clears it, and the tasks reader shows it.
 The first mate picks it from how the project ships: `release` where the project publishes releases of any kind, `merge` where it publishes none (HANDOFF).
 A task with no moment starts at the merge, as one marked `merge` does.
 A release-moment task stays unstarted while any merged work it waits on has no recorded first release (`TaskGraph.awaitingRelease`): each wait's merges, its own or, for a parent the host closed when its last part merged, each merged part under it (`TaskGraph.mergedWork`); `waitingOn` names each such merge, so it is blocked and never ready, and `TaskGraph.listReady` leaves it out.
@@ -174,6 +174,9 @@ Its queue line reads "Waiting for X to ship in a release", naming those merges, 
 The first release is the one a crewmate verifies and declares through `report.first_release` (`docs/task-record.md`), and the next start sweep starts the task once every such merge has one.
 While it waits, the host's release check finds and declares that first release in the work's project (`docs/task-record.md`, "A release check").
 A replaced piece's wait moves to its replacement (`TaskService.moveWaits`), as every wait does.
+A tag-moment task stays unstarted the same way until one of the project's tags holds every such merge (`TaskGraph.awaitingTag`, INF-7716's plan, Part 1), read by the host with git (`docs/task-record.md`, "A tag wait").
+Its optional `side_effect_tag`, set through `moment_tag`, is a regular expression the tag's name must match, such as `^v[0-9]`; one that does not compile, or one on a task whose moment is not `tag`, is refused, and leaving the tag moment clears it.
+Its queue line reads "Waiting for a tag holding X", and its brief names the expression and asks its crewmate to name the tag.
 
 When every wait closed done and none merged, such as a plan never built or a reproduce step that did not reproduce, nothing shipped for the action to tell, so the task stays unstarted instead of starting only to say so (INF-7198's plan, part 3).
 `TaskGraph.nothingMerged` names those waits, the ready query leaves the task out, its row reads neither blocked nor ready, and its queue line reads "Waiting for the first mate's go", so only a start begins it.

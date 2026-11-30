@@ -1,5 +1,5 @@
 ---
-source: e0dc8618b3364025
+source: ed157fe79313969d
 title: Automatisation
 description: Donnez à votre second une consigne qui s’exécute selon un horaire ou quand quelque chose se produit, et mettez en pause, modifiez ou relisez chacune dans les Réglages.
 ---
@@ -47,6 +47,8 @@ Rien n’est envoyé.
 
 **Le travail paraît dans une version publiée** se produit quand votre équipage enregistre pour la première fois le travail d’une tâche dans une version de votre projet, ce qu’il fait quand il en publie ou en vérifie une.
 Un projet qui n’enregistre jamais de versions ne l’a jamais.
+
+**Le travail atteint un tag** se produit dès qu’un des tags de votre projet contient tout le travail fusionné des tâches que vous nommez, et il indique quel tag. Vous pouvez donner un motif de nom de tag, comme `^v[0-9]`, pour que seuls comptent les tags dont le nom correspond. Infinitary regarde toutes les 5 minutes, et un tag créé pendant que l’app était fermée compte au passage suivant.
 
 Une automatisation quotidienne ou hebdomadaire garde le **Fuseau horaire** que vous choisissez, pour s’exécuter à la même heure où que se trouve votre ordinateur.
 

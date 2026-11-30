@@ -393,6 +393,7 @@
         "!src/core/orchestrator/starts.automatic.test.ts",
         "!src/core/orchestrator/starts.lost.test.ts",
         "!src/core/orchestrator/taskMoves.computer.test.ts",
+        "!src/core/orchestrator/tagWaits.test.ts",
         "!src/core/program/programRunner.crew.test.ts",
         "!src/core/orchestrator/reviews.test.ts",
         "!src/core/orchestrator/reviews.version.test.ts",

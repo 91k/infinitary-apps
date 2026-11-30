@@ -40,7 +40,10 @@ export function startHomeAutomation({
 }: {
   db: AppDatabase;
   decisions: DecisionModels;
-  supervisor: Pick<CrewSupervisor, "cards" | "hostOps" | "bindRuleNotes" | "holdRules" | "waits">;
+  supervisor: Pick<
+    CrewSupervisor,
+    "cards" | "hostOps" | "bindRuleNotes" | "holdRules" | "waits" | "inPlaceWork"
+  >;
   broadcastEvent: (event: FmEvent) => void;
   /** Late-bound: the first mate is built after Automation. */
   notifyFirstmate: SchedulerOptions["notify"];
@@ -68,7 +71,7 @@ export function startHomeAutomation({
     inbox,
     broadcastEvent,
     now,
-    events: withTaskEvents(tasks, integrationEvents(integrations)),
+    events: withTaskEvents(tasks, integrationEvents(integrations), supervisor.inPlaceWork.tagWaits),
     raise: (cardId) => void supervisor.cards.putOffs.raiseCard(cardId),
     // A hold's event rule ends its task's hold (docs/automation.md, "A rule that ends a hold").
     endHold: (taskId, ruleId, events) => supervisor.holdRules.ran(taskId, ruleId, events),

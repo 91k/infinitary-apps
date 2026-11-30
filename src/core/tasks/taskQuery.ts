@@ -230,7 +230,9 @@ export type TaskQueryRow = {
   /** A side-effect task: every wait needs the merge (docs/task-graph.md, "A side-effect task"). */
   side_effect?: true;
   /** A side-effect task's moment, when the first mate set one; merge when absent. */
-  moment?: "release" | "merge";
+  moment?: "release" | "tag" | "merge";
+  /** A tag-moment task's tag name expression, when the first mate set one; any tag when absent. */
+  moment_tag?: string;
   /** The branch name the first mate wrote, which the app adds a code to when it starts. */
   branch?: string;
   /** The JSON Schema its report's result must fit (INF-799). By-key only. */
@@ -565,6 +567,7 @@ function toRow(
             children,
             tasks.graph.awaitsFirstmateGo(record),
             tasks.graph.awaitingRelease(record),
+            tasks.graph.awaitingTag(record),
           ),
         )?.line
       : undefined) ??
@@ -654,6 +657,9 @@ function toRow(
     ...(record.shape?.side_effect ? { side_effect: true as const } : {}),
     ...(record.shape?.side_effect && record.shape.side_effect_moment
       ? { moment: record.shape.side_effect_moment }
+      : {}),
+    ...(record.shape?.side_effect && record.shape.side_effect_tag
+      ? { moment_tag: record.shape.side_effect_tag }
       : {}),
     ...(record.shape?.branch ? { branch: record.shape.branch } : {}),
     ...(cardBody && record.shape?.result_schema

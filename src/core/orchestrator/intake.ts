@@ -10,6 +10,7 @@ import {
   type WorkShape,
   type WorkShapeAsk,
 } from "@shared/routingPolicy";
+import { tagExpressionRefusal } from "@shared/tagExpression";
 import { shortTaskTitle, taskTitleRefusal } from "@shared/taskTitle";
 import type { MessageFile } from "../overflow";
 import { NOTHING_SPAWNED, type ReviewAssigned } from "../pi/crewTools";
@@ -21,6 +22,7 @@ import type { TaskLinkType } from "../storage/taskLinkStore";
 import type { TaskGate, TaskRecord, TaskStartPolicy } from "../storage/taskRecords";
 import { eventStartWait } from "../tasks/queueWait";
 import {
+  MOMENT_TAG_WITHOUT_TAG,
   MOMENT_WITHOUT_SIDE_EFFECT,
   needsMergeKeys,
   SIDE_EFFECT_START_AT_APPROVAL,
@@ -744,6 +746,13 @@ export class TaskIntake {
     if (moment && !sideEffect)
       // i18n-exempt: served to the first mate's tool, never shown to a person
       throw new TaskGraphRefusal(`Nothing was filed. ${MOMENT_WITHOUT_SIDE_EFFECT}`);
+    const momentTag = input.shape?.side_effect_tag?.trim();
+    if (momentTag && moment !== "tag")
+      // i18n-exempt: served to the first mate's tool, never shown to a person
+      throw new TaskGraphRefusal(`Nothing was filed. ${MOMENT_TAG_WITHOUT_TAG}`);
+    const badTag = tagExpressionRefusal(momentTag);
+    // i18n-exempt: served to the first mate's tool, never shown to a person
+    if (badTag) throw new TaskGraphRefusal(`Nothing was filed. ${badTag}`);
     const needsMerge = this.needsMerge(input.shape?.needs_merge, placement.blockedBy, startAt);
     // The same two reader refusals a spawn answers, in create_task's words.
     if (input.shape?.unsafe_data_reader && placement.personal)
@@ -756,6 +765,7 @@ export class TaskIntake {
       ...(needsMerge.length ? { needs_merge: needsMerge } : {}),
       ...(sideEffect ? { side_effect: true } : {}),
       ...(moment ? { side_effect_moment: moment } : {}),
+      ...(momentTag ? { side_effect_tag: momentTag } : {}),
       ...(program ? { program } : {}),
     };
     let shape: WorkShape;

@@ -141,6 +141,9 @@ export type ApprovedBase = {
 };
 
 export class TaskGraph {
+  /** The tag watcher's latest look (`holdTagged`): each task's `tagInputs` a tag held. */
+  private tagged = new Map<string, string>();
+
   constructor(
     private readonly writer: TaskWriter,
     private readonly tasks: TaskService,
@@ -577,7 +580,8 @@ export class TaskGraph {
    * then age. The R1 sweep dispatches these.
    */
   listReady(): TaskRecord[] {
-    // A release-moment task's merged work with no first release, a merged wait
+    // A release-moment task's merged work with no first release, or a
+    // tag-moment task's merged work no matching tag holds yet, a merged wait
     // or a finished wait's merged part, still holds its start ("A side-effect
     // task"), and so do a side-effect task's waits closed with nothing merged
     // and a wait on an answered plan whose parts are still to come ("A wait on
@@ -586,7 +590,10 @@ export class TaskGraph {
     const ready = this.writer.store
       .listReady()
       .filter(
-        (record) => !this.awaitsFirstmateGo(record) && this.awaitingRelease(record).length === 0,
+        (record) =>
+          !this.awaitsFirstmateGo(record) &&
+          this.awaitingRelease(record).length === 0 &&
+          this.tagStartable(record),
       );
     const approved = this.approvedCandidates().filter(
       (record) => this.awaitingPlanParts(record).length === 0,
@@ -1080,7 +1087,8 @@ export class TaskGraph {
    * What holds an open task's start: each wait not closed done, less the
    * ones an approval answers, and, on a release-moment side-effect task,
    * each merged wait or finished wait's merged part with no recorded first
-   * release (`awaitingRelease`).
+   * release (`awaitingRelease`), or on a tag-moment one, each such part no
+   * matching tag holds yet (`awaitingTag`).
    */
   waitingOn(id: string): TaskRecord[] {
     const waiting = this.unanswered(
@@ -1091,7 +1099,9 @@ export class TaskGraph {
       ).map(({ task }) => task),
     );
     const record = this.writer.store.get(id);
-    return record ? [...waiting, ...this.awaitingRelease(record)] : waiting;
+    return record
+      ? [...waiting, ...this.awaitingRelease(record), ...this.awaitingTag(record)]
+      : waiting;
   }
 
   /**
@@ -1102,9 +1112,76 @@ export class TaskGraph {
    */
   awaitingRelease(record: Pick<TaskRecord, "id" | "status" | "shape">): TaskRecord[] {
     if (!TaskGraph.startsAtRelease(record)) return [];
+    return this.mergedWaits(record).filter((task) => !task.delivery?.firstRelease);
+  }
+
+  /** Each merge a task's done waits shipped in (`mergedWork`), once each, in edge order. */
+  mergedWaits(record: Pick<TaskRecord, "id">): TaskRecord[] {
     const merged = this.blocksIn(record.id, ["done"]).flatMap(({ task }) => this.mergedWork(task));
-    return [...new Map(merged.map((task) => [task.id, task])).values()].filter(
-      (task) => !task.delivery?.firstRelease,
+    return [...new Map(merged.map((task) => [task.id, task])).values()];
+  }
+
+  /**
+   * The merged work a tag-moment side-effect task still waits on
+   * (docs/task-graph.md, "A side-effect task"): every merge its done waits
+   * shipped in, until the tag watcher's latest look (`TagWaits.look`) found
+   * one matching tag holding exactly these merges under the task's current
+   * expression. Empty for any other task.
+   */
+  awaitingTag(record: Pick<TaskRecord, "id" | "status" | "shape">): TaskRecord[] {
+    if (!TaskGraph.startsAtTag(record)) return [];
+    const merged = this.mergedWaits(record);
+    return this.tagHeld(record, merged) ? [] : merged;
+  }
+
+  /**
+   * Whether a task may start as far as its tag moment goes: any task that is
+   * not tag-moment work, or one whose waits all cleared and whose merged
+   * waits a matching tag was found to hold. Work with nothing merged never
+   * qualifies, since no tag can hold it.
+   */
+  tagStartable(record: Pick<TaskRecord, "id" | "status" | "shape">): boolean {
+    if (!TaskGraph.startsAtTag(record)) return true;
+    // A wait added since the match, open or dropped, holds it as any wait does.
+    if (this.blockers(record.id).some((wait) => !TaskService.blockerCleared(wait))) return false;
+    return this.tagHeld(record, this.mergedWaits(record));
+  }
+
+  private tagHeld(
+    record: Pick<TaskRecord, "id" | "shape">,
+    merged: readonly Pick<TaskRecord, "id">[],
+  ): boolean {
+    return (
+      merged.length > 0 &&
+      this.tagged.get(record.id) === TaskGraph.tagInputs(record.shape?.side_effect_tag, merged)
+    );
+  }
+
+  /**
+   * The tag watcher's latest look: for each tag-moment task one tag holds,
+   * the `tagInputs` it read before its git reads. A task whose expression or
+   * merged waits changed since then no longer matches, so a slow look never
+   * clears a wait it did not read. It replaces the last look's and lives
+   * only in memory, so a restart waits for the next look.
+   */
+  holdTagged(tagged: ReadonlyMap<string, string>): void {
+    this.tagged = new Map(tagged);
+  }
+
+  /** What a tag hold answered for: the tag expression and the exact merges. */
+  static tagInputs(
+    expression: string | undefined,
+    merged: readonly Pick<TaskRecord, "id">[],
+  ): string {
+    return JSON.stringify([expression?.trim() ?? "", merged.map((task) => task.id).sort()]);
+  }
+
+  /** Whether an open side-effect task's moment is a tag ("A side-effect task"). */
+  static startsAtTag(record: Pick<TaskRecord, "status" | "shape">): boolean {
+    return (
+      record.status === "open" &&
+      record.shape?.side_effect === true &&
+      record.shape.side_effect_moment === "tag"
     );
   }
 

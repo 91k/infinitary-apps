@@ -1,5 +1,5 @@
 ---
-source: e0dc8618b3364025
+source: ed157fe79313969d
 title: Automação
 description: Dê ao seu imediato um pedido que roda em um horário marcado ou quando algo acontece, e pause, mude ou releia qualquer um deles em Ajustes.
 ---
@@ -47,6 +47,8 @@ Nada é enviado.
 
 **O trabalho sai em uma versão publicada** acontece quando sua tripulação registra pela primeira vez o trabalho de uma tarefa em uma versão do seu projeto, o que ela faz quando publica ou confere uma.
 Um projeto que nunca registra versões nunca tem esse evento.
+
+**O trabalho chega a uma tag** acontece quando uma das tags do seu projeto contém todo o trabalho mesclado das tarefas que você nomeia, e diz qual tag é. Você pode dar um padrão de nome de tag, como `^v[0-9]`, para que só contem as tags cujo nome combina. O Infinitary olha a cada 5 minutos, e uma tag criada enquanto o app estava fechado conta na próxima olhada.
 
 Uma automação diária ou semanal mantém o **Fuso horário** que você escolher, então ela roda no mesmo horário onde quer que o seu computador esteja.
 

@@ -1,5 +1,5 @@
 ---
-source: e0dc8618b3364025
+source: ed157fe79313969d
 title: Automatización
 description: Dale a tu primer oficial una indicación que se ejecuta según un horario o cuando pasa algo, y pausa, cambia o vuelve a leer cualquiera de ellas en Configuración.
 ---
@@ -47,6 +47,8 @@ No se envía nada.
 
 **El trabajo sale en una versión publicada** ocurre cuando tu tripulación registra por primera vez el trabajo de una tarea en una versión de tu proyecto, lo que hace cuando publica o comprueba una.
 Un proyecto que nunca registra versiones nunca lo tiene.
+
+**El trabajo llega a un tag** ocurre cuando uno de los tags de tu proyecto contiene todo el trabajo fusionado de las tareas que nombras, y dice qué tag es. Puedes dar un patrón de nombre de tag, como `^v[0-9]`, para que solo cuenten los tags cuyo nombre coincide. Infinitary mira cada 5 minutos, y un tag creado mientras la app estaba cerrada cuenta en la siguiente revisión.
 
 Una automatización diaria o semanal conserva la **Zona horaria** que elijas, así que se ejecuta a la misma hora dondequiera que esté tu computadora.
 

@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "tag-waits",
+      "kind": "feature",
+      "area": "tasks",
+      "title": "Automations and follow-up work can wait for a tag that holds your merged work",
+      "body": "A new automation event, Work reaches a tag, runs once one of your project's tags holds all the merged work of the tasks you name, and says which tag. A tag name pattern such as ^v[0-9] counts only one kind of tag. A follow-up task can wait the same way before it starts. Infinitary looks every 5 minutes, so a tag made while the app was closed still counts.",
+      "picture": {
+        "dark": "tag-waits-dark.webp",
+        "light": "tag-waits-light.webp",
+        "alt": "The New automation sheet set to Work reaches a tag, with a Tasks field holding a task key and a tag name pattern of ^v[0-9]"
+      },
+      "docsSite": ["automation"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

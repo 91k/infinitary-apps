@@ -3089,10 +3089,13 @@
 "settingsAutomationEventReleasePublished" = "リリースが公開される";
 "settingsAutomationEventTaskClosed" = "タスクが終了する";
 "settingsAutomationEventTaskReleased" = "作業がリリースに含まれる";
+"settingsAutomationEventTaskTagged" = "作業がタグに含まれる";
 "settingsAutomationEventsPreview" = "-（届いた各イベントの要約）";
 "settingsAutomationFilterGmailSearch" = "検索語（Gmail の形式。例：from:ada@example.com。空欄ならすべてのメッセージ）";
 "settingsAutomationFilterReleaseAtLeast" = "最低バージョン（空欄なら新しいリリースすべて）";
 "settingsAutomationFilterReleaseRepository" = "リポジトリ（所有者/名前）";
+"settingsAutomationFilterTaggedTag" = "タグ名のパターン（例：^v[0-9]）";
+"settingsAutomationFilterTaggedTasks" = "タスク（1 つ以上をカンマ区切りで）";
 "settingsAutomationFirstMateGets" = "一等航海士が受け取る内容";
 "settingsAutomationFri" = "金";
 "settingsAutomationFriday" = "金曜日";
@@ -4733,9 +4736,11 @@
 "taskQueueWaitEvent" = "%1$@ を待っています";
 "taskQueueWaitPlanParts" = "計画のパートの作成待ち";
 "taskQueueWaitRelease" = "%1$@ のリリース待ち";
+"taskQueueWaitTag" = "%1$@ を含むタグ待ち";
 "taskReleaseCheckClosed" = "リリース確認が報告しました";
 "taskReleaseCheckReported" = "リリース確認が見つけた内容を報告しました。";
 "taskReleaseCheckTitle" = "マージ済みの作業を最初に含んだリリースを探す";
+"taskStartWaitsTag" = "%1$@ はまだ開始できません。待っているマージ済みの作業すべてをプロジェクトのいずれかのタグが含んだときに開始します。";
 "taskStatusComputerUpdating" = "%1$@ は更新中";
 "taskTabActivity" = "アクティビティ";
 "taskTabCards" = "カード";

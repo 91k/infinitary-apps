@@ -1052,6 +1052,53 @@ describe("the graph tools at the Firstmate boundary (task-system P2)", () => {
     expect(tasks.get(filed.id)?.shape?.side_effect_moment).toBeUndefined();
   });
 
+  // INF-7716's plan, Part 1: a side-effect task's moment may be a tag, with an optional
+  // regular expression its name must match; one that does not compile is refused when
+  // the wait is made, and leaving the tag moment clears the expression.
+  it("files a tag-moment side-effect task with its tag expression, refusing one that does not compile", async () => {
+    const { agent, specs, tasks } = setup();
+    await agent.converse("reply on the issue once the fix is in a desktop release");
+    const tools = piToolsOf(specs[0]?.tools ?? []) as unknown as GraphTool[];
+    const text = async (name: string, params: Record<string, unknown>) =>
+      (
+        await tools
+          .find((tool) => tool.name === name)!
+          .execute("c", params, undefined, undefined, {})
+      ).content[0]?.text ?? "";
+    await text("create_task", { title: "Fix", goal: "Fix", user_words: "fix it" });
+    const fix = tasks.byKey("SCR-1")!;
+    const reply = {
+      title: "Reply on the issue",
+      goal: "Reply on the issue once the fix is in a desktop release",
+      user_words: "reply on the issue once the fix is in a desktop release",
+      blocked_by: [fix.key],
+      side_effect: true,
+    };
+    expect(await text("create_task", { ...reply, moment: "tag", moment_tag: "^v[0-9" })).toMatch(
+      /^Nothing was filed\. The tag expression "\^v\[0-9" is not a regular expression/,
+    );
+    expect(await text("create_task", { ...reply, moment: "merge", moment_tag: "^v[0-9]" })).toBe(
+      "Nothing was filed. moment_tag applies only to a side-effect task whose moment is tag: set moment tag too, or leave moment_tag out.",
+    );
+    expect(tasks.list().map((record) => record.title)).toEqual(["Fix"]);
+
+    await text("create_task", { ...reply, moment: "tag", moment_tag: "^v[0-9]" });
+    const filed = tasks.byKey("SCR-2")!;
+    const read = async () => readTaskQueryText(await text("tasks", { key: filed.key }))[0];
+    expect(await read()).toMatchObject({ side_effect: true, moment: "tag", moment_tag: "^v[0-9]" });
+    expect(await text("update_task", { task: filed.key, moment_tag: "(" })).toContain(
+      'The tag expression "(" is not a regular expression',
+    );
+    expect(await text("update_task", { task: filed.key, moment_tag: "^phone-v" })).toBe(
+      `Updated ${filed.key}: waits for a tag matching ^phone-v.`,
+    );
+    expect(await read()).toMatchObject({ moment: "tag", moment_tag: "^phone-v" });
+    expect(await text("update_task", { task: filed.key, moment: "merge" })).toBe(
+      `Updated ${filed.key}: starts at the merge.`,
+    );
+    expect(tasks.get(filed.id)?.shape?.side_effect_tag).toBeUndefined();
+  });
+
   // INF-6845's piece 1: the first mate files, in one call, a waiting task that starts as a fenced
   // reader, and create_task refuses the mark on anything but an answer, as spawn_crewmate does.
   it("files a waiting task that starts as a reader in one call, refusing the mark on work that is not an answer", async () => {

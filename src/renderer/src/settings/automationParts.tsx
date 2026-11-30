@@ -123,6 +123,7 @@ const APP_EVENT_LABELS: Record<string, (() => string) | undefined> = {
   "tasks/task_closed": m.settingsAutomationEventTaskClosed,
   "tasks/task_released": m.settingsAutomationEventTaskReleased,
   "github/release_published": m.settingsAutomationEventReleasePublished,
+  "tasks/task_tagged": m.settingsAutomationEventTaskTagged,
 };
 
 /**
@@ -133,6 +134,8 @@ const FILTER_LABELS: Record<string, (() => string) | undefined> = {
   "google/message_received/search": m.settingsAutomationFilterGmailSearch,
   "github/release_published/repository": m.settingsAutomationFilterReleaseRepository,
   "github/release_published/at_least": m.settingsAutomationFilterReleaseAtLeast,
+  "tasks/task_tagged/tasks": m.settingsAutomationFilterTaggedTasks,
+  "tasks/task_tagged/tag": m.settingsAutomationFilterTaggedTag,
 };
 
 /** The prompt exactly as Firstmate gets it. */

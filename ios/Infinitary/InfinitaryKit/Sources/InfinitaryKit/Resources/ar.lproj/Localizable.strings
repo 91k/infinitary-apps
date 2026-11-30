@@ -3089,10 +3089,13 @@
 "settingsAutomationEventReleasePublished" = "يُنشر إصدار";
 "settingsAutomationEventTaskClosed" = "تُغلق مهمة";
 "settingsAutomationEventTaskReleased" = "يصدر العمل في إصدار";
+"settingsAutomationEventTaskTagged" = "يصل العمل إلى وسم";
 "settingsAutomationEventsPreview" = "- (ملخص لكل حدث وصل)";
 "settingsAutomationFilterGmailSearch" = "كلمات البحث (بصيغة Gmail، مثل from:ada@example.com؛ اتركها فارغة لكل رسالة)";
 "settingsAutomationFilterReleaseAtLeast" = "أدنى إصدار (اتركه فارغًا لأي إصدار جديد)";
 "settingsAutomationFilterReleaseRepository" = "المستودع (المالك/الاسم)";
+"settingsAutomationFilterTaggedTag" = "نمط اسم الوسم، مثل ^v[0-9]";
+"settingsAutomationFilterTaggedTasks" = "المهام (واحدة أو أكثر، مفصولة بفواصل)";
 "settingsAutomationFirstMateGets" = "ما يتلقاه نائب القبطان";
 "settingsAutomationFri" = "جمعة";
 "settingsAutomationFriday" = "الجمعة";
@@ -4733,9 +4736,11 @@
 "taskQueueWaitEvent" = "بانتظار %1$@";
 "taskQueueWaitPlanParts" = "بانتظار إنشاء أجزاء الخطة";
 "taskQueueWaitRelease" = "بانتظار صدور %1$@ في إصدار";
+"taskQueueWaitTag" = "بانتظار وسم يتضمن %1$@";
 "taskReleaseCheckClosed" = "أبلغ فحص الإصدار";
 "taskReleaseCheckReported" = "أبلغ فحص الإصدار بما وجده.";
 "taskReleaseCheckTitle" = "البحث عن أول إصدار يضم العمل المدمج";
+"taskStartWaitsTag" = "لا يمكن بدء %1$@ بعد: تبدأ حين يحمل أحد وسوم مشروعها كل العمل المدمج الذي تنتظره.";
 "taskStatusComputerUpdating" = "%1$@ قيد التحديث";
 "taskTabActivity" = "النشاط";
 "taskTabCards" = "البطاقات";

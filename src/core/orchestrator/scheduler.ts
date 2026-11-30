@@ -69,6 +69,8 @@ export type ListenedEvent = {
   filters?: readonly { name: string; label: string; defaultValue?: string; required?: true }[];
   /** The integration says when something arrives, so a rule finds its place as soon as it listens. */
   atOnce?: boolean;
+  /** The event happens once for a rule: a rule that delivered it completes and looks no more. */
+  once?: true;
   /** The person paused the integration: it answers no look, and its rules wait without looking. */
   paused?: boolean;
   /** Why a filter's value could never match, refused when the rule is saved; undefined when it can. */
@@ -907,7 +909,8 @@ export class Scheduler {
     const now = this.now();
     const next = {
       nextFire: now,
-      state: record.card || record.task ? ("completed" as const) : ("enabled" as const),
+      state:
+        record.card || record.task || found.once ? ("completed" as const) : ("enabled" as const),
       cursor: answer.cursor,
     };
     if (kept.length === 0) {

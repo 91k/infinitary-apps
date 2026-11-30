@@ -47,6 +47,8 @@ Nothing is sent.
 **Work ships in a release** happens when your crew first records a task's work in a release of your project, which it does when it publishes or checks one.
 A project that never records releases never has it.
 
+**Work reaches a tag** happens once one of your project's tags holds all the merged work of the tasks you name, and it says which tag. You can give a tag name pattern, such as `^v[0-9]`, so only tags whose names match count. Infinitary looks every 5 minutes, and a tag made while the app was closed counts at its next look.
+
 A daily or weekly automation keeps the **Time zone** you pick, so it runs at the same time wherever your computer is.
 
 The **Insert** buttons under the prompt each put a detail in it, such as the time it was planned for.

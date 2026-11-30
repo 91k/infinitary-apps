@@ -3089,10 +3089,13 @@
 "settingsAutomationEventReleasePublished" = "Une version est publiée";
 "settingsAutomationEventTaskClosed" = "Une tâche se termine";
 "settingsAutomationEventTaskReleased" = "Le travail paraît dans une version publiée";
+"settingsAutomationEventTaskTagged" = "Le travail atteint un tag";
 "settingsAutomationEventsPreview" = "- (un résumé de chaque événement arrivé)";
 "settingsAutomationFilterGmailSearch" = "Mots de recherche (au format de Gmail, comme from:ada@example.com ; vide pour chaque message)";
 "settingsAutomationFilterReleaseAtLeast" = "Version minimale (vide pour toute nouvelle version)";
 "settingsAutomationFilterReleaseRepository" = "Dépôt (propriétaire/nom)";
+"settingsAutomationFilterTaggedTag" = "Motif du nom du tag, comme ^v[0-9]";
+"settingsAutomationFilterTaggedTasks" = "Tâches (une ou plusieurs, séparées par des virgules)";
 "settingsAutomationFirstMateGets" = "Votre second reçoit";
 "settingsAutomationFri" = "Ven";
 "settingsAutomationFriday" = "Vendredi";
@@ -4733,9 +4736,11 @@
 "taskQueueWaitEvent" = "Attend %1$@";
 "taskQueueWaitPlanParts" = "Attend la création des parties du plan";
 "taskQueueWaitRelease" = "Attend la publication de %1$@ dans une version";
+"taskQueueWaitTag" = "Attend un tag qui contienne %1$@";
 "taskReleaseCheckClosed" = "la vérification des versions a répondu";
 "taskReleaseCheckReported" = "La vérification des versions a indiqué ce qu’elle a trouvé.";
 "taskReleaseCheckTitle" = "Trouver la première version contenant le travail fusionné";
+"taskStartWaitsTag" = "Impossible de démarrer %1$@ pour l’instant : elle démarre dès qu’un des tags de son projet contient tout le travail fusionné qu’elle attend.";
 "taskStatusComputerUpdating" = "%1$@ se met à jour";
 "taskTabActivity" = "Activité";
 "taskTabCards" = "Cartes";

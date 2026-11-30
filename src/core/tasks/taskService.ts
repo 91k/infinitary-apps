@@ -181,9 +181,15 @@ export type UpdateTaskPatch = {
   /**
    * When a side-effect task that has not started may act
    * (`shape.side_effect_moment`, docs/task-graph.md, "A side-effect task"):
-   * at the first release of the work its waits merged, or at their merge.
+   * at the first release of the work its waits merged, once a tag holds
+   * it, or at their merge.
    */
-  moment?: "release" | "merge";
+  moment?: "release" | "tag" | "merge";
+  /**
+   * A tag-moment task's tag name expression (`shape.side_effect_tag`);
+   * empty clears it.
+   */
+  momentTag?: string;
   /**
    * Whether open work that has not started is the first mate's own, not the
    * captain's ask (`shape.internal_step`, INF-1467): set when it starts a

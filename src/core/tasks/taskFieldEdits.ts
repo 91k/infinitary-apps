@@ -1,6 +1,7 @@
 import { fixedHoldWords } from "@shared/holds";
 import { placementRequirementsSchema } from "@shared/placement";
 import { reasoningWord } from "@shared/reasoning";
+import { tagExpressionRefusal } from "@shared/tagExpression";
 import {
   POLICY_DELIVERY_WORDS,
   POLICY_MERGING_WORDS,
@@ -57,6 +58,11 @@ export const SIDE_EFFECT_START_AT_APPROVAL =
 // i18n-exempt: served to the first mate, never shown to a person
 export const MOMENT_WITHOUT_SIDE_EFFECT =
   "moment applies only to a side-effect task: set side_effect too, or leave moment out.";
+
+/** Why moment_tag was refused on a task whose moment is not a tag. */
+// i18n-exempt: served to the first mate, never shown to a person
+export const MOMENT_TAG_WITHOUT_TAG =
+  "moment_tag applies only to a side-effect task whose moment is tag: set moment tag too, or leave moment_tag out.";
 
 /**
  * The refusal when needs_merge names a task that is not one of the task's
@@ -350,6 +356,25 @@ export function updateTaskFields(
         changes.push(`starts at the ${patch.moment}`);
       }
     }
+    if (patch.momentTag !== undefined) {
+      const current = update.shape ?? record.shape;
+      const expression = patch.momentTag.trim() || undefined;
+      if (expression && current?.side_effect_moment !== "tag")
+        throw new TaskGraphRefusal(MOMENT_TAG_WITHOUT_TAG);
+      const refused = tagExpressionRefusal(expression);
+      if (refused) throw new TaskGraphRefusal(refused);
+      if (expression !== current?.side_effect_tag) {
+        update.shape = withShapeKey(current, "side_effect_tag", expression);
+        // i18n-exempt: served to the first mate's tool, never shown to a person
+        changes.push(expression ? `waits for a tag matching ${expression}` : "moment_tag cleared");
+      }
+    }
+    // An expression belongs to the tag moment, so leaving that moment clears it.
+    if (
+      (update.shape ?? record.shape)?.side_effect_moment !== "tag" &&
+      (update.shape ?? record.shape)?.side_effect_tag
+    )
+      update.shape = withShapeKey(update.shape ?? record.shape, "side_effect_tag", undefined);
     if (patch.needsMerge !== undefined || patch.startAtApproval !== undefined) {
       const current = update.shape ?? record.shape;
       const waits = new Set(writer.links.listTo(id, "blocks").map((link) => link.fromId));

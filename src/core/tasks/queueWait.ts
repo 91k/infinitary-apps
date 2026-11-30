@@ -63,6 +63,11 @@ export function queueWaitOf(
    * ship (`TaskGraph.awaitingRelease`).
    */
   unreleased: readonly TaskRecord[] = [],
+  /**
+   * The merged work a tag-moment side-effect task still waits on a tag to
+   * hold (`TaskGraph.awaitingTag`).
+   */
+  untagged: readonly TaskRecord[] = [],
 ): TaskView["queueWait"] {
   if (!hasStartQueueWait(record)) return undefined;
   const dated = (reason: string, since?: number): NonNullable<TaskView["queueWait"]> => ({
@@ -104,6 +109,13 @@ export function queueWaitOf(
     const merged = unreleased.map((task) => task.closedAt);
     return dated(
       m.taskQueueWaitRelease({ tasks: formatList(unreleased.map((task) => task.key || task.id)) }),
+      merged.every((at) => at != null) ? Math.max(...(merged as number[])) : undefined,
+    );
+  }
+  if (untagged.length) {
+    const merged = untagged.map((task) => task.closedAt);
+    return dated(
+      m.taskQueueWaitTag({ tasks: formatList(untagged.map((task) => task.key || task.id)) }),
       merged.every((at) => at != null) ? Math.max(...(merged as number[])) : undefined,
     );
   }

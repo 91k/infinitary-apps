@@ -8,7 +8,13 @@ import { z } from "zod";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { integrationNameSchema } from "../../shared/integrations";
 import { githubIntegration, IntegrationSettingsStore, IntegrationsService, PanelAsks } from ".";
-import { APP_EVENTS, TASK_CLOSED_EVENT, TASK_EVENTS_ID, TASK_RELEASED_EVENT } from "./appEvents";
+import {
+  APP_EVENTS,
+  TASK_CLOSED_EVENT,
+  TASK_EVENTS_ID,
+  TASK_RELEASED_EVENT,
+  TASK_TAGGED_EVENT,
+} from "./appEvents";
 import type { IntegrationActionSpec, IntegrationBinding } from "./binding";
 import { IntegrationOutcomeUnknown } from "./binding";
 import { OLDER_BUILD_OFF_MAX } from "./store";
@@ -280,7 +286,8 @@ describe("IntegrationsService", () => {
     // The captain's answer on the put-off review: declare "A task closes" in
     // the integrations listing, so Settings → Automation and the agents'
     // integrations tool read and name it, its Task field with it. The approved
-    // side-effect-task plan adds "Work ships in a release" beside it.
+    // side-effect-task plan adds "Work ships in a release" beside it, and
+    // INF-7716's plan, Part 1, "Work reaches a tag" with its tasks and tag fields.
     const dir = join(scratchDir("fm-integrations-"), "integrations");
     const service = new IntegrationsService({
       bindings: [mcpNames([{ id: "mcp-notes", name: "Notes" }])],
@@ -303,6 +310,15 @@ describe("IntegrationsService", () => {
             every: 1,
             filters: [{ name: "task", label: "Task" }],
           },
+          {
+            name: TASK_TAGGED_EVENT.name,
+            label: "Work reaches a tag",
+            every: 5,
+            filters: [
+              { name: "tasks", label: "Tasks" },
+              { name: "tag", label: "Tag" },
+            ],
+          },
         ],
       },
     ]);
@@ -310,7 +326,7 @@ describe("IntegrationsService", () => {
       name: "Tasks",
       id: TASK_EVENTS_ID,
       kind: "app",
-      events: [TASK_CLOSED_EVENT.name, TASK_RELEASED_EVENT.name],
+      events: [TASK_CLOSED_EVENT.name, TASK_RELEASED_EVENT.name, TASK_TAGGED_EVENT.name],
     });
     expect(service.show("tasks")).toMatchObject({
       integration: "Tasks",
@@ -323,6 +339,10 @@ describe("IntegrationsService", () => {
         expect.objectContaining({
           label: "Work ships in a release",
           listen: expect.stringContaining(`"${TASK_EVENTS_ID}/${TASK_RELEASED_EVENT.name}"`),
+        }),
+        expect.objectContaining({
+          label: "Work reaches a tag",
+          listen: expect.stringContaining(`"${TASK_EVENTS_ID}/${TASK_TAGGED_EVENT.name}"`),
         }),
       ],
     });

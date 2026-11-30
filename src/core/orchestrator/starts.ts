@@ -1132,6 +1132,10 @@ export class CrewStarts {
     if (this.core.hostOps.pendingStarts.has(taskId)) return;
     let record = this.core.options.tasks.get(taskId);
     if (record?.status !== "open" || record.kind !== "work") return;
+    // Tag-moment work, a program's included, starts only once a matching tag
+    // holds its merged work; it is checked again just before the crewmate
+    // starts, since a start can wait while the record changes.
+    if (!this.core.options.tasks.graph.tagStartable(record)) return;
     // A program runs in the host's runner, never on a model; a running one is left alone.
     if (record.shape?.program) {
       this.core.programs.run(taskId);
@@ -1342,6 +1346,11 @@ export class CrewStarts {
       if (this.core.updates.updatingHere()) return;
       // It runs on a computer that is out of reach: it waits, and never starts here instead.
       if (this.core.placement.placeForStart(taskId)) return;
+      // Checked again as the record stands now: a wait added or an expression
+      // changed while it routed holds it, and the tag watcher's look starts it
+      // again once a matching tag holds its merged work.
+      const standing = this.core.options.tasks.get(taskId);
+      if (!standing || !this.core.options.tasks.graph.tagStartable(standing)) return;
       if (
         !this.core.options.tasks.starts.claimForDispatch(
           taskId,

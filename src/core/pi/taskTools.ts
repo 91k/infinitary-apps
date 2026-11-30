@@ -88,8 +88,10 @@ export type TaskToolsDelegate = {
     needsMerge?: string[];
     /** Whether it is a side-effect task, every wait needing the merge, before it starts. */
     sideEffect?: boolean;
-    /** A side-effect task's moment, release or merge, before it starts. */
-    moment?: "release" | "merge";
+    /** A side-effect task's moment, release, tag or merge, before it starts. */
+    moment?: "release" | "tag" | "merge";
+    /** A tag-moment task's tag name expression, before it starts; empty clears it. */
+    momentTag?: string;
     /** Whether the work is the first mate's own, not the captain's ask (INF-1467). */
     internalStep?: boolean;
     /** A program's new bound on its task() calls (INF-799), on the captain's words. */
@@ -272,9 +274,15 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
         }),
       ),
       moment: Type.Optional(
-        stringEnum(["release", "merge"], {
+        stringEnum(["release", "tag", "merge"], {
           description:
-            "A side_effect task's moment, from how the project ships: release keeps it unstarted until each merge its blocked_by shipped, a parent's merged parts included, has a recorded first release; merge, the default, starts it once each closed done.",
+            "A side_effect task's moment, from how the project ships: release keeps it unstarted until each merge its blocked_by shipped, a parent's merged parts included, has a recorded first release; tag until one of the project's tags, matching moment_tag when given, holds every such merge; merge, the default, starts it once each closed done.",
+        }),
+      ),
+      moment_tag: Type.Optional(
+        Type.String({
+          description:
+            "With moment tag: a regular expression the tag's name must match, such as ^v[0-9] for one kind of tag; never a predicted tag name. Refused when it does not compile.",
         }),
       ),
       unsafe_data_reader: Type.Optional(
@@ -307,6 +315,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
         ...(params.needs_merge?.length ? { needs_merge: params.needs_merge } : {}),
         ...(params.side_effect ? { side_effect: true } : {}),
         ...(params.moment ? { side_effect_moment: params.moment } : {}),
+        ...(params.moment_tag?.trim() ? { side_effect_tag: params.moment_tag.trim() } : {}),
         ...(params.unsafe_data_reader ? { unsafe_data_reader: true } : {}),
         ...(params.branch?.trim() ? { branch: params.branch.trim() } : {}),
       };
@@ -413,7 +422,12 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
         Type.Boolean({ description: "As create_task's side_effect, before start." }),
       ),
       moment: Type.Optional(
-        stringEnum(["release", "merge"], { description: "As create_task's moment, before start." }),
+        stringEnum(["release", "tag", "merge"], {
+          description: "As create_task's moment, before start.",
+        }),
+      ),
+      moment_tag: Type.Optional(
+        Type.String({ description: "As create_task's moment_tag, before start; empty clears it." }),
       ),
       program_bound: Type.Optional(Type.Integer()),
       crew_speed: Type.Optional(
@@ -787,6 +801,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
         ...(params.needs_merge !== undefined ? { needsMerge: params.needs_merge } : {}),
         ...(params.side_effect !== undefined ? { sideEffect: params.side_effect } : {}),
         ...(params.moment !== undefined ? { moment: params.moment } : {}),
+        ...(params.moment_tag !== undefined ? { momentTag: params.moment_tag } : {}),
         ...(params.internal_step !== undefined ? { internalStep: params.internal_step } : {}),
         ...(params.program_bound !== undefined ? { programBound: params.program_bound } : {}),
         ...(params.crew_speed !== undefined ? { speed: params.crew_speed } : {}),

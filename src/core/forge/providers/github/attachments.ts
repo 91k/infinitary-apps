@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { notSignedInText } from "@shared/forges";
 import { z } from "zod";
+import { fetchWithin } from "../../api";
 import {
   type AttachmentDestination,
   type AttachmentUnauthorized,
@@ -169,10 +170,9 @@ export class GitHubAttachments implements ForgeAttachments {
     url.searchParams.set("repository_id", String(current.projectId));
     let response: Response;
     try {
-      response = await (this.options.fetch ?? fetch)(url, {
+      response = await fetchWithin(this.options.fetch ?? fetch, TIMEOUT_MS, "GitHub", url, {
         method: "POST",
         redirect: "manual",
-        signal: AbortSignal.timeout(TIMEOUT_MS),
         headers: {
           Authorization: `Bearer ${token}`,
           Accept: "application/vnd.github+json",

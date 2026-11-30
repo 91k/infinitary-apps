@@ -1,5 +1,6 @@
 import { GITHUB_COM } from "@shared/forge";
 import { notSignedInText } from "@shared/forges";
+import { fetchWithin } from "../../api";
 import { ForgeError } from "../../forge";
 import type { ArchiveRanges } from "../../workflows";
 import { failureOf } from "./failures";
@@ -99,7 +100,7 @@ export class GitHubDownloads {
     let { url, authenticated } = from;
     const apiOrigin = new URL(this.env.base).origin;
     for (let hops = 0; hops <= 3; hops++) {
-      const response = await this.env.fetch(url, {
+      const response = await fetchWithin(this.env.fetch, REQUEST_TIMEOUT_MS, this.env.place, url, {
         method: "GET",
         redirect: "manual",
         signal,

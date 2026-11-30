@@ -205,6 +205,95 @@ export async function gatewayAnswerBytes(response: Response): Promise<Uint8Array
   return bytes;
 }
 
+/**
+ * One request to where the project lives, headers and body, within `ms`
+ * (`docs/forge.md`, "Time limits"). At the limit the request rejects as a
+ * transient `ForgeError`, and so does any read of its body still under way;
+ * only then is the request aborted and its body cancelled.
+ *
+ * A race, not only the fetch signal. A wrapped `fetcher`, such as the
+ * conditional-read store, may read the body before it answers. And the
+ * fetch's own timeout signal was seen never to fire once memory was
+ * collected (INF-7527's lab): Node keeps a timeout signal alive only while
+ * a listener holds it, so this deadline keeps its own listener until the
+ * answer ends. The deadline comes from `AbortSignal.timeout`, so a unit test
+ * can count it on its load clock (`requestDeadlinesOnLoadClock`).
+ */
+export function fetchWithin(
+  fetcher: typeof fetch,
+  ms: number,
+  place: string,
+  input: string | URL,
+  init: RequestInit = {},
+): Promise<Response> {
+  const abort = new AbortController();
+  const signal = init.signal ? AbortSignal.any([init.signal, abort.signal]) : abort.signal;
+  const late = new ForgeError(
+    "transient",
+    `${place} did not finish answering within ${ms / 1000} seconds.`,
+  );
+  let body: ReadableStreamDefaultController<Uint8Array> | undefined;
+  let inner: ReadableStreamDefaultReader<Uint8Array> | undefined;
+  let failHeaders: ((error: ForgeError) => void) | undefined;
+  const deadline = AbortSignal.timeout(ms);
+  const onLate = () => {
+    failHeaders?.(late);
+    body?.error(late);
+    abort.abort(late);
+    inner?.cancel(late).catch(() => {});
+  };
+  deadline.addEventListener("abort", onLate, { once: true });
+  const release = () => deadline.removeEventListener("abort", onLate);
+  const sent = fetcher(input, { ...init, signal });
+  // A request answered after its limit settles with nobody waiting.
+  sent.catch(() => {});
+  const headers = new Promise<never>((_, reject) => {
+    failHeaders = reject;
+  });
+  return Promise.race([sent, headers]).then(
+    (response) => {
+      failHeaders = undefined;
+      if (!response.body) {
+        release();
+        return response;
+      }
+      const reader = response.body.getReader();
+      inner = reader;
+      const limited = new ReadableStream<Uint8Array>({
+        start(controller) {
+          body = controller;
+        },
+        async pull(controller) {
+          try {
+            const { done, value } = await reader.read();
+            if (done) {
+              release();
+              controller.close();
+            } else controller.enqueue(value);
+          } catch (caught) {
+            release();
+            throw caught;
+          }
+        },
+        cancel(reason) {
+          release();
+          // Never awaited: a copy's cancel can wait on a read that never comes.
+          reader.cancel(reason).catch(() => {});
+        },
+      });
+      return new Response(limited, {
+        status: response.status,
+        statusText: response.statusText,
+        headers: response.headers,
+      });
+    },
+    (caught) => {
+      release();
+      throw caught;
+    },
+  );
+}
+
 /** An answer's one list, and the answer with only some of its items. */
 function listIn(
   answer: unknown,

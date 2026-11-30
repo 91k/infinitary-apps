@@ -19,6 +19,7 @@ import {
   type IntegrationKind,
   type IntegrationMcpAdd,
   type IntegrationNotice,
+  type IntegrationPlacesView,
   type IntegrationSettingsPatch,
   type IntegrationSignInConsent,
   type IntegrationsView,
@@ -31,6 +32,7 @@ import {
 import type { KeptOutsideData } from "@shared/savedOutsideData";
 import {
   type FormEvent,
+  Fragment,
   type ReactNode,
   useCallback,
   useEffect,
@@ -59,6 +61,7 @@ import {
   googleClientState,
   googleNextWords,
 } from "./GoogleClientSetup";
+import { ActionPlaces, TaskYeses } from "./IntegrationPlaces";
 import { OutsideDataRow } from "./OutsideDataRow";
 import { PrivateSitesSection } from "./PrivateSitesSection";
 import {
@@ -114,6 +117,7 @@ import "./forges.css";
 
 const EMPTY: IntegrationsView = { integrations: [], addable: [] };
 const NO_FORGES: ForgesView = { signIns: [], hosts: [], flow: null, ended: null };
+const NO_PLACES: IntegrationPlacesView = { places: [], tasks: [] };
 
 export function IntegrationsTab() {
   const thisMac = useShellStore((s) => s.thisMac);
@@ -148,6 +152,26 @@ export function IntegrationsTab() {
   const [inboxRules, setInboxRules] = useState<AutomationRule[] | null>(null);
   // Whether another computer's own GitHub row draws in the box, so it is not called empty.
   const [computerRows, setComputerRows] = useState(false);
+  // Always allow here's places and open tasks' yeses, read again after every change of the
+  // connections, since a rule change, Off or a replaced connection ends places.
+  const [places, setPlaces] = useState<IntegrationPlacesView>(NO_PLACES);
+  const connections = view.integrations;
+  useEffect(() => {
+    if (!loaded) return;
+    if (!connections.length) {
+      setPlaces(NO_PLACES);
+      return;
+    }
+    let live = true;
+    window.infinitary.integrations
+      .places()
+      .then((next) => live && setPlaces(next))
+      // An older home has no such request; its Settings then lists no places, as it keeps none.
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [connections, loaded]);
 
   useEffect(() => {
     let live = true;
@@ -554,6 +578,16 @@ export function IntegrationsTab() {
               {open === integration.id && (
                 <IntegrationActions
                   integration={integration}
+                  places={places}
+                  onForget={(action, scope) => {
+                    setError(null);
+                    window.infinitary.integrations
+                      .forgetPlace(integration.id, action, scope)
+                      .then(setPlaces)
+                      .catch((caught: unknown) =>
+                        setError(caught instanceof Error ? caught.message : String(caught)),
+                      );
+                  }}
                   onRule={(name, allowed) =>
                     change(() => window.infinitary.integrations.rule(integration.id, name, allowed))
                   }
@@ -1091,53 +1125,70 @@ function IntegrationRow({
  */
 function IntegrationActions({
   integration,
+  places,
+  onForget,
   onAction,
   onRule,
 }: {
   integration: IntegrationView;
+  places: IntegrationPlacesView;
+  onForget: (action: string, scope: string) => void;
   onAction: (name: string, enabled: boolean) => void;
   onRule: (name: string, allowed: boolean) => void;
 }) {
   return (
-    <ul
-      className="fm-integrations-actions"
-      aria-label={m.settingsIntegrationsActionsLabel({ name: integration.name })}
-      data-integration-actions={integration.id}
-    >
-      {integration.actions.map((action) => (
-        <li key={action.name} data-integration-action={action.name}>
-          <span className="fm-integrations-action-label">{action.label}</span>
-          <Badge tone="outline">{INTEGRATION_EFFECT_WORDS[action.effect]}</Badge>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="fm-forges-state fm-integration-rule"
-            data-integration-rule={action.rule}
-            aria-label={`${action.label}: ${INTEGRATION_RULE_WORDS[action.rule]}`}
-            off={!action.enabled}
-            note={
-              action.enabled ? m.settingsIntegrationsRuleNote() : m.settingsIntegrationsRuleOff()
-            }
-            onClick={() => action.enabled && onRule(action.name, action.rule !== "allow")}
-          >
-            {INTEGRATION_RULE_WORDS[action.rule]}
-          </Button>
-          <Switch
-            checked={action.enabled}
-            aria-label={`${action.label} on`}
-            onChange={(enabled) => onAction(action.name, enabled)}
-          />
-        </li>
-      ))}
-      {integration.events?.map((event) => (
-        <li key={`event-${event.name}`} data-integration-event={event.name}>
-          <span className="fm-integrations-action-label">{event.label}</span>
-          <Badge tone="outline">{INTEGRATIONS_MCP_WORDS.events}</Badge>
-          <span />
-          <span />
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul
+        className="fm-integrations-actions"
+        aria-label={m.settingsIntegrationsActionsLabel({ name: integration.name })}
+        data-integration-actions={integration.id}
+      >
+        {integration.actions.map((action) => (
+          <Fragment key={action.name}>
+            <li data-integration-action={action.name}>
+              <span className="fm-integrations-action-label">{action.label}</span>
+              <Badge tone="outline">{INTEGRATION_EFFECT_WORDS[action.effect]}</Badge>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="fm-forges-state fm-integration-rule"
+                data-integration-rule={action.rule}
+                aria-label={`${action.label}: ${INTEGRATION_RULE_WORDS[action.rule]}`}
+                off={!action.enabled}
+                note={
+                  action.enabled
+                    ? m.settingsIntegrationsRuleNote()
+                    : m.settingsIntegrationsRuleOff()
+                }
+                onClick={() => action.enabled && onRule(action.name, action.rule !== "allow")}
+              >
+                {INTEGRATION_RULE_WORDS[action.rule]}
+              </Button>
+              <Switch
+                checked={action.enabled}
+                aria-label={`${action.label} on`}
+                onChange={(enabled) => onAction(action.name, enabled)}
+              />
+            </li>
+            <ActionPlaces
+              integration={integration}
+              action={action.name}
+              places={places.places}
+              onForget={onForget}
+            />
+          </Fragment>
+        ))}
+        {integration.events?.map((event) => (
+          <li key={`event-${event.name}`} data-integration-event={event.name}>
+            <span className="fm-integrations-action-label">{event.label}</span>
+            <Badge tone="outline">{INTEGRATIONS_MCP_WORDS.events}</Badge>
+            <span />
+            <span />
+          </li>
+        ))}
+      </ul>
+      <TaskYeses integration={integration} tasks={places.tasks} />
+    </>
   );
 }
 

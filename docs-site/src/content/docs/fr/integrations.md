@@ -1,5 +1,5 @@
 ---
-source: 1c71b7e22ff5e51e
+source: e4f88b53ba36b66c
 title: Intégrations
 description: Connectez GitHub, GitLab, Bitbucket, Google et des serveurs MCP pour que votre second et votre équipage puissent les joindre, et choisissez ce que chacun peut faire sans vous demander.
 ---
@@ -168,12 +168,15 @@ Une ligne ouverte liste chaque action avec ce qu’elle fait : **lit**, **modif
 Chaque action commence sur **Vous demande**, y compris les lectures.
 Appuyez sur sa règle pour passer de **Vous demande** à **Toujours autorisée**, et inversement.
 Vous seul pouvez changer une règle.
+Sous une action, chaque endroit pour lequel vous avez choisi **Toujours autoriser ici** a un bouton **Retirer**, et les tâches ouvertes pour lesquelles vous avez choisi **Autoriser pour cette tâche** sont listées par tâche.
 L’interrupteur à côté d’une action la désactive, et plus personne ne peut alors l’exécuter.
 
 Quand votre second ou un équipier utilise une action qui vous demande, Infinitary affiche sa propre carte d’approbation.
 La carte montre exactement ce qui s’exécuterait, et la raison qui a été donnée.
 
-- **Toujours autoriser** l’exécute, et cette action s’exécute ensuite sans demander jusqu’à ce que vous la changiez dans les Réglages, que vous remplaciez la connexion ou que l’action change.
+- **Toujours autoriser ici**, sur un ajout, une modification ou un envoi à un endroit, l’exécute, et votre second, tout équipier et vos panneaux exécutent ensuite la même action à cet endroit sans demander, jusqu’à ce que vous la retiriez dans les Réglages.
+  Sur GitHub, GitLab et Bitbucket, l’endroit est un projet : supprimer quoi que ce soit et modifier le projet lui-même demandent toujours, et leurs cartes ne proposent pas **Toujours autoriser**. Une modification dans un autre projet demande aussi, et sa carte propose ce projet comme son propre endroit. Hors d’un projet, l’endroit est le même type de requête vers cette adresse, par exemple créer n’importe quel dépôt.
+- **Toujours autoriser**, sur une lecture ou une action sans endroit, l’exécute, et cette action s’exécute ensuite sans demander jusqu’à ce que vous la changiez dans les Réglages, que vous remplaciez la connexion ou que l’action change.
 - **Autoriser pour cette tâche**, sur une demande d’équipier, l’exécute et laisse cet équipier exécuter la même action au même endroit sans demander jusqu’à la fermeture de sa tâche.
   La carte précise quel est cet endroit, comme un dépôt sur GitHub ou les destinataires d’un message.
   Sur GitHub, GitLab et Bitbucket, l’endroit est un projet : tout ajout ou toute modification dedans est couvert, et supprimer quoi que ce soit dedans demande toujours.

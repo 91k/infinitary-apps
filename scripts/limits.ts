@@ -638,6 +638,9 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
     MCP_RUNS_MAX: physical(
       "Settings' MCP form names the field and holds Connect; a caller's request is refused naming the field and 2048",
     ),
+    PLACE_TEXT_MAX: physical(
+      "Always allow here keeps nothing and says so; Only this time or Allow for this task still runs the call",
+    ),
   },
   "src/shared/ipc.ts": {
     VIEW_FLOOR: record(

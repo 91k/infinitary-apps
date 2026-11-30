@@ -1,5 +1,5 @@
 ---
-source: 1c71b7e22ff5e51e
+source: e4f88b53ba36b66c
 title: Integraciones
 description: Conecta GitHub, GitLab, Bitbucket, Google y servidores MCP para que tu primer oficial y tu tripulación puedan alcanzarlos, y elige lo que cada uno puede hacer sin preguntarte.
 ---
@@ -168,12 +168,15 @@ Una fila abierta enumera cada acción con lo que hace: **lee**, **cambia** o **e
 Cada acción empieza en **Te pregunta**, incluidas las lecturas.
 Presiona su regla para alternar entre **Te pregunta** y **Siempre permitida**.
 Solo tú puedes cambiar una regla.
+Bajo una acción, cada lugar para el que elegiste **Permitir siempre aquí** tiene un botón **Quitar**, y las tareas abiertas para las que elegiste **Permitir para esta tarea** aparecen por tarea.
 El interruptor junto a una acción la desactiva, y entonces nadie puede ejecutarla.
 
 Cuando tu primer oficial o un tripulante usa una acción que te pregunta, Infinitary pone su propia tarjeta de aprobación.
 La tarjeta muestra exactamente lo que se ejecutaría, y el motivo que se dio.
 
-- **Permitir siempre** la ejecuta, y esa acción se ejecuta desde entonces sin preguntar hasta que la cambies en Configuración, reemplaces la conexión o la acción cambie.
+- **Permitir siempre aquí**, en un añadido, cambio o envío en un lugar, la ejecuta, y desde entonces tu primer oficial, cualquier tripulante y tus paneles ejecutan la misma acción en ese lugar sin preguntar, hasta que la quites en Configuración.
+  En GitHub, GitLab y Bitbucket el lugar es un proyecto: borrar algo y cambiar el propio proyecto siguen preguntando, y sus tarjetas no ofrecen **Permitir siempre**. Un cambio en otro proyecto también pregunta, y su tarjeta ofrece ese proyecto como su propio lugar. Fuera de un proyecto, el lugar es el mismo tipo de solicitud a esa dirección, como crear cualquier repositorio.
+- **Permitir siempre**, en una lectura o una acción sin lugar, la ejecuta, y esa acción se ejecuta desde entonces sin preguntar hasta que la cambies en Configuración, reemplaces la conexión o la acción cambie.
 - **Permitir para esta tarea**, en la petición de un tripulante, la ejecuta y deja que ese tripulante ejecute la misma acción en el mismo lugar sin preguntar hasta que se cierre su tarea.
   La tarjeta dice cuál es el lugar, como un repositorio en GitHub o los destinatarios de un mensaje.
   En GitHub, GitLab y Bitbucket el lugar es un proyecto: cubre cualquier adición o cambio en él, y eliminar cualquier cosa en él sigue preguntando.

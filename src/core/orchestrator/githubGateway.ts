@@ -351,8 +351,9 @@ export class GithubGatewayService {
 
   /**
    * The first mate's change through the same sign-ins (INF-1108): the
-   * integration's approval rule let it run - Always allowed, or the
-   * captain's click on its held call - so nothing here asks again. It has no
+   * integration let it run - its action Always allowed, a place Always
+   * allow here kept, or the captain's click on its held call - so nothing
+   * here asks again. It has no
    * task, so its calls count against the seat's own allowance; merges and
    * default-branch moves keep the merge card, and an outcome lost after the
    * request left is unknown, never sent again.
@@ -369,7 +370,7 @@ export class GithubGatewayService {
     );
   }
 
-  /** A panel's change, once its action's rule let it run, under the seat's own guards. */
+  /** A panel's change, once its action's rule, a kept place or a click let it run, under the seat's own guards. */
   writeAsPanel(panel: string, input: GithubWriteInput, host?: string): Promise<string> {
     return this.writeAs(`${PANEL_CALLS}${panel}`, input, host);
   }

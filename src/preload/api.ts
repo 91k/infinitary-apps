@@ -841,6 +841,9 @@ export function createApi(ipc: BridgeIpc, files: BridgeFiles): FirstmateApi {
       linkInbox: () => invoke("inf:integrations:inbox-link"),
       configure: (id, patch) => invoke("inf:integrations:configure", id, patch),
       rule: (id, action, allowed) => invoke("inf:integrations:rule", id, action, allowed),
+      places: () => invoke("inf:integrations:places"),
+      forgetPlace: (id, action, scope) =>
+        invoke("inf:integrations:forget-place", id, action, scope),
       remove: (id) => invoke("inf:integrations:remove", id),
       check: (id) => invoke("inf:integrations:check", id),
       secret: (id, slot, value) => invoke("inf:integrations:secret", id, slot, value),

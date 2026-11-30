@@ -186,6 +186,14 @@ export type IntegrationAsk = {
    */
   scope?: IntegrationScope;
   /**
+   * What Always allow saves on its card (INF-7339 piece 2): `place`, a
+   * lasting yes for `scope` alone, offered as Always allow here; `none`, no
+   * lasting yes, so the card offers no Always allow. Absent, the whole
+   * action, as on a read, an action whose kind names no place, and every
+   * ask kept before this field.
+   */
+  always?: "place" | "none";
+  /**
    * The approval card that lists it (INF-2993 piece 2): a crewmate's ask
    * that arrives while an unanswered card of its task waits for the same
    * connection joins that card. Absent on asks kept before cards listed
@@ -239,6 +247,23 @@ export type ForgePlace = {
 };
 
 /**
+ * The captain's Always allow here (INF-7339 piece 2), kept by the
+ * integrations store for one connection and action: any caller's later
+ * call of that action inside `scope` runs without a card. It binds what
+ * ends Always allow - the action's signature and rule mark - and `card` is
+ * the approval card it was chosen on.
+ */
+export type IntegrationPlaceGrant = {
+  scope: string;
+  words: string;
+  forge?: ForgePlace;
+  signature: string;
+  mark: string;
+  at: number;
+  card: string;
+};
+
+/**
  * The captain's Allow for the rest of this task (INF-2993), kept on the
  * task: its crewmate's later calls of the same action, within the same
  * scope, run without a card until the task closes. It binds what ends
@@ -252,6 +277,8 @@ export type IntegrationAllowance = {
   signature: string;
   scope: string;
   words: string;
+  /** A forge change's place as typed facts, for Settings' words; absent on older allowances. */
+  forge?: ForgePlace;
   /** The action's rule mark when it was chosen (`IntegrationSettingsStore.ruleMarks`). */
   mark: string;
   at: number;

@@ -647,6 +647,13 @@ A card action's `request_write` effect may carry `pick`, the one Google choice i
 A Google question card left open from a build before `pick` keeps its old Send to Google button, which carries no pick: its click is refused as picking none of Google's choices, nothing runs, and the asker can call again to raise the new card.
 An older build drops `pick` as an unknown field and reads the choice from the card's form, which the new card has none of, so its click is refused the same way and the call stays unrun.
 
+## Always allow here
+
+Always allow here's places live in their own file, `place-approvals.json`, beside `action-approvals.json` in the integrations folder (`docs/integrations.md`, "The rules"), so the older strict files keep their shape and no migration runs.
+An older build never reads that file: every call a place covers asks there again, and its Always allow keeps the whole action as it always did; back on this build, a place stands unless its rule, switch, connection or action changed meanwhile.
+An integration ask may carry an optional `always`, what its card's Always allow keeps, and a task's `integrationAllowances` and a place may carry `forge`, the place as typed facts for Settings' words; each rides the existing JSON.
+An ask kept before `always` keeps the whole action's Always allow its card showed; an older build ignores the field, so its card for a removal kept by this build offers Always allow for the whole action, as every card there does.
+
 ## Task tags
 
 A migration adds `project_tags`, each project's own tags, and `task_tags`, the tags each task carries with who set each (`docs/task-tags.md`); both start empty, so every project starts with no tags and every task carries none.

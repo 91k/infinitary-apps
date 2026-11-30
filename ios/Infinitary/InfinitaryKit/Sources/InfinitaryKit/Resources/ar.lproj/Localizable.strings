@@ -1300,7 +1300,10 @@
 "handoverWontStopTitle" = "لم يتوقف %1$@";
 "integrationsAskAddOrChange" = "إضافة %1$@ أو تغييره";
 "integrationsAskAlways" = "السماح دائمًا";
+"integrationsAskAlwaysHere" = "السماح دائمًا هنا";
+"integrationsAskAlwaysHereLine" = "الشيء نفسه، من أي مهمة، حتى تزيله من الإعدادات";
 "integrationsAskAlwaysLine" = "كل استخدام لهذا الإجراء، من أي مهمة، حتى تزيله من الإعدادات";
+"integrationsAskAlwaysPlaceLine" = "%1$@، من أي مهمة، حتى تزيله من الإعدادات";
 "integrationsAskChangeProject" = "تغيير إعدادات المشروع نفسه";
 "integrationsAskChangeTitle" = "هل تسمح بتغيير على %1$@؟";
 "integrationsAskDeny" = "ليس الآن";
@@ -1323,6 +1326,7 @@
 "integrationsAskTaskRemovals" = "أي حذف في هذا المشروع";
 "integrationsAskTaskWhole" = "كل استخدام لهذا الإجراء";
 "integrationsAskWhole" = "الطلب كاملًا";
+"integrationsAsksAlwaysHereLine" = "الشيء نفسه، وتعمل الطلبات اللاحقة في هذه الأماكن نفسها من أي مهمة دون سؤال حتى تزيلها من الإعدادات.";
 "integrationsClientFileNotTaken" = "لا يقبل %1$@ ملف عميل في هذا الإصدار من Infinitary.";
 "integrationsConfirmKeeps" = "يحتفظ %1$@ بأي خيار «دائمًا»، لا Infinitary.";
 "integrationsConfirmNotNow" = "ليس الآن";
@@ -1383,6 +1387,8 @@
 "integrationsMcpRevokeReason" = "يطلب Infinitary من %1$@ نسيان تسجيل الدخول الذي أزلته.";
 "integrationsMcpRevokeResult" = "لا يُحفظ شيء: ينتهي تسجيل الدخول هناك";
 "integrationsMcpRunsTooLong" = "يمكن أن يصل طول ما يشغّله إلى %1$@ حرفًا على الأكثر.";
+"integrationsPlaceChanges" = "أي إضافة أو تغيير في %1$@";
+"integrationsPlaceRemovals" = "أي حذف في %1$@";
 "integrationsSignInAgain" = "فتح الصفحة مرة أخرى";
 "integrationsSignInCancel" = "إلغاء";
 "integrationsSignInCancelled" = "أُلغي تسجيل الدخول.";
@@ -3556,6 +3562,9 @@
 "settingsIntegrationsCopying" = "جارٍ النسخ...";
 "settingsIntegrationsPauseDetail" = "لا يصل إليه أحد حتى تستأنفه";
 "settingsIntegrationsPaused" = "متوقف مؤقتًا";
+"settingsIntegrationsPlace" = "مسموح دائمًا هنا";
+"settingsIntegrationsPlaceRemove" = "إزالة";
+"settingsIntegrationsPlaceRemoveLabel" = "إزالة «السماح دائمًا هنا» لـ %1$@";
 "settingsIntegrationsRowCollapsed" = "%1$@، مطوي";
 "settingsIntegrationsRowExpanded" = "%1$@، موسَّع";
 "settingsIntegrationsRuleNote" = "اختر «يسألك» أو «مسموح دائمًا»";
@@ -3564,6 +3573,9 @@
 "settingsIntegrationsSignOutRemove" = "تسجيل الخروج والإزالة";
 "settingsIntegrationsSignedIn" = "مسجّل الدخول";
 "settingsIntegrationsStarting" = "جارٍ البدء...";
+"settingsIntegrationsTaskYes" = "%1$@: %2$@";
+"settingsIntegrationsTaskYeses" = "مسموح للمهام المفتوحة";
+"settingsIntegrationsTaskYesesNote" = "يبقى كلٌّ منها حتى تُغلق مهمته.";
 "settingsIntegrationsUnreachable" = "تعذّر الوصول إليه";
 "settingsKeepHomeFailed" = "تعذّر على نائب القبطان الإبقاء على أحدهما. حاول مرة أخرى.";
 "settingsKeepHomeHere" = "الإبقاء على هذا";

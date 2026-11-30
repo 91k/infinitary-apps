@@ -322,6 +322,145 @@ describe("the approval card's Allow for this task (INF-2993, INF-7339)", () => {
   });
 });
 
+// INF-7339 piece 2, the captain's pick "The same place only; the whole action
+// stays a Settings choice": Always allow keeps the ask's place where it may,
+// and a removal or the project itself offers no lasting yes.
+describe("the approval card's Always allow here (INF-7339 piece 2)", () => {
+  const scope = {
+    key: "changes /repos/octo/meterlab",
+    words: "adds and changes in octo/meterlab",
+    forge: {
+      size: "changes" as const,
+      project: "octo/meterlab",
+      path: "contents/readings.csv",
+      removes: false,
+    },
+  };
+  const ask: IntegrationAsk = {
+    id: "readings",
+    kind: "integration",
+    integration: "github",
+    connection: "c-github",
+    place: "GitHub",
+    action: "write",
+    label: "Change something on GitHub",
+    description: "POST, PATCH, PUT or DELETE one path through the captain's GitHub sign-in.",
+    effect: "changes",
+    reason: "Publish the meter readings the task asks for.",
+    signature: '["POST, PATCH, PUT or DELETE one path","changes"]',
+    input: JSON.stringify({ method: "PUT", path: "/repos/octo/meterlab/contents/readings.csv" }),
+    scope,
+    always: "place",
+    at: 1,
+  };
+  const removal: IntegrationAsk = {
+    ...ask,
+    input: JSON.stringify({ method: "DELETE", path: "/repos/octo/meterlab/contents/readings.csv" }),
+    scope: {
+      key: "removals /repos/octo/meterlab",
+      words: "removals in octo/meterlab",
+      forge: { ...scope.forge, size: "removals", removes: true },
+    },
+    always: "none",
+  };
+  const task = { id: "task-1", title: "Publish the readings" };
+  const labels = (card: ReturnType<typeof integrationApprovalCard>) =>
+    (card.actions ?? []).map((action) => `${action.id}: ${action.label}`);
+  const reach = (card: ReturnType<typeof integrationApprovalCard>) =>
+    /<dl class="inf-asks-buttons" data-inf-ask-reach>(.*?)<\/dl>/.exec(card.body ?? "")?.[1];
+
+  it("labels a change's Always allow for its place, beside the task's yes", () => {
+    const card = integrationApprovalCard(ask, task);
+    expect(labels(card)).toEqual([
+      "deny: Not now",
+      "once: Only this time",
+      "always: Always allow here",
+      "task: Allow for this task",
+    ]);
+    expect(reach(card)).toBe(
+      "<dt>Only this time</dt><dd>This one request</dd><dt>Allow for this task</dt><dd>Any add or change in this project</dd><dt>Always allow here</dt><dd>The same, from any task, until removed in Settings</dd>",
+    );
+  });
+
+  it("offers a removal no Always allow, on the crewmate's card and the first mate's", () => {
+    const crewmate = integrationApprovalCard(removal, task);
+    expect(labels(crewmate)).toEqual([
+      "deny: Not now",
+      "once: Only this time",
+      "task: Allow for this task",
+    ]);
+    expect(crewmate.body).not.toContain("Always allow");
+    const firstmate = integrationApprovalCard({ ...removal, by: "firstmate" });
+    expect(labels(firstmate)).toEqual(["deny: Not now", "once: Only this time"]);
+    expect(firstmate.body).not.toContain("Always allow");
+  });
+
+  it("names the place on the first mate's and a panel's card, which offer no task yes", () => {
+    for (const card of [
+      integrationApprovalCard({ ...ask, by: "firstmate" }),
+      integrationApprovalCard({
+        ...ask,
+        by: "panel",
+        panel: { key: "workspace:meter-board", title: "Meter board" },
+      }),
+    ]) {
+      expect(labels(card)).toEqual([
+        "deny: Not now",
+        "once: Only this time",
+        "always: Always allow here",
+      ]);
+      expect(reach(card)).toBe(
+        "<dt>Always allow here</dt><dd>Any add or change in octo/meterlab, from any task, until removed in Settings</dd>",
+      );
+    }
+  });
+
+  it("keeps the whole action's Always allow for an ask kept before, and for a read", () => {
+    const { always: _place, ...older } = ask;
+    expect(labels(integrationApprovalCard(older, task))).toContain("always: Always allow");
+    expect(reach(integrationApprovalCard(older, task))).toContain(
+      "<dt>Always allow</dt><dd>Every use of this action, from any task, until removed in Settings</dd>",
+    );
+    // The service sends a read's ask without `always`: its Always allow keeps the whole action.
+    const read: IntegrationAsk = {
+      ...older,
+      action: "read",
+      label: "Read from GitHub",
+      effect: "reads",
+      input: JSON.stringify({ method: "GET", path: "/repos/octo/meterlab/contents" }),
+      scope: { key: "GET /repos/octo/meterlab", words: "GET requests to octo/meterlab" },
+    };
+    for (const card of [
+      integrationApprovalCard(read, task),
+      integrationApprovalCard({ ...read, by: "firstmate" }),
+    ]) {
+      expect(labels(card)).toContain("always: Always allow");
+      expect(labels(card)).not.toContain("always: Always allow here");
+    }
+  });
+
+  it("offers Always allow here on a folded card only when every row keeps a place", () => {
+    const second: IntegrationAsk = {
+      ...ask,
+      id: "pulls",
+      input: JSON.stringify({ method: "POST", path: "/repos/octo/meterlab/pulls" }),
+      scope: { ...scope, forge: { ...scope.forge, path: "pulls" } },
+      at: 2,
+    };
+    expect(labels(integrationApprovalCard([ask, second], task))).toEqual([
+      "deny: Not now",
+      "once: Only this time",
+      "always: Always allow here",
+      "task: Allow for this task",
+    ]);
+    expect(labels(integrationApprovalCard([ask, removal], task))).toEqual([
+      "deny: Not now",
+      "once: Only this time",
+      "task: Allow for this task",
+    ]);
+  });
+});
+
 // INF-2993 piece 2, the captain's pick "Every ask that arrives while the card
 // waits": a crewmate's asks to one connection share its waiting card. On the
 // run that prompted it eight asks waited at once, exactly the cap; a ninth

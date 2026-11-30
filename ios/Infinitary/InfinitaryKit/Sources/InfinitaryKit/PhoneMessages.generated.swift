@@ -1360,7 +1360,10 @@ public enum PhoneMessages {
     public static func `handoverWontStopTitle`(`from`: String) -> String { PhoneWords.format("handoverWontStopTitle", [`from`]) }
     public static func `integrationsAskAddOrChange`(`path`: String) -> String { PhoneWords.format("integrationsAskAddOrChange", [`path`]) }
     public static func `integrationsAskAlways`() -> String { PhoneWords.format("integrationsAskAlways", []) }
+    public static func `integrationsAskAlwaysHere`() -> String { PhoneWords.format("integrationsAskAlwaysHere", []) }
+    public static func `integrationsAskAlwaysHereLine`() -> String { PhoneWords.format("integrationsAskAlwaysHereLine", []) }
     public static func `integrationsAskAlwaysLine`() -> String { PhoneWords.format("integrationsAskAlwaysLine", []) }
+    public static func `integrationsAskAlwaysPlaceLine`(`place`: String) -> String { PhoneWords.format("integrationsAskAlwaysPlaceLine", [`place`]) }
     public static func `integrationsAskChangeProject`() -> String { PhoneWords.format("integrationsAskChangeProject", []) }
     public static func `integrationsAskChangeTitle`(`place`: String) -> String { PhoneWords.format("integrationsAskChangeTitle", [`place`]) }
     public static func `integrationsAskDeny`() -> String { PhoneWords.format("integrationsAskDeny", []) }
@@ -1383,6 +1386,7 @@ public enum PhoneMessages {
     public static func `integrationsAskTaskRemovals`() -> String { PhoneWords.format("integrationsAskTaskRemovals", []) }
     public static func `integrationsAskTaskWhole`() -> String { PhoneWords.format("integrationsAskTaskWhole", []) }
     public static func `integrationsAskWhole`() -> String { PhoneWords.format("integrationsAskWhole", []) }
+    public static func `integrationsAsksAlwaysHereLine`() -> String { PhoneWords.format("integrationsAsksAlwaysHereLine", []) }
     public static func `integrationsClientFileNotTaken`(`name`: String) -> String { PhoneWords.format("integrationsClientFileNotTaken", [`name`]) }
     public static func `integrationsConfirmKeeps`(`asker`: String) -> String { PhoneWords.format("integrationsConfirmKeeps", [`asker`]) }
     public static func `integrationsConfirmNotNow`() -> String { PhoneWords.format("integrationsConfirmNotNow", []) }
@@ -1444,6 +1448,8 @@ public enum PhoneMessages {
     public static func `integrationsMcpRevokeReason`(`name`: String) -> String { PhoneWords.format("integrationsMcpRevokeReason", [`name`]) }
     public static func `integrationsMcpRevokeResult`() -> String { PhoneWords.format("integrationsMcpRevokeResult", []) }
     public static func `integrationsMcpRunsTooLong`(`max`: String) -> String { PhoneWords.format("integrationsMcpRunsTooLong", [`max`]) }
+    public static func `integrationsPlaceChanges`(`project`: String) -> String { PhoneWords.format("integrationsPlaceChanges", [`project`]) }
+    public static func `integrationsPlaceRemovals`(`project`: String) -> String { PhoneWords.format("integrationsPlaceRemovals", [`project`]) }
     public static func `integrationsSignInAgain`() -> String { PhoneWords.format("integrationsSignInAgain", []) }
     public static func `integrationsSignInCancel`() -> String { PhoneWords.format("integrationsSignInCancel", []) }
     public static func `integrationsSignInCancelled`() -> String { PhoneWords.format("integrationsSignInCancelled", []) }
@@ -3716,6 +3722,9 @@ public enum PhoneMessages {
     public static func `settingsIntegrationsCopying`() -> String { PhoneWords.format("settingsIntegrationsCopying", []) }
     public static func `settingsIntegrationsPauseDetail`() -> String { PhoneWords.format("settingsIntegrationsPauseDetail", []) }
     public static func `settingsIntegrationsPaused`() -> String { PhoneWords.format("settingsIntegrationsPaused", []) }
+    public static func `settingsIntegrationsPlace`() -> String { PhoneWords.format("settingsIntegrationsPlace", []) }
+    public static func `settingsIntegrationsPlaceRemove`() -> String { PhoneWords.format("settingsIntegrationsPlaceRemove", []) }
+    public static func `settingsIntegrationsPlaceRemoveLabel`(`place`: String) -> String { PhoneWords.format("settingsIntegrationsPlaceRemoveLabel", [`place`]) }
     public static func `settingsIntegrationsRowCollapsed`(`name`: String) -> String { PhoneWords.format("settingsIntegrationsRowCollapsed", [`name`]) }
     public static func `settingsIntegrationsRowExpanded`(`name`: String) -> String { PhoneWords.format("settingsIntegrationsRowExpanded", [`name`]) }
     public static func `settingsIntegrationsRuleNote`() -> String { PhoneWords.format("settingsIntegrationsRuleNote", []) }
@@ -3724,6 +3733,9 @@ public enum PhoneMessages {
     public static func `settingsIntegrationsSignOutRemove`() -> String { PhoneWords.format("settingsIntegrationsSignOutRemove", []) }
     public static func `settingsIntegrationsSignedIn`() -> String { PhoneWords.format("settingsIntegrationsSignedIn", []) }
     public static func `settingsIntegrationsStarting`() -> String { PhoneWords.format("settingsIntegrationsStarting", []) }
+    public static func `settingsIntegrationsTaskYes`(`action`: String, `place`: String) -> String { PhoneWords.format("settingsIntegrationsTaskYes", [`action`, `place`]) }
+    public static func `settingsIntegrationsTaskYeses`() -> String { PhoneWords.format("settingsIntegrationsTaskYeses", []) }
+    public static func `settingsIntegrationsTaskYesesNote`() -> String { PhoneWords.format("settingsIntegrationsTaskYesesNote", []) }
     public static func `settingsIntegrationsUnreachable`() -> String { PhoneWords.format("settingsIntegrationsUnreachable", []) }
     public static func `settingsKeepHomeFailed`() -> String { PhoneWords.format("settingsKeepHomeFailed", []) }
     public static func `settingsKeepHomeHere`() -> String { PhoneWords.format("settingsKeepHomeHere", []) }
@@ -6396,7 +6408,10 @@ extension PhoneWords {
         "handoverWontStopTitle": ["from"],
         "integrationsAskAddOrChange": ["path"],
         "integrationsAskAlways": [],
+        "integrationsAskAlwaysHere": [],
+        "integrationsAskAlwaysHereLine": [],
         "integrationsAskAlwaysLine": [],
+        "integrationsAskAlwaysPlaceLine": ["place"],
         "integrationsAskChangeProject": [],
         "integrationsAskChangeTitle": ["place"],
         "integrationsAskDeny": [],
@@ -6419,6 +6434,7 @@ extension PhoneWords {
         "integrationsAskTaskRemovals": [],
         "integrationsAskTaskWhole": [],
         "integrationsAskWhole": [],
+        "integrationsAsksAlwaysHereLine": [],
         "integrationsClientFileNotTaken": ["name"],
         "integrationsConfirmKeeps": ["asker"],
         "integrationsConfirmNotNow": [],
@@ -6480,6 +6496,8 @@ extension PhoneWords {
         "integrationsMcpRevokeReason": ["name"],
         "integrationsMcpRevokeResult": [],
         "integrationsMcpRunsTooLong": ["max"],
+        "integrationsPlaceChanges": ["project"],
+        "integrationsPlaceRemovals": ["project"],
         "integrationsSignInAgain": [],
         "integrationsSignInCancel": [],
         "integrationsSignInCancelled": [],
@@ -8752,6 +8770,9 @@ extension PhoneWords {
         "settingsIntegrationsCopying": [],
         "settingsIntegrationsPauseDetail": [],
         "settingsIntegrationsPaused": [],
+        "settingsIntegrationsPlace": [],
+        "settingsIntegrationsPlaceRemove": [],
+        "settingsIntegrationsPlaceRemoveLabel": ["place"],
         "settingsIntegrationsRowCollapsed": ["name"],
         "settingsIntegrationsRowExpanded": ["name"],
         "settingsIntegrationsRuleNote": [],
@@ -8760,6 +8781,9 @@ extension PhoneWords {
         "settingsIntegrationsSignOutRemove": [],
         "settingsIntegrationsSignedIn": [],
         "settingsIntegrationsStarting": [],
+        "settingsIntegrationsTaskYes": ["action", "place"],
+        "settingsIntegrationsTaskYeses": [],
+        "settingsIntegrationsTaskYesesNote": [],
         "settingsIntegrationsUnreachable": [],
         "settingsKeepHomeFailed": [],
         "settingsKeepHomeHere": [],

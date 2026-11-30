@@ -1360,6 +1360,9 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
     "inf:integrations:configure": (id, patch) => services.integrations.configure(id, patch),
     "inf:integrations:rule": (id, action, allowed) =>
       services.integrations.setRule(id, action, allowed),
+    "inf:integrations:places": () => services.integrations.places(),
+    "inf:integrations:forget-place": (id, action, scope) =>
+      services.integrations.forgetPlace(id, action, scope),
     "inf:integrations:remove": (id) => services.integrations.remove(id),
     "inf:integrations:check": (id) => services.integrations.check(id),
     "inf:integrations:secret": (id, slot, value) =>

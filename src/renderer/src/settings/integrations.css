@@ -48,6 +48,58 @@
   color: var(--fg-1);
 }
 
+/* A place an action always runs in (Always allow here), under its action, with its Remove. */
+.fm-integrations-actions > li.fm-integrations-place {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  padding-inline-start: var(--space-4);
+  min-height: 28px;
+}
+
+.fm-integrations-place-kind {
+  font-size: var(--text-xs);
+  color: var(--fg-3);
+}
+
+.fm-integrations-place-words {
+  font-size: var(--text-sm);
+  color: var(--fg-2);
+  overflow-wrap: anywhere;
+}
+
+/* Open tasks' yeses on this connection, by task. */
+.fm-integrations-task-yeses {
+  padding: 0 var(--space-4) 12px calc(var(--space-4) + 20px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.fm-integrations-task-yeses > ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.fm-integrations-task-yeses li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fm-integrations-task-yes-title {
+  font-size: var(--text-sm);
+  color: var(--fg-1);
+}
+
+.fm-integrations-task-yes-line {
+  font-size: var(--text-sm);
+  color: var(--fg-2);
+  overflow-wrap: anywhere;
+}
+
 /* An open row's keys: each slot, whether it is kept, and a write-only field. */
 .fm-integrations-keys {
   padding: 0 var(--space-4) 12px calc(var(--space-4) + 20px);

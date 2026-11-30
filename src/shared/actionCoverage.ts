@@ -132,6 +132,10 @@ export const ACTION_EXCEPTIONS: Partial<Record<CoreInvokeChannel, ActionExceptio
     "Sign-in interaction: an MCP server's sign-in made again in the captain's browser from its row",
   ],
   "inf:integrations:sign-in-cancel": ["credential", "Sign-in cancellation"],
+  "inf:integrations:forget-place": [
+    "consent",
+    "The captain's Remove on a place their Always allow here kept, in Settings; it takes back their own yes",
+  ],
   "inf:integrations:sign-in-page": [
     "credential",
     "Sign-in interaction: the waiting sign-in's page opened once more in the captain's browser",

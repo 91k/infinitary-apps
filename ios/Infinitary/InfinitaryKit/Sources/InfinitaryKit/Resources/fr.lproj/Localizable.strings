@@ -1300,7 +1300,10 @@
 "handoverWontStopTitle" = "%1$@ ne s’est pas arrêté";
 "integrationsAskAddOrChange" = "Ajouter ou modifier %1$@";
 "integrationsAskAlways" = "Toujours autoriser";
+"integrationsAskAlwaysHere" = "Toujours autoriser ici";
+"integrationsAskAlwaysHereLine" = "La même chose, depuis n’importe quelle tâche, jusqu’à son retrait dans les Réglages";
 "integrationsAskAlwaysLine" = "Chaque utilisation de cette action, depuis n’importe quelle tâche, jusqu’à son retrait dans les Réglages";
+"integrationsAskAlwaysPlaceLine" = "%1$@, depuis n’importe quelle tâche, jusqu’à son retrait dans les Réglages";
 "integrationsAskChangeProject" = "Modifier les réglages du projet lui-même";
 "integrationsAskChangeTitle" = "Autoriser une modification sur %1$@ ?";
 "integrationsAskDeny" = "Pas maintenant";
@@ -1323,6 +1326,7 @@
 "integrationsAskTaskRemovals" = "Toute suppression dans ce projet";
 "integrationsAskTaskWhole" = "Chaque utilisation de cette action";
 "integrationsAskWhole" = "La requête complète";
+"integrationsAsksAlwaysHereLine" = "La même chose, et les appels suivants dans ces mêmes endroits s’exécutent depuis n’importe quelle tâche sans demander, jusqu’à leur retrait dans les Réglages.";
 "integrationsClientFileNotTaken" = "%1$@ n’accepte pas de fichier de client dans cette version d’Infinitary.";
 "integrationsConfirmKeeps" = "Un choix « toujours » est gardé par %1$@, pas par Infinitary.";
 "integrationsConfirmNotNow" = "Pas maintenant";
@@ -1383,6 +1387,8 @@
 "integrationsMcpRevokeReason" = "Infinitary demande à %1$@ d’oublier la connexion que vous avez retirée.";
 "integrationsMcpRevokeResult" = "Rien n’est gardé : la connexion y prend fin";
 "integrationsMcpRunsTooLong" = "Ce qu’il exécute peut contenir au plus %1$@ caractères.";
+"integrationsPlaceChanges" = "Tout ajout ou toute modification dans %1$@";
+"integrationsPlaceRemovals" = "Toute suppression dans %1$@";
 "integrationsSignInAgain" = "Rouvrir la page";
 "integrationsSignInCancel" = "Annuler";
 "integrationsSignInCancelled" = "La connexion a été annulée.";
@@ -3556,6 +3562,9 @@
 "settingsIntegrationsCopying" = "Copie...";
 "settingsIntegrationsPauseDetail" = "Personne n’y accède tant que vous ne la reprenez pas";
 "settingsIntegrationsPaused" = "en pause";
+"settingsIntegrationsPlace" = "Toujours autorisée ici";
+"settingsIntegrationsPlaceRemove" = "Retirer";
+"settingsIntegrationsPlaceRemoveLabel" = "Retirer « Toujours autoriser ici » pour %1$@";
 "settingsIntegrationsRowCollapsed" = "%1$@, replié";
 "settingsIntegrationsRowExpanded" = "%1$@, développé";
 "settingsIntegrationsRuleNote" = "Choisissez « Vous demande » ou « Toujours autorisée »";
@@ -3564,6 +3573,9 @@
 "settingsIntegrationsSignOutRemove" = "Se déconnecter et retirer";
 "settingsIntegrationsSignedIn" = "connecté";
 "settingsIntegrationsStarting" = "Démarrage...";
+"settingsIntegrationsTaskYes" = "%1$@ : %2$@";
+"settingsIntegrationsTaskYeses" = "Autorisé pour les tâches ouvertes";
+"settingsIntegrationsTaskYesesNote" = "Chacune dure jusqu’à la clôture de sa tâche.";
 "settingsIntegrationsUnreachable" = "injoignable";
 "settingsKeepHomeFailed" = "Votre second n’a pas pu en garder un. Réessayez.";
 "settingsKeepHomeHere" = "Garder celui-ci";

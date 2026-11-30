@@ -3,10 +3,12 @@ import {
   ASK_ROW_WORDS,
   allowFieldOf,
   INTEGRATION_ASK_WORDS,
+  type IntegrationApprovalChoice,
   integrationApprovalLabel,
   integrationApprovalsButtonLines,
   integrationApprovalsTitle,
   integrationApprovalTitle,
+  placeWords,
 } from "@shared/integrations";
 import type { IntegrationAsk, IntegrationScope } from "@shared/writeAsk";
 import { WHOLE_ACTION } from "../integrations/scopes";
@@ -54,9 +56,10 @@ export function integrationApprovalCard(
   // (INF-2993). The footer draws the default last, so listing it after
   // Always allow draws it between Only this time and Always allow.
   const scope = task && ask.by === undefined ? ask.scope : undefined;
-  const choices = scope
-    ? (["deny", "once", "always", "task"] as const)
-    : (["deny", "once", "always"] as const);
+  // Always allow keeps what `ask.always` says: a place, nothing, or the whole action.
+  const choices = (["deny", "once", "always", "task"] as const).filter(
+    (choice) => (choice !== "always" || ask.always !== "none") && (choice !== "task" || scope),
+  );
   const words = task
     ? "the crewmate's words"
     : panel
@@ -83,12 +86,12 @@ export function integrationApprovalCard(
           `<p>${asker} wants to use this action. ${effect}</p>`,
           `<p>${text(ask.description ?? "")}</p>`,
           `<h3>Why, in ${words}</h3><blockquote>${text(ask.reason ?? "")}</blockquote>`,
-          `<p>Always allow lasts until you change it in Settings, replace the connection, or the action changes.</p>`,
+          alwaysParagraph(ask),
           writeAskStrip(ask),
         ].join(""),
     actions: choices.map((choice) => ({
       id: choice,
-      label: integrationApprovalLabel(choice),
+      label: choiceLabel(choice, ask.always),
       variant: choice === preferred ? "primary" : "secondary",
       default: choice === preferred,
       effect: { kind: "request_write", ask: ask.id, integration: choice },
@@ -96,6 +99,26 @@ export function integrationApprovalCard(
     status: "ready",
     createdAt: ask.at,
   };
+}
+
+/** A button's label; Always allow reads Always allow here where it keeps a place (INF-7339 piece 2). */
+function choiceLabel(choice: IntegrationApprovalChoice, always: IntegrationAsk["always"]): string {
+  return choice === "always" && always === "place"
+    ? INTEGRATION_ASK_WORDS.alwaysHere
+    : integrationApprovalLabel(choice);
+}
+
+/**
+ * The first mate's or a panel's card: how far Always allow reaches. A place
+ * names itself; a call that takes no lasting yes says nothing, since the
+ * card offers no Always allow.
+ */
+function alwaysParagraph(ask: IntegrationAsk): string {
+  const text = escapeCardText;
+  if (ask.always === "none") return "";
+  if (ask.always === "place" && ask.scope)
+    return `<dl class="inf-asks-buttons" data-inf-ask-reach><dt>${text(INTEGRATION_ASK_WORDS.alwaysHere)}</dt><dd>${text(INTEGRATION_ASK_WORDS.alwaysPlaceLine(placeWords(ask.scope)))}</dd></dl>`;
+  return `<p>Always allow lasts until you change it in Settings, replace the connection, or the action changes.</p>`;
 }
 
 /**
@@ -146,7 +169,11 @@ function scopedAskBody(ask: IntegrationAsk, scope: IntegrationScope): string {
     '<dl class="inf-asks-buttons" data-inf-ask-reach>',
     `<dt>${text(integrationApprovalLabel("once"))}</dt><dd>${text(words.onceLine)}</dd>`,
     `<dt>${text(integrationApprovalLabel("task"))}</dt><dd>${reach}</dd>`,
-    `<dt>${text(integrationApprovalLabel("always"))}</dt><dd>${text(words.alwaysLine)}</dd>`,
+    ask.always === "none"
+      ? ""
+      : ask.always === "place"
+        ? `<dt>${text(words.alwaysHere)}</dt><dd>${text(words.alwaysHereLine)}</dd>`
+        : `<dt>${text(integrationApprovalLabel("always"))}</dt><dd>${text(words.alwaysLine)}</dd>`,
     "</dl>",
     `<p class="inf-grants-note" data-inf-ask-still>${text(still)}</p>`,
   ].join("");
@@ -210,9 +237,14 @@ function integrationApprovalsCard(
       ]),
     ).values(),
   ];
-  const choices = scoped
-    ? (["deny", "once", "always", "task"] as const)
-    : (["deny", "once", "always"] as const);
+  // Always allow is offered only when it keeps the same size for every row:
+  // the whole action for each, or each row's own place (INF-7339 piece 2).
+  const always = new Set(listed.map((ask) => ask.always));
+  const lasting = always.size === 1 && !always.has("none");
+  const here = lasting && always.has("place");
+  const choices = (["deny", "once", "always", "task"] as const).filter(
+    (choice) => (choice !== "always" || lasting) && (choice !== "task" || scoped),
+  );
   const rows = listed.map((ask, index) =>
     [
       `<li class="inf-ask" data-inf-ask-row="${text(ask.id)}">`,
@@ -233,6 +265,7 @@ function integrationApprovalsCard(
   const place = text(first.place);
   const legend = integrationApprovalsButtonLines(
     scoped ? text(covers.join("; ")) : undefined,
+    here,
   ).filter(({ choice }) => (choices as readonly string[]).includes(choice));
   return {
     id: options.id ?? `integration-ask-${first.id}`,
@@ -249,7 +282,7 @@ function integrationApprovalsCard(
       '<dl class="inf-asks-buttons">',
       ...legend.map(
         ({ choice, words }) =>
-          `<dt>${escapeCardText(integrationApprovalLabel(choice))}</dt><dd>${words}</dd>`,
+          `<dt>${escapeCardText(choiceLabel(choice, here ? "place" : undefined))}</dt><dd>${words}</dd>`,
       ),
       "</dl>",
       ...(scoped
@@ -261,7 +294,7 @@ function integrationApprovalsCard(
     ].join(""),
     actions: choices.map((choice) => ({
       id: choice,
-      label: integrationApprovalLabel(choice),
+      label: choiceLabel(choice, here ? "place" : undefined),
       variant: choice === preferred ? "primary" : "secondary",
       default: choice === preferred,
       effect: { kind: "request_write", ask: first.id, integration: choice },

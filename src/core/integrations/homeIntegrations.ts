@@ -62,7 +62,7 @@ export function startHomeIntegrations(options: {
   /** Secrets, where a sign-in keeps its key (docs/integrations.md, "Keys"). */
   keys: IntegrationKeys;
   gateway: GithubGatewayService;
-  tasks: Pick<TaskService, "delivery" | "get">;
+  tasks: Pick<TaskService, "delivery" | "get" | "listLive">;
   /** A panel holds words from outside no longer than their kind does. */
   panelOutside: Pick<PanelOutsideData, "noted">;
   /** The crew, built after the integrations and read only once an ask comes. */
@@ -202,6 +202,21 @@ export function startHomeIntegrations(options: {
       holds: (taskId, what) => tasks.delivery.markReaderHolds(taskId, what),
     },
     deleteOutside: () => options.deleteOutside(),
+    // Settings lists each open task's yeses by task (INF-7339 piece 2).
+    openAllowances: () =>
+      tasks.listLive().flatMap((record) => {
+        const allowances = record.delivery?.integrationAllowances ?? [];
+        return allowances.length
+          ? [
+              {
+                task: record.id,
+                ...(record.key ? { key: record.key } : {}),
+                title: record.title,
+                allowances,
+              },
+            ]
+          : [];
+      }),
     now,
     push: (view) => options.emit("inf:integrations", view),
   });

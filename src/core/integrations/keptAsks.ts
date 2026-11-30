@@ -32,14 +32,29 @@ export type AskedCall = {
   reader: boolean;
   /** What a grant binds to (`IntegrationsService.signature`). */
   signature: string;
-  /** What an allowance for the rest of the task would cover; none for a reader or the first mate. */
+  /**
+   * What an allowance for the rest of the task would cover, or a place
+   * Always allow here would keep; none for a reader, nor for the first
+   * mate's or a panel's call whose kind names no place.
+   */
   scope?: IntegrationScope;
+  /** What Always allow saves on its card (`IntegrationAsk.always`); absent, the whole action. */
+  always?: IntegrationAsk["always"];
   now: () => number;
 };
 
 /** A kept ask's id, as the crewmate and its card name it. */
 export function newAskId(): string {
   return `ia${randomUUID().replace(/-/g, "").slice(0, 12)}`;
+}
+
+/** What a panel's Always allow would let run later, as its card offers it (`IntegrationAsk.always`). */
+function panelLater(always: IntegrationAsk["always"]): string {
+  if (always === "none") return "";
+  // i18n-exempt: words served to a panel's code, which stay English
+  return always === "place"
+    ? " Always allow here lets the panel's later calls in the same place run."
+    : " Always allow lets the panel's later calls run.";
 }
 
 /**
@@ -80,12 +95,12 @@ export function keepAsk(call: AskedCall, asks: IntegrationAskStore | undefined):
         return {
           text:
             kept.held === "asking"
-              ? `Not run: ${name}'s ${spec.name} waits for the captain's answer on its approval card. Always allow lets the panel's later calls run.`
+              ? `Not run: ${name}'s ${spec.name} waits for the captain's answer on its approval card.${panelLater(ask.always)}`
               : `Not run: the captain chose Not now for ${name}'s ${spec.name}. The panel's line offers Ask again.`,
           refused: "refused",
         };
       return {
-        text: `Not run: ${name}'s ${spec.name} asks the captain. The app raised its approval card for ask ${ask.id}: allowing it runs this call, and Always allow lets the panel's later calls run.`,
+        text: `Not run: ${name}'s ${spec.name} asks the captain. The app raised its approval card for ask ${ask.id}: allowing it runs this call.${panelLater(ask.always)}`,
         refused: "refused",
       };
     } else {
@@ -134,6 +149,7 @@ function askOf(call: AskedCall): IntegrationAsk {
     input: JSON.stringify(input),
     // A reader's card offers no Allow for the rest of this task.
     ...(call.scope ? { scope: call.scope } : {}),
+    ...(call.always ? { always: call.always } : {}),
     at: call.now(),
   };
 }
@@ -150,7 +166,7 @@ export function keepConfirm(
   asks: IntegrationAskStore | undefined,
 ): IntegrationAnswer {
   const { caller, name, spec } = call;
-  const { scope: _scope, ...asked } = askOf(call);
+  const { scope: _scope, always: _always, ...asked } = askOf(call);
   const ask: IntegrationAsk = { ...asked, confirm };
   const kept = presentConfirm(asks, caller.kind === "task" ? caller.taskId : undefined, ask);
   if ("refused" in kept) return { text: kept.refused, refused: "refused" };
@@ -175,7 +191,14 @@ export function confirmAgain(
   confirm: IntegrationConfirm,
   now: number,
 ): { why: string; confirming?: string } {
-  const { scope: _scope, card: _card, sentAt: _sent, outcome: _outcome, ...asked } = answered;
+  const {
+    scope: _scope,
+    always: _always,
+    card: _card,
+    sentAt: _sent,
+    outcome: _outcome,
+    ...asked
+  } = answered;
   const again: IntegrationAsk = { ...asked, id: newAskId(), confirm, at: now };
   const kept = presentConfirm(asks, taskId, again);
   return "refused" in kept

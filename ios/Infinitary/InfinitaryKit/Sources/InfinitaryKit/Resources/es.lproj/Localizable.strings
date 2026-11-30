@@ -1300,7 +1300,10 @@
 "handoverWontStopTitle" = "%1$@ no se ha detenido";
 "integrationsAskAddOrChange" = "Añadir o cambiar %1$@";
 "integrationsAskAlways" = "Permitir siempre";
+"integrationsAskAlwaysHere" = "Permitir siempre aquí";
+"integrationsAskAlwaysHereLine" = "Lo mismo, desde cualquier tarea, hasta que lo quites en Ajustes";
 "integrationsAskAlwaysLine" = "Cada uso de esta acción, desde cualquier tarea, hasta que lo quites en Ajustes";
+"integrationsAskAlwaysPlaceLine" = "%1$@, desde cualquier tarea, hasta que lo quites en Ajustes";
 "integrationsAskChangeProject" = "Cambiar la configuración del propio proyecto";
 "integrationsAskChangeTitle" = "¿Permitir un cambio en %1$@?";
 "integrationsAskDeny" = "Ahora no";
@@ -1323,6 +1326,7 @@
 "integrationsAskTaskRemovals" = "Cualquier eliminación en este proyecto";
 "integrationsAskTaskWhole" = "Cada uso de esta acción";
 "integrationsAskWhole" = "La solicitud completa";
+"integrationsAsksAlwaysHereLine" = "Lo mismo, y las llamadas posteriores en estos mismos lugares se ejecutan desde cualquier tarea sin preguntar hasta que las quites en Ajustes.";
 "integrationsClientFileNotTaken" = "%1$@ no acepta archivos de cliente en esta versión de Infinitary.";
 "integrationsConfirmKeeps" = "Una opción de «siempre» la guarda %1$@, no Infinitary.";
 "integrationsConfirmNotNow" = "Ahora no";
@@ -1383,6 +1387,8 @@
 "integrationsMcpRevokeReason" = "Infinitary pide a %1$@ que olvide el inicio de sesión que quitaste.";
 "integrationsMcpRevokeResult" = "No se guarda nada: el inicio de sesión termina allí";
 "integrationsMcpRunsTooLong" = "Lo que ejecuta puede tener como máximo %1$@ caracteres.";
+"integrationsPlaceChanges" = "Cualquier adición o cambio en %1$@";
+"integrationsPlaceRemovals" = "Cualquier eliminación en %1$@";
 "integrationsSignInAgain" = "Abrir la página otra vez";
 "integrationsSignInCancel" = "Cancelar";
 "integrationsSignInCancelled" = "Se canceló el inicio de sesión.";
@@ -3556,6 +3562,9 @@
 "settingsIntegrationsCopying" = "Copiando...";
 "settingsIntegrationsPauseDetail" = "Nadie accede hasta que la reanudes";
 "settingsIntegrationsPaused" = "en pausa";
+"settingsIntegrationsPlace" = "Siempre permitida aquí";
+"settingsIntegrationsPlaceRemove" = "Quitar";
+"settingsIntegrationsPlaceRemoveLabel" = "Quitar «Permitir siempre aquí» para %1$@";
 "settingsIntegrationsRowCollapsed" = "%1$@, contraído";
 "settingsIntegrationsRowExpanded" = "%1$@, expandido";
 "settingsIntegrationsRuleNote" = "Elige «Te pregunta» o «Siempre permitida»";
@@ -3564,6 +3573,9 @@
 "settingsIntegrationsSignOutRemove" = "Cerrar sesión y quitar";
 "settingsIntegrationsSignedIn" = "con sesión iniciada";
 "settingsIntegrationsStarting" = "Iniciando...";
+"settingsIntegrationsTaskYes" = "%1$@: %2$@";
+"settingsIntegrationsTaskYeses" = "Permitido para tareas abiertas";
+"settingsIntegrationsTaskYesesNote" = "Cada una dura hasta que se cierra su tarea.";
 "settingsIntegrationsUnreachable" = "no se pudo contactar";
 "settingsKeepHomeFailed" = "Tu primer oficial no pudo conservar ninguno. Inténtalo de nuevo.";
 "settingsKeepHomeHere" = "Conservar este";

@@ -35,8 +35,41 @@ export const GITHUB_PLACE_CALLS = [
   { method: "DELETE", path: "/repos/octo/meterlab/issues/comments/1" },
 ] as const;
 
-function commandOf(call: (typeof GITHUB_PLACE_CALLS)[number]): string {
-  return `${INTEGRATIONS_COMMAND} call GitHub write '${JSON.stringify(call)}' --reason '${GITHUB_PLACE_REASON}'`;
+/**
+ * Always allow here (INF-7339 piece 2, `integration-place-always.spec.ts`):
+ * one task files the readings, and the captain keeps its place; a second
+ * task then changes the same project, another project, and removes a comment
+ * in the first.
+ */
+export const GITHUB_ALWAYS_MARKER = "file the meter readings in meterlab through GitHub";
+export const GITHUB_ALWAYS_REASON = "File the meter readings you asked for in meterlab.";
+export const GITHUB_ALWAYS_CALLS = [
+  {
+    method: "POST",
+    path: "/repos/octo/meterlab/issues",
+    body: JSON.stringify({ title: "Meter readings" }),
+  },
+] as const;
+export const GITHUB_LATER_MARKER = "follow up on the meter readings through GitHub";
+export const GITHUB_LATER_REASON = "Follow up on the meter readings you asked for.";
+export const GITHUB_LATER_CALLS = [
+  {
+    method: "PATCH",
+    path: `/repos/octo/meterlab/issues/${STUB_OPEN_ISSUE}`,
+    body: JSON.stringify({ state: "open" }),
+  },
+  {
+    method: "POST",
+    path: "/repos/octo/meterbox/issues",
+    body: JSON.stringify({ title: "Meter readings" }),
+  },
+  { method: "DELETE", path: "/repos/octo/meterlab/issues/comments/1" },
+] as const;
+
+type GitHubCall = { method: string; path: string; body?: string };
+
+function commandOf(call: GitHubCall, reason: string): string {
+  return `${INTEGRATIONS_COMMAND} call GitHub write '${JSON.stringify(call)}' --reason '${reason}'`;
 }
 
 /**
@@ -44,52 +77,70 @@ function commandOf(call: (typeof GITHUB_PLACE_CALLS)[number]): string {
  * request escaped once or twice, so the path is found by the quote that ends
  * it: one path is the start of the next.
  */
-function issued(body: string, call: (typeof GITHUB_PLACE_CALLS)[number]): boolean {
+function issued(body: string, call: GitHubCall): boolean {
   return new RegExp(`${call.path}\\\\*"`).test(body);
 }
 
-export const githubPlaceAllow: Scenario =
-  () =>
-  ({ body, isFirstmate, wantsStream }) => {
-    if (isFirstmate || !wantsStream || !body.includes(GITHUB_PLACE_MARKER)) return undefined;
-    const current = sinceLastUser(body);
-    if (calledTool(current.tail, "report")) return { text: "Waiting for the captain." };
-    const next = (heard: string): ScenarioAnswer => {
-      const call = GITHUB_PLACE_CALLS.find((one) => !issued(body, one));
-      if (!call)
+/** A crewmate whose brief carries `marker` makes `calls` in order, as the file's head says. */
+function githubWrites(marker: string, reason: string, calls: readonly GitHubCall[]): Scenario {
+  return () =>
+    ({ body, isFirstmate, wantsStream }) => {
+      if (isFirstmate || !wantsStream || !body.includes(marker)) return undefined;
+      const current = sinceLastUser(body);
+      if (calledTool(current.tail, "report")) return { text: "Waiting for the captain." };
+      const next = (heard: string): ScenarioAnswer => {
+        const call = calls.find((one) => !issued(body, one));
+        if (!call)
+          return {
+            calls: [{ name: "report", args: { text: `${GITHUB_PLACE_REPORT_PREFIX}${heard}` } }],
+          };
+        return { calls: [{ name: "bash", args: { command: commandOf(call, reason) } }] };
+      };
+      const answered =
+        current.user.includes(WRITE_ANSWERED_LEAD) ||
+        current.user.startsWith("[fm-op] the captain's click on ask");
+      if (answered && !calledTool(current.tail, "bash")) return next(current.user);
+      if (!calledTool(body, "bash")) return next("");
+      // The shell can answer before the app does: read its kept answer with the
+      // bare command, as the Notes scenarios do (INF-3046).
+      const shell = browserShellMessages(providerMessages(body));
+      if (shell.pending) return { text: "The integrations command is still running." };
+      const answer = shell.readings.findLast((message) => message.role === "tool")?.text ?? "";
+      if (/^running: /m.test(answer) || /^code: BUSY$/m.test(answer))
+        return { calls: [{ name: "bash", args: { command: INTEGRATIONS_COMMAND } }] };
+      const ask = /approval card for ask (ia[a-f0-9]+)/.exec(answer)?.[1];
+      if (ask)
         return {
-          calls: [{ name: "report", args: { text: `${GITHUB_PLACE_REPORT_PREFIX}${heard}` } }],
-        };
-      return { calls: [{ name: "bash", args: { command: commandOf(call) } }] };
-    };
-    const answered =
-      current.user.includes(WRITE_ANSWERED_LEAD) ||
-      current.user.startsWith("[fm-op] the captain's click on ask");
-    if (answered && !calledTool(current.tail, "bash")) return next(current.user);
-    if (!calledTool(body, "bash")) return next("");
-    // The shell can answer before the app does: read its kept answer with the
-    // bare command, as the Notes scenarios do (INF-3046).
-    const shell = browserShellMessages(providerMessages(body));
-    if (shell.pending) return { text: "The integrations command is still running." };
-    const answer = shell.readings.findLast((message) => message.role === "tool")?.text ?? "";
-    if (/^running: /m.test(answer) || /^code: BUSY$/m.test(answer))
-      return { calls: [{ name: "bash", args: { command: INTEGRATIONS_COMMAND } }] };
-    const ask = /approval card for ask (ia[a-f0-9]+)/.exec(answer)?.[1];
-    if (ask)
-      return {
-        calls: [
-          {
-            name: "report",
-            args: {
-              text: "The app is asking for this action.",
-              summary: "The app is asking for this action.",
-              waiting_on_captain: {
-                reason: "Choose whether the action may run",
-                card_id: `integration-ask-${ask}`,
+          calls: [
+            {
+              name: "report",
+              args: {
+                text: "The app is asking for this action.",
+                summary: "The app is asking for this action.",
+                waiting_on_captain: {
+                  reason: "Choose whether the action may run",
+                  card_id: `integration-ask-${ask}`,
+                },
               },
             },
-          },
-        ],
-      };
-    return next(answer);
-  };
+          ],
+        };
+      return next(answer);
+    };
+}
+
+export const githubPlaceAllow = githubWrites(
+  GITHUB_PLACE_MARKER,
+  GITHUB_PLACE_REASON,
+  GITHUB_PLACE_CALLS,
+);
+export const githubAlwaysHere = githubWrites(
+  GITHUB_ALWAYS_MARKER,
+  GITHUB_ALWAYS_REASON,
+  GITHUB_ALWAYS_CALLS,
+);
+export const githubLaterCalls = githubWrites(
+  GITHUB_LATER_MARKER,
+  GITHUB_LATER_REASON,
+  GITHUB_LATER_CALLS,
+);

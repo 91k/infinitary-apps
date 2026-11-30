@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "integration-always-allow-here",
+      "kind": "feature",
+      "area": "cards",
+      "title": "Always allow here keeps one place, from any task",
+      "body": "When your first mate, a crewmate or a panel asks to add, change or send something in one place, such as one project on GitHub, GitLab or Bitbucket, Always allow here lets any of them do the same there later without asking. Deleting anything and changing the project itself still ask with no lasting yes; outside a project, it keeps the same kind of request to that address, such as creating any repository. Settings, under Integrations, lists each place with a Remove button, and each open task's Allow for this task. Always allow on a read still covers every use of that action.",
+      "picture": {
+        "dark": "integration-always-allow-here-dark.webp",
+        "light": "integration-always-allow-here-light.webp",
+        "alt": "The approval card for a change on GitHub offers Always allow here, with a line saying it covers the same place from any task until removed in Settings"
+      },
+      "docsSite": ["integrations"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

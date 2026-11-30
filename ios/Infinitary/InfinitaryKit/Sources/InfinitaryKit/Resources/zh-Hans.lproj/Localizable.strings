@@ -1300,7 +1300,10 @@
 "handoverWontStopTitle" = "%1$@ 没有停止";
 "integrationsAskAddOrChange" = "添加或更改 %1$@";
 "integrationsAskAlways" = "始终允许";
+"integrationsAskAlwaysHere" = "在这里始终允许";
+"integrationsAskAlwaysHereLine" = "同样的范围，来自任何任务，直到在设置中移除";
 "integrationsAskAlwaysLine" = "此操作的每次使用，来自任何任务，直到在设置中移除";
+"integrationsAskAlwaysPlaceLine" = "%1$@，来自任何任务，直到在设置中移除";
 "integrationsAskChangeProject" = "更改项目本身的设置";
 "integrationsAskChangeTitle" = "允许在 %1$@ 上进行更改吗？";
 "integrationsAskDeny" = "暂不";
@@ -1323,6 +1326,7 @@
 "integrationsAskTaskRemovals" = "此项目中的任何删除";
 "integrationsAskTaskWhole" = "此操作的每次使用";
 "integrationsAskWhole" = "完整请求";
+"integrationsAsksAlwaysHereLine" = "同样如此，之后在这些相同位置的调用会在任何任务中直接运行，不再询问，直到你在设置中移除它们。";
 "integrationsClientFileNotTaken" = "此版本的 Infinitary 中，%1$@ 不接受客户端文件。";
 "integrationsConfirmKeeps" = "“始终”类选择由 %1$@ 保存，而不是 Infinitary。";
 "integrationsConfirmNotNow" = "暂不";
@@ -1383,6 +1387,8 @@
 "integrationsMcpRevokeReason" = "Infinitary 会让 %1$@ 忘记你移除的登录。";
 "integrationsMcpRevokeResult" = "不保存任何内容：登录在那里结束";
 "integrationsMcpRunsTooLong" = "运行内容最多 %1$@ 个字符。";
+"integrationsPlaceChanges" = "%1$@ 中的任何添加或更改";
+"integrationsPlaceRemovals" = "%1$@ 中的任何删除";
 "integrationsSignInAgain" = "重新打开页面";
 "integrationsSignInCancel" = "取消";
 "integrationsSignInCancelled" = "登录已取消。";
@@ -3556,6 +3562,9 @@
 "settingsIntegrationsCopying" = "正在复制...";
 "settingsIntegrationsPauseDetail" = "在你继续之前，谁都无法使用它";
 "settingsIntegrationsPaused" = "已暂停";
+"settingsIntegrationsPlace" = "在这里始终允许";
+"settingsIntegrationsPlaceRemove" = "移除";
+"settingsIntegrationsPlaceRemoveLabel" = "移除 %1$@ 的“在这里始终允许”";
 "settingsIntegrationsRowCollapsed" = "%1$@，已折叠";
 "settingsIntegrationsRowExpanded" = "%1$@，已展开";
 "settingsIntegrationsRuleNote" = "选择“询问你”或“始终允许”";
@@ -3564,6 +3573,9 @@
 "settingsIntegrationsSignOutRemove" = "退出登录并移除";
 "settingsIntegrationsSignedIn" = "已登录";
 "settingsIntegrationsStarting" = "正在启动...";
+"settingsIntegrationsTaskYes" = "%1$@：%2$@";
+"settingsIntegrationsTaskYeses" = "已为未关闭的任务允许";
+"settingsIntegrationsTaskYesesNote" = "每一项在其任务关闭前有效。";
 "settingsIntegrationsUnreachable" = "无法连接到它";
 "settingsKeepHomeFailed" = "大副没能保留其中一个。请再试一次。";
 "settingsKeepHomeHere" = "保留这个";

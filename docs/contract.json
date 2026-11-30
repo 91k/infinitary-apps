@@ -35799,6 +35799,353 @@
         ]
       }
     },
+    "inf:integrations:places": {
+      "effect": "read",
+      "reach": "views",
+      "request": {
+        "type": "array",
+        "items": false,
+        "maxItems": 0
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "places": {
+            "maxItems": 4096,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "integration": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]{0,47}$"
+                },
+                "action": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,47}$"
+                },
+                "scope": {
+                  "type": "string",
+                  "maxLength": 65536
+                },
+                "words": {
+                  "type": "string",
+                  "maxLength": 65536
+                },
+                "forge": {
+                  "type": "object",
+                  "properties": {
+                    "size": {
+                      "type": "string",
+                      "enum": [
+                        "changes",
+                        "removals",
+                        "project",
+                        "outside"
+                      ]
+                    },
+                    "project": {
+                      "type": "string",
+                      "maxLength": 65536
+                    },
+                    "path": {
+                      "type": "string",
+                      "maxLength": 65536
+                    },
+                    "removes": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "size",
+                    "path",
+                    "removes"
+                  ]
+                },
+                "at": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "integration",
+                "action",
+                "scope",
+                "words",
+                "at"
+              ]
+            }
+          },
+          "tasks": {
+            "maxItems": 1024,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "task": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "key": {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                "title": {
+                  "type": "string",
+                  "maxLength": 1024
+                },
+                "yeses": {
+                  "maxItems": 256,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "integration": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]{0,47}$"
+                      },
+                      "action": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]{0,47}$"
+                      },
+                      "words": {
+                        "type": "string",
+                        "maxLength": 65536
+                      },
+                      "forge": {
+                        "type": "object",
+                        "properties": {
+                          "size": {
+                            "type": "string",
+                            "enum": [
+                              "changes",
+                              "removals",
+                              "project",
+                              "outside"
+                            ]
+                          },
+                          "project": {
+                            "type": "string",
+                            "maxLength": 65536
+                          },
+                          "path": {
+                            "type": "string",
+                            "maxLength": 65536
+                          },
+                          "removes": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "size",
+                          "path",
+                          "removes"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "integration",
+                      "action",
+                      "words"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "task",
+                "title",
+                "yeses"
+              ]
+            }
+          }
+        },
+        "required": [
+          "places",
+          "tasks"
+        ]
+      }
+    },
+    "inf:integrations:forget-place": {
+      "effect": "change",
+      "reach": "views",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,47}$"
+          },
+          {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,47}$"
+          },
+          {
+            "type": "string",
+            "maxLength": 65536
+          }
+        ],
+        "items": false,
+        "minItems": 3,
+        "maxItems": 3
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "places": {
+            "maxItems": 4096,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "integration": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]{0,47}$"
+                },
+                "action": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,47}$"
+                },
+                "scope": {
+                  "type": "string",
+                  "maxLength": 65536
+                },
+                "words": {
+                  "type": "string",
+                  "maxLength": 65536
+                },
+                "forge": {
+                  "type": "object",
+                  "properties": {
+                    "size": {
+                      "type": "string",
+                      "enum": [
+                        "changes",
+                        "removals",
+                        "project",
+                        "outside"
+                      ]
+                    },
+                    "project": {
+                      "type": "string",
+                      "maxLength": 65536
+                    },
+                    "path": {
+                      "type": "string",
+                      "maxLength": 65536
+                    },
+                    "removes": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "size",
+                    "path",
+                    "removes"
+                  ]
+                },
+                "at": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "integration",
+                "action",
+                "scope",
+                "words",
+                "at"
+              ]
+            }
+          },
+          "tasks": {
+            "maxItems": 1024,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "task": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "key": {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                "title": {
+                  "type": "string",
+                  "maxLength": 1024
+                },
+                "yeses": {
+                  "maxItems": 256,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "integration": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]{0,47}$"
+                      },
+                      "action": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]{0,47}$"
+                      },
+                      "words": {
+                        "type": "string",
+                        "maxLength": 65536
+                      },
+                      "forge": {
+                        "type": "object",
+                        "properties": {
+                          "size": {
+                            "type": "string",
+                            "enum": [
+                              "changes",
+                              "removals",
+                              "project",
+                              "outside"
+                            ]
+                          },
+                          "project": {
+                            "type": "string",
+                            "maxLength": 65536
+                          },
+                          "path": {
+                            "type": "string",
+                            "maxLength": 65536
+                          },
+                          "removes": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "size",
+                          "path",
+                          "removes"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "integration",
+                      "action",
+                      "words"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "task",
+                "title",
+                "yeses"
+              ]
+            }
+          }
+        },
+        "required": [
+          "places",
+          "tasks"
+        ]
+      }
+    },
     "inf:integrations:remove": {
       "effect": "change",
       "reach": "views",

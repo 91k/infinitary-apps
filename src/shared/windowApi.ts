@@ -79,6 +79,7 @@ import type {
   IntegrationAddHow,
   IntegrationKind,
   IntegrationMcpAdd,
+  IntegrationPlacesView,
   IntegrationSettingsPatch,
   IntegrationSignInConsent,
   IntegrationsView,
@@ -1217,6 +1218,10 @@ export type FirstmateApi = {
     linkInbox: () => Promise<IntegrationsView>;
     configure: (id: string, patch: IntegrationSettingsPatch) => Promise<IntegrationsView>;
     rule: (id: string, action: string, allowed: boolean) => Promise<IntegrationsView>;
+    /** Always allow here's saved places and open tasks' yeses (INF-7339 piece 2). */
+    places: () => Promise<IntegrationPlacesView>;
+    /** The captain's Remove on one saved place; the next call there asks. */
+    forgetPlace: (id: string, action: string, scope: string) => Promise<IntegrationPlacesView>;
     remove: (id: string) => Promise<IntegrationsView>;
     check: (id: string) => Promise<IntegrationsView>;
     /** Keep the captain's key for one slot, or forget it with null; nothing hands it back. */

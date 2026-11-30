@@ -1,6 +1,12 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { integrationNameSchema, integrationRenameSchema } from "@shared/integrations";
+import {
+  forgePlaceViewSchema,
+  integrationNameSchema,
+  integrationRenameSchema,
+  PLACE_TEXT_MAX,
+} from "@shared/integrations";
+import type { IntegrationPlaceGrant } from "@shared/writeAsk";
 import { z } from "zod";
 
 /**
@@ -18,6 +24,18 @@ const SETTINGS_FILE = "settings.json";
 const REPAIRS_FILE = "name-repairs.json";
 const MORE_OFF_FILE = "actions-off.json";
 const CONNECTIONS_FILE = "connections.json";
+const PLACES_FILE = "place-approvals.json";
+
+/** One saved place (`IntegrationPlaceGrant`); a forge's place keeps its typed facts for Settings' words. */
+const placeGrantSchema = z.strictObject({
+  scope: z.string().max(PLACE_TEXT_MAX),
+  words: z.string().max(PLACE_TEXT_MAX),
+  forge: forgePlaceViewSchema.optional(),
+  signature: z.string().max(65_536),
+  mark: z.string().max(64),
+  at: z.number(),
+  card: z.string().max(128),
+});
 
 /**
  * The most off actions an older build's strict reader takes in one
@@ -168,6 +186,44 @@ export class IntegrationSettingsStore {
 
   writeApprovals(value: Record<string, Record<string, string>>): void {
     this.writeFile("action-approvals.json", value);
+  }
+
+  /**
+   * Each action's saved places by connection reference (INF-7339 piece 2):
+   * Always allow here, kept apart from `action-approvals.json`, whose shape
+   * an older build reads strictly. An older build never reads this file, so
+   * it runs none of these calls without a card. An unreadable file reads as
+   * none, which asks again; each grant reads on its own, so one that does
+   * not fit loses only itself, never the others the next write keeps.
+   */
+  places(): Record<string, Record<string, IntegrationPlaceGrant[]>> {
+    let saved: Record<string, Record<string, unknown[]>>;
+    try {
+      saved = z
+        .record(z.string(), z.record(z.string(), z.array(z.unknown())))
+        .parse(JSON.parse(readFileSync(join(this.root, PLACES_FILE), "utf8")));
+    } catch {
+      return {};
+    }
+    const places: Record<string, Record<string, IntegrationPlaceGrant[]>> = {};
+    for (const [ref, actions] of Object.entries(saved))
+      for (const [action, grants] of Object.entries(actions)) {
+        const kept = grants.flatMap((grant) => {
+          const read = placeGrantSchema.safeParse(grant);
+          return read.success ? [read.data] : [];
+        });
+        if (kept.length) places[ref] = { ...(places[ref] ?? {}), [action]: kept };
+      }
+    return places;
+  }
+
+  /** Whether a place would read back as kept; one that would not is never written. */
+  placeFits(grant: IntegrationPlaceGrant): boolean {
+    return placeGrantSchema.safeParse(grant).success;
+  }
+
+  writePlaces(value: Record<string, Record<string, IntegrationPlaceGrant[]>>): void {
+    this.writeFile(PLACES_FILE, value);
   }
 
   /**

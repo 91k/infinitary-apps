@@ -1300,7 +1300,10 @@
 "handoverWontStopTitle" = "%1$@ has not stopped";
 "integrationsAskAddOrChange" = "Add or change %1$@";
 "integrationsAskAlways" = "Always allow";
+"integrationsAskAlwaysHere" = "Always allow here";
+"integrationsAskAlwaysHereLine" = "The same, from any task, until removed in Settings";
 "integrationsAskAlwaysLine" = "Every use of this action, from any task, until removed in Settings";
+"integrationsAskAlwaysPlaceLine" = "%1$@, from any task, until removed in Settings";
 "integrationsAskChangeProject" = "Change the project’s own settings";
 "integrationsAskChangeTitle" = "Allow a change on %1$@?";
 "integrationsAskDeny" = "Not now";
@@ -1323,6 +1326,7 @@
 "integrationsAskTaskRemovals" = "Any removal in this project";
 "integrationsAskTaskWhole" = "Every use of this action";
 "integrationsAskWhole" = "The whole request";
+"integrationsAsksAlwaysHereLine" = "The same, and later calls in these same places run from any task without asking until you remove them in Settings.";
 "integrationsClientFileNotTaken" = "%1$@ takes no client file in this version of Infinitary.";
 "integrationsConfirmKeeps" = "An Always choice is kept by %1$@, not by Infinitary.";
 "integrationsConfirmNotNow" = "Not now";
@@ -1383,6 +1387,8 @@
 "integrationsMcpRevokeReason" = "Infinitary tells %1$@ to forget the sign-in you removed.";
 "integrationsMcpRevokeResult" = "Nothing kept: the sign-in ends there";
 "integrationsMcpRunsTooLong" = "What it runs can be at most %1$@ characters long.";
+"integrationsPlaceChanges" = "Any add or change in %1$@";
+"integrationsPlaceRemovals" = "Any removal in %1$@";
 "integrationsSignInAgain" = "Open the page again";
 "integrationsSignInCancel" = "Cancel";
 "integrationsSignInCancelled" = "The sign-in was cancelled.";
@@ -3556,6 +3562,9 @@
 "settingsIntegrationsCopying" = "Copying...";
 "settingsIntegrationsPauseDetail" = "Nobody reaches it until you resume it";
 "settingsIntegrationsPaused" = "paused";
+"settingsIntegrationsPlace" = "Always allowed here";
+"settingsIntegrationsPlaceRemove" = "Remove";
+"settingsIntegrationsPlaceRemoveLabel" = "Remove Always allow here for %1$@";
 "settingsIntegrationsRowCollapsed" = "%1$@, collapsed";
 "settingsIntegrationsRowExpanded" = "%1$@, expanded";
 "settingsIntegrationsRuleNote" = "Choose Asks you or Always allowed";
@@ -3564,6 +3573,9 @@
 "settingsIntegrationsSignOutRemove" = "Sign out and remove";
 "settingsIntegrationsSignedIn" = "signed in";
 "settingsIntegrationsStarting" = "Starting...";
+"settingsIntegrationsTaskYes" = "%1$@: %2$@";
+"settingsIntegrationsTaskYeses" = "Allowed for open tasks";
+"settingsIntegrationsTaskYesesNote" = "Each lasts until its task closes.";
 "settingsIntegrationsUnreachable" = "could not reach it";
 "settingsKeepHomeFailed" = "Your first mate could not keep one. Try again.";
 "settingsKeepHomeHere" = "Keep this one";

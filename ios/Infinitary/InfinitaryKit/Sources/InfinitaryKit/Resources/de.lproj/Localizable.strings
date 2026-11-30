@@ -1300,7 +1300,10 @@
 "handoverWontStopTitle" = "%1$@ hat nicht gestoppt";
 "integrationsAskAddOrChange" = "%1$@ hinzufügen oder ändern";
 "integrationsAskAlways" = "Immer erlauben";
+"integrationsAskAlwaysHere" = "Hier immer erlauben";
+"integrationsAskAlwaysHereLine" = "Dasselbe, aus jeder Aufgabe, bis du es in den Einstellungen entfernst";
 "integrationsAskAlwaysLine" = "Jede Nutzung dieser Aktion, aus jeder Aufgabe, bis du es in den Einstellungen entfernst";
+"integrationsAskAlwaysPlaceLine" = "%1$@, aus jeder Aufgabe, bis du es in den Einstellungen entfernst";
 "integrationsAskChangeProject" = "Die Einstellungen des Projekts selbst ändern";
 "integrationsAskChangeTitle" = "Eine Änderung auf %1$@ erlauben?";
 "integrationsAskDeny" = "Nicht jetzt";
@@ -1323,6 +1326,7 @@
 "integrationsAskTaskRemovals" = "Jedes Entfernen in diesem Projekt";
 "integrationsAskTaskWhole" = "Jede Nutzung dieser Aktion";
 "integrationsAskWhole" = "Die ganze Anfrage";
+"integrationsAsksAlwaysHereLine" = "Dasselbe, und spätere Aufrufe an genau diesen Orten laufen aus jeder Aufgabe ohne Nachfrage, bis du sie in den Einstellungen entfernst.";
 "integrationsClientFileNotTaken" = "%1$@ nimmt in dieser Version von Infinitary keine Client-Datei an.";
 "integrationsConfirmKeeps" = "Eine Immer-Auswahl speichert %1$@, nicht Infinitary.";
 "integrationsConfirmNotNow" = "Nicht jetzt";
@@ -1383,6 +1387,8 @@
 "integrationsMcpRevokeReason" = "Infinitary teilt %1$@ mit, die entfernte Anmeldung zu vergessen.";
 "integrationsMcpRevokeResult" = "Nichts wird behalten: Die Anmeldung endet dort";
 "integrationsMcpRunsTooLong" = "Was er ausführt, darf höchstens %1$@ Zeichen lang sein.";
+"integrationsPlaceChanges" = "Jedes Hinzufügen oder Ändern in %1$@";
+"integrationsPlaceRemovals" = "Jedes Entfernen in %1$@";
 "integrationsSignInAgain" = "Seite erneut öffnen";
 "integrationsSignInCancel" = "Abbrechen";
 "integrationsSignInCancelled" = "Die Anmeldung wurde abgebrochen.";
@@ -3556,6 +3562,9 @@
 "settingsIntegrationsCopying" = "Wird kopiert ...";
 "settingsIntegrationsPauseDetail" = "Niemand erreicht es, bis du es fortsetzt";
 "settingsIntegrationsPaused" = "pausiert";
+"settingsIntegrationsPlace" = "Hier immer erlaubt";
+"settingsIntegrationsPlaceRemove" = "Entfernen";
+"settingsIntegrationsPlaceRemoveLabel" = "„Hier immer erlauben“ für %1$@ entfernen";
 "settingsIntegrationsRowCollapsed" = "%1$@, eingeklappt";
 "settingsIntegrationsRowExpanded" = "%1$@, ausgeklappt";
 "settingsIntegrationsRuleNote" = "Wähle „Fragt dich“ oder „Immer erlaubt“";
@@ -3564,6 +3573,9 @@
 "settingsIntegrationsSignOutRemove" = "Abmelden und entfernen";
 "settingsIntegrationsSignedIn" = "angemeldet";
 "settingsIntegrationsStarting" = "Wird gestartet ...";
+"settingsIntegrationsTaskYes" = "%1$@: %2$@";
+"settingsIntegrationsTaskYeses" = "Für offene Aufgaben erlaubt";
+"settingsIntegrationsTaskYesesNote" = "Jede gilt, bis ihre Aufgabe geschlossen wird.";
 "settingsIntegrationsUnreachable" = "nicht erreichbar";
 "settingsKeepHomeFailed" = "Dein erster Offizier konnte keinen behalten. Versuche es noch einmal.";
 "settingsKeepHomeHere" = "Diesen behalten";

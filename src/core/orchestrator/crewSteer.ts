@@ -322,16 +322,38 @@ export class CrewSteer {
   }
 
   /**
+   * A task whose start has claimed it while its crewmate's conversation is
+   * still opening (INF-7858): it has no crewmate to steer and no
+   * conversation to resume, but its brief is moments away, so a message
+   * waits on its lane like one to a task that waits to start. A start that
+   * fails leaves it open for its retry, the lane kept; one cut short by a
+   * quit is returned at the next launch (`releaseUnstartedDispatches`).
+   * Kept apart from `waitsToStart`, whose hand-over waits on `nextStart`,
+   * which a start not run by `dispatchQueuedTask` or `runBehind` never
+   * ends.
+   */
+  private opensNow(record: TaskRecord): boolean {
+    return (
+      record.kind === "work" &&
+      record.status === "active" &&
+      record.activity === "starting" &&
+      !record.sessionFile
+    );
+  }
+
+  /**
    * Why a task with no crewmate running cannot be told anything now, or
    * undefined when a message to it is kept: on its lane while it waits to
-   * start (`waitsToStart`), or by resuming its idle crewmate.
+   * start (`waitsToStart`) or its conversation opens (`opensNow`), or by
+   * resuming its idle crewmate.
    */
   private steerRefusal(taskId: string, actor: SteerSource["actor"]): string | undefined {
     const task = this.core.tasks.get(taskId);
     if (task?.session && !task.turn.closing) return undefined;
     const record = this.core.options.tasks.get(taskId);
     if (!record) return `Unknown task "${taskId}". Check crew_status for live task ids.`;
-    if (actor !== "supervisor" && this.waitsToStart(record)) return undefined;
+    if (actor !== "supervisor" && (this.waitsToStart(record) || this.opensNow(record)))
+      return undefined;
     if (!TaskService.isResumable(record))
       return `Task ${taskId} is ${describeStatus(record)} and no longer steerable. ${record.status === "dropped" ? "On the captain’s request, use update_task start_again to create a replacement." : "Spawn a follow-up crewmate instead."}`;
     if (!record.sessionFile)
@@ -601,7 +623,7 @@ export class CrewSteer {
     const refused = this.steerRefusal(taskId, given.actor);
     const record = this.core.options.tasks.get(taskId);
     if (refused || !record) throw new Error(refused);
-    if (given.actor !== "supervisor" && this.waitsToStart(record)) {
+    if (given.actor !== "supervisor" && (this.waitsToStart(record) || this.opensNow(record))) {
       const queued = enqueue();
       this.recordSteer(taskId, message, source, "recorded-queued", queued);
       return "recorded-queued";

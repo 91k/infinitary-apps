@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "card-choice-reaches-starting-task",
+      "kind": "fix",
+      "area": "cards",
+      "title": "Your answer on a crewmate's card reaches it while its task is starting",
+      "body": "When you answer a crewmate's card just as its task starts, the crewmate now reads your answer right after its brief. Before, an answer given in the moment between the task starting and its crewmate's conversation opening was lost, and the first mate only heard that the choice could not be delivered.",
+      "noPicture": "This changes when a card's answer reaches its crewmate, which no view of the app shows.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

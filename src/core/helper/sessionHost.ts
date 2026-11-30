@@ -720,12 +720,19 @@ export class SessionHost {
         answer = { ok: true };
         break;
       }
-      case "inf:session:detach":
-        if (!held.session) return { ok: true };
-        // A conversation in a turn, or carrying on by itself, keeps its client.
-        if (!this.busy(held)) await held.session.detach();
-        answer = { ok: true };
+      case "inf:session:detach": {
+        const [detach] = request as WorkOrderRequest<"inf:session:detach">;
+        if (!held.session) return { ok: true, letGo: true };
+        // A conversation in a turn, or carrying on by itself, keeps its client;
+        // the idle form also keeps one whose client runs background work.
+        if (detach.idle ? this.working(held) : this.busy(held)) {
+          answer = { ok: true, letGo: false };
+          break;
+        }
+        await held.session.detach();
+        answer = { ok: true, letGo: true };
         break;
+      }
       case "inf:session:close": {
         const [close] = request as WorkOrderRequest<"inf:session:close">;
         const wasClosed = held.state.closed;

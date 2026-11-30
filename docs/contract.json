@@ -125526,6 +125526,10 @@
                 "task": {
                   "type": "string",
                   "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                },
+                "idle": {
+                  "type": "boolean",
+                  "const": true
                 }
               },
               "required": [
@@ -125544,6 +125548,9 @@
             "ok": {
               "type": "boolean",
               "const": true
+            },
+            "letGo": {
+              "type": "boolean"
             }
           },
           "required": [

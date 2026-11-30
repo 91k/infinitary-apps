@@ -329,6 +329,9 @@ export class CrewWatch {
         this.core.hooks().checkQuiet?.(now),
       ),
       ticker.register("gate-sweep", WATCHDOG_TICK_MS, (now) => this.sweepGates(now)),
+      ticker.register("idle-clients", WATCHDOG_TICK_MS, (now) =>
+        this.core.sessions.letGoIdleClients(now),
+      ),
       ticker.register("in-place-folders", WATCHDOG_TICK_MS, () =>
         this.core.inPlaceWork.closeCurrentFolders(),
       ),

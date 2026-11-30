@@ -185,6 +185,8 @@ type ClaudeSessionOptionsInput = {
     project?: ClaudeProjectResources;
     /** Asked before each tool call the client would run: the safe stop's gate (`stopSafely`). */
     toolGate?: HookCallback;
+    /** A resume's shell folder put back before its first command (`shellFolderRestore`). */
+    shellFolder?: HookCallback;
   };
 };
 
@@ -201,7 +203,8 @@ function toolServer(
 
 /**
  * The hooks a session's query carries: the safe stop's gate when it has one,
- * and, for a session serving the app's tools, the full name back for a call
+ * a resume's shell folder restore when it has one, and, for a session
+ * serving the app's tools, the full name back for a call
  * of one by its own name (`claudeToolNameHint`). The client asks the app's
  * own hooks even with `disableAllHooks`, which a staged skill sets: that
  * switch turns off the hooks settings and skills declare.
@@ -210,8 +213,13 @@ function sessionHooks(
   tools: readonly BoundTool[],
   toolGate?: HookCallback,
   fence?: HookCallback,
+  shellFolder?: HookCallback,
 ): Pick<Options, "hooks"> {
-  const gates = [...(fence ? [fence] : []), ...(toolGate ? [toolGate] : [])];
+  const gates = [
+    ...(fence ? [fence] : []),
+    ...(toolGate ? [toolGate] : []),
+    ...(shellFolder ? [shellFolder] : []),
+  ];
   const hooks: NonNullable<Options["hooks"]> = {
     ...(gates.length > 0 ? { PreToolUse: [{ hooks: gates }] } : {}),
     ...(tools.length > 0 ? { PostToolBatch: [{ hooks: [claudeToolNameHint(tools)] }] } : {}),
@@ -373,6 +381,7 @@ export function claudeSessionOptions(input: ClaudeSessionOptionsInput): Options 
         spec.tools,
         attachment.toolGate,
         fenced ? claudeFenceHook(spec.cwd) : undefined,
+        attachment.shellFolder,
       ),
       ...("resume" in attachment.session
         ? { resume: attachment.session.resume }

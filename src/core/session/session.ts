@@ -397,6 +397,14 @@ export type ModelSession = {
   stopSafely?(options?: SafeStopOptions): Promise<SafeStopOutcome>;
   /** Lets go of the live client at an idle boundary; the next prompt reattaches. */
   detach(): Promise<void>;
+  /**
+   * Lets go of the live client only while nothing of the conversation runs,
+   * its client's own background work included, deciding that where the
+   * client runs; answers whether it let go. A session whose client runs
+   * here leaves this out, and its owner checks that work itself before it
+   * detaches (`CrewSessions.letGoIdleClients`).
+   */
+  letGoIdle?(): Promise<boolean>;
   dispose(): void;
   /** Resolves once the backend's client is gone and its store is free. */
   closed(): Promise<void>;

@@ -57,6 +57,8 @@ const isolatedUnit = [
   "src/core/claude/claudeAuth.test.ts",
   "src/core/claude/claudeClassifierSession.test.ts",
   "src/core/claude/claudeFirstmateSession.test.ts",
+  // Importing the Claude SDK writes a process environment variable.
+  "src/core/claude/claudeIdleReattach.test.ts",
   "src/core/claude/claudeModelCatalog.test.ts",
   // Importing the Claude SDK writes a process environment variable.
   "src/core/claude/claudeRollingSession.test.ts",
@@ -72,6 +74,7 @@ const isolatedUnit = [
   "src/core/helper/sessionHost.test.ts",
   "src/core/helper/sessionHostCardFiles.test.ts",
   "src/core/helper/sessionHostDeadlines.test.ts",
+  "src/core/helper/sessionHost.idleLetGo.test.ts",
   "src/core/helper/sessionHostJobs.test.ts",
   "src/core/helper/sessionHostPersonal.test.ts",
   "src/core/helper/sessionHostRestarts.test.ts",

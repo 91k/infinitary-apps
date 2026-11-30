@@ -54,6 +54,8 @@ export type PlacedSessionLink = {
   /** Asks the computer one order; refused with `DeviceOutOfReachError` while it is out of reach. */
   order<C extends WorkOrderChannel>(channel: C, args: unknown): Promise<WorkOrderResponse<C>>;
   inReach(): boolean;
+  /** The computer lists the idle form of the detach order (`idle-let-go.md`). */
+  takesIdleLetGo(): boolean;
   /** Brings the record's copy home up to the computer's. */
   copy(): Promise<void>;
   /** What a turn the computer quit in the middle of failed with, in the person's words. */
@@ -274,6 +276,21 @@ export class PlacedSession implements ModelSession {
     await this.link
       .order("inf:session:detach", [{ orderId: `detach:${randomUUID()}`, task: this.link.task }])
       .catch(() => undefined);
+  }
+
+  /**
+   * The computer decides from its live session, which knows the client's
+   * own background work; one without the idle order is never sent the
+   * plain one for this, and keeps its client.
+   */
+  async letGoIdle(): Promise<boolean> {
+    if (this.disposed || !this.link.inReach() || !this.link.takesIdleLetGo()) return false;
+    const answer = await this.link
+      .order("inf:session:detach", [
+        { orderId: `detach:${randomUUID()}`, task: this.link.task, idle: true },
+      ])
+      .catch(() => undefined);
+    return answer?.letGo === true;
   }
 
   dispose(): void {

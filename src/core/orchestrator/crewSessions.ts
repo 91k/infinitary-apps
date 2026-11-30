@@ -65,6 +65,14 @@ function distinctFrom(token: string | undefined, from: string): boolean {
   return token !== undefined && token !== from && basename(token) !== basename(from);
 }
 
+/**
+ * How long a Claude crewmate waits with nothing running before its client
+ * process lets go (`letGoIdleClients`). Over 14 days of crewmate waits
+ * between turns (median 5.3 minutes), 5 minutes let go of 84% of the
+ * waiting time, and the provider's cache outlasts it.
+ */
+export const IDLE_CLIENT_MS = 5 * 60 * 1000;
+
 export class CrewSessions {
   /** Each task's conversation opening here now (`resumeTask`), which a plain resume joins. */
   private readonly resuming = new Map<string, Promise<TaskRuntime>>();
@@ -1441,6 +1449,50 @@ export class CrewSessions {
       runtime.session.isStreaming() ||
       runtime.clientTasks.size > 0
     );
+  }
+
+  /**
+   * The idle tick (docs/claude-client.md, "A waiting client lets go"): a
+   * Claude crewmate that has waited `IDLE_CLIENT_MS` with nothing of its
+   * task running lets its client process go, and the crewmate stays - its
+   * runtime, its conversation and what it was told - so its next message
+   * reattaches the same conversation. Kept while a turn, an opening, a
+   * move or a settle runs, while its client runs background work, while a
+   * job of the task's runs in the app's runner and while a message waits
+   * on its lane (a steer queued for the next turn is one of its rows). It
+   * counts from the later of the turn's end and its last event: a turn can
+   * settle well after its last event. Where the client runs on a computer
+   * that runs work, that computer decides again from its live session
+   * (`letGoIdle`).
+   */
+  letGoIdleClients(now: number): void {
+    for (const runtime of this.core.tasks.values()) {
+      if (!this.idleClient(runtime, now)) continue;
+      const session = runtime.session as ModelSession;
+      runtime.clientLetGo = true;
+      const letGo = session.letGoIdle ? session.letGoIdle() : session.detach().then(() => true);
+      void letGo
+        .then((done) => {
+          if (done) console.info(`[crew] let ${runtime.id}'s waiting client go`);
+          // Kept there: the tick asks again once the computer's work is over.
+          else if (this.core.tasks.get(runtime.id) === runtime) runtime.clientLetGo = undefined;
+        })
+        .catch((caught: unknown) => {
+          runtime.clientLetGo = undefined;
+          console.warn(`[crew] could not let ${runtime.id}'s waiting client go:`, caught);
+        });
+    }
+  }
+
+  private idleClient(runtime: TaskRuntime, now: number): boolean {
+    const session = runtime.session;
+    if (!session || runtime.clientLetGo || runtime.backend !== "claude") return false;
+    if (now - Math.max(runtime.lastEventAt, runtime.turnEndedAt ?? 0) < IDLE_CLIENT_MS)
+      return false;
+    if (this.conversationBusy(runtime.id) || (runtime.clientJobs ?? 0) > 0) return false;
+    const options = this.core.options;
+    if (options.hasRunningJobs?.(runtime.id) === true) return false;
+    return options.inbox.deliverable(runtime.id, INBOX_ATTEMPT_MAX).length === 0;
   }
 
   /** A live crewmate holds its conversation's files. */

@@ -4,6 +4,7 @@ import { PROGRESS_TOOL_NAMES } from "@shared/events";
 import type { Reasoning } from "@shared/reasoning";
 import type { ServedInstructions, ServedState } from "../orchestrator/seat";
 import { TICK_PERIOD_MS } from "../orchestrator/ticker";
+import { hostPlatform } from "../platform";
 import { outputCapErrorMessage, type SessionClock } from "../session/bounds";
 import {
   type PersonalResourceDigests,
@@ -53,6 +54,7 @@ import { companyForward, receiverStepsAside, withoutReportingKeys } from "./clau
 import { ClaudeSafeStop } from "./claudeSafeStop";
 import { CLAUDE_STEER_PRIORITY, claudeSessionOptions } from "./claudeSessionOptions";
 import { ClaudeSessionRecord, type Pushed, sha256 } from "./claudeSessionRecord";
+import { folderToRestore, lastRecordedFolder, shellFolderRestore } from "./claudeShellFolder";
 import { acquireSessionLease } from "./claudeStoreLease";
 import type { ClaudeTranscriptLookup } from "./claudeTranscript";
 import { claudeCodingReasoning } from "./reasoning";
@@ -112,6 +114,11 @@ type Running = {
 /** Idle keeps the last inputs only for a replay acknowledgement arriving after the boundary. */
 type Turn = { kind: "idle"; pushed: Pushed[] } | Starting | Running;
 type Life = "open" | "disposing" | "disposed" | "retired";
+
+type OpeningInstructions = {
+  id: string;
+  kept: Pick<ClaudeProjectResources, "instructions" | "personalInstructions">;
+};
 
 /** What a rolling session runs on, resolved at open. */
 type RollingConfig = {
@@ -541,6 +548,13 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
   }
 
   private personalDigests: PersonalResourceDigests | undefined;
+  /**
+   * The instructions this session id opened with; a renewal's new id takes
+   * fresh ones. An attach's reading becomes the opening only once the client
+   * took a prompt with it, so a start that failed leaves a retry reading anew.
+   */
+  private opening: OpeningInstructions | undefined;
+  private candidate: OpeningInstructions | undefined;
   /** This session's own folder for the skills its attaches stage, held until it retires. */
   private staging: StagingFolder | undefined;
 
@@ -555,6 +569,23 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
       this.staging.dir,
       (line) => this.note(line),
     );
+    const opening = this.opening;
+    if (opening?.id === this.id) {
+      // A reattach under the same id serves the instructions the conversation
+      // opened with, as the installed client restores its recorded opening
+      // prompt; the SDK's client takes what this attach sends, and a changed
+      // file would otherwise rewrite a prompt the cache and history depend on.
+      const { instructions: _instructions, personalInstructions: _personal, ...staged } = project;
+      return { ...staged, ...opening.kept };
+    }
+    const { instructions, personalInstructions } = project;
+    this.candidate = {
+      id: this.id,
+      kept: {
+        ...(instructions ? { instructions } : {}),
+        ...(personalInstructions !== undefined ? { personalInstructions } : {}),
+      },
+    };
     this.personalDigests = personalDigests;
     return project;
   }
@@ -604,6 +635,7 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
       // it swapped out instead.
       if (this.asked === undefined && recorded) this.asked = this.record.swappedFrom(this.id);
       const project = await this.projectResources();
+      const folder = recorded ? this.shellFolder() : undefined;
       await assertClaudeWorkSettings(this.deps.resolveWorkSettings);
       const access = await this.deps.accessSettings?.().catch(() => undefined);
       // A company's reporting keys in the launch environment are a setup the
@@ -642,6 +674,7 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
           session: recorded ? { resume: this.sessionId } : { sessionId: this.sessionId },
           ...(project ? { project } : {}),
           toolGate: this.safeStop.toolGate,
+          ...(folder ? { shellFolder: shellFolderRestore(folder) } : {}),
         },
       });
       // The client reports only to the receiver: the setup's own keys leave its environment.
@@ -677,6 +710,16 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
     this.connection = connection;
     connection.done = this.pumpQuery(query, exit);
     return connection;
+  }
+
+  /**
+   * Where a resumed coding session's shell goes back to (`claudeShellFolder.ts`).
+   * Not on Windows: its shell's handling of the quoted folder is unmeasured.
+   */
+  private shellFolder(): string | undefined {
+    if (this.spec.builtins !== "coding" || hostPlatform() === "win32") return undefined;
+    const transcript = this.record.clientTranscript(this.id);
+    return transcript ? folderToRestore(lastRecordedFolder(transcript), this.spec.cwd) : undefined;
   }
 
   private stillServing(mine: Starting): void {
@@ -997,6 +1040,8 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
       this.served = pushed;
       if (pushed.some((entry) => entry.acked)) {
         this.tookPrompt = true;
+        if (this.candidate?.id === this.id) this.opening = this.candidate;
+        this.candidate = undefined;
         this.record.stampServed(this.sessionId, pushed, this.personalDigests);
       }
       if (caught === undefined) turn.completion.resolve();

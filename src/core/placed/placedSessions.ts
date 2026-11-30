@@ -134,6 +134,8 @@ const SECRET_BRINGS_ELSEWHERE = contractChange("secret-brings-elsewhere");
 
 /** Jobs the captain asked to keep running past a close (`kept-jobs.md`). */
 const KEPT_JOBS = contractChange("kept-jobs");
+/** The idle form of the detach order (`idle-let-go.md`). */
+const IDLE_LET_GO = contractChange("idle-let-go");
 
 /** How long a computer with work is out of reach before the feed says so. */
 const OUT_OF_REACH_LINE_MS = 60_000;
@@ -1010,6 +1012,7 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
           return this.options.devices.ask(deviceId, channel, args) as Promise<WorkOrderResponse<C>>;
         },
         inReach: () => this.options.devices.inReach(deviceId),
+        takesIdleLetGo: () => this.listsChange(deviceId, IDLE_LET_GO),
         copy: () => placed.record.copy(),
         interrupted: (retry = true) =>
           `${this.nameOf(deviceId)} quit before this turn finished${retry ? ", so its messages go again." : "."}`,

@@ -1303,11 +1303,16 @@ export const workOrders = {
         .max(100),
     }),
   },
-  /** Lets go of the live client at an idle boundary; the next prompt reattaches. */
+  /**
+   * Lets go of the live client at an idle boundary; the next prompt
+   * reattaches. `idle` lets go only while nothing of the conversation runs,
+   * its client's own background work included, and `letGo` answers whether
+   * no client runs for it now (`idle-let-go.md`).
+   */
   "inf:session:detach": {
     effect: "change",
-    request: ordered({}),
-    response: doneSchema,
+    request: ordered({ idle: z.literal(true).optional() }),
+    response: z.object({ ok: z.literal(true), letGo: z.boolean().optional() }),
   },
   /** Ends the conversation for good; its stops run there first (`closeOrder`, docs/leftover-programs.md). */
   "inf:session:close": {

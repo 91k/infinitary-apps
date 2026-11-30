@@ -148,8 +148,8 @@ The product feeling: **calm, peaceful, confident, futuristic, a bit of space-tra
   Task copy is factual: "Refactor finished.
   14 files changed."
 - **Vocabulary:** every word the app shows is written for someone who has never opened a terminal (`copy/Vocabulary.prompt.md`, the plain-language pass): the say / never-say table is the one home - your project, a pull request, the checks, a branch, a working copy for the isolated copy, merge, a commit, lint, your plan's allowance, your sign-in - and a technical name is allowed only where the person chose it, where it is the thing itself on screen in mono, or one click deeper.
-  The same rule and table reach the models through `CARD_AUTHORING` and the persona prompts.
-  Measured by a hand-scored sample in the replay gate, never a banned-word list.
+  The first mate and crew write their own cards in the words they judge clearest, technical terms included; the table governs the app's own words.
+  Never a banned-word list.
 - **Numbers & data** are always mono (JetBrains Mono): quotas, percentages, host specs, keybinds.
 - **Emoji:** never.
 - **Examples:** placeholder — "press/hold right ⌥ to talk"; decision card title — "Two ways to fix the flaky test"; crew strip — "3 working · 5 idle"; quota — "62% left · on pace · resets Fri".

@@ -1,5 +1,6 @@
 The vocabulary: the words the app says, and the words it never says (roadmap 1.5, the plain-language pass; captain round six, revised when the captain adopted the wording).
-Every string the app shows is written for someone who has never opened a terminal, and the same rule reaches the text the models write: `CARD_AUTHORING` and the persona prompts carry this page's rule and its table, so a card follows it too.
+Every string the app shows is written for someone who has never opened a terminal.
+The first mate and crew write their cards in the words they judge clearest for this captain, technical terms included: this page's rule and table govern the app's own words, and no prompt carries them to the models.
 This page is the one home.
 Extend it first, then implement; never keep a second list in code.
 
@@ -104,13 +105,9 @@ The standard's dictionary was not adopted: it has no "pass", "fail", "fix", "now
    No figure of speech: "the third number is higher", not "27 beats 26".
 5. Three or more actions in a row are a numbered list.
 
-**Two rules for a card's words** (INF-2326; `CARD_AUTHORING` carries them to every card author).
-The table covers git, GitHub and the app's own machinery; these two cover every other project's.
-
-1. A project's own term, a name its code or people coined, is explained in a few plain words where a card first uses it, or replaced by those words.
-   "The critical path, the one journey a pull request runs" reads; "the critical path" alone does not.
-2. A card about a change says near its start whether people using the project will notice it, or whether it changes only how the project is built, checked or documented.
-   The merge card's What changed section says this effect first.
+**A card about a change** (INF-2326; `CARD_AUTHORING` carries it to every card author).
+A card about a change says near its start whether people using the project will notice it, or whether it changes only how the project is built, checked or documented.
+The merge card's What changed section says this effect first.
 
 **A notification's words** (INF-5030's plan, arrangement A).
 A card's notification, on the Mac and on a phone, has three parts, and one owner writes them (`CardNotifier`, `docs/phone-push.md`).
@@ -127,14 +124,15 @@ Use: your own, craftsmanship, made with care, a record of every task, and studio
 Never use: factory, autopilot, replace, 10x, "AI Studio" as a name, or words that make the crew sound small or limited.
 
 **Where the table does not apply.**
-Observe (a developer surface in development and alpha builds only), the record pane's evidence rows and the fact strip's identifiers, a crewmate's own report to the first mate (it is read by a model), the corpus and the exporters, and everything under `docs/`.
+Observe (a developer surface in development and alpha builds only), the record pane's evidence rows and the fact strip's identifiers, what the first mate and crew write (their cards, replies and reports), the corpus and the exporters, and everything under `docs/`.
 Code comments and the AGENTS file keep their technical names; they are not the app.
-Text only the models read may say "repository" and "remote"; a card still does not, except "repository" when the sentence points at GitHub or names one of a project's repositories.
+Text only the models read may say "repository" and "remote".
 
 **Evidence, never a filter.**
-The rule is measured by a hand-scored sample in the replay gate (`tests/fixtures/plain-language/labels.jsonl`, scored by `scripts/interaction-metrics.ts`), not by a banned-word lint: "the checks failed" needs the word "checks", and a word list would fight honest text.
-The five sentence habits are measured the same way, as a second reading of the same cards (`clear_copy_share`), and no lint counts words or hunts for passives.
-The two rules for a card's words are two more readings (`term_explained_share`, `change_effect_share`), and no word list or term finder looks for a project's terms.
+No banned-word lint enforces the rule: "the checks failed" needs the word "checks", and a word list would fight honest text.
+A card the app itself writes is read by hand against the table, and the end-to-end spec that shows it fails when its words no longer match that reading (`tests/fixtures/plain-language/labels.jsonl`).
+The five sentence habits are measured by a hand-scored sample of recorded cards in the replay gate (`clear_copy_share`, scored by `scripts/interaction-metrics.ts`), and no lint counts words or hunts for passives.
+The rule for a card about a change is another reading of the same cards (`change_effect_share`).
 
 Developer-facing commit subjects and pull request titles use conventional `type(scope): summary` or `type: summary` names (types: `feat`, `fix`, `chore`, `test`, `refactor`, `docs`, `perf`; open-ended scope).
 This does not change the captain-facing words above: still say “commit” and “pull request”.

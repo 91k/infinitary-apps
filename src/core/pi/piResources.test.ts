@@ -807,9 +807,10 @@ it("keeps the full authoring and handoff sources word for word", () => {
   // The fact strip's wording calls the task's setting its rigor level.
   // INF-6614's approved plan names tradeoff headings positively so high is better (save cost), the suggestions examples only.
   // INF-6639 (the captain's yes) moves a preview's rules to an answer's brief and restores its app's-look sentence.
+  // INF-7783's approved plan drops the say-instead and coined-term rules, keeping file or start and keys in mono.
   const hash = (text: string) => createHash("sha256").update(text).digest("hex");
   expect(hash(CARD_AUTHORING)).toBe(
-    "e7e9a4ab1e1c7b4960b9a4b105b7438f4a0664b0f879457bed7e7081d0c267da",
+    "fa9576fcdddbd35a386ec47bfe0772039b8a3f03279a55e75705d67a4bb18b93",
   );
   // INF-416 piece H drops HANDOFF's restatement of reading the saved plan by key; the core still says it.
   // INF-976 widens the first mate's check before a start to filing, read off the built-on work.

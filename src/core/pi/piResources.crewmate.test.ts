@@ -443,7 +443,7 @@ describe("buildCrewmateSystemPrompt (contract v2.0: policy only, one note per ba
     expect(prompt).toContain(
       "A decision asks each question in its finding or section, never a closing list",
     );
-    expect(prompt).toContain("offering both for each proposed task");
+    expect(prompt).toContain("a decision proposing new tasks offers both for each");
     expect(prompt).toContain("the default after required answers, others whatever is picked");
     expect(prompt).not.toContain("check or select the option you propose");
     // A preview's rules reach an answer task in its answer-shape section

@@ -322,7 +322,7 @@ A card that still reaches the window over the limit, such as one whose strips th
 ## The reader check
 
 While the `card-reader` decision use is on (Settings → Intelligence → Decisions, "Reader check on cards"; `docs/decision-models.md`, "The uses"), a crewmate's own card is read once it is up (`cardReader`, `src/core/decisions/cardReader.ts`; `CrewmateCards.readerChecked`).
-The decision model reads the card's title and open text - scripts, styles and everything under `<details>` left out - and answers four closed readings: plain words, clear sentences, terms explained and effect stated, each `passes`, `fails` or `unclear`.
+The decision model reads the card's title and open text - scripts, styles and everything under `<details>` left out - and answers two closed readings: clear sentences and effect stated, each `passes`, `fails` or `unclear`.
 Each reading that answered `fails` is named after the card's id in the emit_card answer, as facts: the author decides whether to revise the card once under the same id or leave it.
 The card is never held and never refused for it: it goes up first, and a reading that is unclear, failed or timed out says nothing.
 A refused card is never read, and a contribution to someone else's card or a merge card built from a saved story is not read.
@@ -1140,10 +1140,14 @@ Five sentence habits (contract 4.58, FI3-542): one fact per sentence in at most 
 The design skill's `copy/Vocabulary.prompt.md` ("How a line reads") is their home and says where they came from.
 They are scored by hand on recorded cards (`clear_copy_share`, `docs/replay-harness.md`) and never linted.
 
-Two rules for a card's words (INF-2326): a project's own term, a name its code or people coined, is explained in a few plain words at first use or replaced; a card about a change says near its start whether people using the project will notice it, or whether it changes only how the project is built, checked or documented.
-`CARD_AUTHORING` carries both to every card author, and the merge card's What changed section asks for that effect first.
-The design skill's `copy/Vocabulary.prompt.md` ("Two rules for a card's words") is their home.
-They are scored by hand on recorded cards (`term_explained_share`, `change_effect_share`, `docs/replay-harness.md`); no word list or term finder looks for a project's terms.
+A card about a change (INF-2326) says near its start whether people using the project will notice it, or whether it changes only how the project is built, checked or documented.
+`CARD_AUTHORING` carries it to every card author, and the merge card's What changed section asks for that effect first.
+The design skill's `copy/Vocabulary.prompt.md` ("A card about a change") is its home.
+It is scored by hand on recorded cards (`change_effect_share`, `docs/replay-harness.md`).
+
+The first mate and crew choose a card's words themselves, technical terms included: no served rule steers them off a technical name or asks them to explain one (`STRATEGY.md`).
+`CARD_AUTHORING` keeps two word habits that match the app's own controls: file means the backlog and start means now or with its moment, offering both for each proposed task; and a key or a file path sits in mono.
+The design skill's vocabulary governs the app's own words, not what the models write.
 
 A time of day is the captain's local time (FI3-1006): `CARD_AUTHORING` tells both personas that every time they write for the captain, on a card, in a reply or in a report, is in the captain's time zone unless the captain asks for another, converted from UTC and never UTC alone.
 They are told the zone: the first mate's context block carries `captain_time_zone` each turn, and a crewmate's prompt ends with the same fact, named when its session opens.

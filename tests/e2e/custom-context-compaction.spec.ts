@@ -241,6 +241,15 @@ test("Firstmate compacts and keeps answering on a 48k custom model", async () =>
         `"${text}" after compaction recovers instead of showing a context failure`,
       ).toBeUndefined();
     }
+    // A fold can follow the last reply; its recovery is only sent on the next request.
+    if (log.at(-1)?.kind === "summary") {
+      await askFirstmate(page, "one more after the fold");
+      const after = await page.evaluate(() => window.infinitary.cards.list());
+      expect(
+        after.find((card) => card.id === FIRSTMATE_FAILURE_CARD_ID),
+        "the follow-up after a trailing fold recovers instead of showing a context failure",
+      ).toBeUndefined();
+    }
     expect(log.filter((entry) => entry.kind === "summary").length).toBeGreaterThan(0);
     expect(log.every((entry) => entry.status === 200)).toBe(true);
     // INF-1712 over the real wire: the conversation's first context is

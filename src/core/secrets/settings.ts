@@ -14,7 +14,6 @@ import {
   SECRETS_WORDS,
   type SecretAction,
   type SecretApprovals,
-  type SecretConsumer,
   type SecretDecision,
   type SecretDecisionInput,
   type SecretEnrollInput,
@@ -49,15 +48,15 @@ import {
   secretAskOf,
 } from "./approvalCard";
 import { approvalCode, approvalKey, type ChallengeNonce, type RemoteDecision } from "./approvals";
+import { type HiddenEntryInput, SecretAppServices } from "./appServices";
 import type { SecretAskAnswer, SecretAskEnded, SecretAskInput } from "./asks";
 import { SecretAsks } from "./askToKeep";
 import type { ApprovalDevice, Rule } from "./authority";
-import { type BrokeredUse, type SecretBroker, validBrokeredUse } from "./brokers";
+import type { BrokeredUse, SecretBroker } from "./brokers";
 import type { SecretClipboard } from "./clipboard";
-import { SecretHandoffs } from "./handoffs";
+import { SecretUsesElsewhere } from "./elsewhere";
 import type { HistoryItem } from "./journal";
 import type { ProtectedSecrets, ProtectedSecretsOptions, RecoveryRestore } from "./protected";
-import type { RecipientFacts } from "./recipient";
 import type { RecoveryFiles } from "./recoveryArchive";
 import { newReference } from "./references";
 import { cutOffTasks, intentTask, taskIntent, UseRequesters } from "./requesters";
@@ -135,22 +134,15 @@ export { newReference } from "./references";
  * brokered consumers; no plaintext getter, approval proof or broker result crosses its view.
  * Agent commands receive only commandFor's metadata/receipt methods, never this controller.
  * Offers are process-local and single-use: a persisted host card after restart grants nothing.
- * Asks to keep a secret, their cards and their Keep are `SecretAsks`' (`askToKeep.ts`).
+ * Asks to keep a secret, their cards and their Keep are `SecretAsks`' (`askToKeep.ts`);
+ * app services' brokers and hidden entries are `SecretAppServices`' (`appServices.ts`),
+ * and uses on a computer that runs work are `SecretUsesElsewhere`' (`elsewhere.ts`).
  */
 export class SecretsSettings {
   private opening: Promise<Owner> | undefined;
   private owner: Owner | undefined;
   private readonly offers = new Map<string, Offer>();
   private readonly requesters = new UseRequesters();
-  private readonly brokers = new Map<string, SecretBroker>();
-  /** The sweep of left-over service entries now running, which never rejects. */
-  private sweeping: Promise<void> = Promise.resolve();
-  /** Values of approved uses whose programs run on a computer that runs work, each handed once. */
-  private readonly handoffs = new SecretHandoffs();
-  /** The computer each such use runs on, by request: only that computer and task take or end it. */
-  private readonly elsewhereOf = new Map<string, { computer: string; task: string }>();
-  /** Host consumers awaiting a use's end (`use`), by request. */
-  private readonly ending = new Map<string, (receipt: UseReceipt) => void>();
   /** Each card choice still running, by its card's group. */
   private readonly deciding = new Map<string, Promise<void>>();
   private readonly now: () => number;
@@ -174,6 +166,8 @@ export class SecretsSettings {
   private readonly offeredFrom = new Map<string, string>();
   private viewEpoch = 0;
   private readonly asks: SecretAsks;
+  private readonly appServices: SecretAppServices;
+  private readonly usesElsewhere: SecretUsesElsewhere;
 
   constructor(private readonly options: SecretsSettingsOptions) {
     this.now = options.now ?? Date.now;
@@ -196,6 +190,24 @@ export class SecretsSettings {
         this.owner = undefined;
       },
     });
+    this.appServices = new SecretAppServices({
+      options: this.options,
+      ready: (initialize) => this.ready(initialize),
+      now: () => this.now(),
+      owner: () => this.owner,
+      track: (owner, receipt, task) => this.track(owner, receipt, task),
+      offerUse: (owner, request) => this.offerUse(owner, request),
+      deciding: this.deciding,
+    });
+    this.usesElsewhere = new SecretUsesElsewhere({
+      ready: () => this.ready(),
+      now: () => this.now(),
+      owner: () => this.owner,
+      track: (owner, receipt, task) => this.track(owner, receipt, task),
+      offerUse: (owner, request, notice, revises) => this.offerUse(owner, request, notice, revises),
+      revisable: (owner, request, task) => this.revisable(owner, request, task),
+      requesters: this.requesters,
+    });
   }
 
   async ready(initialize = false): Promise<Owner | undefined> {
@@ -215,12 +227,13 @@ export class SecretsSettings {
     this.opening = opening;
     try {
       const opened = await opening;
-      for (const broker of this.brokers.values()) opened.protected.registerBroker(broker);
+      for (const broker of this.appServices.brokers.values())
+        opened.protected.registerBroker(broker);
       this.owner = opened;
       const open = (task: string) => this.options.taskOpen?.(task) !== false;
       for (const { task, receipt } of cutOffTasks(opened.protected.cutOff(), open))
         this.options.settled?.(task, receipt, true);
-      await this.sweepUnnamed(opened);
+      await this.appServices.sweepUnnamed(opened);
       return this.owner;
     } finally {
       if (this.opening === opening) this.opening = undefined;
@@ -228,7 +241,7 @@ export class SecretsSettings {
   }
 
   private receiptChanged(receipt: UseReceipt): void {
-    this.handoffs.wake(receipt.request);
+    this.usesElsewhere.handoffs.wake(receipt.request);
     if (receipt.state !== "waiting" && receipt.state !== "executing") {
       const group = `use-${receipt.request}`;
       for (const [id, offer] of this.offers) if (offer.group === group) this.offers.delete(id);
@@ -242,7 +255,7 @@ export class SecretsSettings {
         );
         if (this.offeredCard === card) this.offeredCard = null;
       }
-      this.ending.get(receipt.request)?.(receipt);
+      this.appServices.ending.get(receipt.request)?.(receipt);
       for (const task of this.requesters.ended(receipt.request)) {
         this.options.settled?.(task, { ...receipt, state: receipt.state });
       }
@@ -277,7 +290,7 @@ export class SecretsSettings {
   async view(): Promise<SecretsView> {
     const owner = await this.ready().catch(() => undefined);
     // An entry a sweep is forgetting is not shown as left over.
-    await this.sweeping;
+    await this.appServices.sweeping;
     const epoch = this.viewEpoch;
     const empty: SecretsView = {
       availability: this.options.open ? "unavailable" : "not-enabled",
@@ -327,7 +340,7 @@ export class SecretsSettings {
                 kept: true as const,
                 ...(forProgram ? { forProgram: true as const } : {}),
                 ...(consumer ? { consumer } : {}),
-                ...(consumer && this.namedFor(consumer)?.includes(ref) === false
+                ...(consumer && this.appServices.namedFor(consumer)?.includes(ref) === false
                   ? { unnamed: true as const }
                   : {}),
               }),
@@ -619,7 +632,7 @@ export class SecretsSettings {
             one.ref === action.ref &&
             (one.discoverable ||
               (one.consumer !== undefined &&
-                this.namedFor(one.consumer)?.includes(one.ref) === false)),
+                this.appServices.namedFor(one.consumer)?.includes(one.ref) === false)),
         );
         if (entry)
           this.askInPlace(
@@ -1404,136 +1417,23 @@ export class SecretsSettings {
     };
   }
 
-  /**
-   * A task's Secrets on a computer that runs work (docs/secrets.md, "On a
-   * computer that runs work"): what that computer asks for its task, with
-   * the facts its recipient bound there. The home decides each use with the
-   * same card, saved decisions and history as one here; an approved use's
-   * values go to that computer once, through `take`. The computer and task
-   * are the work route's own, never the request's words.
-   */
-  async elsewhere(
+  elsewhere(
     context: { task: string; computer: UseComputer },
     input: PlacedSecretUseInput,
   ): Promise<PlacedSecretUseAnswer> {
-    const owner = await this.ready();
-    const mine = (request: string) => {
-      const placed = this.elsewhereOf.get(request);
-      return placed?.computer === context.computer.id && placed.task === context.task;
-    };
-    const receipt = (found: UseReceipt | undefined) =>
-      found ? { request: found.request, state: found.state, ...exitOf(found) } : null;
-    switch (input.op) {
-      case "check":
-        return {
-          check: owner
-            ? await owner.requests.checkElsewhere(
-                context.computer.id,
-                input.facts as RecipientFacts,
-              )
-            : { problem: "unavailable" },
-        };
-      case "inject": {
-        if (!owner) return { receipt: { request: input.id, state: "unavailable" } };
-        // The computer names the intent too, so a run there never answers one asked here.
-        const intent = taskIntent(context.task, `${context.computer.id}\u0000${input.id}`);
-        const handed = await owner.requests.injectElsewhere(
-          intent,
-          {
-            id: input.id,
-            reason: input.reason,
-            facts: input.facts as RecipientFacts,
-            computer: { ...context.computer },
-            hand: (request, values, authorized, launched) =>
-              this.handoffs.hand(request, values, authorized, launched),
-          },
-          { task: context.task },
-        );
-        if (!this.elsewhereOf.has(handed.request))
-          this.elsewhereOf.set(handed.request, {
-            computer: context.computer.id,
-            task: context.task,
-          });
-        if (!mine(handed.request))
-          throw new Error("This intent already names a different operation.");
-        this.track(owner, handed, context.task);
-        if (handed.state === "waiting")
-          await this.offerUse(
-            owner,
-            handed.request,
-            undefined,
-            this.revisable(owner, handed.request, context.task),
-          );
-        return { receipt: receipt(owner.requests.status(handed.request) ?? handed) };
-      }
-      case "status":
-        return {
-          receipt:
-            owner && mine(input.request) ? receipt(owner.requests.status(input.request)) : null,
-        };
-      case "cancel": {
-        if (!owner || !mine(input.request)) return { receipt: null };
-        this.requesters.left(input.request, context.task);
-        return { receipt: receipt(await owner.requests.cancel(input.request)) };
-      }
-      case "ended":
-        if (mine(input.request)) this.handoffs.ended(input.request, input.result);
-        return { ok: true };
-    }
+    return this.usesElsewhere.elsewhere(context, input);
   }
 
-  /**
-   * That computer's take of an approved use's values: once, after the home's
-   * last authorization check and that use's start, or the state it reached
-   * without them. It waits while the use waits for approval, at most until
-   * the use's own lifetime ends.
-   */
-  async take(
+  take(
     context: { task: string; computer: UseComputer },
     request: string,
     call: string,
   ): Promise<PlacedSecretTakeAnswer> {
-    const owner = await this.ready();
-    if (!owner) return { state: "unavailable" };
-    for (;;) {
-      // Checked at each wake: a take its computer forgot, gone with its conversation, takes nothing.
-      const placed = this.elsewhereOf.get(request);
-      if (placed?.computer !== context.computer.id || placed.task !== context.task)
-        return { state: "unavailable" };
-      // The work route asks a cut-off call again under its own id: that call receives the same values.
-      const given = this.handoffs.take(request, call);
-      if ("values" in given) return given;
-      if (given.none === "taken") return { state: "taken" };
-      if (given.none === "changed") return { state: "invalidated" };
-      const status = owner.requests.status(request);
-      if (!status) return { state: "unavailable" };
-      if (status.state === "executing" && !this.handoffs.taken(request)) {
-        // Started, its values not yet handed: they follow at once.
-        await this.handoffs.wait(request, this.now() + SECRET_REQUEST_LIFETIME_MS, this.now());
-        continue;
-      }
-      if (status.state !== "waiting") return { state: status.state };
-      const expires = owner.requests.pending(request)?.expires ?? this.now();
-      await this.handoffs.wait(request, expires, this.now());
-    }
+    return this.usesElsewhere.take(context, request, call);
   }
 
-  /**
-   * The task's conversation on that computer closed for good or restarted
-   * there, so nothing there follows its uses any more: a use whose values it
-   * took ends unknown, one started but not taken ends unsent, one still
-   * waiting is cancelled, and a take still waiting from before answers
-   * unavailable instead of spending values later.
-   */
   elsewhereGone(context: { task: string; computer: string }): void {
-    for (const [request, placed] of [...this.elsewhereOf]) {
-      if (placed.computer !== context.computer || placed.task !== context.task) continue;
-      this.elsewhereOf.delete(request);
-      this.handoffs.gone(request);
-      if (this.owner?.requests.status(request)?.state === "waiting")
-        void this.owner.requests.cancel(request).catch(() => undefined);
-      this.handoffs.wake(request);
-    }
+    this.usesElsewhere.elsewhereGone(context);
   }
 
   askToKeep(task: string | null, input: SecretAskInput): Promise<SecretAskAnswer> {
@@ -1573,187 +1473,37 @@ export class SecretsSettings {
     return this.asks.keep(input);
   }
 
-  /** Core composition supplies executable adapters, never data from a renderer or agent. */
   registerBroker(broker: SecretBroker): void {
-    if (this.brokers.has(broker.id)) throw new Error("Duplicate secret broker.");
-    this.owner?.protected.registerBroker(broker);
-    this.brokers.set(broker.id, broker);
-    const owner = this.owner;
-    if (owner) this.sweeping = this.sweeping.then(() => this.sweepUnnamed(owner));
+    this.appServices.registerBroker(broker);
   }
 
-  /** The references a service's saved settings name for `consumer`; undefined while unknown. */
-  private namedFor(consumer: SecretConsumer): readonly string[] | undefined {
-    for (const broker of this.brokers.values())
-      if (broker.keeps?.consumer === consumer) return broker.keeps.named();
-    return undefined;
+  broker(input: BrokeredUse, task?: string): Promise<UseReceipt> {
+    return this.appServices.broker(input, task);
   }
 
-  /**
-   * Forgets each hidden entry a service keeps that its saved settings no
-   * longer name, left by a crash between keeping and saving or a forget
-   * refused while Secrets was closed (docs/secrets.md, "App sign-ins").
-   */
-  private async sweepUnnamed(owner: Owner): Promise<void> {
-    try {
-      for (const entry of await owner.protected.metadata()) {
-        if (entry.discoverable || !entry.consumer) continue;
-        const named = this.namedFor(entry.consumer);
-        if (named && !named.includes(entry.ref)) {
-          await owner.protected.forgetSecret(entry.ref, entry.version, entry.revision);
-          this.options.changed();
-        }
-      }
-    } catch {
-      // A sweep that cannot run now leaves the entry for Forget on the Secrets page.
-    }
+  takeBrokerResult(request: string): Promise<unknown> {
+    return this.appServices.takeBrokerResult(request);
   }
 
-  /** Host-registered consumers only. The caller keeps raw results inside its trusted boundary. */
-  async broker(input: BrokeredUse, task?: string): Promise<UseReceipt> {
-    const copied = structuredClone(input);
-    if (!validBrokeredUse(copied)) throw new Error("Invalid brokered request.");
-    const owner = await this.ready();
-    if (!owner) return { request: copied.id, state: "unavailable" };
-    const receipt = await owner.requests.broker(copied);
-    if (task) this.track(owner, receipt, task);
-    if (receipt.state === "waiting") await this.offerUse(owner, receipt.request);
-    return receipt;
-  }
-  async takeBrokerResult(request: string): Promise<unknown> {
-    return (await this.ready())?.protected.takeBrokerResult(request);
+  use(input: BrokeredUse): Promise<{ state: UseState; result?: unknown }> {
+    return this.appServices.use(input);
   }
 
-  /**
-   * A host-registered consumer's use, awaited to its end (docs/secrets.md,
-   * "App services"): the receipt once it is no longer waiting or running,
-   * and the broker's private result when it completed. A use with no saved
-   * decision raises the ordinary exact-use card and waits on it.
-   */
-  async use(input: BrokeredUse): Promise<{ state: UseState; result?: unknown }> {
-    let resolve: (receipt: UseReceipt) => void = () => {};
-    const ended = new Promise<UseReceipt>((done) => {
-      resolve = done;
-    });
-    const owner = await this.ready();
-    if (!owner) return { state: "unavailable" };
-    const receipt = await this.broker(input);
-    let final: UseReceipt = receipt;
-    if (receipt.state === "waiting" || receipt.state === "executing") {
-      this.ending.set(receipt.request, resolve);
-      const settled = owner.requests.settled(receipt.request);
-      if (settled) resolve(settled);
-      // Expiry is read lazily: reading the receipt once its time is up ends it.
-      const expires = owner.requests.pending(receipt.request)?.expires;
-      const timer =
-        expires === undefined
-          ? undefined
-          : setTimeout(
-              () => owner.requests.status(receipt.request),
-              Math.max(0, expires - this.now()) + 1,
-            );
-      timer?.unref?.();
-      try {
-        final = await ended;
-      } finally {
-        if (timer) clearTimeout(timer);
-        this.ending.delete(receipt.request);
-      }
-    }
-    // Always allow saves its rule once the use has begun: the consumer's next use waits for it.
-    await this.deciding.get(`use-${final.request}`);
-    if (final.state !== "completed") return { state: final.state };
-    return { state: "completed", result: owner.protected.takeBrokerResult(final.request) };
+  keepHidden(input: HiddenEntryInput): Promise<string | undefined> {
+    return this.appServices.keepHidden(input);
   }
 
-  /**
-   * A host consumer's own credential (docs/secrets.md, "App services"),
-   * kept hidden from the crew's catalog and shown in Settings by its label.
-   * Without a reference, the controller makes a fresh one no entry, rule or
-   * history names. Answers the reference, or undefined when protection
-   * cannot keep it now.
-   */
-  async keepHidden(input: {
-    ref?: string;
-    label: string;
-    value: Buffer;
-    /** Kept for a program the service starts (docs/secrets.md, "Programs that keep running"). */
-    forProgram?: true;
-    /** The app service it belongs to, when not an Integrations sign-in. */
-    consumer?: SecretConsumer;
-  }): Promise<string | undefined> {
-    try {
-      const owner = await this.ready(true);
-      if (!owner) return undefined;
-      const current = input.ref
-        ? (await owner.protected.metadata()).find((entry) => entry.ref === input.ref)
-        : undefined;
-      // A consumer replaces only its own hidden entry, never one the captain added.
-      if (current?.discoverable) return undefined;
-      const ref = input.ref ?? (await this.freshReference(owner, input.label));
-      const written = await owner.protected.putSecret(ref, input.label, input.value, {
-        discoverable: false,
-        ...(input.forProgram ? { forProgram: true as const } : {}),
-        ...(input.consumer ? { consumer: input.consumer } : {}),
-      });
-      return written?.ref;
-    } catch {
-      return undefined;
-    } finally {
-      input.value.fill(0);
-      this.options.changed();
-    }
+  reference(label: string): Promise<string | undefined> {
+    return this.appServices.reference(label);
   }
 
-  /** A reference for a hidden entry before it is written, so a move can record it first. */
-  async reference(label: string): Promise<string | undefined> {
-    const owner = await this.ready(true);
-    return owner ? this.freshReference(owner, label) : undefined;
+  programKeys(): Promise<string[] | undefined> {
+    return this.appServices.programKeys();
   }
 
-  /**
-   * Every hidden entry kept for a program, so its service can forget one no
-   * saved program names; undefined when Secrets cannot answer now.
-   */
-  async programKeys(): Promise<string[] | undefined> {
-    try {
-      const owner = await this.ready();
-      if (!owner) return undefined;
-      return (await owner.protected.metadata())
-        .filter((entry) => !entry.discoverable && entry.forProgram === true)
-        .map((entry) => entry.ref);
-    } catch {
-      return undefined;
-    }
+  forgetHidden(ref: string): Promise<boolean> {
+    return this.appServices.forgetHidden(ref);
   }
-
-  /** Forget a host consumer's hidden entry; the captain's own entries are never touched. */
-  async forgetHidden(ref: string): Promise<boolean> {
-    try {
-      const owner = await this.ready();
-      if (!owner) return false;
-      const current = (await owner.protected.metadata()).find((entry) => entry.ref === ref);
-      if (!current) return true;
-      if (current.discoverable) return false;
-      return await owner.protected.forgetSecret(ref, current.version, current.revision);
-    } catch {
-      return false;
-    } finally {
-      this.options.changed();
-    }
-  }
-
-  private async freshReference(owner: Owner, label: string): Promise<string> {
-    return newReference(label, [
-      ...(await owner.protected.metadata()).map((entry) => entry.ref),
-      ...(owner.protected.authority()?.rules.map((rule) => rule.secret) ?? []),
-      ...owner.protected.history().flatMap((item) => item.secrets),
-    ]);
-  }
-}
-
-function exitOf(receipt: UseReceipt): { exitCode?: number } {
-  return receipt.exitCode === undefined ? {} : { exitCode: receipt.exitCode };
 }
 
 /** Secrets as a sentence tells them apart: name, place (empty when none) and reference. */

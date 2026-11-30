@@ -4061,7 +4061,17 @@
 "settingsSecretsCopyUnavailable" = "Geheimnisse konnte diesen Wert nicht kopieren. Nichts wurde kopiert.";
 "settingsSecretsCopyUnknown" = "Geheimnisse konnte nicht feststellen, ob der Wert in der Zwischenablage angekommen ist. Kopiere etwas anderes, um zu ersetzen, was dort liegt.";
 "settingsSecretsCopyValue" = "Wert kopieren";
+"settingsSecretsCrewElsewhere" = "Dieser Computer kann nicht bestätigen, dass du es bist, darum erlaube jede Nutzung eines Crewmitglieds einmal von %1$@ aus. Gespeicherte Entscheidungen und freigebende Geräte ändern sich nur dort, wo er dich bestätigen kann.";
+"settingsSecretsCrewOffAppImage" = "Installiere Infinitary aus dem .deb- (Ubuntu, Debian), .rpm- (Fedora) oder Arch-Paket statt aus dem AppImage: Jedes davon installiert diese Bestätigung.";
+"settingsSecretsCrewOffBody" = "Er kann nicht bestätigen, dass du es bist, und eine Nutzung zu erlauben braucht das. Nutzungen, die du mit Immer erlauben gespeichert hast, laufen weiter, was du hier aufbewahrst, bleibt, und deine Anmeldungen unter Integrationen funktionieren weiter.";
+"settingsSecretsCrewOffNix" = "Installiere Infinitary in deiner NixOS-Systemkonfiguration statt in einem Benutzerprofil: Das installiert die Bestätigung.";
+"settingsSecretsCrewOffNote" = "Aus, bis dieser Computer bestätigen kann, dass du es bist";
+"settingsSecretsCrewOffOther" = "Starte Infinitary aus deiner eigenen angemeldeten Desktop-Sitzung, wo es bestätigen kann, dass du es bist.";
+"settingsSecretsCrewOffPackage" = "Installiere das Paket von Infinitary neu oder starte polkit, das diese Bestätigung braucht.";
+"settingsSecretsCrewOffTitle" = "Dieser Computer kann keine neuen Nutzungen von Geheimnissen erlauben";
+"settingsSecretsCustodyLinux" = "Auf diesem Computer aufbewahrt. Deine Crew nutzt sie nur mit deiner Freigabe, aber jedes Programm, das du startest, kann sie erreichen, solange der Geheimnisspeicher deines Systems entsperrt ist.";
 "settingsSecretsCustodyMac" = "Auf diesem Computer aufbewahrt. Deine Crew nutzt sie, sieht sie aber nie, außer du kopierst eines.";
+"settingsSecretsCustodySignIns" = "Auf diesem Computer für deine Anmeldungen unter Integrationen aufbewahrt.";
 "settingsSecretsDeleteHistory" = "Verlauf löschen";
 "settingsSecretsDeviceCode" = "Code %1$@";
 "settingsSecretsEndAllowance" = "Zugriff beenden";
@@ -4079,6 +4089,7 @@
 "settingsSecretsMove" = "Aus einem anderen Werkzeug übernehmen";
 "settingsSecretsMoveDraft" = "Übernimm mit einem Crewmitglied auf deinem eigenen Computer meine Geheimnisse in Infinitary aus ";
 "settingsSecretsNamePlaceholder" = "Zum Beispiel: Website-Veröffentlichung";
+"settingsSecretsNewRefused" = "Dieser Computer kann nicht bestätigen, dass du es bist, darum könnte kein Crewmitglied ein neues Geheimnis nutzen. Nichts wurde aufbewahrt.";
 "settingsSecretsNoExport" = "Kein Export gespeichert.";
 "settingsSecretsNoHistory" = "Kein Verlauf aufgezeichnet.";
 "settingsSecretsNoReveal" = "Der Wert bleibt nach dem Speichern verborgen. Nur eine freigegebene Nutzung erhält ihn, außer du kopierst ihn selbst.";

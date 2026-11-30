@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { SecretAskAnswer, SecretAskInput } from "./asks";
 import { type BrokeredUse, brokerInputDigest, validBrokeredUse } from "./brokers";
-import type { LaunchResult, RecipientFacts } from "./recipient";
+import { keepsHostVariable, type LaunchResult, type RecipientFacts } from "./recipient";
 
 /** Metadata only. Values never cross this contract. Task labels are not authority (INF-1093). */
 /** One listed secret: metadata only, with the captain's environment label when it has one. */
@@ -24,7 +24,17 @@ export type UseState =
   | "invalidated"
   | "unavailable"
   | "unknown";
-export type UseReceipt = { request: string; state: UseState; exitCode?: number };
+/**
+ * A use's receipt. `reason` says why an unavailable use asked nothing when
+ * that is a typed fact: no allow can be carried out where Secrets is kept
+ * (docs/secrets.md, "On a computer that cannot confirm you").
+ */
+export type UseReceipt = {
+  request: string;
+  state: UseState;
+  exitCode?: number;
+  reason?: UseRefused["refused"];
+};
 
 /** What the crew's pre-check reads: an injection's run, before it is asked with a reason. */
 export type UseCheckInput = Pick<Injection, "argv" | "env" | "cwd">;
@@ -32,7 +42,10 @@ export type UseCheckInput = Pick<Injection, "argv" | "env" | "cwd">;
  * Which check a run failed, as a typed fact (docs/secrets.md, "The crew's
  * pre-check"): a named secret the crew cannot use, the working folder, a
  * variable a recipient cannot receive a secret in, the program, the
- * interpreter its `#!` line names, or protection that cannot answer now.
+ * interpreter its `#!` line names, protection that cannot answer now, or a
+ * run that would need the captain's card on a computer where no allow can be
+ * carried out (`confirmation`, docs/secrets.md, "On a computer that cannot
+ * confirm you").
  */
 export type UseCheckProblem =
   | "secret"
@@ -40,7 +53,8 @@ export type UseCheckProblem =
   | "variable"
   | "program"
   | "interpreter"
-  | "unavailable";
+  | "unavailable"
+  | "confirmation";
 /**
  * The pre-check's answer: the failed check, or the checked run - the program
  * and interpreter by real path, the file arguments bound by content, the
@@ -122,6 +136,14 @@ export type PreparedUse = {
   /** Dispose snapshots and private output, recording how the use ended; failure makes the outcome unknown. */
   dispose: (ended: UseState) => Promise<void>;
 };
+/**
+ * A use the backend checked and refused before asking anyone, for a typed
+ * reason: only the captain's card could allow it, and no allow can be carried
+ * out where Secrets is kept (docs/secrets.md, "On a computer that cannot confirm you").
+ */
+export type UseRefused = { refused: "confirmation" };
+/** What a backend's prepare answers: the checked use, a typed refusal, or a refusal naming nothing. */
+export type Prepared = PreparedUse | UseRefused | undefined;
 export interface SecretsBackend {
   /** The captain's own entries' metadata, never system credentials or values. */
   list(): Promise<SecretReference[]>;
@@ -130,20 +152,11 @@ export interface SecretsBackend {
    * `asker` names the task whose channel asked, as the app's own channel names it:
    * it can meet that task's own allowance (docs/secrets.md, "Allow for this task").
    */
-  prepare(
-    input: Injection,
-    request: string,
-    expires: number,
-    asker?: UseAsker,
-  ): Promise<PreparedUse | undefined>;
+  prepare(input: Injection, request: string, expires: number, asker?: UseAsker): Promise<Prepared>;
   /** The same checks `prepare` makes, and nothing recorded, approved or run. */
   check?(input: UseCheckInput, asker?: UseAsker): Promise<UseCheck>;
   /** A use whose program runs on a computer that runs work, bound there. */
-  prepareElsewhere?(
-    use: ElsewhereUse,
-    request: string,
-    expires: number,
-  ): Promise<PreparedUse | undefined>;
+  prepareElsewhere?(use: ElsewhereUse, request: string, expires: number): Promise<Prepared>;
   /** The secrets and saved decision a run on a computer that runs work meets. */
   checkElsewhere?(computer: string, facts: RecipientFacts): Promise<ElsewhereCheck>;
   /** A registered trusted adapter, not an arbitrary value getter. */
@@ -366,7 +379,7 @@ export class SecretRequests {
   private async submit(
     intent: string,
     digest: string,
-    prepare: (request: string, expires: number) => Promise<PreparedUse | undefined>,
+    prepare: (request: string, expires: number) => Promise<Prepared>,
     waits = false,
   ): Promise<UseReceipt> {
     if (this.paused) return { request: randomUUID(), state: "unavailable" };
@@ -382,7 +395,7 @@ export class SecretRequests {
   }
 
   private async prepare(
-    prepare: (request: string, expires: number) => Promise<PreparedUse | undefined>,
+    prepare: (request: string, expires: number) => Promise<Prepared>,
     inputDigest: string,
     waits: boolean,
   ): Promise<Kept> {
@@ -393,7 +406,9 @@ export class SecretRequests {
     };
     this.requests.set(kept.receipt.request, kept);
     try {
-      kept.prepared = await prepare(kept.receipt.request, this.window(kept));
+      const prepared = await prepare(kept.receipt.request, this.window(kept));
+      if (prepared && "refused" in prepared) kept.receipt.reason = prepared.refused;
+      else kept.prepared = prepared;
       if (kept.prepared) {
         kept.receipt.state = kept.prepared.rule === "never" ? "denied" : "waiting";
         if (kept.prepared.rule === "allow") void this.start(kept);
@@ -639,6 +654,25 @@ export function inputDigest(input: Injection): string {
       }),
     )
     .digest("hex");
+}
+
+/**
+ * The request a run elsewhere stands for, checked as a request here is: no
+ * variable a recipient keeps from its computer or a launcher controls, and
+ * facts that name each variable and argument as the injection would.
+ */
+export function elsewhereInjection(use: ElsewhereUse): Injection | undefined {
+  const input: Injection = {
+    id: use.id,
+    reason: use.reason,
+    env: { ...use.facts.env },
+    argv: [...use.facts.argv],
+    cwd: use.facts.cwd,
+  };
+  if (!validInjection(input)) return undefined;
+  if (Object.keys(input.env).some((name) => keepsHostVariable(name))) return undefined;
+  if (use.facts.delivery !== "environment") return undefined;
+  return input;
 }
 
 /** Typed mapping validation, not a heuristic for whether code is safe. */

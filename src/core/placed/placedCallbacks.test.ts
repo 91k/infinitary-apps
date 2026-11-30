@@ -1454,6 +1454,64 @@ describe("a task that runs on a computer that runs work", () => {
     ).rejects.toThrow("That task is closed on");
   });
 
+  // Intent: INF-7715's plan, the captain's pick "turn off the crew's part and
+  // say why": a computer that runs work hears the home's typed reason that
+  // nothing was asked only when its hello listed secret-use-confirmation; an
+  // older build, whose strict schema has no reason, hears the bare refusal.
+  // Secrets on the home are a stand-in answering as a home that cannot
+  // confirm; settings.cannotConfirm.test.ts owns what it answers.
+  for (const older of [false, true])
+    it(`carries the home's confirmation reason to a computer ${older ? "without" : "listing"} the change`, async () => {
+      const at = await world(undefined, {
+        taskChannel: await bundleAxiProcess(),
+        changes: CONTRACT_CHANGES.names.filter(
+          (name) => !older || name !== "secret-use-confirmation",
+        ),
+        secrets: {
+          forTask: () => ({
+            list: async () => [],
+            receipts: () => [],
+            check: async () => ({ problem: "confirmation" }),
+            inject: async (input) => ({ request: input.id, state: "unavailable" }),
+            cancel: async () => undefined,
+            status: () => undefined,
+          }),
+          elsewhere: () => ({
+            use: async (_computer, input) =>
+              input.op === "status"
+                ? {
+                    receipt: {
+                      request: input.request,
+                      state: "unavailable",
+                      reason: "confirmation",
+                    },
+                  }
+                : { receipt: null },
+            take: async () => ({ state: "unavailable" }),
+            gone: () => {},
+          }),
+        },
+      });
+      model([{ text: "Deploying." }]);
+      await at.start("t-deploy");
+      const home = at.home();
+      await expect.poll(() => home.tasks.get("t-deploy")?.activity).toBe("idle");
+      expect(home.placed.takesSecretUses(at.deviceId)).toBe(true);
+      await expect(
+        home.placed.answer(at.deviceId, "inf:work:secret-use", {
+          task: "t-deploy",
+          callId: "status-1",
+          input: { op: "status", request: "use-1" },
+        }),
+      ).resolves.toEqual({
+        receipt: {
+          request: "use-1",
+          state: "unavailable",
+          ...(older ? {} : { reason: "confirmation" }),
+        },
+      });
+    });
+
   // Intent: INF-4718's plan, piece 4: "bring runs there and values cross once
   // to the home over the authenticated work route". A bring's requests reach
   // the home's Secrets for the task and computer the work route names, and a

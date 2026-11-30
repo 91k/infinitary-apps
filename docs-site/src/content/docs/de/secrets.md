@@ -1,5 +1,5 @@
 ---
-source: a3f9e45c511974e7
+source: 4a15f59bdaf24ab1
 title: Geheimnisse
 description: Bewahre die Passwörter und Schlüssel auf, die deine Crew braucht, erlaube jede Nutzung auf einer Karte und sieh, was sie genutzt hat.
 ---
@@ -166,6 +166,15 @@ Er bleibt, bis du ihn löschst, mit **Verlauf exportieren** und **Verlauf lösch
 **Sichern und Wiederherstellen** hat **Verschlüsselte Sicherung speichern**, das eine verschlüsselte Kopie und einen separaten Wiederherstellungsschlüssel speichert.
 Bewahre sie getrennt auf: Wer beides hat, kann die gespeicherten Werte lesen, und der Schlüssel lässt sich nicht zurücksetzen.
 **Aus Sicherung wiederherstellen** ersetzt deine gespeicherten Werte und löscht gespeicherte Entscheidungen, Freigaben per Telefon und befristeten Zugriff.
+
+## Wenn dein Computer dich nicht bestätigen kann {#when-your-computer-cannot-confirm-you}
+
+Manche Computer können nicht bestätigen, dass du es bist, etwa ein Linux-Computer, der das AppImage ausführt.
+Dort bewahrt Geheimnisse weiter die Anmeldungen in **Integrationen** auf, aber keine neue Nutzung deiner Crew kann erlaubt werden.
+Ein Hinweis oben im Bereich Geheimnisse sagt das und wie du es änderst, etwa indem du das .deb-, .rpm- oder Arch-Paket installierst.
+**Geheimnis hinzufügen** und **Aus einem anderen Werkzeug übernehmen** sind aus, ebenso **Gibt Geheimnisse frei** in Einstellungen → **Geräte**, **entfernen** in **Gespeicherte Entscheidungen** und **Freigaben beenden**.
+Eine Nutzung, die du mit **Immer erlauben** gespeichert hast, läuft weiter.
+Wenn ein Telefon oder Mac schon Geheimnisse freigibt, nennt der Bereich es: Erlaube jede Nutzung einmal von dort, und **Geheimnis hinzufügen** und **Aus einem anderen Werkzeug übernehmen** bleiben an, während sich gespeicherte Entscheidungen und freigebende Geräte nur auf einem Computer ändern, der dich bestätigen kann.
 
 ## Wenn Geheimnisse sich nicht öffnen lassen {#when-secrets-cannot-open}
 

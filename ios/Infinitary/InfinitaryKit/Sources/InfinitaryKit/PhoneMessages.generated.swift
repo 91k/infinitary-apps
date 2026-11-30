@@ -4237,7 +4237,17 @@ public enum PhoneMessages {
     public static func `settingsSecretsCopyUnavailable`() -> String { PhoneWords.format("settingsSecretsCopyUnavailable", []) }
     public static func `settingsSecretsCopyUnknown`() -> String { PhoneWords.format("settingsSecretsCopyUnknown", []) }
     public static func `settingsSecretsCopyValue`() -> String { PhoneWords.format("settingsSecretsCopyValue", []) }
+    public static func `settingsSecretsCrewElsewhere`(`devices`: String) -> String { PhoneWords.format("settingsSecretsCrewElsewhere", [`devices`]) }
+    public static func `settingsSecretsCrewOffAppImage`() -> String { PhoneWords.format("settingsSecretsCrewOffAppImage", []) }
+    public static func `settingsSecretsCrewOffBody`() -> String { PhoneWords.format("settingsSecretsCrewOffBody", []) }
+    public static func `settingsSecretsCrewOffNix`() -> String { PhoneWords.format("settingsSecretsCrewOffNix", []) }
+    public static func `settingsSecretsCrewOffNote`() -> String { PhoneWords.format("settingsSecretsCrewOffNote", []) }
+    public static func `settingsSecretsCrewOffOther`() -> String { PhoneWords.format("settingsSecretsCrewOffOther", []) }
+    public static func `settingsSecretsCrewOffPackage`() -> String { PhoneWords.format("settingsSecretsCrewOffPackage", []) }
+    public static func `settingsSecretsCrewOffTitle`() -> String { PhoneWords.format("settingsSecretsCrewOffTitle", []) }
+    public static func `settingsSecretsCustodyLinux`() -> String { PhoneWords.format("settingsSecretsCustodyLinux", []) }
     public static func `settingsSecretsCustodyMac`() -> String { PhoneWords.format("settingsSecretsCustodyMac", []) }
+    public static func `settingsSecretsCustodySignIns`() -> String { PhoneWords.format("settingsSecretsCustodySignIns", []) }
     public static func `settingsSecretsDeleteHistory`() -> String { PhoneWords.format("settingsSecretsDeleteHistory", []) }
     public static func `settingsSecretsDeviceCode`(`code`: String) -> String { PhoneWords.format("settingsSecretsDeviceCode", [`code`]) }
     public static func `settingsSecretsEndAllowance`() -> String { PhoneWords.format("settingsSecretsEndAllowance", []) }
@@ -4255,6 +4265,7 @@ public enum PhoneMessages {
     public static func `settingsSecretsMove`() -> String { PhoneWords.format("settingsSecretsMove", []) }
     public static func `settingsSecretsMoveDraft`() -> String { PhoneWords.format("settingsSecretsMoveDraft", []) }
     public static func `settingsSecretsNamePlaceholder`() -> String { PhoneWords.format("settingsSecretsNamePlaceholder", []) }
+    public static func `settingsSecretsNewRefused`() -> String { PhoneWords.format("settingsSecretsNewRefused", []) }
     public static func `settingsSecretsNoExport`() -> String { PhoneWords.format("settingsSecretsNoExport", []) }
     public static func `settingsSecretsNoHistory`() -> String { PhoneWords.format("settingsSecretsNoHistory", []) }
     public static func `settingsSecretsNoReveal`() -> String { PhoneWords.format("settingsSecretsNoReveal", []) }
@@ -9359,7 +9370,17 @@ extension PhoneWords {
         "settingsSecretsCopyUnavailable": [],
         "settingsSecretsCopyUnknown": [],
         "settingsSecretsCopyValue": [],
+        "settingsSecretsCrewElsewhere": ["devices"],
+        "settingsSecretsCrewOffAppImage": [],
+        "settingsSecretsCrewOffBody": [],
+        "settingsSecretsCrewOffNix": [],
+        "settingsSecretsCrewOffNote": [],
+        "settingsSecretsCrewOffOther": [],
+        "settingsSecretsCrewOffPackage": [],
+        "settingsSecretsCrewOffTitle": [],
+        "settingsSecretsCustodyLinux": [],
         "settingsSecretsCustodyMac": [],
+        "settingsSecretsCustodySignIns": [],
         "settingsSecretsDeleteHistory": [],
         "settingsSecretsDeviceCode": ["code"],
         "settingsSecretsEndAllowance": [],
@@ -9377,6 +9398,7 @@ extension PhoneWords {
         "settingsSecretsMove": [],
         "settingsSecretsMoveDraft": [],
         "settingsSecretsNamePlaceholder": [],
+        "settingsSecretsNewRefused": [],
         "settingsSecretsNoExport": [],
         "settingsSecretsNoHistory": [],
         "settingsSecretsNoReveal": [],

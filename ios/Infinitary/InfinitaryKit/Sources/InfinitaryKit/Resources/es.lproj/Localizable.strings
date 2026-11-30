@@ -4061,7 +4061,17 @@
 "settingsSecretsCopyUnavailable" = "Secretos no pudo copiar este valor. No se copió nada.";
 "settingsSecretsCopyUnknown" = "Secretos no pudo saber si el valor llegó al portapapeles. Copia otra cosa para reemplazar lo que haya allí.";
 "settingsSecretsCopyValue" = "Copiar valor";
+"settingsSecretsCrewElsewhere" = "Esta computadora no puede confirmar que eres tú, así que permite cada uso de un tripulante una vez desde %1$@. Las decisiones guardadas y los dispositivos que aprueban solo cambian donde puede confirmar que eres tú.";
+"settingsSecretsCrewOffAppImage" = "Instala Infinitary desde el paquete .deb (Ubuntu, Debian), .rpm (Fedora) o de Arch en lugar de la AppImage: cada uno instala esa confirmación.";
+"settingsSecretsCrewOffBody" = "No puede confirmar que eres tú, y permitir un uso lo necesita. Los usos que guardaste con Permitir siempre siguen ejecutándose, lo que guardes aquí se queda, y tus inicios de sesión en Integraciones siguen funcionando.";
+"settingsSecretsCrewOffNix" = "Instala Infinitary en la configuración del sistema de NixOS en lugar de un perfil de usuario: así se instala la confirmación.";
+"settingsSecretsCrewOffNote" = "Desactivado hasta que esta computadora pueda confirmar que eres tú";
+"settingsSecretsCrewOffOther" = "Abre Infinitary desde tu propia sesión de escritorio iniciada, donde puede confirmar que eres tú.";
+"settingsSecretsCrewOffPackage" = "Vuelve a instalar el paquete de Infinitary o inicia polkit, que esa confirmación necesita.";
+"settingsSecretsCrewOffTitle" = "Esta computadora no puede permitir nuevos usos de secretos";
+"settingsSecretsCustodyLinux" = "Se guardan en esta computadora. Tu tripulación los usa solo con tu aprobación, pero cualquier programa que ejecutes puede alcanzarlos mientras el almacén de secretos de tu sistema esté desbloqueado.";
 "settingsSecretsCustodyMac" = "Se guardan en esta computadora. Tu tripulación los usa pero nunca los ve, salvo que copies uno.";
+"settingsSecretsCustodySignIns" = "Se guardan en esta computadora para tus inicios de sesión en Integraciones.";
 "settingsSecretsDeleteHistory" = "Eliminar historial";
 "settingsSecretsDeviceCode" = "Código %1$@";
 "settingsSecretsEndAllowance" = "Terminar acceso";
@@ -4079,6 +4089,7 @@
 "settingsSecretsMove" = "Traer de otra herramienta";
 "settingsSecretsMoveDraft" = "Con un tripulante en tu propia computadora, trae mis secretos a Infinitary desde ";
 "settingsSecretsNamePlaceholder" = "Por ejemplo, Publicación del sitio web";
+"settingsSecretsNewRefused" = "Esta computadora no puede confirmar que eres tú, así que ningún tripulante podría usar un secreto nuevo. No se guardó nada.";
 "settingsSecretsNoExport" = "No se guardó ninguna exportación.";
 "settingsSecretsNoHistory" = "No hay historial registrado.";
 "settingsSecretsNoReveal" = "El valor queda oculto después de guardarlo. Solo un uso aprobado lo recibe, salvo que lo copies tú.";

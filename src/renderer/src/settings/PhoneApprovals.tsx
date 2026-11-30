@@ -1,4 +1,9 @@
-import { SECRET_DEVICE_WORDS, type SecretAction, type SecretsView } from "@shared/secrets";
+import {
+  SECRET_DEVICE_WORDS,
+  SECRETS_CREW_OFF_WORDS,
+  type SecretAction,
+  type SecretsView,
+} from "@shared/secrets";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useShellStore } from "../app/store";
 import { Button, Switch } from "../design";
@@ -104,6 +109,9 @@ export function PhoneApprovals({ paired, name }: { paired: string; name: string 
   );
   if (!view || !approval) return null;
   const checked = approval.state !== "off";
+  // Setting up and stopping approvals each save under this computer's own
+  // confirmation, so the switch is off where it cannot confirm the person.
+  const confirms = (view.allows ?? "here") === "here";
   const line =
     approval.state === "waiting"
       ? SECRET_DEVICE_WORDS.waiting(name)
@@ -118,6 +126,8 @@ export function PhoneApprovals({ paired, name }: { paired: string; name: string 
         checked={checked}
         label={SECRET_DEVICE_WORDS.approves}
         aria-label={`${name} ${SECRET_DEVICE_WORDS.approves.toLowerCase()}`}
+        off={!confirms}
+        {...(confirms ? {} : { note: SECRETS_CREW_OFF_WORDS.note })}
         onChange={() =>
           act(
             approval.state === "on"

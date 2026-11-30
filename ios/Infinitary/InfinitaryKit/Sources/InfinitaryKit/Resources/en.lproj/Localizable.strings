@@ -4061,7 +4061,17 @@
 "settingsSecretsCopyUnavailable" = "Secrets could not copy this value. Nothing was copied.";
 "settingsSecretsCopyUnknown" = "Secrets could not tell whether the value reached the clipboard. Copy something else to replace whatever is there.";
 "settingsSecretsCopyValue" = "Copy value";
+"settingsSecretsCrewElsewhere" = "This computer cannot confirm it is you, so allow each crewmate's use once from %1$@. Saved decisions and approving devices change only where it can confirm you.";
+"settingsSecretsCrewOffAppImage" = "Install Infinitary from the .deb (Ubuntu, Debian), .rpm (Fedora) or Arch package instead of the AppImage: each installs that confirmation.";
+"settingsSecretsCrewOffBody" = "It cannot confirm it is you, which allowing a use needs. Uses you saved with Always allow still run, what you keep here stays, and your sign-ins in Integrations keep working.";
+"settingsSecretsCrewOffNix" = "Install Infinitary in your NixOS system configuration instead of a user profile: that installs the confirmation.";
+"settingsSecretsCrewOffNote" = "Off until this computer can confirm it is you";
+"settingsSecretsCrewOffOther" = "Start Infinitary from your own signed-in desktop session, where it can confirm it is you.";
+"settingsSecretsCrewOffPackage" = "Reinstall Infinitary's package, or start polkit, which that confirmation needs.";
+"settingsSecretsCrewOffTitle" = "This computer cannot allow new secret uses";
+"settingsSecretsCustodyLinux" = "Kept on this computer. Your crew uses them only with your approval, but any program you run can reach them while your system's secret store is unlocked.";
 "settingsSecretsCustodyMac" = "Kept on this computer. Your crew uses them but never sees them, unless you copy one.";
+"settingsSecretsCustodySignIns" = "Kept on this computer for your sign-ins in Integrations.";
 "settingsSecretsDeleteHistory" = "Delete history";
 "settingsSecretsDeviceCode" = "Code %1$@";
 "settingsSecretsEndAllowance" = "End access";
@@ -4079,6 +4089,7 @@
 "settingsSecretsMove" = "Move from another tool";
 "settingsSecretsMoveDraft" = "With one crewmate on your own computer, move my secrets into Infinitary from ";
 "settingsSecretsNamePlaceholder" = "For example, Website deployment";
+"settingsSecretsNewRefused" = "This computer cannot confirm it is you, so no crewmate could use a new secret. Nothing was kept.";
 "settingsSecretsNoExport" = "No export saved.";
 "settingsSecretsNoHistory" = "No history recorded.";
 "settingsSecretsNoReveal" = "The value stays hidden after saving. Only an approved use receives it, unless you copy it yourself.";

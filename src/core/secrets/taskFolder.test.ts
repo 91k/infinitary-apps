@@ -29,6 +29,8 @@ it("checks the exact program from a native task folder and waits before use", as
     custody: disposableCustody(),
     initialize: true,
     environment: () => ({ PATH: dirname(program) }),
+    // A computer that can confirm the person, so an asked use waits for its card.
+    authentication: { available: async () => true, confirm: async () => false },
   });
   await backend.putSecret("example", "Example", Buffer.from("invented"), { discoverable: true });
   const requests = new SecretRequests(backend);

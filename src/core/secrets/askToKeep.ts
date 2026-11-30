@@ -7,6 +7,7 @@ import {
   type SecretKeepOffer,
 } from "@shared/secrets";
 import { hostPlatform } from "../platform";
+import { secretAllowsWhere } from "./approvalCard";
 import { secretAskBody, secretAskCardId, secretAskTitle } from "./askCard";
 import { secretAskHow } from "./askHow";
 import {
@@ -89,13 +90,17 @@ export class SecretAsks {
     if (!validSecretAsk(copied)) throw new Error("Invalid ask.");
     if (!this.host.options.open)
       return { ask: copied.id, state: "unavailable", help: SECRET_ASK_WORDS.notOffered };
+    const owner = await this.host.ready().catch(() => undefined);
     const key = SecretAskBook.key(task, copied.id);
     const waiting = this.asks.get(key);
     if (waiting) {
       await this.raiseAsItStands(waiting);
       return { ask: copied.id, state: "waiting" };
     }
-    const owner = await this.host.ready().catch(() => undefined);
+    // Nothing new a crewmate could use is asked for where no use can be
+    // allowed; an ask already waiting above can still be kept from its card.
+    if (owner && (await secretAllowsWhere(owner.protected)) === "nowhere")
+      return { ask: copied.id, state: "unavailable", help: SECRET_ASK_WORDS.cannotConfirm };
     const state = owner ? await owner.protected.status().catch(() => "unavailable" as const) : null;
     const readable = state === "available";
     const entries = readable

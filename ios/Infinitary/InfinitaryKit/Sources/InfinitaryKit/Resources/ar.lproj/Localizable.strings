@@ -4061,7 +4061,17 @@
 "settingsSecretsCopyUnavailable" = "تعذّر على الأسرار نسخ هذه القيمة. لم يُنسخ شيء.";
 "settingsSecretsCopyUnknown" = "لم تتمكن الأسرار من معرفة ما إذا كانت القيمة قد وصلت إلى الحافظة. انسخ شيئًا آخر ليحل محل ما فيها.";
 "settingsSecretsCopyValue" = "نسخ القيمة";
+"settingsSecretsCrewElsewhere" = "لا يستطيع هذا الحاسوب التأكد من أنك أنت، لذا اسمح بكل استخدام لفرد الطاقم مرة واحدة من %1$@. لا تتغير القرارات المحفوظة والأجهزة الموافِقة إلا حيث يمكن التأكد من أنك أنت.";
+"settingsSecretsCrewOffAppImage" = "ثبّت Infinitary من حزمة ‎.deb (Ubuntu وDebian) أو ‎.rpm (Fedora) أو حزمة Arch بدلًا من AppImage: كل منها يثبّت هذا التأكيد.";
+"settingsSecretsCrewOffBody" = "لا يستطيع التأكد من أنك أنت، والسماح بأي استخدام يحتاج إلى ذلك. الاستخدامات التي حفظتها بـ«السماح دائمًا» تظل تعمل، وما تحفظه هنا يبقى، وتسجيلات دخولك في التكاملات تظل تعمل.";
+"settingsSecretsCrewOffNix" = "ثبّت Infinitary في إعدادات نظام NixOS بدلًا من ملف تعريف المستخدم: هذا يثبّت التأكيد.";
+"settingsSecretsCrewOffNote" = "متوقف حتى يستطيع هذا الحاسوب التأكد من أنك أنت";
+"settingsSecretsCrewOffOther" = "شغّل Infinitary من جلسة سطح المكتب التي سجّلت الدخول إليها بنفسك، حيث يستطيع التأكد من أنك أنت.";
+"settingsSecretsCrewOffPackage" = "أعد تثبيت حزمة Infinitary، أو شغّل polkit الذي يحتاج إليه هذا التأكيد.";
+"settingsSecretsCrewOffTitle" = "لا يستطيع هذا الحاسوب السماح باستخدامات جديدة للأسرار";
+"settingsSecretsCustodyLinux" = "محفوظة على هذا الحاسوب. يستخدمها طاقمك بموافقتك فقط، لكن أي برنامج تشغّله يستطيع الوصول إليها ما دام مخزن الأسرار في نظامك غير مقفل.";
 "settingsSecretsCustodyMac" = "محفوظة على هذا الحاسوب. يستخدمها طاقمك لكنه لا يراها أبدًا، إلا إذا نسخت واحدًا منها.";
+"settingsSecretsCustodySignIns" = "محفوظة على هذا الحاسوب لتسجيلات دخولك في التكاملات.";
 "settingsSecretsDeleteHistory" = "حذف السجل";
 "settingsSecretsDeviceCode" = "الرمز %1$@";
 "settingsSecretsEndAllowance" = "إنهاء الوصول";
@@ -4079,6 +4089,7 @@
 "settingsSecretsMove" = "النقل من أداة أخرى";
 "settingsSecretsMoveDraft" = "بفرد طاقم واحد على حاسوبك أنت، انقل أسراري إلى Infinitary من ";
 "settingsSecretsNamePlaceholder" = "مثلًا، نشر الموقع الإلكتروني";
+"settingsSecretsNewRefused" = "لا يستطيع هذا الحاسوب التأكد من أنك أنت، لذا لن يستطيع أي فرد من الطاقم استخدام سر جديد. لم يُحفظ شيء.";
 "settingsSecretsNoExport" = "لم يُحفظ أي تصدير.";
 "settingsSecretsNoHistory" = "لا يوجد سجل مدوَّن.";
 "settingsSecretsNoReveal" = "تبقى القيمة مخفية بعد الحفظ. لا يتلقاها إلا استخدام موافَق عليه، إلا إذا نسختها بنفسك.";

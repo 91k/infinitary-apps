@@ -1,5 +1,5 @@
 ---
-source: a3f9e45c511974e7
+source: 4a15f59bdaf24ab1
 title: Segredos
 description: Guarde as senhas e chaves de que sua tripulação precisa, permita cada uso em um cartão e veja o que as usou.
 ---
@@ -166,6 +166,15 @@ Ele fica até você excluí-lo, com **Exportar histórico** e **Excluir históri
 **Backup e restauração** tem **Salvar backup criptografado**, que salva uma cópia criptografada e uma chave de recuperação separada.
 Guarde as duas em lugares diferentes: quem tiver as duas pode ler os valores salvos, e não há como redefinir a chave.
 **Restaurar do backup** substitui seus valores guardados e apaga as decisões salvas, as aprovações pelo celular e os acessos temporários.
+
+## Quando seu computador não consegue confirmar que é você {#when-your-computer-cannot-confirm-you}
+
+Alguns computadores não têm como confirmar que é você, como um computador Linux que roda o AppImage.
+Nele, Segredos continua guardando os logins de **Integrações**, mas nenhum novo uso da sua tripulação pode ser permitido.
+Um aviso no topo da seção Segredos diz isso e como mudar, por exemplo instalando o pacote .deb, .rpm ou Arch.
+**Adicionar segredo** e **Trazer de outra ferramenta** ficam desativados, assim como **Aprova usos de segredos** em Ajustes → **Dispositivos**, **Remover** em **Decisões salvas** e **Parar aprovações**.
+Um uso que você salvou com **Sempre permitir** continua rodando.
+Se um celular ou Mac já aprova usos de segredos, a seção diz o nome dele: permita cada uso uma vez a partir dele, e **Adicionar segredo** e **Trazer de outra ferramenta** continuam ativados, enquanto decisões salvas e dispositivos que aprovam só mudam em um computador que consegue confirmar que é você.
 
 ## Quando Segredos não abre {#when-secrets-cannot-open}
 

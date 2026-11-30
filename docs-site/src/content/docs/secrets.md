@@ -166,6 +166,15 @@ It stays until you delete it, with **Export history** and **Delete history**.
 Keep them apart: anyone with both can read the saved values, and there is no key reset.
 **Restore from backup** replaces your stored values, and clears saved decisions, phone approvals and temporary access.
 
+## When your computer cannot confirm you
+
+Some computers have no way to confirm it is you, such as a Linux computer running the AppImage.
+There, Secrets still keeps the sign-ins in **Integrations**, but no new use by your crew can be allowed.
+A notice at the top of the Secrets section says so, and how to change it, such as installing the .deb, .rpm or Arch package.
+**Add secret** and **Move from another tool** are off, and so are **Approves secret uses** in Settings → **Devices**, **Remove** in **Saved decisions** and **Stop approvals**.
+A use you saved with **Always allow** still runs.
+If a phone or Mac already approves secret uses, the section names it: allow each use once from there, and **Add secret** and **Move from another tool** stay on, while saved decisions and approving devices change only on a computer that can confirm you.
+
 ## When Secrets cannot open
 
 If your computer's secret store is locked, Secrets shows **Storage locked**, with **Unlock or check again**.

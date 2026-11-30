@@ -79465,6 +79465,9 @@
         "properties": {
           "shown": {
             "type": "boolean"
+          },
+          "crewOff": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -80091,6 +80094,23 @@
             "enum": [
               "ready",
               "no-confirmation"
+            ]
+          },
+          "allows": {
+            "type": "string",
+            "enum": [
+              "here",
+              "elsewhere",
+              "nowhere"
+            ]
+          },
+          "install": {
+            "type": "string",
+            "enum": [
+              "appimage",
+              "nix",
+              "package",
+              "other"
             ]
           },
           "copied": {
@@ -80824,6 +80844,23 @@
             "enum": [
               "ready",
               "no-confirmation"
+            ]
+          },
+          "allows": {
+            "type": "string",
+            "enum": [
+              "here",
+              "elsewhere",
+              "nowhere"
+            ]
+          },
+          "install": {
+            "type": "string",
+            "enum": [
+              "appimage",
+              "nix",
+              "package",
+              "other"
             ]
           },
           "copied": {
@@ -81835,6 +81872,23 @@
             "enum": [
               "ready",
               "no-confirmation"
+            ]
+          },
+          "allows": {
+            "type": "string",
+            "enum": [
+              "here",
+              "elsewhere",
+              "nowhere"
+            ]
+          },
+          "install": {
+            "type": "string",
+            "enum": [
+              "appimage",
+              "nix",
+              "package",
+              "other"
             ]
           },
           "copied": {
@@ -99771,7 +99825,8 @@
                         "type": "string",
                         "enum": [
                           "secret",
-                          "unavailable"
+                          "unavailable",
+                          "confirmation"
                         ]
                       }
                     },
@@ -99832,6 +99887,10 @@
                         "type": "integer",
                         "minimum": -9007199254740991,
                         "maximum": 9007199254740991
+                      },
+                      "reason": {
+                        "type": "string",
+                        "const": "confirmation"
                       }
                     },
                     "required": [

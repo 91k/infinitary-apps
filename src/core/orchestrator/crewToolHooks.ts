@@ -6,6 +6,7 @@ import { COMPUTER, HOME } from "@shared/deviceNames";
 import type { FmEvent } from "@shared/events";
 import { formatDurationShort } from "@shared/quotaSignals";
 import { isPullRepair, isReleaseCheck } from "@shared/routingPolicy";
+import { type ContractChangeName, contractChange } from "../connection/contractChanges";
 import { protectedPlaces } from "../files/fileReach";
 import type {
   DownloadArtifactInput,
@@ -26,6 +27,7 @@ import {
 } from "../paths";
 import type { PanelPlaceResult } from "../personal/personalExtensions";
 import { renderPlaceText } from "../pi/panelTools";
+import { forOlderComputer } from "../secrets/elsewhere";
 import { followCompletions } from "../session/followCompletions";
 import { APP_TOOL_REQUESTS } from "../session/openReads";
 import {
@@ -60,6 +62,25 @@ import { readerReport, readerReportRefusal } from "./readerData";
 import { servedNewestBody, servedResolutionForTask } from "./readerResolution";
 import type { WakeBody } from "./wakes";
 import { deliverableOf } from "./workShape";
+
+const SECRET_USE_CONFIRMATION = contractChange("secret-use-confirmation");
+
+/**
+ * A task's uses as `machine` reads them: the typed confirmation refusal only
+ * where that computer listed `secret-use-confirmation`, `forOlderComputer`'s
+ * answer otherwise.
+ */
+export function usesForComputer<T extends Pick<SecretUsesElsewhere, "use">>(
+  uses: T,
+  machine: string,
+  machines?: { listsChange?(machine: string, change: ContractChangeName): boolean },
+): T {
+  if (machines?.listsChange?.(machine, SECRET_USE_CONFIRMATION)) return uses;
+  return {
+    ...uses,
+    use: async (computer, input) => forOlderComputer(await uses.use(computer, input)),
+  };
+}
 
 /** The events that are the model writing: a turn at work, never one ending. */
 const MODEL_OUTPUT: ReadonlySet<FmEvent["type"]> = new Set([
@@ -386,7 +407,7 @@ export class CrewToolHooks {
     const machines = this.core.options.machines;
     const { ask, bring, ...rest } = uses;
     return {
-      ...rest,
+      ...usesForComputer(rest, machine, machines),
       ...(ask && machines?.takesSecretAsks?.(machine) ? { ask } : {}),
       // A bring there, likewise, only where that computer's command offers it.
       ...(bring && machines?.takesSecretBrings?.(machine) ? { bring } : {}),

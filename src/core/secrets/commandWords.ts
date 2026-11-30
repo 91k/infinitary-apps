@@ -28,6 +28,18 @@ export const SECRETS_ELSEWHERE_HELP =
   "This task runs on another computer: it can list and show secrets, and a use is requested only by a task on the computer that keeps them. Say so in your report when the work needs one.";
 
 /**
+ * Why no use can be allowed: the computer that keeps Secrets cannot confirm
+ * the captain and no phone or Mac approves secret uses (`secretAllowsWhere`
+ * answers `nowhere`).
+ */
+// i18n-exempt: served to the asking agent, which reads English
+const CANNOT_CONFIRM =
+  "the computer that keeps Secrets cannot confirm the captain, and no phone or Mac approves secret uses";
+// i18n-exempt: served to the asking agent, which reads English
+const REPORT_IT =
+  "Say in your report that the work needs it and that this computer cannot allow its use.";
+
+/**
  * What the crew's pre-check answers beside its typed result (docs/secrets.md,
  * "The crew's pre-check"): host words for each failed check and each saved
  * decision a checked run meets, never a backend's text.
@@ -44,6 +56,8 @@ export const SECRETS_CHECK_WORDS = {
       "The script's #! line names no interpreter that could be checked. Name the interpreter as the program and the script as its first argument.",
     unavailable:
       "Secrets cannot check this run now. Nothing was asked; when the work needs it, say so in your report.",
+    // i18n-exempt: served to the asking agent, which reads English
+    confirmation: `This run passed every check, but ${CANNOT_CONFIRM}, so it cannot be allowed and inject raises no card. Nothing was asked. ${REPORT_IT}`,
   } satisfies Record<UseCheckProblem, string>,
   decision: {
     ask: "This run passed every check. Inject it with its reason to raise the captain's approval card; nothing has been asked yet.",
@@ -52,6 +66,9 @@ export const SECRETS_CHECK_WORDS = {
     never:
       "This run passed every check, but a saved decision never gives a secret it names: inject is refused. When the work needs it, say so in your report.",
   } satisfies Record<Exclude<UseCheck, { problem: UseCheckProblem }>["decision"], string>,
+  /** Beside an inject that answered unavailable because no allow can be carried out here. */
+  // i18n-exempt: served to the asking agent, which reads English
+  cannotConfirm: `Nothing was asked: ${CANNOT_CONFIRM}, so this run cannot be allowed. ${REPORT_IT}`,
   /** Beside an inject that answered unavailable: no card was raised. */
   refused: `Nothing was asked: this request did not pass its checks. Run \`${SECRETS_COMMAND} check\` with the same --env and program to see which one, then inject again with a new --id.`,
 } as const;
@@ -76,6 +93,9 @@ export const SECRET_ASK_WORDS = {
   kept: "Already kept under that name and place: use its reference. Nothing was asked.",
   notOffered:
     "Secrets is not offered on this computer, so nothing was asked. Say so in your report.",
+  /** No crewmate could use a secret kept here (docs/secrets.md, "On a computer that cannot confirm you"). */
+  // i18n-exempt: served to the asking agent, which reads English
+  cannotConfirm: `Nothing was asked: ${CANNOT_CONFIRM}, so no crewmate could use a secret kept there. ${REPORT_IT}`,
   /** A task on a computer that runs work whose command takes uses but no ask (no `secret-asks-elsewhere`). */
   notHere:
     "Asking to keep a secret is not offered on this computer, so nothing was asked. Name the secret and its place in your report so the first mate can ask for it.",
@@ -95,6 +115,9 @@ export const SECRET_BRING_WORDS = {
     "Infinitary's own card asks the captain to bring them. End the turn: what was kept, by name and reference, reaches this task once through its inbox. You never receive a value.",
   notOffered:
     "Secrets is not offered on this computer, so nothing was asked. Say so in your report.",
+  /** No crewmate could use what a bring keeps (docs/secrets.md, "On a computer that cannot confirm you"). */
+  // i18n-exempt: served to the asking agent, which reads English
+  cannotConfirm: `Nothing was asked: ${CANNOT_CONFIRM}, so no crewmate could use what a bring keeps. ${REPORT_IT}`,
   /** A task on a computer that runs work whose app or home cannot carry a bring (no `secret-brings-elsewhere`). */
   notHere:
     "Bringing secrets is offered only to a task on the computer that keeps them, so nothing was asked. Name the tool and the secrets in your report so the first mate can start a task there.",

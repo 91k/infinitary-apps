@@ -183,6 +183,12 @@ type ShellCore = {
    */
   secretsShown: boolean;
   /**
+   * Whether no crewmate's use that needs a new approval can be allowed here (`secretsCrewOff`,
+   * docs/secrets.md, "On a computer that cannot confirm you"), as
+   * `inf:secrets:shown` answers it: Move from another tool's command is off.
+   */
+  secretsCrewOff: boolean;
+  /**
    * Reads the stage again from the Mac this one controls, after a gap it
    * could not replay (that Mac restarted, or this one was away too long),
    * settling once the cards, their threads, the board, the release notes,
@@ -241,11 +247,17 @@ function readDevicesShown(): void {
     .catch(() => {});
 }
 
-/** Whether Settings -> Secrets is offered (`inf:secrets:shown`); unanswered, the last known stays. */
+/**
+ * Whether Settings -> Secrets is offered, and whether the crew's part is off
+ * (`inf:secrets:shown`), at start and on each Secrets change; unanswered, the
+ * last known stays.
+ */
 function readSecretsShown(): void {
   void window.infinitary.secrets
     .shown()
-    .then(({ shown }) => useShellStore.setState({ secretsShown: shown }))
+    .then(({ shown, crewOff }) =>
+      useShellStore.setState({ secretsShown: shown, secretsCrewOff: crewOff ?? false }),
+    )
     .catch(() => {});
 }
 
@@ -326,6 +338,7 @@ export const useShellStore = create<ShellState>()((set, get) => ({
   linkReturns: 0,
   devicesShown: false,
   secretsShown: false,
+  secretsCrewOff: false,
   applyThisMac: (thisMac) => {
     const before = get().thisMac;
     set({ thisMac });
@@ -459,6 +472,7 @@ export const useShellStore = create<ShellState>()((set, get) => ({
       .catch(() => {});
     // What's new reads the notes the app showed (docs/release-notes.md).
     window.infinitary.releaseNotes.onChange((releaseNotes) => set({ releaseNotes }));
+    window.infinitary.secrets.onChange(readSecretsShown);
     void readReleaseNotes();
     // The graphics gate: no card or adapter where the model runs means the
     // voice affordance hides entirely.

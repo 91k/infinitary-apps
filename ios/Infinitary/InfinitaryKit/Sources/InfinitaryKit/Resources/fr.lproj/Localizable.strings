@@ -4061,7 +4061,17 @@
 "settingsSecretsCopyUnavailable" = "Secrets n’a pas pu copier cette valeur. Rien n’a été copié.";
 "settingsSecretsCopyUnknown" = "Secrets n’a pas pu savoir si la valeur est arrivée dans le presse-papiers. Copiez autre chose pour remplacer ce qui s’y trouve.";
 "settingsSecretsCopyValue" = "Copier la valeur";
+"settingsSecretsCrewElsewhere" = "Cet ordinateur ne peut pas confirmer que c’est vous : autorisez donc chaque utilisation d’un équipier une fois depuis %1$@. Les décisions enregistrées et les appareils qui approuvent ne changent que là où il peut confirmer que c’est vous.";
+"settingsSecretsCrewOffAppImage" = "Installez Infinitary depuis le paquet .deb (Ubuntu, Debian), .rpm (Fedora) ou Arch plutôt que l’AppImage : chacun installe cette confirmation.";
+"settingsSecretsCrewOffBody" = "Il ne peut pas confirmer que c’est vous, ce qu’exige l’autorisation d’une utilisation. Les utilisations enregistrées avec Toujours autoriser s’exécutent toujours, ce que vous conservez ici reste, et vos connexions dans Intégrations continuent de fonctionner.";
+"settingsSecretsCrewOffNix" = "Installez Infinitary dans la configuration système de NixOS plutôt que dans un profil utilisateur : cela installe la confirmation.";
+"settingsSecretsCrewOffNote" = "Désactivé tant que cet ordinateur ne peut pas confirmer que c’est vous";
+"settingsSecretsCrewOffOther" = "Lancez Infinitary depuis votre propre session de bureau ouverte, où il peut confirmer que c’est vous.";
+"settingsSecretsCrewOffPackage" = "Réinstallez le paquet d’Infinitary, ou démarrez polkit, dont cette confirmation a besoin.";
+"settingsSecretsCrewOffTitle" = "Cet ordinateur ne peut pas autoriser de nouvelles utilisations de secrets";
+"settingsSecretsCustodyLinux" = "Conservés sur cet ordinateur. Votre équipage ne les utilise qu’avec votre accord, mais tout programme que vous lancez peut y accéder tant que le trousseau de secrets de votre système est déverrouillé.";
 "settingsSecretsCustodyMac" = "Conservés sur cet ordinateur. Votre équipage les utilise sans jamais les voir, sauf si vous en copiez un.";
+"settingsSecretsCustodySignIns" = "Conservés sur cet ordinateur pour vos connexions dans Intégrations.";
 "settingsSecretsDeleteHistory" = "Supprimer l’historique";
 "settingsSecretsDeviceCode" = "Code %1$@";
 "settingsSecretsEndAllowance" = "Mettre fin à l’accès";
@@ -4079,6 +4089,7 @@
 "settingsSecretsMove" = "Importer d’un autre outil";
 "settingsSecretsMoveDraft" = "Avec un seul équipier sur votre propre ordinateur, importez mes secrets dans Infinitary depuis ";
 "settingsSecretsNamePlaceholder" = "Par exemple, Déploiement du site web";
+"settingsSecretsNewRefused" = "Cet ordinateur ne peut pas confirmer que c’est vous, donc aucun équipier ne pourrait utiliser un nouveau secret. Rien n’a été conservé.";
 "settingsSecretsNoExport" = "Aucune exportation enregistrée.";
 "settingsSecretsNoHistory" = "Aucun historique enregistré.";
 "settingsSecretsNoReveal" = "La valeur reste masquée après l’enregistrement. Seule une utilisation approuvée la reçoit, sauf si vous la copiez vous-même.";

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
+import { secretAllowsWhere } from "./approvalCard";
 import {
   type FreshAuthentication,
   LocalApprovals,
@@ -21,7 +22,6 @@ import { type HistoryItem, type JournalEntry, type JournalSnapshot, UseJournal }
 import { ReadAccess, type ReadPermission, SHORT_READ_SECONDS, SHORT_READ_USES } from "./readAccess";
 import {
   elsewhereOperation,
-  keepsHostVariable,
   type PreparedRecipient,
   prepareRecipient,
   type RecipientFacts,
@@ -46,8 +46,10 @@ import {
   type ElsewhereCheck,
   type ElsewhereUse,
   type EndedUseReceipt,
+  elsewhereInjection,
   type Injection,
   inputDigest,
+  type Prepared,
   type PreparedUse,
   type SecretReference,
   type SecretsBackend,
@@ -310,7 +312,7 @@ export class ProtectedSecrets implements SecretsBackend {
     request: string,
     _expires: number,
     asker?: UseAsker,
-  ): Promise<PreparedUse | undefined> {
+  ): Promise<Prepared> {
     return this.prepareProgram(input, request, undefined, asker);
   }
 
@@ -319,7 +321,7 @@ export class ProtectedSecrets implements SecretsBackend {
     input: Injection,
     request: string,
     capture: { limitMs: number; authorized(): boolean; receive(output: SourceOutput): void },
-  ): Promise<PreparedUse | undefined> {
+  ): Promise<Prepared> {
     if (!validInjection(input)) return undefined;
     return this.prepareProgram(input, request, capture);
   }
@@ -329,7 +331,7 @@ export class ProtectedSecrets implements SecretsBackend {
     request: string,
     capture?: { limitMs: number; authorized(): boolean; receive(output: SourceOutput): void },
     asker?: UseAsker,
-  ): Promise<PreparedUse | undefined> {
+  ): Promise<Prepared> {
     if (this.recovering || this.retired) return undefined;
     const ready = this.ready;
     if (!ready || !input.cwd || !(await this.custodyCurrent())) return undefined;
@@ -418,11 +420,7 @@ export class ProtectedSecrets implements SecretsBackend {
    * after its last authorization check. The computer checks its bound facts
    * again right before the program starts.
    */
-  async prepareElsewhere(
-    use: ElsewhereUse,
-    request: string,
-    _expires: number,
-  ): Promise<PreparedUse | undefined> {
+  async prepareElsewhere(use: ElsewhereUse, request: string, _expires: number): Promise<Prepared> {
     if (this.recovering || this.retired) return undefined;
     const ready = this.ready;
     const input = elsewhereInjection(use);
@@ -474,7 +472,7 @@ export class ProtectedSecrets implements SecretsBackend {
     freshOnly = false,
     asker?: UseAsker,
     allowance?: TaskUse,
-  ): Promise<PreparedUse | undefined> {
+  ): Promise<Prepared> {
     const refs = entries.map((entry) => entry.ref);
     const authority = ready.authority.authority;
     const saved = ready.authority.evaluate(refs, recipient.operations);
@@ -490,6 +488,9 @@ export class ProtectedSecrets implements SecretsBackend {
         : covered
           ? { effect: "allow", matched: [] }
           : saved;
+    // Only the captain's card could allow it, and no allow can be carried out here.
+    if (evaluation.effect === "ask" && (await secretAllowsWhere(this)) === "nowhere")
+      return recipient.dispose().then(() => ({ refused: "confirmation" }));
     const versions = entries.map(({ ref, version, revision }) => ({ ref, version, revision }));
     const digest = sha256(
       canonical({
@@ -1142,6 +1143,7 @@ export class ProtectedSecrets implements SecretsBackend {
    * anything. A failure names which check, never a path or a value; an
    * unknown and a hidden secret answer alike. `asker` is the task whose
    * channel asked, so the decision it reads is the one its request would meet.
+   * It refuses what `offerUse` would.
    */
   async check(input: UseCheckInput, asker?: UseAsker): Promise<UseCheck> {
     if (this.recovering || this.retired) return { problem: "unavailable" };
@@ -1150,9 +1152,8 @@ export class ProtectedSecrets implements SecretsBackend {
     if (!input.cwd) return { problem: "folder" };
     if (!validInjection({ ...input, id: "check", reason: "Check before asking" }))
       return { problem: "variable" };
-    const refs = [...new Set(Object.values(input.env))].sort();
-    for (const ref of refs)
-      if (!(await ready.vault.entry(ref))?.discoverable) return { problem: "secret" };
+    const entries = await this.crewEntries(ready, input.env);
+    if (!entries) return { problem: "secret" };
     const runDir = join(this.options.dir, "runs", `check-${randomUUID()}`);
     const place = asker ? this.options.workingCopy?.(asker.task) : undefined;
     try {
@@ -1164,8 +1165,13 @@ export class ProtectedSecrets implements SecretsBackend {
       if (!recipient) return { problem: "unavailable" };
       if ("refused" in recipient) return { problem: recipient.refused };
       const { facts } = recipient;
+      const refs = entries.map((entry) => entry.ref);
+      const decision = ready.authority.evaluate(refs, recipient.operations).effect;
+      const held = decision !== "ask" || this.allowanceFor(ready, asker, entries, recipient);
+      if (!held && (await secretAllowsWhere(this)) === "nowhere")
+        return { problem: "confirmation" };
       return {
-        decision: ready.authority.evaluate(refs, recipient.operations).effect,
+        decision,
         program: facts.executable.path,
         ...(facts.interpreter ? { interpreter: facts.interpreter.path } : {}),
         files: facts.inputs.map((file) => file.path),
@@ -1777,23 +1783,4 @@ export class ProtectedSecrets implements SecretsBackend {
 
 function preparedSecret({ ref, label, version, environment }: VaultEntry): PreparedSecret {
   return { ref, label, version, ...(environment !== undefined ? { environment } : {}) };
-}
-
-/**
- * The request a run elsewhere stands for, checked as a request here is: no
- * variable a recipient keeps from its computer or a launcher controls, and
- * facts that name each variable and argument as the injection would.
- */
-function elsewhereInjection(use: ElsewhereUse): Injection | undefined {
-  const input: Injection = {
-    id: use.id,
-    reason: use.reason,
-    env: { ...use.facts.env },
-    argv: [...use.facts.argv],
-    cwd: use.facts.cwd,
-  };
-  if (!validInjection(input)) return undefined;
-  if (Object.keys(input.env).some((name) => keepsHostVariable(name))) return undefined;
-  if (use.facts.delivery !== "environment") return undefined;
-  return input;
 }

@@ -49,6 +49,7 @@ const HOME: RefusalState = {
   thisMac: null,
   devicesShown: true,
   secretsShown: true,
+  secretsCrewOff: false,
   pendingCardActions: {},
   lastTurn: { you: "Is it done?", reply: { text: "Not yet." } },
 };
@@ -155,6 +156,17 @@ describe("why a window command cannot run now", () => {
   it("refuses Open Secrets in a build without protected storage", () => {
     expect(commandRefusal("settings.secrets", { ...HOME, secretsShown: false }, CLEAR)).toBe(
       "Secrets is not in this build",
+    );
+  });
+
+  // INF-7715's plan, the captain's pick "turn off the crew's part and say why":
+  // the keyboard's Move from another tool stays off with the button's reason.
+  it("refuses Move from another tool where this computer cannot confirm the person", () => {
+    expect(commandRefusal("secrets.move", { ...HOME, secretsCrewOff: true }, CLEAR)).toBe(
+      "Off until this computer can confirm it is you",
+    );
+    expect(commandRefusal("secrets.move", HOME, CLEAR)).not.toBe(
+      "Off until this computer can confirm it is you",
     );
   });
 

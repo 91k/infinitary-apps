@@ -26,6 +26,7 @@ import {
   updateThereWords,
   waitsForUpdate,
 } from "../devices/viewWords";
+import { secretsMoveRefusal } from "../settings/secretsMove";
 import { mainMessageRefusal } from "./composer";
 import {
   cardFindable,
@@ -65,6 +66,7 @@ export type RefusalState = Pick<
   | "thisMac"
   | "devicesShown"
   | "secretsShown"
+  | "secretsCrewOff"
   | "pendingCardActions"
   | "lastTurn"
 > &
@@ -472,6 +474,7 @@ const REFUSALS: Readonly<
   "secrets.move": (s) =>
     refusedOnAView(m.refuseSecretsTab)(s) ??
     (s.secretsShown ? null : m.refuseSecretsIsNotInThisBuild()) ??
+    secretsMoveRefusal(s) ??
     mainMessageRefusal(s),
   "automation.pause-all": () => null,
   // This window's own music, wherever the first mate lives.

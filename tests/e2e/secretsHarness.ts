@@ -42,6 +42,11 @@ export type SecretsJourney = {
   custody: DisposableCustody;
   core: Core;
   confirmation: boolean;
+  /**
+   * Whether the system can confirm the person at all (`FreshAuthentication.available`):
+   * false stands in for a Linux AppImage install, which has no polkit action.
+   */
+  canConfirm: boolean;
   confirmations: number;
   /**
    * Copy value's stand-in clipboard writer (docs/secrets.md, "Copying a
@@ -134,7 +139,7 @@ export async function secretsEntry(
         import { readSecretRecoveryFiles, saveSecretRecoveryFiles } from './src/main/host/secretRecoveryFiles';
         installMainProcessErrorHandlers();
         app.setAppPath(${JSON.stringify(root)});
-        const fixture = { custody: disposableCustody(), confirmation: true, confirmations: 0, core: null, httpBroker: httpSecretBroker,
+        const fixture = { custody: disposableCustody(), confirmation: true, canConfirm: true, confirmations: 0, core: null, httpBroker: httpSecretBroker,
           clipboard: { held: null, writes: 0, clears: 0 },
           recovery: { archive: ${JSON.stringify(join(dir, "fixture-archive"))}, key: ${JSON.stringify(join(dir, "fixture-key"))}, cancel: false }
         };
@@ -154,7 +159,7 @@ export async function secretsEntry(
               chooseRestore: async () => fixture.recovery.cancel ? undefined : readSecretRecoveryFiles(fixture.recovery)
             },
             authentication: {
-              available: async () => true,
+              available: async () => fixture.canConfirm,
               confirm: async () => { fixture.confirmations += 1; return fixture.confirmation; }
             },
             clipboard: {

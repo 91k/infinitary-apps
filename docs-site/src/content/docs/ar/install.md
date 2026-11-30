@@ -1,5 +1,5 @@
 ---
-source: a8386567e2fc7990
+source: 7d5e8f937191909c
 title: التثبيت
 description: نزّل الإصدار المستقر من Infinitary لـ Mac أو Linux أو Windows، أو اطلب دعوة خاصة إلى TestFlight لـ iPhone وiPad.
 ---
@@ -18,6 +18,7 @@ description: نزّل الإصدار المستقر من Infinitary لـ Mac أ�
 اختر حزمة **.deb** لـ Ubuntu أو Debian، أو حزمة **.rpm** لـ Fedora، وافتحها بمثبّت البرامج في نظامك.
 لـ Arch أو Omarchy، استخدم وصفة حزمة Arch؛ ولـ NixOS، استخدم وصفة Nix.
 على أنظمة Linux الأخرى بمعالج x64، نزّل **AppImage**، واسمح بتشغيله كبرنامج من خصائص الملف، ثم افتحه.
+لا يتيح AppImage لحاسوبك التأكد من أنك أنت، لذا لا يمكن السماح باستخدام طاقمك للأسرار هناك إلا من هاتف أو Mac يوافق عليه؛ أما حزم .deb و.rpm وArch فتتأكد منك على الحاسوب نفسه.
 
 ## على Windows {#on-windows}
 

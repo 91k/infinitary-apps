@@ -206,6 +206,13 @@ export const secretQuestionSchema = z.strictObject({
   confirm: z.strictObject({ label: z.string(), pass: z.string() }),
   keep: z.strictObject({ label: z.string(), pass: z.string() }),
 });
+/**
+ * How this app was installed, as the reason a computer cannot confirm the
+ * person names it: a Linux AppImage or an install Infinitary cannot name, a
+ * NixOS user profile, a deb, rpm or Arch package, or any other run.
+ */
+export const SECRETS_INSTALLS = ["appimage", "nix", "package", "other"] as const;
+export type SecretsInstall = (typeof SECRETS_INSTALLS)[number];
 export const secretsViewSchema = z.strictObject({
   availability: z.enum([
     "not-enabled",
@@ -242,6 +249,16 @@ export const secretsViewSchema = z.strictObject({
    * older home, and then no row offers Copy value.
    */
   copy: z.enum(["ready", "no-confirmation"]).optional(),
+  /**
+   * Where a crewmate's use of a secret can be allowed (`secretAllowsWhere`,
+   * docs/secrets.md, "On a computer that cannot confirm you"): `here` with this
+   * computer's own confirmation, `elsewhere` only once from an enrolled phone
+   * or Mac, `nowhere` when neither can, and then the crew's part is off.
+   * Absent while storage is not open, or from an older home.
+   */
+  allows: z.enum(["here", "elsewhere", "nowhere"]).optional(),
+  /** How this app was installed, which names the way out beside `allows`. */
+  install: z.enum(SECRETS_INSTALLS).optional(),
   /**
    * The value Copy value last put on the clipboard, while Infinitary still
    * means to clear it: its secret and when it clears. `concealed` is false
@@ -509,6 +526,57 @@ export const SECRET_COPY_WORDS = {
   },
 };
 
+/**
+ * Whether Secrets keeps what it holds here but no crewmate's use that needs a
+ * new approval can be allowed: it can write, cannot confirm the person and
+ * has no approving phone or Mac. A use a saved Allow or the task's own
+ * allowance covers still runs (docs/secrets.md, "On a computer that cannot
+ * confirm you").
+ */
+export function secretsCrewOff(view: Pick<SecretsView, "availability" | "allows">): boolean {
+  return (
+    (view.availability === "available" || view.availability === "uninitialized") &&
+    view.allows === "nowhere"
+  );
+}
+
+/**
+ * Settings' words where the crew's part of Secrets is off or limited because
+ * this computer cannot confirm the person (docs/secrets.md, "On a computer
+ * that cannot confirm you").
+ */
+export const SECRETS_CREW_OFF_WORDS = {
+  get title() {
+    return m.settingsSecretsCrewOffTitle();
+  },
+  get body() {
+    return m.settingsSecretsCrewOffBody();
+  },
+  /** The way out, by how this app was installed. */
+  wayOut: (install: SecretsInstall | undefined) =>
+    install === "nix"
+      ? m.settingsSecretsCrewOffNix()
+      : install === "package"
+        ? m.settingsSecretsCrewOffPackage()
+        : install === "appimage"
+          ? m.settingsSecretsCrewOffAppImage()
+          : m.settingsSecretsCrewOffOther(),
+  /** Beside each control that needs this computer's confirmation. */
+  get note() {
+    return m.settingsSecretsCrewOffNote();
+  },
+  /** With an enrolled phone or Mac, which can still allow each use once. */
+  elsewhere: (devices: string) => m.settingsSecretsCrewElsewhere({ devices }),
+  /** The custody line while no crewmate's use can be newly allowed; saved Allows still run. */
+  get custody() {
+    return m.settingsSecretsCustodySignIns();
+  },
+  /** The controller's answer to a new secret it refused. */
+  get refused() {
+    return m.settingsSecretsNewRefused();
+  },
+};
+
 export const SECRETS_WORDS = {
   title: "Secrets",
   protected: "Protected secrets",
@@ -522,9 +590,7 @@ export const SECRETS_WORDS = {
    * sees a value.
    */
   custody: (mac: boolean) =>
-    mac
-      ? m.settingsSecretsCustodyMac()
-      : "Kept on this computer. Your crew uses them only with your approval, but any program you run can reach them while your system's secret store is unlocked.",
+    mac ? m.settingsSecretsCustodyMac() : m.settingsSecretsCustodyLinux(),
   disabled: "Protected storage is not enabled in this build.",
   unavailable: "Secrets could not open its protected storage. No access was granted.",
   stale: "This secret changed. Read its current version before replacing it.",

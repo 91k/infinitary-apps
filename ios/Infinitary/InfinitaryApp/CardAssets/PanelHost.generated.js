@@ -97819,6 +97819,250 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Copy value`;
   }
+  function settingsSecretsCrewElsewhere(input2) {
+    const devices = input2.devices;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يستطيع هذا الحاسوب التأكد من أنك أنت، لذا اسمح بكل استخدام لفرد الطاقم مرة واحدة من ${devices}. لا تتغير القرارات المحفوظة والأجهزة الموافِقة إلا حيث يمكن التأكد من أنك أنت.`;
+      case "de":
+        return `Dieser Computer kann nicht bestätigen, dass du es bist, darum erlaube jede Nutzung eines Crewmitglieds einmal von ${devices} aus. Gespeicherte Entscheidungen und freigebende Geräte ändern sich nur dort, wo er dich bestätigen kann.`;
+      case "es":
+        return `Esta computadora no puede confirmar que eres tú, así que permite cada uso de un tripulante una vez desde ${devices}. Las decisiones guardadas y los dispositivos que aprueban solo cambian donde puede confirmar que eres tú.`;
+      case "fr":
+        return `Cet ordinateur ne peut pas confirmer que c’est vous : autorisez donc chaque utilisation d’un équipier une fois depuis ${devices}. Les décisions enregistrées et les appareils qui approuvent ne changent que là où il peut confirmer que c’est vous.`;
+      case "ja":
+        return `このコンピュータではご本人の確認ができないため、乗組員の使用はそれぞれ${devices}から1回ずつ許可してください。保存された判断と承認するデバイスは、ご本人を確認できる場所でのみ変更できます。`;
+      case "ko":
+        return `이 컴퓨터는 본인인지 확인할 수 없으니, 선원의 사용은 각각 ${devices}에서 한 번씩 허용하세요. 저장한 결정과 승인하는 기기는 본인을 확인할 수 있는 곳에서만 바뀌어요.`;
+      case "pt-BR":
+        return `Este computador não consegue confirmar que é você, então permita cada uso de um tripulante uma vez a partir de ${devices}. Decisões salvas e dispositivos que aprovam só mudam onde ele consegue confirmar que é você.`;
+      case "zh-Hans":
+        return `这台电脑无法确认是你本人，所以请从 ${devices} 逐次允许船员的每次使用。已保存的决定和批准设备只能在能确认你本人的地方更改。`;
+      case "zh-Hant":
+        return `這台電腦無法確認是你本人，所以請從 ${devices} 逐次允許船員的每次使用。保存的決定和核准裝置只能在能確認你本人的地方變更。`;
+      case "en-XA":
+        return `[Ţĥîš çöɱþûţéŕ çáññöţ çöñƒîŕɱ îţ îš ýöû, šö áļļöŵ éáçĥ çŕéŵɱáţé'š ûšé öñçé ƒŕöɱ ${devices}. Šáṽéð ðéçîšîöñš áñð áþþŕöṽîñĝ ðéṽîçéš çĥáñĝé öñļý ŵĥéŕé îţ çáñ çöñƒîŕɱ ýöû. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This computer cannot confirm it is you, so allow each crewmate's use once from ‬${devices}‮. Saved decisions and approving devices change only where it can confirm you.‬`;
+    }
+    return `This computer cannot confirm it is you, so allow each crewmate's use once from ${devices}. Saved decisions and approving devices change only where it can confirm you.`;
+  }
+  function settingsSecretsCrewOffAppImage() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `ثبّت Infinitary من حزمة ‎.deb (Ubuntu وDebian) أو ‎.rpm (Fedora) أو حزمة Arch بدلًا من AppImage: كل منها يثبّت هذا التأكيد.`;
+      case "de":
+        return `Installiere Infinitary aus dem .deb- (Ubuntu, Debian), .rpm- (Fedora) oder Arch-Paket statt aus dem AppImage: Jedes davon installiert diese Bestätigung.`;
+      case "es":
+        return `Instala Infinitary desde el paquete .deb (Ubuntu, Debian), .rpm (Fedora) o de Arch en lugar de la AppImage: cada uno instala esa confirmación.`;
+      case "fr":
+        return `Installez Infinitary depuis le paquet .deb (Ubuntu, Debian), .rpm (Fedora) ou Arch plutôt que l’AppImage : chacun installe cette confirmation.`;
+      case "ja":
+        return `AppImageではなく、.deb（Ubuntu、Debian）、.rpm（Fedora）またはArchのパッケージからInfinitaryを入れてください。どれもこの確認を入れます。`;
+      case "ko":
+        return `AppImage 대신 .deb(Ubuntu, Debian), .rpm(Fedora) 또는 Arch 패키지로 Infinitary를 설치하세요. 모두 이 확인을 설치해요.`;
+      case "pt-BR":
+        return `Instale o Infinitary pelo pacote .deb (Ubuntu, Debian), .rpm (Fedora) ou do Arch em vez do AppImage: cada um instala essa confirmação.`;
+      case "zh-Hans":
+        return `请改用 .deb（Ubuntu、Debian）、.rpm（Fedora）或 Arch 安装包安装 Infinitary，而不是 AppImage：它们都会安装这项确认。`;
+      case "zh-Hant":
+        return `請改用 .deb（Ubuntu、Debian）、.rpm（Fedora）或 Arch 安裝套件安裝 Infinitary，而不是 AppImage：它們都會安裝這項確認。`;
+      case "en-XA":
+        return `[Îñšţáļļ Îñƒîñîţáŕý ƒŕöɱ ţĥé .ðéƀ (Ûƀûñţû, Ðéƀîáñ), .ŕþɱ (Ƒéðöŕá) öŕ Åŕçĥ þáçķáĝé îñšţéáð öƒ ţĥé ÅþþÎɱáĝé: éáçĥ îñšţáļļš ţĥáţ çöñƒîŕɱáţîöñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Install Infinitary from the .deb (Ubuntu, Debian), .rpm (Fedora) or Arch package instead of the AppImage: each installs that confirmation.‬`;
+    }
+    return `Install Infinitary from the .deb (Ubuntu, Debian), .rpm (Fedora) or Arch package instead of the AppImage: each installs that confirmation.`;
+  }
+  function settingsSecretsCrewOffBody() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يستطيع التأكد من أنك أنت، والسماح بأي استخدام يحتاج إلى ذلك. الاستخدامات التي حفظتها بـ«السماح دائمًا» تظل تعمل، وما تحفظه هنا يبقى، وتسجيلات دخولك في التكاملات تظل تعمل.`;
+      case "de":
+        return `Er kann nicht bestätigen, dass du es bist, und eine Nutzung zu erlauben braucht das. Nutzungen, die du mit Immer erlauben gespeichert hast, laufen weiter, was du hier aufbewahrst, bleibt, und deine Anmeldungen unter Integrationen funktionieren weiter.`;
+      case "es":
+        return `No puede confirmar que eres tú, y permitir un uso lo necesita. Los usos que guardaste con Permitir siempre siguen ejecutándose, lo que guardes aquí se queda, y tus inicios de sesión en Integraciones siguen funcionando.`;
+      case "fr":
+        return `Il ne peut pas confirmer que c’est vous, ce qu’exige l’autorisation d’une utilisation. Les utilisations enregistrées avec Toujours autoriser s’exécutent toujours, ce que vous conservez ici reste, et vos connexions dans Intégrations continuent de fonctionner.`;
+      case "ja":
+        return `このコンピュータはご本人の確認ができず、使用の許可にはその確認が必要です。「常に許可」で保存した使用は引き続き実行され、ここに保管したものは残り、連携のサインインも引き続き使えます。`;
+      case "ko":
+        return `이 컴퓨터는 본인인지 확인할 수 없는데, 사용을 허용하려면 이 확인이 필요해요. 항상 허용으로 저장한 사용은 계속 실행되고, 여기에 보관한 것은 그대로 남으며, 연동의 로그인은 계속 작동해요.`;
+      case "pt-BR":
+        return `Ele não consegue confirmar que é você, e permitir um uso precisa disso. Usos que você salvou com Sempre permitir continuam rodando, o que você guarda aqui continua, e seus logins em Integrações continuam funcionando.`;
+      case "zh-Hans":
+        return `它无法确认是你本人，而允许使用需要这项确认。你用“始终允许”保存的使用仍会运行，你在这里保存的内容会保留，集成中的登录也照常可用。`;
+      case "zh-Hant":
+        return `它無法確認是你本人，而允許使用需要這項確認。你用「一律允許」儲存的使用仍會執行，你在這裡保存的內容會保留，整合中的登入也照常可用。`;
+      case "en-XA":
+        return `[Îţ çáññöţ çöñƒîŕɱ îţ îš ýöû, ŵĥîçĥ áļļöŵîñĝ á ûšé ñééðš. Ûšéš ýöû šáṽéð ŵîţĥ Åļŵáýš áļļöŵ šţîļļ ŕûñ, ŵĥáţ ýöû ķééþ ĥéŕé šţáýš, áñð ýöûŕ šîĝñ-îñš îñ Îñţéĝŕáţîöñš ķééþ ŵöŕķîñĝ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮It cannot confirm it is you, which allowing a use needs. Uses you saved with Always allow still run, what you keep here stays, and your sign-ins in Integrations keep working.‬`;
+    }
+    return `It cannot confirm it is you, which allowing a use needs. Uses you saved with Always allow still run, what you keep here stays, and your sign-ins in Integrations keep working.`;
+  }
+  function settingsSecretsCrewOffNix() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `ثبّت Infinitary في إعدادات نظام NixOS بدلًا من ملف تعريف المستخدم: هذا يثبّت التأكيد.`;
+      case "de":
+        return `Installiere Infinitary in deiner NixOS-Systemkonfiguration statt in einem Benutzerprofil: Das installiert die Bestätigung.`;
+      case "es":
+        return `Instala Infinitary en la configuración del sistema de NixOS en lugar de un perfil de usuario: así se instala la confirmación.`;
+      case "fr":
+        return `Installez Infinitary dans la configuration système de NixOS plutôt que dans un profil utilisateur : cela installe la confirmation.`;
+      case "ja":
+        return `ユーザープロファイルではなく、NixOSのシステム設定にInfinitaryを入れてください。そうすると確認が入ります。`;
+      case "ko":
+        return `사용자 프로필 대신 NixOS 시스템 구성에 Infinitary를 설치하세요. 그러면 확인이 설치돼요.`;
+      case "pt-BR":
+        return `Instale o Infinitary na configuração do sistema do NixOS em vez de um perfil de usuário: isso instala a confirmação.`;
+      case "zh-Hans":
+        return `请把 Infinitary 安装在 NixOS 系统配置中，而不是用户配置文件中：这样会安装这项确认。`;
+      case "zh-Hant":
+        return `請把 Infinitary 安裝在 NixOS 系統設定中，而不是使用者設定檔中：這樣會安裝這項確認。`;
+      case "en-XA":
+        return `[Îñšţáļļ Îñƒîñîţáŕý îñ ýöûŕ ÑîẋÖŠ šýšţéɱ çöñƒîĝûŕáţîöñ îñšţéáð öƒ á ûšéŕ þŕöƒîļé: ţĥáţ îñšţáļļš ţĥé çöñƒîŕɱáţîöñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Install Infinitary in your NixOS system configuration instead of a user profile: that installs the confirmation.‬`;
+    }
+    return `Install Infinitary in your NixOS system configuration instead of a user profile: that installs the confirmation.`;
+  }
+  function settingsSecretsCrewOffNote() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `متوقف حتى يستطيع هذا الحاسوب التأكد من أنك أنت`;
+      case "de":
+        return `Aus, bis dieser Computer bestätigen kann, dass du es bist`;
+      case "es":
+        return `Desactivado hasta que esta computadora pueda confirmar que eres tú`;
+      case "fr":
+        return `Désactivé tant que cet ordinateur ne peut pas confirmer que c’est vous`;
+      case "ja":
+        return `このコンピュータでご本人の確認ができるまでオフです`;
+      case "ko":
+        return `이 컴퓨터가 본인인지 확인할 수 있을 때까지 꺼져 있어요`;
+      case "pt-BR":
+        return `Desativado até que este computador consiga confirmar que é você`;
+      case "zh-Hans":
+        return `在这台电脑能确认是你本人之前保持关闭`;
+      case "zh-Hant":
+        return `在這台電腦能確認是你本人之前保持關閉`;
+      case "en-XA":
+        return `[Öƒƒ ûñţîļ ţĥîš çöɱþûţéŕ çáñ çöñƒîŕɱ îţ îš ýöû ~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Off until this computer can confirm it is you‬`;
+    }
+    return `Off until this computer can confirm it is you`;
+  }
+  function settingsSecretsCrewOffOther() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `شغّل Infinitary من جلسة سطح المكتب التي سجّلت الدخول إليها بنفسك، حيث يستطيع التأكد من أنك أنت.`;
+      case "de":
+        return `Starte Infinitary aus deiner eigenen angemeldeten Desktop-Sitzung, wo es bestätigen kann, dass du es bist.`;
+      case "es":
+        return `Abre Infinitary desde tu propia sesión de escritorio iniciada, donde puede confirmar que eres tú.`;
+      case "fr":
+        return `Lancez Infinitary depuis votre propre session de bureau ouverte, où il peut confirmer que c’est vous.`;
+      case "ja":
+        return `ご本人の確認ができるよう、サインイン済みのご自身のデスクトップセッションからInfinitaryを起動してください。`;
+      case "ko":
+        return `본인인지 확인할 수 있도록, 로그인한 본인의 데스크톱 세션에서 Infinitary를 시작하세요.`;
+      case "pt-BR":
+        return `Abra o Infinitary pela sua própria sessão de desktop conectada, onde ele consegue confirmar que é você.`;
+      case "zh-Hans":
+        return `请从你自己已登录的桌面会话启动 Infinitary，在那里它可以确认是你本人。`;
+      case "zh-Hant":
+        return `請從你自己已登入的桌面工作階段啟動 Infinitary，在那裡它可以確認是你本人。`;
+      case "en-XA":
+        return `[Šţáŕţ Îñƒîñîţáŕý ƒŕöɱ ýöûŕ öŵñ šîĝñéð-îñ ðéšķţöþ šéššîöñ, ŵĥéŕé îţ çáñ çöñƒîŕɱ îţ îš ýöû. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Start Infinitary from your own signed-in desktop session, where it can confirm it is you.‬`;
+    }
+    return `Start Infinitary from your own signed-in desktop session, where it can confirm it is you.`;
+  }
+  function settingsSecretsCrewOffPackage() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أعد تثبيت حزمة Infinitary، أو شغّل polkit الذي يحتاج إليه هذا التأكيد.`;
+      case "de":
+        return `Installiere das Paket von Infinitary neu oder starte polkit, das diese Bestätigung braucht.`;
+      case "es":
+        return `Vuelve a instalar el paquete de Infinitary o inicia polkit, que esa confirmación necesita.`;
+      case "fr":
+        return `Réinstallez le paquet d’Infinitary, ou démarrez polkit, dont cette confirmation a besoin.`;
+      case "ja":
+        return `Infinitaryのパッケージを入れ直すか、この確認に必要なpolkitを起動してください。`;
+      case "ko":
+        return `Infinitary 패키지를 다시 설치하거나, 이 확인에 필요한 polkit을 시작하세요.`;
+      case "pt-BR":
+        return `Reinstale o pacote do Infinitary ou inicie o polkit, de que essa confirmação precisa.`;
+      case "zh-Hans":
+        return `请重新安装 Infinitary 的安装包，或启动这项确认所需的 polkit。`;
+      case "zh-Hant":
+        return `請重新安裝 Infinitary 的安裝套件，或啟動這項確認所需的 polkit。`;
+      case "en-XA":
+        return `[Ŕéîñšţáļļ Îñƒîñîţáŕý'š þáçķáĝé, öŕ šţáŕţ þöļķîţ, ŵĥîçĥ ţĥáţ çöñƒîŕɱáţîöñ ñééðš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Reinstall Infinitary's package, or start polkit, which that confirmation needs.‬`;
+    }
+    return `Reinstall Infinitary's package, or start polkit, which that confirmation needs.`;
+  }
+  function settingsSecretsCrewOffTitle() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يستطيع هذا الحاسوب السماح باستخدامات جديدة للأسرار`;
+      case "de":
+        return `Dieser Computer kann keine neuen Nutzungen von Geheimnissen erlauben`;
+      case "es":
+        return `Esta computadora no puede permitir nuevos usos de secretos`;
+      case "fr":
+        return `Cet ordinateur ne peut pas autoriser de nouvelles utilisations de secrets`;
+      case "ja":
+        return `このコンピュータではシークレットの新しい使用を許可できません`;
+      case "ko":
+        return `이 컴퓨터에서는 비밀 정보의 새 사용을 허용할 수 없어요`;
+      case "pt-BR":
+        return `Este computador não pode permitir novos usos de segredos`;
+      case "zh-Hans":
+        return `这台电脑无法允许新的机密使用`;
+      case "zh-Hant":
+        return `這台電腦無法允許新的機密使用`;
+      case "en-XA":
+        return `[Ţĥîš çöɱþûţéŕ çáññöţ áļļöŵ ñéŵ šéçŕéţ ûšéš ~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This computer cannot allow new secret uses‬`;
+    }
+    return `This computer cannot allow new secret uses`;
+  }
+  function settingsSecretsCustodyLinux() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `محفوظة على هذا الحاسوب. يستخدمها طاقمك بموافقتك فقط، لكن أي برنامج تشغّله يستطيع الوصول إليها ما دام مخزن الأسرار في نظامك غير مقفل.`;
+      case "de":
+        return `Auf diesem Computer aufbewahrt. Deine Crew nutzt sie nur mit deiner Freigabe, aber jedes Programm, das du startest, kann sie erreichen, solange der Geheimnisspeicher deines Systems entsperrt ist.`;
+      case "es":
+        return `Se guardan en esta computadora. Tu tripulación los usa solo con tu aprobación, pero cualquier programa que ejecutes puede alcanzarlos mientras el almacén de secretos de tu sistema esté desbloqueado.`;
+      case "fr":
+        return `Conservés sur cet ordinateur. Votre équipage ne les utilise qu’avec votre accord, mais tout programme que vous lancez peut y accéder tant que le trousseau de secrets de votre système est déverrouillé.`;
+      case "ja":
+        return `このコンピュータに保管されます。乗組員はあなたの承認がある場合だけ使いますが、システムのシークレットストアのロックが解除されている間は、あなたが実行するどのプログラムからも読み取れます。`;
+      case "ko":
+        return `이 컴퓨터에 보관됩니다. 선원들은 승인을 받았을 때만 사용하지만, 시스템의 비밀 정보 저장소가 잠금 해제된 동안에는 실행하는 어떤 프로그램도 접근할 수 있어요.`;
+      case "pt-BR":
+        return `Guardados neste computador. Sua tripulação os usa só com sua aprovação, mas qualquer programa que você executa pode alcançá-los enquanto o cofre de segredos do seu sistema estiver desbloqueado.`;
+      case "zh-Hans":
+        return `保存在这台电脑上。船员只有在你批准后才会使用它们，但在系统的机密存储解锁期间，你运行的任何程序都能读取它们。`;
+      case "zh-Hant":
+        return `保存在這台電腦上。船員只有在你核准後才會使用它們，但在系統的機密儲存區解鎖期間，你執行的任何程式都能讀取它們。`;
+      case "en-XA":
+        return `[Ķéþţ öñ ţĥîš çöɱþûţéŕ. Ýöûŕ çŕéŵ ûšéš ţĥéɱ öñļý ŵîţĥ ýöûŕ áþþŕöṽáļ, ƀûţ áñý þŕöĝŕáɱ ýöû ŕûñ çáñ ŕéáçĥ ţĥéɱ ŵĥîļé ýöûŕ šýšţéɱ'š šéçŕéţ šţöŕé îš ûñļöçķéð. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Kept on this computer. Your crew uses them only with your approval, but any program you run can reach them while your system's secret store is unlocked.‬`;
+    }
+    return `Kept on this computer. Your crew uses them only with your approval, but any program you run can reach them while your system's secret store is unlocked.`;
+  }
   function settingsSecretsCustodyMac() {
     switch (currentLanguage()) {
       case "ar":
@@ -97845,6 +98089,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Kept on this computer. Your crew uses them but never sees them, unless you copy one.‬`;
     }
     return `Kept on this computer. Your crew uses them but never sees them, unless you copy one.`;
+  }
+  function settingsSecretsCustodySignIns() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `محفوظة على هذا الحاسوب لتسجيلات دخولك في التكاملات.`;
+      case "de":
+        return `Auf diesem Computer für deine Anmeldungen unter Integrationen aufbewahrt.`;
+      case "es":
+        return `Se guardan en esta computadora para tus inicios de sesión en Integraciones.`;
+      case "fr":
+        return `Conservés sur cet ordinateur pour vos connexions dans Intégrations.`;
+      case "ja":
+        return `連携のサインインのために、このコンピュータに保管されます。`;
+      case "ko":
+        return `연동의 로그인을 위해 이 컴퓨터에 보관됩니다.`;
+      case "pt-BR":
+        return `Guardados neste computador para seus logins em Integrações.`;
+      case "zh-Hans":
+        return `为集成中的登录保存在这台电脑上。`;
+      case "zh-Hant":
+        return `為整合中的登入保存在這台電腦上。`;
+      case "en-XA":
+        return `[Ķéþţ öñ ţĥîš çöɱþûţéŕ ƒöŕ ýöûŕ šîĝñ-îñš îñ Îñţéĝŕáţîöñš. ~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Kept on this computer for your sign-ins in Integrations.‬`;
+    }
+    return `Kept on this computer for your sign-ins in Integrations.`;
   }
   function settingsSecretsDeleteHistory() {
     switch (currentLanguage()) {
@@ -98305,6 +98576,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮For example, Website deployment‬`;
     }
     return `For example, Website deployment`;
+  }
+  function settingsSecretsNewRefused() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يستطيع هذا الحاسوب التأكد من أنك أنت، لذا لن يستطيع أي فرد من الطاقم استخدام سر جديد. لم يُحفظ شيء.`;
+      case "de":
+        return `Dieser Computer kann nicht bestätigen, dass du es bist, darum könnte kein Crewmitglied ein neues Geheimnis nutzen. Nichts wurde aufbewahrt.`;
+      case "es":
+        return `Esta computadora no puede confirmar que eres tú, así que ningún tripulante podría usar un secreto nuevo. No se guardó nada.`;
+      case "fr":
+        return `Cet ordinateur ne peut pas confirmer que c’est vous, donc aucun équipier ne pourrait utiliser un nouveau secret. Rien n’a été conservé.`;
+      case "ja":
+        return `このコンピュータではご本人の確認ができないため、新しいシークレットはどの乗組員も使えません。何も保管していません。`;
+      case "ko":
+        return `이 컴퓨터는 본인인지 확인할 수 없어서, 새 비밀 정보는 어떤 선원도 사용할 수 없어요. 아무것도 보관하지 않았어요.`;
+      case "pt-BR":
+        return `Este computador não consegue confirmar que é você, então nenhum tripulante poderia usar um segredo novo. Nada foi guardado.`;
+      case "zh-Hans":
+        return `这台电脑无法确认是你本人，所以船员都无法使用新的机密。没有保存任何内容。`;
+      case "zh-Hant":
+        return `這台電腦無法確認是你本人，所以船員都無法使用新的機密。沒有保存任何內容。`;
+      case "en-XA":
+        return `[Ţĥîš çöɱþûţéŕ çáññöţ çöñƒîŕɱ îţ îš ýöû, šö ñö çŕéŵɱáţé çöûļð ûšé á ñéŵ šéçŕéţ. Ñöţĥîñĝ ŵáš ķéþţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This computer cannot confirm it is you, so no crewmate could use a new secret. Nothing was kept.‬`;
+    }
+    return `This computer cannot confirm it is you, so no crewmate could use a new secret. Nothing was kept.`;
   }
   function settingsSecretsNoExport() {
     switch (currentLanguage()) {
@@ -126115,7 +126413,17 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsSecretsCopyUnavailable,
     settingsSecretsCopyUnknown,
     settingsSecretsCopyValue,
+    settingsSecretsCrewElsewhere,
+    settingsSecretsCrewOffAppImage,
+    settingsSecretsCrewOffBody,
+    settingsSecretsCrewOffNix,
+    settingsSecretsCrewOffNote,
+    settingsSecretsCrewOffOther,
+    settingsSecretsCrewOffPackage,
+    settingsSecretsCrewOffTitle,
+    settingsSecretsCustodyLinux,
     settingsSecretsCustodyMac,
+    settingsSecretsCustodySignIns,
     settingsSecretsDeleteHistory,
     settingsSecretsDeviceCode,
     settingsSecretsEndAllowance,
@@ -126133,6 +126441,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsSecretsMove,
     settingsSecretsMoveDraft,
     settingsSecretsNamePlaceholder,
+    settingsSecretsNewRefused,
     settingsSecretsNoExport,
     settingsSecretsNoHistory,
     settingsSecretsNoReveal,
@@ -130072,7 +130381,17 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsSecretsCopyUnavailable": [],
     "settingsSecretsCopyUnknown": [],
     "settingsSecretsCopyValue": [],
+    "settingsSecretsCrewElsewhere": ["devices"],
+    "settingsSecretsCrewOffAppImage": [],
+    "settingsSecretsCrewOffBody": [],
+    "settingsSecretsCrewOffNix": [],
+    "settingsSecretsCrewOffNote": [],
+    "settingsSecretsCrewOffOther": [],
+    "settingsSecretsCrewOffPackage": [],
+    "settingsSecretsCrewOffTitle": [],
+    "settingsSecretsCustodyLinux": [],
     "settingsSecretsCustodyMac": [],
+    "settingsSecretsCustodySignIns": [],
     "settingsSecretsDeleteHistory": [],
     "settingsSecretsDeviceCode": ["code"],
     "settingsSecretsEndAllowance": [],
@@ -130090,6 +130409,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsSecretsMove": [],
     "settingsSecretsMoveDraft": [],
     "settingsSecretsNamePlaceholder": [],
+    "settingsSecretsNewRefused": [],
     "settingsSecretsNoExport": [],
     "settingsSecretsNoHistory": [],
     "settingsSecretsNoReveal": [],

@@ -1,4 +1,4 @@
-import { formatDate, formatDateTime, formatTime } from "@shared/i18n/format";
+import { formatDate, formatDateTime, formatList, formatTime } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import { needsReference, secretName } from "@shared/secretNames";
 import {
@@ -8,12 +8,14 @@ import {
   SECRET_ROW_ITEM,
   SECRET_STATE_WORDS,
   SECRETS_AREAS,
+  SECRETS_CREW_OFF_WORDS,
   SECRETS_RECOVERY_WORDS,
   SECRETS_WORDS,
   type SecretAction,
   type SecretEntryInput,
   type SecretsView,
   secretEntryInputSchema,
+  secretsCrewOff,
 } from "@shared/secrets";
 import {
   type FormEvent,
@@ -286,6 +288,10 @@ export function SecretsTab() {
     : editing
       ? m.settingsSecretsFinishForm()
       : undefined;
+  // Where no use can be allowed, nothing the crew could use is added here
+  // (docs/secrets.md, "On a computer that cannot confirm you").
+  const crewOff = view ? secretsCrewOff(view) : false;
+  const confirmsElsewhere = canWrite && view?.allows === "elsewhere";
   const waiting = (view?.uses ?? []).filter((use) => use.state === "waiting");
   return (
     <section
@@ -360,6 +366,16 @@ export function SecretsTab() {
               </div>
             )
           )}
+          {crewOff && (
+            <div className="fm-secrets-notice" data-secrets-crew-off="">
+              <div className="fm-secrets-crew-off">
+                <p className="fm-secrets-crew-off-title">{SECRETS_CREW_OFF_WORDS.title}</p>
+                <p>
+                  {SECRETS_CREW_OFF_WORDS.body} {SECRETS_CREW_OFF_WORDS.wayOut(view.install)}
+                </p>
+              </div>
+            </div>
+          )}
           {waiting.map((use) => (
             <div key={use.request} className="fm-secrets-notice" data-secret-waiting="">
               <p>
@@ -384,7 +400,21 @@ export function SecretsTab() {
               {!problem && <> · {all.length}</>}
             </SectionLabel>
             {!problem && (
-              <p className="fm-secrets-muted">{SECRETS_WORDS.custody(thisDesktop().mac)}</p>
+              <p className="fm-secrets-muted">
+                {crewOff
+                  ? SECRETS_CREW_OFF_WORDS.custody
+                  : SECRETS_WORDS.custody(thisDesktop().mac)}
+              </p>
+            )}
+            {confirmsElsewhere && (
+              <p className="fm-secrets-muted" data-secrets-confirm-elsewhere="">
+                {SECRETS_CREW_OFF_WORDS.elsewhere(
+                  formatList(
+                    view.devices.map((device) => device.label),
+                    "or",
+                  ),
+                )}
+              </p>
             )}
             <div className="fm-secrets-toolbar">
               {all.length > 0 && (
@@ -401,8 +431,8 @@ export function SecretsTab() {
               <Button
                 data-secret-add=""
                 variant={editing ? "secondary" : "primary"}
-                off={!canWrite || editing !== null}
-                note={entryNote}
+                off={!canWrite || editing !== null || crewOff}
+                note={crewOff ? SECRETS_CREW_OFF_WORDS.note : entryNote}
                 onClick={(event) => beginEntry("new", event.currentTarget)}
               >
                 {SECRETS_WORDS.add}
@@ -410,8 +440,14 @@ export function SecretsTab() {
               <Button
                 variant="secondary"
                 data-secrets-move=""
-                off={!canWrite}
-                note={canWrite ? undefined : SECRETS_WORDS.unavailable}
+                off={!canWrite || crewOff}
+                note={
+                  !canWrite
+                    ? SECRETS_WORDS.unavailable
+                    : crewOff
+                      ? SECRETS_CREW_OFF_WORDS.note
+                      : undefined
+                }
                 onClick={() => startSecretsMove()}
               >
                 {m.settingsSecretsMove()}
@@ -921,6 +957,8 @@ function Decisions({ rules, at, asking }: { rules: readonly Rule[]; at: string; 
   const { view, busy } = asking;
   if (rules.length === 0) return <p className="fm-secrets-muted">{SECRETS_WORDS.noDecisions}</p>;
   const writable = view.availability === "available";
+  // Removing a decision saves under this computer's own confirmation.
+  const confirms = (view.allows ?? "here") === "here";
   return (
     <ul className="fm-secrets-decisions">
       {rules.map((rule) => (
@@ -942,8 +980,14 @@ function Decisions({ rules, at, asking }: { rules: readonly Rule[]; at: string; 
                 <Button
                   variant="ghost"
                   pending={busy}
-                  off={!writable}
-                  note={writable ? undefined : SECRETS_WORDS.unavailable}
+                  off={!writable || !confirms}
+                  note={
+                    !writable
+                      ? SECRETS_WORDS.unavailable
+                      : confirms
+                        ? undefined
+                        : SECRETS_CREW_OFF_WORDS.note
+                  }
                   onClick={() =>
                     asking.ask(
                       {
@@ -1093,6 +1137,8 @@ function SecureEntry({
 /** INF-1109's phone approvals (docs/secrets.md, "Remote decisions"): each enrolled device, and the way to stop it. */
 function ApprovalDevices({ asking }: { asking: Asking }) {
   const { view, busy } = asking;
+  // Stopping a device's approvals saves under this computer's own confirmation.
+  const confirms = (view.allows ?? "here") === "here";
   return (
     <section className="fm-secrets-area" aria-label={SECRETS_WORDS.devicesRegion}>
       {view.devices.length === 0 ? (
@@ -1114,6 +1160,8 @@ function ApprovalDevices({ asking }: { asking: Asking }) {
                 <Button
                   variant="ghost"
                   pending={busy}
+                  off={!confirms}
+                  note={confirms ? undefined : SECRETS_CREW_OFF_WORDS.note}
                   onClick={() =>
                     asking.ask(
                       { kind: "forget-device", device: device.device },

@@ -200,8 +200,11 @@ import type { MicAccess, RecognizerPlace, VoiceDownloadProgress, VoiceStatus } f
 /** The one frozen API surface the preload exposes as `window.infinitary`. */
 export type FirstmateApi = {
   secrets: {
-    /** Whether this build keeps protected storage; without it Settings offers no Secrets tab. */
-    shown: () => Promise<{ shown: boolean }>;
+    /**
+     * Whether this build keeps protected storage; without it Settings offers no Secrets tab.
+     * `crewOff` is `secretsCrewOff` of the view (`secrets-crew-off-shown.md`).
+     */
+    shown: () => Promise<{ shown: boolean; crewOff?: boolean }>;
     view: () => Promise<SecretsView>;
     entry: (input: SecretEntryInput) => Promise<SecretsView>;
     action: (input: SecretAction) => Promise<SecretsView>;

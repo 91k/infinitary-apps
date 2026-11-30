@@ -1,9 +1,11 @@
 import { dirname, join, resolve } from "node:path";
 import type { Card } from "@shared/cards";
+import type { SecretsInstall } from "@shared/secrets";
 import type { CoreEventSink } from "../events";
 import type { HostCapabilities } from "../host";
 import { hostEnv } from "../hostEnv";
 import { TaskService } from "../tasks/taskService";
+import type { LinuxPackage } from "../update/releaseBuilds";
 import type { SecretAskEnded } from "./asks";
 import { type SecretBringEnded, SecretBrings } from "./bring";
 import { ProtectedSecrets } from "./protected";
@@ -44,6 +46,19 @@ type SecretsSupervisor = {
 };
 
 /**
+ * How this app was installed, as Settings names the way out when the computer
+ * cannot confirm the person: on Linux by its package, where one Infinitary
+ * cannot name reads as an AppImage, since an installed package names itself.
+ */
+export function secretsInstall(linux: { package: LinuxPackage | null } | null): SecretsInstall {
+  if (!linux) return "other";
+  if (linux.package === "nix") return "nix";
+  if (linux.package === "deb" || linux.package === "rpm" || linux.package === "arch")
+    return "package";
+  return "appimage";
+}
+
+/**
  * Secrets and the brings beside it (docs/secrets.md), opened over the data
  * folder where the host offers native Secrets and absent elsewhere. Both
  * owners share one card decision; an ask, a bring or a use that waited
@@ -51,6 +66,7 @@ type SecretsSupervisor = {
  */
 export function startSecrets(options: {
   host: HostCapabilities["secrets"];
+  install?: SecretsInstall;
   userData: string;
   /** Where the app makes each task's working copy, by task id (`createTaskWorktree`). */
   worktreesDir: string;
@@ -83,6 +99,7 @@ export function startSecrets(options: {
           ...(host.clipboard ? { clipboard: host.clipboard } : {}),
         }
       : {}),
+    ...(options.install ? { install: options.install } : {}),
     raise: (card) => hostCards.raiseHostCard(card),
     openCard: (id) => supervisor.cards.get(id),
     withdraw: (id, reason) => hostCards.withdrawHostCard(id, reason),

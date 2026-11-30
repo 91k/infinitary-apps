@@ -11,6 +11,7 @@ import {
 import type { PlacedSecretBringAnswer, PlacedSecretBringInput } from "@shared/workSecrets";
 import { z } from "zod";
 import { askedFromAView } from "../askedFromAView";
+import { secretAllowsWhere } from "./approvalCard";
 import type { ChallengeNonce, RemoteDecision } from "./approvals";
 import { bringCardBody, bringCardId, bringCardTitle } from "./bringCard";
 import type { SourceOutput } from "./bringOutput";
@@ -610,13 +611,17 @@ export class SecretBrings {
       if (!this.running.has(key)) this.raise(waiting);
       return { bring: copied.id, state: "waiting" };
     }
+    const owner = await this.options.owner().catch(() => undefined);
+    // Nothing new a crewmate could use is brought where no use can be
+    // allowed; a bring already waiting above keeps its card.
+    if (owner && (await secretAllowsWhere(owner)) === "nowhere")
+      return unavailable(SECRET_BRING_WORDS.cannotConfirm);
     const bound =
       there?.source ??
       (await bindSource(copied.from.source, this.options.environment(), cwd).catch(
         () => "program" as const,
       ));
     if (typeof bound === "string") return unavailable(SECRET_BRING_WORDS.refused[bound]);
-    const owner = await this.options.owner().catch(() => undefined);
     const state = owner ? await owner.status().catch(() => "unavailable" as const) : "unavailable";
     if (state !== "available" && state !== "uninitialized")
       return unavailable(SECRET_BRING_WORDS.cannotRead);

@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "intake-quiet-steps",
+      "reason": "Changes only the outside intake method this project's own maintainers' crew follows (docs/outside-intake.md, docs/public-ci.md): three rules, intake tasks as internal steps with no outcome card, standing answers and fewer held drafts; nothing in the app changes."
+    }
+  ]
+}

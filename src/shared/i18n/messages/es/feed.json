@@ -79,6 +79,7 @@
   "feedFirstMateSet": "Primer oficial · {text}",
   "feedMerged": "Fusionada",
   "feedMergesOnItsOwn": "fusiona por su cuenta",
+  "feedModelCreditsRanOut": "este modelo necesita uso adicional, y está agotado - sigue en cuanto el uso adicional vuelva a tener margen o el plan se restablezca",
   "feedMoved": "Pasó a un modelo más potente: continúa como {key}",
   "feedMovedOnTier": "Pasó a un modelo más potente: {tier}; continúa como {key}",
   "feedNoChecksEnded": "Proyecto {name} · vuelve a exigir comprobaciones: {check} se ejecutó en {change}.",

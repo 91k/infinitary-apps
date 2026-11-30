@@ -513,6 +513,11 @@
 "cardLeaveHide" = "إخفاء";
 "cardLeaveHidePanelRest" = "إخفاء · يبقى العرض متاحًا";
 "cardLeaveHideRest" = "إخفاء · تستمر المهمة";
+"cardModelCreditsMove" = "هل تنقل نائب القبطان إلى %1$@ حتى ذلك الحين؟";
+"cardModelCreditsOthers" = "لا يزال لدى نماذجه الأخرى رصيد، ورسائلك محفوظة.";
+"cardModelCreditsSpent" = "يحتاج %2$@ إلى استخدام إضافي، وقد استنفده %1$@";
+"cardModelCreditsTitle" = "يحتاج نموذج نائب القبطان إلى استخدام إضافي";
+"cardModelCreditsWaits" = "رسائلك محفوظة، وسيتابعها نائب القبطان حين يتمكن ذلك النموذج من العمل.";
 "cardNoteAnnotate" = "إضافة ملاحظة";
 "cardNoteCancel" = "إلغاء";
 "cardNoteCommentLabel" = "تعليق على هذا الجزء";
@@ -642,6 +647,7 @@
 "cardThreadSettingChanged" = "تغيّر";
 "cardThreadSettingsNote" = "أُرسلت إلى الكاتب كسياق. الرد لا يوافق على البناء أبدًا.";
 "cardThreadSettingsSent" = "أُرسلت الإعدادات مع ردك في %1$@";
+"cardThreadWaitModelCredits" = "تمّ الحفظ ولم يُرسَل بعد: يحتاج نموذج هذه المهمة إلى استخدام إضافي في باقة %1$@ لديك، وقد نفد. يصل إلى %2$@ تلقائيًا عندما يتوفر الاستخدام الإضافي من جديد أو تتجدد الباقة.";
 "cardThreadWaitReworkAuthor" = "تمّ الرد. لا يزال %1$@ يحدّث هذه البطاقة للنسخة الجديدة، وتعود إليك عندما ينتهي.";
 "cardThreadWaitReworkChecks" = "تمّ الرد. الفحوصات قيد التشغيل على النسخة الجديدة، وتعود إليك هذه البطاقة عندما تنتهي.";
 "cardThreadWhoCaptain" = "أنت";
@@ -1196,6 +1202,7 @@
 "feedFirstMateSet" = "نائب القبطان · %1$@";
 "feedMerged" = "دُمجت";
 "feedMergesOnItsOwn" = "يدمج تلقائيًا";
+"feedModelCreditsRanOut" = "يحتاج هذا النموذج إلى استخدام إضافي، وقد نفد - يستمر العمل عندما يتوفر الاستخدام الإضافي من جديد أو تتجدد الباقة";
 "feedMoved" = "نُقلت إلى نموذج أقوى: تستمر باسم %1$@";
 "feedMovedOnTier" = "نُقلت إلى نموذج أقوى: %2$@؛ تستمر باسم %1$@";
 "feedNoChecksEnded" = "المشروع %3$@ · يطلب فحوصات طلبات السحب من جديد: عمل %2$@ على %1$@.";

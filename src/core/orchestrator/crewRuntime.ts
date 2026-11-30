@@ -60,7 +60,7 @@ export type LaneHold =
   | { kind: "move" }
   | { kind: "hand-over" }
   | { kind: "model"; cause: ModelWaitCause }
-  | { kind: "account" }
+  | { kind: "account"; model?: string }
   | { kind: "update" }
   | { kind: "out-of-reach" };
 

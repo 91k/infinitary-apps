@@ -51509,6 +51509,10 @@
                         "resetsAt": {
                           "type": "number"
                         },
+                        "model": {
+                          "type": "string",
+                          "minLength": 1
+                        },
                         "where": {
                           "type": "string"
                         }
@@ -53386,6 +53390,10 @@
                   "resetsAt": {
                     "type": "number"
                   },
+                  "model": {
+                    "type": "string",
+                    "minLength": 1
+                  },
                   "where": {
                     "type": "string"
                   }
@@ -55178,6 +55186,10 @@
                         },
                         "resetsAt": {
                           "type": "number"
+                        },
+                        "model": {
+                          "type": "string",
+                          "minLength": 1
                         },
                         "where": {
                           "type": "string"
@@ -60399,6 +60411,10 @@
                     "resetsAt": {
                       "type": "number"
                     },
+                    "model": {
+                      "type": "string",
+                      "minLength": 1
+                    },
                     "where": {
                       "type": "string"
                     }
@@ -62189,6 +62205,10 @@
                     },
                     "resetsAt": {
                       "type": "number"
+                    },
+                    "model": {
+                      "type": "string",
+                      "minLength": 1
                     },
                     "where": {
                       "type": "string"
@@ -99248,6 +99268,10 @@
                                     },
                                     "resetsAt": {
                                       "type": "number"
+                                    },
+                                    "model": {
+                                      "type": "string",
+                                      "minLength": 1
                                     }
                                   },
                                   "required": [
@@ -100659,6 +100683,10 @@
                                         "resetsAt": {
                                           "type": "number"
                                         },
+                                        "model": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
                                         "where": {
                                           "type": "string"
                                         }
@@ -101075,6 +101103,10 @@
                                     },
                                     "resetsAt": {
                                       "type": "number"
+                                    },
+                                    "model": {
+                                      "type": "string",
+                                      "minLength": 1
                                     }
                                   },
                                   "required": [
@@ -103955,6 +103987,10 @@
                   },
                   "resetsAt": {
                     "type": "number"
+                  },
+                  "model": {
+                    "type": "string",
+                    "minLength": 1
                   }
                 },
                 "required": [
@@ -105352,6 +105388,10 @@
                       },
                       "resetsAt": {
                         "type": "number"
+                      },
+                      "model": {
+                        "type": "string",
+                        "minLength": 1
                       },
                       "where": {
                         "type": "string"
@@ -108332,6 +108372,10 @@
                         "resetsAt": {
                           "type": "number"
                         },
+                        "model": {
+                          "type": "string",
+                          "minLength": 1
+                        },
                         "where": {
                           "type": "string"
                         }
@@ -110171,6 +110215,10 @@
                         },
                         "resetsAt": {
                           "type": "number"
+                        },
+                        "model": {
+                          "type": "string",
+                          "minLength": 1
                         },
                         "where": {
                           "type": "string"

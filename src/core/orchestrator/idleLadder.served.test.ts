@@ -32,6 +32,7 @@ import {
 } from "../../../tests/helpers/idleLadderHarness";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { PI_CONTROL_PROFILE } from "../pi/controlProfile";
+import { type ModelHold, ModelHoldBook } from "../pi/modelHolds";
 import {
   FIRSTMATE_RECIPIENT,
   INBOX_DEDUPE_WINDOW_MS,
@@ -234,11 +235,26 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
         standing?.class === "no_headroom" && (standing.resetsAt ?? 0) <= clock.now
           ? undefined
           : standing;
+      // The vault's own book of model holds, over the one login's row.
+      const row: { modelHolds?: Record<string, ModelHold> } = {};
+      const heard = { changed: () => {} };
+      const modelHolds = new ModelHoldBook({
+        row: (accountId) => (accountId === CLAUDE_ACCOUNT ? row : undefined),
+        save: () => {},
+        changed: () => heard.changed(),
+        now: () => clock.now,
+      });
       const serveability: AccountServeability = {
         cutOff: (accountId) => (accountId === CLAUDE_ACCOUNT ? current() : undefined),
+        modelHeld: (accountId, model) => modelHolds.held(accountId, model),
         providerName: () => "Claude",
       };
       const noteCutOff = (accountId: string, cutOff: CutOff) => {
+        // A credits refusal while the plan has room (`spentAllowanceHold`).
+        if (cutOff.model && cutOff.resetsAt !== undefined) {
+          modelHolds.hold(accountId, cutOff.model, { resetsAt: cutOff.resetsAt, creditsLeft: 0 });
+          return;
+        }
         if (accountId !== CLAUDE_ACCOUNT || current()) return;
         if (cutOff.class === "no_headroom") {
           if (cutOff.resetsAt === undefined || cutOff.resetsAt <= clock.now) return;
@@ -266,6 +282,8 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
         clear: () => {
           standing = undefined;
         },
+        modelHolds,
+        heard,
       };
     }
 
@@ -653,6 +671,61 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
       await settle();
       expect(turnWakes(ops)).toEqual([expect.stringContaining("Claude Code needs an update.")]);
       expect(backWakes(ops)).toHaveLength(1);
+    });
+
+    // Crewmates on a model held for usage credits wait like the first mate,
+    // and go on when it ends.
+    it("a credits-only model's refusal holds only the crewmates on that model, and credits in a reading wake them", async () => {
+      const login = claudeLogin();
+      const harness = await stopped(login.extras, claudeCrewmate());
+      const { supervisor, crewmate, taskId, ops } = harness;
+      login.heard.changed = () => supervisor.reconcileCutOffs();
+      // The model the task's turns are routed to, without its provider.
+      const model = harness.tasks.get(taskId)?.model?.split("/").pop() ?? "";
+      // A hold on another of the account's models holds nothing here.
+      login.modelHolds.hold(CLAUDE_ACCOUNT, `${model}-other`, {
+        resetsAt: clock.now + minutes(600),
+      });
+      supervisor.reconcileCutOffs();
+      await settle();
+      expect(cutOffWakes(ops)).toEqual([]);
+      expect(ops.filter((line) => line.includes("needs usage credits"))).toEqual([]);
+      await supervisor.steer.steerCrewmate(taskId, "use the other library");
+      await settle();
+      const resetsAt = clock.now + minutes(600);
+      await cutOffTurn(crewmate, taskId, { class: "no_headroom", resetsAt, model });
+      const prompts = crewmate.promptCalls.length;
+      clock.now += minutes(1);
+      expect(await supervisor.steer.steerCrewmate(taskId, "and the tests")).toBe("recorded-held");
+      // What the first mate's steer answer and the card's waiting line read:
+      // the held model, never the plan running out.
+      expect(supervisor.facts.laneHold(taskId)).toEqual({ kind: "account", model });
+      const record = harness.tasks.get(taskId);
+      expect(record && supervisor.postures.workPosture(record)).toMatchObject({
+        state: "paused",
+        reason: "access",
+        hold: { class: "no_headroom", provider: "Claude", model },
+      });
+      const failed = harness.tasks.timeline(taskId).find((event) => event.kind === "failed");
+      expect(typedFailureOf(failed?.data)).toEqual({
+        cutOff: { class: "no_headroom", resetsAt, model },
+      });
+      await tenTicksUntil(supervisor, resetsAt - 1);
+      expect(crewmate.promptCalls).toHaveLength(prompts);
+      expect(ops.filter((line) => line.includes("needs usage credits"))).toEqual([
+        expect.stringContaining(
+          `Claude needs usage credits for ${model}, and they are used up, so the crewmates on that model are paused while its other models serve: task ${taskId} "Job".`,
+        ),
+      ]);
+      expect(turnWakes(ops)).toEqual([]);
+
+      // A reading with usage credits left: the hold ends and the kept words go out once.
+      expect(login.modelHolds.noteCreditsLeft(CLAUDE_ACCOUNT, 40)).toBe(true);
+      await settle();
+      expect(ops.filter((line) => line.includes(`serves ${model} again`))).toHaveLength(1);
+      expect(crewmate.promptCalls.slice(prompts)).toEqual([
+        "use the other library\n\nand the tests",
+      ]);
     });
 
     it("an idle crewmate on a cut-off account is not nudged, and nothing stale waits for it", async () => {

@@ -44,7 +44,7 @@ import {
   withRejectedReadings,
 } from "./pushedQuota";
 import { type QuotaRefresh, QuotaService } from "./quotaService";
-import { lowestLeft, recordCutOff } from "./spentAllowance";
+import { lowestLeft, recordCutOff, roomOf, type SensedRoom } from "./spentAllowance";
 
 /**
  * The home's allowance wiring (docs/quota.md): the sensor that reads each
@@ -183,6 +183,7 @@ export function startHomeQuota(options: {
   // The lowest percent left in each account's latest sensed reading, before
   // a refusal is laid over it: what a Claude refusal is held against.
   const sensedLeft = new Map<string, number>();
+  const sensedRoom = new Map<string, SensedRoom>();
   const endRefusedReadings = (accountId: string) => {
     for (const window of pushedQuota.windowsFor(accountId)) {
       if (window.status === "rejected") {
@@ -257,6 +258,10 @@ export function startHomeQuota(options: {
           else sensedLeft.set(accountId, left);
           if (left !== undefined && vault.noteReading(accountId, left))
             endRefusedReadings(accountId);
+          // More usage credits than when a credits-only model was refused: it serves again.
+          const room = roomOf(windows);
+          sensedRoom.set(accountId, room);
+          vault.modelHolds.noteCreditsLeft(accountId, room.creditsLeft);
         },
         overlay: (view, now) => {
           if (!view.accountId) return view;
@@ -354,16 +359,24 @@ export function startHomeQuota(options: {
     quota,
     pushed: pushedQuota,
     catalogModels,
-    recordClaudeRateLimit: (accountId, reading) => {
-      if (!reading.windowId) return;
+    recordClaudeRateLimit: (accountId, pushed) => {
+      if (!pushed.windowId) return;
+      // The client reports a model that needs usage credits as `rejected`
+      // against a plan window the API said still allows: the refusal is the
+      // model's (held on it, `noteCutOff`), and the window is not laid at 0%.
+      const reading: ClaudeRateLimit =
+        pushed.errorCode === "credits_required" && pushed.status === "rejected"
+          ? { ...pushed, status: "allowed" }
+          : pushed;
+      const windowId = pushed.windowId;
       const now = Date.now();
       const before = pushedQuota.windowsFor(accountId);
       const refusedBefore = before.some(
-        (window) => window.windowId === reading.windowId && window.status === "rejected",
+        (window) => window.windowId === windowId && window.status === "rejected",
       );
       const creditsBefore = pushedCredits(before, now)?.credits;
       pushedQuota.record(accountId, {
-        windowId: reading.windowId,
+        windowId,
         status: reading.status,
         ...(reading.utilization !== undefined ? { utilization: reading.utilization } : {}),
         ...(reading.resetsAt !== undefined ? { resetsAt: reading.resetsAt } : {}),
@@ -391,6 +404,7 @@ export function startHomeQuota(options: {
           providerOf: (id) => vault.get(id)?.providerId,
           latest: () => quota.latest(),
           sensedLeft: (id) => sensedLeft.get(id),
+          sensedRoom: (id) => sensedRoom.get(id),
           hold: (id, held, seen) => vault.noteCutOff(id, held, seen),
           holding: (id) => vault.cutOff(id)?.class === "no_headroom",
           refuse: (id, refused) =>
@@ -425,6 +439,7 @@ export function startHomeQuota(options: {
     forgetLogin: (accountId) => {
       pushedQuota.forget(accountId);
       sensedLeft.delete(accountId);
+      sensedRoom.delete(accountId);
       quota.forgetAccount(accountId);
       void quota.refresh("account-changed");
     },

@@ -1,5 +1,6 @@
 import type { CutOffClass } from "@shared/authFailure";
 import { HERE } from "@shared/deviceNames";
+import * as m from "@shared/i18n/messages.generated";
 import { FIRSTMATE_SESSION_ID } from "@shared/observe";
 import type { AppPaths } from "../paths";
 import {
@@ -123,8 +124,12 @@ export type SeatBackend = SeatBinding["backend"];
  */
 export type SeatPauseClass = CutOffClass | "client" | "unavailable";
 
-/** A paused seat's class, with a spent allowance's reset when it is known. */
-export type SeatPause = { class: SeatPauseClass; resetsAt?: number };
+/**
+ * A paused seat's class, with a spent allowance's reset when it is known,
+ * and `model` when the allowance is held on the seat's model alone
+ * (`AccountVault.modelHolds`).
+ */
+export type SeatPause = { class: SeatPauseClass; resetsAt?: number; model?: string };
 
 /**
  * The saved line for a captain message a paused seat keeps (FI3-592;
@@ -164,6 +169,11 @@ export function signedOutSentence(label: string): string {
  */
 export function allowanceSpentWords(label: string): string {
   return `${label} has used up its allowance`;
+}
+
+/** A credits-only model's spent allowance: its account serves other models. */
+export function modelCreditsSpentWords(model: string, label: string): string {
+  return m.cardModelCreditsSpent({ model, account: label });
 }
 
 /** The spent-allowance card's line while the captain's recheck runs. */

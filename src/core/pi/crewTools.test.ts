@@ -567,6 +567,12 @@ describe("crew tools", () => {
     expect(cost).toContain("card-cost-p1");
     expect(cost).not.toContain("account is not answering");
     expect(await answer({ kind: "account" })).toContain("account is not answering");
+    // A model held for usage credits is named, and is no account outage (docs/quota.md, "A hold on one model").
+    const held = await answer({ kind: "account", model: "claude-fable-5-2" });
+    expect(held).toContain(
+      "Task ab12's model claude-fable-5-2 needs usage credits that are used up",
+    );
+    expect(held).not.toContain("account is not answering");
     expect(await answer({ kind: "out-of-reach" })).toContain("out of reach");
     expect(await answer({ kind: "update" })).toContain("being updated");
     expect(await answer({ kind: "move" })).toContain("moving to another computer");

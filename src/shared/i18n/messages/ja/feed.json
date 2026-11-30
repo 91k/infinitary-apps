@@ -75,6 +75,7 @@
   "feedFirstMateSet": "一等航海士 · {text}",
   "feedMerged": "マージ済み",
   "feedMergesOnItsOwn": "自動でマージ",
+  "feedModelCreditsRanOut": "このモデルには追加使用量が必要ですが、使い切っています - 追加使用量に余裕が戻るか、プランがリセットされると再開します",
   "feedMoved": "より強力なモデルに移行：{key} として続行",
   "feedMovedOnTier": "より強力なモデルに移行：{tier}。{key} として続行",
   "feedNoChecksEnded": "プロジェクト {name} · プルリクエストのチェックを再び必須にしました：{change}で{check}が実行されました。",

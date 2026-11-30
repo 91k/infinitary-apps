@@ -513,6 +513,11 @@
 "cardLeaveHide" = "Masquer";
 "cardLeaveHidePanelRest" = "Masquer · la vue reste disponible";
 "cardLeaveHideRest" = "Masquer · la tâche continue";
+"cardModelCreditsMove" = "Passer votre second à %1$@ d’ici là ?";
+"cardModelCreditsOthers" = "Ses autres modèles ont encore de l’allocation, et vos messages sont conservés.";
+"cardModelCreditsSpent" = "%2$@ a besoin d’utilisation supplémentaire, et %1$@ l’a épuisée";
+"cardModelCreditsTitle" = "Le modèle de votre second a besoin d’utilisation supplémentaire";
+"cardModelCreditsWaits" = "Vos messages sont conservés, et votre second les reprend dès que ce modèle peut fonctionner.";
 "cardNoteAnnotate" = "Annoter";
 "cardNoteCancel" = "Annuler";
 "cardNoteCommentLabel" = "Commentaire sur cette partie";
@@ -642,6 +647,7 @@
 "cardThreadSettingChanged" = "modifié";
 "cardThreadSettingsNote" = "Envoyés à l’auteur comme contexte. Une réponse n’autorise jamais à construire.";
 "cardThreadSettingsSent" = "Réglages envoyés avec votre réponse à %1$@";
+"cardThreadWaitModelCredits" = "Enregistré, pas encore envoyé : le modèle de cette tâche a besoin d’utilisation supplémentaire sur votre forfait %1$@, et elle est épuisée. Le message part tout seul vers %2$@ dès que l’utilisation supplémentaire a de nouveau de la marge ou que le forfait se réinitialise.";
 "cardThreadWaitReworkAuthor" = "Réponse donnée. %1$@ met encore cette carte à jour pour la nouvelle version, et elle vous revient quand c’est fait.";
 "cardThreadWaitReworkChecks" = "Réponse donnée. Les vérifications sont en cours sur la nouvelle version, et cette carte vous revient quand elles se terminent.";
 "cardThreadWhoCaptain" = "vous";
@@ -1196,6 +1202,7 @@
 "feedFirstMateSet" = "Second · %1$@";
 "feedMerged" = "Fusionnée";
 "feedMergesOnItsOwn" = "fusionne seul";
+"feedModelCreditsRanOut" = "ce modèle a besoin d’utilisation supplémentaire, et elle est épuisée - le travail reprend dès que l’utilisation supplémentaire a de nouveau de la marge ou que le forfait se réinitialise";
 "feedMoved" = "Passée à un modèle plus puissant : se poursuit en %1$@";
 "feedMovedOnTier" = "Passée à un modèle plus puissant : %2$@ ; se poursuit en %1$@";
 "feedNoChecksEnded" = "Projet %3$@ · exige de nouveau les vérifications : %2$@ s’est exécutée sur %1$@.";

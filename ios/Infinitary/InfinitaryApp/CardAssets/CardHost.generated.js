@@ -20696,6 +20696,144 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Hide · the task goes on`;
   }
+  function cardModelCreditsMove(input2) {
+    const model = input2.model;
+    switch (currentLanguage()) {
+      case "ar":
+        return `هل تنقل نائب القبطان إلى ${model} حتى ذلك الحين؟`;
+      case "de":
+        return `Deinen ersten Offizier bis dahin zu ${model} wechseln?`;
+      case "es":
+        return `¿Pasar a tu primer oficial a ${model} hasta entonces?`;
+      case "fr":
+        return `Passer votre second à ${model} d’ici là ?`;
+      case "ja":
+        return `それまで一等航海士を ${model} に移動しますか？`;
+      case "ko":
+        return `그때까지 일등항해사를 ${model}(으)로 옮길까요?`;
+      case "pt-BR":
+        return `Mudar seu imediato para ${model} até lá?`;
+      case "zh-Hans":
+        return `在那之前把你的大副改用 ${model} 吗？`;
+      case "zh-Hant":
+        return `在那之前把你的大副改用 ${model} 嗎？`;
+      case "en-XA":
+        return `[Ṁöṽé ýöûŕ ƒîŕšţ ɱáţé ţö ${model} ûñţîļ ţĥéñ? ~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Move your first mate to ‬${model}‮ until then?‬`;
+    }
+    return `Move your first mate to ${model} until then?`;
+  }
+  function cardModelCreditsOthers() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يزال لدى نماذجه الأخرى رصيد، ورسائلك محفوظة.`;
+      case "de":
+        return `Die anderen Modelle haben noch Kontingent, und deine Nachrichten bleiben gespeichert.`;
+      case "es":
+        return `Sus otros modelos aún tienen asignación, y tus mensajes se guardan.`;
+      case "fr":
+        return `Ses autres modèles ont encore de l’allocation, et vos messages sont conservés.`;
+      case "ja":
+        return `ほかのモデルにはまだ利用枠があり、メッセージは保存されています。`;
+      case "ko":
+        return `다른 모델에는 아직 사용량이 남아 있고, 메시지는 저장돼 있어요.`;
+      case "pt-BR":
+        return `Os outros modelos ainda têm franquia, e suas mensagens ficam guardadas.`;
+      case "zh-Hans":
+        return `它的其他模型仍有额度，你的消息也已保存。`;
+      case "zh-Hant":
+        return `它的其他模型仍有額度，你的訊息也已儲存。`;
+      case "en-XA":
+        return `[Îţš öţĥéŕ ɱöðéļš šţîļļ ĥáṽé áļļöŵáñçé, áñð ýöûŕ ɱéššáĝéš áŕé ķéþţ. ~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Its other models still have allowance, and your messages are kept.‬`;
+    }
+    return `Its other models still have allowance, and your messages are kept.`;
+  }
+  function cardModelCreditsSpent(input2) {
+    const account = input2.account;
+    const model = input2.model;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يحتاج ${model} إلى استخدام إضافي، وقد استنفده ${account}`;
+      case "de":
+        return `${model} braucht zusätzliche Nutzung, und ${account} hat sie aufgebraucht`;
+      case "es":
+        return `${model} necesita uso adicional, y ${account} lo ha agotado`;
+      case "fr":
+        return `${model} a besoin d’utilisation supplémentaire, et ${account} l’a épuisée`;
+      case "ja":
+        return `${model} には追加使用量が必要ですが、${account} はそれを使い切りました`;
+      case "ko":
+        return `${model}에는 추가 사용량이 필요한데, ${account}에서 모두 써 버렸어요`;
+      case "pt-BR":
+        return `${model} precisa de uso extra, e ${account} o esgotou`;
+      case "zh-Hans":
+        return `${model} 需要额外用量，而 ${account} 的额外用量已用完`;
+      case "zh-Hant":
+        return `${model} 需要額外用量，而 ${account} 的額外用量已用完`;
+      case "en-XA":
+        return `[${model} ñééðš éẋţŕá ûšáĝé, áñð ${account} ĥáš ûšéð îţ ûþ ~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${model}‮ needs extra usage, and ‬${account}‮ has used it up‬`;
+    }
+    return `${model} needs extra usage, and ${account} has used it up`;
+  }
+  function cardModelCreditsTitle() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يحتاج نموذج نائب القبطان إلى استخدام إضافي`;
+      case "de":
+        return `Das Modell deines ersten Offiziers braucht zusätzliche Nutzung`;
+      case "es":
+        return `El modelo de tu primer oficial necesita uso adicional`;
+      case "fr":
+        return `Le modèle de votre second a besoin d’utilisation supplémentaire`;
+      case "ja":
+        return `一等航海士のモデルには追加使用量が必要です`;
+      case "ko":
+        return `일등항해사의 모델에 추가 사용량이 필요해요`;
+      case "pt-BR":
+        return `O modelo do seu imediato precisa de uso extra`;
+      case "zh-Hans":
+        return `你的大副所用的模型需要额外用量`;
+      case "zh-Hant":
+        return `你的大副所用的模型需要額外用量`;
+      case "en-XA":
+        return `[Ýöûŕ ƒîŕšţ ɱáţé'š ɱöðéļ ñééðš éẋţŕá ûšáĝé ~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Your first mate's model needs extra usage‬`;
+    }
+    return `Your first mate's model needs extra usage`;
+  }
+  function cardModelCreditsWaits() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `رسائلك محفوظة، وسيتابعها نائب القبطان حين يتمكن ذلك النموذج من العمل.`;
+      case "de":
+        return `Deine Nachrichten bleiben gespeichert, und dein erster Offizier nimmt sie auf, sobald dieses Modell laufen kann.`;
+      case "es":
+        return `Tus mensajes se guardan, y tu primer oficial los retoma cuando ese modelo pueda funcionar.`;
+      case "fr":
+        return `Vos messages sont conservés, et votre second les reprend dès que ce modèle peut fonctionner.`;
+      case "ja":
+        return `メッセージは保存されており、そのモデルが動けるようになると一等航海士が受け取ります。`;
+      case "ko":
+        return `메시지는 저장돼 있고, 그 모델이 실행될 수 있게 되면 일등항해사가 이어받아요.`;
+      case "pt-BR":
+        return `Suas mensagens ficam guardadas, e seu imediato as retoma assim que esse modelo puder rodar.`;
+      case "zh-Hans":
+        return `你的消息已保存，等那个模型可以运行时，你的大副会接着处理。`;
+      case "zh-Hant":
+        return `你的訊息已儲存，等那個模型可以執行時，你的大副會接著處理。`;
+      case "en-XA":
+        return `[Ýöûŕ ɱéššáĝéš áŕé ķéþţ, áñð ýöûŕ ƒîŕšţ ɱáţé þîçķš ţĥéɱ ûþ öñçé ţĥáţ ɱöðéļ çáñ ŕûñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Your messages are kept, and your first mate picks them up once that model can run.‬`;
+    }
+    return `Your messages are kept, and your first mate picks them up once that model can run.`;
+  }
   function cardNoteAnnotate() {
     switch (currentLanguage()) {
       case "ar":
@@ -25163,6 +25301,35 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Settings sent with your reply at ‬${time2}`;
     }
     return `Settings sent with your reply at ${time2}`;
+  }
+  function cardThreadWaitModelCredits(input2) {
+    const provider = input2.provider;
+    const who = input2.who;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تمّ الحفظ ولم يُرسَل بعد: يحتاج نموذج هذه المهمة إلى استخدام إضافي في باقة ${provider} لديك، وقد نفد. يصل إلى ${who} تلقائيًا عندما يتوفر الاستخدام الإضافي من جديد أو تتجدد الباقة.`;
+      case "de":
+        return `Gespeichert, noch nicht gesendet: Das Modell dieser Aufgabe braucht zusätzliche Nutzung in deinem ${provider}-Tarif, und die ist aufgebraucht. Es geht von selbst an ${who}, sobald die zusätzliche Nutzung wieder Raum hat oder der Tarif zurückgesetzt wird.`;
+      case "es":
+        return `Guardado, aún sin enviar: el modelo de esta tarea necesita uso adicional en tu plan de ${provider}, y está agotado. Le llega a ${who} por sí solo en cuanto el uso adicional vuelva a tener margen o el plan se restablezca.`;
+      case "fr":
+        return `Enregistré, pas encore envoyé : le modèle de cette tâche a besoin d’utilisation supplémentaire sur votre forfait ${provider}, et elle est épuisée. Le message part tout seul vers ${who} dès que l’utilisation supplémentaire a de nouveau de la marge ou que le forfait se réinitialise.`;
+      case "ja":
+        return `保存しました（まだ送信していません）。このタスクのモデルには ${provider} プランの追加使用量が必要ですが、使い切っています。追加使用量に余裕が戻るか、プランがリセットされると、自動で ${who} に届きます。`;
+      case "ko":
+        return `저장했어요. 아직 보내지 않았어요. 이 작업의 모델에는 ${provider} 요금제의 추가 사용량이 필요한데 모두 썼어요. 추가 사용량에 여유가 다시 생기거나 요금제가 초기화되면 ${who}에게 자동으로 전달돼요.`;
+      case "pt-BR":
+        return `Salvo, ainda não enviado: o modelo desta tarefa precisa de uso extra no seu plano ${provider}, e ele acabou. Vai para ${who} sozinho assim que o uso extra tiver espaço de novo ou o plano for renovado.`;
+      case "zh-Hans":
+        return `已保存，尚未发送：这个任务的模型需要你 ${provider} 套餐的额外用量，而它已用完。额外用量重新有余量或套餐重置后，它会自动发给 ${who}。`;
+      case "zh-Hant":
+        return `已儲存，尚未傳送：這個任務的模型需要你 ${provider} 方案的額外用量，而它已用完。額外用量重新有餘裕或方案重置後，它會自動傳給 ${who}。`;
+      case "en-XA":
+        return `[Šáṽéð, ñöţ šéñţ ýéţ: ţĥîš ţášķ'š ɱöðéļ ñééðš éẋţŕá ûšáĝé öñ ýöûŕ ${provider} þļáñ, áñð îţ îš ûšéð ûþ. Îţ ĝöéš ţö ${who} öñ îţš öŵñ öñçé éẋţŕá ûšáĝé ĥáš ŕööɱ áĝáîñ öŕ ţĥé þļáñ ŕéšéţš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Saved, not sent yet: this task's model needs extra usage on your ‬${provider}‮ plan, and it is used up. It goes to ‬${who}‮ on its own once extra usage has room again or the plan resets.‬`;
+    }
+    return `Saved, not sent yet: this task's model needs extra usage on your ${provider} plan, and it is used up. It goes to ${who} on its own once extra usage has room again or the plan resets.`;
   }
   function cardThreadWaitReworkAuthor(input2) {
     const who = input2.who;
@@ -41191,6 +41358,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮merges on its own‬`;
     }
     return `merges on its own`;
+  }
+  function feedModelCreditsRanOut() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يحتاج هذا النموذج إلى استخدام إضافي، وقد نفد - يستمر العمل عندما يتوفر الاستخدام الإضافي من جديد أو تتجدد الباقة`;
+      case "de":
+        return `dieses Modell braucht zusätzliche Nutzung, und die ist aufgebraucht - es geht weiter, sobald die zusätzliche Nutzung wieder Raum hat oder der Tarif zurückgesetzt wird`;
+      case "es":
+        return `este modelo necesita uso adicional, y está agotado - sigue en cuanto el uso adicional vuelva a tener margen o el plan se restablezca`;
+      case "fr":
+        return `ce modèle a besoin d’utilisation supplémentaire, et elle est épuisée - le travail reprend dès que l’utilisation supplémentaire a de nouveau de la marge ou que le forfait se réinitialise`;
+      case "ja":
+        return `このモデルには追加使用量が必要ですが、使い切っています - 追加使用量に余裕が戻るか、プランがリセットされると再開します`;
+      case "ko":
+        return `이 모델에는 추가 사용량이 필요한데 모두 썼어요 - 추가 사용량에 여유가 다시 생기거나 요금제가 초기화되면 다시 진행돼요`;
+      case "pt-BR":
+        return `este modelo precisa de uso extra, e ele acabou - continua assim que o uso extra tiver espaço de novo ou o plano for renovado`;
+      case "zh-Hans":
+        return `这个模型需要额外用量，而它已用完 - 额外用量重新有余量或套餐重置后会继续`;
+      case "zh-Hant":
+        return `這個模型需要額外用量，而它已用完 - 額外用量重新有餘裕或方案重置後會繼續`;
+      case "en-XA":
+        return `[ţĥîš ɱöðéļ ñééðš éẋţŕá ûšáĝé, áñð îţ îš ûšéð ûþ - îţ ĝöéš öñ öñçé éẋţŕá ûšáĝé ĥáš ŕööɱ áĝáîñ öŕ ţĥé þļáñ ŕéšéţš ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮this model needs extra usage, and it is used up - it goes on once extra usage has room again or the plan resets‬`;
+    }
+    return `this model needs extra usage, and it is used up - it goes on once extra usage has room again or the plan resets`;
   }
   function feedMoved(input2) {
     const key = input2.key;
@@ -121396,6 +121590,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardLeaveHide,
     cardLeaveHidePanelRest,
     cardLeaveHideRest,
+    cardModelCreditsMove,
+    cardModelCreditsOthers,
+    cardModelCreditsSpent,
+    cardModelCreditsTitle,
+    cardModelCreditsWaits,
     cardNoteAnnotate,
     cardNoteCancel,
     cardNoteCommentLabel,
@@ -121535,6 +121734,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardThreadSettingsCount,
     cardThreadSettingsNote,
     cardThreadSettingsSent,
+    cardThreadWaitModelCredits,
     cardThreadWaitReworkAuthor,
     cardThreadWaitReworkChecks,
     cardThreadWhoCaptain,
@@ -122098,6 +122298,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     feedFirstMateSet,
     feedMerged,
     feedMergesOnItsOwn,
+    feedModelCreditsRanOut,
     feedMoved,
     feedMovedOnTier,
     feedNoChecksEnded,
@@ -125284,6 +125485,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardLeaveHide": [],
     "cardLeaveHidePanelRest": [],
     "cardLeaveHideRest": [],
+    "cardModelCreditsMove": ["model"],
+    "cardModelCreditsOthers": [],
+    "cardModelCreditsSpent": ["account", "model"],
+    "cardModelCreditsTitle": [],
+    "cardModelCreditsWaits": [],
     "cardNoteAnnotate": [],
     "cardNoteCancel": [],
     "cardNoteCommentLabel": [],
@@ -125423,6 +125629,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardThreadSettingsCount": ["count"],
     "cardThreadSettingsNote": [],
     "cardThreadSettingsSent": ["time"],
+    "cardThreadWaitModelCredits": ["provider", "who"],
     "cardThreadWaitReworkAuthor": ["who"],
     "cardThreadWaitReworkChecks": [],
     "cardThreadWhoCaptain": [],
@@ -125986,6 +126193,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "feedFirstMateSet": ["text"],
     "feedMerged": [],
     "feedMergesOnItsOwn": [],
+    "feedModelCreditsRanOut": [],
     "feedMoved": ["key"],
     "feedMovedOnTier": ["key", "tier"],
     "feedNoChecksEnded": ["change", "check", "name"],
@@ -143769,6 +143977,8 @@ ${startersHtml()}`;
     class: _enum(CUT_OFF_CLASSES),
     provider: string(),
     resetsAt: number().optional(),
+    /** The model held for usage credits while the plan has room (`docs/quota.md`, "A hold on one model"). */
+    model: string().min(1).optional(),
     /**
      * Where the account is, for a task on a computer that runs work, which
      * runs on that computer's own sign-in ("on Mac mini", "as Builder");
@@ -143875,7 +144085,9 @@ ${startersHtml()}`;
   });
   const cutOffSchema = object({
     class: _enum(CUT_OFF_CLASSES),
-    resetsAt: number().optional()
+    resetsAt: number().optional(),
+    /** The model a refusal for usage credits held, where the plan's allowance did not (`docs/quota.md`, "A hold on one model"). */
+    model: string().min(1).optional()
   });
   const taskStatusSchema$1 = _enum(["completed", "cancelled", "failed"]);
   const feedRunSchema = object({ id: string(), withdrawn: boolean().optional() });

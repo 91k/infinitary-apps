@@ -311,6 +311,9 @@ export function plainProblemSaid(
 ): string | SaidPart {
   if (typed?.cutOff?.class === "signed_out" && typed.access)
     return CLAUDE_ACCESS_REFUSED_LINE[typed.access];
+  // A model held for usage credits is not the plan running out (docs/quota.md, "A hold on one model").
+  if (typed?.cutOff?.class === "no_headroom" && typed.cutOff.model)
+    return saidPart("feedModelCreditsRanOut");
   if (typed?.cutOff) return CUT_OFF_LINES[typed.cutOff.class];
   const raw = error?.trim() ?? "";
   if (!raw) return PLAIN_PROBLEM_FALLBACK;
@@ -391,10 +394,22 @@ export function typedFailureOf(
     typeof cutOff === "object" &&
     CUT_OFF_CLASSES.includes((cutOff as { class?: unknown }).class as CutOffClass)
   ) {
-    const { class: cls, resetsAt } = cutOff as { class: CutOffClass; resetsAt?: unknown };
+    const {
+      class: cls,
+      resetsAt,
+      model,
+    } = cutOff as {
+      class: CutOffClass;
+      resetsAt?: unknown;
+      model?: unknown;
+    };
     const access = data.access;
     return {
-      cutOff: { class: cls, ...(typeof resetsAt === "number" ? { resetsAt } : {}) },
+      cutOff: {
+        class: cls,
+        ...(typeof resetsAt === "number" ? { resetsAt } : {}),
+        ...(typeof model === "string" && model ? { model } : {}),
+      },
       ...(access === "organization" || access === "claude-settings" ? { access } : {}),
       ...(refused ? { refused } : {}),
     };

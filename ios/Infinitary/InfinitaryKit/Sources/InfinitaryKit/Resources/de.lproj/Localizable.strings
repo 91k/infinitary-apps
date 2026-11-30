@@ -513,6 +513,11 @@
 "cardLeaveHide" = "Ausblenden";
 "cardLeaveHidePanelRest" = "Ausblenden · die Ansicht bleibt verfügbar";
 "cardLeaveHideRest" = "Ausblenden · die Aufgabe geht weiter";
+"cardModelCreditsMove" = "Deinen ersten Offizier bis dahin zu %1$@ wechseln?";
+"cardModelCreditsOthers" = "Die anderen Modelle haben noch Kontingent, und deine Nachrichten bleiben gespeichert.";
+"cardModelCreditsSpent" = "%2$@ braucht zusätzliche Nutzung, und %1$@ hat sie aufgebraucht";
+"cardModelCreditsTitle" = "Das Modell deines ersten Offiziers braucht zusätzliche Nutzung";
+"cardModelCreditsWaits" = "Deine Nachrichten bleiben gespeichert, und dein erster Offizier nimmt sie auf, sobald dieses Modell laufen kann.";
 "cardNoteAnnotate" = "Anmerken";
 "cardNoteCancel" = "Abbrechen";
 "cardNoteCommentLabel" = "Diesen Teil kommentieren";
@@ -642,6 +647,7 @@
 "cardThreadSettingChanged" = "geändert";
 "cardThreadSettingsNote" = "Als Kontext an den Verfasser gesendet. Eine Antwort gibt nie das Bauen frei.";
 "cardThreadSettingsSent" = "Einstellungen um %1$@ mit deiner Antwort gesendet";
+"cardThreadWaitModelCredits" = "Gespeichert, noch nicht gesendet: Das Modell dieser Aufgabe braucht zusätzliche Nutzung in deinem %1$@-Tarif, und die ist aufgebraucht. Es geht von selbst an %2$@, sobald die zusätzliche Nutzung wieder Raum hat oder der Tarif zurückgesetzt wird.";
 "cardThreadWaitReworkAuthor" = "Beantwortet. %1$@ aktualisiert diese Karte noch für die neue Version, und sie kommt zu dir zurück, sobald das erledigt ist.";
 "cardThreadWaitReworkChecks" = "Beantwortet. Die Überprüfungen laufen für die neue Version, und diese Karte kommt zu dir zurück, sobald sie fertig sind.";
 "cardThreadWhoCaptain" = "du";
@@ -1196,6 +1202,7 @@
 "feedFirstMateSet" = "Erster Offizier · %1$@";
 "feedMerged" = "Zusammengeführt";
 "feedMergesOnItsOwn" = "führt selbst zusammen";
+"feedModelCreditsRanOut" = "dieses Modell braucht zusätzliche Nutzung, und die ist aufgebraucht - es geht weiter, sobald die zusätzliche Nutzung wieder Raum hat oder der Tarif zurückgesetzt wird";
 "feedMoved" = "Zu einem stärkeren Modell gewechselt: geht weiter als %1$@";
 "feedMovedOnTier" = "Zu einem stärkeren Modell gewechselt: %2$@; geht weiter als %1$@";
 "feedNoChecksEnded" = "Projekt %3$@ · verlangt wieder Überprüfungen für Pull Requests: %2$@ lief auf %1$@.";

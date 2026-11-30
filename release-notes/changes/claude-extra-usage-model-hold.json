@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "claude-extra-usage-model-hold",
+      "kind": "fix",
+      "area": "firstmate",
+      "title": "Spent Claude extra usage pauses only the model that needs it",
+      "body": "When Claude refuses a model because its extra usage is spent while your plan still has room, only that model waits. Your crew keeps working on Claude's other models, and the first mate's card offers a one-click move to another Claude model. Recheck allowance now ends a pause once your plan or extra usage shows more room, even while extra usage reads spent.",
+      "noPicture": "The change is in how a refusal is held; the card it raises is the existing pause card with new words and a move button.",
+      "noDocsSite": "The Subscriptions and quota page describes the account-wide pause, which still reads true; the model-only pause explains itself on its own card.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

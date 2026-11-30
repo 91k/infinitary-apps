@@ -513,6 +513,11 @@
 "cardLeaveHide" = "Hide";
 "cardLeaveHidePanelRest" = "Hide · the view stays available";
 "cardLeaveHideRest" = "Hide · the task goes on";
+"cardModelCreditsMove" = "Move your first mate to %1$@ until then?";
+"cardModelCreditsOthers" = "Its other models still have allowance, and your messages are kept.";
+"cardModelCreditsSpent" = "%2$@ needs extra usage, and %1$@ has used it up";
+"cardModelCreditsTitle" = "Your first mate's model needs extra usage";
+"cardModelCreditsWaits" = "Your messages are kept, and your first mate picks them up once that model can run.";
 "cardNoteAnnotate" = "Annotate";
 "cardNoteCancel" = "Cancel";
 "cardNoteCommentLabel" = "Comment on this part";
@@ -642,6 +647,7 @@
 "cardThreadSettingChanged" = "changed";
 "cardThreadSettingsNote" = "Sent to the author as context. A reply never approves building.";
 "cardThreadSettingsSent" = "Settings sent with your reply at %1$@";
+"cardThreadWaitModelCredits" = "Saved, not sent yet: this task's model needs extra usage on your %1$@ plan, and it is used up. It goes to %2$@ on its own once extra usage has room again or the plan resets.";
 "cardThreadWaitReworkAuthor" = "Answered. %1$@ is still updating this card for the new version, and it comes back to you when that is done.";
 "cardThreadWaitReworkChecks" = "Answered. Checks are running on the new version, and this card comes back to you when they finish.";
 "cardThreadWhoCaptain" = "you";
@@ -1196,6 +1202,7 @@
 "feedFirstMateSet" = "First mate · %1$@";
 "feedMerged" = "Merged";
 "feedMergesOnItsOwn" = "merges on its own";
+"feedModelCreditsRanOut" = "this model needs extra usage, and it is used up - it goes on once extra usage has room again or the plan resets";
 "feedMoved" = "Moved to a stronger model: continues as %1$@";
 "feedMovedOnTier" = "Moved to a stronger model: %2$@; continues as %1$@";
 "feedNoChecksEnded" = "Project %3$@ · requires pull request checks again: %2$@ ran on %1$@.";

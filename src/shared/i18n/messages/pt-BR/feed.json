@@ -79,6 +79,7 @@
   "feedFirstMateSet": "Imediato · {text}",
   "feedMerged": "Mesclada",
   "feedMergesOnItsOwn": "mescla por conta própria",
+  "feedModelCreditsRanOut": "este modelo precisa de uso extra, e ele acabou - continua assim que o uso extra tiver espaço de novo ou o plano for renovado",
   "feedMoved": "Passou para um modelo mais forte: continua como {key}",
   "feedMovedOnTier": "Passou para um modelo mais forte: {tier}; continua como {key}",
   "feedNoChecksEnded": "Projeto {name} · volta a exigir verificações: {check} rodou em {change}.",

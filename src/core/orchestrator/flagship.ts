@@ -10,14 +10,26 @@ import {
   PROVIDER_CATALOG,
   providerServesRole,
 } from "@shared/providers";
-import { creditsOfferOf, type QuotaSnapshotView, savedResetsNow } from "@shared/quota";
+import {
+  creditsOfferOf,
+  formatResetText,
+  type QuotaSnapshotView,
+  savedResetsNow,
+} from "@shared/quota";
 import { allowanceSpent } from "@shared/quotaSignals";
 import { CUT_OFF_REFUSED, CUT_OFF_SIGNED_OUT } from "../accounts/credentialHealth";
+import { claudeModelName } from "../claude/claudeModels";
 import type { ModelRuntime } from "../pi/types";
 import { effectiveFromProvider } from "../quota/catalog";
 import { SessionBinder } from "../session/binding";
 import type { AccountDecisionInput } from "../storage/decisionStore";
-import { allowanceSpentWords, type SeatBinding, type SeatPause, signedOutSentence } from "./seat";
+import {
+  allowanceSpentWords,
+  modelCreditsSpentWords,
+  type SeatBinding,
+  type SeatPause,
+  signedOutSentence,
+} from "./seat";
 
 /**
  * The Firstmate flagship binding (broker phase 6): the orchestrator pins
@@ -67,6 +79,8 @@ export type FlagshipVaultView = {
   keepsGoingOnCredits?(accountId: string): boolean;
   /** The typed cut-off standing on the account (`AccountVault.noteCutOff`). */
   cutOff(accountId: string): { class: CutOffClass; resetsAt?: number } | undefined;
+  /** A spent allowance held on one model of the account (`AccountVault.modelHolds`). */
+  modelHolds?: { held(accountId: string, model: string): { resetsAt: number } | undefined };
   /** The captain's "Try again" on a refusal; answers whether one stood. */
   tryAgain(accountId: string): boolean;
   /** The captain's "Try again" on a spent allowance a recheck saw unchanged (`AccountVault`). */
@@ -323,12 +337,25 @@ export class Flagship {
         ...(cutOff.resetsAt !== undefined ? { resetsAt: cutOff.resetsAt } : {}),
       };
     }
+    // A credits-only model refused on its own: the account serves its
+    // other models, so only a seat on that one waits.
+    const model = this.options.settings.getFirstmateModel?.();
+    const held =
+      model && model.provider === account.providerId
+        ? vault.modelHolds?.held(accountId, model.id)
+        : undefined;
+    if (model && held) return { class: "no_headroom", resetsAt: held.resetsAt, model: model.id };
     // An account that keeps going on credits answers past a spent
     // allowance, and so does one the captain tried past its reading; only
     // the provider's own refusal (the cut-off above) stops either.
     if (vault.goesByAnswers?.(accountId)) return undefined;
     const effective = effectiveFromProvider(this.snapshotRow(accountId), Date.now());
     return allowanceSpent(effective) ? { class: "no_headroom" } : undefined;
+  }
+
+  /** Whether a credits-only model's spent allowance holds `model` on the account. */
+  modelHeld(accountId: string, model: string): boolean {
+    return this.options.vault.modelHolds?.held(accountId, model) !== undefined;
   }
 
   /**
@@ -372,6 +399,12 @@ export class Flagship {
         return access ? CLAUDE_ACCESS_PAUSED_SENTENCE[access] : signedOutSentence(label);
       }
       case "no_headroom": {
+        if (pause.model) {
+          const reset =
+            pause.resetsAt !== undefined ? formatResetText(pause.resetsAt, Date.now()) : undefined;
+          const name = claudeModelName(pause.model) ?? pause.model;
+          return `${modelCreditsSpentWords(name, label)}${reset ? ` (${reset})` : ""}.`;
+        }
         const reset = this.resetText(accountId);
         return `${allowanceSpentWords(label)}${reset ? ` (${reset})` : ""}.`;
       }

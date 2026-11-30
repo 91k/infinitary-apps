@@ -513,6 +513,11 @@
 "cardLeaveHide" = "隱藏";
 "cardLeaveHidePanelRest" = "隱藏 · 這個檢視仍可使用";
 "cardLeaveHideRest" = "隱藏 · 任務繼續進行";
+"cardModelCreditsMove" = "在那之前把你的大副改用 %1$@ 嗎？";
+"cardModelCreditsOthers" = "它的其他模型仍有額度，你的訊息也已儲存。";
+"cardModelCreditsSpent" = "%2$@ 需要額外用量，而 %1$@ 的額外用量已用完";
+"cardModelCreditsTitle" = "你的大副所用的模型需要額外用量";
+"cardModelCreditsWaits" = "你的訊息已儲存，等那個模型可以執行時，你的大副會接著處理。";
 "cardNoteAnnotate" = "加註";
 "cardNoteCancel" = "取消";
 "cardNoteCommentLabel" = "對這個部分留言";
@@ -642,6 +647,7 @@
 "cardThreadSettingChanged" = "已變更";
 "cardThreadSettingsNote" = "已作為背景資訊送給作者。回覆絕不代表核准建置。";
 "cardThreadSettingsSent" = "設定已在 %1$@ 隨你的回覆送出";
+"cardThreadWaitModelCredits" = "已儲存，尚未傳送：這個任務的模型需要你 %1$@ 方案的額外用量，而它已用完。額外用量重新有餘裕或方案重置後，它會自動傳給 %2$@。";
 "cardThreadWaitReworkAuthor" = "已回答。%1$@ 仍在為新版本更新這張卡片，完成後它會回到你面前。";
 "cardThreadWaitReworkChecks" = "已回答。新版本的檢查執行中，檢查結束後這張卡片會回到你面前。";
 "cardThreadWhoCaptain" = "你";
@@ -1196,6 +1202,7 @@
 "feedFirstMateSet" = "大副 · %1$@";
 "feedMerged" = "已合併";
 "feedMergesOnItsOwn" = "自行合併";
+"feedModelCreditsRanOut" = "這個模型需要額外用量，而它已用完 - 額外用量重新有餘裕或方案重置後會繼續";
 "feedMoved" = "已改用更強的模型：由 %1$@ 接續";
 "feedMovedOnTier" = "已改用更強的模型：%2$@；由 %1$@ 接續";
 "feedNoChecksEnded" = "專案 %3$@ · 重新要求 pull request 檢查：%2$@ 在 %1$@ 上執行了。";

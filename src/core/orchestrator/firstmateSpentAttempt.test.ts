@@ -15,7 +15,7 @@ import {
 } from "../../../tests/helpers/firstmateHarness";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { ClaudeAuthBackend } from "../claude/claudeAuth";
-import { claudeAvailableModels } from "../claude/claudeModels";
+import { claudeAvailableModels, claudeModelName } from "../claude/claudeModels";
 import { absentKeychain } from "../host";
 import { appPathsFor } from "../paths";
 import { AccountVault } from "../pi/accountVault";
@@ -29,7 +29,11 @@ import { RepoRegistry } from "../workspace/repoRegistry";
 import type { WorkspaceService } from "../workspace/workspaceService";
 import { CrewSupervisor } from "./crewSupervisor";
 import { Flagship } from "./flagship";
-import { FIRSTMATE_BENCH_CARD_ID, RECHECK_ALLOWANCE_LABEL } from "./hostCards";
+import {
+  FIRSTMATE_BENCH_CARD_ID,
+  FIRSTMATE_MOVE_CARD_ID,
+  RECHECK_ALLOWANCE_LABEL,
+} from "./hostCards";
 
 /**
  * The first mate's spent allowance when its Claude login changed where
@@ -62,8 +66,12 @@ const FIXTURE = JSON.parse(
   readFileSync(join(__dirname, "../../../tests/fixtures/quota-credits/claude-usage.json"), "utf8"),
 );
 
-/** The vendor's usage answer for the store's login: some of the week used, or all of it. */
-const week = { used: 40 };
+/**
+ * The vendor's usage answer for the store's login: some of the week used,
+ * or all of it, and its extra usage off, or switched on with a share of its
+ * monthly limit used.
+ */
+const week = { used: 40, extraUsed: undefined as number | undefined };
 const usage: QuotaHttp = async () => {
   const json = structuredClone(FIXTURE);
   const resets = new Date(WEEKLY_RESET).toISOString();
@@ -73,6 +81,16 @@ const usage: QuotaHttp = async () => {
     limit.percent = week.used;
     limit.resets_at = resets;
   }
+  if (week.extraUsed !== undefined)
+    json.extra_usage = {
+      ...json.extra_usage,
+      is_enabled: true,
+      monthly_limit: 5000,
+      used_credits: week.extraUsed * 50,
+      utilization: week.extraUsed,
+      currency: "USD",
+      spend_limit_reached: week.extraUsed >= 100,
+    };
   return { status: 200, json };
 };
 
@@ -127,7 +145,11 @@ function seedAccount(accountsDir: string) {
 }
 
 /** One run of the app over an app folder and database, wired as the composition root wires it. */
-async function boot(root: string, db: ReturnType<typeof freshDatabase>) {
+async function boot(
+  root: string,
+  db: ReturnType<typeof freshDatabase>,
+  models: { provider: string; id: string }[] = [CLAUDE_MODEL],
+) {
   const paths = appPathsFor(root);
   const settings = new SettingsStore(db);
   const claude = new ClaudeAuthBackend({
@@ -182,7 +204,8 @@ async function boot(root: string, db: ReturnType<typeof freshDatabase>) {
     modelRuntime: { kind: "base" } as never,
     flagship,
     recheckAllowance: () => quota.refresh("demand"),
-    availableModels: () => [CLAUDE_MODEL],
+    availableModels: () => models,
+    modelName: (ref: { id: string }) => claudeModelName(ref.id) ?? ref.id,
     quotaModels: () => undefined,
     quotaLine: () => "quota",
     repos,
@@ -195,7 +218,7 @@ async function boot(root: string, db: ReturnType<typeof freshDatabase>) {
     coalesceMs: 0,
     seats: {
       claude: seatFactory("claude", async () => {
-        const session = fakeSession(CLAUDE_MODEL);
+        const session = fakeSession(settings.getFirstmateModel() ?? CLAUDE_MODEL);
         session.detach = vi.fn(async () => {});
         sessions.push(session);
         return session;
@@ -210,7 +233,7 @@ async function boot(root: string, db: ReturnType<typeof freshDatabase>) {
   vault.onLoginChange((accountId) => homeQuota.forgetLogin(accountId));
   await vault.health(ACCOUNT, { refresh: true });
   await quota.refresh("startup");
-  settings.setFirstmateModel(CLAUDE_MODEL);
+  settings.setFirstmateModel(models[0] ?? CLAUDE_MODEL);
   return { settings, vault, homeQuota, quota, supervisor, agent, sessions };
 }
 
@@ -265,6 +288,7 @@ describe("a spent allowance on a login Infinitary does not read", () => {
     delete process.env.CLAUDE_CONFIG_DIR;
     writeStore(home);
     week.used = 40;
+    week.extraUsed = undefined;
     vendor.http = usage as never;
   });
   afterEach(() => {
@@ -384,6 +408,122 @@ describe("a spent allowance on a login Infinitary does not read", () => {
     run.agent.pokeInbox();
     await tick();
     expect(prompts(run)).toHaveLength(2);
+    run.agent.dispose();
+  });
+});
+
+// Reported: with Claude's extra usage spent, the client refused Fable, a
+// model that needs usage credits, while five-hour and weekly use had room,
+// and the whole account paused for the first mate until the extra-usage
+// reset; Recheck allowance could not end it.
+describe("a credits-only model refused while the plan has room", () => {
+  const FABLE = { provider: "anthropic-claude", id: "claude-fable-5-2" };
+  const OPUS = { provider: "anthropic-claude", id: "claude-opus-5-5" };
+  const MONTH_RESET = START + 10 * 24 * 60 * 60_000;
+  let home: string;
+  let savedHome: string | undefined;
+  let savedConfigDir: string | undefined;
+  beforeEach(() => {
+    vi.setSystemTime(START);
+    home = scratchDir("credits-model-home-");
+    savedHome = process.env.HOME;
+    savedConfigDir = process.env.CLAUDE_CONFIG_DIR;
+    process.env.HOME = home;
+    delete process.env.CLAUDE_CONFIG_DIR;
+    writeStore(home);
+    week.used = 40;
+    week.extraUsed = 100;
+    vendor.http = usage as never;
+  });
+  afterEach(() => {
+    process.env.HOME = savedHome;
+    if (savedConfigDir !== undefined) process.env.CLAUDE_CONFIG_DIR = savedConfigDir;
+  });
+
+  /** The first mate on Fable; the client refuses its turn for usage credits, as `claudeEvents` types it. */
+  async function refusedFable() {
+    const root = scratchDir("credits-model-app-");
+    const db = freshDatabase();
+    seedAccount(appPathsFor(root).accountsDir);
+    const run = await boot(root, db, [FABLE, OPUS]);
+    await run.agent.converse("hello");
+    await tick();
+    const seat = run.sessions.at(-1) as FakeSession;
+    run.homeQuota.recordClaudeRateLimit(ACCOUNT, {
+      status: "rejected",
+      resetsAt: MONTH_RESET,
+      windowId: "five_hour",
+      errorCode: "credits_required",
+      overageStatus: "rejected",
+      overageDisabledReason: "out_of_credits",
+      usingOverage: false,
+    });
+    seat.emit({
+      type: "turn_failed",
+      taskId: "firstmate",
+      error: "You're out of usage credits. Switch to another model to continue.",
+      cutOff: { class: "no_headroom", resetsAt: MONTH_RESET, model: FABLE.id },
+    });
+    seat.emit({ type: "turn_end", taskId: "firstmate" });
+    seat.emit({ type: "turn_closed" });
+    seat.resolveNextPrompt();
+    await tick();
+    await run.quota.refresh("demand");
+    await run.agent.converse("are you there?");
+    await tick();
+    return run;
+  }
+
+  const moveCard = (run: Run) =>
+    run.supervisor.cards.snapshot().find((card: Card) => card.id === FIRSTMATE_MOVE_CARD_ID);
+
+  it("holds only that model: the account serves on, and the first mate's card offers one click to another Claude model", async () => {
+    const run = await refusedFable();
+    // The account is not cut off, so the crew's lanes on it keep going.
+    expect(run.vault.cutOff(ACCOUNT)).toBeUndefined();
+    expect(run.vault.modelHolds.held(ACCOUNT, FABLE.id)).toMatchObject({ resetsAt: MONTH_RESET });
+    expect(run.vault.modelHolds.held(ACCOUNT, OPUS.id)).toBeUndefined();
+    // The plan's five-hour window is not laid at 0% for the model's refusal.
+    expect(refusals(run)).toEqual([]);
+    expect(run.settings.getFirstmatePaused()).toMatchObject({ class: "no_headroom" });
+    expect(moveCard(run)?.title).toBe("Your first mate's model needs extra usage");
+    expect(
+      moveCard(run)?.actions.map(
+        (action) => `${action.label}${action.default ? " (default)" : ""}`,
+      ),
+    ).toEqual(["Move to Claude Opus 5.5 (default)", RECHECK_ALLOWANCE_LABEL]);
+    expect(prompts(run)).toHaveLength(1);
+
+    run.supervisor.cardActions.act(FIRSTMATE_MOVE_CARD_ID, "move-flagship");
+    await tick();
+    expect(run.settings.getFirstmateModel()).toEqual(OPUS);
+    expect(run.settings.getFirstmatePaused()).toBeNull();
+    expect(moveCard(run)).toBeUndefined();
+    // The kept words go on Opus.
+    expect(run.sessions.at(-1)?.modelRef()).toEqual(OPUS);
+    expect(prompts(run).at(-1)).toContain("are you there?");
+    run.agent.dispose();
+  });
+
+  it("Recheck allowance ends the hold once extra usage has room again", async () => {
+    const run = await refusedFable();
+    run.supervisor.cardActions.act(FIRSTMATE_MOVE_CARD_ID, "recheck-allowance");
+    await tick();
+    await run.agent.recheckAllowance();
+    await tick();
+    // Nothing changed: still held, nothing sent.
+    expect(run.settings.getFirstmatePaused()).toMatchObject({ class: "no_headroom" });
+    expect(prompts(run)).toHaveLength(1);
+
+    week.extraUsed = 20;
+    vi.setSystemTime(START + 10 * 60_000);
+    await run.agent.recheckAllowance({ fromCard: true });
+    await tick();
+    expect(run.vault.modelHolds.held(ACCOUNT, FABLE.id)).toBeUndefined();
+    expect(run.settings.getFirstmatePaused()).toBeNull();
+    expect(moveCard(run)).toBeUndefined();
+    expect(run.settings.getFirstmateModel()).toEqual(FABLE);
+    expect(prompts(run).at(-1)).toContain("are you there?");
     run.agent.dispose();
   });
 });

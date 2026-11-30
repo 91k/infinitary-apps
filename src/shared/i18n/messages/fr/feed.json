@@ -79,6 +79,7 @@
   "feedFirstMateSet": "Second · {text}",
   "feedMerged": "Fusionnée",
   "feedMergesOnItsOwn": "fusionne seul",
+  "feedModelCreditsRanOut": "ce modèle a besoin d’utilisation supplémentaire, et elle est épuisée - le travail reprend dès que l’utilisation supplémentaire a de nouveau de la marge ou que le forfait se réinitialise",
   "feedMoved": "Passée à un modèle plus puissant : se poursuit en {key}",
   "feedMovedOnTier": "Passée à un modèle plus puissant : {tier} ; se poursuit en {key}",
   "feedNoChecksEnded": "Projet {name} · exige de nouveau les vérifications : {check} s’est exécutée sur {change}.",

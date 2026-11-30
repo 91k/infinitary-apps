@@ -167,6 +167,22 @@ const CASES: WordsCases<FirstmateOutageWakeKind> = {
       words:
         '[fm-op] Grok has used up this plan\'s allowance, so the crewmates on it are paused: task 479823ee "Restructure the wakes file". Their guidance is kept, and nothing is sent to Grok before it resets; you will hear when it answers again. Nothing moves a crewmate to another model on its own: to go on sooner, spawn a follow-up on another model.',
     },
+    {
+      name: "one model held for usage credits",
+      wake: {
+        facts: {
+          kind: "provider-cut-off",
+          provider: "Claude",
+          class: "no_headroom",
+          since: AT,
+          resetsAt: AT + 7_200_000,
+          model: "claude-fable-5-2",
+          tasks: [TASK],
+        },
+      },
+      words:
+        '[fm-op] Claude needs usage credits for claude-fable-5-2, and they are used up, so the crewmates on that model are paused while its other models serve: task 479823ee "Restructure the wakes file". Their guidance is kept, and nothing is sent to claude-fable-5-2 until a reading shows usage credits again or it resets at 2026-11-05T20:32:08.000Z; you will hear when it answers again. Nothing moves a crewmate to another model on its own: to go on sooner, spawn a follow-up on another model.',
+    },
   ],
   "provider-back": [
     {
@@ -176,6 +192,20 @@ const CASES: WordsCases<FirstmateOutageWakeKind> = {
       },
       words:
         '[fm-op] Claude is answering again, so the crewmates paused on it go on: task 479823ee "Restructure the wakes file", task b9299a73 "Review: Restructure the wakes file". Their kept guidance goes out now.',
+    },
+    {
+      name: "a held model serves again",
+      wake: {
+        facts: {
+          kind: "provider-back",
+          provider: "Claude",
+          since: AT,
+          model: "claude-fable-5-2",
+          tasks: [TASK],
+        },
+      },
+      words:
+        '[fm-op] Claude serves claude-fable-5-2 again, so the crewmates paused on it go on: task 479823ee "Restructure the wakes file". Their kept guidance goes out now.',
     },
     {
       name: "with none",

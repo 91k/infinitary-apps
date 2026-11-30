@@ -17835,6 +17835,8 @@ ${events}` : prompt;
     class: _enum(CUT_OFF_CLASSES),
     provider: string(),
     resetsAt: number().optional(),
+    /** The model held for usage credits while the plan has room (`docs/quota.md`, "A hold on one model"). */
+    model: string().min(1).optional(),
     /**
      * Where the account is, for a task on a computer that runs work, which
      * runs on that computer's own sign-in ("on Mac mini", "as Builder");
@@ -17912,7 +17914,9 @@ ${events}` : prompt;
   });
   const cutOffSchema = object({
     class: _enum(CUT_OFF_CLASSES),
-    resetsAt: number().optional()
+    resetsAt: number().optional(),
+    /** The model a refusal for usage credits held, where the plan's allowance did not (`docs/quota.md`, "A hold on one model"). */
+    model: string().min(1).optional()
   });
   const taskStatusSchema = _enum(["completed", "cancelled", "failed"]);
   const feedRunSchema = object({ id: string(), withdrawn: boolean().optional() });
@@ -18769,6 +18773,9 @@ ${events}` : prompt;
       ...unmeasurableWindowIds.length > 0 ? { unmeasurableWindowIds } : {}
     };
   }
+  function boundsNothing(windowId) {
+    return windowId.includes("overage") || windowId.includes("extra_usage");
+  }
   function classifyProviderWindows(quotaId, windows) {
     const bounding = [];
     const scoped = /* @__PURE__ */ new Map();
@@ -18780,7 +18787,7 @@ ${events}` : prompt;
     };
     for (const window of windows) {
       const id = window.id;
-      if (id.includes("overage") || id.includes("extra_usage") || id === "overage") {
+      if (boundsNothing(id)) {
         excluded.push(window);
         continue;
       }

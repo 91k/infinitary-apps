@@ -75,6 +75,7 @@
   "feedFirstMateSet": "大副 · {text}",
   "feedMerged": "已合并",
   "feedMergesOnItsOwn": "自动合并",
+  "feedModelCreditsRanOut": "这个模型需要额外用量，而它已用完 - 额外用量重新有余量或套餐重置后会继续",
   "feedMoved": "已换用更强的模型：由 {key} 继续",
   "feedMovedOnTier": "已换用更强的模型：{tier}；由 {key} 继续",
   "feedNoChecksEnded": "项目 {name} · 重新要求拉取请求检查：{check} 在 {change} 上运行了。",

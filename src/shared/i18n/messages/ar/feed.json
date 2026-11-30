@@ -85,6 +85,7 @@
   "feedFirstMateSet": "نائب القبطان · {text}",
   "feedMerged": "دُمجت",
   "feedMergesOnItsOwn": "يدمج تلقائيًا",
+  "feedModelCreditsRanOut": "يحتاج هذا النموذج إلى استخدام إضافي، وقد نفد - يستمر العمل عندما يتوفر الاستخدام الإضافي من جديد أو تتجدد الباقة",
   "feedMoved": "نُقلت إلى نموذج أقوى: تستمر باسم {key}",
   "feedMovedOnTier": "نُقلت إلى نموذج أقوى: {tier}؛ تستمر باسم {key}",
   "feedNoChecksEnded": "المشروع {name} · يطلب فحوصات طلبات السحب من جديد: عمل {check} على {change}.",

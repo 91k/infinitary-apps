@@ -24,6 +24,7 @@ import { QUIT_SETTLE_MS } from "./crewRuntime";
 import type { FirstmateAgentOptions } from "./firstmateAgent";
 import {
   deriveModelForProvider,
+  otherModelFor,
   pictureReaderFor,
   preflightModel,
   resolveModel,
@@ -713,7 +714,7 @@ export class FirstmateSeat {
     const providerId =
       flagship.providerOf(accountId) ?? this.options.settings.getFirstmateModel()?.provider;
     const providerName = providerId ? flagship.providerNameOf(providerId) : "its provider";
-    const other = providerId ? flagship.otherProviderOption(providerId) : undefined;
+    const other = this.moveOption(accountId, providerId, pause);
     const previous = this.paused;
     const fresh =
       previous?.accountId !== accountId ||
@@ -759,7 +760,7 @@ export class FirstmateSeat {
       flagship?.providerOf(accountId) ?? this.options.settings.getFirstmateModel()?.provider;
     const providerName =
       providerId && flagship ? flagship.providerNameOf(providerId) : "its provider";
-    const other = providerId ? flagship?.otherProviderOption(providerId) : undefined;
+    const other = this.moveOption(accountId, providerId, pause);
     const access = flagship?.accessOf(accountId);
     const credits = pause.class === "no_headroom" ? flagship?.creditsOffer(accountId) : undefined;
     return {
@@ -769,6 +770,7 @@ export class FirstmateSeat {
       ...(flagship?.labelOf(accountId) ? { accountId } : {}),
       providerName,
       ...(other ? { move: other } : {}),
+      ...(pause.model ? { modelHeld: true } : {}),
       ...(this.rechecking ? { checking: true } : {}),
       ...(this.offersAttempt(accountId, pause) ? { attempt: true } : {}),
       ...(credits ? { credits } : {}),
@@ -776,6 +778,34 @@ export class FirstmateSeat {
         ? { savedResets: true }
         : {}),
     };
+  }
+
+  /**
+   * Where a paused seat could move, asked on its card: for a credits-only
+   * model held alone, another model of the same account (a model change,
+   * so it asks); otherwise another provider with headroom (rung 2).
+   * `providerId` names one model as `provider/model` for the move.
+   */
+  private moveOption(
+    accountId: string,
+    providerId: string | undefined,
+    pause: SeatPause,
+  ): { providerId: string; providerName: string } | undefined {
+    const flagship = this.options.flagship;
+    if (!flagship) return undefined;
+    const current = this.options.settings.getFirstmateModel();
+    if (pause.model && current) {
+      const to = otherModelFor(this.options, current, (model) =>
+        flagship.modelHeld(accountId, model.id),
+      );
+      return to
+        ? {
+            providerId: `${to.provider}/${to.id}`,
+            providerName: this.options.modelName?.(to) ?? to.id,
+          }
+        : undefined;
+    }
+    return providerId ? flagship.otherProviderOption(providerId) : undefined;
   }
 
   /** What a pause card says: what stopped the seat, what is kept, and what it asks. */
@@ -792,7 +822,7 @@ export class FirstmateSeat {
       const summary = providerId ? flagship.exhaustionSummary(providerId) : undefined;
       // One account (Claude has one login ever) is named, never counted.
       const spent =
-        providerId && flagship.accountCount(providerId) > 1
+        providerId && !pause.model && flagship.accountCount(providerId) > 1
           ? `Your first mate's ${providerName} accounts have used up their allowance (${summary}).`
           : flagship.pauseSentence(accountId, pause);
       const checked = `${this.allowanceCheckWords(accountId)}${
@@ -804,6 +834,10 @@ export class FirstmateSeat {
       const offer = flagship.creditsOffer(accountId);
       if (offer)
         return `${spent} ${creditsOfferSentence(offer)} Your messages are kept, and your first mate and crew wait until then unless you keep going on credits.${checked}${resets}`;
+      if (pause.model)
+        return moveTo
+          ? `${spent} ${m.cardModelCreditsOthers()}${checked} ${m.cardModelCreditsMove({ model: moveTo })}`
+          : `${spent} ${m.cardModelCreditsWaits()}${checked}`;
       return moveTo
         ? `${spent} Your messages are kept.${checked}${resets} Move your first mate to ${moveTo} until then?`
         : `No connected account has allowance left for your first mate right now${

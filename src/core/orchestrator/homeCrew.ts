@@ -280,6 +280,7 @@ export function startHomeCrew({
     // on its account, and the Firstmate hears the cut-off and its end.
     serveability: {
       cutOff: (accountId) => vault.cutOff(accountId),
+      modelHeld: (accountId, model) => vault.modelHolds.held(accountId, model),
       providerName: (accountId) => {
         const providerId = vault.get(accountId)?.providerId;
         return (providerId && catalogEntry(providerId)?.name) || providerId || "the provider";

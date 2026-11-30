@@ -905,6 +905,7 @@
 "crewmateFold" = "recolher";
 "crewmateIdle" = "Ocioso";
 "crewmateInterruptHint" = "para interromper";
+"crewmateMoveSourceSilent" = "%1$@ está conectado, mas não responde, então a mudança não pode continuar lá";
 "crewmateNoOutput" = "sem saída";
 "crewmateNoResult" = "sem resultado";
 "crewmateOpen" = "abrir";

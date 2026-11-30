@@ -905,6 +905,7 @@
 "crewmateFold" = "einklappen";
 "crewmateIdle" = "Frei";
 "crewmateInterruptHint" = "zum Unterbrechen";
+"crewmateMoveSourceSilent" = "%1$@ ist verbunden, antwortet aber nicht, deshalb kann der Umzug dort nicht weitergehen";
 "crewmateNoOutput" = "keine Ausgabe";
 "crewmateNoResult" = "kein Ergebnis";
 "crewmateOpen" = "öffnen";

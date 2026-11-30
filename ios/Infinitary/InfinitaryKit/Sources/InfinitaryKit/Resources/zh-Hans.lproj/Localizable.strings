@@ -905,6 +905,7 @@
 "crewmateFold" = "收起";
 "crewmateIdle" = "空闲";
 "crewmateInterruptHint" = "以打断";
+"crewmateMoveSourceSilent" = "%1$@ 已连接但没有响应，因此这次移动无法在那里继续";
 "crewmateNoOutput" = "没有输出";
 "crewmateNoResult" = "没有结果";
 "crewmateOpen" = "展开";

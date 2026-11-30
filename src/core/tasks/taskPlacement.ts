@@ -71,7 +71,7 @@ export class TaskPlacement {
   setComputerMove(
     id: string,
     move: ComputerMove | null,
-    line?: { text: string; actor: "captain" | "firstmate" | "host"; feed?: boolean },
+    line?: { text: string; said?: Said; actor: "captain" | "firstmate" | "host"; feed?: boolean },
   ): void {
     const at = this.writer.now();
     this.writer.write(() => {
@@ -87,7 +87,12 @@ export class TaskPlacement {
           actor: line.actor,
           kind: "note",
           text: line.text,
-          data: { news: line.feed === true, ...(move ? { computerMove: move } : {}) },
+          // A line in the app's words keeps its fact beside its English (docs/i18n.md, "Saved facts").
+          data: {
+            news: line.feed === true,
+            ...(move ? { computerMove: move } : {}),
+            ...(line.said ? { said: line.said } : {}),
+          },
           feed: line.feed === true,
         });
     })();

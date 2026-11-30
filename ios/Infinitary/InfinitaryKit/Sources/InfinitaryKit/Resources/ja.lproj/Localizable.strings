@@ -905,6 +905,7 @@
 "crewmateFold" = "たたむ";
 "crewmateIdle" = "待機中";
 "crewmateInterruptHint" = "で中断";
+"crewmateMoveSourceSilent" = "%1$@ は接続されていますが応答しないため、そちらでは移動を続けられません";
 "crewmateNoOutput" = "出力なし";
 "crewmateNoResult" = "結果なし";
 "crewmateOpen" = "開く";

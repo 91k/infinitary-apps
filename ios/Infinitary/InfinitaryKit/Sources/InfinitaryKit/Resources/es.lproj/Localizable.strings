@@ -905,6 +905,7 @@
 "crewmateFold" = "plegar";
 "crewmateIdle" = "En reposo";
 "crewmateInterruptHint" = "para interrumpir";
+"crewmateMoveSourceSilent" = "%1$@ está conectado pero no responde, así que la mudanza no puede seguir allí";
 "crewmateNoOutput" = "sin salida";
 "crewmateNoResult" = "sin resultado";
 "crewmateOpen" = "abrir";

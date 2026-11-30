@@ -905,6 +905,7 @@
 "crewmateFold" = "replier";
 "crewmateIdle" = "Au repos";
 "crewmateInterruptHint" = "pour interrompre";
+"crewmateMoveSourceSilent" = "%1$@ est connecté mais ne répond pas, donc le déplacement ne peut pas continuer là-bas";
 "crewmateNoOutput" = "aucune sortie";
 "crewmateNoResult" = "aucun résultat";
 "crewmateOpen" = "ouvrir";

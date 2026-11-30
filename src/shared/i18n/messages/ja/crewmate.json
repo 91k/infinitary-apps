@@ -24,6 +24,7 @@
     "plural": "count",
     "other": "+{count}行"
   },
+  "crewmateMoveSourceSilent": "{computer} は接続されていますが応答しないため、そちらでは移動を続けられません",
   "crewmateNoOutput": "出力なし",
   "crewmateNoResult": "結果なし",
   "crewmateOpen": "開く",

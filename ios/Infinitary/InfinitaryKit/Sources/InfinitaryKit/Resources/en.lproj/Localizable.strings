@@ -905,6 +905,7 @@
 "crewmateFold" = "fold";
 "crewmateIdle" = "Idle";
 "crewmateInterruptHint" = "to interrupt";
+"crewmateMoveSourceSilent" = "%1$@ is connected but does not answer, so the move cannot go on there";
 "crewmateNoOutput" = "no output";
 "crewmateNoResult" = "no result";
 "crewmateOpen" = "open";

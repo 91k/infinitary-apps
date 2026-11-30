@@ -956,6 +956,7 @@ public enum PhoneMessages {
     public static func `crewmateIdle`() -> String { PhoneWords.format("crewmateIdle", []) }
     public static func `crewmateInterruptHint`() -> String { PhoneWords.format("crewmateInterruptHint", []) }
     public static func `crewmateMoreLines`(`count`: Int) -> String { PhoneWords.format("crewmateMoreLines", [`count`]) }
+    public static func `crewmateMoveSourceSilent`(`computer`: String) -> String { PhoneWords.format("crewmateMoveSourceSilent", [`computer`]) }
     public static func `crewmateNoOutput`() -> String { PhoneWords.format("crewmateNoOutput", []) }
     public static func `crewmateNoResult`() -> String { PhoneWords.format("crewmateNoResult", []) }
     public static func `crewmateOpen`() -> String { PhoneWords.format("crewmateOpen", []) }
@@ -5942,6 +5943,7 @@ extension PhoneWords {
         "crewmateIdle": [],
         "crewmateInterruptHint": [],
         "crewmateMoreLines": ["count"],
+        "crewmateMoveSourceSilent": ["computer"],
         "crewmateNoOutput": [],
         "crewmateNoResult": [],
         "crewmateOpen": [],

@@ -905,6 +905,7 @@
 "crewmateFold" = "收合";
 "crewmateIdle" = "閒置";
 "crewmateInterruptHint" = "可中斷";
+"crewmateMoveSourceSilent" = "%1$@ 已連線但沒有回應，因此這次移動無法在那裡繼續";
 "crewmateNoOutput" = "沒有輸出";
 "crewmateNoResult" = "沒有結果";
 "crewmateOpen" = "展開";

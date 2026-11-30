@@ -30,6 +30,7 @@
     "many": "+{count} lignes",
     "other": "+{count} lignes"
   },
+  "crewmateMoveSourceSilent": "{computer} est connecté mais ne répond pas, donc le déplacement ne peut pas continuer là-bas",
   "crewmateNoOutput": "aucune sortie",
   "crewmateNoResult": "aucun résultat",
   "crewmateOpen": "ouvrir",

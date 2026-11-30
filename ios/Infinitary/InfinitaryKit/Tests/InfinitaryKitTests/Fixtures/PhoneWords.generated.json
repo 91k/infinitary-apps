@@ -977,6 +977,7 @@
   {"said":{"m":"crewmateMoreLines","a":{"count":1}},"words":"+1 line"},
   {"said":{"m":"crewmateMoreLines","a":{"count":2}},"words":"+2 lines"},
   {"said":{"m":"crewmateMoreLines","a":{"count":1234}},"words":"+1,234 lines"},
+  {"said":{"m":"crewmateMoveSourceSilent","a":{"computer":"‹computer›"}},"words":"‹computer› is connected but does not answer, so the move cannot go on there"},
   {"said":{"m":"crewmateNoOutput"},"words":"no output"},
   {"said":{"m":"crewmateNoResult"},"words":"no result"},
   {"said":{"m":"crewmateOpen"},"words":"open"},

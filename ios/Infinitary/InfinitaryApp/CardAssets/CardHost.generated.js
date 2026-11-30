@@ -32657,6 +32657,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `+${count} lines`;
     }
   }
+  function crewmateMoveSourceSilent(input2) {
+    const computer = input2.computer;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${computer} متصل لكنه لا يجيب، لذلك لا يمكن أن يكمل النقل هناك`;
+      case "de":
+        return `${computer} ist verbunden, antwortet aber nicht, deshalb kann der Umzug dort nicht weitergehen`;
+      case "es":
+        return `${computer} está conectado pero no responde, así que la mudanza no puede seguir allí`;
+      case "fr":
+        return `${computer} est connecté mais ne répond pas, donc le déplacement ne peut pas continuer là-bas`;
+      case "ja":
+        return `${computer} は接続されていますが応答しないため、そちらでは移動を続けられません`;
+      case "ko":
+        return `${computer}은(는) 연결되어 있지만 응답하지 않아서 그곳에서는 이동을 이어갈 수 없어요`;
+      case "pt-BR":
+        return `${computer} está conectado, mas não responde, então a mudança não pode continuar lá`;
+      case "zh-Hans":
+        return `${computer} 已连接但没有响应，因此这次移动无法在那里继续`;
+      case "zh-Hant":
+        return `${computer} 已連線但沒有回應，因此這次移動無法在那裡繼續`;
+      case "en-XA":
+        return `[${computer} îš çöññéçţéð ƀûţ ðöéš ñöţ áñšŵéŕ, šö ţĥé ɱöṽé çáññöţ ĝö öñ ţĥéŕé ~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${computer}‮ is connected but does not answer, so the move cannot go on there‬`;
+    }
+    return `${computer} is connected but does not answer, so the move cannot go on there`;
+  }
   function crewmateNoOutput() {
     switch (currentLanguage()) {
       case "ar":
@@ -121392,6 +121420,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     crewmateIdle,
     crewmateInterruptHint,
     crewmateMoreLines,
+    crewmateMoveSourceSilent,
     crewmateNoOutput,
     crewmateNoResult,
     crewmateOpen,
@@ -125265,6 +125294,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "crewmateIdle": [],
     "crewmateInterruptHint": [],
     "crewmateMoreLines": ["count"],
+    "crewmateMoveSourceSilent": ["computer"],
     "crewmateNoOutput": [],
     "crewmateNoResult": [],
     "crewmateOpen": [],

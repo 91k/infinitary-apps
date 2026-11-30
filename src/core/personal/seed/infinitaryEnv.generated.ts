@@ -571,7 +571,17 @@ declare module "@infinitary/contracts" {
       passed: boolean;
       checkingFix: PanelBatchTask | null; // the declared fix its checks run with before approval
     } | null;
-    leftOut: (PanelBatchTask & { reason: string; aheadKey: string | null })[];
+    /** The changes left out: why, the change ahead each clashes with, and what says its next step. */
+    leftOut: (PanelBatchTask & {
+      reason: string;
+      aheadKey: string | null;
+      /** The open review, or repair assessment, of its task. */
+      review: PanelBatchTask | null;
+      /** Its kept approval covers a newer version, which goes in line once its checks pass. */
+      rejoins: boolean;
+      /** An outside pull request its kept approval merges alone. */
+      alone: boolean;
+    })[];
     /** The batches that ended in the last day, oldest first. */
     finished: {
       number: number;

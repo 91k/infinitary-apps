@@ -32,6 +32,7 @@ import { WORK_SETUP_ONLY } from "@shared/workSetup";
 import { asAView, askedFromAView } from "./askedFromAView";
 import { automationNotesOf, automationRuleOf, automationRulesOf } from "./automationViews";
 import { batchesView } from "./batches/view";
+import { batchTaskSources } from "./batches/viewSources";
 import { type BrowserViewer, BrowserViews } from "./browser/browserViews";
 import { privateSiteChannels } from "./browser/privateSites";
 import { prepareComposerTurn } from "./composerTurn";
@@ -420,10 +421,7 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
         projectOf: (repoId) => services.repos.projectOf(repoId)?.id,
         place: (repo) => forgePlace(forgeOf(repo.origin)) ?? undefined,
         reading: (repoId) => services.batches.checksReading(repoId),
-        task: (taskId) => {
-          const task = services.tasks.get(taskId);
-          return task ? { key: task.key, title: task.title } : undefined;
-        },
+        ...batchTaskSources(services.tasks),
         now: Date.now(),
       }),
     "inf:repos:configure": async (repoId, changes) => {

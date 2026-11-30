@@ -7294,6 +7294,45 @@
                             "type": "null"
                           }
                         ]
+                      },
+                      "review": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "taskId": {
+                                "type": "string"
+                              },
+                              "key": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "title": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "taskId",
+                              "key",
+                              "title"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "rejoins": {
+                        "type": "boolean"
+                      },
+                      "alone": {
+                        "type": "boolean"
                       }
                     },
                     "required": [
@@ -7301,7 +7340,10 @@
                       "key",
                       "title",
                       "reason",
-                      "aheadKey"
+                      "aheadKey",
+                      "review",
+                      "rejoins",
+                      "alone"
                     ]
                   }
                 },

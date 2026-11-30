@@ -139131,7 +139131,17 @@ ${FRAME_KEYBOARD_SCRIPT}
           batchTaskSchema.extend({
             reason: string(),
             /** The change ahead it clashes with, by key. */
-            aheadKey: string().nullable()
+            aheadKey: string().nullable(),
+            /** The open review, or repair assessment, of its task; null with none. */
+            review: batchTaskSchema.nullable(),
+            /**
+             * The captain's approval of its task stands at a version newer than
+             * the one left out, and its newest run waits on that version's
+             * checks: it goes in line again once they pass.
+             */
+            rejoins: boolean(),
+            /** An outside pull request that its kept approval merges alone (`BatchLeftOut.alone`). */
+            alone: boolean()
           })
         ),
         finished: array(
@@ -145187,15 +145197,19 @@ ${FRAME_KEYBOARD_SCRIPT}
     // The Batches panel (docs/forge.md, "The Batches panel"): the record moves
     // on its own event, the checks reading on another, and a project coming,
     // going or changing how its changes go moves which projects are listed.
-    // A task's key and title come with it; the minute's poll reads a renamed one.
+    // A left-out change's next step moves with a task record - a review
+    // opening or closing, an approval carried to a new version - and a task's
+    // key and title come with it.
     "batches.list": entry({
       channel: "inf:batches:list",
       args: noArgs,
       toRequest: () => [],
       invalidate: {
-        events: (event) => event.type === "repo_batch" || event.type === "batch_checks" || event.type === "repo_setup" || event.type === "repo_configured" || event.type === "repo_unregistered",
+        events: (event) => event.type === "repo_batch" || event.type === "batch_checks" || event.type === "repo_setup" || event.type === "repo_configured" || event.type === "repo_unregistered" || event.type === "task_changed",
         // A finished batch leaves Last day a day after it ended, with no event.
-        pollMs: 6e4
+        pollMs: 6e4,
+        // Most task changes move nothing the panel shows.
+        sameValue: (current, next) => JSON.stringify(current) === JSON.stringify(next)
       },
       // i18n-exempt: served only to the first mate, as the read's description (src/core/pi/appReads.ts).
       description: "Each project on batched pull requests: the approved changes in line, the open batch with its checks, the changes left out and the batches that ended in the last day."

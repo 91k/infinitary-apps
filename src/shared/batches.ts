@@ -801,6 +801,16 @@ export const batchesViewSchema = z.object({
           reason: z.string(),
           /** The change ahead it clashes with, by key. */
           aheadKey: z.string().nullable(),
+          /** The open review, or repair assessment, of its task; null with none. */
+          review: batchTaskSchema.nullable(),
+          /**
+           * The captain's approval of its task stands at a version newer than
+           * the one left out, and its newest run waits on that version's
+           * checks: it goes in line again once they pass.
+           */
+          rejoins: z.boolean(),
+          /** An outside pull request that its kept approval merges alone (`BatchLeftOut.alone`). */
+          alone: z.boolean(),
         }),
       ),
       finished: z.array(
@@ -879,6 +889,58 @@ export function crewHolds(state: BatchHoldState): boolean {
     state === "sent-back" ||
     state === "passed"
   );
+}
+
+/**
+ * What happens next to a change left out of its batch, and who has it
+ * (docs/forge.md, "The Batches panel"). The first that holds wins: the
+ * captain while its task waits on a merge card (`merge`) or another card of
+ * theirs (`answer`); nothing needed while its kept approval carries to a
+ * newer version whose checks run (`rejoins`); the crew while its crewmate
+ * works (`rebuilding`) or a review of it is open (`review`); nothing needed
+ * while it waits on a change ahead (`after`) or merges alone (`alone`); and
+ * no one otherwise. A carried approval comes before the crew because an
+ * open review never holds its merge. The Batches panel keeps a copy
+ * (`leftOutNext` in its `words.ts`), since a panel imports only its own
+ * files; a test holds the two equal.
+ */
+export type LeftOutNext =
+  | "merge"
+  | "answer"
+  | "rejoins"
+  | "rebuilding"
+  | "review"
+  | "after"
+  | "alone"
+  | "none";
+
+/** The facts `leftOutNext` reads. */
+export type LeftOutFacts = {
+  /** The left-out entry's own facts, as `batches.list` gives them. */
+  rejoins: boolean;
+  review: boolean;
+  ahead: boolean;
+  alone: boolean;
+  /** Its task as the board lists it, or null when the board does not list it. */
+  task: {
+    status: string;
+    activity: string | null;
+    waitingCardId: string | null;
+    waitingCardMerges?: boolean;
+  } | null;
+};
+
+/** What happens next to a change left out of its batch. */
+export function leftOutNext(facts: LeftOutFacts): LeftOutNext {
+  const { task } = facts;
+  if (task?.waitingCardId) return task.waitingCardMerges ? "merge" : "answer";
+  if (facts.rejoins) return "rejoins";
+  if (task?.status === "active" && (task.activity === "running" || task.activity === "starting"))
+    return "rebuilding";
+  if (facts.review) return "review";
+  if (facts.ahead) return "after";
+  if (facts.alone) return "alone";
+  return "none";
 }
 
 /**

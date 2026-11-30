@@ -8,6 +8,9 @@ import {
   clock,
   holdOf,
   holdSentence,
+  leftOutWhy,
+  nextOf,
+  nextSentence,
   showsAny,
   stateFull,
   taskName,
@@ -19,7 +22,8 @@ import {
 /**
  * The Batches panel's details card (docs/forge.md, "The Batches panel"): the
  * panel's groups in full words - the open batch with its state, checks and
- * every member, each change waiting and why, each change left out and why -
+ * every member, each change waiting and why, each change left out with its
+ * next step and why -
  * and a table of the batches that ended in the last day. Like the panel it
  * only points: a task opens its task, Open in Settings opens the held
  * batch in Settings → Projects, which it offers for every hold, even while a
@@ -174,9 +178,10 @@ export default function BatchesDetails({ reads, point, view }: PanelProps) {
                     {taskButton(`left:${entry.taskId}`, entry)}
                     <span>{entry.title}</span>
                     <span className="fm-batches-details-why">
-                      {entry.aheadKey
-                        ? m.batchesPanelLeftOutAhead({ reason: entry.reason, key: entry.aheadKey })
-                        : entry.reason}
+                      <span data-batches-details-next={entry.taskId}>
+                        {nextSentence(entry, nextOf(entry, rows))}
+                      </span>{" "}
+                      <span data-batches-details-why={entry.taskId}>{leftOutWhy(entry)}</span>
                     </span>
                   </li>
                 ))}

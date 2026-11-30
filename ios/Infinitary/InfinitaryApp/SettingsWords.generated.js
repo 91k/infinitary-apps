@@ -15010,7 +15010,17 @@ ${events}` : prompt;
           batchTaskSchema.extend({
             reason: string(),
             /** The change ahead it clashes with, by key. */
-            aheadKey: string().nullable()
+            aheadKey: string().nullable(),
+            /** The open review, or repair assessment, of its task; null with none. */
+            review: batchTaskSchema.nullable(),
+            /**
+             * The captain's approval of its task stands at a version newer than
+             * the one left out, and its newest run waits on that version's
+             * checks: it goes in line again once they pass.
+             */
+            rejoins: boolean(),
+            /** An outside pull request that its kept approval merges alone (`BatchLeftOut.alone`). */
+            alone: boolean()
           })
         ),
         finished: array(

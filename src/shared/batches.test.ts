@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { holdState } from "../../resources/runbooks/batches/panel/words";
+import {
+  holdState,
+  leftOutNext as panelLeftOutNext,
+} from "../../resources/runbooks/batches/panel/words";
 import {
   type BatchHoldFacts,
   batchAnswerSchema,
@@ -8,6 +11,8 @@ import {
   creditable,
   crewHolds,
   keepsCommits,
+  type LeftOutFacts,
+  leftOutNext,
   type MergeWays,
   mergeWayFor,
   type OpenBatch,
@@ -198,6 +203,80 @@ describe("who has a held batch's next step", () => {
     ).toBeUndefined();
     const { hold: _hold, ...checking } = one;
     expect(batchRepairOf({ ...checking, repair: "t-repair" }, undefined)).toBeUndefined();
+  });
+});
+
+// Intent: INF-7728's approved plan, the captain's ask that each left-out row's label say "what
+// are we doing about each of these rows": one rule names the next step and who has it, in the
+// plan's order, and the Batches panel keeps an equal copy.
+describe("what happens next to a change left out of its batch", () => {
+  const idle = { status: "active", activity: "idle", waitingCardId: null };
+  const none: LeftOutFacts = {
+    rejoins: false,
+    review: false,
+    ahead: false,
+    alone: false,
+    task: idle,
+  };
+
+  it("names the captain's card, a carried approval, the crew, a change ahead, a lone merge or no one", () => {
+    // The four rows of the captain's screenshot: two merge cards up, an open review, and an
+    // approval carried to a rebuilt version whose checks run.
+    const mergeCard = { ...idle, waitingCardId: "card-merge", waitingCardMerges: true };
+    expect(leftOutNext({ ...none, task: mergeCard })).toBe("merge");
+    expect(leftOutNext({ ...none, review: true })).toBe("review");
+    expect(leftOutNext({ ...none, rejoins: true })).toBe("rejoins");
+    expect(leftOutNext({ ...none, task: { ...idle, waitingCardId: "card-ask" } })).toBe("answer");
+    expect(leftOutNext({ ...none, task: { ...idle, activity: "running" } })).toBe("rebuilding");
+    expect(leftOutNext({ ...none, task: { ...idle, activity: "starting" } })).toBe("rebuilding");
+    expect(leftOutNext({ ...none, ahead: true })).toBe("after");
+    expect(leftOutNext({ ...none, alone: true })).toBe("alone");
+    expect(leftOutNext(none)).toBe("none");
+    // Before the board lists its task, the entry's own facts still say its next step.
+    expect(leftOutNext({ ...none, task: null, review: true })).toBe("review");
+  });
+
+  it("takes the first that holds: the card, a carried approval, the crew, a change ahead, then alone", () => {
+    const every: LeftOutFacts = {
+      rejoins: true,
+      review: true,
+      ahead: true,
+      alone: true,
+      task: {
+        status: "active",
+        activity: "running",
+        waitingCardId: "card-merge",
+        waitingCardMerges: true,
+      },
+    };
+    expect(leftOutNext(every)).toBe("merge");
+    // An open review never holds the merge of an approval carried to a newer version.
+    expect(leftOutNext({ ...every, task: { ...idle, activity: "running" } })).toBe("rejoins");
+    expect(leftOutNext({ ...every, rejoins: false, task: { ...idle, activity: "running" } })).toBe(
+      "rebuilding",
+    );
+    expect(leftOutNext({ ...every, rejoins: false, task: idle })).toBe("review");
+    expect(leftOutNext({ ...every, rejoins: false, review: false, task: idle })).toBe("after");
+  });
+
+  it("is the same rule in the Batches panel, which keeps its own copy", () => {
+    const tasks: LeftOutFacts["task"][] = [
+      null,
+      idle,
+      { ...idle, activity: "running" },
+      { ...idle, activity: "starting" },
+      { status: "open", activity: null, waitingCardId: null },
+      { ...idle, waitingCardId: "card-ask" },
+      { ...idle, waitingCardId: "card-merge", waitingCardMerges: true },
+    ];
+    for (const rejoins of [false, true])
+      for (const review of [false, true])
+        for (const ahead of [false, true])
+          for (const alone of [false, true])
+            for (const task of tasks) {
+              const each = { rejoins, review, ahead, alone, task };
+              expect(panelLeftOutNext(each)).toBe(leftOutNext(each));
+            }
   });
 });
 

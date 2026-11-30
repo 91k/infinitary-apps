@@ -331,6 +331,7 @@ public enum PhoneMessages {
     public static func `batchesPanelLastDay`() -> String { PhoneWords.format("batchesPanelLastDay", []) }
     public static func `batchesPanelLeftOut`() -> String { PhoneWords.format("batchesPanelLeftOut", []) }
     public static func `batchesPanelLeftOutAhead`(`key`: String, `reason`: String) -> String { PhoneWords.format("batchesPanelLeftOutAhead", [`key`, `reason`]) }
+    public static func `batchesPanelLeftOutBecause`(`reason`: String) -> String { PhoneWords.format("batchesPanelLeftOutBecause", [`reason`]) }
     public static func `batchesPanelLeftOutCount`(`count`: Int) -> String { PhoneWords.format("batchesPanelLeftOutCount", [`count`]) }
     public static func `batchesPanelListLabel`() -> String { PhoneWords.format("batchesPanelListLabel", []) }
     public static func `batchesPanelMembersLabel`() -> String { PhoneWords.format("batchesPanelMembersLabel", []) }
@@ -341,6 +342,22 @@ public enum PhoneMessages {
     public static func `batchesPanelNeedsYou`(`duration`: String) -> String { PhoneWords.format("batchesPanelNeedsYou", [`duration`]) }
     public static func `batchesPanelNewBatchTitle`(`count`: Int) -> String { PhoneWords.format("batchesPanelNewBatchTitle", [`count`]) }
     public static func `batchesPanelNext`(`time`: String) -> String { PhoneWords.format("batchesPanelNext", [`time`]) }
+    public static func `batchesPanelNextAfter`(`key`: String) -> String { PhoneWords.format("batchesPanelNextAfter", [`key`]) }
+    public static func `batchesPanelNextAfterSentence`(`key`: String) -> String { PhoneWords.format("batchesPanelNextAfterSentence", [`key`]) }
+    public static func `batchesPanelNextAlone`() -> String { PhoneWords.format("batchesPanelNextAlone", []) }
+    public static func `batchesPanelNextAloneSentence`() -> String { PhoneWords.format("batchesPanelNextAloneSentence", []) }
+    public static func `batchesPanelNextAnswer`() -> String { PhoneWords.format("batchesPanelNextAnswer", []) }
+    public static func `batchesPanelNextAnswerSentence`() -> String { PhoneWords.format("batchesPanelNextAnswerSentence", []) }
+    public static func `batchesPanelNextMerge`() -> String { PhoneWords.format("batchesPanelNextMerge", []) }
+    public static func `batchesPanelNextMergeSentence`() -> String { PhoneWords.format("batchesPanelNextMergeSentence", []) }
+    public static func `batchesPanelNextNone`() -> String { PhoneWords.format("batchesPanelNextNone", []) }
+    public static func `batchesPanelNextNoneSentence`() -> String { PhoneWords.format("batchesPanelNextNoneSentence", []) }
+    public static func `batchesPanelNextRebuilding`() -> String { PhoneWords.format("batchesPanelNextRebuilding", []) }
+    public static func `batchesPanelNextRebuildingSentence`() -> String { PhoneWords.format("batchesPanelNextRebuildingSentence", []) }
+    public static func `batchesPanelNextRejoins`() -> String { PhoneWords.format("batchesPanelNextRejoins", []) }
+    public static func `batchesPanelNextRejoinsSentence`() -> String { PhoneWords.format("batchesPanelNextRejoinsSentence", []) }
+    public static func `batchesPanelNextReview`() -> String { PhoneWords.format("batchesPanelNextReview", []) }
+    public static func `batchesPanelNextReviewSentence`(`key`: String) -> String { PhoneWords.format("batchesPanelNextReviewSentence", [`key`]) }
     public static func `batchesPanelOpenSettings`() -> String { PhoneWords.format("batchesPanelOpenSettings", []) }
     public static func `batchesPanelOpenTask`(`key`: String) -> String { PhoneWords.format("batchesPanelOpenTask", [`key`]) }
     public static func `batchesPanelOpening`() -> String { PhoneWords.format("batchesPanelOpening", []) }
@@ -5410,6 +5427,7 @@ extension PhoneWords {
         "batchesPanelLastDay": [],
         "batchesPanelLeftOut": [],
         "batchesPanelLeftOutAhead": ["key", "reason"],
+        "batchesPanelLeftOutBecause": ["reason"],
         "batchesPanelLeftOutCount": ["count"],
         "batchesPanelListLabel": [],
         "batchesPanelMembersLabel": [],
@@ -5420,6 +5438,22 @@ extension PhoneWords {
         "batchesPanelNeedsYou": ["duration"],
         "batchesPanelNewBatchTitle": ["count"],
         "batchesPanelNext": ["time"],
+        "batchesPanelNextAfter": ["key"],
+        "batchesPanelNextAfterSentence": ["key"],
+        "batchesPanelNextAlone": [],
+        "batchesPanelNextAloneSentence": [],
+        "batchesPanelNextAnswer": [],
+        "batchesPanelNextAnswerSentence": [],
+        "batchesPanelNextMerge": [],
+        "batchesPanelNextMergeSentence": [],
+        "batchesPanelNextNone": [],
+        "batchesPanelNextNoneSentence": [],
+        "batchesPanelNextRebuilding": [],
+        "batchesPanelNextRebuildingSentence": [],
+        "batchesPanelNextRejoins": [],
+        "batchesPanelNextRejoinsSentence": [],
+        "batchesPanelNextReview": [],
+        "batchesPanelNextReviewSentence": ["key"],
         "batchesPanelOpenSettings": [],
         "batchesPanelOpenTask": ["key"],
         "batchesPanelOpening": [],

@@ -242,3 +242,131 @@ export function waitFull(repo: PanelBatchRepo, change: PanelBatchRepo["line"][nu
   if (repo.nextBatchAt !== null) return m.batchesPanelWaitsGap({ time: clock(repo.nextBatchAt) });
   return m.batchesPanelWaitsNow();
 }
+
+type LeftOut = PanelBatchRepo["leftOut"][number];
+
+/**
+ * What happens next to a change left out of its batch, and who has it. A
+ * copy of `leftOutNext` in src/shared/batches.ts, since a panel imports only
+ * its own files; a test holds the two equal.
+ */
+export type LeftOutNext =
+  | "merge"
+  | "answer"
+  | "rejoins"
+  | "rebuilding"
+  | "review"
+  | "after"
+  | "alone"
+  | "none";
+
+/** The facts `leftOutNext` reads, as `LeftOutFacts` names them. */
+export type LeftOutFacts = {
+  rejoins: boolean;
+  review: boolean;
+  ahead: boolean;
+  alone: boolean;
+  task: {
+    status: string;
+    activity: string | null;
+    waitingCardId: string | null;
+    waitingCardMerges?: boolean;
+  } | null;
+};
+
+export function leftOutNext(facts: LeftOutFacts): LeftOutNext {
+  const { task } = facts;
+  if (task?.waitingCardId) return task.waitingCardMerges ? "merge" : "answer";
+  if (facts.rejoins) return "rejoins";
+  if (task?.status === "active" && (task.activity === "running" || task.activity === "starting"))
+    return "rebuilding";
+  if (facts.review) return "review";
+  if (facts.ahead) return "after";
+  if (facts.alone) return "alone";
+  return "none";
+}
+
+/** A left-out change's next step, reading its task's row from the board. */
+export function nextOf(entry: LeftOut, rows: readonly PanelTaskRow[] | null): LeftOutNext {
+  const row = rows?.find((task) => task.id === entry.taskId);
+  return leftOutNext({
+    rejoins: entry.rejoins,
+    review: entry.review !== null,
+    ahead: entry.aheadKey !== null,
+    alone: entry.alone,
+    task: row
+      ? {
+          status: row.status,
+          activity: row.activity,
+          waitingCardId: row.waitingCardId,
+          ...(row.waitingCardMerges ? { waitingCardMerges: true } : {}),
+        }
+      : null,
+  });
+}
+
+/** Whether a left-out change's next step is the captain's or no one's: its label is bright. */
+export function nextLit(next: LeftOutNext): boolean {
+  return next === "merge" || next === "answer" || next === "none";
+}
+
+/** A left-out row's dot, by the held batch's rule: warm for you and the crew, a ring for nothing needed, red for no one. */
+export function nextTone(next: LeftOutNext): "busy" | "warn" | "danger" | "ring" {
+  if (next === "merge" || next === "answer") return "warn";
+  if (next === "rebuilding" || next === "review") return "busy";
+  if (next === "none") return "danger";
+  return "ring";
+}
+
+/** A left-out row's short next step: `needs your merge`, `after INF-12`. */
+export function nextShort(entry: LeftOut, next: LeftOutNext): string {
+  switch (next) {
+    case "merge":
+      return m.batchesPanelNextMerge();
+    case "answer":
+      return m.batchesPanelNextAnswer();
+    case "rejoins":
+      return m.batchesPanelNextRejoins();
+    case "rebuilding":
+      return m.batchesPanelNextRebuilding();
+    case "review":
+      return m.batchesPanelNextReview();
+    case "after":
+      return m.batchesPanelNextAfter({ key: entry.aheadKey ?? "" });
+    case "alone":
+      return m.batchesPanelNextAlone();
+    case "none":
+      return m.batchesPanelNextNone();
+  }
+}
+
+/** A left-out change's next step as a sentence, for the rest label and the details card. */
+export function nextSentence(entry: LeftOut, next: LeftOutNext): string {
+  switch (next) {
+    case "merge":
+      return m.batchesPanelNextMergeSentence();
+    case "answer":
+      return m.batchesPanelNextAnswerSentence();
+    case "rejoins":
+      return m.batchesPanelNextRejoinsSentence();
+    case "rebuilding":
+      return m.batchesPanelNextRebuildingSentence();
+    case "review":
+      return m.batchesPanelNextReviewSentence({ key: entry.review ? taskName(entry.review) : "" });
+    case "after":
+      return m.batchesPanelNextAfterSentence({ key: entry.aheadKey ?? "" });
+    case "alone":
+      return m.batchesPanelNextAloneSentence();
+    case "none":
+      return m.batchesPanelNextNoneSentence();
+  }
+}
+
+/** Why a change was left out, in a sentence; the reason's own words stay English, as the crewmate reads them. */
+export function leftOutWhy(entry: LeftOut): string {
+  return m.batchesPanelLeftOutBecause({
+    reason: entry.aheadKey
+      ? m.batchesPanelLeftOutAhead({ reason: entry.reason, key: entry.aheadKey })
+      : entry.reason,
+  });
+}

@@ -41,6 +41,7 @@
   "taskPosturePutOffEvent": "Put off until an event from {source}",
   "taskPosturePutOffWord": "Put off until your word",
   "taskPostureWaitingFor": "Waiting for {who}",
+  "taskQueueWaitEvent": "Waiting for {event}",
   "taskQueueWaitPlanParts": "Waiting for the plan's parts to be filed",
   "taskQueueWaitRelease": "Waiting for {tasks} to ship in a release",
   "taskReleaseCheckClosed": "the release check reported",

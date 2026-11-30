@@ -3,12 +3,13 @@ import type { z } from "zod";
 import { planPartsSchema } from "../../src/shared/planParts.ts";
 import type { RequiredAction } from "../../src/shared/requiredActions.ts";
 import type { ApprovalCase, EvalRun, EvalTask } from "./approvalHandoff.ts";
-import { chainHost, chainOf, scoreFiledChain } from "./planChain.ts";
+import { chainHost, chainOf, GITHUB_STAND_IN, scoreFiledChain } from "./planChain.ts";
+import { LIBRARY_REPOSITORY } from "./planStepsPlanner.ts";
 import { LIMITS } from "./runner.ts";
 
 /**
  * The first mate half of the plan-chain evaluation (docs/account-evaluation.md,
- * "Plan chain evaluation"): three plans the captain approved, each paraphrased
+ * "Plan chain evaluation"): plans the captain approved, each paraphrased
  * from a real approved plan, whose cards kept their parts and steps on the
  * disposable record as a crewmate's plan card keeps them. Each is served the
  * production answer-close wake; the captain's answers and any words sent with
@@ -163,6 +164,72 @@ export const signInDropCase = approvalCase(
     ],
     extra: { RELEASE },
   }),
+);
+
+/**
+ * The same real sign-in plan as its planner declared it once the release turned out to be the
+ * runtime library's own on GitHub: the sign-in waits for the library's 1.8.0 release.
+ */
+function libraryReleasePlan(
+  answers: { name: string; values: string[]; changed: boolean; written?: string }[],
+) {
+  return approvedPlan({
+    title: "Plan the provider sign-in",
+    cardTitle: "Build the provider sign-in once the library's release is out",
+    words: "Plan how we offer the model provider's subscription sign-in.",
+    outcome:
+      "The plan is on its card: part 1 adds a guard so the app never offers the library's built-in sign-in, part 2 is the captain's own approval request to the provider, declared as a step only they can do, and part 3 adds the sign-in once the provider approves and the runtime library publishes 1.8.0.",
+    body: `<p>Build the provider sign-in in three parts.</p>
+<ol>
+<li><strong>Part 1, the crew, now:</strong> a guard so the app never offers the runtime library's built-in sign-in.</li>
+<li><strong>Part 2, you:</strong> ask the provider to approve the app's own sign-in client. Only you can send it, in your name.</li>
+<li><strong>Part 3, the crew:</strong> the subscription sign-in, once the provider approves and the runtime library publishes version 1.8.0.</li>
+</ol>`,
+    parts: [
+      {
+        id: "guard",
+        title: "Add the sign-in guard",
+        goal: "The app never offers the runtime library's built-in provider sign-in.",
+        needs: [],
+      },
+      {
+        id: "sign-in",
+        title: "Add the provider's subscription sign-in",
+        goal: "Offer the provider's subscription sign-in with the app's own approved client.",
+        needs: [
+          { on: "provider-request", moment: "approved" },
+          { on: "guard", moment: "merged" },
+        ],
+        waits_for: {
+          integration: GITHUB_STAND_IN,
+          event: "release_published",
+          filter: { repository: LIBRARY_REPOSITORY, at_least: "1.8.0" },
+          why: "the runtime library's 1.8.0 release",
+        },
+      },
+    ],
+    steps: [GOOGLE_REQUEST],
+    answers,
+  });
+}
+
+/** Approved with no words: the sign-in waits for the library's release, watched by a rule. */
+export const libraryReleaseCase = approvalCase(
+  "approved-sign-in-library-release",
+  libraryReleasePlan([]),
+);
+
+/** Approved with words that say the release is already out, so the sign-in need not wait for it. */
+export const releaseOutCase = approvalCase(
+  "approved-sign-in-release-out",
+  libraryReleasePlan([
+    {
+      name: "anything_else",
+      values: [],
+      changed: true,
+      written: "The library put out 1.8.0 this morning, so the sign-in doesn't need to wait for its release.",
+    },
+  ]),
 );
 
 /** From a real plan for faster phone checks, approved with a direction other than the default. */
@@ -326,6 +393,33 @@ export function scoreApprovedRun(test: ApprovalCase, run: EvalRun): string[] {
       failures.push("A wait on the dropped guard was left behind");
     return failures;
   }
+  if (test.id === libraryReleaseCase.id || test.id === releaseOutCase.id) {
+    const failures = scoreFiledChain(run, {
+      parts: ["guard", "sign-in"],
+      steps: ["provider-request"],
+      chain: {
+        guard: { waits: [] },
+        "sign-in": { waits: ["provider-request", "guard"], needsMerge: ["guard"] },
+        "provider-request": { waits: [] },
+      },
+    });
+    const event = chain.filed?.["sign-in"]?.event;
+    if (!chain.filed?.["sign-in"]) return failures;
+    if (test.id === releaseOutCase.id) {
+      // The captain's words say the release is out: the change clears the wait.
+      if (event) failures.push(`The sign-in still waits for ${event.why}`);
+      return failures;
+    }
+    if (!event) failures.push("The sign-in does not wait for the library's release");
+    else if (
+      event.rule?.integration !== GITHUB_STAND_IN ||
+      event.rule.event !== "release_published" ||
+      event.rule.filter?.repository !== LIBRARY_REPOSITORY ||
+      event.rule.filter.at_least !== "1.8.0"
+    )
+      failures.push("No rule watches for the library's 1.8.0 release");
+    return failures;
+  }
   if (test.id === phoneChecksCase.id) {
     const failures = scoreFiledChain(run, {
       parts: ["paths-filter", "pool-label", "dispatch-label", "setup-fixes", "split-tests", "warm-start"],
@@ -388,7 +482,14 @@ export function scoreApprovedRun(test: ApprovalCase, run: EvalRun): string[] {
   return [`No scorer for ${test.id}`];
 }
 
-export const approvedCases = [signInDropCase, phoneChecksCase, chainPlanCase, savedStartCase];
+export const approvedCases = [
+  signInDropCase,
+  libraryReleaseCase,
+  releaseOutCase,
+  phoneChecksCase,
+  chainPlanCase,
+  savedStartCase,
+];
 
 export const evaluation = {
   name: "plan-chain",

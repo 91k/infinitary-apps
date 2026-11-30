@@ -41,6 +41,7 @@
   "taskPosturePutOffEvent": "{source} からのイベントまで後回し",
   "taskPosturePutOffWord": "あなたの指示まで後回し",
   "taskPostureWaitingFor": "{who} 待ち",
+  "taskQueueWaitEvent": "{event} を待っています",
   "taskQueueWaitPlanParts": "計画のパートの作成待ち",
   "taskQueueWaitRelease": "{tasks} のリリース待ち",
   "taskReleaseCheckClosed": "リリース確認が報告しました",

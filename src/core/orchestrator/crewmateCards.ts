@@ -86,7 +86,7 @@ import {
 } from "./mergeAuthorization";
 import { type MergeCardWalk, mergeCardAnswer } from "./mergeCardSteps";
 import { planPartsStrip } from "./planPartsStrip";
-import { checkPlanDeclaration, keepPlanSteps } from "./planStarts";
+import { checkPlanDeclaration, keepPlanSteps, type PlanEventCheck } from "./planStarts";
 import { allowsStrip, skipRulesStrip, writeAskStrip } from "./requestStrips";
 import type { MergeBehind } from "./settleCardFacts";
 import type { SettleOwners } from "./settleOwners";
@@ -130,7 +130,7 @@ function settles(actions: readonly { effect?: unknown }[] | undefined): boolean 
 }
 
 /** What a crewmate's cards reach of the supervisor beyond its options. */
-export type CrewmateCardsHost = {
+export type CrewmateCardsHost = PlanEventCheck & {
   now(): number;
   readonly cards: CardService;
   /** Settling and closing, for the merge approval a new merge card replaces. */
@@ -799,7 +799,7 @@ export class CrewmateCards {
         "shape",
         "required_actions is missing",
       );
-    checkPlanDeclaration(this.options, task.id, this.isAnswerTask(task.id), input);
+    checkPlanDeclaration(this.options, task.id, this.isAnswerTask(task.id), input, this.host);
     // A merge the blocks rule would refuse on the click is refused here
     // instead: only Firstmate can clear the wait, so the card would be a
     // button that cannot work. (Open children stay a click-time decision:

@@ -89,6 +89,7 @@ import { type MergeBehind, SettleFacts } from "./settleCardFacts";
 import { createSettleOwners, type SettleOwners } from "./settleOwners";
 import { contributionStatusLine, hasMergeLine, receiptMergedLine } from "./settleWords";
 import { CrewStarts } from "./starts";
+import { eventWatchGoneWake } from "./startWakes";
 import { TaskMoves } from "./taskMoves";
 import { TaskPlacement } from "./taskPlacement";
 import type { TypedWake } from "./wakes";
@@ -648,6 +649,7 @@ export class CrewSupervisor {
       machineOf: (taskId) => this.facts.machineOf(taskId),
       validationHead: (record) => this.reportIntake.validationHead(record),
       keepOffer: (taskId, offers, offer) => this.keepOffer(taskId, offers, offer),
+      eventRefusal: (event) => this.holdRules.eventRefusal(event),
     });
     this.integrationAsks = new IntegrationAsks(options, {
       cards: this.cards,
@@ -730,9 +732,12 @@ export class CrewSupervisor {
     const serveability = serveabilityOf(options);
     this.holdRules = new HoldRules({
       tasks: options.tasks,
+      sweep: () => void this.watch.sweepGates(this.now()),
       endHold: (taskId, ruleId, events) => this.ladder.endHoldOnEvent(taskId, ruleId, events),
       endUpdateHold: (taskId, installed) =>
         this.ladder.endHoldOnEvent(taskId, undefined, installed),
+      unwatched: (task, waitsFor, watched) =>
+        this.hooks.notifyOp(eventWatchGoneWake(task, waitsFor, watched), "agent", task.id),
     });
     this.ladder = new IdleLadder({
       now: this.now,
@@ -833,6 +838,7 @@ export class CrewSupervisor {
       // A direction revised or retired while the app was closed ends the
       // override that cited it now.
       this.directionsChanged();
+      this.holdRules.wakePathReady();
     });
   }
 
@@ -1013,6 +1019,10 @@ export class CrewSupervisor {
       },
       notifyOp: (wake, origin, ref) => this.hooks.notifyOp(wake, origin, ref),
       sweepGates: () => void this.watch.sweepGates(this.now()),
+      events: {
+        refusal: (event) => this.holdRules.eventRefusal(event),
+        watch: (taskId, event) => this.holdRules.watchStart(taskId, event),
+      },
       now: () => this.now(),
     };
   }

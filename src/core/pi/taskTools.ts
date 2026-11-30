@@ -496,7 +496,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
           },
           {
             description:
-              "On an approved plan's key: files every part and step its card declared, with each link, in one write, and answers each key and when it starts; a second call files nothing new. changes is your reading of words sent with the approval, each {id of a declared part (the plan's plan_parts in a tasks key read) or step, drop?: true, include?: true for a part whose when the answers missed, title?, goal?, repo?, needs?: replaces its needs}, omitted when they change nothing; careful names part ids for Careful only when the captain's words differ from the card's careful answer.",
+              "On an approved plan's key: files every part and step its card declared, with each link, in one write, and answers each key and when it starts; a second call files nothing new. changes is your reading of words sent with the approval, each {id of a declared part (the plan's plan_parts in a tasks key read) or step, drop?: true, include?: true for a part whose when the answers missed, title?, goal?, repo?, needs?: replaces its needs, waits_for?: replaces its outside event, null for none}, omitted when they change nothing; careful names part ids for Careful only when the captain's words differ from the card's careful answer.",
           },
         ),
       ),
@@ -547,7 +547,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
         Type.Unsafe<HoldParam | null>({
           anyOf: [{ type: "object", additionalProperties: true }, { type: "null" }],
           description:
-            "Hold started idle work for time, an outside event or an app update no message can speed. A wait on another task's end, or on the captain's go for it, is a link_tasks blocks from that task alone, never a hold beside it; file that task first if needed, captain_stop true when it waits on their word. until: ISO deadline; reason: one-line wait; on_event?: {integration, event, filter?} as in Automation; on_update?: {version?} waits for that Infinitary update or a newer one on its computer. Only unanswered captain replies remind; one notice at the deadline. Any turn, on_event or on_update ends it sooner, telling the task what arrived. null lifts it. Hold keeps work started; park for backlog.",
+            "Hold started idle work for time, an outside event or an app update no message can speed. A wait on another task's end, or on the captain's go for it, is a link_tasks blocks from that task alone, never a hold beside it; file that task first if needed, captain_stop true when it waits on their word. until: ISO deadline; reason: one-line wait; on_event?: {integration, event, filter?} as in Automation; on_update?: {version?} waits for that Infinitary update or a newer one on its computer. Only unanswered captain replies remind; one notice at the deadline. Any turn, on_event or on_update ends it sooner, telling the task what arrived. null lifts it, or an unstarted part's wait for its outside event; on such a part, on_event watches for the event again, reason becomes what it waits for, and its until goes unused. Hold keeps work started; park for backlog.",
         }),
       ),
       take_back_yes: Type.Optional(

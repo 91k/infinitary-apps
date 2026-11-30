@@ -100,9 +100,9 @@ A step's card shows once every part and task it names is done (`captainActionRea
 Each line is a saved fact, so the Mac and the phone word it in the reader's language; a card that declares no parts gets no strip.
 
 Whether the captain's choice approved the plan, and what words sent with it change, are the first mate's reading.
-Its `update_task start_plan` on the plan's key files the chain in one write (`startPlan`), after applying its `changes`: drop a part or step, file a part its `when` left out (`include`), replace a part's needs, or change a part's title, goal or project.
+Its `update_task start_plan` on the plan's key files the chain in one write (`startPlan`), after applying its `changes`: drop a part or step, file a part its `when` left out (`include`), replace a part's needs, replace or clear its outside event (`waits_for`), or change a part's title, goal or project.
 A change naming nothing the card declared is refused with a list of the declared part and step ids, and a by-key `tasks` read of the plan shows its declared parts as `plan_parts`; any other change waits for the captain's word on a card.
-A dropped part or step hands its own needs on to whatever needed it, keeping a merged moment, so no wait on it is left behind, and the answer names each part left out and why.
+A dropped part or step hands its own needs on to whatever needed it, keeping a merged moment, so no wait on it is left behind, and the answer names each part left out and why; a dropped part's outside event is not handed on, and the answer says so.
 A change that leaves a cycle or an unresolved need refuses the call, and nothing is filed.
 
 In that write each part is filed in an order where its part needs come first, when-ready, with the plan as basis, the plan's user words, the plan's parent, and a constraint naming the part and what it needs.
@@ -137,6 +137,21 @@ When the plan's chain was never filed, its filing left no part, or no part could
 For a plan never filed it calls `start_plan` on a plan the captain approved or leaves a saved plan's waiter waiting for the saved build's Start; for any plan it links the work that builds the plan, drops the task, or starts it with `update_task start_now` on the captain's word, which this hold does not refuse.
 The wake names `start_plan` only when a plan it names is unfiled, since a filed plan's call already ran.
 A wait on an answer whose card declared no parts, such as a plan of steps alone, clears at its close as any wait does.
+
+## A part that waits for an outside event
+
+A part can also wait for something outside the app, such as another project's release: its `waits_for` names an event as an Automation rule names it, `{integration, event, filter?, why}`, where `why` is the few words a person reads for it (`planEventSchema`).
+The planner judges whether a part waits for one; the host only checks it can be watched and starts the part when it comes.
+
+The host refuses the card, and `start_plan`, when no integration can watch the named event with that filter, with the integration's own reason (`HoldRules.eventRefusal`, the same check a saved rule passes).
+`start_plan` files the part held on an at-time gate with no time and the event's `why` as its reason, inside the chain's one write, so the gate sweep never starts it early.
+After the write commits the host saves a one-run event rule tied to the part (`HoldRules.watchStart`) and names it on the gate.
+When the rule's event comes, the host lifts the gate, records on the part's timeline that its wait came, and runs the gate sweep, so the part starts once its other waits clear; while it waits, the part's row and tile say "Waiting for" with the event's words (`eventStartWait`, `queueWaitOf`).
+A rule that cannot be saved lifts the gate at once and the answer says why, so the part never waits for an event nobody watches.
+
+`update_task hold` with null on an unstarted part lifts its wait for its outside event, and its rule is let go with it; with `on_event` it watches for the named event again under a new rule, with no time, and the hold's reason becomes what the part's row says it waits for.
+Only its rule can lift the gate, which has no time, so when that rule is taken away while the part still waits - deleted in Settings → Automation, cancelled by the first mate, or let go by an older build after a downgrade - the host tells the first mate once, naming the event the rule watched (`HoldRules.ruleGone`; at each start, once Automation is bound and the first mate's wakes are attached, the event the part's plan declared; the `event-watch-gone` wake), and the first mate watches again, lifts the wait or asks the captain.
+A rule is let go when its part closes or its gate stops naming it, as every held task's rule is (`HoldRules.letGo`).
 
 ## A side-effect task
 

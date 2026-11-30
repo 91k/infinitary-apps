@@ -1,5 +1,5 @@
 ---
-source: fcd8e988b8979c12
+source: 7d3a25e8c65774b9
 title: Intégrations
 description: Connectez GitHub, GitLab, Bitbucket, Google et des serveurs MCP pour que votre second et votre équipage puissent les joindre, et choisissez ce que chacun peut faire sans vous demander.
 ---
@@ -225,7 +225,7 @@ Toute autre adresse attend sur la carte, « Ouvrir des pages web ? », sous 
 Certaines connexions signalent quand quelque chose se produit, et une automatisation peut l’attendre.
 Une ligne ouverte les liste avec la mention **signale**.
 
-- GitHub : **Une exécution de workflow échoue** et **Une exécution de workflow se termine**, dans un dépôt que vous nommez.
+- GitHub : **Une exécution de workflow échoue** et **Une exécution de workflow se termine**, dans un dépôt que vous nommez, et **Une version est publiée** dans ce dépôt, à partir d'une version que vous nommez ou toute nouvelle version.
 - Gmail : **Un message arrive**.
 - Agenda : **Un événement d’agenda change**.
 - Un serveur MCP qui le propose : **Une ressource a changé**.

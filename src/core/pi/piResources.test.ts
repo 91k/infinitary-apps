@@ -832,5 +832,6 @@ it("keeps the full authoring and handoff sources word for word", () => {
   // and filing by hand only for a plan whose card declared no parts.
   // INF-7784 (the captain's "Start fixing the plan-card rule") keeps a part only some answers build out of the careful list
   // and asks its careful review in its own question, which the first mate's filing reads too.
-  expect(hash(HANDOFF)).toBe("af2e052fc78a2f327bfe3dc0fbaffe5f243eded7f957bbe9f4a1580d1acfa03f");
+  // INF-7341 part 4 (the captain's "Build it now, as a fourth part") has a planner name a part's outside event, and approval words change it.
+  expect(hash(HANDOFF)).toBe("239f96da8fa64e4cb87917788bd2a7b78a555c858924a988d13339e5afb07824");
 });

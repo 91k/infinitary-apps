@@ -41,6 +41,7 @@
   "taskPosturePutOffEvent": "Reporté jusqu'à un événement de {source}",
   "taskPosturePutOffWord": "Reporté jusqu'à votre signal",
   "taskPostureWaitingFor": "Attend {who}",
+  "taskQueueWaitEvent": "Attend {event}",
   "taskQueueWaitPlanParts": "Attend la création des parties du plan",
   "taskQueueWaitRelease": "Attend la publication de {tasks} dans une version",
   "taskReleaseCheckClosed": "la vérification des versions a répondu",

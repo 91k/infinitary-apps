@@ -3078,10 +3078,13 @@
 "settingsAutomationEnable" = "Turn on…";
 "settingsAutomationEventIn" = "%1$@ in %2$@";
 "settingsAutomationEventNotConnected" = "An integration not connected now";
+"settingsAutomationEventReleasePublished" = "A release is published";
 "settingsAutomationEventTaskClosed" = "A task closes";
 "settingsAutomationEventTaskReleased" = "Work ships in a release";
 "settingsAutomationEventsPreview" = "- (a summary of each event that arrived)";
 "settingsAutomationFilterGmailSearch" = "Search words (Gmail's own, such as from:ada@example.com; empty for every message)";
+"settingsAutomationFilterReleaseAtLeast" = "Lowest version (empty for any new release)";
+"settingsAutomationFilterReleaseRepository" = "Repository (owner/name)";
 "settingsAutomationFirstMateGets" = "Your first mate gets";
 "settingsAutomationFri" = "Fri";
 "settingsAutomationFriday" = "Friday";
@@ -4719,6 +4722,7 @@
 "taskPosturePutOffEvent" = "Put off until an event from %1$@";
 "taskPosturePutOffWord" = "Put off until your word";
 "taskPostureWaitingFor" = "Waiting for %1$@";
+"taskQueueWaitEvent" = "Waiting for %1$@";
 "taskQueueWaitPlanParts" = "Waiting for the plan's parts to be filed";
 "taskQueueWaitRelease" = "Waiting for %1$@ to ship in a release";
 "taskReleaseCheckClosed" = "the release check reported";

@@ -120,6 +120,19 @@ export type StartFacts =
       start: boolean;
     }
   | {
+      /**
+       * An unstarted part's start waits for an outside event, and the
+       * Automation rule watching for it is gone (docs/task-graph.md, "A part
+       * that waits for an outside event"): nothing will start it.
+       */
+      kind: "event-watch-gone";
+      task: WakeKeyedTask;
+      /** The few words the part waits for, its gate's reason. */
+      waitsFor: string;
+      /** The event the gone rule watched, when the app still knows it. */
+      watched?: { integration: string; event: string; filter?: Record<string, string> };
+    }
+  | {
       /** A queued task waits on a task that closed without finishing. */
       kind: "dead-gate";
       task: WakeKeyedTask;
@@ -371,6 +384,9 @@ export const START_WORDS: KindWords<StartFacts> = {
   "build-row-filed": (facts) =>
     // i18n-exempt: a wake served to the first mate's model
     `[fm-op] the captain filed a Build row from ${facts.reader.key}'s approval card as ${facts.task.key}, ${facts.start ? "and chose Start now" : "kept for later"}: work on issue #${facts.issue}, ${facts.url}, which the app read open where the project lives. That address is the app's own reading, never the reader's words; ${facts.task.key}'s brief does not carry it.`,
+  "event-watch-gone": (facts) =>
+    // i18n-exempt: a wake served to the first mate's model
+    `[fm-op] unstarted part ${facts.task.id} ${facts.task.key} "${facts.task.title}" waits to start for ${facts.waitsFor}, but the Automation rule watching for ${watchedWords(facts.watched)} is gone, so nothing will start it. If it should still wait, update_task hold with on_event naming ${facts.watched ? "that event" : "the event"} watches for it again; if it should not, hold null lets it start once its other waits clear; if the captain removed the watch and their wish is unclear, ask them on a card.`,
   "dead-gate": (facts) =>
     `[fm-op] queued task ${facts.task.id} ${facts.task.key} "${facts.task.title}" waits on ${facts.blocker.key} "${facts.blocker.title}", which was ${facts.closed}, so its wait can never end; the dead edge is blocks ${facts.blocker.key} -> ${facts.task.key}.`,
   "nothing-merged": (facts) => {
@@ -560,4 +576,32 @@ export function carryWaitsOn(
       record,
     );
   }
+}
+
+/** The first mate's one wake for a part whose outside event nothing watches any more (`HoldRules.ruleGone`). */
+export function eventWatchGoneWake(
+  task: Pick<TaskRecord, "id" | "key" | "title" | "gate">,
+  waitsFor: string,
+  watched: { integration: string; event: string; filter?: Record<string, string> } | undefined,
+): TypedWake {
+  return {
+    facts: {
+      kind: "event-watch-gone",
+      task: { id: task.id, key: task.key || task.id, title: task.title },
+      waitsFor,
+      ...(watched ? { watched } : {}),
+    },
+    // Once per watch taken away: a later watch that goes is told again.
+    once: `event-watch-gone:${task.gate?.ref ?? "none"}`,
+  };
+}
+
+/** The event a gone part watch named, as update_task's on_event takes it, or "it" when no record keeps it. */
+function watchedWords(
+  watched: { integration: string; event: string; filter?: Record<string, string> } | undefined,
+): string {
+  if (!watched) return "it";
+  const filter = Object.entries(watched.filter ?? {}).map(([name, value]) => `${name} ${value}`);
+  // i18n-exempt: a wake served to the first mate's model
+  return `${watched.event} from ${watched.integration}${filter.length ? ` (${filter.join(", ")})` : ""}`;
 }

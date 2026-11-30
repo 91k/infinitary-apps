@@ -1,6 +1,6 @@
 import { automationEventWords } from "@shared/automationWords";
 import * as m from "@shared/i18n/messages.generated";
-import type { IntegrationsView } from "@shared/integrations";
+import type { IntegrationEventView, IntegrationsView } from "@shared/integrations";
 import type React from "react";
 import { useEffect, useState } from "react";
 import { useShellStore } from "../app/store";
@@ -83,30 +83,46 @@ export function useListenable(): Listenable[] {
     };
   }, [waits]);
   // The integrations' events, then the app's own, which need nothing connected.
-  return [...(view?.integrations ?? []), ...(view?.appEvents ?? [])].flatMap((integration) =>
-    (integration.events ?? []).map((event) => ({
+  return listenableOf([...(view?.integrations ?? []), ...(view?.appEvents ?? [])]);
+}
+
+/** Each row's events as the When choice lists them, labels in the person's language where the catalog holds them. */
+export function listenableOf(
+  rows: readonly {
+    id: string;
+    kind?: string;
+    name: string;
+    events?: readonly IntegrationEventView[];
+  }[],
+): Listenable[] {
+  return rows.flatMap((integration) => {
+    // A GitHub Enterprise row tells GitHub's events under its own id.
+    const labels = integration.kind === "github-enterprise" ? "github" : integration.id;
+    return (integration.events ?? []).map((event) => ({
       value: `${integration.id}/${event.name}`,
       when: automationEventWords(event.label, integration.name),
       label: m.settingsAutomationEventIn({
-        event: APP_EVENT_LABELS[`${integration.id}/${event.name}`]?.() ?? event.label,
+        event: APP_EVENT_LABELS[`${labels}/${event.name}`]?.() ?? event.label,
         integration: integration.name,
       }),
       every: event.every,
       filters: event.filters?.map((field) => ({
         ...field,
-        label: FILTER_LABELS[`${integration.id}/${event.name}/${field.name}`]?.() ?? field.label,
+        label: FILTER_LABELS[`${labels}/${event.name}/${field.name}`]?.() ?? field.label,
       })),
-    })),
-  );
+    }));
+  });
 }
 
 /**
- * The app's own events in the person's language; the core keeps each label
- * in English for the agents (src/core/integrations/appEvents.ts).
+ * The app's own events, and an integration's where the catalog holds them,
+ * in the person's language; the core keeps each label in English for the
+ * agents (src/core/integrations/appEvents.ts).
  */
 const APP_EVENT_LABELS: Record<string, (() => string) | undefined> = {
   "tasks/task_closed": m.settingsAutomationEventTaskClosed,
   "tasks/task_released": m.settingsAutomationEventTaskReleased,
+  "github/release_published": m.settingsAutomationEventReleasePublished,
 };
 
 /**
@@ -115,6 +131,8 @@ const APP_EVENT_LABELS: Record<string, (() => string) | undefined> = {
  */
 const FILTER_LABELS: Record<string, (() => string) | undefined> = {
   "google/message_received/search": m.settingsAutomationFilterGmailSearch,
+  "github/release_published/repository": m.settingsAutomationFilterReleaseRepository,
+  "github/release_published/at_least": m.settingsAutomationFilterReleaseAtLeast,
 };
 
 /** The prompt exactly as Firstmate gets it. */

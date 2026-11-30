@@ -53,7 +53,7 @@ Events are per connection, since an MCP server's differ from server to server.
 Its binding's `look` answers what arrived since a cursor and the cursor to look from next; with no cursor it answers where now is and nothing else, and a cursor it lost answers `resynced`.
 Each item is its id there and the kind's one-line typed summary, never its body.
 Automation reads these to fire a rule (`docs/automation.md`, "Events"); `show` lists them, and the integrations view carries them for the When choice.
-GitHub declares two, about its workflow runs ("GitHub's events").
+GitHub declares three, about its workflow runs and its releases ("GitHub's events").
 An event may declare closed string filter fields (`filters`), with a name, label and optional default value; discovery lists them, the shared Automation editor draws them, and the saved rule passes only declared fields back to the binding.
 A field marked `required` is one the binding cannot look without, such as GitHub's repository: the Scheduler refuses a rule that leaves it empty, and discovery says so.
 An event may also declare `checkFilter`, which reads a rule's whole filter and answers why it cannot be saved, or nothing: the Scheduler refuses the save with those words, as Gmail's `message_received` does for search words that would leave the look's parentheses.
@@ -190,10 +190,10 @@ Pull requests, checks and merges stay the forge's and the project's.
 
 ## GitHub's events
 
-GitHub's row tells two events about GitHub Actions runs (`providers/githubRuns.ts`): "A workflow run fails" (`workflow_run_failed`) and "A workflow run finishes" (`workflow_run_finished`).
-Each takes three filters: the repository as owner/name, which is required; the workflow, by its name, its file or its file without `.yml`, empty for every one; and the branch, empty for every one.
-A GitHub Enterprise row tells the same two; GitLab's tells none.
-A rule looks every two minutes through the app's GitHub sign-in (`GithubGatewayService.readForLook`), the host's own read on its tick as the run watch's is, so it spends no task's or the first mate's call allowance; a look that cannot read throws, and the rule keeps its place.
+GitHub's row tells two events about GitHub Actions runs (`providers/githubRuns.ts`), "A workflow run fails" (`workflow_run_failed`) and "A workflow run finishes" (`workflow_run_finished`), and one about releases (`providers/githubReleases.ts`), "A release is published" (`release_published`).
+Each run event takes three filters: the repository as owner/name, which is required; the workflow, by its name, its file or its file without `.yml`, empty for every one; and the branch, empty for every one.
+A GitHub Enterprise row tells the same three; GitLab's tells none.
+A rule on a run event looks every two minutes through the app's GitHub sign-in (`GithubGatewayService.readForLook`), the host's own read on its tick as the run watch's is, so it spends no task's or the first mate's call allowance; a look that cannot read throws, and the rule keeps its place.
 A repository that moved or was renamed is read at its new address: GitHub answers the old one with a redirect to the repository by its number, which the gateway does not follow but names (`ForgeMovedError`), so the look reads that repository's current owner/name and lists its runs there, telling them under the new name.
 The binding keeps where each named repository moved while the app runs, so later looks read the new address at once; the rule keeps the name it was saved with.
 Its cursor is the moment it listens from: each look lists the repository's runs created since then, and the cursor moves to the oldest matching run still going, so a run is read again until it is told, or else to the newest run listed.
@@ -202,6 +202,12 @@ Runs from a fork are left out.
 Each item's summary carries the run's typed facts from GitHub's answers: its id, workflow and file, repository, branch, event, attempt and version, its state or conclusion, each failed job with its first failed step, the newest passing run of the same workflow on the same branch with its version when this one did not pass, and its page.
 It never carries a commit message.
 What happens next is the rule's own words: the app names no workflow, branch, repair or revert of any project.
+
+The release event takes two filters: the repository as owner/name, which is required, and the lowest version it tells, such as 1.7.0, empty for every release; a version that is not one is refused when the rule is saved.
+A rule looks every five minutes and lists the repository's newest 30 releases, leaving out drafts.
+Its cursor is the newest published release it has seen, so each release is told once, when it is published; a release at or above the lowest version is told, comparing versions with a leading v left off.
+Its first look places the cursor: with no lowest version, at that moment, so only a later release is told; with one, before every release, so a release already out is told on the next look, which is how a plan's part waiting for another project's release still starts when that release came before its rule did.
+Each item's summary carries the release's tag, name, repository, whether it is a pre-release, when it was published and its page; it never carries the release notes.
 
 ## MCP servers
 

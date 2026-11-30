@@ -3078,10 +3078,13 @@
 "settingsAutomationEnable" = "켜기…";
 "settingsAutomationEventIn" = "%2$@의 %1$@";
 "settingsAutomationEventNotConnected" = "지금 연결되지 않은 연동";
+"settingsAutomationEventReleasePublished" = "릴리스가 게시됨";
 "settingsAutomationEventTaskClosed" = "작업이 닫힘";
 "settingsAutomationEventTaskReleased" = "작업이 릴리스에 포함됨";
 "settingsAutomationEventsPreview" = "- (도착한 각 이벤트의 요약)";
 "settingsAutomationFilterGmailSearch" = "검색어(Gmail 형식, 예: from:ada@example.com. 비워 두면 모든 메시지)";
+"settingsAutomationFilterReleaseAtLeast" = "최저 버전(비워 두면 모든 새 릴리스)";
+"settingsAutomationFilterReleaseRepository" = "저장소(소유자/이름)";
 "settingsAutomationFirstMateGets" = "일등항해사가 받는 것";
 "settingsAutomationFri" = "금";
 "settingsAutomationFriday" = "금요일";
@@ -4721,6 +4724,7 @@
 "taskPosturePutOffEvent" = "%1$@의 이벤트까지 미룸";
 "taskPosturePutOffWord" = "선장님 말씀이 있을 때까지 미룸";
 "taskPostureWaitingFor" = "%1$@ 기다리는 중";
+"taskQueueWaitEvent" = "%1$@ 대기 중";
 "taskQueueWaitPlanParts" = "계획의 부분 생성 대기 중";
 "taskQueueWaitRelease" = "%1$@ 릴리스 대기 중";
 "taskReleaseCheckClosed" = "릴리스 확인이 보고했어요";

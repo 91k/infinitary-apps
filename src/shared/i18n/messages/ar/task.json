@@ -41,6 +41,7 @@
   "taskPosturePutOffEvent": "مؤجَّلة حتى حدث من {source}",
   "taskPosturePutOffWord": "مؤجَّلة حتى تقول كلمتك",
   "taskPostureWaitingFor": "بانتظار {who}",
+  "taskQueueWaitEvent": "بانتظار {event}",
   "taskQueueWaitPlanParts": "بانتظار إنشاء أجزاء الخطة",
   "taskQueueWaitRelease": "بانتظار صدور {tasks} في إصدار",
   "taskReleaseCheckClosed": "أبلغ فحص الإصدار",

@@ -5,6 +5,19 @@ import { providerLabel } from "@shared/modelSlots";
 import type { TaskView } from "@shared/tasks";
 import type { TaskRecord } from "../storage/taskRecords";
 
+/**
+ * What an unstarted part's start waits for when it waits for an outside
+ * event (docs/task-graph.md, "A part that waits for an outside event"): an
+ * `at-time` gate with no time, whose reason names the event. Every other
+ * `at-time` gate of an unstarted row has its time.
+ */
+export function eventStartWait(record: Pick<TaskRecord, "status" | "gate">): string | undefined {
+  const gate = record.status === "open" ? record.gate : undefined;
+  return gate?.kind === "at-time" && gate.until === undefined && gate.reason
+    ? gate.reason
+    : undefined;
+}
+
 /** Only unstarted work reads a start wait; callers can avoid fetching its unused inputs. */
 export function hasStartQueueWait(
   record: Pick<TaskRecord, "status" | "kind" | "activity">,
@@ -100,6 +113,8 @@ export function queueWaitOf(
   }
   const gate = record.gate;
   const stamps = record.shape?.start_wait_since;
+  const event = eventStartWait(record);
+  if (event) return dated(m.taskQueueWaitEvent({ event }), stamps?.gate);
   if (gate) {
     const reason =
       gate.kind === "captain"

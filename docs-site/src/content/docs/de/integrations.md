@@ -1,5 +1,5 @@
 ---
-source: fcd8e988b8979c12
+source: 7d3a25e8c65774b9
 title: Integrationen
 description: Verbinde GitHub, GitLab, Bitbucket, Google und MCP-Server, damit dein erster Offizier und deine Crew sie erreichen, und lege fest, was jede Integration ohne Rückfrage tun darf.
 ---
@@ -225,7 +225,7 @@ Jede andere Adresse wartet als Zeile auf der Karte „Webseiten öffnen?“, mit
 Manche Verbindungen melden, wenn etwas passiert, und eine Automatisierung kann darauf warten.
 Eine geöffnete Zeile listet diese mit der Markierung **meldet**.
 
-- GitHub: **Ein Workflow-Lauf schlägt fehl** und **Ein Workflow-Lauf endet**, in einem Repository, das du nennst.
+- GitHub: **Ein Workflow-Lauf schlägt fehl** und **Ein Workflow-Lauf endet**, in einem Repository, das du nennst, und dort **Ein Release wird veröffentlicht**, ab einer Version, die du nennst, oder jedes neue.
 - Gmail: **Eine Nachricht kommt an**.
 - Kalender: **Ein Kalendertermin ändert sich**.
 - Ein MCP-Server, der es anbietet: **Eine Ressource hat sich geändert**.

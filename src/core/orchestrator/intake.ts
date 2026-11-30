@@ -19,6 +19,7 @@ import type { RouteResult } from "../routing/router";
 import { FIRSTMATE_RECIPIENT } from "../storage/inboxStore";
 import type { TaskLinkType } from "../storage/taskLinkStore";
 import type { TaskGate, TaskRecord, TaskStartPolicy } from "../storage/taskRecords";
+import { eventStartWait } from "../tasks/queueWait";
 import {
   MOMENT_WITHOUT_SIDE_EFFECT,
   needsMergeKeys,
@@ -701,6 +702,8 @@ export class TaskIntake {
       repoId?: string;
       parent?: string;
       blockedBy?: string[];
+      /** A start wait of its own, as start_plan files a part that waits for an outside event. */
+      gate?: TaskGate;
       startPolicy?: TaskStartPolicy;
       priority?: number;
       shape?: WorkShapeAsk;
@@ -776,6 +779,7 @@ export class TaskIntake {
         shape,
         ...(placement.parentId ? { parentId: placement.parentId } : {}),
         ...(placement.blockedBy.length > 0 ? { blockedBy: placement.blockedBy } : {}),
+        ...(input.gate ? { gate: input.gate } : {}),
         startPolicy: input.startPolicy ?? "on-request",
         ...(input.priority !== undefined ? { priority: input.priority } : {}),
         status: "open",
@@ -811,6 +815,10 @@ export class TaskIntake {
   plannedWaiting(record: TaskRecord): string {
     if (record.startPolicy === "on-request") return "waits in the backlog";
     const waiting = this.options.tasks.graph.waitingOn(record.id);
+    const event = eventStartWait(record);
+    // i18n-exempt: a tool answer served to the first mate, as the other waiting words are
+    if (event)
+      return `${waiting.length > 0 ? `${blockedText(waiting)} and ` : ""}waits for ${event}`;
     return waiting.length > 0 ? blockedText(waiting) : "starts now";
   }
 

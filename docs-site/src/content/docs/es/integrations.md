@@ -1,5 +1,5 @@
 ---
-source: fcd8e988b8979c12
+source: 7d3a25e8c65774b9
 title: Integraciones
 description: Conecta GitHub, GitLab, Bitbucket, Google y servidores MCP para que tu primer oficial y tu tripulación puedan alcanzarlos, y elige lo que cada uno puede hacer sin preguntarte.
 ---
@@ -225,7 +225,7 @@ Cualquier otra dirección espera como una fila en la tarjeta, «¿Abrir páginas
 Algunas conexiones avisan cuando pasa algo, y una automatización puede esperarlo.
 Una fila abierta los enumera marcados como **avisa**.
 
-- GitHub: **Falla una ejecución de un flujo de trabajo** y **Termina una ejecución de un flujo de trabajo**, en un repositorio que nombras.
+- GitHub: **Falla una ejecución de un flujo de trabajo** y **Termina una ejecución de un flujo de trabajo**, en un repositorio que nombras, y **Se publica una versión** en él, desde una versión que nombras o cualquier nueva.
 - Gmail: **Llega un mensaje**.
 - Calendar: **Cambia un evento del calendario**.
 - Un servidor MCP que lo ofrezca: **Cambió un recurso**.

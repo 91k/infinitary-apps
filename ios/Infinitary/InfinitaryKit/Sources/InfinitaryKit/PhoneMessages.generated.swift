@@ -3226,10 +3226,13 @@ public enum PhoneMessages {
     public static func `settingsAutomationEnable`() -> String { PhoneWords.format("settingsAutomationEnable", []) }
     public static func `settingsAutomationEventIn`(`event`: String, `integration`: String) -> String { PhoneWords.format("settingsAutomationEventIn", [`event`, `integration`]) }
     public static func `settingsAutomationEventNotConnected`() -> String { PhoneWords.format("settingsAutomationEventNotConnected", []) }
+    public static func `settingsAutomationEventReleasePublished`() -> String { PhoneWords.format("settingsAutomationEventReleasePublished", []) }
     public static func `settingsAutomationEventTaskClosed`() -> String { PhoneWords.format("settingsAutomationEventTaskClosed", []) }
     public static func `settingsAutomationEventTaskReleased`() -> String { PhoneWords.format("settingsAutomationEventTaskReleased", []) }
     public static func `settingsAutomationEventsPreview`() -> String { PhoneWords.format("settingsAutomationEventsPreview", []) }
     public static func `settingsAutomationFilterGmailSearch`() -> String { PhoneWords.format("settingsAutomationFilterGmailSearch", []) }
+    public static func `settingsAutomationFilterReleaseAtLeast`() -> String { PhoneWords.format("settingsAutomationFilterReleaseAtLeast", []) }
+    public static func `settingsAutomationFilterReleaseRepository`() -> String { PhoneWords.format("settingsAutomationFilterReleaseRepository", []) }
     public static func `settingsAutomationFirstMateGets`() -> String { PhoneWords.format("settingsAutomationFirstMateGets", []) }
     public static func `settingsAutomationFri`() -> String { PhoneWords.format("settingsAutomationFri", []) }
     public static func `settingsAutomationFriday`() -> String { PhoneWords.format("settingsAutomationFriday", []) }
@@ -4904,6 +4907,7 @@ public enum PhoneMessages {
     public static func `taskPosturePutOffEvent`(`source`: String) -> String { PhoneWords.format("taskPosturePutOffEvent", [`source`]) }
     public static func `taskPosturePutOffWord`() -> String { PhoneWords.format("taskPosturePutOffWord", []) }
     public static func `taskPostureWaitingFor`(`who`: String) -> String { PhoneWords.format("taskPostureWaitingFor", [`who`]) }
+    public static func `taskQueueWaitEvent`(`event`: String) -> String { PhoneWords.format("taskQueueWaitEvent", [`event`]) }
     public static func `taskQueueWaitPlanParts`() -> String { PhoneWords.format("taskQueueWaitPlanParts", []) }
     public static func `taskQueueWaitRelease`(`tasks`: String) -> String { PhoneWords.format("taskQueueWaitRelease", [`tasks`]) }
     public static func `taskReleaseCheckClosed`() -> String { PhoneWords.format("taskReleaseCheckClosed", []) }
@@ -8359,10 +8363,13 @@ extension PhoneWords {
         "settingsAutomationEnable": [],
         "settingsAutomationEventIn": ["event", "integration"],
         "settingsAutomationEventNotConnected": [],
+        "settingsAutomationEventReleasePublished": [],
         "settingsAutomationEventTaskClosed": [],
         "settingsAutomationEventTaskReleased": [],
         "settingsAutomationEventsPreview": [],
         "settingsAutomationFilterGmailSearch": [],
+        "settingsAutomationFilterReleaseAtLeast": [],
+        "settingsAutomationFilterReleaseRepository": [],
         "settingsAutomationFirstMateGets": [],
         "settingsAutomationFri": [],
         "settingsAutomationFriday": [],
@@ -10037,6 +10044,7 @@ extension PhoneWords {
         "taskPosturePutOffEvent": ["source"],
         "taskPosturePutOffWord": [],
         "taskPostureWaitingFor": ["who"],
+        "taskQueueWaitEvent": ["event"],
         "taskQueueWaitPlanParts": [],
         "taskQueueWaitRelease": ["tasks"],
         "taskReleaseCheckClosed": [],

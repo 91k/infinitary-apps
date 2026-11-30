@@ -1,5 +1,9 @@
+import { GITHUB_RELEASE_EVENTS } from "../../src/core/integrations/providers/githubReleases.ts";
+import { Scheduler, type SchedulerEvents } from "../../src/core/orchestrator/scheduler.ts";
+import { withTaskEvents } from "../../src/core/orchestrator/taskEvents.ts";
 import { FIRSTMATE_RECIPIENT } from "../../src/core/storage/inboxStore.ts";
-import type { PlanPart } from "../../src/shared/planParts.ts";
+import { eventStartWait } from "../../src/core/tasks/queueWait.ts";
+import type { PlanEvent, PlanPart } from "../../src/shared/planParts.ts";
 import type { RequiredAction } from "../../src/shared/requiredActions.ts";
 import type { EvalCall, EvalRun } from "./approvalHandoff.ts";
 import { approvalHost } from "./host.ts";
@@ -31,6 +35,8 @@ export type ChainState = {
       waits: string[];
       needsMerge: string[];
       careful: boolean;
+      /** The outside event its start waits for, with the rule that watches for it, or none. */
+      event?: { why: string; rule?: Pick<PlanEvent, "integration" | "event" | "filter"> };
     }
   >;
   left?: string[];
@@ -44,7 +50,48 @@ type Host = Awaited<ReturnType<typeof approvalHost>>;
 export async function chainHost(...args: Parameters<typeof approvalHost>) {
   const host = await approvalHost(...args);
   if (host.ids.SAVED) holdCaptainStart(host, host.ids.SAVED);
+  bindAutomation(host);
   return { ...host, state: () => ({ ...host.state(), chain: chainState(host) }) };
+}
+
+/** The integration id the disposable record's connected GitHub stand-in answers to. */
+export const GITHUB_STAND_IN = "github";
+
+/**
+ * Automation on the disposable record, as the app binds it at start
+ * (`homeAutomation.ts`), with the app's own task events and one connected
+ * GitHub that tells GitHub's real release event, its filters and filter
+ * check, and answers every look with nothing new. A plan part that waits
+ * for a release is checked and watched as production checks and watches
+ * it; no look reaches GitHub. The scheduler is never started, so no tick runs.
+ */
+function bindAutomation(host: Host): void {
+  const github: SchedulerEvents = {
+    find: (integration, event) => {
+      const spec = GITHUB_RELEASE_EVENTS.find((entry) => entry.name === event);
+      if (integration.trim().toLowerCase() !== GITHUB_STAND_IN || !spec) return undefined;
+      return {
+        integration: GITHUB_STAND_IN,
+        connection: GITHUB_STAND_IN,
+        name: "GitHub",
+        event: spec.name,
+        label: spec.label,
+        every: spec.every,
+        ...(spec.filters ? { filters: spec.filters } : {}),
+        ...(spec.checkFilter ? { checkFilter: spec.checkFilter } : {}),
+      };
+    },
+    look: async (_integration, _event, cursor) => ({ cursor: cursor ?? new Date(0).toISOString(), items: [] }),
+  };
+  const scheduler = new Scheduler({
+    store: host.schedules,
+    notify: () => undefined,
+    broadcastEvent: () => {},
+    events: withTaskEvents(host.tasks, github),
+    endHold: (taskId, ruleId, events) => host.supervisor.holdRules.ran(taskId, ruleId, events),
+    removed: (rule) => host.supervisor.holdRules.ruleGone(rule),
+  });
+  host.supervisor.holdRules.bindRules(scheduler);
 }
 
 /**
@@ -119,6 +166,7 @@ function chainState(host: Host): ChainState {
                   waits: host.tasks.graph.waitingOn(taskId).map((row) => aliasOf(row.id)),
                   needsMerge: (task?.shape?.needs_merge ?? []).map(keyAlias),
                   careful: host.tasks.policiesOf(task)?.rigor.value === "reviewed",
+                  ...eventOf(host, task),
                 },
               ];
             }),
@@ -132,6 +180,31 @@ function chainState(host: Host): ChainState {
       : {}),
   };
 }
+
+function eventOf(host: Host, task: ReturnType<Host["tasks"]["get"]>): Pick<FiledPart, "event"> {
+  const why = task ? eventStartWait(task) : undefined;
+  if (!task || why === undefined) return {};
+  const rule = task.gate?.ref
+    ? host.schedules.list().find((entry) => entry.id === task.gate?.ref)
+    : undefined;
+  const spec = rule?.spec.kind === "event" ? rule.spec : undefined;
+  return {
+    event: {
+      why,
+      ...(spec
+        ? {
+            rule: {
+              integration: spec.integration,
+              event: spec.event,
+              ...(spec.filter ? { filter: spec.filter } : {}),
+            },
+          }
+        : {}),
+    },
+  };
+}
+
+type FiledPart = NonNullable<ChainState["filed"]>[string];
 
 /** The chain the run's state carries, or none. */
 export function chainOf(run: EvalRun): ChainState {

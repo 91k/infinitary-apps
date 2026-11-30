@@ -3078,10 +3078,13 @@
 "settingsAutomationEnable" = "開啟…";
 "settingsAutomationEventIn" = "%2$@ 中的 %1$@";
 "settingsAutomationEventNotConnected" = "目前未連結的整合";
+"settingsAutomationEventReleasePublished" = "發布了新版本";
 "settingsAutomationEventTaskClosed" = "任務關閉";
 "settingsAutomationEventTaskReleased" = "工作隨版本發布";
 "settingsAutomationEventsPreview" = "- （每個到達事件的摘要）";
 "settingsAutomationFilterGmailSearch" = "搜尋字詞（Gmail 自己的格式，例如 from:ada@example.com；留空則接收每封郵件）";
+"settingsAutomationFilterReleaseAtLeast" = "最低版本（留空則接收任何新版本）";
+"settingsAutomationFilterReleaseRepository" = "存放庫（擁有者/名稱）";
 "settingsAutomationFirstMateGets" = "你的大副會收到";
 "settingsAutomationFri" = "週五";
 "settingsAutomationFriday" = "星期五";
@@ -4719,6 +4722,7 @@
 "taskPosturePutOffEvent" = "已延後到 %1$@ 傳來事件";
 "taskPosturePutOffWord" = "已延後，等你發話";
 "taskPostureWaitingFor" = "正在等待 %1$@";
+"taskQueueWaitEvent" = "正在等待 %1$@";
 "taskQueueWaitPlanParts" = "正在等待建立計畫的各個部分";
 "taskQueueWaitRelease" = "正在等待 %1$@ 隨版本發布";
 "taskReleaseCheckClosed" = "版本檢查已回報";

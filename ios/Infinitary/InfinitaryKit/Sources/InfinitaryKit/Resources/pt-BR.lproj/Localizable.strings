@@ -3078,10 +3078,13 @@
 "settingsAutomationEnable" = "Ativar…";
 "settingsAutomationEventIn" = "%1$@ em %2$@";
 "settingsAutomationEventNotConnected" = "Uma integração não conectada agora";
+"settingsAutomationEventReleasePublished" = "Uma versão é publicada";
 "settingsAutomationEventTaskClosed" = "Uma tarefa é fechada";
 "settingsAutomationEventTaskReleased" = "O trabalho sai em uma versão publicada";
 "settingsAutomationEventsPreview" = "- (um resumo de cada evento que chegou)";
 "settingsAutomationFilterGmailSearch" = "Palavras de busca (no formato do Gmail, como from:ada@example.com; vazio para toda mensagem)";
+"settingsAutomationFilterReleaseAtLeast" = "Versão mínima (vazio para qualquer versão nova)";
+"settingsAutomationFilterReleaseRepository" = "Repositório (dono/nome)";
 "settingsAutomationFirstMateGets" = "Seu imediato recebe";
 "settingsAutomationFri" = "Sex";
 "settingsAutomationFriday" = "Sexta-feira";
@@ -4719,6 +4722,7 @@
 "taskPosturePutOffEvent" = "Adiado até um evento de %1$@";
 "taskPosturePutOffWord" = "Adiado até você dizer";
 "taskPostureWaitingFor" = "Aguardando %1$@";
+"taskQueueWaitEvent" = "Aguardando %1$@";
 "taskQueueWaitPlanParts" = "Aguardando a criação das partes do plano";
 "taskQueueWaitRelease" = "Aguardando %1$@ sair em uma versão";
 "taskReleaseCheckClosed" = "a verificação de versões informou";

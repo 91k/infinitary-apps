@@ -1,5 +1,5 @@
 ---
-source: b49e11a26445efba
+source: 1296d75ba324bd9f
 title: Solução de problemas
 description: Problemas comuns no Infinitary, as palavras que o app mostra para cada um e o que fazer.
 ---
@@ -53,6 +53,7 @@ Outras palavras em uma tarefa dizem o que a retém:
 - “Tentando de novo no provedor”: o provedor falhou, e o app tenta de novo sozinho.
 - “Travada no provedor”: o provedor recusou o mesmo pedido três vezes, e seu imediato está escolhendo o que fazer.
 - “Bloqueada por outra tarefa”: ela começa assim que aquela tarefa terminar.
+- “Aguardando” e algo fora do app, como a versão de outro projeto: uma parte de um plano aprovado começa quando isso chegar.
 
 ## As verificações falharam em uma solicitação de pull {#the-checks-failed-on-a-pull-request}
 

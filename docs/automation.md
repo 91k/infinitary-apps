@@ -72,6 +72,15 @@ The task's timeline keeps that steer with a note in place of each fenced passage
 Whatever ends the hold first takes the rule away: `hold` null, any turn of the task, the hold's own time, a new hold, or the task's close; `HoldRules` reads the task's gate on every task change and deletes each waiting rule its gate no longer names, so no path keeps a rule of its own.
 A run whose hold already ended, or was replaced, ends nothing.
 
+## A rule that starts a plan's part
+
+A plan's part can wait for an outside event before it starts (`docs/task-graph.md`, "A part that waits for an outside event"): once `start_plan` filed the part held on a gate with no time, `HoldRules.watchStart` saves a one-run event rule tied to the part, as a hold's rule is, with a prompt naming the part and what it waits for, and names the rule in the gate's `ref`.
+Its first look only finds its place, so an event before that look is not told; a release event that names a lowest version tells a release already out on its next look (`docs/integrations.md`, "GitHub's events").
+When it runs, its run lifts the part's gate and runs the gate sweep instead of ending a hold, keeping none of the events' words, since the part's brief already names what it waited for; a run whose part's gate no longer names it lifts nothing.
+`HoldRules` lets the rule go as it does a hold's, when the part closes or its gate stops naming it, such as after `update_task hold` null.
+A rule deleted here or cancelled with `cancel_schedule` while its part still waits tells the first mate once, naming the event it watched, through `Scheduler`'s `removed` hook (`HoldRules.ruleGone`), since nothing else would start the part.
+One an older build let go is found at the next start, once Automation is bound and the first mate's wakes are attached, and the wake names the event the part's plan declared.
+
 ## The heartbeat
 
 INF-6664 piece 2: while a runbook that is on names the `heartbeat` wake (the built-in Heartbeat runbook, off by default; `docs/runbooks.md`, "Built-ins"), the host keeps one rule that brings the first mate a beat, a scheduled turn with no news in it that carries the standing list (`docs/report-sort.md`, "The standing list").

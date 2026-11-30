@@ -1,5 +1,5 @@
 ---
-source: fcd8e988b8979c12
+source: 7d3a25e8c65774b9
 title: Integrações
 description: Conecte GitHub, GitLab, Bitbucket, Google e servidores MCP para que seu imediato e sua tripulação possam alcançá-los, e escolha o que cada um pode fazer sem perguntar a você.
 ---
@@ -225,7 +225,7 @@ Qualquer outro endereço espera em uma linha do cartão, “Abrir páginas da we
 Algumas conexões avisam quando algo acontece, e uma automação pode esperar por isso.
 Uma linha aberta lista esses avisos marcados com **avisa**.
 
-- GitHub: **Uma execução de workflow falha** e **Uma execução de workflow termina**, em um repositório que você indicar.
+- GitHub: **Uma execução de workflow falha** e **Uma execução de workflow termina**, em um repositório que você indicar, e **Uma versão é publicada** nele, a partir de uma versão que você indicar ou qualquer nova.
 - Gmail: **Chega uma mensagem**.
 - Agenda: **Um evento da agenda muda**.
 - Um servidor MCP que ofereça isso: **Um recurso mudou**.

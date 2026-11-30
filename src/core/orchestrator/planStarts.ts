@@ -1,5 +1,5 @@
 import { ANYTHING_ELSE_ANSWER } from "@shared/cards";
-import type { PlanChange, PlanPart } from "@shared/planParts";
+import type { PlanChange, PlanEvent, PlanPart } from "@shared/planParts";
 import type { RequiredAction } from "@shared/requiredActions";
 import { CardRefusedError } from "../session/tools";
 import type { TaskRecord } from "../storage/taskRecords";
@@ -32,20 +32,31 @@ export type PlanStartHost = {
   pendingStarts: { has(taskId: string): boolean; forget(taskId: string): boolean };
   notifyOp: FirstmateHooks["notifyOp"];
   sweepGates: () => void;
+  /** Automation for a part's outside event (`HoldRules.eventRefusal`, `HoldRules.watchStart`). */
+  events?: {
+    refusal(event: PlanEvent): string | undefined;
+    watch(taskId: string, event: PlanEvent): { ok: boolean; text: string };
+  };
   now: () => number;
 };
 
+/** Why Automation cannot watch for a plan part's outside event (`HoldRules.eventRefusal`). */
+export type PlanEventCheck = { eventRefusal?(event: PlanEvent): string | undefined };
+
 /**
  * Refuses a plan card whose declaration start_plan could not file, before the
- * card goes up: parts on a task that is no answer, or a chain with a cycle or
- * an unresolved reference. A step's part prerequisites wait in the chain;
- * the rest name existing tasks, checked as any required action's are.
+ * card goes up: parts on a task that is no answer, a chain with a cycle or
+ * an unresolved reference, or a part waiting for an outside event Automation
+ * cannot watch. A step's part prerequisites wait in the chain; the rest name
+ * existing tasks, checked as any required action's are.
  */
+
 export function checkPlanDeclaration(
   { tasks, repos }: PlanStartHost["options"],
   taskId: string,
   isAnswer: boolean,
   input: { planParts?: PlanPart[]; requiredActions?: RequiredAction[] },
+  events?: PlanEventCheck,
 ): void {
   if (input.planParts === undefined) {
     if (input.requiredActions !== undefined)
@@ -61,7 +72,11 @@ export function checkPlanDeclaration(
   const steps = input.requiredActions ?? [];
   const split = splitPlanDeclaration(input.planParts, steps);
   const refusal = planChainRefusal(
-    { tasks, repos },
+    {
+      tasks,
+      repos,
+      ...(events?.eventRefusal ? { events: (event) => events.eventRefusal?.(event) } : {}),
+    },
     taskId,
     input.planParts,
     steps.map((step) => step.id),
@@ -86,7 +101,14 @@ export function startApprovedPlan(
   host: PlanStartHost,
   planId: string,
   input: { changes?: PlanChange[]; careful?: string[] },
-): (StartedPlan & { replaced: TaskRecord[]; standing: TaskRecord[] }) | { refused: string } {
+):
+  | (StartedPlan & {
+      replaced: TaskRecord[];
+      standing: TaskRecord[];
+      /** Each part's event watch as made: ok, or why it waits only on its needs. */
+      watched: { id: string; ok: boolean; text: string }[];
+    })
+  | { refused: string } {
   const offer = host.options.tasks.get(planId)?.delivery?.requiredActionOffer;
   const answers = offer
     ? (host.cards.newestResolutionForTask(planId, offer.cardId)?.answers ?? [])
@@ -96,12 +118,13 @@ export function startApprovedPlan(
       tasks: host.options.tasks,
       repos: host.options.repos,
       file: (filing) => host.intake.plan(filing, undefined, true),
+      ...(host.events ? { events: host.events.refusal } : {}),
     },
     planId,
     { changes: input.changes ?? [], answers, ...(input.careful ? { careful: input.careful } : {}) },
   );
   if ("refused" in started) return started;
-  if (started.again) return { ...started, replaced: [], standing: [] };
+  if (started.again) return { ...started, replaced: [], standing: [], watched: [] };
   const filed = new Set(started.filed.map((entry) => entry.task.id));
   const open = host.options.tasks.graph
     .builtOn(planId)
@@ -110,13 +133,38 @@ export function startApprovedPlan(
   host.cards.holdStepsForTurn(
     started.filed.flatMap((entry) => (entry.kind === "step" ? [entry.task.id] : [])),
   );
-  host.intake.announcePlanned(parts);
+  // Each part's event rule follows the write, which a rule could not join; its gate held it meanwhile.
+  const watched = started.filed.flatMap((entry) =>
+    entry.kind === "part" && entry.event
+      ? [
+          {
+            id: entry.id,
+            ...(host.events?.watch(entry.task.id, entry.event) ?? {
+              ok: false,
+              // i18n-exempt: a tool answer served to the first mate, not shown to a person
+              text: `${entry.task.key} has nothing to watch for its event.`,
+            }),
+          },
+        ]
+      : [],
+  );
+  host.intake.announcePlanned(parts.map((part) => host.options.tasks.get(part.id) ?? part));
   // A plan of steps alone still needs its saved build, so only parts take its place.
   const replaced = parts.length
     ? open.filter((task) => host.pendingStarts.has(task.id) && giveWay(host, task, parts))
     : [];
   host.sweepGates();
-  return { ...started, replaced, standing: open.filter((task) => !replaced.includes(task)) };
+  return {
+    ...started,
+    // As the watches and the sweep left them.
+    filed: started.filed.map((entry) => ({
+      ...entry,
+      task: host.options.tasks.get(entry.task.id) ?? entry.task,
+    })),
+    replaced,
+    standing: open.filter((task) => !replaced.includes(task)),
+    watched,
+  };
 }
 
 /**

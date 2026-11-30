@@ -68265,6 +68265,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `An integration not connected now`;
   }
+  function settingsAutomationEventReleasePublished() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يُنشر إصدار`;
+      case "de":
+        return `Ein Release wird veröffentlicht`;
+      case "es":
+        return `Se publica una versión`;
+      case "fr":
+        return `Une version est publiée`;
+      case "ja":
+        return `リリースが公開される`;
+      case "ko":
+        return `릴리스가 게시됨`;
+      case "pt-BR":
+        return `Uma versão é publicada`;
+      case "zh-Hans":
+        return `发布了新版本`;
+      case "zh-Hant":
+        return `發布了新版本`;
+      case "en-XA":
+        return `[Å ŕéļéášé îš þûƀļîšĥéð ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮A release is published‬`;
+    }
+    return `A release is published`;
+  }
   function settingsAutomationEventTaskClosed() {
     switch (currentLanguage()) {
       case "ar":
@@ -68372,6 +68399,60 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Search words (Gmail's own, such as from:ada@example.com; empty for every message)‬`;
     }
     return `Search words (Gmail's own, such as from:ada@example.com; empty for every message)`;
+  }
+  function settingsAutomationFilterReleaseAtLeast() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أدنى إصدار (اتركه فارغًا لأي إصدار جديد)`;
+      case "de":
+        return `Niedrigste Version (leer für jedes neue Release)`;
+      case "es":
+        return `Versión mínima (vacío para cualquier versión nueva)`;
+      case "fr":
+        return `Version minimale (vide pour toute nouvelle version)`;
+      case "ja":
+        return `最低バージョン（空欄なら新しいリリースすべて）`;
+      case "ko":
+        return `최저 버전(비워 두면 모든 새 릴리스)`;
+      case "pt-BR":
+        return `Versão mínima (vazio para qualquer versão nova)`;
+      case "zh-Hans":
+        return `最低版本（留空则接收任何新版本）`;
+      case "zh-Hant":
+        return `最低版本（留空則接收任何新版本）`;
+      case "en-XA":
+        return `[Ļöŵéšţ ṽéŕšîöñ (éɱþţý ƒöŕ áñý ñéŵ ŕéļéášé) ~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Lowest version (empty for any new release)‬`;
+    }
+    return `Lowest version (empty for any new release)`;
+  }
+  function settingsAutomationFilterReleaseRepository() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `المستودع (المالك/الاسم)`;
+      case "de":
+        return `Repository (Besitzer/Name)`;
+      case "es":
+        return `Repositorio (propietario/nombre)`;
+      case "fr":
+        return `Dépôt (propriétaire/nom)`;
+      case "ja":
+        return `リポジトリ（所有者/名前）`;
+      case "ko":
+        return `저장소(소유자/이름)`;
+      case "pt-BR":
+        return `Repositório (dono/nome)`;
+      case "zh-Hans":
+        return `仓库（所有者/名称）`;
+      case "zh-Hant":
+        return `存放庫（擁有者/名稱）`;
+      case "en-XA":
+        return `[Ŕéþöšîţöŕý (öŵñéŕ/ñáɱé) ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Repository (owner/name)‬`;
+    }
+    return `Repository (owner/name)`;
   }
   function settingsAutomationFirstMateGets() {
     switch (currentLanguage()) {
@@ -116607,6 +116688,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Waiting for ${who}`;
   }
+  function taskQueueWaitEvent(input2) {
+    const event = input2.event;
+    switch (currentLanguage()) {
+      case "ar":
+        return `بانتظار ${event}`;
+      case "de":
+        return `Wartet auf ${event}`;
+      case "es":
+        return `Esperando ${event}`;
+      case "fr":
+        return `Attend ${event}`;
+      case "ja":
+        return `${event} を待っています`;
+      case "ko":
+        return `${event} 대기 중`;
+      case "pt-BR":
+        return `Aguardando ${event}`;
+      case "zh-Hans":
+        return `正在等待 ${event}`;
+      case "zh-Hant":
+        return `正在等待 ${event}`;
+      case "en-XA":
+        return `[Ŵáîţîñĝ ƒöŕ ${event} ~~~~]`;
+      case "ar-XB":
+        return `‮Waiting for ‬${event}`;
+    }
+    return `Waiting for ${event}`;
+  }
   function taskQueueWaitPlanParts() {
     switch (currentLanguage()) {
       case "ar":
@@ -125402,10 +125511,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsAutomationEnable,
     settingsAutomationEventIn,
     settingsAutomationEventNotConnected,
+    settingsAutomationEventReleasePublished,
     settingsAutomationEventTaskClosed,
     settingsAutomationEventTaskReleased,
     settingsAutomationEventsPreview,
     settingsAutomationFilterGmailSearch,
+    settingsAutomationFilterReleaseAtLeast,
+    settingsAutomationFilterReleaseRepository,
     settingsAutomationFirstMateGets,
     settingsAutomationFri,
     settingsAutomationFriday,
@@ -127080,6 +127192,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     taskPosturePutOffEvent,
     taskPosturePutOffWord,
     taskPostureWaitingFor,
+    taskQueueWaitEvent,
     taskQueueWaitPlanParts,
     taskQueueWaitRelease,
     taskReleaseCheckClosed,
@@ -129370,10 +129483,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsAutomationEnable": [],
     "settingsAutomationEventIn": ["event", "integration"],
     "settingsAutomationEventNotConnected": [],
+    "settingsAutomationEventReleasePublished": [],
     "settingsAutomationEventTaskClosed": [],
     "settingsAutomationEventTaskReleased": [],
     "settingsAutomationEventsPreview": [],
     "settingsAutomationFilterGmailSearch": [],
+    "settingsAutomationFilterReleaseAtLeast": [],
+    "settingsAutomationFilterReleaseRepository": [],
     "settingsAutomationFirstMateGets": [],
     "settingsAutomationFri": [],
     "settingsAutomationFriday": [],
@@ -131048,6 +131164,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "taskPosturePutOffEvent": ["source"],
     "taskPosturePutOffWord": [],
     "taskPostureWaitingFor": ["who"],
+    "taskQueueWaitEvent": ["event"],
     "taskQueueWaitPlanParts": [],
     "taskQueueWaitRelease": ["tasks"],
     "taskReleaseCheckClosed": [],

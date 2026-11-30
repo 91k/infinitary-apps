@@ -41,6 +41,7 @@
   "taskPosturePutOffEvent": "Adiado até um evento de {source}",
   "taskPosturePutOffWord": "Adiado até você dizer",
   "taskPostureWaitingFor": "Aguardando {who}",
+  "taskQueueWaitEvent": "Aguardando {event}",
   "taskQueueWaitPlanParts": "Aguardando a criação das partes do plano",
   "taskQueueWaitRelease": "Aguardando {tasks} sair em uma versão",
   "taskReleaseCheckClosed": "a verificação de versões informou",

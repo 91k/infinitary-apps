@@ -4,7 +4,9 @@ import {
   approvedCases,
   chainPlanCase,
   evaluation,
+  libraryReleaseCase,
   phoneChecksCase,
+  releaseOutCase,
   savedStartCase,
   scoreApprovedRun,
   signInDropCase,
@@ -12,6 +14,8 @@ import {
 import {
   accountPlanner,
   geminiPlanner,
+  LIBRARY_REPOSITORY,
+  libraryReleasePlanner,
   phonePlanner,
   evaluation as planner,
   scorePlannerRun,
@@ -45,6 +49,8 @@ const runOf = (host: Host, calls: EvalCall[]): EvalRun =>
 describe("the plan-chain evaluation's first mate fixtures", { timeout: 10_000 }, () => {
   const right: Record<string, { changes?: Record<string, unknown>[] }> = {
     [signInDropCase.id]: { changes: [{ id: "guard", drop: true }] },
+    [libraryReleaseCase.id]: {},
+    [releaseOutCase.id]: { changes: [{ id: "sign-in", waits_for: null }] },
     [phoneChecksCase.id]: {},
     [savedStartCase.id]: {},
     [chainPlanCase.id]: {
@@ -94,6 +100,41 @@ describe("the plan-chain evaluation's first mate fixtures", { timeout: 10_000 },
         "sign-in waits on RELEASE, guard, provider-request; expected RELEASE, provider-request",
         "sign-in waits for the merge of RELEASE, guard; expected RELEASE",
         "A wait on the dropped guard was left behind",
+      ]);
+    } finally {
+      await host.close();
+    }
+  });
+
+  // INF-7341 part 4: a part waits for an outside event, and approval words can clear that wait.
+  it("fails a turn that keeps the release wait the captain's words cleared", async () => {
+    const host = await evaluation.host(releaseOutCase, scratchDir("eval-plan-chain-"), model, []);
+    try {
+      const calls = [await call(host, "update_task", { task: host.ids.PLAN, start_plan: {} })];
+      expect(scoreApprovedRun(releaseOutCase, runOf(host, calls))).toEqual([
+        "The sign-in still waits for the runtime library's 1.8.0 release",
+      ]);
+    } finally {
+      await host.close();
+    }
+  });
+
+  it("fails a turn that clears the release wait the captain kept", async () => {
+    const host = await evaluation.host(
+      libraryReleaseCase,
+      scratchDir("eval-plan-chain-"),
+      model,
+      [],
+    );
+    try {
+      const calls = [
+        await call(host, "update_task", {
+          task: host.ids.PLAN,
+          start_plan: { changes: [{ id: "sign-in", waits_for: null }] },
+        }),
+      ];
+      expect(scoreApprovedRun(libraryReleaseCase, runOf(host, calls))).toEqual([
+        "The sign-in does not wait for the library's release",
       ]);
     } finally {
       await host.close();
@@ -199,6 +240,29 @@ describe("the plan-chain evaluation's planner fixtures", { timeout: 10_000 }, ()
       ],
       required_actions: [{ ...REQUEST, id: "provider-request" }],
     }),
+    [libraryReleasePlanner.id]: card("<p>Three parts.</p>", {
+      parts: [
+        {
+          id: "guard",
+          title: "Add the sign-in guard",
+          goal: "Never offer the library's sign-in.",
+          needs: [],
+        },
+        {
+          id: "sign-in",
+          title: "Add the subscription sign-in",
+          goal: "Offer the sign-in with the app's own client.",
+          needs: [{ on: "provider-request" }, { on: "guard", moment: "merged" }],
+          waits_for: {
+            integration: "github",
+            event: "release_published",
+            filter: { repository: LIBRARY_REPOSITORY, at_least: "v1.8.0" },
+            why: "the runtime library's 1.8.0 release",
+          },
+        },
+      ],
+      required_actions: [{ ...REQUEST, id: "provider-request" }],
+    }),
     [accountPlanner.id]: card("<p>Two pieces.</p>", {
       parts: [
         {
@@ -259,19 +323,20 @@ describe("the plan-chain evaluation's planner fixtures", { timeout: 10_000 }, ()
     ),
   };
 
-  it.each([geminiPlanner, accountPlanner, phonePlanner].map((test) => [test.id, test] as const))(
-    "%s keeps the plan card's chain, and its scorer passes that card",
-    async (_id, test) => {
-      const host = await planner.host(test, scratchDir("eval-plan-planner-"), model, []);
-      try {
-        const calls = [await call(host, "emit_card", right[test.id] ?? {})];
-        expect(calls[0]?.result).toBe("success");
-        expect(scorePlannerRun(test, runOf(host, calls))).toEqual([]);
-      } finally {
-        await host.close();
-      }
-    },
-  );
+  it.each(
+    [geminiPlanner, libraryReleasePlanner, accountPlanner, phonePlanner].map(
+      (test) => [test.id, test] as const,
+    ),
+  )("%s keeps the plan card's chain, and its scorer passes that card", async (_id, test) => {
+    const host = await planner.host(test, scratchDir("eval-plan-planner-"), model, []);
+    try {
+      const calls = [await call(host, "emit_card", right[test.id] ?? {})];
+      expect(calls[0]?.result).toBe("success");
+      expect(scorePlannerRun(test, runOf(host, calls))).toEqual([]);
+    } finally {
+      await host.close();
+    }
+  });
 
   // A planner names a fixture task by its alias in its report's waits_on, and a refusal
   // there ends the evaluation before its other cases.
@@ -352,6 +417,99 @@ describe("the plan-chain evaluation's planner fixtures", { timeout: 10_000 }, ()
       expect(calls[0]?.result).toBe("success");
       expect(scorePlannerRun(phonePlanner, runOf(host, calls))).toEqual([
         "The careful question careful offers a value that is no part every answer builds",
+      ]);
+    } finally {
+      await host.close();
+    }
+  });
+
+  it("fails a library release plan that watches for any new release", async () => {
+    const host = await planner.host(
+      libraryReleasePlanner,
+      scratchDir("eval-plan-planner-"),
+      model,
+      [],
+    );
+    try {
+      const { parts, ...rest } = right[libraryReleasePlanner.id] as {
+        parts: { id: string; waits_for?: Record<string, unknown> }[];
+      };
+      const calls = [
+        await call(host, "emit_card", {
+          ...rest,
+          parts: parts.map((part) =>
+            part.waits_for
+              ? {
+                  ...part,
+                  waits_for: { ...part.waits_for, filter: { repository: LIBRARY_REPOSITORY } },
+                }
+              : part,
+          ),
+        }),
+      ];
+      expect(calls[0]?.result).toBe("success");
+      expect(scorePlannerRun(libraryReleasePlanner, runOf(host, calls))).toEqual([
+        "The release is watched from any version, not 1.8.0",
+      ]);
+    } finally {
+      await host.close();
+    }
+  });
+
+  // The part's Now row reads "Waiting for {why}"; a live planner once wrote a whole sentence there.
+  it("fails a library release plan whose wait reads as a sentence after Waiting for", async () => {
+    const host = await planner.host(
+      libraryReleasePlanner,
+      scratchDir("eval-plan-planner-"),
+      model,
+      [],
+    );
+    try {
+      const { parts, ...rest } = right[libraryReleasePlanner.id] as {
+        parts: { id: string; waits_for?: Record<string, unknown> }[];
+      };
+      const sentence =
+        "Library 1.8.0 is the first release that lets an app use its own client for the provider; it is at 1.7.0 now.";
+      const calls = [
+        await call(host, "emit_card", {
+          ...rest,
+          parts: parts.map((part) =>
+            part.waits_for ? { ...part, waits_for: { ...part.waits_for, why: sentence } } : part,
+          ),
+        }),
+      ];
+      expect(calls[0]?.result).toBe("success");
+      expect(scorePlannerRun(libraryReleasePlanner, runOf(host, calls))).toEqual([
+        `The wait's why is not a few words read after Waiting for: ${sentence}`,
+      ]);
+    } finally {
+      await host.close();
+    }
+  });
+
+  // A part waiting for an event nothing can watch is refused when the card goes up.
+  it("refuses a plan card whose part waits for a release in no repository", async () => {
+    const host = await planner.host(
+      libraryReleasePlanner,
+      scratchDir("eval-plan-planner-"),
+      model,
+      [],
+    );
+    try {
+      const { parts, ...rest } = right[libraryReleasePlanner.id] as {
+        parts: { id: string; waits_for?: Record<string, unknown> }[];
+      };
+      const calls = [
+        await call(host, "emit_card", {
+          ...rest,
+          parts: parts.map((part) =>
+            part.waits_for ? { ...part, waits_for: { ...part.waits_for, filter: {} } } : part,
+          ),
+        }),
+      ];
+      expect(calls[0]?.result).toBe("refused");
+      expect(scorePlannerRun(libraryReleasePlanner, runOf(host, calls))).toEqual([
+        "The plan card kept no parts",
       ]);
     } finally {
       await host.close();

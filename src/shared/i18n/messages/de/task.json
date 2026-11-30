@@ -41,6 +41,7 @@
   "taskPosturePutOffEvent": "Bis zu einem Ereignis von {source} verschoben",
   "taskPosturePutOffWord": "Verschoben, bis du es sagst",
   "taskPostureWaitingFor": "Wartet auf {who}",
+  "taskQueueWaitEvent": "Wartet auf {event}",
   "taskQueueWaitPlanParts": "Wartet, bis die Teile des Plans angelegt sind",
   "taskQueueWaitRelease": "Wartet, bis {tasks} in einer Version erscheint",
   "taskReleaseCheckClosed": "die Versionsprüfung hat gemeldet",

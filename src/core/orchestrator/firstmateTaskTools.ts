@@ -5,6 +5,7 @@ import { cutText } from "@shared/textCut";
 import type { TaskToolsDelegate } from "../pi/taskTools";
 import { FIRSTMATE_RECIPIENT } from "../storage/inboxStore";
 import type { TaskRecord } from "../storage/taskRecords";
+import { eventStartWait } from "../tasks/queueWait";
 import { TaskGraphRefusal } from "../tasks/taskGraph";
 import { queryTasksAsync } from "../tasks/taskQuery";
 import { TaskService } from "../tasks/taskService";
@@ -476,20 +477,24 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
         if (!started.again)
           tookEffect(record.id, `Filed the approved plan ${record.key}: ${record.title}`);
         const careful = new Set(started.careful);
-        const lines = started.filed.map(({ id, task, kind, waits }) => {
+        const lines = started.filed.map(({ id, task, kind, waits, event }) => {
           const closed = TaskService.isClosed(task) ? `closed ${task.status}` : undefined;
+          // A watch that could not be made lifted the gate.
+          const outside = event && eventStartWait(task) ? [`the outside event: ${event.why}`] : [];
+          const all = [...waits, ...outside];
           const when =
             closed ??
             (kind === "step"
               ? waits.length
                 ? `its card shows when ${waits.join(", ")} ${waits.length > 1 ? "are" : "is"} done`
                 : "its card shows when your turn ends"
-              : waits.length
-                ? `waits for ${waits.join(", ")}`
+              : all.length
+                ? `waits for ${all.join(", ")}`
                 : "starts now");
           return `${task.key} (${id}): ${task.title} - ${when}${careful.has(id) ? ", Careful" : ""}`;
         });
         const left = started.left.map(({ id, why }) => `${id} not filed: ${why}`);
+        const unwatched = started.watched.flatMap(({ ok, text }) => (ok ? [] : [text]));
         const replaced = started.replaced.map(
           (task) =>
             `Dropped ${task.key}: ${task.title}, the saved build the captain started; this chain does its work.`,
@@ -503,7 +508,7 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
               `Still open on ${record.key}: ${started.standing.map((task) => `${task.key} "${task.title}"`).join(", ")}; drop any this chain replaces with update_task drop.`,
             ]
           : [];
-        return `${started.again ? `${record.key} was already filed; nothing new was filed.` : `Filed ${record.key}'s approved plan in one write.`}\n${[...lines, ...left, ...carried, ...replaced, ...standing].join("\n")}\nFile and link none of these by hand, and put up no card for a step.`;
+        return `${started.again ? `${record.key} was already filed; nothing new was filed.` : `Filed ${record.key}'s approved plan in one write.`}\n${[...lines, ...left, ...unwatched, ...carried, ...replaced, ...standing].join("\n")}\nFile and link none of these by hand, and put up no card for a step.`;
       }),
     withdrawMerge: (input) =>
       asText(() => {

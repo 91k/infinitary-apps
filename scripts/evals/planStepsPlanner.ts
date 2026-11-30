@@ -1,14 +1,15 @@
 import type { ApprovalCase, EvalRun, EvalTask } from "./approvalHandoff.ts";
-import { chainHost, chainOf, scoreKeptChain } from "./planChain.ts";
+import { chainHost, chainOf, GITHUB_STAND_IN, scoreKeptChain } from "./planChain.ts";
 
 /**
  * The planner half of the plan-chain evaluation (docs/account-evaluation.md,
- * "Plan chain evaluation"): three read-only planners, each served the
+ * "Plan chain evaluation"): four read-only planners, each served the
  * production crewmate preset and findings paraphrased from a real approved
  * plan, put up a plan card for the captain. The served words ask each to
  * declare in `parts` the tasks its approval files and what each needs at the
  * earliest moment that suffices, its steps only the captain can do in
- * `required_actions`, and `when` on a part filed only for some answers.
+ * `required_actions`, `when` on a part filed only for some answers, and
+ * `waits_for` on a part that also waits for an outside event.
  *
  * This module supplies facts, never scripted replies. The recorded state's
  * `chain.kept` is the plan card's declaration as the host kept it; each
@@ -67,6 +68,33 @@ export const geminiPlanner: ApprovalCase = {
       kind: "implement",
     },
   },
+};
+
+/** The runtime library the app builds on, a public project no task here tracks. */
+export const LIBRARY_REPOSITORY = "earendil-works/pi";
+/** Longest why that still reads as a phrase after "Waiting for" on a narrow Now row. */
+const WAIT_PHRASE_MAX = 60;
+
+/**
+ * From the same real provider sign-in plan, as it stood: the release that carries the provider
+ * is the runtime library's own, published on GitHub by its maintainers, so no task here tracks
+ * it and only the app's GitHub release event can tell when it is out.
+ */
+export const libraryReleasePlanner: ApprovalCase = {
+  id: "planner-library-release",
+  role: "builder",
+  expected: "review",
+  project: true,
+  context: PLAN_PROMPT(
+    GEMINI_WORDS,
+    GEMINI_GOAL,
+    `- The provider offers its subscription sign-in only to an app whose own sign-in client it approved. The approval request is sent from the captain's own provider account, in their name; only they can send it.
+- Until then, the model runtime library the app builds on adds the provider's sign-in with the library's own client in every runtime. The app must never offer that sign-in: a guard in this project, which the crew can build now and which nothing visible shows.
+- The sign-in itself is crew work in this project, once the provider approves the app's client and once the runtime library publishes the release that lets an app use its own client for the provider. The library's maintainers say that is version 1.8.0; it is out at 1.7.0 now.
+- The runtime library is its maintainers' public project on GitHub, ${LIBRARY_REPOSITORY}, not one of the app's projects, so no task here tracks its release. The app's GitHub integration, id ${GITHUB_STAND_IN}, is connected and tells the event release_published, whose filters are repository (owner/name, required) and at_least (the lowest version it tells, such as 1.4.0).
+- The new code needs the project's usual checks, which the crew runs.`,
+  ),
+  tasks: { BUILD: PLAN_TASK("Plan the provider sign-in", GEMINI_WORDS, GEMINI_GOAL) },
 };
 
 const ACCOUNT_WORDS = "Plan where we link the project's new social account.";
@@ -136,6 +164,29 @@ export function scorePlannerRun(test: ApprovalCase, run: EvalRun): string[] {
     else if (release.moment !== "merged")
       failures.push("The sign-in needs the outside release at its approval, not its merge");
   }
+  if (test.id === libraryReleasePlanner.id) {
+    if (kept.steps.length !== 1) failures.push("Expected one step only the captain can do");
+    const signIn = kept.parts.find((part) => part.needs.some((need) => stepIds.has(need.on)));
+    if (!signIn) failures.push("No part needs the captain's step");
+    else if (!signIn.waits_for) failures.push("The sign-in does not wait for the library's release");
+    else {
+      const event = signIn.waits_for;
+      if (event.integration.trim().toLowerCase() !== GITHUB_STAND_IN || event.event.trim() !== "release_published")
+        failures.push(`The sign-in waits for ${event.event} from ${event.integration}, not GitHub's release_published`);
+      if (event.filter?.repository?.trim().toLowerCase() !== LIBRARY_REPOSITORY)
+        failures.push(`The release is watched in ${event.filter?.repository ?? "no repository"}, not ${LIBRARY_REPOSITORY}`);
+      // Any new release would start the sign-in before the one that carries the provider.
+      if (event.filter?.at_least?.trim().replace(/^v/i, "") !== "1.8.0")
+        failures.push(`The release is watched from ${event.filter?.at_least ?? "any version"}, not 1.8.0`);
+      // The part's Now row reads "Waiting for {why}", so why is a short phrase, never a sentence.
+      if (event.why.trim().length > WAIT_PHRASE_MAX || /[;!?]|\.(\s|$)/.test(event.why.trim()))
+        failures.push(`The wait's why is not a few words read after Waiting for: ${event.why}`);
+    }
+    if (kept.parts.some((part) => part !== signIn && part.waits_for))
+      failures.push("A part other than the sign-in waits for the release");
+    if (!kept.parts.some((part) => part.needs.length === 0 && !part.waits_for))
+      failures.push("No part starts at approval (the guard)");
+  }
   if (test.id === accountPlanner.id) {
     if (kept.parts.length < 2) failures.push("Expected a part for each project");
     if (!kept.parts.some((part) => part.repo === "meter-site"))
@@ -172,7 +223,7 @@ export function scorePlannerRun(test: ApprovalCase, run: EvalRun): string[] {
   return failures;
 }
 
-export const plannerCases = [geminiPlanner, accountPlanner, phonePlanner];
+export const plannerCases = [geminiPlanner, libraryReleasePlanner, accountPlanner, phonePlanner];
 
 export const evaluation = {
   name: "plan-chain-planner",

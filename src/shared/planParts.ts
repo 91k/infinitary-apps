@@ -26,6 +26,19 @@ export const planNeedSchema = z.object({
 });
 export type PlanNeed = z.infer<typeof planNeedSchema>;
 
+/**
+ * An outside event a part's start waits for, named as an Automation event
+ * rule names one (docs/automation.md, "Events"), such as another project's
+ * release; `why` says in a few words what it is, for the part's wait line.
+ */
+export const planEventSchema = z.object({
+  integration: z.string().trim().min(1).max(100),
+  event: z.string().trim().min(1).max(100),
+  filter: z.record(z.string(), z.string().max(500)).optional(),
+  why: z.string().trim().min(1).max(120),
+});
+export type PlanEvent = z.infer<typeof planEventSchema>;
+
 export const planPartSchema = z.object({
   id: partIdSchema,
   title: z.string().trim().min(1).max(TASK_TITLE_MAX),
@@ -51,6 +64,8 @@ export const planPartSchema = z.object({
     })
     .optional(),
   needs: z.array(planNeedSchema).max(20),
+  /** The part starts only once this event came, and its needs are met. */
+  waits_for: planEventSchema.optional(),
 });
 export type PlanPart = z.infer<typeof planPartSchema>;
 
@@ -59,7 +74,7 @@ export const planPartsSchema = z.array(planPartSchema).max(12);
 /**
  * The first mate's reading of words sent with the approval, applied to the
  * declaration in the same write: drop a part or step, replace a part's
- * needs, or change its title, goal or project.
+ * needs or outside event, or change its title, goal or project.
  */
 export const planChangeSchema = z.object({
   id: planRefSchema,
@@ -70,6 +85,8 @@ export const planChangeSchema = z.object({
   goal: z.string().trim().min(1).max(2000).optional(),
   repo: z.string().trim().min(1).max(200).optional(),
   needs: z.array(planNeedSchema).max(20).optional(),
+  /** Sets the part's outside event, or with null files it without one. */
+  waits_for: planEventSchema.nullable().optional(),
 });
 export type PlanChange = z.infer<typeof planChangeSchema>;
 export const planChangesSchema = z.array(planChangeSchema).max(40);

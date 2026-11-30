@@ -1,4 +1,4 @@
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import type { Card } from "@shared/cards";
 import type { CoreEventSink } from "../events";
 import type { HostCapabilities } from "../host";
@@ -7,8 +7,24 @@ import { TaskService } from "../tasks/taskService";
 import type { SecretAskEnded } from "./asks";
 import { type SecretBringEnded, SecretBrings } from "./bring";
 import { ProtectedSecrets } from "./protected";
+import type { WorkingCopy } from "./recipient";
 import type { EndedUseReceipt } from "./requests";
 import { SecretsSettings } from "./settings";
+
+/**
+ * A task's working copy for Secrets (docs/secrets.md, "A decision that
+ * follows the project"): its folder, only when the app made it in its
+ * working copies' folder (`createTaskWorktree`), and the repository it is a
+ * copy of. A task built in place, or with no repository, has none.
+ */
+export function workingCopyOf(
+  task: { repoId: string | null; worktreeDir: string } | undefined,
+  worktreesDir: string,
+): WorkingCopy | undefined {
+  if (!task?.repoId || !task.worktreeDir) return undefined;
+  if (dirname(resolve(task.worktreeDir)) !== resolve(worktreesDir)) return undefined;
+  return { root: task.worktreeDir, project: task.repoId };
+}
 
 type SecretsSupervisor = {
   cards: {
@@ -36,6 +52,8 @@ type SecretsSupervisor = {
 export function startSecrets(options: {
   host: HostCapabilities["secrets"];
   userData: string;
+  /** Where the app makes each task's working copy, by task id (`createTaskWorktree`). */
+  worktreesDir: string;
   beforeUse: () => Promise<void>;
   supervisor: SecretsSupervisor;
   tasks: Pick<TaskService, "get" | "onChange">;
@@ -57,6 +75,7 @@ export function startSecrets(options: {
               custody: host.custody,
               ...(host.authentication ? { authentication: host.authentication } : {}),
               environment: hostEnv,
+              workingCopy: (task) => workingCopyOf(tasks.get(task), options.worktreesDir),
               initialize,
             }),
           ...(host.unlock ? { unlock: host.unlock } : {}),

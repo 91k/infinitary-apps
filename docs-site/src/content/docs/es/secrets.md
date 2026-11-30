@@ -1,5 +1,5 @@
 ---
-source: 19ad6e6625d402cf
+source: a3f9e45c511974e7
 title: Secretos
 description: Guarda las contraseñas y claves que necesita tu tripulación, permite cada uso en una tarjeta y mira qué las usó.
 ---
@@ -86,6 +86,7 @@ Luego elige:
   Dura hasta que la tarea se cierra, Infinitary se reinicia, reemplazas el secreto o pulsas **Terminar acceso** en la fila del secreto en Configuración → Secretos.
   Solo se ofrece en tu computadora, y nunca para un secreto configurado para preguntar cada vez.
 - **Permitir siempre** lo da a esta ejecución y guarda esta ejecución exacta, para cualquier tarea: el mismo programa, archivos, argumentos y carpeta.
+  Una ejecución dentro de la copia de trabajo de una tarea se guarda por su lugar en el proyecto, así que otra tarea del mismo proyecto puede ejecutarla sin cambios.
   Cualquier diferencia vuelve a preguntar.
 - **Ahora no** lo rechaza, y la próxima ejecución vuelve a preguntar.
 

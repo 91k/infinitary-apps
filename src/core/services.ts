@@ -1066,6 +1066,7 @@ export async function createServices(
   const { secrets, secretBrings } = startSecrets({
     host: host.secrets,
     userData: paths.userData,
+    worktreesDir: paths.worktreesDir,
     beforeUse: beforeAct,
     supervisor,
     tasks,

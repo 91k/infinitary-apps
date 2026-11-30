@@ -346,12 +346,13 @@ export function secretAskOf(
   owner: Pick<ProtectedSecrets, "describe" | "describeBrokered">,
   request: string,
   task: string | null,
-): SecretAsk & { operation: string } {
+): SecretAsk & { operation: string; operations?: readonly string[] } {
   const script = owner.describe(request);
   if (script)
     return {
       task,
       operation: script.operation,
+      operations: script.operations,
       runner: (script.facts.interpreter ?? script.facts.executable).path,
       run: {
         kind: "program",

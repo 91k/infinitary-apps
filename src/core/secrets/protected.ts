@@ -20,10 +20,12 @@ import { type CustodyRefusal, canonical, RootKeys, type SecretCustody, sha256 } 
 import { type HistoryItem, type JournalEntry, type JournalSnapshot, UseJournal } from "./journal";
 import { ReadAccess, type ReadPermission, SHORT_READ_SECONDS, SHORT_READ_USES } from "./readAccess";
 import {
+  elsewhereOperation,
   keepsHostVariable,
   type PreparedRecipient,
   prepareRecipient,
   type RecipientFacts,
+  type WorkingCopy,
 } from "./recipient";
 import {
   clearRecovery,
@@ -74,6 +76,9 @@ export type ProtectedSecretsOptions = {
   now?: () => number;
   /** Trusted consumer adapters, supplied as code by composition, never from agent or saved input. */
   brokers?: readonly SecretBroker[];
+  /** A task's app-made working copy, from its record, so a saved decision follows the project
+   * (docs/secrets.md, "A decision that follows the project"); absent, keys stay folder-bound. */
+  workingCopy?: (task: string) => WorkingCopy | undefined;
   /**
    * Create the root key when nothing was ever sealed here. Only the trusted
    * controller's first Add sets it; an ordinary start never creates custody.
@@ -93,6 +98,8 @@ export type UseDescription = {
   request: string;
   /** The operation key a saved Allow names (`recipient.ts`), so a card can save this exact run. */
   operation: string;
+  /** Every key a saved decision may name for this run (`PreparedRecipient.operations`). */
+  operations: string[];
   facts: RecipientFacts;
   /** The computer the program runs on, when it is not this one. */
   computer?: UseComputer;
@@ -330,9 +337,10 @@ export class ProtectedSecrets implements SecretsBackend {
     if (!entries) return undefined;
     const runDir = join(this.options.dir, "runs", request);
     const base = this.options.environment();
+    const place = asker ? this.options.workingCopy?.(asker.task) : undefined;
     const recipientFor = (inPlace: boolean) =>
       prepareRecipient(
-        { argv: input.argv, cwd: input.cwd as string, env: input.env },
+        { argv: input.argv, cwd: input.cwd as string, env: input.env, ...(place ? { place } : {}) },
         runDir,
         base.PATH ?? "",
         capture,
@@ -390,7 +398,7 @@ export class ProtectedSecrets implements SecretsBackend {
     if (!asker) return undefined;
     const saved = ready.authority.evaluate(
       entries.map((entry) => entry.ref),
-      recipient.operation,
+      recipient.operations,
     );
     if (saved.effect !== "ask" || saved.matched.length > 0) return undefined;
     const program = recipient.facts.interpreter ?? recipient.facts.executable;
@@ -422,9 +430,11 @@ export class ProtectedSecrets implements SecretsBackend {
     const entries = await this.crewEntries(ready, input.env);
     if (!entries) return undefined;
     const facts = structuredClone(use.facts);
+    const operation = elsewhereOperation(use.computer.id, facts);
     const recipient: PreparedRecipient = {
       facts,
-      operation: elsewhereOperation(use.computer.id, facts),
+      operation,
+      operations: [operation],
       // That computer checks its bound files again right before the start.
       check: async () => true,
       launch: async (values, _base, authorized, launched) =>
@@ -467,7 +477,7 @@ export class ProtectedSecrets implements SecretsBackend {
   ): Promise<PreparedUse | undefined> {
     const refs = entries.map((entry) => entry.ref);
     const authority = ready.authority.authority;
-    const saved = ready.authority.evaluate(refs, recipient.operation);
+    const saved = ready.authority.evaluate(refs, recipient.operations);
     // Only a run here that no saved decision covers can be allowed for its task.
     const forTask =
       asker && !computer && !freshOnly && saved.effect === "ask" && saved.matched.length === 0
@@ -516,6 +526,7 @@ export class ProtectedSecrets implements SecretsBackend {
     this.described.set(request, {
       request,
       operation: recipient.operation,
+      operations: [...recipient.operations],
       facts: recipient.facts,
       ...(computer ? { computer: { ...computer } } : {}),
       secrets: entries.map(preparedSecret),
@@ -547,7 +558,7 @@ export class ProtectedSecrets implements SecretsBackend {
       !this.retired &&
       this.ready === ready &&
       writes() === written &&
-      canonical(ready.authority.evaluate(refs, recipient.operation)) === decided &&
+      canonical(ready.authority.evaluate(refs, recipient.operations)) === decided &&
       (!covered || this.taskUses.has(covered.id));
     const current = async (): Promise<boolean> => {
       if (!(await this.custodyCurrent()) || !authorized()) return false;
@@ -1129,9 +1140,10 @@ export class ProtectedSecrets implements SecretsBackend {
    * folder, the program, its interpreter and file arguments - and the saved
    * decision the exact run meets, without journaling, approving or running
    * anything. A failure names which check, never a path or a value; an
-   * unknown and a hidden secret answer alike.
+   * unknown and a hidden secret answer alike. `asker` is the task whose
+   * channel asked, so the decision it reads is the one its request would meet.
    */
-  async check(input: UseCheckInput): Promise<UseCheck> {
+  async check(input: UseCheckInput, asker?: UseAsker): Promise<UseCheck> {
     if (this.recovering || this.retired) return { problem: "unavailable" };
     const ready = this.ready;
     if (!ready || !(await this.custodyCurrent())) return { problem: "unavailable" };
@@ -1142,9 +1154,10 @@ export class ProtectedSecrets implements SecretsBackend {
     for (const ref of refs)
       if (!(await ready.vault.entry(ref))?.discoverable) return { problem: "secret" };
     const runDir = join(this.options.dir, "runs", `check-${randomUUID()}`);
+    const place = asker ? this.options.workingCopy?.(asker.task) : undefined;
     try {
       const recipient = await prepareRecipient(
-        { argv: input.argv, cwd: input.cwd, env: input.env },
+        { argv: input.argv, cwd: input.cwd, env: input.env, ...(place ? { place } : {}) },
         runDir,
         this.options.environment().PATH ?? "",
       ).catch(() => undefined);
@@ -1152,7 +1165,7 @@ export class ProtectedSecrets implements SecretsBackend {
       if ("refused" in recipient) return { problem: recipient.refused };
       const { facts } = recipient;
       return {
-        decision: ready.authority.evaluate(refs, recipient.operation).effect,
+        decision: ready.authority.evaluate(refs, recipient.operations).effect,
         program: facts.executable.path,
         ...(facts.interpreter ? { interpreter: facts.interpreter.path } : {}),
         files: facts.inputs.map((file) => file.path),
@@ -1213,7 +1226,7 @@ export class ProtectedSecrets implements SecretsBackend {
       if (!recipient || "refused" in recipient) return undefined;
       const refs = [...new Set(Object.values(input.env))].sort();
       return {
-        evaluation: ready.authority.evaluate(refs, recipient.operation),
+        evaluation: ready.authority.evaluate(refs, recipient.operations),
         operation: recipient.operation,
         facts: recipient.facts,
       };
@@ -1764,15 +1777,6 @@ export class ProtectedSecrets implements SecretsBackend {
 
 function preparedSecret({ ref, label, version, environment }: VaultEntry): PreparedSecret {
   return { ref, label, version, ...(environment !== undefined ? { environment } : {}) };
-}
-
-/**
- * The operation key a saved decision names for a run on a computer that runs
- * work: its bound facts and that computer, so a decision saved for a run
- * there never covers the same run here or on another computer.
- */
-export function elsewhereOperation(computer: string, facts: RecipientFacts): string {
-  return sha256(canonical({ computer, facts }));
 }
 
 /**

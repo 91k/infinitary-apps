@@ -1,5 +1,5 @@
 ---
-source: 19ad6e6625d402cf
+source: a3f9e45c511974e7
 title: Geheimnisse
 description: Bewahre die Passwörter und Schlüssel auf, die deine Crew braucht, erlaube jede Nutzung auf einer Karte und sieh, was sie genutzt hat.
 ---
@@ -86,6 +86,7 @@ Wähl dann:
   Das gilt, bis die Aufgabe geschlossen wird, Infinitary neu startet, du das Geheimnis ersetzt oder in Einstellungen → Geheimnisse in der Zeile des Geheimnisses auf **Zugriff beenden** drückst.
   Es wird nur auf deinem Computer angeboten und nie für ein Geheimnis, das jedes Mal fragen soll.
 - **Immer erlauben** gibt es diesem Lauf und speichert genau diesen Lauf, für jede Aufgabe: dasselbe Programm, dieselben Dateien, dieselben Argumente und denselben Ordner.
+  Ein Lauf in der Arbeitskopie einer Aufgabe wird mit seinem Ort im Projekt gespeichert, sodass eine andere Aufgabe desselben Projekts ihn unverändert ausführen kann.
   Alles andere fragt erneut.
 - **Nicht jetzt** lehnt ab, und der nächste Lauf fragt erneut.
 

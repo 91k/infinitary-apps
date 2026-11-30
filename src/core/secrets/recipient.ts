@@ -2,7 +2,18 @@ import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { constants, createReadStream } from "node:fs";
 import { access, chmod, copyFile, lstat, mkdir, open, realpath, rm, stat } from "node:fs/promises";
-import { basename, delimiter, dirname, extname, isAbsolute, join, resolve, win32 } from "node:path";
+import {
+  basename,
+  delimiter,
+  dirname,
+  extname,
+  isAbsolute,
+  join,
+  relative,
+  resolve,
+  sep,
+  win32,
+} from "node:path";
 import { hostPlatform } from "../platform";
 import { windowsGit } from "../windowsGit";
 import { readRunOutput, type SourceOutput } from "./bringOutput";
@@ -164,6 +175,13 @@ export type RecipientFacts = {
  */
 export type RecipientRefusal = { refused: "folder" | "variable" | "program" | "interpreter" };
 
+/**
+ * The working copy the app made for the asking task, and the repository it
+ * is a copy of (docs/secrets.md, "A decision that follows the project").
+ * Only the host names it, from the task record, never the request.
+ */
+export type WorkingCopy = { root: string; project: string };
+
 export type LaunchResult = { exitCode: number } | { signal: string } | "changed" | "undeliverable";
 
 export type PreparedRecipient = {
@@ -172,8 +190,15 @@ export type PreparedRecipient = {
    * The operation key a saved rule binds: every fact above, none of this run's
    * private paths, so a reviewed script keeps its rule across runs while any
    * change to its code, interpreter, inputs, arguments or mapping asks again.
+   * Inside the asking task's working copy it names those paths by repository
+   * and path inside it (`operationKeys`), so the rule follows the project.
    */
   operation: string;
+  /**
+   * Every key a saved decision may name for this run: `operation` first, then
+   * the folder-bound key a decision saved before named, so it keeps matching.
+   */
+  operations: string[];
   /** Recheck every bound digest and the working folder. */
   check(): Promise<boolean>;
   /**
@@ -210,7 +235,7 @@ export type PreparedRecipient = {
  * so every saved decision meets it as it meets that run.
  */
 export async function prepareRecipient(
-  input: { argv: string[]; cwd: string; env: Record<string, string> },
+  input: { argv: string[]; cwd: string; env: Record<string, string>; place?: WorkingCopy },
   runDir: string,
   searchPath: string,
   capture?: { limitMs: number; authorized(): boolean; receive(output: SourceOutput): void },
@@ -348,9 +373,15 @@ export async function prepareRecipient(
     }
   };
 
+  const root = input.place ? await realpath(input.place.root).catch(() => undefined) : undefined;
+  const keys = operationKeys(
+    facts,
+    input.place && root ? { ...input.place, root, named: input.place.root } : undefined,
+  );
+
   return {
     facts,
-    operation: sha256(canonical(facts)),
+    ...keys,
     check,
     launch: async (values, base, authorized, launched) => {
       const env = recipientBase(base, platform, gitRoot);
@@ -413,6 +444,49 @@ export async function prepareRecipient(
       await rm(runDir, { recursive: true, force: true });
     },
   };
+}
+
+/**
+ * The keys a saved decision may name for a run (docs/secrets.md, "A decision
+ * that follows the project"). The folder-bound key is the digest of the facts
+ * as bound. When the folder, the program, its interpreter, a file argument or
+ * an argument naming an absolute path lies inside the asking task's working
+ * copy, the run's own key names each such path by the repository and its path
+ * inside the copy instead, beside every digest, argument and variable as
+ * bound, so the same unchanged run from another task's copy of the same
+ * repository meets the same decision. `root` is the copy's real path; `named`
+ * is how the host named it, since an argument is kept as the requester wrote it.
+ */
+export function operationKeys(
+  facts: RecipientFacts,
+  place?: WorkingCopy & { named: string },
+): { operation: string; operations: string[] } {
+  const bound = sha256(canonical(facts));
+  if (!place) return { operation: bound, operations: [bound] };
+  const roots = [...new Set([place.root, place.named])];
+  let placed = false;
+  const inside = (path: string): string | { inside: string } => {
+    for (const root of roots) {
+      const rel = relative(root, path);
+      if (rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel)) continue;
+      placed = true;
+      return { inside: rel === "" ? "." : rel.split(sep).join("/") };
+    }
+    return path;
+  };
+  const file = <T extends { path: string }>(one: T) => ({ ...one, path: inside(one.path) });
+  const placedFacts = {
+    executable: file(facts.executable),
+    ...(facts.interpreter ? { interpreter: file(facts.interpreter) } : {}),
+    argv: facts.argv.map((arg) => (isAbsolute(arg) ? inside(arg) : arg)),
+    inputs: facts.inputs.map(file),
+    cwd: inside(facts.cwd),
+    env: facts.env,
+    delivery: facts.delivery,
+  };
+  if (!placed) return { operation: bound, operations: [bound] };
+  const operation = sha256(canonical({ project: place.project, facts: placedFacts }));
+  return { operation, operations: [operation, bound] };
 }
 
 /**
@@ -536,4 +610,13 @@ export async function digestFile(path: string): Promise<string> {
   const hash = createHash("sha256");
   for await (const chunk of createReadStream(path)) hash.update(chunk as Buffer);
   return hash.digest("hex");
+}
+
+/**
+ * The operation key a saved decision names for a run on a computer that runs
+ * work: its bound facts and that computer, so a decision saved for a run
+ * there never covers the same run here or on another computer.
+ */
+export function elsewhereOperation(computer: string, facts: RecipientFacts): string {
+  return sha256(canonical({ computer, facts }));
 }

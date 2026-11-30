@@ -11,7 +11,8 @@ The Google integration's sign-in, the keys and sign-ins of MCP servers a person 
 ## Threat model and the accepted boundary
 
 Ordinary shells remain unrestricted.
-Task and project context can organize discovery, requests and history, but cannot authenticate a requester or widen secret authority.
+Task and project context can organize discovery, requests and history, but cannot authenticate a requester.
+It widens secret authority in one place only: the task record's project and working copy decide which copies a saved Always allow covers ("A decision that follows the project"), so a same-user program in another copy of that project can run the same unchanged program, files and arguments.
 One task-sized grant exists, Allow for this task ("Allow for this task"): the person, on this computer and under fresh system confirmation, lets one program use exactly these secrets for one task, with any arguments or script.
 Its task is the app's own channel's word for who asked, never an authenticated identity, so a same-user program holding that task's channel file can use the allowance while it lasts; the person accepts that when they press it.
 It widens what that program may run, never which secrets or which program: the program's own path and content stay bound, while the script, its arguments and the files it reads are not checked.
@@ -375,7 +376,7 @@ With no enrolled device, the card offers only Not now, and a line in place of th
 `LocalApprovals.confirmEach` itself never asks the system to confirm while it answers that it cannot.
 Always allow asks the system once for two proofs (`LocalApprovals.confirmEach`): one for the shown use and one for the next authority revision with an Allow rule naming that use's operation key for each of its secrets.
 The use starts first, because the new Allow meets this run and a saved decision that meets a waiting use ends it; the rule is saved as soon as the program has started (`approve` with `until: "launched"`), while the confirmation is fresh, so a run of any length keeps its decision.
-Because Never outranks Ask and Ask outranks Allow, every Ask rule on one of those secrets that covers the run is dropped: one naming the same operation, and one with no operation, which covered every run of that secret.
+Because Never outranks Ask and Ask outranks Allow, every Ask rule on one of those secrets that covers the run is dropped: one naming any of the run's keys ("A decision that follows the project"), and one with no operation, which covered every run of that secret.
 If the decisions changed in between, the run stands and the rule is not saved, and Settings says so.
 The rule's note holds the run in words (`runWords`), and the page and its cards say a decision in one sentence (`decisionWords`), such as "Always give Website deployment to /bin/sh deploy.sh --staging."
 Not now denies the use without a confirmation and raises no other card; it saves nothing, so the next run asks again.
@@ -416,6 +417,18 @@ The use on the card runs as the exact run it showed; a later run of the same pro
 Such a run binds the program and the interpreter by digest and re-checks them before it starts, and it passes every saved rule first, so a Never or an Ask saved later still applies.
 Its script and file arguments are read as they are when it starts: they run in place and are not re-checked, which is the any-script reach the person allowed.
 Each run under it goes to the history as allowed for its task (`forTask`), with no approval line, since the person confirmed it on the earlier card.
+
+### A decision that follows the project
+
+A run inside the asking task's working copy is saved by its place in the project, so Always allow in one task covers the same unchanged run from a later task of that project (INF-7339's plan, piece 5).
+The host names the working copy from the task record, never from the request (`workingCopyOf` in `src/core/secrets/wiring.ts`): the task's folder, only when the app made it in its working copies' folder (`createTaskWorktree`), and the repository the task works in; a task with no repository, or one built in place, has none.
+When the working folder, the program, its interpreter, a file argument or an argument naming an absolute path lies inside that copy, the run's key (`operationKeys` in `recipient.ts`) names each such path by the repository and its path inside the copy.
+Every digest, the arguments as named, the variables and the delivery bind as before, so an edited script, other arguments or another repository is another run and asks.
+A run that names nothing inside the copy keeps the folder-bound key, the digest of its facts as bound.
+A run inside the copy also answers to that folder-bound key (`PreparedRecipient.operations`), so a decision saved before this keeps matching the same run in the same folder, and a Never or Ask saved on either key still outranks an Allow on the other.
+Always allow saves the project key and drops an Ask on either key that covers the run.
+The card, the history and a rule's sentence still name the paths as bound in the task that asked.
+A run on a computer that runs work keeps its computer-bound key (`elsewhereOperation`), which names its folder there.
 
 ## Brokered uses and bounded reads
 
@@ -490,7 +503,7 @@ The working directory is bound by its real path.
 The recipient's environment is a short list of base variables from the host environment plus the approved values; a mapping onto a base variable is refused.
 Its output stays private and is removed with its folder when the use ends; removal is not secure erasure.
 Opening private output files and rechecking the bound recipient finish before the owner's final synchronous authorization check, with no await between that check and process spawn.
-The operation key a rule names is the digest of these facts.
+The operation key a rule names is the digest of these facts, except inside a task's working copy ("A decision that follows the project").
 Sibling files a script reads while it runs and programs the recipient starts are not bound, a recipient's own children may outlive it, and a program that cannot run from a copy cannot be served this way.
 A run under a task's allowance is the exception: its script and file arguments run where they are, as they are when it starts, so a script finds the files beside it ("Allow for this task").
 

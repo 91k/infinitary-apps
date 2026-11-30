@@ -1098,7 +1098,10 @@ export class SecretsSettings {
   }
 
   /** Who asks and what runs, for the card: from the use's checked facts, never the requester's words. */
-  private ask(owner: Owner, request: string): SecretAsk & { operation: string } {
+  private ask(
+    owner: Owner,
+    request: string,
+  ): SecretAsk & { operation: string; operations?: readonly string[] } {
     const task = this.requesters.first(request);
     return secretAskOf(
       owner.protected,
@@ -1376,7 +1379,9 @@ export class SecretsSettings {
       // The crew's pre-check: the same checks a request meets, with no card or record.
       check: async (input: UseCheckInput) => {
         const owner = await this.ready();
-        return owner ? owner.requests.check(structuredClone(input)) : { problem: "unavailable" };
+        return owner
+          ? owner.requests.check(structuredClone(input), { task: context.task })
+          : { problem: "unavailable" };
       },
       inject: async (input: Injection) => {
         const copied = structuredClone(input);

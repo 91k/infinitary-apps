@@ -18,7 +18,7 @@ export function answersForUse(context: {
   request: string;
   pending: { digest: string; expires: number };
   refs: readonly string[];
-  ask: SecretAsk & { operation: string };
+  ask: SecretAsk & { operation: string; operations?: readonly string[] };
   now: () => number;
   say: (message: string) => void;
   reoffer: (message: string) => Promise<void>;
@@ -73,9 +73,9 @@ export function answersForUse(context: {
     if (!(await waiting())) return;
     const authority = owner.protected.authority();
     if (!authority || !ask.operation) return;
+    const keys = ask.operations ?? [ask.operation];
     const covers = (rule: Rule) =>
-      refs.includes(rule.secret) &&
-      (rule.operation === undefined || rule.operation === ask.operation);
+      refs.includes(rule.secret) && (rule.operation === undefined || keys.includes(rule.operation));
     // An Ask that covers this run would outrank the new Allow; the person just answered it.
     const rules: Rule[] = [
       ...authority.rules.filter((rule) => !(rule.effect === "ask" && covers(rule))),

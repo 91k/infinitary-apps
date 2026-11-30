@@ -137,7 +137,7 @@ export interface SecretsBackend {
     asker?: UseAsker,
   ): Promise<PreparedUse | undefined>;
   /** The same checks `prepare` makes, and nothing recorded, approved or run. */
-  check?(input: UseCheckInput): Promise<UseCheck>;
+  check?(input: UseCheckInput, asker?: UseAsker): Promise<UseCheck>;
   /** A use whose program runs on a computer that runs work, bound there. */
   prepareElsewhere?(
     use: ElsewhereUse,
@@ -285,13 +285,13 @@ export class SecretRequests {
    * The crew's pre-check: what asking for this exact run would meet, before a
    * reason or an intent is spent on it. It records, approves and runs nothing.
    */
-  async check(input: UseCheckInput): Promise<UseCheck> {
+  async check(input: UseCheckInput, asker?: UseAsker): Promise<UseCheck> {
     const copied: UseCheckInput = JSON.parse(JSON.stringify(input));
     if (!validInjection({ ...copied, id: "check", reason: "Check before asking" }))
       throw new Error("Invalid check request.");
     if (this.paused || !this.backend.check) return { problem: "unavailable" };
     try {
-      return await this.backend.check(copied);
+      return await this.backend.check(copied, asker);
     } catch {
       // Backend errors may contain values; never serialize their text.
       return { problem: "unavailable" };

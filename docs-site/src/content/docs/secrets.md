@@ -85,6 +85,7 @@ Then choose:
   It lasts until the task closes, Infinitary restarts, you replace the secret, or you press **End access** on the secret's row in Settings → Secrets.
   It is offered only on your computer, and never for a secret set to ask every time.
 - **Always allow** gives it to this run and saves this exact run, for any task: the same program, files, arguments and folder.
+  A run inside a task's working copy is saved by its place in the project, so another task of the same project can run it unchanged.
   Anything different asks again.
 - **Not now** refuses, and the next run asks again.
 

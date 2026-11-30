@@ -47179,6 +47179,87 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Cannot merge yet: ${place} did not give a clear answer. Your merge is kept and the app tries again shortly.`;
   }
+  function menuBrowserCopy() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `نسخ`;
+      case "de":
+        return `Kopieren`;
+      case "es":
+        return `Copiar`;
+      case "fr":
+        return `Copier`;
+      case "ja":
+        return `コピー`;
+      case "ko":
+        return `복사하기`;
+      case "pt-BR":
+        return `Copiar`;
+      case "zh-Hans":
+        return `拷贝`;
+      case "zh-Hant":
+        return `拷貝`;
+      case "en-XA":
+        return `[Çöþý ~~]`;
+      case "ar-XB":
+        return `‮Copy‬`;
+    }
+    return `Copy`;
+  }
+  function menuBrowserPaste() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لصق`;
+      case "de":
+        return `Einsetzen`;
+      case "es":
+        return `Pegar`;
+      case "fr":
+        return `Coller`;
+      case "ja":
+        return `ペースト`;
+      case "ko":
+        return `붙여넣기`;
+      case "pt-BR":
+        return `Colar`;
+      case "zh-Hans":
+        return `粘贴`;
+      case "zh-Hant":
+        return `貼上`;
+      case "en-XA":
+        return `[Þášţé ~~]`;
+      case "ar-XB":
+        return `‮Paste‬`;
+    }
+    return `Paste`;
+  }
+  function menuBrowserSelectAll() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تحديد الكل`;
+      case "de":
+        return `Alles auswählen`;
+      case "es":
+        return `Seleccionar todo`;
+      case "fr":
+        return `Tout sélectionner`;
+      case "ja":
+        return `すべてを選択`;
+      case "ko":
+        return `전체 선택`;
+      case "pt-BR":
+        return `Selecionar Tudo`;
+      case "zh-Hans":
+        return `全选`;
+      case "zh-Hant":
+        return `全選`;
+      case "en-XA":
+        return `[Šéļéçţ Åļļ ~~~~]`;
+      case "ar-XB":
+        return `‮Select All‬`;
+    }
+    return `Select All`;
+  }
   function menuCheckUpdates() {
     switch (currentLanguage()) {
       case "ar":
@@ -121784,6 +121865,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     keptRepair,
     keptSignIn,
     keptUnclear,
+    menuBrowserCopy,
+    menuBrowserPaste,
+    menuBrowserSelectAll,
     menuCheckUpdates,
     menuHelp,
     menuKeyboardSettings,
@@ -125653,6 +125737,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "keptRepair": [],
     "keptSignIn": ["place"],
     "keptUnclear": ["place"],
+    "menuBrowserCopy": [],
+    "menuBrowserPaste": [],
+    "menuBrowserSelectAll": [],
     "menuCheckUpdates": [],
     "menuHelp": [],
     "menuKeyboardSettings": [],
@@ -145693,6 +145780,15 @@ ${startersHtml()}`;
     object({ ok: literal(true), warning: string().optional() }),
     object({ ok: literal(false), text: string() })
   ]);
+  union([
+    object({
+      ok: literal(true),
+      copied: string().max(TASK_BROWSER_PASTE_MAX).optional(),
+      menu: literal(true).optional()
+    }),
+    object({ ok: literal(false), text: string() })
+  ]);
+  _enum(["copy", "paste", "select-all"]);
   const TASK_BROWSER_PLACES_MAX = 400;
   const taskBrowserPlaceSchema = object({
     role: string().max(64),

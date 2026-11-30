@@ -25,7 +25,6 @@ import {
   app,
   BrowserWindow,
   type BrowserWindowConstructorOptions,
-  clipboard,
   session as electronSession,
   net,
   type Session,
@@ -35,6 +34,7 @@ import { deferCoreDisposal } from "../lifecycle";
 import { type ChromeEngine, ChromeUnavailable, createChromeEngine } from "./chrome/chromeEngine";
 import { findInstalledBrowser } from "./chrome/findChrome";
 import { installedEngineOrder, openInEngine } from "./engineChoice";
+import { systemClipboard } from "./pageClipboard";
 import {
   AskGrants,
   cookieUrl,
@@ -354,6 +354,8 @@ function grantsAllow(
   if (permission === "notifications" || permission === "clipboard-read") {
     return grants.has(permission, origin);
   }
+  // A site's plain-text write, granted while the captain holds the browser (`AskGrants.allowWrites`).
+  if (permission === "clipboard-sanitized-write") return grants.has("clipboard-write", origin);
   if (permission !== "media" || media.length === 0) return false;
   return media.every(
     (type) =>
@@ -640,7 +642,8 @@ async function drivePage(
     onRefused: open.onRefused,
     grants,
     alive: () => !contents.isDestroyed(),
-    clipboardText: () => clipboard.readText(),
+    url: () => (contents.isDestroyed() ? "" : contents.getURL()),
+    clipboard: systemClipboard,
   };
   const send = pageSend(shared);
   // The size it lays out at now: its own, until the core resizes it.
@@ -753,6 +756,7 @@ async function drivePage(
       watchAgain();
     },
     revokeAsks: () => grants.revoke(),
+    allowCopies: () => grants.holdWrites(),
     close: () => {
       if (closed) return;
       closed = true;
@@ -901,7 +905,7 @@ function chromeEngine(browser: InstalledBrowser, options: { kept?: true } = {}):
       `infinitary-task-downloads-${process.pid}-${browser}${options.kept ? "-kept" : ""}`,
     ),
     env: () => hostEnv(),
-    clipboardText: () => clipboard.readText(),
+    clipboard: systemClipboard,
     log: (line) => console.info(line),
     ...options,
   });

@@ -278,6 +278,29 @@ describe("a page's asks on that computer (docs/task-browser.md, \"A site's asks\
   });
 });
 
+/** Intent: the captain's "i can't copy some text from within a task browser to my desktop" (docs/task-browser.md, "Copy"). */
+describe('a copy from a page that computer runs (docs/task-browser.md, "Copy")', () => {
+  it("brings back what the page copied there and a right click left to the browser", async () => {
+    const { browsers } = setup(
+      async () => ({ ok: true, copied: "words copied there", menu: true }),
+      {
+        changes: ["kept-sign-ins", "browser-asks"],
+      },
+    );
+    expect(
+      await browsers.captainInput("task", {
+        kind: "pointer",
+        type: "up",
+        x: 10,
+        y: 10,
+        button: "right",
+        clickCount: 1,
+        modifiers: 0,
+      }),
+    ).toEqual({ ok: true, copied: "words copied there", menu: true });
+  });
+});
+
 /** Intent: the accepted Point at plan - a page on another computer is read by that computer, where its browser runs. */
 describe('Point at on a page that computer runs (docs/task-browser.md, "Pointing at a page")', () => {
   const read = {

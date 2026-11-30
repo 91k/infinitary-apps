@@ -1,4 +1,7 @@
 {
+  "menuBrowserCopy": "拷贝",
+  "menuBrowserPaste": "粘贴",
+  "menuBrowserSelectAll": "全选",
   "menuCheckUpdates": "检查更新…",
   "menuHelp": "帮助",
   "menuKeyboardSettings": "键盘设置…",

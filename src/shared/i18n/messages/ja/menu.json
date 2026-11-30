@@ -1,4 +1,7 @@
 {
+  "menuBrowserCopy": "コピー",
+  "menuBrowserPaste": "ペースト",
+  "menuBrowserSelectAll": "すべてを選択",
   "menuCheckUpdates": "アップデートを確認…",
   "menuHelp": "ヘルプ",
   "menuKeyboardSettings": "キーボード設定…",

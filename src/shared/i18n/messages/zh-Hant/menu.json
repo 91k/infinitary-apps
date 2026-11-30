@@ -1,4 +1,7 @@
 {
+  "menuBrowserCopy": "拷貝",
+  "menuBrowserPaste": "貼上",
+  "menuBrowserSelectAll": "全選",
   "menuCheckUpdates": "檢查更新…",
   "menuHelp": "說明",
   "menuKeyboardSettings": "鍵盤設定…",

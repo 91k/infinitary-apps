@@ -64017,8 +64017,13 @@
                 "type": "boolean",
                 "const": true
               },
-              "warning": {
-                "type": "string"
+              "copied": {
+                "type": "string",
+                "maxLength": 8388608
+              },
+              "menu": {
+                "type": "boolean",
+                "const": true
               }
             },
             "required": [
@@ -128943,8 +128948,13 @@
                   "type": "boolean",
                   "const": true
                 },
-                "warning": {
-                  "type": "string"
+                "copied": {
+                  "type": "string",
+                  "maxLength": 8388608
+                },
+                "menu": {
+                  "type": "boolean",
+                  "const": true
                 }
               },
               "required": [

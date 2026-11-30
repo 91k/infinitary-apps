@@ -350,6 +350,8 @@ describe("ipc contract", () => {
       "inf:voice:recognizer",
       "inf:voice:transcribe",
       "inf:voice:warm-up",
+      // The window's own menu for a right click on a task's page (docs/task-browser.md, "Copy").
+      "inf:window:browser-menu",
       // The window's own buttons where the app draws them (design skill
       // readme, "Linux desktop conventions").
       "inf:window:control",

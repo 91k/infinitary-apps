@@ -8,6 +8,7 @@ import { keymapSnapshotSchema, panelCommandsSchema, savedKeymapSchema } from "..
 import { keyRemindersSchema } from "../keyReminders";
 import { keptDraftSchema, lentDraftSchema } from "../overlayDraft";
 import { resetAnswerSchema } from "../reset";
+import { browserMenuPickSchema } from "../taskBrowser";
 import {
   micAccessSchema,
   recognizerPlaceSchema,
@@ -268,6 +269,16 @@ export const shellChannels = {
     surface: "host",
     request: z.tuple([windowControlSchema]),
     response: windowStateSchema,
+  },
+  // A right click a task's page left to the browser (docs/task-browser.md,
+  // "Copy"): the asking window's own menu of Copy, Paste and Select all. Only
+  // the person's pick in it acts; Paste pastes into the window, which hears
+  // it as its own paste. Answers the pick, or null when the menu closed with none.
+  "inf:window:browser-menu": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([]),
+    response: browserMenuPickSchema.nullable(),
   },
   "inf:window:state": {
     effect: "read",

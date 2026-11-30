@@ -154,6 +154,7 @@ export function createApi(ipc: BridgeIpc, files: BridgeFiles): FirstmateApi {
       reset: () => invoke("inf:app:reset"),
       controlWindow: (control) => invoke("inf:window:control", control),
       windowState: () => invoke("inf:window:state"),
+      browserMenu: () => invoke("inf:window:browser-menu"),
       onWindowState: (listener) => subscribe("inf:window:state", listener),
       presence: () => invoke("inf:window:presence"),
       onPresence: (listener) => subscribe("inf:window:presence", listener),

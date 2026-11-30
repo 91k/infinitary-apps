@@ -33,6 +33,7 @@ import {
   shell as systemShell,
   type WebContents,
 } from "electron";
+import { showBrowserMenu } from "../browserMenu";
 import type { CardOverlayHost } from "../cardOverlayWindow";
 import type { FrameMountRegistry } from "../frames/frameMounts";
 import { offerWindowKey, pressMoveKey, recordWindowKeys } from "../keyboard";
@@ -319,6 +320,8 @@ export function registerIpc(options: IpcOptions): void {
     const win = BrowserWindow.fromWebContents(event.sender);
     return win ? controlWindow(win, control) : { maximized: false };
   });
+  // A right click a task's page left to the browser: the asking window's own menu.
+  handleInvoke("inf:window:browser-menu", rendererSource, (event) => showBrowserMenu(event.sender));
   handleInvoke("inf:window:state", rendererSource, (event) => {
     const win = BrowserWindow.fromWebContents(event.sender);
     return win ? windowState(win) : { maximized: false };

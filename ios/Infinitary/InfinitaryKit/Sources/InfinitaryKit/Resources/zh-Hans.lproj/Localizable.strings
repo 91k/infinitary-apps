@@ -1612,6 +1612,9 @@
 "knowledgePanelZoomIn" = "放大";
 "knowledgePanelZoomOut" = "缩小";
 "knowledgePanelZoomSaid" = "缩放 %1$@%%。";
+"menuBrowserCopy" = "拷贝";
+"menuBrowserPaste" = "粘贴";
+"menuBrowserSelectAll" = "全选";
 "menuCheckUpdates" = "检查更新…";
 "menuHelp" = "帮助";
 "menuKeyboardSettings" = "键盘设置…";

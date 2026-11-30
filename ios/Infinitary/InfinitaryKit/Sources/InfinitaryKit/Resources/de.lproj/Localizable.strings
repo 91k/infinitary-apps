@@ -1612,6 +1612,9 @@
 "knowledgePanelZoomIn" = "Vergrößern";
 "knowledgePanelZoomOut" = "Verkleinern";
 "knowledgePanelZoomSaid" = "Zoom %1$@ %%.";
+"menuBrowserCopy" = "Kopieren";
+"menuBrowserPaste" = "Einsetzen";
+"menuBrowserSelectAll" = "Alles auswählen";
 "menuCheckUpdates" = "Nach Updates suchen …";
 "menuHelp" = "Hilfe";
 "menuKeyboardSettings" = "Tastatureinstellungen …";

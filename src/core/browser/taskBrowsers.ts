@@ -14,6 +14,7 @@ import {
   type TaskBrowserFact,
   type TaskBrowserHandle,
   type TaskBrowserInput,
+  type TaskBrowserInputResult,
   type TaskBrowserPlaces,
   type TaskBrowserRequest,
   type TaskBrowserReturn,
@@ -652,6 +653,8 @@ export class TaskBrowsers {
       if (browser.control === "captain") return { ok: true };
       browser.control = "captain";
       browser.told = undefined;
+      // Until he returns it, a site his input reaches may write the clipboard (docs/task-browser.md, "Copy").
+      for (const entry of browser.pages) entry.page.allowCopies();
       this.forget(browser);
       // A sign-in the crewmate asked for happens in the kept profile, where it stays.
       if (browser.request?.signIn && !browser.kept)
@@ -738,7 +741,7 @@ export class TaskBrowsers {
    * came and recorded nowhere - no line, no fact, no notice. Refused in
    * words while he does not hold it.
    */
-  async captainInput(taskId: string, input: TaskBrowserInput): Promise<TaskBrowserCommandResult> {
+  async captainInput(taskId: string, input: TaskBrowserInput): Promise<TaskBrowserInputResult> {
     const browser = this.browsers.get(taskId);
     if (browser?.control !== "captain") {
       return { ok: false, text: "You do not have control of this browser." };
@@ -757,7 +760,8 @@ export class TaskBrowsers {
           return { ok: false, text: FORM_RESEND_CAPTAIN_WORDS };
         }
       } else {
-        await page.input(input);
+        // A window on another computer gets back what the page copied here.
+        return { ok: true, ...(await page.input(input, { carry: browser.here === false })) };
       }
       return { ok: true };
     } catch {
@@ -1104,6 +1108,8 @@ export class TaskBrowsers {
     }
     first.page = page;
     if (options.kept) browser.kept = true;
+    // His own from the start: its sites may copy for him at once.
+    if (options.captains) page.allowCopies();
     this.generations.set(taskId, browser.generation);
     this.browsers.set(taskId, browser);
     // A view maximized or restored while it opened: the page follows.
@@ -1235,6 +1241,8 @@ export class TaskBrowsers {
       return undefined;
     }
     entry.page = page;
+    // A sign-in he took control for opens here, in another profile with grants of its own.
+    if (browser.control === "captain") page.allowCopies();
     const before = browser.pages;
     browser.pages = [entry];
     browser.current = entry;

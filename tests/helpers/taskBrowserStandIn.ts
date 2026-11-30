@@ -12,6 +12,7 @@ import type {
   HostBrowserCookies,
   HostBrowserFrame,
   HostBrowserInput,
+  HostBrowserInputAnswer,
   HostBrowserOpen,
   HostBrowserPage,
   HostCookie,
@@ -298,8 +299,19 @@ export class FakePage implements HostBrowserPage {
       this.watcher = undefined;
     };
   };
-  input = async (input: HostBrowserInput) => {
+  input = async (input: HostBrowserInput, options?: { carry?: boolean }) => {
     this.effects.push(`input ${input.kind} ${"type" in input ? input.type : ""}`.trim());
+    this.carried.push(options?.carry === true);
+    return this.inputAnswer;
+  };
+  /** Whether each input asked for the page's copy to come back to a window on another computer. */
+  carried: boolean[] = [];
+  /** What each input answers: set to stand in for a page that copied, or left a right click to the browser. */
+  inputAnswer: HostBrowserInputAnswer = {};
+  /** Whether its sites may write the clipboard, as the captain's hold lets them until the revoke. */
+  copies = false;
+  allowCopies = () => {
+    this.copies = true;
   };
   resize = async (viewport: { width: number; height: number }) => {
     this.effects.push(`resize ${viewport.width}x${viewport.height}`);
@@ -308,6 +320,7 @@ export class FakePage implements HostBrowserPage {
   /** What the captain let its sites use goes back, as the real page sets them back to refused. */
   revokeAsks = async () => {
     this.effects.push("revoke asks");
+    this.copies = false;
   };
   /** Set to stand in for Chrome, whose own window shows a passkey's prompt; the built-in engine has none. */
   showWindow?: (shown: boolean) => Promise<void>;

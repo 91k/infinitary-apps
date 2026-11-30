@@ -1612,6 +1612,9 @@
 "knowledgePanelZoomIn" = "拡大";
 "knowledgePanelZoomOut" = "縮小";
 "knowledgePanelZoomSaid" = "ズーム %1$@%%。";
+"menuBrowserCopy" = "コピー";
+"menuBrowserPaste" = "ペースト";
+"menuBrowserSelectAll" = "すべてを選択";
 "menuCheckUpdates" = "アップデートを確認…";
 "menuHelp" = "ヘルプ";
 "menuKeyboardSettings" = "キーボード設定…";

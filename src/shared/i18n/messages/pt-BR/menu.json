@@ -1,4 +1,7 @@
 {
+  "menuBrowserCopy": "Copiar",
+  "menuBrowserPaste": "Colar",
+  "menuBrowserSelectAll": "Selecionar Tudo",
   "menuCheckUpdates": "Verificar atualizações…",
   "menuHelp": "Ajuda",
   "menuKeyboardSettings": "Ajustes do teclado…",

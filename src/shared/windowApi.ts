@@ -168,12 +168,14 @@ import type { TagSuggestionRequest, TagSuggestionResult } from "./tagSuggestion"
 import type { ProjectTagChange, ProjectTagChangeResult } from "./tags";
 import type { TakeBackResult } from "./takeBack";
 import type {
+  BrowserMenuPick,
   SavedSignInsView,
   TaskBrowserAskAnswer,
   TaskBrowserCommandResult,
   TaskBrowserFrame,
   TaskBrowserHandle,
   TaskBrowserInput,
+  TaskBrowserInputResult,
   TaskBrowserPlaces,
   TaskBrowserReturn,
   TaskBrowserSize,
@@ -264,6 +266,12 @@ export type FirstmateApi = {
     /** One of the window's own buttons where the app draws them; answers the window's state after it. */
     controlWindow: (control: WindowControl) => Promise<WindowState>;
     windowState: () => Promise<WindowState>;
+    /**
+     * The window's own Copy, Paste and Select all, for a right click a task's
+     * page left to the browser: the pick, or null when none. Paste pastes
+     * into the window, which hears it as its own paste.
+     */
+    browserMenu: () => Promise<BrowserMenuPick | null>;
     onWindowState: (listener: (state: WindowState) => void) => () => void;
     /** Whether someone is at this computer (docs/ambient-music.md), and each change to it. */
     presence: () => Promise<Presence>;
@@ -884,7 +892,7 @@ export type FirstmateApi = {
     addPrivateSite: (site: string) => Promise<PrivateSiteChange>;
     removePrivateSite: (site: string) => Promise<PrivateSiteChange>;
     /** The captain's own pointer, keys and pasted text, while he has control; recorded nowhere. */
-    input: (taskId: string, input: TaskBrowserInput) => Promise<TaskBrowserCommandResult>;
+    input: (taskId: string, input: TaskBrowserInput) => Promise<TaskBrowserInputResult>;
     /** The room the maximized view gives the watched page, or null to give it back its own size. */
     size: (taskId: string, size: TaskBrowserSize | null) => Promise<{ ok: true }>;
   };

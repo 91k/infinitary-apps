@@ -17,6 +17,7 @@ import {
   TASK_BROWSER_ASK_ANSWERS,
   taskBrowserCommandResultSchema,
   taskBrowserHandleSchema,
+  taskBrowserInputResultSchema,
   taskBrowserInputSchema,
   taskBrowserPlacesSchema,
   taskBrowserReturnSchema,
@@ -203,7 +204,7 @@ export const taskChannels = {
     surface: "core",
     reach: "views",
     request: z.tuple([z.string().min(1).max(64), taskBrowserInputSchema]),
-    response: taskBrowserCommandResultSchema,
+    response: taskBrowserInputResultSchema,
   },
   // What the outline of a task's page names on screen now, each by role, name and
   // box (docs/task-browser.md, "Pointing at a page"; `card-note-places.md`): read once

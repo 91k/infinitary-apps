@@ -1689,6 +1689,9 @@ public enum PhoneMessages {
     public static func `knowledgePanelZoomIn`() -> String { PhoneWords.format("knowledgePanelZoomIn", []) }
     public static func `knowledgePanelZoomOut`() -> String { PhoneWords.format("knowledgePanelZoomOut", []) }
     public static func `knowledgePanelZoomSaid`(`percent`: String) -> String { PhoneWords.format("knowledgePanelZoomSaid", [`percent`]) }
+    public static func `menuBrowserCopy`() -> String { PhoneWords.format("menuBrowserCopy", []) }
+    public static func `menuBrowserPaste`() -> String { PhoneWords.format("menuBrowserPaste", []) }
+    public static func `menuBrowserSelectAll`() -> String { PhoneWords.format("menuBrowserSelectAll", []) }
     public static func `menuCheckUpdates`() -> String { PhoneWords.format("menuCheckUpdates", []) }
     public static func `menuHelp`() -> String { PhoneWords.format("menuHelp", []) }
     public static func `menuKeyboardSettings`() -> String { PhoneWords.format("menuKeyboardSettings", []) }
@@ -6671,6 +6674,9 @@ extension PhoneWords {
         "knowledgePanelZoomIn": [],
         "knowledgePanelZoomOut": [],
         "knowledgePanelZoomSaid": ["percent"],
+        "menuBrowserCopy": [],
+        "menuBrowserPaste": [],
+        "menuBrowserSelectAll": [],
         "menuCheckUpdates": [],
         "menuHelp": [],
         "menuKeyboardSettings": [],

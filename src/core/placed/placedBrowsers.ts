@@ -10,6 +10,7 @@ import type {
   TaskBrowserFact,
   TaskBrowserHandle,
   TaskBrowserInput,
+  TaskBrowserInputResult,
   TaskBrowserPlaces,
   TaskBrowserRequest,
   TaskBrowserReturn,
@@ -257,11 +258,18 @@ export class PlacedBrowsers implements PlacedBrowserSink {
     });
   }
 
-  captainInput(taskId: string, input: TaskBrowserInput): Promise<TaskBrowserCommandResult> {
-    return this.command(taskId, "inf:task-browser:input", {
+  /** The captain's input there; its answer carries what the page copied there back (`browser-copy-carried`). */
+  async captainInput(taskId: string, input: TaskBrowserInput): Promise<TaskBrowserInputResult> {
+    const answer = (await this.order(taskId, "inf:task-browser:input", {
       input,
       here: this.captainThere(taskId),
-    });
+    })) as TaskBrowserInputResult;
+    if (!answer.ok) return { ok: false, text: answer.text };
+    return {
+      ok: true,
+      ...(answer.copied !== undefined ? { copied: answer.copied } : {}),
+      ...(answer.menu ? { menu: answer.menu } : {}),
+    };
   }
 
   /** What the page there names on screen; a computer not yet updated answers that it cannot say. */
@@ -741,7 +749,7 @@ export class HomeBrowsers {
       : this.local.returnControl(taskId, handle, options);
   }
 
-  captainInput(taskId: string, input: TaskBrowserInput): Promise<TaskBrowserCommandResult> {
+  captainInput(taskId: string, input: TaskBrowserInput): Promise<TaskBrowserInputResult> {
     if (this.there.holds(taskId)) return this.there.captainInput(taskId, input);
     this.local.captainAt(taskId, captainHere());
     return this.local.captainInput(taskId, input);

@@ -1,4 +1,7 @@
 {
+  "menuBrowserCopy": "복사하기",
+  "menuBrowserPaste": "붙여넣기",
+  "menuBrowserSelectAll": "전체 선택",
   "menuCheckUpdates": "업데이트 확인…",
   "menuHelp": "도움말",
   "menuKeyboardSettings": "키보드 설정…",

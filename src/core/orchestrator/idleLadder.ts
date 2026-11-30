@@ -20,7 +20,7 @@ import { DependencySteers, type TaskWait } from "./idleDependencySteers";
 import { raiseStallCard } from "./idleStallCard";
 import { stallCardId, stallCardTitle } from "./idleStallCardNames";
 import { finishedOpenOnce, finishedOpenWake, idleNudge, type WakeNote } from "./idleWakes";
-import { jobBoundOnce, jobBoundWake } from "./jobWakes";
+import { jobBoundOnce, jobBoundWake, type RunningJob, timedWaitOver } from "./jobWakes";
 import { waitingInLine } from "./mergeAuthorization";
 import { NextMove } from "./nextMove";
 import {
@@ -92,33 +92,6 @@ export const STILL_DOWN_MS = 15 * 60 * 1000;
  */
 export const FINISHED_OPEN_MS = 60 * 60 * 1000;
 
-/**
- * The steer a timed wait on an active task ends with (the sweep's active
- * branch), naming the task's oldest job when one still runs (INF-1244).
- */
-export function timedWaitOver(
-  gate: TaskGate,
-  job?: RunningJob,
-  now?: number,
-  event?: string,
-): TypedWake {
-  return {
-    facts: {
-      kind: "timed-wait-over",
-      ...(gate.reason ? { reason: gate.reason } : {}),
-      ...(event !== undefined ? { event } : {}),
-      ...(job && now !== undefined
-        ? {
-            job: {
-              command: capWithOverflow(job.command, "timed-wait-command"),
-              runMs: now - job.startedAt,
-            },
-          }
-        : {}),
-    },
-  };
-}
-
 function waitingFact(waiting: WakeNote[]): { waiting?: WakeNote[] } {
   return waiting.length > 0 ? { waiting } : {};
 }
@@ -148,7 +121,7 @@ const FIRSTMATE_ACTS: ReadonlySet<string> = new Set([
   "answered",
 ]);
 
-export type RunningJob = { jobId: string; command: string; startedAt: number };
+export type { RunningJob } from "./jobWakes";
 
 /** What says which account serves a task: this Mac's own on its record, or where it runs. */
 export type TaskAccount = Pick<TaskRecord, "id" | "accountId" | "deviceId">;

@@ -26,7 +26,10 @@ import {
 } from "../scripts/evals/answerOwnership.ts";
 import { approvalCases } from "../scripts/evals/approvalHandoff.ts";
 import { ACCEPTANCE_WAIT_MS, approvalHost, refuseOverlap } from "../scripts/evals/host.ts";
-import { plannerCase, evaluation as plannerEvaluation } from "../scripts/evals/planStepsPlanner.ts";
+import {
+  geminiPlanner as plannerCase,
+  evaluation as plannerEvaluation,
+} from "../scripts/evals/planStepsPlanner.ts";
 import {
   type AccountModel,
   approvalEvaluation,

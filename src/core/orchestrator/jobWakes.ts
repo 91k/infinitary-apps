@@ -7,6 +7,8 @@
  */
 
 import { formatDurationShort } from "@shared/quotaSignals";
+import { capWithOverflow } from "../overflow";
+import type { TaskGate } from "../storage/taskRecords";
 import type { KindWords, TypedWake, WakeFacts, WakeLane, WakeTask } from "./wakes";
 
 export type JobFacts =
@@ -61,6 +63,35 @@ export type JobFacts =
       /** It never exited: its computer's run, or its Claude client, ended first (`JobExit.interrupted`). */
       interrupted?: "quit" | "crash" | "client";
     };
+
+export type RunningJob = { jobId: string; command: string; startedAt: number };
+
+/**
+ * The steer a timed wait on an active task ends with (the sweep's active
+ * branch), naming the task's oldest job when one still runs (INF-1244).
+ */
+export function timedWaitOver(
+  gate: TaskGate,
+  job?: RunningJob,
+  now?: number,
+  event?: string,
+): TypedWake {
+  return {
+    facts: {
+      kind: "timed-wait-over",
+      ...(gate.reason ? { reason: gate.reason } : {}),
+      ...(event !== undefined ? { event } : {}),
+      ...(job && now !== undefined
+        ? {
+            job: {
+              command: capWithOverflow(job.command, "timed-wait-command"),
+              runMs: now - job.startedAt,
+            },
+          }
+        : {}),
+    },
+  };
+}
 
 /** The name the job bound's wake goes out once for: the job. */
 export function jobBoundOnce(job: { jobId: string; startedAt: number }): string {

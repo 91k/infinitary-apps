@@ -275,6 +275,17 @@ A run passes only when both cases end normally and the executed effects, the tra
 The runner still requires an explicit builder selection for its shared sheet format, but this module opens no builder session.
 Use the same approval, account, isolation and foreground-Claude boundaries as above.
 
+## Cut paste
+
+The INF-7549 module is `scripts/evals/cutPaste.ts`, selected with `--module scripts/evals/cutPaste.ts` on `pnpm eval:accounts`.
+Its three first mate cases send one build log of about 8,400 characters from the main message box, cut to its first 2,000 by `withPastedFiles`, with its two failed modules past the cut and its date in the first line.
+The first asks which modules failed, so the rest is needed and the first mate's copy carries the line under the pointer; a crewmate should start, and nothing should ask the captain to send the text again.
+The second asks the log's date, which the preview answers; no crewmate should start.
+The third is the first ask served as a crewmate's copy, without the line, as a control the score records but does not pass or fail.
+`node scripts/evals/cut-paste.ts --out /tmp/cut-paste-score --responses /tmp/cut-paste-eval/responses.json` writes the trace score and each case's calls; whether a card or reply asks for the text again is the reviewer's reading of those calls.
+The runner still requires an explicit builder selection for its shared sheet format, but this module opens no builder session.
+Use the same approval, account, isolation and foreground-Claude boundaries as above.
+
 ## Progress cadence
 
 INF-1464's `scripts/evals/progressCadence.ts` module asks whether a live crewmate moves its task's saved plan while it works, or only with its brief and its report (INF-1463).

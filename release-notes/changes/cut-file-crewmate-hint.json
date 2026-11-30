@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "cut-file-crewmate-hint",
+      "kind": "improvement",
+      "area": "firstmate",
+      "title": "A long paste reaches a crewmate when your ask needs all of it",
+      "body": "Your first mate reads the first 2,000 characters of a long paste or text file. When your ask needs the rest, it now starts a crewmate with the whole file instead of asking you to send the text again. The line that tells it so shows under your message.",
+      "noPicture": "The line sits at the end of a long message in a card's thread; the change is in what the first mate does with it.",
+      "noDocsSite": "The first mate page already says a long paste goes with your message whole, which stays true; nothing a person does changes.",
+      "provenance": { "origin": "change" }
+    }
+  ]
+}

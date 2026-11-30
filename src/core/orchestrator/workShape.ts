@@ -16,6 +16,7 @@ import {
   type WorkShape,
   type WorkShapeAsk,
 } from "@shared/routingPolicy";
+import { withoutFirstmateHint } from "../overflow";
 import { CLASSIFY_TIMEOUT_MS } from "../routing/decisionKindClassifier";
 import { KIND_SOURCE, type KindInput, resolveKind } from "../routing/kindClassifier";
 import { escalationFloor } from "../routing/policy";
@@ -512,7 +513,7 @@ export function sourceFacts(
         .filter((message) => message.text.trim() || message.notes?.length)
         .map((message) => {
           const text = replyWithSettings(
-            cardMessageText(message),
+            withoutFirstmateHint(cardMessageText(message)),
             message.answers && authorWords(message.answers),
           );
           return {
@@ -554,7 +555,16 @@ export function sourceFacts(
   const carriedRecord = choiceCarriedRecordSchema.safeParse(
     (closing?.payload as { carried?: unknown } | undefined)?.carried,
   );
-  const carried = carriedRecord.success ? carriedLines(carriedRecord.data) : [];
+  // The record and the thread keep the first mate's copy of a cut file; a
+  // builder opens the file, so its brief reads the crewmate's copy.
+  const carried = carriedRecord.success
+    ? carriedLines({
+        ...carriedRecord.data,
+        ...(carriedRecord.data.files
+          ? { files: withoutFirstmateHint(carriedRecord.data.files) }
+          : {}),
+      })
+    : [];
   const result = options.tasks.latestResult(basis.id);
   const unmarkedBody = offer?.body ?? card?.body;
   // The body may be saved whole in a file, so it carries its own reminder.

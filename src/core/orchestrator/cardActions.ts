@@ -47,6 +47,7 @@ import type { CardInteractionEvidence } from "./cardEvidence";
 import type { CardService } from "./cardService";
 import {
   chromeValue,
+  forCrewmate,
   gestureSchema,
   interactionOf,
   type KeptCarried,
@@ -219,17 +220,6 @@ export class CardActions {
         throw new Error(CARD_ANSWERS_TOO_LONG);
       }
     }
-    const messageFiles: MessageFile[] = [];
-    const text = withPastedFiles(typed, files, messageFiles);
-    const context = replyWithSettings(cardMessageText({ text, notes }), answers);
-    // The thread names what rode along: a picture is a line, never markup.
-    // The row keeps the text as the author read it; the thread reads the
-    // settings back apart from his words (`CardStore.messages`, FI3-617).
-    const shown = hasImages
-      ? `${replyWithSettings(text, answers)}${text ? "\n" : ""}[attached ${attachmentWords(
-          (images ?? []).map((image) => ({ name: image.name || image.mimeType.slice(6) })),
-        )}]`
-      : replyWithSettings(text, answers);
     // A note its closed task kept has no crewmate left to answer: the
     // Firstmate takes the reply, as it does on its own card.
     const closedTask = card.taskId ? this.core.options.tasks.get(card.taskId) : undefined;
@@ -242,6 +232,22 @@ export class CardActions {
       pressed?.closesTask === true ||
       cardAnswerer(card) === "firstmate" ||
       (closedTask !== undefined && TaskService.isClosed(closedTask));
+    const messageFiles: MessageFile[] = [];
+    const text = withPastedFiles(
+      typed,
+      files,
+      messageFiles,
+      toFirstmate ? "firstmate" : "crewmate",
+    );
+    const context = replyWithSettings(cardMessageText({ text, notes }), answers);
+    // The thread names what rode along: a picture is a line, never markup.
+    // The row keeps the text as the author read it; the thread reads the
+    // settings back apart from his words (`CardStore.messages`, FI3-617).
+    const shown = hasImages
+      ? `${replyWithSettings(text, answers)}${text ? "\n" : ""}[attached ${attachmentWords(
+          (images ?? []).map((image) => ({ name: image.name || image.mimeType.slice(6) })),
+        )}]`
+      : replyWithSettings(text, answers);
     // An accepted reply to a crewmate owns copies of its pictures before the
     // thread or the lane records it (the Firstmate's own turn keeps its own).
     const kept =
@@ -1051,7 +1057,7 @@ export class CardActions {
             source,
             card: { title: card.title, id: card.id },
             // Its pictures ride the steer, kept on the lane row by reference.
-            choice,
+            choice: forCrewmate(choice),
             ...(source === "chrome" ? this.captainFrom() : {}),
             ...(browserGone ? { browserGone } : {}),
             ...(carriedOut ? { carriedOut } : {}),
@@ -1093,7 +1099,7 @@ export class CardActions {
         // After the review closed, no reviewer reads the answer: the builder
         // delivers a chosen change as a new version.
         stage: review && TaskService.isClosed(review) ? "decided" : "decision",
-        excerpt: `The captain chose "${choice.label}" on "${card.title}".${carriedText(choice.carried)}`,
+        excerpt: `The captain chose "${choice.label}" on "${card.title}".${carriedText(forCrewmate(choice).carried)}`,
         history: reviewHistory(this.core.options.tasks, builder),
       },
       once: `review-decision:${card.id}:${card.offerId ?? card.lifecycleId ?? ""}`,

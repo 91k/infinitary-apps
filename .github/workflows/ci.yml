@@ -70,8 +70,18 @@ on:
         required: false
         type: boolean
         default: false
+      # A diagnostic branch, diag/*, starts no branch check of its own when
+      # pushed (INF-7512's velocity review, the captain's pick "Let a branch
+      # pushed only to request another check start no branch check of its
+      # own"); one that needs the branch check asks for it here.
+      branch_check:
+        description: Run the branch check a pushed task branch runs, measured from where the branch left main
+        required: false
+        type: boolean
+        default: false
   # Each push of a task's branch; the app's own batch branches
-  # (infinitary-batch/*) and main start nothing here.
+  # (infinitary-batch/*), diagnostic branches (diag/*) and main start nothing
+  # here (docs/testing.md, "A diagnostic branch").
   push:
     branches:
       - "inf/**"
@@ -88,7 +98,9 @@ concurrency:
 # The branch check's three jobs run on every pushed task branch and pull
 # request, including release notes, and each stops after its base step on a
 # branch built on a batch's version. A request runs the code checks and the
-# build. Full sweeps run only on a request: a push and a pull request name no
+# build; one that names branch_check runs the branch check as a push of its
+# branch does, and is what a diagnostic branch asks for when it needs it.
+# Full sweeps run only on a request: a push and a pull request name no
 # sweep, so those jobs skip at the job boundary.
 # Each test step ends at 30 minutes (INF-1083, the captain's choice for unit
 # tests): a stuck test or wait ends sooner, by its own cap of at most 10
@@ -115,7 +127,7 @@ jobs:
           # The pull request's merge commit and its base parent, for the notes
           # step. A pushed branch has no merge commit, so it fetches every
           # commit to find the one it left main at.
-          fetch-depth: ${{ github.event_name != 'push' && 2 || 0 }}
+          fetch-depth: ${{ (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' && !inputs.branch_check) && 2 || 0 }}
       # Where the change starts, for the notes and phone flag steps here, and
       # the paths, reader and critical-path steps of the other two jobs, which
       # each find it the same way: the base parent of a pull request's merge
@@ -132,7 +144,7 @@ jobs:
       # git, so it runs before anything is set up.
       - name: Find the change's base
         id: base
-        if: ${{ github.event_name != 'workflow_dispatch' }}
+        if: ${{ (github.event_name != 'workflow_dispatch' || inputs.branch_check) }}
         uses: ./.github/actions/change-base
         with:
           from: ${{ github.event_name == 'pull_request' && 'HEAD^1' || 'origin/main' }}
@@ -147,20 +159,20 @@ jobs:
       # consistent (docs/release-notes.md "The release check"). Plain Node, no
       # install, under a second, so a miss fails here instead of at the alpha.
       - name: Release notes
-        if: ${{ github.event_name != 'workflow_dispatch' && steps.base.outputs.batch == '' }}
+        if: ${{ (github.event_name != 'workflow_dispatch' || inputs.branch_check) && steps.base.outputs.batch == '' }}
         run: node scripts/release-notes.ts change --base "$CHANGE_BASE"
       # A change may not grow a code file past the size check's warning line,
       # or further past it, so two changes cannot together pass the ceiling
       # in a merge batch (docs/testing.md, "The size check's headroom").
       # Plain Node, no install.
       - name: Size headroom
-        if: ${{ github.event_name != 'workflow_dispatch' && steps.base.outputs.batch == '' }}
+        if: ${{ (github.event_name != 'workflow_dispatch' || inputs.branch_check) && steps.base.outputs.batch == '' }}
         run: node scripts/file-sizes.ts --headroom --base "$CHANGE_BASE"
       # A change that moves the contract's major or view floor is flagged
       # with the phone build the next alpha waits for (docs/testing.md, "What
       # a task branch requests"; INF-4500). Plain Node, never fails.
       - name: Phone contract flag
-        if: ${{ github.event_name != 'workflow_dispatch' && steps.base.outputs.batch == '' }}
+        if: ${{ (github.event_name != 'workflow_dispatch' || inputs.branch_check) && steps.base.outputs.batch == '' }}
         run: node scripts/phone-contract-flag.ts --base "$CHANGE_BASE"
       - uses: ./.github/actions/node-headers
         if: ${{ steps.base.outputs.batch == '' }}
@@ -180,7 +192,7 @@ jobs:
       # or lint failure still lets every part run.
       - name: Count the parts of the tests a change reaches
         id: reach-parts
-        if: ${{ github.event_name != 'workflow_dispatch' && steps.base.outputs.batch == '' }}
+        if: ${{ (github.event_name != 'workflow_dispatch' || inputs.branch_check) && steps.base.outputs.batch == '' }}
         run: node scripts/unit-repeats.ts --reach --base "$CHANGE_BASE" --later-parts
       - run: pnpm typecheck
         if: ${{ steps.base.outputs.batch == '' }}
@@ -188,22 +200,23 @@ jobs:
         if: ${{ steps.base.outputs.batch == '' }}
       # The adherence lint caught nothing on 372 pull request runs (INF-2915's
       # plan), so it runs on a request, as main's check does, and before each
-      # push in pnpm check:changed, never on a pull request or a pushed branch.
+      # push in pnpm check:changed, never on a pull request, a pushed branch
+      # or a request for the branch check.
       - run: pnpm lint:adherence
-        if: ${{ github.event_name == 'workflow_dispatch' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && !inputs.branch_check }}
 
-  # The tests a change reaches. A request runs none: its sweep, when it asks
-  # for one, is the jobs further down.
+  # The tests a change reaches. A request runs none unless it names
+  # branch_check: its sweep, when it asks for one, is the jobs further down.
   reached-tests:
-    if: ${{ github.event_name != 'workflow_dispatch' && !(github.event_name == 'pull_request' && startsWith(github.head_ref, 'infinitary-batch/') && github.event.pull_request.head.repo.full_name == github.repository && github.base_ref == github.event.repository.default_branch) }}
-    name: ${{ github.event_name == 'pull_request' && 'Pull request · Tests a change reaches (Linux)' || 'Branch push · Tests a change reaches (Linux)' }}
+    if: ${{ (github.event_name != 'workflow_dispatch' || inputs.branch_check) && !(github.event_name == 'pull_request' && startsWith(github.head_ref, 'infinitary-batch/') && github.event.pull_request.head.repo.full_name == github.repository && github.base_ref == github.event.repository.default_branch) }}
+    name: ${{ github.event_name == 'pull_request' && 'Pull request · Tests a change reaches (Linux)' || github.event_name == 'push' && 'Branch push · Tests a change reaches (Linux)' || 'Manual request · Tests a change reaches (Linux)' }}
     # An outside contributor's pull request takes hosted Ubuntu before any variable.
     runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-24.04' || fromJSON(vars.LINUX_QUEUES || '{}').typecheck || vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           # As the code checks fetch, for the paths and reader steps.
-          fetch-depth: ${{ github.event_name != 'push' && 2 || 0 }}
+          fetch-depth: ${{ (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' && !inputs.branch_check) && 2 || 0 }}
       # The code checks' step, which says why.
       - name: Find the change's base
         id: base
@@ -275,13 +288,14 @@ jobs:
   # machine ran in about 20 minutes and, on a slower one, not inside the
   # step's 30. Each part finds the change's base and its selection as
   # reached-tests does and runs the part the matrix names, failing if it
-  # counts the parts otherwise. It skips with the code checks, on a request,
+  # counts the parts otherwise. It skips with the code checks, on a request
+  # that names no branch_check,
   # on a branch built on a batch's version and on a change whose tests take
   # one part, which is most.
   reached-tests-parts:
     needs: code-checks
     if: ${{ !cancelled() && needs.code-checks.outputs.reach-parts != '' }}
-    name: ${{ format('{0} · Tests a change reaches (Linux; part {1}/{2})', github.event_name == 'pull_request' && 'Pull request' || 'Branch push', matrix.part, matrix.parts) }}
+    name: ${{ format('{0} · Tests a change reaches (Linux; part {1}/{2})', github.event_name == 'pull_request' && 'Pull request' || github.event_name == 'push' && 'Branch push' || 'Manual request', matrix.part, matrix.parts) }}
     # An outside contributor's pull request takes hosted Ubuntu before any variable.
     runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-24.04' || fromJSON(vars.LINUX_QUEUES || '{}').typecheck || vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     strategy:
@@ -293,7 +307,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           # As the code checks fetch, for the reader step.
-          fetch-depth: ${{ github.event_name != 'push' && 2 || 0 }}
+          fetch-depth: ${{ (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' && !inputs.branch_check) && 2 || 0 }}
       # The code checks' step, which says why.
       - name: Find the change's base
         id: base
@@ -330,22 +344,22 @@ jobs:
         run: node scripts/unit-repeats.ts --reach --base "$CHANGE_BASE" --part "$PART" --run
         timeout-minutes: 30
 
-  # The build and the critical path. A request builds; a change builds only
-  # when the paths step says so.
+  # The build and the critical path. A request builds; a change, and a
+  # request that names branch_check, builds only when the paths step says so.
   build:
     if: ${{ !(github.event_name == 'pull_request' && startsWith(github.head_ref, 'infinitary-batch/') && github.event.pull_request.head.repo.full_name == github.repository && github.base_ref == github.event.repository.default_branch) }}
-    name: ${{ github.event_name == 'pull_request' && 'Pull request · Build and critical path (Linux)' || github.event_name == 'push' && 'Branch push · Build and critical path (Linux)' || 'Manual request · Build (Linux)' }}
+    name: ${{ github.event_name == 'pull_request' && 'Pull request · Build and critical path (Linux)' || github.event_name == 'push' && 'Branch push · Build and critical path (Linux)' || inputs.branch_check && 'Manual request · Build and critical path (Linux)' || 'Manual request · Build (Linux)' }}
     # An outside contributor's pull request takes hosted Ubuntu before any variable.
     runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-24.04' || fromJSON(vars.LINUX_QUEUES || '{}').typecheck || vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           # As the code checks fetch, for the paths and critical-path steps.
-          fetch-depth: ${{ github.event_name != 'push' && 2 || 0 }}
+          fetch-depth: ${{ (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' && !inputs.branch_check) && 2 || 0 }}
       # The code checks' step, which says why.
       - name: Find the change's base
         id: base
-        if: ${{ github.event_name != 'workflow_dispatch' }}
+        if: ${{ (github.event_name != 'workflow_dispatch' || inputs.branch_check) }}
         uses: ./.github/actions/change-base
         with:
           from: ${{ github.event_name == 'pull_request' && 'HEAD^1' || 'origin/main' }}
@@ -361,7 +375,7 @@ jobs:
       # it says nothing, so the build and the critical path skip too.
       - name: Changed paths
         id: paths
-        if: ${{ github.event_name != 'workflow_dispatch' && steps.base.outputs.batch == '' }}
+        if: ${{ (github.event_name != 'workflow_dispatch' || inputs.branch_check) && steps.base.outputs.batch == '' }}
         run: node scripts/pr-paths.ts --base "$CHANGE_BASE"
       - uses: ./.github/actions/node-headers
         if: ${{ steps.base.outputs.batch == '' }}
@@ -373,7 +387,7 @@ jobs:
         env:
           NPM_PACKAGE_CONFIG_NODE_GYP_NODEDIR: ${{ env.INFINITARY_NODE_HEADERS }}
       - run: pnpm build
-        if: ${{ github.event_name == 'workflow_dispatch' || steps.paths.outputs.build == 'true' }}
+        if: ${{ (github.event_name == 'workflow_dispatch' && !inputs.branch_check) || steps.paths.outputs.build == 'true' }}
       # The critical path (INF-2480's plan, captain: "path six-steps (launch,
       # sign in, project, first mate, crewmate card, merge)"; INF-2507): the
       # one journey every change that builds the app runs, on the app just
@@ -382,10 +396,10 @@ jobs:
       # (docs/testing.md, "The critical path"). A change that edits it runs
       # it three rounds and alone, as any edited journey.
       - uses: ./.github/actions/linux-desktop
-        if: ${{ github.event_name != 'workflow_dispatch' && steps.paths.outputs.build == 'true' }}
+        if: ${{ (github.event_name != 'workflow_dispatch' || inputs.branch_check) && steps.paths.outputs.build == 'true' }}
       - name: Critical-path journey
         id: critical-path
-        if: ${{ github.event_name != 'workflow_dispatch' && steps.paths.outputs.build == 'true' }}
+        if: ${{ (github.event_name != 'workflow_dispatch' || inputs.branch_check) && steps.paths.outputs.build == 'true' }}
         # The journey ends at 75 minutes and its command at 90 (INF-1083,
         # the captain's check limits, as journeys.yml).
         timeout-minutes: 90
@@ -402,7 +416,7 @@ jobs:
       # above leaves out.
       - name: Window methods journey
         id: window-methods
-        if: ${{ github.event_name != 'workflow_dispatch' && steps.paths.outputs.build == 'true' }}
+        if: ${{ (github.event_name != 'workflow_dispatch' || inputs.branch_check) && steps.paths.outputs.build == 'true' }}
         timeout-minutes: 30
         run: scripts/on-screen.sh node scripts/journey-runs.ts --base "$CHANGE_BASE" --files tests/e2e/phase0-guardrails.spec.ts --alone-out playwright-report/alone-window-methods
         env:

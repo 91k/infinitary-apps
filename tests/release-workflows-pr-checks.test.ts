@@ -231,10 +231,13 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
           { key: "github", value: github },
           {
             key: "inputs",
-            value: new data.Dictionary({
-              key: "sweep",
-              value: new data.BooleanData(_name === "requested full sweep"),
-            }),
+            value: new data.Dictionary(
+              {
+                key: "sweep",
+                value: new data.BooleanData(_name === "requested full sweep"),
+              },
+              { key: "branch_check", value: new data.BooleanData(false) },
+            ),
           },
         ),
       );
@@ -369,6 +372,7 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
           step.if === undefined ||
           workflowValue(step.if, {
             github: { event_name: "push" },
+            inputs: {},
             steps: {
               base: { outputs: { batch: held } },
               paths: { outputs: {} },
@@ -397,6 +401,34 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
       'node scripts/phone-contract-flag.ts --base "$BASE"',
     ]);
   });
+
+  // INF-7512's velocity review, the captain's pick "Let a branch pushed only
+  // to request another check start no branch check of its own ... The trade:
+  // a diagnostic that needs the branch check asks for it by name": a request
+  // naming branch_check starts the machines and runs the commands a push of
+  // the same branch does, named as a request.
+  it.each([
+    [{ build: true, browser: true }, 1],
+    [{ build: false, browser: false }, 1],
+    [{ build: true, browser: true }, 3],
+  ])(
+    "runs a pushed branch's check on a request for the branch check, %j in %i parts",
+    (paths, parts) => {
+      const requested = ciJobs("workflow_dispatch", false, paths, "", parts, true);
+      const pushed = ciJobs("push", false, paths, "", parts);
+      expect(requested.map(({ id, runs }) => [id, runs])).toEqual(
+        pushed.map(({ id, runs }) => [id, runs]),
+      );
+      expect(requested.map(({ name }) => name)).toEqual(
+        pushed.map(({ name }) => name.replace(/^Branch push · /, "Manual request · ")),
+      );
+      // A request that names no branch_check keeps its own lighter check.
+      expect(ciJobs("workflow_dispatch", false, paths, "", parts).map(({ id }) => id)).toEqual([
+        "code-checks",
+        "build",
+      ]);
+    },
+  );
 
   // INF-2915's plan, the captain's direction B with the light profile: the
   // paths step's two verdicts decide what the pull request's gate runs past
@@ -471,11 +503,17 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
     // branch has no merge commit, so it fetches every commit to find the one
     // it left main at (INF-3759's plan, piece 2).
     const checkout = steps.find((candidate) => candidate.uses?.startsWith("actions/checkout@"));
-    const depth = (event: string) =>
-      workflowValue(String(checkout?.with?.["fetch-depth"]), { github: { event_name: event } });
+    const depth = (event: string, branchCheck = false) =>
+      workflowValue(String(checkout?.with?.["fetch-depth"]), {
+        github: { event_name: event },
+        inputs: event === "workflow_dispatch" ? { branch_check: branchCheck } : {},
+      });
     expect(depth("pull_request")).toBe(2);
     expect(depth("workflow_dispatch")).toBe(2);
     expect(depth("push")).toBe(0);
+    // A request for the branch check finds where the branch left main as a
+    // push does (docs/testing.md, "A diagnostic branch").
+    expect(depth("workflow_dispatch", true)).toBe(0);
     // Every version of a pull request or a pushed branch that builds the
     // app, and no request.
     for (const [event, built, runs] of [
@@ -487,6 +525,7 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
     ] as const) {
       const contexts = {
         github: { event_name: event },
+        inputs: event === "workflow_dispatch" ? { branch_check: false } : {},
         steps: { paths: { outputs: { build: built } } },
       };
       expect(workflowValue(steps[desktop]?.if ?? "true", contexts), `${event} ${built}`).toBe(runs);

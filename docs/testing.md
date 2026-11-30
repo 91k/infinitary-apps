@@ -1091,10 +1091,19 @@ The skip trusts nothing but the commits: a branch no batch version is under, inc
 A pushed branch fetches every commit and every branch to find it, where a pull request fetches two commits and so always starts at its merge commit's base parent.
 Each push of a task's branch starts `ci.yml`: one named `inf/...`, as the built-in naming runbook names a task's branch, or `fm/task-*`, as every task branch was named before (`docs/architecture.md`, "A task's branch").
 So a task's change is checked with no pull request of its own, which is how a change reaches a batch (INF-3759's plan, piece 3; "The swept batch").
-A branch under another name is checked by its pull request, or by a request by hand.
+A branch under another name is checked by its pull request, or by a request by hand, as a diagnostic branch is (below).
 A task branch that still has a pull request runs the job for each, the push and the pull request.
 A push of `main` or of a batch's own branch, `infinitary-batch/<id>`, starts nothing here, and the job skips itself on a batch pull request, whose changes each ran it already ("A batch pull request").
 `tests/batch-pull.test.ts` holds which pushes and pull requests run it.
+
+### A diagnostic branch
+
+A branch pushed only so another check can be requested on it, such as a Windows, phone or journeys request on a version a repair is still working out, is named `diag/` and a few lowercase words, and its push starts no branch check of its own (INF-7512's velocity review, the captain's pick "Let a branch pushed only to request another check start no branch check of its own").
+A request names a version a branch of the project holds (`docs/public-ci.md`, "A check requested by hand"), so the push is what lets the request run, and the branch is deleted once its diagnostic ends.
+A diagnostic that needs the branch check asks for it by name: `ci.yml` requested on the branch with `branch_check: true` runs the jobs and steps a push of a task branch runs, measured from where the branch left `main`, under `Manual request` names such as `Manual request · Build and critical path (Linux)`.
+A request without it runs only the code checks and the build, as before.
+A task's own branch keeps its `inf/` name and its branch check at each push, since that check is what its change needs to join a batch ("The swept batch").
+`tests/batch-pull.test.ts` holds that a `diag/` push starts nothing, and `tests/release-workflows-pr-checks.test.ts` holds that a request for the branch check runs what a push runs.
 
 ### An outside contributor's pull request
 

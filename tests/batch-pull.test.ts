@@ -178,7 +178,7 @@ describe("batch-pull-request.yml", () => {
     // which start or skip together.
     const change = (github: Record<string, unknown>) => {
       const starts = ["code-checks", "reached-tests", "build"].map((id) =>
-        workflowValue(String(ci.jobs[id]?.if), { github }),
+        workflowValue(String(ci.jobs[id]?.if), { github, inputs: {} }),
       );
       expect(new Set(starts).size, JSON.stringify(github)).toBe(1);
       return starts[0];
@@ -208,6 +208,10 @@ describe("batch-pull-request.yml", () => {
     expect(pushStarts("fm/task-573def9c")).toBe(true);
     expect(pushStarts("inf/branch-names-runbook-573d")).toBe(true);
     expect(pushStarts(rehearsal.branch)).toBe(false);
+    // INF-7512's velocity review, the captain's pick "Let a branch pushed only
+    // to request another check start no branch check of its own": a
+    // diagnostic branch pushed for a Windows request starts nothing here.
+    expect(pushStarts("diag/windows-overlay-journey-7355")).toBe(false);
     expect(pushStarts("main")).toBe(false);
     expect(
       change({ event_name: "push", ref: "refs/heads/fm/task-573def9c", repository: REPOSITORY }),

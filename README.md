@@ -1,11 +1,6 @@
 <h1 align="center">Infinitary</h1>
 
 <p align="center">
-  <a href="https://github.com/infinitary-labs/infinitary-apps/actions/workflows/main.yml"
-    ><img
-      alt="CI"
-      src="https://img.shields.io/github/actions/workflow/status/infinitary-labs/infinitary-apps/main.yml?branch=main&style=flat-square&label=ci"
-  /></a>
   <a href="https://github.com/infinitary-labs/infinitary-apps/releases/latest"
     ><img
       alt="Release"

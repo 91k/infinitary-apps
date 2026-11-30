@@ -101,6 +101,14 @@ function stepsOf(started: StartedPlan | { refused: string }) {
   return started.filed.flatMap((entry) => (entry.kind === "step" ? [entry.task] : []));
 }
 
+/** The English of each saved fact in a card body, in order. */
+const lines = (body: string) =>
+  [...body.matchAll(/<(?:p|span|div)[^>]*data-inf-said="[^"]*"[^>]*>([^<]*)</g)].map((hit) =>
+    (hit[1] ?? "").replaceAll("&quot;", '"'),
+  );
+/** The app's strip of when each part and step starts, at the start of a plan card's body. */
+const strip = (body: string) => body.slice(0, body.indexOf("</section>"));
+
 describe("a plan's steps for the captain", () => {
   const endFirstmateTurn = (h: Awaited<ReturnType<typeof plannerWithPlanCard>>) =>
     h.supervisor.cards.closeOut({ kind: "firstmate" }, "turn-end");
@@ -605,11 +613,6 @@ describe("an approved plan's chain", () => {
   describe("the plan card's strip of when each part and step starts", () => {
     const shownBody = (h: Awaited<ReturnType<typeof plannerWithPlanCard>>) =>
       h.cardStore.listOpen().find((card) => card.taskId === h.taskId)?.body ?? "";
-    const lines = (body: string) =>
-      [...body.matchAll(/<(?:p|span|div)[^>]*data-inf-said="[^"]*"[^>]*>([^<]*)</g)].map((hit) =>
-        (hit[1] ?? "").replaceAll("&quot;", '"'),
-      );
-    const strip = (body: string) => body.slice(0, body.indexOf("</section>"));
     const batchedProject = async (h: Awaited<ReturnType<typeof plannerWithPlanCard>>) => {
       const { repo } = await h.repos.setup({ kind: "init", name: "meter" });
       return h.repos.configure(repo.id, {
@@ -1465,6 +1468,25 @@ describe("a part that waits for an outside event", () => {
     expect(h.part(SIGN_IN_PART.title).gate).toBeNull();
     expect(h.part(SIGN_IN_PART.title).startedAt).toBeNull();
     expect(h.waiting(docs.id)).toEqual([]);
+  });
+
+  // The plan card's strip names a part's outside event, so a part waiting only for it no longer
+  // reads "Starts when you approve this plan" (the gap INF-7360's builder found); the test above
+  // shows the parts start at exactly these moments.
+  it("is named on the plan card's strip among the part's waits, never as a start at approval", async () => {
+    const h = await withAutomation([GUARD_PART, SIGN_IN_PART, DOCS_PART]);
+    expect(lines(strip(h.plan.body)).slice(1)).toEqual([
+      "Starts when you approve this plan",
+      "Starts after all of these:",
+      "part 1 merges",
+      "the runtime library's release arrives",
+      "Starts after the runtime library's release arrives",
+    ]);
+    // The same facts in another language, as the Mac and the phone word them.
+    expect(lines(inLanguage("de", () => wordSaidMarks(strip(h.plan.body)))).slice(4)).toEqual([
+      "the runtime library's release da ist",
+      "Startet, sobald the runtime library's release da ist",
+    ]);
   });
 
   it("refuses a plan card whose part waits for an event Automation cannot watch", async () => {

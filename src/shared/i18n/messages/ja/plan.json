@@ -1,4 +1,5 @@
 {
+  "planNeedEvent": "{event}が届く",
   "planNeedPartApproved": "パート{part}のマージが承認される",
   "planNeedPartDone": "パート{part}が完了する",
   "planNeedPartMerged": "パート{part}がマージされる",

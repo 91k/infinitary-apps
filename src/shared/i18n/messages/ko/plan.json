@@ -1,4 +1,5 @@
 {
+  "planNeedEvent": "{event}이(가) 오면",
   "planNeedPartApproved": "{part}번 부분의 병합이 승인되면",
   "planNeedPartDone": "{part}번 부분이 끝나면",
   "planNeedPartMerged": "{part}번 부분이 병합되면",

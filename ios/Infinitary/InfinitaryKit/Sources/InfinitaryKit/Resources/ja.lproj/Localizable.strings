@@ -2701,6 +2701,7 @@
 "placeRunningAs" = "%1$@ として実行";
 "placeTaskWait" = "「%1$@」: %2$@";
 "placeThisComputer" = "このコンピューター";
+"planNeedEvent" = "%1$@が届く";
 "planNeedPartApproved" = "パート%1$@のマージが承認される";
 "planNeedPartDone" = "パート%1$@が完了する";
 "planNeedPartMerged" = "パート%1$@がマージされる";

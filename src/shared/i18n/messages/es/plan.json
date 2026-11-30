@@ -1,4 +1,5 @@
 {
+  "planNeedEvent": "llegue {event}",
   "planNeedPartApproved": "la parte {part} se apruebe para fusionar",
   "planNeedPartDone": "la parte {part} esté terminada",
   "planNeedPartMerged": "la parte {part} se fusione",

@@ -1,4 +1,5 @@
 {
+  "planNeedEvent": "وصول {event}",
   "planNeedPartApproved": "الموافقة على دمج الجزء {part}",
   "planNeedPartDone": "اكتمال الجزء {part}",
   "planNeedPartMerged": "دمج الجزء {part}",

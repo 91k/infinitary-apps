@@ -1,4 +1,5 @@
 {
+  "planNeedEvent": "{event}到來",
   "planNeedPartApproved": "第 {part} 部分獲准合併",
   "planNeedPartDone": "第 {part} 部分完成",
   "planNeedPartMerged": "第 {part} 部分合併",

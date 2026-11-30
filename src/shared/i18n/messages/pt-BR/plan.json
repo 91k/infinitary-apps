@@ -1,4 +1,5 @@
 {
+  "planNeedEvent": "{event} chegar",
   "planNeedPartApproved": "a parte {part} for aprovada para mesclagem",
   "planNeedPartDone": "a parte {part} estiver concluída",
   "planNeedPartMerged": "a parte {part} for mesclada",

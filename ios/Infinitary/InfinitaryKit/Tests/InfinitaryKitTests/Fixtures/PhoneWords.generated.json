@@ -1775,6 +1775,7 @@
   {"said":{"m":"placeRunningAs","a":{"user":"‹user›"}},"words":"Running as ‹user›"},
   {"said":{"m":"placeTaskWait","a":{"title":"‹title›","wait":"‹wait›"}},"words":"\"‹title›\": ‹wait›"},
   {"said":{"m":"placeThisComputer"},"words":"this computer"},
+  {"said":{"m":"planNeedEvent","a":{"event":"‹event›"}},"words":"‹event› arrives"},
   {"said":{"m":"planNeedPartApproved","a":{"part":"‹part›"}},"words":"part ‹part› is approved to merge"},
   {"said":{"m":"planNeedPartDone","a":{"part":"‹part›"}},"words":"part ‹part› is done"},
   {"said":{"m":"planNeedPartMerged","a":{"part":"‹part›"}},"words":"part ‹part› merges"},

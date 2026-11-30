@@ -1,4 +1,5 @@
 {
+  "planNeedEvent": "{event} arrives",
   "planNeedPartApproved": "part {part} is approved to merge",
   "planNeedPartDone": "part {part} is done",
   "planNeedPartMerged": "part {part} merges",

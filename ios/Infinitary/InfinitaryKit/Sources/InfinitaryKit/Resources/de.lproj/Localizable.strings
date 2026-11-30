@@ -2701,6 +2701,7 @@
 "placeRunningAs" = "Läuft als %1$@";
 "placeTaskWait" = "„%1$@“: %2$@";
 "placeThisComputer" = "diesem Computer";
+"planNeedEvent" = "%1$@ da ist";
 "planNeedPartApproved" = "Teil %1$@ zum Zusammenführen freigegeben ist";
 "planNeedPartDone" = "Teil %1$@ fertig ist";
 "planNeedPartMerged" = "Teil %1$@ zusammengeführt ist";

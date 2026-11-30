@@ -19,7 +19,8 @@ import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
  * until its work is done, which for change work is its merge, except that on
  * batched pull requests an approved need in the same project starts it at
  * that approval, once that need's own chain carries every other approved
- * need (`TaskGraph.approvedBase`). A step's card shows once every task it
+ * need (`TaskGraph.approvedBase`). A part's outside event (`waits_for`) is
+ * one more wait, read in its `why` words. A step's card shows once every task it
  * waits on is done (`captainActionReady`). Each line is a saved fact
  * (`saidMark`), so the Mac and the phone word it in their own language. A
  * card that declares no parts gets no strip: the empty string.
@@ -117,6 +118,8 @@ export function planPartsStrip(
       approvals.push(approval);
       return saidPart("planNeedTaskApproved", { key: change.key || need.on, title: change.title });
     });
+    // startPlan files such a part held until its event comes, whatever its needs.
+    if (part.waits_for) needs.push(saidPart("planNeedEvent", { event: part.waits_for.why }));
     // The graph starts a part at one approval only, the one whose chain
     // carries the rest; with none such, all but one must merge first.
     const carried = approvals.some((base) =>

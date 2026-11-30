@@ -1,4 +1,5 @@
 {
+  "planNeedEvent": "{event} da ist",
   "planNeedPartApproved": "Teil {part} zum Zusammenführen freigegeben ist",
   "planNeedPartDone": "Teil {part} fertig ist",
   "planNeedPartMerged": "Teil {part} zusammengeführt ist",

@@ -2701,6 +2701,7 @@
 "placeRunningAs" = "Sous l’utilisateur %1$@";
 "placeTaskWait" = "« %1$@ » : %2$@";
 "placeThisComputer" = "cet ordinateur";
+"planNeedEvent" = "%1$@ arrive";
 "planNeedPartApproved" = "la partie %1$@ est approuvée pour la fusion";
 "planNeedPartDone" = "la partie %1$@ est terminée";
 "planNeedPartMerged" = "la partie %1$@ est fusionnée";

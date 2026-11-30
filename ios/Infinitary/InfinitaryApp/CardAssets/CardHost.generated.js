@@ -54427,6 +54427,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `this computer`;
   }
+  function planNeedEvent(input2) {
+    const event = input2.event;
+    switch (currentLanguage()) {
+      case "ar":
+        return `وصول ${event}`;
+      case "de":
+        return `${event} da ist`;
+      case "es":
+        return `llegue ${event}`;
+      case "fr":
+        return `${event} arrive`;
+      case "ja":
+        return `${event}が届く`;
+      case "ko":
+        return `${event}이(가) 오면`;
+      case "pt-BR":
+        return `${event} chegar`;
+      case "zh-Hans":
+        return `${event}到来`;
+      case "zh-Hant":
+        return `${event}到來`;
+      case "en-XA":
+        return `[${event} áŕŕîṽéš ~~~]`;
+      case "ar-XB":
+        return `${event}‮ arrives‬`;
+    }
+    return `${event} arrives`;
+  }
   function planNeedPartApproved(input2) {
     const part = input2.part;
     switch (currentLanguage()) {
@@ -126421,6 +126449,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     placeRunningAs,
     placeTaskWait,
     placeThisComputer,
+    planNeedEvent,
     planNeedPartApproved,
     planNeedPartDone,
     planNeedPartMerged,
@@ -130442,6 +130471,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "placeRunningAs": ["user"],
     "placeTaskWait": ["title", "wait"],
     "placeThisComputer": [],
+    "planNeedEvent": ["event"],
     "planNeedPartApproved": ["part"],
     "planNeedPartDone": ["part"],
     "planNeedPartMerged": ["part"],

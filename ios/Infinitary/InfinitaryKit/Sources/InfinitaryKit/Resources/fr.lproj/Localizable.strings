@@ -494,8 +494,11 @@
 "cardCrewmateSendFailed" = "Cette ligne n’a pas pu être envoyée pour l’instant.";
 "cardCrewmateSurface" = "Équipier";
 "cardDecline" = "Refuser";
+"cardFileInChange" = "dans la modification";
 "cardFileInFolder" = "enregistré dans le dossier %1$@";
 "cardFileLabel" = "Fichier";
+"cardFileMadeEarlier" = "créé à partir d’une version précédente";
+"cardFileMadeHere" = "créé à partir de cette version";
 "cardFileMissing" = "%1$@ n’est plus dans Téléchargements. Enregistrez-le à nouveau.";
 "cardFileNotSaved" = "%1$@ n’a pas été enregistré. Enregistrez-le à nouveau.";
 "cardFileOpen" = "Ouvrir";

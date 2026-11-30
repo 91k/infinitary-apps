@@ -1,3 +1,4 @@
+import { cardFileSchema } from "@shared/cardFiles";
 import { type CardNote, noteText } from "@shared/cardNotes";
 import { cardNavigationParts } from "@shared/cardParts";
 import {
@@ -172,6 +173,7 @@ describe("live reads compatibility", () => {
     ended: true,
     annotations: true,
     files: true,
+    fileOrigins: true,
     through: true,
     skipped: true,
     places: true,
@@ -233,6 +235,7 @@ describe("crewmate answerer compatibility", () => {
     ended: true,
     annotations: true,
     files: true,
+    fileOrigins: true,
     through: true,
     skipped: true,
     places: true,
@@ -374,6 +377,7 @@ describe("sent pictures compatibility", () => {
     ended: true,
     annotations: true,
     files: true,
+    fileOrigins: true,
     through: true,
     skipped: true,
     places: true,
@@ -432,5 +436,55 @@ describe("sent pictures compatibility", () => {
     expect(olderPast.parse(older)).toEqual({ ...past, carried: { pictures: ["IMG_2041.png"] } });
     expect(pastCardFor("inf:cards:past", past, [CHOICE_ATTACHMENTS, SENT_PICTURES])).toEqual(past);
     expect(pastCardFor("inf:cards:past", past, [])).not.toHaveProperty("carried");
+  });
+});
+
+// INF-7850's merge-card-files part (`merge-card-files.md`): an older desktop
+// view reads a card's file strictly, so a merge card's file reaches it without
+// the words its row says beside the version; a view that lists the change keeps them.
+describe("merge card file origins", () => {
+  const card = cardSchema.parse({
+    id: "card-t1-merge",
+    taskId: "t1",
+    author: "crewmate",
+    priority: 30,
+    title: "fix: the meter reads on time",
+    meta: "now",
+    body: "<p>The meter reads on time.</p>",
+    actions: [],
+    status: "ready",
+    createdAt: 1,
+    files: [
+      {
+        id: `t1-${"a".repeat(32)}`,
+        name: "meter-guide.md",
+        bytes: 812,
+        sha256: "a".repeat(64),
+        path: `/home/crew/t1/cards/t1-${"a".repeat(32)}.file`,
+        origin: "change",
+      },
+    ],
+  });
+  const reads = {
+    updates: true,
+    ended: true,
+    annotations: true,
+    files: true,
+    through: true,
+    skipped: true,
+    places: true,
+    liveReads: true,
+    answeredByCrewmate: true,
+    sent: true,
+  };
+
+  it("leaves the origin out for a view without the change and keeps it for one with it", () => {
+    const [older] = legacyCardSnapshot([card], { ...reads, fileOrigins: false }) as {
+      files: object[];
+    }[];
+    // The older view's own strict file shape, as it read cards before the change.
+    expect(() => cardFileSchema.omit({ origin: true }).parse(older?.files[0])).not.toThrow();
+    expect(older?.files[0]).not.toHaveProperty("origin");
+    expect(legacyCardSnapshot([card], { ...reads, fileOrigins: true })).toEqual([card]);
   });
 });

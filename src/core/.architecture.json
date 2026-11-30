@@ -1028,6 +1028,11 @@
       "why": "queries tasks for the task tools"
     },
     {
+      "from": "pi",
+      "to": "workspace",
+      "why": "reads a change's files from a version"
+    },
+    {
       "from": "placed",
       "to": "browser",
       "why": "carries saved sign-ins to browsers there"

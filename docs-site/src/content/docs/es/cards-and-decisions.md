@@ -1,5 +1,5 @@
 ---
-source: ff2dbb137cd53d58
+source: a80c41331de10143
 title: Tarjetas y decisiones
 description: Cómo tu primer oficial y tu tripulación te traen respuestas y decisiones como tarjetas, y cómo responderlas.
 ---
@@ -147,6 +147,11 @@ En la esquina superior derecha de la tarjeta, un pequeño dibujo evalúa el camb
 Cada uno es bajo, medio o alto, y la forma crece hacia los más altos.
 Deja el puntero sobre un punto para leer el motivo del tripulante.
 No hay una puntuación global.
+
+**Archivos para guardar.**
+Un cambio puede traerte archivos para conservar, como un documento que edita o una imagen hecha a partir de él.
+Cada uno tiene una fila con **Guardar**, y nada llega a tu computadora hasta que lo pulsas.
+Un archivo del cambio sale de la versión que se ofrece, y la fila indica cuándo un archivo se hizo a partir de una versión anterior.
 
 **Los botones.**
 **Fusionar la solicitud de incorporación de cambios** la fusiona, **Revisar con cuidado** pide primero una revisión independiente, y **Descartar** abandona el trabajo.

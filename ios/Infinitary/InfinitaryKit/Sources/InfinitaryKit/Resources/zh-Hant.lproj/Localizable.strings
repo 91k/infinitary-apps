@@ -494,8 +494,11 @@
 "cardCrewmateSendFailed" = "這一行現在無法送出。";
 "cardCrewmateSurface" = "船員";
 "cardDecline" = "拒絕";
+"cardFileInChange" = "在這次變更中";
 "cardFileInFolder" = "已儲存到檔案夾 %1$@";
 "cardFileLabel" = "檔案";
+"cardFileMadeEarlier" = "由較早的版本產生";
+"cardFileMadeHere" = "由此版本產生";
 "cardFileMissing" = "「下載」中已沒有 %1$@。請重新儲存。";
 "cardFileNotSaved" = "%1$@ 未儲存。請再儲存一次。";
 "cardFileOpen" = "開啟";

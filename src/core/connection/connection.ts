@@ -77,6 +77,7 @@ import {
   decisionsFor,
   legacyCardSnapshot,
   lookFor,
+  MERGE_CARD_FILES,
   pastCardFor,
   SENT_PICTURES,
   threadAnswerFor,
@@ -762,6 +763,8 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
         annotations: viewHas(hello, "card-annotations"),
         // An older desktop reads a card strictly; a phone ignores the field and draws no Save.
         files: hello.system === "ios" || viewHas(hello, "card-files"),
+        // An older desktop reads a card's file strictly; a phone ignores the origin.
+        fileOrigins: hello.system === "ios" || listsChange(hello.changes, MERGE_CARD_FILES),
         // A view without the command's mark, the phone included, gets the line without it.
         through: viewHas(hello, "from-the-command"),
         // An older desktop or phone reads answers strictly: a view gets the mark once its hello lists it.
@@ -1044,6 +1047,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
           ended: false,
           annotations: false,
           files: false,
+          fileOrigins: false,
           through: false,
           skipped: false,
           places: false,

@@ -1917,6 +1917,23 @@ The saved part counts toward the story's 60,000-character limit, and a changed p
 The pull request and the squash message keep the `whatChanged` bullets, because a description cannot run the part and the commit needs words; the part's pictures are never uploaded.
 A crewmate that wants a drawing in the pull request adds a picture of it as a view.
 
+### Files on a merge card
+
+A story may name files the merge card offers the captain to save (INF-7850): the change's own files, and files made from a version of it, such as a render.
+`files` takes up to 50 entries (`presentationFileDraftSchema`, `src/shared/changePresentation.ts`).
+`{path}` names a file the change adds or edits by its project path, and preparation reads it from the story's `head` commit, never the working copy (`keepStoryFiles`, `src/core/pi/cardFiles.ts`).
+It must be a regular file there that the change touches between `base` and `head`; a path outside the project, a folder, a link, an empty file, one over 1 GB and a Git LFS pointer are refused, and a refusal names the path, never content.
+`{path, madeFrom}` names a file made from a version by its absolute or working-copy-relative path, as emit_card's `files` does ("Files for the captain", `docs/card-authoring.md`), and `madeFrom` must be a commit in the project; an LFS file's real bytes come this way.
+Each is kept as a card file is, in the task's `cards` folder, and the saved story records the copy with `project` for a file in the change and `from`, the version it was read or made from (`presentationFileSchema`).
+The merge card's files come only from the story: emit_card still refuses `files` on a saved-story card.
+Each row says where its file came from by comparing `from` with the version the card offers: in the change, made from this version, or made from an earlier version (`presentationCardFiles`, the card file's `origin`).
+When the host republishes the story at a pushed version, or confirms an accepted repair, it takes each file in the change again from that version of the change's branch, drops one the version is read to hold no longer, and leaves made files as they were, now marked as made from an earlier version (`retakeStoryFiles`, `ChangePresentations.withFilesAt`).
+A file it cannot read again, or cannot keep, stays as it was, as does one whose new bytes another row already offers, so each row keeps its own file; the republish refuses nothing.
+A project path is matched literally, never as a git pattern.
+A retaken file is kept in the home's own copy of the task's cards folder.
+Nothing about the files reaches where the project lives: the description, the squash message and the uploads name none of them, and the bytes move only when the captain clicks Save.
+A home without the `merge-card-files` change refuses a story with files, and a view without it draws the rows without the origin words (`src/shared/contract-changes/merge-card-files.md`).
+
 ### No-mistakes' attestation
 
 A passed independent review with live proof it accepted counts as no-mistakes (INF-1793, the captain: "it's my intended design to have infinitary's careful rigor be counted as no-mistakes in those PR enforcements"), whatever the care's name (INF-1876).

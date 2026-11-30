@@ -49,8 +49,16 @@ export const cardFileSchema = z.strictObject({
   sha256: z.string().regex(/^[0-9a-f]{64}$/),
   path: z.string().min(1).max(4096),
   computer: z.string().min(1).max(128).optional(),
+  /**
+   * Only on a merge card's file from its saved story (docs/forge.md, "Files
+   * on a merge card"): what the row says the file is beside the version the
+   * card offers. A view whose hello lacks `merge-card-files` gets the file
+   * without it (`legacyCardSnapshot`).
+   */
+  origin: z.enum(["change", "made", "earlier"]).optional(),
 });
 export type CardFile = z.infer<typeof cardFileSchema>;
+export type CardFileOrigin = NonNullable<CardFile["origin"]>;
 
 /** One piece of a card file for a window saving it (`inf:cards:file`). */
 export const cardFilePieceSchema = z.object({

@@ -1,5 +1,5 @@
 ---
-source: ff2dbb137cd53d58
+source: a80c41331de10143
 title: Cartões e decisões
 description: Como o seu imediato e a sua tripulação trazem respostas e decisões para você em cartões, e como respondê-los.
 ---
@@ -147,6 +147,11 @@ No canto superior direito do cartão, um pequeno desenho avalia a mudança em se
 Cada um é baixo, médio ou alto, e a forma cresce na direção dos mais altos.
 Pare o ponteiro sobre um ponto para ler o motivo do tripulante.
 Não há uma nota geral.
+
+**Arquivos para salvar.**
+Uma mudança pode trazer arquivos para você guardar, como um documento que ela edita ou uma imagem feita a partir dela.
+Cada um tem uma linha com **Salvar**, e nada chega ao seu computador até você apertar.
+Um arquivo da mudança vem da versão oferecida, e a linha diz quando um arquivo foi feito a partir de uma versão anterior.
 
 **Os botões.**
 **Mesclar a solicitação de pull** mescla a mudança, **Revisar com cuidado** pede antes uma revisão independente, e **Descartar** abandona o trabalho.

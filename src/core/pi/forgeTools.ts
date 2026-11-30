@@ -15,6 +15,7 @@ import {
 import { Type } from "typebox";
 import { githubRead } from "../session/githubRead";
 import { callWithSignal, crewmateTool, stringEnum, zodParameter } from "../session/tools";
+import { cardFileRoot } from "./cardFiles";
 import { cardPictureRoot } from "./cardImages";
 import { stageChangePresentation } from "./changePresentation";
 
@@ -128,9 +129,17 @@ export const AFTER_MERGE_STORY_RULE =
 export const WHAT_CHANGED_PART_RULE =
   "Optional whatChangedPart names an HTML file in your card body folder: the merge card draws it under What changed instead of bullets, which the pull request keeps; lead with a figure or picture per change and one sentence beside each, the rest in <details>, no question or button.";
 
+/**
+ * INF-7850's merge-card-files part: the story, not the card call, names the
+ * files its merge card offers, so the saved story stays the card's one source.
+ */
+export const STORY_FILES_RULE =
+  "Optional files the merge card offers the captain to save, never uploaded: {path} of a file the change adds or edits, by its project path, read from head; or {path, madeFrom} of a file made from a version, such as a render, by its absolute or working-copy-relative path, madeFrom that version's full commit id. A later pushed version takes in-change files again and marks made ones earlier.";
+
 export const PREPARE_CHANGE_STORY_DESCRIPTION = [
   "why one sentence; whatChanged 1 to 5 one-clause bullets of what a person gains; before and after one sentence each with measured numbers; checked 1 to 6 observed {check, result} facts outside recorded scenarios. With live validation, give one public validationRows [{id, scenario, evidence}] per scenario; the app supplies results and counts. Kept files open only on the merge card, never upload.",
   WHAT_CHANGED_PART_RULE,
+  STORY_FILES_RULE,
   "base, head and each captureHead are full 40-character commit ids from git rev-parse, never short; a later revision keeps the first base and each kept view's Before media.",
   "Before media name base, After media head; another version needs applicability and is kept, not displayed. Kind new has no Before.",
   "layout adjacent needs exactly two media in each shown state.",
@@ -158,7 +167,12 @@ export const PREPARE_CHANGE_TOOL = crewmateTool({
       (async ({ story }, signal) => {
         const root = cardPictureRoot(delegate);
         if (!root) throw new Error("This task has no retained-evidence folder.");
-        const prepared = await stageChangePresentation(story, root, delegate.cardBodiesDir);
+        const prepared = await stageChangePresentation(
+          story,
+          root,
+          delegate.cardBodiesDir,
+          cardFileRoot(delegate),
+        );
         return { text: await callWithSignal(prepare, [prepared], signal) };
       })
     );
@@ -299,7 +313,12 @@ export const SHOW_MERGE_CARD_TOOL = crewmateTool({
         if (story) {
           const root = cardPictureRoot(delegate);
           if (!root) throw new Error("This task has no retained-evidence folder.");
-          staged = await stageChangePresentation(story, root, delegate.cardBodiesDir);
+          staged = await stageChangePresentation(
+            story,
+            root,
+            delegate.cardBodiesDir,
+            cardFileRoot(delegate),
+          );
         }
         const card = {
           id,

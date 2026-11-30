@@ -527,8 +527,11 @@ public enum PhoneMessages {
     public static func `cardCrewmateSendFailed`() -> String { PhoneWords.format("cardCrewmateSendFailed", []) }
     public static func `cardCrewmateSurface`() -> String { PhoneWords.format("cardCrewmateSurface", []) }
     public static func `cardDecline`() -> String { PhoneWords.format("cardDecline", []) }
+    public static func `cardFileInChange`() -> String { PhoneWords.format("cardFileInChange", []) }
     public static func `cardFileInFolder`(`folder`: String) -> String { PhoneWords.format("cardFileInFolder", [`folder`]) }
     public static func `cardFileLabel`() -> String { PhoneWords.format("cardFileLabel", []) }
+    public static func `cardFileMadeEarlier`() -> String { PhoneWords.format("cardFileMadeEarlier", []) }
+    public static func `cardFileMadeHere`() -> String { PhoneWords.format("cardFileMadeHere", []) }
     public static func `cardFileMissing`(`name`: String) -> String { PhoneWords.format("cardFileMissing", [`name`]) }
     public static func `cardFileNotSaved`(`name`: String) -> String { PhoneWords.format("cardFileNotSaved", [`name`]) }
     public static func `cardFileOpen`() -> String { PhoneWords.format("cardFileOpen", []) }
@@ -5743,8 +5746,11 @@ extension PhoneWords {
         "cardCrewmateSendFailed": [],
         "cardCrewmateSurface": [],
         "cardDecline": [],
+        "cardFileInChange": [],
         "cardFileInFolder": ["folder"],
         "cardFileLabel": [],
+        "cardFileMadeEarlier": [],
+        "cardFileMadeHere": [],
         "cardFileMissing": ["name"],
         "cardFileNotSaved": ["name"],
         "cardFileOpen": [],

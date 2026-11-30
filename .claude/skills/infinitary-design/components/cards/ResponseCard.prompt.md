@@ -173,6 +173,7 @@ A past card draws the chart its version had, at its title's top right.
 **Files for the captain.**
 A crewmate's card may carry files for the captain - a form to fill in, a document to attach and send.
 Each is one row of host chrome in the same place and style as a live attachment, above it when a card has both: the micro label `FILE`, the file's own name in mono `--fg-1` (`BIR_FORM_USA_filled.docx`), then in `--fg-3` its size after `·` (`48 KB`), then, pushed right, a small `secondary` Button `Save`.
+On a merge card each row then says where its file came from, in `--fg-2` after `·`: `in the change`, `made from this version` or `made from an earlier version`; the rows come from the change's story, never from the card's own files.
 The name gives way with an ellipsis and the whole name on hover; the button never does.
 `Save` is reached with Tab like every button and draws the focus ring.
 While it saves, the button reads `Saving` and is off; once saved, the line after the size reads `· saved in Downloads as <name>`, the name the file took there, and the same focused button becomes `Open`.

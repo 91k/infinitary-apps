@@ -494,8 +494,11 @@
 "cardCrewmateSendFailed" = "Diese Zeile konnte gerade nicht gesendet werden.";
 "cardCrewmateSurface" = "Crewmitglied";
 "cardDecline" = "Ablehnen";
+"cardFileInChange" = "in der Änderung";
 "cardFileInFolder" = "im Ordner %1$@ gesichert";
 "cardFileLabel" = "Datei";
+"cardFileMadeEarlier" = "aus einer früheren Version erstellt";
+"cardFileMadeHere" = "aus dieser Version erstellt";
 "cardFileMissing" = "%1$@ ist nicht mehr in „Downloads“. Sichere die Datei erneut.";
 "cardFileNotSaved" = "%1$@ wurde nicht gesichert. Sichere die Datei erneut.";
 "cardFileOpen" = "Öffnen";

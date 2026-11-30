@@ -7,9 +7,11 @@ import {
   type ChangePresentationRecord,
   changePresentationSchema,
   type PresentationAsset,
+  type PresentationFile,
   type PresentationPublication,
   type PresentationReceipt,
   type PresentationRecovery,
+  presentationCardFiles,
   readyPresentation,
   type StoryAround,
 } from "@shared/changePresentation";
@@ -67,6 +69,7 @@ import { storyLedgers } from "../storage/changeProjection";
 import type { TaskService } from "../tasks/taskService";
 import { requireNamed } from "../workspace/naming";
 import { acceptedValidationOf, storyValidationOf, validationSummaryOf } from "./reviewCarry";
+import { atVersion, sameStoryWords, shownRevision } from "./storyRevisions";
 
 export type PresentationLedger = Pick<TaskService, "get"> & {
   delivery: Pick<
@@ -192,6 +195,16 @@ export class ChangePresentations {
        * and the view shows its picture.
        */
       mapPart?: () => Promise<string | undefined>;
+      /**
+       * A story's files read again at a pushed version (`retakeStoryFiles`);
+       * absent, they stay as they were and their rows say so.
+       */
+      retakeFiles?: (
+        taskId: string,
+        files: readonly PresentationFile[],
+        toHead: string,
+        branch: string,
+      ) => Promise<PresentationFile[]>;
     },
   ) {}
 
@@ -283,8 +296,18 @@ export class ChangePresentations {
           const revision = (prior?.revision ?? 0) + 1;
           if (staged.version === 2)
             requireNamed(staged.title, "story title", this.options.namingRule?.() ?? null);
+          // The home names the computer holding each kept file: the one this
+          // task runs on, never what the staged story claimed.
+          const deviceId = this.options.tasks.get(taskId)?.deviceId;
           const story = changePresentationSchema.parse({
             ...staged,
+            ...(staged.files
+              ? {
+                  files: staged.files.map(({ computer: _claimed, ...file }) =>
+                    deviceId ? { ...file, computer: deviceId } : file,
+                  ),
+                }
+              : {}),
             taskId,
             destination,
             revision,
@@ -843,10 +866,12 @@ export class ChangePresentations {
         // large to open goes back to its crewmate, never to the captain.
         const tooLarge = cardSizeRefusal(body, STORY_SHRINK);
         if (tooLarge) throw new Error(tooLarge);
+        const files = presentationCardFiles(story);
         return {
           title: story.title,
           body,
           pictures: cardStory.pictures,
+          ...(files.length ? { files } : {}),
           riskDeclaration: story.risk,
           requiredActions: story.requiredActions,
           ...(story.afterMerge?.length
@@ -1374,10 +1399,13 @@ export class ChangePresentations {
       if (!ready || !story || ready.head === toHead || !repairedFrom(ready.head)) return;
       if (!hostedPresentation(story.destination)) return;
       const refreshed = await this.atWidenedAudience(
-        atVersion(
-          story,
-          toHead,
-          `The accepted repair from ${ready.head} to ${toHead} leaves this view unchanged.`,
+        await this.withFilesAt(
+          atVersion(
+            story,
+            toHead,
+            `The accepted repair from ${ready.head} to ${toHead} leaves this view unchanged.`,
+          ),
+          branch,
         ),
         forge,
       );
@@ -1497,7 +1525,7 @@ export class ChangePresentations {
       how.fromHead !== undefined
         ? `The accepted repair from ${how.fromHead} to ${toHead} leaves this view unchanged.`
         : "Captured on an earlier version of this pull request; the story's words did not change.";
-    const refreshed = atVersion(published, toHead, applicability);
+    const refreshed = await this.withFilesAt(atVersion(published, toHead, applicability), branch);
     if (
       latest.revision !== published.revision &&
       JSON.stringify(latest) !== JSON.stringify(refreshed)
@@ -1525,6 +1553,17 @@ export class ChangePresentations {
       how.attests ? { attests: how.attests } : undefined,
     );
     return refreshed.revision;
+  }
+
+  /** A story moved to a later version of `branch`, its files taken again there (`retakeFiles`). */
+  private async withFilesAt(
+    story: ChangePresentation,
+    branch: string,
+  ): Promise<ChangePresentation> {
+    if (!story.files?.length || !this.options.retakeFiles) return story;
+    const files = await this.options.retakeFiles(story.taskId, story.files, story.head, branch);
+    const { files: _files, ...rest } = story;
+    return changePresentationSchema.parse({ ...rest, ...(files.length ? { files } : {}) });
   }
 
   private current(taskId: string, branch: string, revision: number): ChangePresentation {
@@ -1699,79 +1738,9 @@ function completionWayOut(
   return `The newest story is revision ${newest.revision}: show the merge card with presentation ${newest.revision}.`;
 }
 
-/**
- * Two revisions saying the same thing (show_merge_card): every field but the
- * revision, with each picture named by its bytes rather than the copy's
- * minted name, so staging the same files again reads as the same story.
- */
-function sameStoryWords(saved: ChangePresentation, next: ChangePresentation): boolean {
-  const canonical = (story: ChangePresentation): string => {
-    const names = new Map(story.assets.map((asset) => [asset.id, asset.uploadSha256]));
-    // A free-form part names its pictures inside its HTML, so every name is replaced.
-    const named = (value: string): string => {
-      let text = value;
-      for (const [id, digest] of names) text = text.replaceAll(id, digest);
-      return text;
-    };
-    const walk = (value: unknown): unknown => {
-      if (typeof value === "string") return named(value);
-      if (Array.isArray(value)) return value.map(walk);
-      if (value && typeof value === "object")
-        return Object.fromEntries(
-          Object.entries(value)
-            .filter(([, item]) => item !== undefined)
-            .sort(([a], [b]) => a.localeCompare(b))
-            .map(([key, item]) => [key, walk(item)]),
-        );
-      return value;
-    };
-    const { revision: _revision, ...words } = story;
-    return JSON.stringify(walk(words));
-  };
-  return canonical(saved) === canonical(next);
-}
-
 /** The refusal when the committed code is ahead of the pushed branch. */
 function pushFirst(committed: string, pushed: string): string {
   return `The current code changed before the merge card: the branch is at ${committed}, and the pushed branch at ${pushed}. Push it; the app republishes the published story at the pushed version.`;
-}
-
-/**
- * A story again at a later version of its change, its words unchanged, as the
- * next revision: After media that declares no applicability gets `applicability`.
- */
-function atVersion(
-  story: ChangePresentation,
-  toHead: string,
-  applicability: string,
-): ChangePresentation {
-  return changePresentationSchema.parse({
-    ...story,
-    revision: story.revision + 1,
-    head: toHead,
-    views: story.views.map((view) => ({
-      ...view,
-      after: view.after.map((media) => ({
-        ...media,
-        applicability: media.applicability ?? applicability,
-      })),
-    })),
-  });
-}
-
-/**
- * The revision a named one stands for now (INF-2509): itself while it is the
- * newest, or the host's republication of it at a later version, on a pull
- * request or confirmed again on a pushed branch.
- */
-function shownRevision(record: ChangePresentationRecord, revision: number): number | undefined {
-  const newest = record.revisions.at(-1);
-  if (!newest) return undefined;
-  if (newest.revision === revision) return revision;
-  const refreshed = record.published ?? record.completion;
-  return refreshed?.revision === newest.revision && refreshed.refreshOf === revision
-    ? newest.revision
-    : undefined;
 }
 
 function receiptMatches(

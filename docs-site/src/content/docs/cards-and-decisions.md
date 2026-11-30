@@ -147,6 +147,11 @@ Each is low, medium or high, and the shape grows toward the higher ones.
 Rest on a dot to read the crewmate's reason.
 There is no overall score.
 
+**Files to save.**
+A change can bring files for you to keep, such as a document it edits or a picture made from it.
+Each has a row with **Save**, and nothing reaches your computer until you press it.
+A file in the change comes from the version on offer, and the row says when a file was made from an earlier version.
+
 **The buttons.**
 **Merge the pull request** merges it, **Review carefully** asks for an independent review first, and **Discard** drops the work.
 See [Your first task](/your-first-task/) for what each button does while the checks run or after they fail.

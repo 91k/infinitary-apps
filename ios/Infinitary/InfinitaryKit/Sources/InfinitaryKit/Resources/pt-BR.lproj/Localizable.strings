@@ -494,8 +494,11 @@
 "cardCrewmateSendFailed" = "Não foi possível enviar esta linha agora.";
 "cardCrewmateSurface" = "Tripulante";
 "cardDecline" = "Recusar";
+"cardFileInChange" = "na mudança";
 "cardFileInFolder" = "salvo na pasta %1$@";
 "cardFileLabel" = "Arquivo";
+"cardFileMadeEarlier" = "feito a partir de uma versão anterior";
+"cardFileMadeHere" = "feito a partir desta versão";
 "cardFileMissing" = "%1$@ não está mais em Downloads. Salve novamente.";
 "cardFileNotSaved" = "%1$@ não foi salvo. Salve novamente.";
 "cardFileOpen" = "Abrir";

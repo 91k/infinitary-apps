@@ -307,6 +307,16 @@ Answers saved before it read the same.
 An older build reads an answer set that has `written` as no answers at all, because its schema is strict: a past card shows no picks and a reply its whole saved text, and nothing is rewritten or misread as an option.
 The format revision therefore stays at 1.
 
+## Files on a merge card
+
+A saved change story may carry an optional `files` list (`docs/forge.md`, "Files on a merge card"): each file's id, name, size, SHA-256, kept copy, the computer holding it, its `project` path for a file in the change, and `from`, the version it was read or made from.
+A card file may carry an optional `origin`, `change`, `made` or `earlier`, which the merge card's rows read.
+The story is saved in the task's delivery JSON and the card's files in `cards.files_json`, so no migration adds them, and the copies are files in the task's `cards/` folder beside its pictures.
+Stories and cards saved before it read the same.
+An older build reads a card's files with `origin` as unreadable, because its schema is strict: the card shows without its file rows, and nothing is rewritten.
+An older build refuses to show or republish a saved story with `files` for the same reason, so a change prepared with files waits for a build that knows the field, or for a new story revision without them.
+The format revision therefore stays at 1.
+
 ## Brief receipts by reference
 
 A `briefed` receipt stores each long report its brief copied as a short stand-in, such as `[report event 9540 of task 68d38170, kept on the record by reference]`, with the reference in the event's `data.reports` (FI3-390).

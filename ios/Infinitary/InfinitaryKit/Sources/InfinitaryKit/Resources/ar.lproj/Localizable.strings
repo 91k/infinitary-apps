@@ -494,8 +494,11 @@
 "cardCrewmateSendFailed" = "تعذّر إرسال هذا السطر الآن.";
 "cardCrewmateSurface" = "فرد الطاقم";
 "cardDecline" = "رفض";
+"cardFileInChange" = "ضمن التغيير";
 "cardFileInFolder" = "حُفظ في المجلد %1$@";
 "cardFileLabel" = "ملف";
+"cardFileMadeEarlier" = "مصنوع من نسخة سابقة";
+"cardFileMadeHere" = "مصنوع من هذه النسخة";
 "cardFileMissing" = "لم يعد %1$@ في التنزيلات. احفظه مرة أخرى.";
 "cardFileNotSaved" = "لم يُحفظ %1$@. احفظه مرة أخرى.";
 "cardFileOpen" = "فتح";

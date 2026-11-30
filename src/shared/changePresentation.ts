@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { afterMergeStepsSchema } from "./afterMerge";
+import { type CardFile, type CardFileOrigin, cardFileSchema } from "./cardFiles";
 import { cardPictureSchema, riskDeclarationSchema } from "./cards";
 import { liveValidationSummarySchema } from "./liveValidationSummary";
 import {
@@ -75,6 +76,47 @@ export const presentationViewSchema = z.strictObject({
   after: z.array(afterMediaSchema).min(1).max(20),
 });
 
+/**
+ * A file the merge card carries for the captain to save (docs/forge.md,
+ * "Files on a merge card"), as the crewmate names it: a file the change
+ * touches by its project path, whose bytes are taken from the story's
+ * version; or, with `madeFrom`, a file made from a version, such as a
+ * render, by its absolute or working-copy-relative path.
+ */
+export const presentationFileDraftSchema = z.strictObject({
+  path: z.string().trim().min(1).max(4096),
+  madeFrom: head.optional(),
+});
+export type PresentationFileDraft = z.infer<typeof presentationFileDraftSchema>;
+
+/**
+ * A story's file as it is saved: the card file's reference, and the version
+ * its bytes come from. `project` names a file in the change, taken from
+ * that version again at each republish; a made file has none.
+ */
+export const presentationFileSchema = cardFileSchema.omit({ origin: true }).extend({
+  project: z.string().min(1).max(4096).optional(),
+  from: head,
+});
+export type PresentationFile = z.infer<typeof presentationFileSchema>;
+
+/** What a story file's row says beside the version the card offers. */
+export function presentationFileOrigin(file: PresentationFile, shown: string): CardFileOrigin {
+  if (file.from !== shown) return "earlier";
+  return file.project === undefined ? "made" : "change";
+}
+
+/** A story's files as its merge card carries them, each with its row's origin. */
+export function presentationCardFiles(story: {
+  head: string;
+  files?: readonly PresentationFile[];
+}): CardFile[] {
+  return (story.files ?? []).map(({ project: _project, from: _from, ...file }, index) => ({
+    ...file,
+    origin: presentationFileOrigin(story.files?.[index] as PresentationFile, story.head),
+  }));
+}
+
 /** INF-467: a checked fact is a short subject and its observed result, not a command transcript. */
 export const presentationCheckSchema = z.strictObject({
   check: words,
@@ -113,6 +155,7 @@ export const changePresentationDraftSchema = z
     after: z.array(words).length(1),
     views: z.array(presentationViewSchema).max(30),
     noPicture: words.optional(),
+    files: z.array(presentationFileDraftSchema).max(50).optional(),
     checked,
     /** Public words only; the host fills results from the validation record. */
     validationRows: validationRows.optional(),
@@ -182,6 +225,8 @@ const savedPresentationShape = z.strictObject({
     }),
   ),
   noPicture: words.optional(),
+  /** Kept on the merge card only, never uploaded where the project lives. */
+  files: z.array(presentationFileSchema).max(50).optional(),
   checked: checked.optional(),
   validationRows: validationRows.optional(),
   liveValidation: liveValidationSummarySchema.optional(),

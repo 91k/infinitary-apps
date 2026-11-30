@@ -494,8 +494,11 @@
 "cardCrewmateSendFailed" = "这条消息暂时无法发送。";
 "cardCrewmateSurface" = "船员";
 "cardDecline" = "拒绝";
+"cardFileInChange" = "在这次更改中";
 "cardFileInFolder" = "已保存到文件夹 %1$@";
 "cardFileLabel" = "文件";
+"cardFileMadeEarlier" = "由较早的版本生成";
+"cardFileMadeHere" = "由此版本生成";
 "cardFileMissing" = "“下载”中已没有 %1$@。请重新保存。";
 "cardFileNotSaved" = "%1$@ 未保存。请再次保存。";
 "cardFileOpen" = "打开";

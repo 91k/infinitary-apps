@@ -19331,6 +19331,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Decline`;
   }
+  function cardFileInChange() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `ضمن التغيير`;
+      case "de":
+        return `in der Änderung`;
+      case "es":
+        return `en el cambio`;
+      case "fr":
+        return `dans la modification`;
+      case "ja":
+        return `変更に含まれる`;
+      case "ko":
+        return `변경에 포함됨`;
+      case "pt-BR":
+        return `na mudança`;
+      case "zh-Hans":
+        return `在这次更改中`;
+      case "zh-Hant":
+        return `在這次變更中`;
+      case "en-XA":
+        return `[îñ ţĥé çĥáñĝé ~~~~~]`;
+      case "ar-XB":
+        return `‮in the change‬`;
+    }
+    return `in the change`;
+  }
   function cardFileInFolder(input2) {
     const folder = input2.folder;
     switch (currentLanguage()) {
@@ -19385,6 +19412,60 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮File‬`;
     }
     return `File`;
+  }
+  function cardFileMadeEarlier() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `مصنوع من نسخة سابقة`;
+      case "de":
+        return `aus einer früheren Version erstellt`;
+      case "es":
+        return `hecho a partir de una versión anterior`;
+      case "fr":
+        return `créé à partir d’une version précédente`;
+      case "ja":
+        return `以前のバージョンから作成`;
+      case "ko":
+        return `이전 버전으로 만듦`;
+      case "pt-BR":
+        return `feito a partir de uma versão anterior`;
+      case "zh-Hans":
+        return `由较早的版本生成`;
+      case "zh-Hant":
+        return `由較早的版本產生`;
+      case "en-XA":
+        return `[ɱáðé ƒŕöɱ áñ éáŕļîéŕ ṽéŕšîöñ ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮made from an earlier version‬`;
+    }
+    return `made from an earlier version`;
+  }
+  function cardFileMadeHere() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `مصنوع من هذه النسخة`;
+      case "de":
+        return `aus dieser Version erstellt`;
+      case "es":
+        return `hecho a partir de esta versión`;
+      case "fr":
+        return `créé à partir de cette version`;
+      case "ja":
+        return `このバージョンから作成`;
+      case "ko":
+        return `이 버전으로 만듦`;
+      case "pt-BR":
+        return `feito a partir desta versão`;
+      case "zh-Hans":
+        return `由此版本生成`;
+      case "zh-Hant":
+        return `由此版本產生`;
+      case "en-XA":
+        return `[ɱáðé ƒŕöɱ ţĥîš ṽéŕšîöñ ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮made from this version‬`;
+    }
+    return `made from this version`;
   }
   function cardFileMissing(input2) {
     const name = input2.name;
@@ -125250,8 +125331,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardCrewmateSendFailed,
     cardCrewmateSurface,
     cardDecline,
+    cardFileInChange,
     cardFileInFolder,
     cardFileLabel,
+    cardFileMadeEarlier,
+    cardFileMadeHere,
     cardFileMissing,
     cardFileNotSaved,
     cardFileOpen,
@@ -129272,8 +129356,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardCrewmateSendFailed": [],
     "cardCrewmateSurface": [],
     "cardDecline": [],
+    "cardFileInChange": [],
     "cardFileInFolder": ["folder"],
     "cardFileLabel": [],
+    "cardFileMadeEarlier": [],
+    "cardFileMadeHere": [],
     "cardFileMissing": ["name"],
     "cardFileNotSaved": ["name"],
     "cardFileOpen": [],
@@ -133137,7 +133224,14 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     bytes: number().int().positive(),
     sha256: string().regex(/^[0-9a-f]{64}$/),
     path: string().min(1).max(4096),
-    computer: string().min(1).max(128).optional()
+    computer: string().min(1).max(128).optional(),
+    /**
+     * Only on a merge card's file from its saved story (docs/forge.md, "Files
+     * on a merge card"): what the row says the file is beside the version the
+     * card offers. A view whose hello lacks `merge-card-files` gets the file
+     * without it (`legacyCardSnapshot`).
+     */
+    origin: _enum(["change", "made", "earlier"]).optional()
   });
   object({
     name: string(),

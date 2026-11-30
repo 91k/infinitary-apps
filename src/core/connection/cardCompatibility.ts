@@ -118,6 +118,9 @@ export function pastCardFor(
   return { ...rest, carried: kept };
 }
 
+/** A merge card's files from its saved story and their rows' origins (`merge-card-files.md`). */
+export const MERGE_CARD_FILES = contractChange("merge-card-files");
+
 /** A crewmate card's declared live reads and views (`card-live-reads.md`). */
 export const CARD_LIVE_READS = contractChange("card-live-reads");
 
@@ -233,6 +236,8 @@ export type CardReads = {
   ended: boolean;
   annotations: boolean;
   files: boolean;
+  /** Whether the view reads a card file's origin (`MERGE_CARD_FILES`). */
+  fileOrigins: boolean;
   through: boolean;
   skipped: boolean;
   /** Whether the view reads a note's place and page (`card-note-places.md`). */
@@ -265,7 +270,13 @@ export function legacyCardSnapshot(value: unknown, reads: CardReads): unknown {
       ...card,
       ...(reads.updates ? { currentUpdateId, currentUpdateSeen } : {}),
       ...(reads.ended ? { ended } : {}),
-      ...(reads.files && files ? { files } : {}),
+      ...(reads.files && files
+        ? {
+            files: reads.fileOrigins
+              ? files
+              : (files as { origin?: unknown }[]).map(({ origin: _origin, ...file }) => file),
+          }
+        : {}),
       ...(reads.liveReads && live ? { reads: live } : {}),
       ...(reads.liveReads && sql ? { sql } : {}),
       // Such a view draws the card as before, with no reply row: it would put a
@@ -279,7 +290,14 @@ export function legacyCardSnapshot(value: unknown, reads: CardReads): unknown {
 }
 
 function readsEveryCardField(reads: CardReads): boolean {
-  return reads.updates && reads.ended && reads.files && reads.liveReads && reads.answeredByCrewmate;
+  return (
+    reads.updates &&
+    reads.ended &&
+    reads.files &&
+    reads.fileOrigins &&
+    reads.liveReads &&
+    reads.answeredByCrewmate
+  );
 }
 
 /**

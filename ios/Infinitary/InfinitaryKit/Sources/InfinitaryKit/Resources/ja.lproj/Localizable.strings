@@ -494,8 +494,11 @@
 "cardCrewmateSendFailed" = "この行は今は送信できませんでした。";
 "cardCrewmateSurface" = "乗組員";
 "cardDecline" = "お断り";
+"cardFileInChange" = "変更に含まれる";
 "cardFileInFolder" = "フォルダ %1$@ に保存しました";
 "cardFileLabel" = "ファイル";
+"cardFileMadeEarlier" = "以前のバージョンから作成";
+"cardFileMadeHere" = "このバージョンから作成";
 "cardFileMissing" = "「ダウンロード」に %1$@ がありません。もう一度保存してください。";
 "cardFileNotSaved" = "%1$@ は保存されませんでした。もう一度保存してください。";
 "cardFileOpen" = "開く";

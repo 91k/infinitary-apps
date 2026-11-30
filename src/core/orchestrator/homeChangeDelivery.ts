@@ -1,3 +1,4 @@
+import type { PresentationFile } from "@shared/changePresentation";
 import type { FmEvent } from "@shared/events";
 import { englishOf, saidLine } from "@shared/i18n/said";
 import { PULL_REQUEST_COMMENTS_WAKE } from "@shared/pullComments";
@@ -11,6 +12,7 @@ import {
   crewmateEvidenceDir,
   crewmateTempDir,
 } from "../paths";
+import { retakeStoryFiles } from "../pi/cardFiles";
 import type { PlacedSessions } from "../placed/placedSessions";
 import type { Runbooks } from "../runbooks/runbooks";
 import type { InboxStore } from "../storage/inboxStore";
@@ -91,6 +93,9 @@ export function startHomeChangeDelivery({
     head: (taskId) => changeDelivery.publication.presentationHead(taskId),
     branch: (taskId) => changeDelivery.publication.presentationBranch(taskId),
     mapPart: () => runbooks.mapPart(),
+    retakeFiles: homeStoryFileRetake(tasks, placed, (taskId) =>
+      crewmateCardPicturesDir(paths, taskId),
+    ),
   });
   const prepareContribution = (taskId: string) =>
     later.projectContributions().prepareTask(taskId, tasks);
@@ -168,4 +173,33 @@ export function startHomeChangeDelivery({
     directions,
   });
   return { workflowEvidence, batches, changeDelivery, githubGateway };
+}
+
+/**
+ * A pushed version's story files, read where its commits are here: the
+ * working copy, or the change's branch brought home from the computer the
+ * task runs on, and kept in the home's own copies of its cards (`dir`).
+ */
+export function homeStoryFileRetake(
+  tasks: Pick<TaskService, "get">,
+  placed: Pick<PlacedSessions, "bringBranchHome">,
+  dir: (taskId: string) => string,
+) {
+  return (
+    taskId: string,
+    files: readonly PresentationFile[],
+    toHead: string,
+    branch: string,
+  ): Promise<PresentationFile[]> =>
+    retakeStoryFiles(
+      files,
+      toHead,
+      async () => {
+        const record = tasks.get(taskId);
+        return record?.deviceId
+          ? placed.bringBranchHome(taskId, true, branch)
+          : (record?.worktreeDir ?? undefined);
+      },
+      { dir: dir(taskId), taskId },
+    );
 }

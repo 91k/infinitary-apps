@@ -17,6 +17,7 @@ import { APP_FRAME_SCHEME } from "@shared/csp";
 import { TASK_TITLE_MAX } from "@shared/taskTitle";
 import { presentationHtmlText } from "../forge";
 import { readCardBodyFile } from "./cardBodyFile";
+import { type CardFileRoot, keepStoryFiles } from "./cardFiles";
 import { type CardPictureRoot, containedFile, verifyCardImages } from "./cardImages";
 import { lintCardShape } from "./cardLint";
 
@@ -136,6 +137,8 @@ export async function stageChangePresentation(
   root: CardPictureRoot,
   /** The task's card body folder, where a free-form part's file usually is. */
   cardBodiesDir?: string,
+  /** Where the story's files for the captain are kept (`keepStoryFiles`). */
+  fileRoot?: CardFileRoot,
 ): Promise<StagedChangePresentation> {
   afterMergeTitlesFit(input.afterMerge);
   const draft = changePresentationDraftSchema.parse(input);
@@ -247,16 +250,21 @@ export async function stageChangePresentation(
       for (const picture of verifiedPart.pictures) await retain(picture);
       part = verifiedPart;
     }
+    // Last, so a refused picture or part keeps no file: a kept file is
+    // content-addressed and reused by the next preparation.
+    const files = await keepStoryFiles(draft.files ?? [], draft, fileRoot);
     const {
       publishable: _publishable,
       views: _sourceViews,
       whatChangedPart: _part,
+      files: _files,
       ...story
     } = draft;
     return {
       version: 2,
       ...story,
       ...(part ? { whatChangedPart: part.body } : {}),
+      ...(files.length ? { files } : {}),
       projectText: story.projectText ?? "",
       views,
       assets,

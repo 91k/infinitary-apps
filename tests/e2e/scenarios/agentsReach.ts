@@ -209,6 +209,10 @@ function firstmateMove({ body }: ScenarioRequest): ScenarioAnswer | undefined {
   if (said("by automation") && said(JSON.stringify(REACH_AUDIT_RULE.name))) {
     if (results.length > 0) return { text: "Started the weekly reach audit." };
     const repo = contextRepos(body).find(([name]) => name === REACH_AUDIT_PROJECT);
+    // The run can share its turn with step 3's report, and work filed beside
+    // a run and another source must name which it answers (askAttribution).
+    const runLine = new RegExp(`by automation (\\S+) ${JSON.stringify(REACH_AUDIT_RULE.name)}`);
+    const rule = turn.segments.map((segment) => runLine.exec(segment.body)?.[1]).find(Boolean);
     return {
       calls: [
         {
@@ -219,6 +223,7 @@ function firstmateMove({ body }: ScenarioRequest): ScenarioAnswer | undefined {
             user_words: REACH_AUDIT_RULE.prompt,
             ...(repo ? { repo_id: repo[1] } : {}),
             constraints: [{ kind: "read-only" }],
+            origin: rule ?? "missing",
           },
         },
       ],

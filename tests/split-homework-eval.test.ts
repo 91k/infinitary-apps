@@ -58,7 +58,7 @@ describe("the split-homework evaluation's fixtures", { timeout: 15_000 }, () => 
         // The seat cannot open a skill, so the crewmate is handed the skill's body: without it a
         // script guesses host functions the dialect does not have.
         expect(host.spec.instructions.base).toContain(
-          "`task(prompt, {label, schema, from, after, intelligence})` files one part",
+          "`task(prompt, {label, schema, from, after, intelligence, model})` files one part",
         );
         expect(host.spec.instructions.base).not.toContain("name: programs");
       });

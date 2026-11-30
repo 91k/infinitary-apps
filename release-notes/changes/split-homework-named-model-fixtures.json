@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "split-homework-named-model-fixtures",
+      "reason": "Updates the split-homework evaluation fixtures to expect the Programs skill's named model option. No app behavior changes."
+    }
+  ]
+}

@@ -15,6 +15,7 @@ import {
   taskFactsPartOf,
   withMergeClosesLine,
 } from "@shared/cards";
+import type { ChangeReceipt } from "@shared/change";
 import {
   CHECKS_ABSENT_WORDS,
   CHECKS_UNREADABLE_WORDS,
@@ -50,6 +51,7 @@ import {
   reviewSameFilesWords,
 } from "@shared/vocabulary";
 import type { EmittedCardInput } from "../session/tools";
+import { currentReceipt, mergingClose } from "../storage/changeProjection";
 import type { RunWatch, TaskDelivery, TaskRecord } from "../storage/taskRecords";
 import { TaskService } from "../tasks/taskService";
 import { escapeCardText } from "./cardText";
@@ -844,3 +846,29 @@ const STANDALONE_CHECK_WORDS: ReadonlySet<string> = new Set([
   CHECK_WORDS["no-pr"],
   CHECK_WORDS.merged,
 ]);
+
+/**
+ * The merge a story note's line tells (INF-2678): its change's receipt once
+ * it says merged. A close that merged tells every note. A merge that kept
+ * the task open tells only notes made before it, and a local one only the
+ * story version it landed (`landedHead`): a note made, or revised under
+ * its id, for a later version waits for its own merge, and a later close
+ * that merged nothing does not lend it the earlier merge's line. A local
+ * merge let past its story's check names a version its story does not, so
+ * its note shows at the close (INF-2678).
+ */
+export function storyNoteMergeReceipt(record: TaskRecord, card: Card): ChangeReceipt | undefined {
+  const receipt = currentReceipt(record);
+  if (receipt?.outcome !== "merged") return undefined;
+  // The close that merged is the change's last merge: every note tells it.
+  if (TaskService.isClosed(record) && mergingClose(record.closedReason)) return receipt;
+  // A note made after this merge tells a later one; a note revised under
+  // its first id keeps its first time, so its story's version decides. A
+  // local merge names the version it landed; a pull request's later story
+  // needs a change of its own, so one merged past its story still tells it.
+  if (receipt.at !== null && receipt.at < card.createdAt) return undefined;
+  const story = record.delivery?.presentation?.revisions.at(-1)?.head;
+  const landed = record.delivery?.landedHead;
+  if (story && landed && story !== landed) return undefined;
+  return receipt;
+}

@@ -458,32 +458,43 @@ describe("FrameController", () => {
     expect(lax.subscriptionCount).toBe(0);
   });
 
-  it("holds a frame to the subscription cap", () => {
+  // INF-7827: each observe.sessions subscription polls on an interval. Left
+  // running, the cap's subscriptions beat in the shared unit worker and land
+  // timers on a later file's fake clock, so disposal must release every one.
+  it("holds a frame to the subscription cap and releases every subscription on dispose", () => {
+    vi.useFakeTimers();
     const { controller, posted } = harness();
-    for (let sub = 1; sub <= FRAME_MAX_SUBSCRIPTIONS; sub++) {
+    try {
+      for (let sub = 1; sub <= FRAME_MAX_SUBSCRIPTIONS; sub++) {
+        controller.receive({
+          fm: 2,
+          type: "request",
+          id: sub,
+          verb: "subscribe",
+          sub,
+          read: "observe.sessions",
+        });
+      }
+      expect(controller.subscriptionCount).toBe(FRAME_MAX_SUBSCRIPTIONS);
       controller.receive({
         fm: 2,
         type: "request",
-        id: sub,
+        id: 99,
         verb: "subscribe",
-        sub,
+        sub: 99,
         read: "observe.sessions",
       });
+      expect(posted.at(-1)).toMatchObject({
+        id: 99,
+        ok: false,
+        error: { code: "too_many_subscriptions" },
+      });
+      controller.dispose();
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      controller.dispose();
+      vi.useRealTimers();
     }
-    expect(controller.subscriptionCount).toBe(FRAME_MAX_SUBSCRIPTIONS);
-    controller.receive({
-      fm: 2,
-      type: "request",
-      id: 99,
-      verb: "subscribe",
-      sub: 99,
-      read: "observe.sessions",
-    });
-    expect(posted.at(-1)).toMatchObject({
-      id: 99,
-      ok: false,
-      error: { code: "too_many_subscriptions" },
-    });
   });
 
   it("routes a declared action with a bounded value, refusing the rest", async () => {

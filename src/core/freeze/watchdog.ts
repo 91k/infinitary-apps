@@ -9,7 +9,11 @@ import { isAlphaVersion } from "@shared/semver";
  * script of any size comes from.
  */
 
-/** How often the watchdog looks at the heartbeat. */
+/**
+ * The longest the watchdog goes between looks at the heartbeat. It also looks
+ * at the moment a silence would reach the line, so it notices a stall at the
+ * line rather than up to this much past it.
+ */
 const WATCH_MS = 20;
 /** How long the watchdog waits for a call path after the stall ended before writing the line without one. */
 const LATE_NAMES_MS = 1_000;
@@ -48,31 +52,45 @@ export function isFreezeRecorderEnabled(build: {
  * session to the main thread as it starts and says so through `armed`,
  * which the main thread waits on (`armWatchdog`). It watches only once the
  * recorder hands it its record (`{ record }`), then reads the main thread's
- * heartbeats, each carrying `process.threadCpuUsage()`, and on a missed one
- * asks the main thread once for its call path. The main thread answers
+ * heartbeats, each stamped on the process's monotonic clock and carrying
+ * `process.threadCpuUsage()`. The main thread also keeps its newest stamp in
+ * memory the two threads share, so the watchdog reads how long the main
+ * thread has been silent even before it has handled every heartbeat sent. On
+ * a silence that reaches the line it asks the main thread once for its call
+ * path. The main thread answers
  * where it is running, reading its stack frames and nothing else: a
  * debugger pause, which this used, read every frame's scopes on the main
  * thread and added tens of milliseconds to the stall it named (INF-4535).
  * Once it has handed over a previous run's
  * unfinished stalls it says `{ recovered: true }`. The incident start is written before asking for names; completion adds the
- * processor time when the next heartbeat arrives, the main thread's garbage
+ * processor time when the next heartbeat arrives, and the stall's length as
+ * the gap between the two heartbeats' stamps, so nothing the watchdog does
+ * after noticing it counts in it. A gap the watchdog did not see while it
+ * lasted, such as one just past the line or one while it was busy, is written
+ * complete with no call path when its ending heartbeat arrives. Completion
+ * also adds the main thread's garbage
  * collections that heartbeat says ran since the one before, and the
  * process's page faults and resident memory across the stall. Each line notes the newest
  * time the computer slept, seen as its wall clock running on past the
  * monotonic one, which stops in sleep, and the newest reading of the whole
  * computer's memory pressure and swap, read here every few seconds and again
- * as each stall begins. A gap the watchdog's
- * own timer also slept through is the whole computer pausing, such as
- * sleep, and is no freeze.
+ * as each stall begins. A gap through which the
+ * watchdog itself did not run for the line, its own work aside, is the whole
+ * process or computer pausing, such as for sleep, and is no freeze.
  */
 const WATCHDOG_SOURCE = String.raw`
 const { parentPort, workerData } = require("node:worker_threads");
 const inspector = require("node:inspector");
 const fs = require("node:fs");
 const { randomUUID } = require("node:crypto");
-const { performance } = require("node:perf_hooks");
 const { execFile } = require("node:child_process");
 const { watchMs, lateMs, systemMs, armed } = workerData;
+
+// Milliseconds on the process's monotonic clock, which every thread reads
+// alike and which stops while the computer sleeps. The main thread stamps
+// each heartbeat on it as a bigint of nanoseconds.
+const msOf = (ns) => Number(ns / 1000n) / 1000;
+const monoNow = () => msOf(process.hrtime.bigint());
 
 function sayArmed(state) {
   Atomics.store(armed, 0, state);
@@ -114,8 +132,11 @@ const READ_CALL_PATH = "(" + readCallPath.toString() + ")()\n//# sourceURL=infin
 
 let record = null;
 let lines = [];
-let beatAt = performance.now();
-let beatWall = Date.now();
+// Each kept line's incident identity, or null for a legacy line, so a rewrite
+// finds an incident's line without parsing every kept one.
+let ids = [];
+// The newest heartbeat handled: its stamp and what it said.
+let beatAt = 0;
 let beatCpu = null;
 let beatProbe = null;
 let fastestProbe = null;
@@ -127,9 +148,12 @@ let stepMark = null;
 // that of the steps inside it: a stall's are those ended before the beat
 // that ends it.
 let ranSinceBeat = [];
+// The step mark as it stood at the newest heartbeat handled, for a gap seen
+// only at its end.
+let beatStep = null;
 let passLines = null;
 let passWriting = Promise.resolve();
-let tickAt = performance.now();
+let tickAt = monoNow();
 let tickWall = Date.now();
 // The newest time the computer slept: the wall clock ran on while the
 // monotonic one, which stops while the computer sleeps, did not.
@@ -142,8 +166,57 @@ let capturing = null;
 // The whole computer's memory state, newest first read (./systemMemory.ts).
 let systemMemory = null;
 let systemReading = false;
+// When the watchdog last ran, a look or a message, and the time its own work
+// had taken in all by then.
+let lookAt = monoNow();
+let ownMs = 0;
+let lookOwnMs = 0;
+let owning = false;
+// When the watchdog last found it had itself gone the line without running:
+// the main thread's silence before then is the whole process pausing.
+let pausedAt = 0;
 
 const cpuOf = (usage) => usage.user + usage.system;
+
+// The newest heartbeat's stamp, read from the memory the main thread writes
+// it to, so a heartbeat still waiting in this thread's messages counts.
+const heard = () => msOf(Atomics.load(record.beatClock, 0));
+
+// The wall time of a stamp, for labels only.
+const wallAt = (stamp) => new Date(Date.now() - (monoNow() - stamp)).toISOString();
+
+// Times the watchdog's own synchronous work, such as rewriting a large
+// record, so a look it delays is not taken for the whole process pausing.
+function own(work) {
+  if (owning) return work();
+  owning = true;
+  const from = monoNow();
+  try {
+    return work();
+  } finally {
+    ownMs += monoNow() - from;
+    owning = false;
+  }
+}
+
+// A watchdog that went the line without running, its own work aside, was
+// paused with the whole process or computer, such as for sleep, so the main
+// thread's silence until now is no freeze. A stall already noticed goes on.
+function look(now) {
+  const away = now - lookAt - (ownMs - lookOwnMs);
+  lookAt = now;
+  lookOwnMs = ownMs;
+  if (record !== null && !stall && away >= record.thresholdMs) pausedAt = now;
+}
+
+// The steps a step mark says were running or unsettled, if any.
+function stepOf(mark) {
+  if (!mark || (!mark.running && !mark.unsettled.length)) return undefined;
+  const step = {};
+  if (mark.running) step.running = mark.running;
+  if (mark.unsettled.length) step.unsettled = [...mark.unsettled];
+  return step;
+}
 
 function memoryNow() {
   const usage = process.resourceUsage();
@@ -268,16 +341,21 @@ function ranOf(runs) {
 // Replace an incident's snapshot atomically: a crash keeps either its start
 // or its final facts, never half a JSON line. Legacy lines retain their shape.
 function persist(line) {
-  const index = line.incidentId ? lines.findIndex((text) => {
-    try { return JSON.parse(text).incidentId === line.incidentId; } catch { return false; }
-  }) : -1;
-  if (index < 0) lines.push(JSON.stringify(line));
-  else lines[index] = JSON.stringify(line);
-  lines = lines.slice(-record.maxLines);
-  try {
-    fs.writeFileSync(record.path + ".next", lines.join("\n") + "\n", { mode: 0o600 });
-    fs.renameSync(record.path + ".next", record.path);
-  } catch {}
+  own(() => {
+    const index = line.incidentId ? ids.lastIndexOf(line.incidentId) : -1;
+    if (index < 0) {
+      lines.push(JSON.stringify(line));
+      ids.push(line.incidentId || null);
+    } else lines[index] = JSON.stringify(line);
+    if (lines.length > record.maxLines) {
+      lines = lines.slice(-record.maxLines);
+      ids = ids.slice(-record.maxLines);
+    }
+    try {
+      fs.writeFileSync(record.path + ".next", lines.join("\n") + "\n", { mode: 0o600 });
+      fs.renameSync(record.path + ".next", record.path);
+    } catch {}
+  });
 }
 
 // The pass record is written off this thread's timer, in turn, so a large
@@ -354,22 +432,42 @@ function capture(target) {
   });
 }
 
+// Ends a stall at the heartbeat that ended it, whose stamp is at.
+function end(done, at, message, probe) {
+  done.endedAt = at;
+  done.cpuAfter = message.cpu;
+  // The collections the main thread ran since its heartbeat before the stall.
+  if (message.gc) done.gc = message.gc;
+  done.ran = ranOf(ranSinceBeat);
+  done.memoryAfter = memoryNow();
+  if (probe !== null) done.probeAfter = probe;
+  done.completedAt = new Date().toISOString();
+  if (done.frames || capturing !== done) write(done);
+  else done.timer = setTimeout(() => write(done), lateMs);
+}
+
 parentPort.on("message", (message) => {
+  const now = monoNow();
+  look(now);
   if (message.record) {
     record = message.record;
-    try {
-      lines = fs.readFileSync(record.path, "utf8").split("\n").filter(Boolean);
-    } catch {}
-    // A previous process never reported recovery. The observation is now,
-    // not an invented stall end, duration, CPU reading or call path.
-    for (const text of [...lines]) {
-      let line;
-      try { line = JSON.parse(text); } catch { continue; }
-      if (line.status !== "started" || typeof line.incidentId !== "string") continue;
-      const interrupted = { ...line, status: "interrupted", interruptedAt: new Date().toISOString() };
-      persist(interrupted);
-      parentPort.postMessage(interrupted);
-    }
+    own(() => {
+      try {
+        lines = fs.readFileSync(record.path, "utf8").split("\n").filter(Boolean);
+      } catch {}
+      const kept = lines.map((text) => {
+        try { return JSON.parse(text); } catch { return null; }
+      });
+      ids = kept.map((line) => (line && typeof line.incidentId === "string" ? line.incidentId : null));
+      // A previous process never reported recovery. The observation is now,
+      // not an invented stall end, duration, CPU reading or call path.
+      for (const line of kept) {
+        if (!line || line.status !== "started" || typeof line.incidentId !== "string") continue;
+        const interrupted = { ...line, status: "interrupted", interruptedAt: new Date().toISOString() };
+        persist(interrupted);
+        parentPort.postMessage(interrupted);
+      }
+    });
     parentPort.postMessage({ recovered: true });
     readSystem();
     setInterval(readSystem, systemMs);
@@ -385,63 +483,76 @@ parentPort.on("message", (message) => {
     if (record && record.passPath) writePass(message.pass);
     return;
   }
-  const now = performance.now();
-  if (message.window) windowState = message.window;
+  const at = msOf(message.at);
   const probe = typeof message.probeNs === "number" ? Math.round(message.probeNs) : null;
   if (probe !== null && (fastestProbe === null || probe < fastestProbe)) fastestProbe = probe;
-  if (stall) {
+  if (stall && at <= stall.startedAt) {
+    // A heartbeat from before the stall, handled only now: the readings
+    // before the stall are its.
+    stall.cpuBefore = message.cpu;
+    if (probe !== null) stall.probeBefore = probe;
+  } else if (stall) {
     const done = stall;
     stall = null;
-    done.endedAt = now;
-    done.cpuAfter = message.cpu;
-    // The collections the main thread ran since its heartbeat before the stall.
-    if (message.gc) done.gc = message.gc;
-    done.ran = ranOf(ranSinceBeat);
-    done.memoryAfter = memoryNow();
-    if (probe !== null) done.probeAfter = probe;
-    done.completedAt = new Date().toISOString();
-    if (done.frames || capturing !== done) write(done);
-    else done.timer = setTimeout(() => write(done), lateMs);
+    end(done, at, message, probe);
+  } else if (record && beatCpu !== null && at - Math.max(beatAt, pausedAt) >= record.thresholdMs) {
+    // A gap the watchdog did not see while it lasted, being busy or looking
+    // just before the line: complete at once, with what stood as it began.
+    const startedAt = Math.max(beatAt, pausedAt);
+    const done = { incidentId: randomUUID(), at: wallAt(startedAt), startedAt, cpuBefore: beatCpu };
+    if (windowState) done.window = windowState;
+    if (beatProbe !== null) done.probeBefore = beatProbe;
+    if (beatMemory) done.memoryBefore = beatMemory;
+    const step = stepOf(beatStep);
+    if (step) done.step = step;
+    end(done, at, message, probe);
   }
-  beatAt = now;
-  beatWall = Date.now();
+  if (message.window) windowState = message.window;
+  beatAt = at;
   beatCpu = message.cpu;
   beatProbe = probe;
   beatMemory = memoryNow();
+  beatStep = stepMark;
   ranSinceBeat = [];
 });
 
-setInterval(() => {
-  const now = performance.now();
+// Looks at least every watchMs, and again the moment the main thread's
+// silence would reach the line.
+function watch() {
+  const now = monoNow();
   const wall = Date.now();
-  const slept = record !== null && now - tickAt >= record.thresholdMs;
   const asleepMs = wall - tickWall - (now - tickAt);
   if (record !== null && asleepMs >= record.thresholdMs) {
     lastSleep = { wokeAt: new Date(wall).toISOString(), sleptMs: Math.round(asleepMs) };
   }
   tickAt = now;
   tickWall = wall;
-  if (!record) return;
-  if (slept) {
-    if (!stall) beatAt = now;
-    return;
+  look(now);
+  let next = watchMs;
+  if (record !== null && !stall && beatCpu !== null) {
+    const since = Math.max(heard(), pausedAt);
+    const silentMs = now - since;
+    if (silentMs >= record.thresholdMs) begin(since);
+    else next = Math.min(watchMs, Math.ceil(record.thresholdMs - silentMs));
   }
-  if (stall || beatCpu === null || now - beatAt < record.thresholdMs) return;
-  stall = { incidentId: randomUUID(), at: new Date(beatWall).toISOString(), startedAt: beatAt, cpuBefore: beatCpu };
+  setTimeout(watch, next);
+}
+
+function begin(since) {
+  stall = { incidentId: randomUUID(), at: wallAt(since), startedAt: since, cpuBefore: beatCpu };
   if (windowState) stall.window = windowState;
   if (beatProbe !== null) stall.probeBefore = beatProbe;
   if (beatMemory) stall.memoryBefore = beatMemory;
-  if (stepMark && (stepMark.running || stepMark.unsettled.length)) {
-    stall.step = {};
-    if (stepMark.running) stall.step.running = stepMark.running;
-    if (stepMark.unsettled.length) stall.step.unsettled = [...stepMark.unsettled];
-  }
+  const step = stepOf(stepMark);
+  if (step) stall.step = step;
   // This write must precede the inspector request: native waits may never
   // answer it, and the whole process may end before another heartbeat.
   persistStarted(stall);
   capture(stall);
   readSystem();
-}, watchMs);
+}
+
+setTimeout(watch, watchMs);
 `;
 
 /** The watchdog the main entry armed, until a recorder takes it. */

@@ -40,6 +40,7 @@ let recorder: FreezeRecorder | undefined;
 afterEach(() => {
   recorder?.stop();
   recorder = undefined;
+  vi.restoreAllMocks();
 });
 
 /**
@@ -95,6 +96,57 @@ async function recordStall(
     if (line) return line;
     await new Promise<void>((done) => waiters.push(done));
   }
+}
+
+/**
+ * When the main thread posted each heartbeat to the watchdog, on its own
+ * monotonic clock: the real gap a stall's `wallMs` is to match. A heartbeat is
+ * the recorder's message that carries the main thread's processor time.
+ */
+function watchHeartbeats(): number[] {
+  const posted: number[] = [];
+  const post = Worker.prototype.postMessage;
+  vi.spyOn(Worker.prototype, "postMessage").mockImplementation(function (
+    this: Worker,
+    value: unknown,
+    transferList?: Parameters<Worker["postMessage"]>[1],
+  ) {
+    if (value && typeof value === "object" && "cpu" in value) posted.push(performance.now());
+    post.call(this, value, transferList);
+  });
+  return posted;
+}
+
+/**
+ * Fills a record with 500 lines near the size of an alpha user's, 1.5 MB in
+ * all, about 3 KB and 34 frames a line; `started` of the newest are unfinished,
+ * which the next recorder start marks interrupted one rewrite at a time.
+ */
+function fillRecord(recordPath: string, started = 0): void {
+  const lines = Array.from({ length: RECORD_MAX_LINES }, (_, index) => {
+    const at = new Date(Date.UTC(2026, 10, 28, 12, 0, index)).toISOString();
+    const incidentId = `00000000-0000-4000-8000-${String(index).padStart(12, "0")}`;
+    if (index >= RECORD_MAX_LINES - started) return { incidentId, status: "started", at };
+    const frames = Array.from({ length: 34 }, (_, frame) => ({
+      name: `renderPart${index}_${frame}Something`,
+      file: "index.js",
+      line: 1_000 + frame * 37,
+      column: 17 + frame,
+    }));
+    return {
+      incidentId,
+      status: "completed",
+      at,
+      completedAt: at,
+      wallMs: 78,
+      cpuMs: 57,
+      frames,
+      step: { ran: [{ name: "turn-end", runs: 1, ms: 30.1, cpuMs: 29.9 }] },
+      paging: { majorFaults: 0, minorFaults: 12, rssBeforeBytes: 1e9, rssAfterBytes: 1e9 },
+      speed: { beforeNs: 6_000, afterNs: 6_000, fastestNs: 5_000 },
+    };
+  });
+  writeFileSync(recordPath, `${lines.map((line) => JSON.stringify(line)).join("\n")}\n`);
 }
 
 /** Busy work on the main thread, the way a long synchronous database walk is. */
@@ -624,6 +676,49 @@ describe("the freeze recorder", () => {
       child.kill("SIGKILL");
       await ended;
     }
+  });
+
+  // INF-7493: with a record an alpha user's size, stalls just past the line
+  // were recorded 8 to 16 ms longer than the main thread's real gap, the
+  // watchdog's own record writes counted in, and many, whatever the record's
+  // size, were never recorded.
+  it("records every gap just past the line at its real length, with a full record", async () => {
+    const posted = watchHeartbeats();
+    // A walk ends on Date.now's whole milliseconds, so each holds at least
+    // a millisecond less than asked, still past the line.
+    for (const ms of [FREEZE_THRESHOLD_MS + 3, FREEZE_THRESHOLD_MS + 6, FREEZE_THRESHOLD_MS + 9]) {
+      recorder?.stop();
+      posted.length = 0;
+      const recordPath = join(scratchDir("infinitary-freeze-length-"), "freezes.jsonl");
+      fillRecord(recordPath);
+      const seen = await recordStall(recordPath, () => walkEveryRow(ms));
+
+      // The recorder beats as it starts and next once the hold is over.
+      const gap = (posted[1] ?? Number.NaN) - (posted[0] ?? Number.NaN);
+      expect(gap).toBeGreaterThanOrEqual(FREEZE_THRESHOLD_MS);
+      expect(Math.abs(seen.wallMs - gap)).toBeLessThanOrEqual(2);
+      expect(readFreezes(recordPath)).toContainEqual(seen);
+    }
+  });
+
+  // INF-7493: a gap that falls while the watchdog cannot look, here because it
+  // is marking a previous run's 250 unfinished stalls interrupted, one record
+  // rewrite each, is recorded once its ending heartbeat arrives, at its real
+  // length and with no names. The marking takes about 260 ms on a Mac mini,
+  // five times the hold.
+  it("records a gap the watchdog was too busy to see while it lasted", async () => {
+    const posted = watchHeartbeats();
+    const recordPath = join(scratchDir("infinitary-freeze-unseen-"), "freezes.jsonl");
+    fillRecord(recordPath, RECORD_MAX_LINES / 2);
+    const seen = await recordStall(recordPath, () => walkEveryRow(FREEZE_THRESHOLD_MS + 5));
+
+    const gap = (posted[1] ?? Number.NaN) - (posted[0] ?? Number.NaN);
+    expect(Math.abs(seen.wallMs - gap)).toBeLessThanOrEqual(2);
+    expect(seen.frames).toEqual([]);
+    expect(seen).not.toHaveProperty("captureRequestedAt");
+    expect(readFreezes(recordPath).filter((line) => line.incidentId === seen.incidentId)).toEqual([
+      seen,
+    ]);
   });
 
   it("keeps the newest lines and drops the oldest once the record is full", async () => {

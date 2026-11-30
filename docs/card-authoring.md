@@ -854,6 +854,7 @@ The form carries the two closed facts the host needs, and the bridge reads them 
 - **A question the captain may skip sends its marked option** (INF-4425, INF-4422 direction A).
   On a decision that is not a preview, a question that is not `required` and marks an option may be skipped, so the app tags its marked option Default rather than Recommended: the option a skip sends.
   While nothing in that question is picked, written in or changed, its Default radio or checkbox is drawn as a hollow `--accent` ring (a rounded square for a checkbox), and any pick in the question removes the ring.
+  The captain's first tick in such a checkbox question ticks its Default rows beside it, so the tick adds to what a skip would send instead of replacing it, and the captain unticks any Default row they do not want (`keepDefaults`, `src/shared/plugins/frameTagScript.ts`; INF-7513's finding 3).
   An author leaves a question optional only when it would act on the marked option without asking; a skippable radio or select question that marks none is refused.
   A checkbox question the captain emptied by hand is changed and sends none.
 - **Every question with options has a way out** (FI3-1002, the captain's way B: "each author writes its own row, and the app checks for it").

@@ -131790,6 +131790,20 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function skipped(group) {
     return skippable(group) && untouched(group);
   }
+  // The captain's first tick in a checkbox question they may skip adds to
+  // its Default rather than replacing it: a skip would have sent every
+  // Default row, so the first tick ticks them too, where the captain sees
+  // them and can untick any, so no tick silently drops a Default row.
+  function keepDefaults(target) {
+    if (kindOf(target) !== "checkbox" || !target.checked || form.touched[target.name]) return;
+    var group = questions().find(function (group) { return group.name === target.name; });
+    if (!group || !skippable(group)) return;
+    var first = !group.controls.some(function (control) { return control !== target && kindOf(control) === "checkbox" && control.checked; });
+    if (!first) return;
+    group.controls.forEach(function (control) {
+      if (kindOf(control) === "checkbox" && control.hasAttribute("data-inf-recommended")) control.checked = true;
+    });
+  }
   // The app's own lines under a select, As built first, then Recommended.
   var SELECT_TAGS = ["data-inf-as-built", "data-inf-recommendation"];
   function isSelectTag(element) {
@@ -132425,6 +132439,7 @@ ${FRAME_TAG_SCRIPT}
       var touch = function (event) {
         var target = event.target;
         if (form.filling || form.locked || !target || !target.name || !kindOf(target)) return;
+        keepDefaults(target);
         form.touched[target.name] = true;
       };
       document.addEventListener("input", touch, true);
@@ -134100,7 +134115,7 @@ ${FRAME_KEYBOARD_SCRIPT}
   }, true);
   post({ type: "ready", reuseReads: true });
 })();`;
-  const FRAME_BRIDGE_SHA256 = "sha256-+mDEnM1Yjg8Z6LQ4+E0QuBXWrN6UkHJN4FsaVIZHCEI=";
+  const FRAME_BRIDGE_SHA256 = "sha256-nzyJ8CToEiANRB3dDYrMym+dXtd3iwCWmEFYLkN0Bto=";
   const APP_FRAME_SCHEME = "app-frame";
   const CARD_PICTURE_HOST = "images";
   const CARD_MEDIA_HOST = "media";

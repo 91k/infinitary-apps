@@ -827,6 +827,7 @@
   {"said":{"m":"commandMoveUp"},"words":"Move up"},
   {"said":{"m":"commandMoveUpWords"},"words":"arrow, up, previous"},
   {"said":{"m":"commandNoticeMacLogUnreadable"},"words":"Your first mate could not start. This account cannot read the macOS log that may say why."},
+  {"said":{"m":"commandNoticeMacNeverRan"},"words":"macOS was asked to start your first mate and never ran it. Start it here to run it in this window."},
   {"said":{"m":"commandNoticeMacReason","a":{"reason":"‹reason›"}},"words":"macOS could not start your first mate: ‹reason›"},
   {"said":{"m":"commandNoticeNotAnsweringRetry"},"words":"Your first mate is running but not answering. Wait for it, or start it here to connect to it again."},
   {"said":{"m":"commandNoticeStopping"},"words":"Your first mate is being stopped. This window starts it here once it has stopped."},

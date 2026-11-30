@@ -12,6 +12,7 @@ import { JoinedHome } from "@core/devices/joinedHome";
 import { dueMove, type FolderMove } from "@core/folderMove/due";
 import { startInBackground } from "@core/helper/background";
 import { windowFromWork } from "@core/helper/fromWindow";
+import { restartOwnJob } from "@core/helper/runAgent";
 import { type RunPipes, watchRunForce } from "@core/helper/runForce";
 import { watchRunStop } from "@core/helper/windowsTask";
 import { configureSettingsPath, hostPath } from "@core/hostEnv";
@@ -918,7 +919,19 @@ export async function startApp(
         event.preventDefault();
         stopForceWatch();
         leaveRun(runEnd);
-        process.stdout.write(`${RUN_WORDS.stopped}\n`, () => app.exit(runExitCode));
+        const manager = work.serviceManager;
+        process.stdout.write(`${RUN_WORDS.stopped}\n`, () => {
+          // An update's or restart's end asks launchd for its next start directly, which it may
+          // hold when left to KeepAlive (`restartOwnJob`).
+          if (runExitCode === RUN_UPDATED_EXIT && byAgent && manager && "launchctl" in manager)
+            restartOwnJob(
+              manager.launchctl,
+              process.getuid?.() ?? userInfo().uid,
+              runLabelOf(work.place.flavor),
+              () => app.exit(RUN_UPDATED_EXIT),
+            );
+          else app.exit(runExitCode);
+        });
       });
     }
     // A Start it here launch refused the lock asks whether a window holds it (`lockHolderKind`).

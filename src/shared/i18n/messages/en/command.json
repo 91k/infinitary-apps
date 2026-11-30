@@ -110,6 +110,7 @@
   "commandMoveUp": "Move up",
   "commandMoveUpWords": "arrow, up, previous",
   "commandNoticeMacLogUnreadable": "Your first mate could not start. This account cannot read the macOS log that may say why.",
+  "commandNoticeMacNeverRan": "macOS was asked to start your first mate and never ran it. Start it here to run it in this window.",
   "commandNoticeMacReason": "macOS could not start your first mate: {reason}",
   "commandNoticeNotAnsweringRetry": "Your first mate is running but not answering. Wait for it, or start it here to connect to it again.",
   "commandNoticeStopping": "Your first mate is being stopped. This window starts it here once it has stopped.",

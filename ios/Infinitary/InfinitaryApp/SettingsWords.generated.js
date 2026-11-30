@@ -15177,9 +15177,15 @@ ${events}` : prompt;
      * to whichever run is there; the line says so.
      */
     retries: literal(true).optional(),
+    /**
+     * Why a start this window asked of macOS ran nothing: launchd's own reason from its log, a log
+     * this account cannot read, or `never-ran`, where launchd took the job, was asked to start it
+     * directly too and never ran it, which writes no reason (`kickRunAgent`).
+     */
     macStartDiagnostic: discriminatedUnion("kind", [
       strictObject({ kind: literal("reason"), text: string() }),
-      strictObject({ kind: literal("unreadable") })
+      strictObject({ kind: literal("unreadable") }),
+      strictObject({ kind: literal("never-ran") })
     ]).optional()
   });
   const updateChannelSchema = _enum(["stable", "alpha"]);

@@ -818,6 +818,7 @@ public enum PhoneMessages {
     public static func `commandMoveUp`() -> String { PhoneWords.format("commandMoveUp", []) }
     public static func `commandMoveUpWords`() -> String { PhoneWords.format("commandMoveUpWords", []) }
     public static func `commandNoticeMacLogUnreadable`() -> String { PhoneWords.format("commandNoticeMacLogUnreadable", []) }
+    public static func `commandNoticeMacNeverRan`() -> String { PhoneWords.format("commandNoticeMacNeverRan", []) }
     public static func `commandNoticeMacReason`(`reason`: String) -> String { PhoneWords.format("commandNoticeMacReason", [`reason`]) }
     public static func `commandNoticeNotAnsweringRetry`() -> String { PhoneWords.format("commandNoticeNotAnsweringRetry", []) }
     public static func `commandNoticeStopping`() -> String { PhoneWords.format("commandNoticeStopping", []) }
@@ -5803,6 +5804,7 @@ extension PhoneWords {
         "commandMoveUp": [],
         "commandMoveUpWords": [],
         "commandNoticeMacLogUnreadable": [],
+        "commandNoticeMacNeverRan": [],
         "commandNoticeMacReason": ["reason"],
         "commandNoticeNotAnsweringRetry": [],
         "commandNoticeStopping": [],

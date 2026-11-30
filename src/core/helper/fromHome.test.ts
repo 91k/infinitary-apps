@@ -112,6 +112,7 @@ describe("the work mode started by its home over Remote Login", () => {
       ["bootout", `gui/502/${label}`],
       ["bootout", `gui/502/${label}`],
       ["bootstrap", "gui/502", file],
+      ["print", `gui/502/${label}`],
     ]);
     expect(readInstalled(at.dataDir)).toEqual({
       service: { label, file },

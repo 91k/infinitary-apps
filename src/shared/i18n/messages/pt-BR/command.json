@@ -110,6 +110,7 @@
   "commandMoveUp": "Mover para cima",
   "commandMoveUpWords": "seta, cima, anterior",
   "commandNoticeMacLogUnreadable": "Seu imediato não conseguiu iniciar. Esta conta não pode ler o registro do macOS que pode explicar por quê.",
+  "commandNoticeMacNeverRan": "O macOS foi solicitado a iniciar seu imediato, mas nunca o executou. Inicie-o aqui para executá-lo nesta janela.",
   "commandNoticeMacReason": "O macOS não conseguiu iniciar seu imediato: {reason}",
   "commandNoticeNotAnsweringRetry": "Seu imediato está em execução, mas não responde. Espere por ele, ou inicie-o aqui para se conectar a ele de novo.",
   "commandNoticeStopping": "Seu imediato está sendo parado. Esta janela o inicia aqui assim que ele parar.",

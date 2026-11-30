@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "first-mate-starts-when-macos-holds-it",
+      "kind": "fix",
+      "area": "firstmate",
+      "title": "Your first mate starts on a Mac that holds background starts",
+      "body": "Some Macs accept Infinitary's background start and then never run it, which left the window on \"Infinitary stopped\" with no reason. Infinitary now asks macOS directly to start your first mate, also after an update or a crash. If macOS still runs nothing, the window runs your first mate itself, or the notice says macOS never ran it.",
+      "noPicture": "The fix changes which start macOS is asked for; the notice it may show is the existing one with a new line.",
+      "noDocsSite": "The docs site does not describe how the background start works on a Mac.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

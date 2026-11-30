@@ -28655,6 +28655,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Your first mate could not start. This account cannot read the macOS log that may say why.`;
   }
+  function commandNoticeMacNeverRan() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `طُلب من macOS بدء نائب القبطان لكنه لم يشغّله أبدًا. ابدأه هنا لتشغيله في هذه النافذة.`;
+      case "de":
+        return `macOS wurde gebeten, deinen ersten Offizier zu starten, hat ihn aber nie ausgeführt. Starte ihn hier, um ihn in diesem Fenster auszuführen.`;
+      case "es":
+        return `Se pidió a macOS que iniciara a tu primer oficial, pero nunca lo ejecutó. Inícialo aquí para ejecutarlo en esta ventana.`;
+      case "fr":
+        return `macOS a été invité à démarrer votre second, mais ne l’a jamais lancé. Démarrez-le ici pour le lancer dans cette fenêtre.`;
+      case "ja":
+        return `macOSに一等航海士の開始を依頼しましたが、一度も実行されませんでした。ここで開始すると、このウィンドウで実行します。`;
+      case "ko":
+        return `macOS에 일등항해사 시작을 요청했지만 한 번도 실행되지 않았어요. 여기서 시작하면 이 창에서 실행해요.`;
+      case "pt-BR":
+        return `O macOS foi solicitado a iniciar seu imediato, mas nunca o executou. Inicie-o aqui para executá-lo nesta janela.`;
+      case "zh-Hans":
+        return `已请求 macOS 启动你的大副，但它从未运行。在这里开始它，即可在此窗口中运行。`;
+      case "zh-Hant":
+        return `已請求 macOS 啟動你的大副，但它從未執行。在這裡開始它，即可在此視窗中執行。`;
+      case "en-XA":
+        return `[ɱáçÖŠ ŵáš ášķéð ţö šţáŕţ ýöûŕ ƒîŕšţ ɱáţé áñð ñéṽéŕ ŕáñ îţ. Šţáŕţ îţ ĥéŕé ţö ŕûñ îţ îñ ţĥîš ŵîñðöŵ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮macOS was asked to start your first mate and never ran it. Start it here to run it in this window.‬`;
+    }
+    return `macOS was asked to start your first mate and never ran it. Start it here to run it in this window.`;
+  }
   function commandNoticeMacReason(input2) {
     const reason = input2.reason;
     switch (currentLanguage()) {
@@ -121227,6 +121254,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     commandMoveUp,
     commandMoveUpWords,
     commandNoticeMacLogUnreadable,
+    commandNoticeMacNeverRan,
     commandNoticeMacReason,
     commandNoticeNotAnsweringRetry,
     commandNoticeStopping,
@@ -125099,6 +125127,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "commandMoveUp": [],
     "commandMoveUpWords": [],
     "commandNoticeMacLogUnreadable": [],
+    "commandNoticeMacNeverRan": [],
     "commandNoticeMacReason": ["reason"],
     "commandNoticeNotAnsweringRetry": [],
     "commandNoticeStopping": [],
@@ -140102,9 +140131,15 @@ ${startersHtml()}`;
      * to whichever run is there; the line says so.
      */
     retries: literal(true).optional(),
+    /**
+     * Why a start this window asked of macOS ran nothing: launchd's own reason from its log, a log
+     * this account cannot read, or `never-ran`, where launchd took the job, was asked to start it
+     * directly too and never ran it, which writes no reason (`kickRunAgent`).
+     */
     macStartDiagnostic: discriminatedUnion("kind", [
       strictObject({ kind: literal("reason"), text: string() }),
-      strictObject({ kind: literal("unreadable") })
+      strictObject({ kind: literal("unreadable") }),
+      strictObject({ kind: literal("never-ran") })
     ]).optional()
   });
   const HERE = {

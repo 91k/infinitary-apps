@@ -84,9 +84,11 @@ describe("running in the background", () => {
     );
     const label = serviceLabel("dev");
     const file = join(ctx.homeDir, "Library", "LaunchAgents", `${label}.plist`);
+    // The load reads the job once: a stand-in's answer names no runs, so it is taken as started.
     expect(asked).toEqual([
       ["bootout", `gui/502/${label}`],
       ["bootstrap", "gui/502", file],
+      ["print", `gui/502/${label}`],
     ]);
     expect(statSync(file).mode & 0o777).toBe(0o600);
     const plist = readFileSync(file, "utf8");
@@ -160,6 +162,33 @@ describe("running in the background", () => {
     const { ctx, asked } = context({ bootstrap: false });
     expect(await startInBackground(ctx, { launcher: LAUNCHER, env: {}, app: null })).toBe("failed");
     expect(asked.at(-1)).toEqual(["print", "gui/502"]);
+  });
+
+  // INF-7402's fix sketch, the captain's Start the fix now: the work job loads as the run's agent
+  // does, so a job launchd took and never started, asked directly too, is one it cannot start.
+  it("fails when launchd took the agent and never started it, even when asked directly", async () => {
+    const { ctx, asked } = context();
+    const label = serviceLabel("dev");
+    const held = Object.assign(
+      async (args: readonly string[]) => {
+        asked.push([...args]);
+        if (args[0] === "print" && args[1] === `gui/502/${label}`)
+          return {
+            ok: true,
+            output: `gui/502/${label} = {\n\tstate = not running\n\truns = 0\n\tlast exit code = (never exited)\n}`,
+            code: 0,
+          };
+        return { ok: true, output: "", code: 0 };
+      },
+      { startWaitMs: 0 },
+    );
+    expect(
+      await startInBackground(
+        { ...ctx, launchctl: held },
+        { launcher: LAUNCHER, env: {}, app: null },
+      ),
+    ).toBe("failed");
+    expect(asked).toContainEqual(["kickstart", `gui/502/${label}`]);
   });
 
   it("throws when its agent cannot be written, which the join and the update say as failed", async () => {
@@ -339,6 +368,7 @@ describe("moving the background between the app's two names", () => {
     expect(asked).toEqual([
       ["bootout", `gui/502/${label}`],
       ["bootstrap", "gui/502", file],
+      ["print", `gui/502/${label}`],
       ["bootout", `gui/502/${old.label}`],
     ]);
     expect(existsSync(file)).toBe(true);
@@ -426,7 +456,10 @@ describe("moving the background between the app's two names", () => {
       label: FIRSTMATE,
       file: agentFile(ctx, FIRSTMATE),
     });
-    expect(asked.at(-1)).toEqual(["bootstrap", "gui/502", agentFile(ctx, FIRSTMATE)]);
+    expect(asked.slice(-2)).toEqual([
+      ["bootstrap", "gui/502", agentFile(ctx, FIRSTMATE)],
+      ["print", `gui/502/${FIRSTMATE}`],
+    ]);
   });
 
   it("leaves another folder's agent under the other label alone", async () => {

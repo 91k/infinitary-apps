@@ -356,6 +356,7 @@ describe("starting at boot on a Mac", () => {
       "launchctl print gui/501",
       `launchctl bootout gui/501/${LABEL}`,
       `launchctl bootstrap gui/501 ${agent}`,
+      `launchctl print gui/501/${LABEL}`,
     ]);
     expect(existsSync(placed)).toBe(false);
 

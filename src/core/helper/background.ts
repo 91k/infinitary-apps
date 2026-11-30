@@ -63,6 +63,11 @@ export type LaunchctlResult = { ok: boolean; output: string; code?: number };
  */
 export type Launchctl = ((args: readonly string[]) => Promise<LaunchctlResult>) & {
   readonly program?: string;
+  /**
+   * How long a job just loaded or asked to start is watched for its start
+   * (`watchJobStart`); a stand-in that answers at once shortens it.
+   */
+  readonly startWaitMs?: number;
 };
 
 /** `systemctl`, which the systemd adapter always asks with `--user` first. */
@@ -475,20 +480,125 @@ type AgentText = { launcher: Launcher; env: Readonly<Record<string, string>> };
 export type InBackgroundNow = "running" | "at-login" | "failed" | "unavailable" | "unknown";
 
 /**
+ * A Mac agent's load, as `loadAgent` answers it: as `InBackgroundNow`, or
+ * `never-ran` where launchd took the job and never started it, even when
+ * asked directly.
+ */
+export type MacLoad = InBackgroundNow | "never-ran";
+
+/** What `launchctl print` says of a job's runs: how many it started, and whether one runs now. */
+export type JobRuns = { runs: number; running: boolean };
+
+/**
+ * A job's runs from `launchctl print <domain>/<label>`: `runs` counts every
+ * start launchd tried, a failed one included, and a live run shows its `pid`.
+ * Null where the answer names no runs, as a stand-in's or another macOS's.
+ */
+export function jobRunsOf(print: string): JobRuns | null {
+  const runs = /^\s*runs = (\d+)\s*$/m.exec(print)?.[1];
+  if (runs === undefined) return null;
+  return {
+    runs: Number(runs),
+    running: /^\s*pid = \d+\s*$/m.test(print) || /^\s*state = running\s*$/m.test(print),
+  };
+}
+
+/** How long a job is watched for its start, and how often it is read meanwhile. */
+const JOB_START_WAIT_MS = 3_000;
+const JOB_START_LOOK_MS = 250;
+
+/**
+ * Reads the job until launchd started it since `before` (a run now, or more
+ * runs than then), until its answer names no runs, or until the wait ends:
+ * started, never started, or unreadable, with its last answer.
+ */
+export async function watchJobStart(
+  launchctl: Launchctl,
+  job: string,
+  before: number,
+): Promise<JobStart> {
+  const until = Date.now() + (launchctl.startWaitMs ?? JOB_START_WAIT_MS);
+  for (;;) {
+    const read = await launchctl(["print", job]);
+    const runs = read.ok ? jobRunsOf(read.output) : null;
+    if (!runs) return { start: "unreadable", print: read.output };
+    if (runs.running || runs.runs > before)
+      return { start: "started", print: read.output, runs: runs.runs };
+    const left = until - Date.now();
+    if (left <= 0) return { start: "never-started", print: read.output, runs: runs.runs };
+    await new Promise((resolve) => setTimeout(resolve, Math.min(JOB_START_LOOK_MS, left)));
+  }
+}
+
+/** What `watchJobStart` saw, with launchd's last answer and, where it names them, the job's runs. */
+export type JobStart =
+  | { start: "unreadable"; print: string }
+  | { start: "started" | "never-started"; print: string; runs: number };
+
+/**
+ * A Mac start of a job launchd took, a normal start at load included, as
+ * typed facts a problem report carries (docs/feedback.md, "What a report
+ * holds"): whether it ran in the end, its run count then, and whether launchd
+ * was asked directly to start it.
+ */
+export type MacStartFacts = {
+  outcome: "started" | "never-ran";
+  runs: number;
+  directStart: boolean;
+};
+
+/**
+ * Asks launchd directly to start `job` and watches it start since `before`.
+ * One still not started is logged with launchd's answers, for a person reading
+ * the app's log; a problem report carries only `MacStartFacts`.
+ */
+export async function startJobDirectly(
+  launchctl: Launchctl,
+  job: string,
+  before: number,
+): Promise<JobStart> {
+  // Without -k, so a run that started meanwhile is left alone.
+  const kick = await launchctl(["kickstart", job]);
+  const after = await watchJobStart(launchctl, job, before);
+  if (after.start === "never-started")
+    console.warn(
+      `[launchd] ${job} was asked to start directly and never started (${kick.output || `exit ${kick.code ?? "unknown"}`}):\n${after.print}`,
+    );
+  return after;
+}
+
+/**
  * Loads a Mac agent from its file in this user's session: running once
- * launchd took it, failed when it refused, and at-login with no session.
- * The window's run agent loads this way too (./runAgent.ts).
+ * launchd took it and started it, failed when it refused, and at-login with
+ * no session. A job launchd took and never started (`runs = 0`), as while its
+ * session holds every start at load (launchd's on-demand-only mode), is asked
+ * once to start directly, which runs it there; still not started, it is
+ * `never-ran`. An answer that names no runs is taken as started, as before
+ * this check. The window's run agent loads this way too (./runAgent.ts).
  */
 export async function loadAgent(
   launchctl: Launchctl,
   uid: number,
   service: Service,
-): Promise<InBackgroundNow> {
+  started?: (facts: MacStartFacts) => void,
+): Promise<MacLoad> {
   const domain = `gui/${uid}`;
+  const job = `${domain}/${service.label}`;
   // One left loaded goes first, so launchd reads this file again.
-  await launchctl(["bootout", `${domain}/${service.label}`]);
-  const started = await launchctl(["bootstrap", domain, service.file]);
-  if (started.ok) return "running";
+  await launchctl(["bootout", job]);
+  if ((await launchctl(["bootstrap", domain, service.file])).ok) {
+    const atLoad = await watchJobStart(launchctl, job, 0);
+    if (atLoad.start === "unreadable") return "running";
+    if (atLoad.start === "started") {
+      started?.({ outcome: "started", runs: atLoad.runs, directStart: false });
+      return "running";
+    }
+    const after = await startJobDirectly(launchctl, job, 0);
+    if (after.start === "unreadable") return "running";
+    const outcome = after.start === "started" ? "started" : "never-ran";
+    started?.({ outcome, runs: after.runs, directStart: true });
+    return outcome === "started" ? "running" : "never-ran";
+  }
   // launchd knows the domain only while the user is logged in: asking for it
   // tells an absent session from a refusal, without reading launchctl's words.
   const session = await launchctl(["print", domain]);
@@ -512,7 +622,11 @@ const launchd: Adapter = {
       }),
     );
   },
-  load: (context, service) => loadAgent(launchctlOf(context), context.uid, service),
+  // A job launchd never started is one the background cannot start, as a refused one.
+  load: async (context, service) => {
+    const loaded = await loadAgent(launchctlOf(context), context.uid, service);
+    return loaded === "never-ran" ? "failed" : loaded;
+  },
   unload: async (context, service) => {
     await launchctlOf(context)(["bootout", `gui/${context.uid}/${service.label}`]);
   },

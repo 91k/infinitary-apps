@@ -519,6 +519,12 @@ The home's `systems.json` records optional automatic-startup capability beside s
 An older strict reader treats that metadata file as unreadable and preserves it without rewriting; the device list and joins remain in their existing files.
 No database migration or saved-data format boundary changes.
 
+## A Mac's latest background start
+
+The data folder's optional `mac-start.json` records the window's run agent's latest Mac start, a normal start at load included, with its own versioned schema (`readMacStart`, `src/core/helper/runAgent.ts`).
+Only a problem report reads it; a missing, unreadable or other-version record supplies no fact, and an older app never reads it.
+No database migration or saved-data format boundary changes.
+
 ## Keep cards maximized
 
 Keep cards maximized and whether cards are maximized now live in a settings row of their own, `card-maximize`, beside the `appearance` row (`SettingsStore.getAppearance` and `setAppearance`).

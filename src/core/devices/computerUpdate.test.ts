@@ -1239,6 +1239,7 @@ describe("a computer whose home moved to Infinitary", () => {
     expect(asked).toEqual([
       ["bootout", `gui/502/${label}`],
       ["bootstrap", "gui/502", file],
+      ["print", `gui/502/${label}`],
       ["bootout", `gui/502/${before.label}`],
     ]);
     expect(existsSync(before.file)).toBe(false);
@@ -1317,6 +1318,7 @@ describe("a computer whose home moved to Infinitary", () => {
     expect(asked).toEqual([
       ["bootout", `gui/502/${label}`],
       ["bootstrap", "gui/502", file],
+      ["print", `gui/502/${label}`],
       ["bootout", `gui/502/${before.label}`],
     ]);
     expect(existsSync(before.file)).toBe(false);

@@ -110,6 +110,7 @@
   "commandMoveUp": "Nach oben",
   "commandMoveUpWords": "Pfeil, oben, hoch, vorherige",
   "commandNoticeMacLogUnreadable": "Dein erster Offizier konnte nicht starten. Dieses Konto kann das macOS-Protokoll, das den Grund nennen könnte, nicht lesen.",
+  "commandNoticeMacNeverRan": "macOS wurde gebeten, deinen ersten Offizier zu starten, hat ihn aber nie ausgeführt. Starte ihn hier, um ihn in diesem Fenster auszuführen.",
   "commandNoticeMacReason": "macOS konnte deinen ersten Offizier nicht starten: {reason}",
   "commandNoticeNotAnsweringRetry": "Dein erster Offizier läuft, antwortet aber nicht. Warte auf ihn, oder starte ihn hier, um dich erneut mit ihm zu verbinden.",
   "commandNoticeStopping": "Dein erster Offizier wird angehalten. Dieses Fenster startet ihn hier, sobald er angehalten hat.",

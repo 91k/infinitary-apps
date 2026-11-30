@@ -110,6 +110,7 @@
   "commandMoveUp": "向上移动",
   "commandMoveUpWords": "方向键, 上, 上一个",
   "commandNoticeMacLogUnreadable": "无法启动你的大副。此账户无法读取可能说明原因的 macOS 日志。",
+  "commandNoticeMacNeverRan": "已请求 macOS 启动你的大副，但它从未运行。在这里开始它，即可在此窗口中运行。",
   "commandNoticeMacReason": "macOS 无法启动你的大副：{reason}",
   "commandNoticeNotAnsweringRetry": "你的大副正在运行，但没有响应。等它，或者在这里开始以重新连接它。",
   "commandNoticeStopping": "正在停止你的大副。它停止后，这个窗口会在这里开始它。",

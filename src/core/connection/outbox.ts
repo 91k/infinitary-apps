@@ -29,7 +29,14 @@ export type OutboxOptions = {
 };
 
 /** `first` marks the piece a frame begins with: the frames behind one being written start there. */
-type Piece = { data: Buffer; fin: boolean; first?: true; done?: (error?: Error) => void };
+type Piece = {
+  data: Buffer;
+  fin: boolean;
+  first?: true;
+  /** Of a frame sent as an order (`sendOrder`), counted in `waitingOrder`. */
+  order?: true;
+  done?: (error?: Error) => void;
+};
 /** A ping the device has not answered: the bytes written before it, and since when they were going. */
 type Mark = { n: number; end: number; from: number };
 
@@ -43,6 +50,7 @@ export class Outbox {
   /** `last` sent its frame: nothing is written after it. */
   private ended = false;
   private queuedBytes = 0;
+  private orderBytes = 0;
   private written = 0;
   private answered = 0;
   private marked = 0;
@@ -71,6 +79,11 @@ export class Outbox {
     return this.queuedBytes;
   }
 
+  /** Of `waiting`, the bytes of frames sent as orders. */
+  get waitingOrder(): number {
+    return this.orderBytes;
+  }
+
   get unanswered(): number {
     return this.written - this.answered;
   }
@@ -82,6 +95,15 @@ export class Outbox {
    * never will be.
    */
   send(text: string, done?: (error?: Error) => void): void {
+    this.write(text, false, done);
+  }
+
+  /** Sends an order that joined through `whenClear`, its bytes counted in `waitingOrder` too. */
+  sendOrder(text: string, done?: (error?: Error) => void): void {
+    this.write(text, true, done);
+  }
+
+  private write(text: string, order: boolean, done?: (error?: Error) => void): void {
     if (this.ws.readyState !== WebSocket.OPEN || this.ended) {
       const error = this.ended
         ? new Error("The connection is closing.")
@@ -102,6 +124,7 @@ export class Outbox {
       this.queuePiece({
         data: data.subarray(at, end),
         fin: parted || last,
+        ...(order ? { order: true as const } : {}),
         ...(at === 0 && !parted ? { first: true as const } : {}),
         ...(last && done ? { done } : {}),
       });
@@ -120,7 +143,7 @@ export class Outbox {
   last(text: string): void {
     const at = this.queue.findIndex((piece) => piece.first);
     const dropped = at < 0 ? [] : this.queue.splice(at);
-    for (const piece of dropped) this.queuedBytes -= piece.data.length;
+    for (const piece of dropped) this.unqueue(piece);
     this.send(text);
     this.ended = true;
     // Heard only once `ended` holds, so a sender that tries again on hearing it adds nothing behind `text`.
@@ -175,6 +198,12 @@ export class Outbox {
   private queuePiece(piece: Piece): void {
     this.queue.push(piece);
     this.queuedBytes += piece.data.length;
+    if (piece.order) this.orderBytes += piece.data.length;
+  }
+
+  private unqueue(piece: Piece): void {
+    this.queuedBytes -= piece.data.length;
+    if (piece.order) this.orderBytes -= piece.data.length;
   }
 
   /** A ping naming everything written so far: the heartbeat's, and each piece's. */
@@ -195,7 +224,7 @@ export class Outbox {
     while (this.queue.length && this.unanswered < this.window) {
       if (this.ws.readyState !== WebSocket.OPEN) return;
       const piece = this.queue.shift() as Piece;
-      this.queuedBytes -= piece.data.length;
+      this.unqueue(piece);
       this.writingFrom ??= this.now();
       this.ws.send(piece.data, { binary: false, fin: piece.fin }, piece.done);
       this.written += piece.data.length;
@@ -244,6 +273,7 @@ export class Outbox {
   private drop(): void {
     const waiting = this.queue.splice(0);
     this.queuedBytes = 0;
+    this.orderBytes = 0;
     for (const piece of waiting)
       piece.done?.(new Error("The connection closed before this was sent."));
     for (const wait of this.awaited.splice(0)) wait.go(false);

@@ -1,12 +1,13 @@
 import { once } from "node:events";
 import { writeFileSync } from "node:fs";
+import type { Socket } from "node:net";
 import { join } from "node:path";
 import { CONNECTION_CLOSE } from "@shared/connection";
 import { PLACED_WORK_SINCE } from "@shared/contractFeatures";
 import { HOME } from "@shared/deviceNames";
 import type { DeviceGrant } from "@shared/devices";
 import { PROTOCOL_VERSION } from "@shared/ipc";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { connectClient } from "../../../tests/helpers/connectionClient";
 import { ANOTHER_USER, changed, home } from "../../../tests/helpers/connectionHome";
 import { claimLink, dialHome } from "../devices/dial";
@@ -103,6 +104,62 @@ describe("the home's connection", () => {
         },
       ]),
     ).toEqual({ file: "source-cards/old.bundle", complete: false });
+    await mini.close();
+  });
+
+  // INF-7604: a home's personal set of about 31 MiB went to a computer as one
+  // order of 42 MiB, past the 32 MiB `behind` limit, and the home cut that
+  // computer as behind the moment it answered one of the computer's own
+  // requests, again on every contact. Scaled down: an order of about 96 KiB
+  // against a 64 KiB limit.
+  it("answers a computer while one order larger than the limit waits for it, and the order arrives", async () => {
+    const limit = 64 * 1024;
+    const at = await home({ maxBufferedBytes: limit });
+    const grant = await at.join("work", "Mini");
+    let socket: Socket | undefined;
+    const mini = await connectClient(grant, {
+      open: async () => {
+        const ws = await dialHome(grant);
+        // ws keeps its TCP socket private; pausing its reads stands in for a
+        // busy computer, which answers no ping, so the order waits in the outbox.
+        socket = (ws as unknown as { _socket: Socket })._socket;
+        return ws;
+      },
+      answer: (_channel, args) => {
+        const [{ version, since, files }] = args as [
+          { version: string; since: number; files: unknown[] },
+        ];
+        return { personal: { version, since, files: files.length } };
+      },
+    });
+    const order = {
+      version: "b".repeat(64),
+      since: 1,
+      files: [
+        {
+          path: ".agents/skills/big/assets/a.bin",
+          data: Buffer.alloc(72 * 1024, 7).toString("base64"),
+        },
+      ],
+    };
+    expect(Buffer.byteLength(JSON.stringify(order))).toBeGreaterThan(limit);
+    socket?.pause();
+    const kept = at.connection.ask(grant.deviceId, "inf:session:personal", [order]);
+    const progress = mini.invoke("inf:work:progress", [
+      { task: "t1", callId: "c1", text: "Still working." },
+    ]);
+    await vi.waitFor(() =>
+      expect(at.asked.map(({ channel }) => channel)).toContain("inf:work:progress"),
+    );
+    socket?.resume();
+    const heard = await Promise.race([
+      mini.closed.then((code) => ({ closed: code })),
+      Promise.all([progress, kept]),
+    ]);
+    expect(heard).toEqual([
+      { text: "Noted." },
+      { personal: { version: order.version, since: 1, files: 1 } },
+    ]);
     await mini.close();
   });
 

@@ -1568,9 +1568,15 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
     return started;
   }
 
-  /** More than `maxBufferedBytes` waits to reach it, here and in the socket. */
+  /**
+   * More than `maxBufferedBytes` waits to reach it, here and in the socket. The
+   * one order in the outbox counts for at most the half pacing leaves it: it may
+   * be a whole frame, past the limit, as the personal set is.
+   */
   function behind(client: Client): boolean {
-    return client.ws.bufferedAmount + client.out.waiting > maxBufferedBytes;
+    const order = client.out.waitingOrder;
+    const room = Math.min(order, maxBufferedBytes - pacing.aheadBytes);
+    return client.ws.bufferedAmount + client.out.waiting - order + room > maxBufferedBytes;
   }
 
   function cut(client: Client, code: number, reason: string) {
@@ -1708,7 +1714,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
             cut(client, CONNECTION_CLOSE.behind, "behind");
             return;
           }
-          client.out.send(text, (error) => {
+          client.out.sendOrder(text, (error) => {
             if (!error || !client.asked.has(id)) return;
             client.asked.delete(id);
             reject(new DeviceOutOfReachError());

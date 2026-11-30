@@ -293,8 +293,9 @@ export function partsInOrder(parts: readonly PlanPart[]): PlanPart[] {
 /**
  * The careful-review answer: the first of the captain's answers whose every
  * value is one of the plan's part ids, as the plan card's careful question
- * names them. A question a part's `when` names decides what is filed, never
- * the rigor, even when its values are part ids. None ticked means none.
+ * names them, and each part whose own `when` answer holds one of its
+ * `careful` values. A question a part's `when` names is never read as the
+ * careful list, even when its values are part ids. None ticked means none.
  */
 export function carefulFromAnswers(
   parts: readonly PlanPart[],
@@ -302,14 +303,20 @@ export function carefulFromAnswers(
 ): string[] {
   const ids = new Set(parts.map((part) => part.id));
   const gating = new Set(parts.flatMap((part) => (part.when ? [part.when.question] : [])));
-  return (
+  const listed =
     answers.find(
       (answer) =>
         !gating.has(answer.name) &&
         answer.values.length > 0 &&
         answer.values.every((value) => ids.has(value)),
-    )?.values ?? []
-  );
+    )?.values ?? [];
+  const ownAnswer = parts.filter((part) => {
+    const careful = part.when?.careful;
+    if (!careful?.length) return false;
+    const answer = answers.find((entry) => entry.name === part.when?.question);
+    return answer?.values.some((value) => careful.includes(value)) ?? false;
+  });
+  return [...new Set([...listed, ...ownAnswer.map((part) => part.id)])];
 }
 
 /** One part as plan() files it, by the ids its needs already resolved to. */

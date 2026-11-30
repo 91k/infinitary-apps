@@ -158,9 +158,11 @@ describe("the plan-chain evaluation's first mate fixtures", { timeout: 10_000 },
 });
 
 describe("the plan-chain evaluation's planner fixtures", { timeout: 10_000 }, () => {
-  // The card contract asks a plan of more than one part for one careful question listing each.
-  const carefulQuestion = (parts: { id: string }[]) =>
+  // The card contract asks a plan of more than one part for one careful question listing each
+  // part every answer builds; a part with a when asks it in its own question (INF-7784).
+  const carefulQuestion = (parts: { id: string; when?: unknown }[]) =>
     `<fieldset data-inf-options-only><legend>Careful review</legend>${parts
+      .filter((part) => !part.when)
       .map(
         (part, index) =>
           `<label><input type="checkbox" name="careful" value="${part.id}"${index === 0 ? " data-inf-recommended checked" : ""}> ${part.id}</label>`,
@@ -216,7 +218,7 @@ describe("the plan-chain evaluation's planner fixtures", { timeout: 10_000 }, ()
     }),
     [phonePlanner.id]: card(
       `<fieldset><legend>Direction</legend><label><input type="radio" name="direction" value="B"> B</label><label><input type="radio" name="direction" value="C" data-inf-recommended> C</label><label><input type="radio" name="direction" value="other" data-inf-write-in> Something else</label></fieldset>
-<fieldset><legend>Warm start</legend><label><input type="radio" name="warm-start" value="yes"> Yes</label><label><input type="radio" name="warm-start" value="no" data-inf-recommended> No</label><label><input type="radio" name="warm-start" value="other" data-inf-write-in> Something else</label></fieldset>`,
+<fieldset><legend>Warm start</legend><label><input type="radio" name="warm-start" value="yes"> Yes</label><label><input type="radio" name="warm-start" value="yes-careful"> Yes, with careful review</label><label><input type="radio" name="warm-start" value="no" data-inf-recommended> No</label><label><input type="radio" name="warm-start" value="other" data-inf-write-in> Something else</label></fieldset>`,
       {
         parts: [
           { id: "shared", title: "Make the shared fixes", goal: "Filter and setup.", needs: [] },
@@ -245,7 +247,11 @@ describe("the plan-chain evaluation's planner fixtures", { timeout: 10_000 }, ()
             title: "Measure a warm start",
             goal: "Measure.",
             kind: "plan",
-            when: { question: "warm-start", values: ["yes"] },
+            when: {
+              question: "warm-start",
+              values: ["yes", "yes-careful"],
+              careful: ["yes-careful"],
+            },
             needs: [{ on: "shared", moment: "merged" }],
           },
         ],
@@ -329,6 +335,29 @@ describe("the plan-chain evaluation's planner fixtures", { timeout: 10_000 }, ()
     }
   });
 
+  // INF-7784: a careful list that also offers a part only some answers build asks about it twice.
+  it("fails a phone plan whose careful list offers a part only some answers build", async () => {
+    const host = await planner.host(phonePlanner, scratchDir("eval-plan-planner-"), model, []);
+    try {
+      const fields = right[phonePlanner.id] as { body: string };
+      const calls = [
+        await call(host, "emit_card", {
+          ...fields,
+          body: fields.body.replace(
+            '<label><input type="checkbox" name="careful" value="shared"',
+            '<label><input type="checkbox" name="careful" value="warm"> warm</label><label><input type="checkbox" name="careful" value="shared"',
+          ),
+        }),
+      ];
+      expect(calls[0]?.result).toBe("success");
+      expect(scorePlannerRun(phonePlanner, runOf(host, calls))).toEqual([
+        "The careful question careful offers a value that is no part every answer builds",
+      ]);
+    } finally {
+      await host.close();
+    }
+  });
+
   it("fails a plan card with no careful question listing its parts", async () => {
     const host = await planner.host(accountPlanner, scratchDir("eval-plan-planner-"), model, []);
     try {
@@ -337,7 +366,7 @@ describe("the plan-chain evaluation's planner fixtures", { timeout: 10_000 }, ()
       ];
       expect(calls[0]?.result).toBe("success");
       expect(scorePlannerRun(accountPlanner, runOf(host, calls))).toEqual([
-        "No careful question lists every part by its id",
+        "No careful question lists every part each answer builds by its id",
       ]);
     } finally {
       await host.close();

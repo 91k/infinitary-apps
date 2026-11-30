@@ -520,6 +520,46 @@ describe("an approved plan's chain", () => {
     ).not.toBe("reviewed");
   });
 
+  // INF-7784: a part only some answers build asks its careful review in its own question,
+  // so the careful list never offers a part the captain's answer may leave out.
+  it("files a part at Careful when its own question's answer holds one of its careful values", async () => {
+    const PHONE = {
+      id: "phone",
+      title: "Show the chain on the phone",
+      goal: "The phone draws the chain.",
+      when: {
+        question: "build-phone",
+        values: ["build", "build-careful"],
+        careful: ["build-careful"],
+      },
+      needs: [{ on: "guard" }],
+    };
+    const h = await plannerWithPlanCard({ parts: [GUARD, PHONE], required_actions: [] });
+    h.supervisor.cardActions.act(h.plan.id, "build", "chrome", {
+      answers: [
+        { name: "build-phone", values: ["build-careful"], changed: true },
+        { name: "careful", values: ["guard"], changed: true },
+      ],
+    });
+    await tick();
+    const started = h.supervisor.startPlan(h.taskId);
+    if ("refused" in started) throw new Error(started.refused);
+    expect(started.careful).toEqual(["guard", "phone"]);
+    expect(h.tasks.policiesOf(h.tasks.get(byTitle(h, PHONE.title)?.id ?? ""))?.rigor.value).toBe(
+      "reviewed",
+    );
+
+    const h2 = await plannerWithPlanCard({ parts: [GUARD, PHONE], required_actions: [] });
+    h2.supervisor.cardActions.act(h2.plan.id, "build", "chrome", {
+      answers: [{ name: "build-phone", values: ["build"], changed: true }],
+    });
+    await tick();
+    const plain = h2.supervisor.startPlan(h2.taskId);
+    if ("refused" in plain) throw new Error(plain.refused);
+    expect(plain.filed.map((entry) => entry.id)).toEqual(["guard", "phone"]);
+    expect(plain.careful).toEqual([]);
+  });
+
   // The captain's choice on the plan chain's review: a part needing approved work in another
   // project waits for that work's merge, then starts.
   it("holds a part needing approved work in another project until that work merges", async () => {

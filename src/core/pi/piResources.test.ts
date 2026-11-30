@@ -829,5 +829,7 @@ it("keeps the full authoring and handoff sources word for word", () => {
   // the captain's review answer holds a step until the parts it needs are done, as every planned piece waits on exactly what it needs.
   // INF-7341 part 1 (the captain's "Approve and build") has one start_plan call file a plan's declared parts and steps, a saved plan's Start approve it as Approve and build would,
   // and filing by hand only for a plan whose card declared no parts.
-  expect(hash(HANDOFF)).toBe("1ccaa7fb5144f161067ead39d4ed24657b761a9c4bd3e1d88701bfd98adfc38a");
+  // INF-7784 (the captain's "Start fixing the plan-card rule") keeps a part only some answers build out of the careful list
+  // and asks its careful review in its own question, which the first mate's filing reads too.
+  expect(hash(HANDOFF)).toBe("af2e052fc78a2f327bfe3dc0fbaffe5f243eded7f957bbe9f4a1580d1acfa03f");
 });

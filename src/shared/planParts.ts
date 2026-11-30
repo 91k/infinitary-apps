@@ -34,11 +34,20 @@ export const planPartSchema = z.object({
   repo: z.string().trim().min(1).max(200).optional(),
   /** plan: a read-only plan of its own, filed when its needs clear. */
   kind: z.enum(["implement", "plan"]).optional(),
-  /** Filed only when the captain's answer to this question holds one of these values. */
+  /**
+   * Filed only when the captain's answer to this question holds one of these
+   * values; filed at Careful when it holds one of `careful`, so a part only
+   * some answers build asks its careful review in its own question.
+   */
   when: z
     .object({
       question: z.string().min(1).max(64),
       values: z.array(z.string().min(1).max(200)).min(1).max(20),
+      careful: z.array(z.string().min(1).max(200)).max(20).optional(),
+    })
+    .refine((when) => (when.careful ?? []).every((value) => when.values.includes(value)), {
+      // i18n-exempt: served only to the model that declares the chain
+      message: "each when.careful value must also be one of when.values",
     })
     .optional(),
   needs: z.array(planNeedSchema).max(20),

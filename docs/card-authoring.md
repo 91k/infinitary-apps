@@ -846,8 +846,9 @@ The form carries the two closed facts the host needs, and the bridge reads them 
   The mark picks nothing, never joins the answer and leaves `changed` alone; the review findings wake asks for it on every finding's question, which always includes an option for what the code does now.
   A text field's proposal is still its own `value` (a hidden field's, its first value), and a preview's controls keep their current settings, which its footer choices submit.
   A card with no mark - one written before 4.56 - falls back on `defaultChecked` and the `selected` option.
-  One question is the exception: a plan card with more than one part lists every part as an optional tick box for a careful review, and the parts its planner recommends arrive both `checked` and marked (the captain's written-in answer on the smoother-delivery plan: "when there are pieces that are recommended to do careful review, their checkbox should be checked by default").
+  One question is the exception: a plan card with more than one part lists every part each answer builds as an optional tick box for a careful review, and the parts its planner recommends arrive both `checked` and marked (the captain's written-in answer on the smoother-delivery plan: "when there are pieces that are recommended to do careful review, their checkbox should be checked by default").
   The question is optional, so the lint passes it, and an untouched list reads `as proposed`; the first mate files each ticked part at Careful and each unticked one at the project's default (the handoff text in `src/core/prompts/cardContract.ts`).
+  A part only some answers build stays out of that list, so the captain is never asked to review a part their other answer leaves out: its own question offers building it with careful review as one more option, which its `when.careful` names (INF-7784, `docs/task-graph.md`, "An approved plan's chain").
   Review carefully stays on merge cards.
 - **`required` marks a question the captain must answer.**
   An answer is there when the control is non-empty, or when the question is not `required`.

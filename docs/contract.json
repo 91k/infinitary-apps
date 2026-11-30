@@ -91825,6 +91825,15 @@
                                 "minLength": 1,
                                 "maxLength": 200
                               }
+                            },
+                            "careful": {
+                              "maxItems": 20,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              }
                             }
                           },
                           "required": [

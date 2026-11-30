@@ -1,6 +1,7 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ForgeAllowanceSpent } from "../../forge";
-import { conditionalGets } from "./conditionalGets";
+import { conditionalGets, KEPT_ANSWER_MAX_BYTES } from "./conditionalGets";
 import { GitHubForge } from "./githubForge";
 
 /**
@@ -140,6 +141,11 @@ function answersFor(status: "in_progress" | "completed"): Record<string, Answer>
   };
 }
 
+/** One workflow run as GitHub listed it at this project's default branch, its commit's author address left out. */
+const DEFAULT_BRANCH_RUN = JSON.parse(
+  readFileSync("tests/fixtures/forge/default-branch-workflow-run.json", "utf8"),
+) as { id: number; run_number: number; head_sha: string };
+
 function forgeOver(fetcher: typeof fetch, token = "gho_captain") {
   return new GitHubForge(
     { kind: "github", host: "github.com", owner: "kunchenguid", name: "infinitary", dir: "/r" },
@@ -198,6 +204,48 @@ describe("conditional GitHub reads (INF-2149)", () => {
     await forgeOver(reads, "gho_other").api.call("GET", "/user");
     expect(github.sent.map((request) => request.ifNoneMatch)).toEqual([null, null]);
     expect(github.state.charged).toBe(2);
+  });
+
+  // INF-7539, from INF-7527's case: a check reading on a branch with a failed
+  // check also reads the default branch's checks, and once the default
+  // branch's version had 77 or more workflow runs GitHub's answer listing
+  // them outgrew one kept answer and the read never finished.
+  it("reads the default branch's checks when its workflow runs are too many to keep", async () => {
+    const main = DEFAULT_BRANCH_RUN.head_sha;
+    const listing = {
+      total_count: 100,
+      workflow_runs: Array.from({ length: 100 }, (_, older) => ({
+        ...DEFAULT_BRANCH_RUN,
+        id: DEFAULT_BRANCH_RUN.id - older,
+        run_number: DEFAULT_BRANCH_RUN.run_number - older,
+      })),
+    };
+    expect(Buffer.byteLength(JSON.stringify(listing))).toBeGreaterThan(KEPT_ANSWER_MAX_BYTES);
+    const github = standInGitHub({
+      [REPO]: { json: { default_branch: "main" }, etag: 'W/"repo"' },
+      [`${REPO}/git/ref/heads/main`]: {
+        json: { object: { type: "commit", sha: main } },
+        etag: 'W/"ref-main"',
+      },
+      [`${REPO}/commits/${main}/check-runs?per_page=100&page=1`]: {
+        json: checkRuns("completed"),
+        etag: 'W/"check-runs-main"',
+      },
+      [`${REPO}/commits/${main}/status?per_page=100&page=1`]: {
+        json: { state: "pending", statuses: [], total_count: 0 },
+        etag: 'W/"status-main"',
+      },
+      [`${REPO}/actions/runs?head_sha=${main}&per_page=100`]: {
+        json: listing,
+        etag: 'W/"runs-main"',
+      },
+    });
+    const reading = await forgeOver(conditionalGets(github.fetcher as typeof fetch)).branchChecks();
+    expect(reading).toMatchObject({ sha: main, checks: { complete: true } });
+    expect(reading.checks.items.map(({ name, state }) => ({ name, state }))).toEqual([
+      { name: "typecheck-lint-build", state: "success" },
+      { name: "unit-tests", state: "success" },
+    ]);
   });
 
   it("names a spent allowance with GitHub's reset time", async () => {

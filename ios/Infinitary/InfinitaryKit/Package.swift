@@ -32,9 +32,11 @@ let package = Package(
             .product(name: "NIOCore", package: "swift-nio"),
             .product(name: "NIOPosix", package: "swift-nio"),
         ], resources: [.process("Resources")]),
-        .testTarget(name: "InfinitaryKitTests", dependencies: ["InfinitaryKit", .product(name: "NIOSSH", package: "swift-nio-ssh"), .product(name: "NIOCore", package: "swift-nio"), .product(name: "NIOPosix", package: "swift-nio")], resources: [.copy("Fixtures")]),
+        // The Mac-side checks' phone identity, kept in memory, shared by the two test targets below.
+        .target(name: "PhoneTestIdentity", dependencies: ["InfinitaryKit"], path: "Tests/PhoneTestIdentity"),
+        .testTarget(name: "InfinitaryKitTests", dependencies: ["InfinitaryKit", "PhoneTestIdentity", .product(name: "NIOSSH", package: "swift-nio-ssh"), .product(name: "NIOCore", package: "swift-nio"), .product(name: "NIOPosix", package: "swift-nio")], resources: [.copy("Fixtures")]),
         // INF-4326: the weak-link checks, on the Mac beside the simulated devices; the phone gate's weak-link part runs them
         // against its disposable home, and the package's own tests skip them.
-        .testTarget(name: "PhoneWeakLinkTests", dependencies: ["InfinitaryKit"]),
+        .testTarget(name: "PhoneWeakLinkTests", dependencies: ["InfinitaryKit", "PhoneTestIdentity"]),
     ]
 )

@@ -854,7 +854,7 @@ const onePart = async () => {
 };
 // INF-4326 (INF-4241's speed-ups): a part on the Mac itself, beside the simulated devices: its own disposable home, and
 // its tests from the phone's package, built by the gate's package tests, on the real timers. Its phone identity is kept
-// in memory, never in this Mac's keychain (PhoneWeakLinkTests.swift).
+// in memory, never in this Mac's keychain (Tests/PhoneTestIdentity/ScratchPhone.swift).
 const macPart = async () => {
   const { startPhoneHome } = await runner.import<typeof import("../tests/helpers/phoneHome")>(join(REPO_ROOT, "tests/helpers/phoneHome.ts"));
   fixture = await startPhoneHome(root);

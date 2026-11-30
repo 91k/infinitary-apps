@@ -394,27 +394,37 @@ test("the Google row moves a sign-in to the person's own client by keys", async 
     await pressKey(next(m.integrationsGoogleOpenCloud()), "Enter");
     await expect
       .poll(async () => (await opening(app)).slice(opened))
-      .toEqual([`${GOOGLE_CLIENTS_PAGE}/${OWN_CLIENT_ID}?project=${STAND_IN_PROJECT}`]);
+      .toEqual([
+        `${GOOGLE_CLIENTS_PAGE}/${OWN_CLIENT_ID}?project=${STAND_IN_PROJECT}&authuser=${encodeURIComponent(STAND_IN_ACCOUNT)}`,
+      ]);
 
     stand.knobs.agentRefused = false;
     stand.knobs.off.add("calendar");
     await page.evaluate(() => window.infinitary.integrations.check("google"));
-    await expect(state).toHaveText(m.integrationsGoogleServiceOff());
+    // INF-7536's ask: "what does this mean? it's unclear what i need to do". The row names what to
+    // turn on, what still works and what to press, and its link turns Calendar on as the sign-in's account.
+    await expect(state).toHaveText(m.integrationsGoogleTurnOn({ services: "Calendar" }));
     await expect(detail).toHaveText(
-      m.integrationsGoogleServiceOffDetail({
-        count: 1,
-        services: m.integrationsGoogleServiceCalendar(),
-      }),
+      [
+        m.integrationsGoogleServiceWorks({ count: 4, services: "Gmail, Drive, Docs and Sheets" }),
+        m.integrationsGoogleServiceOffDetail({ count: 1, services: "Calendar" }),
+        m.integrationsGoogleTurnOnSteps(),
+      ].join(" "),
     );
-    await pressKey(next(m.integrationsGoogleOpenCloud()), "Enter");
+    await pressKey(next(m.integrationsGoogleTurnOnCloud()), "Enter");
     await expect
       .poll(async () => (await opening(app)).slice(opened + 1))
       .toEqual([
-        `https://console.developers.google.com/apis/api/calendarmcp.googleapis.com/overview?project=${STAND_IN_PROJECT}`,
+        `https://console.cloud.google.com/flows/enableapi?apiid=calendarmcp.googleapis.com&project=${STAND_IN_PROJECT}&authuser=${encodeURIComponent(STAND_IN_ACCOUNT)}`,
       ]);
 
+    // INF-7536's plan, A4 to A6: Google turns Calendar on while the person is on its page; the
+    // window's next focus checks again by itself, and the row clears with no Check now.
     stand.knobs.off.clear();
-    await page.evaluate(() => window.infinitary.integrations.check("google"));
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect(tab.locator('[data-integration-client-cleared="google"]')).toHaveText(
+      m.integrationsGoogleServicesOn({ count: 1, services: "Calendar" }),
+    );
     await expect(next(m.integrationsGoogleSetUpAgain())).toBeVisible();
   });
 

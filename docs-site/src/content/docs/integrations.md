@@ -59,14 +59,19 @@ Google does not review it, shows no warning, and does not end its sign-in after 
 
 1. Press **Google**, which opens **Set up your own Google connection**.
 2. Press **Open Google's page**, and sign in there with the Google account you will connect.
-   Name the project, tick "Use this client for an AI-powered agent" and turn on the Gmail, Calendar, Drive, Docs and Sheets MCP services.
-   Then accept Google's policy and press Continue.
-3. Download the client file Google shows, with Download JSON.
-4. Drop that file on **Drop the client file here**, pick it with **Choose file**, or paste what it holds into **Client file**.
-5. Press **Keep and sign in**.
-6. Read **Before you connect Google**: what Infinitary uses from your account, where it goes and how long it stays.
-7. Press **Accept and continue to Google**, or **Cancel** to ask nothing of Google.
-8. Finish signing in on Google's page in your browser, with the Google account that made your client, and allow every permission it lists.
+   Google fills the page in.
+   Do three things there:
+
+   - Type any name, such as Infinitary.
+   - Tick “I agree to the Google API Services: User Data Policy.”
+   - Press Continue, then Download JSON.
+
+   Leave everything else as it is.
+3. Drop that file on **Drop the client file here**, pick it with **Choose file**, or paste what it holds into **Client file**.
+4. Press **Keep and sign in**.
+5. Read **Before you connect Google**: what Infinitary uses from your account, where it goes and how long it stays.
+6. Press **Accept and continue to Google**, or **Cancel** to ask nothing of Google.
+7. Finish signing in on Google's page in your browser, with the Google account that made your client, and allow every permission it lists.
    Drive's permission covers all of your Drive, folders included.
 
 Infinitary keeps the client's secret in [Secrets](/secrets/) on this computer, and your first mate and your crew never see it.
@@ -74,7 +79,7 @@ Your client serves only the Google account that made it.
 You set it up once: after that, signing in to Google starts at the notice.
 If you leave a Gmail or Calendar permission unchecked, Infinitary keeps nothing and you can sign in again.
 If you leave only Drive unchecked, Gmail and Calendar still connect, and the Google row says **Drive, Docs and Sheets not added**.
-Press **Sign in again** on the row, and leave Drive ticked on Google's page, to add it.
+Press **Sign in again** on the row, and press Select all on Google's page, to add it.
 Each time you sign in to Google, the notice shows first.
 
 The Google row says when the connection needs you:
@@ -86,9 +91,11 @@ The Google row says when the connection needs you:
 - **Your Google client stopped**: Google no longer accepts your client, perhaps because it was deleted in Google Cloud.
   Press **Set up again**.
 - **Mark your client for agents**: Google's servers for AI agents take only a client marked for an AI-powered agent, and yours is not.
-  Press **Open Google Cloud**, tick "Use this client for an AI-powered agent" on your client and save, then choose **Check now** from the row's menu.
-- **A Google service is off**: the Gmail, Calendar, Drive, Docs or Sheets MCP service is off in your Google Cloud project.
-  Press **Open Google Cloud**, turn it on, then choose **Check now** from the row's menu.
+  Press **Open Google Cloud**, tick "Use this client for an AI-powered agent" on your client and save.
+  Infinitary checks again when you come back.
+- **Turn on Calendar**, or **Turn on Google's services** when four or more are off: those services are switched off in your Google Cloud project.
+  Press **Turn on in Google Cloud**, then Next and Enable on Google's page.
+  Infinitary checks again when you come back, and keeps checking for a few minutes, since Google can take that long to switch a service on.
 
 In those last two, you stay signed in, and nothing needs to be set up again.
 

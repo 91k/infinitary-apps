@@ -325,6 +325,8 @@ const GROUPS: { parts: readonly string[]; files: readonly string[] }[] = [
   // Every native gate runs the Swift package tests before its part. One smoke part owns their inputs; the weak-link
   // part's own package target (INF-4326) is its test code, read in affected-phone.
   { parts: ["join-read"], files: ["ios/Infinitary/InfinitaryKit/Tests/InfinitaryKitTests/"] },
+  // The test phone's identity kept in memory is shared by the package tests and the weak-link part's target.
+  { parts: ["join-read", "weak-link"], files: ["ios/Infinitary/InfinitaryKit/Tests/PhoneTestIdentity/"] },
 ];
 export const PART_OWNERS: Record<string, readonly string[]> = Object.fromEntries(
   ALL.map((part) => [part, GROUPS.filter((group) => group.parts.includes(part)).flatMap((group) => group.files)]),

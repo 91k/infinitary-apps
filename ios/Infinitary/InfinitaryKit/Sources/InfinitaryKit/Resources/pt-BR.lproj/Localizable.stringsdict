@@ -993,6 +993,24 @@
       <string>%1$ld caminhos de arquivo adicionados como texto</string>
     </dict>
   </dict>
+  <key>integrationsGoogleNotOnYet</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>O Google ainda não o ativou. Isso pode levar alguns minutos depois de Enable. O Infinitary continua verificando.</string>
+      <key>many</key>
+      <string>O Google ainda não os ativou. Isso pode levar alguns minutos depois de Enable. O Infinitary continua verificando.</string>
+      <key>other</key>
+      <string>O Google ainda não os ativou. Isso pode levar alguns minutos depois de Enable. O Infinitary continua verificando.</string>
+    </dict>
+  </dict>
   <key>integrationsGoogleServiceOffDetail</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -1004,11 +1022,47 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>one</key>
-      <string>O serviço MCP de %2$@ está desativado no seu projeto do Google Cloud, então o Infinitary não consegue acessá-lo. Ative-o no Google Cloud e depois escolha Verificar agora no menu desta linha.</string>
+      <string>%2$@ está desativado no seu projeto do Google Cloud.</string>
       <key>many</key>
-      <string>Os serviços MCP de %2$@ estão desativados no seu projeto do Google Cloud, então o Infinitary não consegue acessá-los. Ative-os no Google Cloud e depois escolha Verificar agora no menu desta linha.</string>
+      <string>%2$@ estão desativados no seu projeto do Google Cloud.</string>
       <key>other</key>
-      <string>Os serviços MCP de %2$@ estão desativados no seu projeto do Google Cloud, então o Infinitary não consegue acessá-los. Ative-os no Google Cloud e depois escolha Verificar agora no menu desta linha.</string>
+      <string>%2$@ estão desativados no seu projeto do Google Cloud.</string>
+    </dict>
+  </dict>
+  <key>integrationsGoogleServiceWorks</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%2$@ funciona.</string>
+      <key>many</key>
+      <string>%2$@ funcionam.</string>
+      <key>other</key>
+      <string>%2$@ funcionam.</string>
+    </dict>
+  </dict>
+  <key>integrationsGoogleServicesOn</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%2$@ está ativado.</string>
+      <key>many</key>
+      <string>%2$@ estão ativados.</string>
+      <key>other</key>
+      <string>%2$@ estão ativados.</string>
     </dict>
   </dict>
   <key>knowledgePanelAllDirections</key>
@@ -1621,24 +1675,6 @@
       <string>%1$ld esperando em outros projetos</string>
       <key>other</key>
       <string>%1$ld esperando em outros projetos</string>
-    </dict>
-  </dict>
-  <key>phoneGoogleServiceOffDetail</key>
-  <dict>
-    <key>NSStringLocalizedFormatKey</key>
-    <string>%2$#@count@</string>
-    <key>count</key>
-    <dict>
-      <key>NSStringFormatSpecTypeKey</key>
-      <string>NSStringPluralRuleType</string>
-      <key>NSStringFormatValueTypeKey</key>
-      <string>ld</string>
-      <key>one</key>
-      <string>O serviço MCP de %3$@ está desativado no seu projeto do Google Cloud, então o Infinitary não consegue acessá-lo. Ative-o no Google Cloud e depois escolha Verificar agora na linha do Google em Ajustes → Integrações em %1$@.</string>
-      <key>many</key>
-      <string>Os serviços MCP de %3$@ estão desativados no seu projeto do Google Cloud, então o Infinitary não consegue acessá-los. Ative-os no Google Cloud e depois escolha Verificar agora na linha do Google em Ajustes → Integrações em %1$@.</string>
-      <key>other</key>
-      <string>Os serviços MCP de %3$@ estão desativados no seu projeto do Google Cloud, então o Infinitary não consegue acessá-los. Ative-os no Google Cloud e depois escolha Verificar agora na linha do Google em Ajustes → Integrações em %1$@.</string>
     </dict>
   </dict>
   <key>phoneMediaPicturePosition</key>

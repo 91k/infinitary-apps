@@ -1,5 +1,5 @@
 ---
-source: 7d3a25e8c65774b9
+source: 8e55751d27affd67
 title: 整合
 description: 連結 GitHub、GitLab、Bitbucket、Google 和 MCP 伺服器，讓你的大副和船員能使用它們，並選擇每一個可以不經詢問就做哪些事。
 ---
@@ -60,14 +60,19 @@ Google 不會審核它，不會顯示警告，也不會在 7 天後結束它的�
 
 1. 按 **Google**，會開啟 **設定你自己的 Google 連線**。
 2. 按 **開啟 Google 的頁面**，在那裡用你要連結的 Google 帳號登入。
-   為專案命名，勾選「Use this client for an AI-powered agent」，並開啟 Gmail、日曆、雲端硬碟、文件和試算表的 MCP 服務。
-   然後接受 Google 的政策，按 Continue。
-3. 用 Download JSON 下載 Google 顯示的用戶端檔案。
-4. 把這個檔案拖到寫著 **把用戶端檔案拖到這裡** 的地方，用 **選擇檔案** 挑選它，或把它的內容貼到 **用戶端檔案**。
-5. 按 **保存並登入**。
-6. 閱讀 **連結 Google 之前**：Infinitary 會使用你帳號中的哪些內容、這些內容會送到哪裡，以及保留多久。
-7. 按 **接受並前往 Google**，或按 **取消**，不向 Google 要求任何東西。
-8. 在瀏覽器裡的 Google 頁面，用建立用戶端的那個 Google 帳號完成登入，並允許它列出的每一項權限。
+   Google 會填好頁面。
+   你在那裡做三件事：
+
+   - 輸入任意名稱，例如 Infinitary。
+   - 勾選「I agree to the Google API Services: User Data Policy.」
+   - 按 Continue，然後按 Download JSON。
+
+   其他都保持原樣。
+3. 把這個檔案拖到寫著 **把用戶端檔案拖到這裡** 的地方，用 **選擇檔案** 挑選它，或把它的內容貼到 **用戶端檔案**。
+4. 按 **保存並登入**。
+5. 閱讀 **連結 Google 之前**：Infinitary 會使用你帳號中的哪些內容、這些內容會送到哪裡，以及保留多久。
+6. 按 **接受並前往 Google**，或按 **取消**，不向 Google 要求任何東西。
+7. 在瀏覽器裡的 Google 頁面，用建立用戶端的那個 Google 帳號完成登入，並允許它列出的每一項權限。
    雲端硬碟的權限涵蓋你的整個雲端硬碟，包括其中的資料夾。
 
 Infinitary 會把用戶端的密鑰保存在這台電腦的 [機密](/zh-hant/secrets/) 裡，你的大副和船員永遠看不到它。
@@ -75,7 +80,7 @@ Infinitary 會把用戶端的密鑰保存在這台電腦的 [機密](/zh-hant/se
 你只需要設定一次：之後登入 Google，都從那則說明開始。
 如果你有一項 Gmail 或日曆權限沒有勾選，Infinitary 什麼都不會保存，你可以重新登入。
 如果你只有雲端硬碟沒有勾選，Gmail 和日曆仍會連結，Google 那一列會顯示 **未新增雲端硬碟、文件和試算表**。
-要新增它，請在那一列按 **重新登入**，並在 Google 的頁面上保持勾選雲端硬碟。
+要新增它，請在那一列按 **重新登入**，並在 Google 的頁面上按 Select all。
 每次登入 Google，都會先顯示這則說明。
 
 當這個連線需要你處理時，Google 那一列會告訴你：
@@ -87,9 +92,11 @@ Infinitary 會把用戶端的密鑰保存在這台電腦的 [機密](/zh-hant/se
 - **你的 Google 用戶端已停用**：Google 不再接受你的用戶端，可能是因為它已在 Google Cloud 中被刪除。
   按 **重新設定**。
 - **請把你的用戶端標示為供代理程式使用**：Google 為 AI 代理程式提供的伺服器只接受標示為供 AI 代理程式使用的用戶端，而你的用戶端沒有這個標示。
-  按 **開啟 Google Cloud**，在你的用戶端上勾選「Use this client for an AI-powered agent」並儲存，然後在那一列的選單中選擇 **立即檢查**。
-- **有一項 Google 服務已關閉**：你的 Google Cloud 專案中，Gmail、日曆、雲端硬碟、文件或試算表的 MCP 服務已關閉。
-  按 **開啟 Google Cloud**，把它開啟，然後在那一列的選單中選擇 **立即檢查**。
+  按 **開啟 Google Cloud**，在你的用戶端上勾選「Use this client for an AI-powered agent」並儲存。
+  你回來時，Infinitary 會再次檢查。
+- **開啟日曆**，或在關閉了四項以上時顯示 **開啟 Google 的服務**：你的 Google Cloud 專案中這些服務已關閉。
+  按 **在 Google Cloud 中開啟**，然後在 Google 的頁面上按 Next 和 Enable。
+  你回來時，Infinitary 會再次檢查，並在之後幾分鐘內繼續檢查，因為 Google 開啟一項服務可能需要這麼久。
 
 在最後這兩種情況下，你仍然保持登入，不需要重新設定任何東西。
 

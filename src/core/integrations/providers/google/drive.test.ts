@@ -298,7 +298,7 @@ describe("Drive on the Google row", () => {
     integrations.setRule("google", "search_files", false);
     const refused = await call(world, "search_files", { name: "shot", max: 5 });
     expect(refused).toEqual({
-      text: "Not run: Drive, Docs and Sheets were not added to the captain's Google sign-in, so nothing reached Google. The captain chooses Sign in again on the Google row in Settings -> Integrations and leaves the Drive box ticked; Gmail and Calendar keep working meanwhile.",
+      text: "Not run: Drive, Docs and Sheets were not added to the captain's Google sign-in, so nothing reached Google. The captain chooses Sign in again on the Google row in Settings -> Integrations and presses Select all on Google's page; Gmail and Calendar keep working meanwhile.",
       refused: "refused",
     });
     expect(tasks.get("task-1")?.delivery?.writeAsks ?? []).toEqual([]);
@@ -316,7 +316,7 @@ describe("Drive on the Google row", () => {
     expect(mcp).toEqual({
       refused: "service",
       off: ["drive"],
-      link: `https://console.developers.google.com/apis/api/drivemcp.googleapis.com/overview?project=${STAND_IN_PROJECT}`,
+      link: `https://console.cloud.google.com/flows/enableapi?apiid=drivemcp.googleapis.com&project=${STAND_IN_PROJECT}&authuser=ada.park%40gmail.com`,
     });
     expect(mcp).not.toHaveProperty("services");
   });

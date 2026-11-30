@@ -1,5 +1,5 @@
 ---
-source: 7d3a25e8c65774b9
+source: 8e55751d27affd67
 title: Integrações
 description: Conecte GitHub, GitLab, Bitbucket, Google e servidores MCP para que seu imediato e sua tripulação possam alcançá-los, e escolha o que cada um pode fazer sem perguntar a você.
 ---
@@ -60,14 +60,19 @@ O Google não o revisa, não mostra nenhum alerta e não encerra o login dele de
 
 1. Aperte **Google**, que abre **Configure sua própria conexão com o Google**.
 2. Aperte **Abrir a página do Google** e faça login lá com a conta do Google que você vai conectar.
-   Dê um nome ao projeto, marque “Use this client for an AI-powered agent” e ative os serviços MCP de Gmail, Agenda, Drive, Documentos e Planilhas.
-   Depois aceite a política do Google e aperte Continue.
-3. Baixe o arquivo de cliente que o Google mostra, com Download JSON.
-4. Solte esse arquivo em **Solte o arquivo de cliente aqui**, escolha-o com **Escolher arquivo** ou cole o conteúdo dele em **Arquivo de cliente**.
-5. Aperte **Guardar e fazer login**.
-6. Leia **Antes de conectar o Google**: o que o Infinitary usa da sua conta, para onde vai e por quanto tempo fica.
-7. Aperte **Aceitar e continuar para o Google**, ou **Cancelar** para não pedir nada ao Google.
-8. Termine o login na página do Google no seu navegador, com a conta do Google que criou seu cliente, e permita todas as permissões que ela listar.
+   O Google preenche a página.
+   Faça três coisas lá:
+
+   - Digite qualquer nome, como Infinitary.
+   - Marque “I agree to the Google API Services: User Data Policy.”
+   - Toque em Continue e depois em Download JSON.
+
+   Deixe todo o resto como está.
+3. Solte esse arquivo em **Solte o arquivo de cliente aqui**, escolha-o com **Escolher arquivo** ou cole o conteúdo dele em **Arquivo de cliente**.
+4. Aperte **Guardar e fazer login**.
+5. Leia **Antes de conectar o Google**: o que o Infinitary usa da sua conta, para onde vai e por quanto tempo fica.
+6. Aperte **Aceitar e continuar para o Google**, ou **Cancelar** para não pedir nada ao Google.
+7. Termine o login na página do Google no seu navegador, com a conta do Google que criou seu cliente, e permita todas as permissões que ela listar.
    A permissão do Drive cobre todo o seu Drive, incluindo as pastas.
 
 O Infinitary guarda a chave secreta do cliente em [Segredos](/pt-br/secrets/) neste computador, e seu imediato e sua tripulação nunca a veem.
@@ -75,7 +80,7 @@ Seu cliente só atende a conta do Google que o criou.
 Você o configura uma única vez: depois disso, fazer login no Google começa pelo aviso.
 Se você deixar desmarcada uma permissão do Gmail ou da Agenda, o Infinitary não guarda nada e você pode fazer login de novo.
 Se você deixar só o Drive desmarcado, o Gmail e a Agenda se conectam mesmo assim, e a linha do Google diz **Drive, Documentos e Planilhas não adicionados**.
-Aperte **Fazer login de novo** na linha e deixe o Drive marcado na página do Google para adicioná-lo.
+Aperte **Fazer login de novo** na linha e aperte Select all na página do Google para adicioná-lo.
 Toda vez que você faz login no Google, o aviso aparece primeiro.
 
 A linha do Google diz quando a conexão precisa de você:
@@ -87,9 +92,11 @@ A linha do Google diz quando a conexão precisa de você:
 - **Seu cliente do Google parou**: o Google não aceita mais seu cliente, talvez porque ele foi excluído no Google Cloud.
   Aperte **Configurar de novo**.
 - **Marque seu cliente para agentes**: os servidores do Google para agentes de IA só aceitam um cliente marcado para um agente com IA, e o seu não está.
-  Aperte **Abrir o Google Cloud**, marque “Use this client for an AI-powered agent” no seu cliente e salve; depois escolha **Verificar agora** no menu da linha.
-- **Um serviço do Google está desativado**: o serviço MCP do Gmail, da Agenda, do Drive, do Documentos ou do Planilhas está desativado no seu projeto do Google Cloud.
-  Aperte **Abrir o Google Cloud**, ative-o e depois escolha **Verificar agora** no menu da linha.
+  Aperte **Abrir o Google Cloud**, marque “Use this client for an AI-powered agent” no seu cliente e salve.
+  O Infinitary verifica de novo quando você voltar.
+- **Ativar Agenda**, ou **Ativar os serviços do Google** quando quatro ou mais estão desativados: esses serviços estão desativados no seu projeto do Google Cloud.
+  Aperte **Ativar no Google Cloud** e depois Next e Enable na página do Google.
+  O Infinitary verifica de novo quando você voltar, e continua verificando por alguns minutos, porque o Google pode levar esse tempo para ativar um serviço.
 
 Nesses dois últimos casos, você continua com o login feito, e nada precisa ser configurado de novo.
 

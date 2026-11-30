@@ -100,6 +100,27 @@ export function phoneGoogleControls(core: Core, stand: GoogleStandIn) {
     return { refused: google?.client?.mcp?.refused ?? null };
   };
   /**
+   * Google switches Calendar's MCP service off, and the computer asks Google
+   * again as Check now does (`off`); or Google switches it back on with
+   * nothing asking (`on`), so only the computer's own follow-up check sees
+   * it, as when Google applies Enable a while after the person returns.
+   */
+  const calendarOff = async (): Promise<{ off: string[] }> => {
+    const listed = await core.dispatch("inf:integrations:list", []);
+    const row = listed.integrations.find((integration) => integration.kind === "google");
+    if (!row) throw new Error("The computer is not signed in to Google");
+    stand.knobs.off.add("calendar");
+    const view = await core.dispatch("inf:integrations:check", [row.id]);
+    return {
+      off:
+        view.integrations.find((integration) => integration.id === row.id)?.client?.mcp?.off ?? [],
+    };
+  };
+  const calendarOn = (): Promise<{ off: string[] }> => {
+    stand.knobs.off.delete("calendar");
+    return Promise.resolve({ off: [...stand.knobs.off] });
+  };
+  /**
    * What the person ticks on Google's page for the next sign-in: every box
    * but Drive (`false`), or every box (`true`), as INF-7009's row line
    * "Drive, Docs and Sheets not added" needs a sign-in that left Drive out.
@@ -129,6 +150,10 @@ export function phoneGoogleControls(core: Core, stand: GoogleStandIn) {
           return markRefused(true);
         case "POST google-agent-marked":
           return markRefused(false);
+        case "POST google-calendar-off":
+          return calendarOff();
+        case "POST google-calendar-on":
+          return calendarOn();
         case "POST google-without-drive":
           return Promise.resolve(tickDrive(false));
         case "POST google-every-box":

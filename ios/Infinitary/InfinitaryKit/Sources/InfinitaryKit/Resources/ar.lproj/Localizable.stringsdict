@@ -1323,6 +1323,30 @@
       <string>أُضيف %1$ld مسار ملف كنص</string>
     </dict>
   </dict>
+  <key>integrationsGoogleNotOnYet</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>لم تفعّلها Google بعد. قد يستغرق ذلك بضع دقائق بعد Enable. يواصل Infinitary التحقق.</string>
+      <key>one</key>
+      <string>لم تفعّله Google بعد. قد يستغرق ذلك بضع دقائق بعد Enable. يواصل Infinitary التحقق.</string>
+      <key>two</key>
+      <string>لم تفعّلهما Google بعد. قد يستغرق ذلك بضع دقائق بعد Enable. يواصل Infinitary التحقق.</string>
+      <key>few</key>
+      <string>لم تفعّلها Google بعد. قد يستغرق ذلك بضع دقائق بعد Enable. يواصل Infinitary التحقق.</string>
+      <key>many</key>
+      <string>لم تفعّلها Google بعد. قد يستغرق ذلك بضع دقائق بعد Enable. يواصل Infinitary التحقق.</string>
+      <key>other</key>
+      <string>لم تفعّلها Google بعد. قد يستغرق ذلك بضع دقائق بعد Enable. يواصل Infinitary التحقق.</string>
+    </dict>
+  </dict>
   <key>integrationsGoogleServiceOffDetail</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -1334,17 +1358,65 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>zero</key>
-      <string>خدمات MCP الخاصة بـ %2$@ معطّلة في مشروعك على Google Cloud، لذا لا يستطيع Infinitary الوصول إليها. فعّلها في Google Cloud، ثم اختر «التحقق الآن» من قائمة هذا الصف.</string>
+      <string>%2$@ معطّلة في مشروعك على Google Cloud.</string>
       <key>one</key>
-      <string>خدمة MCP الخاصة بـ %2$@ معطّلة في مشروعك على Google Cloud، لذا لا يستطيع Infinitary الوصول إليها. فعّلها في Google Cloud، ثم اختر «التحقق الآن» من قائمة هذا الصف.</string>
+      <string>%2$@ معطّل في مشروعك على Google Cloud.</string>
       <key>two</key>
-      <string>خدمتا MCP الخاصتان بـ %2$@ معطّلتان في مشروعك على Google Cloud، لذا لا يستطيع Infinitary الوصول إليهما. فعّلهما في Google Cloud، ثم اختر «التحقق الآن» من قائمة هذا الصف.</string>
+      <string>%2$@ معطّلان في مشروعك على Google Cloud.</string>
       <key>few</key>
-      <string>خدمات MCP الخاصة بـ %2$@ معطّلة في مشروعك على Google Cloud، لذا لا يستطيع Infinitary الوصول إليها. فعّلها في Google Cloud، ثم اختر «التحقق الآن» من قائمة هذا الصف.</string>
+      <string>%2$@ معطّلة في مشروعك على Google Cloud.</string>
       <key>many</key>
-      <string>خدمات MCP الخاصة بـ %2$@ معطّلة في مشروعك على Google Cloud، لذا لا يستطيع Infinitary الوصول إليها. فعّلها في Google Cloud، ثم اختر «التحقق الآن» من قائمة هذا الصف.</string>
+      <string>%2$@ معطّلة في مشروعك على Google Cloud.</string>
       <key>other</key>
-      <string>خدمات MCP الخاصة بـ %2$@ معطّلة في مشروعك على Google Cloud، لذا لا يستطيع Infinitary الوصول إليها. فعّلها في Google Cloud، ثم اختر «التحقق الآن» من قائمة هذا الصف.</string>
+      <string>%2$@ معطّلة في مشروعك على Google Cloud.</string>
+    </dict>
+  </dict>
+  <key>integrationsGoogleServiceWorks</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>%2$@ تعمل.</string>
+      <key>one</key>
+      <string>%2$@ يعمل.</string>
+      <key>two</key>
+      <string>%2$@ يعملان.</string>
+      <key>few</key>
+      <string>%2$@ تعمل.</string>
+      <key>many</key>
+      <string>%2$@ تعمل.</string>
+      <key>other</key>
+      <string>%2$@ تعمل.</string>
+    </dict>
+  </dict>
+  <key>integrationsGoogleServicesOn</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>%2$@ مفعّلة.</string>
+      <key>one</key>
+      <string>%2$@ مفعّل.</string>
+      <key>two</key>
+      <string>%2$@ مفعّلان.</string>
+      <key>few</key>
+      <string>%2$@ مفعّلة.</string>
+      <key>many</key>
+      <string>%2$@ مفعّلة.</string>
+      <key>other</key>
+      <string>%2$@ مفعّلة.</string>
     </dict>
   </dict>
   <key>knowledgePanelAllDirections</key>
@@ -2161,30 +2233,6 @@
       <string>%1$ld بانتظارك في مشاريع أخرى</string>
       <key>other</key>
       <string>%1$ld بانتظارك في مشاريع أخرى</string>
-    </dict>
-  </dict>
-  <key>phoneGoogleServiceOffDetail</key>
-  <dict>
-    <key>NSStringLocalizedFormatKey</key>
-    <string>%2$#@count@</string>
-    <key>count</key>
-    <dict>
-      <key>NSStringFormatSpecTypeKey</key>
-      <string>NSStringPluralRuleType</string>
-      <key>NSStringFormatValueTypeKey</key>
-      <string>ld</string>
-      <key>zero</key>
-      <string>خدمات MCP الخاصة بـ %3$@ معطّلة في مشروعك على Google Cloud، لذا لا يستطيع Infinitary الوصول إليها. فعّلها في Google Cloud، ثم اختر «التحقق الآن» في صف Google من الإعدادات ← التكاملات على %1$@.</string>
-      <key>one</key>
-      <string>خدمة MCP الخاصة بـ %3$@ معطّلة في مشروعك على Google Cloud، لذا لا يستطيع Infinitary الوصول إليها. فعّلها في Google Cloud، ثم اختر «التحقق الآن» في صف Google من الإعدادات ← التكاملات على %1$@.</string>
-      <key>two</key>
-      <string>خدمتا MCP الخاصتان بـ %3$@ معطّلتان في مشروعك على Google Cloud، لذا لا يستطيع Infinitary الوصول إليهما. فعّلهما في Google Cloud، ثم اختر «التحقق الآن» في صف Google من الإعدادات ← التكاملات على %1$@.</string>
-      <key>few</key>
-      <string>خدمات MCP الخاصة بـ %3$@ معطّلة في مشروعك على Google Cloud، لذا لا يستطيع Infinitary الوصول إليها. فعّلها في Google Cloud، ثم اختر «التحقق الآن» في صف Google من الإعدادات ← التكاملات على %1$@.</string>
-      <key>many</key>
-      <string>خدمات MCP الخاصة بـ %3$@ معطّلة في مشروعك على Google Cloud، لذا لا يستطيع Infinitary الوصول إليها. فعّلها في Google Cloud، ثم اختر «التحقق الآن» في صف Google من الإعدادات ← التكاملات على %1$@.</string>
-      <key>other</key>
-      <string>خدمات MCP الخاصة بـ %3$@ معطّلة في مشروعك على Google Cloud، لذا لا يستطيع Infinitary الوصول إليها. فعّلها في Google Cloud، ثم اختر «التحقق الآن» في صف Google من الإعدادات ← التكاملات على %1$@.</string>
     </dict>
   </dict>
   <key>phoneMediaPicturePosition</key>

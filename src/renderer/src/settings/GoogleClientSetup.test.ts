@@ -53,32 +53,53 @@ describe("the Google row's client state", () => {
     expect(googleClientState({ kept: true, withoutDrive: true }, "needs_reauth")).toBeUndefined();
   });
 
-  it("names Drive among the services that are off, and reads a view from before Drive", () => {
+  // INF-7536's ask: "what does this mean? it's unclear what i need to do". The row names what to
+  // turn on, what still works, and the presses on Google's page, and never sends the person to a menu.
+  it("names what to turn on, what still works and what to press, with no menu", () => {
     const link = "https://console.cloud.google.com/flows/enableapi";
     expect(
       googleClientState(
-        {
-          kept: true,
-          mcp: { refused: "service", services: ["gmail"], off: ["gmail", "drive"], link },
-        },
+        { kept: true, mcp: { refused: "service", off: ["drive", "docs", "sheets"], link } },
         "ok",
-      )?.detail,
-    ).toBe(
-      m.integrationsGoogleServiceOffDetail({
-        count: 2,
-        services: `${m.integrationsGoogleServiceGmail()} and ${m.integrationsGoogleServiceDrive()}`,
-      }),
+      ),
+    ).toEqual({
+      words: "Turn on Drive, Docs and Sheets",
+      tone: "warn",
+      detail:
+        "Gmail and Calendar work. Drive, Docs and Sheets are switched off in your Google Cloud project. Press Turn on in Google Cloud, then Next and Enable on Google's page. Infinitary checks again when you come back.",
+      next: "turn-on",
+      link,
+      off: { count: 3, services: "Drive, Docs and Sheets" },
+    });
+    const four = googleClientState(
+      {
+        kept: true,
+        mcp: { refused: "service", off: ["gmail", "drive", "docs", "sheets"], link },
+      },
+      "ok",
     );
+    expect(four?.words).toBe("Turn on Google's services");
+    expect(
+      four?.detail.startsWith("Calendar works. Gmail, Drive, Docs and Sheets are switched off"),
+    ).toBe(true);
+    const agent = googleClientState({ kept: true, mcp: { refused: "agent", link } }, "ok");
+    expect(agent?.next).toBe("open");
+    expect(agent?.detail).not.toMatch(/Check now|menu/);
+  });
+
+  it("leaves Drive, Docs and Sheets out of what works while the sign-in lacks Drive, and reads a view from before Drive", () => {
+    const link = "https://console.cloud.google.com/flows/enableapi";
+    expect(
+      googleClientState(
+        { kept: true, withoutDrive: true, mcp: { refused: "service", off: ["calendar"], link } },
+        "ok",
+      )?.detail.startsWith("Gmail works. Calendar is switched off"),
+    ).toBe(true);
     expect(
       googleClientState(
         { kept: true, mcp: { refused: "service", services: ["calendar"], link } },
         "ok",
-      )?.detail,
-    ).toBe(
-      m.integrationsGoogleServiceOffDetail({
-        count: 1,
-        services: m.integrationsGoogleServiceCalendar(),
-      }),
-    );
+      )?.words,
+    ).toBe("Turn on Calendar");
   });
 });

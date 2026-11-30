@@ -111,7 +111,7 @@ describe("the person's own Google client", () => {
     await integrations.check("google");
     expect(integrations.view().integrations[0]?.client?.mcp).toEqual({
       refused: "agent",
-      link: `${GOOGLE_CLIENTS_PAGE}/${OWN_CLIENT_ID}?project=${STAND_IN_PROJECT}`,
+      link: `${GOOGLE_CLIENTS_PAGE}/${OWN_CLIENT_ID}?project=${STAND_IN_PROJECT}&authuser=ada.park%40gmail.com`,
     });
   });
 

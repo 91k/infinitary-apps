@@ -1,5 +1,5 @@
 ---
-source: 7d3a25e8c65774b9
+source: 8e55751d27affd67
 title: Integrationen
 description: Verbinde GitHub, GitLab, Bitbucket, Google und MCP-Server, damit dein erster Offizier und deine Crew sie erreichen, und lege fest, was jede Integration ohne Rückfrage tun darf.
 ---
@@ -60,14 +60,19 @@ Google prüft ihn nicht, zeigt keine Warnung und beendet seine Anmeldung nicht n
 
 1. Drück **Google**, dann öffnet sich **Deine eigene Google-Verbindung einrichten**.
 2. Drück **Googles Seite öffnen** und melde dich dort mit dem Google-Konto an, das du verbinden willst.
-   Gib dem Projekt einen Namen, setz das Häkchen bei „Use this client for an AI-powered agent“ und schalt die MCP-Dienste für Gmail, Kalender, Drive, Docs und Tabellen ein.
-   Akzeptiere dann Googles Richtlinie und drück Continue.
-3. Lade die Client-Datei, die Google zeigt, mit Download JSON herunter.
-4. Leg diese Datei auf **Client-Datei hier ablegen** ab, wähl sie mit **Datei auswählen** aus oder füg ihren Inhalt in **Client-Datei** ein.
-5. Drück **Aufbewahren und anmelden**.
-6. Lies **Bevor du Google verbindest**: was Infinitary aus deinem Konto verwendet, wohin es geht und wie lange es bleibt.
-7. Drück **Akzeptieren und weiter zu Google**, oder **Abbrechen**, wenn Google nichts erfahren soll.
-8. Schließ die Anmeldung auf der Seite von Google in deinem Browser mit dem Google-Konto ab, das deinen Client erstellt hat, und erlaube jede Berechtigung, die dort aufgeführt ist.
+   Google füllt die Seite aus.
+   Dort tust du drei Dinge:
+
+   - Gib einen beliebigen Namen ein, zum Beispiel Infinitary.
+   - Setz das Häkchen bei „I agree to the Google API Services: User Data Policy.”
+   - Drück Continue und dann Download JSON.
+
+   Lass alles andere, wie es ist.
+3. Leg diese Datei auf **Client-Datei hier ablegen** ab, wähl sie mit **Datei auswählen** aus oder füg ihren Inhalt in **Client-Datei** ein.
+4. Drück **Aufbewahren und anmelden**.
+5. Lies **Bevor du Google verbindest**: was Infinitary aus deinem Konto verwendet, wohin es geht und wie lange es bleibt.
+6. Drück **Akzeptieren und weiter zu Google**, oder **Abbrechen**, wenn Google nichts erfahren soll.
+7. Schließ die Anmeldung auf der Seite von Google in deinem Browser mit dem Google-Konto ab, das deinen Client erstellt hat, und erlaube jede Berechtigung, die dort aufgeführt ist.
    Die Berechtigung für Drive umfasst dein ganzes Drive, Ordner eingeschlossen.
 
 Infinitary bewahrt das Geheimnis des Clients in [Geheimnisse](/de/secrets/) auf diesem Computer auf, und dein erster Offizier und deine Crew sehen es nie.
@@ -75,7 +80,7 @@ Dein Client dient nur dem Google-Konto, das ihn erstellt hat.
 Du richtest ihn einmal ein: Danach beginnt die Anmeldung bei Google mit dem Hinweis.
 Wenn du eine Berechtigung für Gmail oder Kalender nicht ankreuzt, behält Infinitary nichts, und du kannst dich erneut anmelden.
 Wenn du nur Drive nicht ankreuzt, werden Gmail und Kalender trotzdem verbunden, und die Google-Zeile zeigt **Drive, Docs und Tabellen nicht hinzugefügt**.
-Drück **Erneut anmelden** in der Zeile und lass Drive auf der Seite von Google angekreuzt, um es hinzuzufügen.
+Drück **Erneut anmelden** in der Zeile und drück auf der Seite von Google Select all, um es hinzuzufügen.
 Bei jeder Anmeldung bei Google erscheint zuerst der Hinweis.
 
 Die Google-Zeile sagt es, wenn die Verbindung dich braucht:
@@ -87,9 +92,11 @@ Die Google-Zeile sagt es, wenn die Verbindung dich braucht:
 - **Dein Google-Client funktioniert nicht mehr**: Google akzeptiert deinen Client nicht mehr, vielleicht weil er in Google Cloud gelöscht wurde.
   Drück **Erneut einrichten**.
 - **Client für Agenten kennzeichnen**: Die Server von Google für KI-Agenten nehmen nur einen Client an, der für einen KI-gestützten Agenten gekennzeichnet ist, und deiner ist es nicht.
-  Drück **Google Cloud öffnen**, setz bei deinem Client das Häkchen bei „Use this client for an AI-powered agent“ und speichere, und wähl dann **Jetzt prüfen** im Menü der Zeile.
-- **Ein Google-Dienst ist ausgeschaltet**: Der MCP-Dienst für Gmail, Kalender, Drive, Docs oder Tabellen ist in deinem Google-Cloud-Projekt ausgeschaltet.
-  Drück **Google Cloud öffnen**, schalt ihn ein und wähl dann **Jetzt prüfen** im Menü der Zeile.
+  Drück **Google Cloud öffnen**, setz bei deinem Client das Häkchen bei „Use this client for an AI-powered agent“ und speichere.
+  Infinitary prüft erneut, wenn du zurückkommst.
+- **Kalender einschalten**, oder **Googles Dienste einschalten**, wenn vier oder mehr ausgeschaltet sind: Diese Dienste sind in deinem Google-Cloud-Projekt ausgeschaltet.
+  Drück **In Google Cloud einschalten** und dann auf der Seite von Google Next und Enable.
+  Infinitary prüft erneut, wenn du zurückkommst, und prüft noch einige Minuten weiter, weil Google so lange brauchen kann, um einen Dienst einzuschalten.
 
 In diesen beiden letzten Fällen bleibst du angemeldet, und nichts muss neu eingerichtet werden.
 

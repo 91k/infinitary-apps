@@ -290,14 +290,27 @@ export const GOOGLE_CLIENTS_PAGE = "https://console.cloud.google.com/auth/client
 /** Google Cloud's page that turns services on, by their names after `apiid=`. */
 export const GOOGLE_MCP_ENABLE_PAGE = "https://console.cloud.google.com/flows/enableapi";
 
-/** The page that turns on every named service's MCP server at once, in `project` when Google named it. */
+/**
+ * The page that turns on every named service's MCP server at once, in
+ * `project` when Google named it, opened as `account` (Google's `authuser`)
+ * so a browser signed in to several Google accounts opens the sign-in's own.
+ */
 export function googleMcpEnablePage(
   services: readonly GoogleMcpService[],
   project?: string,
+  account?: string,
 ): string {
   const ids = services.map((service) => `${service}mcp.googleapis.com`).join(",");
-  return `${GOOGLE_MCP_ENABLE_PAGE}?apiid=${ids}${project ? `&project=${encodeURIComponent(project)}` : ""}`;
+  return `${GOOGLE_MCP_ENABLE_PAGE}?apiid=${ids}${project ? `&project=${encodeURIComponent(project)}` : ""}${account ? `&authuser=${encodeURIComponent(account)}` : ""}`;
 }
+
+/**
+ * After a check that finds a Google service refused, the waits before each
+ * of its follow-up checks, in milliseconds: Google can take minutes to apply
+ * Enable, so the row clears on its own once it does (docs/integrations.md,
+ * "Google"). The views read the sum as how long the binding keeps checking.
+ */
+export const GOOGLE_FOLLOW_UP_WAITS_MS = [5_000, 15_000, 30_000, 60_000, 120_000] as const;
 
 /** A client file as the person drops or pastes it: Google's JSON is a few hundred bytes. */
 export const integrationClientFileSchema = z

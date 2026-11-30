@@ -31,6 +31,11 @@ export type GoogleWorld = {
   tasks: TaskService;
   /** The app's clock, which the test moves. */
   clock: { now: number };
+  /**
+   * The binding's waits still pending, in the order it asked for them, each
+   * with its length; `run` fires one as if its time had come.
+   */
+  timers: { ms: number; run: () => void }[];
   /** Every page the person's browser opened, and what it showed. */
   opened: string[];
   pages: string[];
@@ -90,6 +95,7 @@ export async function googleWorld(
   const opened: string[] = [];
   const pages: string[] = [];
   const pushed: string[] = [];
+  const timers: GoogleWorld["timers"] = [];
   const setup = googleSetup({
     packaged: false,
     env: {
@@ -118,6 +124,19 @@ export async function googleWorld(
       }),
     now: () => clock.now,
     changed: () => integrations?.changed(),
+    schedule: (run, ms) => {
+      const timer = {
+        ms,
+        run: () => {
+          timers.splice(timers.indexOf(timer), 1);
+          run();
+        },
+      };
+      timers.push(timer);
+      return () => {
+        if (timers.includes(timer)) timers.splice(timers.indexOf(timer), 1);
+      };
+    },
   });
   integrations = new IntegrationsService({
     bindings: [
@@ -164,6 +183,7 @@ export async function googleWorld(
     dir,
     tasks,
     clock,
+    timers,
     opened,
     pages,
     pushed,

@@ -1,5 +1,5 @@
 ---
-source: 7d3a25e8c65774b9
+source: 8e55751d27affd67
 title: 集成
 description: 连接 GitHub、GitLab、Bitbucket、Google 和 MCP 服务器，让你的大副和船员能够访问它们，并选择每一项可以不经询问就做什么。
 ---
@@ -60,14 +60,19 @@ Google 不会审核它，不显示警告，也不会在 7 天后结束它的登�
 
 1. 点击“**Google**”，会打开“**设置你自己的 Google 连接**”。
 2. 点击“**打开 Google 的页面**”，在那里用你要连接的 Google 账户登录。
-   为项目命名，勾选“Use this client for an AI-powered agent”，并开启 Gmail、日历、云端硬盘、文档和表格的 MCP 服务。
-   然后接受 Google 的政策，点击 Continue。
-3. 用 Download JSON 下载 Google 显示的客户端文件。
-4. 把这个文件拖到“**把客户端文件拖到这里**”上，或用“**选择文件**”选中它，或把它的内容粘贴到“**客户端文件**”中。
-5. 点击“**保存并登录**”。
-6. 阅读“**连接 Google 之前**”：Infinitary 会使用你账户中的哪些内容、这些内容会去往哪里，以及保留多久。
-7. 点击“**接受并继续前往 Google**”，或点击“**取消**”，不向 Google 请求任何东西。
-8. 在浏览器中打开的 Google 页面上，用创建客户端的那个 Google 账户完成登录，并允许它列出的每一项权限。
+   Google 会填好页面。
+   你在那里做三件事：
+
+   - 输入任意名称，例如 Infinitary。
+   - 勾选“I agree to the Google API Services: User Data Policy.”
+   - 按 Continue，然后按 Download JSON。
+
+   其他都保持原样。
+3. 把这个文件拖到“**把客户端文件拖到这里**”上，或用“**选择文件**”选中它，或把它的内容粘贴到“**客户端文件**”中。
+4. 点击“**保存并登录**”。
+5. 阅读“**连接 Google 之前**”：Infinitary 会使用你账户中的哪些内容、这些内容会去往哪里，以及保留多久。
+6. 点击“**接受并继续前往 Google**”，或点击“**取消**”，不向 Google 请求任何东西。
+7. 在浏览器中打开的 Google 页面上，用创建客户端的那个 Google 账户完成登录，并允许它列出的每一项权限。
    云端硬盘的权限覆盖你的整个云端硬盘，包括其中的文件夹。
 
 Infinitary 把客户端的密钥保存在这台电脑的[机密](/zh-hans/secrets/)中，你的大副和船员永远看不到它。
@@ -75,7 +80,7 @@ Infinitary 把客户端的密钥保存在这台电脑的[机密](/zh-hans/secret
 设置只需做一次：此后登录 Google 时，会从这份说明开始。
 如果你有某项 Gmail 或 Calendar 权限没有勾选，Infinitary 不会保留任何内容，你可以重新登录。
 如果你只有云端硬盘没有勾选，Gmail 和 Calendar 仍会连接，Google 这一行会显示“**未添加云端硬盘、文档和表格**”。
-要添加它，请在这一行点击“**重新登录**”，并在 Google 的页面上保持勾选云端硬盘。
+要添加它，请在这一行点击“**重新登录**”，并在 Google 的页面上按 Select all。
 每次登录 Google 时，都会先显示这份说明。
 
 连接需要你处理时，Google 这一行会说明：
@@ -87,9 +92,11 @@ Infinitary 把客户端的密钥保存在这台电脑的[机密](/zh-hans/secret
 - “**你的 Google 客户端已停用**”：Google 不再接受你的客户端，可能是它已在 Google Cloud 中被删除。
   点击“**重新设置**”。
 - “**请把你的客户端标记为供智能体使用**”：Google 面向 AI 智能体的服务器只接受标记为供 AI 智能体使用的客户端，而你的客户端没有这样标记。
-  点击“**打开 Google Cloud**”，在你的客户端上勾选“Use this client for an AI-powered agent”并保存，然后在这一行的菜单中选择“**立即检查**”。
-- “**有一项 Google 服务已关闭**”：你的 Google Cloud 项目中 Gmail、Calendar、云端硬盘、文档或表格的 MCP 服务已关闭。
-  点击“**打开 Google Cloud**”，开启它，然后在这一行的菜单中选择“**立即检查**”。
+  点击“**打开 Google Cloud**”，在你的客户端上勾选“Use this client for an AI-powered agent”并保存。
+  你回来时，Infinitary 会再次检查。
+- “**开启日历**”，或在关闭了四项及以上时显示“**开启 Google 的服务**”：你的 Google Cloud 项目中这些服务已关闭。
+  点击“**在 Google Cloud 中开启**”，然后在 Google 的页面上按 Next 和 Enable。
+  你回来时，Infinitary 会再次检查，并在之后几分钟内继续检查，因为 Google 开启一项服务可能需要这么久。
 
 在最后这两种情况下，你仍保持登录，不需要重新设置任何东西。
 

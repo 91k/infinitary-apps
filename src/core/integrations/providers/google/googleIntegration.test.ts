@@ -256,7 +256,7 @@ describe("Google as an integration", () => {
     const partial = await fixture();
     partial.google.knobs.consent.grant = GOOGLE_SCOPES.filter((scope) => !scope.includes("gmail"));
     await expect(partial.integrations.signIn("google", NOTICE_ACCEPTED)).rejects.toThrow(
-      "Google did not grant the Gmail permission. Sign in again and leave every box checked.",
+      "Google did not grant the Gmail permission. Sign in again and press Select all on Google's page.",
     );
     expect(partial.integrations.view().integrations).toEqual([]);
     // What Google did grant is handed back, not kept.

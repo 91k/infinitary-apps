@@ -60,6 +60,7 @@ import {
   type GoogleClientState,
   googleClientState,
   googleNextWords,
+  useGoogleReturnCheck,
 } from "./GoogleClientSetup";
 import { ActionPlaces, TaskYeses } from "./IntegrationPlaces";
 import { OutsideDataRow } from "./OutsideDataRow";
@@ -419,6 +420,11 @@ export function IntegrationsTab() {
   };
   const configure = (id: string, patch: IntegrationSettingsPatch) =>
     change(() => window.infinitary.integrations.configure(id, patch));
+  const googleRow = view.integrations.find((integration) => integration.kind === "google");
+  const googleState = googleRow && googleClientState(googleRow.client, googleRow.health);
+  const googleReturn = useGoogleReturnCheck(googleState, async () => {
+    if (googleRow) setView(await window.infinitary.integrations.check(googleRow.id));
+  });
 
   const github = forges.signIns.find((row) => row.host === INTEGRATIONS_SIGN_IN_HOST);
   const flowHere = (forges.flow ?? forges.ended)?.host === INTEGRATIONS_SIGN_IN_HOST;
@@ -515,18 +521,18 @@ export function IntegrationsTab() {
           </div>
         )}
         {connected.map((integration) => {
-          const client =
-            integration.kind === "google"
-              ? googleClientState(integration.client, integration.health)
-              : undefined;
+          const client = integration.kind === "google" ? googleState : undefined;
           return (
             <div key={integration.id}>
               <IntegrationRow
                 integration={integration}
                 client={client}
                 onClient={
-                  client?.next === "open" && client.link
-                    ? () => void window.infinitary.app.openExternal(client.link ?? "")
+                  (client?.next === "open" || client?.next === "turn-on") && client.link
+                    ? () => {
+                        googleReturn.pressed();
+                        void window.infinitary.app.openExternal(client.link ?? "");
+                      }
                     : client?.next === "sign-in-again"
                       ? () => beginSignIn(integration.kind)
                       : openSetup
@@ -538,6 +544,7 @@ export function IntegrationsTab() {
                       )?.way
                     : undefined
                 }
+                clientChecking={client !== undefined && googleReturn.checking}
                 open={open === integration.id}
                 busy={
                   integration.kind === "github"
@@ -572,7 +579,17 @@ export function IntegrationsTab() {
                   className="fm-integrations-renamed"
                   data-integration-client-detail={integration.id}
                 >
-                  {client.detail}
+                  {googleReturn.detail ?? client.detail}
+                </p>
+              )}
+              {integration.kind === "google" && (
+                <p
+                  className="fm-integrations-renamed"
+                  role="status"
+                  aria-live="polite"
+                  data-integration-client-cleared={integration.id}
+                >
+                  {googleReturn.cleared}
                 </p>
               )}
               {open === integration.id && (
@@ -951,6 +968,7 @@ function IntegrationRow({
   integration,
   client,
   onClient,
+  clientChecking = false,
   way,
   open,
   busy,
@@ -964,6 +982,8 @@ function IntegrationRow({
   /** Google's client state, which outranks the row's health, and its one next step. */
   client?: GoogleClientState | undefined;
   onClient?: () => void;
+  /** The row's return check asks Google again after its Google Cloud step. */
+  clientChecking?: boolean;
   /** The sign-in is GitHub CLI's: signed in again there, so the row offers Check now. */
   way?: "cli" | undefined;
   open: boolean;
@@ -1059,8 +1079,10 @@ function IntegrationRow({
             // A sign-in that left Drive out still works, so its step waits quietly.
             variant={client.tone === "quiet" ? "secondary" : "primary"}
             size="sm"
-            pending={busy}
-            pendingLabel={m.settingsIntegrationsStarting()}
+            pending={busy || clientChecking}
+            pendingLabel={
+              clientChecking ? m.integrationsGoogleChecking() : m.settingsIntegrationsStarting()
+            }
             data-integration-client-next={client.next}
             onClick={onClient}
           >

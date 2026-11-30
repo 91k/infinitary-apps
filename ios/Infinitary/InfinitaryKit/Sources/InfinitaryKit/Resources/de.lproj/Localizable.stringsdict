@@ -883,6 +883,22 @@
       <string>%1$ld Dateipfade als Text hinzugefügt</string>
     </dict>
   </dict>
+  <key>integrationsGoogleNotOnYet</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Google hat ihn noch nicht eingeschaltet. Das kann nach Enable einige Minuten dauern. Infinitary prüft weiter.</string>
+      <key>other</key>
+      <string>Google hat sie noch nicht eingeschaltet. Das kann nach Enable einige Minuten dauern. Infinitary prüft weiter.</string>
+    </dict>
+  </dict>
   <key>integrationsGoogleServiceOffDetail</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -894,9 +910,41 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>one</key>
-      <string>Der MCP-Dienst für %2$@ ist in deinem Google-Cloud-Projekt ausgeschaltet, daher erreicht Infinitary ihn nicht. Schalt ihn in Google Cloud ein und wähl dann „Jetzt prüfen“ im Menü dieser Zeile.</string>
+      <string>%2$@ ist in deinem Google-Cloud-Projekt ausgeschaltet.</string>
       <key>other</key>
-      <string>Die MCP-Dienste für %2$@ sind in deinem Google-Cloud-Projekt ausgeschaltet, daher erreicht Infinitary sie nicht. Schalt sie in Google Cloud ein und wähl dann „Jetzt prüfen“ im Menü dieser Zeile.</string>
+      <string>%2$@ sind in deinem Google-Cloud-Projekt ausgeschaltet.</string>
+    </dict>
+  </dict>
+  <key>integrationsGoogleServiceWorks</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%2$@ funktioniert.</string>
+      <key>other</key>
+      <string>%2$@ funktionieren.</string>
+    </dict>
+  </dict>
+  <key>integrationsGoogleServicesOn</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%2$@ ist eingeschaltet.</string>
+      <key>other</key>
+      <string>%2$@ sind eingeschaltet.</string>
     </dict>
   </dict>
   <key>knowledgePanelAllDirections</key>
@@ -1441,22 +1489,6 @@
       <string>%1$ld wartet anderswo</string>
       <key>other</key>
       <string>%1$ld warten anderswo</string>
-    </dict>
-  </dict>
-  <key>phoneGoogleServiceOffDetail</key>
-  <dict>
-    <key>NSStringLocalizedFormatKey</key>
-    <string>%2$#@count@</string>
-    <key>count</key>
-    <dict>
-      <key>NSStringFormatSpecTypeKey</key>
-      <string>NSStringPluralRuleType</string>
-      <key>NSStringFormatValueTypeKey</key>
-      <string>ld</string>
-      <key>one</key>
-      <string>Der MCP-Dienst für %3$@ ist in deinem Google-Cloud-Projekt ausgeschaltet, daher erreicht Infinitary ihn nicht. Schalt ihn in Google Cloud ein und wähl dann auf %1$@ unter Einstellungen → Integrationen in der Google-Zeile „Jetzt prüfen“.</string>
-      <key>other</key>
-      <string>Die MCP-Dienste für %3$@ sind in deinem Google-Cloud-Projekt ausgeschaltet, daher erreicht Infinitary sie nicht. Schalt sie in Google Cloud ein und wähl dann auf %1$@ unter Einstellungen → Integrationen in der Google-Zeile „Jetzt prüfen“.</string>
     </dict>
   </dict>
   <key>phoneMediaPicturePosition</key>

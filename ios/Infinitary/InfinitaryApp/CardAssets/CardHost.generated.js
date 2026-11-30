@@ -45641,6 +45641,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Connect ${name}`;
   }
+  function integrationsGoogleAgentOn() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `صارت Google تقبل عميلك.`;
+      case "de":
+        return `Google nimmt deinen Client jetzt an.`;
+      case "es":
+        return `Google ya acepta tu cliente.`;
+      case "fr":
+        return `Google accepte désormais votre client.`;
+      case "ja":
+        return `Google がクライアントを受け付けるようになりました。`;
+      case "ko":
+        return `이제 Google이 클라이언트를 받아들여요.`;
+      case "pt-BR":
+        return `O Google agora aceita seu cliente.`;
+      case "zh-Hans":
+        return `Google 现在接受你的客户端了。`;
+      case "zh-Hant":
+        return `Google 現在接受你的用戶端了。`;
+      case "en-XA":
+        return `[Ĝööĝļé ñöŵ ţáķéš ýöûŕ çļîéñţ. ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Google now takes your client.‬`;
+    }
+    return `Google now takes your client.`;
+  }
   function integrationsGoogleAgentRefused() {
     switch (currentLanguage()) {
       case "ar":
@@ -45671,29 +45698,56 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function integrationsGoogleAgentRefusedDetail() {
     switch (currentLanguage()) {
       case "ar":
-        return `لا تقبل خوادم Gmail والتقويم وDrive من Google إلا عميلًا مميّزًا لوكيل مدعوم بالذكاء الاصطناعي. افتح عميلك في Google Cloud، وحدّد «Use this client for an AI-powered agent» واحفظ، ثم اختر «التحقق الآن» من قائمة هذا الصف.`;
+        return `لا تقبل خوادم Gmail والتقويم وDrive من Google إلا عميلًا محددًا لوكيل مدعوم بالذكاء الاصطناعي. افتح عميلك في Google Cloud، وحدّد «Use this client for an AI-powered agent» واحفظ. يتحقق Infinitary مجددًا عند عودتك.`;
       case "de":
-        return `Die Gmail-, Kalender- und Drive-Server von Google nehmen nur einen Client an, der für einen KI-gestützten Agenten gekennzeichnet ist. Öffne deinen Client in Google Cloud, setz das Häkchen bei „Use this client for an AI-powered agent“ und speichere. Wähl dann „Jetzt prüfen“ im Menü dieser Zeile.`;
+        return `Die Gmail-, Kalender- und Drive-Server von Google nehmen nur einen Client an, der für einen KI-gestützten Agenten gekennzeichnet ist. Öffne deinen Client in Google Cloud, setz das Häkchen bei „Use this client for an AI-powered agent“ und speichere. Infinitary prüft erneut, wenn du zurückkommst.`;
       case "es":
-        return `Los servidores de Gmail, Calendar y Drive de Google solo aceptan un cliente marcado para un agente con IA. Abre tu cliente en Google Cloud, marca «Use this client for an AI-powered agent» y guarda; luego elige Comprobar ahora en el menú de esta fila.`;
+        return `Los servidores de Gmail, Calendar y Drive de Google solo aceptan un cliente marcado para un agente con IA. Abre tu cliente en Google Cloud, marca “Use this client for an AI-powered agent” y guarda. Infinitary vuelve a comprobarlo cuando regresas.`;
       case "fr":
-        return `Les serveurs Gmail, Agenda et Drive de Google n’acceptent qu’un client marqué pour un agent basé sur l’IA. Ouvrez votre client dans Google Cloud, cochez « Use this client for an AI-powered agent » et enregistrez, puis choisissez Vérifier maintenant dans le menu de cette ligne.`;
+        return `Les serveurs Gmail, Agenda et Drive de Google n’acceptent qu’un client marqué pour un agent IA. Ouvrez votre client dans Google Cloud, cochez « Use this client for an AI-powered agent » et enregistrez. Infinitary vérifie de nouveau à votre retour.`;
       case "ja":
-        return `Google の Gmail、カレンダー、ドライブのサーバーは、AI エージェント用に設定されたクライアントしか受け付けません。Google Cloud でクライアントを開き、「Use this client for an AI-powered agent」にチェックを入れて保存してから、この行のメニューで「今すぐ確認」を選んでください。`;
+        return `Google の Gmail、カレンダー、ドライブのサーバーは、AI エージェント用に設定されたクライアントしか受け付けません。Google Cloud でクライアントを開き、「Use this client for an AI-powered agent」にチェックを入れて保存してください。戻ってくると Infinitary がもう一度確認します。`;
       case "ko":
-        return `Google의 Gmail, 캘린더 및 드라이브 서버는 AI 기반 에이전트용으로 표시된 클라이언트만 받아요. Google Cloud에서 클라이언트를 열고 “Use this client for an AI-powered agent”에 체크한 뒤 저장하고, 이 행의 메뉴에서 지금 확인을 고르세요.`;
+        return `Google의 Gmail, 캘린더, 드라이브 서버는 AI 에이전트용으로 표시된 클라이언트만 받아요. Google Cloud에서 클라이언트를 열고 “Use this client for an AI-powered agent”를 체크한 뒤 저장하세요. 돌아오면 Infinitary가 다시 확인해요.`;
       case "pt-BR":
-        return `Os servidores do Gmail, da Agenda e do Drive do Google só aceitam um cliente marcado para um agente com IA. Abra seu cliente no Google Cloud, marque “Use this client for an AI-powered agent” e salve; depois escolha Verificar agora no menu desta linha.`;
+        return `Os servidores do Gmail, da Agenda e do Drive do Google só aceitam um cliente marcado para um agente com IA. Abra seu cliente no Google Cloud, marque “Use this client for an AI-powered agent” e salve. O Infinitary verifica de novo quando você voltar.`;
       case "zh-Hans":
-        return `Google 的 Gmail、日历和云端硬盘服务器只接受标记为供 AI 智能体使用的客户端。在 Google Cloud 中打开你的客户端，勾选“Use this client for an AI-powered agent”并保存，然后在这一行的菜单中选择“立即检查”。`;
+        return `Google 的 Gmail、日历和云端硬盘服务器只接受标记为 AI 代理使用的客户端。在 Google Cloud 中打开你的客户端，勾选“Use this client for an AI-powered agent”并保存。你回来时，Infinitary 会再次检查。`;
       case "zh-Hant":
-        return `Google 的 Gmail、日曆和雲端硬碟伺服器只接受標示為供 AI 代理程式使用的用戶端。在 Google Cloud 中開啟你的用戶端，勾選「Use this client for an AI-powered agent」並儲存，然後在這一列的選單中選擇「立即檢查」。`;
+        return `Google 的 Gmail、日曆和雲端硬碟伺服器只接受標記為 AI 代理使用的用戶端。在 Google Cloud 中開啟你的用戶端，勾選「Use this client for an AI-powered agent」並儲存。你回來時，Infinitary 會再次檢查。`;
       case "en-XA":
-        return `[Ĝööĝļé'š Ĝɱáîļ, Çáļéñðáŕ áñð Ðŕîṽé šéŕṽéŕš öñļý ţáķé á çļîéñţ ɱáŕķéð ƒöŕ áñ ÅÎ-þöŵéŕéð áĝéñţ. Öþéñ ýöûŕ çļîéñţ îñ Ĝööĝļé Çļöûð, ţîçķ “Ûšé ţĥîš çļîéñţ ƒöŕ áñ ÅÎ-þöŵéŕéð áĝéñţ” áñð šáṽé, ţĥéñ çĥööšé Çĥéçķ ñöŵ ƒŕöɱ ţĥîš ŕöŵ'š ɱéñû. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Ĝööĝļé'š Ĝɱáîļ, Çáļéñðáŕ áñð Ðŕîṽé šéŕṽéŕš öñļý ţáķé á çļîéñţ ɱáŕķéð ƒöŕ áñ ÅÎ-þöŵéŕéð áĝéñţ. Öþéñ ýöûŕ çļîéñţ îñ Ĝööĝļé Çļöûð, ţîçķ “Ûšé ţĥîš çļîéñţ ƒöŕ áñ ÅÎ-þöŵéŕéð áĝéñţ” áñð šáṽé. Îñƒîñîţáŕý çĥéçķš áĝáîñ ŵĥéñ ýöû çöɱé ƀáçķ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Google's Gmail, Calendar and Drive servers only take a client marked for an AI-powered agent. Open your client in Google Cloud, tick “Use this client for an AI-powered agent” and save, then choose Check now from this row's menu.‬`;
+        return `‮Google's Gmail, Calendar and Drive servers only take a client marked for an AI-powered agent. Open your client in Google Cloud, tick “Use this client for an AI-powered agent” and save. Infinitary checks again when you come back.‬`;
     }
-    return `Google's Gmail, Calendar and Drive servers only take a client marked for an AI-powered agent. Open your client in Google Cloud, tick “Use this client for an AI-powered agent” and save, then choose Check now from this row's menu.`;
+    return `Google's Gmail, Calendar and Drive servers only take a client marked for an AI-powered agent. Open your client in Google Cloud, tick “Use this client for an AI-powered agent” and save. Infinitary checks again when you come back.`;
+  }
+  function integrationsGoogleChecking() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `جارٍ التحقق…`;
+      case "de":
+        return `Wird geprüft …`;
+      case "es":
+        return `Comprobando…`;
+      case "fr":
+        return `Vérification…`;
+      case "ja":
+        return `確認中…`;
+      case "ko":
+        return `확인 중…`;
+      case "pt-BR":
+        return `Verificando…`;
+      case "zh-Hans":
+        return `正在检查…`;
+      case "zh-Hant":
+        return `正在檢查…`;
+      case "en-XA":
+        return `[Çĥéçķîñĝ… ~~~]`;
+      case "ar-XB":
+        return `‮Checking…‬`;
+    }
+    return `Checking…`;
   }
   function integrationsGoogleClientFileIncomplete() {
     switch (currentLanguage()) {
@@ -45857,6 +45911,100 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `A new Google sign-in, kept in Secrets and the app's memory`;
   }
+  function integrationsGoogleNotOnYet(input2) {
+    formatNumber(input2.count);
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `لم تفعّلها Google بعد. قد يستغرق ذلك بضع دقائق بعد Enable. يواصل Infinitary التحقق.`;
+          case "one":
+            return `لم تفعّله Google بعد. قد يستغرق ذلك بضع دقائق بعد Enable. يواصل Infinitary التحقق.`;
+          case "two":
+            return `لم تفعّلهما Google بعد. قد يستغرق ذلك بضع دقائق بعد Enable. يواصل Infinitary التحقق.`;
+          case "few":
+            return `لم تفعّلها Google بعد. قد يستغرق ذلك بضع دقائق بعد Enable. يواصل Infinitary التحقق.`;
+          case "many":
+            return `لم تفعّلها Google بعد. قد يستغرق ذلك بضع دقائق بعد Enable. يواصل Infinitary التحقق.`;
+          default:
+            return `لم تفعّلها Google بعد. قد يستغرق ذلك بضع دقائق بعد Enable. يواصل Infinitary التحقق.`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Google hat ihn noch nicht eingeschaltet. Das kann nach Enable einige Minuten dauern. Infinitary prüft weiter.`;
+          default:
+            return `Google hat sie noch nicht eingeschaltet. Das kann nach Enable einige Minuten dauern. Infinitary prüft weiter.`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Google todavía no lo ha activado. Puede tardar unos minutos después de Enable. Infinitary sigue comprobándolo.`;
+          case "many":
+            return `Google todavía no los ha activado. Puede tardar unos minutos después de Enable. Infinitary sigue comprobándolo.`;
+          default:
+            return `Google todavía no los ha activado. Puede tardar unos minutos después de Enable. Infinitary sigue comprobándolo.`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Google ne l’a pas encore activé. Cela peut prendre quelques minutes après Enable. Infinitary continue de vérifier.`;
+          case "many":
+            return `Google ne les a pas encore activés. Cela peut prendre quelques minutes après Enable. Infinitary continue de vérifier.`;
+          default:
+            return `Google ne les a pas encore activés. Cela peut prendre quelques minutes après Enable. Infinitary continue de vérifier.`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `Google はまだオンにしていません。Enable のあと数分かかることがあります。Infinitary は確認を続けます。`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `Google이 아직 켜지 않았어요. Enable 후 몇 분 걸릴 수 있어요. Infinitary가 계속 확인해요.`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `O Google ainda não o ativou. Isso pode levar alguns minutos depois de Enable. O Infinitary continua verificando.`;
+          case "many":
+            return `O Google ainda não os ativou. Isso pode levar alguns minutos depois de Enable. O Infinitary continua verificando.`;
+          default:
+            return `O Google ainda não os ativou. Isso pode levar alguns minutos depois de Enable. O Infinitary continua verificando.`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `Google 还没有开启。按 Enable 后可能需要几分钟。Infinitary 会继续检查。`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `Google 還沒有開啟。按 Enable 後可能需要幾分鐘。Infinitary 會繼續檢查。`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[Ĝööĝļé ĥáš ñöţ šŵîţçĥéð îţ öñ ýéţ. Ţĥîš çáñ ţáķé á ƒéŵ ɱîñûţéš áƒţéŕ Éñáƀļé. Îñƒîñîţáŕý ķééþš çĥéçķîñĝ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+          default:
+            return `[Ĝööĝļé ĥáš ñöţ šŵîţçĥéð ţĥéɱ öñ ýéţ. Ţĥîš çáñ ţáķé á ƒéŵ ɱîñûţéš áƒţéŕ Éñáƀļé. Îñƒîñîţáŕý ķééþš çĥéçķîñĝ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `‮Google has not switched it on yet. This can take a few minutes after Enable. Infinitary keeps checking.‬`;
+          default:
+            return `‮Google has not switched them on yet. This can take a few minutes after Enable. Infinitary keeps checking.‬`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `Google has not switched it on yet. This can take a few minutes after Enable. Infinitary keeps checking.`;
+      default:
+        return `Google has not switched them on yet. This can take a few minutes after Enable. Infinitary keeps checking.`;
+    }
+  }
   function integrationsGoogleOpenCloud() {
     switch (currentLanguage()) {
       case "ar":
@@ -45992,33 +46140,6 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Gmail`;
   }
-  function integrationsGoogleServiceOff() {
-    switch (currentLanguage()) {
-      case "ar":
-        return `إحدى خدمات Google معطّلة`;
-      case "de":
-        return `Ein Google-Dienst ist ausgeschaltet`;
-      case "es":
-        return `Un servicio de Google está desactivado`;
-      case "fr":
-        return `Un service Google est désactivé`;
-      case "ja":
-        return `Google のサービスがオフです`;
-      case "ko":
-        return `Google 서비스가 꺼져 있어요`;
-      case "pt-BR":
-        return `Um serviço do Google está desativado`;
-      case "zh-Hans":
-        return `有一项 Google 服务已关闭`;
-      case "zh-Hant":
-        return `有一項 Google 服務已關閉`;
-      case "en-XA":
-        return `[Å Ĝööĝļé šéŕṽîçé îš öƒƒ ~~~~~~~~]`;
-      case "ar-XB":
-        return `‮A Google service is off‬`;
-    }
-    return `A Google service is off`;
-  }
   function integrationsGoogleServiceOffDetail(input2) {
     formatNumber(input2.count);
     const services = input2.services;
@@ -46026,92 +46147,92 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ar":
         switch (pluralCategory(input2.count)) {
           case "zero":
-            return `خدمات MCP الخاصة بـ ${services} معطّلة في مشروعك على Google Cloud، لذا لا يستطيع Infinitary الوصول إليها. فعّلها في Google Cloud، ثم اختر «التحقق الآن» من قائمة هذا الصف.`;
+            return `${services} معطّلة في مشروعك على Google Cloud.`;
           case "one":
-            return `خدمة MCP الخاصة بـ ${services} معطّلة في مشروعك على Google Cloud، لذا لا يستطيع Infinitary الوصول إليها. فعّلها في Google Cloud، ثم اختر «التحقق الآن» من قائمة هذا الصف.`;
+            return `${services} معطّل في مشروعك على Google Cloud.`;
           case "two":
-            return `خدمتا MCP الخاصتان بـ ${services} معطّلتان في مشروعك على Google Cloud، لذا لا يستطيع Infinitary الوصول إليهما. فعّلهما في Google Cloud، ثم اختر «التحقق الآن» من قائمة هذا الصف.`;
+            return `${services} معطّلان في مشروعك على Google Cloud.`;
           case "few":
-            return `خدمات MCP الخاصة بـ ${services} معطّلة في مشروعك على Google Cloud، لذا لا يستطيع Infinitary الوصول إليها. فعّلها في Google Cloud، ثم اختر «التحقق الآن» من قائمة هذا الصف.`;
+            return `${services} معطّلة في مشروعك على Google Cloud.`;
           case "many":
-            return `خدمات MCP الخاصة بـ ${services} معطّلة في مشروعك على Google Cloud، لذا لا يستطيع Infinitary الوصول إليها. فعّلها في Google Cloud، ثم اختر «التحقق الآن» من قائمة هذا الصف.`;
+            return `${services} معطّلة في مشروعك على Google Cloud.`;
           default:
-            return `خدمات MCP الخاصة بـ ${services} معطّلة في مشروعك على Google Cloud، لذا لا يستطيع Infinitary الوصول إليها. فعّلها في Google Cloud، ثم اختر «التحقق الآن» من قائمة هذا الصف.`;
+            return `${services} معطّلة في مشروعك على Google Cloud.`;
         }
       case "de":
         switch (pluralCategory(input2.count)) {
           case "one":
-            return `Der MCP-Dienst für ${services} ist in deinem Google-Cloud-Projekt ausgeschaltet, daher erreicht Infinitary ihn nicht. Schalt ihn in Google Cloud ein und wähl dann „Jetzt prüfen“ im Menü dieser Zeile.`;
+            return `${services} ist in deinem Google-Cloud-Projekt ausgeschaltet.`;
           default:
-            return `Die MCP-Dienste für ${services} sind in deinem Google-Cloud-Projekt ausgeschaltet, daher erreicht Infinitary sie nicht. Schalt sie in Google Cloud ein und wähl dann „Jetzt prüfen“ im Menü dieser Zeile.`;
+            return `${services} sind in deinem Google-Cloud-Projekt ausgeschaltet.`;
         }
       case "es":
         switch (pluralCategory(input2.count)) {
           case "one":
-            return `El servicio MCP de ${services} está desactivado en tu proyecto de Google Cloud, así que Infinitary no puede acceder a él. Actívalo en Google Cloud y luego elige Comprobar ahora en el menú de esta fila.`;
+            return `${services} está desactivado en tu proyecto de Google Cloud.`;
           case "many":
-            return `Los servicios MCP de ${services} están desactivados en tu proyecto de Google Cloud, así que Infinitary no puede acceder a ellos. Actívalos en Google Cloud y luego elige Comprobar ahora en el menú de esta fila.`;
+            return `${services} están desactivados en tu proyecto de Google Cloud.`;
           default:
-            return `Los servicios MCP de ${services} están desactivados en tu proyecto de Google Cloud, así que Infinitary no puede acceder a ellos. Actívalos en Google Cloud y luego elige Comprobar ahora en el menú de esta fila.`;
+            return `${services} están desactivados en tu proyecto de Google Cloud.`;
         }
       case "fr":
         switch (pluralCategory(input2.count)) {
           case "one":
-            return `Le service MCP pour ${services} est désactivé dans votre projet Google Cloud, donc Infinitary ne peut pas l’atteindre. Activez-le dans Google Cloud, puis choisissez Vérifier maintenant dans le menu de cette ligne.`;
+            return `${services} est désactivé dans votre projet Google Cloud.`;
           case "many":
-            return `Les services MCP pour ${services} sont désactivés dans votre projet Google Cloud, donc Infinitary ne peut pas les atteindre. Activez-les dans Google Cloud, puis choisissez Vérifier maintenant dans le menu de cette ligne.`;
+            return `${services} sont désactivés dans votre projet Google Cloud.`;
           default:
-            return `Les services MCP pour ${services} sont désactivés dans votre projet Google Cloud, donc Infinitary ne peut pas les atteindre. Activez-les dans Google Cloud, puis choisissez Vérifier maintenant dans le menu de cette ligne.`;
+            return `${services} sont désactivés dans votre projet Google Cloud.`;
         }
       case "ja":
         switch (pluralCategory(input2.count)) {
           default:
-            return `Google Cloud プロジェクトで ${services} の MCP サービスがオフになっているため、Infinitary からアクセスできません。Google Cloud でオンにしてから、この行のメニューで「今すぐ確認」を選んでください。`;
+            return `Google Cloud プロジェクトで ${services} がオフになっています。`;
         }
       case "ko":
         switch (pluralCategory(input2.count)) {
           default:
-            return `Google Cloud 프로젝트에서 ${services} MCP 서비스가 꺼져 있어서 Infinitary가 닿을 수 없어요. Google Cloud에서 켠 다음, 이 행의 메뉴에서 지금 확인을 고르세요.`;
+            return `Google Cloud 프로젝트에서 ${services}이(가) 꺼져 있어요.`;
         }
       case "pt-BR":
         switch (pluralCategory(input2.count)) {
           case "one":
-            return `O serviço MCP de ${services} está desativado no seu projeto do Google Cloud, então o Infinitary não consegue acessá-lo. Ative-o no Google Cloud e depois escolha Verificar agora no menu desta linha.`;
+            return `${services} está desativado no seu projeto do Google Cloud.`;
           case "many":
-            return `Os serviços MCP de ${services} estão desativados no seu projeto do Google Cloud, então o Infinitary não consegue acessá-los. Ative-os no Google Cloud e depois escolha Verificar agora no menu desta linha.`;
+            return `${services} estão desativados no seu projeto do Google Cloud.`;
           default:
-            return `Os serviços MCP de ${services} estão desativados no seu projeto do Google Cloud, então o Infinitary não consegue acessá-los. Ative-os no Google Cloud e depois escolha Verificar agora no menu desta linha.`;
+            return `${services} estão desativados no seu projeto do Google Cloud.`;
         }
       case "zh-Hans":
         switch (pluralCategory(input2.count)) {
           default:
-            return `你的 Google Cloud 项目中 ${services} 的 MCP 服务已关闭，所以 Infinitary 无法访问。请在 Google Cloud 中开启，然后在这一行的菜单中选择“立即检查”。`;
+            return `你的 Google Cloud 项目中已关闭${services}。`;
         }
       case "zh-Hant":
         switch (pluralCategory(input2.count)) {
           default:
-            return `你的 Google Cloud 專案中 ${services} 的 MCP 服務已關閉，所以 Infinitary 無法存取。請在 Google Cloud 中開啟，然後在這一列的選單中選擇「立即檢查」。`;
+            return `你的 Google Cloud 專案中已關閉${services}。`;
         }
       case "en-XA":
         switch (pluralCategory(input2.count, "en")) {
           case "one":
-            return `[Ţĥé ${services} ṀÇÞ šéŕṽîçé îš öƒƒ îñ ýöûŕ Ĝööĝļé Çļöûð þŕöĵéçţ, šö Îñƒîñîţáŕý çáñ'ţ ŕéáçĥ îţ. Ţûŕñ îţ öñ îñ Ĝööĝļé Çļöûð, ţĥéñ çĥööšé Çĥéçķ ñöŵ ƒŕöɱ ţĥîš ŕöŵ'š ɱéñû. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+            return `[${services} îš šŵîţçĥéð öƒƒ îñ ýöûŕ Ĝööĝļé Çļöûð þŕöĵéçţ. ~~~~~~~~~~~~~~~~]`;
           default:
-            return `[Ţĥé ${services} ṀÇÞ šéŕṽîçéš áŕé öƒƒ îñ ýöûŕ Ĝööĝļé Çļöûð þŕöĵéçţ, šö Îñƒîñîţáŕý çáñ'ţ ŕéáçĥ ţĥéɱ. Ţûŕñ ţĥéɱ öñ îñ Ĝööĝļé Çļöûð, ţĥéñ çĥööšé Çĥéçķ ñöŵ ƒŕöɱ ţĥîš ŕöŵ'š ɱéñû. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+            return `[${services} áŕé šŵîţçĥéð öƒƒ îñ ýöûŕ Ĝööĝļé Çļöûð þŕöĵéçţ. ~~~~~~~~~~~~~~~~]`;
         }
       case "ar-XB":
         switch (pluralCategory(input2.count, "en")) {
           case "one":
-            return `‮The ‬${services}‮ MCP service is off in your Google Cloud project, so Infinitary can't reach it. Turn it on in Google Cloud, then choose Check now from this row's menu.‬`;
+            return `${services}‮ is switched off in your Google Cloud project.‬`;
           default:
-            return `‮The ‬${services}‮ MCP services are off in your Google Cloud project, so Infinitary can't reach them. Turn them on in Google Cloud, then choose Check now from this row's menu.‬`;
+            return `${services}‮ are switched off in your Google Cloud project.‬`;
         }
     }
     switch (pluralCategory(input2.count)) {
       case "one":
-        return `The ${services} MCP service is off in your Google Cloud project, so Infinitary can't reach it. Turn it on in Google Cloud, then choose Check now from this row's menu.`;
+        return `${services} is switched off in your Google Cloud project.`;
       default:
-        return `The ${services} MCP services are off in your Google Cloud project, so Infinitary can't reach them. Turn them on in Google Cloud, then choose Check now from this row's menu.`;
+        return `${services} are switched off in your Google Cloud project.`;
     }
   }
   function integrationsGoogleServiceSheets() {
@@ -46140,6 +46261,196 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Sheets‬`;
     }
     return `Sheets`;
+  }
+  function integrationsGoogleServiceWorks(input2) {
+    formatNumber(input2.count);
+    const services = input2.services;
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `${services} تعمل.`;
+          case "one":
+            return `${services} يعمل.`;
+          case "two":
+            return `${services} يعملان.`;
+          case "few":
+            return `${services} تعمل.`;
+          case "many":
+            return `${services} تعمل.`;
+          default:
+            return `${services} تعمل.`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${services} funktioniert.`;
+          default:
+            return `${services} funktionieren.`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${services} funciona.`;
+          case "many":
+            return `${services} funcionan.`;
+          default:
+            return `${services} funcionan.`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${services} fonctionne.`;
+          case "many":
+            return `${services} fonctionnent.`;
+          default:
+            return `${services} fonctionnent.`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${services} は使えます。`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${services}은(는) 작동해요.`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${services} funciona.`;
+          case "many":
+            return `${services} funcionam.`;
+          default:
+            return `${services} funcionam.`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${services}可用。`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${services}可用。`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[${services} ŵöŕķš. ~~~]`;
+          default:
+            return `[${services} ŵöŕķ. ~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `${services}‮ works.‬`;
+          default:
+            return `${services}‮ work.‬`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `${services} works.`;
+      default:
+        return `${services} work.`;
+    }
+  }
+  function integrationsGoogleServicesOn(input2) {
+    formatNumber(input2.count);
+    const services = input2.services;
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `${services} مفعّلة.`;
+          case "one":
+            return `${services} مفعّل.`;
+          case "two":
+            return `${services} مفعّلان.`;
+          case "few":
+            return `${services} مفعّلة.`;
+          case "many":
+            return `${services} مفعّلة.`;
+          default:
+            return `${services} مفعّلة.`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${services} ist eingeschaltet.`;
+          default:
+            return `${services} sind eingeschaltet.`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${services} está activado.`;
+          case "many":
+            return `${services} están activados.`;
+          default:
+            return `${services} están activados.`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${services} est activé.`;
+          case "many":
+            return `${services} sont activés.`;
+          default:
+            return `${services} sont activés.`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${services} がオンになりました。`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${services}이(가) 켜졌어요.`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${services} está ativado.`;
+          case "many":
+            return `${services} estão ativados.`;
+          default:
+            return `${services} estão ativados.`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${services}已开启。`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${services}已開啟。`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[${services} îš öñ. ~~~]`;
+          default:
+            return `[${services} áŕé öñ. ~~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `${services}‮ is on.‬`;
+          default:
+            return `${services}‮ are on.‬`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `${services} is on.`;
+      default:
+        return `${services} are on.`;
+    }
   }
   function integrationsGoogleSetUp() {
     switch (currentLanguage()) {
@@ -46388,29 +46699,29 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function integrationsGoogleSetupLead() {
     switch (currentLanguage()) {
       case "ar":
-        return `يصل Infinitary إلى Gmail والتقويم وDrive عبر عميل تنشئه في مشروعك الخاص على Google Cloud، في الوضع الشخصي من Google. لا تراجعه Google، ولا تعرض تحذيرًا، ولا تُنهي تسجيل دخوله بعد 7 أيام.`;
+        return `تطلب Google من كل شخص أن ينشئ اتصاله الخاص، ويُسمّى عميلًا، لتطبيق مثل Infinitary. يستغرق ذلك نحو دقيقتين في صفحة واحدة من Google، ولا يستطيع استخدامه إلا حسابك على Google.`;
       case "de":
-        return `Infinitary erreicht Gmail, Kalender und Drive über einen Client, den du in deinem eigenen Google-Cloud-Projekt im persönlichen Modus von Google erstellst. Google prüft ihn nicht, zeigt keine Warnung und beendet seine Anmeldung nicht nach 7 Tagen.`;
+        return `Google lässt jede Person für eine App wie Infinitary eine eigene Verbindung erstellen, einen sogenannten Client. Das dauert etwa zwei Minuten auf einer Google-Seite, und nur dein Google-Konto kann ihn nutzen.`;
       case "es":
-        return `Infinitary accede a Gmail, Calendar y Drive con un cliente que creas en tu propio proyecto de Google Cloud, en el modo personal de Google. Google no lo revisa, no muestra ninguna advertencia y no cierra su sesión a los 7 días.`;
+        return `Google pide a cada persona que cree su propia conexión, llamada cliente, para una app como Infinitary. Se tarda unos dos minutos en una sola página de Google, y solo tu cuenta de Google puede usarlo.`;
       case "fr":
-        return `Infinitary accède à Gmail, à Agenda et à Drive par un client que vous créez dans votre propre projet Google Cloud, en mode personnel de Google. Google ne l’examine pas, n’affiche aucun avertissement et ne met pas fin à sa connexion au bout de 7 jours.`;
+        return `Google demande à chaque personne de créer sa propre connexion, appelée client, pour une app comme Infinitary. Cela prend environ deux minutes sur une seule page de Google, et seul votre compte Google peut l’utiliser.`;
       case "ja":
-        return `Infinitary は、あなたが自分の Google Cloud プロジェクトに Google の個人モードで作成するクライアントを通じて Gmail、カレンダー、ドライブを使います。Google による審査や警告はなく、サインインが 7 日で切れることもありません。`;
+        return `Google では、Infinitary のようなアプリ用に、一人ひとりがクライアントと呼ばれる自分専用の接続を作ります。Google のページ 1 つで 2 分ほどで済み、使えるのはあなたの Google アカウントだけです。`;
       case "ko":
-        return `Infinitary는 내 Google Cloud 프로젝트에서 Google의 개인 모드로 만든 클라이언트를 통해 Gmail, 캘린더, 드라이브에 접근합니다. Google의 검토나 경고가 없고, 로그인이 7일 후에 끝나지도 않습니다.`;
+        return `Google은 Infinitary 같은 앱을 위해 사람마다 클라이언트라는 자기만의 연결을 만들게 해요. Google 페이지 한 곳에서 2분 정도 걸리고, 내 Google 계정만 쓸 수 있어요.`;
       case "pt-BR":
-        return `O Infinitary acessa o Gmail, o Agenda e o Drive por um cliente que você cria no seu próprio projeto do Google Cloud, no modo pessoal do Google. O Google não o revisa, não mostra aviso e não encerra o login dele depois de 7 dias.`;
+        return `O Google pede que cada pessoa crie a própria conexão, chamada cliente, para um app como o Infinitary. Leva cerca de dois minutos em uma única página do Google, e só a sua conta do Google pode usá-lo.`;
       case "zh-Hans":
-        return `Infinitary 通过你在自己的 Google Cloud 项目中以 Google 个人模式创建的客户端访问 Gmail、日历和云端硬盘。Google 不会审核它，不显示警告，也不会在 7 天后结束它的登录。`;
+        return `Google 要求每个人为 Infinitary 这样的应用创建自己的连接，称为客户端。在一个 Google 页面上大约两分钟即可完成，而且只有你的 Google 账号能使用它。`;
       case "zh-Hant":
-        return `Infinitary 透過你在自己的 Google Cloud 專案中以 Google 個人模式建立的用戶端存取 Gmail、日曆和雲端硬碟。Google 不會審核它，不顯示警告，也不會在 7 天後結束它的登入。`;
+        return `Google 要求每個人為 Infinitary 這樣的應用程式建立自己的連線，稱為用戶端。在一個 Google 頁面上大約兩分鐘即可完成，而且只有你的 Google 帳號能使用它。`;
       case "en-XA":
-        return `[Îñƒîñîţáŕý ŕéáçĥéš Ĝɱáîļ, Çáļéñðáŕ áñð Ðŕîṽé ţĥŕöûĝĥ á çļîéñţ ýöû ɱáķé îñ ýöûŕ öŵñ Ĝööĝļé Çļöûð þŕöĵéçţ, îñ Ĝööĝļé'š Þéŕšöñáļ ɱöðé. Ĝööĝļé ðöéšñ'ţ ŕéṽîéŵ îţ, šĥöŵš ñö ŵáŕñîñĝ, áñð ðöéšñ'ţ éñð îţš šîĝñ-îñ áƒţéŕ 7 ðáýš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Ĝööĝļé ĥáš éáçĥ þéŕšöñ ɱáķé ţĥéîŕ öŵñ çöññéçţîöñ, çáļļéð á çļîéñţ, ƒöŕ áñ áþþ ļîķé Îñƒîñîţáŕý. Îţ ţáķéš áƀöûţ ţŵö ɱîñûţéš öñ öñé Ĝööĝļé þáĝé, áñð öñļý ýöûŕ Ĝööĝļé áççöûñţ çáñ ûšé îţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Infinitary reaches Gmail, Calendar and Drive through a client you make in your own Google Cloud project, in Google's Personal mode. Google doesn't review it, shows no warning, and doesn't end its sign-in after 7 days.‬`;
+        return `‮Google has each person make their own connection, called a client, for an app like Infinitary. It takes about two minutes on one Google page, and only your Google account can use it.‬`;
     }
-    return `Infinitary reaches Gmail, Calendar and Drive through a client you make in your own Google Cloud project, in Google's Personal mode. Google doesn't review it, shows no warning, and doesn't end its sign-in after 7 days.`;
+    return `Google has each person make their own connection, called a client, for an app like Infinitary. It takes about two minutes on one Google page, and only your Google account can use it.`;
   }
   function integrationsGoogleSetupOpenPage() {
     switch (currentLanguage()) {
@@ -46466,59 +46777,167 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Infinitary keeps the client's secret in Secrets on this computer. Your first mate and your crew never see it.`;
   }
+  function integrationsGoogleSetupStepContinue() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `اضغط Continue، ثم Download JSON.`;
+      case "de":
+        return `Drück Continue und dann Download JSON.`;
+      case "es":
+        return `Pulsa Continue y luego Download JSON.`;
+      case "fr":
+        return `Appuyez sur Continue, puis sur Download JSON.`;
+      case "ja":
+        return `Continue を押してから、Download JSON を押します。`;
+      case "ko":
+        return `Continue를 누른 뒤 Download JSON을 누르세요.`;
+      case "pt-BR":
+        return `Toque em Continue e depois em Download JSON.`;
+      case "zh-Hans":
+        return `按 Continue，然后按 Download JSON。`;
+      case "zh-Hant":
+        return `按 Continue，然後按 Download JSON。`;
+      case "en-XA":
+        return `[Þŕéšš Çöñţîñûé, ţĥéñ Ðöŵñļöáð ĴŠÖÑ. ~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Press Continue, then Download JSON.‬`;
+    }
+    return `Press Continue, then Download JSON.`;
+  }
   function integrationsGoogleSetupStepFile() {
     switch (currentLanguage()) {
       case "ar":
-        return `نزّل ملف العميل الذي تعرضه Google بزر Download JSON، ثم أفلته هنا أو اختره أو الصق محتواه.`;
+        return `أفلت هنا الملف الذي نزّلته Google، أو اختره، أو الصق محتواه.`;
       case "de":
-        return `Lade die Client-Datei, die Google zeigt, mit Download JSON herunter. Lege sie dann hier ab, wähle sie aus oder füge ihren Inhalt ein.`;
+        return `Leg die Datei, die Google heruntergeladen hat, hier ab, wähl sie aus oder füge ihren Inhalt ein.`;
       case "es":
-        return `Descarga con Download JSON el archivo de cliente que muestra Google y luego suéltalo aquí, elígelo o pega su contenido.`;
+        return `Suelta aquí el archivo que descargó Google, elígelo o pega su contenido.`;
       case "fr":
-        return `Téléchargez avec Download JSON le fichier de client que Google affiche, puis déposez-le ici, choisissez-le ou collez son contenu.`;
+        return `Déposez ici le fichier que Google a téléchargé, choisissez-le ou collez son contenu.`;
       case "ja":
-        return `Google に表示されるクライアント ファイルを Download JSON でダウンロードし、ここにドロップするか、選択するか、中身を貼り付けてください。`;
+        return `Google がダウンロードしたファイルをここにドロップするか、選択するか、中身を貼り付けてください。`;
       case "ko":
-        return `Google에 표시되는 클라이언트 파일을 Download JSON으로 내려받은 뒤 여기에 놓거나, 선택하거나, 내용을 붙여넣으세요.`;
+        return `Google이 내려받은 파일을 여기에 놓거나, 선택하거나, 내용을 붙여넣으세요.`;
       case "pt-BR":
-        return `Baixe com Download JSON o arquivo de cliente que o Google mostra e depois solte-o aqui, escolha-o ou cole o conteúdo dele.`;
+        return `Solte aqui o arquivo que o Google baixou, escolha-o ou cole o conteúdo dele.`;
       case "zh-Hans":
-        return `用 Download JSON 下载 Google 显示的客户端文件，然后拖到这里、选择它，或粘贴它的内容。`;
+        return `把 Google 下载的文件拖到这里、选择它，或粘贴它的内容。`;
       case "zh-Hant":
-        return `用 Download JSON 下載 Google 顯示的用戶端檔案，然後拖到這裡、選擇它，或貼上它的內容。`;
+        return `把 Google 下載的檔案拖到這裡、選擇它，或貼上它的內容。`;
       case "en-XA":
-        return `[Ðöŵñļöáð ţĥé çļîéñţ ƒîļé Ĝööĝļé šĥöŵš ŵîţĥ Ðöŵñļöáð ĴŠÖÑ, ţĥéñ ðŕöþ îţ ĥéŕé, çĥööšé îţ, öŕ þášţé ŵĥáţ îţ ĥöļðš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Ðŕöþ ţĥé ƒîļé Ĝööĝļé ðöŵñļöáðéð ĥéŕé, çĥööšé îţ, öŕ þášţé ŵĥáţ îţ ĥöļðš. ~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Download the client file Google shows with Download JSON, then drop it here, choose it, or paste what it holds.‬`;
+        return `‮Drop the file Google downloaded here, choose it, or paste what it holds.‬`;
     }
-    return `Download the client file Google shows with Download JSON, then drop it here, choose it, or paste what it holds.`;
+    return `Drop the file Google downloaded here, choose it, or paste what it holds.`;
+  }
+  function integrationsGoogleSetupStepLeave() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `اترك كل ما عدا ذلك كما هو.`;
+      case "de":
+        return `Lass alles andere, wie es ist.`;
+      case "es":
+        return `Deja todo lo demás como está.`;
+      case "fr":
+        return `Laissez tout le reste tel quel.`;
+      case "ja":
+        return `ほかはそのままにしてください。`;
+      case "ko":
+        return `나머지는 그대로 두세요.`;
+      case "pt-BR":
+        return `Deixe todo o resto como está.`;
+      case "zh-Hans":
+        return `其他都保持原样。`;
+      case "zh-Hant":
+        return `其他都保持原樣。`;
+      case "en-XA":
+        return `[Ļéáṽé éṽéŕýţĥîñĝ éļšé áš îţ îš. ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Leave everything else as it is.‬`;
+    }
+    return `Leave everything else as it is.`;
+  }
+  function integrationsGoogleSetupStepName() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `اكتب أي اسم، مثل Infinitary.`;
+      case "de":
+        return `Gib einen beliebigen Namen ein, zum Beispiel Infinitary.`;
+      case "es":
+        return `Escribe cualquier nombre, por ejemplo Infinitary.`;
+      case "fr":
+        return `Saisissez un nom quelconque, par exemple Infinitary.`;
+      case "ja":
+        return `Infinitary など、好きな名前を入力します。`;
+      case "ko":
+        return `Infinitary처럼 아무 이름이나 입력하세요.`;
+      case "pt-BR":
+        return `Digite qualquer nome, como Infinitary.`;
+      case "zh-Hans":
+        return `输入任意名称，例如 Infinitary。`;
+      case "zh-Hant":
+        return `輸入任意名稱，例如 Infinitary。`;
+      case "en-XA":
+        return `[Ţýþé áñý ñáɱé, šûçĥ áš Îñƒîñîţáŕý. ~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Type any name, such as Infinitary.‬`;
+    }
+    return `Type any name, such as Infinitary.`;
   }
   function integrationsGoogleSetupStepPage() {
     switch (currentLanguage()) {
       case "ar":
-        return `افتح صفحة Google وسجّل الدخول بحساب Google الذي ستربطه. سمِّ المشروع، وحدّد «Use this client for an AI-powered agent»، وفعّل خدمات MCP الخاصة بـ Gmail والتقويم وDrive والمستندات وجداول البيانات. ثم اقبل سياسة Google، واضغط Continue.`;
+        return `اضغط «فتح صفحة Google» وسجّل الدخول بحساب Google الذي ستربطه. تملأ Google الصفحة. افعل هناك ثلاثة أشياء:`;
       case "de":
-        return `Öffne Googles Seite und melde dich mit dem Google-Konto an, das du verbinden willst. Gib dem Projekt einen Namen, setz das Häkchen bei „Use this client for an AI-powered agent“ und schalt die MCP-Dienste für Gmail, Kalender, Drive, Docs und Tabellen ein. Akzeptiere dann Googles Richtlinie und drücke Continue.`;
+        return `Drück „Googles Seite öffnen“ und melde dich mit dem Google-Konto an, das du verbinden willst. Google füllt die Seite aus. Dort tust du drei Dinge:`;
       case "es":
-        return `Abre la página de Google e inicia sesión con la cuenta de Google que vas a conectar. Ponle nombre al proyecto, marca «Use this client for an AI-powered agent» y activa los servicios MCP de Gmail, Calendar, Drive, Documentos y Hojas de cálculo. Luego acepta la política de Google y pulsa Continue.`;
+        return `Pulsa Abrir la página de Google e inicia sesión con la cuenta de Google que vas a conectar. Google rellena la página. Haz tres cosas allí:`;
       case "fr":
-        return `Ouvrez la page de Google et connectez-vous avec le compte Google que vous allez relier. Nommez le projet, cochez « Use this client for an AI-powered agent » et activez les services MCP de Gmail, Agenda, Drive, Docs et Sheets. Acceptez ensuite la règle de Google et appuyez sur Continue.`;
+        return `Appuyez sur Ouvrir la page de Google et connectez-vous avec le compte Google que vous allez relier. Google remplit la page. Faites-y trois choses :`;
       case "ja":
-        return `Google のページを開き、接続する Google アカウントでサインインします。プロジェクトに名前を付け、「Use this client for an AI-powered agent」にチェックを入れて、Gmail、カレンダー、ドライブ、ドキュメント、スプレッドシートの MCP サービスをオンにします。そのあと、Google のポリシーに同意して Continue を押します。`;
+        return `「Google のページを開く」を押し、接続する Google アカウントでサインインします。ページは Google が入力します。そこで次の 3 つを行います。`;
       case "ko":
-        return `Google 페이지를 열고 연결할 Google 계정으로 로그인하세요. 프로젝트 이름을 정하고, “Use this client for an AI-powered agent”에 체크하고, Gmail, 캘린더, 드라이브, 문서, 스프레드시트 MCP 서비스를 켜세요. 그런 다음 Google의 정책에 동의하고 Continue를 누르세요.`;
+        return `Google 페이지 열기를 누르고 연결할 Google 계정으로 로그인하세요. Google이 페이지를 채워 줘요. 거기서 세 가지를 하세요.`;
       case "pt-BR":
-        return `Abra a página do Google e faça login com a conta do Google que você vai conectar. Dê um nome ao projeto, marque “Use this client for an AI-powered agent” e ative os serviços MCP de Gmail, Agenda, Drive, Documentos e Planilhas. Depois aceite a política do Google e pressione Continue.`;
+        return `Toque em Abrir a página do Google e faça login com a conta do Google que você vai conectar. O Google preenche a página. Faça três coisas lá:`;
       case "zh-Hans":
-        return `打开 Google 的页面，用你要连接的 Google 账户登录。为项目命名，勾选“Use this client for an AI-powered agent”，并开启 Gmail、日历、云端硬盘、文档和表格的 MCP 服务。然后接受 Google 的政策，按 Continue。`;
+        return `按“打开 Google 的页面”，用你要连接的 Google 账号登录。Google 会填好页面。你在那里做三件事：`;
       case "zh-Hant":
-        return `開啟 Google 的頁面，用你要連接的 Google 帳號登入。為專案命名，勾選「Use this client for an AI-powered agent」，並開啟 Gmail、日曆、雲端硬碟、文件和試算表的 MCP 服務。然後接受 Google 的政策，按 Continue。`;
+        return `按「開啟 Google 的頁面」，用你要連接的 Google 帳號登入。Google 會填好頁面。你在那裡做三件事：`;
       case "en-XA":
-        return `[Öþéñ Ĝööĝļé'š þáĝé áñð šîĝñ îñ ŵîţĥ ţĥé Ĝööĝļé áççöûñţ ýöû'ļļ çöññéçţ. Ñáɱé ţĥé þŕöĵéçţ, ţîçķ “Ûšé ţĥîš çļîéñţ ƒöŕ áñ ÅÎ-þöŵéŕéð áĝéñţ” áñð ţûŕñ öñ ţĥé Ĝɱáîļ, Çáļéñðáŕ, Ðŕîṽé, Ðöçš áñð Šĥééţš ṀÇÞ šéŕṽîçéš. Ţĥéñ áççéþţ Ĝööĝļé'š þöļîçý áñð þŕéšš Çöñţîñûé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Þŕéšš Öþéñ Ĝööĝļé'š þáĝé áñð šîĝñ îñ ŵîţĥ ţĥé Ĝööĝļé áççöûñţ ýöû'ļļ çöññéçţ. Ĝööĝļé ƒîļļš ţĥé þáĝé îñ. Ðö ţĥŕéé ţĥîñĝš ţĥéŕé: ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Open Google's page and sign in with the Google account you'll connect. Name the project, tick “Use this client for an AI-powered agent” and turn on the Gmail, Calendar, Drive, Docs and Sheets MCP services. Then accept Google's policy and press Continue.‬`;
+        return `‮Press Open Google's page and sign in with the Google account you'll connect. Google fills the page in. Do three things there:‬`;
     }
-    return `Open Google's page and sign in with the Google account you'll connect. Name the project, tick “Use this client for an AI-powered agent” and turn on the Gmail, Calendar, Drive, Docs and Sheets MCP services. Then accept Google's policy and press Continue.`;
+    return `Press Open Google's page and sign in with the Google account you'll connect. Google fills the page in. Do three things there:`;
+  }
+  function integrationsGoogleSetupStepPolicy() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `حدّد «I agree to the Google API Services: User Data Policy.»`;
+      case "de":
+        return `Setz das Häkchen bei „I agree to the Google API Services: User Data Policy.”`;
+      case "es":
+        return `Marca “I agree to the Google API Services: User Data Policy.”`;
+      case "fr":
+        return `Cochez « I agree to the Google API Services: User Data Policy. »`;
+      case "ja":
+        return `「I agree to the Google API Services: User Data Policy.」にチェックを入れます。`;
+      case "ko":
+        return `“I agree to the Google API Services: User Data Policy.”를 체크하세요.`;
+      case "pt-BR":
+        return `Marque “I agree to the Google API Services: User Data Policy.”`;
+      case "zh-Hans":
+        return `勾选“I agree to the Google API Services: User Data Policy.”`;
+      case "zh-Hant":
+        return `勾選「I agree to the Google API Services: User Data Policy.」`;
+      case "en-XA":
+        return `[Ţîçķ “Î áĝŕéé ţö ţĥé Ĝööĝļé ÅÞÎ Šéŕṽîçéš: Ûšéŕ Ðáţá Þöļîçý.” ~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Tick “I agree to the Google API Services: User Data Policy.”‬`;
+    }
+    return `Tick “I agree to the Google API Services: User Data Policy.”`;
   }
   function integrationsGoogleSetupTitle() {
     switch (currentLanguage()) {
@@ -46550,29 +46969,29 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function integrationsGoogleSignInHint() {
     switch (currentLanguage()) {
       case "ar":
-        return `سجّل الدخول بحساب Google الذي أنشأ عميلك: فهو لا يخدم إلا ذلك الحساب.`;
+        return `في صفحة Google، اختر الحساب الذي أنشأ عميلك، واضغط Select all، ثم Continue.`;
       case "de":
-        return `Melde dich mit dem Google-Konto an, das deinen Client erstellt hat: Er dient nur diesem Konto.`;
+        return `Wähl auf Googles Seite das Konto, das deinen Client erstellt hat, drück Select all und dann Continue.`;
       case "es":
-        return `Inicia sesión con la cuenta de Google que creó tu cliente: solo sirve para esa cuenta.`;
+        return `En la página de Google, elige la cuenta que creó tu cliente, pulsa Select all y luego Continue.`;
       case "fr":
-        return `Connectez-vous avec le compte Google qui a créé votre client : il ne sert que ce compte.`;
+        return `Sur la page de Google, choisissez le compte qui a créé votre client, appuyez sur Select all, puis sur Continue.`;
       case "ja":
-        return `クライアントを作成した Google アカウントでサインインしてください。そのアカウントでしか使えません。`;
+        return `Google のページで、クライアントを作成したアカウントを選び、Select all を押してから Continue を押してください。`;
       case "ko":
-        return `클라이언트를 만든 Google 계정으로 로그인하세요. 그 계정에서만 쓸 수 있습니다.`;
+        return `Google 페이지에서 클라이언트를 만든 계정을 고르고 Select all을 누른 뒤 Continue를 누르세요.`;
       case "pt-BR":
-        return `Faça login com a conta do Google que criou seu cliente: ele só atende essa conta.`;
+        return `Na página do Google, escolha a conta que criou seu cliente, toque em Select all e depois em Continue.`;
       case "zh-Hans":
-        return `请用创建客户端的 Google 账号登录：它只为该账号服务。`;
+        return `在 Google 的页面上，选择创建你客户端的账号，按 Select all，然后按 Continue。`;
       case "zh-Hant":
-        return `請用建立用戶端的 Google 帳戶登入：它只為該帳戶服務。`;
+        return `在 Google 的頁面上，選擇建立你用戶端的帳號，按 Select all，然後按 Continue。`;
       case "en-XA":
-        return `[Šîĝñ îñ ŵîţĥ ţĥé Ĝööĝļé áççöûñţ ţĥáţ ɱáðé ýöûŕ çļîéñţ: îţ šéŕṽéš öñļý ţĥáţ áççöûñţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Öñ Ĝööĝļé'š þáĝé, çĥööšé ţĥé áççöûñţ ţĥáţ ɱáðé ýöûŕ çļîéñţ, þŕéšš Šéļéçţ áļļ, ţĥéñ Çöñţîñûé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Sign in with the Google account that made your client: it serves only that account.‬`;
+        return `‮On Google's page, choose the account that made your client, press Select all, then Continue.‬`;
     }
-    return `Sign in with the Google account that made your client: it serves only that account.`;
+    return `On Google's page, choose the account that made your client, press Select all, then Continue.`;
   }
   function integrationsGoogleStopped() {
     switch (currentLanguage()) {
@@ -46684,6 +47103,115 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `This client isn't in Personal mode, so Google ends its sign-in ${date2}. Set up a client in Personal mode to keep Google connected.`;
   }
+  function integrationsGoogleTurnOn(input2) {
+    const services = input2.services;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تفعيل ${services}`;
+      case "de":
+        return `${services} einschalten`;
+      case "es":
+        return `Activar ${services}`;
+      case "fr":
+        return `Activer ${services}`;
+      case "ja":
+        return `${services} をオンにする`;
+      case "ko":
+        return `${services} 켜기`;
+      case "pt-BR":
+        return `Ativar ${services}`;
+      case "zh-Hans":
+        return `开启${services}`;
+      case "zh-Hant":
+        return `開啟${services}`;
+      case "en-XA":
+        return `[Ţûŕñ öñ ${services} ~~~]`;
+      case "ar-XB":
+        return `‮Turn on ‬${services}`;
+    }
+    return `Turn on ${services}`;
+  }
+  function integrationsGoogleTurnOnAll() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تفعيل خدمات Google`;
+      case "de":
+        return `Googles Dienste einschalten`;
+      case "es":
+        return `Activar los servicios de Google`;
+      case "fr":
+        return `Activer les services de Google`;
+      case "ja":
+        return `Google のサービスをオンにする`;
+      case "ko":
+        return `Google 서비스 켜기`;
+      case "pt-BR":
+        return `Ativar os serviços do Google`;
+      case "zh-Hans":
+        return `开启 Google 的服务`;
+      case "zh-Hant":
+        return `開啟 Google 的服務`;
+      case "en-XA":
+        return `[Ţûŕñ öñ Ĝööĝļé'š šéŕṽîçéš ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Turn on Google's services‬`;
+    }
+    return `Turn on Google's services`;
+  }
+  function integrationsGoogleTurnOnCloud() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `التفعيل في Google Cloud`;
+      case "de":
+        return `In Google Cloud einschalten`;
+      case "es":
+        return `Activar en Google Cloud`;
+      case "fr":
+        return `Activer dans Google Cloud`;
+      case "ja":
+        return `Google Cloud でオンにする`;
+      case "ko":
+        return `Google Cloud에서 켜기`;
+      case "pt-BR":
+        return `Ativar no Google Cloud`;
+      case "zh-Hans":
+        return `在 Google Cloud 中开启`;
+      case "zh-Hant":
+        return `在 Google Cloud 中開啟`;
+      case "en-XA":
+        return `[Ţûŕñ öñ îñ Ĝööĝļé Çļöûð ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Turn on in Google Cloud‬`;
+    }
+    return `Turn on in Google Cloud`;
+  }
+  function integrationsGoogleTurnOnSteps() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `اضغط «التفعيل في Google Cloud»، ثم Next وEnable في صفحة Google. يتحقق Infinitary مجددًا عند عودتك.`;
+      case "de":
+        return `Drück „In Google Cloud einschalten“ und dann auf Googles Seite Next und Enable. Infinitary prüft erneut, wenn du zurückkommst.`;
+      case "es":
+        return `Pulsa Activar en Google Cloud y luego Next y Enable en la página de Google. Infinitary vuelve a comprobarlo cuando regresas.`;
+      case "fr":
+        return `Appuyez sur Activer dans Google Cloud, puis sur Next et Enable sur la page de Google. Infinitary vérifie de nouveau à votre retour.`;
+      case "ja":
+        return `「Google Cloud でオンにする」を押し、Google のページで Next、Enable の順に押してください。戻ってくると Infinitary がもう一度確認します。`;
+      case "ko":
+        return `Google Cloud에서 켜기를 누른 뒤 Google 페이지에서 Next와 Enable을 누르세요. 돌아오면 Infinitary가 다시 확인해요.`;
+      case "pt-BR":
+        return `Toque em Ativar no Google Cloud e depois em Next e Enable na página do Google. O Infinitary verifica de novo quando você voltar.`;
+      case "zh-Hans":
+        return `按“在 Google Cloud 中开启”，然后在 Google 的页面上按 Next 和 Enable。你回来时，Infinitary 会再次检查。`;
+      case "zh-Hant":
+        return `按「在 Google Cloud 中開啟」，然後在 Google 的頁面上按 Next 和 Enable。你回來時，Infinitary 會再次檢查。`;
+      case "en-XA":
+        return `[Þŕéšš Ţûŕñ öñ îñ Ĝööĝļé Çļöûð, ţĥéñ Ñéẋţ áñð Éñáƀļé öñ Ĝööĝļé'š þáĝé. Îñƒîñîţáŕý çĥéçķš áĝáîñ ŵĥéñ ýöû çöɱé ƀáçķ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Press Turn on in Google Cloud, then Next and Enable on Google's page. Infinitary checks again when you come back.‬`;
+    }
+    return `Press Turn on in Google Cloud, then Next and Enable on Google's page. Infinitary checks again when you come back.`;
+  }
   function integrationsGoogleWithoutDrive() {
     switch (currentLanguage()) {
       case "ar":
@@ -46714,29 +47242,29 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function integrationsGoogleWithoutDriveDetail() {
     switch (currentLanguage()) {
       case "ar":
-        return `لا يشمل تسجيل دخولك إلى Google كلًّا من Drive والمستندات وجداول البيانات. يواصل Gmail والتقويم العمل. لإضافتها، سجّل الدخول مجددًا واترك Drive محددًا في صفحة Google.`;
+        return `لا يشمل تسجيل دخولك إلى Google كلًّا من Drive والمستندات وجداول البيانات. يواصل Gmail والتقويم العمل. لإضافتها، سجّل الدخول مجددًا واضغط Select all في صفحة Google.`;
       case "de":
-        return `Deine Google-Anmeldung lässt Drive, Docs und Tabellen aus. Gmail und Kalender funktionieren weiter. Um sie hinzuzufügen, melde dich erneut an und lass auf der Seite von Google das Häkchen bei Drive gesetzt.`;
+        return `Deine Google-Anmeldung lässt Drive, Docs und Tabellen aus. Gmail und Kalender funktionieren weiter. Um sie hinzuzufügen, melde dich erneut an und drück auf Googles Seite Select all.`;
       case "es":
-        return `Tu inicio de sesión de Google deja fuera Drive, Documentos y Hojas de cálculo. Gmail y Calendar siguen funcionando. Para añadirlos, vuelve a iniciar sesión y deja Drive marcado en la página de Google.`;
+        return `Tu inicio de sesión de Google deja fuera Drive, Documentos y Hojas de cálculo. Gmail y Calendar siguen funcionando. Para añadirlos, vuelve a iniciar sesión y pulsa Select all en la página de Google.`;
       case "fr":
-        return `Votre connexion Google laisse de côté Drive, Docs et Sheets. Gmail et Agenda continuent de fonctionner. Pour les ajouter, reconnectez-vous et laissez Drive coché sur la page de Google.`;
+        return `Votre connexion Google laisse de côté Drive, Docs et Sheets. Gmail et Agenda continuent de fonctionner. Pour les ajouter, reconnectez-vous et appuyez sur Select all sur la page de Google.`;
       case "ja":
-        return `Google のサインインにドライブ、ドキュメント、スプレッドシートが含まれていません。Gmail とカレンダーはそのまま使えます。追加するには、もう一度サインインし、Google のページでドライブにチェックを入れたままにしてください。`;
+        return `Google のサインインにドライブ、ドキュメント、スプレッドシートが含まれていません。Gmail とカレンダーはそのまま使えます。追加するには、もう一度サインインし、Google のページで Select all を押してください。`;
       case "ko":
-        return `Google 로그인에 드라이브, 문서, 스프레드시트가 빠져 있어요. Gmail과 캘린더는 계속 작동해요. 추가하려면 다시 로그인하고 Google 페이지에서 드라이브를 체크한 채로 두세요.`;
+        return `Google 로그인에 드라이브, 문서, 스프레드시트가 빠져 있어요. Gmail과 캘린더는 계속 작동해요. 추가하려면 다시 로그인하고 Google 페이지에서 Select all을 누르세요.`;
       case "pt-BR":
-        return `Seu login do Google deixa de fora o Drive, o Documentos e o Planilhas. O Gmail e a Agenda continuam funcionando. Para adicioná-los, faça login de novo e deixe o Drive marcado na página do Google.`;
+        return `Seu login do Google deixa de fora o Drive, o Documentos e o Planilhas. O Gmail e a Agenda continuam funcionando. Para adicioná-los, faça login de novo e toque em Select all na página do Google.`;
       case "zh-Hans":
-        return `你的 Google 登录未包含云端硬盘、文档和表格。Gmail 和日历照常可用。要添加它们，请重新登录，并在 Google 的页面上保持勾选云端硬盘。`;
+        return `你的 Google 登录未包含云端硬盘、文档和表格。Gmail 和日历照常可用。要添加它们，请重新登录，并在 Google 的页面上按 Select all。`;
       case "zh-Hant":
-        return `你的 Google 登入未包含雲端硬碟、文件和試算表。Gmail 和日曆照常可用。若要新增，請重新登入，並在 Google 的頁面上保持勾選雲端硬碟。`;
+        return `你的 Google 登入未包含雲端硬碟、文件和試算表。Gmail 和日曆照常可用。若要新增，請重新登入，並在 Google 的頁面上按 Select all。`;
       case "en-XA":
-        return `[Ýöûŕ Ĝööĝļé šîĝñ-îñ ļéáṽéš öûţ Ðŕîṽé, Ðöçš áñð Šĥééţš. Ĝɱáîļ áñð Çáļéñðáŕ ķééþ ŵöŕķîñĝ. Ţö áðð ţĥéɱ, šîĝñ îñ áĝáîñ áñð ļéáṽé Ðŕîṽé ţîçķéð öñ Ĝööĝļé'š þáĝé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Ýöûŕ Ĝööĝļé šîĝñ-îñ ļéáṽéš öûţ Ðŕîṽé, Ðöçš áñð Šĥééţš. Ĝɱáîļ áñð Çáļéñðáŕ ķééþ ŵöŕķîñĝ. Ţö áðð ţĥéɱ, šîĝñ îñ áĝáîñ áñð þŕéšš Šéļéçţ áļļ öñ Ĝööĝļé'š þáĝé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Your Google sign-in leaves out Drive, Docs and Sheets. Gmail and Calendar keep working. To add them, sign in again and leave Drive ticked on Google's page.‬`;
+        return `‮Your Google sign-in leaves out Drive, Docs and Sheets. Gmail and Calendar keep working. To add them, sign in again and press Select all on Google's page.‬`;
     }
-    return `Your Google sign-in leaves out Drive, Docs and Sheets. Gmail and Calendar keep working. To add them, sign in again and leave Drive ticked on Google's page.`;
+    return `Your Google sign-in leaves out Drive, Docs and Sheets. Gmail and Calendar keep working. To add them, sign in again and press Select all on Google's page.`;
   }
   function integrationsMcpAdd(input2) {
     const name = input2.name;
@@ -124563,22 +125091,26 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     integrationsConnectOfferNotNow,
     integrationsConnectOfferOpen,
     integrationsConnectOfferTitle,
+    integrationsGoogleAgentOn,
     integrationsGoogleAgentRefused,
     integrationsGoogleAgentRefusedDetail,
+    integrationsGoogleChecking,
     integrationsGoogleClientFileIncomplete,
     integrationsGoogleClientFileNotJson,
     integrationsGoogleClientFileWeb,
     integrationsGoogleExchangeOperation,
     integrationsGoogleExchangeReason,
     integrationsGoogleExchangeResult,
+    integrationsGoogleNotOnYet,
     integrationsGoogleOpenCloud,
     integrationsGoogleServiceCalendar,
     integrationsGoogleServiceDocs,
     integrationsGoogleServiceDrive,
     integrationsGoogleServiceGmail,
-    integrationsGoogleServiceOff,
     integrationsGoogleServiceOffDetail,
     integrationsGoogleServiceSheets,
+    integrationsGoogleServiceWorks,
+    integrationsGoogleServicesOn,
     integrationsGoogleSetUp,
     integrationsGoogleSetUpAgain,
     integrationsGoogleSetUpFirst,
@@ -124591,14 +125123,22 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     integrationsGoogleSetupLead,
     integrationsGoogleSetupOpenPage,
     integrationsGoogleSetupStays,
+    integrationsGoogleSetupStepContinue,
     integrationsGoogleSetupStepFile,
+    integrationsGoogleSetupStepLeave,
+    integrationsGoogleSetupStepName,
     integrationsGoogleSetupStepPage,
+    integrationsGoogleSetupStepPolicy,
     integrationsGoogleSetupTitle,
     integrationsGoogleSignInHint,
     integrationsGoogleStopped,
     integrationsGoogleStoppedDetail,
     integrationsGoogleStops,
     integrationsGoogleStopsDetail,
+    integrationsGoogleTurnOn,
+    integrationsGoogleTurnOnAll,
+    integrationsGoogleTurnOnCloud,
+    integrationsGoogleTurnOnSteps,
     integrationsGoogleWithoutDrive,
     integrationsGoogleWithoutDriveDetail,
     integrationsMcpAdd,
@@ -128535,22 +129075,26 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "integrationsConnectOfferNotNow": [],
     "integrationsConnectOfferOpen": ["name"],
     "integrationsConnectOfferTitle": ["name"],
+    "integrationsGoogleAgentOn": [],
     "integrationsGoogleAgentRefused": [],
     "integrationsGoogleAgentRefusedDetail": [],
+    "integrationsGoogleChecking": [],
     "integrationsGoogleClientFileIncomplete": [],
     "integrationsGoogleClientFileNotJson": [],
     "integrationsGoogleClientFileWeb": [],
     "integrationsGoogleExchangeOperation": [],
     "integrationsGoogleExchangeReason": [],
     "integrationsGoogleExchangeResult": [],
+    "integrationsGoogleNotOnYet": ["count"],
     "integrationsGoogleOpenCloud": [],
     "integrationsGoogleServiceCalendar": [],
     "integrationsGoogleServiceDocs": [],
     "integrationsGoogleServiceDrive": [],
     "integrationsGoogleServiceGmail": [],
-    "integrationsGoogleServiceOff": [],
     "integrationsGoogleServiceOffDetail": ["count", "services"],
     "integrationsGoogleServiceSheets": [],
+    "integrationsGoogleServiceWorks": ["count", "services"],
+    "integrationsGoogleServicesOn": ["count", "services"],
     "integrationsGoogleSetUp": [],
     "integrationsGoogleSetUpAgain": [],
     "integrationsGoogleSetUpFirst": [],
@@ -128563,14 +129107,22 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "integrationsGoogleSetupLead": [],
     "integrationsGoogleSetupOpenPage": [],
     "integrationsGoogleSetupStays": [],
+    "integrationsGoogleSetupStepContinue": [],
     "integrationsGoogleSetupStepFile": [],
+    "integrationsGoogleSetupStepLeave": [],
+    "integrationsGoogleSetupStepName": [],
     "integrationsGoogleSetupStepPage": [],
+    "integrationsGoogleSetupStepPolicy": [],
     "integrationsGoogleSetupTitle": [],
     "integrationsGoogleSignInHint": [],
     "integrationsGoogleStopped": [],
     "integrationsGoogleStoppedDetail": [],
     "integrationsGoogleStops": ["date"],
     "integrationsGoogleStopsDetail": ["date"],
+    "integrationsGoogleTurnOn": ["services"],
+    "integrationsGoogleTurnOnAll": [],
+    "integrationsGoogleTurnOnCloud": [],
+    "integrationsGoogleTurnOnSteps": [],
     "integrationsGoogleWithoutDrive": [],
     "integrationsGoogleWithoutDriveDetail": [],
     "integrationsMcpAdd": ["name"],

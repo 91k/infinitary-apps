@@ -113,6 +113,7 @@ export function mergeRuleWords(type: string): string | undefined {
 const NOT_MERGE_RULES = new Set([
   "creation",
   "deletion",
+  "repository_delete",
   "non_fast_forward",
   "branch_name_pattern",
   "tag_name_pattern",

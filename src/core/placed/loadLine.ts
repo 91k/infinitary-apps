@@ -135,6 +135,14 @@ export class LoadLine {
   private cpuSequence = -Infinity;
   private readonly retiredEpochs = new Set<string>();
   private measuredMemory = new Map<string, number>();
+  /** Whether the newest sampled reading came with a process table to measure groups by. */
+  private memoryMeasured = false;
+  /**
+   * Memory counted as used outside every held group, read when each running run was
+   * first seen running with a measured table. Insertion order is admission order.
+   * Never restored: a run restored after a restart starts its baseline at its first reading.
+   */
+  private readonly baselines = new Map<string, number>();
   /** Running holds whose admitted program has exited while other group members live on. */
   private exited = new Set<string>();
   private readonly journaledExits = new Set<string>();
@@ -266,6 +274,7 @@ export class LoadLine {
         }
       }
       this.measuredMemory.clear();
+      this.memoryMeasured = !!processes && observation.status === "sampled";
       if (processes && observation.status === "sampled") {
         const owners = new Map(
           processes.flatMap((row) => {
@@ -567,6 +576,21 @@ export class LoadLine {
       : Math.max(0, Math.floor(total - memoryMarginBytes(total)));
   }
 
+  /**
+   * Memory counted as used less every held group's measured resident memory, from a
+   * fresh reading with a process table. Without the table a group's own memory cannot
+   * be told from memory outside it, so there is no figure.
+   */
+  private outsideUsed(): number | undefined {
+    const current = this.observation();
+    if (!current || !this.memoryMeasured) return undefined;
+    const used = memoryUsedBytes(current.value.memory);
+    if (used === undefined) return undefined;
+    let resident = 0;
+    for (const bytes of this.measuredMemory.values()) resident += bytes;
+    return used - resident;
+  }
+
   private capacity(): LoadDemand | null {
     const current = this.observation();
     if (!current) return null;
@@ -604,8 +628,10 @@ export class LoadLine {
     }
     this.markFront();
     const remaining = this.capacity();
+    const outside = this.outsideUsed();
     let running = 0;
     if (remaining) {
+      const unused = new Map<string, number>();
       for (const held of this.held) {
         if (held.state !== "running") continue;
         // Its program has exited: what its surviving processes use is already in
@@ -620,6 +646,20 @@ export class LoadLine {
         // An unmeasured group reserves its declaration with nothing added back.
         const resident = this.measuredMemory.get(held.id) ?? 0;
         remaining.memoryBytes += resident - Math.max(held.demand.memoryBytes, resident);
+        unused.set(held.id, Math.max(0, held.demand.memoryBytes - resident));
+      }
+      // Memory a run uses outside its group, such as a model server's or GPU-only buffers,
+      // is in the reading but not in its resident memory, so the line above charged it
+      // once as used and again inside the declaration (INF-7518). Growth in that outside
+      // memory since a run's admission is credited back up to its unused declaration,
+      // newest run first, so no growth is credited twice and none from before its start.
+      if (outside !== undefined) {
+        let credited = 0;
+        for (const [id, baseline] of [...this.baselines].reverse()) {
+          const credit = Math.min(unused.get(id) ?? 0, Math.max(0, outside - baseline - credited));
+          credited += credit;
+        }
+        remaining.memoryBytes += credited;
       }
     }
     // With nothing running, the front run's memory ask is judged against installed
@@ -694,6 +734,10 @@ export class LoadLine {
       return { ...held, state: "running" };
     });
     this.commit(next);
+    if (outside !== undefined)
+      for (const held of this.held)
+        if (held.state === "running" && !this.baselines.has(held.id))
+          this.baselines.set(held.id, outside);
     this.markFront();
     this.blocked = blocked;
     this.room = room;
@@ -722,6 +766,7 @@ export class LoadLine {
       this.covered.delete(held.id);
       this.exited.delete(held.id);
       this.journaledExits.delete(held.id);
+      this.baselines.delete(held.id);
       this.journal({
         event: "release",
         taskId: held.taskId,

@@ -438,15 +438,18 @@ export function fixWaits(record: BatchRecord): boolean {
 
 /**
  * The changes the next combine carries, in order. A new batch takes the
- * whole line. An open batch combines its own members again; `line` adds
- * every change waiting behind them, as a held batch's answer does (a fix
- * joining, Try again, a send-back): the declared fixes first, so the change
- * that ends the hold sits right behind the members, then the rest of the
- * line in approval order.
+ * whole line. An open batch combines its own members again. A held batch's
+ * answer (a fix joining, Try again, a send-back) is `fixes`: the members and
+ * the approved declared fixes behind them, and nothing else from the line,
+ * which forms the next batch (the captain's pick on INF-7598's card). `line`
+ * adds every change waiting behind the members, for an open batch whose
+ * every member left, so nothing held is left in it. Once a batch has held,
+ * no combine of it takes a change rebuilt on its version either: that change
+ * goes first in the next batch.
  */
 export function carried(
   record: BatchRecord,
-  join: "none" | "line" = "none",
+  join: "none" | "fixes" | "line" = "none",
   /** Whether a task closed, merged or not; absent, none has. */
   closed: (taskId: string) => boolean = () => false,
 ): BatchChange[] {
@@ -458,8 +461,9 @@ export function carried(
     return heldBase ? { ...change, heldBase } : change;
   };
   // A change rebuilt on an open batch goes right behind the changes it was built on: first
-  // in a new batch, behind the declared fixes when the line joins a held batch, and, when the
-  // open batch is combined again with those changes still in it, right behind them then too.
+  // in a new batch, behind the members when the line joins a batch every member left, and,
+  // when an open batch that never held is combined again with those changes still in it,
+  // right behind them then too.
   // A clashing version whose rebuild stands waits for the rebuilt version, in no batch.
   const line = record.line.filter((entry) => !rebuildStands(record, entry));
   const rebuilt = line.filter((entry) => entry.onBatch && !entry.fix);
@@ -477,10 +481,16 @@ export function carried(
         (member) => member.taskId === carried.taskId && member.head === carried.head,
       ),
     );
+  const fixes = line.filter((entry) => entry.fix || declarationsOf(record, entry).length > 0);
+  const everHeld = open.hold !== undefined || open.holds !== undefined;
   const joining =
     join === "line"
-      ? [...line.filter((entry) => entry.fix), ...rebuilt, ...rest]
-      : rebuilt.filter(behindOpen);
+      ? [...fixes, ...rebuilt, ...rest]
+      : join === "fixes"
+        ? fixes
+        : everHeld
+          ? []
+          : rebuilt.filter(behindOpen);
   const members = record.open.members.map(asChange);
   return [
     ...members,

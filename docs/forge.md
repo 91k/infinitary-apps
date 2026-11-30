@@ -1305,7 +1305,7 @@ A left-out change that was told reads `rebuild` in its place while that batch is
 
 A version in line whose branch builds on the version its crewmate was told to rebuild on, or on the open batch's version, is marked as built on it on the next pass (`onBatch`, `builtOnBatch`, `BatchRebuilds.markRebuilt`), read from git's history whatever repair was declared, so one whose repair came back to the captain on a new merge card goes the same way (`batchVersionIn`).
 A held batch's version is not offered: a version built on it is that batch's fix, carried from the held version, and declaring a fix drops any such mark (`markFix`).
-It goes right behind the changes that version carries: first in the next batch once the batch merges, behind its changes when they go back in line, behind the declared fixes when the line joins a held batch, and right behind them when the open batch is combined again with them still in it (`carried`).
+It goes right behind the changes that version carries: first in the next batch once the batch merges, behind its changes when they go back in line, and right behind them when an open batch that never held is combined again with them still in it (`carried`); no combine of a batch that held takes it, so it waits for the next batch.
 The combine carries it as its own difference from that version, as a held batch's fix is carried, so it goes onto the default branch after a rebase merge or onto the batch combined again (`combine`).
 It is left out again, with its reason, when a change that version carried is neither ahead of it at the same version nor merged at it, when its branch no longer holds that version, or when its own difference no longer combines.
 While the batch stays open, a version waiting behind it whose batch version carried a change that left the batch is told once to rebuild on the open batch as it is now (`LEFT_OUT_WORDS.batchChanged`).
@@ -1363,8 +1363,10 @@ The repair accounts for every failed test against every change in the batch, the
 Once it has found the cause, it fixes forward by default and chooses by what the fix touches, not by which change caused the failure.
 It fixes forward when the code under test, the code that makes the project do what a change says, is right and the fix is small: changes that meet badly, or one change that left tests, test data, a generated file, a check list, a pinned version or a comment out of date.
 It sends a change back only when that change's code under test must change, the fix needs a decision, or the fix is not small; one declaration can do both.
-`sendBack` names each change at fault by its task key, with the reason its crewmate reads, and the rest combine again with the changes that waited in line ("A change sent back").
-`fix` declares the repair's own change the batch's fix: approved on its own merge card, it joins the held batch and ends the hold, and every change waiting in line joins behind it (`carried`, `src/core/batches/line.ts`), unless the held version passed first (below).
+`sendBack` names each change at fault by its task key, with the reason its crewmate reads, and the rest combine again, with nothing from the line ("A change sent back").
+`fix` declares the repair's own change the batch's fix: approved on its own merge card, it joins the held batch and ends the hold, and the changes waiting in line stay there for the next batch (`carried`'s `fixes`, `src/core/batches/line.ts`), unless the held version passed first (below).
+Every answer to a held batch combines only its held changes, less any sent back, and its approved fixes: a fix joining, the awaited fix, checks failing again with a fix, Try again and a send-back alike, so each combine checks only what the repair answered for (the captain's pick on INF-7598's card, "Only the held changes and its fix; waiting changes go next").
+Once a batch has held, no later combine of it takes a change from the line, a change rebuilt on its version included, whether it fell behind the default branch, a member was reworded, the last look found an approval gone or its branch moved; the line forms the next batch once the held batch merges or ends, as any batch forms ("The batch gap").
 The order of approval and declaration does not matter: a change already approved and waiting in line is marked the fix as it is declared and joins on the pass the declaration starts, and one approved later is marked as it goes in line (`Batches.declareFix`, `Batches.enqueue`).
 An approval of the same version again keeps its place.
 A declaration also keeps the exact commit its task has committed as it declares: the one that task's own branch has checked out in its working copy, on this computer or the one it runs on, with nothing left to commit there, untracked files included (`BatchRecord.fixHeads`, `ChangeContext.ownCommit`).
@@ -1396,7 +1398,8 @@ Any other route, such as a pull request of its own, one against a branch it name
 A publication chooses its route first and checks the commit names once, from that route's base, so a route that merges the branch whole is never refused for a lost held version.
 The combine re-makes every member's commit, so a fix merged the ordinary way would meet the members' work as new and clash with it.
 A fix built on the default branch combines the ordinary way, and a fix whose difference no longer combines with the batch is left out with that reason.
-One declaration can give `sendBack` and `fix` together: the named changes go back as for a send-back, and the batch stays held at its version for that task's change (`OpenBatch.awaits`) until it is approved; then it is combined once, with the fix and every change waiting in line (`Batches.answer`'s `fix`, `Batches.follow`).
+One declaration can give `sendBack` and `fix` together: the named changes go back as for a send-back, and the batch stays held at its version for that task's change (`OpenBatch.awaits`) until it is approved; then it is combined once, with the remaining changes and the fix (`Batches.answer`'s `fix`, `Batches.follow`).
+A send-back that leaves no change and awaits no fix ends the batch: its pull request is closed, its branch deleted, and the line forms the next batch on a new pull request.
 While it waits, each pass still reads the batch's pull request and its comments, so a pull request merged or closed where the project lives is followed as usual, but it combines nothing, reads no checks and merges nothing, even when its checks pass on a rerun or every member has left.
 Try again ends the wait.
 Every combine of an open batch, the one that takes the awaited fix, Try again and a send-back included, reads the batch branch where the project lives first, so a push whose record was lost is combined over instead of refused every time (`Batches.moved`).
@@ -1413,8 +1416,9 @@ A run that fails keeps the hold at the batch's version, its fix's version stands
 Checks at the run's commit that then read otherwise end the failure, as they end a held version's hold.
 A run that passes waits for the fix's approval and merges nothing.
 Approved at the run's version and words once it passed, the run's commit becomes the batch's version, described again without the run's words, and merges as it is, after the same last look as any batch, and changes waiting in line stay there for the next batch (`promoted`, `src/core/batches/line.ts`).
-Approved while the run still runs, at another version or in other words, or with the pull request behind or conflicting with the default branch, the batch combines with the fix and the line as above.
-A member that left or was reworded, a hold that ended, a declared rerun that passed, another fix approved, or a batch branch moved by someone else drops the run (`trialStands`).
+Approved at the run's version and words while it still runs, the batch waits for the run: passed, it merges as above, and failed, the batch stays held as for any failed run.
+Approved at another version or in other words, or with the pull request behind or conflicting with the default branch, the run is dropped and the held changes combine with the approved fixes alone, as above.
+A member that left or was reworded, a hold that ended, a declared rerun that passed, another fix approved, or a batch branch moved by someone else drops the run (`trialStands`); another fix approved combines the held changes with both fixes.
 A dropped run whose commit is still on the batch's branch puts the held version back there, so the batch goes on held where it was; a reworded member then combines the batch again, as without a run.
 When the fix's task closes, the run is left as it is and the batch stays held.
 A pull request merged by hand at the run's commit settles the fix with the members.
@@ -1435,7 +1439,7 @@ Each held batch says who has its next step, in one rule the Batches panel and Se
 Only the captain's and no one's ask anything of the captain.
 Settings → Projects shows a held batch in the Changes group of the repository's settings on its project's page (`BatchHoldPanel`, `src/renderer/src/settings/`): a title and a sentence saying who has it, naming the repair by key, the repair's latest report line while it works (`outcomeSummary`), a line naming the declared fix its checks run with before approval while that early run has not failed, why it holds and since when, a button that opens the repair's task, one that opens the pull request, Try again, and Send back with a reason for the chosen changes, every control reached by keys.
 Try again and Send back lead only while a setting refuses the merge or no repair is working on it; otherwise they fold under Answer it yourself, and the box takes the plain background of the other boxes while the crew has the hold, and a warning tint otherwise.
-Try again combines the batch again at a new version with every change waiting in line, so its checks run again.
+Try again combines the held changes and any approved fix again at a new version, so its checks run again; the changes waiting in line stay there for the next batch.
 If the same work combines to the branch's current or a held version, the combine advances the last commit's committer date until the version is new, without changing the work or adding a commit.
 A batch waiting on a merge its host still reads as running shows in the same place (`BatchWaitPanel`): since when, a button that opens its pull request, and Try again, which closes that pull request and combines its changes on a new one, with nothing to send back since nothing failed.
 The first mate sends the same answers through `app_change`'s `project-batch-answer`: Try again on its own judgment, and a send-back only on the captain's own words; it reads held batches only, so a merge still running is answered in Settings.
@@ -1473,8 +1477,8 @@ The gap is the project's `batchGap` in minutes (`RepoView`, the `batch_gap_minut
 The gap counts from when the project's last batch formed from the line, kept as the record's `formed` (`BatchRecord`, set by `combined`).
 A batch still takes the whole line, so every change approved during the gap goes up in the next batch together.
 The pass on the tick forms it on its first run once the gap has passed (`forms`, `nextBatchAt`), and the first change after a quiet stretch longer than the gap forms one at once.
-A held batch's repair never waits for the gap: a declared fix, Try again and a send-back each combine the open batch again with every change waiting in line, which forms no new batch and moves no `formed`.
-A held batch that merges as its early run with its fix leaves every change waiting in line there, and they form the next batch once the gap has passed since the held batch formed ("A held batch").
+A held batch's repair never waits for the gap: a declared fix, Try again and a send-back each combine the open batch again with its held changes and approved fixes alone, which forms no new batch and moves no `formed`.
+A held batch leaves every change waiting in line there, however it merges, and they form the next batch once the gap has passed since the held batch formed ("A held batch").
 While a change waits in line under a gap, its batch check says when the next batch starts (`BATCH_STATUS_WORDS.waitingUntil`, `Batches.status`).
 
 Evidence: `src/core/batches/line.test.ts` and `batches.test.ts` ("the batch gap"), and the journey `tests/e2e/batch-gap.spec.ts`, which sets it by keys.

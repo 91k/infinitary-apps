@@ -321,7 +321,8 @@ describe("a held batch", () => {
     });
   });
 
-  it("sends two changes back: both leave, and the rest combine again with the line", () => {
+  // Intent: the captain's pick on INF-7598's card, "Only the held changes and its fix; waiting changes go next".
+  it("sends every change back: they leave, and a held batch with no change and no fix carries nothing from the line", () => {
     let record = hold(
       enqueue(enqueue(openBatch(), LEGEND), { ...LEGEND, taskId: "t-axis", at: 4_000 }),
       failed,
@@ -329,13 +330,14 @@ describe("a held batch", () => {
     record = withdraw(withdraw(record, PARSER.taskId), EXPORT.taskId);
     expect(record.open?.members).toEqual([]);
     expect(record.open?.stale).toBe(true);
+    expect(carried(record, "fixes")).toEqual([]);
+    // A batch whose every member left by other means still takes the line on its pull request.
     expect(carried(record, "line").map((change) => change.taskId)).toEqual(["t-legend", "t-axis"]);
     expect(standing(record, PARSER.taskId, PARSER.head)).toBeUndefined();
   });
 
-  // Intent: the captain's direction that a held batch's repair takes "everything waiting
-  // plus the fix, without asking".
-  it("ends by a declared fix: the fix joins right behind the members, and the rest of the line behind it", () => {
+  // Intent: the captain's pick on INF-7598's card, "Only the held changes and its fix; waiting changes go next".
+  it("ends by a declared fix: the fix joins right behind the members, and the rest of the line waits for the next batch", () => {
     const held = hold(openBatch(), failed).record;
     const fix = {
       ...LEGEND,
@@ -347,11 +349,10 @@ describe("a held batch", () => {
     const withLine = enqueue(enqueue(held, LEGEND), fix);
     expect(fixWaits(withLine)).toBe(true);
     expect(fixWaits(enqueue(held, LEGEND))).toBe(false);
-    expect(carried(withLine, "line").map((change) => change.taskId)).toEqual([
+    expect(carried(withLine, "fixes").map((change) => change.taskId)).toEqual([
       "t-parser",
       "t-export",
       "t-fix",
-      "t-legend",
     ]);
     const fixed = combined(
       release(withLine),
@@ -359,12 +360,11 @@ describe("a held batch", () => {
         member(PARSER, PARSER_COMMIT),
         member(EXPORT, EXPORT_COMMIT),
         member(fix, LEGEND_COMMIT),
-        member(LEGEND, "4444444444444444444444444444444444444444"),
       ]),
       { branch: "infinitary-batch/7c41", at: 8_000 },
     );
     expect(fixed.open?.hold).toBeUndefined();
-    expect(fixed.line).toEqual([]);
+    expect(fixed.line.map((change) => change.taskId)).toEqual(["t-legend"]);
   });
 
   // Intent: upstream issue #55's second review, a bug being fixed: the held version an
@@ -400,7 +400,7 @@ describe("a held batch", () => {
       ...declared({ ...held, line: [approved] }, "t-repair", approved.head),
       fixBases: { "t-repair": PARSER_COMMIT },
     };
-    const fix = carried(record, "line").at(-1);
+    const fix = carried(record, "fixes").at(-1);
     expect(fix).toEqual({ ...approved, fix: true });
     const pushed = combined(record, combineOf([member(fix ?? approved, LEGEND_COMMIT)]), {
       branch: "infinitary-batch/7c41",
@@ -422,7 +422,7 @@ describe("a held batch", () => {
       delivered.head,
     );
     const record = enqueue({ ...both, fixBases: { "t-repair": failed.head } }, delivered);
-    expect(carried(record, "line").at(-1)).toEqual({ ...delivered, heldBase: failed.head });
+    expect(carried(record, "fixes").at(-1)).toEqual({ ...delivered, heldBase: failed.head });
   });
 
   it("ends when its checks run again", () => {
@@ -672,12 +672,39 @@ describe("a change rebuilt on an open batch", () => {
     expect(carried(withdraw(record, EXPORT.taskId)).map((entry) => entry.taskId)).toEqual([
       "t-parser",
     ]);
-    // When the line joins a held batch, it goes behind the declared fixes and ahead of the rest.
+  });
+
+  // Intent: the captain's pick on INF-7598's card, "Only the held changes and its fix; waiting changes go next": a change rebuilt on a batch that held is waiting, so it goes first in
+  // the next batch, never into a later combine of the held one.
+  it("joins no later combine of a batch once it held, its repair's fix included", () => {
+    const record = enqueue(enqueue(openBatch(), LEGEND), {
+      ...REBUILT,
+      taskId: "t-axis",
+      onBatch: {
+        head: BATCH_HEAD,
+        members: [
+          { taskId: PARSER.taskId, head: PARSER.head },
+          { taskId: EXPORT.taskId, head: EXPORT.head },
+        ],
+      },
+    });
+    const held = hold(record, {
+      at: 6_000,
+      head: BATCH_HEAD,
+      reason: "checks",
+      checks: ["unit-tests"],
+    }).record;
+    expect(carried(held).map((entry) => entry.taskId)).toEqual(["t-parser", "t-export"]);
+    // Its hold ended by a rerun or Try again, it has still held.
+    expect(carried(release(held)).map((entry) => entry.taskId)).toEqual(["t-parser", "t-export"]);
     const fix = { ...LEGEND, taskId: "t-fix", fix: true as const, at: 9_000 };
-    expect(carried(enqueue(record, fix), "line").map((entry) => entry.taskId)).toEqual([
+    expect(carried(enqueue(held, fix), "fixes").map((entry) => entry.taskId)).toEqual([
       "t-parser",
       "t-export",
       "t-fix",
+    ]);
+    // Once the held batch merged, it goes first in the next batch.
+    expect(carried(merged(held, new Map(), 9_500)).map((entry) => entry.taskId)).toEqual([
       "t-axis",
       "t-legend",
     ]);

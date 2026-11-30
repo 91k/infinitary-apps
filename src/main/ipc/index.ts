@@ -246,6 +246,10 @@ export function registerIpc(options: IpcOptions): void {
     cardOverlay.pointer(event.sender, over);
     return { ok: true as const };
   });
+  handleInvoke("inf:overlay:shape", rendererSource, (event, boxes) => {
+    cardOverlay.shape(event.sender, boxes);
+    return { ok: true as const };
+  });
   // The panels' commands the page has now (docs/keyboard.md, "A panel's commands").
   handleInvoke("inf:keyboard:panels", rendererSource, (_event, panels) =>
     shell.keymap.setPanels(panels),

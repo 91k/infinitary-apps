@@ -1,5 +1,6 @@
 import type { CardOverlay, CardOverlayRefusal } from "@shared/cardOverlay";
 import { overlayKeyAllowed } from "@shared/cardOverlay";
+import { SYSTEM_WORDS } from "@shared/deviceNames";
 import * as m from "@shared/i18n/messages.generated";
 import {
   type AnyCommandId,
@@ -954,31 +955,40 @@ function overlayError(
   overlay: CardOverlay,
   refused: { reason: CardOverlayRefusal; key: KeyChord } | null,
 ): string | null {
-  const system = thisDesktop().keys;
-  const label = (chord: KeyChord) => chordLabel(chord, system);
+  const desktop = thisDesktop();
+  const label = (chord: KeyChord) => chordLabel(chord, desktop.keys);
+  // The overlay runs only on a Mac and a Windows PC (docs/card-overlay.md).
+  const system = SYSTEM_WORDS[desktop.windows ? "windows" : "macos"];
   if (refused?.reason === "not-allowed")
-    return m.settingsKeyboardCardOverlayNotAllowed({ key: label(refused.key) });
+    return desktop.windows
+      ? m.settingsKeyboardCardOverlayNotAllowedWindows({ key: label(refused.key) })
+      : m.settingsKeyboardCardOverlayNotAllowed({ key: label(refused.key) });
   if (refused?.reason === "system")
     return overlay.on
       ? m.settingsKeyboardCardOverlaySystemKept({
+          system,
           key: label(refused.key),
           kept: label(overlay.key),
         })
-      : m.settingsKeyboardCardOverlaySystem({ key: label(refused.key) });
+      : m.settingsKeyboardCardOverlaySystem({ system, key: label(refused.key) });
   if (refused?.reason === "taken")
     return overlay.on
-      ? m.settingsKeyboardCardOverlayKept({ key: label(refused.key), kept: label(overlay.key) })
-      : m.settingsKeyboardCardOverlayTaken({ key: label(refused.key) });
+      ? m.settingsKeyboardCardOverlayKept({
+          system,
+          key: label(refused.key),
+          kept: label(overlay.key),
+        })
+      : m.settingsKeyboardCardOverlayTaken({ system, key: label(refused.key) });
   if (overlay.on && overlay.problem === "taken")
-    return m.settingsKeyboardCardOverlayTaken({ key: label(overlay.key) });
+    return m.settingsKeyboardCardOverlayTaken({ system, key: label(overlay.key) });
   return null;
 }
 
 /**
- * The card overlay's switch and key (docs/card-overlay.md), on a Mac alone:
+ * The card overlay's switch and key (docs/card-overlay.md), on a Mac or a Windows PC:
  * on, the key shows the card stack over any app, a full-screen game
- * included. A key the system will not register, or one of macOS's own
- * shortcuts, is refused and the one before it keeps working; recording saves the first press that may summon.
+ * included. A key the system will not register, or one of the system's own
+ * keys, is refused and the one before it keeps working; recording saves the first press that may summon.
  */
 function CardOverlayRow({
   recording,
@@ -1031,14 +1041,22 @@ function CardOverlayRow({
   };
 
   if (!overlay || overlay.problem === "unsupported") return null;
-  const system = thisDesktop().keys;
-  const keyLabel = chordLabel(overlay.key, system);
+  const desktop = thisDesktop();
+  const keyLabel = chordLabel(overlay.key, desktop.keys);
+  // A Windows PC on Arm has no overlay: the row says why, and its switch and key stay put.
+  const arm = overlay.problem === "arm";
   return (
     <div style={{ marginBottom: ROW_GAP }}>
       <SettingRow
         id="keyboard-card-overlay"
         title={m.settingsKeyboardCardOverlay()}
-        description={m.settingsKeyboardCardOverlayDescription({ key: keyLabel })}
+        description={
+          arm
+            ? m.settingsKeyboardCardOverlayArm()
+            : desktop.windows
+              ? m.settingsKeyboardCardOverlayDescriptionWindows({ key: keyLabel })
+              : m.settingsKeyboardCardOverlayDescription({ key: keyLabel })
+        }
         control={
           <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
             <span data-keyboard-card-overlay-key={keyLabel}>
@@ -1049,7 +1067,7 @@ function CardOverlayRow({
               size="sm"
               aria-label={m.settingsKeyboardCardOverlayChangeLabel()}
               aria-pressed={recording}
-              disabled={saving}
+              disabled={saving || arm}
               onClick={() => {
                 setRefused(null);
                 if (recording) onStop();
@@ -1062,7 +1080,7 @@ function CardOverlayRow({
               <Switch
                 checked={overlay.on}
                 aria-label={m.settingsKeyboardCardOverlay()}
-                disabled={saving}
+                disabled={saving || arm}
                 onChange={(next) => save(next, overlay.key)}
               />
             </span>
@@ -1087,7 +1105,9 @@ function CardOverlayRow({
               }}
             >
               <div aria-live="polite" style={{ fontSize: "var(--text-sm)", color: "var(--fg-2)" }}>
-                {m.settingsKeyboardCardOverlayPress()}
+                {desktop.windows
+                  ? m.settingsKeyboardCardOverlayPressWindows()
+                  : m.settingsKeyboardCardOverlayPress()}
               </div>
               <div>
                 <Button variant="ghost" size="sm" onClick={onStop}>

@@ -27,6 +27,7 @@ Counts take a measure word after the number (3 个部分, 2 条消息, 1 张卡�
 | backlog | 待办列表 | |
 | batch (your approved changes, combined) | 这批改动 | 批量 stays the adjective in 批量检查 and 批量拉取请求. |
 | batched pull request | 批量拉取请求 | |
+| borderless (a game's display mode) | 无边框 | As games name it in their display settings. |
 | branch | 分支 | |
 | bring up to date | 更新到最新 | Used instead of rebase and conflict where the app speaks. |
 | built in place | 就地构建 | |
@@ -63,6 +64,7 @@ Counts take a measure word after the number (3 个部分, 2 条消息, 1 张卡�
 | Dynamic routing | 动态分配 | Plain words for sending work to a level and then to the model with the most allowance left. |
 | estimate / estimated (cost) | 估算 | As in 估算美元. |
 | evidence / source | 证据 / 来源 | A finding's support and what it cites. |
+| exclusive full screen (a game's display mode) | 独占全屏 | As games name it in their display settings. |
 | extra usage (Claude's credits past the allowance) | 额外用量 | |
 | feed / activity | 动态 | |
 | feedback (/feedback, to Infinitary's maker) | 反馈 | “发送反馈”; the card's button is “提交反馈”. |

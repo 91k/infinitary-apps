@@ -251,7 +251,7 @@ A scope says where a command works, and the listener that hears a key says where
 - `main-message`: in the main message only.
 
 App-wide means the focused Infinitary window and nothing else: the app watches no keys while another app is active.
-Its one system-wide shortcut is the card overlay's, on a Mac, registered with the system only while a person has turned it on in Settings → Keyboard (`docs/card-overlay.md`).
+Its one system-wide shortcut is the card overlay's, on a Mac and on Windows, registered with the system only while a person has turned it on in Settings → Keyboard (`docs/card-overlay.md`).
 
 ## Resolving a press
 
@@ -821,7 +821,7 @@ The first mate switches it when asked through the catalog's `key-reminders` line
 
 ### The card overlay's key
 
-On a Mac, Settings → Keyboard has a row under the key reminder, "Show cards over other apps": a switch, off for a new profile, the key (Control+Shift+O until changed) and Change key, which records one press through the window's recording (`inf:keyboard:record`) and saves the first that may summon.
+On a Mac and on Windows, Settings → Keyboard has a row under the key reminder, "Show cards over other apps": a switch, off for a new profile, the key (Control+Shift+O until changed) and Change key, which records one press through the window's recording (`inf:keyboard:record`) and saves the first that may summon.
 It is the only key the app registers with the system; what it does, which keys it takes and how a refused key reads are in `docs/card-overlay.md`.
 
 ## Tests

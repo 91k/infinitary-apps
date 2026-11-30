@@ -31,6 +31,7 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 | batch / batch run | Bündel / Bündellauf | Matches "gebündelter Pull Request"; "Sammelprüfung" stays the batch check. |
 | batch check | Sammelprüfung | The checks of a batch of approved changes, run together. |
 | batched pull request | gebündelter Pull Request | |
+| borderless (a game's display mode) | randlos | As games name it in their display settings. |
 | branch | Branch | Masculine; "main branch" is "Hauptbranch". |
 | bring up to date | auf den neuesten Stand bringen | Replaces rebase and conflict; "kollidiert mit neuerer Arbeit" says what happened. |
 | built in place | direkt im Ordner gebaut | Says where the work happened without "in place" jargon. |
@@ -68,6 +69,7 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 | Dynamic routing | Dynamische Verteilung | |
 | estimated (Usage) | geschätzt | |
 | evidence | Belege | "Widersprüchliche Belege" |
+| exclusive full screen (a game's display mode) | exklusives Vollbild | As games name it in their display settings. |
 | extra usage (Claude's credits past the allowance) | zusätzliche Nutzung | |
 | feed / activity | Aktivität | |
 | feedback (/feedback, to Infinitary's maker) | Feedback | "Feedback senden"; the card's button is "Feedback absenden". |

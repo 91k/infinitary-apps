@@ -26,6 +26,7 @@ Particles after a filled value are avoided by word order, or written in the pair
 | backlog | 백로그 | |
 | batch (your approved changes, combined) | 일괄 끌어오기 요청 | The batch is named by its pull request; 배치 is avoided as jargon |
 | batch / batch run | 일괄 실행 | Matches 일괄 끌어오기 요청 and 일괄 검사 |
+| borderless (a game's display mode) | 테두리 없음 | As games name it in their display settings. |
 | branch | 분기 | GitHub's Korean docs say 분기; the main branch is 기본 분기 |
 | bring up to date | 최신 상태로 맞추다 | Replaces rebase and conflict; "conflicts with newer work" is 더 새로운 작업과 겹쳐요 |
 | built in place | 그 자리에서 만듦 | |
@@ -63,6 +64,7 @@ Particles after a filled value are avoided by word order, or written in the pair
 | drop (a task) | 중단 | As the feed already says 중단됨 |
 | Dynamic routing | 동적 배분 | Sending work by level, then by allowance left |
 | evidence | 근거 | "Differing evidence" is 엇갈리는 근거 |
+| exclusive full screen (a game's display mode) | 독점 전체 화면 | As games name it in their display settings. |
 | extra usage (Claude's credits past the allowance) | 추가 사용량 | |
 | feed / activity | 활동 | |
 | feedback (/feedback, to Infinitary's maker) | 피드백 | "피드백 보내기"; the card's button is "피드백 제출". |

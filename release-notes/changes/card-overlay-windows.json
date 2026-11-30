@@ -1,0 +1,21 @@
+{
+  "entries": [
+    {
+      "id": "card-overlay-windows",
+      "kind": "feature",
+      "title": "Answer a card over a game on Windows too",
+      "body": "On a Windows PC, turn on Show cards over other apps in Settings › Keyboard, then press Ctrl+Shift+O, or a key you choose, in any app, even a borderless full-screen game. The waiting card opens at the edge of the screen and takes your keys; answer it, press the key again or Escape, or click beside it, and your keys go back to the game. Settings refuses a key Windows uses itself, such as Alt+Tab, or one another app already holds. Over a game in exclusive full screen the key opens nothing, so set the game to borderless or windowed.",
+      "area": "cards",
+      "noDocsSite": "The Keyboard page, which a script writes from the site's own words, now says the key works on Windows, and no hand-written page covers keys set in Settings › Keyboard.",
+      "picture": {
+        "dark": "card-overlay-windows-dark.webp",
+        "light": "card-overlay-windows-light.webp",
+        "alt": "Settings › Keyboard on Windows with Show cards over other apps turned on, its key Ctrl+Shift+O and a Change key button"
+      },
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

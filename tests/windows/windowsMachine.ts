@@ -1,6 +1,6 @@
 import { execFileSync, spawn } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 
 /**
  * What the Windows installer check reads of the PC it installed on, through
@@ -294,6 +294,8 @@ export function appProcessesOn(executable: string, dataDir: string): number[] {
 }
 
 export function screenshot(file: string): void {
+  // GDI+ will not save into a folder that does not exist yet, and says only that it failed.
+  mkdirSync(dirname(file), { recursive: true });
   ps(
     `
     Add-Type -AssemblyName System.Windows.Forms, System.Drawing

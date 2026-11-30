@@ -31,6 +31,7 @@ import { DEV_STARTER_SETTING, markStarted } from "@core/update/devStarter";
 import { createInstalledUpdateChecker } from "@core/update/updateChecker";
 import { crewWorkHeldThere } from "@core/update/updateHold";
 import { configureWindowsGit, findWindowsGit } from "@core/windowsGit";
+import type { CardOverlayAbsence } from "@shared/cardOverlay";
 import { APP_IDENTITIES, OWN_IDENTITY, readSpellings, runLabelOf } from "@shared/codeNames";
 import { settingFrom } from "@shared/envSettings";
 import { computerLanguagesArgument } from "@shared/fonts";
@@ -228,6 +229,18 @@ let computerLanguages: readonly string[] = [];
 
 /** The key reminder's switch and the keys pressed, made once userData is decided (./keyReminders.ts). */
 let keyReminders: KeyReminderStore | null = null;
+
+/**
+ * Why this desktop has no card overlay (docs/card-overlay.md): only a Mac
+ * and a Windows PC on x64 have it, and a windowless run shows no window.
+ * The x64 build on a Windows PC on Arm runs translated and reports it.
+ */
+function cardOverlayAbsence(windowless: boolean): CardOverlayAbsence | null {
+  if (windowless) return "unsupported";
+  if (hostPlatform() === "darwin") return null;
+  if (hostPlatform() !== "win32") return "unsupported";
+  return app.runningUnderARM64Translation || process.arch === "arm64" ? "arm" : null;
+}
 
 /**
  * What every app page learns from its preload's argv before its first paint:
@@ -1564,7 +1577,7 @@ export async function startApp(
       const reminders = new KeyReminderStore(join(app.getPath("userData"), "key-reminders.json"));
       keyReminders = reminders;
       reminders.subscribe((value) => broadcast("inf:keyboard:reminders", value));
-      // The card overlay (docs/card-overlay.md): a Mac's alone, and never a run's, which has no window.
+      // The card overlay (docs/card-overlay.md): a Mac's and a Windows PC's, and never a run's, which has no window.
       const overlayMarks = settingFrom(process.env, "OVERLAY_MARKS");
       const cardOverlay: CardOverlayHost = startCardOverlay({
         mainDir,
@@ -1577,7 +1590,7 @@ export async function startApp(
             chosenLanguage(shell.preferences.get().appearance.language, systemLanguage),
           ) === "rtl",
         file: join(app.getPath("userData"), "card-overlay.json"),
-        supported: hostPlatform() === "darwin" && !windowless,
+        absent: cardOverlayAbsence(windowless),
         isDev,
         devTools: !isRelease,
         ...(overlayMarks ? { mark: (line: string) => console.info(`[card overlay] ${line}`) } : {}),

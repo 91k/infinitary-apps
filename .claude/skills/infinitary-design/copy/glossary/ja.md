@@ -27,6 +27,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | backlog | バックログ | Common in Japanese project tools. |
 | batch (your approved changes, combined) | 一括プルリクエスト | The batch is named by its pull request; バッチ is avoided as jargon. |
 | batched pull request | 一括プルリクエスト | Delivery where approved changes merge together in a batch. |
+| borderless (a game's display mode) | ボーダーレス | As games name it in their display settings. |
 | branch | ブランチ | GitHub Japanese docs. |
 | bring up to date | 最新の状態に更新 | Replaces rebase; 競合 (conflict) is avoided and the clash is said as 食い違い. |
 | built in place | その場で作成 | Delivery with no branch or pull request. |
@@ -69,6 +70,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | Dynamic routing | 動的な振り分け | Plain words for sending work to a level and then to the model with the most allowance left; ルーティング would be jargon. |
 | estimate / estimated (cost) | 推定 | As in 推定値 and 推定（米ドル）; the command search keeps 見積もり as a search word. |
 | evidence / source | 根拠 / 出典 | A finding's support and what it cites. |
+| exclusive full screen (a game's display mode) | 排他的フルスクリーン | As games name it in their display settings. |
 | extra usage (Claude's credits past the allowance) | 追加使用量 | |
 | feed / activity | アクティビティ | The pane's name. |
 | feedback (/feedback, to Infinitary's maker) | フィードバック | 「フィードバックを送信」. |

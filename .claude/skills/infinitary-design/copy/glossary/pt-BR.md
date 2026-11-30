@@ -23,6 +23,7 @@ The plural forms are "one", "many" and "other"; "many" repeats the "other" wordi
 | automation | automação | The Settings section and each scheduled prompt in it; feminine ("criada pelo seu imediato"). |
 | backlog | backlog | Common in Brazilian software teams. |
 | batch | lote | "solicitação de pull em lote", "verificação em lote". |
+| borderless (a game's display mode) | sem bordas | As games name it in their display settings. |
 | branch | branch | GitHub's Portuguese docs keep "branch"; masculine ("o branch principal"). |
 | bring up to date | atualizar | Replaces rebase and conflict; "não foi possível atualizá-la". |
 | browser | navegador | |
@@ -59,6 +60,7 @@ The plural forms are "one", "many" and "other"; "many" repeats the "other" wordi
 | discard | descartar | |
 | draft | rascunho | As in GitHub's Portuguese docs. |
 | drop (a task) | abandonar | "Abandonada", as the board's lines say. |
+| exclusive full screen (a game's display mode) | tela cheia exclusiva | As games name it in their display settings. |
 | extra usage (Claude's credits past the allowance) | uso extra | |
 | feed / activity | Atividade | |
 | feedback (/feedback, to Infinitary's maker) | feedback | Masculine: "Enviar feedback", "o feedback". |

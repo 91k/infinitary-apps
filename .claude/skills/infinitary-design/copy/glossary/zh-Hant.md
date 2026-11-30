@@ -28,6 +28,7 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | backlog | 待辦清單 | Standard. |
 | batch (your approved changes, combined) | 批次 | As in 批次檢查 and 批次 pull request. |
 | batched pull request | 批次 pull request | Taiwan writes 批次, not 批量. |
+| borderless (a game's display mode) | 無邊框 | As games name it in their display settings. |
 | branch | 分支 | Standard. |
 | bring up to date | 更新到最新 | Avoids 重定基底 (rebase) and does not lean on 衝突 alone; 衝突 appears only where English says "conflicts". |
 | built in place | 就地建置 | Taiwan writes 建置 for build, not 構建. |
@@ -62,6 +63,7 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | escalation (never said) | 更強的模型 | Never 升級處理. |
 | estimate / estimated (cost) | 估計 | As in 估計美元. |
 | evidence / source | 證據 / 來源 | A finding's support and what it cites. |
+| exclusive full screen (a game's display mode) | 獨佔全螢幕 | As games name it in their display settings. |
 | extra usage (Claude's credits past the allowance) | 額外用量 | |
 | feed / activity | 動態 | The Activity label. |
 | feedback (/feedback, to Infinitary's maker) | 意見回饋 | 「傳送意見回饋」; the card's button is 「送出意見回饋」. |

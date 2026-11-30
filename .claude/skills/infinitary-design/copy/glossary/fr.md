@@ -27,6 +27,7 @@ A no-break space sits between a number and its unit or the percent sign ("1,6 Go
 | backlog | réserve | A plain word for tasks waiting for your Start. |
 | batch (your approved changes, combined) | lot | Masculine; "groupée" stays the adjective of the pull request and its check. |
 | batched pull request | demande de tirage groupée | |
+| borderless (a game's display mode) | sans bordure | As games name it in their display settings. |
 | branch | branche | |
 | bring up to date | mettre à jour | "l’aura mise à jour"; never "rebaser" and never "conflit". |
 | built in place | construit sur place | |
@@ -61,6 +62,7 @@ A no-break space sits between a number and its unit or the percent sign ("1,6 Go
 | drop (a task) | écarter | "Écartée", kept apart from "abandonner" so each English word keeps one French word. |
 | error (never said) | what happened | "Fusion impossible", "n’a pas pu", never "erreur". |
 | evidence | éléments | "Éléments divergents", "Ouvrez ses éléments"; plain and countable. |
+| exclusive full screen (a game's display mode) | plein écran exclusif | As games name it in their display settings. |
 | extra usage (Claude's credits past the allowance) | utilisation supplémentaire | |
 | feed / activity | Activité | |
 | feedback (/feedback, to Infinitary's maker) | avis | "Envoyer un avis"; the card's button is "Envoyer l’avis". |

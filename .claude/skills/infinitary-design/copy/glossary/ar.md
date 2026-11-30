@@ -31,6 +31,7 @@ Numbers reach the messages as digits from the runtime, a unit follows the number
 | batch (your approved changes, combined) | الدفعة | As in "فحص الدفعة"; feminine, so a held batch is "معلّقة". |
 | batch / batch run | دفعة / تشغيل الدفعة | Matches "طلب سحب مجمّع" and "فحص الدفعة". |
 | board (task board) | لوح المهام | "لوح" kept apart from "لوحة" (panel). |
+| borderless (a game's display mode) | بلا حدود | As games name it in their display settings. |
 | branch | فرع | "الفرع الرئيسي" for the main branch. |
 | bring up to date | تحديثه بآخر التغييرات | Said in place of rebase; neither rebase nor conflict is named as a term. |
 | Calendar, Drive, Docs, Sheets (Google's products) | التقويم، Drive، المستندات، جداول البيانات | Google's own Arabic names, short in a list; Gmail stays Gmail. |
@@ -68,6 +69,7 @@ Numbers reach the messages as digits from the runtime, a unit follows the number
 | error (never said) | تعذّر … | A line says what could not be done ("تعذّر فتح هذه اللوحة."). |
 | estimated (Usage) | تقديري | |
 | evidence | الأدلة | "أدلة متعارضة" for differing evidence. |
+| exclusive full screen (a game's display mode) | ملء الشاشة الحصري | As games name it in their display settings. |
 | extra usage (Claude's credits past the allowance) | الاستخدام الإضافي | |
 | feed / activity | النشاط | |
 | feedback (/feedback, to Infinitary's maker) | ملاحظات | Plural, as in "إرسال ملاحظات"; the card's button is "تقديم الملاحظات". |

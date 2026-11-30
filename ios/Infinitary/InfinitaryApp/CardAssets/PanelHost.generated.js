@@ -84089,6 +84089,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Show cards over other apps`;
   }
+  function settingsKeyboardCardOverlayArm() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا تعمل البطاقات فوق التطبيقات الأخرى بعد على جهاز Windows بمعالج Arm، لذا يبقى هذا المفتاح مطفأً.`;
+      case "de":
+        return `Karten über anderen Apps funktionieren auf einem Windows-PC mit Arm noch nicht, darum bleibt dieser Schalter aus.`;
+      case "es":
+        return `Las tarjetas sobre otras apps aún no funcionan en un PC con Windows en Arm, así que este interruptor sigue apagado.`;
+      case "fr":
+        return `Les cartes par-dessus les autres apps ne fonctionnent pas encore sur un PC Windows Arm, cet interrupteur reste donc désactivé.`;
+      case "ja":
+        return `ほかのアプリの上のカードは Arm の Windows PC ではまだ使えないため、このスイッチはオフのままです。`;
+      case "ko":
+        return `다른 앱 위의 카드는 아직 Arm Windows PC에서 작동하지 않아서 이 스위치는 꺼진 채로 있어요.`;
+      case "pt-BR":
+        return `Os cartões sobre outros apps ainda não funcionam em um PC com Windows em Arm, então este botão fica desligado.`;
+      case "zh-Hans":
+        return `在其他应用上方显示卡片暂不支持 Arm 版 Windows 电脑，所以此开关保持关闭。`;
+      case "zh-Hant":
+        return `在其他 App 上方顯示卡片暫不支援 Arm 版 Windows 電腦，所以此開關保持關閉。`;
+      case "en-XA":
+        return `[Çáŕðš öṽéŕ öţĥéŕ áþþš ðö ñöţ ŵöŕķ öñ á Ŵîñðöŵš ÞÇ öñ Åŕɱ ýéţ, šö ţĥîš šŵîţçĥ šţáýš öƒƒ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Cards over other apps do not work on a Windows PC on Arm yet, so this switch stays off.‬`;
+    }
+    return `Cards over other apps do not work on a Windows PC on Arm yet, so this switch stays off.`;
+  }
   function settingsKeyboardCardOverlayChange() {
     switch (currentLanguage()) {
       case "ar":
@@ -84171,34 +84198,63 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Press ${key} in any app, even a full-screen game, to answer the waiting card at the edge of the screen. Press it again or Escape to go back.`;
   }
-  function settingsKeyboardCardOverlayKept(input2) {
-    const kept = input2.kept;
+  function settingsKeyboardCardOverlayDescriptionWindows(input2) {
     const key = input2.key;
     switch (currentLanguage()) {
       case "ar":
-        return `لم يقبل macOS ${key}. تحتفظ البطاقات بـ ${kept}.`;
+        return `اضغط ${key} في أي تطبيق، حتى في لعبة بملء الشاشة بلا حدود، لتجيب عن البطاقة المنتظرة عند حافة الشاشة. اضغطه مرة أخرى أو Esc للعودة. فوق لعبة بملء الشاشة الحصري لا يفتح المفتاح شيئًا: اضبط اللعبة على وضع بلا حدود أو وضع النافذة.`;
       case "de":
-        return `macOS hat ${key} nicht angenommen. Die Karten behalten ${kept}.`;
+        return `Drück ${key} in einer beliebigen App, auch in einem Spiel im randlosen Vollbild, um die wartende Karte am Bildschirmrand zu beantworten. Drück die Taste noch einmal oder Esc, um zurückzukehren. Über einem Spiel im exklusiven Vollbild öffnet die Taste nichts: Stell das Spiel auf randlos oder Fenstermodus.`;
       case "es":
-        return `macOS no aceptó ${key}. Las tarjetas siguen con ${kept}.`;
+        return `Presiona ${key} en cualquier app, incluso en un juego a pantalla completa sin bordes, para responder la tarjeta pendiente en el borde de la pantalla. Presiónala otra vez o Esc para volver. Sobre un juego en pantalla completa exclusiva la tecla no abre nada: pon el juego en modo sin bordes o en ventana.`;
       case "fr":
-        return `macOS n’a pas accepté ${key}. Les cartes gardent ${kept}.`;
+        return `Appuyez sur ${key} dans n’importe quelle app, même un jeu en plein écran sans bordure, pour répondre à la carte en attente au bord de l’écran. Appuyez à nouveau ou sur Échap pour revenir. Au-dessus d’un jeu en plein écran exclusif, la touche n’ouvre rien : passez le jeu en mode sans bordure ou fenêtré.`;
       case "ja":
-        return `macOS が ${key} を受け付けませんでした。カードは ${kept} のままです。`;
+        return `どのアプリでも、ボーダーレスのフルスクリーンゲーム中でも、${key} を押すと待っているカードが画面の端に表示され、その場で答えられます。もう一度押すか Esc で戻ります。排他的フルスクリーンのゲームの上ではこのキーは何も開きません。ゲームをボーダーレスかウィンドウモードにしてください。`;
       case "ko":
-        return `macOS가 ${key}를 받아들이지 않았어요. 카드는 ${kept}를 그대로 써요.`;
+        return `어떤 앱에서든, 테두리 없는 전체 화면 게임 중에도 ${key}를 누르면 기다리는 카드가 화면 가장자리에 떠서 바로 답할 수 있어요. 다시 누르거나 Esc를 누르면 돌아가요. 독점 전체 화면 게임 위에서는 이 키가 아무것도 열지 않아요. 게임을 테두리 없음이나 창 모드로 바꿔 주세요.`;
       case "pt-BR":
-        return `O macOS não aceitou ${key}. Os cartões continuam com ${kept}.`;
+        return `Pressione ${key} em qualquer app, até em um jogo em tela cheia sem bordas, para responder ao cartão que espera na borda da tela. Pressione de novo ou Esc para voltar. Sobre um jogo em tela cheia exclusiva a tecla não abre nada: coloque o jogo no modo sem bordas ou em janela.`;
       case "zh-Hans":
-        return `macOS 未接受 ${key}。卡片仍使用 ${kept}。`;
+        return `在任何应用中，即使是无边框全屏游戏，按 ${key} 即可在屏幕边缘回答等待中的卡片。再按一次或按 Esc 返回。在独占全屏的游戏上，这个按键不会打开任何内容：请把游戏设为无边框或窗口模式。`;
       case "zh-Hant":
-        return `macOS 未接受 ${key}。卡片仍使用 ${kept}。`;
+        return `在任何 App 中，即使是無邊框全螢幕遊戲，按下 ${key} 即可在螢幕邊緣回答等待中的卡片。再按一次或按 Esc 返回。在獨佔全螢幕的遊戲上，這個按鍵不會開啟任何內容：請把遊戲設為無邊框或視窗模式。`;
       case "en-XA":
-        return `[ɱáçÖŠ ðîð ñöţ áççéþţ ${key}. Ţĥé çáŕðš ķééþ ${kept}. ~~~~~~~~~~~~~]`;
+        return `[Þŕéšš ${key} îñ áñý áþþ, éṽéñ á ƀöŕðéŕļéšš ƒûļļ-šçŕééñ ĝáɱé, ţö áñšŵéŕ ţĥé ŵáîţîñĝ çáŕð áţ ţĥé éðĝé öƒ ţĥé šçŕééñ. Þŕéšš îţ áĝáîñ öŕ Éšçáþé ţö ĝö ƀáçķ. Öṽéŕ á ĝáɱé îñ éẋçļûšîṽé ƒûļļ šçŕééñ ţĥé ķéý öþéñš ñöţĥîñĝ: šéţ ţĥé ĝáɱé ţö ƀöŕðéŕļéšš öŕ ŵîñðöŵéð. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮macOS did not accept ‬${key}‮. The cards keep ‬${kept}‮.‬`;
+        return `‮Press ‬${key}‮ in any app, even a borderless full-screen game, to answer the waiting card at the edge of the screen. Press it again or Escape to go back. Over a game in exclusive full screen the key opens nothing: set the game to borderless or windowed.‬`;
     }
-    return `macOS did not accept ${key}. The cards keep ${kept}.`;
+    return `Press ${key} in any app, even a borderless full-screen game, to answer the waiting card at the edge of the screen. Press it again or Escape to go back. Over a game in exclusive full screen the key opens nothing: set the game to borderless or windowed.`;
+  }
+  function settingsKeyboardCardOverlayKept(input2) {
+    const kept = input2.kept;
+    const key = input2.key;
+    const system = input2.system;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يقبل ${system} ${key}. تحتفظ البطاقات بـ ${kept}.`;
+      case "de":
+        return `${system} hat ${key} nicht angenommen. Die Karten behalten ${kept}.`;
+      case "es":
+        return `${system} no aceptó ${key}. Las tarjetas siguen con ${kept}.`;
+      case "fr":
+        return `${system} n’a pas accepté ${key}. Les cartes gardent ${kept}.`;
+      case "ja":
+        return `${system} が ${key} を受け付けませんでした。カードは ${kept} のままです。`;
+      case "ko":
+        return `${system}가 ${key}를 받아들이지 않았어요. 카드는 ${kept}를 그대로 써요.`;
+      case "pt-BR":
+        return `O ${system} não aceitou ${key}. Os cartões continuam com ${kept}.`;
+      case "zh-Hans":
+        return `${system} 未接受 ${key}。卡片仍使用 ${kept}。`;
+      case "zh-Hant":
+        return `${system} 未接受 ${key}。卡片仍使用 ${kept}。`;
+      case "en-XA":
+        return `[${system} ðîð ñöţ áççéþţ ${key}. Ţĥé çáŕðš ķééþ ${kept}. ~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${system}‮ did not accept ‬${key}‮. The cards keep ‬${kept}‮.‬`;
+    }
+    return `${system} did not accept ${key}. The cards keep ${kept}.`;
   }
   function settingsKeyboardCardOverlayNotAllowed(input2) {
     const key = input2.key;
@@ -84228,6 +84284,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `${key} cannot show the cards: choose a key with Control, Option or Command, other than Escape, Tab, Return, Space or Delete.`;
   }
+  function settingsKeyboardCardOverlayNotAllowedWindows(input2) {
+    const key = input2.key;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يمكن لـ ${key} إظهار البطاقات: اختر مفتاحًا مع Ctrl أو Alt، غير Esc وTab وEnter والمسافة وBackspace.`;
+      case "de":
+        return `${key} kann die Karten nicht zeigen: Wähl eine Taste mit Ctrl oder Alt, außer Esc, Tab, Enter, Leertaste oder Rücktaste.`;
+      case "es":
+        return `${key} no puede mostrar las tarjetas: elige una tecla con Ctrl o Alt, que no sea Esc, Tab, Intro, Espacio ni Retroceso.`;
+      case "fr":
+        return `${key} ne peut pas afficher les cartes : choisissez une touche avec Ctrl ou Alt, autre qu’Échap, Tab, Entrée, Espace ou Retour arrière.`;
+      case "ja":
+        return `${key} ではカードを表示できません。Ctrl か Alt を含み、Esc、Tab、Enter、Space、Backspace 以外のキーを選んでください。`;
+      case "ko":
+        return `${key}로는 카드를 보일 수 없어요. Ctrl이나 Alt가 들어가고 Esc, Tab, Enter, Space, Backspace가 아닌 키를 골라 주세요.`;
+      case "pt-BR":
+        return `${key} não pode mostrar os cartões: escolha uma tecla com Ctrl ou Alt, exceto Esc, Tab, Enter, Espaço ou Backspace.`;
+      case "zh-Hans":
+        return `${key} 无法显示卡片：请选择带 Ctrl 或 Alt 的按键，且不是 Esc、Tab、Enter、空格或 Backspace。`;
+      case "zh-Hant":
+        return `${key} 無法顯示卡片：請選擇帶 Ctrl 或 Alt 的按鍵，且不是 Esc、Tab、Enter、空白鍵或 Backspace。`;
+      case "en-XA":
+        return `[${key} çáññöţ šĥöŵ ţĥé çáŕðš: çĥööšé á ķéý ŵîţĥ Çţŕļ öŕ Åļţ, öţĥéŕ ţĥáñ Éšçáþé, Ţáƀ, Éñţéŕ, Šþáçé öŕ Ɓáçķšþáçé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${key}‮ cannot show the cards: choose a key with Ctrl or Alt, other than Escape, Tab, Enter, Space or Backspace.‬`;
+    }
+    return `${key} cannot show the cards: choose a key with Ctrl or Alt, other than Escape, Tab, Enter, Space or Backspace.`;
+  }
   function settingsKeyboardCardOverlayPress() {
     switch (currentLanguage()) {
       case "ar":
@@ -84254,6 +84338,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Press a key with Control, Option or Command. Escape cancels.‬`;
     }
     return `Press a key with Control, Option or Command. Escape cancels.`;
+  }
+  function settingsKeyboardCardOverlayPressWindows() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `اضغط مفتاحًا مع Ctrl أو Alt. يلغي Esc.`;
+      case "de":
+        return `Drück eine Taste mit Ctrl oder Alt. Esc bricht ab.`;
+      case "es":
+        return `Presiona una tecla con Ctrl o Alt. Esc cancela.`;
+      case "fr":
+        return `Appuyez sur une touche avec Ctrl ou Alt. Échap annule.`;
+      case "ja":
+        return `Ctrl か Alt と一緒にキーを押してください。Esc でキャンセルします。`;
+      case "ko":
+        return `Ctrl이나 Alt와 함께 키를 눌러 주세요. Esc를 누르면 취소돼요.`;
+      case "pt-BR":
+        return `Pressione uma tecla com Ctrl ou Alt. Esc cancela.`;
+      case "zh-Hans":
+        return `按下带 Ctrl 或 Alt 的按键。按 Esc 取消。`;
+      case "zh-Hant":
+        return `按下帶 Ctrl 或 Alt 的按鍵。按 Esc 取消。`;
+      case "en-XA":
+        return `[Þŕéšš á ķéý ŵîţĥ Çţŕļ öŕ Åļţ. Éšçáþé çáñçéļš. ~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Press a key with Ctrl or Alt. Escape cancels.‬`;
+    }
+    return `Press a key with Ctrl or Alt. Escape cancels.`;
   }
   function settingsKeyboardCardOverlayRecording() {
     switch (currentLanguage()) {
@@ -84284,88 +84395,91 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   }
   function settingsKeyboardCardOverlaySystem(input2) {
     const key = input2.key;
+    const system = input2.system;
     switch (currentLanguage()) {
       case "ar":
-        return `يستخدم macOS المفتاح ${key} لأحد اختصاراته. اختر مفتاحًا آخر.`;
+        return `يستخدم ${system} المفتاح ${key} لأحد اختصاراته. اختر مفتاحًا آخر.`;
       case "de":
-        return `macOS nutzt ${key} für eines seiner eigenen Kürzel. Wähl eine andere Taste.`;
+        return `${system} nutzt ${key} für eines seiner eigenen Kürzel. Wähl eine andere Taste.`;
       case "es":
-        return `macOS usa ${key} para uno de sus propios atajos. Elige otra tecla.`;
+        return `${system} usa ${key} para uno de sus propios atajos. Elige otra tecla.`;
       case "fr":
-        return `macOS utilise ${key} pour l’un de ses propres raccourcis. Choisissez un autre raccourci.`;
+        return `${system} utilise ${key} pour l’un de ses propres raccourcis. Choisissez un autre raccourci.`;
       case "ja":
-        return `${key} は macOS 自身のショートカットに使われています。別のキーを選んでください。`;
+        return `${key} は ${system} 自身のショートカットに使われています。別のキーを選んでください。`;
       case "ko":
-        return `${key}는 macOS가 자체 단축키로 쓰고 있어요. 다른 키를 골라 주세요.`;
+        return `${key}는 ${system}가 자체 단축키로 쓰고 있어요. 다른 키를 골라 주세요.`;
       case "pt-BR":
-        return `O macOS usa ${key} em um de seus próprios atalhos. Escolha outra tecla.`;
+        return `O ${system} usa ${key} em um de seus próprios atalhos. Escolha outra tecla.`;
       case "zh-Hans":
-        return `macOS 自身的快捷键已使用 ${key}。请选择其他按键。`;
+        return `${system} 自身的快捷键已使用 ${key}。请选择其他按键。`;
       case "zh-Hant":
-        return `macOS 自身的快速鍵已使用 ${key}。請選擇其他按鍵。`;
+        return `${system} 自身的快速鍵已使用 ${key}。請選擇其他按鍵。`;
       case "en-XA":
-        return `[ɱáçÖŠ ûšéš ${key} ƒöŕ öñé öƒ îţš öŵñ šĥöŕţçûţš. Çĥööšé áñöţĥéŕ ķéý. ~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[${system} ûšéš ${key} ƒöŕ öñé öƒ îţš öŵñ šĥöŕţçûţš. Çĥööšé áñöţĥéŕ ķéý. ~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮macOS uses ‬${key}‮ for one of its own shortcuts. Choose another key.‬`;
+        return `${system}‮ uses ‬${key}‮ for one of its own shortcuts. Choose another key.‬`;
     }
-    return `macOS uses ${key} for one of its own shortcuts. Choose another key.`;
+    return `${system} uses ${key} for one of its own shortcuts. Choose another key.`;
   }
   function settingsKeyboardCardOverlaySystemKept(input2) {
     const kept = input2.kept;
     const key = input2.key;
+    const system = input2.system;
     switch (currentLanguage()) {
       case "ar":
-        return `يستخدم macOS المفتاح ${key} لأحد اختصاراته. تحتفظ البطاقات بـ ${kept}.`;
+        return `يستخدم ${system} المفتاح ${key} لأحد اختصاراته. تحتفظ البطاقات بـ ${kept}.`;
       case "de":
-        return `macOS nutzt ${key} für eines seiner eigenen Kürzel. Die Karten behalten ${kept}.`;
+        return `${system} nutzt ${key} für eines seiner eigenen Kürzel. Die Karten behalten ${kept}.`;
       case "es":
-        return `macOS usa ${key} para uno de sus propios atajos. Las tarjetas siguen con ${kept}.`;
+        return `${system} usa ${key} para uno de sus propios atajos. Las tarjetas siguen con ${kept}.`;
       case "fr":
-        return `macOS utilise ${key} pour l’un de ses propres raccourcis. Les cartes gardent ${kept}.`;
+        return `${system} utilise ${key} pour l’un de ses propres raccourcis. Les cartes gardent ${kept}.`;
       case "ja":
-        return `${key} は macOS 自身のショートカットに使われています。カードは ${kept} のままです。`;
+        return `${key} は ${system} 自身のショートカットに使われています。カードは ${kept} のままです。`;
       case "ko":
-        return `${key}는 macOS가 자체 단축키로 쓰고 있어요. 카드는 ${kept}를 그대로 써요.`;
+        return `${key}는 ${system}가 자체 단축키로 쓰고 있어요. 카드는 ${kept}를 그대로 써요.`;
       case "pt-BR":
-        return `O macOS usa ${key} em um de seus próprios atalhos. Os cartões continuam com ${kept}.`;
+        return `O ${system} usa ${key} em um de seus próprios atalhos. Os cartões continuam com ${kept}.`;
       case "zh-Hans":
-        return `macOS 自身的快捷键已使用 ${key}。卡片仍使用 ${kept}。`;
+        return `${system} 自身的快捷键已使用 ${key}。卡片仍使用 ${kept}。`;
       case "zh-Hant":
-        return `macOS 自身的快速鍵已使用 ${key}。卡片仍使用 ${kept}。`;
+        return `${system} 自身的快速鍵已使用 ${key}。卡片仍使用 ${kept}。`;
       case "en-XA":
-        return `[ɱáçÖŠ ûšéš ${key} ƒöŕ öñé öƒ îţš öŵñ šĥöŕţçûţš. Ţĥé çáŕðš ķééþ ${kept}. ~~~~~~~~~~~~~~~~~~~~]`;
+        return `[${system} ûšéš ${key} ƒöŕ öñé öƒ îţš öŵñ šĥöŕţçûţš. Ţĥé çáŕðš ķééþ ${kept}. ~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮macOS uses ‬${key}‮ for one of its own shortcuts. The cards keep ‬${kept}‮.‬`;
+        return `${system}‮ uses ‬${key}‮ for one of its own shortcuts. The cards keep ‬${kept}‮.‬`;
     }
-    return `macOS uses ${key} for one of its own shortcuts. The cards keep ${kept}.`;
+    return `${system} uses ${key} for one of its own shortcuts. The cards keep ${kept}.`;
   }
   function settingsKeyboardCardOverlayTaken(input2) {
     const key = input2.key;
+    const system = input2.system;
     switch (currentLanguage()) {
       case "ar":
-        return `لم يقبل macOS ${key}، لذا لا يفعل شيئًا الآن. اختر مفتاحًا آخر.`;
+        return `لم يقبل ${system} ${key}، لذا لا يفعل شيئًا الآن. اختر مفتاحًا آخر.`;
       case "de":
-        return `macOS hat ${key} nicht angenommen, daher tut die Taste gerade nichts. Wähl eine andere Taste.`;
+        return `${system} hat ${key} nicht angenommen, daher tut die Taste gerade nichts. Wähl eine andere Taste.`;
       case "es":
-        return `macOS no aceptó ${key}, así que ahora no hace nada. Elige otra tecla.`;
+        return `${system} no aceptó ${key}, así que ahora no hace nada. Elige otra tecla.`;
       case "fr":
-        return `macOS n’a pas accepté ${key}, il ne fait donc rien pour le moment. Choisissez un autre raccourci.`;
+        return `${system} n’a pas accepté ${key}, il ne fait donc rien pour le moment. Choisissez un autre raccourci.`;
       case "ja":
-        return `macOS が ${key} を受け付けなかったため、今は何も起きません。別のキーを選んでください。`;
+        return `${system} が ${key} を受け付けなかったため、今は何も起きません。別のキーを選んでください。`;
       case "ko":
-        return `macOS가 ${key}를 받아들이지 않아서 지금은 아무 일도 하지 않아요. 다른 키를 골라 주세요.`;
+        return `${system}가 ${key}를 받아들이지 않아서 지금은 아무 일도 하지 않아요. 다른 키를 골라 주세요.`;
       case "pt-BR":
-        return `O macOS não aceitou ${key}, então ela não faz nada agora. Escolha outra tecla.`;
+        return `O ${system} não aceitou ${key}, então ela não faz nada agora. Escolha outra tecla.`;
       case "zh-Hans":
-        return `macOS 未接受 ${key}，所以它现在不起作用。请选择其他按键。`;
+        return `${system} 未接受 ${key}，所以它现在不起作用。请选择其他按键。`;
       case "zh-Hant":
-        return `macOS 未接受 ${key}，所以它現在沒有作用。請選擇其他按鍵。`;
+        return `${system} 未接受 ${key}，所以它現在沒有作用。請選擇其他按鍵。`;
       case "en-XA":
-        return `[ɱáçÖŠ ðîð ñöţ áççéþţ ${key}, šö îţ ðöéš ñöţĥîñĝ ñöŵ. Çĥööšé áñöţĥéŕ ķéý. ~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[${system} ðîð ñöţ áççéþţ ${key}, šö îţ ðöéš ñöţĥîñĝ ñöŵ. Çĥööšé áñöţĥéŕ ķéý. ~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮macOS did not accept ‬${key}‮, so it does nothing now. Choose another key.‬`;
+        return `${system}‮ did not accept ‬${key}‮, so it does nothing now. Choose another key.‬`;
     }
-    return `macOS did not accept ${key}, so it does nothing now. Choose another key.`;
+    return `${system} did not accept ${key}, so it does nothing now. Choose another key.`;
   }
   function settingsKeyboardChanged() {
     switch (currentLanguage()) {
@@ -123931,12 +124045,16 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsKeyboardAnywhere,
     settingsKeyboardCancel,
     settingsKeyboardCardOverlay,
+    settingsKeyboardCardOverlayArm,
     settingsKeyboardCardOverlayChange,
     settingsKeyboardCardOverlayChangeLabel,
     settingsKeyboardCardOverlayDescription,
+    settingsKeyboardCardOverlayDescriptionWindows,
     settingsKeyboardCardOverlayKept,
     settingsKeyboardCardOverlayNotAllowed,
+    settingsKeyboardCardOverlayNotAllowedWindows,
     settingsKeyboardCardOverlayPress,
+    settingsKeyboardCardOverlayPressWindows,
     settingsKeyboardCardOverlayRecording,
     settingsKeyboardCardOverlaySystem,
     settingsKeyboardCardOverlaySystemKept,
@@ -127826,16 +127944,20 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsKeyboardAnywhere": [],
     "settingsKeyboardCancel": [],
     "settingsKeyboardCardOverlay": [],
+    "settingsKeyboardCardOverlayArm": [],
     "settingsKeyboardCardOverlayChange": [],
     "settingsKeyboardCardOverlayChangeLabel": [],
     "settingsKeyboardCardOverlayDescription": ["key"],
-    "settingsKeyboardCardOverlayKept": ["kept", "key"],
+    "settingsKeyboardCardOverlayDescriptionWindows": ["key"],
+    "settingsKeyboardCardOverlayKept": ["kept", "key", "system"],
     "settingsKeyboardCardOverlayNotAllowed": ["key"],
+    "settingsKeyboardCardOverlayNotAllowedWindows": ["key"],
     "settingsKeyboardCardOverlayPress": [],
+    "settingsKeyboardCardOverlayPressWindows": [],
     "settingsKeyboardCardOverlayRecording": [],
-    "settingsKeyboardCardOverlaySystem": ["key"],
-    "settingsKeyboardCardOverlaySystemKept": ["kept", "key"],
-    "settingsKeyboardCardOverlayTaken": ["key"],
+    "settingsKeyboardCardOverlaySystem": ["key", "system"],
+    "settingsKeyboardCardOverlaySystemKept": ["kept", "key", "system"],
+    "settingsKeyboardCardOverlayTaken": ["key", "system"],
     "settingsKeyboardChanged": [],
     "settingsKeyboardClashMovesKeeps": ["clash", "command"],
     "settingsKeyboardClashMovesNoKey": ["clash", "command"],

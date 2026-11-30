@@ -658,6 +658,10 @@ export const HOST_ACTION_EXCEPTIONS: Partial<Record<HostInvokeChannel, ActionExc
     "window",
     "Whether the pointer is over the overlay's card, so clicks elsewhere reach the app behind it",
   ],
+  "inf:overlay:shape": [
+    "window",
+    "On Windows, the boxes the overlay's page draws, so clicks beside them reach the app behind it",
+  ],
   "inf:app:choose-folder": [
     "window",
     "The system's folder picker on the computer the person is at",

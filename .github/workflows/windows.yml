@@ -425,7 +425,8 @@ jobs:
     # desktop, no Git installed, removed when the job ends (docs/windows.md,
     # "The checks").
     runs-on: ${{ vars.WINDOWS_CLEAN_RUNNER || 'shell-pc-win11' }}
-    timeout-minutes: 60
+    # The installer journey's 45 minutes and the card overlay's 20, with room.
+    timeout-minutes: 80
     # The batch's and the cut's stop's group for this job, as the build's. A
     # batch and an alpha run one round, which keeps the plain name; a later
     # round of a request has its own group, so side-by-side rounds never
@@ -565,6 +566,25 @@ jobs:
           INFINITARY_WINDOWS_HOME_LINK: ${{ inputs.home_link }}
           INFINITARY_WINDOWS_SSHD: ${{ runner.temp }}/openssh-server/OpenSSH-Win64
         run: pnpm exec playwright test --config playwright.windows.config.ts tests/windows/installed-windows.spec.ts
+      # The card overlay over a stand-in borderless game (docs/card-overlay.md,
+      # "On Windows"; tests/windows/card-overlay-windows.spec.ts). The journey
+      # above ends by removing the app, so the same checked installer puts it
+      # back, silently and without opening it; the Git for Windows that
+      # journey installed stays, so the app offers nothing at its launch.
+      - name: Install the app again for the card overlay check
+        working-directory: ${{ runner.temp }}/windows-installer
+        env:
+          SUMS: ${{ needs.build.outputs.sums }}
+        run: |
+          $sum, $file = $env:SUMS.Trim() -split '\s+\*?', 2
+          $setup = (Get-Item -LiteralPath $file).FullName
+          if ((Get-FileHash -Algorithm SHA256 -LiteralPath $setup).Hash.ToLower() -ne $sum) { throw "$file differs from the build's" }
+          $p = Start-Process -FilePath $setup -ArgumentList '/S' -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "the installer ended with $($p.ExitCode)" }
+      - name: Check the card overlay over a borderless game
+        env:
+          INFINITARY_INSTALLED_EVIDENCE: ${{ runner.temp }}/windows-overlay-evidence
+        run: pnpm exec playwright test --config playwright.windows.config.ts tests/windows/card-overlay-windows.spec.ts
       # Kept even when the job's timeout cancels it, so a hang leaves its
       # pictures and trace.
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -573,6 +593,7 @@ jobs:
           name: ${{ format('windows-evidence-round-{0}', matrix.round) }}
           path: |
             ${{ runner.temp }}/windows-evidence
+            ${{ runner.temp }}/windows-overlay-evidence
             test-results/windows
           if-no-files-found: ignore
           retention-days: 7

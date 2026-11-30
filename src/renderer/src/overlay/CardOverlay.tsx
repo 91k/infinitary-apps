@@ -12,10 +12,12 @@ import { shownEntry, stackOf } from "../app/stack";
 import { CardLayer, HOLD_LIMIT_MS } from "../app/stage/CardLayer";
 import { useShellStore } from "../app/store";
 import { closeCardFind, useCardFind } from "../cards/cardFind";
+import { thisDesktop } from "../design/core/desktop";
 import { focusWithRing } from "../design/focus";
 import { guardFrameActivation } from "../plugins/frames/frameActivation";
 import { giveHandedFocusBack, guardFrameFocus } from "../plugins/frames/frameFocus";
 import { OverlayMessage } from "./OverlayMessage";
+import { followOverlayShape } from "./overlayShape";
 import { settleOverlayDrafts, startOverlayStore, takeLentDraft } from "./overlayStart";
 import { overlayTarget } from "./overlayTarget";
 import "./overlay.css";
@@ -58,6 +60,21 @@ export function CardOverlay() {
   // No card on the stack: the message box stands alone (the captain's pick on INF-7222's plan).
   const alone = useShellStore((s) => stackOf(s).length === 0);
   const leaving = useRef(false);
+  // On Windows the panel takes clicks only inside the boxes the page draws; it tells them before
+  // it is ready, so the panel shows with its shape (docs/card-overlay.md, "On Windows").
+  const shape = useRef<ReturnType<typeof followOverlayShape> | null>(null);
+  useEffect(() => {
+    if (!thisDesktop().windows) return;
+    const follower = followOverlayShape(
+      CLEAR,
+      (boxes) => void window.infinitary.cardOverlay.shape(boxes),
+    );
+    shape.current = follower;
+    return () => {
+      follower.stop();
+      shape.current = null;
+    };
+  }, []);
 
   const leave = useCallback(() => {
     if (leaving.current) return;
@@ -81,6 +98,7 @@ export function CardOverlay() {
       })
       .catch(() => {
         setPhase("nothing");
+        shape.current?.now();
         void window.infinitary.cardOverlay.ready(false).then(() => setRevealed(true));
       });
   }, []);
@@ -94,6 +112,7 @@ export function CardOverlay() {
       done = true;
       observer.disconnect();
       clearTimeout(limit);
+      shape.current?.now();
       void window.infinitary.cardOverlay.ready(true).then(() => setRevealed(true));
     };
     const check = () => {
@@ -174,8 +193,9 @@ export function CardOverlay() {
     return () => observer.disconnect();
   }, []);
 
-  // Off the card, the panel's clear area lets the pointer through to the app behind.
+  // On a Mac, off the card, the panel's clear area lets the pointer through to the app behind.
   useEffect(() => {
+    if (thisDesktop().windows) return;
     let over = false;
     const move = (event: MouseEvent) => {
       const under = document.elementFromPoint(event.clientX, event.clientY);

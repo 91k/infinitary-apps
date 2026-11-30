@@ -1,4 +1,8 @@
-import { overlayAccelerator, type SavedCardOverlay } from "@shared/cardOverlay";
+import {
+  type CardOverlayAbsence,
+  overlayAccelerator,
+  type SavedCardOverlay,
+} from "@shared/cardOverlay";
 import type { KeyChord } from "@shared/keyboard";
 import { describe, expect, it } from "vitest";
 import {
@@ -42,7 +46,9 @@ function harness(
     saved?: SavedCardOverlay;
     held?: KeyChord[];
     system?: KeyChord[];
-    supported?: boolean;
+    absent?: CardOverlayAbsence | null;
+    /** Whether a program holds exclusive full screen, as Windows reports it; a Mac reports nothing. */
+    exclusive?: () => boolean;
   } = {},
 ) {
   const held = new Set((options.held ?? []).map(overlayAccelerator));
@@ -57,7 +63,7 @@ function harness(
   const writes: SavedCardOverlay[] = [];
   const controller = new CardOverlayController(
     {
-      supported: options.supported ?? true,
+      absent: options.absent ?? null,
       register: (accelerator, run) => {
         if (held.has(accelerator) || registered.has(accelerator)) return false;
         registered.set(accelerator, run);
@@ -65,6 +71,7 @@ function harness(
       },
       unregister: (accelerator) => void registered.delete(accelerator),
       systemShortcut: (chord) => system.has(overlayAccelerator(chord)),
+      ...(options.exclusive ? { exclusiveFullScreen: options.exclusive } : {}),
       openPanel: (closed) => {
         const made = panel();
         panels.push(made);
@@ -168,8 +175,19 @@ describe("the card overlay's key", () => {
   });
 
   it("holds nothing on a desktop without the overlay", () => {
-    const h = harness({ saved: ON, supported: false });
+    const h = harness({ saved: ON, absent: "unsupported" });
     expect(h.controller.current().problem).toBe("unsupported");
+    expect(h.registered.size).toBe(0);
+  });
+
+  // The plan leaves out a Windows PC on Arm: its row says why and keeps the switch off.
+  it("keeps the switch off and the key unheld on a Windows PC on Arm", () => {
+    const h = harness({ saved: ON, absent: "arm" });
+    expect(h.controller.current()).toMatchObject({ on: false, problem: "arm" });
+    expect(h.controller.set(ON)).toMatchObject({
+      overlay: { on: false, problem: "arm" },
+      refused: null,
+    });
     expect(h.registered.size).toBe(0);
   });
 
@@ -337,6 +355,38 @@ describe("a panel loaded on a card's notification", () => {
     expect(h.opened(0).did).toEqual(["destroy"]);
     h.press();
     expect(h.panels).toHaveLength(2);
+  });
+});
+
+// Intent: INF-7335's approved plan, the captain's answer to its question 1 - over an exclusive
+// full-screen game on Windows the key opens nothing, since a window over it knocks it out of full
+// screen ("Open nothing; Settings says to set the game to borderless").
+describe("the key over an exclusive full-screen program", () => {
+  it("opens nothing while the program holds full screen, and the panel once it no longer does", () => {
+    let exclusive = true;
+    const h = harness({ saved: ON, exclusive: () => exclusive });
+    h.press();
+    expect(h.panels).toHaveLength(0);
+    exclusive = false;
+    h.press();
+    expect(h.panels).toHaveLength(1);
+  });
+
+  it("leaves a panel loaded on a notification hidden and waiting", () => {
+    let exclusive = false;
+    const h = harness({ saved: ON, exclusive: () => exclusive });
+    h.controller.noticed();
+    const first = h.opened(0);
+    exclusive = true;
+    h.press();
+    h.controller.ready(first.it, true);
+    expect(first.keys.pressed).toBe(0);
+    expect(first.did).toEqual([]);
+    exclusive = false;
+    h.press();
+    h.controller.ready(first.it, true);
+    expect(first.keys.pressed).toBe(1);
+    expect(first.did).toEqual(["show"]);
   });
 });
 

@@ -3,6 +3,7 @@ import { dirname } from "node:path";
 import { writePrivate } from "@core/devices/identity";
 import {
   type CardOverlay,
+  type CardOverlayAbsence,
   type CardOverlayProblem,
   type CardOverlayRefusal,
   DEFAULT_CARD_OVERLAY,
@@ -36,13 +37,19 @@ export type OverlayPanel = {
 };
 
 export type CardOverlayDeps = {
-  /** Whether this desktop has the overlay: a Mac's alone. */
-  supported: boolean;
-  /** Registers a system-wide shortcut; false when the system will not take it (a key another program holds is not refused on a Mac). */
+  /** Why this desktop has no overlay, or null on a Mac and a Windows PC on x64, which have it. */
+  absent: CardOverlayAbsence | null;
+  /** Registers a system-wide shortcut; false when the system will not take it (a key another program holds is refused on Windows, not on a Mac). */
   register(accelerator: string, run: () => void): boolean;
-  /** Whether the chord is one of the Mac's own keys, which would take it first or stop working everywhere. */
+  /** Whether the chord is one of the system's own keys, which would take it first or stop working everywhere. */
   systemShortcut(chord: KeyChord): boolean;
   unregister(accelerator: string): void;
+  /**
+   * Whether a program holds exclusive full screen now, which any window over
+   * it knocks out of full screen: the key then opens nothing. Only Windows
+   * reports one; a Mac has none.
+   */
+  exclusiveFullScreen?(): boolean;
   /** Makes the panel, hidden, and starts its page; `gone` hears it close, however it closes. */
   openPanel(gone: () => void): OverlayPanel;
   later(run: () => void, ms: number): unknown;
@@ -113,7 +120,8 @@ export class CardOverlayController {
   }
 
   current(): CardOverlay {
-    return { ...this.saved, problem: this.problem };
+    // A desktop without the overlay shows its switch off, whatever its file says.
+    return { ...this.saved, on: this.saved.on && !this.deps.absent, problem: this.problem };
   }
 
   subscribe(listener: (value: CardOverlay) => void): () => void {
@@ -129,7 +137,7 @@ export class CardOverlayController {
    */
   set(next: SavedCardOverlay): { overlay: CardOverlay; refused: CardOverlayRefusal | null } {
     if (!overlayKeyAllowed(next.key)) return { overlay: this.current(), refused: "not-allowed" };
-    if (next.on && this.deps.supported) {
+    if (next.on && !this.deps.absent) {
       const accelerator = overlayAccelerator(next.key);
       if (accelerator !== this.registered) {
         if (this.deps.systemShortcut(next.key))
@@ -143,7 +151,7 @@ export class CardOverlayController {
       this.problem = null;
     } else {
       this.release();
-      this.problem = this.deps.supported ? null : "unsupported";
+      this.problem = this.deps.absent;
     }
     this.saved = next;
     this.store.write(next);
@@ -185,6 +193,11 @@ export class CardOverlayController {
   /** The system shortcut was pressed. */
   summon(): void {
     const phase = this.phase;
+    if ((phase.kind === "closed" || phase.kind === "warm") && this.deps.exclusiveFullScreen?.()) {
+      // i18n-exempt: a timing line for a check, read by no person in the app
+      this.deps.mark?.("pressed over exclusive full screen: opened nothing");
+      return;
+    }
     if (phase.kind === "closed") {
       const since = this.deps.now();
       this.deps.mark?.("pressed");
@@ -279,8 +292,8 @@ export class CardOverlayController {
   }
 
   private install(saved: SavedCardOverlay): void {
-    if (!this.deps.supported) {
-      this.problem = "unsupported";
+    if (this.deps.absent) {
+      this.problem = this.deps.absent;
       return;
     }
     if (!saved.on || !overlayKeyAllowed(saved.key)) return;

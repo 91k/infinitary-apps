@@ -9,7 +9,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { fakeBinding } from "../../../tests/helpers/fakeSession";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
@@ -174,7 +174,7 @@ describe("runbooks over existing prompt and skill doors", () => {
         .builtins()
         .filter((book) => book.startsOff)
         .map((book) => book.id),
-    ).toEqual(["batches", "pull-comments", "heartbeat", "architecture"]);
+    ).toEqual(["batches", "pull-comments", "heartbeat", "architecture", "formal-verification"]);
     const switches = () => Object.fromEntries(books.list().map((book) => [book.id, book.enabled]));
     const allOn = Object.fromEntries(BUILTIN_RUNBOOK_ORDER.map((id) => [id, true]));
     expect(switches()).toEqual({
@@ -183,6 +183,7 @@ describe("runbooks over existing prompt and skill doors", () => {
       "pull-comments": false,
       heartbeat: false,
       architecture: false,
+      "formal-verification": false,
     });
     const off = { text: books.firstmate().text, crew: books.crew(code) };
     expect(off.text).not.toContain("# Advanced architecture");
@@ -199,6 +200,7 @@ describe("runbooks over existing prompt and skill doors", () => {
       "pull-comments": false,
       heartbeat: false,
       architecture: false,
+      "formal-verification": false,
     });
     const beforeOn = updated.firstmate().text;
     updated.set("architecture", true);
@@ -227,6 +229,62 @@ describe("runbooks over existing prompt and skill doors", () => {
     expect(reopened.crew(code).skills.map((each) => each.name)).not.toContain(
       "advanced-architecture",
     );
+  });
+  // Intent: INF-7751's approved plan with the captain's answers - Formal verification starts off, and
+  // once on it reaches every code change on a project, every review on a project and the first mate,
+  // never an answer task or a personal workspace, and stages its skill with one file per method.
+  it("serves Formal verification to code changes, reviews and the first mate only while it is on", async () => {
+    const { db, books } = fixture();
+    const read = (file: string) =>
+      readFileSync(join(root, "formal-verification", file), "utf8").trim();
+    const crew = read("crew.md");
+    const review = read("review.md");
+    const guide = read("guide.md");
+    const served = (on: Runbooks, facts: RunbookFacts) => on.crew(facts).text;
+    const asks: RunbookFacts[] = ["plan", "implement", "fix", "chore"].map((kind) => ({
+      ...code,
+      kind,
+    }));
+    const elsewhere: RunbookFacts[] = [
+      { ...code, kind: "research" },
+      { ...code, kind: "retrieval" },
+      { ...code, place: "personal" },
+    ];
+    for (const facts of [...asks, ...elsewhere, { ...code, kind: "review" }]) {
+      expect(served(books, facts)).not.toContain(crew);
+      expect(served(books, facts)).not.toContain(review);
+      expect(books.crew(facts).skills.map((skill) => skill.name)).not.toContain(
+        "formal-verification",
+      );
+    }
+    expect(books.firstmate().text).not.toContain(guide);
+    books.set("formal-verification", true);
+    const on = new Runbooks(root, new SettingsStore(db));
+    for (const facts of asks) {
+      expect(served(on, facts)).toContain(crew);
+      expect(served(on, facts)).not.toContain(review);
+    }
+    expect(served(on, { ...code, kind: "review" })).toContain(review);
+    expect(served(on, { ...code, kind: "review" })).not.toContain(crew);
+    for (const facts of elsewhere) {
+      expect(served(on, facts)).not.toContain(crew);
+      expect(served(on, facts)).not.toContain(review);
+    }
+    expect(on.firstmate().text.endsWith(guide)).toBe(true);
+    const cwd = scratchDir("inf-formal-verification-");
+    const runbookSkills = await stageRunbookSkills(on.crew(code).skills, join(cwd, "skills"));
+    const loader = createCrewmateResourceLoader("base", undefined, { cwd, runbookSkills });
+    await loader.reload();
+    const opened = loader.getSkills().skills.find((each) => each.name === "formal-verification");
+    expect(readFileSync(opened?.filePath ?? "", "utf8")).toBe(
+      readFileSync(join(root, "formal-verification/skills/formal-verification/SKILL.md"), "utf8"),
+    );
+    expect(readdirSync(dirname(opened?.filePath ?? "")).sort()).toEqual([
+      "SKILL.md",
+      "models.md",
+      "proofs.md",
+      "property-tests.md",
+    ]);
   });
   // Intent: INF-4445's approved plan with the captain's answers - Pull request comments starts
   // off, one switch for every project; while on it serves its guidance to pull request crew and

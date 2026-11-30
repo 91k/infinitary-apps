@@ -57,6 +57,7 @@ export const BUILTIN_RUNBOOK_ORDER = [
   "bring-secrets",
   "feedback",
   "architecture",
+  "formal-verification",
 ] as const;
 
 /** The selected section and resource fingerprint share one prompt author. */

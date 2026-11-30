@@ -296,5 +296,15 @@
       "reads": 120,
       "launches": 1
     }
+  },
+  "cards-new": {
+    "iphone": {
+      "reads": 780,
+      "launches": 1
+    },
+    "duo": {
+      "reads": 711,
+      "launches": 1
+    }
   }
 }

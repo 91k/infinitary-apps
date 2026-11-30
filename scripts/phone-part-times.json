@@ -146,5 +146,9 @@
   "tasks-rest": {
     "ipad": 60000,
     "iphone": 60000
+  },
+  "cards-new": {
+    "iphone": 153802,
+    "duo": 155117
   }
 }

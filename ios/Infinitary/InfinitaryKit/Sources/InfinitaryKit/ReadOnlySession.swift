@@ -210,6 +210,7 @@ public struct PhoneNotice: Equatable, Sendable {
         didSet {
             if contact == "in-reach" || contact == "removed" { homeLost = false }
             if contact != oldValue { settleReach(); noteHomeContact(was: oldValue) }
+            if contact == "in-reach" && oldValue != "in-reach" { sendOwedSightings() }
         }
     }
     /// INF-4207 piece 9: a whole round failed to reach the home, and it has not answered since. A reopen, such as after
@@ -616,7 +617,7 @@ public struct PhoneNotice: Equatable, Sendable {
         syncedCards = []; activity = []; syncedBoard = nil; syncedTurn = nil; notice = nil; firstmateBusy = false; firstmateObserved = false; firstmateFolding = false
         syncedThreads = [:]; pastCards = []; showCardID = nil; threadRevisions = [:]; seenCards = []
         stripPage = nil; stripReadAt = nil; conversationReadable = true
-        ledger.clear(); restorers = [:]; changeNotice = nil; takenBack = [:]; refold()
+        ledger.clear(); owedSightings = []; restorers = [:]; changeNotice = nil; takenBack = [:]; refold()
         notified = [:]; awaited = []; primed = false; workRevision += 1
         wakeReachWaiters()
     }
@@ -640,19 +641,43 @@ public struct PhoneNotice: Equatable, Sendable {
                   newest.lifecycleID == card.lifecycleID, newest.currentUpdateID == card.currentUpdateID else { return }
             if sharedCardSeen {
                 guard let lifecycle = card.lifecycleID, let update = card.currentUpdateID else { return }
-                // INF-4541: the sighting reads at once, so N new walks on before the home's mark comes back; a
-                // sighting the home did not take only leaves the card new, with nothing to say.
-                let seen = newest.currentUpdateSeen ? nil : ledger.add(.seen(card: card.id, lifecycle: lifecycle, update: update))
-                if seen != nil { refold() }
-                do {
-                    _ = try await ask(.seenUpdate, [.string(card.id), .string(lifecycle), .string(update)])
-                    if let seen { accept(seen) }
-                } catch {
-                    if let seen, ledger.drop(seen) != nil { refold() }
-                }
+                await sendSighting(OwedSighting(card: card.id, lifecycle: lifecycle, update: update))
             } else if let offer = card.offerID {
                 _ = try? await ask(.seen, [.string(card.id), .string(offer)])
             }
+        }
+    }
+
+    private struct OwedSighting: Hashable { let card: String; let lifecycle: String; let update: String }
+    /// Sightings the computer did not take, sent again the next time it comes back in reach (INF-7399): without them
+    /// a card the person read stayed new on the phone.
+    @ObservationIgnored private var owedSightings: Set<OwedSighting> = []
+
+    /// INF-4541: the sighting reads at once, so N new walks on before the home's mark comes back; one the home did not
+    /// take leaves the card new and is owed until the computer is back in reach.
+    private func sendSighting(_ sighting: OwedSighting) async {
+        let newest = cards.first { $0.id == sighting.card }
+        let seen = newest?.currentUpdateSeen == true
+            ? nil : ledger.add(.seen(card: sighting.card, lifecycle: sighting.lifecycle, update: sighting.update))
+        if seen != nil { refold() }
+        do {
+            _ = try await ask(.seenUpdate, [.string(sighting.card), .string(sighting.lifecycle), .string(sighting.update)])
+            owedSightings.remove(sighting)
+            if let seen { accept(seen) }
+        } catch {
+            owedSightings.insert(sighting)
+            if let seen, ledger.drop(seen) != nil { refold() }
+        }
+    }
+
+    /// A sighting owed for an update the card no longer shows, or one the computer has marked since, is let go.
+    private func sendOwedSightings() {
+        let owed = owedSightings
+        owedSightings = []
+        for sighting in owed {
+            guard let card = cards.first(where: { $0.id == sighting.card }), card.lifecycleID == sighting.lifecycle,
+                  card.currentUpdateID == sighting.update, !card.currentUpdateSeen else { continue }
+            Task { await sendSighting(sighting) }
         }
     }
 

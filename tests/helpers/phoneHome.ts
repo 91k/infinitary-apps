@@ -82,6 +82,7 @@ import type {
   PhoneTouchOutcome,
 } from "./phoneKeyboard";
 import { raiseMoveCard, showMoveCardPast } from "./phoneMoveCard";
+import { phoneNewCards } from "./phoneNewCards";
 import { phonePanelControls } from "./phonePanels";
 import { projectFilterCommand } from "./phoneProjectFilter";
 import { startPhonePushRelay } from "./phonePushRelay";
@@ -338,6 +339,7 @@ export async function startPhoneHome(
   };
   const views = new Set<string>();
   const cardRequests: { channel: string; args: unknown }[] = [];
+  const newCards = phoneNewCards(core);
   /** INF-5445 piece 2: each change the phone sent to a card's draft, as it arrived. */
   const draftChanges: unknown[] = [];
   let draftCardId = "";
@@ -631,6 +633,7 @@ export async function startPhoneHome(
           ].includes(channel)
         )
           cardRequests.push({ channel, args });
+        newCards.refuse(channel, args);
         if (channel === "inf:cards:draft")
           draftChanges.push(structuredClone((args as unknown[])[1]));
         if (TALK_WRITES.includes(channel)) {
@@ -2609,33 +2612,6 @@ export async function startPhoneHome(
           result = { leader: "Sampler result", target: "Latency findings" };
           break;
         }
-        case "POST pager-ring-fixture": {
-          // INF-4541: three new cards, so "N new" shows each in turn and the chevrons go round past either end.
-          // A later round names its cards anew: a closed note is never raised again under its own id.
-          let body = "";
-          for await (const chunk of request) body += chunk.toString();
-          const { round = 1 } = (body ? JSON.parse(body) : {}) as { round?: number };
-          for (const card of core.services.supervisor.cards.snapshot())
-            await core.dispatch(
-              card.noteDone && !card.noteDone.closesTask
-                ? "inf:cards:note-done"
-                : "inf:cards:close",
-              [card.id],
-            );
-          const titles = ["Tide table for Friday", "Crane booking moved", "Harbour fees paid"];
-          titles.forEach((title, index) => {
-            core.services.supervisor.addFirstmateCard({
-              id: round === 1 ? `ring-${index + 1}` : `ring-${round}-${index + 1}`,
-              title,
-              body: `<p>${title}.</p>`,
-              actions: [],
-            });
-          });
-          // The first mate's turn ends, as its own cards reach the stage.
-          core.services.supervisor.cards.closeOut({ kind: "firstmate" }, "turn-end");
-          result = { titles };
-          break;
-        }
         case "POST ended-card-fixture": {
           // INF-3071: the first mate ends its own card after the captain saw it, so it stays, ended.
           for (const card of core.services.supervisor.cards.snapshot())
@@ -3473,7 +3449,7 @@ export async function startPhoneHome(
           result = { ok: true, before: { ...readings } };
           await removeEveryDevice(core, await controlBody(request));
           break;
-        // The stand-in Google (tests/helpers/phoneGoogle.ts) answers first; the appearance commands, the take-over, the brings, the project filter and the tasks-rest part answer every other request.
+        // The stand-in Google (tests/helpers/phoneGoogle.ts) answers first; the appearance commands, the take-over, the brings, the project filter, the tasks-rest part and the new cards answer every other request.
         default:
           result =
             (await google.answer(`${request.method} ${command}`)) ??
@@ -3481,6 +3457,10 @@ export async function startPhoneHome(
             (await phoneSecretBringCommand(core, task.id, root, `${request.method} ${command}`));
           result ??= await projectFilterCommand(core, writes, until, command ?? "");
           result ??= await tasksRestCommand(core, command ?? "");
+          result ??= await newCards.command(
+            `${request.method} ${command}`,
+            await controlBody(request),
+          );
           if (result === undefined) {
             response.writeHead(404).end();
             return;

@@ -309,6 +309,8 @@ extension PhoneJourney {
         XCTAssertEqual(fresh.label, "2 new")
         XCTAssertTrue(app.buttons["previous-card"].isEnabled, "The first card's ‹ goes round to the last")
         picture("pager-ring-new")
+        // INF-7409: only a card drawn while shown at rest is seen, so the press waits for the first card's body.
+        waitForShownBodyRevealed()
         tapOnPhone(fresh)
         XCTAssertTrue(cardHeading(titles[1]).waitForPresence(timeout: 10), app.debugDescription)
         // Once the first card's sighting reaches the computer, only the third is new besides the shown one.

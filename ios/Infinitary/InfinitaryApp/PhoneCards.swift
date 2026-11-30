@@ -47,8 +47,12 @@ struct PhoneCards<Content: View>: View {
     /// INF-4541: with two cards the row's other card sits on one side only, the side the last move came from or the one a
     /// swipe heads to: 1 after the shown card, -1 before it. Nil leaves it on its side in the stack.
     @State private var ringSide: Int?
-    /// The cards "N new" left or showed that were still new, which later presses pass over (`showNew`).
+    /// The card updates "N new" left or showed that were still new, which later presses pass over (`showNew`).
     @State private var newShown: [String] = []
+    /// The card updates that drew while shown at rest, whether or not their sighting reached the computer.
+    @State private var newRead: Set<String> = []
+    /// The card updates "N new" came back to after showing every new card once, which it does not come back to again.
+    @State private var newReturned: Set<String> = []
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Home's row: the computer's cards, then the cards the panels put up on this phone, as the Mac's stack holds both.
     private var stack: [PhoneCard] { session.stack + (panels?.stackCards ?? []) }
@@ -197,6 +201,7 @@ struct PhoneCards<Content: View>: View {
                     notes: Binding(get: { session.cardDrafts.notes[card.id] ?? [] }, set: { session.cardDrafts.note(card.id, notes: $0) }),
                     photos: Binding(get: { fieldPhotos[card.id] ?? [] }, set: { fieldPhotos[card.id] = $0 }),
                     onSeen: { session.markSeen(card) },
+                    onRead: { newRead.insert(Self.newKey(card)) },
                     onHide: { past = nil },
                     onSent: { sent += 1 },
                     shown: shown, visible: shown && !moving && messageContext.cardsVisible,
@@ -397,7 +402,7 @@ struct PhoneCards<Content: View>: View {
                 .disabled(!canPageNext).accessibilityIdentifier("next-card")
             // INF-1524, the captain's pick: on Home a new card is counted here rather than in a pill over the stage.
             // INF-4541: in the desktop's badge look, a press showing the first new card in the stack's order.
-            if !fresh.isEmpty {
+            if !unshown.isEmpty {
                 Button { showNew() } label: {
                     let words = PhoneMessages.uiCardStackNew(count: fresh.count)
                     Text(words).textCase(.uppercase).font(PhoneFont.micro).fontWeight(.medium).tracking(PhoneFont.labelTracking)
@@ -411,7 +416,7 @@ struct PhoneCards<Content: View>: View {
         }
         .background {
             PhonePagerKeys(previous: canPagePrevious ? { page(-1) } : nil, next: canPageNext ? { page(1) } : nil,
-                           fresh: fresh.isEmpty ? nil : { showNew() })
+                           fresh: unshown.isEmpty ? nil : { showNew() })
                 .frame(width: 0, height: 0)
         }
     }
@@ -419,21 +424,32 @@ struct PhoneCards<Content: View>: View {
     private var fresh: [PhoneCard] {
         stack.filter { $0.id != card?.id && !hasSeen($0) }
     }
+    /// The new cards "N new" has not yet left or shown; the press shows only these. Once it has shown them all, the ones
+    /// it passed before they drew at rest, each once more.
+    private var unshown: [PhoneCard] {
+        let first = fresh.filter { !newShown.contains(Self.newKey($0)) }
+        guard first.isEmpty else { return first }
+        return fresh.filter { !newRead.contains(Self.newKey($0)) && !newReturned.contains(Self.newKey($0)) }
+    }
+    /// A card's place in `newShown` is its update, so an update that comes later is new to "N new" again.
+    private static func newKey(_ card: PhoneCard) -> String { card.id + "\u{1F}" + (card.currentUpdateID ?? card.offerID ?? "") }
     private var index: Int { stack.firstIndex { $0.id == (selected ?? stack.first?.id) } ?? 0 }
     /// INF-4541: the chevrons go round past either end, so only a lone card stops them.
     private var canPagePrevious: Bool { past == nil && stack.count > 1 }
     private var canPageNext: Bool { past == nil && stack.count > 1 }
     /// "N new": the first new card in the stack's order besides the shown one, so each later press shows the next. It
-    /// passes over the cards earlier presses left or showed (`newShown`) while a new one they have not shown waits,
-    /// whether or not those sightings reached the computer, and goes round to them only when none is left, as the Mac's
-    /// `newCardIndex` does.
+    /// passes over the cards earlier presses left or showed (`newShown`), whether or not those sightings reached the
+    /// computer, and once each new card has been shown it goes away rather than going round again (INF-7399): a card
+    /// whose sighting the computer did not take stayed new, so going round showed the same cards without end. A card it
+    /// passed before its body drew at rest was never read, so it comes back to that card once (the captain's pick).
     private func showNew() {
-        let news = fresh
-        guard let next = news.first(where: { !newShown.contains($0.id) }) ?? news.first else { return }
-        let still = Set(stack.filter { !hasSeen($0) }.map(\.id))
-        var passed = newShown.contains(next.id) ? [] : newShown.filter { still.contains($0) }
-        for id in [card?.id, next.id].compactMap({ $0 }) where !passed.contains(id) { passed.append(id) }
+        guard let next = unshown.first else { return }
+        let still = Set(stack.filter { !hasSeen($0) }.map(Self.newKey))
+        var passed = newShown.filter { still.contains($0) }
+        if passed.contains(Self.newKey(next)) { newReturned.insert(Self.newKey(next)) }
+        for key in [card.map(Self.newKey), Self.newKey(next)].compactMap({ $0 }) where !passed.contains(key) { passed.append(key) }
         newShown = passed
+        newRead.formIntersection(still); newReturned.formIntersection(still)
         selected = next.id; past = nil
     }
     /// A card a Tasks row brought back shows once its return reaches the stack, whichever arrives first.
@@ -596,6 +612,8 @@ struct PhoneCardPane: View {
     @Binding var notes: [PhoneJSON]
     @Binding var photos: [PhonePhoto]
     let onSeen: () -> Void
+    /// The card drew while shown at rest, in reach or not, which is what "N new" counts as read (`newRead`).
+    let onRead: () -> Void
     let onHide: () -> Void
     let onSent: () -> Void
     /// INF-3110: the card the row shows; a card beside it is drawn ahead and takes no touches, keys or focus.
@@ -694,15 +712,17 @@ struct PhoneCardPane: View {
     @State var scrollFrame: CGFloat = 0
     /// A scroll that began on the card while the keyboard was up is still moving: dragged, settling, or following the caret.
     @State var bouncesUntilRest = false
+    /// Whether this pane is the shown card at rest, as its body's drawing reads it (`markSeen`).
+    @State var atRest = PhoneCardAtRest()
 
     enum CardSide { case face, back }
 
     init(card: PhoneCard, session: ReadOnlySession, bodies: PhoneCardBodies?, fill: PhoneJSON, reply: Binding<String>, notes: Binding<[PhoneJSON]>,
-         photos: Binding<[PhonePhoto]>, onSeen: @escaping () -> Void, onHide: @escaping () -> Void, onSent: @escaping () -> Void, shown: Bool, visible: Bool, replyLeaves: Bool,
+         photos: Binding<[PhonePhoto]>, onSeen: @escaping () -> Void, onRead: @escaping () -> Void, onHide: @escaping () -> Void, onSent: @escaping () -> Void, shown: Bool, visible: Bool, replyLeaves: Bool,
          row: PhoneCardRow, onTask: @escaping (String) -> Void, onDraft: @escaping (String) -> Void,
          side: Binding<PhoneCardSide>) {
         self.card = card; self.session = session; _reply = reply; _notes = notes; _photos = photos
-        self.onSeen = onSeen; self.onHide = onHide; self.onSent = onSent
+        self.onSeen = onSeen; self.onRead = onRead; self.onHide = onHide; self.onSent = onSent
         self.shown = shown; self.visible = visible; self.replyLeaves = replyLeaves
         self.row = row; self.onTask = onTask; self.onDraft = onDraft
         self.bodies = bodies
@@ -875,6 +895,7 @@ struct PhoneCardPane: View {
         .onChange(of: replyFocus != nil) { _, typing in if !card.isPast { session.cardDrafts.typing(card.id, typing) } }
         .onChange(of: shown) { _, shown in connectHost(); if !shown { replyFocus = nil; pointAt = false; pick = nil } }
         .onDisappear {
+            atRest.visible = false
             if shown && (replyFocus != nil || noteFocus || host.typing) { messageContext.replyFocused = false }
             if replyFocus != nil && !card.isPast { session.cardDrafts.typing(card.id, false) }
         }

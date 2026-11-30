@@ -70,6 +70,7 @@
   "InfinitaryUITests/PhoneJourney/testLayoutFollowsTheFold",
   "InfinitaryUITests/PhoneJourney/testMenuPickSurvivesAWorkspaceRedraw",
   "InfinitaryUITests/PhoneJourney/testMergeCard",
+  "InfinitaryUITests/PhoneJourney/testNewCardsWalk",
   "InfinitaryUITests/PhoneJourney/testPanelsTab",
   "InfinitaryUITests/PhoneJourney/testRevisionKeepsTheThreadShowing",
   "InfinitaryUITests/PhoneJourney/testCardTopBar",

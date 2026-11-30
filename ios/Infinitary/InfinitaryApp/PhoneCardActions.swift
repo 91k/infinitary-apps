@@ -196,6 +196,7 @@ extension PhoneCardPane {
         }
     }
     func connectHost() {
+        atRest.visible = visible
         host.onDrawn = { markSeen(); syncNotes() }
         host.annotates = takesNotes && shown
         host.onAnnotate = { note, box in
@@ -272,8 +273,13 @@ extension PhoneCardPane {
         factsHost.aside = !shown
         self.factsHost = factsHost
     }
+    /// INF-7409: the body's drawing calls this through the pane copy that last connected it, which keeps the values it
+    /// had then, and a body the row loads beside the shown card can draw after its pane left the row. So whether the
+    /// card is shown and at rest is read from `atRest`, which the pane keeps current and clears as it goes.
     func markSeen() {
-        guard !card.isPast, host.drawn, reachable, visible, phase == .active else { return }
+        guard !card.isPast, host.drawn, atRest.visible, phase == .active else { return }
+        onRead()
+        guard reachable else { return }
         onSeen()
     }
     /// A read the connection's end fails says nothing on the card: the card asks again once back in reach, and the
@@ -299,4 +305,9 @@ extension PhoneCardPane {
             catch { problem = error.localizedDescription }
         }
     }
+}
+
+/// The pane's own record of whether it is the shown card at rest, shared by every copy of the pane.
+@MainActor final class PhoneCardAtRest {
+    var visible = false
 }

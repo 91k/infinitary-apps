@@ -45,6 +45,7 @@ import type { PanelSettingName } from "@shared/panelSettingNames";
 import { panelSettingsNow } from "@shared/panelSettings";
 import { personalSnapshotSchema } from "@shared/personal/manifest";
 import { type ShellPreferences, shellPreferencesSchema } from "@shared/preferences";
+import type { SecretBringInput } from "@shared/secretBring";
 import { HOME_GOODBYE_LIVE } from "@shared/standby";
 import { answerKeyReminders, answerWindowAsk, type WindowKeyReminders } from "@shared/windowAnswer";
 import { WINDOW_ASK_LIVE, WINDOW_ONLY_CHANNELS } from "@shared/windowAsks";
@@ -357,7 +358,7 @@ export class ViewBackend {
       label: () => (options.name ? options.name() : computerName()),
       home: () => this.homeName(),
       invoke: (channel, args) => this.link.invoke(channel, args),
-      // The window's cards follow whether this Mac approves.
+      // The window's cards follow whether this Mac approves and which waiting brings hand kept keys.
       changed: () => {
         if (this.cardsHeard !== undefined)
           options.broadcast("inf:cards", this.approver.shown(this.cardsHeard));
@@ -638,6 +639,13 @@ export class ViewBackend {
       const answered = await this.approver.act(rawArgs[0], rawArgs[1]);
       if (answered) return answered as InvokeResponse<C>;
     }
+    // A bring that gives kept keys to its program goes with this Mac's own signed Allow.
+    let forwarded = rawArgs;
+    if (channel === "inf:secrets:bring" && rawArgs[0] && typeof rawArgs[0] === "object") {
+      const signed = await this.approver.bring(rawArgs[0] as SecretBringInput);
+      if ("answer" in signed) return signed.answer as InvokeResponse<C>;
+      forwarded = [signed.input];
+    }
     // An older home strips unknown command settings, potentially preserving an old key.
     const commandInput =
       channel === "inf:accounts:custom:connect"
@@ -678,7 +686,7 @@ export class ViewBackend {
         ) as InvokeResponse<C>;
       const args = skippedAnswersFor(
         channel,
-        pressInputFor(channel, rawArgs, homeChanges),
+        pressInputFor(channel, forwarded, homeChanges),
         homeChanges,
       );
       return namedHere(channel, await this.link.invoke(channel, args), name) as InvokeResponse<C>;

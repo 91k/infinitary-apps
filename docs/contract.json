@@ -76059,6 +76059,58 @@
                 "facts"
               ]
             }
+          },
+          "brings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "card": {
+                  "type": "string"
+                },
+                "pass": {
+                  "type": "string"
+                },
+                "request": {
+                  "type": "string"
+                },
+                "digest": {
+                  "type": "string"
+                },
+                "expires": {
+                  "type": "number"
+                },
+                "nonce": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "recipient": {
+                  "type": "string"
+                },
+                "secrets": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "card",
+                "pass",
+                "request",
+                "digest",
+                "expires",
+                "nonce",
+                "recipient",
+                "secrets"
+              ]
+            }
           }
         },
         "required": [
@@ -76276,6 +76328,58 @@
                 "facts"
               ]
             }
+          },
+          "brings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "card": {
+                  "type": "string"
+                },
+                "pass": {
+                  "type": "string"
+                },
+                "request": {
+                  "type": "string"
+                },
+                "digest": {
+                  "type": "string"
+                },
+                "expires": {
+                  "type": "number"
+                },
+                "nonce": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "recipient": {
+                  "type": "string"
+                },
+                "secrets": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "card",
+                "pass",
+                "request",
+                "digest",
+                "expires",
+                "nonce",
+                "recipient",
+                "secrets"
+              ]
+            }
           }
         },
         "required": [
@@ -76467,6 +76571,37 @@
                   "minLength": 1,
                   "maxLength": 32
                 }
+              },
+              "decision": {
+                "type": "object",
+                "properties": {
+                  "device": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9-]{1,64}$"
+                  },
+                  "generation": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "nonce": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "signature": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  }
+                },
+                "required": [
+                  "device",
+                  "generation",
+                  "nonce",
+                  "signature"
+                ],
+                "additionalProperties": false
               }
             },
             "required": [

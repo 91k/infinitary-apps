@@ -46,7 +46,7 @@ import {
   type SecretIdentities,
   secretApprovalBody,
 } from "./approvalCard";
-import { approvalCode, approvalKey, type RemoteDecision } from "./approvals";
+import { approvalCode, approvalKey, type ChallengeNonce, type RemoteDecision } from "./approvals";
 import type { SecretAskAnswer, SecretAskEnded, SecretAskInput } from "./asks";
 import { SecretAsks } from "./askToKeep";
 import type { ApprovalDevice, Rule } from "./authority";
@@ -106,6 +106,7 @@ export type SecretsSettingsOptions = {
   asked?: (task: string | null, ended: SecretAskEnded) => void;
   /** Whether an asking task is still open: a closed task's ask keeps nothing. */
   taskOpen?: (task: string) => boolean;
+  keyBrings?: (nonce: ChallengeNonce) => SecretApprovals["brings"];
   now?: ProtectedSecretsOptions["now"];
 };
 type Owner = { protected: ProtectedSecrets; requests: SecretRequests };
@@ -858,10 +859,9 @@ export class SecretsSettings {
   }
 
   /**
-   * What a phone reads (docs/secrets.md, "Remote decisions"): its own
-   * enrollment and the uses waiting now, described as the approval card
-   * describes them. The challenge it signs goes only to an enrolled device; no
-   * value, rule or other device crosses.
+   * What a phone reads (docs/secrets.md, "Remote decisions"): its enrollment, and the uses
+   * and kept-key brings (`SecretBrings.keyBrings`) waiting now as their cards describe them.
+   * Only an enrolled device gets the challenge it signs; no value, rule or other device crosses.
    */
   async approvals(device: string): Promise<SecretApprovals> {
     const view = askingView();
@@ -869,15 +869,14 @@ export class SecretsSettings {
     const authority = owner?.protected.authority();
     const enrolled = authority?.devices.find((one) => one.device === device);
     const saved = owner ? await savedIdentities(owner) : [];
+    const nonceFor: ChallengeNonce = (request, digest, expires) =>
+      (enrolled && owner?.protected.challenge(request, digest, expires)?.nonce) || null;
     const waiting = owner
       ? owner.requests.receipts().flatMap((receipt) => {
           const pending = owner.requests.pending(receipt.request);
           if (!pending) return [];
           const use = this.receiptView(owner, receipt);
           const identities = withUse(saved, use.secrets);
-          const challenge = enrolled
-            ? owner.protected.challenge(receipt.request, pending.digest, pending.expires)
-            : undefined;
           return [
             {
               request: receipt.request,
@@ -886,7 +885,7 @@ export class SecretsSettings {
                 : null,
               digest: pending.digest,
               expires: pending.expires,
-              nonce: challenge?.nonce ?? null,
+              nonce: nonceFor(receipt.request, pending.digest, pending.expires),
               reason: use.reason,
               recipient: use.recipient,
               task: this.ask(owner, receipt.request).task,
@@ -915,6 +914,7 @@ export class SecretsSettings {
       offered: this.offering(`enroll-${device}`),
       asked: !!view && this.askedPhones.has(view),
       waiting,
+      brings: owner ? (this.options.keyBrings?.(nonceFor) ?? []) : [],
     };
   }
 

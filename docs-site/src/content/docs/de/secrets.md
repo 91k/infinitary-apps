@@ -1,5 +1,5 @@
 ---
-source: 4958bf57a574cd44
+source: f5c6a296eac9450b
 title: Geheimnisse
 description: Bewahre die Passwörter und Schlüssel auf, die deine Crew braucht, erlaube jede Nutzung auf einer Karte und sieh, was sie genutzt hat.
 ---
@@ -132,6 +132,7 @@ Infinitary führt den Befehl selbst aus oder liest die Datei selbst und behält 
 Bei einer Datei wie einer .env-Datei listet **Datei lesen** zuerst die Namen auf, die sie enthält.
 Das Crewmitglied bekommt Namen, nie einen Wert, und die Kopie im anderen Werkzeug bleibt, wie sie ist.
 Du kannst sie im Fenster von Infinitary auf dem Computer wählen, auf dem dein erster Offizier lebt, oder auf der Karte auf deinem iPhone oder iPad.
+Wenn der Befehl einen Schlüssel braucht, den Geheimnisse aufbewahrt, etwa den Entsperrschlüssel deines Tresors, bittet dich **In Geheimnisse übernehmen** dort um Bestätigung, wo du es wählst, wie eine Erlaubnis: Auf einem Telefon oder Mac muss dafür zuerst **Gibt Geheimnisse frei** eingeschaltet sein.
 
 Wenn das Werkzeug auf einem anderen deiner Computer liegt, der Arbeit ausführt, nenn diesen Computer in deiner Anfrage, und ein Crewmitglied dort übernimmt die Geheimnisse von ihm.
 Die Karte erscheint trotzdem auf dem Computer, auf dem dein erster Offizier lebt, mit einer Zeile **Auf Computer**, die den Computer nennt, auf dem der Befehl läuft.

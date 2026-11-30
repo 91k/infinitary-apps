@@ -10,6 +10,8 @@ import {
 } from "@shared/secretBring";
 import type { PlacedSecretBringAnswer, PlacedSecretBringInput } from "@shared/workSecrets";
 import { z } from "zod";
+import { askedFromAView } from "../askedFromAView";
+import type { ChallengeNonce, RemoteDecision } from "./approvals";
 import { bringCardBody, bringCardId, bringCardTitle } from "./bringCard";
 import type { SourceOutput } from "./bringOutput";
 import { type BringRead, readBrought } from "./bringRead";
@@ -298,6 +300,23 @@ export type SecretBringsOptions = {
 };
 
 type Offer = { key: string; kind: "bring" | "read" | "dont" };
+
+/**
+ * A waiting bring that hands kept keys to its program, as an approving phone
+ * or Mac signs its Bring (docs/secrets.md, "Remote decisions"): the prepared
+ * use's request and digest, and the expiry its challenge carries. No value.
+ */
+export type KeyBring = {
+  card: string;
+  pass: string;
+  request: string;
+  digest: string;
+  expires: number;
+  /** The challenge an approving device signs; null for a device not enrolled. */
+  nonce: string | null;
+  recipient: string;
+  secrets: string[];
+};
 
 /** A computer that runs work, by its id and the name the person knows it by. */
 export type BringComputer = { id: string; label: string };
@@ -681,7 +700,34 @@ export class SecretBrings {
     if (prepared) this.unlocks.set(key, prepared);
     this.arm(key);
     this.raise(bring);
+    // Approving devices read `keyBrings` again on a Secrets change, as they do for a waiting use.
+    if (prepared) this.options.changed();
     return { bring: copied.id, state: "waiting" };
+  }
+
+  /**
+   * Each waiting bring that hands kept keys to its program and has a Bring to
+   * press now, with the challenge `nonce` gives its prepared run.
+   */
+  keyBrings(nonce: ChallengeNonce): KeyBring[] {
+    const found: KeyBring[] = [];
+    for (const [key, prepared] of this.unlocks) {
+      const bring = this.book.get(key);
+      if (!bring?.unlocks || this.running.has(key)) continue;
+      const pass = [...this.offers].find(([, one]) => one.key === key && one.kind === "bring")?.[0];
+      if (!pass) continue;
+      found.push({
+        card: bringCardId(bring.task, bring.id),
+        pass,
+        request: prepared.request,
+        digest: prepared.use.digest,
+        expires: bring.at + this.lifetime,
+        nonce: nonce(prepared.request, prepared.use.digest, bring.at + this.lifetime),
+        recipient: prepared.described.facts.executable.path,
+        secrets: bring.unlocks.map((one) => one.label),
+      });
+    }
+    return found;
   }
 
   /** A row for one name, unticked when Secrets already keeps that name and place. */
@@ -906,6 +952,14 @@ export class SecretBrings {
     const rows = bring.rows;
     if ([...picked].some((id) => !rows.some((row) => row.id === id && !row.cannot)))
       return { brought: false, words: words.gone };
+    const signed: RemoteDecision | undefined = input.decision && {
+      kind: "remote",
+      ...input.decision,
+    };
+    // Kept keys go to the program only on a confirmation where the press was made: a paired
+    // view's press carries its device's signed Allow, and never asks this computer's Touch ID.
+    if (bring.unlocks && !signed && askedFromAView())
+      return { brought: false, words: words.approveHere() };
     const owner = await this.options.owner(true).catch(() => undefined);
     const state = owner ? await owner.status().catch(() => "unavailable" as const) : null;
     if (!owner || state !== "available")
@@ -943,7 +997,7 @@ export class SecretBrings {
       }
       if (!values) {
         if (bring.unlocks) {
-          const unlocked = await this.captureWithUnlock(owner, bring);
+          const unlocked = await this.captureWithUnlock(owner, bring, signed);
           if ("ended" in unlocked) {
             await use.ended(unlocked.ended);
             this.end(bring.key, unlocked.ended);
@@ -1005,9 +1059,15 @@ export class SecretBrings {
     }
   }
 
+  /**
+   * The keys go to the program once the person confirmed this one run: a
+   * phone's or Mac's signed Allow when the press carried one, which spends
+   * its challenge, and otherwise this computer's own confirmation.
+   */
   private async captureWithUnlock(
     owner: ProtectedSecrets,
     bring: WaitingBring,
+    signed: RemoteDecision | undefined,
   ): Promise<{ output: SourceOutput } | { ended: SecretBringEnded }> {
     const prepared = this.unlocks.get(bring.key);
     const words = SECRET_BRING_CARD_WORDS;
@@ -1017,14 +1077,21 @@ export class SecretBrings {
     try {
       if (!(await use.current())) return changed;
       const expires = bring.at + this.lifetime;
-      const proof = await owner.confirmUse(request, use.digest, expires, words.confirmUnlock);
+      const proof =
+        signed ?? (await owner.confirmUse(request, use.digest, expires, words.confirmUnlock));
       if (!proof || this.now() >= expires)
         return { ended: { bring: bring.id, state: "not-brought" } };
-      if (
-        !(await owner.authenticate(request, use.digest, expires, proof)) ||
-        !(await use.current())
-      )
-        return changed;
+      if (!(await owner.authenticate(request, use.digest, expires, proof)))
+        return signed
+          ? {
+              ended: {
+                bring: bring.id,
+                state: "failed",
+                why: SECRET_BRING_WORDS.unlockNotApproved,
+              },
+            }
+          : changed;
+      if (!(await use.current())) return changed;
       await use.execute();
       const output = prepared.takeOutput();
       return output ? { output } : changed;
@@ -1054,7 +1121,10 @@ export class SecretBrings {
             : ended.state === "kept"
               ? "completed"
               : ended.state === "failed"
-                ? "unknown"
+                ? // A signed approval that did not pass ran nothing; any other failure may have run.
+                  ended.why === SECRET_BRING_WORDS.unlockNotApproved
+                  ? "invalidated"
+                  : "unknown"
                 : ended.state === "withdrawn"
                   ? "cancelled"
                   : ended.state;

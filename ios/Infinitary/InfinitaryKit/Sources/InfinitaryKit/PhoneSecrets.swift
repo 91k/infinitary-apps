@@ -63,6 +63,26 @@ public struct PhoneApprovals: Decodable, Sendable, Equatable {
     /// phone offers its key now. An older home never says it.
     public let asked: Bool?
     public let waiting: [Use]
+    /// One waiting bring that gives kept keys to its program: its Bring into Secrets signs as an Allow once does, and
+    /// the computer then asks nothing of its own (docs/secrets.md, "Remote decisions"). Never a value.
+    public struct Bring: Decodable, Sendable, Equatable {
+        public let card: String
+        public let pass: String
+        public let request: String
+        public let digest: String
+        public let expires: Int64
+        public let nonce: String?
+        /// The program the keys go to, as the card's Runs line names it.
+        public let recipient: String
+        /// The kept keys it gets, by name.
+        public let secrets: [String]
+        /// The sentence the system's confirmation shows, naming exactly what this Bring gives and to whom.
+        public var giving: String {
+            PhoneMessages.phoneSecretsGiveOnce(recipient: recipient, secrets: secrets.joined(separator: ", "))
+        }
+    }
+    /// Nil from a computer before signed brings.
+    public let brings: [Bring]?
 }
 
 /// This phone's side of Secrets approvals: its key, its enrollment on the home and its decisions. The home
@@ -112,6 +132,24 @@ public struct PhoneApprovals: Decodable, Sendable, Equatable {
     }
 
     public func use(card: String) -> PhoneApprovals.Use? { approvals?.waiting.first { $0.card == card } }
+
+    /// The bring on this card that gives kept keys to its program, as the computer last said.
+    public func keyBring(card: String) -> PhoneApprovals.Bring? { approvals?.brings?.first { $0.card == card } }
+
+    /// Whether this phone can approve this bring itself: it is enrolled and the computer gave it the bring's challenge.
+    public func allows(_ bring: PhoneApprovals.Bring) -> Bool { standing == .enrolled && bring.nonce != nil }
+
+    /// The Allow a Bring into Secrets carries when its bring gives kept keys to its program. The person confirms first,
+    /// and the signature covers this home, the prepared run, its challenge and expiry; nothing is signed when this
+    /// phone is not set up to approve or the confirmation fails.
+    public func bringDecision(_ bring: PhoneApprovals.Bring) async throws -> [String: Any] {
+        guard let key, allows(bring), let enrolled = approvals?.device, let home = approvals?.home, let nonce = bring.nonce
+        else { throw PhoneError.refused(PhoneMessages.phoneSecretsTurnOnFirst()) }
+        let message = PhoneDecision.message(home: home, device: key.device, generation: enrolled.generation,
+            request: bring.request, digest: bring.digest, nonce: nonce, expires: bring.expires)
+        let signature = try await key.sign(message, reason: bring.giving)
+        return ["device": key.device, "generation": enrolled.generation, "nonce": nonce, "signature": signature]
+    }
 
     /// Whether this phone can allow this use itself: it is enrolled and the home gave it this use's challenge.
     public func allows(_ use: PhoneApprovals.Use) -> Bool { standing == .enrolled && use.nonce != nil }

@@ -62571,6 +62571,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Unlock`;
   }
+  function secretsBringApproveHere() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `هذا الجلب يعطي برنامجه مفتاحًا محفوظًا، لذا يحتاج إلى موافقتك من هاتف أو جهاز Mac مُعَدّ للموافقة على استخدام الأسرار، أو من حاسوب نائب القبطان. لم يُشغَّل شيء.`;
+      case "de":
+        return `Diese Übernahme gibt ihrem Programm einen aufbewahrten Schlüssel, deshalb braucht sie deine Freigabe von einem Telefon oder Mac, das Geheimnisse freigeben darf, oder vom Computer deines ersten Offiziers. Nichts wurde ausgeführt.`;
+      case "es":
+        return `Esta importación da una clave guardada a su programa, así que necesita tu aprobación desde un teléfono o Mac configurado para aprobar usos de secretos, o desde la computadora del primer oficial. No se ejecutó nada.`;
+      case "fr":
+        return `Cette importation donne une clé conservée à son programme : elle demande donc votre approbation depuis un téléphone ou un Mac configuré pour approuver l’utilisation des secrets, ou depuis l’ordinateur du second. Rien n’a été lancé.`;
+      case "ja":
+        return `この取り込みは保管中のキーをプログラムに渡すため、シークレットの使用を承認するよう設定した電話や Mac、または一等航海士のコンピューターでの承認が必要です。何も実行されていません。`;
+      case "ko":
+        return `이 가져오기는 보관된 키를 프로그램에 넘기므로, 비밀 정보 사용을 승인하도록 설정한 휴대폰이나 Mac, 또는 일등항해사의 컴퓨터에서 승인해야 해요. 아무것도 실행되지 않았어요.`;
+      case "pt-BR":
+        return `Esta importação entrega uma chave guardada ao programa, então precisa da sua aprovação em um celular ou Mac configurado para aprovar usos de segredos, ou no computador do imediato. Nada foi executado.`;
+      case "zh-Hans":
+        return `这次导入会把保存的密钥交给它的程序，所以需要你在已设置为批准机密使用的手机或 Mac 上批准，或在大副所在的电脑上批准。没有运行任何内容。`;
+      case "zh-Hant":
+        return `這次帶入會把保存的金鑰交給它的程式，所以需要你在已設定為核准使用機密的手機或 Mac 上核准，或在大副所在的電腦上核准。沒有執行任何內容。`;
+      case "en-XA":
+        return `[Ţĥîš ƀŕîñĝ ĝîṽéš á ķéþţ ķéý ţö îţš þŕöĝŕáɱ, šö îţ ñééðš ýöûŕ áþþŕöṽáļ ƒŕöɱ á þĥöñé öŕ Ṁáç šéţ ûþ ţö áþþŕöṽé šéçŕéţ ûšéš, öŕ ƒŕöɱ ţĥé ƒîŕšţ ɱáţé'š çöɱþûţéŕ. Ñöţĥîñĝ ŕáñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This bring gives a kept key to its program, so it needs your approval from a phone or Mac set up to approve secret uses, or from the first mate's computer. Nothing ran.‬`;
+    }
+    return `This bring gives a kept key to its program, so it needs your approval from a phone or Mac set up to approve secret uses, or from the first mate's computer. Nothing ran.`;
+  }
   function secretsBringCannotEmpty() {
     switch (currentLanguage()) {
       case "ar":
@@ -62868,6 +62895,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Save the separate recovery key‬`;
     }
     return `Save the separate recovery key`;
+  }
+  function secretsMacConfirmBring(input2) {
+    const home = input2.home;
+    switch (currentLanguage()) {
+      case "ar":
+        return `إعطاء مفاتيح محفوظة لبرنامج مرة واحدة لجلب الأسرار على ${home}`;
+      case "de":
+        return `einem Programm einmal aufbewahrte Schlüssel geben, um Geheimnisse auf ${home} zu übernehmen`;
+      case "es":
+        return `dar claves guardadas a un programa una vez para traer secretos en ${home}`;
+      case "fr":
+        return `donner une fois des clés conservées à un programme pour importer des secrets sur ${home}`;
+      case "ja":
+        return `${home} でシークレットを取り込むため、保管中のキーをプログラムに一度だけ渡す`;
+      case "ko":
+        return `${home}에서 비밀 정보를 가져오기 위해 보관된 키를 프로그램에 한 번 넘기기`;
+      case "pt-BR":
+        return `entregar chaves guardadas a um programa uma vez para trazer segredos em ${home}`;
+      case "zh-Hans":
+        return `在 ${home} 上导入机密时，将保存的密钥交给程序一次`;
+      case "zh-Hant":
+        return `在 ${home} 上帶入機密時，把保存的金鑰交給程式一次`;
+      case "en-XA":
+        return `[ĝîṽé ķéþţ ķéýš ţö á þŕöĝŕáɱ öñçé ţö ƀŕîñĝ šéçŕéţš öñ ${home} ~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮give kept keys to a program once to bring secrets on ‬${home}`;
+    }
+    return `give kept keys to a program once to bring secrets on ${home}`;
   }
   function secretsMoveReason(input2) {
     const device = input2.device;
@@ -121710,6 +121765,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     secretsAskTitleTwo,
     secretsAskUnavailable,
     secretsAskUnlock,
+    secretsBringApproveHere,
     secretsBringCannotEmpty,
     secretsBringCannotNotText,
     secretsBringCannotTooLarge,
@@ -121721,6 +121777,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     secretsKeyOpenTitle,
     secretsKeySaveMessage,
     secretsKeySaveTitle,
+    secretsMacConfirmBring,
     secretsMoveReason,
     secretsMoveWaitingBody,
     secretsMoveWaitingRetry,
@@ -125551,6 +125608,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "secretsAskTitleTwo": ["first", "second"],
     "secretsAskUnavailable": [],
     "secretsAskUnlock": [],
+    "secretsBringApproveHere": [],
     "secretsBringCannotEmpty": [],
     "secretsBringCannotNotText": [],
     "secretsBringCannotTooLarge": [],
@@ -125562,6 +125620,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "secretsKeyOpenTitle": [],
     "secretsKeySaveMessage": [],
     "secretsKeySaveTitle": [],
+    "secretsMacConfirmBring": ["home"],
     "secretsMoveReason": ["device"],
     "secretsMoveWaitingBody": [],
     "secretsMoveWaitingRetry": [],

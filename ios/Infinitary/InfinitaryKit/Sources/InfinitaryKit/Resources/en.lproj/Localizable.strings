@@ -2830,6 +2830,7 @@
 "secretsAskTitleTwo" = "Add %1$@ and %2$@ to Secrets?";
 "secretsAskUnavailable" = "Secrets could not save this now. Nothing was saved; try Save again.";
 "secretsAskUnlock" = "Unlock";
+"secretsBringApproveHere" = "This bring gives a kept key to its program, so it needs your approval from a phone or Mac set up to approve secret uses, or from the first mate's computer. Nothing ran.";
 "secretsBringCannotEmpty" = "Empty in the source, so it cannot be kept.";
 "secretsBringCannotNotText" = "Not text, so it cannot be kept.";
 "secretsBringCannotTooLarge" = "Larger than 1 MB, so it cannot be kept.";
@@ -2841,6 +2842,7 @@
 "secretsKeyOpenTitle" = "Choose its separate recovery key";
 "secretsKeySaveMessage" = "Keep this key separately from the archive. Anyone with both can read the saved secrets. There is no key reset.";
 "secretsKeySaveTitle" = "Save the separate recovery key";
+"secretsMacConfirmBring" = "give kept keys to a program once to bring secrets on %1$@";
 "secretsMoveReason" = "Move your first mate's Secrets to %1$@, sealed so only %1$@ can open them.";
 "secretsMoveWaitingBody" = "Your Secrets came with your first mate, sealed so only this computer can open them. Its keychain was locked or busy, so they are not open yet. Unlock it on this computer, then press Try again.";
 "secretsMoveWaitingRetry" = "Try again";

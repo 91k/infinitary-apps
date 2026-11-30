@@ -623,6 +623,35 @@ import XCTest
         reveal(denyHere); tapOnPhone(denyHere, repeatDiscarded: false)
         XCTAssertTrue(cardHeading(unsetTitle).waitForAbsence(timeout: 20), app.debugDescription)
 
+        // INF-7282's approved plan, part 2 (option B, the captain: "Also on the phone, with Face ID, as its Allow once
+        // works"). A bring whose program needs a kept key says, before this phone is set up, where to turn approvals
+        // on; its Bring runs nothing and asks nothing of the computer, and Don't bring still ends it here.
+        let unsetKey = try await home("secrets-bring-key")
+        let keyTitle = try XCTUnwrap(unsetKey["title"] as? String)
+        let turnOn = "To allow here, turn on Approves secret uses in Settings. You can also allow on Test Mac mini."
+        showCard(keyTitle)
+        waitForShownBodyRevealed()
+        let keyNote = app.staticTexts["secret-bring-approval-note"]
+        XCTAssertTrue(keyNote.waitForPresence(timeout: 20), app.debugDescription)
+        XCTAssertEqual(keyNote.label, turnOn)
+        let unsetBring = app.buttons["card-action-\(try XCTUnwrap(unsetKey["go"] as? String))"]
+        let unsetBefore = try await home("secrets-state", method: "GET")
+        let unsetAsked = try XCTUnwrap(unsetBefore["confirmed"] as? Int)
+        reveal(unsetBring)
+        try await appearances("secret-bring-key-not-set-up", showing: unsetBring)
+        tapOnPhone(unsetBring, repeatDiscarded: false)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label == %@", turnOn)).element(boundBy: 1)
+            .waitForPresence(timeout: 10), app.debugDescription)
+        picture("secret-bring-key-not-set-up-pressed")
+        let unsetRan = try await home("secrets-bring-state", method: "GET")
+        XCTAssertEqual(unsetRan["vaultRuns"] as? Int, 0, "A Bring this phone cannot approve runs nothing")
+        XCTAssertEqual(((unsetRan["keys"] as? [[String: Any]])?.first)?["state"] as? String, "waiting", "\(unsetRan)")
+        let unsetAfter = try await home("secrets-state", method: "GET")
+        XCTAssertEqual(unsetAfter["confirmed"] as? Int, unsetAsked, "The press asks nothing of the computer")
+        let unsetDontBring = app.buttons["card-action-\(try XCTUnwrap(unsetKey["dontBring"] as? String))"]
+        reveal(unsetDontBring); tapOnPhone(unsetDontBring, repeatDiscarded: false)
+        XCTAssertTrue(cardHeading(keyTitle).waitForAbsence(timeout: 20), app.debugDescription)
+
         // Settings offers this phone's key when its Approves secret uses switch is turned on (INF-1690 piece 4); the
         // computer raises its card with the code this phone shows.
         openSettings()
@@ -782,6 +811,43 @@ import XCTest
         XCTAssertEqual(denied["state"] as? String, "denied")
         XCTAssertEqual(state["sent"] as? [Bool], [true], "A refusal sends nothing")
         XCTAssertEqual((state["cards"] as? [Any])?.count, 0)
+
+        // INF-7282's approved plan, part 2: once this phone approves, its Bring of a bring that gives a kept key to its
+        // program asks for Face ID, as Allow once does, and the computer runs it on that signed Allow with no
+        // confirmation of its own. Completion: Secrets keeps the vault's login, the vault ran once with the key, the
+        // key's use reads as this phone's approval, and no frame the phone received held a value.
+        let remoteBefore = (state["history"] as? [[String: Any]])?.filter { $0["approval"] as? String == "remote" }.count ?? 0
+        let keyed = try await home("secrets-bring-key")
+        showCard(keyTitle)
+        waitForShownBodyRevealed()
+        let enrolledNote = app.staticTexts["secret-bring-approval-note"]
+        XCTAssertTrue(enrolledNote.waitForPresence(timeout: 20), app.debugDescription)
+        XCTAssertTrue(enrolledNote.label.hasPrefix("Each Allow here asks for Face ID"), enrolledNote.label)
+        let keyBring = app.buttons["card-action-\(try XCTUnwrap(keyed["go"] as? String))"]
+        reveal(keyBring)
+        try await appearances("secret-bring-key", showing: keyBring)
+        tapOnPhone(keyBring, repeatDiscarded: false)
+        _ = waitForPhonePredicate(NSPredicate { _, _ in confirmationRefused() || permitted.exists }, object: nil, timeout: 10)
+        if permitted.exists { tapOnPhone(permitted, repeatDiscarded: false) }
+        _ = try await home("face-in-view")
+        let keyEnded = waitForPhonePredicate(NSPredicate { _, _ in
+            confirmationRefused() || !self.cardHeading(keyTitle).exists
+        }, object: nil, timeout: 30)
+        _ = try await home("face-away")
+        XCTAssertNil(confirmationProblem, "The phone did not confirm the bring: \(confirmationProblem ?? "")")
+        XCTAssertEqual(keyEnded, .completed, app.debugDescription)
+        picture("secret-bring-key-brought")
+        let keyState = try await home("secrets-bring-state", method: "GET")
+        XCTAssertEqual(((keyState["keys"] as? [[String: Any]])?.last)?["state"] as? String, "kept", "\(keyState)")
+        XCTAssertEqual(keyState["vaultRuns"] as? Int, 1, "The vault ran once, with the key")
+        XCTAssertTrue(try XCTUnwrap(keyState["entries"] as? [[String: Any]]).contains { $0["label"] as? String == "Vault login" },
+            "\(keyState)")
+        XCTAssertEqual(keyState["framesWithValue"] as? Int, 0, "A frame the phone received held an invented value")
+        state = try await home("secrets-state", method: "GET")
+        let remote = (state["history"] as? [[String: Any]])?.filter { $0["approval"] as? String == "remote" } ?? []
+        XCTAssertEqual(remote.count, remoteBefore + 1, "\(state)")
+        XCTAssertTrue(remote.allSatisfy { $0["device"] as? String == enrolled }, "\(remote)")
+        XCTAssertEqual(state["confirmed"] as? Int, asked, "A Bring approved on this phone asks for no confirmation on the computer")
 
         // INF-4241 removed the damaged-record relaunch and the computer stopping approvals from this journey: the phone's
         // side is PhoneSecretsTests' and ApprovalStorageTests', and the damaged key ApprovalKeyTests', on the same rules.

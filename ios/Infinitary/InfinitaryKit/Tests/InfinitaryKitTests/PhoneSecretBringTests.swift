@@ -71,6 +71,20 @@ import Testing
         #expect(input["picked"] as? [String] == ["s1", "s2"])
     }
 
+    /// INF-7282's plan, part 2: a bring that gives a kept key to its program carries the phone's signed Allow beside the
+    /// pass and the ticks, in the one request, so the home never asks its own confirmation for the phone's press.
+    @Test func aSignedBringCarriesItsDecisionBesideTheTicks() async throws {
+        let bring = try #require(PhoneSecretBring.of(try Self.card()))
+        let home = Home()
+        let decision: [String: Any] = ["device": "6C2F1B0E-3D7A-4A55-9E21-7B8C4D2E1F09", "generation": 1, "nonce": "bm9uY2U", "signature": "MEUCIQ"]
+        #expect(try await bring.bring(bring.ticked, decision: decision, home: home) == .brought)
+        let input = try #require(home.sent.first?.input)
+        #expect(Set(input.keys) == ["pass", "picked", "decision"])
+        let sent = try #require(input["decision"] as? [String: Any])
+        #expect(sent["device"] as? String == "6C2F1B0E-3D7A-4A55-9E21-7B8C4D2E1F09")
+        #expect(sent["nonce"] as? String == "bm9uY2U" && sent["signature"] as? String == "MEUCIQ" && sent["generation"] as? Int == 1)
+    }
+
     @Test func aBringTheHomeRefusesSaysWhy() async throws {
         let bring = try #require(PhoneSecretBring.of(try Self.card()))
         let home = Home()

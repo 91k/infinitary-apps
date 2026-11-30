@@ -120,6 +120,10 @@ export const SECRET_BRING_WORDS = {
   unlockFailed:
     "The unlock run did not finish, so nothing was kept. The program output was not kept.",
   tooLarge: "The tool printed more than 8 MB, so it was stopped and nothing was kept.",
+  /** A phone's or Mac's signed approval of the unlock that did not pass the home's check. */
+  // i18n-exempt: served to the asking agent, which reads English
+  unlockNotApproved:
+    "The approval sent with Bring did not pass, so the program did not run and nothing was kept.",
   /** A bring from a computer that runs work asks nothing that hands kept keys to a program there. */
   // i18n-exempt: served to the asking agent, which reads English
   usesNotThere:

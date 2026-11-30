@@ -2830,6 +2830,7 @@
 "secretsAskTitleTwo" = "%1$@ と %2$@ をシークレットに追加しますか？";
 "secretsAskUnavailable" = "シークレットは今これを保存できませんでした。何も保存されていません。もう一度「保存」を押してください。";
 "secretsAskUnlock" = "ロック解除";
+"secretsBringApproveHere" = "この取り込みは保管中のキーをプログラムに渡すため、シークレットの使用を承認するよう設定した電話や Mac、または一等航海士のコンピューターでの承認が必要です。何も実行されていません。";
 "secretsBringCannotEmpty" = "元の場所で空のため、保管できません。";
 "secretsBringCannotNotText" = "テキストではないため、保管できません。";
 "secretsBringCannotTooLarge" = "1 MB を超えるため、保管できません。";
@@ -2841,6 +2842,7 @@
 "secretsKeyOpenTitle" = "対応する別の復元キーを選択";
 "secretsKeySaveMessage" = "このキーはアーカイブとは別に保管してください。両方を持つ人は誰でも保存されたシークレットを読めます。キーのリセットはできません。";
 "secretsKeySaveTitle" = "アーカイブとは別の復元キーを保存";
+"secretsMacConfirmBring" = "%1$@ でシークレットを取り込むため、保管中のキーをプログラムに一度だけ渡す";
 "secretsMoveReason" = "一等航海士のシークレットを %1$@ へ移し、%1$@ だけが開けるように封をします。";
 "secretsMoveWaitingBody" = "シークレットは、このコンピューターだけが開けるように封をして一等航海士と一緒に届きました。キーチェーンがロック中か使用中だったため、まだ開いていません。このコンピューターでロックを解除してから「もう一度試す」を押してください。";
 "secretsMoveWaitingRetry" = "もう一度試す";

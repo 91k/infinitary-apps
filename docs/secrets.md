@@ -319,12 +319,13 @@ The phone draws the same rows on the card's face, between the body and the butto
 A Bring the home refuses, such as one while storage is locked, leaves the card up with its ticks, and the phone says why beside the buttons; the words stay if the home raises the card again with new passes, as a Save's do.
 The phone presses Don't bring and Read it as it presses any choice, since they hand nothing out; the other Secrets cards' one-time choices, except an ask's Don't save, still wait for the computer (`PhoneSecretBring.isDecision`, by the bring card's id).
 An iPad's keyboard reaches the rows as the window's does: Tab reaches them, the arrows move between them, Space ticks and Return brings.
-A bring that hands kept keys to its program (`uses`) still asks the first mate's computer for its own confirmation when the phone presses Bring into Secrets.
+A bring that hands kept keys to its program (`uses`) is approved where Bring into Secrets is pressed: a phone or Mac set up to approve signs the press as it signs an Allow once ("Remote decisions"), and the first mate's computer confirms only a press made in its own window.
 
 On the press the controller spends the pass, journals the bring, and runs the program with only the recipient's base variables and none of Infinitary's secrets by default; it discards error output and reads standard output through a pipe into this process's memory, never a file (`readSource`).
 For a trusted command that needs an unlock key, `uses` maps environment variable names to discoverable kept references, for example `{"VAULT_SESSION":"vault-session"}`.
 This requires explicit names to keep; it is not allowed on a file source or for commands with file arguments.
 The card names each reference, version and receiving variable, and the system separately confirms delivery for this run only.
+A press from a paired view carries that view's signed decision in `inf:secrets:bring` (`decision`), which the home checks as it checks a use's Allow, in place of its own confirmation; a press from a paired view with no decision, such as a phone not set up or one from before this, is refused with words and runs nothing, and a decision that does not pass ends the bring `failed` with nothing run or kept.
 The same protected recipient checks, snapshots, version checks and saved Never decisions as `inject` apply; a saved Allow does not skip confirmation, and a bring never creates a saved rule.
 Only the named command receives the supplied keys; it is not sandboxed and must be trusted to handle them.
 The key-use journal names the approved program and the input references, not values.
@@ -522,15 +523,16 @@ The signature is ECDSA P-256 over SHA-256, DER, base64, checked by `verifyDecisi
 The phone builds the same bytes from `PhoneDecision`, which `scripts/generate-phone-contract.ts` writes from those constants, and InfinitaryKit's `Fixtures/secrets.json` holds a real challenge the phone signed, which `approvals.test.ts` checks with the home's verifier.
 A refusal is never signed: any paired view that may change things can deny a waiting use.
 
-A paired view reaches this through three channels, each answered in `SecretsSettings`:
+A paired view reaches this through three channels, each answered in `SecretsSettings`, and signs a bring that hands kept keys to its program through a fourth, `inf:secrets:bring` ("Bringing secrets from another tool"):
 
 - `inf:secrets:approvals` reads one device's enrollment and the uses waiting now, described as their approval cards describe them; a use's challenge goes only to an enrolled device.
+  It also lists each waiting bring that hands kept keys to its program (`brings`): its card, pass, prepared request, digest, expiry, program and the kept keys it gives, with its challenge only for an enrolled device; an older home sends none.
   Each requested secret comes with its name, environment label, reference and version as the use prepared them, never its value, so two secrets with the same name stay apart.
 - `inf:secrets:enroll` offers a device's key.
   It raises a host card only while Secrets is set up and open and the key is a P-256 key the home does not already hold for that device, or the key it holds offered from a paired phone it has not linked that key to.
 - `inf:secrets:decide` carries one signed Allow or one Deny.
 
-A computer that controls a first mate asks these three, and `inf:secrets:keep`, which carries the values typed on an ask's card with its one-time pass ("Asking to keep a secret"), and no other Secrets request (the other Secrets channels' `reach` is `home`, `docs/view.md`, "What the window asks").
+A computer that controls a first mate asks these three, `inf:secrets:bring` with the picked rows and any signed decision ("Bringing secrets from another tool"), and `inf:secrets:keep`, which carries the values typed on an ask's card with its one-time pass ("Asking to keep a secret"), and no other Secrets request (the other Secrets channels' `reach` is `home`, `docs/view.md`, "What the window asks").
 Secrets settings, entry, rehearsal, history, permissions and recovery stay on the home, and its Secrets tab and command are not offered there.
 
 Enrollment is the captain's on this computer.
@@ -581,9 +583,10 @@ Its key lives in that Mac's login Keychain under its own name (`SECRET_APPROVER_
 The home's enrollment card shows in that Mac's window with the code that Mac computes from its own key added beneath, and the captain confirms on the home.
 Each use card's action passes name their answer (`allow-once:`, `deny:`, `allow-short:`, `allow-always:`, `secretUseAnswerOf`), a fact the home declares, so the Mac knows which press is an Allow.
 An Allow once pressed in that Mac's window never reaches the home as a press: the Mac reads the use's challenge, asks its own LocalAuthentication (Touch ID or its password), signs, and sends `inf:secrets:decide`.
+A Bring into Secrets on a bring that hands kept keys to its program goes the same way: the Mac reads that bring's challenge, confirms, signs and sends its decision with the Bring (`MacApprover.bring`), and while it does not approve, that bring's card says where to set it up, as a use card's does.
 A Mac never set up, or one whose key the home does not hold, refuses with where to set it up; a lasting allowance is refused with words that send the captain to the home, and Don't allow goes to the home as pressed.
 The home leaves any Allow pass a paired view presses unspent (`askingView`), so its own confirmation never rises for a press made elsewhere.
-The phone check's `testSecretsApprovals` enrolls the simulator, allows one brokered read with its Face ID and denies another, against the real controller with disposable custody.
+The phone check's `testSecretsApprovals` enrolls the simulator, allows one brokered read with its Face ID and denies another, against the real controller with disposable custody; before enrolling it presses Bring on a bring that hands a kept key to its program and reads that nothing ran, and after enrolling it brings one with Face ID and reads the key's use as the phone's approval.
 Before it allows, it reads the shared body's prepared environment and computer-only temporary scope, scrolling to that scope and then to the choices.
 
 ## History

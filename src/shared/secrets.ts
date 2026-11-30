@@ -363,6 +363,29 @@ export const secretApprovalsSchema = z.strictObject({
       facts: z.array(z.strictObject({ name: z.string(), value: z.string() })),
     }),
   ),
+  /**
+   * Each waiting bring that hands kept keys to its program (`uses`), whose
+   * Bring into Secrets an enrolled device signs as it signs an Allow once
+   * (`secrets-bring-signed.md`); absent from an older home.
+   */
+  brings: z
+    .array(
+      z.strictObject({
+        /** The bring's card, and its Bring into Secrets button's pass now. */
+        card: z.string(),
+        pass: z.string(),
+        request: z.string(),
+        digest: z.string(),
+        expires: z.number(),
+        /** The challenge this device signs; null unless this device is enrolled. */
+        nonce: z.string().nullable(),
+        /** The program the keys are given to, as the card's Runs line names it. */
+        recipient: z.string(),
+        /** The kept keys it is given, by name. */
+        secrets: z.array(z.string()),
+      }),
+    )
+    .optional(),
 });
 /** An enrollment offer: the captain confirms it on the computer before it counts. */
 export const secretEnrollInputSchema = z.strictObject({
@@ -644,6 +667,8 @@ export const SECRET_DEVICE_WORDS = {
 export const SECRET_MAC_WORDS = {
   /** The reason macOS shows beside Touch ID or the password prompt. */
   confirm: (home: string) => `allow one Secrets use on ${home}`,
+  /** The same, for Bring into Secrets on a bring that gives kept keys to its program. */
+  confirmBring: (home: string) => m.secretsMacConfirmBring({ home }),
   /** Added to the home's enrollment card in this Mac's window, for the comparison. */
   code: (code: string) => `This Mac shows the code ${code}.`,
   notSetUp: (home: string) =>

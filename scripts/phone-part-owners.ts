@@ -133,8 +133,9 @@ const GROUPS: { parts: readonly string[]; files: readonly string[] }[] = [
   { parts: ["cards-carried"], files: ["tests/helpers/phoneCarried.ts"] },
   // INF-2820 pieces 2 and 3: the project-filter parts' three projects on the test home, and south-pier's later cards.
   { parts: ["project-filter", "project-filter-cards"], files: ["tests/helpers/phoneProjectFilter.ts"] },
-  // INF-7282's plan, part 1: the cards-secret-bring part's brings on the test home.
-  { parts: ["cards-secret-bring"], files: ["tests/helpers/phoneSecretBrings.ts"] },
+  // INF-7282's plan: the cards-secret-bring part's brings on the test home, and the rest part's Secrets approvals
+  // journey's bring that gives a kept key to its program (part 2).
+  { parts: ["cards-secret-bring", "rest"], files: ["tests/helpers/phoneSecretBrings.ts"] },
   // INF-6865: the cards-revised-scroll part's long card on the test home.
   { parts: ["cards-revised-scroll"], files: ["tests/helpers/phoneRevisedCard.ts"] },
   { parts: family("cards"), files: [

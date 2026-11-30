@@ -2830,6 +2830,7 @@
 "secretsAskTitleTwo" = "%1$@, %2$@을(를) 비밀 정보에 추가할까요?";
 "secretsAskUnavailable" = "비밀 정보가 지금은 이것을 저장하지 못했어요. 아무것도 저장되지 않았어요. 저장을 다시 눌러 보세요.";
 "secretsAskUnlock" = "잠금 해제";
+"secretsBringApproveHere" = "이 가져오기는 보관된 키를 프로그램에 넘기므로, 비밀 정보 사용을 승인하도록 설정한 휴대폰이나 Mac, 또는 일등항해사의 컴퓨터에서 승인해야 해요. 아무것도 실행되지 않았어요.";
 "secretsBringCannotEmpty" = "원본에서 비어 있어 보관할 수 없습니다.";
 "secretsBringCannotNotText" = "텍스트가 아니어서 보관할 수 없습니다.";
 "secretsBringCannotTooLarge" = "1MB보다 커서 보관할 수 없습니다.";
@@ -2841,6 +2842,7 @@
 "secretsKeyOpenTitle" = "해당 복구 키 선택";
 "secretsKeySaveMessage" = "이 키는 보관 파일과 따로 보관하세요. 둘 다 가진 사람은 저장된 비밀 정보를 읽을 수 있어요. 키를 재설정하는 방법은 없어요.";
 "secretsKeySaveTitle" = "별도의 복구 키 저장";
+"secretsMacConfirmBring" = "%1$@에서 비밀 정보를 가져오기 위해 보관된 키를 프로그램에 한 번 넘기기";
 "secretsMoveReason" = "일등항해사의 비밀 정보를 %1$@(으)로 옮기고 %1$@만 열 수 있게 봉인해요.";
 "secretsMoveWaitingBody" = "비밀 정보가 이 컴퓨터만 열 수 있게 봉인되어 일등항해사와 함께 도착했어요. 키체인이 잠겨 있거나 사용 중이어서 아직 열리지 않았어요. 이 컴퓨터에서 잠금을 해제한 뒤 다시 시도를 누르세요.";
 "secretsMoveWaitingRetry" = "다시 시도";

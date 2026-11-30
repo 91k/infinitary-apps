@@ -63,6 +63,21 @@ export function secretBringRows(card: {
 export const secretBringInputSchema = z.strictObject({
   pass: z.string().min(1).max(64),
   picked: z.array(z.string().min(1).max(32)).max(1000),
+  /**
+   * A bring that hands kept keys to its program, pressed in a paired view: the
+   * Allow an enrolled phone or Mac signed with its approval key over the
+   * challenge `inf:secrets:approvals` lists for it (`brings`), in place of
+   * the first mate's computer's own confirmation (`secrets-bring-signed.md`).
+   */
+  decision: z
+    .strictObject({
+      device: z.string().regex(/^[A-Za-z0-9-]{1,64}$/),
+      generation: z.number().int().positive(),
+      nonce: z.string().min(1).max(128),
+      /** ECDSA P-256 over SHA-256 of the decision message, DER, base64. */
+      signature: z.string().min(1).max(256),
+    })
+    .optional(),
 });
 export type SecretBringInput = z.infer<typeof secretBringInputSchema>;
 
@@ -104,7 +119,7 @@ export const SECRET_BRING_CARD_WORDS = {
   unlocks: "Uses to unlock",
   version: (version: number) => `version ${version}`,
   unlockOnce:
-    "If you bring these secrets, your computer asks you to confirm giving these keys to this program for this run only.",
+    "If you bring these secrets, the computer, phone or Mac where you press Bring asks you to confirm giving these keys to this program for this run only.",
   confirmUnlock: "Allow this program to use your kept keys once to bring secrets.",
   /** Before a read: the names appear once Infinitary has read the source. */
   readFirst:
@@ -126,4 +141,9 @@ export const SECRET_BRING_CARD_WORDS = {
   unavailable: "Secrets could not keep this now. Nothing was kept; try again.",
   gone: "This card no longer asks. Nothing was kept.",
   closed: "The task that asked has closed, so nothing was kept.",
+  /**
+   * A bring that hands kept keys, pressed in a window or phone that sent no
+   * signed approval: from before signed brings, or not set up to approve.
+   */
+  approveHere: () => m.secretsBringApproveHere(),
 } as const;

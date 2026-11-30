@@ -75,6 +75,7 @@ export function startSecrets(options: {
     taskOpen,
     taskTitle,
     changed,
+    keyBrings: (nonce) => secretBrings.keyBrings(nonce),
   });
   const secretBrings = new SecretBrings({
     owner: async (initialize) => (await secrets.ready(initialize))?.protected,

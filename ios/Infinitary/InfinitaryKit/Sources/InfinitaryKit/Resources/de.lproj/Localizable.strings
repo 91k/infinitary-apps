@@ -2830,6 +2830,7 @@
 "secretsAskTitleTwo" = "%1$@ und %2$@ zu Geheimnisse hinzufügen?";
 "secretsAskUnavailable" = "Geheimnisse konnte das gerade nicht speichern. Nichts wurde gespeichert; versuche es mit Speichern erneut.";
 "secretsAskUnlock" = "Entsperren";
+"secretsBringApproveHere" = "Diese Übernahme gibt ihrem Programm einen aufbewahrten Schlüssel, deshalb braucht sie deine Freigabe von einem Telefon oder Mac, das Geheimnisse freigeben darf, oder vom Computer deines ersten Offiziers. Nichts wurde ausgeführt.";
 "secretsBringCannotEmpty" = "In der Quelle leer, daher kann es nicht behalten werden.";
 "secretsBringCannotNotText" = "Kein Text, daher kann es nicht behalten werden.";
 "secretsBringCannotTooLarge" = "Größer als 1 MB, daher kann es nicht behalten werden.";
@@ -2841,6 +2842,7 @@
 "secretsKeyOpenTitle" = "Den zugehörigen Wiederherstellungsschlüssel wählen";
 "secretsKeySaveMessage" = "Bewahre diesen Schlüssel getrennt vom Archiv auf. Wer beides hat, kann die gespeicherten Geheimnisse lesen. Der Schlüssel lässt sich nicht zurücksetzen.";
 "secretsKeySaveTitle" = "Separaten Wiederherstellungsschlüssel sichern";
+"secretsMacConfirmBring" = "einem Programm einmal aufbewahrte Schlüssel geben, um Geheimnisse auf %1$@ zu übernehmen";
 "secretsMoveReason" = "Die Geheimnisse deines ersten Offiziers auf %1$@ übertragen, so versiegelt, dass nur %1$@ sie öffnen kann.";
 "secretsMoveWaitingBody" = "Deine Geheimnisse sind mit deinem ersten Offizier gekommen, so versiegelt, dass nur dieser Computer sie öffnen kann. Sein Schlüsselbund war gesperrt oder belegt, daher sind sie noch nicht geöffnet. Entsperre ihn auf diesem Computer und wähle dann „Erneut versuchen“.";
 "secretsMoveWaitingRetry" = "Erneut versuchen";

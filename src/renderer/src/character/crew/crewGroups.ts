@@ -14,8 +14,9 @@ import type { CrewGrouping } from "@shared/preferences";
  * - So does the middle project: the only project of the person's own with
  *   crew, else the focused one, else none.
  * - Every other crewmate sits in its project's group.
- * - A crewmate whose project the board does not name yet keeps its
- *   computer's group: its spawn reaches the stage before its board row does.
+ * - A crewmate whose project nothing names yet keeps its computer's group.
+ *   The stage names a starting crewmate's project from its start's change,
+ *   ahead of its board row; an older core's change names none.
  */
 
 /** The first mate's own ring, as the stage names it. */

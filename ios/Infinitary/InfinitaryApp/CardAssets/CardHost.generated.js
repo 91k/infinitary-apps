@@ -145678,6 +145678,12 @@ ${startersHtml()}`;
       reviewOf: string().nullable().optional(),
       /** Actual task placement, not the project's current Runs on. */
       executionDeviceId: string().nullable().optional(),
+      /**
+       * A work task's project, so the crew stage grouped by project seats a
+       * starting crewmate before the board, pushed later, names it. Absent from
+       * an older core, and on a non-work row.
+       */
+      projectId: string().optional(),
       closedReason: _enum([
         "landed",
         "merged",

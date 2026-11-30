@@ -560,6 +560,12 @@ export const fmEventSchema = z.discriminatedUnion("type", [
     reviewOf: z.string().nullable().optional(),
     /** Actual task placement, not the project's current Runs on. */
     executionDeviceId: z.string().nullable().optional(),
+    /**
+     * A work task's project, so the crew stage grouped by project seats a
+     * starting crewmate before the board, pushed later, names it. Absent from
+     * an older core, and on a non-work row.
+     */
+    projectId: z.string().optional(),
     closedReason: z
       .enum([
         "landed",

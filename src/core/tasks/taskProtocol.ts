@@ -483,6 +483,7 @@ export class TaskProtocol {
               tier: tiers.get(taskId) ?? null,
               reviewOf: reviewBuilderOf(record),
               executionDeviceId: record.deviceId,
+              projectId: record.projectId,
             }
           : {}),
         closedReason: record.closedReason,

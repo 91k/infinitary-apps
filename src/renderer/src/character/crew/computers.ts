@@ -100,6 +100,8 @@ type LocalOrbit = {
 export class ComputerOrbits extends CrewOrbit {
   private devices: readonly DeviceView[] = [];
   private placement = new Map<string, string | null>();
+  /** Each task's project as its own change says, ahead of the board (`setProject`). */
+  private projectIds = new Map<string, string>();
   private locals = new Map<string, LocalOrbit>();
   private seats = new Map<string, Seat>();
   private clock: number;
@@ -118,6 +120,8 @@ export class ComputerOrbits extends CrewOrbit {
   private programAt = new Map<string, readonly string[]>();
   /** Grouping by project, when Settings asks for it (./crewGroups.ts); null groups by computer. */
   private grouping: CrewGroupingInput | null = null;
+  /** The board's own reading, which alone says a closing crewmate's row has gone (`groupOf`). */
+  private boardProjectOf: CrewGroupingInput["projectOf"] = () => undefined;
   private plan: GroupPlan | null = null;
   private rosterKey = "";
   constructor(now: number, random: () => number = Math.random) {
@@ -136,8 +140,24 @@ export class ComputerOrbits extends CrewOrbit {
    * group changes moves at once, as a late placement does (`relocate`).
    */
   setGrouping(grouping: CrewGroupingInput | null): void {
-    this.grouping = grouping;
+    this.boardProjectOf = grouping?.projectOf ?? (() => undefined);
+    // A task's change is committed before the board that names its project is
+    // pushed, so its word on the project is the newer one.
+    this.grouping = grouping && {
+      ...grouping,
+      projectOf: (id) => this.projectIds.get(id) ?? grouping.projectOf(id),
+    };
     this.regroup();
+  }
+  /**
+   * A task's project, from its own change: a starting crewmate takes its
+   * project's group from its first frame instead of its computer's until the
+   * board arrives.
+   */
+  setProject(id: string, projectId: string): void {
+    if (this.projectIds.get(id) === projectId) return;
+    this.projectIds.set(id, projectId);
+    if (this.grouping && this.present().includes(id)) this.regroup();
   }
   get page(): number {
     return this.pageIndex;
@@ -238,7 +258,13 @@ export class ComputerOrbits extends CrewOrbit {
     // computer's group until its row arrives.
     const owner = this.owners.get(id);
     if (this.grouping.projectOf(id) !== undefined) this.named.add(id);
-    else if (!crew.away && owner !== undefined && this.named.has(id)) return owner;
+    if (
+      this.boardProjectOf(id) === undefined &&
+      !crew.away &&
+      owner !== undefined &&
+      this.named.has(id)
+    )
+      return owner;
     return groupOf(this.plan, this.grouping, crew);
   }
   /** Whether a computer is away: out of reach, updating, connecting or removed. */

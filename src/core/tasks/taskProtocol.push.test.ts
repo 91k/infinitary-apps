@@ -240,6 +240,9 @@ describe("the task protocol (task-system P3)", () => {
       tier: null,
       reviewOf: null,
       executionDeviceId: null,
+      // Created under repository r1, so the crew stage grouped by project
+      // seats its crewmate before the board names its project (INF-7762).
+      projectId: "proj-r1",
       closedReason: null,
       seq: 1,
     });

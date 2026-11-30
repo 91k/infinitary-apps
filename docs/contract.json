@@ -101472,6 +101472,9 @@
                                     }
                                   ]
                                 },
+                                "projectId": {
+                                  "type": "string"
+                                },
                                 "closedReason": {
                                   "anyOf": [
                                     {
@@ -106177,6 +106180,9 @@
                     "type": "null"
                   }
                 ]
+              },
+              "projectId": {
+                "type": "string"
               },
               "closedReason": {
                 "anyOf": [

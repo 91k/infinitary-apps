@@ -1227,6 +1227,12 @@ export const pastCardSchema = z.strictObject({
   id: z.string(),
   reviewTaskId: z.string().optional(),
   taskId: z.string().optional(),
+  /**
+   * The key of `taskId`'s task, for the PAST strip (`past-card-task-key`):
+   * a window joined to another computer's first mate would otherwise read
+   * the task's whole detail just for it (INF-7602).
+   */
+  taskKey: z.string().optional(),
   author: cardAuthorSchema,
   title: z.string(),
   meta: z.string(),

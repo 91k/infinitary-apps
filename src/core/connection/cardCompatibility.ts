@@ -76,21 +76,26 @@ const CHOICE_ATTACHMENTS_CHANGE = contractChange(CHOICE_ATTACHMENTS);
 /** The replies that may hold a past card. */
 const PAST_CARD_CHANNELS = new Set(["inf:cards:show", "inf:cards:past", "inf:cards:show-past"]);
 
+/** A past card's task key for its PAST strip (`past-card-task-key.md`). */
+export const PAST_CARD_TASK_KEY = contractChange("past-card-task-key");
+
 /**
- * A past card for its reader: one whose hello does not list `choice-attachments` reads a past
- * card strictly, so what its closing choice carried is left out and the rest reads as before.
+ * A past card for its reader, which reads it strictly: one whose hello does not list
+ * `choice-attachments` gets it without what its closing choice carried, and one that does not
+ * list `past-card-task-key` without its task key, which such a window reads for itself.
  */
 export function pastCardFor(
   channel: string,
   value: unknown,
   changes: readonly string[] | null | undefined,
 ): unknown {
-  if (listsChange(changes, CHOICE_ATTACHMENTS_CHANGE) || !PAST_CARD_CHANNELS.has(channel)) {
-    return value;
-  }
-  if (!value || typeof value !== "object" || !("carried" in value)) return value;
-  const { carried: _carried, ...rest } = value as Record<string, unknown>;
-  return rest;
+  if (!PAST_CARD_CHANNELS.has(channel) || !value || typeof value !== "object") return value;
+  const unread = [
+    ...(listsChange(changes, CHOICE_ATTACHMENTS_CHANGE) ? [] : ["carried"]),
+    ...(listsChange(changes, PAST_CARD_TASK_KEY) ? [] : ["taskKey"]),
+  ];
+  if (!unread.some((field) => field in value)) return value;
+  return Object.fromEntries(Object.entries(value).filter(([field]) => !unread.includes(field)));
 }
 
 /** A crewmate card's declared live reads and views (`card-live-reads.md`). */

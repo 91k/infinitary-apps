@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { type CardFile, cardFileSchema } from "@shared/cardFiles";
 import { type CardNote, cardNotesSchema } from "@shared/cardNotes";
+import { withPictureSizes } from "@shared/cardPictureSizes";
 import { cardReadsSchema, cardViewsSchema } from "@shared/cardReads";
 import {
   CARD_CAPTURE_VERSION,
@@ -1019,7 +1020,7 @@ export class CardStore {
       title: offer?.title ?? card.title,
       meta: offer?.meta ?? card.meta,
       ...((offer?.model ?? card.model) ? { model: offer?.model ?? card.model } : {}),
-      body: offer?.body ?? card.body,
+      body: withPictureSizes(offer?.body ?? card.body, offer ? offer.pictures : card.pictures),
       actions: actions.map(({ effect: _effect, ...action }) => action),
       ...((offer?.width ?? card.width) ? { width: offer?.width ?? card.width } : {}),
       ...(risk ? { risk } : {}),

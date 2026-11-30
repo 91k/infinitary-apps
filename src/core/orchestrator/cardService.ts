@@ -971,7 +971,9 @@ export class CardService {
   /** A closed card as the captain last saw it, read-only (FI3-579); never changes anything. */
   past(cardId: string): PastCard | undefined {
     if (this.cards.has(cardId)) return undefined;
-    return this.host.cardStore.past(cardId);
+    const past = this.host.cardStore.past(cardId);
+    const taskKey = past?.taskId ? this.host.tasks.get(past.taskId)?.key : undefined;
+    return past && taskKey ? { ...past, taskKey } : past;
   }
 
   /** A card's thread as it stands, oldest first (`CardThreads`). */

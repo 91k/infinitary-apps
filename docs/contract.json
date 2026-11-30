@@ -21501,6 +21501,9 @@
               "taskId": {
                 "type": "string"
               },
+              "taskKey": {
+                "type": "string"
+              },
               "author": {
                 "type": "string",
                 "enum": [
@@ -24540,6 +24543,9 @@
               "taskId": {
                 "type": "string"
               },
+              "taskKey": {
+                "type": "string"
+              },
               "author": {
                 "type": "string",
                 "enum": [
@@ -25825,6 +25831,9 @@
             "type": "string"
           },
           "taskId": {
+            "type": "string"
+          },
+          "taskKey": {
             "type": "string"
           },
           "author": {

@@ -314,3 +314,35 @@ describe("what a past card's closing choice carried", () => {
     expect(pastCardFor("inf:cards:past", null, undefined)).toBeNull();
   });
 });
+
+/**
+ * INF-7602: a past card carries its task's key so a joined window never reads the task's whole
+ * detail for its PAST strip; a reader whose hello does not list `past-card-task-key` reads past
+ * cards strictly, so it gets the card without that field.
+ */
+describe("a past card's task key", () => {
+  const past = pastCardSchema.parse({
+    id: "layout-card",
+    taskId: "t1",
+    taskKey: "SCR-7833",
+    author: "crewmate",
+    title: "Which layout should the settings page use",
+    meta: "crewmate",
+    body: "<p>Keep the current layout, or move to two columns.</p>",
+    actions: [{ id: "two", label: "Two columns", default: true }],
+    ending: { how: "chose", at: 1, actionId: "two", label: "Two columns", by: "captain" },
+    answers: [],
+    messages: [],
+  });
+
+  it("reaches a reader that lists the change", () => {
+    expect(pastCardFor("inf:cards:past", past, ["past-card-task-key"])).toEqual(past);
+  });
+
+  it("leaves the key out for an older reader, on each reply that holds a past card", () => {
+    const { taskKey: _taskKey, ...older } = past;
+    for (const channel of ["inf:cards:show", "inf:cards:past", "inf:cards:show-past"]) {
+      expect(pastCardFor(channel, past, [CHOICE_ATTACHMENTS])).toEqual(older);
+    }
+  });
+});

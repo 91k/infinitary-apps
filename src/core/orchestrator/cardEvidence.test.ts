@@ -913,6 +913,9 @@ describe("CardService past cards", () => {
     expect(past).toMatchObject({
       id,
       taskId: "t1",
+      // INF-7602: the PAST strip's key rides the card, so a joined window
+      // never reads the task's whole detail for it.
+      taskKey: tasks.get("t1")?.key,
       title: "How to bring cards back",
       body: `${questions}${withMergeClosesLine(undefined, plan.actions)}`,
       ending: { how: "chose", actionId: "build", label: "Approve and build", by: "captain" },

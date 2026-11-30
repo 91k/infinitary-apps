@@ -214,7 +214,8 @@ One that fails only 5 still gets its `accepted` reply but no run rows: its revie
 ## Check starts
 
 A pull request from a fork waits for a maintainer's approval before GitHub runs its checks (`docs/public-ci.md`, "Outside contributors").
-A round proposes check starts for one pull request at most, one that passes all five criteria, and in the same round as its `accepted` reply or, once accepted, when runs wait on a newer version.
+A round proposes check starts for one pull request at most, one that passes all five criteria, in the same round as its `accepted` reply or, once accepted, in any later round while runs wait for approval on its newest version.
+That version may be newer than the one the `accepted` reply covered, or the same one when an earlier round drafted no approval for it, because a batch or alpha run was in progress or the round's check starts went to another pull request.
 Each waiting run is its own write, `POST /repos/{owner}/{repo}/actions/runs/{run_id}/approve`.
 One that plainly follows this method goes to the send task, which approves it on the intake direction ("The send task"); otherwise it is a row on the round's card, and the maintainer's tick on that row is the yes for that run; an unticked row starts nothing, and the pull request waits for the next round.
 While a run of the project's own batch (a branch named `infinitary-batch/...`) or of its alpha release (`release.yml`) is queued or in progress, a round drafts no run approval and offers no run row, so those checks finish first; the pull request waits for the next round.
@@ -283,7 +284,7 @@ When both hold, the review's crewmate:
 If `main` moves again after the maintainer's click and GitHub refuses the merge, or the batch leaves the pull request out for a clash, the crewmate repeats steps 1 to 3 and declares the update with `check_change` `conflictRepair` and impact `none`: the host keeps the click's approval for that update and merges it once its checks pass (`docs/forge.md`, "A requested merge").
 A batch that fails because of the author's change sends it back to the review, which shows the maintainer a `changes-requested` reply on a card naming the failed checks and sends it only on their click; the author's next version needs a new review and a new click.
 An author's own later push needs a new review and a new click.
-Run approvals for an author's own new versions stay on the intake round's card ("Check starts"), and every merge stays the maintainer's click.
+Run approvals for an author's own new versions go through the intake round ("Check starts"), and every merge stays the maintainer's click.
 
 ## The send task
 
@@ -302,7 +303,7 @@ Through `github_read` it reads only the facts a write rests on: the item's state
 It checks each draft:
 
 - **Every write**: the item is open, or is the closed item a round listed, or the draft is a waiting task's thank-you.
-  Each new outside act gets one crew reply, so no crew reply came after its author's newest act, with two exceptions that answer the crew's own work rather than an outside act.
+  Each new outside act gets one crew reply, so a reply passes only when no crew reply came after its author's newest act, with two exceptions that answer the crew's own work rather than an outside act.
   A waiting task's thank-you is exempt from that test.
   A bug's reply after its reproduce step passes when the issue still carries `needs triage` and the one crew reply after its author's newest act is the bug's first reply, which carries no mark and so leaves that label on.
   The next check holds both to the record instead.
@@ -312,7 +313,10 @@ It checks each draft:
   A thank-you's release passes only when it holds every merged fix's merge commit and the release published before it does not.
   The record's `first_release` is null until a release is verified, so a null never shows the fix unreleased; the published releases decide.
 - **A reply**: it opens with the crewmate line and ends with a mark this method names, or is a bug's first reply; it links only to this project's own pages on GitHub and its docs site, mentions no account but the item's author, and holds no image, no HTML but the mark's comment, no secret and no promise of a date, merge or release.
-- **A run approval**: the run is waiting for approval on the newest version of a pull request from another copy of the project, labeled `accepted` and not `edits checks`; its file list, read whole, changes no check file (`docs/public-ci.md`, "Outside contributors"); GitHub ran its author's checks here before, so `/repos/{owner}/{repo}/actions/runs?actor={login}&status=completed` lists a run of theirs whose `conclusion` is not `action_required`; and no batch or alpha run is queued or in progress ("Check starts").
+- **A run approval**: the run is waiting for approval on the newest version of a pull request from another copy of the project, labeled `accepted` and neither `edits checks` nor `waiting on author`; its file list, read whole, changes no check file (`docs/public-ci.md`, "Outside contributors"); GitHub ran its author's checks here before, so `/repos/{owner}/{repo}/actions/runs?actor={login}&status=completed` lists a run of theirs whose `conclusion` is not `action_required`; and no batch or alpha run is queued or in progress ("Check starts").
+  A run approval answers no outside act, so the one-reply test under every write applies to replies only.
+  A crew reply after the author's newest act, such as the `accepted` reply on the same version whose runs a later round drafts ("Check starts"), holds no run approval.
+  What such a reply could change is read directly: a reply that asked the author for something leaves `waiting on author`, one that closed the pull request fails the open test, and a run already approved no longer waits.
 
 It sends each draft that passes every check and that the intake direction's words cover once with `github_write`, naming the direction by its `d:` id as `allowance` ("The intake direction").
 It sends each other draft with no allowance, so it waits on the send task's approval card for the maintainer's tick, and its report says why each waits; it sends nothing the follow-up does not list.

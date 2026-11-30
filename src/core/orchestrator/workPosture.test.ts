@@ -2,8 +2,8 @@ import { BATCH_CHECK, BATCH_STATUS_WORDS, BATCH_WAITING_WORDS } from "@shared/ba
 import { describe, expect, it } from "vitest";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { openInMemoryDatabase } from "../storage/db";
-import type { RunWatch } from "../storage/taskRecordTypes";
 import type { TaskRecord } from "../storage/taskRecords";
+import type { RunWatch } from "../storage/taskRecordTypes";
 import { seedTask } from "../tasks/seedTask";
 import { TaskService } from "../tasks/taskService";
 import type { TaskRuntime } from "./crewRuntime";

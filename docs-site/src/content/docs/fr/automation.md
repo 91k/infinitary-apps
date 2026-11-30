@@ -1,5 +1,5 @@
 ---
-source: ed157fe79313969d
+source: 5aea25836359b683
 title: Automatisation
 description: Donnez à votre second une consigne qui s’exécute selon un horaire ou quand quelque chose se produit, et mettez en pause, modifiez ou relisez chacune dans les Réglages.
 ---
@@ -103,10 +103,22 @@ Chaque exécution indique où elle en est :
 Une exécution traitée montre ce qu’a trouvé votre second, après **Trouvé :**, et les tâches et cartes auxquelles elle **A mené**.
 L’historique garde les exécutions 30 jours.
 
+## Ce que ses tâches vous apportent {#what-its-tasks-bring-you}
+
+Les tâches auxquelles mène une automatisation rendent compte à votre second, pas à vous.
+Cela couvre les tâches que votre second lance pour une exécution, et celles qu’il crée ensuite à partir de leurs comptes rendus.
+Elles n’affichent aucune carte juste pour vous dire qu’elles ont fini, et aucune n’attend votre **Terminé**.
+Une carte de l’une d’elles ne demande que ce que vous seul pouvez donner, comme un oui ou un choix, ou vous apprend quelque chose que vous devriez voir.
+Les cartes de fusion vous arrivent toujours.
+
+Si vous voulez le résultat d’une tâche sous forme de carte, comme un point du matin, dites-le dans le prompt de l’automatisation.
+Si vous lancez vous-même l’une de ces tâches, son résultat vous revient.
+
 ## Notes {#notes}
 
 Une automatisation peut garder des **Notes** que ses exécutions écrivent pour les suivantes, pour que la prochaine démarre plus vite.
-Un équipier lancé par une automatisation les modifie, et vous pouvez les modifier aussi.
+Un équipier sur une tâche à laquelle mène une automatisation les modifie, et vous pouvez les modifier aussi.
+Un [équipier qui lit des mots que tout le monde peut écrire](/fr/integrations/#a-crewmate-that-reads-words-anyone-can-write) ne les reçoit jamais.
 Ce sont des conseils, jamais des instructions.
 **Versions précédentes** affiche chaque version passée et qui l’a écrite.
 

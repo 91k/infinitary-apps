@@ -149,8 +149,9 @@ describe("FirstmateAgent capture", () => {
     session.resolveNextPrompt();
     await tick();
 
-    // Two wakes in one turn: a filing that names neither saves none, an
-    // unread name is refused, and a named report leads on to its task.
+    // Two wakes in one turn, one of them a run: a filing that names neither
+    // is refused, naming both, since it would lose the run (INF-7712 part 1);
+    // an unread name is refused, and a named report leads on to its task.
     const inbox = new InboxStore(db);
     const report = {
       facts: {
@@ -177,13 +178,14 @@ describe("FirstmateAgent capture", () => {
     );
     agent.pokeInbox();
     await tick();
-    await tools.get("create_task")?.execute("unnamed", {
-      title: "Speed up the slow journeys",
-      goal: "Both journeys run in their usual time.",
-      user_words: "Two journeys are slow.",
-    });
-    const unnamed = tasks.list().find((task) => task.title === "Speed up the slow journeys");
-    expect(tasks.timeline(unnamed?.id ?? "").some((event) => event.data?.origin)).toBe(false);
+    await expect(
+      tools.get("create_task")?.execute("unnamed", {
+        title: "Speed up the slow journeys",
+        goal: "Both journeys run in their usual time.",
+        user_words: "Two journeys are slow.",
+      }),
+    ).rejects.toThrow(`one of ${tasks.get("audit")?.key}, r-queue`);
+    expect(tasks.list().some((task) => task.title === "Speed up the slow journeys")).toBe(false);
     await expect(
       tools.get("create_task")?.execute("unread", {
         title: "Something else",

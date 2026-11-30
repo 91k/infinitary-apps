@@ -170,6 +170,15 @@ export class CrewStarts {
   /** Hand-overs waiting for a task's next start to run (`nextStart`). */
   private readonly awaitingStart = new Map<string, Array<() => void>>();
   /**
+   * Starts the captain asked for that were accepted and wait to reach a
+   * crewmate, such as for room on a computer or after a start that went
+   * back in line: the brief makes a mark the host set the captain's answer
+   * again, and until then the task stays the crew's (INF-7712 part 1); only
+   * that brief's write uses one up. Lost on restart, as a pending Start is;
+   * the task then stays the crew's.
+   */
+  private readonly captainStarts = new Set<string>();
+  /**
    * Each start that went back in line after losing a computer it needs:
    * the step it lost it at and that computer, which its next start waits
    * for while the task still needs it - the one it runs on, or the source
@@ -348,6 +357,8 @@ export class CrewStarts {
     /** Pictures the brief carries beyond those the task's messages keep (`TaskIntake.commission`). */
     messageFiles?: readonly MessageFile[];
     attachments?: readonly AttachmentRef[];
+    /** A start the captain asked for: its brief makes a mark the host set theirs (`captainStarts`). */
+    captainStart?: boolean;
   }): Promise<{ taskId: string; crewmate: string }> {
     const { taskId, title, brief } = spec;
     if (spec.repoId) await this.core.hostOps.projectChange?.inspect(spec.repoId);
@@ -402,6 +413,7 @@ export class CrewStarts {
     let cwd: string | undefined;
     let elsewhere: PlacedCopy | undefined;
     let minted: BriefPart[];
+    let briefRowId: number;
     let pictures: Awaited<ReturnType<CrewBrief["briefPictures"]>>;
     // Where the start is, so a start that loses a computer names the step (INF-5142 part 4).
     let step: StartStep = "checks";
@@ -708,6 +720,35 @@ export class CrewStarts {
       );
       if (this.core.tasks.get(taskId) !== task)
         throw new Error("The task closed while its source work was being copied.");
+      // The brief rides the durable inbox as the task's first row (captain
+      // refinement on review): the first turn gets the same retry ladder and
+      // boot re-presentation as every later steer. Queued rows keep their
+      // brief in tasks.prompt while gated; this row is minted only here, at
+      // dispatch, so nothing is bookkept twice. Active repo notes append
+      // here, origin-labeled (stage 0 / Q5).
+      // The captain's pictures ride the row by reference, so a retried or
+      // re-presented first turn still carries them (docs/inbox.md).
+      // Who the answer is for is decided, worded and saved in the one write
+      // that hands the brief to the inbox: a captain's start clears the
+      // host's mark only there (`TaskCapture.commitBrief`). A failed write
+      // rolls back and is a failed start like any other here.
+      const ready = minted;
+      briefRowId = this.core.options.tasks.capture.commitBrief(
+        taskId,
+        spec.captainStart === true,
+        (crewAnswer) => {
+          minted = this.core.briefs.withAudience(taskId, ready, crewAnswer);
+          const rowId = this.core.options.inbox.enqueue(
+            taskId,
+            pictures.riding.length > 0
+              ? withAttachmentsKept(briefText(minted), pictures.riding)
+              : briefText(minted),
+          );
+          this.core.options.inbox.markDelivered([rowId]);
+          return rowId;
+        },
+      );
+      this.captainStarts.delete(taskId);
       personal?.beginLiveTask(taskId);
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : String(caught);
@@ -834,21 +875,6 @@ export class CrewStarts {
       crewmate,
     });
     this.core.facts.broadcastCrewCounts();
-    // The brief rides the durable inbox as the task's first row (captain
-    // refinement on review): the first turn gets the same retry ladder and
-    // boot re-presentation as every later steer. Queued rows keep their
-    // brief in tasks.prompt while gated; this row is minted only here, at
-    // dispatch, so nothing is bookkept twice. Active repo notes append
-    // here, origin-labeled (stage 0 / Q5).
-    // The captain's pictures ride the row by reference, so a retried or
-    // re-presented first turn still carries them (docs/inbox.md).
-    const briefRowId = this.core.options.inbox.enqueue(
-      taskId,
-      pictures.riding.length > 0
-        ? withAttachmentsKept(briefText(minted), pictures.riding)
-        : briefText(minted),
-    );
-    this.core.options.inbox.markDelivered([briefRowId]);
     void this.core.turns.prepareFirstTurn(task, minted, [briefRowId], pictures.images);
     return { taskId, crewmate };
   }
@@ -1393,10 +1419,14 @@ export class CrewStarts {
         )
       )
         return;
+      // Kept until its brief is written (`startTask`): any failure before
+      // that, the project's checks included, leaves it for the next start.
+      const captainStart = this.captainStarts.has(taskId);
       const start = await this.startTask({
         taskId,
         title: record.title,
         brief: this.queuedBrief(record, shape),
+        ...(captainStart ? { captainStart } : {}),
         repoId: record.repoId,
         routed,
         placementAccount: selected?.accountId,
@@ -1529,6 +1559,8 @@ export class CrewStarts {
       panel?: string;
       /** The captain's Start that skips the first mate's directions. */
       direct?: boolean;
+      /** The first mate starts it because a message of the captain's asked. */
+      captainAsked?: boolean;
     } = {},
   ): Promise<string> {
     const audience = options.audience ?? "tool";
@@ -1556,6 +1588,7 @@ export class CrewStarts {
       from?: typeof TASK_CARD_VIA;
       panel?: string;
       direct?: boolean;
+      captainAsked?: boolean;
     },
   ): Promise<string> {
     const audience = options.audience;
@@ -1586,6 +1619,8 @@ export class CrewStarts {
       return `${handle} is starting. Your first mate applies your standing directions first.`;
     }
     const asCaptain = audience === "captain" || pending !== undefined;
+    // A refused or deferred start above changes nothing (INF-7712 part 1).
+    if (asCaptain || options.captainAsked) this.captainStarts.add(record.id);
     // Publish before classification and routing, so both surfaces leave
     // Backlog while that work is still going. A known refusal above never
     // publishes. startOnRequest may already hold `starting`; this is the
@@ -1634,6 +1669,8 @@ export class CrewStarts {
     taskRef: string,
     audience: "tool" | "captain" = "tool",
     panel?: string,
+    // A message of the captain's asked for it, as `startQueuedNow`'s.
+    captainAsked = false,
   ): { ok: false; text: string } | { ok: true; task: TaskRecord; started: Promise<string> } {
     const old = this.core.intake.resolveTaskRef(taskRef, "task");
     const refusal = this.core.options.tasks.starts.startAgainRefusal(old.id);
@@ -1667,7 +1704,9 @@ export class CrewStarts {
     this.core.hostOps.starting.add(fresh.id);
     const started = this.core.settling.closing
       .finishWorkspaceRetirement(old.id)
-      .then(() => this.startQueuedNow(fresh.id, { audience }))
+      .then(() =>
+        this.startQueuedNow(fresh.id, { audience, ...(captainAsked ? { captainAsked } : {}) }),
+      )
       .finally(() => this.core.hostOps.starting.delete(fresh.id));
     return { ok: true, task: fresh, started };
   }

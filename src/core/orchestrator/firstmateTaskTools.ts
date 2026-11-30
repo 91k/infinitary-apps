@@ -114,7 +114,8 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
     plan: ({ captainStop, ...input }) => {
       let record: TaskRecord;
       try {
-        record = supervisor.intake.plan(input);
+        const origin = host.asks.startOrigin();
+        record = supervisor.intake.plan({ ...input, ...(origin ? { origin } : {}) });
       } catch (caught) {
         // A refused hand-off (INF-799) files nothing and reads as words.
         if (caught instanceof TaskGraphRefusal)
@@ -666,7 +667,13 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
       }),
     startAgain: async (input) => {
       const record = resolve(input.task);
-      const result = supervisor.starts.startAgain(record.id);
+      // A message of the captain's asking for it makes its answer theirs.
+      const result = supervisor.starts.startAgain(
+        record.id,
+        "tool",
+        undefined,
+        host.asks.current() !== undefined,
+      );
       if (!result.ok) return result.text;
       host.asks.attach(record.id, "update_task");
       host.asks.attach(result.task.id, "update_task");
@@ -684,7 +691,10 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
       // INF-6091 finding 1: the first mate's own open card still asks.
       const held = cardHeldStartRefusal(record, cardHold(record.id));
       if (held) return held;
-      const text = await supervisor.starts.startQueuedNow(record.id);
+      // A message of the captain's asking for it makes its answer theirs.
+      const text = await supervisor.starts.startQueuedNow(record.id, {
+        ...(host.asks.current() ? { captainAsked: true } : {}),
+      });
       // A refusal comes back as text; a start now running behind the
       // answer (INF-3060), or a task a crewmate now holds, took effect.
       if (

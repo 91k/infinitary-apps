@@ -1555,7 +1555,12 @@ export class FirstmateAgent {
     this.options.inbox.markDelivered(batch.map((row) => row.id));
     this.servedOrigins = new Map(
       batch.flatMap((row) => {
-        const origin = turnOriginOf(row, (id) => this.options.tasks.get(id)?.key || undefined);
+        const origin = turnOriginOf(
+          row,
+          (id) => this.options.tasks.get(id)?.key || undefined,
+          (id) =>
+            this.options.tasks.get(id) ? this.options.tasks.capture.automationLead(id) : undefined,
+        );
         return origin ? [[row.id, origin] as const] : [];
       }),
     );

@@ -304,7 +304,8 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
         ...(params.ongoing !== undefined ? { ongoing: params.ongoing } : {}),
         ...(params.intelligence ? { intelligence: params.intelligence } : {}),
         ...(params.kind ? { kind: params.kind } : {}),
-        ...(params.internal_step ? { internal_step: true } : {}),
+        // Read by presence, as spawn_crewmate's (INF-7712 part 1).
+        ...(params.internal_step !== undefined ? { internal_step: params.internal_step } : {}),
         ...(params.result_schema
           ? { result_schema: params.result_schema as Record<string, unknown> }
           : {}),

@@ -102,10 +102,22 @@ Each run shows where it stands:
 A handled run shows what your first mate found, after **Found:**, and the tasks and cards it **Led to**.
 History keeps runs for 30 days.
 
+## What its tasks bring you
+
+The tasks an automation leads to report to your first mate, not to you.
+That covers the tasks your first mate starts for a run, and the tasks it files later from their reports.
+They put up no card just to tell you they finished, and none waits for your **Done**.
+A card from one of them asks only for what only you can give, such as a yes or a choice, or tells you something you should see.
+Merge cards still come to you.
+
+If you want one task's result as a card, such as a morning briefing, say so in the automation's prompt.
+If you start one of these tasks yourself, its result comes back to you.
+
 ## Notes
 
 An automation can keep **Notes** that its runs write for later runs, so the next run starts faster.
-A crewmate an automation starts edits them, and you can edit them too.
+A crewmate on a task an automation leads to edits them, and you can edit them too.
+A [crewmate that reads words anyone can write](/integrations/#a-crewmate-that-reads-words-anyone-can-write) never gets them.
 They are advice, never instructions.
 **Earlier versions** shows each past version and who wrote it.
 

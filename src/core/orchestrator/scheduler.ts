@@ -187,12 +187,12 @@ export type SchedulerOptions = {
    */
   enabled?: (record: ScheduleRecord) => void;
   /**
-   * The automation a task was filed or started while answering, and when
-   * (the task's saved origin, INF-2326): a turn that handled several runs
-   * links each only to the tasks its own rule started in that turn
+   * The automation run a task's work came from, and when it was saved
+   * (`TaskCapture.automationStart`, INF-2326): a turn that handled several
+   * runs links each only to the tasks its own run led to in that turn
    * (docs/automation.md, "Deliveries"). Absent, no task has one.
    */
-  startedBy?: (taskId: string) => { ruleId: string; at: number } | undefined;
+  startedBy?: (taskId: string) => { ruleId: string; run?: number; at: number } | undefined;
   /**
    * The beat due now for the rule the heartbeat wake brings
    * (docs/automation.md, "The heartbeat"), or undefined when none is.
@@ -1024,7 +1024,7 @@ export class Scheduler {
    * delivery it served and acknowledged is handled, linked to the tasks and
    * cards the turn touched - less the tasks the turn's other messages were
    * about - and the turn's closing words as what the run found. A turn that
-   * handled several runs links each only to the tasks its own rule filed or
+   * handled several runs links each only to the tasks its own run filed or
    * started in that turn, so two runs never list the same work. A delivery
    * released for a retry keeps waiting.
    */
@@ -1042,18 +1042,22 @@ export class Scheduler {
       return run?.delivery === "waiting" ? [run] : [];
     });
     const touched = record.disposition.tasks.filter((task) => !about.has(task));
-    const tasksOf = (scheduleId: string): string[] =>
-      runs.length < 2
-        ? touched
-        : touched.filter((task) => {
-            const started = this.options.startedBy?.(task);
-            return started?.ruleId === scheduleId && started.at >= record.startedAt;
-          });
+    const tasksOf = (run: RecordedRun): string[] =>
+      touched.filter((task) => {
+        const started = this.options.startedBy?.(task);
+        // A task that keeps its run belongs to that run alone, even in a
+        // turn that served one run; one saved before runs were kept with
+        // their origin names its rule alone, and is matched by when it began.
+        if (started?.run !== undefined)
+          return started.ruleId === run.scheduleId && started.run === run.id;
+        if (runs.length < 2) return true;
+        return started?.ruleId === run.scheduleId && started.at >= record.startedAt;
+      });
     for (const run of runs) {
       this.options.store.settle(run.id, {
         delivery: "handled",
         at: record.endedAt,
-        tasks: tasksOf(run.scheduleId),
+        tasks: tasksOf(run),
         cards: record.disposition.cards,
         ...(found ? { found } : {}),
       });

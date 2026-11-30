@@ -385,9 +385,11 @@ export class TaskIntake {
     // another project, or with none in an empty folder of its own.
     if (input.shape?.unsafe_data_reader && placement.personal)
       throw new Error(`${NOTHING_SPAWNED} ${UNSAFE_DATA_READER_PROJECT}`);
+    const crewStarted = this.crewStarted(input.shape, input.origin);
     const shape = withDeliverable(
       {
         ...workShape(this.options.tasks, input.shape, escalation),
+        ...crewStarted,
         ...handOff,
         ...(runsOnAsk ? { runs_on_ask: runsOnAsk } : {}),
       },
@@ -408,7 +410,8 @@ export class TaskIntake {
         ...wait,
         ...graph,
       });
-      if (input.origin) this.options.tasks.capture.saveOrigin(taskId, input.origin);
+      if (input.origin)
+        this.options.tasks.capture.saveOrigin(taskId, input.origin, crewStarted.internal_step);
       this.announcePlanSkip(shape);
       const blockers = this.options.tasks.graph.blockers(taskId);
       if (escalation) await this.applyEscalation(escalation, taskId);
@@ -426,7 +429,8 @@ export class TaskIntake {
     // on them. The row starts through the queue's own path with the
     // message's pictures and files; `started` settles when that start has.
     this.insertQueuedWork(taskId, title, renderBrief(shape), intent, boundRepoId, shape, graph);
-    if (input.origin) this.options.tasks.capture.saveOrigin(taskId, input.origin);
+    if (input.origin)
+      this.options.tasks.capture.saveOrigin(taskId, input.origin, crewStarted.internal_step);
     if (escalation) await this.applyEscalation(escalation, taskId);
     this.announcePlanSkip(shape);
     const started = this.host.startBehind(taskId, {
@@ -435,6 +439,23 @@ export class TaskIntake {
     });
     this.host.broadcastCrewCounts();
     return { taskId, crewmate: "starting", started };
+  }
+
+  /**
+   * The crew's own mark for work filed while answering an automation run,
+   * or a report or notice of a task one leads to, with no words of the
+   * captain's (INF-7712 part 1): its result goes to the first mate and it
+   * closes as an internal step, so an automation's tasks put up no outcome
+   * card and wait on no Done. The automation origin is a typed fact the host
+   * holds; the first mate's own `internal_step: false` keeps a run's one
+   * answer for the captain, such as a briefing.
+   */
+  private crewStarted(
+    ask: WorkShapeAsk | undefined,
+    origin: SavedOrigin | undefined,
+  ): { internal_step?: true } {
+    if (ask?.internal_step !== undefined || !origin) return {};
+    return this.options.tasks.capture.automationLeadOf(origin) ? { internal_step: true } : {};
   }
 
   /** Presentation of the agent's declaration, never a host gate or inference. */
@@ -709,6 +730,8 @@ export class TaskIntake {
       startPolicy?: TaskStartPolicy;
       priority?: number;
       shape?: WorkShapeAsk;
+      /** The automation run or report the first mate files this answering, as `commission`'s. */
+      origin?: SavedOrigin;
     },
     alongside?: (record: TaskRecord) => void,
     /**
@@ -758,8 +781,10 @@ export class TaskIntake {
     if (input.shape?.unsafe_data_reader && placement.personal)
       // i18n-exempt: served to the first mate's tool, never shown to a person
       throw new TaskGraphRefusal(`Nothing was filed. ${UNSAFE_DATA_READER_PROJECT}`);
+    const crewStarted = this.crewStarted(input.shape, input.origin);
     const planned = {
       ...workShape(this.options.tasks, input.shape),
+      ...crewStarted,
       ...handOff,
       ...(startAt ? { start_at_approval: startAt } : {}),
       ...(needsMerge.length ? { needs_merge: needsMerge } : {}),
@@ -794,6 +819,11 @@ export class TaskIntake {
         ...(input.priority !== undefined ? { priority: input.priority } : {}),
         status: "open",
       });
+      // The host's own mark is kept with the origin that set it, so a
+      // captain's later Start can tell it from the first mate's declaration;
+      // the filing's own attach saves the same origin otherwise.
+      if (input.origin && crewStarted.internal_step)
+        this.options.tasks.capture.saveOrigin(taskId, input.origin, true);
       alongside?.(filed);
       return filed;
     };

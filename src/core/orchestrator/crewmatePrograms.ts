@@ -1,6 +1,7 @@
 import type { StartProgramInput } from "../session/tools";
 import type { TaskRecord } from "../storage/taskRecords";
 import { TaskGraphRefusal } from "../tasks/taskGraph";
+import { RUN_NOTE_KEY } from "../tasks/taskOrigin";
 import { TaskService } from "../tasks/taskService";
 import type { CrewCore } from "./crewCore";
 import type { TaskRuntime } from "./crewRuntime";
@@ -78,8 +79,11 @@ export class CrewmatePrograms {
       (filed) => {
         tasks.graph.link(filed.id, origin.id, "discovered-from", "crewmate");
         tasks.graph.linkWaits(origin.id, [filed.id], "crewmate");
+        // The automation run the task's work came from reaches its program too.
+        const run = tasks.capture.automationRun(origin.id);
         tasks.note(filed.id, `started while working on "${origin.title}" (${keyOf(origin)})`, {
           news: true,
+          ...(run ? { data: { [RUN_NOTE_KEY]: run } } : {}),
           actor: "crewmate",
           feed: false,
           about: [origin.id],

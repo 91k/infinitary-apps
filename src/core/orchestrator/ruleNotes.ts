@@ -68,10 +68,11 @@ export class RuleNotes {
   ) {}
 
   /**
-   * The rule a task serves: the automation its own saved origin names, the
-   * one the first mate answered when it started the task (INF-2326). A
-   * task started any other way serves none, and neither does one whose rule
-   * is gone.
+   * The rule a task serves: the automation run its work came from
+   * (`TaskCapture.automationRun`), the one the first mate answered when it
+   * filed or started the task (INF-2326) or the one the task it was filed
+   * from came from (INF-7712 part 1). A task from no run serves none, and
+   * neither does one whose rule is gone.
    */
   ruleOf(taskId: string): ScheduleRecord | undefined {
     const served = this.servedRule(taskId);
@@ -80,8 +81,8 @@ export class RuleNotes {
 
   /** As `ruleOf`, with `gone` for a task an automation started whose rule was deleted since. */
   private servedRule(taskId: string): ScheduleRecord | "gone" | undefined {
-    const origin = this.tasks.capture.savedOrigin(taskId);
-    if (origin?.kind !== "automation") return undefined;
+    const origin = this.tasks.capture.automationRun(taskId);
+    if (!origin) return undefined;
     try {
       return this.rules.rule(origin.ruleId);
     } catch {

@@ -146,6 +146,7 @@ export class TaskStarts {
       });
       // The link moves the outstanding waits with it (`moveWaits`).
       this.tasks.graph.link(id, fresh.id, "replaced-by", input.actor);
+      this.tasks.capture.carryStartAgain(id, fresh.id);
       this.tasks.note(id, `Started again as ${fresh.key}.`, {
         actor: input.actor,
         news: true,

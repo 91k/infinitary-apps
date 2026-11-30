@@ -57,6 +57,11 @@ import {
   taskContributesUpstream,
 } from "./workShape";
 
+// Where `mintBrief` leaves who the answer is for, worded only as the brief
+// enters the inbox (`withAudience`).
+const ANSWER_AUDIENCE = "\u0000answer-audience\u0000";
+const CHANGE_AUDIENCE = "\u0000change-audience\u0000";
+
 /**
  * The tasks whose messages' pictures and files a fresh crewmate's brief
  * carries, in order: the task itself, then the work its brief carries
@@ -271,9 +276,7 @@ export class CrewBrief {
     // Whatever the brief was rendered from: a crewmate's follow-up has no
     // intent, and its tools follow the deliverable all the same (FI3-598).
     if (deliverable === "answer") {
-      sections.push([
-        renderAnswerShapeSection(record?.shape?.internal_step === true, record?.shape?.kind),
-      ]);
+      sections.push([ANSWER_AUDIENCE]);
     }
     if (record?.shape?.unsafe_data_reader) {
       sections.push([UNSAFE_DATA_READER_WORDS]);
@@ -352,8 +355,7 @@ export class CrewBrief {
         }),
       ]);
     }
-    if (deliverable === "change" && record?.shape?.internal_step)
-      sections.push([FLEET_STARTED_CHANGE_WORDS]);
+    if (deliverable === "change") sections.push([CHANGE_AUDIENCE]);
     if (deliverable === "change") {
       if (record?.delivery?.publicationOrigin && record.branch)
         sections.push([
@@ -433,6 +435,24 @@ export class CrewBrief {
       sections.push([renderReferenceImport()]);
     }
     return joinParts([[base], ...sections], "\n\n");
+  }
+
+  /**
+   * The brief with who its answer is for worded in: `crewAnswer` is decided
+   * in the same write that hands the brief to the inbox
+   * (`TaskCapture.commitBrief`), after every wait `mintBrief` makes.
+   */
+  withAudience(taskId: string, parts: readonly BriefPart[], crewAnswer: boolean): BriefPart[] {
+    const kind = this.options.tasks.get(taskId)?.shape?.kind;
+    const worded: BriefPart[] = [];
+    for (const part of parts) {
+      if (part === ANSWER_AUDIENCE) worded.push(renderAnswerShapeSection(crewAnswer, kind));
+      else if (part === CHANGE_AUDIENCE && crewAnswer) worded.push(FLEET_STARTED_CHANGE_WORDS);
+      // No words: the separator joined before it goes too.
+      else if (part === CHANGE_AUDIENCE) worded.pop();
+      else worded.push(part);
+    }
+    return worded;
   }
 
   /**

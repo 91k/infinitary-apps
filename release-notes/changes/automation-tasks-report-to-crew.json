@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "automation-tasks-report-to-crew",
+      "kind": "improvement",
+      "area": "cards",
+      "title": "Tasks an automation leads to stop sending you cards that ask nothing",
+      "body": "Tasks your first mate starts for an automation, and the tasks it files from their reports, now report to your first mate. They no longer put up a card just to say they finished, and none waits for your Done. Cards that need your yes or choice, and merge cards, still come to you. A task like this that you start yourself sends its result back to you.",
+      "noPicture": "This changes which cards appear, not how any view looks.",
+      "docsSite": ["automation"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

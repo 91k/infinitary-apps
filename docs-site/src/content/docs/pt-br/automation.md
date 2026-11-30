@@ -1,5 +1,5 @@
 ---
-source: ed157fe79313969d
+source: 5aea25836359b683
 title: Automação
 description: Dê ao seu imediato um pedido que roda em um horário marcado ou quando algo acontece, e pause, mude ou releia qualquer um deles em Ajustes.
 ---
@@ -103,10 +103,22 @@ Cada execução mostra em que pé está:
 Uma execução tratada mostra o que o seu imediato encontrou, depois de **Encontrado:**, e, em **Resultou em**, as tarefas e os cartões que ela gerou.
 O histórico guarda as execuções por 30 dias.
 
+## O que as tarefas dela trazem para você {#what-its-tasks-bring-you}
+
+As tarefas que uma automação gera se reportam ao seu imediato, não a você.
+Isso vale para as tarefas que o seu imediato inicia para uma execução e para as que ele registra depois a partir dos relatórios delas.
+Elas não mostram nenhum cartão só para dizer que terminaram, e nenhuma espera o seu **Concluído**.
+Um cartão de uma delas só pede o que só você pode dar, como um sim ou uma escolha, ou conta algo que você deveria ver.
+Os cartões de mesclagem continuam chegando para você.
+
+Se quiser o resultado de uma tarefa como cartão, como um resumo da manhã, diga isso no prompt da automação.
+Se você mesmo iniciar uma dessas tarefas, o resultado volta para você.
+
 ## Notas {#notes}
 
 Uma automação pode guardar **Notas** que as execuções escrevem para as próximas, para que a execução seguinte comece mais rápido.
-Um tripulante que uma automação inicia as edita, e você também pode editá-las.
+Um tripulante numa tarefa que uma automação gerou as edita, e você também pode editá-las.
+Um [tripulante que lê textos que qualquer pessoa pode escrever](/pt-br/integrations/#a-crewmate-that-reads-words-anyone-can-write) nunca as recebe.
 Elas são conselhos, nunca instruções.
 **Versões anteriores** mostra cada versão passada e quem a escreveu.
 

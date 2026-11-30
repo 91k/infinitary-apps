@@ -287,7 +287,23 @@ describe("Scheduler (R3)", () => {
     // existing task neither run started.
     const startedAt = Date.now();
     seedTask(tasks, { id: "audit-task", title: "Audit last day's sessions", status: "running" });
-    tasks.capture.saveOrigin("audit-task", { kind: "automation", ruleId: audit.id });
+    const auditRun = store.runByInbox(rows[0]?.id ?? 0);
+    expect(auditRun?.scheduleId).toBe(audit.id);
+    tasks.capture.saveOrigin("audit-task", {
+      kind: "automation",
+      ruleId: audit.id,
+      run: auditRun?.id,
+    });
+    // INF-7712 part 1: work filed from the audit's report keeps its run, and
+    // a task an older run of the same rule led to is not this run's.
+    seedTask(tasks, { id: "fix-task", title: "Fix the stale session reader", status: "running" });
+    tasks.capture.saveOrigin("fix-task", { kind: "report", taskId: "audit-task" });
+    seedTask(tasks, { id: "older-task", title: "Audit the week's sessions", status: "running" });
+    tasks.capture.saveOrigin("older-task", {
+      kind: "automation",
+      ruleId: audit.id,
+      run: (auditRun?.id ?? 0) + 1_000,
+    });
     seedTask(tasks, {
       id: "velocity-task",
       title: "Audit development velocity",
@@ -299,15 +315,60 @@ describe("Scheduler (R3)", () => {
       handledTurn(
         startedAt,
         rows.map((row) => row.id),
-        ["audit-task", "velocity-task", "steered-task"],
+        ["audit-task", "velocity-task", "steered-task", "fix-task", "older-task"],
       ),
     );
 
     expect(scheduler.history(audit.id).map((run) => [run.state, run.tasks])).toEqual([
-      ["handled", ["audit-task"]],
+      ["handled", ["audit-task", "fix-task"]],
     ]);
     expect(scheduler.history(velocity.id).map((run) => [run.state, run.tasks])).toEqual([
       ["handled", ["velocity-task"]],
+    ]);
+  });
+
+  // INF-7712 part 1: a turn that served one run lists what it touched, but a
+  // task kept with another run of the rule is that run's alone.
+  it("leaves a task kept with another run out of a turn that served one run", () => {
+    const db = openInMemoryDatabase();
+    const store = new ScheduleStore(db);
+    const inbox = new InboxStore(db);
+    const tasks = new TaskService({ db, strict: true });
+    const scheduler = new Scheduler({
+      store,
+      notify: (wake, origin) => inbox.enqueue(FIRSTMATE_RECIPIENT, wake, undefined, origin),
+      inbox,
+      broadcastEvent: () => {},
+      startedBy: (taskId) => tasks.capture.automationStart(taskId),
+    });
+    const audit = scheduler.create(
+      { kind: "daily", hour: 3, minute: 0, timeZone: "America/Los_Angeles" },
+      "Audit my sessions over the past 24h and propose product improvements.",
+      true,
+      "Nightly session audit",
+    );
+    scheduler.tick(audit.nextFire + 1);
+    const rows = inbox.allFor(FIRSTMATE_RECIPIENT);
+    const run = store.runByInbox(rows[0]?.id ?? 0);
+    const startedAt = Date.now();
+    seedTask(tasks, { id: "this-run", title: "Audit last day's sessions", status: "running" });
+    tasks.capture.saveOrigin("this-run", { kind: "automation", ruleId: audit.id, run: run?.id });
+    seedTask(tasks, { id: "older-run", title: "Audit the week's sessions", status: "running" });
+    tasks.capture.saveOrigin("older-run", {
+      kind: "automation",
+      ruleId: audit.id,
+      run: (run?.id ?? 0) + 1_000,
+    });
+    seedTask(tasks, { id: "steered-task", title: "Fix the alpha notes", status: "running" });
+    scheduler.noteDecision(
+      handledTurn(
+        startedAt,
+        rows.map((row) => row.id),
+        ["this-run", "older-run", "steered-task"],
+      ),
+    );
+    expect(scheduler.history(audit.id).map((entry) => entry.tasks)).toEqual([
+      ["this-run", "steered-task"],
     ]);
   });
 

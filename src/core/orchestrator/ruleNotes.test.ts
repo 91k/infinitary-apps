@@ -155,6 +155,57 @@ describe("a rule's notes", () => {
     await expect(f.report("plain", [path])).rejects.toThrow(/not started by an automation's run/);
   });
 
+  // INF-7712 part 1: the run a task's work came from reaches every task filed
+  // from it, a Build row the captain chose too, each of which can write the
+  // notes back, while an unsafe data reader filed the same way gets none.
+  it("hands the notes to work filed from a run's task, never to an unsafe data reader", async () => {
+    const f = setup();
+    f.scheduler.saveNotes(f.rule.id, LEARNED, { by: "captain" });
+    const audit = f.run("audit");
+    const follow = (id: string, actor: "crewmate" | "captain") =>
+      f.tasks.fileFollowup({
+        id,
+        originId: audit,
+        title: "Fix the stale session reader",
+        goal: "The audit reads every session.",
+        why: "The audit found a gap.",
+        prompt: "Fix the reader.",
+        actor,
+      }).record.id;
+    let page = LEARNED;
+    for (const id of [follow("follow-up", "crewmate"), follow("build-row", "captain")]) {
+      const { section, path } = await f.handed(id);
+      expect(section).toContain('This task serves the automation "Nightly session audit"');
+      if (!path) throw new Error(`${id} was handed no notes file`);
+      expect(await readFile(path, "utf8")).toBe(page);
+      page = `${page}\n- 2026-11-13: ${id} learned the reader skips archived sessions.`;
+      await writeFile(path, page);
+      await f.report(id, [path]);
+      expect(f.scheduler.notes(f.rule.id)).toMatchObject({
+        text: page,
+        by: "crewmate",
+        taskId: id,
+      });
+    }
+    expect(f.scheduler.notesHistory(f.rule.id).map((v) => [v.version, v.taskId])).toEqual([
+      [3, "build-row"],
+      [2, "follow-up"],
+      [1, undefined],
+    ]);
+    const reader = f.tasks.fileFollowup({
+      id: "reader",
+      originId: audit,
+      title: "Read the outside reports",
+      goal: "Each report is sorted.",
+      why: "The audit found new reports.",
+      prompt: "Sort the reports.",
+      actor: "crewmate",
+      shape: { kind: "research", kind_source: "none", unsafe_data_reader: true },
+    }).record.id;
+    expect(await f.notes.briefSection(reader)).toBeUndefined();
+    expect(existsSync(join(f.home, reader))).toBe(false);
+  });
+
   // INF-6843: an unsafe data reader can neither read its hand-over folder nor
   // write a file (docs/agents-reach.md), so its brief asks for no notes file.
   it("briefs no notes, and hands no file, to an unsafe data reader an automation's run started", async () => {

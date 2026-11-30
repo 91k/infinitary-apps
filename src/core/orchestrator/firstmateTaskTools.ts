@@ -494,12 +494,16 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
           (task) =>
             `Dropped ${task.key}: ${task.title}, the saved build the captain started; this chain does its work.`,
         );
+        const carried = started.carried.map(
+          ({ waiter, to }) =>
+            `${waiter.key} "${waiter.title}" waited on ${record.key}; it now waits on ${to.map((task) => task.key).join(", ")}.`,
+        );
         const standing = started.standing.length
           ? [
               `Still open on ${record.key}: ${started.standing.map((task) => `${task.key} "${task.title}"`).join(", ")}; drop any this chain replaces with update_task drop.`,
             ]
           : [];
-        return `${started.again ? `${record.key} was already filed; nothing new was filed.` : `Filed ${record.key}'s approved plan in one write.`}\n${[...lines, ...left, ...replaced, ...standing].join("\n")}\nFile and link none of these by hand, and put up no card for a step.`;
+        return `${started.again ? `${record.key} was already filed; nothing new was filed.` : `Filed ${record.key}'s approved plan in one write.`}\n${[...lines, ...left, ...carried, ...replaced, ...standing].join("\n")}\nFile and link none of these by hand, and put up no card for a step.`;
       }),
     withdrawMerge: (input) =>
       asText(() => {

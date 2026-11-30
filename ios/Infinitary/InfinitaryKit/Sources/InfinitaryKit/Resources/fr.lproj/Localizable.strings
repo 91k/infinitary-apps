@@ -4683,6 +4683,7 @@
 "taskPosturePutOffEvent" = "Reporté jusqu'à un événement de %1$@";
 "taskPosturePutOffWord" = "Reporté jusqu'à votre signal";
 "taskPostureWaitingFor" = "Attend %1$@";
+"taskQueueWaitPlanParts" = "Attend la création des parties du plan";
 "taskQueueWaitRelease" = "Attend la publication de %1$@ dans une version";
 "taskReleaseCheckClosed" = "la vérification des versions a répondu";
 "taskReleaseCheckReported" = "La vérification des versions a indiqué ce qu’elle a trouvé.";

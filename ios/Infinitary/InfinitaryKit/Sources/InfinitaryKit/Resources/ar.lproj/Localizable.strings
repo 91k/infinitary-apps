@@ -4683,6 +4683,7 @@
 "taskPosturePutOffEvent" = "مؤجَّلة حتى حدث من %1$@";
 "taskPosturePutOffWord" = "مؤجَّلة حتى تقول كلمتك";
 "taskPostureWaitingFor" = "بانتظار %1$@";
+"taskQueueWaitPlanParts" = "بانتظار إنشاء أجزاء الخطة";
 "taskQueueWaitRelease" = "بانتظار صدور %1$@ في إصدار";
 "taskReleaseCheckClosed" = "أبلغ فحص الإصدار";
 "taskReleaseCheckReported" = "أبلغ فحص الإصدار بما وجده.";

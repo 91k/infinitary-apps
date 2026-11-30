@@ -563,7 +563,7 @@ function toRow(
             tasks.graph.blockers(record.id),
             tasks.graph.linksTo(record.id),
             children,
-            tasks.graph.nothingMerged(record) !== undefined,
+            tasks.graph.awaitsFirstmateGo(record),
             tasks.graph.awaitingRelease(record),
           ),
         )?.line

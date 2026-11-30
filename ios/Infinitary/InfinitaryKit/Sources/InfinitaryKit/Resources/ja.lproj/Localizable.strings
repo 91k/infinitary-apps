@@ -4683,6 +4683,7 @@
 "taskPosturePutOffEvent" = "%1$@ からのイベントまで後回し";
 "taskPosturePutOffWord" = "あなたの指示まで後回し";
 "taskPostureWaitingFor" = "%1$@ 待ち";
+"taskQueueWaitPlanParts" = "計画のパートの作成待ち";
 "taskQueueWaitRelease" = "%1$@ のリリース待ち";
 "taskReleaseCheckClosed" = "リリース確認が報告しました";
 "taskReleaseCheckReported" = "リリース確認が見つけた内容を報告しました。";

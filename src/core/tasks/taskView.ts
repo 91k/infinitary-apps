@@ -271,7 +271,7 @@ export function viewOf(
   // A gate holds an active row as it holds an open one (TaskService.graph.flagsOf).
   const held = (open || record.status === "active") && record.gate !== null;
   const deadBlocker = open && waiting.some((blocker) => blocker.status === "dropped");
-  const awaitsGo = open && options.tasks.graph.nothingMerged(record) !== undefined;
+  const awaitsGo = open && options.tasks.graph.awaitsFirstmateGo(record);
   // The decision card the captain must answer: one raised on this task,
   // or the card its captain gate names - a decision row's own card, a
   // host card's operation row, or the card holding a crewmate's task.

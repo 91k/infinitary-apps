@@ -4683,6 +4683,7 @@
 "taskPosturePutOffEvent" = "Pospuesto hasta un evento de %1$@";
 "taskPosturePutOffWord" = "Pospuesto hasta que tú lo digas";
 "taskPostureWaitingFor" = "Esperando a %1$@";
+"taskQueueWaitPlanParts" = "Esperando a que se creen las partes del plan";
 "taskQueueWaitRelease" = "Esperando a que %1$@ salga en una versión";
 "taskReleaseCheckClosed" = "la comprobación de versiones informó";
 "taskReleaseCheckReported" = "La comprobación de versiones informó de lo que encontró.";

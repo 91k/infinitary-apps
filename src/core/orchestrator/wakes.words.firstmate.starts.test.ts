@@ -325,6 +325,71 @@ const CASES: WordsCases<FirstmateStartWakeKind> = {
         '[fm-op] the captain pressed Start on INF-7402 "Build the saved plan: sign-in", the saved build of plan INF-7390 "Plan the sign-in", which approves that plan; INF-7402 was not started, and the plan\'s declared parts (Add the sign-in guard) were never filed. Call update_task start_plan on INF-7390 now, with changes for any words the captain sent when saving, then drop INF-7402. If you already filed that work by hand, file nothing more and say so in your next turn\'s report.',
     },
   ],
+  "plan-parts-wait": [
+    {
+      // INF-7341's plan, part 2: work waiting on an answered plan whose declared parts were never filed.
+      name: "a plan never filed",
+      wake: {
+        facts: {
+          kind: "plan-parts-wait",
+          task: { id: "b9299a73", key: "INF-2697", title: "Announce the Gemini sign-in" },
+          plans: [
+            {
+              id: "c1d2e3f4",
+              key: "INF-2695",
+              title: "Plan the Gemini sign-in",
+              filed: false,
+              parts: ["Add the sign-in guard", "Add the Gemini sign-in"],
+            },
+          ],
+        },
+      },
+      words:
+        '[fm-op] queued task b9299a73 INF-2697 "Announce the Gemini sign-in" stays unstarted: it waits on plan INF-2695 "Plan the Gemini sign-in", whose declared parts (Add the sign-in guard, Add the Gemini sign-in) were never filed. A plan\'s answer is not the work its parts do, so the wait moves to the parts when start_plan files them. Call update_task start_plan on an unfiled plan the captain approved; a plan saved for later files its parts when the captain starts its saved build, so leave the task waiting. Otherwise link the work that builds the plan, drop the task, or start it with update_task start_now on the captain\'s word.',
+    },
+    {
+      // The same part: an approval whose words dropped every part filed nothing for the wait to move to.
+      name: "an approval that filed no part",
+      wake: {
+        facts: {
+          kind: "plan-parts-wait",
+          task: { id: "b9299a73", key: "INF-2697", title: "Announce the Gemini sign-in" },
+          plans: [
+            {
+              id: "c1d2e3f4",
+              key: "INF-2695",
+              title: "Plan the Gemini sign-in",
+              filed: true,
+              parts: [],
+            },
+          ],
+        },
+      },
+      words:
+        '[fm-op] queued task b9299a73 INF-2697 "Announce the Gemini sign-in" stays unstarted: it waits on plan INF-2695 "Plan the Gemini sign-in", whose approval filed none of its declared parts. A plan\'s answer is not the work its parts do, and no filed part takes this wait, so link the work that builds the plan, drop the task, or start it with update_task start_now on the captain\'s word.',
+    },
+    {
+      // The same part: a filed part that needs the waiter cannot take its wait.
+      name: "filed parts that need the waiter",
+      wake: {
+        facts: {
+          kind: "plan-parts-wait",
+          task: { id: "b9299a73", key: "INF-2697", title: "Announce the Gemini sign-in" },
+          plans: [
+            {
+              id: "c1d2e3f4",
+              key: "INF-2695",
+              title: "Plan the Gemini sign-in",
+              filed: true,
+              parts: ["INF-2701"],
+            },
+          ],
+        },
+      },
+      words:
+        '[fm-op] queued task b9299a73 INF-2697 "Announce the Gemini sign-in" stays unstarted: it waits on plan INF-2695 "Plan the Gemini sign-in", whose filed parts (INF-2701) cannot take its wait without closing a cycle. A plan\'s answer is not the work its parts do, and no filed part takes this wait, so link the work that builds the plan, drop the task, or start it with update_task start_now on the captain\'s word.',
+    },
+  ],
   "reasoning-wait": [
     {
       name: "a class no model sits in",

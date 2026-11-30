@@ -41,10 +41,10 @@ export function queueWaitOf(
   parts: readonly TaskRecord[] = [],
   /**
    * The ready sweep leaves it for a start of the first mate's own
-   * (`TaskGraph.nothingMerged`): a side-effect task whose every wait closed
-   * with nothing merged.
+   * (`TaskGraph.awaitsFirstmateGo`): a side-effect task whose every wait
+   * closed with nothing merged, or work waiting on an answered plan's parts.
    */
-  awaitsGo = false,
+  awaitsGo: boolean | "nothing-merged" | "plan-parts" = false,
   /**
    * The merged work a release-moment side-effect task still waits on to
    * ship (`TaskGraph.awaitingRelease`).
@@ -56,18 +56,33 @@ export function queueWaitOf(
     line: `${reason} · ${since === undefined ? "start of wait not recorded" : `since ${sinceWords(since)}`}`,
     ...(since === undefined ? {} : { since }),
   });
+  const sinceByBlocker = new Map<string, number>();
+  for (const link of links) {
+    if (link.type === "blocks" && link.toId === record.id && !sinceByBlocker.has(link.fromId))
+      sinceByBlocker.set(link.fromId, link.createdAt);
+  }
   // A dropped prerequisite still holds START; name it rather than inventing readiness.
   const holding = blockers.filter((task) => task.status !== "done");
   if (holding.length) {
-    const sinceByBlocker = new Map<string, number>();
-    for (const link of links) {
-      if (link.type === "blocks" && link.toId === record.id && !sinceByBlocker.has(link.fromId))
-        sinceByBlocker.set(link.fromId, link.createdAt);
-    }
     const dates = holding.map((task) => sinceByBlocker.get(task.id));
     return dated(
       `Waiting for ${holding.map((task) => `${task.key || task.id}${task.status === "dropped" ? " (dropped)" : ""}`).join(", ")}`,
       dates.every((at) => at !== undefined) ? Math.min(...(dates as number[])) : undefined,
+    );
+  }
+  // Its plan was answered, and no part that does the work it waits for has
+  // taken its wait: none filed yet, or none that could. Each wait counts from
+  // the later of its close and its own link, so a wait added after the
+  // answer never reads as older than itself.
+  if (awaitsGo === "plan-parts") {
+    const answered = blockers.map((task) =>
+      task.closedAt == null ? undefined : Math.max(task.closedAt, sinceByBlocker.get(task.id) ?? 0),
+    );
+    return dated(
+      m.taskQueueWaitPlanParts(),
+      answered.every((at) => at !== undefined)
+        ? Math.max(record.createdAt, ...(answered as number[]))
+        : undefined,
     );
   }
   // Only once nothing else it waits on is unfinished: a release-moment task's

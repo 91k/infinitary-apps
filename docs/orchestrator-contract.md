@@ -312,3 +312,4 @@ The core tells the first mate to make that call in the approval's turn, to file 
 The host keeps only typed facts: the declaration, its references, the captain's answers it reads `when` and the careful question from, and what the call filed.
 Whether a choice approved the plan, and which words are changes, stay the first mate's reading; the host's one `plan-unfiled` wake follows only a default-choice approval with no words beside it.
 On a plan whose card declared parts, the captain's Start on its saved build is that approval: its `captain-start` wake names the plan, and the core tells the first mate to call `start_plan` then, never `start_now` on the build.
+Work that waits on such a plan stays unstarted at the plan's answer, and the call moves that wait to the parts it files; when no part takes it, the host's one `plan-parts-wait` wake names the waiter and the plan (`docs/task-graph.md`, "A wait on a later plan").

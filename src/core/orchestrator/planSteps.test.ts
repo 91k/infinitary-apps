@@ -25,6 +25,7 @@ import type { StartedPlan } from "../tasks/planChain";
 import { seedTask } from "../tasks/seedTask";
 import { queryTasks } from "../tasks/taskQuery";
 import type { CrewmateSpec } from "./crewSession";
+import { renderWake } from "./wakes";
 
 fakeCrewTimersEachTest();
 
@@ -279,6 +280,49 @@ describe("the first mate's update_task start_plan", () => {
     const refused = await updateTask.run({ task: "guard", start_plan: {} } as never);
     expect(refused.text).toContain("declared no parts or steps on a plan card");
     expect(tasks.list().filter((row) => row.delivery?.captainAction)).toHaveLength(1);
+  });
+
+  // INF-7341's plan, part 2: the answer names each waiter whose wait moved to the filed parts.
+  it("names each task whose wait on the plan moved to the parts it filed", async () => {
+    const { tools, tasks } = await firstmateSeat();
+    seedTask(tasks, {
+      id: "gemini-plan",
+      title: "Plan the Gemini sign-in",
+      status: "completed",
+      shape: { kind: "research", deliverable: "answer" },
+    });
+    tasks.delivery.declareRequiredActions("gemini-plan", {
+      cardId: "card-gemini-plan",
+      offerId: "offer-plan",
+      actions: [],
+      chain: {
+        parts: [
+          {
+            id: "guard",
+            title: "Add the sign-in guard",
+            goal: "Never offer a sign-in Google has not verified.",
+            needs: [],
+          },
+        ],
+        stepNeeds: {},
+      },
+    });
+    seedTask(tasks, {
+      id: "announce",
+      title: "Announce the Gemini sign-in",
+      status: "queued",
+      blockedBy: ["gemini-plan"],
+      shape: { kind: "implement" },
+    });
+    const { text } = await toolOf(tools, "update_task").run({
+      task: "gemini-plan",
+      start_plan: {},
+    } as never);
+    const guard = tasks.list().find((row) => row.title === "Add the sign-in guard");
+    expect(text).toContain(
+      `${tasks.get("announce")?.key} "Announce the Gemini sign-in" waited on ${tasks.get("gemini-plan")?.key}; it now waits on ${guard?.key}.`,
+    );
+    expect(tasks.graph.blockers("announce").map((row) => row.id)).toEqual([guard?.id]);
   });
 });
 
@@ -711,6 +755,165 @@ describe("an approved plan's chain", () => {
       const [row] = h.inbox.allFor(FIRSTMATE_RECIPIENT);
       expect(row?.facts).toMatchObject({ kind: "captain-start", task: { id: later.id } });
       expect(row?.facts).not.toHaveProperty("savedPlan");
+    });
+  });
+
+  /**
+   * A wait on a later plan (INF-7341's approved plan, part 2: "a part waiting
+   * on a plan that declared parts stays unstarted when that plan is answered";
+   * docs/task-graph.md, "A wait on a later plan"). The waiter is the Gemini
+   * plan's announcement, which needs the sign-in built, not only planned.
+   */
+  describe("a wait on a later plan", () => {
+    async function waitingOnPlan(declared: Record<string, unknown> = CHAIN) {
+      const h = await plannerWithPlanCard(declared);
+      const planTask = h.tasks.get(h.taskId);
+      const waiter = h.supervisor.intake.plan({
+        title: "Announce the Gemini sign-in",
+        intent: intentOf("announce the sign-in once it is built"),
+        blockedBy: [h.taskId],
+        startPolicy: "when-ready",
+        shape: { kind: "implement", needs_merge: [planTask?.key ?? h.taskId] },
+      });
+      h.supervisor.setFirstmateHooks({
+        notifyOp: (wake, origin, ref) =>
+          h.inbox.enqueueWake(FIRSTMATE_RECIPIENT, wake, origin, ref),
+        retryConverse: vi.fn(),
+      });
+      const sweep = () => h.supervisor.watch.sweepGates(Date.now());
+      const waits = () =>
+        h.inbox
+          .allFor(FIRSTMATE_RECIPIENT)
+          .map((row) => renderWake(row))
+          .filter((line) => line.includes(`${waiter.key} "${waiter.title}" stays unstarted`));
+      return { ...h, planTask, waiter, sweep, waits };
+    }
+
+    it("holds the waiter when the plan is answered, then moves its wait to each part no other part needs", async () => {
+      const h = await waitingOnPlan();
+      h.supervisor.cardActions.act(h.plan.id, "build");
+      await tick();
+      await h.sweep();
+      await h.sweep();
+      expect(h.tasks.get(h.taskId)?.status).toBe("done");
+      expect(h.tasks.get(h.waiter.id)).toMatchObject({ status: "open", startedAt: null });
+      expect(h.tasks.graph.listReady().map((row) => row.id)).not.toContain(h.waiter.id);
+      // Dated from the plan's answer, as a nothing-merged wait is from its close.
+      expect(queryTasks(h.tasks, { key: h.waiter.key }).rows[0]?.waiting).toMatch(
+        /^Waiting for the plan's parts to be filed · since /,
+      );
+
+      const started = h.supervisor.startPlan(h.taskId);
+      if ("refused" in started) throw new Error(started.refused);
+      // The sign-in needs the guard, so the guard reaches the waiter through the sign-in.
+      const parts = [PRIVACY, SIGN_IN].map((part) => h.tasks.get(byTitle(h, part.title)?.id ?? ""));
+      expect(
+        started.carried.map(({ waiter, to }) => [waiter.id, to.map((part) => part.id)]),
+      ).toEqual([[h.waiter.id, parts.map((part) => part?.id)]]);
+      expect(blockersOf(h, h.waiter.title).toSorted()).toEqual(
+        [PRIVACY.title, SIGN_IN.title].toSorted(),
+      );
+      // Its need for the plan merged becomes a need for each of those parts merged.
+      expect(h.tasks.get(h.waiter.id)?.shape?.needs_merge?.toSorted()).toEqual(
+        parts.map((part) => part?.key).toSorted(),
+      );
+      expect(h.tasks.timeline(h.waiter.id)).toContainEqual(
+        expect.objectContaining({
+          kind: "unlinked",
+          data: expect.objectContaining({ fromId: h.taskId }),
+        }),
+      );
+      await h.sweep();
+      expect(h.tasks.get(h.waiter.id)?.startedAt).toBeNull();
+      expect(h.waits()).toEqual([]);
+    });
+
+    it("tells the first mate once when the plan files nothing, and its start_now still starts the waiter", async () => {
+      const h = await waitingOnPlan();
+      h.supervisor.cardActions.act(h.plan.id, "abandon");
+      await tick();
+      // The first mate's turn on the plan's close comes first: that turn may file the parts.
+      await h.sweep();
+      expect(h.waits()).toEqual([]);
+      h.inbox.ack(h.inbox.allFor(FIRSTMATE_RECIPIENT).map((row) => row.id));
+      await h.sweep();
+      await h.sweep();
+      expect(h.waits()).toHaveLength(1);
+      expect(h.waits()[0]).toContain(
+        `it waits on plan ${h.planTask?.key} "${h.planTask?.title}", whose declared parts (${PRIVACY.title}, ${GUARD.title}, ${SIGN_IN.title}) were never filed.`,
+      );
+      expect(h.tasks.get(h.waiter.id)).toMatchObject({ status: "open", startedAt: null });
+
+      await h.supervisor.starts.startQueuedNow(h.waiter.id);
+      await tick();
+      expect(h.tasks.get(h.waiter.id)?.startedAt).not.toBeNull();
+    });
+
+    it("tells the first mate once when the approval drops every part", async () => {
+      const h = await waitingOnPlan({ parts: [GUARD], required_actions: [] });
+      h.supervisor.cardActions.act(h.plan.id, "build");
+      await tick();
+      const started = h.supervisor.startPlan(h.taskId, { changes: [{ id: "guard", drop: true }] });
+      if ("refused" in started) throw new Error(started.refused);
+      expect(started.carried).toEqual([]);
+      h.inbox.ack(h.inbox.allFor(FIRSTMATE_RECIPIENT).map((row) => row.id));
+      await h.sweep();
+      await h.sweep();
+      expect(h.tasks.get(h.waiter.id)).toMatchObject({ status: "open", startedAt: null });
+      expect(h.waits()).toEqual([
+        expect.stringContaining("whose approval filed none of its declared parts"),
+      ]);
+    });
+
+    it("moves a wait linked after the parts were filed before the ready query reads it", async () => {
+      const h = await waitingOnPlan({ parts: [GUARD], required_actions: [] });
+      h.supervisor.cardActions.act(h.plan.id, "build");
+      await tick();
+      const started = h.supervisor.startPlan(h.taskId);
+      if ("refused" in started) throw new Error(started.refused);
+      const late = h.supervisor.intake.plan({
+        title: "Write the sign-in help page",
+        intent: intentOf("document the sign-in"),
+        blockedBy: [h.taskId],
+        startPolicy: "when-ready",
+      });
+      await h.sweep();
+      expect(blockersOf(h, late.title)).toEqual([GUARD.title]);
+      expect(h.tasks.get(late.id)?.startedAt).toBeNull();
+    });
+
+    it("keeps the wait on the plan when its only part needs the waiter, and tells the first mate once", async () => {
+      const h = await waitingOnPlan({ parts: [GUARD], required_actions: [] });
+      await h.planCard({
+        parts: [{ ...GUARD, needs: [{ on: h.waiter.key ?? h.waiter.id }] }],
+        required_actions: [],
+      });
+      h.supervisor.cardActions.act(h.plan.id, "build");
+      await tick();
+      const started = h.supervisor.startPlan(h.taskId);
+      if ("refused" in started) throw new Error(started.refused);
+      expect(started.carried).toEqual([]);
+      expect(blockersOf(h, h.waiter.title)).toEqual([h.planTask?.title]);
+      h.inbox.ack(h.inbox.allFor(FIRSTMATE_RECIPIENT).map((row) => row.id));
+      await h.sweep();
+      await h.sweep();
+      const guard = h.tasks.get(byTitle(h, GUARD.title)?.id ?? "");
+      expect(h.waits()).toEqual([
+        expect.stringContaining(
+          `whose filed parts (${guard?.key}) cannot take its wait without closing a cycle`,
+        ),
+      ]);
+      expect(h.tasks.get(h.waiter.id)?.startedAt).toBeNull();
+    });
+
+    it("leaves a wait on a plan that declared no parts as it was, so the waiter starts at its answer", async () => {
+      const h = await waitingOnPlan({ required_actions: [GOOGLE_REQUEST] });
+      h.supervisor.cardActions.act(h.plan.id, "build");
+      await tick();
+      h.inbox.ack(h.inbox.allFor(FIRSTMATE_RECIPIENT).map((row) => row.id));
+      await h.sweep();
+      expect(h.tasks.get(h.waiter.id)?.startedAt).not.toBeNull();
+      expect(h.waits()).toEqual([]);
     });
   });
 

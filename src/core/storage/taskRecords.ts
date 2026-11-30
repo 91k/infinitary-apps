@@ -1227,6 +1227,32 @@ export class TaskStore {
   }
 
   /**
+   * Which of these tasks closed done with a plan card that declared parts
+   * (docs/task-graph.md, "A wait on a later plan"): tested in SQL on the
+   * required-action offer, so a waiter's other closed waits are never
+   * composed, as `TaskGraph.blocksIn` keeps them uncomposed.
+   */
+  donePlansWithParts(ids: readonly string[]): string[] {
+    if (ids.length === 0) return [];
+    if (!this.delivery.exists())
+      return this.getAmong(ids, ["done"])
+        .filter((record) => (record.delivery?.requiredActionOffer?.chain?.parts.length ?? 0) > 0)
+        .map((record) => record.id);
+    return prepared(
+      this.db,
+      // i18n-exempt: SQL, never shown to a person
+      `SELECT p.task_id FROM task_permissions p JOIN tasks t ON t.id = p.task_id
+       WHERE p.task_id IN (SELECT value FROM json_each(?)) AND t.status = 'done'
+         AND p.required_action_offer_json IS NOT NULL
+         AND json_valid(p.required_action_offer_json)
+         AND json_type(p.required_action_offer_json, '$.chain.parts') = 'array'
+         AND json_array_length(p.required_action_offer_json, '$.chain.parts') > 0`,
+    )
+      .pluck()
+      .all(JSON.stringify(ids)) as string[];
+  }
+
+  /**
    * The rows, open or closed and oldest first, whose required-action record
    * holds a requirement from this source task or for one of these shared
    * actions: what a merged close's required-action step matches against

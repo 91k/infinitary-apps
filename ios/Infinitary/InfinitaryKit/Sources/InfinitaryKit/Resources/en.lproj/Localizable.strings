@@ -4683,6 +4683,7 @@
 "taskPosturePutOffEvent" = "Put off until an event from %1$@";
 "taskPosturePutOffWord" = "Put off until your word";
 "taskPostureWaitingFor" = "Waiting for %1$@";
+"taskQueueWaitPlanParts" = "Waiting for the plan's parts to be filed";
 "taskQueueWaitRelease" = "Waiting for %1$@ to ship in a release";
 "taskReleaseCheckClosed" = "the release check reported";
 "taskReleaseCheckReported" = "The release check reported what it found.";

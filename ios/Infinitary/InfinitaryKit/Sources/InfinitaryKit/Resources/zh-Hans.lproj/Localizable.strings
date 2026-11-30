@@ -4683,6 +4683,7 @@
 "taskPosturePutOffEvent" = "已推迟到 %1$@ 传来事件";
 "taskPosturePutOffWord" = "已推迟，等你发话";
 "taskPostureWaitingFor" = "正在等待 %1$@";
+"taskQueueWaitPlanParts" = "正在等待创建计划的各个部分";
 "taskQueueWaitRelease" = "正在等待 %1$@ 随版本发布";
 "taskReleaseCheckClosed" = "版本检查已报告";
 "taskReleaseCheckReported" = "版本检查已报告它的发现。";

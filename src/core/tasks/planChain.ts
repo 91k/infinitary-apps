@@ -309,6 +309,8 @@ export type StartedPlan = {
   filed: { id: string; task: TaskRecord; kind: "part" | "step"; waits: string[] }[];
   left: { id: string; why: string }[];
   careful: string[];
+  /** Each unstarted task whose wait on the plan moved to the filed parts, in the same write. */
+  carried: { waiter: TaskRecord; to: TaskRecord[] }[];
   /** True when an earlier call filed them and this one filed nothing. */
   again: boolean;
 };
@@ -348,7 +350,7 @@ export function startPlan(
     return { refused: "no-chain" };
   const chain: PlanChain = offer.chain ?? { parts: [], stepNeeds: {} };
   // The write that filed the chain recorded every part and step, so a second call answers them.
-  if (chain.filed) return summary(tasks, chain, chain.filed, [], [], true);
+  if (chain.filed) return { ...summary(tasks, chain, chain.filed, [], [], true), carried: [] };
   const resolved = resolvePlan(chain, offer.actions, input.changes, input.answers);
   if ("refused" in resolved) return resolved;
   const refusal = planChainRefusal(
@@ -465,7 +467,9 @@ export function startPlan(
             chain: { ...chain, filed: record },
           },
         });
-        return summary(tasks, chain, record, resolved.left, careful, false);
+        // Work waiting on the plan needs it built, so its wait moves to the parts now on record.
+        const carried = tasks.graph.carryPlanWaits(planId, "host");
+        return { ...summary(tasks, chain, record, resolved.left, careful, false), carried };
       },
       () => {},
     );
@@ -496,7 +500,7 @@ function summary(
   left: { id: string; why: string }[],
   careful: string[],
   again: boolean,
-): StartedPlan {
+): Omit<StartedPlan, "carried"> {
   const parts = new Set(record.parts.map((part) => part.id));
   const filed = Object.entries(record.tasks).flatMap(([id, taskId]) => {
     const task = tasks.get(taskId);

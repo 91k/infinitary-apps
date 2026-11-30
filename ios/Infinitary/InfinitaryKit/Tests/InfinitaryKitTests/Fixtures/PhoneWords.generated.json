@@ -4043,6 +4043,7 @@
   {"said":{"m":"taskPosturePutOffEvent","a":{"source":"‹source›"}},"words":"Put off until an event from ‹source›"},
   {"said":{"m":"taskPosturePutOffWord"},"words":"Put off until your word"},
   {"said":{"m":"taskPostureWaitingFor","a":{"who":"‹who›"}},"words":"Waiting for ‹who›"},
+  {"said":{"m":"taskQueueWaitPlanParts"},"words":"Waiting for the plan's parts to be filed"},
   {"said":{"m":"taskQueueWaitRelease","a":{"tasks":"‹tasks›"}},"words":"Waiting for ‹tasks› to ship in a release"},
   {"said":{"m":"taskReleaseCheckClosed"},"words":"the release check reported"},
   {"said":{"m":"taskReleaseCheckReported"},"words":"The release check reported what it found."},

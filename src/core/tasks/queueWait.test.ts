@@ -43,6 +43,50 @@ function fixture() {
 }
 
 describe("queued task wait facts (nightly audit finding 4)", () => {
+  // INF-7341's plan, part 2, and its review: a wait on an answered plan's parts is dated from
+  // the answer, or from the wait's own link when it came later ("relationships date their own waits").
+  it("dates a wait on an answered plan's parts from the later of the answer and its own link", () => {
+    const f = fixture();
+    try {
+      const plan = f.tasks.create({
+        id: "plan",
+        title: "Plan the sign-in",
+        prompt: "",
+        repoId: null,
+        startPolicy: "on-request",
+        shape: { kind: "research", deliverable: "answer" },
+      });
+      f.tasks.delivery.declareRequiredActions(plan.id, {
+        cardId: "card-plan",
+        offerId: "offer-plan",
+        actions: [],
+        chain: {
+          parts: [{ id: "guard", title: "Add the guard", goal: "Guard the sign-in.", needs: [] }],
+          stepNeeds: {},
+        },
+      });
+      const early = f.create("early", "when-ready");
+      f.tasks.graph.link(plan.id, early.id, "blocks", "firstmate");
+      f.tick();
+      f.tasks.close(plan.id, { status: "done", reason: "answered", actor: "host" });
+      const answeredAt = f.now();
+      f.tick();
+      const late = f.create("late", "when-ready");
+      f.tick();
+      f.tasks.graph.link(plan.id, late.id, "blocks", "firstmate");
+      const linkedAt = f.now();
+
+      expect(f.line(early.id)).toMatchObject({
+        line: expect.stringMatching(/^Waiting for the plan's parts to be filed · since /),
+        since: answeredAt,
+      });
+      expect(f.line(late.id)?.since).toBe(linkedAt);
+    } finally {
+      f.protocol.dispose();
+      f.db.close();
+    }
+  });
+
   // INF-2255: the captain's queueWaitOf/viewOf board freeze. A task waiting
   // on many real prerequisites must not search all their edges for each date.
   it("reads prerequisite dates once while preserving the queue wait and its oldest holding edge", () => {

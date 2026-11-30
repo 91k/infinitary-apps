@@ -4868,6 +4868,7 @@ public enum PhoneMessages {
     public static func `taskPosturePutOffEvent`(`source`: String) -> String { PhoneWords.format("taskPosturePutOffEvent", [`source`]) }
     public static func `taskPosturePutOffWord`() -> String { PhoneWords.format("taskPosturePutOffWord", []) }
     public static func `taskPostureWaitingFor`(`who`: String) -> String { PhoneWords.format("taskPostureWaitingFor", [`who`]) }
+    public static func `taskQueueWaitPlanParts`() -> String { PhoneWords.format("taskQueueWaitPlanParts", []) }
     public static func `taskQueueWaitRelease`(`tasks`: String) -> String { PhoneWords.format("taskQueueWaitRelease", [`tasks`]) }
     public static func `taskReleaseCheckClosed`() -> String { PhoneWords.format("taskReleaseCheckClosed", []) }
     public static func `taskReleaseCheckReported`() -> String { PhoneWords.format("taskReleaseCheckReported", []) }
@@ -9964,6 +9965,7 @@ extension PhoneWords {
         "taskPosturePutOffEvent": ["source"],
         "taskPosturePutOffWord": [],
         "taskPostureWaitingFor": ["who"],
+        "taskQueueWaitPlanParts": [],
         "taskQueueWaitRelease": ["tasks"],
         "taskReleaseCheckClosed": [],
         "taskReleaseCheckReported": [],

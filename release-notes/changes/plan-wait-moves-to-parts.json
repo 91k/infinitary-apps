@@ -1,0 +1,18 @@
+{
+  "entries": [
+    {
+      "id": "plan-wait-moves-to-parts",
+      "kind": "fix",
+      "area": "tasks",
+      "title": "Work waiting on a plan now waits for the plan's parts, not its approval",
+      "body": "A task waiting on a plan no longer starts the moment the plan is approved, before any of its work exists. Its queue line reads \"Waiting for the plan's parts to be filed\". When the parts are filed, the task waits on the last parts of the plan instead, keeping any need for their merge, so it starts once that work is ready. If a plan you answered files none of its parts, the task stays waiting and your first mate hears once to sort it out.",
+      "picture": {
+        "dark": "plan-wait-moves-to-parts-dark.webp",
+        "light": "plan-wait-moves-to-parts-light.webp",
+        "alt": "A queued task under Queued reads Waiting for the plan's parts to be filed, with the time it began waiting"
+      },
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

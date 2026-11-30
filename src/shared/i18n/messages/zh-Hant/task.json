@@ -41,6 +41,7 @@
   "taskPosturePutOffEvent": "已延後到 {source} 傳來事件",
   "taskPosturePutOffWord": "已延後，等你發話",
   "taskPostureWaitingFor": "正在等待 {who}",
+  "taskQueueWaitPlanParts": "正在等待建立計畫的各個部分",
   "taskQueueWaitRelease": "正在等待 {tasks} 隨版本發布",
   "taskReleaseCheckClosed": "版本檢查已回報",
   "taskReleaseCheckReported": "版本檢查已回報它的發現。",

@@ -41,6 +41,7 @@
   "taskPosturePutOffEvent": "{source}의 이벤트까지 미룸",
   "taskPosturePutOffWord": "선장님 말씀이 있을 때까지 미룸",
   "taskPostureWaitingFor": "{who} 기다리는 중",
+  "taskQueueWaitPlanParts": "계획의 부분 생성 대기 중",
   "taskQueueWaitRelease": "{tasks} 릴리스 대기 중",
   "taskReleaseCheckClosed": "릴리스 확인이 보고했어요",
   "taskReleaseCheckReported": "릴리스 확인이 찾은 내용을 보고했어요.",

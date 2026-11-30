@@ -13,6 +13,7 @@ import { softHoldWords } from "@shared/holds";
 import type { PlacementRequirements, WorkSystem } from "@shared/placement";
 import type { LeftOut, LeftOutReason } from "../routing/placementEngine";
 import type { TaskRecord } from "../storage/taskRecords";
+import type { TaskGraph } from "../tasks/taskGraph";
 import { RESULT_WORDS, resultText } from "../tasks/taskResult";
 import { type NamedModel, namedModelWords } from "./namedModel";
 import type { KindWords, TypedWake, WakeFacts, WakeKeyedTask, WakeTask } from "./wakes";
@@ -150,6 +151,23 @@ export type StartFacts =
       steps: string[];
       /** The saved build whose Start, unanswered by start_plan, the host held back instead of starting it whole. */
       savedBuild?: WakeKeyedTask;
+    }
+  | {
+      /**
+       * Queued work waiting on an answered plan whose card declared parts
+       * (docs/task-graph.md, "A wait on a later plan"): it stays unstarted,
+       * since the plan's answer is not the work it needs, and no filed part
+       * took its wait.
+       */
+      kind: "plan-parts-wait";
+      task: WakeKeyedTask;
+      /**
+       * Each such plan. Unfiled, `parts` are the titles its card declared;
+       * filed, they are the keys of the parts start_plan filed, none when the
+       * approval dropped them all, and otherwise parts whose wait would close
+       * a cycle.
+       */
+      plans: (WakeKeyedTask & { filed: boolean; parts: string[] })[];
     }
   | {
       /** The ask-first wake: a reasoning class no model can serve now. */
@@ -375,6 +393,28 @@ export const START_WORDS: KindWords<StartFacts> = {
     // i18n-exempt: a wake served to the first mate's model
     return `[fm-op] ${approval} If you already filed that work by hand, file nothing more and say so in your next turn's report.`;
   },
+  "plan-parts-wait": (facts) => {
+    const plans = facts.plans.map((plan) => {
+      // i18n-exempt: a wake served to the first mate's model
+      const named = `plan ${plan.key} "${plan.title}"`;
+      if (!plan.filed)
+        // i18n-exempt: a wake served to the first mate's model
+        return `${named}, whose declared parts (${plan.parts.join(", ")}) were never filed`;
+      if (plan.parts.length)
+        // i18n-exempt: a wake served to the first mate's model
+        return `${named}, whose filed parts (${plan.parts.join(", ")}) cannot take its wait without closing a cycle`;
+      // i18n-exempt: a wake served to the first mate's model
+      return `${named}, whose approval filed none of its declared parts`;
+    });
+    // A filed plan's start_plan already ran, so only an unfiled one's guidance names it.
+    const filing = facts.plans.some((plan) => !plan.filed)
+      ? // i18n-exempt: a wake served to the first mate's model
+        " A plan's answer is not the work its parts do, so the wait moves to the parts when start_plan files them. Call update_task start_plan on an unfiled plan the captain approved; a plan saved for later files its parts when the captain starts its saved build, so leave the task waiting. Otherwise"
+      : // i18n-exempt: a wake served to the first mate's model
+        " A plan's answer is not the work its parts do, and no filed part takes this wait, so";
+    // i18n-exempt: a wake served to the first mate's model
+    return `[fm-op] queued task ${facts.task.id} ${facts.task.key} "${facts.task.title}" stays unstarted: it waits on ${plans.join(", and on ")}.${filing} link the work that builds the plan, drop the task, or start it with update_task start_now on the captain's word.`;
+  },
   "reasoning-wait": (facts) => {
     const wait = facts.empty
       ? `no model is placed at ${facts.requested}, so no quota reset will start it; it waits until one is placed at ${facts.requested} in Settings → Intelligence → Models`
@@ -420,6 +460,51 @@ export function nothingMergedWake(
   };
 }
 
+/**
+ * The one wake for queued work an answered plan's parts still hold: told
+ * once for each plan and whether its chain was filed, so a filing that
+ * leaves the wait in place is new information.
+ */
+export function planPartsWaitWake(
+  record: Pick<TaskRecord, "id" | "key" | "title">,
+  plans: readonly (Pick<TaskRecord, "id" | "key" | "title"> & {
+    filed: boolean;
+    parts: readonly string[];
+  })[],
+): TypedWake & { once: string } {
+  return {
+    facts: {
+      kind: "plan-parts-wait",
+      task: { id: record.id, key: record.key || record.id, title: record.title },
+      plans: plans.map((plan) => ({
+        id: plan.id,
+        key: plan.key || plan.id,
+        title: plan.title,
+        filed: plan.filed,
+        parts: [...plan.parts],
+      })),
+    },
+    once: `plan-parts-wait:${record.id}:${plans
+      .map((plan) => `${plan.id}${plan.filed ? ":filed" : ""}`)
+      .toSorted()
+      .join(",")}`,
+  };
+}
+
+/**
+ * A plan as its waiter's wake names it: unfiled, the part titles its card
+ * declared; filed, the keys of the parts start_plan filed that still stand.
+ */
+export function planPartsOf(
+  plan: TaskRecord,
+  filedParts: readonly Pick<TaskRecord, "id" | "key">[] | undefined,
+): Pick<TaskRecord, "id" | "key" | "title"> & { filed: boolean; parts: string[] } {
+  const parts = filedParts
+    ? filedParts.map((part) => part.key || part.id)
+    : (plan.delivery?.requiredActionOffer?.chain?.parts ?? []).map((part) => part.title);
+  return { id: plan.id, key: plan.key, title: plan.title, filed: filedParts !== undefined, parts };
+}
+
 /** The one reminder for an approved plan whose chain was never filed. */
 export function planUnfiledWake(
   record: Pick<TaskRecord, "id" | "key" | "title">,
@@ -435,4 +520,44 @@ export function planUnfiledWake(
     },
     once: `plan-unfiled:${record.id}`,
   };
+}
+
+/**
+ * The idle sweep's carried waits, in this order:
+ *
+ * A side-effect task's wait whose answer carries on in other work moves there
+ * before anything reads it as finished; one whose every wait then closed with
+ * nothing merged stays unstarted and is one wake (docs/task-graph.md, "A
+ * side-effect task").
+ *
+ * A wait on an answered plan whose card declared parts moves to the parts it
+ * filed; one no part took stays unstarted and is one wake (docs/task-graph.md,
+ * "A wait on a later plan").
+ *
+ * Each wake waits until the first mate has finished a turn on each wait's
+ * close, since that turn may file the work that takes the wait.
+ */
+export function carryWaitsOn(
+  graph: TaskGraph,
+  host: {
+    closeUnhandled(taskId: string): boolean;
+    notify(wake: TypedWake, record: TaskRecord): void;
+  },
+): void {
+  graph.carryAnswers("host");
+  for (const { record, waits } of graph.listNothingMerged()) {
+    if (waits.some((wait) => host.closeUnhandled(wait.id))) continue;
+    host.notify(nothingMergedWake(record, waits), record);
+  }
+  graph.carryLatePlanWaits("host");
+  for (const { record, plans } of graph.listAwaitingPlanParts()) {
+    if (plans.some((plan) => host.closeUnhandled(plan.id))) continue;
+    host.notify(
+      planPartsWaitWake(
+        record,
+        plans.map((plan) => planPartsOf(plan, graph.filedPlanParts(plan))),
+      ),
+      record,
+    );
+  }
 }

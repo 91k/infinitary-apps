@@ -115,6 +115,24 @@ A plan of steps alone keeps its saved build, which starts as any Start does, sin
 
 When the first mate's turn on the plan's close has ended and a plan the captain approved with its card's default choice, with no words beside it, still has its chain unfiled, the sweep tells the first mate once (the `plan-unfiled` wake, `TaskStore.listUnfiledPlans`); any other choice or words are the first mate's to read, so they wake nothing.
 
+## A wait on a later plan
+
+Work can wait on a plan before the plan is answered, such as a part of an earlier plan that needs a later plan's work (INF-7341's plan, part 2).
+The plan's answer is not that work, so a wait that closed done on a plan whose card declared parts holds the waiter's start (`TaskGraph.awaitingPlanParts`, read in SQL by `TaskStore.donePlansWithParts` so other closed waits are never composed): the ready query leaves it out, its row reads neither blocked nor ready, and its queue line reads "Waiting for the plan's parts to be filed", dated from the plan's answer or, for a wait added later, from that wait's own link (`TaskGraph.awaitsFirstmateGo`, which names this reason).
+The hold reaches work that starts at an approval too ("A part that starts at approval"), since such work can wait on the plan beside its approved part.
+Side-effect work is left out, since its own rule holds a wait closed with nothing merged ("A side-effect task" below).
+
+In `start_plan`'s write, each wait on the plan of an unstarted waiter moves to each standing part it filed that no other standing part needs (`TaskGraph.carryPlanWaits`), since a part another part needs reaches the waiter through that part: the first such part takes it through `carryWait`, keeping its merge mark, when it began and a `needs_merge` name on the plan, and each other such part gets a wait with the same mark, named in `needs_merge` too when the plan was.
+A dropped part takes no wait, a part whose wait would close a cycle is skipped, and a waiter no part can take keeps its wait on the plan, so it stays held.
+A started waiter keeps its wait as it was.
+The waiter's timeline records the move as a carried wait's does, and `start_plan`'s answer names each waiter and the parts it now waits on.
+A wait added after the plan filed its parts moves the same way in the sweep, before the ready query reads it (`TaskGraph.carryLatePlanWaits`).
+
+When the plan's chain was never filed, its filing left no part, or no part could take the wait, the sweep tells the first mate once for each plan and whether it was filed (the `plan-parts-wait` wake, `TaskGraph.listAwaitingPlanParts`), once its turn on each plan's close has ended, since that turn is where it files the parts.
+For a plan never filed it calls `start_plan` on a plan the captain approved or leaves a saved plan's waiter waiting for the saved build's Start; for any plan it links the work that builds the plan, drops the task, or starts it with `update_task start_now` on the captain's word, which this hold does not refuse.
+The wake names `start_plan` only when a plan it names is unfiled, since a filed plan's call already ran.
+A wait on an answer whose card declared no parts, such as a plan of steps alone, clears at its close as any wait does.
+
 ## A side-effect task
 
 An outside action that waits on work finishing, such as closing a work item, sending a message or posting an update, is its own task: a side-effect task, marked `side_effect` on its shape (INF-6776 part 1, the captain's pick "Its own task, waiting on every task that does the work").

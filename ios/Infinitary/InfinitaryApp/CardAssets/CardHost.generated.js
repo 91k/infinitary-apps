@@ -115412,6 +115412,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Waiting for ${who}`;
   }
+  function taskQueueWaitPlanParts() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `بانتظار إنشاء أجزاء الخطة`;
+      case "de":
+        return `Wartet, bis die Teile des Plans angelegt sind`;
+      case "es":
+        return `Esperando a que se creen las partes del plan`;
+      case "fr":
+        return `Attend la création des parties du plan`;
+      case "ja":
+        return `計画のパートの作成待ち`;
+      case "ko":
+        return `계획의 부분 생성 대기 중`;
+      case "pt-BR":
+        return `Aguardando a criação das partes do plano`;
+      case "zh-Hans":
+        return `正在等待创建计划的各个部分`;
+      case "zh-Hant":
+        return `正在等待建立計畫的各個部分`;
+      case "en-XA":
+        return `[Ŵáîţîñĝ ƒöŕ ţĥé þļáñ'š þáŕţš ţö ƀé ƒîļéð ~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Waiting for the plan's parts to be filed‬`;
+    }
+    return `Waiting for the plan's parts to be filed`;
+  }
   function taskQueueWaitRelease(input2) {
     const tasks = input2.tasks;
     switch (currentLanguage()) {
@@ -125822,6 +125849,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     taskPosturePutOffEvent,
     taskPosturePutOffWord,
     taskPostureWaitingFor,
+    taskQueueWaitPlanParts,
     taskQueueWaitRelease,
     taskReleaseCheckClosed,
     taskReleaseCheckReported,
@@ -129753,6 +129781,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "taskPosturePutOffEvent": ["source"],
     "taskPosturePutOffWord": [],
     "taskPostureWaitingFor": ["who"],
+    "taskQueueWaitPlanParts": [],
     "taskQueueWaitRelease": ["tasks"],
     "taskReleaseCheckClosed": [],
     "taskReleaseCheckReported": [],

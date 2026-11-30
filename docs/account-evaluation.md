@@ -170,7 +170,7 @@ Each assistant entry's `usage` and each case's `usageTotals` use `null` for an a
 Each case names its `usageSource`: Claude uses the normalized `turn_end` totals, including the client's side-model calls that are absent from `native`, while Pi uses its native assistant entries.
 The runner never adds Claude's transcript usage to its turn totals, and never assigns a whole turn's usage to one assistant message.
 Claude's client counts a request in its turn totals only once that request's answer has finished, yet it runs a call while the answer still streams.
-So a turn the run cuts on that call's refusal, at a call limit or when its client ends can leave the request in flight out of those totals.
+So a turn the run cuts on its own refusal of that call, at a call limit or when its client ends can leave the request in flight out of those totals.
 When a request the runner saw begin has no finished assistant entry (one with a stop reason) in the transcript, every counter of the case is unknown, never the smaller sum of the requests that finished.
 `usage.json` sums those case totals; any unknown contribution makes that counter's total unknown, not a partial sum or zero.
 A case skipped before a connection attempt consumes nothing; an attempted case with no usage evidence is unknown.
@@ -189,9 +189,11 @@ If a module's full plan passes either ceiling, the largest allowance gives up on
 This is the first fitting plan in that reduction order, not a promise that no reduced case could regain a cheaper call.
 The planner never refills allowances after it reaches that plan.
 
-A cut-off, refused/invalid/failed tool execution, missing served-model evidence or exhausted budget stops subsequent cases.
+A call the app's own tool refuses by throwing, as the card tool refuses a card, goes back to the model as the app's runtimes serve it: the tool's own words as an error result, within the bytes the call may return.
+The turn goes on within the case's approved calls, as it would in the app, so the model can answer the refusal; the call keeps `refused` and its words in the record, and the case's scorer decides what a refused call costs.
+A cut-off, a call the evaluation itself refuses (after a stop, with invalid parameters, a merge, discard or release, or an effect its host did not observe), a call it could not run or check, missing served-model evidence or exhausted budget stops subsequent cases.
 Each case file's `reason` and `usage.json`'s `stop` name what stopped it.
-When the runner cuts a turn itself, on a tool refusal or its call limit, the cut turn's failure keeps the runner's reason; only a failed turn the runner did not cut reads as a cut-off class or `provider failure`.
+When the runner cuts a turn itself, on its own refusal of a call or its call limit, the cut turn's failure keeps the runner's reason; only a failed turn the runner did not cut reads as a cut-off class or `provider failure`.
 Missing/bounded cases never pass.
 There are no runner retries.
 The evaluation overrides Pi's request retry bound to zero and sets the Claude client's own retry limit to zero, so provider retries cannot silently spend extra model calls; the run sheet includes this policy.
@@ -229,6 +231,7 @@ It checks sheet/hash admission, registry checksums, native response/model/usage 
 The allowance proofs build the twelve real hosts: the sheet follows the documented reduction order and stops at the first plan under both ceilings, a plan padded past the ceiling states smaller allowances, and one twelve-case run on the mock provider opens every session with exactly its sheet allowance (the old running reservation opened cases six to eight with 5 calls even when every case made one request).
 A basis edit is judged by the task the record now names, whether the tool stored its key or its id, so welcome-recovery's attach-then-start path is checked through the production tools.
 A scripted local endpoint asks for a settle, which the evaluation refuses, and the case and `usage.json` keep `tool refusal or failure` after the cut turn reports its failure.
+Another puts up a live planner's own plan card with one action, which the card tool refuses, then the card with a second action: on the production Pi session and on Claude's own client the model is told the card tool's words, as an error result on Claude, its second card stays up and the case ends normally, and on Pi the next case still runs.
 The crewmate-client proofs find the client among the run's ancestors in the real process table and nowhere else, let go of a run the system adopted away from it, refuse a Claude run outside a crewmate's client without writing `run-started.json`, and stop a mock Claude run whose client ends during its first request at that request, opening no later case.
 The two-process proof never uses real auth.
 No UI changed, so no desktop end-to-end lane is needed; replay's callers and gate cover its shared wiring extraction.

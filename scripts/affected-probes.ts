@@ -160,6 +160,7 @@ export const PROBES = [
       "tests/e2e/crewScripts.ts",
       "tests/e2e/mockModels.ts",
       "tests/e2e/providerRequest.ts",
+      "tests/helpers/accountEvalRun.ts",
     ],
   },
   {

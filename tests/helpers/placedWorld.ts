@@ -410,6 +410,7 @@ export async function world(
   let run: HelperRun | undefined;
   /** The computer refuses to open a conversation, as one with no sign-in for its provider does. */
   let refusing = false;
+  let workOrderRefusal: Error | undefined;
   /** The contract the running computer's hello names. */
   let protocolVersion = options.protocolVersion;
   /** The contract changes the running computer's hello lists. */
@@ -563,6 +564,7 @@ export async function world(
         const answer = held.answer.bind(held);
         held.answer = (channel, args) => {
           ordered.push(channel);
+          if (workOrderRefusal) return Promise.reject(workOrderRefusal);
           const answered = answer(channel, args);
           answering.add(answered);
           const settle = () => answering.delete(answered);
@@ -672,6 +674,9 @@ export async function world(
     ordered,
     refuseOpens: (on: boolean) => {
       refusing = on;
+    },
+    refuseWorkOrders: (reason: string) => {
+      workOrderRefusal = new Error(reason);
     },
     /** What the computer holds: a folder per task, and a working copy per task. */
     holds: () => ({

@@ -10,9 +10,8 @@
  * a connected computer that answers nothing waited for hours with no word,
  * the same contact, after a home restart, and with a turn under way there.
  *
- * The computer's stop is held at its conversations' close, the step
- * `run.ts`'s `end` waits on before `link.close()`, so `stopped` is set there
- * (every order refused) while the link stays connected.
+ * A current helper closes its link as soon as it stops. Refuse work orders at
+ * the remote receiver to model an older helper without changing the live link.
  */
 import { RUNS_ON_THIS_MAC } from "@shared/repos";
 import { describe, expect, it, vi } from "vitest";
@@ -20,7 +19,6 @@ import {
   adoptHere,
   api,
   computerAccount,
-  feed,
   gate,
   gitProject,
   MODEL,
@@ -30,7 +28,6 @@ import {
   stops,
   world,
 } from "../../../tests/helpers/placedWorld";
-import { SessionHost } from "../helper/sessionHost";
 import { git } from "../workspace/git";
 
 vi.setConfig({ testTimeout: 10_000 });
@@ -84,27 +81,13 @@ async function stuckStopping(options: { restartHome: boolean; turnRunning?: bool
     await expect.poll(() => api.requests.length).toBeGreaterThan(asked);
   }
 
-  // The computer starts stopping and its stop never finishes.
-  const stuck = gate();
-  const close = SessionHost.prototype.close;
-  const holding = vi.spyOn(SessionHost.prototype, "close").mockImplementation(async function (
-    this: SessionHost,
-  ) {
-    await stuck.held;
-    return close.call(this);
-  });
-  // Runs before the world's own stops (they run newest first), so the stop can finish.
-  stops.push(() => {
-    stuck.open();
-    holding.mockRestore();
-  });
-  void at.running()?.stop();
+  at.refuseWorkOrders("This computer is stopping.");
   await expect
     .poll(() => home.devices.ask(at.deviceId, "inf:session:roster", []).catch((e) => String(e)))
     .toContain("This computer is stopping.");
 
   if (options.restartHome) {
-    // The home restarts meanwhile; the computer's link, never closed, dials it again.
+    // The home restart drops the link, not the work computer's refusal.
     await at.restartHome();
     home = at.home();
   }

@@ -1132,10 +1132,13 @@ describe.runIf(process.platform === "darwin")(
         verifier: release.programs["/usr/bin/codesign"],
       });
       await expect.poll(() => at.view()?.otherVersion?.downloads).toBe(true);
-      const updating = at.computers.update(at.deviceId);
+      // The return wait can expire before the worker's stop finishes.
+      const updating = at.computers.update(at.deviceId).catch((error: unknown) => error);
       await expect.poll(() => release.active()).toBe(1);
       await before.stop();
-      await expect(updating).rejects.toThrow(remoteLoginWords.uncertain(label).join(" "));
+      const refusal = await updating;
+      expect(refusal).toBeInstanceOf(RemoteLoginRefusedError);
+      expect(refusal).toMatchObject({ message: remoteLoginWords.uncertain(label).join(" ") });
       expect(lines(at.said)).toEqual([
         remoteLoginWords.updating(mini),
         ...remoteLoginWords.uncertain(label),

@@ -7,7 +7,8 @@ vi.mock("../utilityQos", async (importOriginal) =>
   (await import("../../../tests/helpers/unclampedQos")).unclampedQos(importOriginal),
 );
 
-const START = "<!-- infinitary-story:ab12cd34:start -->";
+// The story opens on its Why heading; no hidden line of the app's comes before it.
+const START = "## Why\n";
 const OUTSIDE = "Opened by the project's own automation.";
 
 // The reported order (INF-7519): the crewmate saves a story while no pull

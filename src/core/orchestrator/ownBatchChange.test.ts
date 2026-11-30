@@ -1161,7 +1161,7 @@ describe("the merge of a change that joins a batch", () => {
         at.forge,
       );
       expect(story.destination).toEqual(METER_DESTINATION);
-      expect(region).toContain("infinitary-story:ab12cd34:end");
+      expect(region).not.toContain("infinitary-story");
       expect(region).toMatch(/Dates with a time zone are read as written/);
 
       // Any other change of the project still holds its story out of the batch.

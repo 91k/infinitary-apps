@@ -1842,7 +1842,7 @@ Meaningful drawn figures need inspected raster exports; arbitrary card HTML, int
 Public project-template text and issue references are supplied as `projectText` outside the generated region on the first publication; after it, `around` changes those words (below).
 A saved story's squash commit message is its plain `whatChanged` summary, followed by each footer the naming runbook's `footer` pattern finds in the current surrounding project text; the built-in's finds a `BREAKING CHANGE:` (or `BREAKING-CHANGE:`) footer and its continuation lines.
 That text begins as `projectText`; the merge preserves a footer the person later adds outside the verified story region too.
-Both ordinary and rules-skipping merges use that summary, never the rendered story's markers, escapes, tables, evidence URLs or risk chart; legacy descriptions keep their existing delivery.
+Both ordinary and rules-skipping merges use that summary, never the rendered story's record, escapes, tables, evidence URLs or risk chart; legacy descriptions keep their existing delivery.
 A merge the override passes squashes under the description's own words around this task's story region instead, any footer included, since the story may describe an older version.
 
 ### A map view
@@ -1869,10 +1869,15 @@ A crewmate that wants a drawing in the pull request adds a picture of it as a vi
 
 A passed independent review with live proof it accepted counts as no-mistakes (INF-1793, the captain: "it's my intended design to have infinitary's careful rigor be counted as no-mistakes in those PR enforcements"), whatever the care's name (INF-1876).
 A github.com story whose records cover its version ends its own region with no-mistakes' signature line and v1 pipeline attestation (`src/core/forge/pipelineAttestation.ts`), the markers byte for byte as no-mistakes writes them, so its `require-no-mistakes` check passes the pull request.
+This is the review record, and the host writes it only where the project's checks read it (INF-7476), so a project with no such check carries no hidden record lines.
+The checks read it when a check file on the destination's default branch names `require-no-mistakes`, `git push no-mistakes` or `no-mistakes-pipeline-attestation`: every workflow under `.github/workflows` at the branch's newest version, and each workflow a rule on that branch requires, in its own project (`checksReadRecord`, `src/core/forge/providers/github/recordChecks.ts`).
+The answer is kept per project and default-branch version, so a newer version of the branch reads again; a read the sign-in is refused names nothing, and a rule added without a new version is seen at the branch's next version.
+A check whose file names none of them can still ask for the record in its failure: the crewmate then passes `record: true` to `open_change`, kept as the story's `pipelineRecord`, and every later publication of that story writes it.
+Either way it is written only while the records cover the version, as below.
 For a story prepared with accepted live validation, the stamp also carries `live_validation {verdict, live, total}`: live counts only passed live observations without unproven claims, and total includes supplementary scenarios.
 The attestation names the story's version, which is the pull request's commit, and marks review, test and document completed, with a `producer` field the check ignores, then one line naming Infinitary's independent review and the live validation it accepted.
 The host writes it only when the records cover that version, read when the region is written (`attestsAt`, `src/core/orchestrator/changeContext.ts`): a review that passed there gives review and document, since the reviewer's brief also judges the documents, and live validation a review there accepted gives test, including an earlier run that review confirmed its version's difference does not reach (INF-2672); Careful's guidance is what asks for both, and the host holds nothing on them.
-A captain's override completes neither step, and a story with no such records, GitLab and older descriptions carry neither line.
+A captain's override completes neither step, and a story with no such records, a project whose checks do not read the record, GitLab and older descriptions carry neither line.
 A push moves the pull request past the attested version, so the check fails until the story is published again at the new version once a review of the update passed; the refresh before a kept merge of an accepted repair reads the records the same way.
 Every live attestation prefix outside the region, in project text or a person's words, is made inert the way no-mistakes does, so the check reads only the app's.
 
@@ -1962,10 +1967,14 @@ A local-only story and a plain branch's story keep no description to republish, 
 Evidence: `changePublication.stories.test.ts` ("republishes the published story when a push follows its publication", "republishes a story a push left behind before a merge with no kept approval"), `changePresentations.test.ts` ("republishes the published story at a pushed version with its words unchanged"), `cardTool.test.ts` and `crewmateCards.completion.test.ts` (the two card refusals and the republished offer).
 A replacement keeps the original Before base and evidence; After needs fresh captures or an explicit applicability declaration for the current committed version.
 Confirmed receipts are reused after restart without another upload, while an open PR keeps its last complete story until the replacement is ready.
-The generated region carries stable markers and a last-published hash; replacement normalizes CRLF to LF, preserves the surrounding words, and refuses edits inside it.
+The generated region carries no hidden lines in a description (INF-7476): the host finds it by the exact text it last wrote, the ledger's published or pending region, and failing that by that text's lines in order, aligned as a diff aligns them, so an edit anywhere inside still finds it (`presentationBounds`, `src/core/forge/presentation.ts`; `storyLineBounds`, `src/core/forge/storyLines.ts`).
+A line-matched story needs at least half its non-blank lines unchanged and no second span that matches as well; at the story's first or last line, a line a person rewrote past half its text, or added there, stays outside it, while such a line between story lines stays inside the found region; and a story region the crewmate showed the captain on a republish choice is found as it was shown.
+A description an older version of the app wrote still carries the story's start and end marker comments; the host finds that story by them, and its next replacement leaves them out.
+A fork review's story comment keeps its opening marker, since it is how the host tells its comment from the others.
+Replacement normalizes CRLF to LF, preserves the surrounding words, and refuses edits inside the region.
 The refusal returns the edited region as data: the crewmate shows it beside the saved story on a card, then passes that exact region as `recovery.replaceRegion` only after a republish choice.
-Missing or duplicated markers make the whole current description the review text, including an empty description.
-After that exact-text-bound choice, the host removes only this story's marker comments, preserves all existing prose (including the old unmarked story) and appends one restored generated section.
+A story the host can no longer find, because too little of it is left unchanged, it appears twice or the description is empty, makes the whole current description the review text.
+After that exact-text-bound choice, the host removes only an older story's marker comments, preserves all existing prose (including the old story) and appends one restored generated section; a squash with no story it can find uses the story's `projectText` as the words around it.
 A newer edit refuses the earlier choice; no ordinary raw body write through either `pulls/{number}` or `issues/{number}` bypasses this boundary.
 Neither GitHub nor GitLab supplies an atomic conditional description write, so the adapter rereads before and after writing; a simultaneous human edit can still race those reads.
 The read after a write compares only the generated region, the one text the app owns, so words a person adds around it, or template lines the host removes, do not make a confirmed write uncertain.

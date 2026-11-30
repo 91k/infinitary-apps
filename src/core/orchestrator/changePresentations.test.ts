@@ -35,8 +35,8 @@ import {
   ForgeWriteError,
   NO_MISTAKES_ATTESTATION_PREFIX,
   NO_MISTAKES_SIGNATURE,
+  presentationLines,
   presentationMarkdown,
-  presentationRegionMarkers,
   readPresentationRegion,
 } from "../forge";
 import { presentationMarkdownText } from "../forge/presentation";
@@ -45,6 +45,16 @@ import { recordValidation } from "../tasks/liveValidation";
 import { GITHUB_STORY_BODY_LIMIT } from "./changePresentations";
 
 const sha256 = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
+/** The story texts the app saved as written, by which it finds its story (INF-7476). */
+const written = (at: Awaited<ReturnType<typeof arrange>>) => {
+  const ledger = at.tasks.delivery.changePresentation(TASK);
+  return [ledger?.publication?.region, ledger?.published?.region];
+};
+/** A person's edit inside the story: the app finds it between the story's first and last lines. */
+const editInside = (body: string) =>
+  body.replace("Both views show the same evidence", "Both views show a person's evidence");
+/** A person's edit of the story's first line: the app still finds the story by its lines in order. */
+const editFirstLine = (body: string) => body.replace("## Why", "## Why, as a person put it");
 
 describe("saved change publication", () => {
   // INF-467 submitted answers: short typed parts, with instruction-only version hygiene.
@@ -145,7 +155,7 @@ describe("saved change publication", () => {
   });
 
   it.each([false, true])(
-    "counts surrounding human text before replacement uploads (edited markers: %s)",
+    "counts surrounding human text before replacement uploads (edited story: %s)",
     async (editedMarkers) => {
       const at = await arrange();
       await at.prepare();
@@ -169,13 +179,18 @@ describe("saved change publication", () => {
       const revision = await at.service.prepare(TASK, next, at.forge);
       const oldBody = previous.body ?? "";
       const note = `Human release notes: ${"Keep this detail. ".repeat(3300)}`;
-      const body = `${note}\n${editedMarkers ? oldBody.replace(presentationRegionMarkers(TASK).end, "") : oldBody}`;
+      const body = `${note}\n${editedMarkers ? editFirstLine(oldBody) : oldBody}`;
       // The already-published description fits; adding the replacement story does not.
       expect(body.length).toBeLessThanOrEqual(GITHUB_STORY_BODY_LIMIT);
       at.change = { ...previous, body };
       at.upload.mockClear();
       await expect(
-        at.publish(revision, editedMarkers ? { replaceRegion: body } : undefined),
+        at.publish(
+          revision,
+          editedMarkers
+            ? { replaceRegion: readPresentationRegion(body, TASK, written(at)) }
+            : undefined,
+        ),
       ).rejects.toThrow(/65,536/);
       expect(at.upload).not.toHaveBeenCalled();
       expect(at.update).not.toHaveBeenCalled();
@@ -378,7 +393,7 @@ describe("saved change publication", () => {
     await expect(
       at.service.assertPublished(
         TASK,
-        { ...change, body: `${change.body?.replace("## Why", "## Human edit")}\n\n${footer}` },
+        { ...change, body: `${editInside(change.body ?? "")}\n\n${footer}` },
         at.forge,
       ),
     ).resolves.toMatchObject({
@@ -760,6 +775,7 @@ describe("saved change publication", () => {
 });
 
 // INF-1793: Careful counts as no-mistakes; the app writes the one live attestation.
+// INF-7476, the captain's answer A: "Only where the project's checks read it, with no new setting".
 describe("no-mistakes' attestation on a Careful story", () => {
   const attested = (body: string | undefined) => {
     const text = body ?? "";
@@ -768,8 +784,15 @@ describe("no-mistakes' attestation on a Careful story", () => {
     const from = start + NO_MISTAKES_ATTESTATION_PREFIX.length;
     return JSON.parse(text.slice(from, text.indexOf(" -->", from))) as { head_sha: string };
   };
-  const publish = (at: Awaited<ReturnType<typeof arrange>>, revision: number, covered: string[]) =>
-    at.service.publish(
+  const publish = (
+    at: Awaited<ReturnType<typeof arrange>>,
+    revision: number,
+    covered: string[],
+    checksRead = true,
+    record?: true,
+  ) => {
+    at.forge.checksReadRecord = async () => checksRead;
+    return at.service.publish(
       TASK,
       revision,
       at.forge,
@@ -778,8 +801,9 @@ describe("no-mistakes' attestation on a Careful story", () => {
       "pending",
       undefined,
       undefined,
-      { attests: (head) => covered.includes(head) },
+      { attests: (head) => covered.includes(head), ...(record ? { record } : {}) },
     );
+  };
 
   it("makes a quoted attestation in the project's words inert, so the check reads the app's own", async () => {
     const at = await arrange();
@@ -796,9 +820,31 @@ describe("no-mistakes' attestation on a Careful story", () => {
     expect(body.split(NO_MISTAKES_ATTESTATION_PREFIX)).toHaveLength(2);
     expect(attested(body)?.head_sha).toBe(HEAD);
     expect(body).toContain("Closes #24");
-    expect(readPresentationRegion(body, TASK)).toBe(
+    expect(readPresentationRegion(body, TASK, written(at))).toBe(
       at.tasks.delivery.changePresentation(TASK)?.published?.region,
     );
+  });
+
+  it("writes no record where the project's checks do not read it, and one once a crewmate asks", async () => {
+    const at = await arrange();
+    await at.prepare();
+    await publish(at, 1, [HEAD], false);
+    expect(at.change?.body).not.toContain("<!--");
+    expect(at.change?.body).not.toContain(NO_MISTAKES_SIGNATURE);
+    // A failed check kept outside the project's files asks for it; the ask holds for later rewrites.
+    await at.service.prepare(TASK, at.staged, at.forge);
+    await publish(at, 2, [HEAD], false, true);
+    expect(attested(at.change?.body)?.head_sha).toBe(HEAD);
+    await at.service.prepare(TASK, at.staged, at.forge);
+    await publish(at, 3, [HEAD], false);
+    expect(attested(at.change?.body)?.head_sha).toBe(HEAD);
+  });
+
+  it("writes no record on a crewmate's ask while the records do not cover the version", async () => {
+    const at = await arrange();
+    await at.prepare();
+    await publish(at, 1, [], false, true);
+    expect(at.change?.body).not.toContain(NO_MISTAKES_SIGNATURE);
   });
 
   it("leaves both lines off until Careful's records cover a later push, then names that version", async () => {
@@ -896,12 +942,15 @@ describe("deliberate publication recovery", () => {
       ...at.change,
       squashMessage: at.draft.whatChanged.join("\n\n"),
     });
-    at.change = { ...at.change, body: body.replace("## Why", "## A person's edit") };
-    const observed = readPresentationRegion(at.change.body ?? "", TASK);
+    at.change = {
+      ...at.change,
+      body: body.replace("Both views show the same evidence", "Both views show a person's edit"),
+    };
+    const observed = readPresentationRegion(at.change.body ?? "", TASK, written(at));
     await expect(at.publish()).rejects.toThrow("Show the captain");
     at.change = { ...at.change, body: at.change.body?.replace("person's edit", "newer edit") };
     await expect(at.publish(1, { replaceRegion: observed })).rejects.toThrow("Show the captain");
-    const current = readPresentationRegion(at.change.body ?? "", TASK);
+    const current = readPresentationRegion(at.change.body ?? "", TASK, written(at));
     const revised = await at.publish(1, { replaceRegion: current });
     expect(revised.body).toMatch(/^Human introduction\n/);
     expect(revised.body).toMatch(/Human closing words$/);
@@ -1132,7 +1181,7 @@ it("reconciles an edited uncertain opening before preparing the newer version", 
     headSha: next,
     body: `Human introduction\n${at.change.body?.replace("## Why", "## A reviewed edit")}`,
   };
-  const region = readPresentationRegion(at.change.body ?? "", TASK);
+  const region = readPresentationRegion(at.change.body ?? "", TASK, written(at));
   await expect(at.publish(1, { replaceRegion: region })).rejects.toThrow("code changed");
   expect(at.tasks.delivery.changePresentation(TASK)?.publication).toBeUndefined();
   const revision = await at.service.prepare(
@@ -1313,29 +1362,64 @@ it("keeps a closed card's pictures and recording after later publications prune 
   expect(files.map((file) => readFileSync(join(at.media, file)))).toEqual(bytes);
   expect(readFileSync(join(at.worktree, "sample.mp4"))).toEqual(DEMO_RECORDING.bytes);
 });
-// INF-169 R3: missing or duplicated boundaries follow the deliberate human-edit path.
+// INF-169 R3: a story the app cannot find follows the deliberate human-edit path.
+// INF-7476: with no hidden lines, the app finds its story by the text it wrote.
 describe("edited story boundaries", () => {
-  const { start, end } = presentationRegionMarkers(TASK);
+  // INF-7479 review, the captain's choice: "Find the story line by line, so any edit keeps it
+  // found": an edit at the story's edges is reviewed as the story alone and replaced in place.
   it.each([
-    ["missing start", (body: string) => body.replace(start, "")],
-    ["missing end", (body: string) => body.replace(end, "")],
-    ["missing both", (body: string) => body.replace(start, "").replace(end, "")],
     [
-      "duplicated start",
-      (body: string) => body.replace(start, `${start}\nA person's words\n${start}`),
+      "its first line changed",
+      (body: string, story: string) => body.replace(story, editFirstLine(story)),
     ],
-    ["duplicated end", (body: string) => body.replace(end, `${end}\nA person's words\n${end}`)],
-    ["empty description", (_body: string) => ""],
-  ])("restores %s only after reviewing the exact whole description", async (_name, edit) => {
+    [
+      "its end cut short",
+      (body: string, story: string) => body.replace(story, story.slice(0, story.lastIndexOf("\n"))),
+    ],
+  ])("replaces a story with %s in place after reviewing that story alone", async (_name, edit) => {
     const at = await arrange();
     await at.prepare();
     const published = await at.publish();
-    const edited = edit(`Human introduction\n${published.body}\nHuman closing words`).replaceAll(
-      "\n",
-      "\r\n",
-    );
+    const story = at.tasks.delivery.changePresentation(TASK)?.published?.region ?? "";
+    const edited = edit(
+      `Human introduction\n${published.body}\nHuman closing words`,
+      story,
+    ).replaceAll("\n", "\r\n");
     at.change = { ...published, body: edited };
-    expect(readPresentationRegion(edited, TASK)).toBe(edited.replaceAll("\r\n", "\n"));
+    const shown = readPresentationRegion(edited, TASK, written(at));
+    expect(shown).toBe(edit(story, story).trimEnd());
+    await expect(at.publish()).rejects.toThrow("current region");
+    expect(at.update).not.toHaveBeenCalled();
+    const replaced = await at.publish(
+      1,
+      presentationRecoverySchema.parse({ replaceRegion: shown }),
+    );
+    // The person's words stay where they were, and the story replaces their edited copy.
+    expect(replaced.body).toBe(presentationLines(edited).replace(shown, story));
+    await expect(at.service.assertPublished(TASK, replaced, at.forge)).resolves.toEqual({
+      ...replaced,
+      squashMessage: at.draft.whatChanged.join("\n\n"),
+    });
+  });
+
+  it.each([
+    [
+      "the story copied twice",
+      (body: string, story: string) => body.replace(story, `${story}\nA person's words\n${story}`),
+      false,
+    ],
+    ["empty description", (_body: string, _story: string) => "", true],
+  ])("restores %s only after reviewing the exact whole description", async (_name, edit, found) => {
+    const at = await arrange();
+    await at.prepare();
+    const published = await at.publish();
+    const story = at.tasks.delivery.changePresentation(TASK)?.published?.region ?? "";
+    const edited = edit(
+      `Human introduction\n${published.body}\nHuman closing words`,
+      story,
+    ).replaceAll("\n", "\r\n");
+    at.change = { ...published, body: edited };
+    expect(readPresentationRegion(edited, TASK, written(at))).toBe(edited.replaceAll("\r\n", "\n"));
     await expect(at.publish()).rejects.toThrow("whole description");
     expect(at.update).not.toHaveBeenCalled();
     // A later edit invalidates even the reviewed empty description.
@@ -1346,13 +1430,11 @@ describe("edited story boundaries", () => {
       1,
       presentationRecoverySchema.parse({ replaceRegion: edited }),
     );
-    const preserved = edited.replaceAll("\r\n", "\n").replaceAll(start, "").replaceAll(end, "");
-    expect(replaced.body?.startsWith(preserved)).toBe(true);
-    expect(replaced.body?.split(start)).toHaveLength(2);
-    expect(replaced.body?.split(end)).toHaveLength(2);
-    expect(readPresentationRegion(replaced.body ?? "", TASK)).toBe(
-      at.tasks.delivery.changePresentation(TASK)?.published?.region,
-    );
+    // Every word a person left stays, and the story follows them again.
+    expect(replaced.body?.startsWith(edited.replaceAll("\r\n", "\n"))).toBe(true);
+    expect(replaced.body?.endsWith(story)).toBe(true);
+    // A story copied twice and appended again appears three times: no copy is told apart as the app's.
+    expect(readPresentationRegion(replaced.body ?? "", TASK, written(at)) === story).toBe(found);
     await expect(at.service.assertPublished(TASK, replaced, at.forge)).resolves.toEqual({
       ...replaced,
       squashMessage: at.draft.whatChanged.join("\n\n"),
@@ -1397,7 +1479,7 @@ it("cleans a busy preparation's fresh staging copies without deleting the active
   }
   expect(at.staged.assets.every((asset) => existsSync(join(at.media, asset.file)))).toBe(true);
 });
-it("recovers an uncertain replacement with edited markers through the same deliberate path (INF-169 R3)", async () => {
+it("recovers an uncertain replacement with an edited story through the same deliberate path (INF-169 R3)", async () => {
   const at = await arrange();
   await at.prepare();
   const first = await at.publish();
@@ -1408,11 +1490,12 @@ it("recovers an uncertain replacement with edited markers through the same delib
   );
   at.update.mockRejectedValueOnce(new Error("Lost PATCH reply"));
   await expect(at.publish(2)).rejects.toThrow("Lost PATCH");
-  const edited = `A person's introduction\n${first.body?.replace(presentationRegionMarkers(TASK).end, "")}\nA person's conclusion`;
+  const edited = `A person's introduction\n${editFirstLine(first.body ?? "")}\nA person's conclusion`;
   at.change = { ...first, body: edited };
   at.restart();
-  await expect(at.publish(2)).rejects.toThrow("whole description");
-  const next = await at.publish(2, { replaceRegion: edited });
+  await expect(at.publish(2)).rejects.toThrow("current region");
+  const shown = readPresentationRegion(edited, TASK, written(at));
+  const next = await at.publish(2, { replaceRegion: shown });
   expect(next.body).toContain("A person's introduction");
   expect(next.body).toContain("A person's conclusion");
   expect(at.tasks.delivery.changePresentation(TASK)?.published?.revision).toBe(2);

@@ -154,6 +154,7 @@ A file whose slowest test fits the 5 s default under the rule carries none.
 | `src/core/orchestrator/changePublication.stories.test.ts` | real git at the run's own priority | 5 s default (Mac slowest case 0.63 s) |
 | `src/core/orchestrator/changePublication.mergedStory.test.ts` | real git at the run's own priority | 5 s default (Mac slowest case 0.32 s) |
 | `src/core/orchestrator/mergeCard.unpushed.test.ts` | real git: a task working copy, a bare origin it pushes to and commits it never pushes, at the run's own priority | 5 s default (Mac slowest of ten 1.7 s) |
+| `src/core/orchestrator/changePublication.record.test.ts` | real git at the run's own priority | 5 s default (Mac slowest case 1.44 s) |
 | `src/core/orchestrator/mergeReviews.test.ts` | a real `git init` per project, at the run's own priority | 5 s default (Mac slowest case 0.6 s) |
 | `tests/gitlabMergeReview.test.ts` | a real `git init` for the task's project, at the run's own priority, and the GitLab stand-in on a local port | 5 s default (Mac fastest of five 0.45 s) |
 | `tests/mergeCardWay.test.ts` | a real `git init` for the task's project, at the run's own priority, and the GitHub and GitLab stand-ins on local ports | 5 s default (Mac slowest case 0.6 s) |

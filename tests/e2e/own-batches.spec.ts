@@ -5,7 +5,7 @@ import { BATCH_DESCRIPTION_WORDS } from "../../src/core/batches/description";
 import {
   BATCH_STORIES_MARKER,
   presentationBodyLimit,
-  presentationRegionMarkers,
+  presentationMarkdownText,
 } from "../../src/core/forge/presentation";
 import { BATCH_SENT_BACK_WORDS } from "../../src/core/orchestrator/deliveryWakes";
 import { COVERED_BATCH_STEP } from "../../src/core/orchestrator/mergeAuthorization";
@@ -288,9 +288,12 @@ test("approved changes of a batched project merge in batches of the captain's ow
     const third = github.pulls()[2];
     await expect.poll(() => github.comments(102).length, { timeout: 30_000 }).toBe(1);
     const told = github.comments(102)[0]?.body ?? "";
+    // Each story sits under its change's title; INF-7476: neither carries hidden story lines.
     const storiesOf = (change: Change) =>
-      [third?.body ?? "", told].join("\n").split(presentationRegionMarkers(idOf(change)).start)
-        .length - 1;
+      [third?.body ?? "", told]
+        .join("\n")
+        .split(`\n# ${presentationMarkdownText(ownBatchTitle(change))}\n`).length - 1;
+    expect([third?.body, told].join("\n")).not.toContain("infinitary-story");
     expect(Array.from(third?.body ?? "").length).toBeLessThanOrEqual(
       presentationBodyLimit("github.com"),
     );

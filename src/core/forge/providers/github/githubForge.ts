@@ -41,6 +41,7 @@ import { readCommitFiles, readOwnComments, readPullComments } from "./comments";
 import { GitHubContributions } from "./contributions";
 import { GitHubDownloads } from "./downloads";
 import { failureOf } from "./failures";
+import { checksReadRecord } from "./recordChecks";
 import { GitHubReleaseUploads, githubUploadOrigin } from "./releaseUploads";
 import { GitHubWorkflows } from "./workflows";
 
@@ -1026,6 +1027,14 @@ export class GitHubForge implements Forge {
         rebase: repo.allow_rebase_merge,
       },
       rules,
+    );
+  }
+
+  checksReadRecord(): Promise<boolean> {
+    return checksReadRecord(
+      `${this.host ?? GITHUB_COM}${this.repoPath()}`,
+      this.repoPath(),
+      (path) => this.request("GET", path),
     );
   }
 

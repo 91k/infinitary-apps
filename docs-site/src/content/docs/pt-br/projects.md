@@ -1,5 +1,5 @@
 ---
-source: 072cf3b1f029fa0a
+source: 53724ddadd9eadf2
 title: Projetos
 description: Como adicionar um projeto ao Infinitary, reunir vários repositórios em um só, criar etiquetas para ele, focar a janela em um deles, escolher como as mudanças dele são mescladas e removê-lo.
 ---
@@ -169,6 +169,8 @@ Ele vem ligado em um projeto novo, então o trabalho terminado espera a sua pala
 Desligue-o, e o trabalho que passa nas verificações pode ser mesclado sem perguntar a você.
 
 **Cuidado** define o quanto o trabalho é verificado: **Rápido**, **Padrão** ou **Cuidadoso**.
+A descrição de uma solicitação de pull traz a história da mudança sem linhas ocultas.
+No GitHub, uma mudança **Cuidadoso** termina a descrição com um registro de revisão só quando as verificações do projeto leem um.
 
 **Informar a ajuda de IA** fica ligado em um projeto cujas mudanças passam por solicitações de pull.
 Quando um tripulante revisa a solicitação de pull de outra pessoa, o comentário que ele publica começa com uma linha dizendo que um tripulante do Infinitary o escreveu.

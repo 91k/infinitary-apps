@@ -176,6 +176,8 @@ for (const kind of ["enterprise", "gitlab", "plain", "local"] as const) {
           description = ((await response.json()) as { body: string }).body;
         }
         if (stub) expect(description).toContain(presentationMarkdownText(why));
+        // INF-7476: the description carries no hidden lines naming the app.
+        if (stub) expect(description).not.toContain("<!--");
         // A saved merge card the captain has not clicked grants nothing: the remote main
         // still has only the seed.
         if (!note) expect(git("-C", bare, "rev-parse", "main")).toBe(initial);

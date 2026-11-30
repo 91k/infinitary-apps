@@ -212,6 +212,12 @@ export const OPEN_CHANGE_TOOL = crewmateTool({
         description: OPEN_CHANGE_AROUND_DESCRIPTION,
       }),
     ),
+    record: Type.Optional(
+      Type.Literal(true, {
+        description:
+          "On GitHub, add the review record (no-mistakes' Pipeline section) to the end of the saved story when a failed check asks for it and the project's own workflow files do not name it. It is written only while a passed review and accepted live validation cover the version.",
+      }),
+    ),
   }),
   // The served schema leaves the owner's limits out (`zodParameter`); its parse refuses them.
   bind: ({ onOpenChange }) =>

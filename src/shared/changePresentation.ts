@@ -247,6 +247,12 @@ export const openChangeInputSchema = z.object({
   presentation: z.number().int().positive().optional(),
   recovery: presentationRecoverySchema.optional(),
   around: storyAroundSchema.optional(),
+  /**
+   * Write the review record at the end of the story where a failed check
+   * the project's own check files do not name reads it (docs/forge.md,
+   * "No-mistakes' attestation"); the records must still cover the version.
+   */
+  record: z.literal(true).optional(),
 });
 export type OpenChangeInput = z.infer<typeof openChangeInputSchema>;
 
@@ -336,7 +342,17 @@ export type ChangePresentationRecord = {
   /** Keep the last complete story during a replacement's uploads or an uncertain write. */
   published?: PresentationPublication;
   /** A person reviewed this exact edit; it is an owned PR, not a confirmed generated story. */
-  reconciled?: { number: number; region: string };
+  reconciled?: {
+    number: number;
+    region: string;
+    /** The reviewed region is the story alone, found among a person's words, not the whole description. */
+    story?: true;
+  };
+  /**
+   * A crewmate asked for the review record at the end of the story (`OpenChangeInput.record`),
+   * for a check its project's files do not name; it holds for every later publication.
+   */
+  pipelineRecord?: true;
 };
 
 /** The complete story's binding, whether its destination keeps a description or only this app does. */

@@ -422,6 +422,7 @@
         "!src/core/orchestrator/changePublication.test.ts",
         "!src/core/orchestrator/changePublication.stories.test.ts",
         "!src/core/orchestrator/changePublication.mergedStory.test.ts",
+        "!src/core/orchestrator/changePublication.record.test.ts",
         "!src/core/orchestrator/storyBase.test.ts",
         "!src/core/orchestrator/mergeCard.unpushed.test.ts",
         "!src/core/orchestrator/mergeReviews.test.ts",

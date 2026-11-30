@@ -558,6 +558,13 @@ export interface Forge {
    * now: the answer is for the one offer to remove them.
    */
   teamQueueLeftovers?(): Promise<TeamQueueLeftovers>;
+  /**
+   * Whether the project's checks read the review record the app writes at
+   * the end of a story, from its default branch's check files (docs/forge.md,
+   * "No-mistakes' attestation"). A read the host refuses answers false. Absent on a
+   * host where the app writes no record.
+   */
+  checksReadRecord?(): Promise<boolean>;
   /** Delete a branch the app pushed; one already gone is not an error. */
   deleteBranch?(branch: string): Promise<void>;
   /** Close a change with a note saying where its work went. */

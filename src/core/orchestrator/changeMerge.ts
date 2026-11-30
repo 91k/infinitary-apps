@@ -1032,10 +1032,10 @@ export class ChangeMerge {
     // version: nothing is marked published, uploaded or refreshed, and the squash carries the
     // description's own words, not an older story's. It is read after the last wait before the
     // send, so a withdrawn override holds this merge.
+    const written = [ledger.published?.region, ledger.publication?.region];
+    const squashMessage = messageWithoutPresentation(read.body ?? "", taskId, written);
     if (overridePasses(record?.delivery, "story", change.headSha))
-      return {
-        change: { ...read, squashMessage: messageWithoutPresentation(read.body ?? "", taskId) },
-      };
+      return { change: { ...read, squashMessage } };
     const authorization = guard ? standingAuthorization(record?.delivery) : undefined;
     // Approval follows the code, never the story's words (INF-3623): a story
     // revised after the click merges as the newest one, noted once.

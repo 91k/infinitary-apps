@@ -23,8 +23,8 @@ import { LEFT_OUT_WORDS } from "./combine";
 // Intent: the captain's approved plan for batches of their own, piece 1. Its done-when list
 // asks for the formation rule, a change left out, the merge-way choice from host facts,
 // two changes sent back, a fix ending a hold, an approval withdrawn, restart reconcile and
-// receipts; its rules say a batch of one reads and merges as that change's pull request
-// does, a failed batch holds while later approvals wait, and the host's own reading
+// receipts; its rules say a batch of one reads as that change's pull request does (INF-7343
+// has it merge keeping the commit the batch wrote), a failed batch holds while later approvals wait, and the host's own reading
 // decides what happens next. The project and its host are `batchesHarness.ts`.
 
 const PARSER: BatchChange = {
@@ -426,8 +426,40 @@ describe("a batch of one", () => {
     expect(home.heard.notes).toEqual([BATCH_WORDS.formed("meter", "#31", 1)]);
   });
 
-  it("merges as that pull request does: one squash commit with the change's title and words", async () => {
+  // Intent: INF-7343's approved plan, the captain's pick "Keep the batch's commit as written,
+  // for every one-change batch".
+  it("merges keeping the commit the batch wrote, by a rebase merge under the change's title", async () => {
     const home = setup();
+    home.approve(PARSER);
+    await home.pass();
+    home.host.report([passed("build")]);
+    home.host.ready("clean");
+    await home.pass();
+    expect(home.host.merges).toEqual([
+      {
+        number: 31,
+        head: home.heard.pushes[0]?.head,
+        way: "rebase",
+        title: PARSER.title,
+        body: PARSER.body,
+      },
+    ]);
+    // The commit the rebase wrote is read back as the change's own commit on the default branch.
+    expect(home.place(PARSER)).toMatchObject({
+      state: "merged",
+      receipt: { sha: home.host.main[0]?.sha, number: 31 },
+    });
+    expect(home.heard.landedReads).toBe(1);
+    expect(home.heard.settled).toEqual([["t-parser"]]);
+    expect(home.heard.notes.at(-1)).toEqual(BATCH_WORDS.merged("meter", "#31", 1));
+  });
+
+  it("squashes only where the project allows nothing else, its words then crediting every author", async () => {
+    const home = setup({ squash: true, rebase: false, merge: false });
+    home.credits.set(PARSER.taskId, {
+      author: { name: "Ada Lovelace", email: "ada@analytical.org" },
+      coAuthors: [{ name: "Charles Babbage", email: "charles@engine.org" }],
+    });
     home.approve(PARSER);
     await home.pass();
     home.host.report([passed("build")]);
@@ -439,7 +471,7 @@ describe("a batch of one", () => {
         head: home.heard.pushes[0]?.head,
         way: "squash",
         title: PARSER.title,
-        body: PARSER.body,
+        body: `${PARSER.body}\n\nCo-authored-by: Ada Lovelace <ada@analytical.org>\nCo-authored-by: Charles Babbage <charles@engine.org>`,
       },
     ]);
     // The squash commit the host answered is the change's own commit on the default branch.
@@ -448,8 +480,33 @@ describe("a batch of one", () => {
       receipt: { sha: home.host.main[0]?.sha, number: 31 },
     });
     expect(home.heard.landedReads).toBe(0);
-    expect(home.heard.settled).toEqual([["t-parser"]]);
-    expect(home.heard.notes.at(-1)).toEqual(BATCH_WORDS.merged("meter", "#31", 1));
+  });
+
+  // Intent: INF-7343's approved plan, part 3: the landed commit's credit is checked against
+  // the batch's commit, and a person it lost gets one Activity line naming the change, no card.
+  it("keeps who the landed commit lost on its receipt and says it once on the Activity feed", async () => {
+    const home = setup();
+    const ada = { name: "Ada Lovelace", email: "ada@analytical.org" };
+    const charles = { name: "Charles Babbage", email: "charles@engine.org" };
+    home.credits.set(PARSER.taskId, { author: ada, coAuthors: [charles] });
+    home.credits.set(EXPORT.taskId, { author: charles, coAuthors: [] });
+    home.lostCredit.set(PARSER.taskId, [charles]);
+    home.approve(PARSER);
+    home.approve(EXPORT);
+    await home.pass();
+    home.host.report([passed("build")]);
+    home.host.ready("clean");
+    await home.pass();
+    expect(
+      home.record().receipts.map((receipt) => [receipt.taskId, receipt.creditMissing]),
+    ).toEqual([
+      ["t-parser", [charles]],
+      ["t-export", undefined],
+    ]);
+    expect(home.heard.notes.slice(-2)).toEqual([
+      BATCH_WORDS.merged("meter", "#31", 2),
+      BATCH_WORDS.creditMissing("meter", PARSER.title, ["Charles Babbage"]),
+    ]);
   });
 
   it("wakes its own change when its checks fail, and never the first mate", async () => {
@@ -841,6 +898,17 @@ describe("a batch on a branch with GitHub's merge queue", () => {
     expect(home.host.merges).toHaveLength(1);
   });
 
+  // The independent review's finding: a queue that squashes the batch under words of its own
+  // leaves no member's commit to find, so the credit check reads the commit GitHub says it wrote.
+  it("checks the credit against the commit GitHub's queue says it wrote", async () => {
+    const home = await queuedBatch();
+    home.host.queued.delete(31);
+    const squash = home.host.land(31, "squash", { title: "Two changes (#31)" });
+    await home.pass();
+    expect(home.record().open).toBeUndefined();
+    expect(home.heard.creditMerged).toEqual([squash]);
+  });
+
   it("holds a batch GitHub removed from its queue, never sends that version again, and sends the new version Try again makes", async () => {
     const home = await queuedBatch();
     const head = home.open().head;
@@ -994,12 +1062,12 @@ describe("a story revised at the approved version", () => {
     const pull = home.host.pulls.get(31) as StandInPull;
     expect(pull).toMatchObject({ state: "open", title: RETITLED.title });
     expect(home.host.branches.get("infinitary-batch/3fa9c1d2")).toBe(pull.head);
-    // It merges as that change's own pull request would, under the revised words.
+    // It merges under the revised words.
     home.host.report([passed("unit-tests")]);
     home.host.ready("clean");
     await home.pass();
     expect(home.host.merges).toMatchObject([
-      { number: 31, way: "squash", title: RETITLED.title, body: RETITLED.body },
+      { number: 31, way: "rebase", title: RETITLED.title, body: RETITLED.body },
     ]);
   });
 

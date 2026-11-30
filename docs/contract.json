@@ -2958,6 +2958,48 @@
                           },
                           "commit": {
                             "type": "string"
+                          },
+                          "credit": {
+                            "type": "object",
+                            "properties": {
+                              "author": {
+                                "type": "object",
+                                "properties": {
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "email": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "name",
+                                  "email"
+                                ]
+                              },
+                              "coAuthors": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "name": {
+                                      "type": "string"
+                                    },
+                                    "email": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "name",
+                                    "email"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "author",
+                              "coAuthors"
+                            ]
                           }
                         },
                         "required": [
@@ -3161,6 +3203,48 @@
                               },
                               "commit": {
                                 "type": "string"
+                              },
+                              "credit": {
+                                "type": "object",
+                                "properties": {
+                                  "author": {
+                                    "type": "object",
+                                    "properties": {
+                                      "name": {
+                                        "type": "string"
+                                      },
+                                      "email": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "name",
+                                      "email"
+                                    ]
+                                  },
+                                  "coAuthors": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "name": {
+                                          "type": "string"
+                                        },
+                                        "email": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "name",
+                                        "email"
+                                      ]
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "author",
+                                  "coAuthors"
+                                ]
                               }
                             },
                             "required": [
@@ -3236,6 +3320,24 @@
                       },
                       "at": {
                         "type": "number"
+                      },
+                      "creditMissing": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "email": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "email"
+                          ]
+                        }
                       }
                     },
                     "required": [
@@ -4166,6 +4268,48 @@
                             },
                             "commit": {
                               "type": "string"
+                            },
+                            "credit": {
+                              "type": "object",
+                              "properties": {
+                                "author": {
+                                  "type": "object",
+                                  "properties": {
+                                    "name": {
+                                      "type": "string"
+                                    },
+                                    "email": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "name",
+                                    "email"
+                                  ]
+                                },
+                                "coAuthors": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "name": {
+                                        "type": "string"
+                                      },
+                                      "email": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "name",
+                                      "email"
+                                    ]
+                                  }
+                                }
+                              },
+                              "required": [
+                                "author",
+                                "coAuthors"
+                              ]
                             }
                           },
                           "required": [
@@ -4369,6 +4513,48 @@
                                 },
                                 "commit": {
                                   "type": "string"
+                                },
+                                "credit": {
+                                  "type": "object",
+                                  "properties": {
+                                    "author": {
+                                      "type": "object",
+                                      "properties": {
+                                        "name": {
+                                          "type": "string"
+                                        },
+                                        "email": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "name",
+                                        "email"
+                                      ]
+                                    },
+                                    "coAuthors": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "name": {
+                                            "type": "string"
+                                          },
+                                          "email": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "name",
+                                          "email"
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "author",
+                                    "coAuthors"
+                                  ]
                                 }
                               },
                               "required": [
@@ -4444,6 +4630,24 @@
                         },
                         "at": {
                           "type": "number"
+                        },
+                        "creditMissing": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "email": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "email"
+                            ]
+                          }
                         }
                       },
                       "required": [
@@ -5722,6 +5926,48 @@
                         },
                         "commit": {
                           "type": "string"
+                        },
+                        "credit": {
+                          "type": "object",
+                          "properties": {
+                            "author": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "email": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "email"
+                              ]
+                            },
+                            "coAuthors": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "email": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "name",
+                                  "email"
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "author",
+                            "coAuthors"
+                          ]
                         }
                       },
                       "required": [
@@ -5925,6 +6171,48 @@
                             },
                             "commit": {
                               "type": "string"
+                            },
+                            "credit": {
+                              "type": "object",
+                              "properties": {
+                                "author": {
+                                  "type": "object",
+                                  "properties": {
+                                    "name": {
+                                      "type": "string"
+                                    },
+                                    "email": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "name",
+                                    "email"
+                                  ]
+                                },
+                                "coAuthors": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "name": {
+                                        "type": "string"
+                                      },
+                                      "email": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "name",
+                                      "email"
+                                    ]
+                                  }
+                                }
+                              },
+                              "required": [
+                                "author",
+                                "coAuthors"
+                              ]
                             }
                           },
                           "required": [
@@ -6000,6 +6288,24 @@
                     },
                     "at": {
                       "type": "number"
+                    },
+                    "creditMissing": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "email": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "email"
+                        ]
+                      }
                     }
                   },
                   "required": [
@@ -12965,6 +13271,48 @@
                         },
                         "commit": {
                           "type": "string"
+                        },
+                        "credit": {
+                          "type": "object",
+                          "properties": {
+                            "author": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "email": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "email"
+                              ]
+                            },
+                            "coAuthors": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "email": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "name",
+                                  "email"
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "author",
+                            "coAuthors"
+                          ]
                         }
                       },
                       "required": [
@@ -13168,6 +13516,48 @@
                             },
                             "commit": {
                               "type": "string"
+                            },
+                            "credit": {
+                              "type": "object",
+                              "properties": {
+                                "author": {
+                                  "type": "object",
+                                  "properties": {
+                                    "name": {
+                                      "type": "string"
+                                    },
+                                    "email": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "name",
+                                    "email"
+                                  ]
+                                },
+                                "coAuthors": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "name": {
+                                        "type": "string"
+                                      },
+                                      "email": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "name",
+                                      "email"
+                                    ]
+                                  }
+                                }
+                              },
+                              "required": [
+                                "author",
+                                "coAuthors"
+                              ]
                             }
                           },
                           "required": [
@@ -13243,6 +13633,24 @@
                     },
                     "at": {
                       "type": "number"
+                    },
+                    "creditMissing": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "email": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "email"
+                        ]
+                      }
                     }
                   },
                   "required": [

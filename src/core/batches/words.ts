@@ -84,6 +84,9 @@ export const BATCH_WORDS = {
       label,
       titles: formatList(titles.map((title) => `"${title}"`)),
     }),
+  /** A merged change's landed commit lost people its batch's commit credited. */
+  creditMissing: (project: string, title: string, people: readonly string[]): Said =>
+    said("feedBatchCreditMissing", { project, title, people: formatList(people) }),
   sentBack: (project: string, title: string, reason: string): Said =>
     said("feedBatchSentBack", { project, title, reason }),
   leftOut: (reason: string) =>

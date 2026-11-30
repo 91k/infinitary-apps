@@ -1,16 +1,18 @@
 import { rm } from "node:fs/promises";
 import { resolve } from "node:path";
-import type { BatchChange, BatchMember } from "@shared/batches";
+import {
+  type BatchChange,
+  type BatchCredit,
+  type BatchMember,
+  type CreditPerson,
+  creditable,
+  creditTrailer,
+  creditValue,
+  withCredit,
+} from "@shared/batches";
 import { OUTSIDE_PULL_REQUEST_TRAILER } from "../releaseNotes/catalog";
 import { resolveCommitName } from "../workspace/commitName";
-import {
-  APP_GIT_EMAIL,
-  APP_GIT_IDENTITY,
-  APP_GIT_NAME,
-  git,
-  gitFailure,
-  REMOTE_TIMEOUT_MS,
-} from "../workspace/git";
+import { APP_GIT_IDENTITY, git, gitFailure, REMOTE_TIMEOUT_MS } from "../workspace/git";
 
 /**
  * The combine of batches of your own (docs/forge.md, "Batches of your
@@ -265,17 +267,23 @@ export async function combine(input: CombineInput): Promise<Combined> {
         leftOut.push({ change, reason: LEFT_OUT_WORDS.nothing });
         continue;
       }
-      head = await commit(input.repoDir, own, head, change, input.at);
-      members.push({ ...change, commit: head });
+      const credit = await changeCredit(input.repoDir, base, change.head, [onBatch.head]);
+      head = await commit(input.repoDir, own, head, change, input.at, credit);
+      members.push({ ...change, commit: head, ...(credit ? { credit } : {}) });
       continue;
     }
     if (builtOn && !(await contains(input.repoDir, change.head, builtOn))) {
       leftOut.push({ change, reason: LEFT_OUT_WORDS.behindBase(builtOn) });
       continue;
     }
-    if (!change.after && change.base && !(await carries(input.repoDir, head, change.base, fetch))) {
-      leftOut.push({ change, reason: LEFT_OUT_WORDS.stacked(change.base) });
-      continue;
+    // The stacked branch's version it was verified against, whose commits are not this change's own.
+    let stackedOn: string | undefined;
+    if (!change.after && change.base) {
+      stackedOn = await carries(input.repoDir, head, change.base, fetch);
+      if (!stackedOn) {
+        leftOut.push({ change, reason: LEFT_OUT_WORDS.stacked(change.base) });
+        continue;
+      }
     }
     // A fix built on a version of the held batch carries only its own difference from it,
     // and once verified that version goes with it: a branch that lost it, or a version that
@@ -318,8 +326,13 @@ export async function combine(input: CombineInput): Promise<Combined> {
       leftOut.push({ change, reason: LEFT_OUT_WORDS.nothing });
       continue;
     }
-    head = await commit(input.repoDir, tree, head, change, input.at);
-    members.push({ ...change, commit: head });
+    const credit = await changeCredit(input.repoDir, base, change.head, [
+      builtOn,
+      heldOn,
+      stackedOn,
+    ]);
+    head = await commit(input.repoDir, tree, head, change, input.at, credit);
+    members.push({ ...change, commit: head, ...(credit ? { credit } : {}) });
   }
   const last = members.at(-1);
   if (last && input.excludeHeads?.includes(head)) {
@@ -334,7 +347,7 @@ export async function combine(input: CombineInput): Promise<Combined> {
       head =
         last.fork !== undefined
           ? await outsideMerge(input.repoDir, tree, parent, last, input.at, committedAt)
-          : await commit(input.repoDir, tree, parent, last, input.at, committedAt);
+          : await commit(input.repoDir, tree, parent, last, input.at, last.credit, committedAt);
     } while (excluded.has(head));
     last.commit = head;
   }
@@ -491,22 +504,25 @@ async function rebased(repoDir: string, ours: string, base: string): Promise<str
 }
 
 /**
- * Whether `head` already holds everything `branch` carries where the
- * project lives: merging the branch onto it changes nothing. A branch that
- * cannot be read is not known to be carried.
+ * The version of `branch` where the project lives when `head` already holds
+ * everything it carries: merging the branch onto it changes nothing.
+ * Undefined when it does not, or when the branch cannot be read, which is not
+ * known to be carried.
  */
 async function carries(
   repoDir: string,
   head: string,
   branch: string,
   fetch: (from: string, to: string) => Promise<unknown>,
-): Promise<boolean> {
+): Promise<string | undefined> {
   const base = await fetch(branch, STACK_REF)
     .then(() => git(repoDir, ["rev-parse", "--verify", `${STACK_REF}^{commit}`]))
     .catch(unread);
-  if (base === null || !(await sharesHistory(repoDir, head, base))) return false;
+  if (base === null || !(await sharesHistory(repoDir, head, base))) return undefined;
   const tree = await mergedTree(repoDir, head, base);
-  return tree !== null && tree === (await git(repoDir, ["rev-parse", `${head}^{tree}`]));
+  return tree !== null && tree === (await git(repoDir, ["rev-parse", `${head}^{tree}`]))
+    ? base
+    : undefined;
 }
 
 /**
@@ -609,20 +625,27 @@ async function outsideMerge(
   });
 }
 
-/** One commit for a change, under the name its own last commit carries. */
+/**
+ * One commit for a change: under its credited author with a `Co-authored-by`
+ * line for each other person who wrote its commits (`changeCredit`), or,
+ * where none of its commits can be credited, under the name its own last
+ * commit carries.
+ */
 async function commit(
   repoDir: string,
   tree: string,
   parent: string,
   change: BatchChange,
   at: number,
+  credit: BatchCredit | undefined,
   committedAt = at,
 ): Promise<string> {
-  const [name = "", email = ""] = (
-    await git(repoDir, ["log", "-1", "--format=%an%n%ae", change.head])
-  ).split("\n");
+  const [name = "", email = ""] = credit
+    ? [credit.author.name, credit.author.email]
+    : (await git(repoDir, ["log", "-1", "--format=%an%n%ae", change.head])).split("\n");
   const date = `${Math.floor(at / 1000)} +0000`;
-  const message = change.body.trim() ? `${change.title}\n\n${change.body.trim()}\n` : change.title;
+  const words = withCredit(change.body, creditTrailer(credit));
+  const message = words ? `${change.title}\n\n${words}\n` : change.title;
   return git(repoDir, ["commit-tree", tree, "-p", parent, "-m", message], {
     env: {
       GIT_AUTHOR_NAME: name,
@@ -633,6 +656,183 @@ async function commit(
       GIT_COMMITTER_DATE: `${Math.floor(committedAt / 1000)} +0000`,
     },
   });
+}
+
+/**
+ * Separators no name or address holds: between a commit's fields, its
+ * co-authors and commits, as git's format writes them (`%x00`, `%x01`,
+ * `%x1e`), since no argument may hold a NUL.
+ */
+const FIELD = "\x00";
+const VALUE = "\x01";
+const RECORD = "\x1e";
+
+/**
+ * Who wrote a change's own commits (docs/forge.md, "Credit on a batch's
+ * commit"): the commits `head` holds that `base`, the default branch it is
+ * combined onto, does not, less the merges, the commits whose same patch is
+ * already on `base`, and every version the combine verified the change
+ * builds on (`builtOn`), whose commits are another change's. Names and
+ * addresses go through the `.mailmap` of `base`, never the one checked out in
+ * the project folder. Each commit gives its author and its `Co-authored-by`
+ * people, oldest commit first; an address that names no person (`creditable`) is
+ * passed over, the first person left is the author, and everyone else is
+ * credited once. Undefined when no commit gives anyone to credit, or when
+ * the history cannot be read, so credit never holds a batch back.
+ */
+export async function changeCredit(
+  repoDir: string,
+  base: string,
+  head: string,
+  builtOn: readonly (string | undefined)[],
+): Promise<BatchCredit | undefined> {
+  // Run in the git directory, where no checked-out `.mailmap` sits: git reads one beside the
+  // files it runs in ahead of `mailmap.blob`, and the project folder's own may be another branch's.
+  try {
+    const gitDir = await git(repoDir, ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
+    return await creditIn(gitDir, base, head, builtOn);
+  } catch (caught) {
+    console.warn(`[batches] reading who wrote a change: ${gitFailure(caught)}`);
+    return undefined;
+  }
+}
+
+async function creditIn(
+  gitDir: string,
+  base: string,
+  head: string,
+  builtOn: readonly (string | undefined)[],
+): Promise<BatchCredit | undefined> {
+  const mailmap = ["-c", `mailmap.blob=${base}:.mailmap`];
+  const excluded = builtOn.filter((version): version is string => Boolean(version));
+  const listed = await git(gitDir, [
+    "log",
+    "--reverse",
+    "--no-merges",
+    "--right-only",
+    "--cherry-pick",
+    "--format=%an%x00%ae%x00%(trailers:key=Co-authored-by,valueonly,separator=%x01)%x1e",
+    `${base}...${head}`,
+    ...excluded.map((version) => `^${version}`),
+    "--",
+  ]);
+  const people: CreditPerson[] = [];
+  const seen = new Set<string>();
+  const add = (person: CreditPerson | undefined) => {
+    if (!person || !creditable(person.email)) return;
+    const key = person.email.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    people.push(person);
+  };
+  const named: string[] = [];
+  const records = listed
+    .split(RECORD)
+    .map((record) => record.replace(/^\n/, ""))
+    .filter(Boolean);
+  for (const record of records) {
+    const [name = "", email = "", trailers = ""] = record.split(FIELD);
+    named.push(creditValue({ name, email }));
+    for (const value of trailers.split(VALUE)) if (value.trim()) named.push(value.trim());
+  }
+  // A `Co-authored-by` value that names no address credits nobody, and would fail the mapping.
+  const valid = [...new Set(named.filter((value) => parsePerson(value)))];
+  if (valid.length === 0) return undefined;
+  // Each person as the default branch's `.mailmap` names them, in the order met; `--` keeps a
+  // name that starts with a dash from reading as an option.
+  const mapped = (await git(gitDir, [...mailmap, "check-mailmap", "--", ...valid])).split("\n");
+  for (const value of mapped) add(parsePerson(value));
+  const [author, ...coAuthors] = people;
+  return author ? { author, coAuthors } : undefined;
+}
+
+/** `Name <address>`, as git writes a person, or undefined for anything else. */
+function parsePerson(value: string): CreditPerson | undefined {
+  const [, name, email] = /^\s*(.*?)\s*<([^<>\s]+)>\s*$/.exec(value) ?? [];
+  return name && email ? { name, email } : undefined;
+}
+
+/**
+ * The credited people each landed commit no longer names (docs/forge.md,
+ * "Credit on a batch's commit"), by member: a person counts as named when
+ * the commit's author or one of its `Co-authored-by` lines has their address.
+ * Where no member's own commit was found and the commit the host says the
+ * merge wrote (`merged`) has one parent and no member's title, the host
+ * squashed the batch into it under words of its own, so every member is
+ * read against that commit.
+ * A member with no credit, or whose commit cannot be read even after
+ * fetching the default branch, is left out, never guessed.
+ */
+export async function missingCredit(input: {
+  repoDir: string;
+  defaultBranch: string;
+  members: readonly BatchMember[];
+  landed: ReadonlyMap<string, string | undefined>;
+  /** The commit the host says the merge wrote. */
+  merged?: string;
+  remote?: string;
+  timeoutMs?: number;
+}): Promise<Map<string, CreditPerson[]>> {
+  const missing = new Map<string, CreditPerson[]>();
+  const credited = input.members.filter((member) => member.credit);
+  const squash =
+    input.merged && input.members.every((member) => !input.landed.get(member.taskId))
+      ? input.merged
+      : undefined;
+  const shas = squash
+    ? [squash]
+    : credited.flatMap((member) => input.landed.get(member.taskId) ?? []);
+  if (credited.length === 0 || shas.length === 0) return missing;
+  try {
+    const all = await Promise.all(shas.map((sha) => readable(input.repoDir, sha)));
+    if (!all.every(Boolean))
+      await git(
+        input.repoDir,
+        [
+          "fetch",
+          "--quiet",
+          "--no-tags",
+          input.remote ?? "origin",
+          `+refs/heads/${input.defaultBranch}:${BASE_REF}`,
+        ],
+        network(input.timeoutMs),
+      );
+    // A merge commit has a second parent, and a rebase's last commit keeps its change's title,
+    // even when the merged commits could not be read to match it.
+    const read =
+      squash && (await readable(input.repoDir, squash))
+        ? (await git(input.repoDir, ["log", "-1", "--format=%P%x00%s", squash])).split(FIELD)
+        : undefined;
+    const squashed =
+      read !== undefined &&
+      (read[0] ?? "").split(" ").length === 1 &&
+      !input.members.some((member) => member.title === read[1]);
+    for (const member of credited) {
+      const sha = squashed ? squash : input.landed.get(member.taskId);
+      if (!sha || !(await readable(input.repoDir, sha))) continue;
+      const [email = "", trailers = ""] = (
+        await git(input.repoDir, [
+          "log",
+          "-1",
+          "--format=%ae%x00%(trailers:key=Co-authored-by,valueonly,separator=%x01)",
+          sha,
+        ])
+      ).split(FIELD);
+      const named = new Set(
+        [email, ...trailers.split(VALUE).map((value) => parsePerson(value)?.email ?? "")]
+          .filter(Boolean)
+          .map((address) => address.toLowerCase()),
+      );
+      const credit = member.credit as BatchCredit;
+      const lost = [credit.author, ...credit.coAuthors].filter(
+        (person) => !named.has(person.email.toLowerCase()),
+      );
+      if (lost.length) missing.set(member.taskId, lost);
+    }
+  } catch (caught) {
+    console.warn(`[batches] reading the merged commits' credit: ${gitFailure(caught)}`);
+  }
+  return missing;
 }
 
 /**
@@ -859,17 +1059,25 @@ export async function landedCommits(input: {
           () => undefined,
         )
       : undefined;
-    const matched = await matchRewritten(input.repoDir, end, input.members, generated);
     // A rebase that ends in a merge commit, as Bitbucket's rebase merge
-    // makes, keeps the rewritten commits under its second parent.
-    const found =
-      matched.size === 0 &&
-      (await git(input.repoDir, ["rev-parse", "--verify", "--quiet", `${end}^2`]).then(
-        () => true,
-        () => false,
-      ))
-        ? await matchRewritten(input.repoDir, `${end}^2`, input.members, generated)
-        : matched;
+    // makes, keeps the rewritten commits under its second parent. The merge
+    // commit itself is never one of them, even when a batch of one gives it
+    // the change's own title.
+    const endsInMerge = await git(input.repoDir, [
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      `${end}^2`,
+    ]).then(
+      () => true,
+      () => false,
+    );
+    const found = await matchRewritten(
+      input.repoDir,
+      endsInMerge ? `${end}^2` : end,
+      input.members,
+      generated,
+    );
     for (const [taskId, sha] of found) landed.set(taskId, sha);
   } catch (caught) {
     console.warn(`[batches] reading the merged commits: ${gitFailure(caught)}`);

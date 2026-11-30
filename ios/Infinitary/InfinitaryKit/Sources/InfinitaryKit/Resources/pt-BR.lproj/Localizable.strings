@@ -1128,6 +1128,7 @@
 "feedAsksFirst" = "pergunta antes";
 "feedBatchBlocked" = "%3$@: %1$@ passou nas verificações, e o %2$@ o retém por uma revisão obrigatória ou outra regra do branch principal. Ele é mesclado assim que essa regra permitir.";
 "feedBatchBlockedHost" = "%2$@: %1$@ passou nas verificações, e o host do projeto o retém por uma revisão obrigatória ou outra regra do branch principal. Ele é mesclado assim que essa regra permitir.";
+"feedBatchCreditMissing" = "%2$@: “%3$@” foi mesclada, e o commit dela não credita mais %1$@.";
 "feedBatchFixClosed" = "%2$@: %1$@ continua retido porque o reparo que ele esperava foi fechado antes de a correção ser aprovada. A correção de outro reparo, ou Tentar de novo, encerra a retenção.";
 "feedBatchFormedOne" = "%2$@: uma alteração aprovada subiu como %1$@.";
 "feedBatchHeldChecks" = "%3$@: %2$@ está retido porque estas verificações falharam: %1$@. As alterações aprovadas enquanto isso esperam por ele.";

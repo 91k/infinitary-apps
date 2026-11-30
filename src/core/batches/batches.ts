@@ -11,6 +11,7 @@ import {
   type BatchSendBack,
   type BatchStatus,
   type BatchTrial,
+  creditTrailer,
   EMPTY_BATCH_RECORD,
   keepsCommits,
   type MergeWays,
@@ -18,6 +19,7 @@ import {
   mergeWayFor,
   type OpenBatch,
   SQUASH_ONLY_WORDS,
+  withCredit,
 } from "@shared/batches";
 import {
   type CheckItem,
@@ -53,6 +55,7 @@ import {
   generatedOnTop,
   LEFT_OUT_WORDS,
   landedCommits,
+  missingCredit,
   pushBatch,
 } from "./combine";
 import { batchList } from "./description";
@@ -214,6 +217,8 @@ export type BatchesOptions = {
   builtOnVersion?: typeof batchVersionIn;
   push?: typeof pushBatch;
   landed?: typeof landedCommits;
+  /** The credit each landed commit lost; injectable for a test. */
+  creditLost?: typeof missingCredit;
   generated?: typeof generatedOnTop;
   /** A new batch branch's name; injectable for a test. */
   branchName?: () => string;
@@ -1097,7 +1102,10 @@ export class Batches {
         {
           ...change,
           title: only ? only.title : this.stories.title(open.members),
-          squashMessage: only ? only.body : batchList(open.members),
+          // A squash lets the host pick the author, so its words credit every person.
+          squashMessage: only
+            ? withCredit(only.body, creditTrailer(only.credit, true))
+            : batchList(open.members),
         },
         open.head,
         way,
@@ -1174,15 +1182,35 @@ export class Batches {
             ...(open.generated ? { generated: open.generated } : {}),
           });
     if (!this.atBatchAddress(repo, open)) return record;
+    const lost = await (this.options.creditLost ?? missingCredit)({
+      repoDir: repo.path,
+      ...(repo.origin ? { remote: repo.origin } : {}),
+      defaultBranch: await forge.defaultBranch(),
+      members: open.members,
+      landed,
+      ...(mergedSha ? { merged: mergedSha } : {}),
+    });
+    if (!this.atBatchAddress(repo, open)) return record;
     const label = this.label(repo, open);
     const saved = this.save(
       repo.id,
       unfixed(
-        merged(record, landed, this.options.now()),
+        merged(record, landed, this.options.now(), lost),
         open.members.flatMap((member) => declarationsOf(record, member)),
       ),
     );
     this.options.note(BATCH_WORDS.merged(repo.name, label, open.members.length));
+    for (const member of open.members) {
+      const people = lost.get(member.taskId);
+      if (people?.length)
+        this.options.note(
+          BATCH_WORDS.creditMissing(
+            repo.name,
+            member.title,
+            people.map((person) => person.name),
+          ),
+        );
+    }
     for (const member of open.members) {
       // An outside pull request's commits went in as they were, so the host reads it merged.
       if (member.fork !== undefined) continue;

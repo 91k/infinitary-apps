@@ -8,6 +8,7 @@ import {
   type BatchRecord,
   type BatchSendBack,
   type BatchStatus,
+  type CreditPerson,
   FINISHED_BATCH_KEPT_MS,
   type FinishedBatch,
   type OpenBatch,
@@ -745,6 +746,8 @@ export function merged(
   record: BatchRecord,
   landed: ReadonlyMap<string, string | undefined>,
   at: number,
+  /** The credited people each member's landed commit no longer names (`missingCredit`). */
+  creditMissing?: ReadonlyMap<string, readonly CreditPerson[]>,
 ): BatchRecord {
   const { open, finished: _finished, ...rest } = record;
   if (!open || open.number === undefined) return record;
@@ -770,6 +773,7 @@ export function merged(
       ),
       ...open.members.map((member) => {
         const sha = landed.get(member.taskId);
+        const missing = creditMissing?.get(member.taskId);
         return {
           taskId: member.taskId,
           head: member.head,
@@ -777,6 +781,7 @@ export function merged(
           number,
           ...(open.url !== undefined ? { url: open.url } : {}),
           at,
+          ...(missing?.length ? { creditMissing: [...missing] } : {}),
         };
       }),
     ],

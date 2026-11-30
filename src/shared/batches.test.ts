@@ -5,6 +5,7 @@ import {
   batchAnswerSchema,
   batchHoldState,
   batchRepairOf,
+  creditable,
   crewHolds,
   keepsCommits,
   type MergeWays,
@@ -37,11 +38,12 @@ describe("the merge a batch takes, from what the project's host allows", () => {
     expect(keepsCommits({ squash: false, rebase: false, merge: true })).toBe(true);
   });
 
-  it("merges a batch of one as that change's own pull request merges today, by squash", () => {
-    expect(mergeWayFor(EVERY_WAY, 1)).toBe("squash");
-    // Where squash merges are off, one commit is still one commit.
-    expect(mergeWayFor({ squash: false, rebase: true, merge: true }, 1)).toBe("rebase");
-    expect(mergeWayFor({ squash: false, rebase: false, merge: true }, 1)).toBe("merge");
+  // Intent: INF-7343's approved plan, the captain's pick "Keep the batch's commit as written,
+  // for every one-change batch": a squash lets the host pick the commit's author.
+  it("keeps a batch of one's commit as written, squashing only where nothing else is allowed", () => {
+    expect(mergeWayFor(EVERY_WAY, 1)).toBe("rebase");
+    expect(mergeWayFor({ squash: true, rebase: false, merge: true }, 1)).toBe("merge");
+    expect(mergeWayFor({ squash: true, rebase: false, merge: false }, 1)).toBe("squash");
   });
 
   // Intent: the plan for outside pull requests joining the merge batch: only a merge commit
@@ -196,5 +198,22 @@ describe("who has a held batch's next step", () => {
     ).toBeUndefined();
     const { hold: _hold, ...checking } = one;
     expect(batchRepairOf({ ...checking, repair: "t-repair" }, undefined)).toBeUndefined();
+  });
+});
+
+// Intent: the captain's answer to the review of the batch credit (INF-7363): a batch's commit
+// passes over known AI model and bot addresses, so it credits people and never a model.
+describe("who a batch's commit can credit", () => {
+  it("passes over AI models and bots, and keeps people", () => {
+    const passedOver = [
+      "noreply@anthropic.com",
+      "cursoragent@cursor.com",
+      "41898282+github-actions[bot]@users.noreply.github.com",
+      "49699333+dependabot[bot]@users.noreply.github.com",
+      "198982749+Copilot@users.noreply.github.com",
+    ];
+    const kept = ["583231+octocat@users.noreply.github.com", "alice@meter.dev"];
+    expect(passedOver.filter(creditable)).toEqual([]);
+    expect(kept.filter(creditable)).toEqual(kept);
   });
 });

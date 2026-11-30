@@ -15,8 +15,8 @@ import { LEFT_OUT_WORDS } from "./combine";
 // Intent: the captain's approved plan for batches of their own, piece 1. Its done-when list
 // asks for the formation rule, a change left out, the merge-way choice from host facts,
 // two changes sent back, a fix ending a hold, an approval withdrawn, restart reconcile and
-// receipts; its rules say a batch of one reads and merges as that change's pull request
-// does, a failed batch holds while later approvals wait, and the host's own reading
+// receipts; its rules say a batch of one reads as that change's pull request does (INF-7343
+// has it merge keeping the commit the batch wrote), a failed batch holds while later approvals wait, and the host's own reading
 // decides what happens next. The project and its host are `batchesHarness.ts`.
 
 const PARSER: BatchChange = {

@@ -10,7 +10,6 @@ import { describe, expect, it, type MockInstance, vi } from "vitest";
 import {
   BATCH_BASE,
   type BatchHostForge,
-  commitId as id,
   METER_DESTINATION,
 } from "../../../tests/helpers/batchHost";
 import { gitRepo } from "../../../tests/helpers/crewHarnessGit";
@@ -707,12 +706,13 @@ describe("the merge of a change that joins a batch", () => {
     (at.forge.batch as NonNullable<BatchHostForge["batch"]>).readiness = "clean";
     await at.pass();
     const commit = at.forge.batchHead;
+    // A batch of one keeps the commit the batch wrote (INF-7343's plan, "Keep as written").
     expect(await at.service.merges.merge(TASK, guard)).toEqual({
       ok: true,
       text: "Merged with batch #31 on GitHub. https://github.com/acme/meter/pull/31",
       line: "Merged with batch #31 on GitHub",
       lineSaid: { m: "mergedWithBatchOn", a: { change: "#31", place: "GitHub" } },
-      receipt: { head: HEAD, sha: id(`merge of ${commit}`) },
+      receipt: { head: HEAD, sha: commit },
     });
     expect(at.heard.settled).toEqual([[TASK]]);
   });

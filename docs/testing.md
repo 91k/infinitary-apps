@@ -774,7 +774,7 @@ This project merges in batches of the person's own (`docs/forge.md`, "Batches of
 A change is a task's pushed branch with no pull request of its own, and each push of that branch runs the change's own check ("A pushed branch").
 The captain's merge click on its merge card puts the approved version in line.
 The app at the captain's home combines the line into one branch, `infinitary-batch/<id>`, one commit per change, and opens it as one pull request with the captain's sign-in ("A batch pull request").
-Once every check of that pull request passed, the app merges it with the same sign-in: by squash when it holds one change and by a rebase merge when it holds several, so `main` gains one commit per change; a batch holding an outside pull request merges with a merge commit, which keeps its author's commits unchanged (`docs/forge.md`, "An outside pull request in a batch").
+Once every check of that pull request passed, the app merges it with the same sign-in by a rebase merge, so `main` gains one commit per change, the one the app wrote with its credit (`docs/forge.md`, "Credit on a batch's commit"); a batch holding an outside pull request merges with a merge commit, which keeps its author's commits unchanged (`docs/forge.md`, "An outside pull request in a batch").
 That merge is a push to `main` like any other, so it starts `main.yml`, and `prompt-budget.yml` and `republish-casks.yml` where their paths select it.
 An outside contributor's pull request merged since the previous batch is on `main` already, so the batch's version holds it and the batch's checks and alpha carry it ("Main's desktop release check").
 The line and its batch are the home's own record, so a batch waits while the app there is closed.

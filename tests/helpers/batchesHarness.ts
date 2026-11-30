@@ -18,7 +18,14 @@ import {
 import { openInMemoryDatabase } from "../../src/core/storage/db";
 import { RepoRegistry } from "../../src/core/workspace/repoRegistry";
 import { seedProject } from "../../src/core/workspace/seedProject";
-import type { BatchChange, BatchMember, MergeWay, MergeWays } from "../../src/shared/batches";
+import type {
+  BatchChange,
+  BatchCredit,
+  BatchMember,
+  CreditPerson,
+  MergeWay,
+  MergeWays,
+} from "../../src/shared/batches";
 import type { Said } from "../../src/shared/i18n/said";
 import type { NamingRule } from "../../src/shared/runbooks";
 import { BUNDLED_NAMING } from "./namingRunbook";
@@ -418,6 +425,10 @@ export function setup(
   const builtOn = new Map<string, string>();
   /** Versions waiting in line whose branch no longer combines with the open batch's version, as `merge-tree` reads it. */
   const clashingOpen = new Set<string>();
+  /** Who wrote a change's own commits, as git reads its branch (combine.test.ts, `changeCredit`). */
+  const credits = new Map<string, BatchCredit>();
+  /** The credited people a change's landed commit no longer names (combine.test.ts, `missingCredit`). */
+  const lostCredit = new Map<string, CreditPerson[]>();
   /** Whether a push leaves the app and never comes back, as when it stops or the network drops. */
   let pushesStop = false;
   const heard = {
@@ -434,6 +445,8 @@ export function setup(
     combinedOn: [] as (readonly string[] | undefined)[],
     excludedHeads: [] as (readonly string[] | undefined)[],
     landedReads: 0,
+    /** The commit the host said each merge wrote, as the credit check was given it (`missingCredit`). */
+    creditMerged: [] as (string | undefined)[],
     /** Each time the open batch's checks reading changed (`BatchesOptions.checksRead`). */
     checksRead: [] as string[],
     /** Each crewmate told to rebuild on the open batch: its task, version and the batch version. */
@@ -563,7 +576,8 @@ export function setup(
           // The commit's date is the combine's, so each combine writes new commits.
           head = id(`${head} ${change.head} ${input.at}`);
           commits.push({ sha: head, title: change.title });
-          members.push({ ...change, commit: head });
+          const credit = credits.get(change.taskId);
+          members.push({ ...change, commit: head, ...(credit ? { credit } : {}) });
         }
         host.carried.set(head, commits);
         return { base, head, members, leftOut, ...(waiting.length ? { waiting } : {}) };
@@ -597,6 +611,17 @@ export function setup(
           ]),
         );
       },
+      creditLost: async (input) => {
+        heard.creditMerged.push(input.merged);
+        return new Map(
+          input.members.flatMap((member) => {
+            const lost = lostCredit.get(member.taskId);
+            return member.credit && input.landed.get(member.taskId) && lost
+              ? [[member.taskId, lost] as const]
+              : [];
+          }),
+        );
+      },
       branchName: () => names.shift() as string,
     });
   let batches = start();
@@ -617,6 +642,8 @@ export function setup(
     unmergedBases,
     carryingBase,
     builtOn,
+    credits,
+    lostCredit,
     /** Pushes from now on never come back, or come back again. */
     stopPushes(stop: boolean) {
       pushesStop = stop;

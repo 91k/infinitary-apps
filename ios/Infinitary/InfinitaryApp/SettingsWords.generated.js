@@ -14615,7 +14615,15 @@ ${events}` : prompt;
       members: array(object({ taskId: string(), head: string() }))
     }).optional()
   });
-  const batchMemberSchema = batchChangeSchema.extend({ commit: string() });
+  const creditPersonSchema = object({ name: string(), email: string() });
+  const batchCreditSchema = object({
+    author: creditPersonSchema,
+    coAuthors: array(creditPersonSchema)
+  });
+  const batchMemberSchema = batchChangeSchema.extend({
+    commit: string(),
+    credit: batchCreditSchema.optional()
+  });
   const batchHoldSchema = object({
     at: number(),
     /** The batch's version the hold is about. */
@@ -14735,7 +14743,13 @@ ${events}` : prompt;
     /** The batch's pull request. */
     number: number().int().positive(),
     url: string().nullable().optional(),
-    at: number()
+    at: number(),
+    /**
+     * The credited people the commit that landed no longer names, as its
+     * author or in a `Co-authored-by` line, such as after a host's squash wrote
+     * its own words; absent when every one is there or it could not be read.
+     */
+    creditMissing: array(creditPersonSchema).optional()
   });
   const batchSendBackSchema = object({
     taskId: string(),

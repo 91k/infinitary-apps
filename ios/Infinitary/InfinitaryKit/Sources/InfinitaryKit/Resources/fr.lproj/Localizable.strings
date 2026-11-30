@@ -1128,6 +1128,7 @@
 "feedAsksFirst" = "demande d’abord";
 "feedBatchBlocked" = "%3$@ : %1$@ a réussi ses vérifications, et %2$@ le retient pour une revue requise ou une autre règle de la branche principale. Il sera fusionné dès que cette règle le laissera passer.";
 "feedBatchBlockedHost" = "%2$@ : %1$@ a réussi ses vérifications, et l’hébergeur du projet le retient pour une revue requise ou une autre règle de la branche principale. Il sera fusionné dès que cette règle le laissera passer.";
+"feedBatchCreditMissing" = "%2$@ : « %3$@ » a été fusionnée, et son commit ne crédite plus %1$@.";
 "feedBatchFixClosed" = "%2$@ : %1$@ reste retenu, car la réparation qu’il attendait a été fermée avant l’approbation de son correctif. Le correctif d’une autre réparation, ou Réessayer, met fin à la retenue.";
 "feedBatchFormedOne" = "%2$@ : une modification approuvée est partie en tant que %1$@.";
 "feedBatchHeldChecks" = "%3$@ : %2$@ est retenu, car ces vérifications ont échoué : %1$@. Les modifications approuvées entre-temps l’attendent.";

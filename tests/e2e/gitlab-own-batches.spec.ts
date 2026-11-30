@@ -41,11 +41,12 @@ const passed = (iid: number) => ({
 /**
  * INF-3759 piece 1, the captain's approved plan for batches of their own
  * "on GitHub (incl. Enterprise) and GitLab": on GitLab the batch is one
- * merge request, "A batch of one reads and merges exactly as that change's
- * pull request does today" (a squash under the change's title), and a
- * batch of several merges without squash so main keeps "one commit per
- * change". A batch whose pipeline failed holds, and Try again in Settings,
- * by keys, combines it again on the same merge request.
+ * merge request, and a batch of several merges without squash so main keeps
+ * "one commit per change". INF-7343's approved plan, the captain's pick
+ * "Keep the batch's commit as written, for every one-change batch": a batch
+ * of one merges without squash too, so GitLab keeps the commit the app
+ * wrote. A batch whose pipeline failed holds, and Try again in Settings, by
+ * keys, combines it again on the same merge request.
  *
  * Real git supplies three crewmates' commits and the app's own combine and
  * push; a disposable GitLab serves a project on batched pull requests,
@@ -59,7 +60,7 @@ const passed = (iid: number) => ({
  * branch's commits and each task's close. Requires desktop Electron and
  * local git; no real sign-in or shared merge request.
  */
-test("approved changes of a GitLab project merge in batches of the captain's own: one squashed, two kept as their own commits after Try again by keys", async () => {
+test("approved changes of a GitLab project merge in batches of the captain's own: one kept as written, two kept as their own commits after Try again by keys", async () => {
   test.setTimeout(5 * 60_000);
   const userDataDir = scratchDir("infinitary-gitlab-own-batches-");
   const repoDir = join(userDataDir, "field-notes");
@@ -166,17 +167,19 @@ test("approved changes of a GitLab project merge in batches of the captain's own
       .toEqual(pair);
     expect(gitlab.merges()).toEqual([]);
 
-    // Its pipeline passes: GitLab squashes it under the change's own title, and its task closes.
+    // Its pipeline passes: GitLab merges it without squash under the change's own title, and its task closes.
     gitlab.setPipelines([passed(1), running(2)]);
     await expect.poll(() => gitlab.merges().length, { timeout: 30_000 }).toBe(1);
-    expect(gitlab.merges()[0]).toMatchObject({ iid: 1, squash: true });
+    expect(gitlab.merges()[0]).toMatchObject({ iid: 1, squash: false });
     expect(gitlab.merges()[0]?.message.split("\n")[0]).toBe(ownBatchTitle("dates"));
     await expect
       .poll(() => saved("dates")?.closedReason ?? null, { timeout: 30_000 })
       .toBe("merged");
+    // Its receipt names the batch's own commit, kept as written under GitLab's merge commit.
+    expect(git("log", "--format=%s", "-1", "main^2")).toBe(ownBatchTitle("dates"));
     expect(saved("dates")?.delivery?.mergeAuthorization).toMatchObject({
       status: "consumed",
-      receipt: { sha: git("rev-parse", "main") },
+      receipt: { sha: git("rev-parse", "main^2") },
     });
 
     // The next batch carries the two that waited: one merge request for both.

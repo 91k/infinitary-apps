@@ -1,4 +1,4 @@
-import { type MergeWay, type MergeWays, mergeWayFor } from "@shared/batches";
+import type { MergeWay, MergeWays } from "@shared/batches";
 import { type Forge, type ForgeChange, ForgeError, type ForgeRuleset } from "./forge";
 
 /**
@@ -27,7 +27,7 @@ export function waysUnderRules(allowed: MergeWays, rules: readonly ForgeRuleset[
  * The merge a merge card's click sends for one change (docs/forge.md, "A
  * requested merge"), read from where the project lives right before it goes
  * out: a squash where the project allows one, otherwise a rebase merge, then
- * a merge commit (`mergeWayFor`). Undefined for a host with no merges of its
+ * a merge commit (`changeMergeWay`). Undefined for a host with no merges of its
  * own to read, such as a plain push to the default branch. Throws a refusal,
  * with nothing sent, naming the project's settings when it allows none.
  */
@@ -36,11 +36,22 @@ export async function wayToSend(
   change: ForgeChange,
 ): Promise<MergeWay | undefined> {
   if (!forge.mergeWays) return undefined;
-  const way = mergeWayFor(await forge.mergeWays(), 1);
+  const way = changeMergeWay(await forge.mergeWays());
   if (way) return way;
   throw new ForgeError(
     "refused",
     `this project's settings${forge.place ? ` on ${forge.place}` : ""} allow none of a squash, a rebase merge or a merge commit, so ${forge.label(change)} was not sent; allow one of them there, then merge again`,
     true,
   );
+}
+
+/**
+ * The merge one change's own pull request takes: a squash first, unlike a
+ * batch of one (`mergeWayFor`), which keeps the commit the app wrote.
+ */
+export function changeMergeWay(ways: MergeWays): MergeWay | undefined {
+  if (ways.squash) return "squash";
+  if (ways.rebase) return "rebase";
+  if (ways.merge) return "merge";
+  return undefined;
 }

@@ -39082,6 +39082,36 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `${project}: ${label} passed its checks, and the project's host holds it for a required review or another rule on the main branch. It merges once that rule lets it through.`;
   }
+  function feedBatchCreditMissing(input2) {
+    const people = input2.people;
+    const project = input2.project;
+    const title = input2.title;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${project}: دُمج «${title}»، لكن إيداعه لم يعد ينسب الفضل إلى ${people}.`;
+      case "de":
+        return `${project}: „${title}“ wurde zusammengeführt, und sein Commit nennt ${people} nicht mehr.`;
+      case "es":
+        return `${project}: «${title}» se fusionó, y su confirmación ya no acredita a ${people}.`;
+      case "fr":
+        return `${project} : « ${title} » a été fusionnée, et son commit ne crédite plus ${people}.`;
+      case "ja":
+        return `${project}：「${title}」をマージしましたが、そのコミットに ${people} のクレジットがありません。`;
+      case "ko":
+        return `${project}: "${title}"이(가) 병합됐지만, 그 커밋에 ${people}의 크레딧이 없어요.`;
+      case "pt-BR":
+        return `${project}: “${title}” foi mesclada, e o commit dela não credita mais ${people}.`;
+      case "zh-Hans":
+        return `${project}：“${title}”已合并，但它的提交不再署名 ${people}。`;
+      case "zh-Hant":
+        return `${project}：「${title}」已合併，但它的提交不再署名 ${people}。`;
+      case "en-XA":
+        return `[${project}: "${title}" ɱéŕĝéð, áñð îţš çöɱɱîţ ñö ļöñĝéŕ çŕéðîţš ${people}. ~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${project}‮: "‬${title}‮" merged, and its commit no longer credits ‬${people}‮.‬`;
+    }
+    return `${project}: "${title}" merged, and its commit no longer credits ${people}.`;
+  }
   function feedBatchFixClosed(input2) {
     const label = input2.label;
     const project = input2.project;
@@ -121480,6 +121510,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     feedAsksFirst,
     feedBatchBlocked,
     feedBatchBlockedHost,
+    feedBatchCreditMissing,
     feedBatchFixClosed,
     feedBatchFormedMany,
     feedBatchFormedOne,
@@ -125348,6 +125379,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "feedAsksFirst": [],
     "feedBatchBlocked": ["label", "place", "project"],
     "feedBatchBlockedHost": ["label", "project"],
+    "feedBatchCreditMissing": ["people", "project", "title"],
     "feedBatchFixClosed": ["label", "project"],
     "feedBatchFormedMany": ["count", "label", "project"],
     "feedBatchFormedOne": ["label", "project"],
@@ -141012,7 +141044,15 @@ ${startersHtml()}`;
       members: array(object({ taskId: string(), head: string() }))
     }).optional()
   });
-  const batchMemberSchema = batchChangeSchema.extend({ commit: string() });
+  const creditPersonSchema = object({ name: string(), email: string() });
+  const batchCreditSchema = object({
+    author: creditPersonSchema,
+    coAuthors: array(creditPersonSchema)
+  });
+  const batchMemberSchema = batchChangeSchema.extend({
+    commit: string(),
+    credit: batchCreditSchema.optional()
+  });
   const batchHoldSchema = object({
     at: number(),
     /** The batch's version the hold is about. */
@@ -141132,7 +141172,13 @@ ${startersHtml()}`;
     /** The batch's pull request. */
     number: number().int().positive(),
     url: string().nullable().optional(),
-    at: number()
+    at: number(),
+    /**
+     * The credited people the commit that landed no longer names, as its
+     * author or in a `Co-authored-by` line, such as after a host's squash wrote
+     * its own words; absent when every one is there or it could not be read.
+     */
+    creditMissing: array(creditPersonSchema).optional()
   });
   const batchSendBackSchema = object({
     taskId: string(),

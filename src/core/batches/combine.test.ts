@@ -899,6 +899,46 @@ describe("each member's own commit on the default branch after its batch merged"
     expect(landed.get("task-parser")).not.toBe(result.members[0]?.commit);
   });
 
+  // The captain's pick on INF-7343's plan, "Keep the batch's commit as written, for every
+  // one-change batch": a batch of one goes in by a rebase merge whose merge commit carries
+  // the change's own title, and the change's receipt still names its rebased commit.
+  it("is the rebased commit, never the merge commit that carries the change's own title", async () => {
+    const at = host();
+    const result = await combine({
+      repoDir: at.home,
+      defaultBranch: "main",
+      changes: [change(at, PARSER)],
+      at: AT,
+    });
+    await pushBatch({
+      repoDir: at.home,
+      branch: "infinitary-batch/7c41",
+      head: result.head,
+      expected: null,
+    });
+    run(at.work, "fetch", "--quiet", "origin");
+    run(at.work, "checkout", "--quiet", "-B", "main", "origin/main");
+    write(at.work, "README.md", "# Meter\n");
+    run(at.work, "add", "-A");
+    run(at.work, "commit", "-m", "docs: add a readme");
+    run(at.work, "checkout", "--quiet", "-B", "rebased", "origin/infinitary-batch/7c41");
+    run(at.work, "rebase", "--quiet", "main");
+    const rebased = run(at.work, "rev-parse", "HEAD");
+    run(at.work, "checkout", "--quiet", "main");
+    run(at.work, "merge", "--quiet", "--no-ff", "-m", PARSER.title, "rebased");
+    run(at.work, "push", "origin", "HEAD:refs/heads/main");
+    const mergeCommit = run(at.work, "rev-parse", "HEAD");
+
+    const landed = await landedCommits({
+      repoDir: at.home,
+      defaultBranch: "main",
+      members: result.members,
+      merged: mergeCommit,
+    });
+
+    expect(landed.get("task-parser")).toBe(rebased);
+  });
+
   it("names no commit when the default branch does not hold the batch", async () => {
     const at = host();
     const result = await pushed(at);

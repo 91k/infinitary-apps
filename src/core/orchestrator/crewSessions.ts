@@ -1041,34 +1041,54 @@ export class CrewSessions {
   /**
    * The lifecycle control plane (interrupt_crewmate, the Firstmate's tool;
    * the shell's abort is a cancel). An interrupt's receipt is a feed line:
-   * the tool that asked for it already said it happened.
+   * the tool that asked for it already said it happened. `approvalEnded`
+   * says this stop is what revoked the kept merge approval.
    */
   async interruptCrewmate(
     taskId: string,
     mode: "interrupt" | "cancel",
     source: InterruptSource = { actor: "firstmate", via: "tool", decision: null },
     closingSentence?: string,
-  ): Promise<void> {
-    if (mode !== "cancel" || !closingSentence) return this.interruptOnce(taskId, mode, source);
+  ): Promise<{ approvalEnded?: true }> {
+    const ended = (revoked: boolean) => (revoked ? { approvalEnded: true as const } : {});
+    if (mode !== "cancel" || !closingSentence)
+      return ended(await this.interruptOnce(taskId, mode, source));
     // The first mate's cancel carries its sentence to the close it brings
     // about, now or when the stopped turn ends (INF-547), keyed by the
     // record the close names.
     const id = this.core.options.tasks.resolve(taskId)?.id ?? taskId;
     this.core.settling.closing.expectClosingSentence(id, closingSentence);
+    let revoked: boolean;
     try {
-      await this.interruptOnce(taskId, mode, source);
+      revoked = await this.interruptOnce(taskId, mode, source);
     } catch (caught) {
       this.core.settling.closing.forgetClosingSentence(id);
       throw caught;
     }
     // With no turn left to end, no later close will take it.
     if (!this.core.tasks.has(id)) this.core.settling.closing.forgetClosingSentence(id);
+    return ended(revoked);
   }
 
+  /** True when this stop or cancel is what revoked the task's kept merge approval. */
   private async interruptOnce(
     taskId: string,
     mode: "interrupt" | "cancel",
     source: InterruptSource,
+  ): Promise<boolean> {
+    let revoked = false;
+    const note = (effect: InterruptEventData["effect"], error?: string) => {
+      if (this.recordInterrupt(taskId, mode, source, effect, error)) revoked = true;
+    };
+    await this.stopOrCancel(taskId, mode, source, note);
+    return revoked;
+  }
+
+  private async stopOrCancel(
+    taskId: string,
+    mode: "interrupt" | "cancel",
+    source: InterruptSource,
+    note: (effect: InterruptEventData["effect"], error?: string) => void,
   ): Promise<void> {
     // A start that runs behind the first mate's answer (INF-3060) has no
     // crewmate to stop until it has run: the stop or cancel waits for it,
@@ -1086,12 +1106,12 @@ export class CrewSessions {
       // Already-closed work must not be relabelled cancelled (a second
       // cancel on a done row, including after a merge).
       if (record.status === "done") {
-        this.recordInterrupt(taskId, mode, source, "already-done");
+        note("already-done");
         return;
       }
       if (TaskService.isResumable(record)) {
         if (mode === "cancel") {
-          this.recordInterrupt(taskId, mode, source, "cancelled-record");
+          note("cancelled-record");
           this.core.settling.closing.closeRecord(record.id, "cancelled", undefined, source.actor);
           this.core.options.broadcastEvent({
             type: "task_finished",
@@ -1104,7 +1124,7 @@ export class CrewSessions {
           // active task's wait (FI3-250), is waiting on.
           void this.core.watch.sweepGates(this.core.now());
         } else {
-          this.recordInterrupt(taskId, mode, source, "no-turn");
+          note("no-turn");
         }
         return;
       }
@@ -1112,21 +1132,21 @@ export class CrewSessions {
     }
     if (mode === "cancel") {
       if (!task.turn.busy) {
-        this.recordInterrupt(taskId, mode, source, "cancelled-idle");
+        note("cancelled-idle");
         this.finish(task, "cancelled");
       } else if (!task.session) {
         task.turn.request("cancel");
-        this.recordInterrupt(taskId, mode, source, "no-turn");
+        note("no-turn");
       } else {
-        this.recordInterrupt(taskId, mode, source, "requested");
+        note("requested");
         const undo = task.turn.request("cancel");
         try {
           await task.session.abort();
-          this.recordInterrupt(taskId, mode, source, "aborted-turn");
+          note("aborted-turn");
         } catch (caught) {
           undo();
           const error = caught instanceof Error ? caught.message : String(caught);
-          this.recordInterrupt(taskId, mode, source, "abort-failed", error);
+          note("abort-failed", error);
           throw caught;
         }
         // An abort asks the turn to stop; it never promises the turn ends.
@@ -1141,21 +1161,21 @@ export class CrewSessions {
     }
     if (task.turn.busy && !task.turn.running) {
       task.turn.request("stop");
-      this.recordInterrupt(taskId, mode, source, "requested");
+      note("requested");
       return;
     }
     if (task.turn.busy) {
       if (!task.session) {
-        this.recordInterrupt(taskId, mode, source, "no-turn");
+        note("no-turn");
         return;
       }
-      this.recordInterrupt(taskId, mode, source, "requested");
+      note("requested");
       const undo = task.turn.request("stop");
       // Read before the abort: the turn it ends may hand its next one in at once.
       const quiet = task.quietLevel > 0;
       try {
         await task.session.abort();
-        this.recordInterrupt(taskId, mode, source, "aborted-turn");
+        note("aborted-turn");
         // A turn stopped after its quiet check counts toward the next quiet
         // wake's account, until the crewmate is at work again (`CrewToolHooks`).
         if (quiet) task.quietStops = (task.quietStops ?? 0) + 1;
@@ -1165,12 +1185,12 @@ export class CrewSessions {
       } catch (caught) {
         undo();
         const error = caught instanceof Error ? caught.message : String(caught);
-        this.recordInterrupt(taskId, mode, source, "abort-failed", error);
+        note("abort-failed", error);
         throw caught;
       }
       return;
     }
-    this.recordInterrupt(taskId, mode, source, "no-turn");
+    note("no-turn");
   }
 
   /** The interrupt request or outcome's timeline event (R2 forward capture). */
@@ -1180,12 +1200,13 @@ export class CrewSessions {
     source: InterruptSource,
     effect: InterruptEventData["effect"],
     error?: string,
-  ): void {
+  ): boolean {
     // An interruption withdraws the captain's kept merge approval (FI3-304:
     // interrupt = revoke); resuming work needs a new click. A move back to
     // the backlog keeps it (INF-2114, the captain's choice): a merge needs no
     // turn, so it goes ahead while the task waits there.
-    if (!source.backlog)
+    const revoked =
+      !source.backlog &&
       this.core.settling.approvals.revokeMergeAuthorization(
         taskId,
         source.actor === "captain"
@@ -1206,6 +1227,7 @@ export class CrewSessions {
     } catch (caught) {
       console.warn("[crew] interrupt capture failed:", caught);
     }
+    return revoked;
   }
 
   finish(task: TaskRuntime, status: "cancelled" | "failed", error?: string): void {

@@ -250,11 +250,12 @@ export type CrewDelegate = {
     message: string,
     response?: import("@shared/crewResponses").AskedResponsePolicy,
   ): Promise<void>;
+  /** Answers `approvalEnded` when the stop ended a kept merge approval that stood before it. */
   interruptCrewmate(
     taskId: string,
     mode: "interrupt" | "cancel",
     closingSentence?: string,
-  ): Promise<void>;
+  ): Promise<{ approvalEnded?: true } | undefined>;
   crewStatus(taskId?: string): CrewStatusEntry[];
   /**
    * Moves a started task to another computer at a safe pause, or cancels
@@ -318,6 +319,13 @@ export type CrewDelegate = {
  * both of its close tools, so its rule reaches a Claude first mate whole.
  * settle_task's says it once; interrupt_crewmate's points there.
  */
+/**
+ * What the first mate hears when its stop ended the captain's kept merge approval (INF-7706
+ * piece B): its words to the crewmate after a stop once said the approval carried on.
+ */
+export const STOP_ENDED_APPROVAL =
+  "This stop ended the kept merge approval: it does not carry on, whatever the checks read next, so never tell the crewmate that it does. Only a new merge card the captain clicks merges the change.";
+
 export const CLOSING_SENTENCE_DESCRIPTION =
   "Required except done answered or carried_on: one plain sentence for the captain on what became of the work and why.";
 
@@ -856,7 +864,7 @@ export function createCrewTools(delegate: CrewDelegate) {
     run: async (params) => {
       const sentence = params.closing_sentence?.trim();
       if (params.mode === "cancel" && !sentence) return { text: closingSentenceMissing("cancel") };
-      await delegate.interruptCrewmate(
+      const done = await delegate.interruptCrewmate(
         params.task_id,
         params.mode,
         ...(params.mode === "cancel" && sentence ? [sentence] : []),
@@ -865,7 +873,7 @@ export function createCrewTools(delegate: CrewDelegate) {
         text:
           params.mode === "cancel"
             ? `Cancelled task ${params.task_id}.`
-            : `Interrupted task ${params.task_id}; it remains steerable.`,
+            : `Interrupted task ${params.task_id}; it remains steerable.${done?.approvalEnded ? ` ${STOP_ENDED_APPROVAL}` : ""}`,
       };
     },
   });

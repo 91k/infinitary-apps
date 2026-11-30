@@ -268,6 +268,48 @@ export type DeliveryFacts =
     } & SentBackFacts)
   | {
       /**
+       * The kept merge approval of the task's change ended while the change
+       * was in its batch, in line or left out (docs/forge.md, "An approval
+       * that ends while its change waits"): the change left the line, and
+       * only a new merge card the captain clicks puts it back. Its crewmate
+       * and the first mate each hear it once per ended approval.
+       */
+      kind: "approval-left-line";
+      lane: "crewmate" | "firstmate";
+      task: { id: string; key: string; title: string };
+      /** The version that left. */
+      head: string;
+      place: "batch" | "line" | "left-out";
+      /** Why the approval ended, as its record words it. */
+      why: string;
+      /** The app's own approval, taken under autonomy, rather than the captain's click. */
+      app?: true;
+      /**
+       * Which approval ended, by its id and generation: the inbox dedupes
+       * identical facts, and a second approval ending at the same version
+       * and place is a new end.
+       */
+      ended: string;
+      /** An outside pull request its review task put in line: the branch is its author's. */
+      outside?: true;
+    }
+  | {
+      /**
+       * A change left out for a clash with an approved change ahead of it,
+       * which has now merged with its batch, while no merge approval covers
+       * the left-out change (docs/forge.md, "An approval that ends while its
+       * change waits"): its crewmate brings it up to date and asks again.
+       */
+      kind: "batch-clash-merged";
+      /** The left-out version. */
+      head: string;
+      /** The change ahead it clashed with, by task key and title. */
+      ahead: { task: string; title: string };
+      /** An outside pull request its review task put in line: the branch is its author's. */
+      outside?: true;
+    }
+  | {
+      /**
        * A held batch's early run with its declared fix failed before the fix
        * was approved (docs/forge.md, "A held batch"): the fix's own crewmate,
        * and the batch's repair where that is another task, hear it once.
@@ -429,6 +471,39 @@ function renderBatchSentBack(facts: Extract<WakeFacts, { kind: "batch-sent-back"
   const reason = facts.reason.trim();
   const ended = /[.!?]["')]?$/.test(reason) ? reason : `${reason}.`;
   return `Your change at ${facts.head} ${BATCH_SENT_BACK_WORDS.opening}${facts.change ? `, ${facts.change},` : ""} with this reason: ${ended}${before}${failed}${never} The other changes of that batch go on without it.${reproof}${next}`;
+}
+
+// i18n-exempt: served to the crew inside a wake, never shown to a person
+const LEFT_LINE_PLACE = {
+  batch: "in its batch",
+  line: "in line for the next batch",
+  "left-out": "left out of its batch",
+} as const;
+
+/** What the crewmate and the first mate each hear when an approval ends while its change waits. */
+function renderApprovalLeftLine(facts: Extract<WakeFacts, { kind: "approval-left-line" }>): string {
+  const why = facts.why.trim().replace(/[.]+$/, "");
+  // i18n-exempt: served to the crew, never shown to a person
+  const whose = facts.app ? "The app's" : "The captain's";
+  // i18n-exempt: served to the crew, never shown to a person (docs/i18n.md, "What stays English")
+  const left = `was ${LEFT_LINE_PLACE[facts.place]}, and it left the line: no batch carries it, and nothing puts it back on its own.`;
+  if (facts.lane === "firstmate")
+    // i18n-exempt: served to the first mate, never shown to a person
+    return `[fm-op] ${whose} kept merge approval of task ${facts.task.key || facts.task.id} "${facts.task.title}" ended: ${why}. Its change at ${facts.head} ${left} The ended approval does not carry on, whatever its checks read next: never tell its crewmate that it does, or that its change still waits for a batch. Its crewmate heard this too; only a new merge card the captain clicks puts the change back in line.`;
+  if (facts.outside)
+    // i18n-exempt: served to the crewmate, never shown to a person
+    return `${whose} merge approval of the outside pull request you review ended: ${why}. Its version at ${facts.head} ${left} The ended approval does not carry on, even once its checks pass, and an update declared with check_change conflictRepair keeps nothing. Read the pull request again with check_change pull and put up a new merge card naming that review: the captain's click puts the version it approves back in line for the next batch.`;
+  // i18n-exempt: served to the crewmate, never shown to a person
+  return `${whose} merge approval of your change ended: ${why}. Your change at ${facts.head} ${left} The ended approval does not carry on, even once your checks pass, and a repair declared with check_change conflictRepair keeps nothing. Finish your work, drive the checks green and put up a new merge card with show_merge_card: the captain's click puts the version it approves back in line for the next batch.`;
+}
+
+/** A left-out change whose clash merged, with no approval to run its kept merge: its crewmate asks again. */
+function renderBatchClashMerged(facts: Extract<WakeFacts, { kind: "batch-clash-merged" }>): string {
+  if (facts.outside)
+    // i18n-exempt: served to the crewmate, never shown to a person
+    return `${facts.ahead.task} "${facts.ahead.title}", the approved change the outside pull request you review clashed with at ${facts.head} in its batch, merged into the default branch, so that pull request can be brought up to date now. No merge approval covers it, so nothing puts it back in line on its own: bring it up to date on its author's branch where they allow edits, or ask its author to, then read it again with check_change pull and put up a new merge card naming that review. The captain's click puts it in line for the next batch.`;
+  // i18n-exempt: served to the crewmate, never shown to a person
+  return `${facts.ahead.task} "${facts.ahead.title}", the approved change your change at ${facts.head} clashed with in its batch, merged into the default branch, so your change can be brought up to date now. No merge approval covers your change, so nothing puts it back in line on its own: bring only your own commits onto the default branch, resolve the clash, run your validation again, push and confirm its story, then put up a new merge card with show_merge_card. The captain's click puts it in line for the next batch.`;
 }
 
 /**
@@ -1054,6 +1129,8 @@ export const DELIVERY_WORDS: KindWords<DeliveryFacts> = {
   "batch-sent-back": (facts) => renderBatchSentBack(facts),
   "batch-rebuild": (facts) => renderBatchRebuild(facts),
   "batch-trial-failed": (facts) => renderBatchTrialFailed(facts),
+  "approval-left-line": (facts) => renderApprovalLeftLine(facts),
+  "batch-clash-merged": (facts) => renderBatchClashMerged(facts),
   "merge-card-behind": (facts) => renderMergeCardBehind(facts),
   "run-watch": (facts) => renderRunWatch(facts),
   "checks-settled": (facts) =>

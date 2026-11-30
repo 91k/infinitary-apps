@@ -141,14 +141,17 @@ export type CorrectionWakeKind =
 
 /**
  * Batches of your own have their own byte-exact cases: the hold the first
- * mate hears, a crewmate's send-back, and the steer that its approved change
- * waits in a line (the batch line or the host's merge queue).
+ * mate hears, a crewmate's send-back, the steer that its approved change
+ * waits in a line (the batch line or the host's merge queue), and the notices
+ * that an ended approval took a change out of that line.
  */
 export type OwnBatchWakeKind =
   | "batch-held"
   | "batch-sent-back"
   | "batch-rebuild"
   | "batch-trial-failed"
+  | "approval-left-line"
+  | "batch-clash-merged"
   | "merge-line";
 
 /** A card button the app could not carry out has its own byte-exact cases (INF-4072). */

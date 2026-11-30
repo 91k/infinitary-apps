@@ -233,7 +233,7 @@ export function buildFirstmateTools(host: FirstmateToolHost) {
     interruptCrewmate: async (taskId, mode, closingSentence) => {
       // About the task even when refused; its work once it takes effect.
       host.asks.attach(taskId, "interrupt_crewmate", undefined, "tie");
-      await supervisor.sessions.interruptCrewmate(
+      const done = await supervisor.sessions.interruptCrewmate(
         taskId,
         mode,
         {
@@ -251,6 +251,7 @@ export function buildFirstmateTools(host: FirstmateToolHost) {
         tool: "interrupt_crewmate",
         ref: taskId,
       });
+      return done;
     },
     crewStatus: (taskId) => supervisor.facts.crewStatus(taskId),
     moveTask: async (taskId, computer, keep, leaveBehind) => {

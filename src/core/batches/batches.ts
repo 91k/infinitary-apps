@@ -68,13 +68,16 @@ import {
   combined,
   declarationsOf,
   declared,
+  type EndedClash,
   enqueue,
   fixWaits,
   forms,
   heldVersions,
   hold,
+  type LinePlace,
   merged,
   nextBatchAt,
+  placeOf,
   pruned,
   rebuildStands,
   release,
@@ -183,6 +186,21 @@ export type BatchesOptions = {
    * its crewmate hears why, to ask for fresh approval at the new address.
    */
   addressMoved: (change: BatchChange, reason: string) => void;
+  /**
+   * A task's change is leaving the line, its open batch or its left-out
+   * place because no approval covers it any more (`place`, read before it
+   * leaves): the owner tells its crewmate and the first mate once when the
+   * approval ended, and nothing when a newer approval stands. Absent,
+   * nobody hears it.
+   */
+  leftLine?: (left: LinePlace) => void;
+  /**
+   * A left-out change's clash with a change ahead ended because that change
+   * merged with its batch, and no rebuild it was told stands: the owner
+   * wakes its crewmate to bring it up to date when no approval runs its
+   * kept merge. Absent, nobody hears it.
+   */
+  clashMerged?: (ended: EndedClash) => void;
   /**
    * A change that clashes (`reason`), and its crewmate rebuilds it now: on
    * the open batch's version when it clashes with that batch, left out of
@@ -365,12 +383,28 @@ export class Batches {
     void this.pass(repoId);
   }
 
-  /** A task's approval ended, or the task closed: its change leaves the line and the batch. */
-  async withdraw(repoId: string, taskId: string): Promise<void> {
+  /**
+   * A task's approval ended, or the task closed: its change leaves the line
+   * and the batch. `only` names the change the ended approval covered, read
+   * in the same write that withdraws it, so another change of the task in
+   * its place stays.
+   */
+  async withdraw(
+    repoId: string,
+    taskId: string,
+    only?: (place: LinePlace) => boolean,
+  ): Promise<void> {
+    let left: LinePlace | undefined;
     const changed = await this.write(repoId, (record) => {
+      left = placeOf(record, taskId);
+      if (only && (!left || !only(left))) {
+        left = undefined;
+        return record;
+      }
       const next = withdraw(record, taskId);
       return JSON.stringify(next) === JSON.stringify(record) ? record : next;
     });
+    if (left) this.options.leftLine?.(left);
     if (changed) void this.pass(repoId);
   }
 
@@ -721,7 +755,9 @@ export class Batches {
     for (const entry of [...record.line, ...(record.open?.members ?? [])]) {
       const approved = this.options.approved(entry.taskId, entry.head, repo);
       if (approved === true) continue;
+      const left = placeOf(next, entry.taskId);
       next = withdraw(next, entry.taskId);
+      if (left && approved === false) this.options.leftLine?.(left);
       if (approved === "former-address") {
         const reason =
           "its approval belongs to the project's former address; confirm the change at the approved address and request fresh approval";
@@ -749,6 +785,7 @@ export class Batches {
         entry.taskId,
         entry.how === "merged" ? BATCH_WORDS.clashMerged : BATCH_WORDS.clashLeft,
       );
+      if (entry.how === "merged") this.options.clashMerged?.(entry);
     }
     // One whose rebuild stands since that batch merged keeps waiting for its rebuilt version.
     const read = ended.filter((entry) => !(entry.how === "merged" && entry.rebuilt));

@@ -288,6 +288,33 @@ export function withdraw(record: BatchRecord, taskId: string): BatchRecord {
 }
 
 /**
+ * Where a task's change stands before it leaves the line: in the open batch,
+ * in line, or left out. `number` and `fork` name its pull request wherever
+ * the record keeps them; a left-out record saved by an older build keeps
+ * neither.
+ */
+export type LinePlace = {
+  taskId: string;
+  head: string;
+  place: "batch" | "line" | "left-out";
+  number?: number;
+  fork?: string;
+};
+
+/** The task's place in the line or open batch at any version; undefined when it holds none. */
+export function placeOf(record: BatchRecord, taskId: string): LinePlace | undefined {
+  const mine = (entry: { taskId: string }) => entry.taskId === taskId;
+  const named = ({ number, fork }: Pick<BatchChange, "number" | "fork">) =>
+    number === undefined ? {} : { number, ...(fork ? { fork } : {}) };
+  const member = record.open?.members.find(mine);
+  if (member) return { taskId, head: member.head, place: "batch", ...named(member) };
+  const waiting = record.line.find(mine);
+  if (waiting) return { taskId, head: waiting.head, place: "line", ...named(waiting) };
+  const left = record.leftOut.findLast(mine);
+  return left ? { taskId, head: left.head, place: "left-out", ...named(left) } : undefined;
+}
+
+/**
  * A change's story was confirmed on its pushed branch at `head`. The version
  * already in line or in the open batch keeps its place and takes the story's
  * title and words; an open batch whose member's words changed combines again
@@ -632,6 +659,8 @@ export function combined(
         head: entry.change.head,
         reason: entry.reason,
         at: batch.at,
+        ...(entry.change.number !== undefined ? { number: entry.change.number } : {}),
+        ...(entry.change.fork ? { fork: entry.change.fork } : {}),
         ...(entry.ahead ? { ahead: entry.ahead } : {}),
         ...(entry.alone ? { alone: true as const } : {}),
       })),

@@ -309,6 +309,13 @@ export const batchLeftOutSchema = z.object({
    * kept approval merges it alone (docs/forge.md, "An outside pull request in a batch").
    */
   alone: z.literal(true).optional(),
+  /**
+   * The left-out change's own pull request and, for an outside one, its
+   * source repository (`BatchChange.number`, `BatchChange.fork`): an ended
+   * approval takes the record away only when it names the same pull request.
+   */
+  number: z.number().int().positive().optional(),
+  fork: z.string().optional(),
 });
 export type BatchLeftOut = z.infer<typeof batchLeftOutSchema>;
 

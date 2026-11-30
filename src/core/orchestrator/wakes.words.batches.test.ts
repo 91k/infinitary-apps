@@ -4,7 +4,8 @@
  * the send-back a change's own crewmate hears (docs/forge.md, "Batches of your own"),
  * the one steer telling a crewmate its approved change waits in a line, and the
  * one telling it to rebuild on the open batch's version (docs/forge.md, "A change
- * rebuilt on an open batch").
+ * rebuilt on an open batch"), and the notices that an ended approval took a change
+ * out of the line (docs/forge.md, "An approval that ends while its change waits").
  */
 import {
   type OwnBatchWakeKind,
@@ -261,6 +262,109 @@ const CASES: WordsCases<OwnBatchWakeKind> = {
       },
       words:
         "MTR-14's declared fix at 7c3e9a1f5b2d8c4a0e6f1b9d3a7c5e2f8b4d0a6c ran in its held batch #31 (https://github.com/acme/meter/pull/31) before approval, and the batch's checks at 9a1e4c7b2d8f0a3e6c5b1d9f7a2e4c8b0d6f3a1e, its held version 5f0c2a9e41b7d3c8a6e2f9b0d4c1a7e3b8f6d2c0 plus the fix, failed: unit-tests. The batch stays held at 5f0c2a9e41b7d3c8a6e2f9b0d4c1a7e3b8f6d2c0, and nothing merged. MTR-14's crewmate repairs the fix in a new version on 5f0c2a9e41b7d3c8a6e2f9b0d4c1a7e3b8f6d2c0; account for these failures as the batch-repair skill says if they change your answer to the hold. An approval of 7c3e9a1f5b2d8c4a0e6f1b9d3a7c5e2f8b4d0a6c leaves the batch held.",
+    },
+  ],
+  "approval-left-line": [
+    {
+      // INF-7706 piece B: a stop ended the approval of a change left out of its batch (INF-7453).
+      name: "the crewmate of a left-out change the first mate stopped",
+      wake: {
+        facts: {
+          kind: "approval-left-line",
+          lane: "crewmate",
+          task: { id: "t-4f2a", key: "MTR-14", title: "fix(meter): read the reset date" },
+          head: "3c7e9a1f5b2d8c4a0e6f1b9d3a7c5e2f8b4d0a6c",
+          place: "left-out",
+          why: "the first mate interrupted the crewmate",
+          ended: "ma-7c1e:2",
+        },
+      },
+      words:
+        "The captain's merge approval of your change ended: the first mate interrupted the crewmate. Your change at 3c7e9a1f5b2d8c4a0e6f1b9d3a7c5e2f8b4d0a6c was left out of its batch, and it left the line: no batch carries it, and nothing puts it back on its own. The ended approval does not carry on, even once your checks pass, and a repair declared with check_change conflictRepair keeps nothing. Finish your work, drive the checks green and put up a new merge card with show_merge_card: the captain's click puts the version it approves back in line for the next batch.",
+    },
+    {
+      // INF-7706 piece B: the first mate hears the same end, and never to say it carries on.
+      name: "the first mate, for the same stop",
+      wake: {
+        facts: {
+          kind: "approval-left-line",
+          lane: "firstmate",
+          task: { id: "t-4f2a", key: "MTR-14", title: "fix(meter): read the reset date" },
+          head: "3c7e9a1f5b2d8c4a0e6f1b9d3a7c5e2f8b4d0a6c",
+          place: "left-out",
+          why: "the first mate interrupted the crewmate",
+          ended: "ma-7c1e:2",
+        },
+      },
+      words:
+        '[fm-op] The captain\'s kept merge approval of task MTR-14 "fix(meter): read the reset date" ended: the first mate interrupted the crewmate. Its change at 3c7e9a1f5b2d8c4a0e6f1b9d3a7c5e2f8b4d0a6c was left out of its batch, and it left the line: no batch carries it, and nothing puts it back on its own. The ended approval does not carry on, whatever its checks read next: never tell its crewmate that it does, or that its change still waits for a batch. Its crewmate heard this too; only a new merge card the captain clicks puts the change back in line.',
+    },
+    {
+      // INF-7706 piece B: the app's own approval under autonomy ends the same way for a change in line.
+      name: "the crewmate of a change in line whose task stopped merging on its own",
+      wake: {
+        facts: {
+          kind: "approval-left-line",
+          lane: "crewmate",
+          task: { id: "t-4f2a", key: "MTR-14", title: "fix(meter): read the reset date" },
+          head: "3c7e9a1f5b2d8c4a0e6f1b9d3a7c5e2f8b4d0a6c",
+          place: "line",
+          why: "this task no longer merges on its own",
+          app: true,
+          ended: "ma-7c1e:3",
+        },
+      },
+      words:
+        "The app's merge approval of your change ended: this task no longer merges on its own. Your change at 3c7e9a1f5b2d8c4a0e6f1b9d3a7c5e2f8b4d0a6c was in line for the next batch, and it left the line: no batch carries it, and nothing puts it back on its own. The ended approval does not carry on, even once your checks pass, and a repair declared with check_change conflictRepair keeps nothing. Finish your work, drive the checks green and put up a new merge card with show_merge_card: the captain's click puts the version it approves back in line for the next batch.",
+    },
+    {
+      // Review finding on INF-7706 piece B: an outside pull request's review crewmate reads it
+      // again and names the review; the branch is its author's, not the crew's.
+      name: "the review crewmate of a left-out outside pull request the first mate stopped",
+      wake: {
+        facts: {
+          kind: "approval-left-line",
+          lane: "crewmate",
+          task: { id: "t-4f2a", key: "MTR-14", title: "feat(report): add a total row" },
+          head: "3c7e9a1f5b2d8c4a0e6f1b9d3a7c5e2f8b4d0a6c",
+          place: "left-out",
+          why: "the first mate interrupted the crewmate",
+          ended: "ma-7c1e:2",
+          outside: true,
+        },
+      },
+      words:
+        "The captain's merge approval of the outside pull request you review ended: the first mate interrupted the crewmate. Its version at 3c7e9a1f5b2d8c4a0e6f1b9d3a7c5e2f8b4d0a6c was left out of its batch, and it left the line: no batch carries it, and nothing puts it back on its own. The ended approval does not carry on, even once its checks pass, and an update declared with check_change conflictRepair keeps nothing. Read the pull request again with check_change pull and put up a new merge card naming that review: the captain's click puts the version it approves back in line for the next batch.",
+    },
+  ],
+  "batch-clash-merged": [
+    {
+      // INF-7706 piece B: the change ahead merged while no approval covered the left-out change.
+      name: "a left-out change with no approval whose clash merged",
+      wake: {
+        facts: {
+          kind: "batch-clash-merged",
+          head: "3c7e9a1f5b2d8c4a0e6f1b9d3a7c5e2f8b4d0a6c",
+          ahead: { task: "MTR-12", title: "feat(meter): show the weekly window" },
+        },
+      },
+      words:
+        'MTR-12 "feat(meter): show the weekly window", the approved change your change at 3c7e9a1f5b2d8c4a0e6f1b9d3a7c5e2f8b4d0a6c clashed with in its batch, merged into the default branch, so your change can be brought up to date now. No merge approval covers your change, so nothing puts it back in line on its own: bring only your own commits onto the default branch, resolve the clash, run your validation again, push and confirm its story, then put up a new merge card with show_merge_card. The captain\'s click puts it in line for the next batch.',
+    },
+    {
+      // Review finding on INF-7706 piece B: the outside pull request is brought up to date on its
+      // author's branch, never with the crew's own commits.
+      name: "a left-out outside pull request with no approval whose clash merged",
+      wake: {
+        facts: {
+          kind: "batch-clash-merged",
+          head: "3c7e9a1f5b2d8c4a0e6f1b9d3a7c5e2f8b4d0a6c",
+          ahead: { task: "MTR-12", title: "feat(meter): show the weekly window" },
+          outside: true,
+        },
+      },
+      words:
+        "MTR-12 \"feat(meter): show the weekly window\", the approved change the outside pull request you review clashed with at 3c7e9a1f5b2d8c4a0e6f1b9d3a7c5e2f8b4d0a6c in its batch, merged into the default branch, so that pull request can be brought up to date now. No merge approval covers it, so nothing puts it back in line on its own: bring it up to date on its author's branch where they allow edits, or ask its author to, then read it again with check_change pull and put up a new merge card naming that review. The captain's click puts it in line for the next batch.",
     },
   ],
   "merge-line": [

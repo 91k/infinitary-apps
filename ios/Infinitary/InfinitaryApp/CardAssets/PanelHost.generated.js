@@ -138909,7 +138909,14 @@ ${FRAME_KEYBOARD_SCRIPT}
      * merge commits: no batch carries it, so it has no batch check, and its
      * kept approval merges it alone (docs/forge.md, "An outside pull request in a batch").
      */
-    alone: literal(true).optional()
+    alone: literal(true).optional(),
+    /**
+     * The left-out change's own pull request and, for an outside one, its
+     * source repository (`BatchChange.number`, `BatchChange.fork`): an ended
+     * approval takes the record away only when it names the same pull request.
+     */
+    number: number().int().positive().optional(),
+    fork: string().optional()
   });
   const mergeWaysSchema = object({
     squash: boolean(),

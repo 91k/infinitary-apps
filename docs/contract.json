@@ -3386,6 +3386,14 @@
                       "alone": {
                         "type": "boolean",
                         "const": true
+                      },
+                      "number": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "fork": {
+                        "type": "string"
                       }
                     },
                     "required": [
@@ -4739,6 +4747,14 @@
                         "alone": {
                           "type": "boolean",
                           "const": true
+                        },
+                        "number": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "fork": {
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -6440,6 +6456,14 @@
                     "alone": {
                       "type": "boolean",
                       "const": true
+                    },
+                    "number": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "fork": {
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -13915,6 +13939,14 @@
                     "alone": {
                       "type": "boolean",
                       "const": true
+                    },
+                    "number": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "fork": {
+                      "type": "string"
                     }
                   },
                   "required": [

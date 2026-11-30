@@ -6,7 +6,7 @@ import type { NamingRule } from "@shared/runbooks";
 import { Batches, type BatchesOptions } from "../batches/batches";
 import { forgeLocationOf, type WorkflowRun } from "../forge";
 import type { InboxStore } from "../storage/inboxStore";
-import type { MergeAuthorization } from "../storage/taskRecords";
+import type { MergeAuthorization, TaskRecord } from "../storage/taskRecords";
 import { TaskGraph } from "../tasks/taskGraph";
 import { TaskService } from "../tasks/taskService";
 import type { ChangeChecks } from "./changeChecks";
@@ -73,7 +73,7 @@ export function createOwnBatches(owners: {
   ticker: Pick<Ticker, "now" | "register">;
   tasks: TaskService;
   presentations: Pick<ChangePresentations, "batchRegion">;
-  inbox: Pick<InboxStore, "enqueue">;
+  inbox: Pick<InboxStore, "enqueue" | "enqueueWake">;
   /** Owners built after this one, read when a callback runs. */
   late: () => {
     checks: Pick<ChangeChecks, "declaredAbsent">;
@@ -97,20 +97,20 @@ export function createOwnBatches(owners: {
 }): Batches {
   const { tasks, forgeFor } = owners;
   // The standing approval, or one queued behind it, that covers this version of the task's own branch.
+  // A saved-story card's approval names the review only by its pull request, as selectCovered reads it.
+  const reviewOf = (record: TaskRecord, entry: MergeAuthorization) =>
+    entry.review ??
+    taskPull(record, tasks.changesFor(record.id), entry.target.prNumber, {
+      repoId: entry.target.repoId,
+      branch: entry.target.branch,
+    })?.review;
   const approval = (taskId: string, head: string) => {
     const record = tasks.get(taskId);
     const top = standingAuthorization(record?.delivery);
     if (!record || TaskService.isClosed(record) || !top) return undefined;
-    // A reviewed outside pull request joins only where its review read that it does. A
-    // saved-story card's approval names the review only by its pull request, as selectCovered reads it.
-    const reviewOf = (entry: MergeAuthorization) =>
-      entry.review ??
-      taskPull(record, tasks.changesFor(taskId), entry.target.prNumber, {
-        repoId: entry.target.repoId,
-        branch: entry.target.branch,
-      })?.review;
+    // A reviewed outside pull request joins only where its review read that it does.
     return [top, ...(top.queued ?? [])].find((entry) => {
-      const review = reviewOf(entry);
+      const review = reviewOf(record, entry);
       return (
         (review ? review.batch === true : entry.target.branch === record.branch) &&
         candidateHead(entry) === head
@@ -252,6 +252,56 @@ export function createOwnBatches(owners: {
       }
       owners.inbox.enqueue(change.taskId, {
         facts: { kind: "batch-sent-back", head: change.head, reason },
+      });
+    },
+    leftLine: ({ taskId, head, place }) => {
+      const record = tasks.get(taskId);
+      // A newer approval, or one held for the captain's guidance, still stands: nothing ended.
+      if (!record || TaskService.isClosed(record) || standingAuthorization(record.delivery)) return;
+      // A new merge card or click supersedes an approval, and a merge spends one: neither ended it.
+      const ended = record.delivery?.mergeAuthorization;
+      if (ended?.status !== "revoked" && ended?.status !== "invalidated") return;
+      const facts = {
+        kind: "approval-left-line" as const,
+        task: { id: taskId, key: record.key, title: record.title },
+        head,
+        place,
+        // i18n-exempt: served to the crew inside a wake, never shown to a person
+        why: ended.reason ?? "it no longer stands",
+        ...(ended.issuer === "autonomy" ? { app: true as const } : {}),
+        ended: `${ended.id}:${ended.generation}`,
+        ...(reviewOf(record, ended) ? { outside: true as const } : {}),
+      };
+      // Once per ended approval and lane: a later pass that withdraws it again tells no one.
+      const once = `approval-left-line:${facts.ended}`;
+      owners.inbox.enqueueWake(
+        taskId,
+        { facts: { ...facts, lane: "crewmate" }, once: `${once}:crewmate` },
+        "agent",
+        taskId,
+      );
+      owners
+        .firstmate()
+        ?.notifyOp(
+          { facts: { ...facts, lane: "firstmate" }, once: `${once}:firstmate` },
+          "agent",
+          taskId,
+        );
+    },
+    clashMerged: ({ taskId, head, ahead }) => {
+      const record = tasks.get(taskId);
+      // A standing approval runs the change's kept merge, which reads its place and says what follows.
+      if (!record || TaskService.isClosed(record) || standingAuthorization(record.delivery)) return;
+      const before = tasks.get(ahead);
+      // The approval that put it in line, ended now, says whose branch the change is.
+      const last = record.delivery?.mergeAuthorization;
+      owners.inbox.enqueue(taskId, {
+        facts: {
+          kind: "batch-clash-merged",
+          head,
+          ahead: { task: before?.key || ahead, title: before?.title ?? "" },
+          ...(last && reviewOf(record, last) ? { outside: true as const } : {}),
+        },
       });
     },
     trialFailed: ({ repo, open, trial }) => {

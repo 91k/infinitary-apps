@@ -206,6 +206,57 @@ const CONTRACT_DEPENDENCIES: ReadonlyArray<{
       path === "src/core/forge/index.ts" || path === "src/core/orchestrator/publicationRepo.ts",
     readers: ["tests/gitlabMergeReview.test.ts"],
   },
+  // INF-7820's weekly audit, the captain's pick "Four reach rows": each row
+  // below is a change that passed its branch check and failed the merge batch
+  // on a test that reads the changed file through another file.
+  //
+  // The workflow tests read every workflow's job names through
+  // tests/helpers/ciJobNames.ts: a renamed job failed cut-stop.test.ts.
+  {
+    owns: (path) => /^\.github\/workflows\/[^/]+\.ya?ml$/.test(path),
+    readers: [
+      "tests/batch-pull.test.ts",
+      "tests/ci-job-names.test.ts",
+      "tests/cut-stop.test.ts",
+      "tests/installer-reuse.test.ts",
+      "tests/journey-budget.test.ts",
+      "tests/phone-order.test.ts",
+      "tests/release-workflows-main-check.test.ts",
+      "tests/release-workflows-verification.test.ts",
+    ],
+  },
+  // The settings and thread migrations open their database through db.ts,
+  // which runs the migrations and builds the query indexes: a new migration
+  // failed them twice.
+  {
+    owns: (path) =>
+      path === "src/core/storage/migrations.ts" || path === "src/core/storage/queryIndexes.ts",
+    readers: [
+      "src/core/storage/cardThreadMigrations.test.ts",
+      "src/core/storage/settingsMigrations.test.ts",
+    ],
+  },
+  // The first mate's turns read the card rules it is served, which its
+  // prompt takes from the card contract through the served resources.
+  {
+    owns: (path) => path === "src/core/prompts/cardContract.ts",
+    readers: ["src/core/orchestrator/firstmateAgent.turns.test.ts"],
+  },
+  // These four tests pin the exact arguments a card reply passes to the first
+  // mate, through the supervisor's harness: a new project filter argument
+  // failed all four.
+  {
+    owns: (path) =>
+      /^src\/core\/orchestrator\/(cardActions|crewSupervisorOptions|firstmateAgent|firstmateContext|projectFilter)\.ts$/.test(
+        path,
+      ),
+    readers: [
+      "src/core/orchestrator/cardActions.settle.test.ts",
+      "src/core/orchestrator/cardAnnotations.test.ts",
+      "src/core/orchestrator/idleLadder.test.ts",
+      "src/core/orchestrator/starts.queued.test.ts",
+    ],
+  },
 ];
 
 /**

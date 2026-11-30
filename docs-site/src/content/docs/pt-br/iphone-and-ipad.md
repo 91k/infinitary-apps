@@ -1,5 +1,5 @@
 ---
-source: da19b10c457c3ff5
+source: 178b915998d87e85
 title: iPhone e iPad
 description: Peça um convite privado do TestFlight para o Infinitary no iPhone e no iPad e depois conecte-se ao seu computador para ler cartões e enviar mensagens.
 ---
@@ -30,6 +30,14 @@ Se a câmera não tiver permissão, cole o link no lugar.
 
 Seu celular e seu computador precisam estar na mesma rede: o mesmo Wi-Fi, ou a mesma rede privada quando você está fora.
 Conecte-se só ao seu próprio computador.
+
+## Conhecer um exemplo {#look-around-a-sample}
+
+Se você ainda não tem um computador para se conectar, toque em **Conhecer um exemplo** abaixo das três formas de entrar.
+Ele abre um computador inventado com alguns cartões, tarefas e Atividade, para você responder a um cartão e enviar uma mensagem.
+Tudo fica no seu celular, e uma mensagem recebe uma resposta dizendo isso.
+Para voltar, toque em **Sair do exemplo** abaixo da barra superior, ou em Ajustes → **Seu computador**.
+A primeira tela também tem o link **Baixe o Infinitary para o seu computador**, porque o app funciona com o Infinitary no seu computador.
 
 ## Mais de um computador {#more-than-one-computer}
 

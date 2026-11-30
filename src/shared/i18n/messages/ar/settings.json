@@ -1422,6 +1422,7 @@
   "settingsSharingInstallIdNote": "معرّف التثبيت عشوائي، لا يرتبط بأي شيء عنك أو عن {place}، ويُستبدل بمعرّف جديد كلما أُوقف التشخيص ثم شُغّل من جديد.",
   "settingsSharingNoInstallId": "لا يوجد ما دام التشخيص متوقفًا",
   "settingsSharingNoRecords": "لا توجد سجلات قرارات بعد.",
+  "settingsSharingPrivacyPolicy": "سياسة الخصوصية",
   "settingsSharingReading": "جارٍ القراءة...",
   "settingsSharingRecordsWaiting": "سجلات القرارات بانتظار الإرسال",
   "settingsSharingRecordsWaitingNewest": "سجلات القرارات بانتظار الإرسال (أحدث {shown} من {total})",

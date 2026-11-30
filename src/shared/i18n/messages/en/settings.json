@@ -1302,6 +1302,7 @@
   "settingsSharingInstallIdNote": "The install ID is random, tied to nothing about you or {place}, and replaced with a new one whenever Diagnostics is turned off and back on.",
   "settingsSharingNoInstallId": "none while Diagnostics is off",
   "settingsSharingNoRecords": "No decision records yet.",
+  "settingsSharingPrivacyPolicy": "Privacy policy",
   "settingsSharingReading": "Reading...",
   "settingsSharingRecordsWaiting": "Decision records waiting to send",
   "settingsSharingRecordsWaitingNewest": "Decision records waiting to send (newest {shown} of {total})",

@@ -141,6 +141,8 @@ const GROUPS: { parts: readonly string[]; files: readonly string[] }[] = [
   ] },
   // INF-5608's plan, piece 2: the cards-carried part's card on the test home.
   { parts: ["cards-carried"], files: ["tests/helpers/phoneCarried.ts"] },
+  // The made-up computer the first screen offers, which only the sample part opens.
+  { parts: ["sample"], files: ["ios/Infinitary/InfinitaryKit/Sources/InfinitaryKit/PhoneSample.swift"] },
   // INF-2820 pieces 2 and 3: the project-filter parts' three projects on the test home, and south-pier's later cards.
   { parts: ["project-filter", "project-filter-cards"], files: ["tests/helpers/phoneProjectFilter.ts"] },
   // INF-7282's plan: the cards-secret-bring part's brings on the test home, and the rest part's Secrets approvals
@@ -239,8 +241,8 @@ const GROUPS: { parts: readonly string[]; files: readonly string[] }[] = [
   ] },
   // INF-4207 piece 9: Take over on Settings' Your computer page, the link to a computer that keeps a copy and the test
   // home's computer that keeps a copy beside it; join-activity draws the page out of reach, without a copy kept.
-  // INF-5265: the homes part lists the other kept computers on it and adds one.
-  { parts: [...family("take"), ...family("join"), ...family("homes")], files: [
+  // INF-5265: the homes part lists the other kept computers on it and adds one; the sample part leaves the sample from it.
+  { parts: [...family("take"), ...family("join"), ...family("homes"), "sample"], files: [
     "ios/Infinitary/InfinitaryApp/PhoneComputerPage.swift",
     "ios/Infinitary/InfinitaryApp/PhoneTakeOverSection.swift",
   ] },

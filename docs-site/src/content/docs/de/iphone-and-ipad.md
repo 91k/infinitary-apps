@@ -1,5 +1,5 @@
 ---
-source: da19b10c457c3ff5
+source: 178b915998d87e85
 title: iPhone und iPad
 description: Fordere eine private TestFlight-Einladung für Infinitary auf iPhone und iPad an und verbinde dich dann mit deinem Computer, um Karten zu lesen und Nachrichten zu senden.
 ---
@@ -30,6 +30,14 @@ Wenn die Kamera nicht erlaubt ist, füg stattdessen den Link ein.
 
 Dein Telefon und dein Computer müssen im selben Netzwerk sein: im selben WLAN oder, wenn du unterwegs bist, im selben privaten Netzwerk.
 Verbinde dich nur mit deinem eigenen Computer.
+
+## Ein Beispiel ansehen {#look-around-a-sample}
+
+Wenn du noch keinen Computer zum Verbinden hast, tipp unter den drei Wegen auf **Ein Beispiel ansehen**.
+Es öffnet einen erfundenen Computer mit ein paar Karten, Aufgaben und Aktivität, damit du eine Karte beantworten und eine Nachricht senden kannst.
+Alles bleibt auf deinem Telefon, und eine Nachricht bekommt eine Antwort, die das sagt.
+Zurück geht es mit **Beispiel verlassen** unter der oberen Leiste oder unter Einstellungen → **Dein Computer**.
+Der erste Bildschirm verlinkt außerdem **Infinitary für deinen Computer laden**, denn die App arbeitet mit Infinitary auf deinem Computer.
 
 ## Mehr als ein Computer {#more-than-one-computer}
 

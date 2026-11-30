@@ -19,6 +19,7 @@ The panel explains that the phone app comes from TestFlight for now, only to the
 A phone can scan that code, paste its link or open an `infinitary://join` link, then confirms the address of the Mac it is joining.
 On a computer with no screen at hand, `infinitary link --phone` prints the same code and link in its terminal, from the Infinitary running there (`docs/run.md`, "A link by command").
 Its first screen welcomes the person in the Mac's first-launch words, “Welcome aboard Infinitary”, with the three ways in, Scan the code, Paste its link and Join by its address, as rows in one list and Nearby as one plain line under it.
+Above the three ways in it says the app works with Infinitary on a computer and links the downloads page (`DOWNLOADS_PAGE` in `src/shared/sitePages.ts`); below them it offers **Look around a sample** ("The sample", below).
 Nearby browses `_infinitary._tcp` and opens the scanner; an announcement supplies a possible address, never a key or permission.
 The computer, a Mac or a Linux home with Avahi, announces while a usable direct computer invitation is open as well as while a phone, or another computer that dials it at an address, is on its list, so first-phone discovery works (`docs/devices.md`, "Announcing to devices").
 Camera and Local Network permissions have separate explanations; a camera refusal offers pasting rather than reading the clipboard automatically.
@@ -58,6 +59,18 @@ The Keychain identity survives relaunch, Leave and local Forget; it is never rep
 Protected identity and saved-Mac reads start on activation, not prewarm, and a failed read is retried on activation or joining with a visible explanation if it still fails.
 A saved-Mac read suggests unlocking only for `CocoaError(.fileReadNoPermission)` or unavailable protected data; other temporary read failures retain the record and offer another attempt.
 An invalid pin or invalid address discards only that computer and keeps the others; an undecodable record discards the kept computers; either way the phone retains its identity, explains the local reset and allows a fresh confirmed link.
+
+### The sample
+
+The first screen's **Look around a sample** opens a made-up computer, so a person without Infinitary on a computer yet can see what the app does.
+`PhoneSampleHome` in `InfinitaryKit` answers the same connection a joined computer answers, in this process, through a `PhoneSocket` that stands in for the pinned WebSocket; the app's own views draw its cards, tasks and Activity, so the sample shows nothing a joined computer could not.
+Its words are the catalog's `phoneSample*` messages in the phone's language, its data is a garden club's three cards and four tasks, and it dials nothing and keeps nothing: no key, no kept computer, no notification ask, no server and nothing in the Home Screen widget, which keeps saying no computer is joined.
+Answering a card takes it off the stack and moves its task to Done; a reply under a card joins its thread; a message to the first mate gets one fixed reply saying it stayed on the phone; a started task's Crewmate tab reads an empty session; any other ask is refused with a line saying the sample cannot do it.
+Settings → Devices shows no notification section, since the sample sends none.
+A line under the bar says it is a sample with **Leave the sample**, and Your computer shows only the sample with the same control; leaving, or joining a computer, returns to the first screen, and opening it again starts over.
+On an iPad's keyboard Tab or Down rings the first screen's get-Infinitary link, Tab and the arrows move the ring between it and the sample row, and Return or Space presses the ringed one, through the scene's keyboard owner (`PhoneBrowsingKeys`) as a Settings page's stops do; on Your computer the same keyboard owner takes Return and Space, so either leaves, and on General, when it offers no update, either opens the privacy policy.
+The `sample` part (`PhoneJourney+Sample.swift`) drives it on the iPhone and the iPad, from the first screen through a message, a card, a task's Crewmate tab, Tasks, Activity, Settings and both ways out, opening and leaving by keys on the iPad.
+Pressing Return on General opens the public privacy policy page, so the part does it only when `phone.yml`'s `site_visit` input asks, for an approved proof run, and then reads Safari's address field and the page's heading; an ordinary run stays off the site.
 
 ### Several computers
 
@@ -459,6 +472,7 @@ The placement is held only while the app runs, never saved or sent to the comput
 Settings is this phone's own sheet, `PhoneSettingsSheet`, opening on Your computer (`PhoneComputerPage`, "Several computers"), then General, Appearance, Projects, Intelligence, Runbooks, Usage, Automation, Integrations and Devices, the desktop's names in the desktop's order.
 The names, the sheet's own Settings title and Back are the catalog's messages, never words typed into the sheet (`docs/i18n.md`, "On the phone").
 The phone's own sections, Your computer among them (`phoneComputerTitle`), Settings, Done and Back to Settings are the phone's own messages (`PhoneMessages.phoneSettings…`, `phoneCommonSettings`, `phoneCommonDone`); the five pages read from the computer take the computer's own tab names (`PhoneMessages.panelSettings…`).
+General ends with **Privacy policy** (`phoneSettingsPrivacy`), which opens the published policy in the browser (`docs/sharing.md`).
 Back's spoken name on a page under a section is `phoneSettingsBackTo`, and from a page under a page it is the shared `shellTopBarBack`.
 On iOS 26 the sheet's top bar draws two matching circles, as Apple's own sheets do: Back is the chevron alone, still speaking where it goes, and the sheet closes with the system's X (`Button(role: .close)`), since each choice saves as it is made; iOS 18 keeps the chevron with the place's name and the word Done.
 Each row has its name, one current-state line and a chevron, with no icon, and opens its page inside the same sheet on iPhone and iPad alike.
@@ -937,7 +951,7 @@ It stays in a glance keychain group the app shares with the widget part and the 
 It has two slots: `app`, which the app writes, and `push`, written only from the computer's pushes; the widget draws the app's record and takes the push record only when it names the same computer and its facts are newer (`PhoneGlance.shown`).
 Each card push and withdrawal carries the computer's facts as it went (INF-7419, `docs/phone-push.md`, "What the widget is told"): the notification part writes a card push's to the push slot, and the app a withdrawal's as it takes it in the background, each only for the computer the app slot names and when newer than the slot holds of it (`PhoneGlanceStore.keepPushed`), and asks iOS to draw the widget again, so the widget stays current while Infinitary is closed.
 
-While a computer shows and its board is read, each change of what the record holds writes the app slot and asks iOS to draw the widget again (`PhoneGlanceWriter`, watched by `PhoneGlanceWatch` beside Home), and going to the background writes it once more.
+While a joined computer shows and its board is read (never the sample, which writes nothing here), each change of what the record holds writes the app slot and asks iOS to draw the widget again (`PhoneGlanceWriter`, watched by `PhoneGlanceWatch` beside Home), and going to the background writes it once more.
 Each write is stamped with the last time the computer was heard, never later than the write, so facts kept while the computer is out of reach never read as true just now.
 Leaving or forgetting the computer shown, showing none at launch, and the computer removing the phone write a record that names no computer, and empty the push slot, and the widget then says to open Infinitary and join a computer; a push record kept for a computer the phone let go of no longer matches, so it draws nothing.
 Forgetting a kept computer that is not shown empties the push slot when it names that computer; while the app's record still names it, as when the phone switched to a computer whose board is not read yet, it writes a record that names no computer instead (`PhoneGlanceStore.forgot`).

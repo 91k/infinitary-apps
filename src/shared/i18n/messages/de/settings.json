@@ -1302,6 +1302,7 @@
   "settingsSharingInstallIdNote": "Die Installations-ID ist zufällig, mit nichts über dich oder {place} verknüpft und wird jedes Mal durch eine neue ersetzt, wenn Diagnose aus- und wieder eingeschaltet wird.",
   "settingsSharingNoInstallId": "keine, solange Diagnose aus ist",
   "settingsSharingNoRecords": "Noch keine Entscheidungsaufzeichnungen.",
+  "settingsSharingPrivacyPolicy": "Datenschutzerklärung",
   "settingsSharingReading": "Wird gelesen ...",
   "settingsSharingRecordsWaiting": "Entscheidungsaufzeichnungen, die auf das Senden warten",
   "settingsSharingRecordsWaitingNewest": "Entscheidungsaufzeichnungen, die auf das Senden warten (die neuesten {shown} von {total})",

@@ -1272,6 +1272,7 @@
   "settingsSharingInstallIdNote": "インストール ID はランダムで、あなたや {place} に関する情報とは結び付いていません。診断をオフにしてからオンに戻すたびに、新しい ID に置き換わります。",
   "settingsSharingNoInstallId": "診断がオフの間はなし",
   "settingsSharingNoRecords": "判断記録はまだありません。",
+  "settingsSharingPrivacyPolicy": "プライバシーポリシー",
   "settingsSharingReading": "読み込み中...",
   "settingsSharingRecordsWaiting": "送信待ちの判断記録",
   "settingsSharingRecordsWaitingNewest": "送信待ちの判断記録（{total}件中、最新の{shown}件）",

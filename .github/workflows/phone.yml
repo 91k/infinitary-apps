@@ -109,6 +109,10 @@ on:
         description: "Observe the cards launch in a separate guest process without changing the journey"
         type: boolean
         default: false
+      site_visit:
+        description: "Let the sample part's iPad check press Return on General and visit the public privacy policy page (captain-approved proof runs only)"
+        type: boolean
+        default: false
       evidence_run:
         description: "Export native scene attachments from an existing phone run without starting simulators"
         required: false
@@ -126,12 +130,12 @@ permissions:
 # INF-3380 (the captain's direction A, "the workflow files cancel the older run themselves"):
 # a first-attempt request on a task branch shares a group with the branch's requests of the
 # same selection, so the next one cancels the older run, waiting or running. Another selection,
-# such as INF-3205's one-device replacement proof, runs beside it. Main, a rerun and every call
+# such as INF-3205's one-device replacement proof or a request with another site_visit, runs beside it. Main, a rerun and every call
 # (github.workflow is then the caller's name; the phone release's two device calls among them)
 # keep a group of their own run, attempt and device. Cancelling, never queueing, keeps INF-487's
 # fix: no run waits behind another run in the group, only for a free phone guest.
 concurrency:
-  group: ${{ github.workflow == 'phone' && github.ref != 'refs/heads/main' && github.run_attempt == '1' && format('phone-request-{0}-device={1}-affected={2}-base={3}-parts={4}-waits={5}-starve={6}-perf={7}-recording={8}-observer={9}-evidence={10}-since={11}-tools={12}', github.ref, inputs.device, inputs.affected, inputs.base, inputs.parts, inputs.waits, inputs.starve, inputs.perf, inputs.recording, inputs.guest_observer, inputs.evidence_run, inputs.last_pass, inputs.tools) || format('phone-run-{0}-{1}-{2}', github.run_id, github.run_attempt, inputs.device) }}
+  group: ${{ github.workflow == 'phone' && github.ref != 'refs/heads/main' && github.run_attempt == '1' && format('phone-request-{0}-device={1}-affected={2}-base={3}-parts={4}-waits={5}-starve={6}-perf={7}-recording={8}-observer={9}-evidence={10}-since={11}-tools={12}-visit={13}', github.ref, inputs.device, inputs.affected, inputs.base, inputs.parts, inputs.waits, inputs.starve, inputs.perf, inputs.recording, inputs.guest_observer, inputs.evidence_run, inputs.last_pass, inputs.tools, inputs.site_visit && '1' || '0') || format('phone-run-{0}-{1}-{2}', github.run_id, github.run_attempt, inputs.device) }}
   cancel-in-progress: ${{ github.workflow == 'phone' }}
 
 jobs:
@@ -438,6 +442,7 @@ jobs:
           INFINITARY_PERF_BUDGETS: ${{ inputs.perf && '1' || '0' }}
           PHONE_RECORDING: ${{ inputs.recording && '1' || '' }}
           INFINITARY_PHONE_GUEST_OBSERVER: ${{ inputs.guest_observer && '1' || '0' }}
+          INFINITARY_PHONE_SITE_VISIT: ${{ inputs.site_visit && '1' || '0' }}
           INFINITARY_PHONE_STOP_EARLY: ${{ needs.request.outputs.stop_early == 'true' && '1' || '0' }}
           INFINITARY_PHONE_PACKAGE_CACHE: ${{ runner.temp }}/swift-packages
       # A failed attempt keeps the run's passes for a rerun of this job; a save that fails never fails the check. A dealt

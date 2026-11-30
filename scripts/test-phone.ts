@@ -718,6 +718,9 @@ const planFor = async (built: string, url: string, owned: string) => {
     // Xcode does not inherit the launcher's environment into its test targets.
     await run("plutil", ["-replace", key.replace(/PHONE_TEST_HOME$/, "INFINITARY_PERF_BUDGETS"),
       "-string", GRADES_BUDGETS ? "1" : "0", plan]);
+    // Only a run that asks for it lets the sample part visit the public privacy policy page.
+    await run("plutil", ["-replace", key.replace(/PHONE_TEST_HOME$/, "INFINITARY_PHONE_SITE_VISIT"),
+      "-string", process.env.INFINITARY_PHONE_SITE_VISIT === "1" ? "1" : "0", plan]);
   }
   return plan;
 };

@@ -127,6 +127,8 @@ export const PHONE_PARTS = [
   // INF-3675 piece 4: the phone in each catalog language, Arabic right to left, Apple's pseudo-languages on Settings →
   // Appearance and its Language row opening iOS Settings by keys.
   { name: "languages", test: "testLanguages", photos: false },
+  // The first screen's sample: made-up cards, tasks and Activity on the app's own views, with no computer joined.
+  { name: "sample", test: "testSample", photos: false, devices: ["ipad"], why: "the sample's line under the bar and its Settings show in the iPad's layout too" },
   // INF-3830 pieces 2 and 3: the computer's panels on the Panels tab, from a fixture panel on the test home's real core,
   // with a panel's title-row buttons, its cards on Home and its taps that open a task (one part since INF-4241).
   { name: "panels", test: "testPanelsTab", photos: false, devices: ["ipad"], why: "turned, Panels is the wide layout sidebar's third choice beside the stage" },

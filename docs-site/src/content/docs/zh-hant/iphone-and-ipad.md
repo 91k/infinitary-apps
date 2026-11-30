@@ -1,5 +1,5 @@
 ---
-source: da19b10c457c3ff5
+source: 178b915998d87e85
 title: iPhone 和 iPad
 description: 申請 iPhone 和 iPad 版 Infinitary 的私人 TestFlight 邀請，然後加入你的電腦來讀卡片、傳訊息。
 ---
@@ -30,6 +30,14 @@ iPhone 和 iPad 版 Infinitary 目前在私人 TestFlight 中。
 
 你的手機和電腦需要在同一個網路上：同一個 Wi-Fi，或你外出時同一個私人網路。
 只加入你自己的電腦。
+
+## 看看範例 {#look-around-a-sample}
+
+如果你還沒有可以加入的電腦，請點一下三種加入方式下方的 **看看範例**。
+它會打開一台虛構的電腦，裡面有一些卡片、任務和動態，你可以回答卡片、傳送訊息。
+一切都只留在你的手機上，訊息會收到一則這樣說明的回覆。
+要返回，請點一下頂部列下方的 **離開範例**，或在設定 → **你的電腦** 中點一下。
+第一個畫面也連結了 **為你的電腦取得 Infinitary**，因為手機 App 需搭配你電腦上的 Infinitary 使用。
 
 ## 多台電腦 {#more-than-one-computer}
 

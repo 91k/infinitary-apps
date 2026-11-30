@@ -1272,6 +1272,7 @@
   "settingsSharingInstallIdNote": "安装 ID 是随机生成的，与你或 {place} 的任何信息都无关，并且每次关闭再打开诊断时都会换成新的。",
   "settingsSharingNoInstallId": "诊断关闭时没有",
   "settingsSharingNoRecords": "还没有决定记录。",
+  "settingsSharingPrivacyPolicy": "隐私政策",
   "settingsSharingReading": "正在读取...",
   "settingsSharingRecordsWaiting": "等待发送的决定记录",
   "settingsSharingRecordsWaitingNewest": "等待发送的决定记录（最新 {shown} 条，共 {total} 条）",

@@ -1332,6 +1332,7 @@
   "settingsSharingInstallIdNote": "L’identifiant d’installation est aléatoire, n’est lié à rien qui vous concerne ni à {place}, et il est remplacé par un nouveau chaque fois que Diagnostics est désactivé puis réactivé.",
   "settingsSharingNoInstallId": "aucun tant que Diagnostics est désactivé",
   "settingsSharingNoRecords": "Pas encore de fiches de décision.",
+  "settingsSharingPrivacyPolicy": "Politique de confidentialité",
   "settingsSharingReading": "Lecture...",
   "settingsSharingRecordsWaiting": "Fiches de décision en attente d’envoi",
   "settingsSharingRecordsWaitingNewest": "Fiches de décision en attente d’envoi ({shown} plus récentes sur {total})",

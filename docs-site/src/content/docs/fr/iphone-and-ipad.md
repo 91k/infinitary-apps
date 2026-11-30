@@ -1,5 +1,5 @@
 ---
-source: da19b10c457c3ff5
+source: 178b915998d87e85
 title: iPhone et iPad
 description: Demandez une invitation TestFlight privée pour Infinitary sur iPhone et iPad, puis rejoignez votre ordinateur pour lire les cartes et envoyer des messages.
 ---
@@ -30,6 +30,14 @@ Si l’appareil photo n’est pas autorisé, collez plutôt le lien.
 
 Votre téléphone et votre ordinateur doivent partager un réseau : le même Wi-Fi, ou le même réseau privé quand vous êtes ailleurs.
 Ne rejoignez que votre propre ordinateur.
+
+## Découvrir un exemple {#look-around-a-sample}
+
+Si vous n’avez pas encore d’ordinateur à rejoindre, touchez **Découvrir un exemple** sous les trois façons d’entrer.
+Il ouvre un ordinateur inventé avec quelques cartes, tâches et Activité, pour répondre à une carte et envoyer un message.
+Tout reste sur votre téléphone, et un message reçoit une réponse qui le dit.
+Pour revenir, touchez **Quitter l’exemple** sous la barre du haut, ou dans Réglages → **Votre ordinateur**.
+Le premier écran donne aussi le lien **Obtenir Infinitary pour votre ordinateur**, car l’app fonctionne avec Infinitary sur votre ordinateur.
 
 ## Plus d’un ordinateur {#more-than-one-computer}
 

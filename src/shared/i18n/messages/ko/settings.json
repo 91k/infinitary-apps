@@ -1266,6 +1266,7 @@
   "settingsSharingInstallIdNote": "설치 ID는 무작위로 만들어지고, 여러분이나 {place}에 관한 어떤 정보와도 연결되지 않아요. 진단을 껐다가 다시 켤 때마다 새 ID로 바뀌어요.",
   "settingsSharingNoInstallId": "진단이 꺼져 있는 동안은 없음",
   "settingsSharingNoRecords": "아직 결정 기록이 없어요.",
+  "settingsSharingPrivacyPolicy": "개인정보 처리방침",
   "settingsSharingReading": "읽는 중...",
   "settingsSharingRecordsWaiting": "보내기를 기다리는 결정 기록",
   "settingsSharingRecordsWaitingNewest": "보내기를 기다리는 결정 기록(전체 {total}개 중 최근 {shown}개)",

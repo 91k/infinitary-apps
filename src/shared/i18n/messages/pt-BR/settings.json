@@ -1332,6 +1332,7 @@
   "settingsSharingInstallIdNote": "O ID de instalação é aleatório, não está ligado a nada sobre você nem sobre {place} e é trocado por um novo sempre que Diagnóstico é desligado e ligado de novo.",
   "settingsSharingNoInstallId": "nenhum enquanto Diagnóstico estiver desligado",
   "settingsSharingNoRecords": "Ainda não há registros de decisões.",
+  "settingsSharingPrivacyPolicy": "Política de privacidade",
   "settingsSharingReading": "Lendo...",
   "settingsSharingRecordsWaiting": "Registros de decisões aguardando envio",
   "settingsSharingRecordsWaitingNewest": "Registros de decisões aguardando envio (os {shown} mais recentes de {total})",

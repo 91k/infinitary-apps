@@ -3509,6 +3509,7 @@
   {"said":{"m":"settingsSharingInstallIdNote","a":{"place":"‹place›"}},"words":"The install ID is random, tied to nothing about you or ‹place›, and replaced with a new one whenever Diagnostics is turned off and back on."},
   {"said":{"m":"settingsSharingNoInstallId"},"words":"none while Diagnostics is off"},
   {"said":{"m":"settingsSharingNoRecords"},"words":"No decision records yet."},
+  {"said":{"m":"settingsSharingPrivacyPolicy"},"words":"Privacy policy"},
   {"said":{"m":"settingsSharingReading"},"words":"Reading..."},
   {"said":{"m":"settingsSharingRecordsWaiting"},"words":"Decision records waiting to send"},
   {"said":{"m":"settingsSharingRecordsWaitingNewest","a":{"shown":"‹shown›","total":"‹total›"}},"words":"Decision records waiting to send (newest ‹shown› of ‹total›)"},

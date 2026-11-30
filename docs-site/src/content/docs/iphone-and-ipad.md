@@ -30,6 +30,14 @@ If the camera is not allowed, paste the link instead.
 Your phone and your computer need to share a network: the same Wi-Fi, or the same private network when you are away.
 Only join your own computer.
 
+## Look around a sample
+
+Without a computer to join yet, tap **Look around a sample** under the three ways in.
+It opens a made-up computer with a few cards, tasks and Activity, so you can answer a card and send a message.
+Everything stays on your phone, and a message gets one reply saying so.
+To go back, tap **Leave the sample** under the top bar, or in Settings → **Your computer**.
+The first screen also links **Get Infinitary for your computer**, since the phone app works with Infinitary on your computer.
+
 ## More than one computer
 
 Your phone can keep more than one computer, such as one at home and one at work, and shows one at a time.

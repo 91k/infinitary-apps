@@ -2279,6 +2279,7 @@ public enum PhoneMessages {
     public static func `phoneJoinConfirmNamed`(`computer`: String) -> String { PhoneWords.format("phoneJoinConfirmNamed", [`computer`]) }
     public static func `phoneJoinConfirmTitle`() -> String { PhoneWords.format("phoneJoinConfirmTitle", []) }
     public static func `phoneJoinConfirmTitleNamed`(`computer`: String) -> String { PhoneWords.format("phoneJoinConfirmTitleNamed", [`computer`]) }
+    public static func `phoneJoinGetInfinitary`() -> String { PhoneWords.format("phoneJoinGetInfinitary", []) }
     public static func `phoneJoinInvalidReply`() -> String { PhoneWords.format("phoneJoinInvalidReply", []) }
     public static func `phoneJoinJoining`() -> String { PhoneWords.format("phoneJoinJoining", []) }
     public static func `phoneJoinLinkDamaged`() -> String { PhoneWords.format("phoneJoinLinkDamaged", []) }
@@ -2287,6 +2288,7 @@ public enum PhoneMessages {
     public static func `phoneJoinNearbyRefused`() -> String { PhoneWords.format("phoneJoinNearbyRefused", []) }
     public static func `phoneJoinNearbyScan`() -> String { PhoneWords.format("phoneJoinNearbyScan", []) }
     public static func `phoneJoinNearbyScanLabel`(`computer`: String) -> String { PhoneWords.format("phoneJoinNearbyScanLabel", [`computer`]) }
+    public static func `phoneJoinNeedsComputer`() -> String { PhoneWords.format("phoneJoinNeedsComputer", []) }
     public static func `phoneJoinNoCamera`() -> String { PhoneWords.format("phoneJoinNoCamera", []) }
     public static func `phoneJoinPasteField`() -> String { PhoneWords.format("phoneJoinPasteField", []) }
     public static func `phoneJoinPasteHelp`() -> String { PhoneWords.format("phoneJoinPasteHelp", []) }
@@ -2530,6 +2532,33 @@ public enum PhoneMessages {
     public static func `phoneRowMoveWaitingNeedsDecision`() -> String { PhoneWords.format("phoneRowMoveWaitingNeedsDecision", []) }
     public static func `phoneRowMoveWaitsForYou`() -> String { PhoneWords.format("phoneRowMoveWaitsForYou", []) }
     public static func `phoneSSHKeyStorageFailed`() -> String { PhoneWords.format("phoneSSHKeyStorageFailed", []) }
+    public static func `phoneSampleBand`() -> String { PhoneWords.format("phoneSampleBand", []) }
+    public static func `phoneSampleCardFridayBody`() -> String { PhoneWords.format("phoneSampleCardFridayBody", []) }
+    public static func `phoneSampleCardFridayNo`() -> String { PhoneWords.format("phoneSampleCardFridayNo", []) }
+    public static func `phoneSampleCardFridayTitle`() -> String { PhoneWords.format("phoneSampleCardFridayTitle", []) }
+    public static func `phoneSampleCardFridayYes`() -> String { PhoneWords.format("phoneSampleCardFridayYes", []) }
+    public static func `phoneSampleCardPhotoBeds`() -> String { PhoneWords.format("phoneSampleCardPhotoBeds", []) }
+    public static func `phoneSampleCardPhotoBody`() -> String { PhoneWords.format("phoneSampleCardPhotoBody", []) }
+    public static func `phoneSampleCardPhotoSunflowers`() -> String { PhoneWords.format("phoneSampleCardPhotoSunflowers", []) }
+    public static func `phoneSampleCardPhotoTitle`() -> String { PhoneWords.format("phoneSampleCardPhotoTitle", []) }
+    public static func `phoneSampleCardSwapBody`() -> String { PhoneWords.format("phoneSampleCardSwapBody", []) }
+    public static func `phoneSampleCardSwapTitle`() -> String { PhoneWords.format("phoneSampleCardSwapTitle", []) }
+    public static func `phoneSampleComputer`() -> String { PhoneWords.format("phoneSampleComputer", []) }
+    public static func `phoneSampleLeave`() -> String { PhoneWords.format("phoneSampleLeave", []) }
+    public static func `phoneSampleLineContact`() -> String { PhoneWords.format("phoneSampleLineContact", []) }
+    public static func `phoneSampleLineNewsletter`() -> String { PhoneWords.format("phoneSampleLineNewsletter", []) }
+    public static func `phoneSampleLinePhoto`() -> String { PhoneWords.format("phoneSampleLinePhoto", []) }
+    public static func `phoneSampleLineSwap`() -> String { PhoneWords.format("phoneSampleLineSwap", []) }
+    public static func `phoneSampleOpenLine`() -> String { PhoneWords.format("phoneSampleOpenLine", []) }
+    public static func `phoneSampleOpenTitle`() -> String { PhoneWords.format("phoneSampleOpenTitle", []) }
+    public static func `phoneSampleProject`() -> String { PhoneWords.format("phoneSampleProject", []) }
+    public static func `phoneSampleReach`() -> String { PhoneWords.format("phoneSampleReach", []) }
+    public static func `phoneSampleRefused`() -> String { PhoneWords.format("phoneSampleRefused", []) }
+    public static func `phoneSampleReply`() -> String { PhoneWords.format("phoneSampleReply", []) }
+    public static func `phoneSampleTaskContact`() -> String { PhoneWords.format("phoneSampleTaskContact", []) }
+    public static func `phoneSampleTaskNewsletter`() -> String { PhoneWords.format("phoneSampleTaskNewsletter", []) }
+    public static func `phoneSampleTaskPhoto`() -> String { PhoneWords.format("phoneSampleTaskPhoto", []) }
+    public static func `phoneSampleTaskSwap`() -> String { PhoneWords.format("phoneSampleTaskSwap", []) }
     public static func `phoneSceneActivityUnknown`() -> String { PhoneWords.format("phoneSceneActivityUnknown", []) }
     public static func `phoneSceneBrowse`() -> String { PhoneWords.format("phoneSceneBrowse", []) }
     public static func `phoneSceneBrowsing`() -> String { PhoneWords.format("phoneSceneBrowsing", []) }
@@ -2600,6 +2629,7 @@ public enum PhoneMessages {
     public static func `phoneSettingsNotificationsUpdate`(`computer`: String) -> String { PhoneWords.format("phoneSettingsNotificationsUpdate", [`computer`]) }
     public static func `phoneSettingsPencilTop`() -> String { PhoneWords.format("phoneSettingsPencilTop", []) }
     public static func `phoneSettingsPencilTopScope`() -> String { PhoneWords.format("phoneSettingsPencilTopScope", []) }
+    public static func `phoneSettingsPrivacy`() -> String { PhoneWords.format("phoneSettingsPrivacy", []) }
     public static func `phoneSettingsSecretsApprovals`() -> String { PhoneWords.format("phoneSettingsSecretsApprovals", []) }
     public static func `phoneSettingsSetUpAgain`() -> String { PhoneWords.format("phoneSettingsSetUpAgain", []) }
     public static func `phoneSettingsTextSize`() -> String { PhoneWords.format("phoneSettingsTextSize", []) }
@@ -4351,6 +4381,7 @@ public enum PhoneMessages {
     public static func `settingsSharingInstallIdNote`(`place`: String) -> String { PhoneWords.format("settingsSharingInstallIdNote", [`place`]) }
     public static func `settingsSharingNoInstallId`() -> String { PhoneWords.format("settingsSharingNoInstallId", []) }
     public static func `settingsSharingNoRecords`() -> String { PhoneWords.format("settingsSharingNoRecords", []) }
+    public static func `settingsSharingPrivacyPolicy`() -> String { PhoneWords.format("settingsSharingPrivacyPolicy", []) }
     public static func `settingsSharingReading`() -> String { PhoneWords.format("settingsSharingReading", []) }
     public static func `settingsSharingRecordsWaiting`() -> String { PhoneWords.format("settingsSharingRecordsWaiting", []) }
     public static func `settingsSharingRecordsWaitingNewest`(`shown`: String, `total`: String) -> String { PhoneWords.format("settingsSharingRecordsWaitingNewest", [`shown`, `total`]) }
@@ -7463,6 +7494,7 @@ extension PhoneWords {
         "phoneJoinConfirmNamed": ["computer"],
         "phoneJoinConfirmTitle": [],
         "phoneJoinConfirmTitleNamed": ["computer"],
+        "phoneJoinGetInfinitary": [],
         "phoneJoinInvalidReply": [],
         "phoneJoinJoining": [],
         "phoneJoinLinkDamaged": [],
@@ -7471,6 +7503,7 @@ extension PhoneWords {
         "phoneJoinNearbyRefused": [],
         "phoneJoinNearbyScan": [],
         "phoneJoinNearbyScanLabel": ["computer"],
+        "phoneJoinNeedsComputer": [],
         "phoneJoinNoCamera": [],
         "phoneJoinPasteField": [],
         "phoneJoinPasteHelp": [],
@@ -7714,6 +7747,33 @@ extension PhoneWords {
         "phoneRowMoveWaitingNeedsDecision": [],
         "phoneRowMoveWaitsForYou": [],
         "phoneSSHKeyStorageFailed": [],
+        "phoneSampleBand": [],
+        "phoneSampleCardFridayBody": [],
+        "phoneSampleCardFridayNo": [],
+        "phoneSampleCardFridayTitle": [],
+        "phoneSampleCardFridayYes": [],
+        "phoneSampleCardPhotoBeds": [],
+        "phoneSampleCardPhotoBody": [],
+        "phoneSampleCardPhotoSunflowers": [],
+        "phoneSampleCardPhotoTitle": [],
+        "phoneSampleCardSwapBody": [],
+        "phoneSampleCardSwapTitle": [],
+        "phoneSampleComputer": [],
+        "phoneSampleLeave": [],
+        "phoneSampleLineContact": [],
+        "phoneSampleLineNewsletter": [],
+        "phoneSampleLinePhoto": [],
+        "phoneSampleLineSwap": [],
+        "phoneSampleOpenLine": [],
+        "phoneSampleOpenTitle": [],
+        "phoneSampleProject": [],
+        "phoneSampleReach": [],
+        "phoneSampleRefused": [],
+        "phoneSampleReply": [],
+        "phoneSampleTaskContact": [],
+        "phoneSampleTaskNewsletter": [],
+        "phoneSampleTaskPhoto": [],
+        "phoneSampleTaskSwap": [],
         "phoneSceneActivityUnknown": [],
         "phoneSceneBrowse": [],
         "phoneSceneBrowsing": [],
@@ -7784,6 +7844,7 @@ extension PhoneWords {
         "phoneSettingsNotificationsUpdate": ["computer"],
         "phoneSettingsPencilTop": [],
         "phoneSettingsPencilTopScope": [],
+        "phoneSettingsPrivacy": [],
         "phoneSettingsSecretsApprovals": [],
         "phoneSettingsSetUpAgain": [],
         "phoneSettingsTextSize": [],
@@ -9535,6 +9596,7 @@ extension PhoneWords {
         "settingsSharingInstallIdNote": ["place"],
         "settingsSharingNoInstallId": [],
         "settingsSharingNoRecords": [],
+        "settingsSharingPrivacyPolicy": [],
         "settingsSharingReading": [],
         "settingsSharingRecordsWaiting": [],
         "settingsSharingRecordsWaitingNewest": ["shown", "total"],

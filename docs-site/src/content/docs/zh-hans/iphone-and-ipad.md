@@ -1,5 +1,5 @@
 ---
-source: da19b10c457c3ff5
+source: 178b915998d87e85
 title: iPhone 和 iPad
 description: 申请 iPhone 和 iPad 版 Infinitary 的私有 TestFlight 邀请，然后连接你的电脑，阅读卡片并发送消息。
 ---
@@ -30,6 +30,14 @@ iPhone 和 iPad 版 Infinitary 目前处于私有 TestFlight 阶段。
 
 你的手机和你的电脑需要处于同一个网络：同一个 Wi-Fi，或者你外出时的同一个私有网络。
 只加入你自己的电脑。
+
+## 看看示例 {#look-around-a-sample}
+
+如果你还没有可以加入的电脑，请轻点三种加入方式下方的 **看看示例**。
+它会打开一台虚构的电脑，里面有一些卡片、任务和动态，你可以回答卡片、发送消息。
+一切都只留在你的手机上，消息会收到一条这样说明的回复。
+要返回，请轻点顶栏下方的 **离开示例**，或在设置 → **你的电脑** 中轻点。
+第一个屏幕还链接了 **为你的电脑获取 Infinitary**，因为手机应用需配合你电脑上的 Infinitary 使用。
 
 ## 多台电脑 {#more-than-one-computer}
 

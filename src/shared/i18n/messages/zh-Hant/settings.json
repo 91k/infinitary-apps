@@ -1272,6 +1272,7 @@
   "settingsSharingInstallIdNote": "安裝 ID 是隨機產生的，和你或 {place} 的任何資訊都無關，而且每次關閉再開啟診斷時，都會換成新的 ID。",
   "settingsSharingNoInstallId": "診斷關閉時沒有",
   "settingsSharingNoRecords": "還沒有決定紀錄。",
+  "settingsSharingPrivacyPolicy": "隱私權政策",
   "settingsSharingReading": "讀取中…",
   "settingsSharingRecordsWaiting": "等待傳送的決定紀錄",
   "settingsSharingRecordsWaitingNewest": "等待傳送的決定紀錄（共 {total} 筆，顯示最新 {shown} 筆）",

@@ -76,6 +76,9 @@ struct PhoneView: View {
     @State private var settings: PhoneSettingsOpening?
     @State private var filtering = false
     @State private var keyboardVisible = false
+    /// The first screen's get-Infinitary link or sample row, while a keyboard rings it; nowhere until a key is pressed.
+    @State private var firstScreenRing: String?
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         NavigationStack {
@@ -87,7 +90,7 @@ struct PhoneView: View {
                         Button(PhoneMessages.phoneJoinAgain()) { model.dismissRemoved() }
                             .buttonStyle(PhoneChoiceStyle(.primary)).accessibilityIdentifier("join-again")
                     }
-                } else if let session = model.connection {
+                } else if let session = model.shown {
                     connected(session)
                 } else {
                     joinScreen
@@ -109,23 +112,23 @@ struct PhoneView: View {
                             .keyboardShortcut("k", modifiers: [.command, .shift])
                             .accessibilityIdentifier("dismiss-phone-keyboard")
                     }
-                } else if model.connection != nil, !model.removed {
+                } else if model.shown != nil, !model.removed {
                     ToolbarItem(placement: .topBarLeading) {
                         // INF-2820 piece 2: with the computer button gone, Settings' value gives the computer shown and
                         // the reach line's words, which keep the time it went out of reach that the button gave VoiceOver.
                         Button { settings = PhoneSettingsOpening(place: nil) } label: { PhoneSymbol.settings.image }
                             .accessibilityLabel(PhoneMessages.phoneCommonSettings())
-                            .accessibilityValue(model.connection.map { PhoneMessages.phoneSettingsComputerSummary(computer: $0.mac.name, reach: $0.reachLine) } ?? "")
+                            .accessibilityValue(model.shown.map { PhoneMessages.phoneSettingsComputerSummary(computer: $0.mac.name, reach: $0.reachLine) } ?? "")
                             .accessibilityIdentifier("phone-settings")
                             .keyboardShortcut(",", modifiers: .command)
                     }
                 }
-                if model.connection == nil || model.removed {
+                if model.shown == nil || model.removed {
                     ToolbarItem(placement: .principal) { Text("Infinitary").font(PhoneFont.headline).accessibilityAddTraits(.isHeader) }
                 }
                 // INF-2820 piece 2, the captain's "Filter button": Filter takes the computer button's place, which Your
                 // computer in Settings replaced (piece 1); with one project or none to pick the slot stays empty.
-                if let session = model.connection, !model.removed, session.projectPills.shown {
+                if let session = model.shown, !model.removed, session.projectPills.shown {
                     ToolbarItem(placement: .topBarTrailing) {
                         PhoneFilterButton(session: session) { filtering = true }
                     }
@@ -133,20 +136,20 @@ struct PhoneView: View {
             }
             .background {
                 // Command-I still opens Settings at Your computer, with no button of its own in the bar.
-                if let session = model.connection, !model.removed {
+                if model.shown != nil, !model.removed {
                     Button(PhoneMessages.phoneAppYourComputer()) { settings = PhoneSettingsOpening(place: nil, computer: true) }
                         .keyboardShortcut("i", modifiers: .command).hidden()
                 }
             }
-            .focusedSceneValue(\.phoneProjectFilter, model.connection.flatMap { session in
+            .focusedSceneValue(\.phoneProjectFilter, model.shown.flatMap { session in
                 model.removed ? nil : PhoneProjectFilterActions(offered: session.projectPills.shown, focused: session.projectFocus != nil,
                                                                open: { filtering = true }, clear: { session.savedProjectFocus = nil })
             })
             .sheet(isPresented: $filtering) {
-                if let session = model.connection { PhoneFilterSheet(session: session) }
+                if let session = model.shown { PhoneFilterSheet(session: session) }
             }
             .sheet(item: $settings, onDismiss: openAddWay) { opening in
-                if let session = model.connection {
+                if let session = model.shown {
                     PhoneSettingsSheet(session: session, opening: opening.place, openingComputer: opening.computer, model: model,
                                        leave: { named in Task { await model.leave(named) } },
                                        forget: { pin in model.forgetMac(pin) }, add: { way in addWay = way })
@@ -159,7 +162,7 @@ struct PhoneView: View {
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
                 keyboardVisible = false
             }
-            .onChange(of: model.connection == nil || model.removed) { _, unavailable in
+            .onChange(of: model.shown == nil || model.removed) { _, unavailable in
                 if unavailable { settings = nil }
             }
             .safeAreaInset(edge: .bottom) {
@@ -258,6 +261,15 @@ struct PhoneView: View {
     // INF-589 item 13: a welcome, in the Mac's first-launch words, rather than a sentence that reads as a fault.
     private var joinScreen: some View {
         firstScreen(PhoneMessages.phoneJoinWelcomeTitle(), PhoneMessages.phoneJoinWelcomeLine()) {
+            // Without Infinitary on a computer there is nothing to join, so the screen says so, and where to get it, first.
+            VStack(spacing: PhoneTheme.space2) {
+                Text(PhoneMessages.phoneJoinNeedsComputer()).foregroundStyle(PhoneTheme.secondary)
+                if let downloads = URL(string: PhoneContract.downloadsPage) {
+                    Link(PhoneMessages.phoneJoinGetInfinitary(), destination: downloads)
+                        .foregroundStyle(PhoneTheme.accent).frame(minHeight: 44).accessibilityIdentifier("get-infinitary")
+                        .phoneStop(Self.getInfinitaryStop, PhoneStopRing(at: firstScreenRing), outset: 4)
+                }
+            }.font(PhoneFont.caption).multilineTextAlignment(.center)
             if model.busy { ProgressView(PhoneMessages.phoneJoinJoining()).accessibilityIdentifier("joining") }
             // INF-1312: the three ways in are rows in one list, each with its symbol and one line of guidance.
             PhoneList {
@@ -271,6 +283,13 @@ struct PhoneView: View {
                 Button { addressing = true } label: {
                     PhoneRow(symbol: .at, title: PhoneMessages.phoneJoinAddressTitle(), line: PhoneMessages.phoneJoinAddressLine(), chevron: true)
                 }.accessibilityIdentifier("join-by-address")
+            }.buttonStyle(PhoneRowStyle()).disabled(model.busy)
+            // The sample: made-up work the app's own views draw, to look around before any computer is joined.
+            PhoneList {
+                Button { model.openSample() } label: {
+                    PhoneRow(symbol: .cards, title: PhoneMessages.phoneSampleOpenTitle(), line: PhoneMessages.phoneSampleOpenLine(), chevron: true)
+                }.accessibilityIdentifier("open-sample")
+                    .phoneStop(Self.openSampleStop, PhoneStopRing(at: firstScreenRing))
             }.buttonStyle(PhoneRowStyle()).disabled(model.busy)
             // Nearby is one plain line: the way to find a computer, or each computer announcing Infinitary.
             VStack(spacing: 0) {
@@ -289,26 +308,58 @@ struct PhoneView: View {
                 }
             }.disabled(model.busy)
         }
+        // SwiftUI focus never takes Tab here, so the scene's native keyboard owner walks the link and the sample row, as a
+        // Settings page walks its stops: Tab or Down puts the ring on the first, then moves it, and Return or Space presses.
+        .background {
+            PhoneBrowsingKeys(active: !model.busy, returnOpens: true, keys: [.up, .down, .next, .open, .stop],
+                              yieldsToPresentations: true) { key in
+                let stops = [Self.getInfinitaryStop, Self.openSampleStop]
+                let at = firstScreenRing.flatMap { stops.firstIndex(of: $0) }
+                switch key {
+                case .up: firstScreenRing = stops[max((at ?? 1) - 1, 0)]
+                case .down: firstScreenRing = stops[at.map { min($0 + 1, stops.count - 1) } ?? 0]
+                case .next: firstScreenRing = stops[at.map { ($0 + 1) % stops.count } ?? 0]
+                case .open: pressFirstScreen(firstScreenRing)
+                case .stop: firstScreenRing = nil
+                case .left, .right: break
+                }
+            }.frame(width: 0, height: 0).accessibilityHidden(true)
+        }
+    }
+
+    private static let getInfinitaryStop = "get-infinitary" // i18n-exempt: a keyboard stop's name, not shown
+    private static let openSampleStop = "open-sample" // i18n-exempt: a keyboard stop's name, not shown
+
+    private func pressFirstScreen(_ stop: String?) {
+        switch stop {
+        case Self.getInfinitaryStop: if let downloads = URL(string: PhoneContract.downloadsPage) { openURL(downloads) }
+        case Self.openSampleStop: model.openSample()
+        default: break
+        }
     }
 
     // INF-589 item 11: out of reach is said once, by the reach line under the bar; no strip repeats it.
     private func connected(_ session: ReadOnlySession) -> some View {
-        PhoneWorkspace(session: session,
+        // The sample hands no computer this phone's notifications, so every push site reads none for it.
+        let pushes = session.isSample ? nil : model.pushes
+        return PhoneWorkspace(session: session,
             tasks: PhoneTasks(session: session), composer: MessageComposer(session: session))
             .environment(model.secrets)
             .environment(\.phoneOpenSettings) { place in settings = PhoneSettingsOpening(place: place) }
             .environment(\.phoneOpenComputer) { settings = PhoneSettingsOpening(place: nil, computer: true) }
             .environment(\.phoneOpenFilter) { filtering = true }
             .environment(\.phoneGlanceOpening, model.glanceOpening)
-            .environment(\.phonePushAsking, model.pushes?.asking == true)
-            .background { PhoneGlanceWatch(session: session, writer: model.glance) }
+            .environment(\.phonePushAsking, pushes?.asking == true)
+            // The sample's made-up work never reaches the Home Screen widgets, which keep saying no computer is joined.
+            .background { if !session.isSample { PhoneGlanceWatch(session: session, writer: model.glance) } }
+            .environment(\.phoneLeaveSample) { model.leaveSample() }
             .id(session.mac.deviceID)
             // INF-589 item 12: a soft tap when the computer comes back after it was lost.
             .sensoryFeedback(.phone, trigger: session.returns)
-            .modifier(PhonePushAsk(pushes: model.pushes, computer: session.mac.name))
+            .modifier(PhonePushAsk(pushes: pushes, computer: session.mac.name))
             // INF-4794: a notification for a card that left the stage goes too, and one for a card seen anywhere.
             .onChange(of: session.cards.filter { !session.hasSeen($0) }.map(\.id)) {
-                guard session.contact == "in-reach", let pushes = model.pushes else { return }
+                guard session.contact == "in-reach", let pushes else { return }
                 Task { await pushes.clear(stage: session.cards, seen: session.hasSeen, computer: session.mac.pin) }
             }
     }

@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "phone-sample",
+      "kind": "feature",
+      "area": "devices",
+      "title": "Look around a sample on your iPhone and iPad",
+      "body": "Before you join a computer, the first screen of Infinitary on your iPhone and iPad now offers Look around a sample. It opens a made-up computer with a few cards, tasks and Activity, so you can answer a card and send a message to see how it works. Everything stays on your phone, and Leave the sample takes you back. The first screen also says the app works with Infinitary on your computer and links where to get it. Settings on your computer and on your phone now link our privacy policy.",
+      "picture": {
+        "dark": "phone-sample-dark.webp",
+        "light": "phone-sample-light.webp",
+        "alt": "Infinitary on an iPad showing the sample: a line under the top bar says This is a sample with made-up work, beside Leave the sample, above a decision card asking which photo should lead the garden club's home page"
+      },
+      "docsSite": ["iphone-and-ipad", "settings"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

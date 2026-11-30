@@ -306,5 +306,15 @@
       "reads": 711,
       "launches": 1
     }
+  },
+  "sample": {
+    "iphone": {
+      "reads": 147,
+      "launches": 1
+    },
+    "ipad": {
+      "reads": 130,
+      "launches": 1
+    }
   }
 }

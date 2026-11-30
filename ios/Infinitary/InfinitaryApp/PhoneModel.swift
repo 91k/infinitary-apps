@@ -26,6 +26,11 @@ struct AddressJoin: Equatable {
 
 @MainActor @Observable final class PhoneModel {
     var connection: ReadOnlySession?
+    /// The made-up computer the first screen offers (docs/ios.md, "The sample"), while it shows. It keeps nothing: no
+    /// kept computer, key, push or Secrets approval belongs to it, and a joined computer always shows in its place.
+    private(set) var sample: ReadOnlySession?
+    /// The computer the window shows: the joined one, or else the sample.
+    var shown: ReadOnlySession? { connection ?? sample }
     /// This phone's Secrets approvals with the joined computer.
     var secrets: PhoneSecrets?
     /// INF-3454's phone part: Google's row in Settings → Integrations, for the computer this phone controls.
@@ -507,8 +512,22 @@ struct AddressJoin: Equatable {
         backgroundTime = .invalid
     }
 
+    func openSample() {
+        guard connection == nil, sample == nil, !busy else { return }
+        let session = ReadOnlySession.sample()
+        sample = session
+        session.start()
+    }
+
+    /// Leaving returns to the first screen; the sample's answers and messages go with it.
+    func leaveSample() {
+        sample?.stop()
+        sample = nil
+    }
+
     private func connect(_ mac: JoinedMac) {
         guard let identity else { return }
+        leaveSample()
         let session = ReadOnlySession(mac: mac, phone: identity)
         session.usage = Self.usage
         session.onMacChanged = { [weak self] mac in

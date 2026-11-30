@@ -13,6 +13,7 @@ import {
   type SharingPreview,
   type SharingView,
 } from "@shared/sharing";
+import { PRIVACY_POLICY_PAGE } from "@shared/sitePages";
 import type React from "react";
 import { useEffect, useState } from "react";
 import { useShellStore } from "../app/store";
@@ -151,6 +152,17 @@ export function SharingSectionView({
         >
           {m.settingsSharingUpdateCheck()}
         </p>
+        <div data-sharing-privacy>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() =>
+              void window.infinitary.app.openExternal(PRIVACY_POLICY_PAGE).catch(() => {})
+            }
+          >
+            {m.settingsSharingPrivacyPolicy()}
+          </Button>
+        </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 6, margin: "0 -6px 0" }}>
           <Disclosure
             label={m.settingsSharingWhatWouldLeave({ place: place.this })}

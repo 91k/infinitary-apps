@@ -150,5 +150,9 @@
   "cards-new": {
     "iphone": 153802,
     "duo": 155117
+  },
+  "sample": {
+    "ipad": 45338,
+    "iphone": 97841
   }
 }

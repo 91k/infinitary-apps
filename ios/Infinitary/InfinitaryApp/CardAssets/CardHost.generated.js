@@ -100949,6 +100949,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `No decision records yet.`;
   }
+  function settingsSharingPrivacyPolicy() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `سياسة الخصوصية`;
+      case "de":
+        return `Datenschutzerklärung`;
+      case "es":
+        return `Política de privacidad`;
+      case "fr":
+        return `Politique de confidentialité`;
+      case "ja":
+        return `プライバシーポリシー`;
+      case "ko":
+        return `개인정보 처리방침`;
+      case "pt-BR":
+        return `Política de privacidade`;
+      case "zh-Hans":
+        return `隐私政策`;
+      case "zh-Hant":
+        return `隱私權政策`;
+      case "en-XA":
+        return `[Þŕîṽáçý þöļîçý ~~~~~]`;
+      case "ar-XB":
+        return `‮Privacy policy‬`;
+    }
+    return `Privacy policy`;
+  }
   function settingsSharingReading() {
     switch (currentLanguage()) {
       case "ar":
@@ -127954,6 +127981,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsSharingInstallIdNote,
     settingsSharingNoInstallId,
     settingsSharingNoRecords,
+    settingsSharingPrivacyPolicy,
     settingsSharingReading,
     settingsSharingRecordsWaiting,
     settingsSharingRecordsWaitingNewest,
@@ -131974,6 +132002,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsSharingInstallIdNote": ["place"],
     "settingsSharingNoInstallId": [],
     "settingsSharingNoRecords": [],
+    "settingsSharingPrivacyPolicy": [],
     "settingsSharingReading": [],
     "settingsSharingRecordsWaiting": [],
     "settingsSharingRecordsWaitingNewest": ["shown", "total"],

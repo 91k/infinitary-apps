@@ -690,8 +690,8 @@ struct PhoneCardPane: View {
     @State var replyHeight: CGFloat = 0
     @State var scrollRoom: CGFloat = 0
     @State var scrollFrame: CGFloat = 0
-    /// A scroller on the card is moving: dragged, settling from a drag, or following the caret.
-    @State var scrollMoving = false
+    /// A scroll that began on the card while the keyboard was up is still moving: dragged, settling, or following the caret.
+    @State var bouncesUntilRest = false
 
     enum CardSide { case face, back }
 
@@ -988,7 +988,10 @@ struct PhoneCardPane: View {
 
     /// A card's scroller closes the keyboard as a person starts to scroll it, never as the scroller follows the caret.
     func scrolled(_ phase: ScrollPhase) {
-        scrollMoving = phase != .idle
+        // INF-7482: the pane re-runs its whole body when this changes, 3 to 8 ms at every scroll start and stop, so it
+        // is written only when the bounce it holds changes.
+        let bounces = Self.bouncesUntilRest(after: phase, keyboardUp: messageContext.keyboardUp, bouncing: bouncesUntilRest)
+        if bounces != bouncesUntilRest { bouncesUntilRest = bounces }
         // INF-2568, the captain: "scrolling a card should dismiss the keyboard if keyboard is up".
         if phase == .interacting && messageContext.keyboardUp { dismissPhoneKeyboard() }
     }
@@ -996,7 +999,13 @@ struct PhoneCardPane: View {
     /// INF-2737: a scroller only starts a drag when its content overflows or it bounces, so while the keyboard is up a
     /// card or thread that fits whole above it bounces too, and a flick on it starts the scroll that closes the keyboard.
     /// It bounces on until that scroll settles, after the keyboard has gone; with the keyboard down, one that fits holds still.
-    var bounce: ScrollBounceBehavior { messageContext.keyboardUp || scrollMoving ? .always : .basedOnSize }
+    var bounce: ScrollBounceBehavior { messageContext.keyboardUp || bouncesUntilRest ? .always : .basedOnSize }
+
+    /// A scroll holds the bounce from a phase change while the keyboard is up until it comes to rest; one that starts
+    /// with the keyboard down holds nothing, so its starts and stops leave the card as it was.
+    static func bouncesUntilRest(after phase: ScrollPhase, keyboardUp: Bool, bouncing: Bool) -> Bool {
+        phase != .idle && (keyboardUp || bouncing)
+    }
 
     /// The latest line and Card turn the card over, carrying a typing captain's focus to the other side's field; a send
     /// turns it too, but drops the keyboard, as it did before, so the whole card shows above where the keyboard was.

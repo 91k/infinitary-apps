@@ -315,6 +315,23 @@ describe("the stage grouped by project", () => {
     },
   );
 
+  // The captain's report on INF-7599: after picking a project, crew waiting on
+  // checks or the batch glowed as working until each task next changed.
+  it("keeps each moved crewmate's wait when picking a project moves it to the first mate's ring", () => {
+    const model = stage(["web-home", "web-studio", "shop-home"]);
+    model.setWait("web-home", "checks");
+    model.setWait("web-studio", "batch");
+    const look = (id: string) => {
+      const c = model.update(0, true).crew.find((each) => each.id === id);
+      return { group: c?.computerId, work: c?.work, wait: c?.wait, batch: c?.batch === true };
+    };
+    expect(look("web-home")).toEqual({ group: "project:website", work: 0, wait: 1, batch: false });
+    expect(look("web-studio")).toEqual({ group: "project:website", work: 0, wait: 1, batch: true });
+    model.setGrouping(input("website"));
+    expect(look("web-home")).toEqual({ group: HOME_COMPUTER, work: 0, wait: 1, batch: false });
+    expect(look("web-studio")).toEqual({ group: HOME_COMPUTER, work: 0, wait: 1, batch: true });
+  });
+
   it("goes back to each computer's group when the switch turns off", () => {
     const model = stage(["web-home", "web-studio", "shop-home"]);
     model.setGrouping(null);

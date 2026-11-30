@@ -195,6 +195,7 @@ export class ComputerOrbits extends CrewOrbit {
     if (before === after) return;
     const source = before === HOME_COMPUTER ? this : this.locals.get(before ?? "")?.model;
     const status = before === HOME_COMPUTER ? super.statusOf(id) : source?.statusOf(id);
+    const wait = source?.waitOf(id) ?? null;
     const settled = source?.phaseOf(id) !== "spawning";
     if (before === HOME_COMPUTER) super.discard(id);
     else if (before) {
@@ -207,12 +208,12 @@ export class ComputerOrbits extends CrewOrbit {
     }
     this.owners.set(id, after);
     if (after === HOME_COMPUTER)
-      super.spawn(id, status ?? "idle", this.clock, settled, this.tiers.get(id));
+      super.spawn(id, status ?? "idle", this.clock, settled, this.tiers.get(id), wait);
     else {
       const next = this.local(after);
       delete next.frozen;
       delete next.lastFrame;
-      next.model.spawn(id, status ?? "idle", next.time, settled, this.tiers.get(id));
+      next.model.spawn(id, status ?? "idle", next.time, settled, this.tiers.get(id), wait);
     }
   }
 

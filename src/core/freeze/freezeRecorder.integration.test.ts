@@ -1,3 +1,4 @@
+import { strict as assert } from "node:assert";
 import { execFileSync, spawn } from "node:child_process";
 import { pbkdf2Sync } from "node:crypto";
 import { once } from "node:events";
@@ -98,23 +99,30 @@ async function recordStall(
   }
 }
 
-/**
- * When the main thread posted each heartbeat to the watchdog, on its own
- * monotonic clock: the real gap a stall's `wallMs` is to match. A heartbeat is
- * the recorder's message that carries the main thread's processor time.
- */
-function watchHeartbeats(): number[] {
-  const posted: number[] = [];
+// INF-7493: time spent collecting readings before posting is not part of the
+// difference between the stamps the watchdog receives.
+function watchHeartbeatStamps(): unknown[] {
+  const stamps: unknown[] = [];
   const post = Worker.prototype.postMessage;
   vi.spyOn(Worker.prototype, "postMessage").mockImplementation(function (
     this: Worker,
     value: unknown,
     transferList?: Parameters<Worker["postMessage"]>[1],
   ) {
-    if (value && typeof value === "object" && "cpu" in value) posted.push(performance.now());
+    if (value && typeof value === "object" && "cpu" in value) {
+      stamps.push("at" in value ? value.at : undefined);
+    }
     post.call(this, value, transferList);
   });
-  return posted;
+  return stamps;
+}
+
+function firstHeartbeatGapMs([start, end]: unknown[]): number {
+  assert(
+    typeof start === "bigint" && typeof end === "bigint",
+    "Expected two bigint heartbeat stamps",
+  );
+  return Number(end - start) / 1_000_000;
 }
 
 /**
@@ -683,18 +691,18 @@ describe("the freeze recorder", () => {
   // watchdog's own record writes counted in, and many, whatever the record's
   // size, were never recorded.
   it("records every gap just past the line at its real length, with a full record", async () => {
-    const posted = watchHeartbeats();
+    const stamps = watchHeartbeatStamps();
     // A walk ends on Date.now's whole milliseconds, so each holds at least
     // a millisecond less than asked, still past the line.
     for (const ms of [FREEZE_THRESHOLD_MS + 3, FREEZE_THRESHOLD_MS + 6, FREEZE_THRESHOLD_MS + 9]) {
       recorder?.stop();
-      posted.length = 0;
+      stamps.length = 0;
       const recordPath = join(scratchDir("infinitary-freeze-length-"), "freezes.jsonl");
       fillRecord(recordPath);
       const seen = await recordStall(recordPath, () => walkEveryRow(ms));
 
       // The recorder beats as it starts and next once the hold is over.
-      const gap = (posted[1] ?? Number.NaN) - (posted[0] ?? Number.NaN);
+      const gap = firstHeartbeatGapMs(stamps);
       expect(gap).toBeGreaterThanOrEqual(FREEZE_THRESHOLD_MS);
       expect(Math.abs(seen.wallMs - gap)).toBeLessThanOrEqual(2);
       expect(readFreezes(recordPath)).toContainEqual(seen);
@@ -707,12 +715,12 @@ describe("the freeze recorder", () => {
   // length and with no names. The marking takes about 260 ms on a Mac mini,
   // five times the hold.
   it("records a gap the watchdog was too busy to see while it lasted", async () => {
-    const posted = watchHeartbeats();
+    const stamps = watchHeartbeatStamps();
     const recordPath = join(scratchDir("infinitary-freeze-unseen-"), "freezes.jsonl");
     fillRecord(recordPath, RECORD_MAX_LINES / 2);
     const seen = await recordStall(recordPath, () => walkEveryRow(FREEZE_THRESHOLD_MS + 5));
 
-    const gap = (posted[1] ?? Number.NaN) - (posted[0] ?? Number.NaN);
+    const gap = firstHeartbeatGapMs(stamps);
     expect(Math.abs(seen.wallMs - gap)).toBeLessThanOrEqual(2);
     expect(seen.frames).toEqual([]);
     expect(seen).not.toHaveProperty("captureRequestedAt");

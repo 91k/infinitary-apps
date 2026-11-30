@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { data, Evaluator, Lexer, Parser } from "@actions/expressions";
@@ -81,10 +81,14 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
     // INF-2414 (captain: "why can't we catch release note problems before
     // merge?"): the pull request's notes step (docs/release-notes.md, "The
     // release check").
+    // INF-7820's weekly audit, the captain's pick "Run the release notes
+    // check with main's current rules": the step reads the branch merged onto
+    // main, and a pull request's merge commit, which holds main already.
     const notes = gate.find((step) =>
-      step.run?.startsWith("node scripts/release-notes.ts change "),
+      step.run?.startsWith("bash scripts/release-notes-change.sh "),
     );
-    expect(notes).toBeDefined();
+    expect(notes?.run).toBe('bash scripts/release-notes-change.sh "$MAIN"');
+    expect(ci.jobs["code-checks"]?.steps).toContain(notes);
     // INF-4500's weekly audit, addition 4 (the captain's choice: "Flag a
     // contract change that breaks phone views"): the flag reads the change
     // from its base and never fails the check.
@@ -294,7 +298,12 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
         !change || !BRANCH_CHECK.includes(id)
           ? [install]
           : id === "code-checks"
-            ? [notes?.run, headroom[0]?.run, phoneFlag?.run, install]
+            ? [
+                `bash scripts/release-notes-change.sh ${from}`,
+                headroom[0]?.run,
+                phoneFlag?.run,
+                install,
+              ]
             : [paths?.run, install],
       );
     const checks = machines
@@ -1045,5 +1054,133 @@ describe("public CI admission", () => {
       ["checks"],
       [],
     ]);
+  });
+});
+
+/**
+ * INF-7820's weekly audit, the captain's pick "Run the release notes check
+ * with main's current rules, not the branch's older copy": four changes passed
+ * their own check and failed the batch on a docs page rule main gained after
+ * they left it. The real step script runs in a scratch clone whose
+ * scripts/release-notes.ts is a stand-in that prints which rules read which
+ * notes and refuses what its rules refuse.
+ */
+describe("the release notes step (ci.yml)", () => {
+  /** A stand-in for scripts/release-notes.ts: `rules` names it, `refuses` its rule. */
+  const standIn = (rules: string, refuses: string) => `
+import { readdirSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const dir = join(root, "release-notes", "changes");
+const notes = readdirSync(dir).toSorted();
+const refused = notes.filter((note) => (${refuses})(readFileSync(join(dir, note), "utf8")));
+console.log("${rules} read " + notes.join(",") + " from " + process.argv.slice(2).join(" "));
+if (refused.length > 0) {
+  console.error("refused " + refused.join(","));
+  process.exit(1);
+}
+`;
+  const OLD_RULES = standIn("old rules", "() => false");
+  const MAIN_RULES = standIn("main's rules", '(text) => !text.includes("pages")');
+
+  function scratch() {
+    const dir = scratchDir("infinitary-release-notes-step-");
+    const env = {
+      PATH: process.env.PATH,
+      HOME: dir,
+      TMPDIR: dir,
+      GIT_CONFIG_GLOBAL: "/dev/null",
+      GIT_CONFIG_NOSYSTEM: "1",
+      GIT_AUTHOR_NAME: "t",
+      GIT_AUTHOR_EMAIL: "t@localhost",
+      GIT_COMMITTER_NAME: "t",
+      GIT_COMMITTER_EMAIL: "t@localhost",
+    };
+    const work = join(dir, "work");
+    const git = (...args: string[]) =>
+      execFileSync("git", args, { cwd: work, env, encoding: "utf8" }).trim();
+    const commit = (files: Record<string, string>) => {
+      for (const [file, text] of Object.entries(files)) {
+        execFileSync("mkdir", ["-p", join(work, file, "..")]);
+        writeFileSync(join(work, file), text);
+      }
+      git("add", "-A");
+      git("commit", "-q", "-m", `change ${Object.keys(files).join(" ")}`);
+    };
+    execFileSync("git", ["init", "-q", "--bare", "-b", "main", join(dir, "origin.git")], { env });
+    execFileSync("git", ["clone", "-q", join(dir, "origin.git"), work], { env });
+    git("checkout", "-q", "-b", "main");
+    commit({
+      "package.json": '{ "type": "module" }\n',
+      "scripts/release-notes.ts": OLD_RULES,
+      "release-notes/changes/first.json": "pages\n",
+      "shared.txt": "first\n",
+    });
+    /** Pushes and fetches as the full checkout does, then runs the step at HEAD. */
+    const step = () => {
+      git("push", "-q", "--force", "--all", "origin");
+      git("fetch", "-q", "--prune", "origin");
+      const run = spawnSync(
+        "bash",
+        [join(root, "scripts/release-notes-change.sh"), "origin/main"],
+        {
+          cwd: work,
+          env,
+          encoding: "utf8",
+        },
+      );
+      return { status: run.status, stdout: run.stdout.trim(), stderr: run.stderr.trim() };
+    };
+    return { git, commit, step };
+  }
+
+  it("refuses a branch's note that main's newer rules refuse, reading main's notes beside the branch's", () => {
+    const { git, commit, step } = scratch();
+    git("checkout", "-q", "-b", "inf/left-early");
+    commit({ "release-notes/changes/branch.json": "no docs page named\n" });
+    git("checkout", "-q", "main");
+    commit({
+      "scripts/release-notes.ts": MAIN_RULES,
+      "release-notes/changes/later.json": "pages\n",
+    });
+    git("checkout", "-q", "inf/left-early");
+    const main = git("rev-parse", "main");
+    expect(step()).toEqual({
+      status: 1,
+      stdout: "main's rules read branch.json,first.json,later.json from change --base origin/main",
+      stderr: "refused branch.json",
+    });
+    // The merge was checked out beside the working copy and removed after.
+    expect(git("status", "--porcelain")).toBe("");
+    expect(git("worktree", "list", "--porcelain").match(/^worktree /gm)).toHaveLength(1);
+    commit({ "release-notes/changes/branch.json": "pages\n" });
+    expect(step()).toMatchObject({
+      status: 0,
+      stdout: "main's rules read branch.json,first.json,later.json from change --base origin/main",
+    });
+    expect(git("rev-parse", "origin/main")).toBe(main);
+  });
+
+  it("reads a branch that does not merge onto main with its own rules, and says why", () => {
+    const { git, commit, step } = scratch();
+    git("checkout", "-q", "-b", "inf/conflicting");
+    commit({
+      "shared.txt": "branch\n",
+      "release-notes/changes/branch.json": "no docs page named\n",
+    });
+    git("checkout", "-q", "main");
+    commit({ "scripts/release-notes.ts": MAIN_RULES, "shared.txt": "main\n" });
+    git("checkout", "-q", "inf/conflicting");
+    const run = step();
+    expect(run).toMatchObject({
+      status: 0,
+      stdout: expect.stringContaining(
+        "old rules read branch.json,first.json from change --base origin/main",
+      ),
+    });
+    expect(run.stdout).toContain(
+      "::notice title=Release notes::This branch does not merge onto origin/main",
+    );
   });
 });

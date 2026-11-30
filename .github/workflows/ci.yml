@@ -156,11 +156,17 @@ jobs:
           node-version: 24
           cache: ${{ runner.environment == 'github-hosted' && 'pnpm' || '' }}
       # A change adds its release note or exclusion and the ledger stays
-      # consistent (docs/release-notes.md "The release check"). Plain Node, no
-      # install, under a second, so a miss fails here instead of at the alpha.
+      # consistent (docs/release-notes.md "The release check"), read by main's
+      # current rules on the branch merged onto main, so a rule main gained
+      # after the branch left it fails here rather than in the batch
+      # (INF-7820's weekly audit, the captain's pick "Run the release notes
+      # check with main's current rules"). Plain Node, no install, about two
+      # seconds, so a miss fails here instead of at the alpha.
       - name: Release notes
         if: ${{ (github.event_name != 'workflow_dispatch' || inputs.branch_check) && steps.base.outputs.batch == '' }}
-        run: node scripts/release-notes.ts change --base "$CHANGE_BASE"
+        env:
+          MAIN: ${{ github.event_name == 'pull_request' && 'HEAD^1' || 'origin/main' }}
+        run: bash scripts/release-notes-change.sh "$MAIN"
       # A change may not grow a code file past the size check's warning line,
       # or further past it, so two changes cannot together pass the ceiling
       # in a merge batch (docs/testing.md, "The size check's headroom").

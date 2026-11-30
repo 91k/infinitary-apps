@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "release-notes-check-main-rules",
+      "reason": "Internal: a pushed branch's release notes check now runs main's current rules on the branch merged onto main, so a rule main gained after the branch left it fails on the branch instead of in its batch; nothing a person sees changes."
+    }
+  ]
+}

@@ -138,7 +138,10 @@ type Into = { key?: string | undefined; project?: string | undefined };
 const ROW_COLUMNS =
   "id, name, path, setup_kind, kind, origin, forge_kind, forge_host, delivery, autonomy, rigor, runs_on, placement_requirements_json, scope, contribution_json, batch_json, no_checks_json, batch_gap_minutes, contributor_disclosure";
 
-function fromRow(row: Row): RepoView {
+function fromRow(
+  row: Row,
+  readBatch: (json: string) => { batch?: BatchRecord } = batchOf,
+): RepoView {
   const contribution = row.contribution_json ? JSON.parse(row.contribution_json) : null;
   return {
     id: row.id,
@@ -166,7 +169,7 @@ function fromRow(row: Row): RepoView {
           ),
         }
       : {}),
-    ...(row.batch_json ? batchOf(row.batch_json) : {}),
+    ...(row.batch_json ? readBatch(row.batch_json) : {}),
     ...(row.no_checks_json ? noChecksOf(row.no_checks_json) : {}),
     ...(row.batch_gap_minutes ? { batchGap: row.batch_gap_minutes } : {}),
     ...(row.contributor_disclosure != null
@@ -193,6 +196,12 @@ function batchOf(json: string): { batch?: BatchRecord } {
   } catch {
     return {};
   }
+}
+
+function frozen<T>(value: T): T {
+  if (value === null || typeof value !== "object" || Object.isFrozen(value)) return value;
+  for (const child of Object.values(value)) frozen(child);
+  return Object.freeze(value);
 }
 
 /** A new project's row as `saveNewRepo` saves it; each absent policy takes the registry's default. */
@@ -311,6 +320,24 @@ export class RepoRegistry {
   private readonly batchListeners = new Set<(repo: RepoView) => void>();
   /** Who hears the app start or end a project's no-checks record (`onNoChecks`). */
   private readonly noChecksListeners = new Set<(repo: RepoView, change: NoChecksChange) => void>();
+  /**
+   * Each project's batch record as last parsed, beside the saved text it came
+   * from. A held batch's record runs to hundreds of kilobytes, and the app
+   * reads projects many times a minute, so it is parsed again only when that
+   * text changes. Every reader shares one copy, frozen so that one changing it
+   * in place throws instead of changing it for the next reader.
+   */
+  private readonly parsedBatches = new Map<
+    string,
+    { json: string; read: { batch?: BatchRecord } }
+  >();
+  /**
+   * Whether a runbook offers batched pull requests, as last read. Reading it
+   * scans the runbook folders on disk, so a single project's read reuses it;
+   * the list of projects and the policy check read it afresh, and a runbook
+   * change forgets it (`runbooksChanged`).
+   */
+  private offeredRead: { offered: boolean | undefined } | undefined;
 
   constructor(
     private readonly db: AppDatabase,
@@ -393,7 +420,7 @@ export class RepoRegistry {
     const rows = this.db
       .prepare(`SELECT ${ROW_COLUMNS} FROM repos ORDER BY added_at`)
       .all() as Row[];
-    const offered = this.options.batchesOffered?.();
+    const offered = this.readOffered();
     return rows.map((row) => this.viewOf(row, offered));
   }
 
@@ -428,24 +455,46 @@ export class RepoRegistry {
     const row = prepared(this.db, `SELECT ${ROW_COLUMNS} FROM repos WHERE id = ?`).get(id) as
       | Row
       | undefined;
-    const repo = row ? this.viewOf(row) : undefined;
+    const repo = row ? this.viewOf(row, this.keptOffered()) : undefined;
     this.projection?.set(id, repo);
     return repo;
   }
 
-  /** `offered` is read once for a whole list; absent, it is read for this one view. */
-  private viewOf(row: Row, offered = this.options.batchesOffered?.()): RepoView {
+  private viewOf(row: Row, offered: boolean | undefined): RepoView {
     const limit = row.kind === "personal" ? null : this.costLimits.limitOf("project", row.id);
     return {
-      ...fromRow(row),
+      ...fromRow(row, (json) => this.parsedBatch(row.id, json)),
       ...(row.kind === "personal" ? {} : { costLimit: limit }),
       ...(offered !== undefined && row.kind !== "personal" ? { batchesOffered: offered } : {}),
     };
   }
 
+  private parsedBatch(id: string, json: string): { batch?: BatchRecord } {
+    const kept = this.parsedBatches.get(id);
+    if (kept?.json === json) return kept.read;
+    const read = frozen(batchOf(json));
+    this.parsedBatches.set(id, { json, read });
+    return read;
+  }
+
+  private readOffered(): boolean | undefined {
+    const offered = this.options.batchesOffered?.();
+    this.offeredRead = { offered };
+    return offered;
+  }
+
+  private keptOffered(): boolean | undefined {
+    return this.offeredRead ? this.offeredRead.offered : this.readOffered();
+  }
+
+  /** A runbook was switched, copied or kept on: the next project read asks the runbooks again. */
+  runbooksChanged(): void {
+    this.offeredRead = undefined;
+  }
+
   /** Whether a project may newly choose batched pull requests: a runbook that is on offers them. */
   batchesOffered(): boolean {
-    return this.options.batchesOffered?.() ?? true;
+    return this.readOffered() ?? true;
   }
 
   /** True only while this exact path remains a registered project checkout. */

@@ -277,6 +277,9 @@ export async function createServices(
     namingRule,
     batchesOffered: () => runbooks.offers().has(BATCHED_PULL_REQUESTS_OFFER),
   });
+  // Before the runbook is kept on below: that start reads the project list,
+  // and the registry would keep the answer it read before the runbook went on.
+  runbooks.subscribe(() => repos.runbooksChanged());
   // Someone already batching keeps the runbook on after the update that started it off.
   runbooks.keepOffersInUse();
   // The app's own sign-ins and forges where projects live (docs/forge.md).

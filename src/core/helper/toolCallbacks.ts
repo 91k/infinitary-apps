@@ -74,6 +74,9 @@ export type ToolCallbackOptions = {
 const toolTextSchema = workRequests["inf:work:close-card"].response;
 const tasksAnswerSchema = workRequests["inf:work:tasks"].response;
 
+/** A read that keeps only some fields of its answer (`github-read-fields.md`). */
+const GITHUB_READ_FIELDS = contractChange("github-read-fields");
+
 /**
  * The callbacks a crewmate's tools run on here: each asks the home, after
  * every event the conversation wrote before it, so the home hears them in
@@ -285,7 +288,18 @@ export function toolCallbacks(
         toolSignal,
       ),
     onReadWorkflow: (input, signal) => ask("inf:work:read-workflow", { input }, signal),
-    onGithubRead: (input, signal) => ask("inf:work:github-read", { input }, signal),
+    onGithubRead: (input, signal) => {
+      // An older home drops fields it does not know and would answer whole.
+      if (
+        input.fields !== undefined &&
+        !listsChange(options.homeChanges?.() ?? null, GITHUB_READ_FIELDS)
+      )
+        return Promise.resolve(
+          // i18n-exempt: served to the crewmate as a tool answer
+          `Refused: ${HOME.the} runs an older Infinitary that would send the whole answer, not only fields. Nothing was read.`,
+        );
+      return ask("inf:work:github-read", { input }, signal);
+    },
     onGithubWrite: (input, signal) => {
       if (input.file !== undefined) return Promise.resolve(PLACED_RELEASE_FILE_REFUSAL);
       return ask("inf:work:github-write", { input }, signal);

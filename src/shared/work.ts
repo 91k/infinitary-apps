@@ -713,7 +713,12 @@ export const workRequests = {
   "inf:work:github-read": {
     effect: "read",
     request: asked({
-      input: z.object({ path: z.string(), method: z.enum(["GET", "HEAD"]).optional() }),
+      input: z.object({
+        path: z.string(),
+        method: z.enum(["GET", "HEAD"]).optional(),
+        // The fields a successful answer keeps (`github-read-fields.md`).
+        fields: z.array(z.string()).optional(),
+      }),
     }),
     response: toolTextSchema,
   },

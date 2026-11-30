@@ -62,7 +62,12 @@ export type ApiProject = { owner: string; name: string };
 export type ApiReadMethod = "GET" | "HEAD";
 export type ApiWriteMethod = "POST" | "PATCH" | "PUT" | "DELETE";
 
-export type GithubReadInput = { path: string; method?: ApiReadMethod };
+export type GithubReadInput = {
+  path: string;
+  method?: ApiReadMethod;
+  /** Dot paths a successful answer's body keeps, and nothing else (`keepFields`). */
+  fields?: string[];
+};
 export type GithubWriteInput = {
   method: ApiWriteMethod;
   path: string;

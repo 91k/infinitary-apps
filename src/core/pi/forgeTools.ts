@@ -547,6 +547,12 @@ export const GITHUB_READ_TOOL = crewmateTool({
         "e.g. /repos/owner/repo/pulls/12/comments?per_page=50 or /search/repositories?q=meter+in:name",
     }),
     method: Type.Optional(stringEnum(["GET", "HEAD"])),
+    fields: Type.Optional(
+      Type.Array(Type.String(), {
+        description:
+          "Keep only these fields of a successful answer's body, as dot paths such as state, labels.name or user.login; a list keeps them in each item, and the rest never reaches you.",
+      }),
+    ),
   }),
   bind: ({ onGithubRead }) =>
     onGithubRead &&

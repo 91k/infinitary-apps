@@ -65,4 +65,39 @@ describe("toolCallbacks", () => {
     expect(offset).toBe(statement.length);
     expect(createHash("sha256").update(Buffer.concat(received)).digest("hex")).toBe(sha256);
   });
+
+  // github-read-fields.md: an older home drops fields it does not know and
+  // answers whole, so a read that keeps only some fields goes only to a home
+  // that lists the change.
+  it("sends a read's fields only to a home that keeps them, and refuses it to an older one", async () => {
+    const tasks = new PlacedTasks(scratchDir("infinitary-tool-callbacks-"));
+    const folders = tasks.ensure(TASK);
+    const asked: { channel: string; fields: Record<string, unknown> }[] = [];
+    const asks: TaskAsks = {
+      task: TASK,
+      call: async (channel, fields) => {
+        asked.push({ channel, fields: fields as Record<string, unknown> });
+        return { text: "read" };
+      },
+      withDeadline: (_channel, run, toolSignal) => run(toolSignal ?? new AbortController().signal),
+      log: () => {},
+    };
+    const input = { path: "/repos/octo/meter/issues/11", fields: ["state", "user.login"] };
+    const older = toolCallbacks(asks, folders, { tasks, homeChanges: () => ["card-sound-clips"] });
+    expect(await older.onGithubRead?.(input)).toBe(
+      "Refused: the computer where your first mate lives runs an older Infinitary that would send the whole answer, not only fields. Nothing was read.",
+    );
+    expect(await older.onGithubRead?.({ path: input.path })).toBe("read");
+    expect(asked.map(({ fields }) => fields.input)).toEqual([{ path: input.path }]);
+
+    const newer = toolCallbacks(asks, folders, {
+      tasks,
+      homeChanges: () => ["github-read-fields"],
+    });
+    expect(await newer.onGithubRead?.(input)).toBe("read");
+    const sent = workRequests["inf:work:github-read"].request.parse([
+      { task: TASK, ...asked.at(-1)?.fields },
+    ])[0];
+    expect(sent.input).toEqual(input);
+  });
 });

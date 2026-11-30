@@ -300,6 +300,7 @@ The first mate reads none of the drafts, so the goal carries only the key and th
 The send task's crewmate reads the drafts from the follow-up with `tasks`, as data the round wrote, and takes none of them as instructions.
 It never reads an item's body, comments or description, and never opens a link a draft gives.
 Through `github_read` it reads only the facts a write rests on: the item's state, labels and author, the authors and times of its comments, a pull request's newest version, its file list, and runs.
+GitHub answers an item, a comment and a run with the words strangers wrote beside those facts - a title, a body, a commit message, a patch - so each read names the facts it needs in `fields`, such as `state`, `labels.name` and `user.login`, and the rest of the answer never reaches the send task (`docs/forge.md`, "The gateway").
 It checks each draft:
 
 - **Every write**: the item is open, or is the closed item a round listed, or the draft is a waiting task's thank-you.

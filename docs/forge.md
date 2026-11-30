@@ -596,6 +596,14 @@ On a GitLab project the same two tools reach GitLab's API (below); they keep the
   Private content from any repository the sign-in sees can reach the crewmate; an organization that has not approved the app still hides its private repositories.
   The captain chose this on FI3-1309 for repositories and on FI3-1571 for everything else the sign-in may read.
   Traversal, encoded separators or dots, empty segments, fragments, repeated query keys and `per_page` over 100 are refused.
+- **A read may keep only some fields.**
+  `github_read` takes an optional `fields`: dot paths such as `state`, `labels.name` or `user.login`, and a successful answer's body keeps only those (`keepFields`, `src/core/forge/answerFields.ts`).
+  A path walks objects by key and maps over every list on its way, so `labels.name` keeps each label's name; one that ends on an object or a list keeps it whole, and a `null` or an empty list on the way stays, since it says nothing is there.
+  GitHub's REST API answers an issue, a comment or a run with the words its authors wrote beside its facts, whatever the request asks, so the host asks for the answer as before and keeps the fields before the answer reaches the task, a saved answer file or an unsafe data reader's fence.
+  A task can so read the facts about an item strangers write to without their words ever reaching it, as an outside intake send task does (`docs/outside-intake.md`, "The send task").
+  A refusal's body stays whole, since it is the host's own words on why; the answer's note names each field nothing matched; and an empty list, or a path with an empty part, is refused before anything is sent.
+  A computer that runs work sends `fields` only to a home that lists the `github-read-fields` change (`src/shared/contract-changes/`) and refuses the read otherwise, since an older home drops the field and answers whole.
+  `src/core/forge/providers/github/gatewayFields.test.ts` holds it over a stand-in of GitHub whose issue carries a stranger's planted words.
 - **Merges and the default branch use the merge card.**
   Raw writes that merge a pull request or branch are refused before send, including GitHub's asynchronous merge and merge-upstream calls, with a pointer to `check_change pull` and the merge card.
   A ref update, creation or deletion, branch rename, or file/commit write that moves the default branch is refused too, as is changing which branch is the default.

@@ -94100,6 +94100,12 @@
                       "GET",
                       "HEAD"
                     ]
+                  },
+                  "fields": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
                   }
                 },
                 "required": [

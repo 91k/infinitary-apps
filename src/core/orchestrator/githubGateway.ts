@@ -33,6 +33,7 @@ import {
   releaseFileIn,
   smallerPage,
 } from "../forge";
+import { fieldsRefusal, keepFields } from "../forge/answerFields";
 import { type ApiDialect, apiDialectAt, rawApiKind } from "../forge/api";
 import { guardApiWrite } from "../forge/apiWriteGuard";
 import { IntegrationOutcomeUnknown } from "../integrations";
@@ -436,6 +437,9 @@ export class GithubGatewayService {
   ): Promise<string> {
     const route = api.route(input.method ?? "GET", input.path);
     if (route.write) throw new ForgeError("refused", "github_read sends GET or HEAD only.");
+    const fields = input.fields;
+    const unreadable = fields && fieldsRefusal(fields);
+    if (unreadable) throw new ForgeError("refused", unreadable);
     let path = route.path;
     let served: number | undefined;
     const pageParam = api.pageParam ?? "per_page";
@@ -456,7 +460,7 @@ export class GithubGatewayService {
             : [
                 `The answer ${asked === null ? "at the default page size" : `at ${pageParam}=${asked}`} exceeds the ${limit}, so this is ${api.place}'s page at ${pageParam}=${served}; nextPath continues at that size.`,
               ];
-        const answer = render(response, api, paged);
+        const answer = render(response, api, paged, fields);
         if (most === undefined || answer.length <= most) return answer;
         held = new OversizedAnswer(answer.length, response.body || null);
       } catch (caught) {
@@ -1520,8 +1524,18 @@ function closed(stream: Readable): Promise<void> {
   });
 }
 
-/** Status, ids and the bounded answer; a next page only as a path a read may reach. */
-function render(response: ForgeApiResponse, api: ForgeApi, said: string[] = []): string {
+/**
+ * Status, ids and the bounded answer; a next page only as a path a read may
+ * reach. A read that names `fields` gets only those of a successful answer's
+ * body; a refusal's body is the host's own words, kept whole so the caller
+ * learns why.
+ */
+function render(
+  response: ForgeApiResponse,
+  api: ForgeApi,
+  said: string[] = [],
+  fields?: readonly string[],
+): string {
   let body: unknown = response.body;
   if (response.body) {
     try {
@@ -1531,7 +1545,13 @@ function render(response: ForgeApiResponse, api: ForgeApi, said: string[] = []):
     }
   } else body = null;
   const removed = { links: false, fields: false };
-  const cleaned = stripCredentials(body, removed);
+  let cleaned = stripCredentials(body, removed);
+  let unmatched: string[] = [];
+  if (fields && response.status < 300) {
+    const kept = keepFields(cleaned, fields);
+    cleaned = kept.kept ?? null;
+    unmatched = kept.unmatched;
+  }
   const notes = [
     ...said,
     response.status === 404 ? "404 can also mean the sign-in cannot see the route." : undefined,
@@ -1543,6 +1563,8 @@ function render(response: ForgeApiResponse, api: ForgeApi, said: string[] = []):
     response.status === 429 ? "The hourly allowance is spent; retry later." : undefined,
     removed.links ? DOWNLOAD_TOKEN_NOTE : undefined,
     removed.fields ? CLONE_TOKEN_NOTE : undefined,
+    // i18n-exempt: a note in the gateway answer served to the crewmate
+    unmatched.length > 0 ? `Nothing in the answer matched ${unmatched.join(", ")}.` : undefined,
   ].filter((note) => note !== undefined);
   return JSON.stringify(
     {

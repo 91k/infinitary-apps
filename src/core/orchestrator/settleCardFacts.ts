@@ -54,7 +54,7 @@ import { TaskService } from "../tasks/taskService";
 import { escapeCardText } from "./cardText";
 import { checkVerdicts } from "./checkVerdicts";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
-import { reviewCoversHead } from "./reviewCarry";
+import { reviewCoversHead, reviewPassesUnpushed } from "./reviewCarry";
 
 /**
  * What a settle card carries from the record rather than its author's words
@@ -101,8 +101,10 @@ export type MergeBehind = {
    * `earlier`: an earlier version of Infinitary saved the card's offer
    * without where its change lives, so its click approves nothing until the
    * card is shown again, though the change itself did not move.
+   * `unpushed`: the task's working copy holds commits newer than the card's
+   * version that were never pushed (INF-7438), so a merge would leave them out.
    */
-  why: "pushed" | "other" | "earlier" | "story";
+  why: "pushed" | "other" | "earlier" | "unpushed" | "story";
   /** The version the card showed. */
   shown?: string;
   /** The change's version now, when the record names one. */
@@ -119,14 +121,19 @@ export function holdsMerge(behind: MergeBehind | null | undefined): behind is Me
 }
 
 /** The held line itself, keeping the merges it took off. */
-export function heldLine(why: "pushed" | "other" | "earlier", merges: Card["actions"]): string {
+export function heldLine(
+  why: "pushed" | "other" | "earlier" | "unpushed",
+  merges: Card["actions"],
+): string {
   const kept = escapeCardText(JSON.stringify(merges));
   const words = said(
     why === "pushed"
       ? "mergeHeldPushed"
       : why === "earlier"
         ? "mergeHeldEarlier"
-        : "mergeHeldOther",
+        : why === "unpushed"
+          ? "mergeHeldUnpushed"
+          : "mergeHeldOther",
   );
   return `<p class="inf-panel" ${MERGE_HELD_MARK}="${kept}">${saidMark(words, "strong")}</p>`;
 }
@@ -459,31 +466,38 @@ export class SettleFacts {
       const review = record.delivery;
       if (review?.reviewVerdict) {
         // A pass that does not cover the version on offer reads as one at
-        // an earlier version, never a plain green pass (INF-3141).
-        const earlier =
+        // an earlier version, never a plain green pass (INF-3141), or at a
+        // newer one when it read a commit not pushed past it (INF-7438).
+        const uncovered =
           review.reviewVerdict === "pass" &&
           offered !== undefined &&
           !reviewCoversHead(review, offered);
+        const newer = uncovered && reviewPassesUnpushed(review, offered);
+        const earlier = uncovered && !newer;
         // A pass a takeover carries names the task that earned it.
         const carried = review.reviewVerdict === "pass" ? review.reviewFrom : undefined;
         state(
           "review",
-          review.reviewVerdict === "pass" && !earlier
+          review.reviewVerdict === "pass" && !uncovered
             ? "ok"
             : review.reviewVerdict === "blocked"
               ? "failed"
               : "warn",
           "Review",
-          earlier
-            ? REVIEW_EARLIER_WORDS
-            : carried
-              ? saidMark(said("recordReviewPassedIn", { key: carried.key }))
-              : REVIEW_WORDS[review.reviewVerdict],
-          // On rest: the version it read and its risk, then that it reads
-          // an earlier version, then the reviewer's note on the risk.
+          newer
+            ? saidMark(said("recordReviewPassedNewer"))
+            : earlier
+              ? REVIEW_EARLIER_WORDS
+              : carried
+                ? saidMark(said("recordReviewPassedIn", { key: carried.key }))
+                : REVIEW_WORDS[review.reviewVerdict],
+          // On rest: the version it read and its risk, then that it does
+          // not cover the version on offer, then the reviewer's note on the risk.
           [
-            `${capital(REVIEW_WORDS[review.reviewVerdict])}${review.reviewSha ? ` ${review.reviewSha.slice(0, 7)}` : ""}${review.reviewRisk ? ` · risk ${review.reviewRisk}` : ""}${earlier || review.reviewRiskNote ? "." : ""}`,
-            ...(earlier ? [`It does not cover ${offered.slice(0, 7)}, the version on offer.`] : []),
+            `${capital(REVIEW_WORDS[review.reviewVerdict])}${review.reviewSha ? ` ${review.reviewSha.slice(0, 7)}` : ""}${review.reviewRisk ? ` · risk ${review.reviewRisk}` : ""}${uncovered || review.reviewRiskNote ? "." : ""}`,
+            ...(uncovered
+              ? [`It does not cover ${offered.slice(0, 7)}, the version on offer.`]
+              : []),
             ...(review.reviewRiskNote ? [review.reviewRiskNote] : []),
           ].join(" "),
         );

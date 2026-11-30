@@ -129,6 +129,7 @@
   "recordReviewCarried": "このタスクは、{key} が {head} で合格したレビューを引き継ぎます。同じコミットです。",
   "recordReviewCarriedProof": "このタスクは、{key} が {head} で合格したレビューと、そこで受け入れられた証拠を引き継ぎます。同じコミットです。",
   "recordReviewPassedIn": "{key} で合格",
+  "recordReviewPassedNewer": "新しいバージョンで合格",
   "recordShowCard": "カードを表示",
   "recordShowEarlier": {
     "plural": "count",

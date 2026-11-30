@@ -17,6 +17,7 @@ import {
 import type { TaskRecord } from "../storage/taskRecords";
 import { carryOnWords } from "../tasks/recordActivity";
 import { TaskService } from "../tasks/taskService";
+import { unpushedCommits } from "./checkedOutHead";
 import { CheckWatcher } from "./checkWatch";
 import type { CrewCore } from "./crewCore";
 import { SUPERVISOR_STEER, type TaskRuntime } from "./crewRuntime";
@@ -117,6 +118,13 @@ export class CrewWatch {
             record.activity === "running" ||
             this.core.options.hasRunningJobs?.(record.id) === true ||
             this.core.starts.clientJobStart(record.id) !== undefined,
+          readUnpushed: async (taskId) => {
+            const record = this.core.options.tasks.get(taskId);
+            if (!record || TaskService.isClosed(record)) return;
+            const unpushed = await unpushedCommits(record);
+            if (!unpushed && !record.delivery?.unpushed) return;
+            this.core.options.tasks.delivery.recordChangeEvidence(taskId, { unpushed });
+          },
         })
       : undefined;
     const readMainChecks = options.readMainChecks;

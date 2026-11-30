@@ -182,6 +182,7 @@ Every message the card was shown for takes it as its answer, where `close_card` 
 
 The captain never reads an outdated merge card as if it were current (INF-4031).
 When a push or another pull request leaves an open merge card behind, the app revises that card in place: it takes Merge off and writes one line at the top saying a newer version is coming, with no author turn and no thread message.
+Commits the crewmate made past the card's version without pushing them hold the card the same way, and its line says the crewmate must push them and show the card again (INF-7438).
 The card keeps its place, its thread and its other choices.
 When a published story at the new version exists, the app redraws the same card from it and Merge returns; otherwise the card's author is woken once and its next merge card revises the same card.
 The rules and the click are in `docs/delivery-rigor.md`, "A card behind its change".
@@ -204,7 +205,7 @@ The version the card showed is the offer the stage last showed (`CardStore.lastA
 While held, the stage keeps that version beside its thread, with the host's live facts: Merge off and the line saying a newer version was pushed ("A merge card behind its change"), and the fact strip reading the new version's checks.
 A held card the captain put aside stays aside while it is held, whether he put it aside before its author's answer or between later turns, a restart included: the close-out reads the hold before it brings the card back, and saves a card the stage kept aside (`StageHold.aside`) as aside again; only a restart between its author's line and that turn's end brings it back, as above.
 `CardService.recheckHeld` returns the card once nothing holds it - after a record change, after the read, and on every tick - once, unread, with no crewmate turn needed; its `card_raised` event carries `heldFor`, the fact that last held it, and the task's timeline carries one note once the record shows the newer version with its checks watched, never for the crewmate's work or the read alone.
-A reply that pushed nothing returns once the crewmate's turn and background jobs end, within one read of the change.
+A reply that pushed nothing returns once the crewmate's turn and background jobs end, within one read of the change; when that reply committed without pushing, the card returns with Merge held for the unpushed commits.
 A wake the lane cannot deliver holds nothing: a held account, a lane stuck at its provider, a computer out of reach or waiting for its update.
 A project with no checks, or only checks a person starts, arms no watch, so the card returns when the crewmate's turn and background jobs end.
 A failed read holds nothing.

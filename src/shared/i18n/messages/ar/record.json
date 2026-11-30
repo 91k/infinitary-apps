@@ -199,6 +199,7 @@
   "recordReviewCarried": "تحمل هذه المهمة المراجعة التي اجتازتها {key} عند {head}: الإيداع نفسه.",
   "recordReviewCarriedProof": "تحمل هذه المهمة المراجعة التي اجتازتها {key} عند {head}، والإثبات المقبول هناك: الإيداع نفسه.",
   "recordReviewPassedIn": "اجتازت في {key}",
+  "recordReviewPassedNewer": "اجتازت في نسخة أحدث",
   "recordShowCard": "عرض البطاقة",
   "recordShowEarlier": {
     "plural": "count",

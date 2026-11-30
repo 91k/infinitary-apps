@@ -236,8 +236,11 @@ export type DeliveryFacts =
       lane: "crewmate" | "firstmate";
       card: string;
       task: { id: string; title: string };
-      /** `earlier`: an earlier version of Infinitary showed the card, and its change did not move. */
-      why: "pushed" | "other" | "earlier";
+      /**
+       * `earlier`: an earlier version of Infinitary showed the card, and its change did not move.
+       * `unpushed`: the task's working copy holds commits past the card's version, up to `current`.
+       */
+      why: "pushed" | "other" | "earlier" | "unpushed";
       /** The version the card shows. */
       shown?: string;
       /** The change's version now. */
@@ -627,6 +630,15 @@ function renderMergeCardBehind(facts: Extract<WakeFacts, { kind: "merge-card-beh
     return `Your merge card ${facts.card} ${why} Call show_merge_card to show the same version again: it revises this card, whatever id you give it.`;
   }
   const shows = facts.shown ? ` shows ${facts.shown.slice(0, 7)}, and` : "";
+  if (facts.why === "unpushed") {
+    // i18n-exempt: served to the card's author, not shown to a person
+    const held = `the task's branch holds commits newer than it${facts.current ? `, up to ${facts.current.slice(0, 7)},` : ""} that were never pushed. A merge would leave them out, so the app took its Merge button off.`;
+    if (facts.lane === "firstmate")
+      // i18n-exempt: served to the first mate, not shown to a person
+      return `[fm-op] Your merge card ${facts.card} for task ${facts.task.id} "${facts.task.title}"${shows} ${held} Once those commits are pushed and ready to merge, revise that card with emit_card under the same id.`;
+    // i18n-exempt: served to the crewmate, not shown to a person
+    return `Your merge card ${facts.card}${shows} ${held} Push them, then call show_merge_card when that version is ready: it revises this card, whatever id you give it.`;
+  }
   const moved =
     facts.why === "other"
       ? "another pull request became the task's current change"
@@ -643,7 +655,11 @@ function renderMergeCardBehind(facts: Extract<WakeFacts, { kind: "merge-card-beh
 export function mergeCardBehindWake(
   card: { id: string },
   task: { id: string; title: string },
-  behind: { why: "pushed" | "other" | "earlier" | "story"; shown?: string; current?: string },
+  behind: {
+    why: "pushed" | "other" | "earlier" | "unpushed" | "story";
+    shown?: string;
+    current?: string;
+  },
   lane: "crewmate" | "firstmate",
 ): TypedWake {
   return {

@@ -123,6 +123,12 @@ export class MergeCardActions {
     const read =
       !elsewhere && (current.number !== undefined || branchOnly) ? delivery?.headSha : undefined;
     const pushed = read !== undefined && read !== offered?.headSha;
+    // Commits the working copy holds past the version on offer (INF-7438):
+    // the merge takes only what was pushed, so the click waits for the
+    // crewmate to push them and show the card again.
+    const unpushed = delivery?.unpushed;
+    if (!pushed && read !== undefined && unpushed?.pushed === read)
+      return { why: "unpushed", ...shown, current: unpushed.head };
     const story = ledger !== undefined || offered?.presentationRevision !== undefined;
     // Its publication is part of the reading, so a story confirmed published
     // after it was saved is read again and redrawn (INF-4031).

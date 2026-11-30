@@ -143,6 +143,7 @@
   "recordReviewCarried": "This task carries the review {key} passed at {head}: the same commit.",
   "recordReviewCarriedProof": "This task carries the review {key} passed at {head}, and the proof accepted there: the same commit.",
   "recordReviewPassedIn": "passed in {key}",
+  "recordReviewPassedNewer": "passed at a newer version",
   "recordShowCard": "Show the card",
   "recordShowEarlier": {
     "plural": "count",

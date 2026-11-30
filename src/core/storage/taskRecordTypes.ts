@@ -444,6 +444,16 @@ export type TaskDelivery = {
   /** The PR head the last CI read saw, or the assigned commit on an independent review task. */
   headSha?: string;
   /**
+   * Commits on the task's branch in its working copy that `pushed`, the
+   * `headSha` read beside it, does not hold (INF-7438): `head` is the
+   * checked-out tip, `commits` the newest of the commits it is ahead by (at
+   * most `UNPUSHED_COMMITS_KEPT`). Read by the host after
+   * the crewmate's turn; absent while nothing is unpushed or nothing was
+   * read, such as on another computer. A merge card at `pushed` refuses its
+   * click while this stands, since the merge would leave these out.
+   */
+  unpushed?: { pushed: string; head: string; commits: string[] };
+  /**
    * The lines the whole offered change adds and deletes (INF-820), read by
    * the host from git at `head` against the merge base `base`; the fact
    * strip shows them only while `head` is the offered version. Absent

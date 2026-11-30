@@ -33,7 +33,7 @@ import { premiumRetryPossible } from "./holds";
 import type { AccountServeability } from "./idleLadder";
 import { blockedText, gateText } from "./intake";
 import type { PersonalBriefFacts } from "./intentBrief";
-import { reviewCoversHead } from "./reviewCarry";
+import { reviewCoversHead, reviewPassesUnpushed } from "./reviewCarry";
 import { rowAttachments } from "./wakes";
 import { deliverableOf } from "./workShape";
 
@@ -286,9 +286,12 @@ export class CrewFacts {
       const read = record.delivery?.reviewSha;
       const offered = record.delivery?.headSha;
       if (!read) return "review passed";
-      return offered && !reviewCoversHead(record.delivery, offered)
-        ? `review passed at ${read.slice(0, 7)} only, an earlier version than ${offered.slice(0, 7)} on offer`
-        : `review passed at ${read.slice(0, 7)}`;
+      if (!offered || reviewCoversHead(record.delivery, offered))
+        return `review passed at ${read.slice(0, 7)}`;
+      // i18n-exempt: crew status served to the first mate, stays English
+      return reviewPassesUnpushed(record.delivery, offered)
+        ? `review passed at ${read.slice(0, 7)} only, a newer version than ${offered.slice(0, 7)} on offer that is not pushed`
+        : `review passed at ${read.slice(0, 7)} only, an earlier version than ${offered.slice(0, 7)} on offer`;
     }
     const open = this.core.openReviewOf(record.id);
     if (open) return `review open (${open.key || open.id})`;

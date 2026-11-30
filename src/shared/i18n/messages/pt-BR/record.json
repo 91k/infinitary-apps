@@ -157,6 +157,7 @@
   "recordReviewCarried": "Esta tarefa herda a revisão aprovada em {key} no commit {head}: o mesmo commit.",
   "recordReviewCarriedProof": "Esta tarefa herda a revisão aprovada em {key} no commit {head} e a prova aceita ali: o mesmo commit.",
   "recordReviewPassedIn": "aprovada em {key}",
+  "recordReviewPassedNewer": "aprovada em uma versão mais recente",
   "recordShowCard": "Mostrar o cartão",
   "recordShowEarlier": {
     "plural": "count",

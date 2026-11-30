@@ -527,6 +527,7 @@ export const RAW_WORDS_LEDGER: Readonly<Record<string, number>> = {
   "src/core/orchestrator/askAttribution.ts": 2,
   "src/core/orchestrator/askCapture.ts": 5,
   "src/core/orchestrator/askEnding.ts": 3,
+  "src/core/orchestrator/batchPlaceAttempt.ts": 13,
   "src/core/orchestrator/captainOverrides.ts": 16,
   "src/core/orchestrator/captainWakes.ts": 63,
   "src/core/orchestrator/cardActions.ts": 18,

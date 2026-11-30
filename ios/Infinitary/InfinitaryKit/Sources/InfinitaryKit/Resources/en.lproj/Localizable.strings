@@ -1636,7 +1636,9 @@
 "mergeHeldEarlier" = "An earlier version of Infinitary showed this card. Merge returns when this card is shown again. The change itself did not move.";
 "mergeHeldOther" = "Another pull request became this task's current change after this card went up. Merge returns when this card shows it.";
 "mergeHeldPushed" = "A newer version was pushed after this card went up. Merge returns when this card shows the newer version.";
+"mergeHeldUnpushed" = "This task's branch has newer commits that were not pushed. Merge returns when the crewmate pushes them and shows this card again.";
 "mergeRefusedEarlier" = "An earlier version of Infinitary showed this card, so I did not merge. Merge returns when the card is shown again.";
+"mergeRefusedUnpushed" = "This task's branch has newer commits that were not pushed, so I did not merge. The crewmate must push them and show the card again.";
 "mergeSetByFirstMate" = "Set by your first mate for this task.";
 "mergeSetInProject" = "Set in this project's settings.";
 "mergeWaitsForReview" = "This merge waits until you answer the review:";
@@ -2665,6 +2667,7 @@
 "recordReviewCarried" = "This task carries the review %2$@ passed at %1$@: the same commit.";
 "recordReviewCarriedProof" = "This task carries the review %2$@ passed at %1$@, and the proof accepted there: the same commit.";
 "recordReviewPassedIn" = "passed in %1$@";
+"recordReviewPassedNewer" = "passed at a newer version";
 "recordShowCard" = "Show the card";
 "recordSourceGone" = "This historical source is no longer available.";
 "recordStart" = "Start";

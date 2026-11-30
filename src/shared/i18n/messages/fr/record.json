@@ -157,6 +157,7 @@
   "recordReviewCarried": "Cette tâche reprend la revue que {key} a réussie à {head} : le même commit.",
   "recordReviewCarriedProof": "Cette tâche reprend la revue que {key} a réussie à {head}, et la preuve acceptée là : le même commit.",
   "recordReviewPassedIn": "réussie dans {key}",
+  "recordReviewPassedNewer": "réussie sur une version plus récente",
   "recordShowCard": "Afficher la carte",
   "recordShowEarlier": {
     "plural": "count",

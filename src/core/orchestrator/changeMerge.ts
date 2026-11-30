@@ -16,7 +16,6 @@ import {
   samePresentationDestination,
 } from "@shared/presentationDestination";
 import { deliveryForRecord, opensPullRequest, type RepoView } from "@shared/repos";
-import type { Batches } from "../batches/batches";
 import {
   BATCH_WAITING_WORDS,
   type Forge,
@@ -37,6 +36,7 @@ import { wayToSend } from "../forge/mergeWays";
 import { currentChange } from "../storage/changeProjection";
 import type { QueueApprovalRemoval, TaskRecord } from "../storage/taskRecords";
 import { requireNamed } from "../workspace/naming";
+import { batchPlaceAttempt } from "./batchPlaceAttempt";
 import type { ChangeChecks } from "./changeChecks";
 import {
   type ChangeContext,
@@ -46,6 +46,7 @@ import {
   projectOf,
   type SignInFact,
 } from "./changeContext";
+import { UNPUSHED_COMMITS_KEPT, unpushedCommits } from "./checkedOutHead";
 import {
   candidateHead,
   MERGE_CHECKS_HOLD_REASON,
@@ -437,6 +438,11 @@ export class ChangeMerge {
         };
       }
     }
+    // Every merge reads it, an unapproved one sent on the captain's words included.
+    const unpushed =
+      checked &&
+      (await this.unpushedPast(taskId, guard?.head ?? checked.change.headSha, guard !== undefined));
+    if (unpushed) return unpushed;
     // The host's own merge queue took this version: its place there is read
     // before any gate, since the checks and the branch's rules are the
     // queue's to hold now (docs/forge.md, "The host's merge queue").
@@ -651,6 +657,38 @@ export class ChangeMerge {
   }
 
   /**
+   * The version a merge would send, when the task's working copy holds
+   * commits past it that were never pushed (INF-7438): a merge would leave
+   * them out, so it stops, under an approval as a moved version does, so a
+   * kept approval waits for the push. Read fresh here, since a click that
+   * waits for the turn's end, a kept approval and an autonomy merge all
+   * reach this step long after the card was read.
+   */
+  private async unpushedPast(
+    taskId: string,
+    head: string,
+    approved: boolean,
+  ): Promise<MergeAttempt | undefined> {
+    const record = this.options.tasks.get(taskId);
+    const unpushed = record ? await unpushedCommits(record, head) : undefined;
+    if (!unpushed) return undefined;
+    const count = unpushed.commits.length;
+    const commits =
+      count === UNPUSHED_COMMITS_KEPT
+        ? `${count} or more commits`
+        : `${count} commit${count === 1 ? "" : "s"}`;
+    return {
+      ok: false,
+      // i18n-exempt: served to the crewmate in the merge answer, stays English
+      text: approved
+        ? `Cannot merge yet: the task's branch holds ${commits} past ${head}, the version the captain approved, up to ${unpushed.head}, that were never pushed. Push them; a repair of the approved change is declared with check_change conflictRepair.`
+        : `Cannot merge yet: the task's branch holds ${commits} past ${head}, the version the pull request is at, up to ${unpushed.head}, that were never pushed. Its crewmate pushes them first, and the merge is of the version that push makes.`,
+      plain: "its branch has newer commits that were not pushed",
+      ...(approved ? { stop: "moved" as const } : {}),
+    };
+  }
+
+  /**
    * The merge of a change that joins this person's batch (docs/forge.md,
    * "Batches of your own"); undefined for every other task, which merges
    * as its own pull request. The approval is kept at its version: the
@@ -703,6 +741,8 @@ export class ChangeMerge {
         plain: "it changed after the version you approved",
         stop: "moved",
       };
+    const unpushed = await this.unpushedPast(taskId, guard.head, true);
+    if (unpushed) return unpushed;
     const unfinished = reading?.overall === "red" || reading?.overall === "pending";
     const passed =
       unfinished &&
@@ -1709,90 +1749,4 @@ export function readinessStop(
     plain,
     stop,
   };
-}
-
-/**
- * What a change's place in its batch answers a run of its kept merge
- * (docs/forge.md, "Batches of your own"): merged with the batch, whose
- * receipt names the change's own commit; waiting; left out; sent back; or
- * the only change of a failed batch. Undefined when it has no place at the
- * approved version, so the run puts it in line.
- */
-export function batchPlaceAttempt(
-  forge: Forge,
-  place: ReturnType<Batches["standing"]>,
-  guard: Pick<MergeGuard, "head">,
-): MergeAttempt | undefined {
-  if (place?.state === "merged") {
-    const label = numberLabel(forge, place.receipt.number);
-    const lineSaid = forge.place
-      ? said("mergedWithBatchOn", { change: label, place: forge.place })
-      : said("mergedWithBatchWhereItLives", { change: label });
-    const line = englishOf(lineSaid);
-    return {
-      ok: true,
-      text: `${line}.${place.receipt.url ? ` ${place.receipt.url}` : ""}`,
-      line,
-      lineSaid,
-      receipt: {
-        head: guard.head,
-        ...(place.receipt.sha ? { sha: place.receipt.sha } : {}),
-      },
-    };
-  }
-  if (place?.state === "waiting")
-    return {
-      ok: false,
-      text:
-        place.place === "line"
-          ? `Cannot merge yet - ${BATCH_WAITING_WORDS}: the change is approved and in line for this project's next batch.`
-          : `Cannot merge yet - ${BATCH_WAITING_WORDS}: the change is in batch ${place.number === undefined ? "being opened" : numberLabel(forge, place.number)}${place.place !== "held" ? ", whose checks have not passed yet" : place.hold === "rules" ? `, which ${forge.place ?? "the project's host"} holds for a required review or another rule on the main branch` : place.hold === "merge-way" ? ", which is held because it could not be merged where the project lives" : ", which is held until its failed checks are answered"}.`,
-      plain: BATCH_WAITING_WORDS.toLowerCase(),
-      stop: "queue",
-    };
-  // Its crewmate was told to rebuild it on the open batch's version now: the
-  // rebuilt version goes in line behind that batch once declared, so nothing
-  // else is asked (docs/forge.md, "A change rebuilt on an open batch").
-  if (place?.state === "left-out" && place.rebuild)
-    return {
-      ok: false,
-      text: `Cannot merge yet: the change was left out of its batch because ${place.reason}. Its crewmate was told to rebuild it on its batch's version ${place.rebuild.head} (branch ${place.rebuild.branch}) and declare that push with check_change conflictRepair, giving ${place.rebuild.head} as newBase; the rebuilt version then goes in line right behind that batch's changes and first in the next batch.`,
-      plain: place.reason,
-      stop: "queue",
-    };
-  // A clash only with a change ahead that is not merged yet: nothing can be
-  // done until that batch merges or that change leaves it, and the batch
-  // runs this merge again then.
-  if (place?.state === "left-out" && place.ahead)
-    return {
-      ok: false,
-      text: `Cannot merge yet: the change was left out of its batch because ${place.reason}. Nothing can be done yet, since the default branch does not hold that change; the merge goes on once that batch merges or that change leaves it.`,
-      plain: place.reason,
-      stop: "queue",
-    };
-  if (place?.state === "left-out")
-    return {
-      ok: false,
-      text: `Cannot merge: the change was left out of its batch because ${place.reason}.`,
-      plain: place.reason,
-      stop: "conflict",
-    };
-  // Sent back from its batch at this version: its approval waits for a declared repair, as a failed batch of one's does.
-  if (place?.state === "sent-back")
-    return {
-      ok: false,
-      text: `Cannot merge yet - the change was sent back from its batch${place.number === undefined ? "" : ` ${numberLabel(forge, place.number)}`}: ${place.reason.trim()}${/[.!?]$/.test(place.reason.trim()) ? "" : "."} Its crewmate repairs it in a new version.`,
-      plain: "it was sent back from its batch",
-      notGreen: true,
-      stop: "checks",
-    };
-  if (place?.state === "failed")
-    return {
-      ok: false,
-      text: `Cannot merge yet - the checks of its batch${place.number === undefined ? "" : `, ${numberLabel(forge, place.number)},`} failed${place.checks.length ? `: ${place.checks.join(", ")}` : ""}. Its crewmate reads them there and repairs the change in a new version.`,
-      plain: "the checks of its batch failed",
-      notGreen: true,
-      stop: "checks",
-    };
-  return undefined;
 }

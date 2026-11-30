@@ -421,6 +421,7 @@
         "!src/core/orchestrator/changePublication.stories.test.ts",
         "!src/core/orchestrator/changePublication.mergedStory.test.ts",
         "!src/core/orchestrator/storyBase.test.ts",
+        "!src/core/orchestrator/mergeCard.unpushed.test.ts",
         "!src/core/orchestrator/mergeReviews.test.ts",
         "!tests/gitlabMergeReview.test.ts",
         "!tests/mergeCardWay.test.ts",

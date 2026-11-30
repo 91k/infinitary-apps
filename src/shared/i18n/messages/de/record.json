@@ -143,6 +143,7 @@
   "recordReviewCarried": "Diese Aufgabe übernimmt das Review, das {key} bei {head} bestanden hat: derselbe Commit.",
   "recordReviewCarriedProof": "Diese Aufgabe übernimmt das Review, das {key} bei {head} bestanden hat, und den dort akzeptierten Nachweis: derselbe Commit.",
   "recordReviewPassedIn": "bestanden in {key}",
+  "recordReviewPassedNewer": "bestanden in einer neueren Version",
   "recordShowCard": "Karte anzeigen",
   "recordShowEarlier": {
     "plural": "count",

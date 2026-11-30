@@ -47830,6 +47830,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `A newer version was pushed after this card went up. Merge returns when this card shows the newer version.`;
   }
+  function mergeHeldUnpushed() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يحتوي فرع هذه المهمة على إيداعات أحدث لم تُدفع. يعود الدمج عندما يدفعها فرد الطاقم ويعرض هذه البطاقة من جديد.`;
+      case "de":
+        return `Der Branch dieser Aufgabe hat neuere Commits, die nicht gepusht wurden. Zusammenführen ist wieder verfügbar, sobald das Crewmitglied sie pusht und diese Karte erneut zeigt.`;
+      case "es":
+        return `La rama de esta tarea tiene commits más recientes que no se insertaron. Fusionar vuelve cuando el tripulante los inserte y muestre esta tarjeta de nuevo.`;
+      case "fr":
+        return `La branche de cette tâche a des commits plus récents qui n’ont pas été poussés. Fusionner revient quand l’équipier les pousse et affiche à nouveau cette carte.`;
+      case "ja":
+        return `このタスクのブランチに、プッシュされていない新しいコミットがあります。乗組員がそれをプッシュしてこのカードをもう一度表示すると、マージが戻ります。`;
+      case "ko":
+        return `이 작업의 브랜치에 푸시되지 않은 새 커밋이 있어요. 선원이 그 커밋을 푸시하고 이 카드를 다시 보여 주면 병합이 다시 생겨요.`;
+      case "pt-BR":
+        return `O branch desta tarefa tem commits mais recentes que não receberam push. Mesclar volta quando o tripulante fizer push deles e mostrar este cartão de novo.`;
+      case "zh-Hans":
+        return `这个任务的分支有尚未推送的更新提交。船员推送它们并重新显示这张卡片后，合并按钮会回来。`;
+      case "zh-Hant":
+        return `這個任務的分支有尚未推送的較新提交。船員推送它們並重新顯示這張卡片後，合併按鈕會回來。`;
+      case "en-XA":
+        return `[Ţĥîš ţášķ'š ƀŕáñçĥ ĥáš ñéŵéŕ çöɱɱîţš ţĥáţ ŵéŕé ñöţ þûšĥéð. Ṁéŕĝé ŕéţûŕñš ŵĥéñ ţĥé çŕéŵɱáţé þûšĥéš ţĥéɱ áñð šĥöŵš ţĥîš çáŕð áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This task's branch has newer commits that were not pushed. Merge returns when the crewmate pushes them and shows this card again.‬`;
+    }
+    return `This task's branch has newer commits that were not pushed. Merge returns when the crewmate pushes them and shows this card again.`;
+  }
   function mergeRefusedEarlier() {
     switch (currentLanguage()) {
       case "ar":
@@ -47856,6 +47883,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮An earlier version of Infinitary showed this card, so I did not merge. Merge returns when the card is shown again.‬`;
     }
     return `An earlier version of Infinitary showed this card, so I did not merge. Merge returns when the card is shown again.`;
+  }
+  function mergeRefusedUnpushed() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يحتوي فرع هذه المهمة على إيداعات أحدث لم تُدفع، لذلك لم أدمج. على فرد الطاقم أن يدفعها ويعرض البطاقة من جديد.`;
+      case "de":
+        return `Der Branch dieser Aufgabe hat neuere Commits, die nicht gepusht wurden, deshalb habe ich nicht zusammengeführt. Das Crewmitglied muss sie pushen und die Karte erneut zeigen.`;
+      case "es":
+        return `La rama de esta tarea tiene commits más recientes que no se insertaron, así que no fusioné. El tripulante debe insertarlos y mostrar la tarjeta de nuevo.`;
+      case "fr":
+        return `La branche de cette tâche a des commits plus récents qui n’ont pas été poussés, donc je n’ai pas fusionné. L’équipier doit les pousser et afficher à nouveau la carte.`;
+      case "ja":
+        return `このタスクのブランチに、プッシュされていない新しいコミットがあるため、マージしませんでした。乗組員がそれをプッシュして、カードをもう一度表示する必要があります。`;
+      case "ko":
+        return `이 작업의 브랜치에 푸시되지 않은 새 커밋이 있어서 병합하지 않았어요. 선원이 그 커밋을 푸시하고 카드를 다시 보여 줘야 해요.`;
+      case "pt-BR":
+        return `O branch desta tarefa tem commits mais recentes que não receberam push, então não mesclei. O tripulante precisa fazer push deles e mostrar o cartão de novo.`;
+      case "zh-Hans":
+        return `这个任务的分支有尚未推送的更新提交，所以我没有合并。船员需要推送它们并重新显示卡片。`;
+      case "zh-Hant":
+        return `這個任務的分支有尚未推送的較新提交，所以我沒有合併。船員需要推送它們並重新顯示卡片。`;
+      case "en-XA":
+        return `[Ţĥîš ţášķ'š ƀŕáñçĥ ĥáš ñéŵéŕ çöɱɱîţš ţĥáţ ŵéŕé ñöţ þûšĥéð, šö Î ðîð ñöţ ɱéŕĝé. Ţĥé çŕéŵɱáţé ɱûšţ þûšĥ ţĥéɱ áñð šĥöŵ ţĥé çáŕð áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This task's branch has newer commits that were not pushed, so I did not merge. The crewmate must push them and show the card again.‬`;
+    }
+    return `This task's branch has newer commits that were not pushed, so I did not merge. The crewmate must push them and show the card again.`;
   }
   function mergeSetByFirstMate() {
     switch (currentLanguage()) {
@@ -57083,6 +57137,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮passed in ‬${key}`;
     }
     return `passed in ${key}`;
+  }
+  function recordReviewPassedNewer() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `اجتازت في نسخة أحدث`;
+      case "de":
+        return `bestanden in einer neueren Version`;
+      case "es":
+        return `superada en una versión más reciente`;
+      case "fr":
+        return `réussie sur une version plus récente`;
+      case "ja":
+        return `新しいバージョンで合格`;
+      case "ko":
+        return `더 새로운 버전에서 통과`;
+      case "pt-BR":
+        return `aprovada em uma versão mais recente`;
+      case "zh-Hans":
+        return `已在更新的版本中通过`;
+      case "zh-Hant":
+        return `已在較新的版本中通過`;
+      case "en-XA":
+        return `[þáššéð áţ á ñéŵéŕ ṽéŕšîöñ ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮passed at a newer version‬`;
+    }
+    return `passed at a newer version`;
   }
   function recordShowCard() {
     switch (currentLanguage()) {
@@ -122245,7 +122326,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     mergeHeldEarlier,
     mergeHeldOther,
     mergeHeldPushed,
+    mergeHeldUnpushed,
     mergeRefusedEarlier,
+    mergeRefusedUnpushed,
     mergeSetByFirstMate,
     mergeSetInProject,
     mergeWaitsForReview,
@@ -122530,6 +122613,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     recordReviewCarried,
     recordReviewCarriedProof,
     recordReviewPassedIn,
+    recordReviewPassedNewer,
     recordShowCard,
     recordShowEarlier,
     recordSourceGone,
@@ -126130,7 +126214,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "mergeHeldEarlier": [],
     "mergeHeldOther": [],
     "mergeHeldPushed": [],
+    "mergeHeldUnpushed": [],
     "mergeRefusedEarlier": [],
+    "mergeRefusedUnpushed": [],
     "mergeSetByFirstMate": [],
     "mergeSetInProject": [],
     "mergeWaitsForReview": [],
@@ -126415,6 +126501,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "recordReviewCarried": ["head", "key"],
     "recordReviewCarriedProof": ["head", "key"],
     "recordReviewPassedIn": ["key"],
+    "recordReviewPassedNewer": [],
     "recordShowCard": [],
     "recordShowEarlier": ["count"],
     "recordSourceGone": [],

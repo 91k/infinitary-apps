@@ -42,6 +42,20 @@ export function reviewCoversHead(
 }
 
 /**
+ * Whether a pass that does not cover `offered` read one of the commits the
+ * task's working copy holds past it, never pushed (INF-7438): a newer
+ * version than the one on offer, never an earlier one.
+ */
+export function reviewPassesUnpushed(
+  delivery: TaskDelivery | null | undefined,
+  offered: string | undefined,
+): boolean {
+  const read = delivery?.reviewVerdict === "pass" ? delivery.reviewSha : undefined;
+  if (!read || !offered || reviewCoversHead(delivery, offered)) return false;
+  return delivery?.unpushed?.pushed === offered && delivery.unpushed.commits.includes(read);
+}
+
+/**
  * A pass that does not cover the version now on offer (INF-3141): the
  * version it read and the one offered, so a report wake never reads an
  * earlier review as covering later work.

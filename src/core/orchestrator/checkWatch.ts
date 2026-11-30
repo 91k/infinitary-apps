@@ -175,6 +175,13 @@ export type CheckWatcherHost = {
    * after that work ends is owed again. Absent = never working.
    */
   working?(record: TaskRecord): boolean;
+  /**
+   * Record the commits the task's working copy holds past the version just
+   * read (INF-7438, `TaskDelivery.unpushed`): read inside the read after a
+   * turn, so a merge card held for that read returns knowing them. Absent =
+   * never read.
+   */
+  readUnpushed?(taskId: string): Promise<void>;
 };
 
 type SettledWakeFacts = Extract<WakeFacts, { kind: "checks-settled" }>;
@@ -326,6 +333,9 @@ export class CheckWatcher {
         });
       if (after.delivery?.ciWatch) await this.pollTask(record.id, now);
       else if (this.refreshesChecks(after)) await this.refreshTask(record.id, now);
+      await this.host.readUnpushed?.(record.id).catch((caught: unknown) => {
+        console.warn("[crew] could not read a task's unpushed commits:", caught);
+      });
     } finally {
       this.reading.delete(record.id);
     }

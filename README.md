@@ -30,24 +30,34 @@
 
 <h3 align="center">Your own AI studio.</h3>
 
-<p align="center">
-  <a href="https://getinfinitary.com"
-    ><img
-      alt="Infinitary at work: an ask is sent to the first mate, eight crewmates arrive, a finished change comes back as a card with its pictures, a recording and a map, and Merge is pressed."
-      src=".github/readme/hero.webp"
-      width="800"
-  /></a>
-</p>
+https://github.com/user-attachments/assets/8e9d9590-8bfc-4252-a956-6d2e5ac9cbd1
 
 Run agents at extreme velocity. The endgame harness for the most ambitious minds.
 
 Infinitary is a free, open source desktop app for macOS, Linux and Windows. You tell one first mate what you want, by typing or by holding a key and speaking. It plans the work and hands each task to a crewmate, an AI agent that does that one task in its own working copy. The work comes back to you as cards: a decision to make, or a result to see.
 
-- **Tell one first mate. A crew does the work.** - Brought to you by the creator of [firstmate](https://github.com/kunchenguid/firstmate), Infinitary allows you to talk to just one first mate that plans your ask, hands each task to a team of crewmates and follows through. No session list for you to manage. Many crewmates work at once, each on its own task.
-- **Decisions come to you as cards.** - Nothing to babysit. You come back to finished work, or to one card that draws exactly what needs your call. A card carries what changed and the evidence: pictures, recordings, test results.
-- **Rigorous engineering.** - Infinitary guides your LLMs to write good code by default, through a rigorous engineering stack. A crewmate runs your project's own tests and checks, a change can get an independent review, and it is proven to work before it reaches you.
-- **Your computers, your subscriptions.** - Your crew runs on your own computers. The AI models run at your provider, on the subscriptions, keys, or custom endpoints you already have, and your work goes there straight from your computer. Add your other Macs, Linux computers and Windows PCs once; they connect over your own private network.
+**No sessions to babysit. No walls of text. No diffs to review. No vendor lock-in.**
+
+## No sessions to babysit.
+
+**One first mate orchestrates all your work.** Brought to you by the creator of [firstmate](https://github.com/kunchenguid/firstmate), Infinitary allows you to talk to just one first mate that plans your ask, hands each task to a team of crewmates and follows through. Many crewmates work at once, each on its own task.
+
+## No walls of text.
+
+**Decisions come back as a deck of cards.** Nothing to babysit. You come back to finished work, or to one card that draws exactly what needs your call. A card carries what changed and the evidence: pictures, recordings, test results.
+
+## No diffs to review.
+
+**The crew presents risks, proof and architecture.** Infinitary guides your LLMs to write good code by default, through a rigorous engineering stack. A crewmate runs your project's own tests and checks, a change can get an independent review, and it is proven to work before it reaches you. Your crew asks before it merges, by default. How much it does on its own is your call.
+
+## No vendor lock-in.
+
+**Your computers. Your AI subscriptions.** The AI models run at your provider, on the subscriptions, keys, or custom endpoints you already have, and your work goes there straight from your computer. Sign in with Claude, Codex (ChatGPT), Grok, Copilot, Kimi Code, OpenRouter, Amazon Bedrock or a custom API. Add your other Macs, Linux computers and Windows PCs once; they connect over your own private network.
+
+## And more
+
 - **Intelligent model routing.** - Use the full power of every AI model you have. Infinitary gives each task the right model.
+- **Subconscious thinking.** - System One models such as Jev is a first-class primitive in Infinitary, facilitating quick and efficient decision making while your bigger models think the hard things through.
 - **Automate repetitive work.** - Give your chores to your first mate and watch it get done. It runs the schedules you set, answers research questions on a card and drives a web page while you watch.
 - **Make it personal.** - Tell your first mate to make [custom widgets](https://docs.getinfinitary.com/panels/) that turn Infinitary into exactly what you need. Tell it how you like work done, and it keeps that as memory for every task after.
 
@@ -77,15 +87,7 @@ What you need:
 
 Infinitary for iPhone and iPad is in private TestFlight; the [downloads page](https://getinfinitary.com/downloads/#ios) says how to ask for an invitation.
 
-## Your own studio
-
-Infinitary is free and open source. It runs on your computer, through the AI subscriptions you already have.
-
-- **Your computer.** The first mate, the crew and your projects live on your computer. Work happens in working copies of your own projects, and your files stay where they are.
-- **Your model account.** Infinitary works through the subscriptions, keys, or custom endpoints you already have, and your work goes straight from your computer to your provider. Sign in with the Claude, Codex or Grok subscription you already pay for, or connect OpenRouter or another provider with a key.
-- **Your record.** Every task leaves a record: what you asked, what changed, the evidence and what you decided. Later tasks build on it, and it stays with you, not a vendor.
-
-### What leaves your computer
+## What leaves your computer
 
 Your work goes to the model provider you chose, and to GitHub or GitLab for a project that lives there. Nothing you write comes to us. An installed build sends anonymous usage events, such as the app opening or first-time setup advancing, with a random install ID. It tells you on first launch, and Settings → General → Sharing turns it off. Whatever that switch says, an installed build's first update check of each day and month also says it is the first, with no ID, so we can count the computers using Infinitary. A build you make from this source sends nothing. The [privacy policy](https://getinfinitary.com/privacy/) and the docs page [What leaves your computer](https://docs.getinfinitary.com/what-leaves-your-computer/) have the rest.
 

@@ -153,10 +153,16 @@ export type TurnFacts =
        * steer.
        */
       kind: "turn-resumed";
-      /** `cost-limit`: the task passed its cost limit and the captain let it go on (docs/usage.md). */
-      stopped: "update" | "quit" | "cost-limit";
+      /**
+       * `cost-limit`: the task passed its cost limit and the captain let it go on (docs/usage.md).
+       * `time-limit`: one of the first mate's own time limits cut its last turn (`seat.ts`); only
+       * the first mate's lane carries it.
+       */
+      stopped: "update" | "quit" | "cost-limit" | "time-limit";
       /** The computer that was updated, as Devices names it. */
       computer?: string;
+      /** For `time-limit`: which of the seat's watched bounds cut the turn, and its length. */
+      limit?: TurnTimeLimit;
     }
   | {
       /**
@@ -230,6 +236,26 @@ export function conversationRestartWake(input: {
   };
 }
 
+/** One of the first mate's watched time bounds: the whole turn's, or one model request's. */
+export type TurnTimeLimit = { bound: "turn" | "request"; ms: number };
+
+function limitWords(limit: TurnTimeLimit | undefined): string {
+  // i18n-exempt: a wake served to the first mate, not shown to a person
+  if (!limit) return "its time limit";
+  // i18n-exempt: a wake served to the first mate, not shown to a person
+  return `its limit of ${limit.ms / 60_000} minutes for one ${limit.bound === "turn" ? "turn" : "model request"}`;
+}
+
+/**
+ * What the first mate reads first after the app's own time limit cut its
+ * last turn (INF-7513's audit: the first mate read the client's notice for a
+ * stopped call and told the captain five times that the captain had stopped it).
+ */
+function timeLimitWords(limit: TurnTimeLimit | undefined): string {
+  // i18n-exempt: a wake served to the first mate, not shown to a person
+  return `[fm-op] The app stopped your last turn when it ran past ${limitWords(limit)}; the captain did not stop it. A "[Request interrupted by user]" notice or a stopped tool call in that turn is the app's cut in the client's fixed words, so never tell the captain they stopped it. Before you repeat a step from that turn, check what already took effect - a card you showed, a crewmate you started, steered or interrupted - rather than doing it twice.`;
+}
+
 /** What a crewmate whose turn the app stopped part way checks before it carries on. */
 const RESUME_CHECK =
   "Carry on where you left off. Before you repeat a step, check what already took effect - your working copy and branch, a push, a pull request, a job or workflow you started, a card you showed - rather than doing it twice.";
@@ -294,7 +320,9 @@ export const TURN_WORDS: KindWords<TurnFacts> = {
       ...(facts.earlier ? { earlier: facts.earlier } : {}),
     }),
   "turn-resumed": (facts) =>
-    `${facts.stopped === "cost-limit" ? "Your last turn stopped at a safe point when this task passed its cost limit, and the captain let it go on." : facts.stopped === "update" ? updateResumedWords(facts.computer) : "Your last turn stopped part way when the app closed - a quit or an update; it is open again."} ${RESUME_CHECK}`,
+    facts.stopped === "time-limit"
+      ? timeLimitWords(facts.limit)
+      : `${facts.stopped === "cost-limit" ? "Your last turn stopped at a safe point when this task passed its cost limit, and the captain let it go on." : facts.stopped === "update" ? updateResumedWords(facts.computer) : "Your last turn stopped part way when the app closed - a quit or an update; it is open again."} ${RESUME_CHECK}`,
 };
 
 /** What of a failed hand-over reached the task (INF-3060). */

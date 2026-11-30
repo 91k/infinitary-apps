@@ -387,6 +387,13 @@ export function laneText(rows: readonly InboxRow[]): string {
 /** The rows a lane's turn opens with: why its conversation is new, then why its last turn stopped. */
 const LEADING_KINDS: readonly string[] = ["conversation-restart", "turn-resumed"];
 
+/** A lane's rows in the order its turn reads them: the `LEADING_KINDS` first, the rest as they came. */
+export function leadingFirst<Row extends Pick<InboxRow, "facts">>(rows: readonly Row[]): Row[] {
+  const leading = LEADING_KINDS.flatMap((kind) => rows.filter((row) => row.facts?.kind === kind));
+  const rest = rows.filter((row) => !LEADING_KINDS.includes(row.facts?.kind ?? ""));
+  return [...leading, ...rest];
+}
+
 /**
  * A crewmate lane's rows as the turn that serves them: a renewed
  * conversation's reason comes first, so it rides the message that brought
@@ -395,9 +402,7 @@ const LEADING_KINDS: readonly string[] = ["conversation-restart", "turn-resumed"
  * so the crewmate reads a replay as one, never as new work.
  */
 export function laneTurnText(rows: readonly InboxRow[]): string {
-  const leading = LEADING_KINDS.flatMap((kind) => rows.filter((row) => row.facts?.kind === kind));
-  const rest = rows.filter((row) => !LEADING_KINDS.includes(row.facts?.kind ?? ""));
-  return [...leading, ...rest]
+  return leadingFirst(rows)
     .map((row) => {
       const body = renderWake(row);
       return row.cuts > 0 ? `${RESTART_REPLAY_NOTE}\n\n${body}` : body;

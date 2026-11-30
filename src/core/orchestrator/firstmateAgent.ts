@@ -58,17 +58,20 @@ import {
   FIRSTMATE_CAPTAIN_THINKING_LEVEL,
   FIRSTMATE_OPERATIONAL_THINKING_LEVEL,
   type FirstmateThinkingLevel,
+  firstmateTimeLimitCut,
   keptMessageWords,
 } from "./seat";
 import { digestEntry, digestFor, keepDigest } from "./seatDigest";
 import type { TagSuggestionFacts } from "./tagSuggestionNote";
 import { receiptOf, TakeBacks } from "./takeBack";
 import { turnOriginOf } from "./turnOrigins";
+import type { TurnTimeLimit } from "./turnWakes";
 import {
   aboutCardIdFromRef,
   captainTurn,
   captainTurnRef,
   drainWakes,
+  leadingFirst,
   renderWake,
   type TypedWake,
 } from "./wakes";
@@ -160,6 +163,8 @@ export class FirstmateAgent {
    * reconcile, and a drain that resumes now starts no turn.
    */
   private disposed = false;
+  /** The time limit that cut the last turn, until the next turn is served its line. */
+  private limitCut: TurnTimeLimit | undefined;
   /** The captain's steers the session accepted since the last turn ended, oldest first. */
   private acceptedSteers: AcceptedSteer[] = [];
   /**
@@ -548,6 +553,7 @@ export class FirstmateAgent {
       return;
     }
     this.seat.serveInstructionsAt(admitted);
+    this.announceLimitCut();
     this.beginOriginTurn("captain-turn", true);
     this.turn.appWake = "captain";
     // WI-13 (captain ruling D5): judgment where the captain is watching.
@@ -604,7 +610,7 @@ export class FirstmateAgent {
   private servedTurn(context: string, rows: InboxRow[], user?: ServedSegmentInput): ServedInput {
     const segments: ServedSegmentInput[] = [{ kind: "context", body: context }];
     const sources: ServedInput["rows"] = [undefined];
-    for (const wake of drainWakes(rows)) {
+    for (const wake of drainWakes(leadingFirst(rows))) {
       const origin = wake.origin ?? "agent";
       const body = wake.body;
       segments.push(
@@ -617,6 +623,24 @@ export class FirstmateAgent {
       sources.push(undefined);
     }
     return { framed: frameServedInput(segments), rows: sources };
+  }
+
+  /**
+   * The turn about to be served opens with why the last one stopped, when
+   * the seat's own time limit cut it: the row is queued here, not at the
+   * cut, so it rides that turn instead of draining as a turn of its own.
+   */
+  private announceLimitCut(): void {
+    const limit = this.limitCut;
+    if (!limit) return;
+    this.limitCut = undefined;
+    // Always a new row: a second cut soon after the first is a fact of its own.
+    this.options.inbox.enqueue(
+      FIRSTMATE_RECIPIENT,
+      { facts: { kind: "turn-resumed", stopped: "time-limit", limit } },
+      undefined,
+      "agent",
+    );
   }
 
   /** The pictures a turn serves, and the messages with pictures it holds. */
@@ -1408,8 +1432,9 @@ export class FirstmateAgent {
     const admitted = await this.seat.admitTurn(session);
     if (this.disposed || !admitted || admitted.isStreaming() || this.running) return;
     this.seat.serveInstructionsAt(admitted);
-    // Admission or the instructions served may have queued the moved seat's
-    // wake: the batch is read after it.
+    this.announceLimitCut();
+    // Admission, the instructions served or a cut turn may have queued a
+    // wake of their own: the batch is read after it.
     const served = this.pictures.serve(
       this.options.inbox.pending(FIRSTMATE_RECIPIENT, this.now(), { limit: 20 }),
       admitted,
@@ -1643,6 +1668,7 @@ export class FirstmateAgent {
       // release the inbox batch it delivered.
       this.turn.failed = true;
       this.turn.contextOverflow = event.contextOverflow === true;
+      this.limitCut = firstmateTimeLimitCut(event.error) ?? this.limitCut;
       if (event.cutOff && this.seat.boundAccountId) {
         this.options.noteCutOff?.(this.seat.boundAccountId, event.cutOff);
       }

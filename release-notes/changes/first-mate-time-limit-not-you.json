@@ -1,0 +1,13 @@
+{
+  "entries": [
+    {
+      "id": "first-mate-time-limit-not-you",
+      "kind": "fix",
+      "area": "firstmate",
+      "title": "Your first mate no longer says you stopped a turn the app's time limit cut",
+      "body": "When one of your first mate's turns runs past the app's time limit, the app stops it. Its next turn now starts with the app's own words saying the time limit stopped it, so your first mate tells you that instead of saying you stopped it.",
+      "noPicture": "This changes what the first mate is told after a stopped turn, not how any view looks.",
+      "provenance": { "origin": "change" }
+    }
+  ]
+}

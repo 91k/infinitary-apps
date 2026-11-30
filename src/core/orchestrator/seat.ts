@@ -10,6 +10,7 @@ import {
   toolFingerprints,
   toolsFingerprint,
 } from "../pi/piResources";
+import { requestTimeoutErrorMessage, turnTimeoutErrorMessage } from "../session/bounds";
 import { SESSION_COMPACTION } from "../session/compaction";
 import {
   type ContractStamp,
@@ -19,6 +20,7 @@ import {
   type SessionSpec,
 } from "../session/session";
 import type { BoundTool } from "../session/tools";
+import type { TurnTimeLimit } from "./turnWakes";
 
 /**
  * The Firstmate seat (docs/architecture.md section 2): the Firstmate's role
@@ -77,6 +79,18 @@ export const FIRSTMATE_REQUEST_TIMEOUT_MS = 300_000;
  * multi-tool turn of short requests is allowed.
  */
 export const FIRSTMATE_TURN_TIMEOUT_MS = 20 * 60_000;
+
+/**
+ * Which of the two bounds above cut a turn, read off its failure: the watcher
+ * fails the turn with exactly the line `bounds.ts` words for that bound.
+ */
+export function firstmateTimeLimitCut(error: string): TurnTimeLimit | undefined {
+  if (error === turnTimeoutErrorMessage(FIRSTMATE_TURN_TIMEOUT_MS))
+    return { bound: "turn", ms: FIRSTMATE_TURN_TIMEOUT_MS };
+  if (error === requestTimeoutErrorMessage(FIRSTMATE_REQUEST_TIMEOUT_MS))
+    return { bound: "request", ms: FIRSTMATE_REQUEST_TIMEOUT_MS };
+  return undefined;
+}
 
 /**
  * Output cap per assistant message (captain call, paired with the brief

@@ -648,6 +648,7 @@ A program seen running keeps its ring on each observed computer between stages, 
 Its summary counts finished, running and waiting work, shows their shares and names each running part and where it runs.
 The panned extent stays stable while work departs, and cross-computer flights reach the first mate with the desktop's distance-based timing.
 `PhoneSceneViewport` alone owns placement: it centers home on entry or reconnection and preserves the viewed world point as the roster or viewport changes; the scroller's resize anchor does not add another adjustment.
+The scene's place, the scroller's last move or the place the scene last asked for, and the viewport it is in live with Home's stage, not the scene, so a scene drawn fresh after the last card leaves opens where the captain left it, and a resize before its opening scroll lands places from that place, never from the fresh scroller's zero, which SwiftUI reports once as the scroller appears and the scene does not read (INF-7472; the scene-drift part checks it).
 Initial rosters and reconnects settle in place; an unreachable computer freezes its unknown activity, and hidden scenes discard transient report, steer, failure and usage effects.
 Seats and program rings are prepared with the roster, outside the display callback; only the drawing subtree reads the clock.
 No joining time is invented.

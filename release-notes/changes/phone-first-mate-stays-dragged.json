@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "phone-first-mate-stays-dragged",
+      "kind": "fix",
+      "area": "firstmate",
+      "title": "On the iPhone, the first mate stays where you dragged it when a card closes",
+      "body": "When you drag the crew scene on the iPhone or iPad and then close a card, the first mate comes back where you left it. Before, with many crewmates and two rounds in the message area, it came back a little right of the middle after every card.",
+      "noPicture": "A still picture of the scene looks the same before and after; the fix is where the first mate comes back after a card closes.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

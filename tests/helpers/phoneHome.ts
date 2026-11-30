@@ -90,6 +90,7 @@ import { removeEveryDevice } from "./phoneRemove";
 import { raiseRevisedCard, reviseRevisedCard } from "./phoneRevisedCard";
 import { seedRowMoves, seedTalkTags, seedTalkWork } from "./phoneRowMoves";
 import { phoneSceneFixture } from "./phoneScene";
+import { phoneSceneDrift } from "./phoneSceneDrift";
 import { phoneSecondHome } from "./phoneSecondHome";
 import { secretAskShown } from "./phoneSecretAsk";
 import { phoneSecretBringCommand } from "./phoneSecretBrings";
@@ -269,6 +270,7 @@ export async function startPhoneHome(
     },
   });
   const scene = phoneSceneFixture(core, userData, () => connection.settled());
+  const driftCard = phoneSceneDrift(core);
   const google = phoneGoogleControls(core, googleStandIn);
   const settingsRules = options.settings ? await seedPhoneAutomations(core) : {};
   const panels = phonePanelControls(core, frameLib);
@@ -1850,6 +1852,10 @@ export async function startPhoneHome(
           };
           break;
         }
+        // INF-7472: the next of the scene-drift part's cards, over twenty-four crewmates on this computer.
+        case "POST scene-drift-card":
+          result = await driftCard();
+          break;
         case "POST reader-card":
           result = await raiseReaderCard(core);
           break;
@@ -2357,13 +2363,7 @@ export async function startPhoneHome(
         // under it so the card is taller than the screen and a finger on the diagram has a card to scroll.
         case "POST map-card": {
           // The map card is the one card on the stage, so it is the one shown.
-          for (const card of await core.dispatch("inf:cards:list", []))
-            await core.dispatch(
-              card.noteDone && !card.noteDone.closesTask
-                ? "inf:cards:note-done"
-                : "inf:cards:close",
-              [card.id],
-            );
+          await clearPhoneCards(core);
           const title = "How the project fits together";
           // Enough words that the card is taller than an iPad's screen too, so a drag can scroll it.
           const words = Array.from(

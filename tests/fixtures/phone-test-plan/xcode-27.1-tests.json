@@ -76,6 +76,7 @@
   "InfinitaryUITests/PhoneJourney/testRevisedCardScrollsToItsChoices",
   "InfinitaryUITests/PhoneJourney/testProjectFilter",
   "InfinitaryUITests/PhoneJourney/testProjectFilterCards",
+  "InfinitaryUITests/PhoneJourney/testFirstMateStaysWhereDraggedAfterCards",
   "InfinitaryUITests/PhoneJourney/testReaderCardUnsafeLine",
   "InfinitaryUITests/PhoneJourney/testSecretAskKeptFromPhone",
   "InfinitaryUITests/PhoneJourney/testSecretBringFromPhone",

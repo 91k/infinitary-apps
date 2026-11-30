@@ -75,6 +75,9 @@
   "cards-revised-scroll": {
     "iphone": 200000
   },
+  "scene-drift": {
+    "iphone": 60000
+  },
   "cards-reader": {
     "iphone": 60000
   },

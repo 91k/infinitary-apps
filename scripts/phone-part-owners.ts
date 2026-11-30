@@ -149,6 +149,8 @@ const GROUPS: { parts: readonly string[]; files: readonly string[] }[] = [
   { parts: ["tasks-rest"], files: ["tests/helpers/phoneTasksRest.ts"] },
   // INF-6865: the cards-revised-scroll part's long card on the test home.
   { parts: ["cards-revised-scroll"], files: ["tests/helpers/phoneRevisedCard.ts"] },
+  // INF-7472: the scene-drift part's crew and cards on the test home.
+  { parts: ["scene-drift"], files: ["tests/helpers/phoneSceneDrift.ts"] },
   { parts: family("cards"), files: [
     "ios/Infinitary/CardRuntime/cardHost.ts",
     "ios/Infinitary/InfinitaryApp/CardAssets/CardHost.generated.js",

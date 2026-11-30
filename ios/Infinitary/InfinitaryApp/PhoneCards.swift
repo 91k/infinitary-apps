@@ -18,6 +18,8 @@ struct PhoneCards<Content: View>: View {
     /// `reconcileStack`).
     @State private var heldIDs: Set<String> = []
     @State private var sent = 0
+    /// The crew scene's last scroll reading, kept here because the scene is drawn fresh each time the last card leaves.
+    @State private var scenePan = PanReading()
     /// INF-2565, the captain: "i don't think we should auto flip". A revision gives the card a new offer, so its pane is
     /// built again to draw the new body; the side it shows and the thread it has read live here, per card, and outlast that.
     @State private var sides: [String: PhoneCardSide] = [:]
@@ -66,7 +68,7 @@ struct PhoneCards<Content: View>: View {
                 cardRow
             } else {
                 // INF-1060 keeps the empty stage free of placeholder words; INF-1066 adds its native crew.
-                PhoneCrewScene(session: session)
+                PhoneCrewScene(session: session, pan: scenePan)
                     .frame(maxWidth: .infinity, maxHeight: .infinity).padding(.vertical, PhoneTheme.space5)
             }
             // INF-589 item 11: with no card to page, the pager hides. INF-1517: cards put aside wait in Tasks, as on the Mac.

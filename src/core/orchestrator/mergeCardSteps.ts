@@ -14,6 +14,7 @@ import { currentChange } from "../storage/changeProjection";
 import { type ChangeContext, changeWords, crewSignInText, numberLabel } from "./changeContext";
 import type { ChangePublication } from "./changePublication";
 import { type MergedStory, mergedAheadWords, mergedStory } from "./mergedStory";
+import { sameFilesOf } from "./reviewCarry";
 import { carryTakenOverReview } from "./takeoverCarry";
 
 /**
@@ -354,7 +355,7 @@ export class MergeCardSteps {
     const validation = delivery?.liveValidation;
     let shown = newest.revision;
     if (validation) {
-      const acceptance = acceptedValidation(validation, head);
+      const acceptance = acceptedValidation(validation, head, sameFilesOf(delivery));
       if (!acceptance.ready && !overridePasses(delivery, "proof", head))
         return stop(
           "proof",

@@ -21,8 +21,6 @@ import {
 } from "@shared/forgeKinds";
 import { overridePasses } from "@shared/holds";
 import { servedNumber } from "@shared/i18n/format";
-import { acceptedValidation } from "@shared/liveValidation";
-import { liveValidationSummary } from "@shared/liveValidationSummary";
 import {
   assertBranchStoryAddress,
   hostedPresentation,
@@ -35,7 +33,6 @@ import {
   storyAtOrigin,
   widenedAudience,
 } from "@shared/presentationDestination";
-import { presentationValidation } from "@shared/presentationValidation";
 import type { NamingRule } from "../../shared/runbooks";
 import {
   AttachmentUploadError,
@@ -68,6 +65,7 @@ import type { StagedChangePresentation } from "../pi/changePresentation";
 import { storyLedgers } from "../storage/changeProjection";
 import type { TaskService } from "../tasks/taskService";
 import { requireNamed } from "../workspace/naming";
+import { acceptedValidationOf, storyValidationOf, validationSummaryOf } from "./reviewCarry";
 
 export type PresentationLedger = Pick<TaskService, "get"> & {
   delivery: Pick<
@@ -147,7 +145,7 @@ async function storyDestination(target: PresentationTarget): Promise<Presentatio
  */
 function withKeptEvidence(
   story: ChangePresentation,
-  current: ReturnType<typeof liveValidationSummary>,
+  current: ReturnType<typeof validationSummaryOf>,
 ): ChangePresentation {
   if (!story.liveValidation) return story;
   return {
@@ -291,8 +289,8 @@ export class ChangePresentations {
             revision,
             ...(staged.version === 2
               ? {
-                  liveValidation: presentationValidation(
-                    this.options.tasks.get(taskId)?.delivery?.liveValidation,
+                  liveValidation: storyValidationOf(
+                    this.options.tasks.get(taskId)?.delivery,
                     staged.head,
                     staged.validationRows,
                   ),
@@ -312,11 +310,7 @@ export class ChangePresentations {
             presentationCardBody(
               withKeptEvidence(
                 story,
-                liveValidationSummary(
-                  this.options.tasks.get(taskId)?.delivery?.liveValidation,
-                  story.head,
-                  false,
-                ),
+                validationSummaryOf(this.options.tasks.get(taskId)?.delivery, story.head),
               ),
               story.views.some((view) => view.map !== undefined)
                 ? await this.options.mapPart?.()
@@ -881,8 +875,8 @@ export class ChangePresentations {
       if (!record || !newest?.liveValidation || newest.version !== 2) return undefined;
       if (record.publication && record.publication.state !== "confirmed") return undefined;
       if ((await this.options.head(taskId)) !== newest.head) return undefined;
-      const state = this.options.tasks.get(taskId)?.delivery?.liveValidation;
-      const current = liveValidationSummary(state, newest.head, false);
+      const delivery = this.options.tasks.get(taskId)?.delivery;
+      const current = validationSummaryOf(delivery, newest.head);
       if (
         !current?.verdict ||
         (current.revision === newest.liveValidation.revision &&
@@ -892,7 +886,7 @@ export class ChangePresentations {
       const story = changePresentationSchema.parse({
         ...newest,
         revision: newest.revision + 1,
-        liveValidation: presentationValidation(state, newest.head, newest.validationRows),
+        liveValidation: storyValidationOf(delivery, newest.head, newest.validationRows),
       });
       await this.save(taskId, branch, (old) => ({
         ...this.required(old),
@@ -1048,11 +1042,8 @@ export class ChangePresentations {
   }
 
   private currentValidation(taskId: string, story: ChangePresentation) {
-    const current = liveValidationSummary(
-      this.options.tasks.get(taskId)?.delivery?.liveValidation,
-      story.head,
-      false,
-    );
+    const delivery = this.options.tasks.get(taskId)?.delivery;
+    const current = validationSummaryOf(delivery, story.head);
     if (!current?.verdict) {
       // INF-3883: the captain's recorded override passes the proof hold at
       // this version, so the card shows the story's table as it reads now.
@@ -1060,10 +1051,7 @@ export class ChangePresentations {
         return current;
       // INF-3717 piece 1: the refusal names which part of acceptance is
       // missing and who supplies it; a new story changes none of them.
-      const acceptance = acceptedValidation(
-        this.options.tasks.get(taskId)?.delivery?.liveValidation,
-        story.head,
-      );
+      const acceptance = acceptedValidationOf(delivery, story.head);
       throw new Error(
         `Live validation is not accepted for this version, so preparing the story again changes nothing yet. Missing: ${acceptance.missing ?? acceptance.reason}`,
       );

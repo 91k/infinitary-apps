@@ -29,6 +29,7 @@
   "taskHoldStory": "a história salva",
   "taskHoldWaits": "as esperas",
   "taskNoteReworkHeld": "Segurei o cartão de mesclagem “{title}” até as verificações da nova versão terminarem.",
+  "taskNoteSameFiles": "{head} tem os mesmos arquivos que {reviewed}, então a revisão e a prova daquela versão o cobrem.",
   "taskOverrideDirectionGone": "Sua diretriz d:{direction} não vale mais, então deixa de liberar {holds} nesta tarefa.",
   "taskOverrideDirectionRevised": "Sua diretriz d:{direction} tem uma nova versão, então deixa de liberar {holds} nesta tarefa.",
   "taskOverrideDirectionTask": "Sua diretriz d:{direction} libera {holds} pelo resto desta tarefa, até ganhar uma nova versão ou ser desativada: “{words}”",

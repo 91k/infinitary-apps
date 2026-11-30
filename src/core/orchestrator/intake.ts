@@ -41,6 +41,7 @@ import {
   renderReviewBrief,
   type SpawnIntent,
 } from "./intentBrief";
+import { storeFilesTree } from "./reviewCarry";
 import { reviewPick, reviewPickLine } from "./reviewPick";
 import type { Reviews } from "./reviews";
 import type { SettleOwners } from "./settleOwners";
@@ -615,6 +616,7 @@ export class TaskIntake {
           ...(passedHead ? { passedHead } : {}),
           validationAssignment: validationAssignment(builder.delivery?.liveValidation, headSha),
         });
+        storeFilesTree(this.options.tasks, builder.id, headSha, facts.filesTree);
       },
     );
     if (pick)

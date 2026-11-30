@@ -1557,6 +1557,14 @@ export const workOrders = {
         .string()
         .regex(/^[0-9a-f]{64}$/)
         .optional(),
+      /**
+       * The git tree id at that commit (INF-7520). Absent from a computer on
+       * an older contract, which then carries no review or proof by files.
+       */
+      filesTree: z
+        .string()
+        .regex(/^[0-9a-f]{40}(?:[0-9a-f]{24})?$/)
+        .optional(),
     }),
   },
   /** Whether the working copy holds edits or commits that never merged. */

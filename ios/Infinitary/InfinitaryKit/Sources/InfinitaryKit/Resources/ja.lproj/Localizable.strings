@@ -2678,6 +2678,8 @@
 "recordReviewCarriedProof" = "このタスクは、%2$@ が %1$@ で合格したレビューと、そこで受け入れられた証拠を引き継ぎます。同じコミットです。";
 "recordReviewPassedIn" = "%1$@ で合格";
 "recordReviewPassedNewer" = "新しいバージョンで合格";
+"recordReviewSameFilesCovers" = "提示中のバージョン %1$@ にも適用されます。ファイルが同じです。";
+"recordReviewSameFilesHere" = "このバージョンと同じファイル";
 "recordShowCard" = "カードを表示";
 "recordSourceGone" = "この過去の出典はもう利用できません。";
 "recordStart" = "開始";
@@ -4599,6 +4601,7 @@
 "taskHoldStory" = "保存したストーリー";
 "taskHoldWaits" = "ほかの作業の待ち";
 "taskNoteReworkHeld" = "新しいバージョンのチェックが終わるまで、マージカード「%1$@」をあなたに戻さずにおきました。";
+"taskNoteSameFiles" = "%1$@ は %2$@ と同じファイルなので、そこでのレビューと証明がこのバージョンにも適用されます。";
 "taskOverrideDirectionGone" = "あなたの方針 d:%1$@ は有効でなくなったため、このタスクで%2$@の保留を越えられなくなりました。";
 "taskOverrideDirectionRevised" = "あなたの方針 d:%1$@ が改訂されたため、このタスクで%2$@の保留を越えられなくなりました。";
 "taskOverrideDirectionTask" = "あなたの方針 d:%1$@ により、このタスクは残りの期間、%2$@の保留を越えて進めます。改訂または廃止されるまで有効です：「%3$@」";

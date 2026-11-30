@@ -1,5 +1,5 @@
 ---
-source: ec7bd4125603f165
+source: 0c16e716bf888b12
 title: Aufgaben und Crewmitglieder
 description: Was eine Aufgabe ist, wie sie vom Backlog bis zu „Fertig“ wandert, wo du sie verfolgst und wie du das Crewmitglied lenkst, das sie bearbeitet.
 ---
@@ -152,6 +152,14 @@ Es gibt drei Stufen:
 Jedes Projekt hat seine eigene Sorgfalt, in Einstellungen → Projekte.
 Für eine einzelne Aufgabe sag bei deiner Bitte, wie sorgfältig es sein soll, etwa „sei bei dieser besonders sorgfältig“.
 Auf einer Karte zum Zusammenführen hebt **Sorgfältig prüfen** diese Aufgabe auf „Sorgfältig“.
+
+### Wann ein neues Review läuft {#when-a-new-review-runs}
+
+Bei „Sorgfältig“ gelten das unabhängige Review und der Nachweis für die Version, die sie gelesen haben.
+Ein späterer Push behält beides, wenn seine Dateien gleich sind, etwa ein Push, der Commits nur umformuliert, umsortiert oder zusammenfasst.
+Die Angabe **Review** der Aufgabe lautet dann „gleiche Dateien wie diese Version“.
+Ein Push, der die Aufgabe auf den Stand ihres Hauptzweigs bringt, behält das Code-Review, wenn sich die Änderung selbst gleich liest, und der Prüfer beurteilt, ob der Nachweis noch gilt.
+Ein Push, der Dateien ändert, bekommt ein Review der Änderung, und das Crewmitglied führt die Prüfungen, die diese Änderung berührt, erneut aus.
 
 ## Vor dem Zusammenführen fragen {#asking-before-merging}
 

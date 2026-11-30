@@ -130,6 +130,8 @@
   "recordReviewCarriedProof": "이 작업은 {key}이(가) {head}에서 통과한 검토와 그때 받아들여진 증거를 이어받습니다. 같은 커밋입니다.",
   "recordReviewPassedIn": "{key}에서 통과",
   "recordReviewPassedNewer": "더 새로운 버전에서 통과",
+  "recordReviewSameFilesCovers": "제안된 버전 {head}에도 적용됩니다. 파일이 같습니다.",
+  "recordReviewSameFilesHere": "이 버전과 파일이 같음",
   "recordShowCard": "카드 보기",
   "recordShowEarlier": {
     "plural": "count",

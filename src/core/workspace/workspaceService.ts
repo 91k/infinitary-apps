@@ -24,6 +24,7 @@ import {
   inheritWorktreeRemotes,
   isGitRepo,
   REMOTE_TIMEOUT_MS,
+  readFilesTree,
   releaseTaskRemote,
   taskRemoteName,
 } from "./git";
@@ -428,6 +429,11 @@ export class WorkspaceService {
     defaultBranch?: string,
   ): Promise<string | null> {
     return readChangeReading(repoDir, headSha, defaultBranch);
+  }
+
+  /** The commit's git tree id (`readFilesTree`); null when the commit is not here. */
+  async filesTree(repoDir: string, headSha: string): Promise<string | null> {
+    return readFilesTree(repoDir, headSha);
   }
 
   /**

@@ -200,6 +200,8 @@
   "recordReviewCarriedProof": "تحمل هذه المهمة المراجعة التي اجتازتها {key} عند {head}، والإثبات المقبول هناك: الإيداع نفسه.",
   "recordReviewPassedIn": "اجتازت في {key}",
   "recordReviewPassedNewer": "اجتازت في نسخة أحدث",
+  "recordReviewSameFilesCovers": "وتشمل أيضًا {head}، النسخة المعروضة: الملفات نفسها.",
+  "recordReviewSameFilesHere": "الملفات نفسها في هذه النسخة",
   "recordShowCard": "عرض البطاقة",
   "recordShowEarlier": {
     "plural": "count",

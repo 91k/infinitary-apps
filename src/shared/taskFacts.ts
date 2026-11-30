@@ -32,6 +32,7 @@ import {
   REVIEW_WORDS,
   RUN_CHECK_WORDS,
   reviewCarriedWords,
+  reviewSameFilesWords,
 } from "./vocabulary";
 
 /**
@@ -397,7 +398,7 @@ function deliveryOf(task: Pick<TaskView, "status" | "delivery">): TaskDelivery |
   const review = facts.reviewVerdict
     ? {
         dot: earlier ? ("warn" as const) : REVIEW_DOT[facts.reviewVerdict],
-        words: `${earlier ? REVIEW_EARLIER_WORDS : carried ? reviewCarriedWords(carried.key) : REVIEW_WORDS[facts.reviewVerdict]}${facts.reviewSha ? ` ${facts.reviewSha.slice(0, 7)}` : ""}${facts.reviewRisk ? ` · risk ${facts.reviewRisk}` : ""}`,
+        words: `${earlier ? REVIEW_EARLIER_WORDS : carried ? reviewCarriedWords(carried.key) : REVIEW_WORDS[facts.reviewVerdict]}${facts.reviewSha ? ` ${facts.reviewSha.slice(0, 7)}` : ""}${!earlier && facts.reviewSameFiles ? ` · ${reviewSameFilesWords()}` : ""}${facts.reviewRisk ? ` · risk ${facts.reviewRisk}` : ""}`,
       }
     : null;
   return change || checks || review ? { change, checks, review } : null;

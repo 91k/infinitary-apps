@@ -535,6 +535,14 @@ export type TaskDelivery = {
    * repair, keyed by head (INF-416 G). Not a published field.
    */
   versionReadings?: Record<string, string>;
+  /**
+   * The git tree id of each version the home compared, keyed by head
+   * (INF-7520): two versions with the same tree id hold the same files,
+   * so a review and the proof it accepted at one cover the other. Absent
+   * for a version no computer could read, including one an older computer
+   * reviewed. Not a published field.
+   */
+  versionTrees?: Record<string, string>;
   reviewRisk?: ReviewRisk;
   reviewRiskNote?: string;
   reviewedAt?: number;

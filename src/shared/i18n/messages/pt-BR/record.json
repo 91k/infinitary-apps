@@ -158,6 +158,8 @@
   "recordReviewCarriedProof": "Esta tarefa herda a revisão aprovada em {key} no commit {head} e a prova aceita ali: o mesmo commit.",
   "recordReviewPassedIn": "aprovada em {key}",
   "recordReviewPassedNewer": "aprovada em uma versão mais recente",
+  "recordReviewSameFilesCovers": "Ela também cobre {head}, a versão oferecida: os arquivos são os mesmos.",
+  "recordReviewSameFilesHere": "mesmos arquivos desta versão",
   "recordShowCard": "Mostrar o cartão",
   "recordShowEarlier": {
     "plural": "count",

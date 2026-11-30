@@ -57386,6 +57386,61 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `passed at a newer version`;
   }
+  function recordReviewSameFilesCovers(input2) {
+    const head2 = input2.head;
+    switch (currentLanguage()) {
+      case "ar":
+        return `وتشمل أيضًا ${head2}، النسخة المعروضة: الملفات نفسها.`;
+      case "de":
+        return `Es gilt auch für ${head2}, die angebotene Version: Die Dateien sind gleich.`;
+      case "es":
+        return `También cubre ${head2}, la versión propuesta: los archivos son los mismos.`;
+      case "fr":
+        return `Elle couvre aussi ${head2}, la version proposée : les fichiers sont les mêmes.`;
+      case "ja":
+        return `提示中のバージョン ${head2} にも適用されます。ファイルが同じです。`;
+      case "ko":
+        return `제안된 버전 ${head2}에도 적용됩니다. 파일이 같습니다.`;
+      case "pt-BR":
+        return `Ela também cobre ${head2}, a versão oferecida: os arquivos são os mesmos.`;
+      case "zh-Hans":
+        return `它也涵盖待合并的版本 ${head2}：文件相同。`;
+      case "zh-Hant":
+        return `它也涵蓋待合併的版本 ${head2}：檔案相同。`;
+      case "en-XA":
+        return `[Îţ áļšö çöṽéŕš ${head2}, ţĥé ṽéŕšîöñ öñ öƒƒéŕ: ţĥé ƒîļéš áŕé ţĥé šáɱé. ~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮It also covers ‬${head2}‮, the version on offer: the files are the same.‬`;
+    }
+    return `It also covers ${head2}, the version on offer: the files are the same.`;
+  }
+  function recordReviewSameFilesHere() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الملفات نفسها في هذه النسخة`;
+      case "de":
+        return `gleiche Dateien wie diese Version`;
+      case "es":
+        return `mismos archivos que esta versión`;
+      case "fr":
+        return `mêmes fichiers que cette version`;
+      case "ja":
+        return `このバージョンと同じファイル`;
+      case "ko":
+        return `이 버전과 파일이 같음`;
+      case "pt-BR":
+        return `mesmos arquivos desta versão`;
+      case "zh-Hans":
+        return `与此版本文件相同`;
+      case "zh-Hant":
+        return `與此版本檔案相同`;
+      case "en-XA":
+        return `[šáɱé ƒîļéš áš ţĥîš ṽéŕšîöñ ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮same files as this version‬`;
+    }
+    return `same files as this version`;
+  }
   function recordShowCard() {
     switch (currentLanguage()) {
       case "ar":
@@ -114275,6 +114330,35 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Kept the merge card “${title}” from you until its new version's checks end.`;
   }
+  function taskNoteSameFiles(input2) {
+    const head2 = input2.head;
+    const reviewed = input2.reviewed;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${head2} فيها الملفات نفسها التي في ${reviewed}، لذا تشملها المراجعة والإثبات هناك.`;
+      case "de":
+        return `${head2} hat dieselben Dateien wie ${reviewed}, daher gelten das Review und der Nachweis dort auch hierfür.`;
+      case "es":
+        return `${head2} tiene los mismos archivos que ${reviewed}, así que la revisión y la prueba de esa versión lo cubren.`;
+      case "fr":
+        return `${head2} a les mêmes fichiers que ${reviewed} : la revue et la preuve de cette version le couvrent.`;
+      case "ja":
+        return `${head2} は ${reviewed} と同じファイルなので、そこでのレビューと証明がこのバージョンにも適用されます。`;
+      case "ko":
+        return `${head2}은(는) ${reviewed}와(과) 파일이 같아서, 그곳의 검토와 증명이 이 버전에도 적용돼요.`;
+      case "pt-BR":
+        return `${head2} tem os mesmos arquivos que ${reviewed}, então a revisão e a prova daquela versão o cobrem.`;
+      case "zh-Hans":
+        return `${head2} 与 ${reviewed} 文件相同，因此那里的审查和证明也涵盖它。`;
+      case "zh-Hant":
+        return `${head2} 與 ${reviewed} 檔案相同，因此那裡的審查和證明也涵蓋它。`;
+      case "en-XA":
+        return `[${head2} ĥáš ţĥé šáɱé ƒîļéš áš ${reviewed}, šö ţĥé ŕéṽîéŵ áñð þŕööƒ ţĥéŕé çöṽéŕ îţ. ~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${head2}‮ has the same files as ‬${reviewed}‮, so the review and proof there cover it.‬`;
+    }
+    return `${head2} has the same files as ${reviewed}, so the review and proof there cover it.`;
+  }
   function taskOverrideDirectionGone(input2) {
     const direction = input2.direction;
     const holds = input2.holds;
@@ -122985,6 +123069,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     recordReviewCarriedProof,
     recordReviewPassedIn,
     recordReviewPassedNewer,
+    recordReviewSameFilesCovers,
+    recordReviewSameFilesHere,
     recordShowCard,
     recordShowEarlier,
     recordSourceGone,
@@ -124953,6 +125039,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     taskHoldStory,
     taskHoldWaits,
     taskNoteReworkHeld,
+    taskNoteSameFiles,
     taskOverrideDirectionGone,
     taskOverrideDirectionRevised,
     taskOverrideDirectionTask,
@@ -126886,6 +126973,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "recordReviewCarriedProof": ["head", "key"],
     "recordReviewPassedIn": ["key"],
     "recordReviewPassedNewer": [],
+    "recordReviewSameFilesCovers": ["head"],
+    "recordReviewSameFilesHere": [],
     "recordShowCard": [],
     "recordShowEarlier": ["count"],
     "recordSourceGone": [],
@@ -128854,6 +128943,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "taskHoldStory": [],
     "taskHoldWaits": [],
     "taskNoteReworkHeld": ["title"],
+    "taskNoteSameFiles": ["head", "reviewed"],
     "taskOverrideDirectionGone": ["direction", "holds"],
     "taskOverrideDirectionRevised": ["direction", "holds"],
     "taskOverrideDirectionTask": ["direction", "holds", "words"],
@@ -147159,6 +147249,11 @@ ${startersHtml()}`;
      * an older home (INF-3141).
      */
     reviewCovers: boolean().optional(),
+    /**
+     * Whether that pass covers `headSha` because it read another version with
+     * the same files (INF-7520). Absent from an older home.
+     */
+    reviewSameFiles: boolean().optional(),
     reviewRisk: reviewRiskSchema.optional(),
     reviewRiskNote: string().optional(),
     reviewedAt: number().optional(),

@@ -81,6 +81,7 @@ import { ReportIntake } from "./reportIntake";
 import type { WakeOpenReview } from "./reportWakes";
 import { RepositoryMoves } from "./repositoryMoves";
 import { RestartWatch } from "./restartWatch";
+import { storeFilesTree } from "./reviewCarry";
 import { Reviews } from "./reviews";
 import { reworkHold } from "./reworkHold";
 import { RuleNotes, type RuleNotesRules } from "./ruleNotes";
@@ -1211,6 +1212,7 @@ export class CrewSupervisor {
           feed: false,
         },
       );
+      storeFilesTree(this.options.tasks, builder.id, facts.headSha, facts.filesTree);
     }
     // The scope set at commission holds for every turn (INF-401).
     const passedHead = review.delivery?.passedHead;

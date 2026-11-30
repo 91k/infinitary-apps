@@ -152,6 +152,14 @@ Each project has its own Rigor, in Settings → Projects.
 For one task, say how careful to be when you ask, such as "be careful with this one".
 On a merge card, **Review carefully** raises that task to Careful.
 
+### When a new review runs
+
+At Careful, the independent review and the proof cover the version they read.
+A later push keeps both when its files are the same, such as a push that only rewords, reorders or squashes commits.
+The task's **Review** fact then reads "same files as this version".
+A push that brings the task up to date with its main branch keeps the code review when the change itself reads the same, and the reviewer judges whether the proof still holds.
+A push that changes files gets a review of what changed, and the crewmate runs again the checks that change reaches.
+
 ## Asking before merging
 
 Each project either asks before merging or merges on its own.

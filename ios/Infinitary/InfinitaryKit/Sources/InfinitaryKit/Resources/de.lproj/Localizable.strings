@@ -2678,6 +2678,8 @@
 "recordReviewCarriedProof" = "Diese Aufgabe übernimmt das Review, das %2$@ bei %1$@ bestanden hat, und den dort akzeptierten Nachweis: derselbe Commit.";
 "recordReviewPassedIn" = "bestanden in %1$@";
 "recordReviewPassedNewer" = "bestanden in einer neueren Version";
+"recordReviewSameFilesCovers" = "Es gilt auch für %1$@, die angebotene Version: Die Dateien sind gleich.";
+"recordReviewSameFilesHere" = "gleiche Dateien wie diese Version";
 "recordShowCard" = "Karte anzeigen";
 "recordSourceGone" = "Diese frühere Quelle ist nicht mehr verfügbar.";
 "recordStart" = "Starten";
@@ -4599,6 +4601,7 @@
 "taskHoldStory" = "die gespeicherte Geschichte";
 "taskHoldWaits" = "das Warten auf andere Arbeit";
 "taskNoteReworkHeld" = "Die Karte zum Zusammenführen „%1$@“ zurückgehalten, bis die Überprüfungen ihrer neuen Version fertig sind.";
+"taskNoteSameFiles" = "%1$@ hat dieselben Dateien wie %2$@, daher gelten das Review und der Nachweis dort auch hierfür.";
 "taskOverrideDirectionGone" = "Deine Vorgabe d:%1$@ gilt nicht mehr, daher halten diese Punkte die Aufgabe wieder zurück: %2$@.";
 "taskOverrideDirectionRevised" = "Deine Vorgabe d:%1$@ hat eine neue Revision, daher halten diese Punkte die Aufgabe wieder zurück: %2$@.";
 "taskOverrideDirectionTask" = "Wegen deiner Vorgabe d:%1$@ halten diese Punkte die Aufgabe für den Rest ihrer Laufzeit nicht mehr zurück: %2$@. Das gilt, bis die Vorgabe eine neue Revision bekommt oder zurückgezogen wird: „%3$@“";

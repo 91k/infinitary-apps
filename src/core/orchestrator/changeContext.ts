@@ -29,7 +29,7 @@ import type { RepoRegistry } from "../workspace/repoRegistry";
 import type { ChangePresentations } from "./changePresentations";
 import type { LineageFacts, LineageQuestion } from "./mergeAuthorization";
 import { publicationRepo, requestAtRepo, savedRequestAtRepo } from "./publicationRepo";
-import { reviewCoversHead } from "./reviewCarry";
+import { reviewCoversHead, sameFilesOf } from "./reviewCarry";
 import type { TypedWake } from "./wakes";
 import { mergesInOwnBatch } from "./workShape";
 
@@ -207,7 +207,8 @@ export class ChangeContext {
       if (!current) return false;
       return (
         reviewCoversHead(current.delivery, head) &&
-        acceptedValidation(current.delivery?.liveValidation, head).ready
+        acceptedValidation(current.delivery?.liveValidation, head, sameFilesOf(current.delivery))
+          .ready
       );
     };
   }

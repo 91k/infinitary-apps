@@ -2678,6 +2678,8 @@
 "recordReviewCarriedProof" = "This task carries the review %2$@ passed at %1$@, and the proof accepted there: the same commit.";
 "recordReviewPassedIn" = "passed in %1$@";
 "recordReviewPassedNewer" = "passed at a newer version";
+"recordReviewSameFilesCovers" = "It also covers %1$@, the version on offer: the files are the same.";
+"recordReviewSameFilesHere" = "same files as this version";
 "recordShowCard" = "Show the card";
 "recordSourceGone" = "This historical source is no longer available.";
 "recordStart" = "Start";
@@ -4599,6 +4601,7 @@
 "taskHoldStory" = "the saved story";
 "taskHoldWaits" = "the waits";
 "taskNoteReworkHeld" = "Kept the merge card “%1$@” from you until its new version's checks end.";
+"taskNoteSameFiles" = "%1$@ has the same files as %2$@, so the review and proof there cover it.";
 "taskOverrideDirectionGone" = "Your direction d:%1$@ no longer stands, so it stops passing %2$@ on this task.";
 "taskOverrideDirectionRevised" = "Your direction d:%1$@ has a new revision, so it stops passing %2$@ on this task.";
 "taskOverrideDirectionTask" = "Your direction d:%1$@ passes %2$@ for the rest of this task, until it is revised or retired: “%3$@”";

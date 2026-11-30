@@ -1,5 +1,5 @@
 ---
-source: ec7bd4125603f165
+source: 0c16e716bf888b12
 title: Tareas y tripulantes
 description: Qué es una tarea, cómo pasa de pendiente a terminada, dónde seguirla y cómo orientar al tripulante que la hace.
 ---
@@ -152,6 +152,14 @@ Tiene tres niveles:
 Cada proyecto tiene su propio Cuidado, en Configuración → Proyectos.
 Para una tarea, di con cuánto cuidado hacerla cuando la pidas, como «ten cuidado con esta».
 En una tarjeta de fusión, **Revisar con cuidado** sube esa tarea a Cuidadoso.
+
+### Cuándo se hace una revisión nueva {#when-a-new-review-runs}
+
+En Cuidadoso, la revisión independiente y la prueba cubren la versión que leyeron.
+Un envío posterior conserva las dos cuando sus archivos son los mismos, como un envío que solo cambia el texto de los commits, los reordena o los combina.
+El dato **Revisión** de la tarea dice entonces «mismos archivos que esta versión».
+Un envío que pone la tarea al día con su rama principal conserva la revisión del código cuando el cambio en sí se lee igual, y quien revisa juzga si la prueba sigue valiendo.
+Un envío que cambia archivos recibe una revisión de lo que cambió, y el tripulante vuelve a ejecutar las comprobaciones a las que llega ese cambio.
 
 ## Preguntar antes de fusionar {#asking-before-merging}
 

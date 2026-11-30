@@ -1176,6 +1176,11 @@ export type ReviewBriefFacts = {
   /** The change reading at the assigned commit, when it could be read. */
   changeReading?: string;
   /**
+   * The assigned commit's git tree id (INF-7520), when it could be read:
+   * absent from a computer on an older contract.
+   */
+  filesTree?: string;
+  /**
    * The version an earlier review of this change passed, when the
    * assigned commit is another one (INF-401). The review then reads only
    * what changed since that pass.

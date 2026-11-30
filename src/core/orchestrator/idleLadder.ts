@@ -1,6 +1,6 @@
 import type { CutOffClass } from "@shared/authFailure";
 import { type Card, cardWord } from "@shared/cards";
-import { type ProofAwaitingReader, proofAwaitingReader } from "@shared/liveValidation";
+import type { ProofAwaitingReader } from "@shared/liveValidation";
 import { answeringAgainLine, providerOutageFold } from "@shared/plainProblem";
 import type { KeptPutOff } from "@shared/putOff";
 import { formatDurationShort } from "@shared/quotaSignals";
@@ -38,6 +38,7 @@ import {
 import { type IdleRule, type IdleTurn, idleTurn, type Witnesses } from "./reportSort";
 import { wakeBuiltOn } from "./reportWakes";
 import { asksAbout } from "./reviewCard";
+import { proofAwaitingReaderOf } from "./reviewCarry";
 import { nothingMergedWake } from "./startWakes";
 import { waitingGuidance } from "./waitingGuidance";
 import type { TypedWake, WakeFacts, WakeTask } from "./wakes";
@@ -380,9 +381,7 @@ export class IdleLadder {
    */
   private proofUnread(record: TaskRecord): ProofAwaitingReader | undefined {
     if (record.shape?.kind === "review") return undefined;
-    return this.reviewReading(record)
-      ? undefined
-      : proofAwaitingReader(record.delivery?.liveValidation, record.delivery?.validationHead);
+    return this.reviewReading(record) ? undefined : proofAwaitingReaderOf(record.delivery);
   }
 
   /** Any review of the task still open, an idle one included. */

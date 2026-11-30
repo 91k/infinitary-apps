@@ -2678,6 +2678,8 @@
 "recordReviewCarriedProof" = "此任務沿用 %2$@ 在 %1$@ 通過的審查，以及當時接受的證明：同一個提交。";
 "recordReviewPassedIn" = "已在 %1$@ 中通過";
 "recordReviewPassedNewer" = "已在較新的版本中通過";
+"recordReviewSameFilesCovers" = "它也涵蓋待合併的版本 %1$@：檔案相同。";
+"recordReviewSameFilesHere" = "與此版本檔案相同";
 "recordShowCard" = "顯示卡片";
 "recordSourceGone" = "這個歷史來源已經無法取得。";
 "recordStart" = "開始";
@@ -4599,6 +4601,7 @@
 "taskHoldStory" = "已儲存的變更說明";
 "taskHoldWaits" = "對其他工作的等待";
 "taskNoteReworkHeld" = "在新版本的檢查結束前，暫不把合併卡片「%1$@」交給你。";
+"taskNoteSameFiles" = "%1$@ 與 %2$@ 檔案相同，因此那裡的審查和證明也涵蓋它。";
 "taskOverrideDirectionGone" = "你的指引 d:%1$@ 已不再有效，它在這項任務上不再越過%2$@的暫緩。";
 "taskOverrideDirectionRevised" = "你的指引 d:%1$@ 有了新的修訂，它在這項任務上不再越過%2$@的暫緩。";
 "taskOverrideDirectionTask" = "你的指引 d:%1$@ 讓這項任務在餘下的時間裡越過%2$@的暫緩，直到它被修訂或停用：「%3$@」";

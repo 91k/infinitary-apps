@@ -2678,6 +2678,8 @@
 "recordReviewCarriedProof" = "이 작업은 %2$@이(가) %1$@에서 통과한 검토와 그때 받아들여진 증거를 이어받습니다. 같은 커밋입니다.";
 "recordReviewPassedIn" = "%1$@에서 통과";
 "recordReviewPassedNewer" = "더 새로운 버전에서 통과";
+"recordReviewSameFilesCovers" = "제안된 버전 %1$@에도 적용됩니다. 파일이 같습니다.";
+"recordReviewSameFilesHere" = "이 버전과 파일이 같음";
 "recordShowCard" = "카드 보기";
 "recordSourceGone" = "이 이전 출처는 더 이상 볼 수 없어요.";
 "recordStart" = "시작";
@@ -4601,6 +4603,7 @@
 "taskHoldStory" = "저장된 스토리";
 "taskHoldWaits" = "다른 작업 대기";
 "taskNoteReworkHeld" = "새 버전의 검사가 끝날 때까지 병합 카드 “%1$@”을(를) 보내지 않고 두었어요.";
+"taskNoteSameFiles" = "%1$@은(는) %2$@와(과) 파일이 같아서, 그곳의 검토와 증명이 이 버전에도 적용돼요.";
 "taskOverrideDirectionGone" = "지침 d:%1$@의 효력이 끝나, 이 작업에서 다음 보류가 다시 적용돼요: %2$@.";
 "taskOverrideDirectionRevised" = "지침 d:%1$@에 새 수정본이 생겨, 이 작업에서 다음 보류가 다시 적용돼요: %2$@.";
 "taskOverrideDirectionTask" = "지침 d:%1$@ 덕분에 이 작업은 남은 기간 동안 다음 보류를 넘어가요: %2$@. 지침이 수정되거나 폐기될 때까지 유효해요: “%3$@”";

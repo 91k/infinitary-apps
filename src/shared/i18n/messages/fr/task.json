@@ -29,6 +29,7 @@
   "taskHoldStory": "le récit enregistré",
   "taskHoldWaits": "les attentes",
   "taskNoteReworkHeld": "Carte de fusion « {title} » gardée de côté jusqu’à la fin des vérifications de sa nouvelle version.",
+  "taskNoteSameFiles": "{head} a les mêmes fichiers que {reviewed} : la revue et la preuve de cette version le couvrent.",
   "taskOverrideDirectionGone": "Votre consigne d:{direction} n’est plus en vigueur : elle ne lève plus {holds} sur cette tâche.",
   "taskOverrideDirectionRevised": "Votre consigne d:{direction} a une nouvelle révision : elle ne lève plus {holds} sur cette tâche.",
   "taskOverrideDirectionTask": "Votre consigne d:{direction} lève {holds} pour le reste de cette tâche, jusqu’à ce qu’elle soit révisée ou retirée : « {words} »",

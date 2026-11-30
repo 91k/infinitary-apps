@@ -52441,6 +52441,9 @@
                         "reviewCovers": {
                           "type": "boolean"
                         },
+                        "reviewSameFiles": {
+                          "type": "boolean"
+                        },
                         "reviewRisk": {
                           "type": "string",
                           "enum": [
@@ -54322,6 +54325,9 @@
                   "reviewCovers": {
                     "type": "boolean"
                   },
+                  "reviewSameFiles": {
+                    "type": "boolean"
+                  },
                   "reviewRisk": {
                     "type": "string",
                     "enum": [
@@ -56117,6 +56123,9 @@
                           "type": "string"
                         },
                         "reviewCovers": {
+                          "type": "boolean"
+                        },
+                        "reviewSameFiles": {
                           "type": "boolean"
                         },
                         "reviewRisk": {
@@ -61347,6 +61356,9 @@
                     "reviewCovers": {
                       "type": "boolean"
                     },
+                    "reviewSameFiles": {
+                      "type": "boolean"
+                    },
                     "reviewRisk": {
                       "type": "string",
                       "enum": [
@@ -63140,6 +63152,9 @@
                       "type": "string"
                     },
                     "reviewCovers": {
+                      "type": "boolean"
+                    },
+                    "reviewSameFiles": {
                       "type": "boolean"
                     },
                     "reviewRisk": {
@@ -109312,6 +109327,9 @@
                         "reviewCovers": {
                           "type": "boolean"
                         },
+                        "reviewSameFiles": {
+                          "type": "boolean"
+                        },
                         "reviewRisk": {
                           "type": "string",
                           "enum": [
@@ -111154,6 +111172,9 @@
                           "type": "string"
                         },
                         "reviewCovers": {
+                          "type": "boolean"
+                        },
+                        "reviewSameFiles": {
                           "type": "boolean"
                         },
                         "reviewRisk": {
@@ -123742,6 +123763,10 @@
             "changeReading": {
               "type": "string",
               "pattern": "^[0-9a-f]{64}$"
+            },
+            "filesTree": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}(?:[0-9a-f]{24})?$"
             }
           },
           "required": [

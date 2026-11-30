@@ -130,6 +130,8 @@
   "recordReviewCarriedProof": "このタスクは、{key} が {head} で合格したレビューと、そこで受け入れられた証拠を引き継ぎます。同じコミットです。",
   "recordReviewPassedIn": "{key} で合格",
   "recordReviewPassedNewer": "新しいバージョンで合格",
+  "recordReviewSameFilesCovers": "提示中のバージョン {head} にも適用されます。ファイルが同じです。",
+  "recordReviewSameFilesHere": "このバージョンと同じファイル",
   "recordShowCard": "カードを表示",
   "recordShowEarlier": {
     "plural": "count",

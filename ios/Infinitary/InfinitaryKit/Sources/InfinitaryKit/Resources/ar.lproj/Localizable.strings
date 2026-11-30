@@ -2678,6 +2678,8 @@
 "recordReviewCarriedProof" = "تحمل هذه المهمة المراجعة التي اجتازتها %2$@ عند %1$@، والإثبات المقبول هناك: الإيداع نفسه.";
 "recordReviewPassedIn" = "اجتازت في %1$@";
 "recordReviewPassedNewer" = "اجتازت في نسخة أحدث";
+"recordReviewSameFilesCovers" = "وتشمل أيضًا %1$@، النسخة المعروضة: الملفات نفسها.";
+"recordReviewSameFilesHere" = "الملفات نفسها في هذه النسخة";
 "recordShowCard" = "عرض البطاقة";
 "recordSourceGone" = "لم يعد هذا المصدر التاريخي متاحًا.";
 "recordStart" = "بدء";
@@ -4599,6 +4601,7 @@
 "taskHoldStory" = "القصة المحفوظة";
 "taskHoldWaits" = "انتظار العمل الآخر";
 "taskNoteReworkHeld" = "أبقيتُ بطاقة الدمج «%1$@» عندي حتى تنتهي فحوصات نسختها الجديدة.";
+"taskNoteSameFiles" = "%1$@ فيها الملفات نفسها التي في %2$@، لذا تشملها المراجعة والإثبات هناك.";
 "taskOverrideDirectionGone" = "لم يعد توجيهك d:%1$@ قائمًا، فتوقّف عن تجاوز %2$@ في هذه المهمة.";
 "taskOverrideDirectionRevised" = "صار لتوجيهك d:%1$@ تعديل جديد، فتوقّف عن تجاوز %2$@ في هذه المهمة.";
 "taskOverrideDirectionTask" = "يتجاوز توجيهك d:%1$@ %2$@ طوال ما تبقّى من هذه المهمة، إلى أن يُعدَّل أو يُستبعَد: «%3$@»";

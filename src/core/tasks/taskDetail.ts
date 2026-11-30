@@ -11,6 +11,7 @@ import { type TaskHold, taskHoldWords } from "@shared/taskHold";
 import { planOf } from "@shared/taskPlan";
 import { effectiveTaskPolicies } from "@shared/taskPolicies";
 import { isUnstartedWork, type TaskDetail, type TaskEventView } from "@shared/tasks";
+import { sameFilesOf } from "../orchestrator/reviewCarry";
 import { askReceipt } from "../storage/askStore";
 import { currentChange, taskPullRequestsOf } from "../storage/changeProjection";
 import type { TaskEvent } from "../storage/taskEventStore";
@@ -171,6 +172,7 @@ export function taskDetailOf(
     record.delivery?.liveValidation,
     record.delivery?.headSha ?? record.delivery?.validationHead,
     Boolean(record.delivery?.prUrl || record.delivery?.changeLabel),
+    sameFilesOf(record.delivery),
   );
   if (proof && options.validationEvidence) {
     for (const row of proof.rows) row.evidence = options.validationEvidence(id, row.evidence);

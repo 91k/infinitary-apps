@@ -488,6 +488,7 @@ export class WorkingCopies {
     );
     if (!changedFiles) throw new Error("The requested commit is not on this computer.");
     const changeReading = await this.workspace.reviewChangeReading(workspace.repoDir, head, base);
+    const filesTree = await this.workspace.filesTree(workspace.repoDir, head);
     const changeLines = await this.workspace.changeLines(workspace.repoDir, head, from, base);
     return {
       headSha: head,
@@ -495,6 +496,7 @@ export class WorkingCopies {
       ...(base ? { base } : {}),
       changedFiles,
       ...(changeReading ? { changeReading } : {}),
+      ...(filesTree ? { filesTree } : {}),
       ...(changeLines ? { changeLines } : {}),
     };
   }

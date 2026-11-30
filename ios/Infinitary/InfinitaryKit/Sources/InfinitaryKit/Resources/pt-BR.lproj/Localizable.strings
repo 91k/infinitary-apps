@@ -2678,6 +2678,8 @@
 "recordReviewCarriedProof" = "Esta tarefa herda a revisão aprovada em %2$@ no commit %1$@ e a prova aceita ali: o mesmo commit.";
 "recordReviewPassedIn" = "aprovada em %1$@";
 "recordReviewPassedNewer" = "aprovada em uma versão mais recente";
+"recordReviewSameFilesCovers" = "Ela também cobre %1$@, a versão oferecida: os arquivos são os mesmos.";
+"recordReviewSameFilesHere" = "mesmos arquivos desta versão";
 "recordShowCard" = "Mostrar o cartão";
 "recordSourceGone" = "Esta fonte histórica não está mais disponível.";
 "recordStart" = "Iniciar";
@@ -4599,6 +4601,7 @@
 "taskHoldStory" = "a história salva";
 "taskHoldWaits" = "as esperas";
 "taskNoteReworkHeld" = "Segurei o cartão de mesclagem “%1$@” até as verificações da nova versão terminarem.";
+"taskNoteSameFiles" = "%1$@ tem os mesmos arquivos que %2$@, então a revisão e a prova daquela versão o cobrem.";
 "taskOverrideDirectionGone" = "Sua diretriz d:%1$@ não vale mais, então deixa de liberar %2$@ nesta tarefa.";
 "taskOverrideDirectionRevised" = "Sua diretriz d:%1$@ tem uma nova versão, então deixa de liberar %2$@ nesta tarefa.";
 "taskOverrideDirectionTask" = "Sua diretriz d:%1$@ libera %2$@ pelo resto desta tarefa, até ganhar uma nova versão ou ser desativada: “%3$@”";

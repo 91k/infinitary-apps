@@ -389,3 +389,13 @@ export async function isGitRepo(dir: string): Promise<boolean> {
     return false;
   }
 }
+
+/**
+ * The git tree id of a commit (INF-7520): the same id for two commits means
+ * the same files, whatever their messages or history. Null when the commit
+ * is not here. Spawned through `git()`, which uses hostEnv.
+ */
+export async function readFilesTree(repoDir: string, headSha: string): Promise<string | null> {
+  const tree = await git(repoDir, ["rev-parse", "--verify", `${headSha}^{tree}`]).catch(() => "");
+  return tree || null;
+}

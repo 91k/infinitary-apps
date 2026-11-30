@@ -144,6 +144,8 @@
   "recordReviewCarriedProof": "This task carries the review {key} passed at {head}, and the proof accepted there: the same commit.",
   "recordReviewPassedIn": "passed in {key}",
   "recordReviewPassedNewer": "passed at a newer version",
+  "recordReviewSameFilesCovers": "It also covers {head}, the version on offer: the files are the same.",
+  "recordReviewSameFilesHere": "same files as this version",
   "recordShowCard": "Show the card",
   "recordShowEarlier": {
     "plural": "count",

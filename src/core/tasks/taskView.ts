@@ -6,7 +6,7 @@ import type { ProjectTagView } from "@shared/tags";
 import { cardMerges, taskMovesOf } from "@shared/taskMoves";
 import { BOARD_RECENT_MS, type ProjectView, type TaskPlace, type TaskView } from "@shared/tasks";
 import type { WorkPosture } from "@shared/workPosture";
-import { reviewCoversHead } from "../orchestrator/reviewCarry";
+import { reviewCoversHead, reviewSameFilesAt } from "../orchestrator/reviewCarry";
 import type { ProjectRecord } from "../storage/projectStore";
 import type { TaskLink } from "../storage/taskLinkStore";
 import type { PartCounts, TaskRecord } from "../storage/taskRecords";
@@ -297,8 +297,10 @@ export function viewOf(
   const delivery = deliveryViewOf(record.delivery);
   // Whether a pass covers the version on offer, so a screen that shows
   // "passed" can say when it covers only an earlier one (INF-3141).
-  if (delivery?.reviewVerdict === "pass" && delivery.reviewSha && delivery.headSha)
+  if (delivery?.reviewVerdict === "pass" && delivery.reviewSha && delivery.headSha) {
     delivery.reviewCovers = reviewCoversHead(delivery, delivery.headSha);
+    if (reviewSameFilesAt(delivery, delivery.headSha)) delivery.reviewSameFiles = true;
+  }
   return withMoves({
     id: record.id,
     key: record.key,

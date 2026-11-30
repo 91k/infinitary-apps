@@ -227,6 +227,11 @@ export const taskDeliveryViewSchema = z.object({
    * an older home (INF-3141).
    */
   reviewCovers: z.boolean().optional(),
+  /**
+   * Whether that pass covers `headSha` because it read another version with
+   * the same files (INF-7520). Absent from an older home.
+   */
+  reviewSameFiles: z.boolean().optional(),
   reviewRisk: reviewRiskSchema.optional(),
   reviewRiskNote: z.string().optional(),
   reviewedAt: z.number().optional(),

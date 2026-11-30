@@ -47,6 +47,7 @@ import {
   RIGOR_REFERENCE_WORD,
   RIGOR_WORDS,
   RUN_WATCH_WORDS,
+  reviewSameFilesWords,
 } from "@shared/vocabulary";
 import type { EmittedCardInput } from "../session/tools";
 import type { RunWatch, TaskDelivery, TaskRecord } from "../storage/taskRecords";
@@ -54,7 +55,7 @@ import { TaskService } from "../tasks/taskService";
 import { escapeCardText } from "./cardText";
 import { checkVerdicts } from "./checkVerdicts";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
-import { reviewCoversHead, reviewPassesUnpushed } from "./reviewCarry";
+import { reviewCoversHead, reviewPassesUnpushed, reviewSameFilesAt } from "./reviewCarry";
 
 /**
  * What a settle card carries from the record rather than its author's words
@@ -474,6 +475,8 @@ export class SettleFacts {
           !reviewCoversHead(review, offered);
         const newer = uncovered && reviewPassesUnpushed(review, offered);
         const earlier = uncovered && !newer;
+        // A pass that covers the version on offer because its files are the same.
+        const sameFiles = !uncovered && reviewSameFilesAt(review, offered);
         // A pass a takeover carries names the task that earned it.
         const carried = review.reviewVerdict === "pass" ? review.reviewFrom : undefined;
         state(
@@ -494,10 +497,11 @@ export class SettleFacts {
           // On rest: the version it read and its risk, then that it does
           // not cover the version on offer, then the reviewer's note on the risk.
           [
-            `${capital(REVIEW_WORDS[review.reviewVerdict])}${review.reviewSha ? ` ${review.reviewSha.slice(0, 7)}` : ""}${review.reviewRisk ? ` · risk ${review.reviewRisk}` : ""}${uncovered || review.reviewRiskNote ? "." : ""}`,
+            `${capital(REVIEW_WORDS[review.reviewVerdict])}${review.reviewSha ? ` ${review.reviewSha.slice(0, 7)}` : ""}${review.reviewRisk ? ` · risk ${review.reviewRisk}` : ""}${uncovered || sameFiles || review.reviewRiskNote ? "." : ""}`,
             ...(uncovered
               ? [`It does not cover ${offered.slice(0, 7)}, the version on offer.`]
               : []),
+            ...(sameFiles ? [reviewSameFilesWords(offered)] : []),
             ...(review.reviewRiskNote ? [review.reviewRiskNote] : []),
           ].join(" "),
         );

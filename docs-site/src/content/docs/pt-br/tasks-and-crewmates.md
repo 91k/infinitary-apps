@@ -1,5 +1,5 @@
 ---
-source: ec7bd4125603f165
+source: 0c16e716bf888b12
 title: Tarefas e tripulantes
 description: O que é uma tarefa, como ela vai do backlog até concluída, onde acompanhá-la e como orientar o tripulante que a faz.
 ---
@@ -152,6 +152,14 @@ Ele tem três níveis:
 Cada projeto tem o próprio Cuidado, em Ajustes → Projetos.
 Para uma tarefa só, diga quanto cuidado ter quando pedir, como “tenha cuidado com esta”.
 Em um cartão de mesclagem, **Revisar com cuidado** eleva essa tarefa para Cuidadoso.
+
+### Quando acontece uma nova revisão {#when-a-new-review-runs}
+
+No Cuidadoso, a revisão independente e a prova cobrem a versão que leram.
+Um envio posterior mantém as duas quando os arquivos são os mesmos, como um envio que só reescreve, reordena ou junta commits.
+O dado **Revisão** da tarefa mostra então “mesmos arquivos desta versão”.
+Um envio que atualiza a tarefa com o ramo principal mantém a revisão do código quando a mudança em si é lida da mesma forma, e quem revisa julga se a prova ainda vale.
+Um envio que muda arquivos recebe uma revisão do que mudou, e o tripulante roda de novo as verificações que essa mudança alcança.
 
 ## Perguntar antes de mesclar {#asking-before-merging}
 

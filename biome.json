@@ -429,6 +429,7 @@
         "!tests/gitlabMergeReview.test.ts",
         "!tests/mergeCardWay.test.ts",
         "!src/core/orchestrator/settleService.test.ts",
+        "!src/core/orchestrator/reviewCarry.test.ts",
         "!src/core/orchestrator/handedResult.test.ts",
         "!src/core/placed/placedCallbacks.test.ts",
         "!src/core/placed/placedReach.test.ts",

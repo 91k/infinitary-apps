@@ -1047,6 +1047,7 @@
 "devicesJoinYourAccount" = "アカウント";
 "devicesMoveSpace" = "%1$@ の空きは %2$@ で、移動には約 %3$@ が必要です。先にそちらで約 %4$@ を空けてください。";
 "devicesMoveSpaceHere" = "%1$@ の空きは %2$@ で、移動の準備に約 %3$@ が必要です。先に %1$@ で約 %4$@ を空けてください。";
+"devicesMoveStoppedAnswering" = "Infinitary が確認している間に %1$@ が応答しなくなりました。少ししてからもう一度試してください。";
 "devicesNearbyPort" = "ポート";
 "devicesNearbyPortPlaceholder" = "ポート 22";
 "devicesNearbyRemoteLoginOn" = "そのコンピューターで「リモートログイン」をオンにする必要があります。";

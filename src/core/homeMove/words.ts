@@ -44,6 +44,8 @@ export const HOME_MOVE_WORDS = {
   /** `name` is this computer's own, which stages the move. */
   spaceHere: (name: string, free: number, needs: number) =>
     m.devicesMoveSpaceHere({ computer: name, ...spaceFigures(free, needs) }),
+  /** The destination stopped answering while each started task was read against it. */
+  stoppedAnswering: (name: string) => m.devicesMoveStoppedAnswering({ computer: name }),
   /** `refusal` is the task's own reason it cannot move, which names it. */
   taskStays: (refusal: string) =>
     `${refusal} Let it finish or stop it before moving your first mate.`,

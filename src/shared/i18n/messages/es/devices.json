@@ -133,6 +133,7 @@
   "devicesJoinYourAccount": "Tu cuenta",
   "devicesMoveSpace": "{computer} tiene {free} libres y la mudanza necesita unos {needs}. Libera primero unos {short} allí.",
   "devicesMoveSpaceHere": "{computer} tiene {free} libres y necesita unos {needs} para preparar la mudanza. Libera primero unos {short} en {computer}.",
+  "devicesMoveStoppedAnswering": "{computer} dejó de responder mientras Infinitary lo comprobaba. Vuelve a intentarlo en un momento.",
   "devicesNearbyPort": "Puerto",
   "devicesNearbyPortPlaceholder": "Puerto 22",
   "devicesNearbyRemoteLoginOn": "Allí debe estar activada la Sesión remota.",

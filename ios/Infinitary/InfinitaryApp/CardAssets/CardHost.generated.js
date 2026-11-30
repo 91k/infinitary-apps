@@ -36844,6 +36844,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `${computer} has ${free} free and needs about ${needs} to prepare the move. Free about ${short} on ${computer} first.`;
   }
+  function devicesMoveStoppedAnswering(input2) {
+    const computer = input2.computer;
+    switch (currentLanguage()) {
+      case "ar":
+        return `توقّف ${computer} عن الاستجابة بينما كان Infinitary يفحصه. حاول مرة أخرى بعد قليل.`;
+      case "de":
+        return `${computer} hat nicht mehr geantwortet, während Infinitary ihn geprüft hat. Versuch es gleich noch einmal.`;
+      case "es":
+        return `${computer} dejó de responder mientras Infinitary lo comprobaba. Vuelve a intentarlo en un momento.`;
+      case "fr":
+        return `${computer} a cessé de répondre pendant qu’Infinitary le vérifiait. Réessayez dans un instant.`;
+      case "ja":
+        return `Infinitary が確認している間に ${computer} が応答しなくなりました。少ししてからもう一度試してください。`;
+      case "ko":
+        return `Infinitary가 확인하는 동안 ${computer}이(가) 응답을 멈췄어요. 잠시 후 다시 시도하세요.`;
+      case "pt-BR":
+        return `${computer} parou de responder enquanto o Infinitary o verificava. Tente de novo daqui a pouco.`;
+      case "zh-Hans":
+        return `Infinitary 检查 ${computer} 时，它停止了响应。请稍后重试。`;
+      case "zh-Hant":
+        return `Infinitary 檢查 ${computer} 時，它停止了回應。請稍後再試一次。`;
+      case "en-XA":
+        return `[${computer} šţöþþéð áñšŵéŕîñĝ ŵĥîļé Îñƒîñîţáŕý çĥéçķéð îţ. Ţŕý áĝáîñ îñ á ɱöɱéñţ. ~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${computer}‮ stopped answering while Infinitary checked it. Try again in a moment.‬`;
+    }
+    return `${computer} stopped answering while Infinitary checked it. Try again in a moment.`;
+  }
   function devicesNearbyPort() {
     switch (currentLanguage()) {
       case "ar":
@@ -120636,6 +120664,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     devicesJoinYourAccount,
     devicesMoveSpace,
     devicesMoveSpaceHere,
+    devicesMoveStoppedAnswering,
     devicesNearbyPort,
     devicesNearbyPortPlaceholder,
     devicesNearbyRemoteLoginOn,
@@ -124476,6 +124505,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "devicesJoinYourAccount": [],
     "devicesMoveSpace": ["computer", "free", "needs", "short"],
     "devicesMoveSpaceHere": ["computer", "free", "needs", "short"],
+    "devicesMoveStoppedAnswering": ["computer"],
     "devicesNearbyPort": [],
     "devicesNearbyPortPlaceholder": [],
     "devicesNearbyRemoteLoginOn": [],

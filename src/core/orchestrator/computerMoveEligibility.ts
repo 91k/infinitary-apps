@@ -3,6 +3,7 @@ import { offeringKey, parseOfferingKey } from "@shared/modelSlots";
 import { leftBehindLine, moveOutOfReach } from "@shared/recordBar";
 import { RUNS_ON_THIS_MAC } from "@shared/repos";
 import type { TaskView } from "@shared/tasks";
+import type { MoveRefusal } from "../placed/automaticPlacement";
 import type { TaskRecord } from "../storage/taskRecords";
 import { TaskService } from "../tasks/taskService";
 import type { TaskRuntime } from "./crewRuntime";
@@ -117,7 +118,7 @@ export class ComputerMoveEligibility {
     return undefined;
   }
 
-  async destinationRefusal(record: TaskRecord, to: string): Promise<string | undefined> {
+  async destinationRefusal(record: TaskRecord, to: string): Promise<MoveRefusal | undefined> {
     const name = this.computerName(to);
     const repo = record.repoId ? this.options.repos.get(record.repoId) : undefined;
     // What a start reads of a computer: its system, chip and programs, and
@@ -133,11 +134,12 @@ export class ComputerMoveEligibility {
     if (to === RUNS_ON_THIS_MAC) return eligible();
     const machines = this.options.machines;
     if (!machines?.computers().includes(to))
-      return "No computer that runs work has that deviceId. Look with app_state.";
+      return { text: "No computer that runs work has that deviceId. Look with app_state." };
     // Reach first: a computer out of reach has no version to read until it is back.
-    if (machines.ready(to, record.id) !== true) return moveOutOfReach(name);
+    if (machines.ready(to, record.id) !== true)
+      return { text: moveOutOfReach(name), unanswered: true };
     if (machines.takesMoves?.(to) !== true || !machines.moveIn)
-      return `Infinitary on ${name} cannot take a started task yet. Update it first.`;
+      return { text: `Infinitary on ${name} cannot take a started task yet. Update it first.` };
     const model = this.modelOfTask(record);
     if (model) {
       const pool = await machines.served(to).catch(() => undefined);
@@ -145,7 +147,9 @@ export class ComputerMoveEligibility {
         ? (pool.modelAccounts?.has(offeringKey(model)) ?? pool.accounts.has(model.provider))
         : false;
       if (!serves)
-        return `${name} has no signed-in account that serves ${this.host.modelName(model)}.`;
+        return {
+          text: `${name} has no signed-in account that serves ${this.host.modelName(model)}.`,
+        };
     }
     return eligible();
   }

@@ -133,6 +133,7 @@
   "devicesJoinYourAccount": "Sua conta",
   "devicesMoveSpace": "{computer} tem {free} livres e a mudança precisa de cerca de {needs}. Libere primeiro cerca de {short} lá.",
   "devicesMoveSpaceHere": "{computer} tem {free} livres e precisa de cerca de {needs} para preparar a mudança. Libere primeiro cerca de {short} em {computer}.",
+  "devicesMoveStoppedAnswering": "{computer} parou de responder enquanto o Infinitary o verificava. Tente de novo daqui a pouco.",
   "devicesNearbyPort": "Porta",
   "devicesNearbyPortPlaceholder": "Porta 22",
   "devicesNearbyRemoteLoginOn": "O Login Remoto precisa estar ativado lá.",

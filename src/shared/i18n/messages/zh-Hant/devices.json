@@ -127,6 +127,7 @@
   "devicesJoinYourAccount": "你的帳號",
   "devicesMoveSpace": "{computer} 有 {free} 可用空間，而這次移動大約需要 {needs}。請先在那裡騰出約 {short}。",
   "devicesMoveSpaceHere": "{computer} 有 {free} 可用空間，準備這次移動大約需要 {needs}。請先在 {computer} 上騰出約 {short}。",
+  "devicesMoveStoppedAnswering": "Infinitary 檢查 {computer} 時，它停止了回應。請稍後再試一次。",
   "devicesNearbyPort": "連接埠",
   "devicesNearbyPortPlaceholder": "連接埠 22",
   "devicesNearbyRemoteLoginOn": "那台電腦必須開啟「遠端登入」。",

@@ -133,6 +133,7 @@
   "devicesJoinYourAccount": "Votre compte",
   "devicesMoveSpace": "{computer} a {free} d’espace libre et le déplacement demande environ {needs}. Libérez d’abord environ {short} sur cet ordinateur.",
   "devicesMoveSpaceHere": "{computer} a {free} d’espace libre et a besoin d’environ {needs} pour préparer le déplacement. Libérez d’abord environ {short} sur {computer}.",
+  "devicesMoveStoppedAnswering": "{computer} a cessé de répondre pendant qu’Infinitary le vérifiait. Réessayez dans un instant.",
   "devicesNearbyPort": "Port",
   "devicesNearbyPortPlaceholder": "Port 22",
   "devicesNearbyRemoteLoginOn": "La Session à distance doit y être activée.",

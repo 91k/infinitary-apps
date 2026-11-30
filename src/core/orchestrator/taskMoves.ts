@@ -87,6 +87,15 @@ export type RoutedAgain = {
   passOver: () => void;
 };
 
+/** A destination as `readMoveOptions` reads it: `unanswered` when its refusal is that it did not answer. */
+export type ReadDestination = MoveDestination & { unanswered?: true };
+
+export type ReadMoveOptions =
+  | Extract<MoveOptions, { ok: false }>
+  | (Omit<Extract<MoveOptions, { ok: true }>, "destinations"> & {
+      destinations: ReadDestination[];
+    });
+
 /** What a rerouted conversation opened on: its model, and the account a computer that runs work says it bound. */
 export type OpenedOn = { model?: { provider: string; id: string }; account?: string };
 
@@ -971,6 +980,24 @@ export class TaskMoves {
    * cannot take the task, when it cannot. A refusal is text.
    */
   async moveOptions(taskId: string): Promise<MoveOptions> {
+    const read = await this.readMoveOptions(taskId);
+    if (!read.ok) return read;
+    return {
+      ...read,
+      destinations: read.destinations.map(({ id, name, unavailable }) => ({
+        id,
+        name,
+        ...(unavailable ? { unavailable } : {}),
+      })),
+    };
+  }
+
+  /**
+   * `moveOptions`, each destination marked when its refusal is that it did
+   * not answer, for the home move's Ready list, which names that computer
+   * once instead of each task (docs/devices.md, "The Ready list").
+   */
+  async readMoveOptions(taskId: string): Promise<ReadMoveOptions> {
     const record = this.options.tasks.get(taskId);
     if (!record) return { ok: false, text: `Unknown task "${taskId}".` };
     const refused = this.moveRefusal(record);
@@ -981,13 +1008,14 @@ export class TaskMoves {
     const ids = [RUNS_ON_THIS_MAC, ...(this.options.machines?.computers() ?? [])].filter(
       (id) => id !== from,
     );
-    const destinations: MoveDestination[] = [];
+    const destinations: ReadDestination[] = [];
     for (const id of ids) {
-      const unavailable = await this.eligibility.destinationRefusal(record, id);
+      const refused = await this.eligibility.destinationRefusal(record, id);
       destinations.push({
         id,
         name: this.computerName(id),
-        ...(unavailable ? { unavailable } : {}),
+        ...(refused ? { unavailable: refused.text } : {}),
+        ...(refused?.unanswered ? { unanswered: true } : {}),
       });
     }
     return {
@@ -1066,7 +1094,7 @@ export class TaskMoves {
         text: `${handle} cannot move: ${outside} is outside its working copy; keep names files in it.`,
       };
     const unavailable = await this.eligibility.destinationRefusal(record, to);
-    if (unavailable) return { ok: false, text: `${handle} cannot move: ${unavailable}` };
+    if (unavailable) return { ok: false, text: `${handle} cannot move: ${unavailable.text}` };
     const fromName = this.computerName(from);
     const toName = this.computerName(to);
     // Off a computer out of reach, it continues from what this Mac holds,

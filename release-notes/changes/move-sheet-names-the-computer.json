@@ -1,0 +1,18 @@
+{
+  "entries": [
+    {
+      "id": "move-sheet-names-the-computer",
+      "kind": "fix",
+      "title": "Moving your first mate no longer blames tasks for a computer that stopped answering",
+      "body": "Reading the list before a move no longer holds up your first mate while it measures a large record, which could drop the other computer's connection. If that computer stops answering while the list is read, the list now says so in one line, instead of saying a started task cannot move.",
+      "area": "devices",
+      "picture": {
+        "dark": "move-sheet-names-the-computer-dark.webp",
+        "light": "move-sheet-names-the-computer-light.webp",
+        "alt": "Mac mini's row in Settings, Devices, with the list before moving your first mate there, saying Mac mini stopped answering while Infinitary checked it and to try again in a moment, with no line naming a task"
+      },
+      "noDocsSite": "The docs site's Move your first mate section says a list first shows anything in the way, which stays true; it names no single line.",
+      "provenance": { "origin": "change" }
+    }
+  ]
+}

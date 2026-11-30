@@ -130,6 +130,7 @@
   "devicesJoinYourAccount": "Your account",
   "devicesMoveSpace": "{computer} has {free} free and the move needs about {needs}. Free about {short} there first.",
   "devicesMoveSpaceHere": "{computer} has {free} free and needs about {needs} to prepare the move. Free about {short} on {computer} first.",
+  "devicesMoveStoppedAnswering": "{computer} stopped answering while Infinitary checked it. Try again in a moment.",
   "devicesNearbyPort": "Port",
   "devicesNearbyPortPlaceholder": "Port 22",
   "devicesNearbyRemoteLoginOn": "Remote Login must be on there.",

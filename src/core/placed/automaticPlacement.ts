@@ -55,6 +55,12 @@ type Facts = {
 };
 type Read = { result: Promise<Facts | null>; started: number };
 
+/**
+ * Why a started task cannot move to a computer: the words, and whether that
+ * computer did not answer while it was asked, which says nothing of the task.
+ */
+export type MoveRefusal = { text: string; unanswered?: true };
+
 export type AutomaticChoice = {
   computerId: string | null;
   routed?: RouteResult;
@@ -807,7 +813,7 @@ export class AutomaticPlacement {
     repo: RepoView | undefined,
     computerId: string | null,
     name: string,
-  ): Promise<string | undefined> {
+  ): Promise<MoveRefusal | undefined> {
     const requirements = resolvePlacementRequirements({
       ...(repo?.placementRequirements ? { project: repo.placementRequirements } : {}),
       ...(record.shape?.placement_requirements
@@ -818,15 +824,29 @@ export class AutomaticPlacement {
     });
     const origin = repo?.origin ? withoutSignIn(repo.origin) : undefined;
     const read = await this.facts(computerId, repo?.path ?? tmpdir(), requirements.tools, origin);
-    if (!read) return `Infinitary could not read what ${name} runs.`;
+    if (!read) {
+      // Only a computer connected on a version that never answers these
+      // facts answered at all; one that dropped its connection has no version.
+      const version = computerId === null ? undefined : this.options.work.version(computerId);
+      const silent =
+        computerId !== null && (!version || speaksSince(version.contract, PLACEMENT_FACTS_SINCE));
+      return {
+        text: `Infinitary could not read what ${name} runs.`,
+        ...(silent ? { unanswered: true as const } : {}),
+      };
+    }
     const { system, chip, tools } = read.facts;
     if (!system || !requirements.systems.includes(system))
-      return `${name} runs ${system ? SYSTEM_WORDS[system] : "a system Infinitary cannot read"}, and this task runs on ${requirements.systems.map((each) => SYSTEM_WORDS[each]).join(" or ")}.`;
+      return {
+        text: `${name} runs ${system ? SYSTEM_WORDS[system] : "a system Infinitary cannot read"}, and this task runs on ${requirements.systems.map((each) => SYSTEM_WORDS[each]).join(" or ")}.`,
+      };
     if (!chip || !requirements.chips.includes(chip))
-      return `${name} has ${chip ? chipWords(chip, system) : "a chip Infinitary cannot read"}, and this task runs on ${requirements.chips.map((each) => chipWords(each, system)).join(" or ")}.`;
+      return {
+        text: `${name} has ${chip ? chipWords(chip, system) : "a chip Infinitary cannot read"}, and this task runs on ${requirements.chips.map((each) => chipWords(each, system)).join(" or ")}.`,
+      };
     const missing = requirements.tools.filter((tool) => tools[tool] !== "available");
     if (missing.length)
-      return `${name} does not have ${missing.join(", ")}, which this task needs.`;
+      return { text: `${name} does not have ${missing.join(", ")}, which this task needs.` };
     // Only a forge's sign-in refuses (INF-1772 R8, the captain: "except for when the project
     // is on a forge that isn't signed in on the destination machine"), read from that
     // computer's own sign-ins, never from whether the project answered; a project in a
@@ -841,9 +861,11 @@ export class AutomaticPlacement {
       computerId === null ? this.options.forgeSignIns?.() : read.signIns?.forges?.signIns;
     const signIn = signIns?.find((each) => each.host === host);
     if (!signIns || signIn?.state === "unknown")
-      return `Infinitary could not read whether ${name} is signed in to ${host}.`;
+      return { text: `Infinitary could not read whether ${name} is signed in to ${host}.` };
     if (!signIn || signIn.state === "needs_reauth")
-      return `${name} is not signed in to ${host}, where ${repo?.name ?? "its project"} lives.`;
+      return {
+        text: `${name} is not signed in to ${host}, where ${repo?.name ?? "its project"} lives.`,
+      };
     return undefined;
   }
 

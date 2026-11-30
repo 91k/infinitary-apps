@@ -33,10 +33,10 @@ import { git } from "../workspace/git";
 import {
   COPY_ONLY_ROOTS,
   hashFile,
-  listRecord,
   listRecordInTurns,
   type RecordEntry,
   toRecordPath,
+  walkRecordInTurns,
 } from "./record";
 import { type FreeBytes, freeAt, type MoveSize, spaceShort } from "./space";
 import { HOME_MOVE_WORDS } from "./words";
@@ -49,9 +49,21 @@ export type LocalTask = {
   /** Whether it moves to the move's destination now; otherwise `refusal` says why, naming it. */
   movable: boolean;
   refusal?: string;
+  /**
+   * Its refusal is that the destination stopped answering while it was read,
+   * which says nothing of the task: the Ready list names the computer once.
+   */
+  unanswered?: true;
   /** Its own move, while one stands: where to, and why it waits when it cannot go on, naming it. */
   moving?: { to: string; problem?: string };
 };
+
+/**
+ * How long one walk of the record answers every read of the move's size, in
+ * milliseconds: the sheet's read and the read again inside `start` share one
+ * walk of a record that may take half a minute.
+ */
+const SIZE_REUSE_MS = 60_000;
 
 /** What the destination answers once the first mate is in place there. */
 type Arrived = { addresses: string[] };
@@ -179,6 +191,8 @@ export type OutgoingHost = {
   free?: FreeBytes;
   /** Where to stage a database's consistent copy before it crosses. */
   stagingDir: string;
+  /** How long the record's walk works before it gives the turn back; `WALK_SLICE_MS` unless a test stands in a shorter one. */
+  walkSliceMs?: number;
 };
 
 /** What this computer keeps to start again as a Mac of the new home. */
@@ -236,6 +250,8 @@ export class OutgoingHomeMove {
   private running: Running | null = null;
   /** A click whose Ready list is being read: a second click waits for nothing and is refused. */
   private starting = false;
+  /** The record's size, one walk at a time: in flight, or answered at `at`. */
+  private size: { read: Promise<MoveSize>; at?: number } | null = null;
 
   constructor(private readonly host: OutgoingHost) {}
 
@@ -310,8 +326,11 @@ export class OutgoingHomeMove {
         text: words.spaceHere(await this.host.ownName(), free, needsHere),
       });
     const tasks = await this.host.localTasks(deviceId);
+    // A computer that stopped answering is its own line, once, never a reason a task cannot move.
+    if (tasks.some((task) => !task.movable && task.unanswered))
+      gaps.push({ id: "stopped-answering", level: "blocks", text: words.stoppedAnswering(name) });
     for (const task of tasks)
-      if (!task.movable)
+      if (!task.movable && !task.unanswered)
         gaps.push({
           id: `task-${task.id}`.slice(0, 64),
           level: "blocks",
@@ -771,6 +790,8 @@ export class OutgoingHomeMove {
     const asked = new Set<string>();
     for (;;) {
       const local = await this.host.localTasks(running.to);
+      if (local.some((task) => !task.movable && task.unanswered && !asked.has(task.id)))
+        throw new Error(words.stoppedAnswering(running.name));
       const stays = local.find((task) => !task.movable && !asked.has(task.id));
       if (stays) throw new Error(words.taskStays(stays.refusal ?? stays.id));
       // A task asked to move that stays here, its move waiting on a problem or gone, stops the move.
@@ -876,9 +897,9 @@ export class OutgoingHomeMove {
     sent: Map<string, { size: number; mtimeMs: number; sha256: string }>,
     final: boolean,
   ): Promise<RecordFile[]> {
-    const entries = listRecord(this.host.userData, this.host.claudeDir).filter(
-      (entry) => !COPY_ONLY_ROOTS.includes(entry.path),
-    );
+    const entries = (
+      await listRecordInTurns(this.host.userData, this.host.claudeDir, this.walkOptions())
+    ).filter((entry) => !COPY_ONLY_ROOTS.includes(entry.path));
     const total = entries.reduce((sum, entry) => sum + entry.size, 0);
     let done = 0;
     const files: RecordFile[] = [];
@@ -983,18 +1004,43 @@ export class OutgoingHomeMove {
     return sha256;
   }
 
-  /** What the move writes, as `spaceShort` counts it. */
-  private async moveSize(): Promise<MoveSize> {
-    const entries = await listRecordInTurns(this.host.userData, this.host.claudeDir, {
-      kinds: false,
-    });
+  private walkOptions(): { sliceMs?: number } {
+    return this.host.walkSliceMs !== undefined ? { sliceMs: this.host.walkSliceMs } : {};
+  }
+
+  /** What the move writes, as `spaceShort` counts it: a walk in flight or answered within `SIZE_REUSE_MS` answers again. */
+  private moveSize(): Promise<MoveSize> {
+    const now = this.host.now?.() ?? Date.now();
+    const last = this.size;
+    if (last && (last.at === undefined || now - last.at < SIZE_REUSE_MS)) return last.read;
+    const read = this.measure();
+    const size: { read: Promise<MoveSize>; at?: number } = { read };
+    this.size = size;
+    read.then(
+      () => {
+        size.at = this.host.now?.() ?? Date.now();
+      },
+      () => {
+        if (this.size === size) this.size = null;
+      },
+    );
+    return read;
+  }
+
+  /** The record's files summed by size, opening none and keeping no list of them, and each project's objects. */
+  private async measure(): Promise<MoveSize> {
     const databases = new Set(DATABASES.map(toRecordPath));
     let record = 0;
     let database = 0;
-    for (const entry of entries) {
-      record += entry.size;
-      if (databases.has(entry.path)) database += entry.size;
-    }
+    await walkRecordInTurns(
+      this.host.userData,
+      this.host.claudeDir,
+      (entry) => {
+        record += entry.size;
+        if (databases.has(entry.path)) database += entry.size;
+      },
+      { kinds: false, ...this.walkOptions() },
+    );
     let projects = 0;
     for (const project of this.host.projects()) projects += await packedSize(project.path);
     return { record, projects, database };

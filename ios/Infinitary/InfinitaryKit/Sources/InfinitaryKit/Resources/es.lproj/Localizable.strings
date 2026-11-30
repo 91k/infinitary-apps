@@ -1047,6 +1047,7 @@
 "devicesJoinYourAccount" = "Tu cuenta";
 "devicesMoveSpace" = "%1$@ tiene %2$@ libres y la mudanza necesita unos %3$@. Libera primero unos %4$@ allí.";
 "devicesMoveSpaceHere" = "%1$@ tiene %2$@ libres y necesita unos %3$@ para preparar la mudanza. Libera primero unos %4$@ en %1$@.";
+"devicesMoveStoppedAnswering" = "%1$@ dejó de responder mientras Infinitary lo comprobaba. Vuelve a intentarlo en un momento.";
 "devicesNearbyPort" = "Puerto";
 "devicesNearbyPortPlaceholder" = "Puerto 22";
 "devicesNearbyRemoteLoginOn" = "Allí debe estar activada la Sesión remota.";

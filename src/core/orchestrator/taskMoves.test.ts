@@ -151,6 +151,22 @@ describe("a started task's move", () => {
     });
   });
 
+  // INF-7295's plan, the captain's "why do we have tasks that can't be read?":
+  // the home move's Ready list reads which refusal is a computer that did not
+  // answer, while the window's list stays as it was.
+  it("marks only the refusal of a computer out of reach as not answering", async () => {
+    const h = await withComputers();
+    started(h, "t1");
+
+    const read = await h.supervisor.moves.readMoveOptions("t1");
+    expect(read.ok && read.destinations.map(({ id, unanswered }) => [id, unanswered])).toEqual([
+      [MINI, undefined],
+      [AIR, undefined],
+      [OLD, undefined],
+      [AWAY, true],
+    ]);
+  });
+
   it("refuses to move a task with nothing of its own to carry, in each task's own words", async () => {
     const h = await withComputers();
     const personal = h.repos.ensurePersonal(scratchDir("infinitary-personal-"));

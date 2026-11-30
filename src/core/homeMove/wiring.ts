@@ -132,13 +132,14 @@ export function outgoingHomeMove(
               ...(move.problem ? { problem: `${handle} cannot move: ${move.problem}` } : {}),
             }
           : undefined;
-        const options = await services.supervisor.moves.moveOptions(record.id);
+        const options = await services.supervisor.moves.readMoveOptions(record.id);
         // Movable means movable to this computer: its own refusal shows before the click.
+        const destination = options.ok
+          ? options.destinations.find((each) => each.id === to)
+          : undefined;
         const unavailable = options.ok
-          ? (options.destinations.find((each) => each.id === to)?.unavailable ??
-            (options.destinations.some((each) => each.id === to)
-              ? undefined
-              : "that computer cannot take it."))
+          ? (destination?.unavailable ??
+            (destination ? undefined : "that computer cannot take it."))
           : undefined;
         found.push({
           id: record.id,
@@ -149,6 +150,7 @@ export function outgoingHomeMove(
             : {
                 movable: false,
                 refusal: options.ok ? `${handle} cannot move: ${unavailable}` : options.text,
+                ...(destination?.unanswered ? { unanswered: true as const } : {}),
               }),
         });
       }

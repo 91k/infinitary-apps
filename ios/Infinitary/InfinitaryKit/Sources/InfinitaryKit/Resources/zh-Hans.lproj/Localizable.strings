@@ -1047,6 +1047,7 @@
 "devicesJoinYourAccount" = "你的账户";
 "devicesMoveSpace" = "%1$@ 有 %2$@ 可用空间，而这次移动大约需要 %3$@。请先在那里腾出约 %4$@。";
 "devicesMoveSpaceHere" = "%1$@ 有 %2$@ 可用空间，准备这次移动大约需要 %3$@。请先在 %1$@ 上腾出约 %4$@。";
+"devicesMoveStoppedAnswering" = "Infinitary 检查 %1$@ 时，它停止了响应。请稍后重试。";
 "devicesNearbyPort" = "端口";
 "devicesNearbyPortPlaceholder" = "端口 22";
 "devicesNearbyRemoteLoginOn" = "那台电脑必须打开“远程登录”。";

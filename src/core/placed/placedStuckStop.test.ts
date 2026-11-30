@@ -154,9 +154,10 @@ describe("a leave-behind move off a connected computer that refuses every order"
     await expect.poll(() => home.tasks.get("t-stuck")?.shape?.computer_move?.problem).toBe(NOTICE);
     const record = home.tasks.get("t-stuck");
     if (!record) throw new Error("no task");
-    expect(home.supervisor.moves.computerMoveFacts(record).computerMove?.leftBehind).toContain(
-      held.slice(0, 7),
-    );
+    const view = home.supervisor.moves.computerMoveFacts(record).computerMove;
+    expect(view?.leftBehind).toContain(held.slice(0, 7));
+    // The footer never says it keeps working there: the move counts it as out of reach.
+    expect(view?.messages).toBeUndefined();
     // Said once, as a fact each language words.
     expect(notices(home)).toEqual(["crewmateMoveSourceSilent"]);
 
@@ -178,9 +179,9 @@ describe("a leave-behind move off a connected computer that refuses every order"
     expect(home.tasks.get("t-stuck")?.deviceId).toBe(at.deviceId);
     const record = home.tasks.get("t-stuck");
     if (!record) throw new Error("no task");
-    expect(home.supervisor.moves.computerMoveFacts(record).computerMove?.leftBehind).toContain(
-      held.slice(0, 7),
-    );
+    const view = home.supervisor.moves.computerMoveFacts(record).computerMove;
+    expect(view?.leftBehind).toContain(held.slice(0, 7));
+    expect(view?.messages).toBeUndefined();
   });
 });
 

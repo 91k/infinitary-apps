@@ -535,6 +535,7 @@
         "!tests/stall-recovery-eval.test.ts",
         "!tests/careful-live-eval.test.ts",
         "!tests/plan-steps-eval.test.ts",
+        "!tests/split-homework-eval.test.ts",
         "!tests/bench-patch-pool.test.ts",
         "!tests/cask-consumers.test.ts",
         "!tests/installed-update-fixtures.test.ts",

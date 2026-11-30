@@ -79,6 +79,11 @@ export type ApprovalCase = {
   directions?: { id: string; text: string }[];
   /** Runbook switches over the bundled defaults, by id, saved before the first mate opens. */
   runbooks?: Record<string, boolean>;
+  /**
+   * Serve start_program to the builder, as the app serves it in a project: the program process
+   * takes a filed program's script and runs none of it, so no part is filed.
+   */
+  programs?: boolean;
   /** The task record's clock, for a module that seeds history at earlier times. */
   taskClock?: () => number;
 };
@@ -432,6 +437,14 @@ export type EvalRun = {
     openCards: { task_id: string; actions: number }[];
     /** Owner sessions that actually received guidance in this turn. */
     steered?: string[];
+    /** With `programs`: each program filed, as the crewmate wrote it, and the tasks that wait on it. */
+    programs?: {
+      title: string;
+      bound: number;
+      script: string;
+      args: unknown;
+      waitedOnBy: string[];
+    }[];
     taskStates?: Record<string, string>;
   };
   /** Independent semantic review, not approval-word or report-prose parsing. */

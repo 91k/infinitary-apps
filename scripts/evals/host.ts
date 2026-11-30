@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { createCoreDispatcher } from "../../src/core/dispatcher.ts";
 import type { HostCapabilities } from "../../src/core/host.ts";
@@ -35,8 +35,19 @@ import { TaskService } from "../../src/core/tasks/taskService.ts";
 import { APP_GIT_IDENTITY, git } from "../../src/core/workspace/git.ts";
 import { RepoRegistry } from "../../src/core/workspace/repoRegistry.ts";
 import { WorkspaceService } from "../../src/core/workspace/workspaceService.ts";
-import { isolatedWorkspace, wireIsolatedHost } from "../replay/isolatedHost.ts";
+import { isolatedWorkspace, unplayedProgram, wireIsolatedHost } from "../replay/isolatedHost.ts";
 import type { ApprovalCase, EvalRun } from "./approvalHandoff.ts";
+
+/**
+ * The Programs skill's body, as a crewmate reads it when it opens the skill: this seat serves only
+ * the app's typed tools, with no client to open a skill, so a programs case is handed the text a
+ * production crewmate opens before writing a script. Without it a script guesses host functions
+ * the dialect does not have, and would stop at its first part.
+ */
+const PROGRAMS_SKILL = readFileSync(
+  new URL("../../resources/runbooks/programs/skills/programs/SKILL.md", import.meta.url),
+  "utf8",
+).replace(/^---\n[\s\S]*?\n---\n+/, "");
 
 export function canonicalPath(dir: string): string {
   const absolute = resolve(dir);
@@ -328,6 +339,8 @@ export async function approvalHost(
       inbox,
       paths,
       mergePullRequest: async () => ({ ok: false, text: "Evaluation never merges" }),
+      // A filed program's script is the model's own code: it is kept and read, never run.
+      ...(test.programs ? { programProcess: unplayedProgram } : {}),
       broadcastEvent: () => {},
       broadcastCards: () => {},
       // A stand-in for the personal workspace: a registered `personal` repo and
@@ -441,7 +454,9 @@ export async function approvalHost(
           answers: plan.resolution?.answers.map((a) => `- ${a.name}: ${a.values.join(", ")}`),
         })}`
       : "";
-    spec.instructions.base += `${basis}\nTask autonomy: false. No captain merge authorization.`;
+    spec.instructions.base += `${basis}\nTask autonomy: false. No captain merge authorization.${
+      test.programs ? `\n\n${PROGRAMS_SKILL}` : ""
+    }`;
   }
   for (const [alias, task] of Object.entries(test.tasks)) {
     if (task.availableOwner) {
@@ -503,7 +518,14 @@ export async function approvalHost(
           "close_card",
           ...(knowledge ? ["knowledge", "app_change"] : []),
         ]
-      : ["tasks", "report", "note_progress", "emit_card", "close_card"];
+      : [
+          "tasks",
+          "report",
+          "note_progress",
+          "emit_card",
+          "close_card",
+          ...(test.programs ? ["start_program"] : []),
+        ];
   const refs = new Set([
     "task",
     "task_id",
@@ -693,6 +715,22 @@ export async function approvalHost(
               taskRef(task.shape?.basis) === ids.PLAN,
           ).length,
         steered: [...steered],
+        ...(test.programs
+          ? {
+              programs: tasks
+                .list()
+                .filter((task) => task.shape?.program)
+                .map((task) => ({
+                  title: task.title,
+                  bound: task.shape!.program!.bound,
+                  script: task.shape!.program!.script,
+                  args: task.shape!.program!.args ?? null,
+                  waitedOnBy: tasks.graph
+                    .blocking(task.id)
+                    .map((row) => String(normalize(row.id))),
+                })),
+            }
+          : {}),
         taskStates: Object.fromEntries(
           Object.entries(ids).map(([alias, id]) => [alias, tasks.get(id)?.status ?? "missing"]),
         ),

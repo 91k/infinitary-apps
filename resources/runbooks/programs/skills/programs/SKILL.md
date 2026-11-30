@@ -1,12 +1,13 @@
 ---
 name: programs
-description: The script start_program runs - host functions, bound, shapes. Read before using it.
+description: Start a program when your goal needs a few parts that need nothing from each other, each needing a crewmate - the script start_program runs, its host functions, bound and shapes. Read before using it.
 ---
 
 # Programs
 
 A program is a task whose steps a script decides: you write plain JavaScript, and the host runs it, filing each `task()` call as a part - a child task with its own crewmate - and handing the script each part's checked result.
-Use one when your task's work is repeated or parallel and a script can decide its steps: a loop toward a stop condition, an audit, deep research (never a single research step), a migration of each item, or a workflow of plan, build and check.
+Use one when your task's work is repeated or parallel and a script can decide its steps: a few independent parts to gather, a loop toward a stop condition, an audit, deep research (never a single research step), a migration of each item, or a workflow of plan, build and check.
+Unless your brief asks for a program, one part, or parts that each build on the last, stay in your own task.
 
 ## Before you start one
 
@@ -45,7 +46,7 @@ A call past `bound` is held and nothing more is filed, and you hear it once.
 Ask the captain on a card whether it may go on, saying what has run and the new bound; on their words call `start_program` with `program` (its key) and the larger `bound`, or with `program` and `stop` true to drop it.
 Once your task has closed, the first mate hears it instead.
 
-## Five shapes
+## Six shapes
 
 Adapt each to the work, and write the intelligence into each `task()` call.
 
@@ -54,6 +55,7 @@ Adapt each to the work, and write the intelligence into each `task()` call.
 - Audit: `Promise.all` over high finders, one per area or angle, then a medium verifier per finding to check one located claim, with one high recheck when a verifier cannot settle it.
 - Deep research: `Promise.all` over medium researchers, one per narrow question, each citing sources, then one high writer `after` them all that reconciles conflicting evidence.
 - Migrate: a medium part per item applying an established recipe, each `from` the previous item's label; return the last as the `branch`.
+- Gather: `Promise.all` over one part for each question, option, area or item, each with its own goal and result shape; return the results and carry on with them in your own task; return a `branch` only when one part's code is what ships.
 
 ```js
 let last = null;

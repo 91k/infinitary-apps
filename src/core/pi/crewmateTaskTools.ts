@@ -193,10 +193,11 @@ export const FILE_FOLLOWUP_TOOL = crewmateTool({
  * A crewmate starts a program its task needs (INF-3022's plan; the captain's
  * Approve and build): the only way a program starts (docs/programs.md,
  * "Starting a program"). The dialect and shapes are the Programs runbook's
- * crew skill, opened on demand, so this says only how to call it.
+ * crew skill, opened on demand; when to start one is said here, the one
+ * text every crewmate it is served to reads (INF-7694 piece 1).
  */
 export const START_PROGRAM_TOOL_DESCRIPTION =
-  "Start a program, a script filing your task's parts as tasks; see the programs skill.";
+  "Start a program, a script filing your task's parts as tasks; see the programs skill. When your goal needs a few parts of work that need nothing from each other, each needing a crewmate of its own - questions to research, options to prototype or measure, areas to check, items to change - start one program for them instead of doing them one after another, then carry on with what they bring back. Unless your brief asks for a program, one part, or parts that each build on the last, stay in your own task.";
 
 export const START_PROGRAM_TOOL = crewmateTool({
   name: START_PROGRAM_TOOL_NAME,

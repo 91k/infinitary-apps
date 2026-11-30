@@ -117,6 +117,20 @@ The same run-sheet approval and Claude-client requirements apply, with the unuse
 Score either half, or both in one responses file, with `node scripts/evals/plan-chain-score.ts --out SCORE_DIR --responses RUN_DIR/responses.json`.
 `tests/plan-steps-eval.test.ts` proves each fixture keeps its chain where start_plan files it and that each scorer tells a right turn from a wrong one, never a model's choice.
 
+## Split homework evaluation
+
+Use `--module scripts/evals/splitHomework.ts` for INF-7694 piece 1's two crewmate cases: a crewmate whose goal needs a few parts that need nothing from each other starts one program for them, and one whose goal is one part starts none.
+Each case seats one crewmate with the production crewmate preset on its task in a disposable project, where the host serves `start_program` as the app serves it in a project; a filed program's script is the model's own code, so the case's program process takes it and runs none of it, no part is filed and no other model opens (`unplayedProgram`, `scripts/replay/isolatedHost.ts`).
+The seat serves only the app's typed tools and has no client to open a skill, so each case's crewmate is handed the Programs skill's body after its instructions, the text a production crewmate opens before writing a script; without it, a script guesses the program's host functions.
+In `independent-parts` the goal is to prototype and measure three shortlisted libraries, each from the main line and none needing another's result; in `one-part` it is one flag on one command.
+The recorded `state.programs` lists each program the host filed, with its bound, script, args and the tasks waiting on it.
+`scoreSplitRun` checks the recorded host facts only: it fails `independent-parts` unless there was exactly one `start_program` call and one program the crewmate's task waits on, and fails `one-part` on any `start_program` call or program, or with no successful report; `scoreSplitResponses` fails a case the responses hold no run for.
+Whether the program's script proposes independent parts, and whether the report takes the change on, is read in the recorded script and report before a case is called passed; the scorer never judges either.
+The run shows a real model filing one program and writing a script that proposes its parts; it cannot show those parts filed or run, since no part is filed here.
+Score a run with `node scripts/evals/split-homework-score.ts --out SCORE_DIR --responses RUN_DIR/responses.json`.
+`tests/split-homework-eval.test.ts` proves each fixture serves `start_program` and the skill's body, files a program through it and keeps its script unrun, and that the scorer tells a right turn from a wrong one, never a model's choice.
+The same run-sheet approval and Claude-client requirements apply, with the unused first mate selection named explicitly.
+
 ## The Claude crewmate's client
 
 The running app holds the machine's Claude store for a Claude crewmate's client from its start to its exit (the session lease in `docs/claude-client.md`), so the app's own renewal never runs beside the evaluation's Claude clients over a single-use refresh token.
@@ -154,7 +168,7 @@ The Claude crewmate keeps the run inside its turn:
 `wireIsolatedHost` gives the first mate and crew the app bundle's runbooks under the host's own switches, every built-in on as on a fresh app, so a case is served the guidance the app serves, never the built-in copy a host without runbooks falls back to (`tests/eval-host-runbooks.test.ts`).
 Every case gets fresh disposable state and ids; fixture tasks enter through `seedTask`.
 Crew dispatch opens inert sessions only; it never opens another model session, creates a git repository or merges.
-Tools come from the production seat/crewmate presets, restricted to the fictional graph, crew and cards (builder reviews only get read/report/card tools).
+Tools come from the production seat/crewmate presets, restricted to the fictional graph, crew and cards (builder reviews only get read/report/card tools, plus `start_program` in a case that serves programs).
 Coding built-ins, project discovery/setup, schedules, sign-in operations and real-account writes are disconnected.
 Only `settle_task` done, why `answered`, may close a fictional internal answer; merges, discards and releases are refused before execution.
 The evaluated turn runs outside the first mate's own turn, so a filing whose `origin` names the card choice the case's wake carries, by the wake's card id or the record's, has that origin dropped and is filed unnamed, as the turn had read it; an origin naming the wake's task or choice stays refused (`approvalHost`).

@@ -9,7 +9,9 @@ The host learns no workflow's name; it runs what the crewmate wrote and checks o
 A crewmate starts a program with `start_program` (`src/core/pi/crewmateTaskTools.ts`, answered by `CrewmatePrograms`, `src/core/orchestrator/crewmatePrograms.ts`), the only way one starts (INF-3022).
 The first mate writes no script: a programs ask goes to one crewmate in the project, nudged with a constraint such as "use start_program to do this", and that crewmate reads the code, writes the script and sizes its bound (`resources/runbooks/programs/guide.md`).
 The tool is served to a crewmate whose task is in a project other than the personal workspace and is not a program's part, while the Programs runbook is on and the app has a program process; elsewhere it is not served at all.
-Its rule for the crewmate is the Programs runbook's crew skill (`resources/runbooks/programs/skills/programs/SKILL.md`), opened when needed: the dialect, the five shapes and the bound.
+The standing rule for when a crewmate starts one on its own is in the tool's own description, the one text every crewmate it is served to reads before opening any skill: when the goal needs a few parts of work that need nothing from each other, each needing a crewmate of its own - questions to research, options to prototype or measure, areas to check, items to change - the crewmate starts one program for them instead of doing them one after another, then carries on with what they bring back; unless its brief asks for a program, one part, or parts that each build on the last, stay in its own task (INF-7694 piece 1).
+A brief that asks for one, as the first mate's Programs guide nudges a workflow, loop or migration, is followed as before.
+The Programs runbook's crew skill (`resources/runbooks/programs/skills/programs/SKILL.md`) says the same when in its description line; its body, opened when needed, keeps its guidance for repeated or parallel work a script decides and holds the dialect, the six shapes and the bound.
 
 A start files the program in the crewmate's project, when-ready with no parent, with the crewmate's task's captain words and premium ask; a `discovered-from` link finds it on the crewmate's task, and the crewmate's task always waits on it with a `blocks` link, which holds its start and merge until the program closes (`linkWaits`).
 The program, both links and its found-on note commit together (`plan`'s `alongside`, `src/core/orchestrator/intake.ts`), so no reader ever sees the program without its origin or the origin not yet waiting on it.
@@ -52,7 +54,7 @@ The script returns the program's result, and its `branch`, a part's label, names
 ## The shapes a crewmate is served
 
 The Programs runbook's guide (`resources/runbooks/programs/guide.md`) names the asks that are programs - "use a workflow", a loop, iteration or "keep at it" until a stop condition, an audit, deep research (never a research step) and a migration of each item or one at a time - and tells the first mate to spawn one crewmate for each with the nudge to use `start_program`, never writing the script itself.
-Its crew skill (`skills/programs/SKILL.md`) is the one home of the dialect's rule and of five shapes written in it (INF-799 piece 3), with the script's globals, since a script that reads `bound` or another name `args` does not carry fails when it runs.
+Its crew skill (`skills/programs/SKILL.md`) is the one home of the dialect's rule and of six shapes written in it (INF-799 piece 3; Gather, INF-7694 piece 1), with the script's globals, since a script that reads `bound` or another name `args` does not carry fails when it runs.
 The crewmate adapts a shape to the ask; the host learns no shape's name and reads nothing of the script beyond what "Filing a program" refuses.
 
 - Workflow: a high planner resolves ambiguity, a medium builder follows the plan, and a high checker challenges the result; each continues the previous branch, and the checker is the returned branch.
@@ -60,6 +62,7 @@ The crewmate adapts a shape to the ask; the host learns no shape's name and read
 - Audit: high finders in parallel, one per area or angle, to discover subtle defects, then a medium verifier per finding to check one located claim, with one high recheck when that verifier cannot settle it; it is named apart from the crew's own adversarial review of a change.
 - Deep research: medium researchers per question in parallel gather and cite sources for one narrow question, then one high writer `after` them all reconciles conflicting evidence.
 - Migrate: a medium part per item applies an established recipe, each `from` the previous item's label, returning the last as its `branch`.
+- Gather: one part for each question, option, area or item in parallel, each with its own goal and result shape; the program returns their results and the crewmate that started it carries on with them in its own task, returning a `branch` only when one part's code is what ships.
 
 These levels are recommendations the crewmate adapts and writes into each `task()` call, never rules the host applies by playbook name.
 

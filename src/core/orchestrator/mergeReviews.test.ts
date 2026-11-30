@@ -730,7 +730,12 @@ describe("preparing a merge past the branch rules (FI3-1571 piece 2)", () => {
     host.pull = openPull({ readiness: "blocked" });
     host.rules = [
       SKIPPABLE,
-      { id: 10, name: "protect repo", bypass: "never", rules: ["repository_delete"] },
+      {
+        id: 10,
+        name: "protect repo",
+        bypass: "never",
+        rules: ["repository_delete", "repository_transfer", "repository_visibility"],
+      },
     ];
     const answer = await service.checkTool.checkForCrew(task.id, skipInput());
     expect(answer).not.toContain("Merge review refused");

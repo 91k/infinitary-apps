@@ -756,6 +756,20 @@
   "phoneTasksRestoreHint": "Vuelve a traer la tarjeta",
   "phoneTasksSearch": "Buscar tareas",
   "phoneTasksSearchTooLong": "Usa una búsqueda más corta.",
+  "phoneWidgetDescription": "Mira las tarjetas que te esperan y las tareas en las que trabaja tu tripulación.",
+  "phoneWidgetJoin": "Abre Infinitary para unirte a tu computadora",
+  "phoneWidgetMore": {
+    "plural": "count",
+    "one": "+{count} más",
+    "many": "+{count} más",
+    "other": "+{count} más"
+  },
+  "phoneWidgetWorking": {
+    "plural": "count",
+    "one": "{count} trabajando",
+    "many": "{count} trabajando",
+    "other": "{count} trabajando"
+  },
   "phoneWorkPlaceCompacted": "La conversación se acortó para que cupiera.",
   "phoneWorkPlaceStopped": "El turno se interrumpió.",
   "phoneWorkStateBacklog": "Pendientes",

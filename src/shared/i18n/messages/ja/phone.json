@@ -708,6 +708,16 @@
   "phoneTasksRestoreHint": "カードを元に戻します",
   "phoneTasksSearch": "タスクを検索",
   "phoneTasksSearchTooLong": "もっと短い語句で検索してください。",
+  "phoneWidgetDescription": "あなた待ちのカードと、乗組員が作業中のタスクを表示します。",
+  "phoneWidgetJoin": "Infinitaryを開いてコンピューターに接続",
+  "phoneWidgetMore": {
+    "plural": "count",
+    "other": "ほか{count}件"
+  },
+  "phoneWidgetWorking": {
+    "plural": "count",
+    "other": "{count}件作業中"
+  },
   "phoneWorkPlaceCompacted": "会話は収まるように短縮されました。",
   "phoneWorkPlaceStopped": "ターンは中断されました。",
   "phoneWorkStateBacklog": "バックログ",

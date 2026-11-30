@@ -34,6 +34,8 @@ struct AddressJoin: Equatable {
     var settings: PhoneSettings?
     /// INF-4794: card pushes, or nil in an isolated phone check that did not ask for them (`PhonePushes.live`).
     var pushes: PhonePushes? { didSet { keptPushes() } }
+    /// INF-7417: the app's slot of the Home Screen widget's record.
+    let glance = PhoneGlanceWriter()
     /// The computer's row rules and words for those pages, built from its own code and carried in the app.
     private static let settingsScript = Bundle.main.url(forResource: "SettingsWords.generated", withExtension: "js")
         .flatMap { try? String(contentsOf: $0, encoding: .utf8) }
@@ -172,6 +174,9 @@ struct AddressJoin: Equatable {
             if let mac = kept.shown {
                 guard Self.usable(mac) else { return discardDamagedMac() }
                 connect(mac)
+            } else {
+                // A first launch, or a phone that kept no computer, such as after a reinstall that left the Keychain.
+                glance.none()
             }
             problem = nil
             lookAtOthers()
@@ -212,6 +217,7 @@ struct AddressJoin: Equatable {
         do {
             try forget()
             keptPushes()
+            glance.none()
             problem = PhoneMessages.phoneModelForgotDamaged()
             if let next = kept.shown, Self.usable(next) { connect(next) }
             openTapped()
@@ -386,6 +392,7 @@ struct AddressJoin: Equatable {
             try forget()
             close()
             forgotPushes(pin)
+            glance.none()
             removed = false; proposal = nil; problem = nil
             showKept()
         } catch {
@@ -512,7 +519,7 @@ struct AddressJoin: Equatable {
         session.onRemoved = { [weak self, weak session] in
             guard let self, let session, connection === session, leavingSession !== session else { return }
             let pin = session.mac.pin
-            do { try forget() } catch {
+            do { try forget(); glance.none() } catch {
                 // Not forgotten: the removed screen stays on this computer, and its Forget tries again.
                 problem = PhoneMessages.phoneModelForgetTryLeave(); removed = true; return
             }
@@ -579,6 +586,31 @@ struct AddressJoin: Equatable {
         guard restored, let computer = pushes?.owner(named: named) ?? named,
               kept.all.contains(where: { $0.pin == computer }) else { return nil }
         return computer
+    }
+
+    /// INF-7417: a place a widget tap opens, until the workspace of its computer takes it.
+    var glanceOpening: PhoneGlanceOpening?
+
+    /// INF-7417: a widget tap (docs/ios.md, "The Home Screen widget"). A waiting card opens as a notification's tap opens
+    /// it; a working task shows its computer first, as a card does, and opens its record in Tasks; a task of a computer
+    /// no longer kept, the message box and anywhere else open Home.
+    func open(_ link: PhoneGlanceLink) {
+        switch link {
+        case .card(let id, let computer): openCard(id, computer: computer)
+        case .task(let id, let computer):
+            _ = restore()
+            guard restored, kept.all.contains(where: { $0.pin == computer }), show(computer) else { return glanceOpens(.home) }
+            glanceOpens(.task(id))
+        case .message: glanceOpens(.message)
+        case .home: glanceOpens(.home)
+        }
+    }
+
+    private func glanceOpens(_ place: PhoneGlanceOpening.Place) {
+        var opening = PhoneGlanceOpening(place: place)
+        let id = opening.id
+        opening.taken = { [weak self] in if self?.glanceOpening?.id == id { self?.glanceOpening = nil } }
+        glanceOpening = opening
     }
 
     /// Forgets the shown computer's record; the kept computer shown most recently becomes the shown one.

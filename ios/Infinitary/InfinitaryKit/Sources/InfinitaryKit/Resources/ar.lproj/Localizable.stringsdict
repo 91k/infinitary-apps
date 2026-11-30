@@ -2595,6 +2595,54 @@
       <string>بانتظار %1$ld مهمة</string>
     </dict>
   </dict>
+  <key>phoneWidgetMore</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>+%1$ld أخرى</string>
+      <key>one</key>
+      <string>+%1$ld أخرى</string>
+      <key>two</key>
+      <string>+%1$ld أخريان</string>
+      <key>few</key>
+      <string>+%1$ld أخرى</string>
+      <key>many</key>
+      <string>+%1$ld أخرى</string>
+      <key>other</key>
+      <string>+%1$ld أخرى</string>
+    </dict>
+  </dict>
+  <key>phoneWidgetWorking</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>%1$ld قيد العمل</string>
+      <key>one</key>
+      <string>%1$ld قيد العمل</string>
+      <key>two</key>
+      <string>%1$ld قيد العمل</string>
+      <key>few</key>
+      <string>%1$ld قيد العمل</string>
+      <key>many</key>
+      <string>%1$ld قيد العمل</string>
+      <key>other</key>
+      <string>%1$ld قيد العمل</string>
+    </dict>
+  </dict>
   <key>projectsMoveAsks</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

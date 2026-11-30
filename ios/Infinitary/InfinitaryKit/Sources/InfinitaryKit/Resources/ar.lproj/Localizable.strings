@@ -2555,6 +2555,8 @@
 "phoneTasksRestoreHint" = "يعيد البطاقة";
 "phoneTasksSearch" = "البحث في المهام";
 "phoneTasksSearchTooLong" = "استخدم بحثًا أقصر.";
+"phoneWidgetDescription" = "اطّلع على البطاقات التي تنتظرك والمهام التي يعمل عليها طاقمك.";
+"phoneWidgetJoin" = "افتح Infinitary للانضمام إلى حاسوبك";
 "phoneWorkPlaceCompacted" = "اختُصرت المحادثة لتتسع.";
 "phoneWorkPlaceStopped" = "انقطع الدور.";
 "phoneWorkStateBacklog" = "المهام المؤجلة";

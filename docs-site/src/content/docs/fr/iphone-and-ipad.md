@@ -1,5 +1,5 @@
 ---
-source: 687152f8b55d6613
+source: 3ea06cf6e1684e9d
 title: iPhone et iPad
 description: Demandez une invitation TestFlight privée pour Infinitary sur iPhone et iPad, puis rejoignez votre ordinateur pour lire les cartes et envoyer des messages.
 ---
@@ -82,6 +82,22 @@ Elle revient aussi quand la fenêtre s’élargit suffisamment.
 La zone de message se trouve au bas de **Accueil**.
 Tapez, ou utilisez la dictée de votre clavier, et joignez des photos de votre photothèque.
 Vos derniers messages et les réponses de votre second s’affichent au-dessus de la zone.
+
+## Infinitary sur votre écran d’accueil {#infinitary-on-your-home-screen}
+
+Ajoutez le widget d’Infinitary pour voir ce qui vous attend sans ouvrir l’app.
+Maintenez le doigt sur un espace libre de votre écran d’accueil, touchez **Modifier** puis **Ajouter un widget**, et choisissez **Infinitary** en petite, moyenne ou grande taille.
+
+- Le widget compte les tâches qui vous attendent et les tâches en cours sur l’ordinateur que montre votre téléphone, dans tous ses projets, et nomme les cartes en attente les plus récentes et les tâches en cours.
+- Touchez une carte pour l’ouvrir dans **Accueil**, ou une tâche en cours pour ouvrir son historique dans **Tâches**.
+  Le petit widget ouvre sa première carte.
+- Le grand widget a la zone de message : touchez-la pour ouvrir **Accueil** prêt à écrire.
+- Quand aucune carte ne vous attend, le widget montre votre second.
+
+Le widget montre ce qu’Infinitary a vu en dernier, avec l’heure, dans le thème propre à votre téléphone.
+Il se met à jour tant qu’Infinitary est ouvert sur votre téléphone ; quand Infinitary est fermé, il garde ce qu’il a vu en dernier.
+Les noms des cartes et des tâches s’affichent tant que votre téléphone est déverrouillé.
+Quand vous quittez ou oubliez l’ordinateur affiché, le widget se vide et vous invite à ouvrir Infinitary.
 
 ## Les réglages sur le téléphone {#settings-on-the-phone}
 

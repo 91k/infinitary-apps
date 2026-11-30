@@ -708,6 +708,16 @@
   "phoneTasksRestoreHint": "把卡片拿回來",
   "phoneTasksSearch": "搜尋任務",
   "phoneTasksSearchTooLong": "請使用較短的搜尋字詞。",
+  "phoneWidgetDescription": "查看等你處理的卡片，以及船員正在進行的任務。",
+  "phoneWidgetJoin": "開啟 Infinitary 加入你的電腦",
+  "phoneWidgetMore": {
+    "plural": "count",
+    "other": "還有 {count} 張"
+  },
+  "phoneWidgetWorking": {
+    "plural": "count",
+    "other": "{count} 個工作中"
+  },
   "phoneWorkPlaceCompacted": "對話已縮短以符合長度限制。",
   "phoneWorkPlaceStopped": "這一輪已中斷。",
   "phoneWorkStateBacklog": "待辦清單",

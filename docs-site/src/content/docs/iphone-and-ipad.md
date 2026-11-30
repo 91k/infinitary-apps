@@ -82,6 +82,22 @@ The message box sits at the foot of **Home**.
 Type, or use your keyboard's own dictation, and attach photos from your library.
 Your last messages and your first mate's replies show above the box.
 
+## Infinitary on your Home Screen
+
+Add Infinitary's widget to see what waits on you without opening the app.
+Touch and hold an empty spot on your Home Screen, tap **Edit**, then **Add Widget**, and choose **Infinitary** in the small, medium or large size.
+
+- The widget counts the tasks waiting on you and the tasks working on the computer your phone shows, across all its projects, and names the newest waiting cards and working tasks.
+- Tap a card to open it on **Home**, or a working task to open its record in **Tasks**.
+  The small widget opens its first card.
+- The large widget has the message box: tap it to open **Home** ready to type.
+- With no card waiting, the widget shows your first mate.
+
+The widget shows what Infinitary last saw, with the time it saw it, in your phone's own theme.
+It updates while Infinitary is open on your phone; while Infinitary is closed it keeps what it last saw.
+Card and task names show while your phone is unlocked.
+When you leave or forget the computer shown, the widget clears and asks you to open Infinitary.
+
 ## Settings on the phone
 
 The phone's Settings shows your computer's **Projects**, **Intelligence**, **Runbooks**, **Usage** and **Automation**, in your computer's own words.

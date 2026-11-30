@@ -924,6 +924,31 @@ A simulated push runs no notification part (a known limit of Xcode's simulator),
 A simulator refuses a background push, so the stand-in relay answers the phone's ask with its grant instead, and the simulator build takes that answer as the relay's push.
 `PhonePushTests` covers opening each kept computer's sealed pushes and withdrawals under its own key and naming it (two keys in the fixture), a key for each kept computer, clearing, withdrawing and forgetting by computer, notifications from before a key per computer, a list read after a forget cut short, a cleanup cut short, a computer joined while a cleanup waited, no address asked for with no computer kept, a write the Keychain refuses, a record the Keychain cannot read now, forgetting a computer not shown, a refused grant while a key was kept, opening the computer's sealed pushes and withdrawals (`Fixtures/PhonePush.json`, sealed by `sealCardPush` and `sealWithdrawal`), removing only the notifications of the pushes a withdrawal names and keeping another push of the same card, what the notification part keeps on a notification being what the app reads back, saying it takes withdrawals only to a computer that lists them, where a tap finds its card (after In reach, on the stack or in Past), when a push shows in front, forgetting a computer, when the phone asks the relay, the handover on each welcome and open, null while notifications are off, the one ask, and removing notifications for cards that left the stage or were seen.
 
+## The Home Screen widget
+
+Infinitary's Home Screen widget shows, at a glance, what Home shows: how many tasks wait on the captain and the newest of their cards, and how many tasks are working and which (INF-7404's approved plan, piece 1; INF-7417).
+It comes in the small, medium and large sizes on iPhone and iPad, and draws in the phone's own Theme.
+The widget part (`InfinitaryWidget`, `com.getinfinitary.app.widget`) draws a record the app writes; it holds no connection and changes nothing, so every tap opens the app.
+
+The record (`PhoneGlance`, in the small `InfinitaryGlance` library, which `InfinitaryKit` carries; the widget part links `InfinitaryKit` for the phone's words) holds only what Home already shows: the computer shown, by pin and name; when its facts were true; the waiting and working totals of `PhoneProjectFocus.pills`, every project on that computer whatever the phone's project focus, so they match the Filter's All projects; how many cards of the open stack still wait, minimized ones left out and so are answered cards and cards their author ended, which Home keeps until they are put aside, from which the widget counts "+N more" beyond the cards it draws, since a task can wait with more than one card and the first mate's notes wait with no task; up to four of those cards in Home's order, each with its id, task, key, title, what it asks and its project; up to three working tasks, the most recently written first; and the app's colors in each base.
+It stays in a glance keychain group the app shares with the widget part alone (`PhoneGlanceStore`), apart from the app's own and the push group, on this device only, never synchronized, and readable after the first unlock.
+It has two slots, each with one writer: `app`, which the app writes, and `push`, which nothing writes yet; the widget draws the app's record and takes the push record only when it names the same computer and its facts are newer (`PhoneGlance.shown`).
+
+While a computer shows and its board is read, each change of what the record holds writes the app slot and asks iOS to draw the widget again (`PhoneGlanceWriter`, watched by `PhoneGlanceWatch` beside Home), and going to the background writes it once more.
+Each write is stamped with the last time the computer was heard, never later than the write, so facts kept while the computer is out of reach never read as true just now.
+Leaving or forgetting the computer shown, showing none at launch, and the computer removing the phone write a record that names no computer, and the widget then says to open Infinitary and join a computer; a push record kept for a computer the phone let go of no longer matches, so it draws nothing.
+While the phone switches between kept computers, the widget keeps the last computer's facts until the next one's board is read.
+A working task's tap that arrives before the board is read, on a cold launch or on another kept computer, waits for the board and then opens the record.
+On its own the widget reads the record again about every 30 minutes, and its time follows the app's rule: the time of day, with the month and day in front when it is not today (`PhoneFormats.since`).
+A record of another version, or one the Keychain cannot read now, draws as none.
+
+Each tap opens a link that carries ids only (`PhoneGlanceLink`): `infinitary://open/card/<id>?computer=<pin>` opens that card on Home as a notification's tap does (`PhoneModel.openCard`), `infinitary://open/task/<id>?computer=<pin>` opens that working task's record in Tasks after showing its computer, `infinitary://open/message` opens Home with the message box ready to type, and `infinitary://open/home` opens Home.
+The small widget is one tap target, its first waiting card or Home; the medium and large widgets link each row, and the large one carries the message box (the captain's pick on INF-7404's preview, `{"v":1,"largeMessageBox":true}`), which only opens Home ready to type.
+With no card waiting, the widget shows the first mate in its settled pose, still, with an ember dot for each working task beside it, up to six.
+Card and task titles show while the phone is unlocked and are marked private, so iOS hides them where it hides private facts (the captain's pick on INF-7404's plan, titles and counts, unlocked only).
+The gallery draws a sample card until the phone joins a computer.
+`PhoneGlanceTests` covers the record's shape and version, its limits, what it holds of a recorded board and in what order, which slot the widget draws, and the links.
+
 ## Google in Settings
 
 Settings → Integrations has a Google row for the computer the phone controls, showing who is signed in, with Sign in and Sign out (INF-3454's phone part, the captain's choices where=settings and how=catch); the list's Integrations line names the signed-in account or says Not signed in.
@@ -1038,7 +1063,8 @@ The captain's one-time Apple setup is:
    Apple readiness, upload, availability and external testing read their credentials from that environment.
    The private-key secret contains base64 of the downloaded `.p8` file, never a value pasted into a task or a command argument.
 5. For card pushes, the app identifier needs the Push Notifications capability, and the notification part its own identifier, `com.getinfinitary.app.notifications`.
-   Xcode's automatic signing registers both with the team key during the archive when the key may; otherwise register the second identifier and turn on Push Notifications for the first in the same Identifiers page.
+   For the Home Screen widget, the widget part needs its own identifier, `com.getinfinitary.app.widget`, and the app and the widget part share the keychain group `com.getinfinitary.app.glance`.
+   Xcode's automatic signing registers these with the team key during the archive when the key may; otherwise register the two part identifiers and turn on Push Notifications for the first in the same Identifiers page.
 
 After preflight, `ios-release.yml` calls the same-source reusable `phone.yml` with the resolved `source_commit`.
 That unsigned job runs each device's parts through the required `MAC_QUEUES.phone` queue, without affected-part filtering or edited-part repeats, as one call per device so the iPad and the iPhone each take one phone Mac at once (INF-2582).
@@ -1051,7 +1077,7 @@ It waits in its own `ios-testflight` line, apart from phone checks, and retains 
 Install-time checks use a scratch HOME and an empty local-signing directory, as in `phone.yml`.
 
 `scripts/release-phone.sh` uses ordinary Xcode automatic signing on the existing Mac runner with the same Apple team and App Store Connect API key as other apps on that team.
-It signs the app and its notification part, each with the identifier its target names, and refuses an archive whose notification part does not carry that identifier and the app's version and build.
+It signs the app, its notification part and its widget part, each with the identifier its target names, and refuses an archive whose notification or widget part does not carry that identifier and the app's version and build.
 This CI path is captain-approved; it is not permission for a crewmate to sign locally or inspect the person's keychains.
 There are no explicit `security`, Keychain or `codesign` commands; Xcode may reuse an existing development certificate rather than create one.
 After a confirmed upload, `scripts/phone-certificates.ts` lists safe cleanup candidates inside the release command.

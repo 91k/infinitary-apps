@@ -1,5 +1,5 @@
 ---
-source: 687152f8b55d6613
+source: 3ea06cf6e1684e9d
 title: iPhone e iPad
 description: Peça um convite privado do TestFlight para o Infinitary no iPhone e no iPad e depois conecte-se ao seu computador para ler cartões e enviar mensagens.
 ---
@@ -82,6 +82,22 @@ Ela também volta quando a janela fica larga o suficiente.
 A caixa de mensagem fica no pé de **Início**.
 Digite, ou use o ditado do próprio teclado, e anexe fotos da sua biblioteca.
 Suas últimas mensagens e as respostas do seu imediato aparecem acima da caixa.
+
+## Infinitary na sua tela de início {#infinitary-on-your-home-screen}
+
+Adicione o widget do Infinitary para ver o que aguarda você sem abrir o app.
+Toque e segure um espaço vazio da tela de início, toque em **Editar** e depois em **Adicionar widget**, e escolha **Infinitary** no tamanho pequeno, médio ou grande.
+
+- O widget conta as tarefas que aguardam você e as tarefas em andamento no computador que seu celular mostra, em todos os projetos dele, e nomeia os cartões em espera mais recentes e as tarefas em andamento.
+- Toque em um cartão para abri-lo em **Início**, ou em uma tarefa em andamento para abrir o registro dela em **Tarefas**.
+  O widget pequeno abre o primeiro cartão.
+- O widget grande tem a caixa de mensagem: toque nela para abrir **Início** pronto para digitar.
+- Sem nenhum cartão aguardando, o widget mostra seu imediato.
+
+O widget mostra o que o Infinitary viu por último, com o horário em que viu, no tema próprio do seu celular.
+Ele se atualiza enquanto o Infinitary está aberto no seu celular; enquanto o Infinitary está fechado, ele mantém o que viu por último.
+Os nomes de cartões e tarefas aparecem enquanto seu celular está desbloqueado.
+Quando você sai do computador mostrado ou o esquece, o widget se esvazia e pede que você abra o Infinitary.
 
 ## Ajustes no celular {#settings-on-the-phone}
 

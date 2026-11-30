@@ -52,6 +52,7 @@ async function runRelease(failure = "", overrides: Partial<Record<string, string
     join(root, "ios/project.pbxproj"),
   );
   copyFileSync("ios/Infinitary/NotificationsInfo.plist", join(root, "ios/NotificationsInfo.plist"));
+  copyFileSync("ios/Infinitary/WidgetInfo.plist", join(root, "ios/WidgetInfo.plist"));
   // INF-227 F4: these scratch files model the uploader's earlier search locations.
   const staleKey = "A stale key fixture that this release must neither use nor remove";
   const otherKeyFiles = [
@@ -109,15 +110,17 @@ if (args[0] === 'archive') {
   const folder = path.join(get('-archivePath'), 'Products/Applications/Infinitary.app');
   fs.mkdirSync(folder, {recursive: true});
   fs.writeFileSync(path.join(folder, 'Info.plist'), info);
-  // The notification part, from its own metadata and its target's own identifier in the project.
+  // Each embedded part, from its own metadata and its target's own identifier in the project.
   const project = fs.readFileSync('ios/project.pbxproj', 'utf8');
-  const partSettings = project.split('\\n').find(line => line.includes('INFOPLIST_FILE = NotificationsInfo.plist;'));
-  let part = fs.readFileSync('ios/NotificationsInfo.plist', 'utf8')
-    .replaceAll('$(PRODUCT_BUNDLE_IDENTIFIER)', partSettings.match(/PRODUCT_BUNDLE_IDENTIFIER = ([^;]+);/)[1]);
-  for (const name of ['MARKETING_VERSION', 'CURRENT_PROJECT_VERSION']) part = part.replaceAll('$(' + name + ')', setting(name));
-  if (fail === 'part-version') part = part.replace(setting('CURRENT_PROJECT_VERSION'), '1');
-  fs.mkdirSync(path.join(folder, 'PlugIns/InfinitaryNotifications.appex'), {recursive: true});
-  fs.writeFileSync(path.join(folder, 'PlugIns/InfinitaryNotifications.appex/Info.plist'), part);
+  for (const [plist, appex, failure] of [['NotificationsInfo.plist', 'InfinitaryNotifications', 'part-version'], ['WidgetInfo.plist', 'InfinitaryWidget', 'widget-version']]) {
+    const partSettings = project.split('\\n').find(line => line.includes('INFOPLIST_FILE = ' + plist + ';'));
+    let part = fs.readFileSync('ios/' + plist, 'utf8')
+      .replaceAll('$(PRODUCT_BUNDLE_IDENTIFIER)', partSettings.match(/PRODUCT_BUNDLE_IDENTIFIER = ([^;]+);/)[1]);
+    for (const name of ['MARKETING_VERSION', 'CURRENT_PROJECT_VERSION']) part = part.replaceAll('$(' + name + ')', setting(name));
+    if (fail === failure) part = part.replace(setting('CURRENT_PROJECT_VERSION'), '1');
+    fs.mkdirSync(path.join(folder, 'PlugIns/' + appex + '.appex'), {recursive: true});
+    fs.writeFileSync(path.join(folder, 'PlugIns/' + appex + '.appex/Info.plist'), part);
+  }
 } else if (args[0] === '-exportArchive') {
   if (fail === 'export') process.exit(8);
   const target = get('-exportPath'); fs.mkdirSync(target);
@@ -345,6 +348,8 @@ describe("the TestFlight release command", () => {
     "ipad-incomplete",
     // INF-4794: a notification part whose build differs from the app's.
     "part-version",
+    // INF-7417: a widget part whose build differs from the app's.
+    "widget-version",
     "export",
     "no-ipa",
     "two-ipas",

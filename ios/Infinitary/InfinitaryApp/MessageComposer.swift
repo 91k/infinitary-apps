@@ -177,6 +177,12 @@ struct MessageComposer: View {
                 text = text.isEmpty ? draft : "\(draft) \(text)"
                 focused = true
             }
+            // INF-7417: the widget's message box opens Home ready to type.
+            .onChange(of: messageContext.focusComposer, initial: true) { _, focus in
+                guard focus else { return }
+                messageContext.focusComposer = false
+                focused = true
+            }
             // INF-589 item 12: a soft tap once the computer accepts the message.
             .sensoryFeedback(.phone, trigger: sent)
             .sheet(item: $conversationOpen) { opening in

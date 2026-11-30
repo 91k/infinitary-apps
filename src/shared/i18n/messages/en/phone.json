@@ -732,6 +732,18 @@
   "phoneTasksRestoreHint": "Brings the card back",
   "phoneTasksSearch": "Search tasks",
   "phoneTasksSearchTooLong": "Use a shorter search.",
+  "phoneWidgetDescription": "See the cards waiting on you and the tasks your crew is working on.",
+  "phoneWidgetJoin": "Open Infinitary to join your computer",
+  "phoneWidgetMore": {
+    "plural": "count",
+    "one": "+{count} more",
+    "other": "+{count} more"
+  },
+  "phoneWidgetWorking": {
+    "plural": "count",
+    "one": "{count} working",
+    "other": "{count} working"
+  },
   "phoneWorkPlaceCompacted": "The conversation was shortened to fit.",
   "phoneWorkPlaceStopped": "The turn was interrupted.",
   "phoneWorkStateBacklog": "Backlog",

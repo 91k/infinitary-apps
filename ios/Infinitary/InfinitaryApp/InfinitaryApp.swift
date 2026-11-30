@@ -40,7 +40,10 @@ import SwiftUI
                     if phase == .active { model.active(true) }
                     else if phase == .background { model.active(false) }
                 }
-                .onOpenURL { model.propose($0.absoluteString) }
+                // INF-7417: a widget's tap names a place in the app; any other link proposes a computer to join.
+                .onOpenURL { url in
+                    if let link = PhoneGlanceLink(url) { model.open(link) } else { model.propose(url.absoluteString) }
+                }
                 // Yours: the own themes each computer last sent, kept by this device's Theme under the computer's pin.
                 .onChange(of: model.connection?.ownThemes) { _, themes in
                     if let themes, let pin = model.connection?.mac.pin { appearance.heard(themes, from: pin) }
@@ -296,6 +299,9 @@ struct PhoneView: View {
             .environment(\.phoneOpenSettings) { place in settings = PhoneSettingsOpening(place: place) }
             .environment(\.phoneOpenComputer) { settings = PhoneSettingsOpening(place: nil, computer: true) }
             .environment(\.phoneOpenFilter) { filtering = true }
+            .environment(\.phoneGlanceOpening, model.glanceOpening)
+            .environment(\.phonePushAsking, model.pushes?.asking == true)
+            .background { PhoneGlanceWatch(session: session, writer: model.glance) }
             .id(session.mac.deviceID)
             // INF-589 item 12: a soft tap when the computer comes back after it was lost.
             .sensoryFeedback(.phone, trigger: session.returns)

@@ -112,6 +112,15 @@ const GROUPS: { parts: readonly string[]; files: readonly string[] }[] = [
     // INF-4794: the app's delegate owns the model every part drives, and its entitlements sign every build.
     "ios/Infinitary/InfinitaryApp/PhonePushApp.swift",
     "ios/Infinitary/Infinitary.entitlements",
+    // INF-7417: the Home Screen widget's record, which every connected window writes, and the widget part every build
+    // embeds; no part draws the widget itself, which iOS draws on the Home Screen.
+    "ios/Infinitary/InfinitaryApp/PhoneGlanceWriter.swift",
+    "ios/Infinitary/InfinitaryKit/Sources/InfinitaryGlance/",
+    "ios/Infinitary/InfinitaryKit/Sources/InfinitaryKit/PhoneGlanceFacts.swift",
+    "ios/Infinitary/InfinitaryWidget/",
+    "ios/Infinitary/InfinitaryWidget.entitlements",
+    "ios/Infinitary/SimulatorWidget.entitlements",
+    "ios/Infinitary/WidgetInfo.plist",
   ] },
   // INF-4794: card pushes, their Settings row and the notification part that opens each one.
   { parts: family("push"), files: [

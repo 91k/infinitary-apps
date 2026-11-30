@@ -828,6 +828,26 @@
   "phoneTasksRestoreHint": "يعيد البطاقة",
   "phoneTasksSearch": "البحث في المهام",
   "phoneTasksSearchTooLong": "استخدم بحثًا أقصر.",
+  "phoneWidgetDescription": "اطّلع على البطاقات التي تنتظرك والمهام التي يعمل عليها طاقمك.",
+  "phoneWidgetJoin": "افتح Infinitary للانضمام إلى حاسوبك",
+  "phoneWidgetMore": {
+    "plural": "count",
+    "zero": "+{count} أخرى",
+    "one": "+{count} أخرى",
+    "two": "+{count} أخريان",
+    "few": "+{count} أخرى",
+    "many": "+{count} أخرى",
+    "other": "+{count} أخرى"
+  },
+  "phoneWidgetWorking": {
+    "plural": "count",
+    "zero": "{count} قيد العمل",
+    "one": "{count} قيد العمل",
+    "two": "{count} قيد العمل",
+    "few": "{count} قيد العمل",
+    "many": "{count} قيد العمل",
+    "other": "{count} قيد العمل"
+  },
   "phoneWorkPlaceCompacted": "اختُصرت المحادثة لتتسع.",
   "phoneWorkPlaceStopped": "انقطع الدور.",
   "phoneWorkStateBacklog": "المهام المؤجلة",

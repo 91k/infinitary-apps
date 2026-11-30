@@ -1,5 +1,5 @@
 ---
-source: 687152f8b55d6613
+source: 3ea06cf6e1684e9d
 title: iPhone und iPad
 description: Fordere eine private TestFlight-Einladung für Infinitary auf iPhone und iPad an und verbinde dich dann mit deinem Computer, um Karten zu lesen und Nachrichten zu senden.
 ---
@@ -82,6 +82,22 @@ Sie kehrt auch zurück, wenn das Fenster breit genug wird.
 Das Nachrichtenfeld sitzt am Fuß von **Übersicht**.
 Tipp, oder nutz das Diktieren deiner Tastatur, und hänge Fotos aus deiner Mediathek an.
 Deine letzten Nachrichten und die Antworten deines ersten Offiziers erscheinen über dem Feld.
+
+## Infinitary auf deinem Home-Bildschirm {#infinitary-on-your-home-screen}
+
+Füge das Widget von Infinitary hinzu, um zu sehen, was auf dich wartet, ohne die App zu öffnen.
+Halte eine freie Stelle auf deinem Home-Bildschirm gedrückt, tippe auf **Bearbeiten** und dann auf **Widget hinzufügen**, und wähle **Infinitary** in der kleinen, mittleren oder großen Größe.
+
+- Das Widget zählt die Aufgaben, die auf dich warten, und die Aufgaben, die laufen, auf dem Computer, den dein Telefon zeigt, über alle seine Projekte, und nennt die neuesten wartenden Karten und laufenden Aufgaben.
+- Tippe auf eine Karte, um sie auf **Übersicht** zu öffnen, oder auf eine laufende Aufgabe, um ihren Verlauf in **Aufgaben** zu öffnen.
+  Das kleine Widget öffnet seine erste Karte.
+- Das große Widget hat das Nachrichtenfeld: Tippe darauf, um **Übersicht** bereit zum Schreiben zu öffnen.
+- Wartet keine Karte, zeigt das Widget deinen ersten Offizier.
+
+Das Widget zeigt, was Infinitary zuletzt gesehen hat, mit der Uhrzeit, im eigenen Design deines Telefons.
+Es wird aktualisiert, solange Infinitary auf deinem Telefon geöffnet ist; ist Infinitary geschlossen, behält es, was es zuletzt gesehen hat.
+Namen von Karten und Aufgaben erscheinen, solange dein Telefon entsperrt ist.
+Wenn du den gezeigten Computer verlässt oder vergisst, leert sich das Widget und bittet dich, Infinitary zu öffnen.
 
 ## Einstellungen auf dem Telefon {#settings-on-the-phone}
 

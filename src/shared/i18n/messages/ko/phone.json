@@ -708,6 +708,16 @@
   "phoneTasksRestoreHint": "카드를 다시 가져와요",
   "phoneTasksSearch": "작업 검색",
   "phoneTasksSearchTooLong": "더 짧게 검색하세요.",
+  "phoneWidgetDescription": "선장님을 기다리는 카드와 선원들이 작업 중인 작업을 보여 줘요.",
+  "phoneWidgetJoin": "Infinitary를 열어 컴퓨터에 연결하세요",
+  "phoneWidgetMore": {
+    "plural": "count",
+    "other": "+{count}개 더"
+  },
+  "phoneWidgetWorking": {
+    "plural": "count",
+    "other": "{count}개 작업 중"
+  },
   "phoneWorkPlaceCompacted": "대화를 맞추기 위해 줄였어요.",
   "phoneWorkPlaceStopped": "이번 차례가 중간에 멈췄어요.",
   "phoneWorkStateBacklog": "백로그",

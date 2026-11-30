@@ -732,6 +732,18 @@
   "phoneTasksRestoreHint": "Holt die Karte zurück",
   "phoneTasksSearch": "Aufgaben durchsuchen",
   "phoneTasksSearchTooLong": "Verwende einen kürzeren Suchbegriff.",
+  "phoneWidgetDescription": "Sieh die Karten, die auf dich warten, und die Aufgaben, an denen deine Crew arbeitet.",
+  "phoneWidgetJoin": "Öffne Infinitary, um dich mit deinem Computer zu verbinden",
+  "phoneWidgetMore": {
+    "plural": "count",
+    "one": "+{count} weitere",
+    "other": "+{count} weitere"
+  },
+  "phoneWidgetWorking": {
+    "plural": "count",
+    "one": "{count} arbeitet",
+    "other": "{count} arbeiten"
+  },
   "phoneWorkPlaceCompacted": "Die Unterhaltung wurde gekürzt, damit sie passt.",
   "phoneWorkPlaceStopped": "Der Durchgang wurde unterbrochen.",
   "phoneWorkStateBacklog": "Backlog",

@@ -756,6 +756,20 @@
   "phoneTasksRestoreHint": "Ramène la carte",
   "phoneTasksSearch": "Rechercher des tâches",
   "phoneTasksSearchTooLong": "Utilisez une recherche plus courte.",
+  "phoneWidgetDescription": "Voyez les cartes qui vous attendent et les tâches sur lesquelles travaille votre équipage.",
+  "phoneWidgetJoin": "Ouvrez Infinitary pour rejoindre votre ordinateur",
+  "phoneWidgetMore": {
+    "plural": "count",
+    "one": "+{count} autre",
+    "many": "+{count} autres",
+    "other": "+{count} autres"
+  },
+  "phoneWidgetWorking": {
+    "plural": "count",
+    "one": "{count} au travail",
+    "many": "{count} au travail",
+    "other": "{count} au travail"
+  },
   "phoneWorkPlaceCompacted": "La conversation a été raccourcie pour tenir.",
   "phoneWorkPlaceStopped": "Le tour a été interrompu.",
   "phoneWorkStateBacklog": "Réserve",

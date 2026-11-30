@@ -46,6 +46,8 @@ extension EnvironmentValues {
     var replyFocused = false
     /// INF-1208's direction C: the message box holds the keyboard's focus.
     var composerFocused = false
+    /// INF-7417: the widget's message box asked for the message box, ready to type.
+    var focusComposer = false
     /// INF-1208's direction C: a panel's own text field holds the keyboard's focus on a foldable's pages.
     var panelFieldFocused = false
     /// INF-1208's direction C: a text box in a panel's own card on Home holds the keyboard's focus, which places a
@@ -139,6 +141,7 @@ struct PhoneWorkspace<Tasks: View, Composer: View>: View {
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.phoneOpenSettings) private var openSettings
     @Environment(\.phoneOpenComputer) private var openComputer
+    @Environment(\.phoneGlanceOpening) private var glanceOpening
     @State private var selection = PhoneTab.home
     /// INF-1590: whether the bar and the tab controller show the wide layout, which a rotation reaches once its
     /// animation has ended, and whether one into the wide layout already shows Home (see `PhoneResizeWatch`).
@@ -352,6 +355,16 @@ struct PhoneWorkspace<Tasks: View, Composer: View>: View {
         .onChange(of: messageContext.pointTask) { _, point in
             guard point != nil, tasks != nil else { return }
             if paged { rail = .tasks; restoreCard() } else { selection = .tasks }
+        }
+        // INF-7417: a widget's tap on a working task, its message box or anywhere else.
+        .onChange(of: glanceOpening, initial: true) { _, opening in
+            guard let opening else { return }
+            opening.taken()
+            switch opening.place {
+            case .task(let id): messageContext.pointTask = .init(id: id, record: true)
+            case .message: selection = .home; messageContext.focusComposer = true
+            case .home: selection = .home
+            }
         }
         // INF-4794: a card push's tap opens its card on Home, as the pill's tap does.
         .onChange(of: session.pushOpens) { _, _ in selection = .home }

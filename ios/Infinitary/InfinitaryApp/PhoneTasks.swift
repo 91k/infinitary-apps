@@ -47,6 +47,7 @@ struct PhoneTasks: View {
     /// INF-1208's direction C: whether this list answers a card's task key or a panel's pointing. While records go in
     /// the panel's place, the Tasks tab kept away leaves them to the sidebar's list, which shows them.
     @Environment(\.phoneTasksTakesPoints) private var takesPoints
+    @Environment(\.phonePushAsking) private var pushAsking
     private var placed: PhoneTask? { inPlace ? selected : nil }
     @State private var kept = PhoneTasksKept()
 
@@ -163,12 +164,15 @@ struct PhoneTasks: View {
             messageContext.taskID = task.id; selected = task
         }
         // INF-3830 piece 3: a panel's tap on a task opens it as a row's tap does (`openTask`), or straight to its record
-        // (`openRecord`); closed work the board left out is read first, as for a card's task key.
-        .onChange(of: "\(messageContext.pointTask?.id ?? "")|\(messageContext.pointTask?.record == true)|\(session.board?.closedLeftOut == nil)",
+        // (`openRecord`); closed work the board left out is read first, as for a card's task key. A point that comes
+        // before the board is read, as a widget's tap on a cold launch or on another computer does, waits for it. It also
+        // waits while the one-time notification ask is up: a record presented beside that alert dismisses both, which
+        // loses the record and takes the ask as Not now.
+        .onChange(of: "\(messageContext.pointTask?.id ?? "")|\(messageContext.pointTask?.record == true)|\(session.board == nil)|\(session.board?.closedLeftOut == nil)|\(pushAsking)",
                   initial: true) { _, _ in
-            guard takesPoints, let point = messageContext.pointTask else { return }
-            guard let task = session.board?.tasks.first(where: { $0.id == point.id }) else {
-                if session.board?.closedLeftOut != nil { session.readClosedRows() } else { messageContext.pointTask = nil }
+            guard takesPoints, !pushAsking, let point = messageContext.pointTask, let board = session.board else { return }
+            guard let task = board.tasks.first(where: { $0.id == point.id }) else {
+                if board.closedLeftOut != nil { session.readClosedRows() } else { messageContext.pointTask = nil }
                 return
             }
             messageContext.pointTask = nil
@@ -681,4 +685,6 @@ extension EnvironmentValues {
     @Entry var phoneTasksShown = true
     /// INF-1208's direction C: whether this Tasks list opens what a card's key or a panel points at (`PhoneTasks`).
     @Entry var phoneTasksTakesPoints = true
+    /// Whether the one-time notification ask (`PhonePushAsk`) is up.
+    @Entry var phonePushAsking = false
 }

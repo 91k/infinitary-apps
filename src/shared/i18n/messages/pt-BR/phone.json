@@ -756,6 +756,20 @@
   "phoneTasksRestoreHint": "Traz o cartão de volta",
   "phoneTasksSearch": "Buscar tarefas",
   "phoneTasksSearchTooLong": "Use uma busca mais curta.",
+  "phoneWidgetDescription": "Veja os cartões que aguardam você e as tarefas em que sua tripulação está trabalhando.",
+  "phoneWidgetJoin": "Abra o Infinitary para se conectar ao seu computador",
+  "phoneWidgetMore": {
+    "plural": "count",
+    "one": "+{count} outro",
+    "many": "+{count} outros",
+    "other": "+{count} outros"
+  },
+  "phoneWidgetWorking": {
+    "plural": "count",
+    "one": "{count} trabalhando",
+    "many": "{count} trabalhando",
+    "other": "{count} trabalhando"
+  },
   "phoneWorkPlaceCompacted": "A conversa foi encurtada para caber.",
   "phoneWorkPlaceStopped": "O turno foi interrompido.",
   "phoneWorkStateBacklog": "Backlog",

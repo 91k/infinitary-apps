@@ -68,13 +68,16 @@ if set(info.get('UISupportedInterfaceOrientations~ipad', [])) != ipad_orientatio
     raise SystemExit('Archive must support all four iPad orientations')
 if info.get('ITSAppUsesNonExemptEncryption') is not False:
     raise SystemExit('Archive is missing its authentication/TLS encryption declaration')
-# INF-4794: the notification part that opens card pushes, with its own identifier and the app's version and build.
-with open(sys.argv[1].replace('/Info.plist', '/PlugIns/InfinitaryNotifications.appex/Info.plist'), 'rb') as source:
-    part = plistlib.load(source)
-for name, value in {'CFBundleIdentifier': 'com.getinfinitary.app.notifications',
-                    'CFBundleShortVersionString': sys.argv[2], 'CFBundleVersion': sys.argv[3]}.items():
-    if part.get(name) != value:
-        raise SystemExit('Notification part identity mismatch: ' + name)
+# Each part the app embeds, with its own identifier and the app's version and build: INF-4794's notification part that
+# opens card pushes, and INF-7417's widget part that draws the Home Screen widget.
+for folder, identifier, label in [('InfinitaryNotifications', 'com.getinfinitary.app.notifications', 'Notification'),
+                                  ('InfinitaryWidget', 'com.getinfinitary.app.widget', 'Widget')]:
+    with open(sys.argv[1].replace('/Info.plist', '/PlugIns/' + folder + '.appex/Info.plist'), 'rb') as source:
+        part = plistlib.load(source)
+    for name, value in {'CFBundleIdentifier': identifier,
+                        'CFBundleShortVersionString': sys.argv[2], 'CFBundleVersion': sys.argv[3]}.items():
+        if part.get(name) != value:
+            raise SystemExit(label + ' part identity mismatch: ' + name)
 print('Archived Infinitary with the requested version, build and phone icon.')
 PY
 

@@ -44,6 +44,7 @@ import {
   checkedFacts,
   type SecretAsk,
   type SecretIdentities,
+  secretAllowsWhere,
   secretApprovalBody,
   secretAskOf,
 } from "./approvalCard";
@@ -1127,7 +1128,11 @@ export class SecretsSettings {
     const identities = withUse(saved, use.secrets);
     const names = use.secrets.map((secret) => nameOf(identities, secret.ref));
     const named = secretsNamedWords(names);
-    const { confirm, always, deny } = answersForUse({
+    // Allow for this task is offered only where the protected owner marked the
+    // use as eligible: a task's ask, on this computer, under no saved rule.
+    const forTask = owner.protected.describe(request)?.forTask !== undefined;
+    const where = await secretAllowsWhere(owner.protected);
+    const actions = answersForUse({
       owner,
       request,
       pending,
@@ -1138,29 +1143,16 @@ export class SecretsSettings {
         this.message = message;
       },
       reoffer: (message) => this.offerUse(owner, request, message),
+      offers: { where, short: use.shortReadEligible, forTask },
     });
-    // Allow for this task is offered only where the protected owner marked the
-    // use as eligible: a task's ask, on this computer, under no saved rule.
-    const forTask = owner.protected.describe(request)?.forTask !== undefined;
     const card = this.useCards.shown(request, revises);
     this.offer(
       `use-${request}`,
       ask.run.kind === "program"
         ? words.titleProgram(names, secretProgramName(ask.run.program))
         : words.title(named, ask.task),
-      secretApprovalBody(use, ask, identities, notice, forTask),
-      // The footer draws the default last, so this reads Not now, the lasting
-      // allow, Allow for this task, then Only this time (INF-7339's plan).
-      [
-        { label: SECRETS_WORDS.once, run: () => confirm("once"), kind: "allow-once" },
-        { label: SECRETS_WORDS.deny, run: deny, kind: "deny" },
-        use.shortReadEligible
-          ? { label: SECRETS_WORDS.short, run: () => confirm("short"), kind: "allow-short" }
-          : { label: SECRETS_WORDS.always, run: always, kind: "allow-always" },
-        ...(forTask
-          ? [{ label: SECRETS_WORDS.task, run: () => confirm("task"), kind: "allow-task" as const }]
-          : []),
-      ],
+      secretApprovalBody(use, ask, identities, notice, forTask, where),
+      actions,
       this.requesters.first(request),
       card,
     );

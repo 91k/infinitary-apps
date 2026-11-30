@@ -61809,6 +61809,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Asked by Infinitary itself, not by a task.`;
   }
+  function secretsApprovalCannotConfirm() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يستطيع هذا الحاسوب التأكد من أنك أنت، لذا لا يعرض السماح، ولا يوجد هاتف أو Mac يوافق على استخدام الأسرار. على Linux، تثبّت حزمة ‎.deb أو ‎.rpm هذا التأكيد، ولا تستطيع AppImage ذلك.`;
+      case "de":
+        return `Dieser Computer kann nicht bestätigen, dass du es bist, darum bietet er kein Erlauben an, und kein Telefon oder Mac gibt Geheimnisse frei. Unter Linux installiert das .deb- oder .rpm-Paket diese Bestätigung; ein AppImage kann das nicht.`;
+      case "es":
+        return `Este ordenador no puede confirmar que eres tú, así que no ofrece Permitir, y ningún teléfono ni Mac aprueba usos de secretos. En Linux, el paquete .deb o .rpm instala esa confirmación; una AppImage no puede.`;
+      case "fr":
+        return `Cet ordinateur ne peut pas confirmer que c’est vous : il ne propose donc aucune autorisation, et aucun téléphone ni Mac n’approuve l’utilisation des secrets. Sous Linux, le paquet .deb ou .rpm installe cette confirmation ; une AppImage ne le peut pas.`;
+      case "ja":
+        return `このコンピュータではご本人の確認ができないため、許可は表示されません。また、シークレットの使用を承認する電話やMacもありません。Linuxでは、.debまたは.rpmパッケージがこの確認を入れます。AppImageでは入れられません。`;
+      case "ko":
+        return `이 컴퓨터는 본인인지 확인할 수 없어서 허용을 제공하지 않고, 비밀 정보 사용을 승인하는 휴대폰이나 Mac도 없어요. Linux에서는 .deb 또는 .rpm 패키지가 이 확인을 설치해요. AppImage는 설치할 수 없어요.`;
+      case "pt-BR":
+        return `Este computador não consegue confirmar que é você, então não oferece Permitir, e nenhum telefone ou Mac aprova usos de segredos. No Linux, o pacote .deb ou .rpm instala essa confirmação; um AppImage não consegue.`;
+      case "zh-Hans":
+        return `这台电脑无法确认是你本人，因此不提供允许，也没有手机或 Mac 批准机密使用。在 Linux 上，.deb 或 .rpm 安装包会安装这项确认；AppImage 无法安装。`;
+      case "zh-Hant":
+        return `這台電腦無法確認是你本人，因此不提供允許，也沒有手機或 Mac 核准使用機密。在 Linux 上，.deb 或 .rpm 安裝套件會安裝這項確認；AppImage 無法安裝。`;
+      case "en-XA":
+        return `[Ţĥîš çöɱþûţéŕ çáññöţ çöñƒîŕɱ îţ îš ýöû, šö îţ öƒƒéŕš ñö Åļļöŵ, áñð ñö þĥöñé öŕ Ṁáç áþþŕöṽéš šéçŕéţ ûšéš. Öñ Ļîñûẋ, ţĥé .ðéƀ öŕ .ŕþɱ þáçķáĝé îñšţáļļš ţĥáţ çöñƒîŕɱáţîöñ; áñ ÅþþÎɱáĝé çáññöţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This computer cannot confirm it is you, so it offers no Allow, and no phone or Mac approves secret uses. On Linux, the .deb or .rpm package installs that confirmation; an AppImage cannot.‬`;
+    }
+    return `This computer cannot confirm it is you, so it offers no Allow, and no phone or Mac approves secret uses. On Linux, the .deb or .rpm package installs that confirmation; an AppImage cannot.`;
+  }
   function secretsApprovalChanged() {
     switch (currentLanguage()) {
       case "ar":
@@ -61943,6 +61970,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Allow the exact Secrets use shown in Infinitary now and every time it is asked again.‬`;
     }
     return `Allow the exact Secrets use shown in Infinitary now and every time it is asked again.`;
+  }
+  function secretsApprovalConfirmElsewhere() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يستطيع هذا الحاسوب التأكد من أنك أنت، لذا اسمح بهذا مرة واحدة من هاتف أو Mac يوافق على استخدام الأسرار.`;
+      case "de":
+        return `Dieser Computer kann nicht bestätigen, dass du es bist. Erlaube es darum einmal auf einem Telefon oder Mac, das Geheimnisse freigibt.`;
+      case "es":
+        return `Este ordenador no puede confirmar que eres tú, así que permítelo esta vez desde un teléfono o Mac que apruebe usos de secretos.`;
+      case "fr":
+        return `Cet ordinateur ne peut pas confirmer que c’est vous : autorisez donc cette fois depuis un téléphone ou un Mac qui approuve l’utilisation des secrets.`;
+      case "ja":
+        return `このコンピュータではご本人の確認ができません。シークレットの使用を承認する電話かMacで、今回だけ許可してください。`;
+      case "ko":
+        return `이 컴퓨터는 본인인지 확인할 수 없어요. 비밀 정보 사용을 승인하는 휴대폰이나 Mac에서 이번 한 번만 허용하세요.`;
+      case "pt-BR":
+        return `Este computador não consegue confirmar que é você, então permita esta vez em um telefone ou Mac que aprova usos de segredos.`;
+      case "zh-Hans":
+        return `这台电脑无法确认是你本人，请在批准机密使用的手机或 Mac 上允许这一次。`;
+      case "zh-Hant":
+        return `這台電腦無法確認是你本人，請在核准使用機密的手機或 Mac 上允許這一次。`;
+      case "en-XA":
+        return `[Ţĥîš çöɱþûţéŕ çáññöţ çöñƒîŕɱ îţ îš ýöû, šö áļļöŵ ţĥîš öñçé ƒŕöɱ á þĥöñé öŕ Ṁáç ţĥáţ áþþŕöṽéš šéçŕéţ ûšéš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This computer cannot confirm it is you, so allow this once from a phone or Mac that approves secret uses.‬`;
+    }
+    return `This computer cannot confirm it is you, so allow this once from a phone or Mac that approves secret uses.`;
   }
   function secretsApprovalConfirmOnce() {
     switch (currentLanguage()) {
@@ -124114,11 +124168,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     secretsApprovalAlways,
     secretsApprovalAlwaysOn,
     secretsApprovalAskedApp,
+    secretsApprovalCannotConfirm,
     secretsApprovalChanged,
     secretsApprovalChecked,
     secretsApprovalComputer,
     secretsApprovalConfirm,
     secretsApprovalConfirmAlways,
+    secretsApprovalConfirmElsewhere,
     secretsApprovalConfirmOnce,
     secretsApprovalConfirmRead,
     secretsApprovalConfirmTask,
@@ -128043,11 +128099,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "secretsApprovalAlways": [],
     "secretsApprovalAlwaysOn": ["computer"],
     "secretsApprovalAskedApp": [],
+    "secretsApprovalCannotConfirm": [],
     "secretsApprovalChanged": [],
     "secretsApprovalChecked": [],
     "secretsApprovalComputer": [],
     "secretsApprovalConfirm": [],
     "secretsApprovalConfirmAlways": [],
+    "secretsApprovalConfirmElsewhere": [],
     "secretsApprovalConfirmOnce": [],
     "secretsApprovalConfirmRead": ["minutes", "uses"],
     "secretsApprovalConfirmTask": [],

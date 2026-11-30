@@ -63,6 +63,10 @@ export class LocalApprovals {
   ): Promise<LocalProof[] | undefined> {
     const live = () => subjects.every(({ expires }) => this.now() < expires);
     if (!this.authentication || subjects.length === 0 || !live()) return undefined;
+    // A computer that cannot confirm the person (polkit with no registered
+    // action, as under an AppImage) may still show a dialog-less refusal that
+    // reads as a declined confirmation; asking it would only repeat that.
+    if (!(await this.available())) return undefined;
     let confirmed = false;
     try {
       confirmed = (await this.authentication.confirm(reason)) === true;

@@ -791,6 +791,17 @@ export const SECRET_APPROVAL_CARD_WORDS = {
   get confirm() {
     return m.secretsApprovalConfirm();
   },
+  /**
+   * In place of the allows when this computer cannot confirm the person and no
+   * phone or Mac approves secret uses: why, and the Linux package that can.
+   */
+  get cannotConfirm() {
+    return m.secretsApprovalCannotConfirm();
+  },
+  /** When this computer cannot confirm the person but an enrolled phone or Mac can allow once. */
+  get confirmElsewhere() {
+    return m.secretsApprovalConfirmElsewhere();
+  },
   /** The system's own confirmation, which names what one Allow covers. */
   get confirmOnce() {
     return m.secretsApprovalConfirmOnce();

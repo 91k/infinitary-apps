@@ -2823,11 +2823,13 @@
 "secretsApprovalAlways" = "هذا التشغيل نفسه، من أي مهمة، حتى تزيله من الإعدادات";
 "secretsApprovalAlwaysOn" = "هذا التشغيل نفسه على %1$@، من أي مهمة، حتى تزيله من الإعدادات";
 "secretsApprovalAskedApp" = "طلبه Infinitary نفسه، لا مهمة.";
+"secretsApprovalCannotConfirm" = "لا يستطيع هذا الحاسوب التأكد من أنك أنت، لذا لا يعرض السماح، ولا يوجد هاتف أو Mac يوافق على استخدام الأسرار. على Linux، تثبّت حزمة ‎.deb أو ‎.rpm هذا التأكيد، ولا تستطيع AppImage ذلك.";
 "secretsApprovalChanged" = "تغيّر شيء سيستخدمه هذا الطلب، لذلك لم يُشغَّل أي شيء. يمكن لفرد الطاقم أن يطلب مرة أخرى.";
 "secretsApprovalChecked" = "كل ما جرى فحصه";
 "secretsApprovalComputer" = "على الحاسوب";
 "secretsApprovalConfirm" = "كل موافقة تطلب بصمتك أو كلمة السر.";
 "secretsApprovalConfirmAlways" = "السماح باستخدام الأسرار نفسه المعروض في Infinitary الآن وفي كل مرة يُطلب فيها مجددًا.";
+"secretsApprovalConfirmElsewhere" = "لا يستطيع هذا الحاسوب التأكد من أنك أنت، لذا اسمح بهذا مرة واحدة من هاتف أو Mac يوافق على استخدام الأسرار.";
 "secretsApprovalConfirmOnce" = "السماح مرة واحدة باستخدام الأسرار نفسه المعروض في Infinitary.";
 "secretsApprovalConfirmTask" = "السماح للبرنامج المعروض في Infinitary باستخدام هذه الأسرار طوال ما تبقى من مهمته.";
 "secretsApprovalGoesIn" = "يدخل باسم";

@@ -2823,11 +2823,13 @@
 "secretsApprovalAlways" = "Esta execução exata, de qualquer tarefa, até você remover nos Ajustes";
 "secretsApprovalAlwaysOn" = "Esta execução exata em %1$@, de qualquer tarefa, até você remover nos Ajustes";
 "secretsApprovalAskedApp" = "Pedido pelo próprio Infinitary, não por uma tarefa.";
+"secretsApprovalCannotConfirm" = "Este computador não consegue confirmar que é você, então não oferece Permitir, e nenhum telefone ou Mac aprova usos de segredos. No Linux, o pacote .deb ou .rpm instala essa confirmação; um AppImage não consegue.";
 "secretsApprovalChanged" = "Algo que este pedido usaria mudou, então nada foi executado. O tripulante pode pedir de novo.";
 "secretsApprovalChecked" = "Tudo o que foi verificado";
 "secretsApprovalComputer" = "No computador";
 "secretsApprovalConfirm" = "Cada sim pede sua impressão digital ou senha.";
 "secretsApprovalConfirmAlways" = "Permitir o uso exato de Segredos mostrado no Infinitary agora e sempre que for pedido de novo.";
+"secretsApprovalConfirmElsewhere" = "Este computador não consegue confirmar que é você, então permita esta vez em um telefone ou Mac que aprova usos de segredos.";
 "secretsApprovalConfirmOnce" = "Permitir uma vez o uso exato de Segredos mostrado no Infinitary.";
 "secretsApprovalConfirmTask" = "Permitir que o programa mostrado no Infinitary use estes segredos pelo resto da tarefa.";
 "secretsApprovalGoesIn" = "entra como";

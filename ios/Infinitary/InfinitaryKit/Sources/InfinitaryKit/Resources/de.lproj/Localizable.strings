@@ -2823,11 +2823,13 @@
 "secretsApprovalAlways" = "Genau dieser Lauf, aus jeder Aufgabe, bis du ihn in den Einstellungen entfernst";
 "secretsApprovalAlwaysOn" = "Genau dieser Lauf auf %1$@, aus jeder Aufgabe, bis du ihn in den Einstellungen entfernst";
 "secretsApprovalAskedApp" = "Von Infinitary selbst erbeten, nicht von einer Aufgabe.";
+"secretsApprovalCannotConfirm" = "Dieser Computer kann nicht bestätigen, dass du es bist, darum bietet er kein Erlauben an, und kein Telefon oder Mac gibt Geheimnisse frei. Unter Linux installiert das .deb- oder .rpm-Paket diese Bestätigung; ein AppImage kann das nicht.";
 "secretsApprovalChanged" = "Etwas, das diese Anfrage nutzen würde, hat sich geändert, deshalb lief nichts. Das Crewmitglied kann erneut fragen.";
 "secretsApprovalChecked" = "Alles, was überprüft wurde";
 "secretsApprovalComputer" = "Auf Computer";
 "secretsApprovalConfirm" = "Jedes Ja fragt nach deinem Fingerabdruck oder Passwort.";
 "secretsApprovalConfirmAlways" = "Die in Infinitary gezeigte genaue Nutzung der Geheimnisse jetzt und bei jeder erneuten Anfrage erlauben.";
+"secretsApprovalConfirmElsewhere" = "Dieser Computer kann nicht bestätigen, dass du es bist. Erlaube es darum einmal auf einem Telefon oder Mac, das Geheimnisse freigibt.";
 "secretsApprovalConfirmOnce" = "Die in Infinitary gezeigte genaue Nutzung der Geheimnisse einmal erlauben.";
 "secretsApprovalConfirmTask" = "Erlaube dem in Infinitary gezeigten Programm, diese Geheimnisse für den Rest seiner Aufgabe zu nutzen.";
 "secretsApprovalGoesIn" = "geht hinein als";

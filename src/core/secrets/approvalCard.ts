@@ -41,6 +41,26 @@ type ProgramRun = {
 export type SecretAsk = { task: string | null; run: SecretRun; runner?: string };
 
 /** The use's own secrets as prepared, then every other saved one, so the card names each as Settings does (`secretNames.secretName`). */
+/**
+ * Where a use card's allows can be carried out: `here` with this computer's
+ * own confirmation; `elsewhere` only as Only this time, signed by an enrolled
+ * phone or Mac, because this computer cannot confirm the person; `nowhere`
+ * when neither can.
+ */
+export type SecretAllowsWhere = "here" | "elsewhere" | "nowhere";
+
+/**
+ * Only this computer's own confirmation makes a lasting allow; an enrolled
+ * phone or Mac signs Only this time from the card's own actions, so that one
+ * stays while any device could sign it.
+ */
+export async function secretAllowsWhere(
+  owner: Pick<ProtectedSecrets, "canConfirm" | "authority">,
+): Promise<SecretAllowsWhere> {
+  if (await owner.canConfirm()) return "here";
+  return (owner.authority()?.devices.length ?? 0) > 0 ? "elsewhere" : "nowhere";
+}
+
 export type SecretIdentities = readonly { ref: string; label: string; environment: string }[];
 
 /**
@@ -211,6 +231,7 @@ export function secretApprovalBody(
   identities: SecretIdentities,
   notice?: string,
   forTask = false,
+  confirms: SecretAllowsWhere = "here",
 ): string {
   const text = escapeCardText;
   const words = SECRET_APPROVAL_CARD_WORDS;
@@ -251,18 +272,21 @@ export function secretApprovalBody(
     ...use.facts.map((fact) => row(fact.name, text(fact.value))),
   ].join("");
   const runner = run.kind === "program" ? secretProgramName(ask.runner ?? run.program) : "";
+  const lasting = confirms === "here";
   const choices = [
     choice(SECRETS_WORDS.once, words.once, "once"),
-    forTask && run.kind === "program"
+    lasting && forTask && run.kind === "program"
       ? choice(SECRETS_WORDS.task, words.task(runner, many), "lasting")
       : "",
-    use.shortReadEligible
-      ? choice(SECRETS_WORDS.short, words.read, "lasting")
-      : choice(
-          SECRETS_WORDS.always,
-          run.kind === "program" && run.computer ? words.alwaysOn(run.computer) : words.always,
-          "lasting",
-        ),
+    !lasting
+      ? ""
+      : use.shortReadEligible
+        ? choice(SECRETS_WORDS.short, words.read, "lasting")
+        : choice(
+            SECRETS_WORDS.always,
+            run.kind === "program" && run.computer ? words.alwaysOn(run.computer) : words.always,
+            "lasting",
+          ),
   ].join("");
   return `<style>
     .secret-request { max-width:44rem; color:var(--fg-2); }
@@ -289,6 +313,7 @@ export function secretApprovalBody(
     .secret-request-deep + p { margin:8px 0 0; font-size:var(--text-sm); color:var(--fg-2); }
     .secret-request dl.inf-asks-buttons { display:grid; grid-template-columns:max-content minmax(0,1fr); row-gap:var(--space-1); margin:var(--space-4) 0 var(--space-2); }
     .secret-request dl.inf-asks-buttons > div { display:contents; }
+    .secret-request-none { margin:var(--space-4) 0 var(--space-2); }
     .secret-request dl.inf-asks-buttons dt { font-size:var(--text-sm); font-weight:500; color:var(--fg-1); }
     .secret-request dl.inf-asks-buttons dd { font-size:var(--text-sm); color:var(--fg-2); }
     @media (max-width:480px) {
@@ -307,8 +332,12 @@ export function secretApprovalBody(
       <dl class="secret-request-deep" aria-label="${text(words.listChecked)}">${checked}</dl>
       <p>${text(words.never)}</p>
     </details>
-    <dl class="inf-asks-buttons" aria-label="${text(words.listAllows)}">${choices}</dl>
-    <p class="inf-muted">${text(`${words.keep(many)} ${words.confirm}`)}</p>
+    ${
+      confirms === "nowhere"
+        ? `<p class="secret-request-none">${text(words.cannotConfirm)}</p>`
+        : `<dl class="inf-asks-buttons" aria-label="${text(words.listAllows)}">${choices}</dl>
+    <p class="inf-muted">${text(`${words.keep(many)} ${confirms === "here" ? words.confirm : words.confirmElsewhere}`)}</p>`
+    }
   </div>`;
 }
 

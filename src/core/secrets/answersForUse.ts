@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { SECRET_APPROVAL_CARD_WORDS } from "@shared/secrets";
-import { runWords, type SecretAsk } from "./approvalCard";
+import { SECRET_APPROVAL_CARD_WORDS, SECRETS_WORDS, type SecretUseAnswer } from "@shared/secrets";
+import { runWords, type SecretAllowsWhere, type SecretAsk } from "./approvalCard";
 import type { Rule } from "./authority";
 import type { ProtectedSecrets } from "./protected";
 import { SECRET_REQUEST_LIFETIME_MS, type SecretRequests } from "./requests";
@@ -10,7 +10,8 @@ import { SECRET_REQUEST_LIFETIME_MS, type SecretRequests } from "./requests";
  * Allow for this task and Allow for 10 minutes confirm the person for this
  * use; Always allow confirms the use and the saved Allow together; Not now
  * refuses this use and saves nothing. Each re-checks that the use still waits
- * and offers the card again when no confirmation was accepted.
+ * and offers the card again when no confirmation was accepted. Only the allows
+ * `offers.where` can carry out are offered.
  */
 export function answersForUse(context: {
   owner: { protected: ProtectedSecrets; requests: SecretRequests };
@@ -21,11 +22,8 @@ export function answersForUse(context: {
   now: () => number;
   say: (message: string) => void;
   reoffer: (message: string) => Promise<void>;
-}): {
-  confirm: (kind: "once" | "short" | "task") => Promise<void>;
-  always: () => Promise<void>;
-  deny: () => Promise<void>;
-} {
+  offers: { where: SecretAllowsWhere; short: boolean; forTask: boolean };
+}): { label: string; run: () => Promise<void>; kind: SecretUseAnswer }[] {
   const { owner, request, refs, ask } = context;
   const digest = context.pending.digest;
   // A task's waiting use has no end of its own, so each confirmation takes the
@@ -53,7 +51,9 @@ export function answersForUse(context: {
   };
   const stillWaiting = async () => {
     if (owner.requests.status(request)?.state === "waiting") {
-      const message = words.unconfirmed;
+      const message = (await owner.protected.canConfirm())
+        ? words.unconfirmed
+        : words.confirmElsewhere;
       context.say(message);
       await context.reoffer(message);
     }
@@ -115,7 +115,22 @@ export function answersForUse(context: {
   const deny = async () => {
     await owner.requests.deny(request);
   };
-  return { confirm, always, deny };
+  const { where, short, forTask } = context.offers;
+  const allow = (label: string, run: () => Promise<void>, kind: SecretUseAnswer) =>
+    [{ label, run, kind }] as const;
+  const lasting = where === "here";
+  // The footer draws the default last, so this reads Not now, the lasting
+  // allow, Allow for this task, then Only this time (INF-7339's plan).
+  return [
+    ...(where === "nowhere" ? [] : allow(SECRETS_WORDS.once, () => confirm("once"), "allow-once")),
+    { label: SECRETS_WORDS.deny, run: deny, kind: "deny" },
+    ...(!lasting
+      ? []
+      : short
+        ? allow(SECRETS_WORDS.short, () => confirm("short"), "allow-short")
+        : allow(SECRETS_WORDS.always, always, "allow-always")),
+    ...(lasting && forTask ? allow(SECRETS_WORDS.task, () => confirm("task"), "allow-task") : []),
+  ];
 }
 
 /**

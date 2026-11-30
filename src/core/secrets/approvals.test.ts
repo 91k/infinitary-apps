@@ -55,12 +55,22 @@ describe("local fresh approval", () => {
         throw new Error("LAErrorUserCancel");
       },
     });
+    // INF-7687: polkit without the app's action answers both questions no.
+    let unregisteredAsked = 0;
+    const unregistered = new LocalApprovals({
+      available: async () => false,
+      confirm: async () => {
+        unregisteredAsked += 1;
+        return false;
+      },
+    });
     const headless = new LocalApprovals(undefined);
-    for (const approvals of [declined, failed, headless])
+    for (const approvals of [declined, failed, unregistered, headless])
       expect(
         await approvals.confirm("use:r1", DIGEST, Date.now() + 300_000, "run"),
       ).toBeUndefined();
     expect(await headless.available()).toBe(false);
+    expect(unregisteredAsked).toBe(0);
   });
 });
 

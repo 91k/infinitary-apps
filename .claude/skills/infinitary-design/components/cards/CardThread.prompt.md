@@ -63,6 +63,9 @@ A crewmate's interim line - one sentence it posts before long work, declared as 
 While the captain's line is the newest on a crewmate's card and its author is not working, the list ends instead with the waiting line: one sentence in the host line's voice - `--fg-3` at `--text-xs`, body leading, sans, with no who and no accent - saying the reply is saved, what holds it and who goes next, and for a held account the way back ("Saved, not sent yet: your Claude plan's allowance is used up and resets 1:10pm.
 It goes to crewmate 7 then, on its own.").
 It is derived from the task's state, never a thread message, so it changes or leaves with that state and the card beside it does not change; `working` replaces it while a turn runs.
+`working` and the waiting line share one **status line**, the live list's last row, one `--text-xs` body-leading line tall even with nothing in it, so a turn starting or ending never changes the thread's height and never moves the card beside it (the captain on INF-7551: "this causes the card to thrash up and down").
+The status line never gives back height it reached while the same card version shows at the same width: a two-line waiting line followed by `working` keeps both lines; a new version, a new width or a window resize starts it again.
+A past card's thread keeps no status line.
 
 A message is a two-column grid: a mono `--fg-3` who at `34px`, then the text at `--text-sm` / `--leading-body` in `--fg-1`, its line breaks kept (`pre-wrap`), with the time trailing in mono `--fg-3` on one line.
 The captain's who takes `--captain`, the author's `--accent`.
@@ -105,7 +108,7 @@ In the app this is `src/renderer/src/cards/CardThread.tsx` (`CardThread`, `Threa
 
 A newly born message and a newly appearing working row or waiting line fade in and rise 4px with `--dur-med` / `--ease-out`.
 Persisted history is static even if fetched after the initial card paint, and re-pushing or remounting a message does not replay it.
-The working row's busy state commits immediately; its removal is a cut.
+The working row's busy state commits immediately; its removal is a cut, and the status line it leaves keeps its height.
 No list-height tween, delay or transition-end listener.
 The shared reduced-motion rule disables these entrances, including the drift.
 

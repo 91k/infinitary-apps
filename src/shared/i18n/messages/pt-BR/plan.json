@@ -1,0 +1,19 @@
+{
+  "planNeedPartApproved": "a parte {part} for aprovada para mesclagem",
+  "planNeedPartDone": "a parte {part} estiver concluída",
+  "planNeedPartMerged": "a parte {part} for mesclada",
+  "planNeedStepDone": "você concluir “{title}”",
+  "planNeedTaskApproved": "{key} “{title}” for aprovada para mesclagem",
+  "planNeedTaskDone": "{key} “{title}” estiver concluída",
+  "planNeedTaskMerged": "{key} “{title}” for mesclada",
+  "planPartOnlyIf": "Só se você escolher “{choice}”",
+  "planPartPlansFirst": "Planeja primeiro e pergunta a você antes de construir",
+  "planPartStartsAfter": "Começa quando {need}",
+  "planPartStartsAfterAll": "Começa quando tudo isto acontecer:",
+  "planPartStartsAfterAllButOne": "Começa quando tudo isto acontecer e todas as aprovadas para mesclagem, menos uma, forem mescladas:",
+  "planPartStartsAtApproval": "Começa quando você aprovar este plano",
+  "planPartsLead": "Quando cada parte e etapa começa",
+  "planStepAsksAfter": "Pergunta a você quando {need}",
+  "planStepAsksAfterAll": "Pergunta a você quando tudo isto acontecer:",
+  "planStepAsksAtApproval": "Pergunta a você quando você aprovar este plano"
+}

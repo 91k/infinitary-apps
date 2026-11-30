@@ -1,0 +1,19 @@
+{
+  "planNeedPartApproved": "la parte {part} se apruebe para fusionar",
+  "planNeedPartDone": "la parte {part} esté terminada",
+  "planNeedPartMerged": "la parte {part} se fusione",
+  "planNeedStepDone": "termines «{title}»",
+  "planNeedTaskApproved": "{key} «{title}» se apruebe para fusionar",
+  "planNeedTaskDone": "{key} «{title}» esté terminada",
+  "planNeedTaskMerged": "{key} «{title}» se fusione",
+  "planPartOnlyIf": "Solo si eliges «{choice}»",
+  "planPartPlansFirst": "Primero planifica y te pregunta antes de construir",
+  "planPartStartsAfter": "Empieza cuando {need}",
+  "planPartStartsAfterAll": "Empieza cuando ocurra todo esto:",
+  "planPartStartsAfterAllButOne": "Empieza cuando ocurra todo esto y se hayan fusionado todas las aprobadas para fusionar menos una:",
+  "planPartStartsAtApproval": "Empieza cuando apruebes este plan",
+  "planPartsLead": "Cuándo empieza cada parte y cada paso",
+  "planStepAsksAfter": "Te pregunta cuando {need}",
+  "planStepAsksAfterAll": "Te pregunta cuando ocurra todo esto:",
+  "planStepAsksAtApproval": "Te pregunta cuando apruebes este plan"
+}

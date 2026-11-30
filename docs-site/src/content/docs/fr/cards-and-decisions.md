@@ -1,5 +1,5 @@
 ---
-source: e79c070e2d1e1999
+source: ff2dbb137cd53d58
 title: Cartes et décisions
 description: Comment votre second et votre équipage vous apportent réponses et décisions sous forme de cartes, et comment y répondre.
 ---
@@ -158,6 +158,7 @@ Parfois, un changement demande après sa fusion quelque chose que vous seul pouv
 La carte de fusion le liste alors en haut, sous « Après la fusion, vous devez… », avec ce qui se passe si vous attendez.
 Un plan peut aussi demander une telle étape, comme un achat ou une demande en votre nom.
 Sa carte la liste en haut, sous « Étapes que vous seul pouvez faire », et une fois le plan approuvé, les parties qui en ont besoin l’attendent.
+En dessous, un plan en plusieurs parties affiche « Quand chaque partie et chaque étape démarre » : quand chaque partie démarre, par exemple quand vous approuvez le plan ou quand une partie précédente est fusionnée, et quand la carte de chaque étape vous sollicite.
 La carte d’une étape n’arrive qu’une fois que l’équipage a fini le travail dont elle a besoin.
 
 Après la fusion du changement ou l’approbation du plan, chacune de ces actions revient sous forme de carte à part.

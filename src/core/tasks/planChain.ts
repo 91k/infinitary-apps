@@ -56,6 +56,29 @@ export function resolveRepo(repos: Repos, ref: string): RepoView | undefined {
   );
 }
 
+/** The project a part is filed in: the one it names, or the plan's own. */
+export function partRepoId(
+  repos: Repos,
+  part: Pick<PlanPart, "repo">,
+  planRepo: string | undefined,
+): string | undefined {
+  return part.repo ? resolveRepo(repos, part.repo)?.id : planRepo;
+}
+
+/**
+ * Whether a part's need on a part or task waits for that work's merge: a
+ * merged need, or an approved one in another project, since the part's
+ * working copy cannot build on that project's unmerged branch. A need on a
+ * step never does. start_plan files by it and the plan card's strip says it.
+ */
+export function needWaitsForMerge(
+  need: PlanNeed,
+  neededRepo: string | undefined,
+  partRepo: string | undefined,
+): boolean {
+  return need.moment === "merged" || neededRepo !== partRepo;
+}
+
 /**
  * Why a declaration cannot stand, or undefined: every id once, every need
  * on a part, a step or another existing task (never the plan or its
@@ -375,8 +398,7 @@ export function startPlan(
       () => {
         const filed = new Map<string, TaskRecord>();
         const planRepo = plan.repoId ?? undefined;
-        const repoOf = (part: PlanPart) =>
-          part.repo ? resolveRepo(deps.repos, part.repo)?.id : planRepo;
+        const repoOf = (part: PlanPart) => partRepoId(deps.repos, part, planRepo);
         for (const part of partsInOrder(resolved.parts)) {
           const own = part.needs.filter((need) => !stepIds.has(need.on));
           const ids = own.map((need) =>
@@ -389,14 +411,14 @@ export function startPlan(
               ? (filed.get(need.on)?.key as string)
               : (tasks.resolve(need.on)?.key as string);
           const repoId = repoOf(part);
-          // An approved need in another project waits for its merge: this part's working copy cannot build on that project's unmerged branch.
-          const waitsForMerge = (need: PlanNeed) => {
-            if (need.moment === "merged") return true;
-            const there = partIds.has(need.on)
-              ? repoOf(resolved.parts.find((other) => other.id === need.on) as PlanPart)
-              : (tasks.resolve(need.on)?.repoId ?? undefined);
-            return there !== repoId;
-          };
+          const waitsForMerge = (need: PlanNeed) =>
+            needWaitsForMerge(
+              need,
+              partIds.has(need.on)
+                ? repoOf(resolved.parts.find((other) => other.id === need.on) as PlanPart)
+                : (tasks.resolve(need.on)?.repoId ?? undefined),
+              repoId,
+            );
           const merged = own.filter(waitsForMerge).map(keyOf);
           const named = part.needs.map((need) =>
             // i18n-exempt: served only to the model that declared or files the chain

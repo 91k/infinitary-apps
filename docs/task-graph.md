@@ -94,6 +94,11 @@ When the card goes up the host checks the declaration and refuses the card with 
 `parts` on a task that ships a change is refused too.
 The plan keeps what the card declared on its `requiredActionOffer`, the steps with their task prerequisites and the chain with each step's part prerequisites, and starts nothing (`keepPlanSteps`, `splitPlanDeclaration`); a revision replaces it, and one that declares nothing takes it back.
 
+At the start of such a card's body, under the "Steps only you can do" lead, the host draws when each part and step starts (`planPartsStrip`, `src/core/orchestrator/planPartsStrip.ts`): one row per part with the moment the graph would start what `startPlan` files for it, then one row per step with when its card shows, plus a part's `when` condition in the option's own words and whether it plans first.
+Every need reads as its work being done, which for change work is its merge and for a captain's step is the captain finishing it; only on batched pull requests does an approved need in the part's own project read as its approval, and when a part has several such needs and none of them carries the others, through the declared needs or an existing task's recorded `built_on` chain, the strip says all but one must merge first (`TaskGraph.approvedBase`, `carriedBy`).
+A step's card shows once every part and task it names is done (`captainActionReady`).
+Each line is a saved fact, so the Mac and the phone word it in the reader's language; a card that declares no parts gets no strip.
+
 Whether the captain's choice approved the plan, and what words sent with it change, are the first mate's reading.
 Its `update_task start_plan` on the plan's key files the chain in one write (`startPlan`), after applying its `changes`: drop a part or step, file a part its `when` left out (`include`), replace a part's needs, or change a part's title, goal or project.
 A change naming nothing the card declared is refused with a list of the declared part and step ids, and a by-key `tasks` read of the plan shows its declared parts as `plan_parts`; any other change waits for the captain's word on a card.

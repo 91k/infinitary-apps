@@ -5,6 +5,7 @@ import { RISK_DIMENSIONS, type RiskDeclaration } from "@shared/risk";
 import { describe, expect, it, vi } from "vitest";
 import { presentationCardBody } from "./forge/presentation";
 import { authorAnswer, CardNotifier, NOTICE_BODY_LIMIT, type NoticeFacts } from "./notifications";
+import { planPartsStrip } from "./orchestrator/planPartsStrip";
 import { pendingMergeLine } from "./orchestrator/settleWords";
 
 function card(overrides: Partial<Card> & { id: string }): Card {
@@ -296,6 +297,45 @@ describe("CardNotifier", () => {
       );
       expect(notice.body).toBe(
         "Give each journey its own port\nTwo journeys read the same port, so one fails when both run at once.",
+      );
+    });
+
+    // INF-7341's approved plan, part 3: the app's "When each part and step starts" opens a plan
+    // card's body, and the notice still reads the author's first sentence below it.
+    it("a plan card shows the author's first sentence, past the app's strip of when each part starts", () => {
+      const author =
+        "<p>Part 1 adds the sign-in guard, and part 2 adds the Gemini sign-in on it.</p>";
+      const strip = planPartsStrip(
+        {
+          tasks: { get: () => undefined },
+          repos: { get: () => undefined, list: () => [] },
+        } as never,
+        "plan",
+        {
+          body: author,
+          planParts: [
+            { id: "guard", title: "Add the sign-in guard", goal: "Guard it.", needs: [] },
+            {
+              id: "sign-in",
+              title: "Add the Gemini sign-in",
+              goal: "Sign in.",
+              needs: [{ on: "guard", moment: "approved" }],
+            },
+          ],
+        },
+      );
+      expect(strip).toContain("data-inf-plan-parts");
+      const notice = noticeOf(
+        card({
+          id: "gemini-plan",
+          author: "crewmate",
+          title: "Build the Gemini sign-in in two parts",
+          body: `${strip}${author}`,
+          actions: [{ id: "build", label: "Approve and build", default: true }],
+        }),
+      );
+      expect(notice.body).toBe(
+        "Build the Gemini sign-in in two parts\nPart 1 adds the sign-in guard, and part 2 adds the Gemini sign-in on it.",
       );
     });
 

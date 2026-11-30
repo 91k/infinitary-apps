@@ -1,0 +1,19 @@
+{
+  "planNeedPartApproved": "{part}번 부분의 병합이 승인되면",
+  "planNeedPartDone": "{part}번 부분이 끝나면",
+  "planNeedPartMerged": "{part}번 부분이 병합되면",
+  "planNeedStepDone": "‘{title}’을(를) 마치면",
+  "planNeedTaskApproved": "{key} ‘{title}’의 병합이 승인되면",
+  "planNeedTaskDone": "{key} ‘{title}’이(가) 끝나면",
+  "planNeedTaskMerged": "{key} ‘{title}’이(가) 병합되면",
+  "planPartOnlyIf": "‘{choice}’을(를) 고른 경우에만",
+  "planPartPlansFirst": "먼저 계획하고, 만들기 전에 물어봐요",
+  "planPartStartsAfter": "{need} 시작해요",
+  "planPartStartsAfterAll": "다음이 모두 끝나면 시작해요:",
+  "planPartStartsAfterAllButOne": "다음이 모두 끝나고, 병합이 승인된 것 중 하나를 빼고 모두 병합되면 시작해요:",
+  "planPartStartsAtApproval": "이 계획을 승인하면 시작해요",
+  "planPartsLead": "각 부분과 단계가 시작되는 때",
+  "planStepAsksAfter": "{need} 물어봐요",
+  "planStepAsksAfterAll": "다음이 모두 끝나면 물어봐요:",
+  "planStepAsksAtApproval": "이 계획을 승인하면 물어봐요"
+}

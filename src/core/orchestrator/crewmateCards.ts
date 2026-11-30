@@ -85,8 +85,9 @@ import {
   keptApprovalLine,
 } from "./mergeAuthorization";
 import { type MergeCardWalk, mergeCardAnswer } from "./mergeCardSteps";
+import { planPartsStrip } from "./planPartsStrip";
 import { checkPlanDeclaration, keepPlanSteps } from "./planStarts";
-import { skipRulesStrip, writeAskStrip } from "./requestStrips";
+import { allowsStrip, skipRulesStrip, writeAskStrip } from "./requestStrips";
 import type { MergeBehind } from "./settleCardFacts";
 import type { SettleOwners } from "./settleOwners";
 import { contributionStatusLine, pendingMergeLine } from "./settleWords";
@@ -929,7 +930,12 @@ export class CrewmateCards {
     };
     const seen = ownMerge ? seenBefore(record?.delivery, offered) : undefined;
     const summary = seen ? sinceSeenSection(sinceSeen, seen) : "";
-    const card = strip || summary ? { ...shown, body: `${summary}${shown.body}${strip}` } : shown;
+    // When each part and step starts sits first, under the plan's steps lead.
+    const parts = planPartsStrip(this.options, task.id, input);
+    const card =
+      strip || summary || parts
+        ? { ...shown, body: `${summary}${parts}${shown.body}${strip}` }
+        : shown;
     // The merge card of a task that merges on its own is the app's own
     // merge (INF-2744): the app approves it as it goes up (`mergeFromCard`).
     // Its crewmate's asks-first declaration, or a hold, leaves it to the
@@ -1768,17 +1774,6 @@ function allowsRefusal(input: DeclaredCardInput): void {
     throw new Error(
       "Card refused: allows needs covers, saying what the captain's yes allows, as the card asks it.",
     );
-}
-
-/** What the captain's yes on the marked action is kept as, drawn by the host after the lint. */
-function allowsStrip(label: string, covers: string): string {
-  return [
-    '<section class="inf-call" data-inf-call="allows">',
-    `<div class="inf-call-k">${escapeCardText(label)} is kept as your yes to</div>`,
-    `<div class="inf-call-line" data-inf-call-line>${escapeCardText(covers.trim())}</div>`,
-    '<p class="inf-muted">It holds for the rest of this task, its review, a retry on a stronger model and any task that takes over its work. Tell the first mate to take it back.</p>',
-    "</section>",
-  ].join("");
 }
 
 /**

@@ -2748,6 +2748,23 @@ public enum PhoneMessages {
     public static func `placeOther`() -> String { PhoneWords.format("placeOther", []) }
     public static func `placeRunningAs`(`user`: String) -> String { PhoneWords.format("placeRunningAs", [`user`]) }
     public static func `placeThisComputer`() -> String { PhoneWords.format("placeThisComputer", []) }
+    public static func `planNeedPartApproved`(`part`: String) -> String { PhoneWords.format("planNeedPartApproved", [`part`]) }
+    public static func `planNeedPartDone`(`part`: String) -> String { PhoneWords.format("planNeedPartDone", [`part`]) }
+    public static func `planNeedPartMerged`(`part`: String) -> String { PhoneWords.format("planNeedPartMerged", [`part`]) }
+    public static func `planNeedStepDone`(`title`: String) -> String { PhoneWords.format("planNeedStepDone", [`title`]) }
+    public static func `planNeedTaskApproved`(`key`: String, `title`: String) -> String { PhoneWords.format("planNeedTaskApproved", [`key`, `title`]) }
+    public static func `planNeedTaskDone`(`key`: String, `title`: String) -> String { PhoneWords.format("planNeedTaskDone", [`key`, `title`]) }
+    public static func `planNeedTaskMerged`(`key`: String, `title`: String) -> String { PhoneWords.format("planNeedTaskMerged", [`key`, `title`]) }
+    public static func `planPartOnlyIf`(`choice`: String) -> String { PhoneWords.format("planPartOnlyIf", [`choice`]) }
+    public static func `planPartPlansFirst`() -> String { PhoneWords.format("planPartPlansFirst", []) }
+    public static func `planPartStartsAfter`(`need`: String) -> String { PhoneWords.format("planPartStartsAfter", [`need`]) }
+    public static func `planPartStartsAfterAll`() -> String { PhoneWords.format("planPartStartsAfterAll", []) }
+    public static func `planPartStartsAfterAllButOne`() -> String { PhoneWords.format("planPartStartsAfterAllButOne", []) }
+    public static func `planPartStartsAtApproval`() -> String { PhoneWords.format("planPartStartsAtApproval", []) }
+    public static func `planPartsLead`() -> String { PhoneWords.format("planPartsLead", []) }
+    public static func `planStepAsksAfter`(`need`: String) -> String { PhoneWords.format("planStepAsksAfter", [`need`]) }
+    public static func `planStepAsksAfterAll`() -> String { PhoneWords.format("planStepAsksAfterAll", []) }
+    public static func `planStepAsksAtApproval`() -> String { PhoneWords.format("planStepAsksAtApproval", []) }
     public static func `policyAsksFirst`() -> String { PhoneWords.format("policyAsksFirst", []) }
     public static func `policyCareBound`() -> String { PhoneWords.format("policyCareBound", []) }
     public static func `policyHelper`() -> String { PhoneWords.format("policyHelper", []) }
@@ -7845,6 +7862,23 @@ extension PhoneWords {
         "placeOther": [],
         "placeRunningAs": ["user"],
         "placeThisComputer": [],
+        "planNeedPartApproved": ["part"],
+        "planNeedPartDone": ["part"],
+        "planNeedPartMerged": ["part"],
+        "planNeedStepDone": ["title"],
+        "planNeedTaskApproved": ["key", "title"],
+        "planNeedTaskDone": ["key", "title"],
+        "planNeedTaskMerged": ["key", "title"],
+        "planPartOnlyIf": ["choice"],
+        "planPartPlansFirst": [],
+        "planPartStartsAfter": ["need"],
+        "planPartStartsAfterAll": [],
+        "planPartStartsAfterAllButOne": [],
+        "planPartStartsAtApproval": [],
+        "planPartsLead": [],
+        "planStepAsksAfter": ["need"],
+        "planStepAsksAfterAll": [],
+        "planStepAsksAtApproval": [],
         "policyAsksFirst": [],
         "policyCareBound": [],
         "policyHelper": [],

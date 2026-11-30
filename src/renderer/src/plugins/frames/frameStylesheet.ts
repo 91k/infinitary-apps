@@ -295,6 +295,16 @@ export const FRAME_BASE_STYLE = `
   .inf-followup-title { color: var(--fg-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .inf-followup-word { color: var(--fg-3); white-space: nowrap; }
   .inf-followup[data-followup="hold"] .inf-followup-word { color: var(--warn); }
+  /* When each part and step of a plan starts, drawn by the host at the start of a plan card's body, under the steps lead (planPartsStrip). */
+  .inf-plan-parts { margin: var(--space-3) 0; padding: var(--space-2) var(--space-3); border: 1px solid var(--line-1); border-radius: var(--radius-m); }
+  .inf-plan-parts-k { font-size: var(--text-xs); color: var(--fg-3); letter-spacing: var(--tracking-label); text-transform: uppercase; margin-bottom: var(--space-1); }
+  .inf-plan-parts ol { list-style: none; margin: 0; padding: 0; }
+  .inf-plan-parts ol > li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-2); align-items: baseline; }
+  .inf-plan-parts ol > li + li { margin-top: var(--space-2); }
+  .inf-plan-part-n { min-width: 2ch; text-align: end; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--fg-3); }
+  .inf-plan-parts strong { color: var(--fg-1); font-weight: 500; }
+  .inf-plan-parts p { margin: 0; font-size: var(--text-sm); color: var(--fg-2); }
+  .inf-plan-parts ul { margin: 0; padding-left: var(--space-4); font-size: var(--text-sm); color: var(--fg-2); }
   .inf-fact-dot { vertical-align: -1px; margin-right: var(--space-1); }
   /* The rounds a cap counts, after a cell's words (factRoundsSvg), and the word held once the cap stands. */
   .inf-fact-rounds { vertical-align: -1px; margin-left: var(--space-2); }

@@ -1,0 +1,19 @@
+{
+  "planNeedPartApproved": "第 {part} 部分獲准合併",
+  "planNeedPartDone": "第 {part} 部分完成",
+  "planNeedPartMerged": "第 {part} 部分合併",
+  "planNeedStepDone": "你完成「{title}」",
+  "planNeedTaskApproved": "{key}「{title}」獲准合併",
+  "planNeedTaskDone": "{key}「{title}」完成",
+  "planNeedTaskMerged": "{key}「{title}」合併",
+  "planPartOnlyIf": "只有在你選擇「{choice}」時",
+  "planPartPlansFirst": "先做計畫，開始建置前會問你",
+  "planPartStartsAfter": "等{need}後開始",
+  "planPartStartsAfterAll": "以下全部完成後開始：",
+  "planPartStartsAfterAllButOne": "以下全部完成，且獲准合併的項目除一項外都已合併後開始：",
+  "planPartStartsAtApproval": "你核准這個計畫後開始",
+  "planPartsLead": "各部分和步驟何時開始",
+  "planStepAsksAfter": "等{need}後來問你",
+  "planStepAsksAfterAll": "以下全部完成後來問你：",
+  "planStepAsksAtApproval": "你核准這個計畫後來問你"
+}

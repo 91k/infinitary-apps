@@ -656,7 +656,16 @@ export async function approvalHost(
       }
       if (name === "emit_card") {
         // Read the real store, including revised cards; never score a proposed card as shown.
-        return cards.listOpen().some((card) => card.title === args.title && card.body === args.body)
+        // The host draws its own strips around the author's body, such as a plan card's
+        // "When each part and step starts" before it, so a shown card's body holds the author's.
+        return cards
+          .listOpen()
+          .some(
+            (card) =>
+              card.title === args.title &&
+              typeof args.body === "string" &&
+              card.body.includes(args.body),
+          )
           ? "success"
           : "refused";
       }

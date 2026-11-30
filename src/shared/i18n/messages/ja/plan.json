@@ -1,0 +1,19 @@
+{
+  "planNeedPartApproved": "パート{part}のマージが承認される",
+  "planNeedPartDone": "パート{part}が完了する",
+  "planNeedPartMerged": "パート{part}がマージされる",
+  "planNeedStepDone": "あなたが「{title}」を終える",
+  "planNeedTaskApproved": "{key}「{title}」のマージが承認される",
+  "planNeedTaskDone": "{key}「{title}」が完了する",
+  "planNeedTaskMerged": "{key}「{title}」がマージされる",
+  "planPartOnlyIf": "「{choice}」を選んだ場合のみ",
+  "planPartPlansFirst": "先に計画を立て、作成する前に確認します",
+  "planPartStartsAfter": "{need}と開始します",
+  "planPartStartsAfterAll": "次のすべてが済むと開始します：",
+  "planPartStartsAfterAllButOne": "次のすべてが済み、マージが承認されたもののうち 1 つを除いてマージされると開始します：",
+  "planPartStartsAtApproval": "この計画を承認すると開始します",
+  "planPartsLead": "各パートとステップの開始タイミング",
+  "planStepAsksAfter": "{need}と確認します",
+  "planStepAsksAfterAll": "次のすべてが済むと確認します：",
+  "planStepAsksAtApproval": "この計画を承認すると確認します"
+}

@@ -262,7 +262,8 @@ Its press asks the first mate for a read-only look on that computer; a `role="st
 Its card will list what can go.", and the button stays a Tab stop but off (`aria-disabled`) for the rest of that list.
 When space was freed meanwhile the line reads "Mac mini has room for the move now." instead; a press that could not be told says why in `--warn`, and the button stays on.
 The actions are a primary "Move now", disabled while any gap blocks, and a ghost "Not now", focused so Enter never moves.
-Where the Secrets go along, their note says so before the click ("Your Secrets go along, sealed with Mac mini's own lock, once you confirm on this computer at Move now."), and Move now asks this computer's own Touch ID, password or polkit prompt once, naming Mac mini, before anything crosses; nothing is asked on Mac mini.
+Where the Secrets go along, their note says so before the click ("Your Secrets go along, sealed with Mac mini's own lock, once you confirm on this computer at Move now."), adding where Mac mini takes the approving devices too "Your approving devices go along, and this computer becomes one.
+Saved choices start empty there.", and Move now asks this computer's own Touch ID, password or polkit prompt once, naming Mac mini, before anything crosses; nothing is asked on Mac mini.
 Where they cannot, the note says why they stay (an older Infinitary there, no keychain there, Secrets not open here, or no way to confirm you here).
 A refused confirmation starts no move: the aside stays as it was and says "You did not confirm on this computer, so your first mate stays here.
 Press Move now to try again." in `--warn` above the actions.

@@ -66,6 +66,13 @@ export const sealedSecretsSchema = z.object({
   /** The recovery archive (`sealRecovery`) as base64. */
   archive: base64,
   keys: z.array(sealedKeySchema).max(64),
+  /**
+   * A move's approving devices, sealed beside the archive for the move's
+   * lock alone (`sealApprovers`, docs/devices.md, "Approving devices in a
+   * move"); a version from before ignores it, and its first mate starts with
+   * none.
+   */
+  approvers: base64.optional(),
 });
 export type SealedSecrets = z.infer<typeof sealedSecretsSchema>;
 

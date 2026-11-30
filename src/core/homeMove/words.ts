@@ -64,16 +64,22 @@ export const HOME_MOVE_WORDS = {
     `Your Secrets stay on ${HERE.this}, sealed by its own keychain. Add them again on ${name} after the move.`,
   secretsGo: (name: string) =>
     `Your Secrets go along, sealed with ${name}'s own lock. Saved choices and approving devices start empty there, as after a restore.`,
-  /** Secrets sealed for the move once the captain confirms here (docs/devices.md, "Secrets in a move"). */
-  secretsMove: (name: string, own: boolean) =>
+  /**
+   * Secrets sealed for the move once the captain confirms here, and what
+   * goes along of who may approve a use (docs/devices.md, "Secrets in a
+   * move" and "Approving devices in a move").
+   */
+  secretsMove: (name: string, own: boolean, approvers: "devices" | "here") =>
     own
       ? m.settingsDevicesMoveSecretsGoOwn({ device: name })
-      : m.settingsDevicesMoveSecretsGo({ device: name }),
+      : approvers === "here"
+        ? m.settingsDevicesMoveSecretsGoApproversHere({ device: name })
+        : m.settingsDevicesMoveSecretsGoApprovers({ device: name }),
   get secretsRefused() {
     return m.settingsDevicesMoveSecretsRefused();
   },
   /** What this computer's own confirmation dialog says before the Secrets go. */
-  secretsReason: (name: string) => m.secretsMoveReason({ device: name }),
+  secretsReason: (name: string) => m.secretsMoveReasonApprovers({ device: name }),
   startedSecretsStay: (name: string) => m.settingsDevicesMoveStartedSecretsStay({ device: name }),
   movedSecretsStayed: (name: string) => m.settingsDevicesMoveMovedSecretsStayed({ device: name }),
   movedSecretsWent: (name: string) => m.settingsDevicesMoveMovedSecretsWent({ device: name }),

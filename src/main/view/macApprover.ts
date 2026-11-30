@@ -1,4 +1,4 @@
-import { createPrivateKey, generateKeyPairSync, randomUUID, sign } from "node:crypto";
+import { createPrivateKey, randomUUID, sign } from "node:crypto";
 import type { CoreInvokeChannel } from "@shared/ipc";
 import type { SecretBringAnswer, SecretBringInput } from "@shared/secretBring";
 import {
@@ -15,10 +15,8 @@ import {
   decisionMessage,
   type FreshAuthentication,
 } from "../../core/secrets/approvals";
+import { type ApproverKey, makeApproverKey, readApproverKey } from "../../core/secrets/approverKey";
 import type { SecretCustody } from "../../core/secrets/custody";
-
-/** This Mac's approval key as its custody keeps it: never sent anywhere but its public half. */
-type Held = { device: string; privateKey: string; publicKey: string };
 
 /** What this Mac approves with (`nativeApprover`): none on a run that keeps no Secrets. */
 export type MacApproverHost = {
@@ -56,7 +54,7 @@ const ENROLL_CARD = "card-secrets-enroll-";
  * key; a saved decision is the home's to make.
  */
 export class MacApprover {
-  private held: Held | null | undefined;
+  private held: ApproverKey | null | undefined;
   private reading: Promise<void> | null = null;
   private native: MacApproverHost | null | undefined;
   /** Whether the home holds this Mac's key now, as its last read answered. */
@@ -307,7 +305,7 @@ export class MacApprover {
   }
 
   /** This Mac's signature over one decision: ECDSA P-256, DER, base64, as the home verifies it. */
-  private sign(held: Held, fields: Omit<DecisionFields, "device">): string {
+  private sign(held: ApproverKey, fields: Omit<DecisionFields, "device">): string {
     return sign("sha256", Buffer.from(decisionMessage({ ...fields, device: held.device })), {
       key: createPrivateKey({
         key: Buffer.from(held.privateKey, "base64"),
@@ -319,34 +317,17 @@ export class MacApprover {
   }
 
   /** This Mac's key: read once from its custody, made and kept there when `create` asks. */
-  private async key(create: boolean): Promise<Held | undefined> {
+  private async key(create: boolean): Promise<ApproverKey | undefined> {
     const custody = this.approver()?.custody;
     if (!custody) return undefined;
     if (this.held === undefined) {
-      const read = await custody.read("root");
-      if (read.kind === "value") {
-        try {
-          this.held = JSON.parse(read.bytes.toString("utf8")) as Held;
-        } finally {
-          read.bytes.fill(0);
-        }
-      } else if (read.kind === "absent") this.held = null;
-      else return undefined;
+      const read = await readApproverKey(custody);
+      if (read === undefined) return undefined;
+      this.held = read;
     }
     if (this.held || !create) return this.held ?? undefined;
-    const pair = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
-    const made: Held = {
-      device: randomUUID(),
-      privateKey: pair.privateKey.export({ format: "der", type: "pkcs8" }).toString("base64"),
-      publicKey: pair.publicKey.export({ format: "der", type: "spki" }).toString("base64"),
-    };
-    const bytes = Buffer.from(JSON.stringify(made));
-    try {
-      if ((await custody.write("root", bytes)) !== "stored") return undefined;
-    } finally {
-      bytes.fill(0);
-    }
-    this.held = made;
+    const made = await makeApproverKey(custody);
+    if (made) this.held = made;
     return made;
   }
 }

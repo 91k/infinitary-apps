@@ -828,9 +828,9 @@ export class SecretsSettings {
     return (await this.openOwner())?.protected;
   }
 
-  /** Takes a copy's sealed values as a restore would, where none are kept here or by choice. */
+  /** Takes a copy's or a move's sealed values as a restore would, where none are kept here or by choice. */
   async adoptStandby(
-    files: RecoveryFiles,
+    files: import("./carriedApprovers").StandbyFiles,
     replaceOwn = false,
   ): Promise<RecoveryRestore | "kept-own"> {
     const owner = this.choosingRecovery ? undefined : await this.openOwner(true);

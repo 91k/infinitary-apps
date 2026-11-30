@@ -15,6 +15,7 @@ import {
   brokerInputDigest,
   type SecretBroker,
 } from "./brokers";
+import { type MoveSeal, type StandbyFiles, takeoverStart } from "./carriedApprovers";
 import { type CustodyRefusal, canonical, RootKeys, type SecretCustody, sha256 } from "./custody";
 import { type HistoryItem, type JournalEntry, type JournalSnapshot, UseJournal } from "./journal";
 import { ReadAccess, type ReadPermission, SHORT_READ_SECONDS, SHORT_READ_USES } from "./readAccess";
@@ -1532,17 +1533,17 @@ export class ProtectedSecrets implements SecretsBackend {
    * The values sealed for a move (docs/devices.md, "Secrets in a move"):
    * spends the pass `confirmMove` gave, and only for its own move, handing
    * `seal` the archive under a fresh key and the one lock the captain
-   * confirmed, as `sealForStandbys` hands the copies' archive. No file or
-   * caller names that lock.
+   * confirmed, as `sealForStandbys` hands the copies' archive, with the
+   * approving devices this home holds now, which the move may carry
+   * ("Approving devices in a move"). No file or caller names that lock.
    */
-  sealForMove<T>(
-    move: string,
-    seal: (files: RecoveryFiles, home: string, lock: { device: string; key: string }) => T,
-  ): Promise<T | "unavailable"> {
+  sealForMove<T>(move: string, seal: MoveSeal<T>): Promise<T | "unavailable"> {
     const pass = this.movePass;
     this.movePass = undefined;
     if (!pass || pass.move !== move) return Promise.resolve("unavailable");
-    return this.sealForStandbys((files, home) => seal(files, home, pass.lock));
+    return this.sealForStandbys((files, home) =>
+      seal(files, home, pass.lock, this.ready?.authority.authority.devices ?? []),
+    );
   }
 
   /**
@@ -1553,13 +1554,18 @@ export class ProtectedSecrets implements SecretsBackend {
    * and no approving devices. Where Secrets here hold none of their own it
    * asks no confirmation, since the captain confirmed this computer's lock on
    * it when it was named; replacing values this computer keeps (`replaceOwn`)
-   * asks a fresh confirmation, as a restore does.
+   * asks a fresh confirmation, as a restore does. The one exception to the
+   * empty start is a move's: `files.carried` names the approving devices
+   * sealed beside the archive and this computer's lock, which opened it, and
+   * the new home starts with them only when they were sealed for that very
+   * lock (docs/devices.md, "Approving devices in a move").
    */
   adoptStandby(
-    files: RecoveryFiles,
+    files: StandbyFiles,
     pause: () => Promise<(() => void) | undefined>,
     replaceOwn = false,
   ): Promise<RecoveryRestore> {
+    const carried = files.carried;
     const archive = Buffer.from(files.archive);
     const key = Buffer.from(files.key);
     return this.change(async () => {
@@ -1569,7 +1575,8 @@ export class ProtectedSecrets implements SecretsBackend {
         if (this.brokerResults.size > 0) return "busy";
         contents = openRecovery(archive, key);
         if (!contents) return "invalid";
-        return await this.replaceHome(replaceOwn ? STANDBY_REPLACE_REASON : null, contents, pause);
+        const start = takeoverStart({ archive, key, carried }, replaceOwn, STANDBY_REPLACE_REASON);
+        return await this.replaceHome(start.reason, contents, pause, start.devices);
       } catch {
         return "unavailable";
       } finally {
@@ -1638,6 +1645,7 @@ export class ProtectedSecrets implements SecretsBackend {
     reason: string | null,
     contents: RecoveryContents | undefined,
     pause: () => Promise<(() => void) | undefined>,
+    devices?: ReturnType<typeof takeoverStart>["devices"],
   ): Promise<RecoveryRestore> {
     let stage: StagedRecovery | undefined;
     let resume: (() => void) | undefined;
@@ -1662,7 +1670,7 @@ export class ProtectedSecrets implements SecretsBackend {
       this.taskUses.end();
       const history = await this.recoveryHistory();
       if (typeof history === "string") return history;
-      stage = await stageRecovery(this.options.dir, contents, history, this.now());
+      stage = await stageRecovery(this.options.dir, contents, history, this.now(), devices);
       const result = await stage.commit(this.options.custody, expected);
       if (result === "committed" || result === "unknown") {
         this.retired = true;

@@ -70,6 +70,7 @@ export type SecretsJourneyGlobal = typeof globalThis & { secretsJourney: Secrets
 export async function launchSecrets({
   leftCustody,
   standbyLock,
+  approver,
   ...options
 }: Omit<LaunchOptions, "entry" | "packaged"> & {
   leftCustody?: ReadonlyMap<CustodySlot, Buffer>;
@@ -79,8 +80,18 @@ export async function launchSecrets({
    * copy"): the item a work mode here made when the captain confirmed.
    */
   standbyLock?: Buffer;
+  /**
+   * This computer's own approval key, as its custody holds it (`ApproverKey`,
+   * docs/secrets.md, "Remote decisions"): the key it approves with as a
+   * window of another computer.
+   */
+  approver?: Buffer;
 } = {}) {
-  const entry = await secretsEntry({ leftCustody, ...(standbyLock ? { standbyLock } : {}) });
+  const entry = await secretsEntry({
+    leftCustody,
+    ...(standbyLock ? { standbyLock } : {}),
+    ...(approver ? { approver } : {}),
+  });
   return launchApp({ ...options, entry, withMockProvider: options.withMockProvider ?? true });
 }
 
@@ -97,6 +108,7 @@ export async function secretsEntry(
     run?: boolean;
     leftCustody?: ReadonlyMap<CustodySlot, Buffer>;
     standbyLock?: Buffer;
+    approver?: Buffer;
   } = {},
 ): Promise<string> {
   const left = [...(options.leftCustody ?? [])].map(([slot, bytes]) => [
@@ -130,6 +142,9 @@ export async function secretsEntry(
         const lock = ${JSON.stringify(options.standbyLock?.toString("base64") ?? null)};
         const standbyLock = lock ? disposableCustody() : undefined;
         if (standbyLock) standbyLock.slots.set('root', Buffer.from(lock, 'base64'));
+        const approverKey = ${JSON.stringify(options.approver?.toString("base64") ?? null)};
+        const approver = approverKey ? disposableCustody() : undefined;
+        if (approver) approver.slots.set('root', Buffer.from(approverKey, 'base64'));
         globalThis.secretsJourney = fixture;
         await startApp(${JSON.stringify(resolve(root, "out/main"))}, ${options.run ? "{ args: [] }" : "null"}, {
           secrets: {
@@ -147,7 +162,8 @@ export async function secretsEntry(
               write: async value => { fixture.clipboard.writes += 1; fixture.clipboard.held = value.toString('utf8'); return true; },
               clear: async () => { fixture.clipboard.clears += 1; fixture.clipboard.held = null; }
             },
-            ...(standbyLock ? { standbyLock } : {})
+            ...(standbyLock ? { standbyLock } : {}),
+            ...(approver ? { approver } : {})
           },
           started: core => { fixture.core = core; }
         });

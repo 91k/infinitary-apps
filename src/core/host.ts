@@ -664,6 +664,15 @@ export type HostCapabilities = {
      * when the first mate starts here from that copy; never written here.
      */
     standbyLock?: SecretCustody;
+    /**
+     * This computer's own custody for the approval key it approves another
+     * computer's Secrets uses with once it is a window of it (`nativeApprover`,
+     * docs/secrets.md, "Remote decisions"): a move makes or reads it here, so
+     * the new home lists this computer among its approving devices
+     * (docs/devices.md, "Approving devices in a move"). Absent where this
+     * computer cannot approve.
+     */
+    approver?: SecretCustody;
   };
   /**
    * The frame realm's library this build made (docs/ui-plugins.md, "The

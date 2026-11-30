@@ -198,6 +198,7 @@ export function outgoingHomeMove(
         services.workDevices.inReach(deviceId) &&
         (services.workDevices.version(deviceId)?.changes?.includes(HOME_MOVE_SECRETS_CHANGE) ??
           false),
+      host.secrets?.approver,
     ),
     integrationsSignedIn: () =>
       services.integrations

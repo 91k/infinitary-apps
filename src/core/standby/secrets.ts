@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { STANDBY_LOCK_ORDER, type StandbyLock } from "@shared/standby";
+import type { StandbyFiles } from "../secrets/carriedApprovers";
 import type { SecretCustody } from "../secrets/custody";
 import type { RecoveryFiles } from "../secrets/recoveryArchive";
 import { readStandbyLock } from "./lock";
@@ -35,7 +36,7 @@ export type StandbySecretsOwner = {
     seal: (files: RecoveryFiles, home: string) => T,
   ) => Promise<T | "unavailable">;
   /** Takes the copy's values; `replaceOwn` only on the captain's word over values of this computer's own. */
-  adoptStandby: (files: RecoveryFiles, replaceOwn?: boolean) => Promise<string>;
+  adoptStandby: (files: StandbyFiles, replaceOwn?: boolean) => Promise<string>;
   /** One question on a card, each answer run here when the captain picks it. */
   offer: (
     group: string,
@@ -305,7 +306,12 @@ export class StandbySecrets {
     let result: string;
     this.adopting = true;
     try {
-      result = await secrets.adoptStandby({ archive, key }, replaceOwn);
+      // A move's approving devices, which only the lock it was sealed for takes.
+      const carried = sealed.approvers && { approvers: sealed.approvers, lock: held.publicKey };
+      result = await secrets.adoptStandby(
+        { archive, key, ...(carried ? { carried } : {}) },
+        replaceOwn,
+      );
       this.options.log(`taking the copy's secrets: ${result}`);
     } catch (error) {
       result = `failed: ${messageOf(error)}`;

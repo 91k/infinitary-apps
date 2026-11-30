@@ -1109,11 +1109,19 @@ export async function startApp(
           flavor: userDataChoice.kind === "flavor" ? userDataChoice.flavor : undefined,
           window: confirmationWindow,
         });
+      // This Mac's own approval key, which a move carries to the new home
+      // so this computer approves there once it is its window
+      // (docs/devices.md, "Approving devices in a move").
+      const approver = ownSecrets
+        ? nativeApprover({ platform: hostPlatform(), choice: userDataChoice })?.custody
+        : undefined;
       const secrets =
         capabilities.secrets ??
-        (ownSecrets && standbyLock
-          ? { ...ownSecrets, standbyLock: standbyLock.custody }
-          : ownSecrets);
+        (ownSecrets && {
+          ...ownSecrets,
+          ...(standbyLock ? { standbyLock: standbyLock.custody } : {}),
+          ...(approver ? { approver } : {}),
+        });
       const host = createElectronHost({
         resetForController: resets.forController,
         // Beside a command's first mate, that first mate ends first, with its
@@ -1449,11 +1457,12 @@ export async function startApp(
         // A Mac viewing another computer may approve its Secrets uses with its
         // own key and Touch ID (docs/secrets.md, "Remote decisions"). A start
         // that brings its own Secrets custody and confirmation, as a check's
-        // does, approves with those: a view keeps no Secrets of its own.
+        // does, approves with those, and with its own approval custody where
+        // it brings one, the one a move from here made its key in.
         approver: () => {
           const own = capabilities.secrets;
           return own?.authentication
-            ? { custody: own.custody, authentication: own.authentication }
+            ? { custody: own.approver ?? own.custody, authentication: own.authentication }
             : nativeApprover({ platform: hostPlatform(), choice: userDataChoice });
         },
         // A Windows PC that keeps a copy confirms Take over with its own

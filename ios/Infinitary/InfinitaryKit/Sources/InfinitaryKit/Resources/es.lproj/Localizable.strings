@@ -2903,7 +2903,8 @@
 "secretsKeySaveMessage" = "Guarda esta clave separada del archivo. Quien tenga ambos puede leer los secretos guardados. La clave no se puede restablecer.";
 "secretsKeySaveTitle" = "Guardar la clave de recuperación aparte";
 "secretsMacConfirmBring" = "dar claves guardadas a un programa una vez para traer secretos en %1$@";
-"secretsMoveReason" = "Mudar los Secretos de tu primer oficial a %1$@, sellados para que solo %1$@ pueda abrirlos.";
+"secretsMoveReasonApprovers" = "Mudar los Secretos y los dispositivos que aprueban de tu primer oficial a %1$@, sellados para que solo %1$@ pueda abrirlos.";
+"secretsMoveReplaceReason" = "Usar los Secretos que tu primer oficial trajo de su computadora anterior, reemplazar los valores guardados en esta computadora, restablecer todos los permisos guardados y conservar los dispositivos que aprueban que trajo.";
 "secretsMoveWaitingBody" = "Tus Secretos llegaron con tu primer oficial, sellados para que solo esta computadora pueda abrirlos. Su llavero estaba bloqueado u ocupado, así que aún no están abiertos. Desbloquéalo en esta computadora y luego pulsa Volver a intentar.";
 "secretsMoveWaitingRetry" = "Volver a intentar";
 "secretsMoveWaitingTitle" = "Tus Secretos esperan al llavero de esta computadora";
@@ -3309,7 +3310,8 @@
 "settingsDevicesMoveNow" = "Mudar ahora";
 "settingsDevicesMoveQuestion" = "¿Mudar tu primer oficial a %1$@?";
 "settingsDevicesMoveSay" = "Tu primer oficial se detiene un momento mientras pasa todo su registro y luego funciona en %1$@. Esta computadora pasa a controlarlo y sigue ejecutando trabajo, y tus otros dispositivos lo siguen solos.";
-"settingsDevicesMoveSecretsGo" = "Tus Secretos se mudan también, sellados con el propio candado de %1$@, cuando confirmes en esta computadora al pulsar Mudar ahora. Las decisiones guardadas y los dispositivos que aprueban empiezan vacíos allí.";
+"settingsDevicesMoveSecretsGoApprovers" = "Tus Secretos se mudan también, sellados con el propio candado de %1$@, cuando confirmes en esta computadora al pulsar Mudar ahora. Tus dispositivos que aprueban también se mudan. Las decisiones guardadas empiezan vacías allí.";
+"settingsDevicesMoveSecretsGoApproversHere" = "Tus Secretos se mudan también, sellados con el propio candado de %1$@, cuando confirmes en esta computadora al pulsar Mudar ahora. Tus dispositivos que aprueban se mudan, y esta computadora pasa a ser uno de ellos. Las decisiones guardadas empiezan vacías allí.";
 "settingsDevicesMoveSecretsGoOwn" = "Tus Secretos se mudan también, sellados con el propio candado de %1$@, cuando confirmes en esta computadora al pulsar Mudar ahora. %1$@ tiene Secretos propios, así que tu primer oficial allí te pregunta cuáles usar.";
 "settingsDevicesMoveSecretsRefused" = "No confirmaste en esta computadora, así que tu primer oficial se queda aquí. Pulsa Mudar ahora para intentarlo de nuevo.";
 "settingsDevicesMoveSecretsStayClosed" = "Tus Secretos se quedan en esta computadora porque no están abiertos aquí. Abre Secretos en esta computadora antes de pulsar Mudar ahora y se irán con él.";

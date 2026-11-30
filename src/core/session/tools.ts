@@ -6,6 +6,7 @@ import type { CrewResponse } from "@shared/crewResponses";
 import type { CrewSpeed, SpeedSelection } from "@shared/crewSpeed";
 import type { InvokeRequest } from "@shared/ipc";
 import type { SqlViewName } from "@shared/personal/contracts";
+import type { PlanPart } from "@shared/planParts";
 import type { PutOffUntil } from "@shared/putOff";
 import type { RequiredAction, RequiredActionRevisionInput } from "@shared/requiredActions";
 import type { Rigor } from "@shared/rigor";
@@ -101,6 +102,8 @@ export type EmittedCardInput = {
    */
   sinceSeen?: string;
   requiredActions?: RequiredAction[];
+  /** A plan card's parts (docs/task-graph.md, "An approved plan's chain"). */
+  planParts?: PlanPart[];
   /** The saved story's after-merge steps (INF-2796); the host's own, never a tool parameter. */
   afterMerge?: AfterMergeShown[];
   actions: EmittedAction[];

@@ -1,60 +1,42 @@
+import type { PlanPart } from "@shared/planParts";
 import type { RequiredAction } from "@shared/requiredActions";
-import type { TaskRecord } from "../storage/taskRecords";
+import { splitPlanDeclaration } from "./planChain";
 import type { TaskService } from "./taskService";
 
 /**
- * A plan's steps for the captain (docs/required-actions.md, "A plan's
- * steps"): the steps a plan card declared only the captain can do, kept on
- * the plan as a change's required actions are kept on the change. A change's
- * wait for its merge; a plan's start only on the first mate's call, since
- * whether the captain's choice approved the plan is the first mate's reading.
+ * A plan's steps for the captain and its parts (docs/required-actions.md,
+ * "A plan's steps"; docs/task-graph.md, "An approved plan's chain"): what a
+ * plan card declared, kept on the plan as a change's required actions are
+ * kept on the change. A change's wait for its merge; a plan's start only on
+ * the first mate's start_plan, since whether the captain's choice approved
+ * the plan, and what words sent with it change, is the first mate's reading.
  */
 export function keepPlanSteps(
   tasks: Pick<TaskService, "get" | "delivery">,
   planId: string,
   shown: { id: string; offerId?: string } | undefined,
-  { requiredActions: actions }: { requiredActions?: RequiredAction[] },
+  {
+    requiredActions: actions,
+    planParts: parts,
+  }: {
+    requiredActions?: RequiredAction[];
+    planParts?: PlanPart[];
+  },
 ): void {
-  // Only an answer task's card keeps steps, and never starts them here.
+  // Only an answer task's card keeps steps and parts, and never starts them here.
   if (!shown?.offerId || tasks.get(planId)?.shape?.deliverable !== "answer") return;
-  if (actions !== undefined) {
+  if (actions !== undefined || parts !== undefined) {
+    const declared = splitPlanDeclaration(parts ?? [], actions ?? []);
     tasks.delivery.declareRequiredActions(planId, {
       cardId: shown.id,
       offerId: shown.offerId,
-      actions,
+      actions: declared.actions,
+      chain: declared.chain,
     });
     return;
   }
-  // A revision of the card that declared the steps, now declaring none, takes
-  // them back, so start_steps files only what the approved card showed.
+  // A revision of the card that declared the chain, now declaring none, takes
+  // it back, so start_plan files only what the approved card showed.
   if (tasks.get(planId)?.delivery?.requiredActionOffer?.cardId === shown.id)
     tasks.delivery.recordPermissionRecords(planId, { requiredActionOffer: undefined });
-}
-
-/**
- * Makes each kept step its own task with its own card. Declaring the kept
- * offer again with `immediate` activates it in the declaration's own write,
- * and the activation's receipts make a second call answer the same tasks
- * and file nothing new.
- */
-export function startPlanSteps(
-  tasks: Pick<TaskService, "get" | "delivery" | "listWithRequirementFrom">,
-  planId: string,
-): { steps: TaskRecord[] } | { refused: "no-steps" } {
-  const plan = tasks.get(planId);
-  const offer = plan?.delivery?.requiredActionOffer;
-  if (plan?.shape?.deliverable !== "answer" || !offer?.actions.length)
-    return { refused: "no-steps" };
-  tasks.delivery.declareRequiredActions(planId, offer, true);
-  const steps = tasks
-    .listWithRequirementFrom(
-      planId,
-      offer.actions.flatMap((action) => (action.sharedId ? [action.sharedId] : [])),
-    )
-    .filter((row) =>
-      row.delivery?.captainAction?.requirements.some(
-        (requirement) => requirement.source === planId && requirement.offer === offer.offerId,
-      ),
-    );
-  return { steps };
 }

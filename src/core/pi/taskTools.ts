@@ -4,6 +4,7 @@ import { HOME } from "@shared/deviceNames";
 import { HOLD_KINDS, isOverridable, type OverridableHold, overrideRefusal } from "@shared/holds";
 import { type ReasoningChoice, reasoningChoiceSchema } from "@shared/modelSlots";
 import type { PlacementRequirements } from "@shared/placement";
+import type { PlanChange } from "@shared/planParts";
 import type { RequiredActionRevisionInput } from "@shared/requiredActions";
 import { CLASSIFIABLE_KINDS, type WorkShapeAsk } from "@shared/routingPolicy";
 import type { TaskPolicyEdits } from "@shared/taskPolicies";
@@ -20,6 +21,7 @@ import {
 } from "../session/tools";
 import type { TaskLinkType } from "../storage/taskLinkStore";
 import type { TaskStartPolicy, TaskStatus } from "../storage/taskRecords";
+import { parsePlanChanges } from "../tasks/planChain";
 import type { TaskQueryInput, TaskQueryProject, TaskQueryRow } from "../tasks/taskQuery";
 import { CONSTRAINTS_PARAM, PLACEMENT_REQUIREMENTS_PARAM, RESULT_SCHEMA_PARAM } from "./crewTools";
 
@@ -127,8 +129,8 @@ export type TaskToolsDelegate = {
   tags?(input: { task: string; names: string[] }): string;
   /** Correct a required action's words, keeping its filing (docs/required-actions.md). */
   reviseRequiredAction?(input: RequiredActionRevisionInput): string;
-  /** Make an approved plan's steps for the captain their own tasks (docs/required-actions.md, "A plan's steps"). */
-  startPlanSteps?(input: { task: string }): string;
+  /** File an approved plan's parts and steps in one write (docs/task-graph.md, "An approved plan's chain"). */
+  startPlan?(input: { task: string; changes: PlanChange[]; careful?: string[] }): string;
   /**
    * Record the captain's override (docs/delivery-rigor.md, "The holds"):
    * his words from this turn, or from the message `from` cites - his reply
@@ -480,11 +482,23 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
             "Captain reports a mistaken confirmation: reopen its durable operation, keeping history. Cancel unneeded actions with drop and reason; never confirm them.",
         }),
       ),
-      start_steps: Type.Optional(
-        Type.Boolean({
-          description:
-            "On an approved plan's key: each step its card declared for the captain becomes its own task with its own card. Answers their keys for the pieces' blocked_by; a second call files nothing new.",
-        }),
+      start_plan: Type.Optional(
+        Type.Object(
+          {
+            // The served schema stays open; the host parses each change (`planChangesSchema`).
+            changes: Type.Optional(
+              Type.Unsafe<PlanChange[]>({
+                type: "array",
+                items: { type: "object", additionalProperties: true },
+              }),
+            ),
+            careful: Type.Optional(Type.Array(Type.String())),
+          },
+          {
+            description:
+              "On an approved plan's key: files every part and step its card declared, with each link, in one write, and answers each key and when it starts; a second call files nothing new. changes is your reading of words sent with the approval, each {id of a declared part (the plan's plan_parts in a tasks key read) or step, drop?: true, include?: true for a part whose when the answers missed, title?, goal?, repo?, needs?: replaces its needs}, omitted when they change nothing; careful names part ids for Careful only when the captain's words differ from the card's careful answer.",
+          },
+        ),
       ),
       revise_required_action: Type.Optional(
         Type.Object(
@@ -681,12 +695,18 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
           }),
         };
       }
-      if (params.start_steps)
+      if (params.start_plan) {
+        if (!delegate.startPlan) return { text: "A plan cannot be started here." };
+        const changes = parsePlanChanges(params.start_plan.changes ?? []);
+        if ("refused" in changes) return { text: `Nothing was filed. ${changes.refused}` };
         return {
-          text: delegate.startPlanSteps
-            ? delegate.startPlanSteps({ task: params.task })
-            : "A plan's steps cannot be started here.",
+          text: delegate.startPlan({
+            task: params.task,
+            changes,
+            ...(params.start_plan.careful ? { careful: params.start_plan.careful } : {}),
+          }),
         };
+      }
       if (params.revise_required_action) {
         const revision = params.revise_required_action;
         if (!delegate.reviseRequiredAction)

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { PlanChain } from "./planParts";
 
 /** Display-only obligations, never executable instructions or permission to run them. */
 export const requiredActionSchema = z.object({
@@ -113,6 +114,8 @@ export type RequiredActionOffer = {
   offerId: string;
   head?: string;
   actions: RequiredAction[];
+  /** A plan card's parts and the steps' needs on them (docs/task-graph.md, "An approved plan's chain"). */
+  chain?: PlanChain;
 };
 
 export function captainActionResult(action: CaptainAction): string {

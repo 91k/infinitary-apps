@@ -19,6 +19,7 @@ import {
   validationRevision,
   validationStateRevision,
 } from "@shared/liveValidation";
+import type { PlanChange } from "@shared/planParts";
 import { compareSemver } from "@shared/semver";
 import type { ServedWakeOrigin } from "@shared/servedFrame";
 import {
@@ -38,7 +39,6 @@ import type { DuplicateResult } from "../storage/cardStore";
 import { currentChange, currentReceipt, mergingClose } from "../storage/changeProjection";
 import { FIRSTMATE_RECIPIENT } from "../storage/inboxStore";
 import type { CompletionOffer, TaskRecord } from "../storage/taskRecords";
-import { startPlanSteps } from "../tasks/planSteps";
 import { carryOnWords } from "../tasks/recordActivity";
 import { TaskService } from "../tasks/taskService";
 import { type AskEnding, askEndingOf } from "./askEnding";
@@ -75,6 +75,7 @@ import { TaskIntake } from "./intake";
 import { IntegrationAsks } from "./integrationAsks";
 import { renderReviewBrief } from "./intentBrief";
 import { mergeHold, standingAuthorization } from "./mergeAuthorization";
+import { type PlanStartHost, remindUnfiledPlans, startApprovedPlan } from "./planStarts";
 import { publicationRepo } from "./publicationRepo";
 import { ReportIntake } from "./reportIntake";
 import type { WakeOpenReview } from "./reportWakes";
@@ -764,6 +765,7 @@ export class CrewSupervisor {
       heldOnItsLevel: (record) => this.starts.reasoning.heldOnItsLevel(record),
       wakeDeadGate: (record, dead) => this.starts.wakeDeadGate(record, dead),
       closeUnhandled: (taskId) => this.intake.closeUnhandled(taskId),
+      remindUnfiledPlans: () => this.remindUnfiledPlans(),
       completeContainers: () => this.intake.completeContainers(),
       broadcastCrewCounts: () => this.facts.broadcastCrewCounts(),
       putOff: (taskId) => this.cards.putOffs.witness(taskId),
@@ -984,15 +986,31 @@ export class CrewSupervisor {
     });
   }
 
-  /**
-   * The first mate's start of an approved plan's steps for the captain
-   * (`startPlanSteps`); each step's card goes up at the end of the first
-   * mate's turn, once what it waits on is done.
-   */
-  startPlanSteps(planId: string): ReturnType<typeof startPlanSteps> {
-    const started = startPlanSteps(this.options.tasks, planId);
-    if ("steps" in started) this.cards.holdStepsForTurn(started.steps.map((step) => step.id));
-    return started;
+  /** The first mate's start_plan on an approved plan (`startApprovedPlan`). */
+  startPlan(
+    planId: string,
+    input: { changes?: PlanChange[]; careful?: string[] } = {},
+  ): ReturnType<typeof startApprovedPlan> {
+    return startApprovedPlan(this.planStarts(), planId, input);
+  }
+
+  remindUnfiledPlans(): void {
+    remindUnfiledPlans(this.planStarts());
+  }
+
+  private planStarts(): PlanStartHost {
+    return {
+      options: this.options,
+      cards: this.cards,
+      intake: this.intake,
+      pendingStarts: {
+        has: (taskId) => this.hostOps.pendingStarts.has(taskId),
+        forget: (taskId) => this.hostOps.forgetPendingStart(taskId),
+      },
+      notifyOp: (wake, origin, ref) => this.hooks.notifyOp(wake, origin, ref),
+      sweepGates: () => void this.watch.sweepGates(this.now()),
+      now: () => this.now(),
+    };
   }
 
   declareStandaloneRequiredActions(input: EmittedCardInput, cardId: string): void {

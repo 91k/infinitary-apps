@@ -78,6 +78,7 @@ export type FirstmateWakeKind =
   | "captain-start"
   | "dead-gate"
   | "nothing-merged"
+  | "plan-unfiled"
   | "reasoning-wait"
   | "system-wait"
   | "named-model-wait"

@@ -8,6 +8,7 @@ import {
 } from "@shared/cards";
 import type { SqlViewName } from "@shared/personal/contracts";
 import { PANEL_READ_NAMES } from "@shared/personal/manifest";
+import type { PlanPart } from "@shared/planParts";
 import type { PutOffUntil } from "@shared/putOff";
 import { declaredRequiredActionsSchema, type RequiredAction } from "@shared/requiredActions";
 import {
@@ -18,6 +19,7 @@ import {
 } from "@shared/risk";
 import { isPublishedView, SQL_VIEWS } from "@shared/sql";
 import { TASK_BROWSER_REQUEST_MAX } from "@shared/taskBrowser";
+import { TASK_TITLE_MAX } from "@shared/taskTitle";
 import { cutText } from "@shared/textCut";
 import { type Static, type TSchema, Type } from "typebox";
 import { browserCommand } from "../browser/commandWords";
@@ -44,6 +46,7 @@ import {
   type ToolOutput,
   zodParameter,
 } from "../session/tools";
+import { parsePlanParts } from "../tasks/planChain";
 import { MAX_CARD_BODY_LENGTH, readCardBodyFile } from "./cardBodyFile";
 import { type CardFileRoot, keepCardFiles } from "./cardFiles";
 import { type CardPictureRoot, cardPictureRoot, verifyCardImages } from "./cardImages";
@@ -290,6 +293,8 @@ export type EmittedCard = {
    */
   riskDeclaration?: RiskDeclaration;
   requiredActions?: RequiredAction[];
+  /** A plan card's parts and what each needs (`parts`; docs/task-graph.md, "An approved plan's chain"). */
+  planParts?: PlanPart[];
   /** Declared: this card still asks a question and is not the ready plan. */
   asking?: boolean;
   /** Declared: this offer is design-only. Not inferred from its sentences. */
@@ -643,6 +648,16 @@ export function cardReadsOf(
   };
 }
 
+/**
+ * docs/task-graph.md, "An approved plan's chain". The careful-question sentence
+ * is a ceiling (docs/principles.md, "Build the agent's reach, never its
+ * verdicts"): it repeats the card contract's rule for plan cards because, in
+ * the plan-chain evaluation, planners that read the rule only in the card
+ * contract left the question off every two-part card. It stays until the
+ * planner cases of that evaluation pass without it.
+ */
+const PLAN_PARTS_DESCRIPTION = `Only on an answer task's plan card: the tasks its approval files, each {id (kebab-case), title (at most ${TASK_TITLE_MAX} characters), goal, repo? (project name, the plan's own when absent), kind? (plan: a read-only plan of its own), when? {question, values}: filed only when the captain's answer holds one, needs: [{on: a part id, step id or task key, moment: approved (default) or merged}], [] when none}. A step's prerequisites may name part ids. With two or more parts, the card's body also asks the careful question: one optional checkbox per part, its value the part's id, in a fieldset marked data-inf-options-only. The first mate's one start_plan files them all.`;
+
 const crewmateCardParams = Type.Object({
   ...sharedCardParams,
   files: Type.Optional(Type.Array(Type.String(), { description: CARD_FILES_PARAM })),
@@ -661,6 +676,15 @@ const crewmateCardParams = Type.Object({
     }),
   ),
   since_seen: Type.Optional(Type.String({ description: SINCE_SEEN_PARAM })),
+  parts: Type.Optional(
+    // The host parses each entry (`parsePlanParts`) and names a bad one, so the
+    // served schema stays open rather than repeating the description's shape.
+    Type.Unsafe<unknown[]>({
+      type: "array",
+      items: { type: "object", additionalProperties: true },
+      description: PLAN_PARTS_DESCRIPTION,
+    }),
+  ),
   actions: Type.Optional(
     Type.Array(
       crewActionParam(
@@ -1073,6 +1097,10 @@ async function emitCard(
   const { body, pictures } = await verifyCardImages(sourceBody, options.pictures);
   // Files for the captain are kept where the crewmate runs; the card holds their references.
   const files = firstmate ? [] : await keepCardFiles(params.files ?? [], options.files);
+  const planParts =
+    firstmate || params.parts === undefined ? undefined : parsePlanParts(params.parts);
+  if (planParts && !Array.isArray(planParts))
+    throw new CardRefusedError(`Card refused: ${planParts.refused}`, "shape", planParts.refused);
   const card: DeclaredCard = {
     title: params.title,
     body,
@@ -1110,6 +1138,7 @@ async function emitCard(
     ...(params.required_actions !== undefined
       ? { requiredActions: declaredRequiredActionsSchema.parse(params.required_actions) }
       : {}),
+    ...(planParts ? { planParts } : {}),
     ...(params.asking ? { asking: true } : {}),
     ...(params.design_only ? { designOnly: true } : {}),
     ...(params.continues ? { continues: true } : {}),

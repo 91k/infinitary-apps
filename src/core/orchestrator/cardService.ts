@@ -124,8 +124,8 @@ export class CardService {
   private readonly emits: CardEmits;
   private readonly releases: CardRelease;
   /**
-   * Steps start_steps filed during the first mate's running turn. Their cards
-   * wait for its end, so the links it makes to work a step needs decide first
+   * Steps start_plan filed during the first mate's running turn. Their cards
+   * wait for its end, so a link it makes by hand to work a step needs decides first
    * (docs/required-actions.md, "A plan's steps"). Kept in memory: after a
    * restart the gate sweep shows any that are ready.
    */
@@ -897,7 +897,7 @@ export class CardService {
     for (const taskId of steps) this.presentRequiredAction(taskId);
   }
 
-  /** Steps the first mate's start_steps filed wait for its turn's end. */
+  /** Steps the first mate's start_plan filed wait for its turn's end. */
   holdStepsForTurn(taskIds: string[]): void {
     for (const taskId of taskIds) this.stepsAwaitingTurnEnd.add(taskId);
   }

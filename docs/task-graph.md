@@ -82,6 +82,39 @@ A prerequisite counts as merged only when it closed done by a merge, which spent
 A started part's close is released by the approval only when its `built_on` names that prerequisite, and a part started before it was approved keeps waiting for the merge.
 Its approved merge waits in the batch line behind its prerequisite (docs/forge.md, "Batches of your own").
 
+## An approved plan's chain
+
+A plan, an answer task, can declare the tasks its approval files and what each needs, so one first mate call files the whole chain (`src/core/tasks/planChain.ts`, `src/shared/planParts.ts`).
+Its plan card's `parts` name each part's id, title, goal, optional project and `needs`, which is required and may be empty; each need names a part id, a step id from the same card's `required_actions`, or an existing task key, with the moment `approved` (the default) or `merged`.
+A part's `kind: plan` files it as a read-only plan of its own, and its `when` files it only when the captain's answer to that question holds one of the listed values.
+A step's `prerequisites` may name part ids beside existing tasks.
+The planner judges each need; the host only checks and files them.
+
+When the card goes up the host checks the declaration and refuses the card with the reason when it finds a part or step declared twice, a need that resolves to nothing, a need on the plan or one of its ancestors, a project that is not one here, a step prerequisite that names neither a part nor a task, or a cycle through parts and steps; nothing is kept (`planChainRefusal`).
+`parts` on a task that ships a change is refused too.
+The plan keeps what the card declared on its `requiredActionOffer`, the steps with their task prerequisites and the chain with each step's part prerequisites, and starts nothing (`keepPlanSteps`, `splitPlanDeclaration`); a revision replaces it, and one that declares nothing takes it back.
+
+Whether the captain's choice approved the plan, and what words sent with it change, are the first mate's reading.
+Its `update_task start_plan` on the plan's key files the chain in one write (`startPlan`), after applying its `changes`: drop a part or step, file a part its `when` left out (`include`), replace a part's needs, or change a part's title, goal or project.
+A change naming nothing the card declared is refused with a list of the declared part and step ids, and a by-key `tasks` read of the plan shows its declared parts as `plan_parts`; any other change waits for the captain's word on a card.
+A dropped part or step hands its own needs on to whatever needed it, keeping a merged moment, so no wait on it is left behind, and the answer names each part left out and why.
+A change that leaves a cycle or an unresolved need refuses the call, and nothing is filed.
+
+In that write each part is filed in an order where its part needs come first, when-ready, with the plan as basis, the plan's user words, the plan's parent, and a constraint naming the part and what it needs.
+Each part and task need is a `blocked_by` wait; a merged need is named in `needs_merge`, and so is an approved need on work in another project, since the part's working copy cannot build on that project's unmerged branch; an approved need in the same project starts the part at that approval ("A part that starts at approval" above).
+Each step becomes its own task as `docs/required-actions.md` ("A plan's steps") says, waiting on the parts its prerequisites name, and each part that needs a step is linked as blocked by that step's task.
+The parts the careful answer names, a question whose values are part ids, or the call's own `careful` list, are filed at the Careful level.
+The plan records what it filed, so a second call files nothing new and answers the same tasks.
+The parts reach the feed and the gate sweep only after the write commits.
+
+A plan saved with Save and defer files its chain only when the captain starts its saved build or asks to build it, which approves the plan as Approve and build would have.
+On a plan whose card declared parts, the captain's Start on its saved build, or a drag of it to Queued, which counts as a Start, names that plan in the `captain-start` wake (`savedPlan`), so the first mate calls `start_plan` on the plan, with `changes` for words sent when saving, instead of `start_now` (`HostOps.unfiledPlanOf`).
+That call files the parts in the build's place (`giveWay`): each live wait on the build becomes a wait on every filed part, keeping its merge mark, a waiter that named the build in `needs_merge` names every part there too, and the build is dropped as carried on by the first part; its pending Start ends with nothing started, so a build the close rule holds stays open, and it and other open work built on the plan are listed in the answer for the first mate to read.
+Such a build never starts whole: while the first mate cannot answer its Start waits for it, and a turn that ends, fails or loses the wake without `start_plan` ends the Start, starts nothing and sends the `plan-unfiled` wake once, naming the build (`savedBuild`).
+A plan of steps alone keeps its saved build, which starts as any Start does, since the steps do not build the plan.
+
+When the first mate's turn on the plan's close has ended and a plan the captain approved with its card's default choice, with no words beside it, still has its chain unfiled, the sweep tells the first mate once (the `plan-unfiled` wake, `TaskStore.listUnfiledPlans`); any other choice or words are the first mate's to read, so they wake nothing.
+
 ## A side-effect task
 
 An outside action that waits on work finishing, such as closing a work item, sending a message or posting an update, is its own task: a side-effect task, marked `side_effect` on its shape (INF-6776 part 1, the captain's pick "Its own task, waiting on every task that does the work").

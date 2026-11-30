@@ -32,7 +32,7 @@ import { piToolsOf } from "../pi/toolSpec";
 import { ORDINARY_NOTE_READ_ACK } from "../prompts/cardContract";
 import { InboxStore } from "../storage/inboxStore";
 import type { TaskRecord } from "../storage/taskRecords";
-import { startPlanSteps } from "../tasks/planSteps";
+import { startPlan } from "../tasks/planChain";
 import { seedTask } from "../tasks/seedTask";
 import type { TaskService } from "../tasks/taskService";
 import { BASELINE_OBSERVATIONS_NEXT, declareCheckAction, observeCheckRepair } from "./checkRepair";
@@ -969,8 +969,20 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
         ],
       });
       tasks.close("gemini-plan", { status: "done", reason: "answered", actor: "captain" });
-      const started = startPlanSteps(tasks, "gemini-plan");
-      const step = "steps" in started ? started.steps[0] : undefined;
+      // A plan of steps alone files no part, so its filing is never called.
+      const started = startPlan(
+        {
+          tasks: tasks,
+          repos: { get: () => undefined, list: () => [] },
+          file: () => {
+            throw new Error("no part");
+          },
+        },
+        "gemini-plan",
+        { changes: [], answers: [] },
+      );
+      const step =
+        "filed" in started ? started.filed.find((entry) => entry.kind === "step")?.task : undefined;
       if (!step) throw new Error("the plan's step filed no task");
       tasks.graph.link(step.id, taskId, "blocks", "firstmate");
       const prompts = crewmate.promptCalls.length;

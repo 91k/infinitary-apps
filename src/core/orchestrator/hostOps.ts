@@ -34,6 +34,7 @@ import type { InterruptSource } from "./crewRuntime";
 import type { PluginConsentHandler, ProjectSetupHandler } from "./crewSupervisorOptions";
 import { stallCardId } from "./idleLadder";
 import { describeStatus } from "./settleService";
+import { planUnfiledWake } from "./startWakes";
 
 function startWaitRefusal(
   record: TaskRecord,
@@ -472,6 +473,10 @@ export class HostOps {
       return moved.ok ? undefined : moved.text;
     }
     if (this.core.tasks.has(taskId)) return queueStartedRefusal(key);
+    // Queuing a saved plan's build is its Start: the plan's chain carries the waits, and the
+    // build stays on request so no sweep starts it whole.
+    if (op === "queue-task" && record.status === "open" && this.unfiledPlanOf(record))
+      return this.startOnRequest(taskId, TASK_CARD_VIA, panel);
     const result = this.core.options.tasks.starts.setQueued(taskId, op, {
       actor: "captain",
       via: TASK_CARD_VIA,
@@ -614,6 +619,7 @@ export class HostOps {
   ): number | null {
     const record = this.core.options.tasks.get(taskId);
     if (!record) return null;
+    const savedPlan = move === "start" ? this.unfiledPlanOf(record) : undefined;
     const id = this.core.hooks().notifyOp(
       {
         facts: {
@@ -621,6 +627,9 @@ export class HostOps {
           task: { id: taskId, key: record.key || taskId, title: record.title },
           move,
           at: this.core.now(),
+          ...(savedPlan
+            ? { savedPlan: { id: savedPlan.id, key: savedPlan.key, title: savedPlan.title } }
+            : {}),
           ...(from ? { from } : {}),
           ...(panel ? { panel } : {}),
         },
@@ -629,6 +638,31 @@ export class HostOps {
       taskId,
     );
     return typeof id === "number" ? id : null;
+  }
+
+  /**
+   * The plan a saved build stands on, while that plan's card declared parts
+   * start_plan has not filed: the captain's Start on the build is their
+   * approval of that chain, which builds the plan in its place (docs/task-graph.md,
+   * "An approved plan's chain"). A plan of steps alone still needs its build.
+   */
+  private unfiledPlanOf(record: TaskRecord): TaskRecord | undefined {
+    const basis = record.shape?.basis;
+    const plan = basis ? this.core.options.tasks.resolve(basis) : undefined;
+    const offer = plan?.delivery?.requiredActionOffer;
+    if (plan?.shape?.deliverable !== "answer" || !offer?.chain || offer.chain.filed)
+      return undefined;
+    return offer.chain.parts.length ? plan : undefined;
+  }
+
+  /**
+   * Ends the captain's pending Start on a task without starting it: start_plan
+   * filed its plan's chain in its place, so the turn's end starts nothing.
+   */
+  forgetPendingStart(taskId: string): boolean {
+    if (!this.pendingStarts.delete(taskId)) return false;
+    this.core.options.tasks.starts.clearStartAttempt(taskId);
+    return true;
   }
 
   /**
@@ -641,7 +675,8 @@ export class HostOps {
     const hooks = this.core.hooks();
     if (!hooks.firstmateCannotAnswer) return false;
     const cannot = hooks.firstmateCannotAnswer();
-    if (cannot) {
+    // A saved plan's build never starts whole: its Start waits for the first mate's start_plan.
+    if (cannot && !this.unfiledPlanOf(record)) {
       this.sayStartedAsIs(record.id, cannot);
       return false;
     }
@@ -671,6 +706,22 @@ export class HostOps {
     if (!pending) return;
     this.pendingStarts.delete(taskId);
     this.core.options.tasks.starts.clearStartAttempt(taskId);
+    const record = this.core.options.tasks.get(taskId);
+    const plan = record ? this.unfiledPlanOf(record) : undefined;
+    if (record && plan) {
+      // Approve and build after a missed start_plan files nothing else either: one reminder, no build.
+      const offer = plan.delivery?.requiredActionOffer;
+      this.core.hooks().notifyOp(
+        planUnfiledWake(plan, {
+          parts: (offer?.chain?.parts ?? []).map((part) => part.title),
+          steps: (offer?.actions ?? []).map((step) => step.title),
+          savedBuild: { id: record.id, key: record.key || record.id, title: record.title },
+        }),
+        "agent",
+        plan.id,
+      );
+      return;
+    }
     this.sayStartedAsIs(taskId, why);
     this.starting.add(taskId);
     void this.core.starts

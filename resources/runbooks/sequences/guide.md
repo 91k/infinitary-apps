@@ -72,11 +72,12 @@ it.
 - The plan is the ideation plan line, relayed whole; wait for my choice.
 - implement: on request until I accept, then Queued. Ground it on the plan (basis) - its
   recorded spec and my choice - from the plan's branch if it has one; on Save and defer it
-  waits on request until I press Start or ask. The simplest change that meets the accepted
-  plan.
+  waits on request until I press Start or ask, and then a plan whose card declared parts
+  files them with start_plan in its place, as Approve and build would have. The
+  simplest change that meets the accepted plan.
 - pieces: siblings under the approved answer's parent, that answer as basis; reuse
-  successors. File every piece the plan names on approval, the last one included, each in
-  the project the plan names. Create them Queued (when-ready) with every blocker in
+  successors. For a plan whose card declared no parts, file every piece the plan names
+  on approval, the last one included, each in the project the plan names. Create them Queued (when-ready) with every blocker in
   blocked_by: each starts once its blockers finish. On batched pull requests a piece starts
   when I approve the blocker it builds on, on the approved version, and merges behind it, down a
   whole chain; name each blocker the plan says it needs merged in needs_merge. Elsewhere it

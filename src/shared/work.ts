@@ -31,6 +31,7 @@ import {
   placementFactsAnswerSchema,
   placementFactsRequestSchema,
 } from "./placement";
+import { planPartsSchema } from "./planParts";
 import { privateSiteSchema } from "./privateSites";
 import { putOffUntilSchema } from "./putOff";
 import { reasoningSchema } from "./reasoning";
@@ -455,6 +456,8 @@ export const placedCardSchema = z.object({
   interim: z.boolean().optional(),
   riskDeclaration: riskDeclarationSchema.optional(),
   requiredActions: requiredActionsSchema.optional(),
+  /** A plan card's parts (`plan-parts.md`); an older home drops them. */
+  planParts: planPartsSchema.optional(),
   asking: z.boolean().optional(),
   designOnly: z.boolean().optional(),
   /** The choice on it is not its task's answer (INF-1226, `Card.continues`). */

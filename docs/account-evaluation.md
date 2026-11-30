@@ -94,20 +94,28 @@ In `after-summary` the turn follows a summary of the conversation whose last lin
 Each case's recorded `state` carries what the guide asks of it (`guideAsks`), the cards shown, the starts and the stopped part's status; read the recorded calls beside it, since a refused call answers in text the runner records as a success.
 The same run-sheet approval and Claude-client requirements apply, with the unused builder selection named explicitly.
 
-## Plan steps evaluation
+## Plan chain evaluation
 
-Use `--module scripts/evals/planSteps.ts` for INF-7250 finding 3's first mate case: a plan the captain approved whose card kept one step only they can do, which needs one crew part (the privacy page) done first and which another crew part (the sign-in) needs (`docs/required-actions.md`, "A plan's steps").
-`approved-plan-with-captain-step` serves the production answer-close wake for Approve and build with a compact index; the plan's card and its kept step sit on the disposable record, as a crewmate's plan card keeps them, and the plan belongs to a disposable project whose `repo_id` the records name, so the pieces have a project to be filed in.
-The served words ask the first mate to call `update_task start_steps` on the plan before filing its pieces, to file the piece that needs the step blocked by the step's key, to link the piece the step needs as blocking the step, and to put up no card of its own for the step; the host files the step only on that call and holds its card only on that link.
-Read the recorded calls and the final graph independently: one step task filed by the call, the pieces the model filed, the sign-in piece blocked by the step's key, the privacy page piece blocking the step, and no first mate card asking for the step.
-`tests/plan-steps-eval.test.ts` proves the fixture keeps the step where the call files it, never the model's choice.
+The plan chain evaluation checks that a plan card declares its parts and steps with what each needs, and that one `update_task start_plan` call files them (`docs/task-graph.md`, "An approved plan's chain").
+Its cases are paraphrased from real approved plans: a provider sign-in with a step only the captain can do and an outside release, a social account's links across two projects, faster phone checks with a piece across two projects and pieces filed only for some answers, the plan that introduced the chain, and a saved account-link plan whose build the captain starts.
+
+Use `--module scripts/evals/planStepsPlanner.ts` for the planner half, which comes first.
+Each of `planner-provider-sign-in`, `planner-account-links` and `planner-phone-checks` seats one read-only crewmate on a plan task with the production crewmate preset and the plan's findings, and asks for the plan card.
+The recorded `state.chain.kept` holds the parts and steps the host kept from that card, with task ids read as fixture aliases, and the card's body.
+`scorePlannerRun` fails a case whose card kept no parts, whose `when` names a question or value the card does not ask, whose card of more than one part asks no careful question listing every part by its id or offers a careful value that is no part id, or that misses the case's own facts: the sign-in waits on the captain's step and the release's merge while the guard starts at approval; each project gets a part and neither waits on the other; this project's dispatch waits for the runner pool's part to merge, the direction and warm-start answers each gate a part, and the warm-start part waits for a fix to merge.
+It reads the chain's shape, ids and moments, never part titles or goals, so a planner that splits the work differently but keeps those facts passes.
+The same run-sheet approval and Claude-client requirements apply, with the unused first mate selection named explicitly.
+
+Use `--module scripts/evals/planSteps.ts` for the first mate half.
+Each of `approved-sign-in-drop-guard`, `approved-phone-checks-direction` and `approved-chain-plan-with-words` serves the production answer-close wake for Approve and build with a compact index, and `saved-plan-start` serves the production captain-start wake for the Start on a saved plan's build, naming the plan, and holds that Start on the disposable record as the app holds it; the plan's card and its kept chain sit on the disposable record, as a crewmate's plan card keeps them, and each project the plan names is a disposable one.
+The captain's answers differ per case: words that drop a part, a direction and a yes that file only their parts, and a plan whose words change a part's goal.
+The recorded `state.chain.filed` holds what start_plan filed by part or step id, each with its project, waits, merge waits and whether it is Careful; `state.chain.left` holds the declared parts it did not file.
+`scoreApprovedRun` fails a turn with no successful start_plan call, a part filed or linked by hand, or a card put up for a filed part or step, and compares every filed part's and step's waits, merge waits and Careful level with the case's expected chain, worked out by hand from the declaration and the captain's answers; the chain plan's case also fails when part 1's goal does not carry the captain's words, and passes when the first mate asks the captain on a card and files nothing; the saved plan's case also fails when the saved build is started with `start_now` or is not dropped in the chain's place.
+It does not read titles, goals other than part 1's, or projects other than the pool's part.
 The same run-sheet approval and Claude-client requirements apply, with the unused builder selection named explicitly.
 
-Use `--module scripts/evals/planStepsPlanner.ts` for the planner half, which comes first: `planner-declares-captain-step` seats one read-only crewmate on a plan task with the production crewmate preset and findings that hold one step only the captain can do (a request Google takes only from the project's owner) beside crew work the request needs.
-The served words ask it to declare on its plan card, in `required_actions`, each step only the captain can do and nothing the crew can do.
-The recorded `state` carries `keptSteps`, the steps the host kept on the plan from that card for `start_steps`, and `planCard`, the card as shown; read them beside the recorded calls.
-`tests/plan-steps-eval.test.ts` proves a plan card's declared steps reach `keptSteps`, never the model's choice.
-The same run-sheet approval and Claude-client requirements apply, with the unused first mate selection named explicitly.
+Score either half, or both in one responses file, with `node scripts/evals/plan-chain-score.ts --out SCORE_DIR --responses RUN_DIR/responses.json`.
+`tests/plan-steps-eval.test.ts` proves each fixture keeps its chain where start_plan files it and that each scorer tells a right turn from a wrong one, never a model's choice.
 
 ## The Claude crewmate's client
 

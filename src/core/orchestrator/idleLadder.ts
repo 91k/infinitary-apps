@@ -267,6 +267,8 @@ export type IdleLadderHost = {
    * running. Absent = every close is handled.
    */
   closeUnhandled?(taskId: string): boolean;
+  /** Tell the first mate once of each approved plan whose chain was never filed; absent = none is told. */
+  remindUnfiledPlans?(): void;
   completeContainers(): void;
   broadcastCrewCounts(): void;
   /** The host watches the task's checks for it (`./checkWatch.ts`); absent = nothing is watched. */
@@ -1640,6 +1642,7 @@ export class IdleLadder {
       if (waits.some((wait) => this.host.closeUnhandled?.(wait.id))) continue;
       this.host.notifyOp(nothingMergedWake(record, waits), "agent", record.id);
     }
+    this.host.remindUnfiledPlans?.();
     // The ready query (design section 7): everything it lists starts now,
     // in priority order. On-request rows never appear in it.
     for (const record of tasks.graph.listReady()) {

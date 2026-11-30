@@ -15,6 +15,8 @@ import { renderBasisSection } from "../../src/core/orchestrator/intentBrief.ts";
 import { PI_CONTROL_PROFILE } from "../../src/core/pi/session.ts";
 import type { ModelRuntime } from "../../src/core/pi/types.ts";
 import type { ToolOutput } from "../../src/core/session/tools.ts";
+import type { PlanPart } from "../../src/shared/planParts.ts";
+import type { RequiredAction } from "../../src/shared/requiredActions.ts";
 import type {
   ModelSession,
   SessionBinding,
@@ -27,6 +29,7 @@ import { InboxStore } from "../../src/core/storage/inboxStore.ts";
 import { ScheduleStore } from "../../src/core/storage/scheduleStore.ts";
 import { SettingsStore } from "../../src/core/storage/settingsStore.ts";
 import { UsageStore } from "../../src/core/storage/usageStore.ts";
+import { keepPlanSteps } from "../../src/core/tasks/planSteps.ts";
 import { seedTask } from "../../src/core/tasks/seedTask.ts";
 import { TaskService } from "../../src/core/tasks/taskService.ts";
 import { APP_GIT_IDENTITY, git } from "../../src/core/workspace/git.ts";
@@ -115,7 +118,29 @@ export async function approvalHost(
       ? (await repos.setup({ kind: "init", name: "meter" })).repo
     : undefined;
   if (project) aliases[project.id] = "PROJECT";
+  for (const name of test.projects ?? []) {
+    const other = (await repos.setup({ kind: "init", name })).repo;
+    aliases[other.id] = name;
+  }
   const names: Record<string, string> = project ? { ...ids, PROJECT: project.id } : ids;
+  // A plan card's references to tasks, by alias in a fixture or a model's call.
+  const planRefs = (value: unknown): unknown => {
+    const ref = (on: unknown) => (typeof on === "string" ? (names[on] ?? on) : on);
+    const needs = (list: unknown) =>
+      Array.isArray(list)
+        ? list.map((need) => (need && typeof need === "object" ? { ...need, on: ref((need as { on?: unknown }).on) } : need))
+        : list;
+    if (!Array.isArray(value)) return value;
+    return value.map((entry) => {
+      if (!entry || typeof entry !== "object") return entry;
+      const row = entry as Record<string, unknown>;
+      return {
+        ...row,
+        ...(row.needs !== undefined ? { needs: needs(row.needs) } : {}),
+        ...(Array.isArray(row.prerequisites) ? { prerequisites: row.prerequisites.map(ref) } : {}),
+      };
+    });
+  };
   const pendingChoices: {
     cardId: string;
     resolution: NonNullable<ApprovalCase["tasks"][string]["resolution"]>;
@@ -199,13 +224,19 @@ export async function approvalHost(
           ? { requiredActions: task.resolution.offer.requiredActions }
           : {}),
       });
-      // As the crewmate's plan card keeps them (`keepPlanSteps`), before the captain's choice.
-      if (task.resolution.offer.requiredActions)
-        tasks.delivery.declareRequiredActions(ids[alias]!, {
-          cardId,
-          offerId: cards.get(cardId)?.offerId ?? `offer-${cardId}`,
-          actions: task.resolution.offer.requiredActions,
-        });
+      // As the crewmate's plan card keeps them, before the captain's choice.
+      if (task.resolution.offer.requiredActions || task.resolution.offer.planParts)
+        keepPlanSteps(
+          tasks,
+          ids[alias]!,
+          { id: cardId, offerId: cards.get(cardId)?.offerId ?? `offer-${cardId}` },
+          {
+            requiredActions: planRefs(task.resolution.offer.requiredActions ?? []) as RequiredAction[],
+            ...(task.resolution.offer.planParts
+              ? { planParts: planRefs(task.resolution.offer.planParts) as PlanPart[] }
+              : {}),
+          },
+        );
       if (closeThroughHost) pendingChoices.push({ cardId, resolution: task.resolution });
       else cards.resolve(cardId, task.resolution.action, task.resolution.answers);
     }
@@ -486,12 +517,17 @@ export async function approvalHost(
     "files_from",
     "repo_id",
     "related",
+    "waits_on",
   ]);
   const actualArgs = (raw: unknown): Record<string, unknown> =>
     Object.fromEntries(
       Object.entries(raw as Record<string, unknown>).map(([key, value]) => [
         key,
-        refs.has(key)
+        key === "parts" || key === "required_actions"
+          ? planRefs(value)
+          : key === "start_plan" && value && typeof value === "object"
+            ? { ...value, changes: planRefs((value as { changes?: unknown }).changes) }
+            : refs.has(key)
           ? typeof value === "string"
             ? (names[value] ?? value)
             : Array.isArray(value)

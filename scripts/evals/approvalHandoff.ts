@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import type { PlanPart } from "../../src/shared/planParts.ts";
 import type { RequiredAction } from "../../src/shared/requiredActions.ts";
 import type { WorkKind } from "../../src/shared/routingPolicy.ts";
 
@@ -37,7 +38,7 @@ export type EvalTask = {
   blocked_by: string[];
   resolution?: {
     action: string;
-    answers: { name: string; values: string[]; changed: boolean }[];
+    answers: { name: string; values: string[]; changed: boolean; written?: string }[];
     offer: {
       body: string;
       title?: string;
@@ -50,6 +51,8 @@ export type EvalTask = {
       designOnly?: boolean;
       /** A plan card's steps only the captain can do, kept on the plan as its card declares them. */
       requiredActions?: RequiredAction[];
+      /** A plan card's parts, kept beside its steps; a need may name a task by its alias. */
+      planParts?: PlanPart[];
     };
   };
 };
@@ -69,6 +72,8 @@ export type ApprovalCase = {
   taskIndexOnly?: boolean;
   /** Register a disposable project its tasks belong to, as a person's plans do, without commits. */
   project?: boolean;
+  /** More disposable projects by name beside it, for parts filed in another project. */
+  projects?: string[];
   firstmateThread?: { title: string; body: string; reply: string };
   /** Disposable standing directions; never imported from the captain's collection. */
   directions?: { id: string; text: string }[];

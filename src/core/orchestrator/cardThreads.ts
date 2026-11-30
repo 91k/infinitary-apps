@@ -1139,6 +1139,7 @@ export class CardThreads {
     }
     const owned = [
       raw.requiredActions !== undefined && "required_actions",
+      raw.planParts !== undefined && "parts",
       raw.riskDeclaration && "risk",
       raw.presentationRevision !== undefined && "presentation",
       raw.sinceSeen !== undefined && "since_seen",

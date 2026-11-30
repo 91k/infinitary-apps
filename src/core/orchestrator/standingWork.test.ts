@@ -9,7 +9,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { freshDatabase } from "../../../tests/helpers/database";
 import { InboxStore } from "../storage/inboxStore";
-import { startPlanSteps } from "../tasks/planSteps";
+import { startPlan } from "../tasks/planChain";
 import { seedTask } from "../tasks/seedTask";
 import { TaskService } from "../tasks/taskService";
 import { IdleLadder, type IdleLadderHost } from "./idleLadder";
@@ -330,8 +330,20 @@ describe("the standing list", () => {
       ],
     });
     f.tasks.close("gemini-plan", { status: "done", reason: "answered", actor: "captain" });
-    const started = startPlanSteps(f.tasks, "gemini-plan");
-    const step = "steps" in started ? started.steps[0] : undefined;
+    // A plan of steps alone files no part, so its filing is never called.
+    const started = startPlan(
+      {
+        tasks: f.tasks,
+        repos: { get: () => undefined, list: () => [] },
+        file: () => {
+          throw new Error("no part");
+        },
+      },
+      "gemini-plan",
+      { changes: [], answers: [] },
+    );
+    const step =
+      "filed" in started ? started.filed.find((entry) => entry.kind === "step")?.task : undefined;
     if (!step) throw new Error("the plan's step filed no task");
     seedTask(f.tasks, {
       id: "sign-in",

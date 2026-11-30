@@ -1,6 +1,7 @@
 import { inLanguage } from "@shared/i18n/current";
 import { SOURCE_LANGUAGE } from "@shared/i18n/languages";
 import type { LiveValidation } from "@shared/liveValidation";
+import type { PlanPart } from "@shared/planParts";
 import type { CaptainAction } from "@shared/requiredActions";
 import { foldForSearch } from "@shared/searchText";
 import { taskChangeOf } from "@shared/taskFacts";
@@ -123,6 +124,11 @@ export type TaskQueryRow = {
   earlier_attempt?: string;
   policies?: EffectiveTaskPolicies;
   required_action?: CaptainAction;
+  /**
+   * On a by-key read of a plan whose card declared parts, those parts as the
+   * card kept them: start_plan's changes name them by these ids.
+   */
+  plan_parts?: PlanPart[];
   /**
    * On a by-key read, each yes the captain gave that this task's turns are
    * served as already allowed (INF-3170 piece 2): its card, their click's
@@ -524,6 +530,9 @@ function toRow(
         }
       : {}),
     ...(record.delivery?.captainAction ? { required_action: record.delivery.captainAction } : {}),
+    ...(cardBody && record.delivery?.requiredActionOffer?.chain
+      ? { plan_parts: record.delivery.requiredActionOffer.chain.parts }
+      : {}),
     ...(allowed.length > 0
       ? {
           allowed: allowed.map((entry) => ({

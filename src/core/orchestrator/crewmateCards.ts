@@ -67,7 +67,6 @@ import { currentChange } from "../storage/changeProjection";
 import type { CardRefusal, CompletionOffer, TaskRecord } from "../storage/taskRecords";
 import { keptYeses } from "../tasks/alreadyAllowed";
 import { recordValidation as checkValidationTransition } from "../tasks/liveValidation";
-import { keepPlanSteps } from "../tasks/planSteps";
 import { TaskService } from "../tasks/taskService";
 import { followBase } from "./baseFollow";
 import { CardBrowserActions } from "./cardBrowserActions";
@@ -86,6 +85,7 @@ import {
   keptApprovalLine,
 } from "./mergeAuthorization";
 import { type MergeCardWalk, mergeCardAnswer } from "./mergeCardSteps";
+import { checkPlanDeclaration, keepPlanSteps } from "./planStarts";
 import { skipRulesStrip, writeAskStrip } from "./requestStrips";
 import type { MergeBehind } from "./settleCardFacts";
 import type { SettleOwners } from "./settleOwners";
@@ -798,8 +798,7 @@ export class CrewmateCards {
         "shape",
         "required_actions is missing",
       );
-    if (input.requiredActions !== undefined)
-      this.options.tasks.delivery.validateRequiredActions(task.id, input.requiredActions);
+    checkPlanDeclaration(this.options, task.id, this.isAnswerTask(task.id), input);
     // A merge the blocks rule would refuse on the click is refused here
     // instead: only Firstmate can clear the wait, so the card would be a
     // button that cannot work. (Open children stay a click-time decision:
@@ -1052,7 +1051,8 @@ export class CrewmateCards {
         const shownCard = this.host.cards.get(id);
         if (appMerges && shownCard && this.mergeFromCard(task.id, id, declaredMerge))
           this.showMerging(task.id, shownCard);
-      } else keepPlanSteps(this.options.tasks, task.id, this.host.cards.get(id), card);
+      } else
+        keepPlanSteps(this.options.tasks, task.id, this.host.cards.get(id), { ...input, ...card });
       const since =
         ownMerge || sinceSeen
           ? sinceSeenNotice({

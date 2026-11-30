@@ -461,19 +461,45 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
         }
         return cardMutationText(mutation);
       }),
-    startPlanSteps: (input) =>
+    startPlan: (input) =>
       asText(() => {
         const record = resolve(input.task);
         host.asks.attach(record.id, "update_task", undefined, "tie");
-        const started = supervisor.startPlanSteps(record.id);
+        const started = supervisor.startPlan(record.id, {
+          changes: input.changes,
+          ...(input.careful ? { careful: input.careful } : {}),
+        });
         if ("refused" in started)
-          return `${record.key} declared no steps for the captain on a plan card, so nothing was filed.`;
-        tookEffect(record.id, `Started the captain's steps of ${record.key}: ${record.title}`);
-        const lines = started.steps.map(
-          (step) =>
-            `${step.key}: ${step.title} (${TaskService.isClosed(step) ? `closed ${step.status}` : "waiting on the captain"})`,
+          return started.refused === "no-chain"
+            ? `${record.key} declared no parts or steps on a plan card, so nothing was filed; file its pieces with create_task.`
+            : `Nothing was filed. ${started.refused}`;
+        if (!started.again)
+          tookEffect(record.id, `Filed the approved plan ${record.key}: ${record.title}`);
+        const careful = new Set(started.careful);
+        const lines = started.filed.map(({ id, task, kind, waits }) => {
+          const closed = TaskService.isClosed(task) ? `closed ${task.status}` : undefined;
+          const when =
+            closed ??
+            (kind === "step"
+              ? waits.length
+                ? `its card shows when ${waits.join(", ")} ${waits.length > 1 ? "are" : "is"} done`
+                : "its card shows when your turn ends"
+              : waits.length
+                ? `waits for ${waits.join(", ")}`
+                : "starts now");
+          return `${task.key} (${id}): ${task.title} - ${when}${careful.has(id) ? ", Careful" : ""}`;
+        });
+        const left = started.left.map(({ id, why }) => `${id} not filed: ${why}`);
+        const replaced = started.replaced.map(
+          (task) =>
+            `Dropped ${task.key}: ${task.title}, the saved build the captain started; this chain does its work.`,
         );
-        return `The captain's steps of ${record.key}, each its own task with its own card:\n${lines.join("\n")}\nGive each piece that needs a step blocked_by its key; put up no other card for these steps.`;
+        const standing = started.standing.length
+          ? [
+              `Still open on ${record.key}: ${started.standing.map((task) => `${task.key} "${task.title}"`).join(", ")}; drop any this chain replaces with update_task drop.`,
+            ]
+          : [];
+        return `${started.again ? `${record.key} was already filed; nothing new was filed.` : `Filed ${record.key}'s approved plan in one write.`}\n${[...lines, ...left, ...replaced, ...standing].join("\n")}\nFile and link none of these by hand, and put up no card for a step.`;
       }),
     withdrawMerge: (input) =>
       asText(() => {

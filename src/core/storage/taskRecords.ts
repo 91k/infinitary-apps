@@ -1199,6 +1199,34 @@ export class TaskStore {
   }
 
   /**
+   * Closed plans whose plan card declared a chain that start_plan never
+   * filed and whose first mate has not been told so (docs/task-graph.md, "An
+   * approved plan's chain"): what the sweep's one reminder reads. It reads
+   * only rows with a required-action offer, and tests each offer's chain in
+   * SQL, so a closed plan's rows are never composed unless they match.
+   */
+  listUnfiledPlans(): TaskRecord[] {
+    if (!this.delivery.exists())
+      return this.list().filter((record) => {
+        const chain = record.delivery?.requiredActionOffer?.chain;
+        return record.status === "done" && chain && !chain.filed && chain.remindedAt === undefined;
+      });
+    const ids = prepared(
+      this.db,
+      // i18n-exempt: SQL, never shown to a person
+      `SELECT p.task_id FROM task_permissions p JOIN tasks t ON t.id = p.task_id
+       WHERE p.required_action_offer_json IS NOT NULL AND t.status = 'done'
+         AND json_valid(p.required_action_offer_json)
+         AND json_type(p.required_action_offer_json, '$.chain') = 'object'
+         AND json_type(p.required_action_offer_json, '$.chain.filed') IS NULL
+         AND json_type(p.required_action_offer_json, '$.chain.remindedAt') IS NULL`,
+    )
+      .pluck()
+      .all() as string[];
+    return this.getMany(ids);
+  }
+
+  /**
    * The rows, open or closed and oldest first, whose required-action record
    * holds a requirement from this source task or for one of these shared
    * actions: what a merged close's required-action step matches against

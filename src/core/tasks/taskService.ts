@@ -686,6 +686,11 @@ export class TaskService {
     return this.writer.store.listIssueLinked(repoId);
   }
 
+  /** Closed plans whose declared chain was never filed nor reminded of. */
+  listUnfiledPlans(): TaskRecord[] {
+    return this.writer.store.listUnfiledPlans();
+  }
+
   /** The rows holding a requirement from this source task or for one of these shared actions. */
   listWithRequirementFrom(source: string, sharedIds: readonly string[]): TaskRecord[] {
     return this.writer.store.listWithRequirementFrom(source, sharedIds);

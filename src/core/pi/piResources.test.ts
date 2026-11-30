@@ -827,5 +827,7 @@ it("keeps the full authoring and handoff sources word for word", () => {
   // INF-7198 part 1 (the captain's "Approve and build") has the first mate set that task's moment, release or merge.
   // INF-7250 finding 3 (the captain's pick: every step only they can do is its own task) names a plan's steps on its card and starts each as a task at approval;
   // the captain's review answer holds a step until the parts it needs are done, as every planned piece waits on exactly what it needs.
-  expect(hash(HANDOFF)).toBe("0aea26bb8101247b19a9ab9c20c5cc911df242ffff5a1ce74fbf5e4224ae5ac2");
+  // INF-7341 part 1 (the captain's "Approve and build") has one start_plan call file a plan's declared parts and steps, a saved plan's Start approve it as Approve and build would,
+  // and filing by hand only for a plan whose card declared no parts.
+  expect(hash(HANDOFF)).toBe("1ccaa7fb5144f161067ead39d4ed24657b761a9c4bd3e1d88701bfd98adfc38a");
 });

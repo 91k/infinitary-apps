@@ -72,6 +72,8 @@
     "other": "지식 {count}"
   },
   "recordMoreValidation": "실제 검증",
+  "recordMoveKeepsWorking": "그때까지 계속 작업합니다.",
+  "recordMoveMessagesWait": "메시지는 그곳에서 열릴 때까지 대기합니다.",
   "recordOpenKeptEvidence": "보관된 증거 열기",
   "recordPartsClosedFold": {
     "plural": "count",

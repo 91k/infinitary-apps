@@ -2728,6 +2728,8 @@
 "recordMoreComputerChoice" = "le choix de l’ordinateur";
 "recordMoreDelivery" = "livraison";
 "recordMoreValidation" = "validation en direct";
+"recordMoveKeepsWorking" = "D'ici là, elle continue de travailler.";
+"recordMoveMessagesWait" = "Les messages qui lui sont adressés attendent qu'elle soit ouverte là-bas.";
 "recordOpenKeptEvidence" = "Ouvrir la preuve conservée";
 "recordPartsLast" = "En attente de sa dernière partie";
 "recordPartsLastBacklog" = "Sa dernière partie attend que vous appuyiez sur Démarrer";

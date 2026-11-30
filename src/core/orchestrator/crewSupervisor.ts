@@ -462,6 +462,7 @@ export class CrewSupervisor {
       clientJobStart: (taskId) => this.starts.clientJobStart(taskId),
       modelName: (model) => this.turns.modelName(model),
       beingUpdated: (deviceId) => this.updates.isUpdating(deviceId),
+      laneHeld: (taskId) => this.facts.laneHeld(taskId),
       clearSignInCard: (taskId) =>
         this.cards.hostCards.clearAuthDecisionCard(crewSignInCardId(taskId)),
       disposed: () => this.disposed,

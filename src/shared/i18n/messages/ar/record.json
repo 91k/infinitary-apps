@@ -97,6 +97,8 @@
     "other": "المعرفة: {count}"
   },
   "recordMoreValidation": "التحقق المباشر",
+  "recordMoveKeepsWorking": "وتواصل العمل حتى ذلك الحين.",
+  "recordMoveMessagesWait": "تنتظر الرسائل الموجهة إليها حتى تُفتح هناك.",
   "recordOpenKeptEvidence": "فتح الدليل المحفوظ",
   "recordPartsClosedFold": {
     "plural": "count",

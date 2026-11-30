@@ -2728,6 +2728,8 @@
 "recordMoreComputerChoice" = "the computer's choice";
 "recordMoreDelivery" = "delivery";
 "recordMoreValidation" = "live validation";
+"recordMoveKeepsWorking" = "It keeps working until then.";
+"recordMoveMessagesWait" = "Messages to it wait until it is open there.";
 "recordOpenKeptEvidence" = "Open kept evidence";
 "recordPartsLast" = "Waiting for its last part";
 "recordPartsLastBacklog" = "Its last part waits for your Start";

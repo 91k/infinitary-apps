@@ -348,6 +348,13 @@ export const computerMoveViewSchema = z.object({
    */
   leftBehind: z.string().optional(),
   toId: z.string().optional(),
+  /**
+   * What happens to messages to the task now: `wait` while the move holds
+   * its lane, from its work crossing until it is open there; `reach` while
+   * it waits on a computer in reach and keeps working. Absent when neither
+   * holds, such as a move off a computer out of reach.
+   */
+  messages: z.enum(["wait", "reach"]).optional(),
 });
 export type ComputerMoveView = z.infer<typeof computerMoveViewSchema>;
 

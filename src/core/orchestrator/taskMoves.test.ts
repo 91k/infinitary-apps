@@ -239,7 +239,13 @@ describe("a started task's move", () => {
       text: `${handle(onAway)} stays on Spare MacBook Pro: ${moveOutOfReach("Spare MacBook Pro")} ${HERE.This} holds none of its commits, so nothing could continue elsewhere. Wait for Spare MacBook Pro to be back, or drop the task.`,
     });
     expect(h.supervisor.moves.computerMoveFacts(h.tasks.get("waiting") as TaskRecord)).toEqual({
-      computerMove: { from: HERE.this, to: "Studio Mac mini", state: "waiting", waitingFor: [] },
+      computerMove: {
+        from: HERE.this,
+        to: "Studio Mac mini",
+        state: "waiting",
+        waitingFor: [],
+        messages: "reach",
+      },
     });
     expect(h.supervisor.moves.computerMoveFacts(onOld)).toEqual({});
     expect(h.supervisor.moves.computerMoveFacts(onAway)).toEqual({});
@@ -320,6 +326,7 @@ describe("a started task's move", () => {
         state: "moving",
         waitingFor: [],
         problem: "the disk is full",
+        messages: "wait",
       },
     });
     h.tasks.placement.setComputerMove("t1", move({ phase: "waiting" }), {

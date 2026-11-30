@@ -1119,8 +1119,15 @@ export class CrewTurns {
       // waits once the task reopens on its new provider (INF-849).
       void this.core.moves.runMove(task.id, move);
     } else if (this.core.options.tasks.get(task.id)?.shape?.computer_move?.phase === "waiting") {
-      // The safe pause a move to another computer waited for.
-      void this.core.moves.runComputerMove(task.id);
+      // The safe pause a move to another computer waited for. The move
+      // looks first, so no waiting message beats it to this boundary; one
+      // that cannot go yet, such as one waiting for the review its builder
+      // is answering, leaves the next turn to start here (INF-7437).
+      // Delivery waits for the look's answer, so a look that awaits
+      // anything before it claims the pause never loses that race.
+      void this.core.moves.runComputerMove(task.id, () =>
+        this.deliverPendingToTask(task, { announce: true }),
+      );
     } else {
       this.deliverPendingToTask(task, { announce: true });
     }

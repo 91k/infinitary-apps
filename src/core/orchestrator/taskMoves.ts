@@ -172,6 +172,8 @@ export type TaskMovesHost = {
   /** A model by its Settings name. */
   modelName(model: { provider: string; id: string }): string;
   beingUpdated(deviceId: string): boolean;
+  /** Something holds the task's lane now (`CrewFacts.laneHeld`), so it takes no new turn. */
+  laneHeld(taskId: string): boolean;
   clearSignInCard(taskId: string): void;
   /** The app is quitting: no move starts now. */
   disposed(): boolean;
@@ -236,6 +238,8 @@ export class TaskMoves {
       modelName: (model) => host.modelName(model),
       beingUpdated: (id) => host.beingUpdated(id),
       waitsOnAwaySource: (record) => this.waitsOnAwaySource(record),
+      isCrossing: (id) => this.computerMoving.has(id),
+      laneHeld: (id) => host.laneHeld(id),
     });
   }
 
@@ -1062,8 +1066,9 @@ export class TaskMoves {
    * Move a started task to another computer (docs/helper.md, "Moving a
    * started task"): the record's Move to a computer, or move_task. It keeps
    * its key, branch, working copy, files and record. It moves at a safe
-   * pause - its crewmate's turn over and nothing it started still running -
-   * and no new turn starts meanwhile. A refusal is text and changes nothing.
+   * pause - its crewmate's turn over and nothing it started still running.
+   * Its crewmate keeps working until then; the lane is held only once the
+   * work starts crossing (`moveHoldsLane`). A refusal is text and changes nothing.
    */
   async requestComputerMove(
     taskId: string,
@@ -1155,7 +1160,7 @@ export class TaskMoves {
     return {
       ok: true,
       text: waiting.length
-        ? `Asked to move ${handle} to ${toName}; it has not moved yet and moves once ${waiting.join(" and ")}. No new turn starts meanwhile.`
+        ? `Asked to move ${handle} to ${toName}; it has not moved yet and moves once ${waiting.join(" and ")}. Messages to it wait from when its work starts crossing until it is open on ${toName}.`
         : away
           ? `Asked to move ${handle} to ${toName} from commit ${away.head.slice(0, 7)}, which ${HERE.this} holds; it has not moved yet, keeps its key, cards and branch, and leaves what only ${fromName} holds there.`
           : `Asked to move ${handle} to ${toName}; it has not moved yet, and keeps its key, branch, working copy and files.`,
@@ -1384,15 +1389,20 @@ export class TaskMoves {
    * brief and where the earlier conversation is, and the old working copy
    * goes. A failure before that commit leaves the task where it was.
    */
-  runComputerMove(taskId: string): Promise<void> {
-    return this.trackComputerMove(this.runComputerMoveOperation(taskId));
+  runComputerMove(taskId: string, stays?: () => void): Promise<void> {
+    return this.trackComputerMove(
+      this.runComputerMoveOperation(taskId).then((started) => {
+        if (!started) stays?.();
+      }),
+    );
   }
 
-  private async runComputerMoveOperation(taskId: string): Promise<void> {
-    if (this.computerMoving.has(taskId) || this.host.disposed()) return;
+  /** Resolves true once the move started carrying the work, false when it stays put for now. */
+  private async runComputerMoveOperation(taskId: string): Promise<boolean> {
+    if (this.computerMoving.has(taskId) || this.host.disposed()) return false;
     const record = this.options.tasks.get(taskId);
     let move = record?.shape?.computer_move;
-    if (!record || move?.phase !== "waiting") return;
+    if (!record || move?.phase !== "waiting") return false;
     if (move.away && !this.eligibility.isAway(move.from, taskId)) {
       const { away: _back, ...whole } = move;
       move = whole;
@@ -1404,12 +1414,12 @@ export class TaskMoves {
     const away = move.away;
     if ((await this.sourceSilent(move, taskId)) || this.eligibility.pauseBlockers(taskId).length) {
       this.host.broadcastCrewCounts();
-      return;
+      return false;
     }
     // The ask above waited: a move another call started or changed meanwhile is that call's.
     const fresh = this.options.tasks.get(taskId)?.shape?.computer_move;
-    if (fresh?.phase !== "waiting" || fresh.at !== move.at) return;
-    if (this.computerMoving.has(taskId) || this.host.disposed()) return;
+    if (fresh?.phase !== "waiting" || fresh.at !== move.at) return false;
+    if (this.computerMoving.has(taskId) || this.host.disposed()) return false;
     this.sourceAsked.delete(taskId);
     this.computerMoving.add(taskId);
     const machines = this.options.machines;
@@ -1438,7 +1448,7 @@ export class TaskMoves {
             problem: `the working copy it left on ${this.computerName(move.to)} could not be removed first: ${errorText(caught)}`,
           });
           this.host.broadcastCrewCounts();
-          return;
+          return true;
         }
       }
       this.options.tasks.placement.setComputerMove(taskId, {
@@ -1488,7 +1498,7 @@ export class TaskMoves {
         });
         this.packFailedThere.add(taskId);
         this.host.broadcastCrewCounts();
-        return;
+        return true;
       }
       const toName = this.computerName(move.to);
       let cwd: string;
@@ -1582,6 +1592,7 @@ export class TaskMoves {
       this.host.deliverLane(taskId);
       await this.retireMovedSource(taskId);
     }
+    return true;
   }
 
   /**

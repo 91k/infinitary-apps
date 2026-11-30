@@ -2728,6 +2728,8 @@
 "recordMoreComputerChoice" = "컴퓨터 선택";
 "recordMoreDelivery" = "전달 방식";
 "recordMoreValidation" = "실제 검증";
+"recordMoveKeepsWorking" = "그때까지 계속 작업합니다.";
+"recordMoveMessagesWait" = "메시지는 그곳에서 열릴 때까지 대기합니다.";
 "recordOpenKeptEvidence" = "보관된 증거 열기";
 "recordPartsLast" = "마지막 부분을 기다리는 중";
 "recordPartsLastBacklog" = "마지막 부분이 시작을 기다려요";

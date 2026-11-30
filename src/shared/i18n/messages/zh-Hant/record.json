@@ -72,6 +72,8 @@
     "other": "知識 {count}"
   },
   "recordMoreValidation": "實際驗證",
+  "recordMoveKeepsWorking": "在此之前，它會繼續工作。",
+  "recordMoveMessagesWait": "傳給它的訊息會等到它在那裡開啟後再送達。",
   "recordOpenKeptEvidence": "開啟保存的證據",
   "recordPartsClosedFold": {
     "plural": "count",

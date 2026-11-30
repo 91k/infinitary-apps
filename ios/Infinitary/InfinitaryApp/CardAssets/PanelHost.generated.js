@@ -56936,6 +56936,60 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `live validation`;
   }
+  function recordMoveKeepsWorking() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `وتواصل العمل حتى ذلك الحين.`;
+      case "de":
+        return `Bis dahin arbeitet sie weiter.`;
+      case "es":
+        return `Hasta entonces sigue trabajando.`;
+      case "fr":
+        return `D'ici là, elle continue de travailler.`;
+      case "ja":
+        return `それまでは作業を続けます。`;
+      case "ko":
+        return `그때까지 계속 작업합니다.`;
+      case "pt-BR":
+        return `Até lá, ela continua trabalhando.`;
+      case "zh-Hans":
+        return `在此之前，它会继续工作。`;
+      case "zh-Hant":
+        return `在此之前，它會繼續工作。`;
+      case "en-XA":
+        return `[Îţ ķééþš ŵöŕķîñĝ ûñţîļ ţĥéñ. ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮It keeps working until then.‬`;
+    }
+    return `It keeps working until then.`;
+  }
+  function recordMoveMessagesWait() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تنتظر الرسائل الموجهة إليها حتى تُفتح هناك.`;
+      case "de":
+        return `Nachrichten an sie warten, bis sie dort geöffnet ist.`;
+      case "es":
+        return `Los mensajes para ella esperan hasta que esté abierta allí.`;
+      case "fr":
+        return `Les messages qui lui sont adressés attendent qu'elle soit ouverte là-bas.`;
+      case "ja":
+        return `メッセージは移動先で開かれるまで待機します。`;
+      case "ko":
+        return `메시지는 그곳에서 열릴 때까지 대기합니다.`;
+      case "pt-BR":
+        return `As mensagens para ela esperam até que ela esteja aberta lá.`;
+      case "zh-Hans":
+        return `发给它的消息会等到它在那里打开后再送达。`;
+      case "zh-Hant":
+        return `傳給它的訊息會等到它在那裡開啟後再送達。`;
+      case "en-XA":
+        return `[Ṁéššáĝéš ţö îţ ŵáîţ ûñţîļ îţ îš öþéñ ţĥéŕé. ~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Messages to it wait until it is open there.‬`;
+    }
+    return `Messages to it wait until it is open there.`;
+  }
   function recordOpenKeptEvidence() {
     switch (currentLanguage()) {
       case "ar":
@@ -124681,6 +124735,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     recordMoreDelivery,
     recordMoreKnowledge,
     recordMoreValidation,
+    recordMoveKeepsWorking,
+    recordMoveMessagesWait,
     recordOpenKeptEvidence,
     recordPartsClosedFold,
     recordPartsCountBacklog,
@@ -128636,6 +128692,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "recordMoreDelivery": [],
     "recordMoreKnowledge": ["count"],
     "recordMoreValidation": [],
+    "recordMoveKeepsWorking": [],
+    "recordMoveMessagesWait": [],
     "recordOpenKeptEvidence": [],
     "recordPartsClosedFold": ["count"],
     "recordPartsCountBacklog": ["count"],
@@ -144700,7 +144758,14 @@ ${FRAME_KEYBOARD_SCRIPT}
      * by device id or `this-mac` for that move. Absent otherwise.
      */
     leftBehind: string().optional(),
-    toId: string().optional()
+    toId: string().optional(),
+    /**
+     * What happens to messages to the task now: `wait` while the move holds
+     * its lane, from its work crossing until it is open there; `reach` while
+     * it waits on a computer in reach and keeps working. Absent when neither
+     * holds, such as a move off a computer out of reach.
+     */
+    messages: _enum(["wait", "reach"]).optional()
   });
   const moveDestinationSchema = object({
     /** A computer that runs work by its device id, or `this-mac`. */

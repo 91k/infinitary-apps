@@ -82,6 +82,8 @@
     "other": "conocimiento: {count}"
   },
   "recordMoreValidation": "validación en vivo",
+  "recordMoveKeepsWorking": "Hasta entonces sigue trabajando.",
+  "recordMoveMessagesWait": "Los mensajes para ella esperan hasta que esté abierta allí.",
   "recordOpenKeptEvidence": "Abrir la evidencia guardada",
   "recordPartsClosedFold": {
     "plural": "count",

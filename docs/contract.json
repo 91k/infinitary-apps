@@ -52007,6 +52007,13 @@
                     },
                     "toId": {
                       "type": "string"
+                    },
+                    "messages": {
+                      "type": "string",
+                      "enum": [
+                        "wait",
+                        "reach"
+                      ]
                     }
                   },
                   "required": [
@@ -53891,6 +53898,13 @@
               },
               "toId": {
                 "type": "string"
+              },
+              "messages": {
+                "type": "string",
+                "enum": [
+                  "wait",
+                  "reach"
+                ]
               }
             },
             "required": [
@@ -55691,6 +55705,13 @@
                     },
                     "toId": {
                       "type": "string"
+                    },
+                    "messages": {
+                      "type": "string",
+                      "enum": [
+                        "wait",
+                        "reach"
+                      ]
                     }
                   },
                   "required": [
@@ -60922,6 +60943,13 @@
                 },
                 "toId": {
                   "type": "string"
+                },
+                "messages": {
+                  "type": "string",
+                  "enum": [
+                    "wait",
+                    "reach"
+                  ]
                 }
               },
               "required": [
@@ -62720,6 +62748,13 @@
                 },
                 "toId": {
                   "type": "string"
+                },
+                "messages": {
+                  "type": "string",
+                  "enum": [
+                    "wait",
+                    "reach"
+                  ]
                 }
               },
               "required": [
@@ -109083,6 +109118,13 @@
                     },
                     "toId": {
                       "type": "string"
+                    },
+                    "messages": {
+                      "type": "string",
+                      "enum": [
+                        "wait",
+                        "reach"
+                      ]
                     }
                   },
                   "required": [
@@ -110930,6 +110972,13 @@
                     },
                     "toId": {
                       "type": "string"
+                    },
+                    "messages": {
+                      "type": "string",
+                      "enum": [
+                        "wait",
+                        "reach"
+                      ]
                     }
                   },
                   "required": [

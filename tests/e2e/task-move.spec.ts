@@ -368,6 +368,7 @@ test("a move waits for the crewmate's turn, the record says what it waits for, a
       to: MINI,
       state: "waiting",
       waitingFor: ["its crewmate's current turn ends"],
+      messages: "reach",
     }),
   );
   const cancel = page.locator("[data-record-move-cancel]");

@@ -72,6 +72,8 @@
     "other": "ナレッジ{count}件"
   },
   "recordMoreValidation": "実地検証",
+  "recordMoveKeepsWorking": "それまでは作業を続けます。",
+  "recordMoveMessagesWait": "メッセージは移動先で開かれるまで待機します。",
   "recordOpenKeptEvidence": "保存された証拠を開く",
   "recordPartsClosedFold": {
     "plural": "count",

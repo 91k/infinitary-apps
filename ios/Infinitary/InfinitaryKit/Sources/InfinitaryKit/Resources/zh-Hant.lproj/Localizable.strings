@@ -2728,6 +2728,8 @@
 "recordMoreComputerChoice" = "電腦的選擇";
 "recordMoreDelivery" = "交付方式";
 "recordMoreValidation" = "實際驗證";
+"recordMoveKeepsWorking" = "在此之前，它會繼續工作。";
+"recordMoveMessagesWait" = "傳給它的訊息會等到它在那裡開啟後再送達。";
 "recordOpenKeptEvidence" = "開啟保存的證據";
 "recordPartsLast" = "正在等待它的最後一個部分";
 "recordPartsLastBacklog" = "它的最後一個部分在等你按下「開始」";

@@ -1864,6 +1864,8 @@
   {"said":{"m":"recordMoreKnowledge","a":{"count":2}},"words":"knowledge 2"},
   {"said":{"m":"recordMoreKnowledge","a":{"count":1234}},"words":"knowledge 1,234"},
   {"said":{"m":"recordMoreValidation"},"words":"live validation"},
+  {"said":{"m":"recordMoveKeepsWorking"},"words":"It keeps working until then."},
+  {"said":{"m":"recordMoveMessagesWait"},"words":"Messages to it wait until it is open there."},
   {"said":{"m":"recordOpenKeptEvidence"},"words":"Open kept evidence"},
   {"said":{"m":"recordPartsClosedFold","a":{"count":0}},"words":"0 closed parts"},
   {"said":{"m":"recordPartsClosedFold","a":{"count":1}},"words":"1 closed part"},

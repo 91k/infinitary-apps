@@ -2728,6 +2728,8 @@
 "recordMoreComputerChoice" = "コンピューターの選択";
 "recordMoreDelivery" = "届け方";
 "recordMoreValidation" = "実地検証";
+"recordMoveKeepsWorking" = "それまでは作業を続けます。";
+"recordMoveMessagesWait" = "メッセージは移動先で開かれるまで待機します。";
 "recordOpenKeptEvidence" = "保存された証拠を開く";
 "recordPartsLast" = "最後のパートを待っています";
 "recordPartsLastBacklog" = "最後のパートがあなたの「開始」を待っています";

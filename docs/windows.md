@@ -91,7 +91,7 @@ A Windows PC that keeps a copy offers Take over while the home is out of reach, 
 `windows.yml` has two jobs, and a third on request ("The update check" below).
 `build` runs on GitHub's hosted `windows-2025`: the unsigned installer reads no secret, and a public project's hosted minutes cost nothing, so the PC's cores stay for the fresh Windows 11 check.
 Setting `vars.WINDOWS_RUNNER` to a place of the project's own, a fresh standard account on the PC removed when the job ends, pins the build back there; `hosted` always takes the hosted machine.
-It installs, builds and packages the installer, and keeps it on the run with its `SHA256SUMS` as the `windows-installer` artifact, and hands its line of `SHA256SUMS` to a calling workflow as the `sums` output; only a release's upload job publishes it.
+It installs, builds and packages the installer, and keeps it on the run with its `SHA256SUMS` as the `windows-installer` artifact (a request keeps it as `windows-installer-<key>`, "Named journeys" below), and hands its line of `SHA256SUMS` to a calling workflow as the `sums` output; only a release's upload job publishes it.
 Both jobs first unpack Git for Windows' portable build, pinned by its SHA-256, and put it first on their own steps' search path, so the job's bash, git and curl are that release's: the places' own Git 2.45.2 has a curl that refuses a plain download (exit 43), and the fresh machine has no Git.
 Each job's checkout then waits while GitHub refuses the job's token and checks out once more, as every checkout a release reaches does (`docs/testing.md`, "GitHub refusing a job's token"); the wait runs in that Git Bash, in the PowerShell job too.
 The project's composite actions are bash, which that Git Bash runs; the pnpm action writes a `.cmd` shim beside each sh one on Windows, so PowerShell steps find `pnpm` too.
@@ -164,6 +164,21 @@ An unreadable change runs the check.
 It also runs on request (`workflow_dispatch`).
 An outside contributor's pull request that reaches Windows-relevant files builds the installer on GitHub's hosted `windows-2025` instead and skips this check, which waits for the next alpha's release check (`contributors.yml`; `docs/public-ci.md`, "Outside contributors").
 
+### Named journeys
+
+A request may name the journeys it runs (`journeys`): the file names under `tests/windows` without `.spec.ts`, such as `installed-windows`, separated by spaces or commas.
+An empty `journeys` runs every journey the check job runs, as a batch and a release always do, since neither passes it; the update check's journey runs in its own job and is not one of them.
+`build` reads the names first (`scripts/windows-journeys.ts`), and a name that is no journey fails the run before anything is built.
+`check` then runs only the named journeys' steps; `tests/windows-journeys.test.ts` holds every journey file to a step guarded that way.
+A request naming the card overlay's journey without the installer's has no Git for Windows from that journey, so the job closes the window the install opened and unpacks its own pinned portable Git into `%LOCALAPPDATA%\Programs\Git`, where the app's offer installs it, before installing the app again.
+Such a run is a diagnostic, never a change's proof: the batch's own run of the whole check is.
+
+A request keeps its installer in an artifact named `windows-installer-<key>` for a day, the key read as for the update check's test versions ("Reusing the test versions" below) from the desktop app's build list, `electron-builder.win.yml`, the composite actions the build job uses and the build job's own text.
+A request naming its journeys first looks for an earlier request's installer under the same key: one kept three hours more, from a run of this project's own `windows.yml` that someone with write access asked for.
+When one is kept, `build` installs and builds nothing: it downloads that installer, checks it against its own `SHA256SUMS` and hands that line on as `sums`, and each `check` round installs that run's artifact.
+A loop of rounds that changes only a journey, the check job or the docs then spends its time on the clean machine's set-up, the install and the named journeys.
+A lookup that fails builds, and a reused installer reports the earlier commit it was built from as its source.
+
 ## Published on every release
 
 A release's installer packages the release notes job's verified catalog and its hero pictures, never the development placeholder `pnpm build` leaves, and `build` runs `verify-package` on the packaged catalog before it keeps the installer (`docs/release-notes.md`), so the installed app's update note lists what changed.
@@ -211,6 +226,8 @@ When it ends it takes back the certificate and puts `NODE_USE_SYSTEM_CA` back as
 Its pictures and readings go to the `windows-update-evidence-<channel>` artifact, with `-round-N` after it when the run has more than one round.
 
 ### Reusing the test versions
+
+A request naming its journeys reuses the check's installer the same way ("Named journeys" above).
 
 A loop of update checks that changes only the journey or the update job would otherwise build the same four installers again each run, which is most of the run's time on the PC's Windows.
 So `build` first reads the key of everything the installers are made from (`scripts/windows-update-builds.ts`): each file on the desktop app's build list (`scripts/desktop-build.ts`), `electron-builder.win.yml`, the test versions' release source (`scripts/windows-update-source.ts`, `tests/windows/updateVersions.ts`), the composite actions the build job uses, and the build job's own text in `windows.yml`.

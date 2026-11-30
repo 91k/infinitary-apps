@@ -57,7 +57,9 @@ describe("budgeted pull-request journey workflow (INF-658)", () => {
       ).map((group) => ({ lane: group.lane, shard: group.shard, groups: group.groups }));
     const of = (lane: string, count: number) =>
       Array.from({ length: count }, (_, at) => ({ lane, shard: at + 1, groups: count }));
-    expect(groups("full")).toEqual([...of("parallel", 6), ...of("desktop", 3)]);
+    // INF-7512's fix 3 (captain's pick): the serial groups, the longest, are
+    // listed first, so they start before the shorter parallel ones.
+    expect(groups("full")).toEqual([...of("desktop", 3), ...of("parallel", 6)]);
     expect(groups("alone")).toEqual(of("alone", 4));
     expect(groups("affected", "desktop")).toEqual(of("desktop", 1));
     // A release's stable promotion reads every Linux journeys job by name,

@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "long-linux-journeys-first",
+      "reason": "CI only: the full Linux journey suite lists its three serial groups before the six parallel ones so the longest jobs start first; no app behavior changes."
+    }
+  ]
+}

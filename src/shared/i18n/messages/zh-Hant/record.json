@@ -157,5 +157,6 @@
   "recordValidationEvidence": "證據",
   "recordValidationResult": "結果",
   "recordValidationScenario": "情境",
-  "recordValidationSupplementary": "{action}（補充）"
+  "recordValidationSupplementary": "{action}（補充）",
+  "recordWaitingDelivery": "等待送達：{words}"
 }

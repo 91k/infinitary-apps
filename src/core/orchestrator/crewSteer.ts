@@ -547,6 +547,7 @@ export class CrewSteer {
     if (task?.session && !task.turn.closing) {
       if (task.turn.busy && !task.turn.running) {
         const id = enqueue();
+        task.queuedSteers.push({ inboxId: id, since: this.core.now() });
         this.recordSteer(taskId, message, source, "queued-next-turn", id);
         return "queued-next-turn";
       }
@@ -561,6 +562,7 @@ export class CrewSteer {
         }
         if (reviewBuilder || task.session.controlProfile.steer === "followup-queue") {
           const queued = enqueue();
+          task.queuedSteers.push({ inboxId: queued, since: this.core.now() });
           this.recordSteer(taskId, message, source, "queued-next-turn", queued);
           return "queued-next-turn";
         }

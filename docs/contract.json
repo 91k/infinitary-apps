@@ -59971,6 +59971,10 @@
                     "queued": {
                       "type": "boolean"
                     },
+                    "undelivered": {
+                      "type": "boolean",
+                      "const": true
+                    },
                     "via": {
                       "type": "string",
                       "enum": [

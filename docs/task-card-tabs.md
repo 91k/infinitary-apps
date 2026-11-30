@@ -79,7 +79,7 @@ The transcript's lines (`CrewLine`, `src/shared/crewTranscript.ts`):
 - What an edit or a write changed, drawn from the call's own arguments (`diffOf`): each replacement as the lines it took out and put in, with up to two lines it kept on either side, and a new file as its lines, bounded at 80 lines and the rest counted.
 - A picture a call's result holds - the browser's photograph of a page, a picture the crewmate read - shown small under the call, larger on a press; the transcript names it by ref and its bytes are read only when it shows (`inf:tasks:crewmate:picture`).
 - Each line it was sent, by who sent it, told apart by the record's own `steered` events, whose text is the steer's whole text: the captain's own words alone (`SteerEventData.words`), the first mate's line, or one line from the app for a wake no steer names.
-  A line the captain sent that the crewmate's session does not hold yet reads `queued` at the end, until a prompt carrying it reaches the crewmate; a closed task's never does.
+  A line the captain sent that the crewmate's session does not hold yet reads `queued` at the end, until a prompt carrying it reaches the crewmate; a closed task's never does, except one kept for a later turn that no prompt carried before the close, which reads never delivered (`undelivered`).
 - Where a turn was stopped and who stopped it, from the record's `interrupted` events, a compacted conversation, and a turn the model could not finish.
 
 It never shows the crewmate's thinking, a system prompt, sign-ins, usage or token counts, nor the client's own notices (a background command finishing, `[Request interrupted by user]`); every string is redacted as an Observe line is (`redactObserveText`).

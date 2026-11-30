@@ -254,6 +254,23 @@ export type TaskRuntime = {
    */
   unreadSteers: UnreadSteer[];
   /**
+   * Guidance kept on the lane for the turn after this one, by its lane row
+   * and when it was sent, oldest first: what a review's running turn, or a
+   * session that takes guidance only between turns, cannot read until it
+   * ends. A row leaves once a turn delivers it.
+   */
+  queuedSteers: QueuedSteer[];
+  /**
+   * When the turn's newest model request began, while no tool call of it is
+   * open: a quiet turn with no open call waits on the model's reply.
+   */
+  requestSince?: number;
+  /**
+   * The turns in a row an interrupt ended after their quiet check, until
+   * the crewmate is at work again: the next quiet wake names them.
+   */
+  quietStops?: number;
+  /**
    * The standing directions this conversation holds (`crewDirections.ts`,
    * INF-2599): a turn sends them again only when it does not hold the
    * current set. Kept in memory, so a restart of this app sends them once.
@@ -297,6 +314,8 @@ export type TaskRuntime = {
 
 /** A steer handed into a running turn, by its words' digest and when it was handed over. */
 export type UnreadSteer = { sha: string; since: number; woken?: true };
+
+export type QueuedSteer = { inboxId: number; since: number; woken?: true };
 
 export type RelayWoken = {
   request: string;

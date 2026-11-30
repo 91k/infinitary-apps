@@ -121,6 +121,8 @@ export const crewLineSchema = z.discriminatedUnion("kind", [
     from: crewSenderSchema,
     text: z.string(),
     queued: z.boolean(),
+    /** A queued line the task closed before any turn took it: it never reached the crewmate. */
+    undelivered: z.literal(true).optional(),
     /** How the captain sent it: typed here, or replied under a card. */
     via: z.enum(["crewmate-tab", "thread", "other"]).optional(),
   }),
@@ -203,6 +205,10 @@ export const CREWMATE_WORDS = {
   /** A typed line the crewmate's session does not hold yet. */
   get queued() {
     return m.crewmateQueued();
+  },
+  /** A typed line the task closed before its crewmate's session took it. */
+  get undelivered() {
+    return m.crewmateUndelivered();
   },
   /** The status line's words for each state. */
   get working() {

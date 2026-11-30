@@ -262,8 +262,12 @@ function SentLine({
           </>
         )}
         {line.queued && (
-          <span className="fm-crew-queued" data-crew-queued-word="">
-            {WORDS.queued}
+          <span
+            className="fm-crew-queued"
+            data-crew-queued-word=""
+            data-crew-undelivered={line.undelivered ? "" : undefined}
+          >
+            {line.undelivered ? WORDS.undelivered : WORDS.queued}
           </span>
         )}
       </span>

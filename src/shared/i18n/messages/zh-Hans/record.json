@@ -157,5 +157,6 @@
   "recordValidationEvidence": "证据",
   "recordValidationResult": "结果",
   "recordValidationScenario": "场景",
-  "recordValidationSupplementary": "{action}（补充）"
+  "recordValidationSupplementary": "{action}（补充）",
+  "recordWaitingDelivery": "等待送达：{words}"
 }

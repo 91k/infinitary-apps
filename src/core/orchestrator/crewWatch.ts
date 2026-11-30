@@ -452,8 +452,9 @@ export class CrewWatch {
       }
       if (!task.turn.running) return;
       // Streaming: a due row here is a failed native steer past its grace.
-      // A followup-queue backend's rows simply wait for the turn to end.
-      if (task.session.controlProfile.steer !== "native") return;
+      // A followup-queue backend's rows, and a review's, wait for the turn
+      // to end (docs/delivery-rigor.md).
+      if (!this.takesSteersMidTurn(task)) return;
       const pictures = this.core.facts.rowPictures(taskId, due);
       if (pictures.blocked) return;
       const ids = this.core.turns.deliverRows(taskId, due);
@@ -465,6 +466,7 @@ export class CrewWatch {
           ids,
           pictures.images,
         );
+        this.core.turns.noteKeptGuidance(taskId, ids);
       } catch (caught) {
         // A conversation that did not open there again: they go back unspent.
         if (caught instanceof NotOpenThere) this.core.options.inbox.reparkUndelivered(ids);
@@ -700,6 +702,29 @@ export class CrewWatch {
       if (at >= 0) calls.splice(at, 1);
     }
     if (answered.length > 0 && calls.length === 0) return;
+    // Guidance kept for the next turn cannot reach this one, which has gone
+    // quiet: the first check that finds it says so once. Until this quiet
+    // stretch's own quiet wake has gone, that wake names it instead
+    // (`quietAlerts`), so one situation wakes the first mate once.
+    for (const steer of task.queuedSteers) {
+      if (steer.woken || task.quietLevel < 2) continue;
+      steer.woken = true;
+      this.core.routeCrewEvent(
+        task.id,
+        {
+          once: `steer-queued:${task.id}:${steer.inboxId}`,
+          facts: {
+            kind: "steer-queued",
+            task: { id: task.id, title: task.title },
+            crewmate: task.crewmate,
+            since: steer.since,
+            minutes: Math.round((now - task.lastEventAt) / 60_000),
+            ...(this.isReview(task) ? { review: true } : {}),
+          },
+        },
+        "agent",
+      );
+    }
     for (const steer of unread) {
       if (!before.has(steer) || steer.woken) continue;
       steer.woken = true;
@@ -720,6 +745,16 @@ export class CrewWatch {
     }
   }
 
+  /** A review task: guidance to its running turn waits for the next one (docs/delivery-rigor.md). */
+  private isReview(task: TaskRuntime): boolean {
+    return this.core.reviewBuilderOf(this.core.options.tasks.get(task.id)) !== undefined;
+  }
+
+  /** Whether a steer reaches the running turn, as `CrewSteer.steerCrewmate` decides it. */
+  private takesSteersMidTurn(task: TaskRuntime): boolean {
+    return !this.isReview(task) && task.session?.controlProfile.steer !== "followup-queue";
+  }
+
   /** What a turn has open now, oldest first, for a wake (INF-2603). */
   private openCallFacts(task: TaskRuntime): OpenCallFact[] {
     return [...task.openCalls.values()]
@@ -738,15 +773,25 @@ export class CrewWatch {
     if (!task?.waitNamed || !task.turn.busy) return undefined;
     const calls = this.openCallFacts(task);
     const steers = task.unreadSteers.length;
-    if (calls.length === 0 && steers === 0) return undefined;
+    const request = calls.length === 0 ? task.requestSince : undefined;
+    const queued = task.queuedSteers;
+    if (calls.length === 0 && steers === 0 && request === undefined && queued.length === 0)
+      return undefined;
     const now = this.core.now();
+    const age = (since: number) => formatDurationShort(Math.max(0, now - since));
     const parts = [
-      ...calls.map(
-        (call) => `inside ${call.tool} ${formatDurationShort(Math.max(0, now - call.since))}`,
-      ),
+      ...calls.map((call) => `inside ${call.tool} ${age(call.since)}`),
       ...(steers > 0
         ? [
-            `${steers} steer${steers === 1 ? "" : "s"} unread ${formatDurationShort(Math.max(0, now - (task.unreadSteers[0]?.since ?? now)))}`,
+            `${steers} steer${steers === 1 ? "" : "s"} unread ${age(task.unreadSteers[0]?.since ?? now)}`,
+          ]
+        : []),
+      // i18n-exempt: crew_status's waiting, served to the first mate
+      ...(request !== undefined ? [`model request open ${age(request)}`] : []),
+      ...(queued.length > 0
+        ? [
+            // i18n-exempt: crew_status's waiting, served to the first mate
+            `${queued.length} message${queued.length === 1 ? "" : "s"} queued for its next turn ${age(queued[0]?.since ?? now)}`,
           ]
         : []),
     ];
@@ -804,6 +849,9 @@ export class CrewWatch {
       task.quietLevel = 2;
       const calls = this.openCallFacts(task);
       const unread = task.unreadSteers;
+      const queued = task.queuedSteers;
+      for (const steer of queued) steer.woken = true;
+      const request = calls.length === 0 ? task.requestSince : undefined;
       const waits = [
         ...calls.map(
           (call) => `inside ${call.tool} for ${formatDurationShort(Math.max(0, now - call.since))}`,
@@ -829,6 +877,12 @@ export class CrewWatch {
             ...(unread.length > 0
               ? { steers: { count: unread.length, since: unread[0]?.since ?? now } }
               : {}),
+            ...(request !== undefined ? { request } : {}),
+            ...(queued.length > 0
+              ? { queued: { count: queued.length, since: queued[0]?.since ?? now } }
+              : {}),
+            ...(task.quietStops ? { stopped: task.quietStops } : {}),
+            ...(this.takesSteersMidTurn(task) ? {} : { steerWaits: true }),
           },
         },
         "agent",

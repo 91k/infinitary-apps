@@ -444,7 +444,7 @@ Every event kind has one place: a `row` of its own, `folded` under the row it le
 | `answered` | row | |
 | `briefed` | evidence | The brief as sent, read on the timeline and by the `tasks` query. |
 | `dispatched` | row | |
-| `steered` | row | A reply the captain typed under a card reads as the captain's words and the card's title; a line the captain typed in the Crewmate tab reads as the captain's words. |
+| `steered` | row | A reply the captain typed under a card reads as the captain's words and the card's title; a line the captain typed in the Crewmate tab reads as the captain's words. One kept for the next turn reads as waiting to be delivered until the record names its lane row delivered (`data.delivered` on the delivery note), the crewmate reports or the task closes. |
 | `progress` | row | The update just before a crewmate's report folds under the report, which restates it. |
 | `report` | row | |
 | `failed` | row | |
@@ -566,7 +566,7 @@ When the task carrying the work closed first, its outcome was held back while th
 A chain that ends on a dropped task places nothing: a dropped task carries no work on, so it is reached only through a link left from before its drop, and its old closing line is no news.
 Its crewmate goes home on the ring as any done task's does.
 An event another task reads is exempt from timeline compaction, so the row it makes there never folds away.
-A `compacted` row keeps the newest plan it folded (`plan`, written at `planAt`) and the highest program line number per op it folded (`programLines`), so the task's plan and a program's replay still read them.
+A `compacted` row keeps the newest plan it folded (`plan`, written at `planAt`) the highest program line number per op it folded (`programLines`) and every inbox row a folded note named delivered (`delivered`), so the task's plan, a program's replay and Activity's read of guidance kept for a next turn still read them.
 The task export carries each event's concerns on its line (`concerns`), and an import writes them back with the event.
 
 ## Other tasks' keys in the record

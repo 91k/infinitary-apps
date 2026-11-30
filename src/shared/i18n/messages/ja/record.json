@@ -157,5 +157,6 @@
   "recordValidationEvidence": "証拠",
   "recordValidationResult": "結果",
   "recordValidationScenario": "シナリオ",
-  "recordValidationSupplementary": "{action}（補足）"
+  "recordValidationSupplementary": "{action}（補足）",
+  "recordWaitingDelivery": "届くのを待っています：{words}"
 }

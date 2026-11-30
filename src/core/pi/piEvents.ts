@@ -37,6 +37,12 @@ export function fmEventsFromPiEvent(event: unknown, taskId: string, provider?: s
       if (assistantEvent?.type === "thinking_delta" && typeof assistantEvent.delta === "string") {
         return [{ type: "thinking_delta", taskId, text: assistantEvent.delta }];
       }
+      // A tool call's arguments streaming in is the model at work, which a
+      // quiet check must see: an empty thinking step, so the arguments,
+      // which may be long or private, never cross the feed.
+      if (assistantEvent?.type === "toolcall_delta") {
+        return [{ type: "thinking_delta", taskId, text: "" }];
+      }
       return [];
     }
     case "tool_execution_start": {

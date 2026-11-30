@@ -934,6 +934,7 @@
 "crewmateStoppedCaptain" = "You stopped its turn.";
 "crewmateStoppedFirstmate" = "Your first mate stopped its turn.";
 "crewmateStopping" = "Stopping…";
+"crewmateUndelivered" = "never delivered";
 "crewmateUnreadable" = "This crewmate's session could not be read.";
 "crewmateWaiting" = "Waiting on you";
 "crewmateWaitsForModel" = "%1$@ is on no level in Settings any more, and no other model on your levels can take this task, so it waits until one can";
@@ -2697,6 +2698,7 @@
 "recordValidationResult" = "Result";
 "recordValidationScenario" = "Scenario";
 "recordValidationSupplementary" = "%1$@ (supplementary)";
+"recordWaitingDelivery" = "Waiting to be delivered: %1$@";
 "refuseACardCoversTheComputers" = "A card covers the computers";
 "refuseACardCoversTheProjects" = "A card covers the projects";
 "refuseARecordingIsRunning" = "A recording is running";

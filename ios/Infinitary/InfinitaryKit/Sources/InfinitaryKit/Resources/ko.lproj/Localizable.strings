@@ -934,6 +934,7 @@
 "crewmateStoppedCaptain" = "선장님이 이번 차례를 중지했어요.";
 "crewmateStoppedFirstmate" = "일등항해사가 이번 차례를 중지했어요.";
 "crewmateStopping" = "중지하는 중…";
+"crewmateUndelivered" = "전달되지 않음";
 "crewmateUnreadable" = "이 선원의 대화를 읽을 수 없었어요.";
 "crewmateWaiting" = "선장님을 기다림";
 "crewmateWaitsForModel" = "%1$@이(가) 설정의 어떤 수준에도 없고 수준에 있는 다른 모델도 이 작업을 맡을 수 없어서, 맡을 수 있는 모델이 생길 때까지 기다립니다";
@@ -2697,6 +2698,7 @@
 "recordValidationResult" = "결과";
 "recordValidationScenario" = "시나리오";
 "recordValidationSupplementary" = "%1$@ (보충)";
+"recordWaitingDelivery" = "전달 대기 중: %1$@";
 "refuseACardCoversTheComputers" = "카드가 컴퓨터 목록을 가리고 있어요";
 "refuseACardCoversTheProjects" = "카드가 프로젝트 목록을 가리고 있어요";
 "refuseARecordingIsRunning" = "녹음 중이에요";

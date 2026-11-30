@@ -33448,6 +33448,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Stopping…`;
   }
+  function crewmateUndelivered() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يُسلَّم`;
+      case "de":
+        return `nie zugestellt`;
+      case "es":
+        return `no entregado`;
+      case "fr":
+        return `jamais remis`;
+      case "ja":
+        return `届かなかった`;
+      case "ko":
+        return `전달되지 않음`;
+      case "pt-BR":
+        return `não entregue`;
+      case "zh-Hans":
+        return `未送达`;
+      case "zh-Hant":
+        return `未送達`;
+      case "en-XA":
+        return `[ñéṽéŕ ðéļîṽéŕéð ~~~~~]`;
+      case "ar-XB":
+        return `‮never delivered‬`;
+    }
+    return `never delivered`;
+  }
   function crewmateUnreadable() {
     switch (currentLanguage()) {
       case "ar":
@@ -58091,6 +58118,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${action}‮ (supplementary)‬`;
     }
     return `${action} (supplementary)`;
+  }
+  function recordWaitingDelivery(input2) {
+    const words2 = input2.words;
+    switch (currentLanguage()) {
+      case "ar":
+        return `بانتظار التسليم: ${words2}`;
+      case "de":
+        return `Wartet auf Zustellung: ${words2}`;
+      case "es":
+        return `Pendiente de entrega: ${words2}`;
+      case "fr":
+        return `En attente de remise : ${words2}`;
+      case "ja":
+        return `届くのを待っています：${words2}`;
+      case "ko":
+        return `전달 대기 중: ${words2}`;
+      case "pt-BR":
+        return `Aguardando entrega: ${words2}`;
+      case "zh-Hans":
+        return `等待送达：${words2}`;
+      case "zh-Hant":
+        return `等待送達：${words2}`;
+      case "en-XA":
+        return `[Ŵáîţîñĝ ţö ƀé ðéļîṽéŕéð: ${words2} ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Waiting to be delivered: ‬${words2}`;
+    }
+    return `Waiting to be delivered: ${words2}`;
   }
   function refuseACardCoversTheComputers() {
     switch (currentLanguage()) {
@@ -122139,6 +122194,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     crewmateStoppedCaptain,
     crewmateStoppedFirstmate,
     crewmateStopping,
+    crewmateUndelivered,
     crewmateUnreadable,
     crewmateWaiting,
     crewmateWaitsForModel,
@@ -122951,6 +123007,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     recordValidationResult,
     recordValidationScenario,
     recordValidationSupplementary,
+    recordWaitingDelivery,
     refuseACardCoversTheComputers,
     refuseACardCoversTheProjects,
     refuseARecordingIsRunning,
@@ -126038,6 +126095,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "crewmateStoppedCaptain": [],
     "crewmateStoppedFirstmate": [],
     "crewmateStopping": [],
+    "crewmateUndelivered": [],
     "crewmateUnreadable": [],
     "crewmateWaiting": [],
     "crewmateWaitsForModel": ["left"],
@@ -126850,6 +126908,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "recordValidationResult": [],
     "recordValidationScenario": [],
     "recordValidationSupplementary": ["action"],
+    "recordWaitingDelivery": ["words"],
     "refuseACardCoversTheComputers": [],
     "refuseACardCoversTheProjects": [],
     "refuseARecordingIsRunning": [],
@@ -140647,6 +140706,8 @@ ${startersHtml()}`;
       from: crewSenderSchema,
       text: string(),
       queued: boolean(),
+      /** A queued line the task closed before any turn took it: it never reached the crewmate. */
+      undelivered: literal(true).optional(),
       /** How the captain sent it: typed here, or replied under a card. */
       via: _enum(["crewmate-tab", "thread", "other"]).optional()
     }),

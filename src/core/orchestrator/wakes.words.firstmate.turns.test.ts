@@ -185,6 +185,33 @@ const CASES: WordsCases<FirstmateTurnWakeKind> = {
       words:
         '[fm-op] crewmate 61 on task 479823ee "Restructure the wakes file" has produced no events for 40 minutes; it may be stuck. 1 steer handed over since 2026-11-05T18:32:08.000Z not read yet: the turn reads a steer only once its open call returns. You can steer or interrupt it.',
     },
+    // A review quiet on its model request, with a status request kept for its
+    // next turn, after two interrupted quiet turns (INF-7440's failures A and C).
+    {
+      name: "a review waiting on its model with a message queued, after two quiet turns",
+      wake: {
+        facts: {
+          kind: "quiet",
+          task: TASK,
+          crewmate: "crewmate 61",
+          minutes: 20,
+          request: AT,
+          queued: { count: 1, since: AT + 60_000 },
+          stopped: 2,
+          steerWaits: true,
+        },
+      },
+      words:
+        '[fm-op] crewmate 61 on task 479823ee "Restructure the wakes file" has produced no events for 20 minutes; it may be stuck. It has no tool call open: it waits on the model\'s reply to a request sent at 2026-11-05T18:32:08.000Z. 1 message sent since 2026-11-05T18:33:08.000Z is queued for its next turn. Its 2 turns before this one also went quiet and were interrupted. Besides another interrupt, you can cancel it and start the work again, or tell the captain. A steer waits for its next turn, so only an interrupt reaches this one.',
+    },
+    {
+      name: "one quiet turn before, steers reaching the turn",
+      wake: {
+        facts: { kind: "quiet", task: TASK, crewmate: "crewmate 61", minutes: 20, stopped: 1 },
+      },
+      words:
+        '[fm-op] crewmate 61 on task 479823ee "Restructure the wakes file" has produced no events for 20 minutes; it may be stuck. Its turn before this one also went quiet and was interrupted. Besides another interrupt, you can cancel it and start the work again, or tell the captain. You can steer or interrupt it.',
+    },
     {
       name: "nothing open",
       wake: { facts: { kind: "quiet", task: TASK, crewmate: "crewmate 61", minutes: 20 } },
@@ -237,6 +264,38 @@ const CASES: WordsCases<FirstmateTurnWakeKind> = {
       },
       words:
         '[fm-op] a steer handed to crewmate 61 on task 479823ee "Restructure the wakes file" at 2026-11-05T18:32:08.000Z is still unread after two quiet checks. The turn has no open call the app can see. You can wait, or interrupt the turn so the steer goes into its next turn.',
+    },
+  ],
+  // Guidance kept for the next turn behind a quiet one (INF-7440's failure B).
+  "steer-queued": [
+    {
+      name: "a review's",
+      wake: {
+        facts: {
+          kind: "steer-queued",
+          task: TASK,
+          crewmate: "crewmate 61",
+          since: AT,
+          minutes: 41,
+          review: true,
+        },
+      },
+      words:
+        '[fm-op] a message sent to crewmate 61 on task 479823ee "Restructure the wakes file" at 2026-11-05T18:32:08.000Z is still queued for its next turn: a review reads guidance only between turns, and its current turn has produced no events for 41 minutes. You can wait, or interrupt the turn so the message goes in as its next turn.',
+    },
+    {
+      name: "a session that takes guidance only between turns",
+      wake: {
+        facts: {
+          kind: "steer-queued",
+          task: TASK,
+          crewmate: "crewmate 61",
+          since: AT,
+          minutes: 20,
+        },
+      },
+      words:
+        '[fm-op] a message sent to crewmate 61 on task 479823ee "Restructure the wakes file" at 2026-11-05T18:32:08.000Z is still queued for its next turn: its session takes guidance only between turns, and its current turn has produced no events for 20 minutes. You can wait, or interrupt the turn so the message goes in as its next turn.',
     },
   ],
   // A steer with files_from answered before the files crossed (INF-3060).

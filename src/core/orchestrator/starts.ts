@@ -378,6 +378,7 @@ export class CrewStarts {
       clientTasks: new Map(),
       openCalls: new Map(),
       unreadSteers: [],
+      queuedSteers: [],
       openReads: new OpenReads(this.core.now),
     };
     this.core.tasks.set(taskId, task);

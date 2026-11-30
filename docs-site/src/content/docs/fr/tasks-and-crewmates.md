@@ -1,5 +1,5 @@
 ---
-source: 9b3a165e7636812f
+source: ec7bd4125603f165
 title: Tâches et équipiers
 description: Ce qu’est une tâche, comment elle passe de la réserve à terminée, où la suivre et comment orienter l’équipier qui s’en charge.
 ---
@@ -134,6 +134,7 @@ Vous pouvez dire quelque chose à un équipier de trois façons :
 1. Tapez sous l’une de ses cartes, et appuyez sur **Discuter**.
 2. Tapez dans la zone au pied de son onglet **Équipier**.
    Un équipier en cours de travail prend en compte vos mots tout en travaillant ; un équipier inactif repart de ces mots.
+   Un équipier qui fait une revue indépendante ne les prend en compte qu’à la fin de son tour en cours ; d’ici là, son onglet **Activité** les montre comme en attente de remise.
 3. Dites-le à votre second, dans la zone de message.
 
 Pour arrêter le tour d’un équipier, appuyez sur **Arrêter** dans son onglet Équipier.

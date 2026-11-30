@@ -934,6 +934,7 @@
 "crewmateStoppedCaptain" = "Detuviste su turno.";
 "crewmateStoppedFirstmate" = "Tu primer oficial detuvo su turno.";
 "crewmateStopping" = "Deteniendo…";
+"crewmateUndelivered" = "no entregado";
 "crewmateUnreadable" = "No se pudieron leer las notas de este tripulante.";
 "crewmateWaiting" = "Esperándote";
 "crewmateWaitsForModel" = "%1$@ ya no está en ningún nivel de Configuración y ningún otro modelo de tus niveles puede encargarse de esta tarea, así que espera hasta que uno pueda";
@@ -2697,6 +2698,7 @@
 "recordValidationResult" = "Resultado";
 "recordValidationScenario" = "Escenario";
 "recordValidationSupplementary" = "%1$@ (complementario)";
+"recordWaitingDelivery" = "Pendiente de entrega: %1$@";
 "refuseACardCoversTheComputers" = "Una tarjeta tapa las computadoras";
 "refuseACardCoversTheProjects" = "Una tarjeta tapa los proyectos";
 "refuseARecordingIsRunning" = "Hay una grabación en curso";

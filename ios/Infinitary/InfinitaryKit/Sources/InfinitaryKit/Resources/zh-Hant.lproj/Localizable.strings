@@ -934,6 +934,7 @@
 "crewmateStoppedCaptain" = "你停止了它這一輪。";
 "crewmateStoppedFirstmate" = "你的大副停止了它這一輪。";
 "crewmateStopping" = "正在停止…";
+"crewmateUndelivered" = "未送達";
 "crewmateUnreadable" = "無法讀取這位船員的對話。";
 "crewmateWaiting" = "等你處理";
 "crewmateWaitsForModel" = "%1$@ 已不在設定中的任何等級裡，你的等級中也沒有其他模型能接手這個任務，所以它會等到有模型能接手";
@@ -2697,6 +2698,7 @@
 "recordValidationResult" = "結果";
 "recordValidationScenario" = "情境";
 "recordValidationSupplementary" = "%1$@（補充）";
+"recordWaitingDelivery" = "等待送達：%1$@";
 "refuseACardCoversTheComputers" = "有卡片擋住了電腦清單";
 "refuseACardCoversTheProjects" = "有卡片擋住了專案清單";
 "refuseARecordingIsRunning" = "正在錄音";

@@ -795,6 +795,10 @@ Its parts sit beside it in `src/core/placed/`: what the crew reads of the comput
 - **What a quiet turn waits on (INF-2603).**
   The supervisor follows every call a turn has open from its `tool_start` and `tool_end` events, and every steer handed to the turn until the session's `input_read` says the turn read it.
   The quiet note, the first mate's `quiet` and `long-turn` wakes and the crew status (`waiting`) name each open call and when it started, and any steer still unread behind it.
+  For a turn with no call open, the `quiet` wake and the crew status name the model request it waits on, from the session's `request_started`; a tool call's arguments streaming in count as events, so a model writing one long call is not quiet.
+  Guidance kept on the lane for the next turn, as a review's always is (`docs/delivery-rigor.md`), is named there as queued too; the inbox sweep leaves it on the lane until the turn ends.
+  Guidance queued after the quiet stretch's `quiet` wake went wakes the first mate once at the next twenty-minute pass (`steer-queued`), saying an interrupt lets it in; guidance that wake already named wakes nothing more.
+  The `quiet` wake for a turn a steer cannot reach says only an interrupt reaches it, and counts the turns before it in a row that went quiet and were interrupted, so a third quiet turn reads as the third.
   At the twenty-minute pass the app answers its own declared reads "ask again" (`OpenReads`, src/core/session/openReads.ts): a tool of the app's own whose work request declares `effect: "read"` (`APP_TOOL_REQUESTS`), never a change the app was making and never a call the crewmate started itself, such as a shell command or a helper agent.
   The read is answered on the computer that runs the conversation, so a home that hung, a request lost on the way and an answer lost on its way back all end the same wait.
   On this Mac a read open since the quiet stretch began is answered; on a computer that runs work the home asks `inf:session:answer-reads` with the newest event it has taken (`through`), and that computer answers each read that began by that event, so neither clock decides.

@@ -23,6 +23,23 @@ describe("fmEventsFromPiEvent", () => {
     ).toEqual([{ type: "tool_end", taskId: "t1", callId: "c1", toolName: "bash", isError: true }]);
   });
 
+  // A model writing one long tool call is at work, so the quiet check does not
+  // count it as silence (INF-7440, failure A).
+  it("reads a tool call's arguments streaming in as the model at work, without the arguments", () => {
+    const delta = {
+      type: "message_update",
+      assistantMessageEvent: {
+        type: "toolcall_delta",
+        contentIndex: 0,
+        delta: '{"text":"F1 ',
+        partial: {},
+      },
+    };
+    expect(fmEventsFromPiEvent(delta, "review")).toEqual([
+      { type: "thinking_delta", taskId: "review", text: "" },
+    ]);
+  });
+
   it("extracts usage on turn end for burn tracking", () => {
     const events = fmEventsFromPiEvent(
       {

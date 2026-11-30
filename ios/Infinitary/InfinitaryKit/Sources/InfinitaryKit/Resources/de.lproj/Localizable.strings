@@ -934,6 +934,7 @@
 "crewmateStoppedCaptain" = "Du hast seinen Durchgang gestoppt.";
 "crewmateStoppedFirstmate" = "Dein erster Offizier hat seinen Durchgang gestoppt.";
 "crewmateStopping" = "Wird gestoppt …";
+"crewmateUndelivered" = "nie zugestellt";
 "crewmateUnreadable" = "Die Unterhaltung dieses Crewmitglieds konnte nicht gelesen werden.";
 "crewmateWaiting" = "Wartet auf dich";
 "crewmateWaitsForModel" = "%1$@ ist in den Einstellungen auf keiner Stufe mehr, und kein anderes Modell auf deinen Stufen kann diese Aufgabe übernehmen, deshalb wartet sie, bis eines es kann";
@@ -2697,6 +2698,7 @@
 "recordValidationResult" = "Ergebnis";
 "recordValidationScenario" = "Szenario";
 "recordValidationSupplementary" = "%1$@ (ergänzend)";
+"recordWaitingDelivery" = "Wartet auf Zustellung: %1$@";
 "refuseACardCoversTheComputers" = "Eine Karte verdeckt die Computer";
 "refuseACardCoversTheProjects" = "Eine Karte verdeckt die Projekte";
 "refuseARecordingIsRunning" = "Eine Aufnahme läuft";

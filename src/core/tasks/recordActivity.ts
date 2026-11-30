@@ -1,6 +1,6 @@
 import { checkSnapshotSchema, checkSnapshotSummary } from "@shared/checkSnapshot";
 import { reportSummary } from "@shared/feed";
-import type { Said } from "@shared/i18n/said";
+import { type Said, said, saidLine } from "@shared/i18n/said";
 import { CREWMATE_TAB_VIA } from "@shared/provenance";
 import { DROP_BEFORE_START, DROPPED_BEFORE_START_ACTIVITY } from "@shared/recordDrop";
 import { withoutIntentLead } from "@shared/rigor";
@@ -153,6 +153,7 @@ export function condenseActivity(
   /** The task's own change by its label, and its page, once it opened one. */
   let change: string | undefined;
   let changeUrl: string | undefined;
+  const waiting = waitingSteers(events);
   for (const event of inTimeOrder(events, concerned)) {
     // What the crewmate did by the time of this event led to it.
     for (let action = actions[next]; action && action.at <= event.at; action = actions[++next]) {
@@ -284,9 +285,14 @@ export function condenseActivity(
         show(model ? `${who} started on ${modelLabel(model)}.` : `${who} started.`);
         break;
       }
-      case "steered":
-        show(replyWords(event, cardTitle) ?? event.text);
+      case "steered": {
+        const words = replyWords(event, cardTitle) ?? event.text;
+        if (waiting.has(event.id)) {
+          const shown = saidLine(said("recordWaitingDelivery", { words }));
+          show(shown.text, shown.said);
+        } else show(words);
         break;
+      }
       case "replied": {
         const title = typeof data.cardId === "string" ? cardTitle(data.cardId) : undefined;
         const named = title ?? (typeof data.title === "string" ? data.title : undefined);
@@ -330,6 +336,38 @@ export function condenseActivity(
     };
   }
   return rows;
+}
+
+/**
+ * The steers kept on the lane for the turn after a running one, by event,
+ * that no turn has delivered yet: the record says their lane rows reached
+ * the session (`CrewTurns.noteKeptGuidance`, kept on a fold's `compacted`
+ * row), and a later report or the task's
+ * close ends the wait too, since nothing still waits on a turn after either.
+ */
+function waitingSteers(events: readonly TaskEventView[]): Set<number> {
+  const delivered = new Set<number>();
+  let settled = Number.NEGATIVE_INFINITY;
+  for (const event of events) {
+    const data = event.data ?? {};
+    if ((event.kind === "note" || event.kind === "compacted") && Array.isArray(data.delivered))
+      for (const id of data.delivered) if (typeof id === "number") delivered.add(id);
+    if (event.kind === "report" || (event.kind === "status" && isClosing(data.status)))
+      settled = Math.max(settled, event.id);
+  }
+  const waiting = new Set<number>();
+  for (const event of events) {
+    const data = event.data ?? {};
+    if (event.kind !== "steered" || data.outcome !== "queued-next-turn") continue;
+    if (typeof data.inboxId !== "number" || delivered.has(data.inboxId)) continue;
+    if (event.id < settled) continue;
+    waiting.add(event.id);
+  }
+  return waiting;
+}
+
+function isClosing(status: unknown): boolean {
+  return status === "done" || status === "dropped";
 }
 
 /**

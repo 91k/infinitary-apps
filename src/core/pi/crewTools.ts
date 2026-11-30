@@ -98,7 +98,8 @@ export type CrewStatusEntry = {
   ci?: CiReadingFact;
   /**
    * Where the independent review stands, on a task with a review or a
-   * review task: `review open (<key>)`, `review: findings`, `review passed`,
+   * review task: `review open (<key>)`, `review: findings` (with the
+   * version it read when a newer one has no verdict), `review passed`,
    * or `reviews <key>` on the reviewer's own row. Absent with no review.
    */
   review?: string;
@@ -123,8 +124,9 @@ export type CrewStatusEntry = {
   job?: string;
   /**
    * What a quiet turn waits on, once the twenty-minute check named it and
-   * until the turn moves (INF-2603): its open calls and unread steers,
-   * `inside github_read 13h 46m; 1 steer unread 12h`.
+   * until the turn moves (INF-2603): its open calls, or the model request
+   * it waits on when none is open, and unread steers and messages queued for
+   * its next turn, `inside github_read 13h 46m; 1 steer unread 12h`.
    */
   waiting?: string;
   /** How long ago its crewmate last reported (INF-1244): `1h 26m ago`. */

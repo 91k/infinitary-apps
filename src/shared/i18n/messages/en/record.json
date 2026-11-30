@@ -173,5 +173,6 @@
   "recordValidationEvidence": "Evidence",
   "recordValidationResult": "Result",
   "recordValidationScenario": "Scenario",
-  "recordValidationSupplementary": "{action} (supplementary)"
+  "recordValidationSupplementary": "{action} (supplementary)",
+  "recordWaitingDelivery": "Waiting to be delivered: {words}"
 }

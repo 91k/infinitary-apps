@@ -133,6 +133,7 @@ You can tell a crewmate something three ways:
 1. Type under one of its cards, and press **Chat**.
 2. Type in the box at the foot of its **Crewmate** tab.
    A working crewmate takes your words in while it works; an idle one starts again from them.
+   A crewmate doing an independent review takes them in only once its current turn ends; until then its **Activity** tab shows them as waiting to be delivered.
 3. Tell your first mate, in the message box.
 
 To stop a crewmate's turn, press **Stop** on its Crewmate tab.

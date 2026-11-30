@@ -157,5 +157,6 @@
   "recordValidationEvidence": "증거",
   "recordValidationResult": "결과",
   "recordValidationScenario": "시나리오",
-  "recordValidationSupplementary": "{action} (보충)"
+  "recordValidationSupplementary": "{action} (보충)",
+  "recordWaitingDelivery": "전달 대기 중: {words}"
 }

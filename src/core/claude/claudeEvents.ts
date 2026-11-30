@@ -310,6 +310,8 @@ function deltaEvents(event: unknown, taskId: string): FmEvent[] {
   if (delta.type === "thinking_delta" && typeof delta.thinking === "string") {
     return [{ type: "thinking_delta", taskId, text: delta.thinking }];
   }
+  // A tool call's input streaming in is the model at work (as `piEvents.ts` reads it).
+  if (delta.type === "input_json_delta") return [{ type: "thinking_delta", taskId, text: "" }];
   return [];
 }
 

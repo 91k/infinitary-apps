@@ -72,6 +72,7 @@ export type FirstmateWakeKind =
   | "quiet"
   | "long-turn"
   | "steer-unread"
+  | "steer-queued"
   | "handover-failed"
   | "queued-started"
   | "queued-start-failed"

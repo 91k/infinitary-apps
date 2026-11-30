@@ -260,6 +260,13 @@ export class TaskTurns {
     return inboxIds.every((row) => nudged.has(row));
   }
 
+  /** Which of these inbox rows carry steers the lane kept for the task's next turn, not yet named delivered. */
+  queuedSteersAmong(id: string, inboxIds: readonly number[]): number[] {
+    if (inboxIds.length === 0) return [];
+    const queued = new Set(this.writer.events.queuedSteerRows(id));
+    return inboxIds.filter((row) => queued.has(row));
+  }
+
   /** The resume pointer and its conversation association commit together. */
   setSessionFile(
     id: string,

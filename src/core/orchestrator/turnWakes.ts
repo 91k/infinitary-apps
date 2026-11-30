@@ -73,6 +73,14 @@ export type TurnFacts =
       calls?: OpenCallFact[];
       /** Steers handed into the turn its session has not read, and when the oldest was handed over. */
       steers?: { count: number; since: number };
+      /** With no call open: when the model request it waits on began. */
+      request?: number;
+      /** Guidance kept for its next turn, and when the oldest was sent. */
+      queued?: { count: number; since: number };
+      /** The turns before it in a row that an interrupt ended after their own quiet check. */
+      stopped?: number;
+      /** A steer waits for its next turn: a review's, or a session's that takes guidance only between turns. */
+      steerWaits?: true;
     }
   | {
       /** One turn past the wall-clock bound, in hours to one decimal. */
@@ -95,6 +103,19 @@ export type TurnFacts =
       crewmate: string;
       since: number;
       calls: OpenCallFact[];
+    }
+  | {
+      /**
+       * Guidance kept for the crewmate's next turn, sent at `since`, that a
+       * quiet check found behind a running turn quiet for `minutes`: a
+       * review's turn, or a session's that takes guidance only between turns.
+       */
+      kind: "steer-queued";
+      task: WakeTask;
+      crewmate: string;
+      since: number;
+      minutes: number;
+      review?: true;
     }
   | {
       /**
@@ -230,11 +251,15 @@ export const TURN_WORDS: KindWords<TurnFacts> = {
   "possible-repetition": (facts) =>
     `${POSSIBLE_REPETITION_OPENING}${facts.task.id} "${facts.task.title}": ${facts.notice.toolName} returned the same result ${facts.notice.count} times for the same arguments, and ${REPETITION_OUTCOME_WORDS[facts.notice.outcome]}. First/latest call references: ${JSON.stringify({ first: facts.notice.first, latest: facts.notice.latest })}. Elapsed: ${Math.max(0, facts.notice.latest.at - facts.notice.first.at)} ms. Latest available usage reading (not a total): ${JSON.stringify(facts.usage)}. Missing fields and cost are unknown, not zero. Inspect the task. Repeated tests, rereads and polling may be useful. Judge against the original task before steering or interrupting within its scope. This observation is not a loop verdict or an automatic stop.`,
   quiet: (facts) =>
-    `[fm-op] ${facts.crewmate} on task ${facts.task.id} "${facts.task.title}" has produced no events for ${facts.minutes} minutes; it may be stuck.${openCallsText(facts.calls)}${facts.steers ? ` ${facts.steers.count === 1 ? "1 steer" : `${facts.steers.count} steers`} handed over since ${isoOf(facts.steers.since)} not read yet: the turn reads a steer only once its open call returns.` : ""} You can steer or interrupt it.`,
+    // i18n-exempt: a wake served to the first mate, never shown to a person
+    `[fm-op] ${facts.crewmate} on task ${facts.task.id} "${facts.task.title}" has produced no events for ${facts.minutes} minutes; it may be stuck.${openCallsText(facts.calls)}${facts.request !== undefined ? ` It has no tool call open: it waits on the model's reply to a request sent at ${isoOf(facts.request)}.` : ""}${facts.steers ? ` ${facts.steers.count === 1 ? "1 steer" : `${facts.steers.count} steers`} handed over since ${isoOf(facts.steers.since)} not read yet: the turn reads a steer only once its open call returns.` : ""}${facts.queued ? ` ${facts.queued.count === 1 ? "1 message" : `${facts.queued.count} messages`} sent since ${isoOf(facts.queued.since)} ${facts.queued.count === 1 ? "is" : "are"} queued for its next turn.` : ""}${facts.stopped ? ` ${facts.stopped === 1 ? "Its turn before this one" : `Its ${facts.stopped} turns before this one`} also went quiet and ${facts.stopped === 1 ? "was" : "were"} interrupted. Besides another interrupt, you can cancel it and start the work again, or tell the captain.` : ""}${facts.steerWaits ? " A steer waits for its next turn, so only an interrupt reaches this one." : " You can steer or interrupt it."}`,
   "long-turn": (facts) =>
     `[fm-op] ${facts.crewmate} on task ${facts.task.id} "${facts.task.title}" has been on one turn for ${facts.hours} hours.${facts.job ? ` Its background job runs since ${isoOf(facts.job.since)}: ${facts.job.command}. A running job shows the job works, not the turn.` : ""}${openCallsText(facts.calls)}`,
   "steer-unread": (facts) =>
     `[fm-op] a steer handed to ${facts.crewmate} on task ${facts.task.id} "${facts.task.title}" at ${isoOf(facts.since)} is still unread after two quiet checks.${facts.calls.length > 0 ? ` It waits behind ${callsList(facts.calls)}, and the turn reads it only once that call returns.` : " The turn has no open call the app can see."} You can wait, or interrupt the turn so the steer goes into its next turn.`,
+  "steer-queued": (facts) =>
+    // i18n-exempt: a wake served to the first mate, never shown to a person
+    `[fm-op] a message sent to ${facts.crewmate} on task ${facts.task.id} "${facts.task.title}" at ${isoOf(facts.since)} is still queued for its next turn: ${facts.review ? "a review reads guidance only between turns" : "its session takes guidance only between turns"}, and its current turn has produced no events for ${facts.minutes} minutes. You can wait, or interrupt the turn so the message goes in as its next turn.`,
   "handover-failed": (facts) =>
     `[fm-op] the files from ${facts.from} for your message to task ${facts.task.id} "${facts.task.title}" were not handed over: ${facts.error} ${handoverArrivedText(facts.arrived, facts.files)} Your message is kept, and its crewmate reads it with a line saying the files did not arrive; hand them again with steer_crewmate files_from if they are still needed.`,
   "conversation-restart": (facts) =>

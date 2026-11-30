@@ -189,5 +189,6 @@
   "recordValidationEvidence": "Evidência",
   "recordValidationResult": "Resultado",
   "recordValidationScenario": "Cenário",
-  "recordValidationSupplementary": "{action} (complementar)"
+  "recordValidationSupplementary": "{action} (complementar)",
+  "recordWaitingDelivery": "Aguardando entrega: {words}"
 }

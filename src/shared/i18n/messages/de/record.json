@@ -173,5 +173,6 @@
   "recordValidationEvidence": "Nachweis",
   "recordValidationResult": "Ergebnis",
   "recordValidationScenario": "Szenario",
-  "recordValidationSupplementary": "{action} (ergänzend)"
+  "recordValidationSupplementary": "{action} (ergänzend)",
+  "recordWaitingDelivery": "Wartet auf Zustellung: {words}"
 }

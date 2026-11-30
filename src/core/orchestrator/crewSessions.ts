@@ -806,6 +806,7 @@ export class CrewSessions {
       clientTasks: new Map(),
       openCalls: new Map(),
       unreadSteers: [],
+      queuedSteers: [],
       openReads: new OpenReads(this.core.now),
     };
     const livePersonal = this.core.facts.isPersonalTask(record.id)
@@ -1150,9 +1151,14 @@ export class CrewSessions {
       }
       this.recordInterrupt(taskId, mode, source, "requested");
       const undo = task.turn.request("stop");
+      // Read before the abort: the turn it ends may hand its next one in at once.
+      const quiet = task.quietLevel > 0;
       try {
         await task.session.abort();
         this.recordInterrupt(taskId, mode, source, "aborted-turn");
+        // A turn stopped after its quiet check counts toward the next quiet
+        // wake's account, until the crewmate is at work again (`CrewToolHooks`).
+        if (quiet) task.quietStops = (task.quietStops ?? 0) + 1;
         // A stop that found nothing running leaves no end to wait for: the
         // live session is asked at once (INF-2332).
         this.core.turns.confirmTurn(task);

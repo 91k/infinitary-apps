@@ -62,6 +62,7 @@
   "crewmateStoppedCaptain": "أوقفت دوره.",
   "crewmateStoppedFirstmate": "أوقف نائب القبطان دوره.",
   "crewmateStopping": "جارٍ الإيقاف…",
+  "crewmateUndelivered": "لم يُسلَّم",
   "crewmateUnreadable": "تعذّرت قراءة محادثة فرد الطاقم هذا.",
   "crewmateWaiting": "بانتظارك",
   "crewmateWaitsForModel": "لم يعد {left} في أي مستوى في الإعدادات، ولا يستطيع أي نموذج آخر في مستوياتك تولي هذه المهمة، لذا تنتظر حتى يستطيع أحدها",

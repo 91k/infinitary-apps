@@ -237,5 +237,6 @@
   "recordValidationEvidence": "الدليل",
   "recordValidationResult": "النتيجة",
   "recordValidationScenario": "السيناريو",
-  "recordValidationSupplementary": "{action} (تكميلي)"
+  "recordValidationSupplementary": "{action} (تكميلي)",
+  "recordWaitingDelivery": "بانتظار التسليم: {words}"
 }

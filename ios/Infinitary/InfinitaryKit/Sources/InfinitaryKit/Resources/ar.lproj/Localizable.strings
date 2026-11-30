@@ -934,6 +934,7 @@
 "crewmateStoppedCaptain" = "أوقفت دوره.";
 "crewmateStoppedFirstmate" = "أوقف نائب القبطان دوره.";
 "crewmateStopping" = "جارٍ الإيقاف…";
+"crewmateUndelivered" = "لم يُسلَّم";
 "crewmateUnreadable" = "تعذّرت قراءة محادثة فرد الطاقم هذا.";
 "crewmateWaiting" = "بانتظارك";
 "crewmateWaitsForModel" = "لم يعد %1$@ في أي مستوى في الإعدادات، ولا يستطيع أي نموذج آخر في مستوياتك تولي هذه المهمة، لذا تنتظر حتى يستطيع أحدها";
@@ -2697,6 +2698,7 @@
 "recordValidationResult" = "النتيجة";
 "recordValidationScenario" = "السيناريو";
 "recordValidationSupplementary" = "%1$@ (تكميلي)";
+"recordWaitingDelivery" = "بانتظار التسليم: %1$@";
 "refuseACardCoversTheComputers" = "بطاقة تغطي الحواسيب";
 "refuseACardCoversTheProjects" = "بطاقة تغطي المشاريع";
 "refuseARecordingIsRunning" = "يجري تسجيل الآن";

@@ -660,6 +660,27 @@ export class TaskEventStore {
     return rows.flatMap((entry) => (typeof entry.row === "number" ? [entry.row] : []));
   }
 
+  /**
+   * The inbox rows of steers a task's lane kept for its next turn
+   * (`queued-next-turn`) that no note, or fold of notes, has named delivered yet.
+   */
+  queuedSteerRows(taskId: string): number[] {
+    const rows = this.db
+      .prepare(
+        // i18n-exempt: a query, never shown to a person
+        `SELECT json_extract(data_json, '$.inboxId') AS row FROM task_events
+         WHERE task_id = ? AND kind = 'steered'
+           AND json_extract(data_json, '$.outcome') = 'queued-next-turn'
+           AND json_extract(data_json, '$.inboxId') NOT IN (
+             SELECT delivered.value FROM task_events AS noted,
+               json_each(json_extract(noted.data_json, '$.delivered')) AS delivered
+             WHERE noted.task_id = ? AND noted.kind IN ('note', 'compacted')
+               AND json_extract(noted.data_json, '$.delivered') IS NOT NULL)`,
+      )
+      .all(taskId, taskId) as { row: number | null }[];
+    return rows.flatMap((entry) => (typeof entry.row === "number" ? [entry.row] : []));
+  }
+
   // Compaction repeats these completed reads on every over-cap write.
   // Reuse their statements and SQLite row constructors, never their results.
   countFor(taskId: string): number {

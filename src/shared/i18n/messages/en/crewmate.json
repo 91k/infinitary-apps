@@ -50,6 +50,7 @@
   "crewmateStoppedCaptain": "You stopped its turn.",
   "crewmateStoppedFirstmate": "Your first mate stopped its turn.",
   "crewmateStopping": "Stopping…",
+  "crewmateUndelivered": "never delivered",
   "crewmateUnreadable": "This crewmate's session could not be read.",
   "crewmateWaiting": "Waiting on you",
   "crewmateWaitsForModel": "{left} is on no level in Settings any more, and no other model on your levels can take this task, so it waits until one can",

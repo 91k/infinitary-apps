@@ -2642,7 +2642,9 @@
 "placeOn" = "%1$@에서";
 "placeOnOther" = "다른 컴퓨터에서";
 "placeOther" = "다른 컴퓨터";
+"placePremiumModelWait" = "대기 중: 이 작업에 지정된 모델 %1$@이(가) 지금 프리미엄에 있지만, 프리미엄은 요청되지 않았어요. 기존 작업은 시작한 곳에 그대로 있어요.";
 "placeRunningAs" = "%1$@(으)로 실행";
+"placeTaskWait" = "\"%1$@\": %2$@";
 "placeThisComputer" = "이 컴퓨터";
 "planNeedPartApproved" = "%1$@번 부분의 병합이 승인되면";
 "planNeedPartDone" = "%1$@번 부분이 끝나면";
@@ -2861,6 +2863,7 @@
 "resetRunEnded" = "이 컴퓨터의 Infinitary가 재설정되어 이 실행은 완전히 끝나요. 다음에는 Infinitary가 시작 화면으로 열려요.";
 "resetScreenKeeps" = "내 폴더에 있는 프로젝트는 모든 파일과 커밋이 그대로 남아요.";
 "resetScreenKept" = "아무것도 재설정하지 않았어요.";
+"restartNotCarriedOn" = "앱을 다시 연 뒤 이어서 진행하지 않았습니다. %1$@";
 "riskBehavior" = "동작";
 "riskBehaviorHigh" = "기본으로 일어나는 일이 바뀜";
 "riskBehaviorLow" = "없음, 또는 결함 수정";
@@ -4738,6 +4741,8 @@
 "taskQueueWaitEvent" = "%1$@ 대기 중";
 "taskQueueWaitPlanParts" = "계획의 부분 생성 대기 중";
 "taskQueueWaitRelease" = "%1$@ 릴리스 대기 중";
+"taskQueueWaitSince" = "%2$@ · %1$@부터";
+"taskQueueWaitSinceUnrecorded" = "%1$@ · 대기 시작 시각이 기록되지 않음";
 "taskQueueWaitTag" = "%1$@을(를) 포함한 태그 대기 중";
 "taskReleaseCheckClosed" = "릴리스 확인이 보고했어요";
 "taskReleaseCheckReported" = "릴리스 확인이 찾은 내용을 보고했어요.";

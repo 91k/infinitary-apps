@@ -331,7 +331,12 @@ export class TaskPlacement {
     return this.writer.store.pendingPlacements();
   }
 
-  waitForPlacement(id: string, acceptedFallback: boolean, words = PLACEMENT_WAIT): void {
+  waitForPlacement(
+    id: string,
+    acceptedFallback: boolean,
+    words = PLACEMENT_WAIT,
+    said?: PlacementWait["said"],
+  ): void {
     this.writer.write(() => {
       const record = this.writer.mustGet(id);
       if (record.status !== "open") return;
@@ -352,6 +357,7 @@ export class TaskPlacement {
         actor: "host",
         kind: "note",
         text: words,
+        ...(said ? { data: { said } } : {}),
         feed: false,
       });
     })();

@@ -44,6 +44,8 @@
   "taskQueueWaitEvent": "Attend {event}",
   "taskQueueWaitPlanParts": "Attend la création des parties du plan",
   "taskQueueWaitRelease": "Attend la publication de {tasks} dans une version",
+  "taskQueueWaitSince": "{wait} · depuis {since}",
+  "taskQueueWaitSinceUnrecorded": "{wait} · début de l’attente non enregistré",
   "taskQueueWaitTag": "Attend un tag qui contienne {tasks}",
   "taskReleaseCheckClosed": "la vérification des versions a répondu",
   "taskReleaseCheckReported": "La vérification des versions a indiqué ce qu’elle a trouvé.",

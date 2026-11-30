@@ -520,7 +520,7 @@ export class CrewWatch {
       // unspent, and the lane holds until a model can take it.
       if (caught instanceof ModelWaitError) {
         this.core.options.inbox.reparkUndelivered(ids);
-        this.core.restarts.recordRestartOutcome(taskId, "waiting", caught.message);
+        this.core.restarts.recordRestartOutcome(taskId, "waiting", caught.message, caught.said);
         return;
       }
       // A conversation that opened but was not accepted took no words: the

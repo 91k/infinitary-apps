@@ -1,4 +1,5 @@
 import type { DropTaskReview } from "@shared/cards";
+import type { Said } from "@shared/i18n/said";
 import type { TASK_CARD_VIA } from "@shared/provenance";
 import type { Reasoning } from "@shared/reasoning";
 import {
@@ -56,7 +57,7 @@ const UNFINISHED_START_RETURNED = "returned to the queue - the start did not fin
  *   one here is given up, as a failed start gives it up.
  */
 export type StartReturn =
-  | { kind: "retry"; text: string; feed?: true }
+  | { kind: "retry"; text: string; feed?: true; said?: Said }
   | { kind: "lost"; text: string; step: string; keepWorkspace: boolean }
   | { kind: "held"; gate: TaskGate }
   | { kind: "failed"; reason: string; feed?: true };
@@ -583,7 +584,11 @@ export class TaskStarts {
         actor: "host",
         kind: "status",
         ...(outcome.kind === "retry"
-          ? { text: outcome.text, feed: outcome.feed ?? false }
+          ? {
+              text: outcome.text,
+              feed: outcome.feed ?? false,
+              ...(outcome.said ? { data: { said: outcome.said } } : {}),
+            }
           : outcome.kind === "lost"
             ? { text: outcome.text, data: { startLost: outcome.step }, feed: false }
             : outcome.kind === "held"

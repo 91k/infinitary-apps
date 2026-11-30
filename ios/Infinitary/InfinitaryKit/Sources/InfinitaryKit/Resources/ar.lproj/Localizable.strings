@@ -2642,7 +2642,9 @@
 "placeOn" = "على %1$@";
 "placeOnOther" = "على الحاسوب الآخر";
 "placeOther" = "الحاسوب الآخر";
+"placePremiumModelWait" = "في الانتظار: %1$@، النموذج المسمّى لهذه المهمة، صار الآن في مستوى ممتاز، ولم يُطلب ممتاز. يبقى العمل الحالي حيث بدأ.";
 "placeRunningAs" = "التشغيل باسم %1$@";
+"placeTaskWait" = "«%1$@»: %2$@";
 "placeThisComputer" = "هذا الحاسوب";
 "planNeedPartApproved" = "الموافقة على دمج الجزء %1$@";
 "planNeedPartDone" = "اكتمال الجزء %1$@";
@@ -2861,6 +2863,7 @@
 "resetRunEnded" = "تمت إعادة تعيين Infinitary هنا، لذا ينتهي هذا التشغيل نهائيًا، وسيفتح Infinitary على شاشة الترحيب في المرة القادمة.";
 "resetScreenKeeps" = "تحتفظ المشاريع الموجودة في مجلداتك بكل ملفاتها وإيداعاتها.";
 "resetScreenKept" = "لم يُعَد تعيين أي شيء.";
+"restartNotCarriedOn" = "لم يتابع بعد إعادة فتح التطبيق. %1$@";
 "riskBehavior" = "السلوك";
 "riskBehaviorHigh" = "يغيّر ما يحدث افتراضيًا";
 "riskBehaviorLow" = "لا شيء، أو إصلاح خلل";
@@ -4736,6 +4739,8 @@
 "taskQueueWaitEvent" = "بانتظار %1$@";
 "taskQueueWaitPlanParts" = "بانتظار إنشاء أجزاء الخطة";
 "taskQueueWaitRelease" = "بانتظار صدور %1$@ في إصدار";
+"taskQueueWaitSince" = "%2$@ · منذ %1$@";
+"taskQueueWaitSinceUnrecorded" = "%1$@ · لم يُسجَّل بدء الانتظار";
 "taskQueueWaitTag" = "بانتظار وسم يتضمن %1$@";
 "taskReleaseCheckClosed" = "أبلغ فحص الإصدار";
 "taskReleaseCheckReported" = "أبلغ فحص الإصدار بما وجده.";

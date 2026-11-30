@@ -44,6 +44,8 @@
   "taskQueueWaitEvent": "بانتظار {event}",
   "taskQueueWaitPlanParts": "بانتظار إنشاء أجزاء الخطة",
   "taskQueueWaitRelease": "بانتظار صدور {tasks} في إصدار",
+  "taskQueueWaitSince": "{wait} · منذ {since}",
+  "taskQueueWaitSinceUnrecorded": "{wait} · لم يُسجَّل بدء الانتظار",
   "taskQueueWaitTag": "بانتظار وسم يتضمن {tasks}",
   "taskReleaseCheckClosed": "أبلغ فحص الإصدار",
   "taskReleaseCheckReported": "أبلغ فحص الإصدار بما وجده.",

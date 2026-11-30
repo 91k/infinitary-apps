@@ -306,9 +306,9 @@ export class TaskPlacement {
    */
   sayAutomaticWait(record: TaskRecord, wait = UNCOMPARED_WAIT): void {
     // The record, not this process: a restart still knows what was said.
-    const said = this.options.tasks.get(record.id)?.shape?.placement_wait;
+    const before = this.options.tasks.get(record.id)?.shape?.placement_wait;
     this.options.tasks.placement.setPlacementWait(record.id, wait);
-    if (said?.kind === wait.kind) return;
+    if (before?.kind === wait.kind) return;
     this.options.broadcastEvent({
       type: "firstmate_note",
       taskId: record.id,
@@ -317,6 +317,9 @@ export class TaskPlacement {
         record.placement && wait.kind !== "model"
           ? `"${record.title}" waits for its chosen computer to confirm preparation. It will not start elsewhere.`
           : `"${record.title}": ${wait.words}`,
+      ...(wait.said && wait.kind === "model"
+        ? { said: said("placeTaskWait", { title: record.title, wait: wait.said }) }
+        : {}),
     });
   }
 

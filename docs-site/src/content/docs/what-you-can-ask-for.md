@@ -38,6 +38,7 @@ It asks only the decisions that are yours to make, and says what it decided itse
 **Approve and build** starts the work, and **Save and defer** keeps the plan for later.
 
 Ask for a prototype or a mock-up, and the card holds a preview you can try and adjust before anything is built.
+To compare, ask for several prototypes side by side, and name the model for each one if you like: "Show me two takes on the sign-up page, one from Claude and one from Codex."
 Your first mate also plans first on its own when an ask is unclear or touches several screens.
 
 ## Research

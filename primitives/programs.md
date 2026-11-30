@@ -29,15 +29,16 @@ The fact on the task: `shape.program` (`{script, args?, bound}`) in [`../src/sha
 
 The dialect, in Infinitary's own names (a Claude workflow script is not promised to run unchanged):
 
-- `task(prompt, {label, schema, from, after, intelligence})` files one part and resolves to its checked result, its report text, or `null` when the part was dropped.
-- `intelligence` chooses a slot per part; omission keeps ordinary routing, and premium needs the captain's `premium_ask` on the program.
+- `task(prompt, {label, schema, from, after, intelligence, model})` files one part and resolves to its checked result, its report text, or `null` when the part was dropped.
+- `intelligence` chooses a slot per part; with neither it nor `model`, ordinary routing chooses, and premium needs the captain's `premium_ask` on the program.
+- `model` names the captain's model for a part instead, routed as `override_model_id` (R0); never beside `intelligence`, and a model placed at premium needs the program's `premium_ask`, checked when the part is filed, before Automatic chooses a computer and at every session open that may make a new conversation.
 - `from` names the earlier part whose last commit the part starts at (its `branch_from`); `after` names parts it builds on, each a `blocks` link.
 - `ask(prompt, schema)` is one tool-less typed read; `log(text)` and `phase(name)` write the program's timeline; `args` is the JSON it was filed with.
 
 A program is open on the graph like any task, found on the task of the crewmate that started it, which waits on it until it closes, start and merge alike, and starts by its start policy; the ready sweep runs it (`dispatchQueuedTask`), and running a program that already runs does nothing.
 It counts as started when the runner first runs it (`TaskService.starts.markProgramStarted`), never by `startedAt`.
 A part is a child task filed when-ready as an internal step, local-only, with no pull request or merge card; its report that carries the awaited answer closes it done with no wake (report-sort row 2b, `program-part`).
-The task record is the journal: each part's `program_part` (call number, digest, label), each ask's answer and each log line's number.
+The task record is the journal: each part's `program_part` (call number, digest, label, and any level or model), each ask's answer and each log line's number.
 After a quit the script replays from the top, and a call whose digest matches an unconsumed recorded one takes the recorded answer instead of running again.
 The script's realm has no require, files, network or timers, and `Date.now()`, argument-less `new Date()` and `Math.random()` throw, so a replay makes the same calls.
 When the script returns, unawaited parts are dropped and the returned value, checked against the program's own `result_schema` when declared, is its result; the program closes done.

@@ -8,6 +8,7 @@ import {
   deviceSystemSchema,
   servedAwayWord,
 } from "./devices";
+import { englishOf, saidPart, saidPartSchema } from "./i18n/said";
 import { computerResourceReadingSchema, RESOURCE_READ_TIMEOUT_MS } from "./resources";
 import { computerSignInsSchema } from "./signIns";
 
@@ -239,6 +240,14 @@ export const PLACEMENT_MODEL_WAIT = `Waiting for a computer with a model that ca
 export function placementNamedModelWait(model: string): string {
   return `Waiting for a computer whose sign-ins serve ${model}, the model you asked for. ${STAYS}`;
 }
+/**
+ * A program part's named model the captain placed at premium without its
+ * program's premium ask (INF-7694), saved as a fact beside its English.
+ */
+export function placementPremiumModelWait(model: string): PlacementWait {
+  const fact = saidPart("placePremiumModelWait", { model });
+  return { kind: "model", words: englishOf(fact), said: fact };
+}
 export const PLACEMENT_HELD_WAIT = `Waiting for room set aside for other tasks that are starting. ${STAYS}`;
 
 /**
@@ -255,6 +264,11 @@ export type PlacementWaitKind = z.infer<typeof placementWaitKindSchema>;
 export const placementWaitSchema = z.object({
   kind: placementWaitKindSchema,
   words: z.string(),
+  /**
+   * The words as a fact, worded where they are shown; `words` is its English
+   * (docs/i18n.md, "Saved facts"). Only the premium-model wait carries one yet.
+   */
+  said: saidPartSchema.optional(),
   /** When this kind of placement wait began; unchanged by fresh resource readings. */
   since: z.number().optional(),
 });

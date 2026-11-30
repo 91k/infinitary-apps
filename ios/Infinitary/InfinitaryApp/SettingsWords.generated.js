@@ -17383,6 +17383,11 @@ ${events}` : prompt;
   object({
     kind: placementWaitKindSchema,
     words: string(),
+    /**
+     * The words as a fact, worded where they are shown; `words` is its English
+     * (docs/i18n.md, "Saved facts"). Only the premium-model wait carries one yet.
+     */
+    said: saidPartSchema.optional(),
     /** When this kind of placement wait began; unchanged by fresh resource readings. */
     since: number().optional()
   });

@@ -44,6 +44,8 @@
   "taskQueueWaitEvent": "{event} 대기 중",
   "taskQueueWaitPlanParts": "계획의 부분 생성 대기 중",
   "taskQueueWaitRelease": "{tasks} 릴리스 대기 중",
+  "taskQueueWaitSince": "{wait} · {since}부터",
+  "taskQueueWaitSinceUnrecorded": "{wait} · 대기 시작 시각이 기록되지 않음",
   "taskQueueWaitTag": "{tasks}을(를) 포함한 태그 대기 중",
   "taskReleaseCheckClosed": "릴리스 확인이 보고했어요",
   "taskReleaseCheckReported": "릴리스 확인이 찾은 내용을 보고했어요.",

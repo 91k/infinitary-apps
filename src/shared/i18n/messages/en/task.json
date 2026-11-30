@@ -44,6 +44,8 @@
   "taskQueueWaitEvent": "Waiting for {event}",
   "taskQueueWaitPlanParts": "Waiting for the plan's parts to be filed",
   "taskQueueWaitRelease": "Waiting for {tasks} to ship in a release",
+  "taskQueueWaitSince": "{wait} · since {since}",
+  "taskQueueWaitSinceUnrecorded": "{wait} · start of wait not recorded",
   "taskQueueWaitTag": "Waiting for a tag holding {tasks}",
   "taskReleaseCheckClosed": "the release check reported",
   "taskReleaseCheckReported": "The release check reported what it found.",

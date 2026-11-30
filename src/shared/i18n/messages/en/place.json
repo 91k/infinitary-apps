@@ -4,6 +4,8 @@
   "placeOn": "on {computer}",
   "placeOnOther": "on the other computer",
   "placeOther": "The other computer",
+  "placePremiumModelWait": "Waiting: {model}, the model named for this task, is now at Premium, and premium was not asked for. Existing work stays where it started.",
   "placeRunningAs": "Running as {user}",
+  "placeTaskWait": "\"{title}\": {wait}",
   "placeThisComputer": "this computer"
 }

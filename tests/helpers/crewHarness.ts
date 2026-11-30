@@ -402,6 +402,12 @@ export function catalogLessRouter(
         note: "no slotted or starter-map model is available; using every listed model",
       }),
       slotsOf: () => [],
+      namedSlots: (named: string) =>
+        models
+          .filter((model) =>
+            named.includes("/") ? `${model.provider}/${model.id}` === named : model.id === named,
+          )
+          .flatMap((model) => slotsFor(model)),
       reasoningChoice: () => undefined,
       nameOf: () => undefined,
     } as unknown as import("@core/routing/modelSlots").ModelSlots,
@@ -510,6 +516,8 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
           servedChoice: (taskId: string) => routedChoices.get(taskId),
           // A stand-in router has no levels: every model it routed stays held.
           holdsAtALevel: () => true,
+          // It keeps no routing record, so an account-less start records nothing.
+          recordNamedAccountless: () => {},
           // A move's evaluation, never recorded until it is committed.
           preview: (
             _prompt: string,
@@ -574,9 +582,10 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
           // Automatic compares no computers of its own here; a crewmate's brief reads the list.
           machines: { computers: () => [] } as unknown as CrewMachines,
           // This Mac's routing, for a task that starts here once it no longer runs on Automatic.
-          router: {
-            ...router,
-          } as unknown as import("@core/routing/router").Router,
+          // A real router stays itself: a spread copy would lose its class's methods.
+          router: (extras.realRouter
+            ? router
+            : { ...router }) as unknown as import("@core/routing/router").Router,
         }
       : {}),
     ...(extras.accounts ? { accounts: extras.accounts } : {}),

@@ -2642,7 +2642,9 @@
 "placeOn" = " %1$@ で";
 "placeOnOther" = "別のコンピューターで";
 "placeOther" = "別のコンピューター";
+"placePremiumModelWait" = "待機中: このタスクに指定されたモデル %1$@ が今はプレミアムに置かれていますが、プレミアムは頼まれていません。既存の作業は始まった場所に残ります。";
 "placeRunningAs" = "%1$@ として実行";
+"placeTaskWait" = "「%1$@」: %2$@";
 "placeThisComputer" = "このコンピューター";
 "planNeedPartApproved" = "パート%1$@のマージが承認される";
 "planNeedPartDone" = "パート%1$@が完了する";
@@ -2861,6 +2863,7 @@
 "resetRunEnded" = "このコンピュータの Infinitary はリセットされたため、この実行は完全に終了します。次回、Infinitary はようこそ画面で開きます。";
 "resetScreenKeeps" = "ご自身のフォルダにあるプロジェクトは、すべてのファイルとコミットがそのまま残ります。";
 "resetScreenKept" = "何もリセットしていません。";
+"restartNotCarriedOn" = "アプリを再び開いた後、続行していません。%1$@";
 "riskBehavior" = "動作";
 "riskBehaviorHigh" = "既定の動作が変わる";
 "riskBehaviorLow" = "変化なし、または不具合の修正";
@@ -4736,6 +4739,8 @@
 "taskQueueWaitEvent" = "%1$@ を待っています";
 "taskQueueWaitPlanParts" = "計画のパートの作成待ち";
 "taskQueueWaitRelease" = "%1$@ のリリース待ち";
+"taskQueueWaitSince" = "%2$@ · %1$@ から";
+"taskQueueWaitSinceUnrecorded" = "%1$@ · 待機開始時刻は記録されていません";
 "taskQueueWaitTag" = "%1$@ を含むタグ待ち";
 "taskReleaseCheckClosed" = "リリース確認が報告しました";
 "taskReleaseCheckReported" = "リリース確認が見つけた内容を報告しました。";

@@ -2642,7 +2642,9 @@
 "placeOn" = "sur %1$@";
 "placeOnOther" = "sur l’autre ordinateur";
 "placeOther" = "L’autre ordinateur";
+"placePremiumModelWait" = "En attente : %1$@, le modèle indiqué pour cette tâche, est désormais en Premium, et Premium n’a pas été demandé. Le travail existant reste là où il a commencé.";
 "placeRunningAs" = "Sous l’utilisateur %1$@";
+"placeTaskWait" = "« %1$@ » : %2$@";
 "placeThisComputer" = "cet ordinateur";
 "planNeedPartApproved" = "la partie %1$@ est approuvée pour la fusion";
 "planNeedPartDone" = "la partie %1$@ est terminée";
@@ -2861,6 +2863,7 @@
 "resetRunEnded" = "Infinitary a été réinitialisé ici, donc cette exécution s’arrête définitivement, et Infinitary s’ouvrira sur l’écran d’accueil la prochaine fois.";
 "resetScreenKeeps" = "Les projets dans vos propres dossiers gardent tous leurs fichiers et commits.";
 "resetScreenKept" = "Rien n’a été réinitialisé.";
+"restartNotCarriedOn" = "N’a pas repris après la réouverture de l’app. %1$@";
 "riskBehavior" = "Comportement";
 "riskBehaviorHigh" = "change ce qui se passe par défaut";
 "riskBehaviorLow" = "aucun, ou un défaut corrigé";
@@ -4736,6 +4739,8 @@
 "taskQueueWaitEvent" = "Attend %1$@";
 "taskQueueWaitPlanParts" = "Attend la création des parties du plan";
 "taskQueueWaitRelease" = "Attend la publication de %1$@ dans une version";
+"taskQueueWaitSince" = "%2$@ · depuis %1$@";
+"taskQueueWaitSinceUnrecorded" = "%1$@ · début de l’attente non enregistré";
 "taskQueueWaitTag" = "Attend un tag qui contienne %1$@";
 "taskReleaseCheckClosed" = "la vérification des versions a répondu";
 "taskReleaseCheckReported" = "La vérification des versions a indiqué ce qu’elle a trouvé.";

@@ -2642,7 +2642,9 @@
 "placeOn" = "on %1$@";
 "placeOnOther" = "on the other computer";
 "placeOther" = "The other computer";
+"placePremiumModelWait" = "Waiting: %1$@, the model named for this task, is now at Premium, and premium was not asked for. Existing work stays where it started.";
 "placeRunningAs" = "Running as %1$@";
+"placeTaskWait" = "\"%1$@\": %2$@";
 "placeThisComputer" = "this computer";
 "planNeedPartApproved" = "part %1$@ is approved to merge";
 "planNeedPartDone" = "part %1$@ is done";
@@ -2861,6 +2863,7 @@
 "resetRunEnded" = "Infinitary here was reset, so this run ends for good, and Infinitary opens on the welcome screen next time.";
 "resetScreenKeeps" = "Projects in your own folders keep every file and commit.";
 "resetScreenKept" = "Nothing was reset.";
+"restartNotCarriedOn" = "Has not carried on after the app reopened. %1$@";
 "riskBehavior" = "Behavior";
 "riskBehaviorHigh" = "changes what happens by default";
 "riskBehaviorLow" = "nothing, or a defect corrected";
@@ -4736,6 +4739,8 @@
 "taskQueueWaitEvent" = "Waiting for %1$@";
 "taskQueueWaitPlanParts" = "Waiting for the plan's parts to be filed";
 "taskQueueWaitRelease" = "Waiting for %1$@ to ship in a release";
+"taskQueueWaitSince" = "%2$@ · since %1$@";
+"taskQueueWaitSinceUnrecorded" = "%1$@ · start of wait not recorded";
 "taskQueueWaitTag" = "Waiting for a tag holding %1$@";
 "taskReleaseCheckClosed" = "the release check reported";
 "taskReleaseCheckReported" = "The release check reported what it found.";

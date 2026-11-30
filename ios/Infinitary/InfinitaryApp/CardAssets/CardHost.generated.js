@@ -53653,6 +53653,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `The other computer`;
   }
+  function placePremiumModelWait(input2) {
+    const model = input2.model;
+    switch (currentLanguage()) {
+      case "ar":
+        return `في الانتظار: ${model}، النموذج المسمّى لهذه المهمة، صار الآن في مستوى ممتاز، ولم يُطلب ممتاز. يبقى العمل الحالي حيث بدأ.`;
+      case "de":
+        return `Wartet: ${model}, das für diese Aufgabe genannte Modell, liegt jetzt auf Premium, und Premium wurde nicht angefragt. Bestehende Arbeit bleibt, wo sie begonnen hat.`;
+      case "es":
+        return `Esperando: ${model}, el modelo indicado para esta tarea, ahora está en Premium, y no se pidió Premium. El trabajo existente se queda donde empezó.`;
+      case "fr":
+        return `En attente : ${model}, le modèle indiqué pour cette tâche, est désormais en Premium, et Premium n’a pas été demandé. Le travail existant reste là où il a commencé.`;
+      case "ja":
+        return `待機中: このタスクに指定されたモデル ${model} が今はプレミアムに置かれていますが、プレミアムは頼まれていません。既存の作業は始まった場所に残ります。`;
+      case "ko":
+        return `대기 중: 이 작업에 지정된 모델 ${model}이(가) 지금 프리미엄에 있지만, 프리미엄은 요청되지 않았어요. 기존 작업은 시작한 곳에 그대로 있어요.`;
+      case "pt-BR":
+        return `Aguardando: ${model}, o modelo indicado para esta tarefa, agora está em Premium, e Premium não foi pedido. O trabalho existente fica onde começou.`;
+      case "zh-Hans":
+        return `等待中：为此任务指定的模型 ${model} 现在位于顶级，但没有请求顶级。已有的工作留在开始的地方。`;
+      case "zh-Hant":
+        return `等待中：為此任務指定的模型 ${model} 現在位於頂級，但沒有要求頂級。現有的工作留在開始的地方。`;
+      case "en-XA":
+        return `[Ŵáîţîñĝ: ${model}, ţĥé ɱöðéļ ñáɱéð ƒöŕ ţĥîš ţášķ, îš ñöŵ áţ Þŕéɱîûɱ, áñð þŕéɱîûɱ ŵáš ñöţ ášķéð ƒöŕ. Éẋîšţîñĝ ŵöŕķ šţáýš ŵĥéŕé îţ šţáŕţéð. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Waiting: ‬${model}‮, the model named for this task, is now at Premium, and premium was not asked for. Existing work stays where it started.‬`;
+    }
+    return `Waiting: ${model}, the model named for this task, is now at Premium, and premium was not asked for. Existing work stays where it started.`;
+  }
   function placeRunningAs(input2) {
     const user = input2.user;
     switch (currentLanguage()) {
@@ -53680,6 +53708,35 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Running as ‬${user}`;
     }
     return `Running as ${user}`;
+  }
+  function placeTaskWait(input2) {
+    const title = input2.title;
+    const wait = input2.wait;
+    switch (currentLanguage()) {
+      case "ar":
+        return `«${title}»: ${wait}`;
+      case "de":
+        return `„${title}“: ${wait}`;
+      case "es":
+        return `«${title}»: ${wait}`;
+      case "fr":
+        return `« ${title} » : ${wait}`;
+      case "ja":
+        return `「${title}」: ${wait}`;
+      case "ko":
+        return `"${title}": ${wait}`;
+      case "pt-BR":
+        return `“${title}”: ${wait}`;
+      case "zh-Hans":
+        return `“${title}”：${wait}`;
+      case "zh-Hant":
+        return `「${title}」：${wait}`;
+      case "en-XA":
+        return `["${title}": ${wait} ~~]`;
+      case "ar-XB":
+        return `‮"‬${title}‮": ‬${wait}`;
+    }
+    return `"${title}": ${wait}`;
   }
   function placeThisComputer() {
     switch (currentLanguage()) {
@@ -61698,6 +61755,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Nothing was reset.‬`;
     }
     return `Nothing was reset.`;
+  }
+  function restartNotCarriedOn(input2) {
+    const reason = input2.reason;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يتابع بعد إعادة فتح التطبيق. ${reason}`;
+      case "de":
+        return `Hat nach dem erneuten Öffnen der App nicht weitergemacht. ${reason}`;
+      case "es":
+        return `No ha continuado tras reabrir la app. ${reason}`;
+      case "fr":
+        return `N’a pas repris après la réouverture de l’app. ${reason}`;
+      case "ja":
+        return `アプリを再び開いた後、続行していません。${reason}`;
+      case "ko":
+        return `앱을 다시 연 뒤 이어서 진행하지 않았습니다. ${reason}`;
+      case "pt-BR":
+        return `Não continuou depois que o app foi reaberto. ${reason}`;
+      case "zh-Hans":
+        return `应用重新打开后未继续。${reason}`;
+      case "zh-Hant":
+        return `應用程式重新開啟後未繼續。${reason}`;
+      case "en-XA":
+        return `[Ĥáš ñöţ çáŕŕîéð öñ áƒţéŕ ţĥé áþþ ŕéöþéñéð. ${reason} ~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Has not carried on after the app reopened. ‬${reason}`;
+    }
+    return `Has not carried on after the app reopened. ${reason}`;
   }
   function riskBehavior() {
     switch (currentLanguage()) {
@@ -117173,6 +117258,63 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Waiting for ${tasks} to ship in a release`;
   }
+  function taskQueueWaitSince(input2) {
+    const since = input2.since;
+    const wait = input2.wait;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${wait} · منذ ${since}`;
+      case "de":
+        return `${wait} · seit ${since}`;
+      case "es":
+        return `${wait} · desde ${since}`;
+      case "fr":
+        return `${wait} · depuis ${since}`;
+      case "ja":
+        return `${wait} · ${since} から`;
+      case "ko":
+        return `${wait} · ${since}부터`;
+      case "pt-BR":
+        return `${wait} · desde ${since}`;
+      case "zh-Hans":
+        return `${wait} · 自 ${since} 起`;
+      case "zh-Hant":
+        return `${wait} · 自 ${since} 起`;
+      case "en-XA":
+        return `[${wait} · šîñçé ${since} ~~~]`;
+      case "ar-XB":
+        return `${wait}‮ · since ‬${since}`;
+    }
+    return `${wait} · since ${since}`;
+  }
+  function taskQueueWaitSinceUnrecorded(input2) {
+    const wait = input2.wait;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${wait} · لم يُسجَّل بدء الانتظار`;
+      case "de":
+        return `${wait} · Beginn der Wartezeit nicht erfasst`;
+      case "es":
+        return `${wait} · inicio de la espera no registrado`;
+      case "fr":
+        return `${wait} · début de l’attente non enregistré`;
+      case "ja":
+        return `${wait} · 待機開始時刻は記録されていません`;
+      case "ko":
+        return `${wait} · 대기 시작 시각이 기록되지 않음`;
+      case "pt-BR":
+        return `${wait} · início da espera não registrado`;
+      case "zh-Hans":
+        return `${wait} · 未记录等待开始时间`;
+      case "zh-Hant":
+        return `${wait} · 未記錄等待開始時間`;
+      case "en-XA":
+        return `[${wait} · šţáŕţ öƒ ŵáîţ ñöţ ŕéçöŕðéð ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${wait}‮ · start of wait not recorded‬`;
+    }
+    return `${wait} · start of wait not recorded`;
+  }
   function taskQueueWaitTag(input2) {
     const tasks = input2.tasks;
     switch (currentLanguage()) {
@@ -125507,7 +125649,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     placeOn,
     placeOnOther,
     placeOther,
+    placePremiumModelWait,
     placeRunningAs,
+    placeTaskWait,
     placeThisComputer,
     planNeedPartApproved,
     planNeedPartDone,
@@ -125748,6 +125892,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     resetRunEnded,
     resetScreenKeeps,
     resetScreenKept,
+    restartNotCarriedOn,
     riskBehavior,
     riskBehaviorHigh,
     riskBehaviorLow,
@@ -127668,6 +127813,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     taskQueueWaitEvent,
     taskQueueWaitPlanParts,
     taskQueueWaitRelease,
+    taskQueueWaitSince,
+    taskQueueWaitSinceUnrecorded,
     taskQueueWaitTag,
     taskReleaseCheckClosed,
     taskReleaseCheckReported,
@@ -129496,7 +129643,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "placeOn": ["computer"],
     "placeOnOther": [],
     "placeOther": [],
+    "placePremiumModelWait": ["model"],
     "placeRunningAs": ["user"],
+    "placeTaskWait": ["title", "wait"],
     "placeThisComputer": [],
     "planNeedPartApproved": ["part"],
     "planNeedPartDone": ["part"],
@@ -129737,6 +129886,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "resetRunEnded": [],
     "resetScreenKeeps": [],
     "resetScreenKept": [],
+    "restartNotCarriedOn": ["reason"],
     "riskBehavior": [],
     "riskBehaviorHigh": [],
     "riskBehaviorLow": [],
@@ -131657,6 +131807,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "taskQueueWaitEvent": ["event"],
     "taskQueueWaitPlanParts": [],
     "taskQueueWaitRelease": ["tasks"],
+    "taskQueueWaitSince": ["since", "wait"],
+    "taskQueueWaitSinceUnrecorded": ["wait"],
     "taskQueueWaitTag": ["tasks"],
     "taskReleaseCheckClosed": [],
     "taskReleaseCheckReported": [],
@@ -146852,6 +147004,11 @@ ${startersHtml()}`;
   const placementWaitSchema = object({
     kind: placementWaitKindSchema,
     words: string(),
+    /**
+     * The words as a fact, worded where they are shown; `words` is its English
+     * (docs/i18n.md, "Saved facts"). Only the premium-model wait carries one yet.
+     */
+    said: saidPartSchema.optional(),
     /** When this kind of placement wait began; unchanged by fresh resource readings. */
     since: number().optional()
   });
@@ -148738,7 +148895,9 @@ ${startersHtml()}`;
       hash: string(),
       label: string(),
       /** The script's choice, not a model pin or permission to use premium. */
-      intelligence: intelligenceBucketSchema.optional()
+      intelligence: intelligenceBucketSchema.optional(),
+      /** The model the captain named for the part; the pin itself is `override_model_id`. */
+      model: string().optional()
     }).optional(),
     /** Firstmate's stated reason for skipping a plan; the host does not judge it. */
     skipped_plan_because: string().optional(),
@@ -150283,7 +150442,12 @@ ${startersHtml()}`;
     /** Confirmed manual start failure. Absent once cleared. */
     startNotice: startNoticeSchema.optional(),
     /** One dated start wait, shared with the first mate. Absent after starting. */
-    queueWait: object({ line: string(), since: number().optional() }).optional(),
+    queueWait: object({
+      line: string(),
+      since: number().optional(),
+      /** The wait's saved fact, which a display in another language words with `since`. Absent on older waits. */
+      said: saidPartSchema.optional()
+    }).optional(),
     /**
      * Started work that went back to the backlog (INF-2062): when it went.
      * It waits there for Start with its work kept. Absent otherwise, and on an older home.

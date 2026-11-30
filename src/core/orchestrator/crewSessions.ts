@@ -8,6 +8,7 @@ import { isCustomApiProvider } from "@shared/customApi";
 import { COMPUTER, HERE, HOME } from "@shared/deviceNames";
 import { parseOfferingKey } from "@shared/modelSlots";
 import { PERSONAL_READ_FIELD, type PersonalRead, personalReadOf } from "@shared/personalSet";
+import { type PlacementWait, placementPremiumModelWait } from "@shared/placement";
 import type { InterruptEventData, TASK_CARD_VIA } from "@shared/provenance";
 import { isRetiredProvider } from "@shared/providers";
 import { isFolderRepair, levelDefaultReasoning } from "@shared/routingPolicy";
@@ -15,6 +16,8 @@ import { capWithOverflow } from "../overflow";
 import { crewmateHandoverDir, crewmateSessionsDir, crewmateTempDir } from "../paths";
 import { NeedsNewConversation, NothingOpenedThere } from "../placed/crewMachines";
 import { sameModel } from "../placed/placedSpecs";
+import { namedPremiumUnasked } from "../program/programScript";
+import type { PiModelRef } from "../routing/routingEngine";
 import { crewRunbookText } from "../runbooks/runbooks";
 import { summaryCompaction } from "../session/compaction";
 import { OpenReads } from "../session/openReads";
@@ -87,6 +90,42 @@ export class CrewSessions {
     return this.releasing.values();
   }
 
+  /** The model a part's script named that now sits at premium without its program's ask (`namedPremiumUnasked`). */
+  premiumUnasked(taskId: string): string | undefined {
+    const record = this.core.options.tasks.get(taskId);
+    const shape = record?.shape;
+    return namedPremiumUnasked(
+      this.core.options.router,
+      { model: shape?.program_part?.model, override_model_id: shape?.override_model_id?.trim() },
+      record?.parentId ? this.core.options.tasks.get(record.parentId) : undefined,
+    );
+  }
+
+  /**
+   * The wait a new conversation on `model` takes instead of opening, when
+   * it is a part's named model now at premium without its program's ask
+   * (INF-7694). Read at the factory's open, by a start and a fresh reopen.
+   */
+  premiumWaitAt(taskId: string, model: PiModelRef | undefined): PlacementWait | undefined {
+    const premium = this.premiumUnasked(taskId);
+    if (!premium) return undefined;
+    // Without a model in the spec its backend picks one, so the name decides.
+    const at = model
+      ? this.core.options.router?.namedSlots(`${model.provider}/${model.id}`)
+      : ["premium"];
+    return at?.includes("premium") ? placementPremiumModelWait(premium) : undefined;
+  }
+
+  /**
+   * `premiumWaitAt` for the model routing serves the task now, read by a
+   * reopen on another computer before routing again: a reattach-only
+   * computer is asked to keep what it holds before this, and the ordinary
+   * resume holds the rest.
+   */
+  premiumWaitServed(taskId: string): PlacementWait | undefined {
+    return this.premiumWaitAt(taskId, this.core.options.router?.servedChoice(taskId)?.model);
+  }
+
   /**
    * Open a crewmate's session: its account's binding, the crewmate preset on
    * it, and the factory of that binding's backend. A recorded conversation
@@ -103,6 +142,8 @@ export class CrewSessions {
     accountId: string | undefined,
     servedModel?: string,
     movedTo?: string,
+    /** The start's last say, with the model the factory is about to receive; it throws to open nothing. */
+    beforeOpen?: (model: SessionSpec["model"]) => void,
   ): Promise<ModelSession> {
     const binding =
       crewmate.machineId === LOCAL_MACHINE_ID
@@ -186,6 +227,7 @@ export class CrewSessions {
     if (commitName && crewmate.machineId === LOCAL_MACHINE_ID && !spec.fenced)
       spec.shell = withCommitName(spec.shell, await commitName(spec.cwd));
     if (this.core.disposed()) throw new Error("This computer is stopping.");
+    beforeOpen?.(spec.model);
     const session = await factory.open(spec);
     if (spec.personalResources) await this.notePersonal(task.id, crewmate.machineId);
     // Unopenable: the backend could not take the recorded conversation, or
@@ -850,9 +892,20 @@ export class CrewSessions {
         rerouted?.binding ?? attachment.accountId,
         record.model ?? undefined,
         target?.providerName,
+        // An open that may make a new conversation - a restart, or a resume
+        // whose transcript its backend cannot reopen - is a start of its own:
+        // one on a part's named model now at premium without the ask waits
+        // on its lane instead. Only a reattach to what is held there opens.
+        creation
+          ? (model) => {
+              const wait = this.premiumWaitAt(record.id, model);
+              if (wait) throw new ModelWaitError(wait.words, wait.said);
+            }
+          : undefined,
       );
     } catch (caught) {
       if (this.core.tasks.get(record.id) === task) this.core.tasks.delete(record.id);
+      if (caught instanceof ModelWaitError) throw caught;
       // Nothing is held there: a new conversation opens, routed first.
       if (reattaching && caught instanceof NeedsNewConversation)
         return this.openResumed(taskId, move, restart, true);

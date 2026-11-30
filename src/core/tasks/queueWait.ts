@@ -1,6 +1,7 @@
 import { regionalLocale } from "@shared/i18n/current";
 import { dateTimeFormat, formatList } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
+import { wordSaid } from "@shared/i18n/said";
 import { providerLabel } from "@shared/modelSlots";
 import type { TaskView } from "@shared/tasks";
 import type { TaskRecord } from "../storage/taskRecords";
@@ -149,10 +150,20 @@ export function queueWaitOf(
   if (record.startPolicy === "on-request" || awaitsGo)
     return dated("Waiting for the first mate’s go", since);
   const placement = record.shape?.placement_wait;
-  if (placement)
-    return dated(
-      placement.words,
-      placement.since === undefined ? undefined : Math.max(since, placement.since),
-    );
+  if (placement) {
+    const at = placement.since === undefined ? undefined : Math.max(since, placement.since);
+    const wait = placement.said && wordSaid(placement.said);
+    if (!placement.said || !wait) return dated(placement.words, at);
+    // A wait saved with its fact is worded whole in each display's language:
+    // the phone words `said` and `since` itself (`PhoneTask.QueueWait`).
+    return {
+      line:
+        at === undefined
+          ? m.taskQueueWaitSinceUnrecorded({ wait })
+          : m.taskQueueWaitSince({ wait, since: sinceWords(at) }),
+      said: placement.said,
+      ...(at === undefined ? {} : { since: at }),
+    };
+  }
   return dated("Waiting for a computer to start it", since);
 }

@@ -51,6 +51,7 @@ import {
 import { unnamedBackgroundWork } from "./jobWakes";
 import { lostComputer, lostStartLine, lostTwiceReason, type StartStep } from "./lostStarts";
 import { namedModelDiffers, namedModelOf } from "./namedModel";
+import { heldForPremium, PremiumUnasked, stopUnaskedPremium } from "./premiumHold";
 import { servedTaskTitle, withReaderDataReminder } from "./readerData";
 import { ReasoningHolds } from "./reasoningHolds";
 import { StartFailure, StartSettle, startFailureReason } from "./startSettle";
@@ -630,6 +631,11 @@ export class CrewStarts {
           ...this.core.toolHooks.crewmateHooks(task, personal),
         },
         accountId,
+        undefined,
+        undefined,
+        // The captain may have placed the part's model at premium while its
+        // working copy, account and session were prepared: read last, at the open.
+        (model) => stopUnaskedPremium(this.core, taskId, model),
       );
       task.session = session;
       // Done can close the task while its session opens. Check before the
@@ -649,6 +655,17 @@ export class CrewStarts {
         model: session.modelRef() ?? routedModel,
         reasoning: session.reasoning(),
       });
+      // Only a part's script names a model this record has no routing row
+      // for, and only the model the session says it opened on is recorded.
+      const opened = session.modelRef();
+      if (
+        accountless &&
+        routed &&
+        record?.shape?.program_part?.model &&
+        opened?.provider === accountless.provider &&
+        opened.id === accountless.id
+      )
+        this.core.options.router?.recordNamedAccountless(taskId, opened, routed);
       this.core.sessions.recordCrewSession(task, session, task.conversationBegan ?? "start");
       // Right after `dispatched`, so the timeline reads in a fixed order:
       // where the working copy came from and the commit it starts at.
@@ -759,8 +776,9 @@ export class CrewStarts {
       const forge = caught instanceof ForgeAuthRequiredError;
       // Its answer named the task, or the captain started it from the
       // backlog: the working copy stays for the start that tries again.
-      const keep = !forge && (spec.asked || spec.backlog);
-      if (spec.fresh && !forge && !keep && !backInLine) {
+      const held = caught instanceof PremiumUnasked;
+      const keep = !forge && !held && (spec.asked || spec.backlog);
+      if (spec.fresh && !forge && !keep && !backInLine && !held) {
         await this.core.sessions.cleanupFailedSpawn(task);
         throw new StartFailure(message);
       }
@@ -770,6 +788,19 @@ export class CrewStarts {
       this.core.cards.deleteRowsForTask(taskId);
       if (task.workspace && !keep)
         await this.core.options.workspace.removeTaskWorktree(task.workspace).catch(() => {});
+      if (held) {
+        // Nothing began: it goes back in line, its reservation let go above, and waits.
+        this.core.options.tasks.starts.returnStart(taskId, {
+          kind: "retry",
+          text: message,
+          ...(caught instanceof PremiumUnasked && caught.wait.said
+            ? { said: caught.wait.said }
+            : {}),
+        });
+        const now = this.core.options.tasks.get(taskId);
+        if (now) heldForPremium(this.core, taskId, now, false);
+        return { taskId, crewmate: "queued" };
+      }
       if (backInLine) {
         // A working copy there stays for the start that tries again, which
         // the computer answers where it is; nothing began a crewmate turn.
@@ -1190,6 +1221,8 @@ export class CrewStarts {
         options.ignoreAsk ||
         lost?.ignoreAsk === true ||
         record.shape?.placement_fallback_accepted === true;
+      // Before Automatic reserves a computer for a part that cannot start.
+      if (heldForPremium(this.core, taskId, record, ignoreAsk)) return;
       const repo = record.repoId ? this.core.options.repos.get(record.repoId) : undefined;
       // The captain's pictures its brief will carry: a model that takes text only is skipped.
       const images = briefCarriesPictures(

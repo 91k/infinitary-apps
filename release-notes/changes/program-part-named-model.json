@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "program-part-named-model",
+      "kind": "feature",
+      "area": "crewmates",
+      "title": "Ask for prototypes side by side, each from a model you name",
+      "body": "When you ask for several prototypes or versions to compare, you can name the model for each one, such as one from Claude and one from Codex. Your crew builds them at the same time, each on the model you named, and waits for a model no computer of yours serves instead of using another. A model you placed at Premium still runs only when you ask for premium.",
+      "noPicture": "The change adds no screen of its own: prototypes arrive on the plan card as before, now each from the model named for it.",
+      "docsSite": ["what-you-can-ask-for"],
+      "provenance": { "origin": "change" }
+    }
+  ]
+}

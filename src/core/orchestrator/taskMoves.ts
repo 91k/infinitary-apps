@@ -4,7 +4,7 @@ import { basename, dirname, isAbsolute, join, normalize, sep } from "node:path";
 import { preparedPublicationRemote } from "@shared/contributions";
 import { isCustomApiProvider } from "@shared/customApi";
 import { HERE } from "@shared/deviceNames";
-import { englishOf, said } from "@shared/i18n/said";
+import { englishOf, type SaidPart, said } from "@shared/i18n/said";
 import { offeringKey, parseOfferingKey, type Slot } from "@shared/modelSlots";
 import { AUTOMATIC_COMPUTER, type ComputerMove } from "@shared/placement";
 import { PROVIDER_CATALOG } from "@shared/providers";
@@ -107,7 +107,15 @@ export type RerouteOutcome = "committed" | "stale" | "again";
  * The task says why once and its lane holds (`waitsForModel`); a reopen that
  * meets this is no failure and is tried again when that changes.
  */
-export class ModelWaitError extends Error {}
+export class ModelWaitError extends Error {
+  constructor(
+    message?: string,
+    /** The wait's saved fact, when it has one, for a line that shows it later (docs/i18n.md, "Saved facts"). */
+    readonly said?: SaidPart,
+  ) {
+    super(message);
+  }
+}
 
 /**
  * A conversation opened but was not accepted - it opened on another model

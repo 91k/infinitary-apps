@@ -105,7 +105,7 @@ export type ActivityContext = {
  *   before writers declared;
  * - a note its writer saved as a fact (`data.said`) carries the fact
  *   (`said`), so the window words it in its own language;
- * - a status line that does not close the task folds;
+ * - a status line that does not close the task folds, with any fact it saved;
  * - a `ci` reading with the same result as the last one shown, or with no
  *   change to read, folds;
  * - a report folds the progress line of the task's own just before it,
@@ -234,7 +234,7 @@ export function condenseActivity(
       case "status":
         if (data.status === "done" || data.status === "dropped") {
           show(droppedBeforeStart(event) ?? event.text);
-        } else fold(event.text);
+        } else fold(event.text, savedSaid(data.said));
         break;
       case "ci": {
         const parsed = checkSnapshotSchema.safeParse(data.checks);

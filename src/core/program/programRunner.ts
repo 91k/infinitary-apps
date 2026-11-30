@@ -17,7 +17,7 @@ import { resultRefusal } from "../tasks/taskResult";
 import { TaskService } from "../tasks/taskService";
 import { askJson } from "./programAsk";
 import type { ProgramChildMessage, ProgramParentMessage } from "./programProtocol";
-import { callDigest, programRefusal } from "./programScript";
+import { callDigest, namedPremiumUnasked, programRefusal } from "./programScript";
 
 /**
  * The program runner (INF-799 piece 2, docs/programs.md). A program is a
@@ -69,6 +69,8 @@ export type ProgramPartAsk = {
   schema?: Record<string, unknown>;
   /** The script's requested slot; absent keeps ordinary kind-based routing. */
   intelligence?: IntelligenceBucket;
+  /** The model the captain named for this part, an id or provider/model key; routed as R0. */
+  model?: string;
   /** The part, by id, whose last commit its working copy starts at. */
   from?: string;
   /** The parts, by id, whose results it builds on: each a `blocks` link to it. */
@@ -246,6 +248,18 @@ class RunningProgram {
       this.refuse(call, "task()'s intelligence must be low, medium, high, or premium.");
       return;
     }
+    if (opts.model !== undefined && (typeof opts.model !== "string" || !opts.model.trim())) {
+      // i18n-exempt: a refusal the script's await throws, read by the crewmate's model.
+      this.refuse(call, "task()'s model must name a model as a string: its id or provider/model.");
+      return;
+    }
+    const model = typeof opts.model === "string" ? opts.model.trim() : undefined;
+    // A named model wins over any level (R0), so a call asking for both asks two things.
+    if (model && intelligence.data) {
+      // i18n-exempt: a refusal the script's await throws, read by the crewmate's model.
+      this.refuse(call, "task() takes model or intelligence, not both.");
+      return;
+    }
     const afterRefs: unknown[] = Array.isArray(opts.after)
       ? opts.after
       : opts.after === undefined
@@ -270,6 +284,8 @@ class RunningProgram {
         from: opts.from,
         after: opts.after,
         intelligence: intelligence.data,
+        // Absent keys drop out of the digest, so a call without model keeps an older journal's.
+        model,
       },
     ]);
     this.named.add(label);
@@ -286,6 +302,7 @@ class RunningProgram {
         prompt,
         label,
         ...(intelligence.data ? { intelligence: intelligence.data } : {}),
+        ...(model ? { model } : {}),
         ...(schema ? { schema: schema as Record<string, unknown> } : {}),
         hash,
       },
@@ -672,11 +689,24 @@ export class CrewPrograms {
           "This part asks for premium; the captain must request premium for the program first.",
       };
     }
+    if (
+      namedPremiumUnasked(
+        this.options.router,
+        { model: part.model, override_model_id: part.model },
+        program,
+      )
+    ) {
+      return {
+        // i18n-exempt: a refusal the script's await throws, read by the crewmate's model.
+        refused: `This part names ${part.model}, which is placed at premium; the captain must request premium for the program first.`,
+      };
+    }
     const from = part.from ? this.options.tasks.get(part.from) : undefined;
     const ask: WorkShapeAsk = {
       internal_step: true,
       delivery_ask: "local-only",
       ...(part.intelligence === "premium" ? { premium_ask: true } : {}),
+      ...(part.model ? { override_model_id: part.model } : {}),
       ...(part.schema ? { result_schema: part.schema } : {}),
       ...(from ? { branch_from: from.key || from.id } : {}),
     };
@@ -708,6 +738,7 @@ export class CrewPrograms {
           hash: part.hash,
           label: part.label,
           ...(part.intelligence ? { intelligence: part.intelligence } : {}),
+          ...(part.model ? { model: part.model } : {}),
         },
       },
       intent,

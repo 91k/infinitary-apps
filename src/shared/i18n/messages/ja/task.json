@@ -44,6 +44,8 @@
   "taskQueueWaitEvent": "{event} を待っています",
   "taskQueueWaitPlanParts": "計画のパートの作成待ち",
   "taskQueueWaitRelease": "{tasks} のリリース待ち",
+  "taskQueueWaitSince": "{wait} · {since} から",
+  "taskQueueWaitSinceUnrecorded": "{wait} · 待機開始時刻は記録されていません",
   "taskQueueWaitTag": "{tasks} を含むタグ待ち",
   "taskReleaseCheckClosed": "リリース確認が報告しました",
   "taskReleaseCheckReported": "リリース確認が見つけた内容を報告しました。",

@@ -2642,7 +2642,9 @@
 "placeOn" = "em %1$@";
 "placeOnOther" = "no outro computador";
 "placeOther" = "O outro computador";
+"placePremiumModelWait" = "Aguardando: %1$@, o modelo indicado para esta tarefa, agora está em Premium, e Premium não foi pedido. O trabalho existente fica onde começou.";
 "placeRunningAs" = "Rodando como %1$@";
+"placeTaskWait" = "“%1$@”: %2$@";
 "placeThisComputer" = "este computador";
 "planNeedPartApproved" = "a parte %1$@ for aprovada para mesclagem";
 "planNeedPartDone" = "a parte %1$@ estiver concluída";
@@ -2861,6 +2863,7 @@
 "resetRunEnded" = "O Infinitary foi redefinido aqui, então esta execução termina de vez, e o Infinitary abre na tela de boas-vindas na próxima vez.";
 "resetScreenKeeps" = "Os projetos nas suas próprias pastas mantêm todos os arquivos e commits.";
 "resetScreenKept" = "Nada foi redefinido.";
+"restartNotCarriedOn" = "Não continuou depois que o app foi reaberto. %1$@";
 "riskBehavior" = "Comportamento";
 "riskBehaviorHigh" = "muda o que acontece por padrão";
 "riskBehaviorLow" = "nenhum, ou um defeito corrigido";
@@ -4736,6 +4739,8 @@
 "taskQueueWaitEvent" = "Aguardando %1$@";
 "taskQueueWaitPlanParts" = "Aguardando a criação das partes do plano";
 "taskQueueWaitRelease" = "Aguardando %1$@ sair em uma versão";
+"taskQueueWaitSince" = "%2$@ · desde %1$@";
+"taskQueueWaitSinceUnrecorded" = "%1$@ · início da espera não registrado";
 "taskQueueWaitTag" = "Aguardando uma tag que contenha %1$@";
 "taskReleaseCheckClosed" = "a verificação de versões informou";
 "taskReleaseCheckReported" = "A verificação de versões informou o que encontrou.";

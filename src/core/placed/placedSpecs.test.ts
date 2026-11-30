@@ -53,6 +53,50 @@ it("checks what an older computer holding the conversation answers as opened ane
   expect(letGo).toHaveBeenCalledOnce();
 });
 
+// INF-7694: a part whose named model sits at premium without its program's
+// premium ask routes to "wait" (`CrewSupervisor.reopenModel`). A computer that
+// keeps only what it holds still reattaches to it; one that holds nothing is
+// asked for no new conversation, and the task's next turn holds it instead.
+it("reattaches to what a computer holds while its task waits for a model, and opens nothing new", async () => {
+  const ask = vi.fn(async (_spec: PlacedSpec) => ({ state: { model: STARTER } }));
+  const kept = await askReopen(
+    { asked, anew: false },
+    {
+      reattachOnly: true,
+      held: false,
+      refused: false,
+      ours: () => true,
+      ask,
+      route: async () => "wait" as const,
+      letGo: vi.fn(),
+      creating: vi.fn(),
+    },
+  );
+  expect(kept).toEqual({ state: { model: STARTER } });
+  expect(ask.mock.calls.map(([spec]) => spec.reattach)).toEqual([true]);
+
+  const letGo = vi.fn();
+  const none = vi.fn(async (spec: PlacedSpec) =>
+    spec.reattach ? ({ needsOpen: true } as const) : { state: { model: STARTER } },
+  );
+  const opened = await askReopen(
+    { asked, anew: false },
+    {
+      reattachOnly: true,
+      held: false,
+      refused: false,
+      ours: () => true,
+      ask: none,
+      route: async () => "wait" as const,
+      letGo,
+      creating: vi.fn(),
+    },
+  );
+  expect(opened).toBeUndefined();
+  expect(none.mock.calls.map(([spec]) => spec.reattach)).toEqual([true]);
+  expect(letGo).toHaveBeenCalledOnce();
+});
+
 // INF-5438 round 11 finding 7: an open's answer is read as exactly one
 // outcome; an empty answer, or one the home did not ask for, says nothing
 // sure about what opened there and is never leave to open anew.

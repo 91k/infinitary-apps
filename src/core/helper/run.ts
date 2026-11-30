@@ -221,6 +221,8 @@ export type StartHelperOptions = {
    */
   findHome?: () => Promise<readonly string[]>;
   retryMs?: readonly number[];
+  /** How long a stop waits for what it holds to let go; `HELPER_LET_GO_MS` when left out. */
+  letGoMs?: number;
   now?: () => number;
   /**
    * Starts the conversations it holds; this computer's own Pi and Claude
@@ -323,6 +325,13 @@ export type StartHelperOptions = {
 export type StartHelperOutcome =
   | { ok: true; run: HelperRun }
   | { ok: false; reason: "busy" | "not-joined" | "newer" };
+
+/**
+ * How long a stop waits for what this computer holds to let go. Past it the
+ * run ends with what is left, so a crewmate's tool call or program that
+ * ignores the stop cannot keep the process from exiting.
+ */
+export const HELPER_LET_GO_MS = 20_000;
 
 export function startHelper(options: StartHelperOptions): StartHelperOutcome {
   const { dataDir, say } = options;
@@ -553,6 +562,8 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
   // The conversations the home opened here, loaded with the first one: a
   // computer never given work never loads a model's code.
   let conversations: Promise<Conversations> | undefined;
+  /** The conversations once started, which a stop tells synchronously, before the link closes. */
+  let conversationsHeld: Conversations | undefined;
   const holding = (): Promise<Conversations> => {
     conversations ??= leftSignedOut
       .then(() =>
@@ -583,7 +594,9 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
         }),
       )
       .then((held) => {
-        if (link.state().contact === "in-reach") held.host.reached();
+        conversationsHeld = held;
+        if (stopped) held.host.stopping();
+        else if (link.state().contact === "in-reach") held.host.reached();
         return held;
       });
     return conversations;
@@ -592,6 +605,12 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
   const end = (how: HelperEnded): Promise<void> => {
     if (ending) return ending;
     stopped = true;
+    // The home hears this computer leave before anything here lets go: it
+    // stops reading it as in reach and placing work on it, and every request
+    // still waiting on the home is refused. The conversations hear the stop
+    // first, so they read those refusals as the stop's, not the home's.
+    conversationsHeld?.host.stopping();
+    link.close();
     clearInterval(alive);
     takeOver?.dispose();
     loadLine.dispose();
@@ -599,19 +618,29 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     downloading?.abort();
     stopUpdating.abort();
     // Every conversation lets go and writes what it holds, and a download or
-    // update stopped part way takes what it fetched away, before the link
-    // and the folder go.
-    const letGo = Promise.all([
-      leftSignedOut,
-      fetching,
-      updating?.catch(() => undefined),
-      conversations?.then((held) => held.close()).catch(() => undefined),
-      signIns?.then((held) => held.close()).catch(() => undefined),
-      files.close().catch(() => undefined),
-    ]);
+    // update stopped part way takes what it fetched away, before the folder
+    // goes. A tool or program that ignores the stop is cut at the limit: the
+    // process exits once this run ends, and the background starts it again.
+    let limit: NodeJS.Timeout | undefined;
+    const letGo = Promise.race([
+      Promise.all([
+        leftSignedOut,
+        fetching,
+        updating?.catch(() => undefined),
+        conversations?.then((held) => held.close()).catch(() => undefined),
+        signIns?.then((held) => held.close()).catch(() => undefined),
+        files.close().catch(() => undefined),
+      ]),
+      new Promise<void>((resolve) => {
+        limit = setTimeout(() => {
+          // i18n-exempt: a note in the work's own log, which a person reading a fault reads in English
+          log("what this computer held did not let go in time, so the stop cut it");
+          resolve();
+        }, options.letGoMs ?? HELPER_LET_GO_MS);
+      }),
+    ]).finally(() => clearTimeout(limit));
     ending = letGo
       .then(async () => {
-        link.close();
         if (how !== "removed" || !options.cleanUp) return;
         try {
           const { kept, unreadable, unremoved, claude } = await options.cleanUp();

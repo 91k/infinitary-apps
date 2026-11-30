@@ -355,10 +355,14 @@ export async function startConversations(options: {
     host: held,
     ...(browsers ? { browsers } : {}),
     close: async () => {
-      await held.close();
-      // Every browser goes with this computer's run, and every key with it.
+      const closing = held.close();
+      // Every browser goes with this computer's run, and every key with it,
+      // and every job: at once, as a session that does not let go may hold
+      // the close until the stop's limit cuts it. The ticker stops last, as
+      // a frozen Claude client's kill rides its ticks.
       browsers?.closeAll();
       jobs.disposeAll();
+      await closing;
       ticker.stop();
     },
   };

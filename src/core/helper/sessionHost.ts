@@ -29,7 +29,7 @@ import {
 import { WORK_RELEASE_ORDER, WORK_SAVE_ORDER } from "@shared/workUpdate";
 import type { CrewmateBrowser } from "../browser/taskBrowsers";
 import { contractChange, listsChange } from "../connection/contractChanges";
-import { WorkRequestAbortedError } from "../devices/homeLink";
+import { HomeLinkStoppedError, WorkRequestAbortedError } from "../devices/homeLink";
 import type { TaskFiles } from "../files/taskFiles";
 import { hostEnv } from "../hostEnv";
 import {
@@ -268,7 +268,7 @@ const SECRET_ASK_HOW = contractChange("secret-ask-how");
 /** The provider's retries a crewmate's turn gets when the home names none. */
 const RETRIES = 2;
 
-type Flush = { seq: number; resolve: () => void };
+type Flush = { seq: number; resolve: () => void; reject: (error: Error) => void };
 
 type Held = {
   readonly task: string;
@@ -361,6 +361,7 @@ export class SessionHost {
   private readonly now: () => number;
   private readonly log: (line: string) => void;
   private stopped = false;
+  private closed = false;
   /** Nothing is sent until the home is first in reach, or asks something. */
   private live = false;
   /** Its home's update while it saves the crew's work here. */
@@ -568,12 +569,25 @@ export class SessionHost {
   }
 
   /**
+   * This computer is stopping, before its link to the home closes: an
+   * answer or refusal the link's close brings reads as the stop's, never
+   * as the home's, and nothing waits any longer for events the pump will
+   * not send.
+   */
+  stopping(): void {
+    this.stopped = true;
+    for (const held of this.held.values())
+      for (const flush of held.flushes.splice(0)) flush.reject(new HomeLinkStoppedError(false));
+  }
+
+  /**
    * This computer stops: every conversation lets go, a running turn ends
    * as `interrupted`, and what is not on disk is written.
    */
   async close(): Promise<void> {
-    if (this.stopped) return;
-    this.stopped = true;
+    if (this.closed) return;
+    this.closed = true;
+    this.stopping();
     if (this.writeTimer) clearImmediate(this.writeTimer);
     this.writeTimer = undefined;
     this.updates.close();
@@ -1382,12 +1396,18 @@ export class SessionHost {
     try {
       return await run(signal);
     } catch (error) {
-      if (!signal.aborted) throw error;
+      const stopped = error instanceof HomeLinkStoppedError;
+      if (!signal.aborted && !stopped) throw error;
       const days = PLACED_REQUEST_WAIT_MS / (24 * 60 * 60 * 1000);
-      const ended = controller.signal.aborted
-        ? `The request waited ${days} days for ${HOME.the}`
-        : `The conversation stopped waiting for ${HOME.the}`;
-      const sent = error instanceof WorkRequestAbortedError && error.everSent;
+      const ended = stopped
+        ? // i18n-exempt: the crewmate's tool answer, served only to a model
+          `This computer stopped before ${HOME.the} answered`
+        : controller.signal.aborted
+          ? `The request waited ${days} days for ${HOME.the}`
+          : `The conversation stopped waiting for ${HOME.the}`;
+      const sent =
+        (error instanceof WorkRequestAbortedError || error instanceof HomeLinkStoppedError) &&
+        error.everSent;
       if (invokeContract[channel].effect === "read")
         throw new Error(
           sent
@@ -1431,8 +1451,10 @@ export class SessionHost {
     try {
       return await this.options.ask(channel, [{ task: held.task, ...fields }], signal);
     } catch (error) {
-      if (!(error instanceof WorkRequestAbortedError)) throw error;
       const finalRequest = !requestRepeatsSafely(channel);
+      if (error instanceof HomeLinkStoppedError)
+        throw new HomeLinkStoppedError(finalRequest && error.everSent);
+      if (!(error instanceof WorkRequestAbortedError)) throw error;
       throw new WorkRequestAbortedError(finalRequest && error.everSent, error.cause);
     }
   }
@@ -1630,6 +1652,7 @@ export class SessionHost {
   private flushed(held: Held, signal?: AbortSignal): Promise<void> {
     const seq = held.state.seq;
     if (held.through >= seq || held.refused) return Promise.resolve();
+    if (this.stopped) return Promise.reject(new HomeLinkStoppedError(false));
     return new Promise((resolve, reject) => {
       const abort = () => {
         held.flushes = held.flushes.filter((entry) => entry !== flush);
@@ -1640,6 +1663,10 @@ export class SessionHost {
         resolve: () => {
           signal?.removeEventListener("abort", abort);
           resolve();
+        },
+        reject: (error: Error) => {
+          signal?.removeEventListener("abort", abort);
+          reject(error);
         },
       };
       signal?.addEventListener("abort", abort, { once: true });

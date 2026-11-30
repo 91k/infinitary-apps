@@ -384,6 +384,7 @@ struct AddressJoin: Equatable {
             }
             kept = next
             forgotPushes(pin)
+            glance.forgot(computer: pin)
             lookAtOthers()
             return
         }

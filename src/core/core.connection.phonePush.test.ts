@@ -23,6 +23,7 @@ import type { BrowserViewer } from "./browser/browserViews";
 import type { startConnection } from "./connection/connection";
 import { claimLink } from "./devices/dial";
 import { type Core, startCore } from "./index";
+import { seedTask } from "./tasks/seedTask";
 
 // This file chains real git and is not about the utility-QoS clamp, so what
 // the product spawns runs at this run's own priority (tests/helpers/unclampedQos.ts).
@@ -289,6 +290,16 @@ describe("a phone's cards reach it sealed through the push relay", () => {
       body: "Plan the launch week\nThree dates fit; pick one.",
       // This push's name, which a withdrawal names in turn.
       push: expect.any(String),
+      // What the phone's Home Screen widget shows of this computer as it goes
+      // (INF-7404's plan, piece 3): no task here, and this card alone open.
+      glance: {
+        at: expect.any(Number),
+        waiting: 0,
+        working: 0,
+        open: 1,
+        cards: [{ id: "card-launch-week", title: "Plan the launch week", ask: "note" }],
+        tasks: [],
+      },
     });
     for (const word of ["launch", "Three dates", pushes.key]) expect(posted[0]).not.toContain(word);
 
@@ -586,6 +597,7 @@ describe("a phone's cards reach it sealed through the push relay", () => {
       shown = (payload as Card[]).find((entry) => entry.id === "card-review-footer") ?? shown;
     });
     const before = posted.length;
+    let seenAt = Number.POSITIVE_INFINITY;
     try {
       await card("card-review-footer", "Review the footer links");
       await card("card-pick-venue", "Pick a venue");
@@ -604,6 +616,7 @@ describe("a phone's cards reach it sealed through the push relay", () => {
       expect(seen.currentUpdateSeen).toBe(false);
 
       // The captain sees it in a view: its newest version is marked seen.
+      seenAt = Date.now();
       await newer.phone.invoke("inf:cards:seen-update", [
         seen.id,
         seen.lifecycleId,
@@ -633,11 +646,48 @@ describe("a phone's cards reach it sealed through the push relay", () => {
       v: 1,
       kind: "withdraw",
       cards: [{ cardId: "card-review-footer", pushes: [expect.any(String)] }],
+      // What the widget shows as the withdrawal goes, not as the card was pushed.
+      glance: expect.objectContaining({
+        at: expect.toSatisfy((at: number) => at >= seenAt),
+        waiting: 0,
+        working: 0,
+      }),
     });
     expect(withdrawals).toHaveLength(1);
     await newer.phone.close();
     await older.phone.close();
     await core.dispatch("inf:devices:remove", [newer.grant.deviceId]);
     await core.dispatch("inf:devices:remove", [older.grant.deviceId]);
+  }, 60_000);
+
+  // INF-7404's plan, piece 3: the widget's counts and rows come from the
+  // board a phone reads, as it is when the push goes.
+  it("tells the phone's widget which tasks work, from the board as each push goes", async () => {
+    const { link } = await core.dispatch("inf:devices:invite", [{ kind: "mac", at }]);
+    await connection.settled();
+    const grant = await claimLink(link, { ...AT_FIRST_LAUNCH, name: "iPhone" });
+    const phone = await connectClient(grant, { system: { system: "ios" } });
+    const pushes = registration();
+    expect(await phone.invoke("inf:devices:push", [pushes])).toEqual({ kept: true });
+    const working = seedTask(core.services.tasks, {
+      id: "glance-working",
+      title: "Compress the hero images",
+      status: "running",
+    });
+    const before = posted.length;
+    await card("card-glance-venue", "Pick a venue");
+    // A phone an earlier test left paired hears it too: read this phone's.
+    const mine = () =>
+      posted
+        .slice(before)
+        .find((raw) => phonePushRelayRequestSchema.parse(JSON.parse(raw)).token === pushes.token);
+    await waitFor(() => mine() !== undefined, 10_000);
+    const { glance } = opened(pushes.key, mine() ?? "").card;
+    expect(glance?.working).toBe(1);
+    expect(glance?.tasks).toEqual([
+      { id: "glance-working", key: working.key, title: "Compress the hero images" },
+    ]);
+    await phone.close();
+    await core.dispatch("inf:devices:remove", [grant.deviceId]);
   }, 60_000);
 });

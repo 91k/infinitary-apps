@@ -1,5 +1,5 @@
 ---
-source: 3ea06cf6e1684e9d
+source: 77706db1951fe1ec
 title: iPhone 和 iPad
 description: 申请 iPhone 和 iPad 版 Infinitary 的私有 TestFlight 邀请，然后连接你的电脑，阅读卡片并发送消息。
 ---
@@ -95,7 +95,7 @@ iPhone 或 iPad 上的设置 → 外观 → “**主题**”只属于这台设�
 - 没有等你处理的卡片时，小组件会显示你的大副。
 
 小组件以手机自己的主题，显示 Infinitary 最后看到的内容和看到的时间。
-Infinitary 在手机上打开期间它会更新；Infinitary 关闭期间，它保留最后看到的内容。
+Infinitary 在手机上打开期间它会更新；Infinitary 关闭期间，每当你的电脑发送或撤回卡片通知，它也会更新。
 卡片和任务名称在手机解锁时显示。
 离开或忘记所显示的电脑后，小组件会清空，并提示你打开 Infinitary。
 

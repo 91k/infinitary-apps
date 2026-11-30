@@ -1,5 +1,5 @@
 ---
-source: 3ea06cf6e1684e9d
+source: 77706db1951fe1ec
 title: iPhone e iPad
 description: Peça um convite privado do TestFlight para o Infinitary no iPhone e no iPad e depois conecte-se ao seu computador para ler cartões e enviar mensagens.
 ---
@@ -95,7 +95,7 @@ Toque e segure um espaço vazio da tela de início, toque em **Editar** e depois
 - Sem nenhum cartão aguardando, o widget mostra seu imediato.
 
 O widget mostra o que o Infinitary viu por último, com o horário em que viu, no tema próprio do seu celular.
-Ele se atualiza enquanto o Infinitary está aberto no seu celular; enquanto o Infinitary está fechado, ele mantém o que viu por último.
+Ele se atualiza enquanto o Infinitary está aberto no seu celular; enquanto o Infinitary está fechado, ele se atualiza sempre que o seu computador envia a notificação de um cartão ou remove uma.
 Os nomes de cartões e tarefas aparecem enquanto seu celular está desbloqueado.
 Quando você sai do computador mostrado ou o esquece, o widget se esvazia e pede que você abra o Infinitary.
 

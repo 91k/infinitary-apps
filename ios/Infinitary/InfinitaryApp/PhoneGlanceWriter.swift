@@ -11,11 +11,17 @@ import WidgetKit
     /// The colors last drawn, kept for a record that names no computer.
     private(set) var colors: PhoneGlance.Colors?
     private let save: (PhoneGlance) throws -> Void
+    private let forgetPushed: () throws -> Void
+    private let read: (PhoneGlance.Slot) throws -> PhoneGlance?
     private let redraw: () -> Void
 
     init(save: @escaping (PhoneGlance) throws -> Void = { try PhoneGlanceStore.save($0, in: .app) },
+         forgetPushed: @escaping () throws -> Void = { try PhoneGlanceStore.forget(.push) },
+         read: @escaping (PhoneGlance.Slot) throws -> PhoneGlance? = { try PhoneGlanceStore.read($0) },
          redraw: @escaping () -> Void = { WidgetCenter.shared.reloadAllTimelines() }) {
         self.save = save
+        self.forgetPushed = forgetPushed
+        self.read = read
         self.redraw = redraw
     }
 
@@ -30,14 +36,26 @@ import WidgetKit
         keep(record)
     }
 
-    /// No computer shows: the widget says to open Infinitary.
+    /// No computer shows: the widget says to open Infinitary, and the push slot is emptied (`PhoneGlanceStore.showNone`).
     func none(now: Date = Date()) {
-        keep(.none(at: now.timeIntervalSince1970, colors: colors))
+        keep { try PhoneGlanceStore.showNone(.none(at: now.timeIntervalSince1970, colors: colors), saveApp: save,
+                                             forgetPushed: forgetPushed) }
+    }
+
+    /// A computer the app does not show was forgotten: the widget's record lets go of it (`PhoneGlanceStore.forgot`).
+    /// A slot the Keychain cannot read or empty now is replaced by the next record of the computer shown or by `none`.
+    func forgot(computer pin: String) {
+        try? PhoneGlanceStore.forgot(pin, shown: { try read(.app) }, kept: { try read(.push) },
+                                     showNone: { none() }, forgetPushed: forgetPushed)
     }
 
     private func keep(_ glance: PhoneGlance) {
+        keep { try save(glance) }
+    }
+
+    private func keep(_ write: () throws -> Void) {
         // A write the Keychain refuses, such as before the first unlock, is tried again at the next change.
-        do { try save(glance) } catch { return }
+        do { try write() } catch { return }
         redraw()
     }
 

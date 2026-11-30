@@ -2,12 +2,14 @@ import { createCipheriv, randomBytes } from "node:crypto";
 import { type Card, onStage } from "@shared/cards";
 import {
   type PhonePushCard,
+  type PhonePushGlance,
   type PhonePushRegistration,
   type PhonePushRelayRequest,
   type PhonePushTarget,
   type PhonePushWithdrawal,
   phoneWithdrawRelay,
 } from "@shared/phonePush";
+import type { TaskBoard } from "@shared/tasks";
 import { cutText } from "@shared/textCut";
 import type { DevicePairing } from "./devices/pairing";
 import type { HostNotifications } from "./host";
@@ -17,6 +19,7 @@ import {
   type CardNotifierOptions,
   noticeFor,
 } from "./notifications";
+import { fittedGlance, glanceOf } from "./phoneGlance";
 import { PhoneHold } from "./phoneHold";
 import { PhoneLetters } from "./phoneLetters";
 import type { SomeoneHere } from "./someoneHere";
@@ -50,6 +53,11 @@ export type PhonePushesOptions = {
   relay: string;
   /** The Notifications switch (Settings -> General); no withdrawal goes while it is off. */
   switchedOn?: () => boolean;
+  /**
+   * What the phone's Home Screen widget shows of this computer now, read as
+   * each card push and withdrawal goes and fitted into it (`fittedGlance`).
+   */
+  glance?: () => PhonePushGlance | undefined;
   fetch?: typeof fetch;
   now?: () => number;
   /** Runs `run` after `ms`: a withdrawal waiting for its phone's spacing (`WITHDRAW_SPACING_MS`). */
@@ -98,8 +106,29 @@ const WITHDRAW_PAYLOAD_BYTES = Buffer.byteLength(
   JSON.stringify({ aps: { "content-available": 1 }, sealed: "" }),
 );
 
+/**
+ * What the relay wraps around the sealed text for a card push, less the text
+ * itself: the alert with its fallback words (its worker's push route).
+ */
+const CARD_PAYLOAD_BYTES = Buffer.byteLength(
+  JSON.stringify({
+    // i18n-exempt: the relay's own fallback words, counted here and never shown by this code
+    aps: { alert: { body: "A card is ready" }, sound: "default", "mutable-content": 1 },
+    sealed: "",
+  }),
+);
+
 /** The 16-byte tag AES-GCM adds. */
 const TAG_BYTES = 16;
+
+/**
+ * The most plain bytes a push can seal and still fit `APPLE_PAYLOAD_LIMIT`
+ * once the relay wraps its base64url in `wrap` bytes: base64url writes 4
+ * characters for each 3 bytes of the nonce, the plain text and the tag.
+ */
+function plainRoom(wrap: number): number {
+  return Math.floor(((APPLE_PAYLOAD_LIMIT - wrap) * 3) / 4) - NONCE_BYTES - TAG_BYTES;
+}
 
 /** A withdrawn card and the pushes of it withdrawn (`PhonePushCard.push`). */
 type Withdrawn = PhonePushWithdrawal["cards"][number];
@@ -173,7 +202,7 @@ export class PhonePushes {
     const now = this.now();
     if (now < this.relayWaitsUntil) return;
     const push = randomBytes(PUSH_NAME_BYTES).toString("base64url");
-    const card: PhonePushCard = {
+    const words: PhonePushCard = {
       v: 1,
       kind: notice.kind,
       cardId: notice.cardId,
@@ -181,6 +210,12 @@ export class PhonePushes {
       body: notice.body,
       push,
     };
+    // The card's own words come first; the widget's facts take what room is left.
+    const glance = fittedGlance(
+      this.options.glance?.(),
+      plainRoom(CARD_PAYLOAD_BYTES) - Buffer.byteLength(JSON.stringify(words)),
+    );
+    const card: PhonePushCard = glance ? { ...words, glance } : words;
     const posts: Promise<void>[] = [];
     for (const target of this.options.targets()) {
       const { deviceId } = target;
@@ -379,7 +414,11 @@ export class PhonePushes {
     this.renewList(phone, target);
     if (phone.fresh.size === 0) return;
     const { key } = target.registration;
-    const cards = fittingWithdrawal(phone.withdrawn, phone.fresh);
+    const { cards, glance } = fittingWithdrawal(
+      phone.withdrawn,
+      phone.fresh,
+      this.options.glance?.(),
+    );
     const named = new Set(cards.flatMap((card) => card.pushes));
     // What went before and no longer fits is dropped; a push no withdrawal
     // named yet that does not fit waits for the next one.
@@ -393,7 +432,12 @@ export class PhonePushes {
     this.waiting.delete(deviceId);
     // Each card names the pushes withdrawn, so another push of it, which Apple
     // may deliver before this slower background push, keeps its notification.
-    const withdrawal: PhonePushWithdrawal = { v: 1, kind: "withdraw", cards };
+    const withdrawal: PhonePushWithdrawal = {
+      v: 1,
+      kind: "withdraw",
+      cards,
+      ...(glance ? { glance } : {}),
+    };
     this.track(
       this.post(
         deviceId,
@@ -481,6 +525,11 @@ export function cardNotifiers(options: {
   relay: string;
   /** What the record knows about a card, for both notifiers' words. */
   facts?: CardNotifierOptions["facts"];
+  /**
+   * The task board as a phone reads it, for the widget's facts each push
+   * carries (`glanceOf`); without it a push carries none.
+   */
+  board?: () => TaskBoard;
   /** Runs `run` every `ms` until the answer is called: the pass that reads boxes due. */
   every?: (run: () => void, ms: number) => () => void;
 }): {
@@ -510,12 +559,28 @@ export function cardNotifiers(options: {
     });
   const readLetters = () => void letters.readDue();
   let stopReading: (() => void) | undefined;
+  // The newest cards broadcast, which the widget's facts read as each push goes.
+  let latest: readonly Card[] = [];
+  const { board } = options;
+  const glance = board
+    ? () => {
+        try {
+          return glanceOf(board(), latest, Date.now());
+        } catch (error) {
+          // The push still goes with its card's words; only the widget's facts stay behind.
+          // i18n-exempt: a log line for whoever reads the computer's logs
+          onProblem(`the widget's facts could not be read: ${(error as Error).name}`);
+          return undefined;
+        }
+      }
+    : undefined;
   const pushes = new PhonePushes({
     targets: () => phones.pushTargets(),
     forget: (deviceId, grant) => phones.forgetPush(deviceId, grant),
     refused: (deviceId) => letters.readNow(deviceId),
     relay: options.relay,
     switchedOn,
+    ...(glance ? { glance } : {}),
     onProblem,
   });
   const { someoneHere } = options;
@@ -538,6 +603,7 @@ export function cardNotifiers(options: {
   });
   return {
     observe: (cards) => {
+      latest = cards;
       mac.observe(cards);
       phone.observe(cards);
       hold.observe(cards);
@@ -593,23 +659,33 @@ export function withdrawable(card: Card | undefined): boolean {
 }
 
 /**
- * The pushes of a withdrawal list whose sealed withdrawal, as the relay wraps
- * it for Apple, fits `APPLE_PAYLOAD_LIMIT`: first those no withdrawal named
- * yet (`fresh`), then those that went before, each newest first, so a card's
- * long history never crowds out a push still to go. Counted by adding each
- * name's JSON bytes, as `JSON.stringify` writes them with no spaces.
+ * The pushes of a withdrawal list, and the widget's facts, whose sealed
+ * withdrawal, as the relay wraps it for Apple, fits `APPLE_PAYLOAD_LIMIT`:
+ * first the pushes no withdrawal named yet (`fresh`), then as much of the
+ * glance as fits (`fittedGlance`), then the pushes that went before, each
+ * newest first, so neither a card's long history nor the glance crowds out
+ * a push still to go. Counted by adding each name's JSON bytes, as
+ * `JSON.stringify` writes them with no spaces.
  */
 export function fittingWithdrawal(
   cards: readonly Withdrawn[],
   fresh: ReadonlySet<string>,
-): Withdrawn[] {
+  glance?: PhonePushGlance,
+): { cards: Withdrawn[]; glance?: PhonePushGlance } {
   const bytes = (what: unknown) => Buffer.byteLength(JSON.stringify(what));
-  const fits = (plain: number) =>
-    WITHDRAW_PAYLOAD_BYTES + Math.ceil(((NONCE_BYTES + plain + TAG_BYTES) * 4) / 3) <=
-    APPLE_PAYLOAD_LIMIT;
+  const room = plainRoom(WITHDRAW_PAYLOAD_BYTES);
+  const fits = (plain: number) => plain <= room;
   let plain = bytes({ v: 1, kind: "withdraw", cards: [] } satisfies PhonePushWithdrawal);
   const named = new Map<string, Set<string>>();
+  let fitted: PhonePushGlance | undefined;
+  let glanced = false;
+  const addGlance = () => {
+    glanced = true;
+    fitted = fittedGlance(glance, room - plain);
+    if (fitted) plain += Buffer.byteLength(`,"glance":${JSON.stringify(fitted)}`);
+  };
   packing: for (const wentBefore of [false, true]) {
+    if (wentBefore) addGlance();
     for (const { cardId, pushes } of cards) {
       for (const push of [...pushes].reverse()) {
         if (fresh.has(push) === wentBefore) continue;
@@ -625,8 +701,11 @@ export function fittingWithdrawal(
       }
     }
   }
-  return cards.flatMap(({ cardId, pushes }) => {
-    const kept = named.get(cardId);
-    return kept ? [{ cardId, pushes: pushes.filter((push) => kept.has(push)) }] : [];
+  // Pushes still to go filled the withdrawal: the glance takes what is left.
+  if (!glanced) addGlance();
+  const kept = cards.flatMap(({ cardId, pushes }) => {
+    const names = named.get(cardId);
+    return names ? [{ cardId, pushes: pushes.filter((push) => names.has(push)) }] : [];
   });
+  return fitted ? { cards: kept, glance: fitted } : { cards: kept };
 }

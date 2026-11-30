@@ -303,7 +303,7 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   },
   "src/core/phonePush.ts": {
     APPLE_PAYLOAD_LIMIT: outside(
-      "a withdrawal names the pushes that fit, still-to-go ones first and the rest in the next; when Infinitary opens, the phone removes notifications for cards no longer on the stage or already seen",
+      "a withdrawal names the pushes that fit, still-to-go ones first and the rest in the next; when Infinitary opens, the phone removes notifications for cards no longer on the stage or already seen; the widget's facts keep their counts and name the rows that fit, and the app's own record names the rest once it opens",
     ),
   },
   "src/core/observe/liveBuffer.ts": {
@@ -672,6 +672,11 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   "src/shared/personal/mounts.ts": {
     PANEL_MOUNT_WHY_MAX: physical("clipped with an ellipsis at the window; the rest is not sent"),
     PANEL_MOUNTS_MAX: physical("refused runbook panels past it are left out of the answer; the snapshot still lists them"),
+  },
+  // The phone's widget record holds no more (`PhoneGlance.cardLimit` and `taskLimit`, INF-7404's approved plan).
+  "src/shared/phonePush.ts": {
+    GLANCE_CARD_LIMIT: record("the push's open count says how many more wait; the widget says +N more and the app shows them all"),
+    GLANCE_TASK_LIMIT: record("the push's working count says how many work; the app's Tasks shows them all"),
   },
   "src/shared/placement.ts": {
     RESOLVED_TOOL_LIMIT: record("none needed: no resolved set can exceed it"),

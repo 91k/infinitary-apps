@@ -755,6 +755,7 @@ export async function createServices(
     tasks,
     repos,
     cardStore,
+    board: () => taskProtocol.board(),
   });
   const sourceComputer = await ownComputerName({ packaged: host.app.packaged, env: process.env });
   const sourceLocation = {

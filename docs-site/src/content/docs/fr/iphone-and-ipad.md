@@ -1,5 +1,5 @@
 ---
-source: 3ea06cf6e1684e9d
+source: 77706db1951fe1ec
 title: iPhone et iPad
 description: Demandez une invitation TestFlight privée pour Infinitary sur iPhone et iPad, puis rejoignez votre ordinateur pour lire les cartes et envoyer des messages.
 ---
@@ -95,7 +95,7 @@ Maintenez le doigt sur un espace libre de votre écran d’accueil, touchez **Mo
 - Quand aucune carte ne vous attend, le widget montre votre second.
 
 Le widget montre ce qu’Infinitary a vu en dernier, avec l’heure, dans le thème propre à votre téléphone.
-Il se met à jour tant qu’Infinitary est ouvert sur votre téléphone ; quand Infinitary est fermé, il garde ce qu’il a vu en dernier.
+Il se met à jour tant qu’Infinitary est ouvert sur votre téléphone ; quand Infinitary est fermé, il se met à jour chaque fois que votre ordinateur envoie la notification d’une carte ou en retire une.
 Les noms des cartes et des tâches s’affichent tant que votre téléphone est déverrouillé.
 Quand vous quittez ou oubliez l’ordinateur affiché, le widget se vide et vous invite à ouvrir Infinitary.
 

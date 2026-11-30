@@ -21,7 +21,8 @@ let package = Package(
         .package(url: "https://github.com/apple/swift-nio.git", exact: "2.100.0"),
     ],
     targets: [
-        .target(name: "InfinitaryPush"),
+        // INF-7419: the notification part writes the widget's record from each push, so InfinitaryPush carries it.
+        .target(name: "InfinitaryPush", dependencies: ["InfinitaryGlance"]),
         .target(name: "InfinitaryGlance"),
         .target(name: "InfinitaryKit", dependencies: [
             "InfinitaryPush",

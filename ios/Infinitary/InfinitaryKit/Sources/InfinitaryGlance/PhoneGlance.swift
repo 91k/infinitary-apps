@@ -92,11 +92,13 @@ public struct PhoneGlance: Codable, Equatable, Sendable {
         PhoneGlance(computer: nil, at: at, waiting: 0, working: 0, open: 0, cards: [], tasks: [], colors: colors)
     }
 
-    /// Which writer a slot belongs to. Each slot has one writer, so neither overwrites the other's facts.
+    /// Whose facts a slot holds: the app's own, or the computer's pushes, so neither overwrites the other's facts.
     public enum Slot: String, CaseIterable, Sendable {
         /// Written only by the app, on each change of the board or the cards while it shows a computer.
         case app
-        /// Written only by the notification part (INF-7404 piece 3); nothing writes it yet.
+        /// Written only from the computer's pushes (INF-7419): the notification part from each card push, and the app
+        /// from each withdrawal it takes in the background, each only for the computer the app slot names and with
+        /// facts newer than the slot holds of it (`PhoneGlanceStore.keepPushed`); emptied when no computer shows.
         case push
     }
 
@@ -109,6 +111,27 @@ public struct PhoneGlance: Codable, Equatable, Sendable {
         // The theme is the app's choice; a push never carries it.
         newer.colors = app.colors
         return newer
+    }
+}
+
+/// INF-7419, piece 3 of INF-7404's approved plan: what the computer adds to each sealed card push and withdrawal
+/// (`phonePushGlanceSchema`, docs/phone-push.md, "What the widget is told"), read from the same board and cards the app
+/// reads, as they were when the push went.
+extension PhoneGlance {
+    public struct Pushed: Decodable, Equatable, Sendable {
+        /// When these facts were true, in milliseconds by the computer's clock.
+        public let at: Double
+        public let waiting: Int
+        public let working: Int
+        public let open: Int
+        public let cards: [Card]
+        public let tasks: [Task]
+    }
+
+    /// The push slot's record for the computer whose key opened the push. The theme stays the app's (`shown`).
+    public init(pushed: Pushed, computer: Computer) {
+        self.init(computer: computer, at: pushed.at / 1000, waiting: pushed.waiting, working: pushed.working,
+                  open: pushed.open, cards: pushed.cards, tasks: pushed.tasks, colors: nil)
     }
 }
 
@@ -169,12 +192,12 @@ public enum PhoneGlanceLink: Equatable, Sendable {
     }
 }
 
-/// INF-7417: the record's two slots in the glance keychain group the app shares with its widget part, apart from the
-/// app's own group and the push group, so the widget reaches this record alone. It stays on this device, never
+/// INF-7417: the record's two slots in the glance keychain group the app shares with its widget part, and INF-7419 with
+/// its notification part, apart from the app's own group and the push group, so the widget reaches this record alone. It stays on this device, never
 /// synchronizes, and opens after the first unlock, so the widget draws while the phone is locked after that.
 public enum PhoneGlanceStore {
     static let service = "com.getinfinitary.infinitary.phone-glance"
-    /// The team-prefixed glance group the app's and the widget part's entitlements list.
+    /// The team-prefixed glance group the app's, the widget part's and the notification part's entitlements list.
     public static let group = "Y44V95NP6K.com.getinfinitary.app.glance"
 
     static func query(_ slot: PhoneGlance.Slot) -> [String: Any] {
@@ -202,6 +225,48 @@ public enum PhoneGlanceStore {
     /// What the widget draws now: `PhoneGlance.shown` over both slots; nil when no record can be read.
     public static func shown() -> PhoneGlance? {
         PhoneGlance.shown(app: (try? read(.app)) ?? nil, push: (try? read(.push)) ?? nil)
+    }
+
+    /// INF-7419: writes a push's `glance` to the push slot only when it names the computer the app slot names, since
+    /// the widget follows the computer the app shows, and its facts are newer than the push slot holds of that computer,
+    /// since Apple may deliver an older push after a newer one; times are compared only within one computer's clock.
+    /// True when it wrote. A slot the Keychain cannot read now is not written.
+    @discardableResult public static func keepPushed(_ glance: PhoneGlance) throws -> Bool {
+        try keepPushed(glance, shown: { try read(.app) }, kept: { try read(.push) }, save: { try save($0, in: .push) })
+    }
+
+    /// `keepPushed(_:)` over any slots' reads and write.
+    @discardableResult public static func keepPushed(_ glance: PhoneGlance, shown: () throws -> PhoneGlance?,
+                                                     kept: () throws -> PhoneGlance?,
+                                                     save: (PhoneGlance) throws -> Void) throws -> Bool {
+        guard let computer = glance.computer, try shown()?.computer?.pin == computer.pin else { return false }
+        if let kept = try kept(), kept.computer?.pin == computer.pin, kept.at >= glance.at { return false }
+        try save(glance)
+        return true
+    }
+
+    /// INF-7419: no computer shows, as after leaving or forgetting one and at a first launch: the push slot is emptied
+    /// so no card or task title of a computer the phone let go of stays in the Keychain, then `none` is written as the
+    /// app's record. A push slot the Keychain cannot empty now is emptied at the next call; the app's write still throws.
+    public static func showNone(_ none: PhoneGlance, saveApp: (PhoneGlance) throws -> Void,
+                                forgetPushed: () throws -> Void) throws {
+        try? forgetPushed()
+        try saveApp(none)
+    }
+
+    /// INF-7419: a computer the app does not show was forgotten. While the app slot still names it, as when the phone
+    /// switched to a computer whose board is not read yet, no computer shows (`showNone`); otherwise the push slot is
+    /// emptied when it names that computer and kept when it names another. Either way its titles leave the Keychain.
+    public static func forgot(_ pin: String, shown: () throws -> PhoneGlance?, kept: () throws -> PhoneGlance?,
+                              showNone: () throws -> Void, forgetPushed: () throws -> Void) throws {
+        if try shown()?.computer?.pin == pin { return try showNone() }
+        if try kept()?.computer?.pin == pin { try forgetPushed() }
+    }
+
+    /// Empties the slot; it throws unless the Keychain confirmed the slot holds nothing.
+    public static func forget(_ slot: PhoneGlance.Slot) throws {
+        let status = SecItemDelete(query(slot) as CFDictionary)
+        guard status == errSecSuccess || status == errSecItemNotFound else { throw Unreadable(status: status) }
     }
 
     /// Writes the slot; it throws unless the Keychain confirmed the write.

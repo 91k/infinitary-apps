@@ -1,5 +1,5 @@
 ---
-source: 3ea06cf6e1684e9d
+source: 77706db1951fe1ec
 title: iPhone und iPad
 description: Fordere eine private TestFlight-Einladung für Infinitary auf iPhone und iPad an und verbinde dich dann mit deinem Computer, um Karten zu lesen und Nachrichten zu senden.
 ---
@@ -95,7 +95,7 @@ Halte eine freie Stelle auf deinem Home-Bildschirm gedrückt, tippe auf **Bearbe
 - Wartet keine Karte, zeigt das Widget deinen ersten Offizier.
 
 Das Widget zeigt, was Infinitary zuletzt gesehen hat, mit der Uhrzeit, im eigenen Design deines Telefons.
-Es wird aktualisiert, solange Infinitary auf deinem Telefon geöffnet ist; ist Infinitary geschlossen, behält es, was es zuletzt gesehen hat.
+Es wird aktualisiert, solange Infinitary auf deinem Telefon geöffnet ist; ist Infinitary geschlossen, wird es jedes Mal aktualisiert, wenn dein Computer die Mitteilung einer Karte sendet oder eine entfernt.
 Namen von Karten und Aufgaben erscheinen, solange dein Telefon entsperrt ist.
 Wenn du den gezeigten Computer verlässt oder vergisst, leert sich das Widget und bittet dich, Infinitary zu öffnen.
 

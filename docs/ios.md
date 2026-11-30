@@ -933,12 +933,14 @@ It comes in the small, medium and large sizes on iPhone and iPad, and draws in t
 The widget part (`InfinitaryWidget`, `com.getinfinitary.app.widget`) draws a record the app writes; it holds no connection and changes nothing, so every tap opens the app.
 
 The record (`PhoneGlance`, in the small `InfinitaryGlance` library, which `InfinitaryKit` carries; the widget part links `InfinitaryKit` for the phone's words) holds only what Home already shows: the computer shown, by pin and name; when its facts were true; the waiting and working totals of `PhoneProjectFocus.pills`, every project on that computer whatever the phone's project focus, so they match the Filter's All projects; how many cards of the open stack still wait, minimized ones left out and so are answered cards and cards their author ended, which Home keeps until they are put aside, from which the widget counts "+N more" beyond the cards it draws, since a task can wait with more than one card and the first mate's notes wait with no task; up to four of those cards in Home's order, each with its id, task, key, title, what it asks and its project; up to three working tasks, the most recently written first; and the app's colors in each base.
-It stays in a glance keychain group the app shares with the widget part alone (`PhoneGlanceStore`), apart from the app's own and the push group, on this device only, never synchronized, and readable after the first unlock.
-It has two slots, each with one writer: `app`, which the app writes, and `push`, which nothing writes yet; the widget draws the app's record and takes the push record only when it names the same computer and its facts are newer (`PhoneGlance.shown`).
+It stays in a glance keychain group the app shares with the widget part and the notification part alone (`PhoneGlanceStore`), apart from the app's own and the push group, on this device only, never synchronized, and readable after the first unlock.
+It has two slots: `app`, which the app writes, and `push`, written only from the computer's pushes; the widget draws the app's record and takes the push record only when it names the same computer and its facts are newer (`PhoneGlance.shown`).
+Each card push and withdrawal carries the computer's facts as it went (INF-7419, `docs/phone-push.md`, "What the widget is told"): the notification part writes a card push's to the push slot, and the app a withdrawal's as it takes it in the background, each only for the computer the app slot names and when newer than the slot holds of it (`PhoneGlanceStore.keepPushed`), and asks iOS to draw the widget again, so the widget stays current while Infinitary is closed.
 
 While a computer shows and its board is read, each change of what the record holds writes the app slot and asks iOS to draw the widget again (`PhoneGlanceWriter`, watched by `PhoneGlanceWatch` beside Home), and going to the background writes it once more.
 Each write is stamped with the last time the computer was heard, never later than the write, so facts kept while the computer is out of reach never read as true just now.
-Leaving or forgetting the computer shown, showing none at launch, and the computer removing the phone write a record that names no computer, and the widget then says to open Infinitary and join a computer; a push record kept for a computer the phone let go of no longer matches, so it draws nothing.
+Leaving or forgetting the computer shown, showing none at launch, and the computer removing the phone write a record that names no computer, and empty the push slot, and the widget then says to open Infinitary and join a computer; a push record kept for a computer the phone let go of no longer matches, so it draws nothing.
+Forgetting a kept computer that is not shown empties the push slot when it names that computer; while the app's record still names it, as when the phone switched to a computer whose board is not read yet, it writes a record that names no computer instead (`PhoneGlanceStore.forgot`).
 While the phone switches between kept computers, the widget keeps the last computer's facts until the next one's board is read.
 A working task's tap that arrives before the board is read, on a cold launch or on another kept computer, waits for the board and then opens the record.
 On its own the widget reads the record again about every 30 minutes, and its time follows the app's rule: the time of day, with the month and day in front when it is not today (`PhoneFormats.since`).
@@ -949,7 +951,7 @@ The small widget is one tap target, its first waiting card or Home; the medium a
 With no card waiting, the widget shows the first mate in its settled pose, still, with an ember dot for each working task beside it, up to six.
 Card and task titles show while the phone is unlocked and are marked private, so iOS hides them where it hides private facts (the captain's pick on INF-7404's plan, titles and counts, unlocked only).
 The gallery draws a sample card until the phone joins a computer.
-`PhoneGlanceTests` covers the record's shape and version, its limits, what it holds of a recorded board and in what order, which slot the widget draws, and the links.
+`PhoneGlanceTests` covers the record's shape and version, its limits, what it holds of a recorded board and in what order, which slot the widget draws, that the push slot keeps only newer facts of the computer shown, and the links; `PhonePushTests` covers the facts each push and withdrawal carries.
 
 ## Google in Settings
 
@@ -1065,7 +1067,7 @@ The captain's one-time Apple setup is:
    Apple readiness, upload, availability and external testing read their credentials from that environment.
    The private-key secret contains base64 of the downloaded `.p8` file, never a value pasted into a task or a command argument.
 5. For card pushes, the app identifier needs the Push Notifications capability, and the notification part its own identifier, `com.getinfinitary.app.notifications`.
-   For the Home Screen widget, the widget part needs its own identifier, `com.getinfinitary.app.widget`, and the app and the widget part share the keychain group `com.getinfinitary.app.glance`.
+   For the Home Screen widget, the widget part needs its own identifier, `com.getinfinitary.app.widget`, and the app, the widget part and the notification part share the keychain group `com.getinfinitary.app.glance`.
    Xcode's automatic signing registers these with the team key during the archive when the key may; otherwise register the two part identifiers and turn on Push Notifications for the first in the same Identifiers page.
 
 After preflight, `ios-release.yml` calls the same-source reusable `phone.yml` with the resolved `source_commit`.

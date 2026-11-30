@@ -1,5 +1,5 @@
 ---
-source: 3ea06cf6e1684e9d
+source: 77706db1951fe1ec
 title: iPhone과 iPad
 description: iPhone과 iPad용 Infinitary의 비공개 TestFlight 초대를 요청하고, 컴퓨터에 연결해 카드를 읽고 메시지를 보내세요.
 ---
@@ -95,7 +95,7 @@ Infinitary 위젯을 추가하면 앱을 열지 않고도 선장님을 기다리
 - 기다리는 카드가 없으면 위젯에 일등항해사가 보여요.
 
 위젯은 Infinitary가 마지막으로 본 내용과 그 시각을 휴대폰 자체 테마로 보여 줘요.
-휴대폰에서 Infinitary가 열려 있는 동안 업데이트되고, Infinitary가 닫혀 있는 동안에는 마지막으로 본 내용을 그대로 둬요.
+휴대폰에서 Infinitary가 열려 있는 동안 업데이트되고, Infinitary가 닫혀 있는 동안에도 컴퓨터가 카드 알림을 보내거나 지울 때마다 업데이트돼요.
 카드와 작업 이름은 휴대폰 잠금이 해제되어 있는 동안 보여요.
 표시된 컴퓨터에서 나가거나 그 컴퓨터를 지우면 위젯이 비워지고 Infinitary를 열라고 안내해요.
 

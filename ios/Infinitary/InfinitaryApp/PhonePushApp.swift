@@ -2,6 +2,7 @@ import InfinitaryKit
 import SwiftUI
 import UIKit
 import UserNotifications
+import WidgetKit
 
 /// INF-4794: the app's side of card pushes (docs/ios.md, "Card pushes"). iOS hands the push address, the relay's
 /// grant and each notification's tap to this delegate, which passes them to `PhonePushes` on the model it owns.
@@ -128,7 +129,12 @@ extension PhonePushes {
                 }
             },
             remove: { center.removeDeliveredNotifications(withIdentifiers: $0) },
-            now: { Date() })
+            now: { Date() },
+            // INF-7419: a withdrawal arrives here, not in the notification part, so the app writes its facts to the
+            // widget's push slot; a write the Keychain refuses, such as before the first unlock, waits for the next push.
+            glance: { glance in
+                if (try? PhoneGlanceStore.keepPushed(glance)) == true { WidgetCenter.shared.reloadAllTimelines() }
+            })
         let profile = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision").flatMap { try? Data(contentsOf: $0) }
         let pushes = PhonePushes(effects: effects, environment: PhonePush.environment(profile: profile))
         made.pushes = pushes

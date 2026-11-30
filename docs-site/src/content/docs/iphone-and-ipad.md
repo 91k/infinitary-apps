@@ -94,7 +94,7 @@ Touch and hold an empty spot on your Home Screen, tap **Edit**, then **Add Widge
 - With no card waiting, the widget shows your first mate.
 
 The widget shows what Infinitary last saw, with the time it saw it, in your phone's own theme.
-It updates while Infinitary is open on your phone; while Infinitary is closed it keeps what it last saw.
+It updates while Infinitary is open on your phone; while Infinitary is closed, it updates each time your computer sends a card's notification or clears one.
 Card and task names show while your phone is unlocked.
 When you leave or forget the computer shown, the widget clears and asks you to open Infinitary.
 

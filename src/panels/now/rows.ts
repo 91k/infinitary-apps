@@ -218,7 +218,9 @@ export function rowTrailing(task: PanelTaskRow): RowTrailing {
     connecting,
     ...(catchingUp ? { catchingUp: true as const } : {}),
     reach: updating
-      ? ROW_REACH_WORDS.updating
+      ? task.place?.restarting
+        ? ROW_REACH_WORDS.restarting
+        : ROW_REACH_WORDS.updating
       : catchingUp
         ? ROW_CATCHING_UP
         : connecting

@@ -1,12 +1,16 @@
 import { z } from "zod";
 import type { ActionLine } from "./actions";
 import type { DecisionsView } from "./decisions";
-import { type DeviceView, deviceWords } from "./devices";
+import { offersRestart, restartRoute } from "./deviceActs";
+import type { DeviceRestartResult, DeviceRestartRoute } from "./deviceRestart";
+import { type DeviceView, deviceRunsWork, deviceWords } from "./devices";
+import * as m from "./i18n/messages.generated";
 import type { IntegrationsView } from "./integrations";
 import type { KeptJobsView, KeptJobView } from "./keptJobs";
 import type { PersonalSnapshot } from "./personal/manifest";
 import type { PrivateSiteChange, PrivateSitesView } from "./privateSites";
 import type { SecretsView } from "./secrets";
+import { runsForAnotherFirstmate } from "./sshConnection";
 import type { StandbyViews } from "./standby";
 import { type UpdateStatus, updateChannelSchema } from "./update";
 
@@ -34,6 +38,12 @@ function devicesBrief(current: unknown): Record<string, unknown> {
 }
 function deviceOf(current: unknown, id: unknown): DeviceView | undefined {
   return (current as DeviceView[] | null)?.find((device) => device.id === id);
+}
+/** Why Restart is not offered for a computer now, for the first mate (`device-restart`). */
+function restartNotOf(device: DeviceView, route: DeviceRestartRoute | null): string {
+  if (!deviceRunsWork(device.kind)) return "no-work";
+  if (runsForAnotherFirstmate(device.ssh)) return "other-firstmate";
+  return route ? "busy" : "out-of-reach";
 }
 function okText(result: unknown): Record<string, unknown> {
   const { ok, text } = result as { ok: boolean; text: string };
@@ -325,6 +335,39 @@ export const settingsActs = {
     },
     answers: (result) => ({ tried: (result as { tried: number }).tried }),
     done: (v) => `tried ${v.tried} SSH ${v.tried === 1 ? "connection" : "connections"} again`,
+  },
+  "device-restart": {
+    area: "general",
+    tier: "asked",
+    change: "inf:devices:restart",
+    current: "inf:devices:list",
+    value: z.strictObject({ deviceId: idSchema }),
+    // i18n-exempt: served to the first mate, a model, never shown
+    line: "Restart Infinitary on a computer that runs work, as its Restart Infinitary does, when asked: its crew's work is saved first for at most a minute, then it restarts over this computer's SSH (restartBy ssh) or by an order over its connection (restartBy connection), and the answer comes once it is back or three minutes pass. restartNot says why one cannot be restarted now: busy (an update, a move, a removal or a restart settles it), other-firstmate, out-of-reach, or no-work (it runs no work). An Infinitary too old to restart this way is refused as update-instead: updating starts it again.",
+    toRequest: (v) => [v.deviceId],
+    readValue: (current) => ({
+      devices: (current as DeviceView[]).map((device) => {
+        const route = restartRoute(device);
+        return {
+          id: device.id,
+          name: device.name,
+          ...(route && offersRestart(device)
+            ? { restartBy: route }
+            : { restartNot: restartNotOf(device, route) }),
+        };
+      }),
+    }),
+    trailOf: (args, result, before) => {
+      const device = deviceOf(before, args[0]);
+      const answer = result as DeviceRestartResult;
+      return device && "restarted" in answer ? { device, back: answer.back } : null;
+    },
+    answers: (result) => {
+      const answer = result as DeviceRestartResult;
+      return "refused" in answer ? { refused: answer.refused } : answer;
+    },
+    // Not the restart's own started-again line, which it notes in Activity itself.
+    done: (v) => m.devicesRestartDone({ device: deviceWords.label(v.device as DeviceView) }),
   },
   "kept-job-check": {
     area: "automation",

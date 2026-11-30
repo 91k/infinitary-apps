@@ -100,6 +100,8 @@ export type DeviceSignInsOptions = {
   reachOf?: (deviceId: string) => ComputerReach;
   /** Whether the home follows that computer's update now (`Computers.updatingOf`); absent, never. */
   updatingOf?: (deviceId: string) => boolean;
+  /** Whether that followed update is a restart (`Computers.restartingOf`). */
+  restartingOf?: (deviceId: string) => boolean;
   now?: () => number;
 };
 
@@ -153,6 +155,7 @@ export class DeviceSignIns {
         onThisMac: device.onThisMac === true,
         reach: this.options.reachOf?.(device.id) ?? (inReach ? "in-reach" : "out-of-reach"),
         ...(this.options.updatingOf?.(device.id) ? { updating: true as const } : {}),
+        ...(this.options.restartingOf?.(device.id) ? { restarting: true as const } : {}),
         ...this.setupStatus.get(device.id),
         customApi: speaksCustomApi(this.options.work.version(device.id)?.contract ?? ""),
         ...(this.takesCustomFromHome(device.id) ? { customFromHome: true } : {}),
@@ -1064,6 +1067,7 @@ export class DeviceSignIns {
           // The reach its view says, the first minute after start included.
           this.options.reachOf?.(device.id) ?? reachFrom(device),
           device.updating,
+          device.restarting,
           device.controlling,
           device.workSetup,
           device.heldOnLocalNetwork,

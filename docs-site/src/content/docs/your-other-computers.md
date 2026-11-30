@@ -86,9 +86,14 @@ Press **+ Running as another user** to make its command.
 
 Removing a computer that runs work brings its unmerged work back first.
 
+**Restart Infinitary** on a computer's row starts Infinitary there again, as quitting and opening it would, with nothing changed there.
+Its crew's work is saved first, for at most a minute, and **Restart later** lets the restart go while it saves.
+A computer you added by its address restarts over your SSH, which works even when Infinitary there is stuck.
+Your first mate can restart one too when you ask.
+
 Your first mate knows which of your computers it reaches with your SSH key: those you added by their address.
 A computer where Infinitary had to let its own key in with a password is not among them.
-On one of them, it uses Settings actions such as updating first.
+On one of them, it uses Settings actions such as updating or restarting first.
 For a step no action covers, such as reading a log there, it starts a task on the computer where it lives, which does that one step over your SSH and leaves everything else there alone.
 
 ## Move a task to another computer

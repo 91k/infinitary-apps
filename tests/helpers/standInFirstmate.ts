@@ -57,6 +57,8 @@ export function standInFirstmate(
     joined: BackgroundState;
     updated: BackgroundState;
     removed?: WorkOutcome;
+    /** What `work restart` answers; `usage`, a copy from before the restart, which prints its usage and exits 2. */
+    restarted?: WorkOutcome | "usage";
     agent?: string;
     /**
      * The other Firstmate a user that runs its work already still answers,
@@ -130,6 +132,9 @@ export function standInFirstmate(
           ]
         : []),
       `if [ "$2" = update ]; then echo '{"firstmate":"updated","background":"${background.updated}"}'; exit 0; fi`,
+      background.restarted === "usage"
+        ? 'if [ "$2" = restart ]; then echo "usage: work join|update|remove|connect" >&2; exit 2; fi'
+        : `if [ "$2" = restart ]; then echo ${shellWord(workOutcomeLine(background.restarted ?? { firstmate: "restarted" }))}; exit 0; fi`,
       `if [ "$2" = remove ]; then echo ${shellWord(workOutcomeLine(background.removed ?? { firstmate: "removed", kept: [] }))}; exit 0; fi`,
       ...(background.connect
         ? [`if [ "$2" = connect ]; then exec ${shellWord(background.connect)} "$@"; fi`]

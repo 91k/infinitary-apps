@@ -68,6 +68,43 @@ export const UPDATE_ORDER_CHANNELS = Object.keys(updateOrders) as UpdateOrderCha
 export const WORK_UPDATE_ORDER: UpdateOrderChannel = "fm:firstmate:update";
 export type WorkUpdateAnswer = z.infer<(typeof updateOrders)[typeof WORK_UPDATE_ORDER]["response"]>;
 
+/**
+ * The restart order a home asks a computer that runs work (docs/devices.md,
+ * "Restarting"; docs/helper.md, "Restarted by its home"), of one that lists
+ * `work-restart`: the run answers whether a background is set up there to
+ * start it again (`restarts`), and only when one is does it end as an update
+ * ends it, so its service manager starts it again; with none it goes on.
+ * One asked while an update, a download or a source build runs there
+ * answers `busy` and nothing ends. Nothing is copied or changed there. Its
+ * name and shape never change across majors, as the update order's do not.
+ */
+export const restartOrders = {
+  "fm:firstmate:restart": {
+    effect: "change",
+    request: z.tuple([]),
+    response: z.union([z.object({ restarts: z.boolean() }), z.object({ busy: z.literal(true) })]),
+  },
+} as const satisfies Record<
+  `fm:firstmate:${string}`,
+  { effect: "read" | "change"; request: z.ZodType; response: z.ZodType }
+>;
+
+export type RestartOrderChannel = keyof typeof restartOrders;
+export const RESTART_ORDER_CHANNELS = Object.keys(restartOrders) as RestartOrderChannel[];
+export const WORK_RESTART_ORDER = "fm:firstmate:restart" satisfies RestartOrderChannel;
+export type WorkRestartAnswer = z.infer<
+  (typeof restartOrders)[typeof WORK_RESTART_ORDER]["response"]
+>;
+/** The contract change that brings the restart order. */
+export const WORK_RESTART_CHANGE = "work-restart";
+
+/**
+ * How long a restart waits for the crew's work there to be saved before it
+ * goes on: a restart is usually for something stuck, so a stuck save never
+ * holds it, where an update's save has no limit.
+ */
+export const RESTART_SAVE_MS = 60_000;
+
 /** Where the home's version is published for a Mac, and the SHA-256 it is checked against. */
 export const updateDownloadSchema = z.object({
   url: z

@@ -116,6 +116,7 @@ test("keeps node globals out of the page and exposes a tamper-proof bridge", asy
     "onThisMac",
     "openSharing",
     "remove",
+    "restart",
     "runsOn",
     "setAddress",
     "setUpHere",

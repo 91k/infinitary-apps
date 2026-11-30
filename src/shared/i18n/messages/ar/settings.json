@@ -450,6 +450,7 @@
   "settingsDevicesMapPage": "{page} من {total}",
   "settingsDevicesMapPrevious": "السابق",
   "settingsDevicesMapReconnectingSsh": "جارٍ إعادة الاتصال عبر SSH",
+  "settingsDevicesMapRestarting": "جارٍ إعادة التشغيل",
   "settingsDevicesMapTrying": "جارٍ الاتصال",
   "settingsDevicesMapUpdating": "جارٍ التحديث",
   "settingsDevicesMapWaitingForWork": "بانتظار رد العمل",

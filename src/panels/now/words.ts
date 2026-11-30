@@ -56,6 +56,9 @@ export const ROW_REACH_WORDS = {
   get updating() {
     return m.nowPanelRowUpdating();
   },
+  get restarting() {
+    return m.nowPanelRowRestarting();
+  },
   get noNewWork() {
     return m.nowPanelRowNoNewWork();
   },

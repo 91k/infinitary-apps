@@ -51,6 +51,7 @@
   "taskReleaseCheckReported": "リリース確認が見つけた内容を報告しました。",
   "taskReleaseCheckTitle": "マージ済みの作業を最初に含んだリリースを探す",
   "taskStartWaitsTag": "{task} はまだ開始できません。待っているマージ済みの作業すべてをプロジェクトのいずれかのタグが含んだときに開始します。",
+  "taskStatusComputerRestarting": "{computer} は再起動中",
   "taskStatusComputerUpdating": "{computer} は更新中",
   "taskTabActivity": "アクティビティ",
   "taskTabCards": "カード",

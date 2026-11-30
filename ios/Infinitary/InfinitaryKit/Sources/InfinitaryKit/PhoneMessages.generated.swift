@@ -1038,6 +1038,7 @@ public enum PhoneMessages {
     public static func `devicesAppWhyOwnWindow`() -> String { PhoneWords.format("devicesAppWhyOwnWindow", []) }
     public static func `devicesAppWhyPackageManager`() -> String { PhoneWords.format("devicesAppWhyPackageManager", []) }
     public static func `devicesAppWhyUnpublished`(`version`: String) -> String { PhoneWords.format("devicesAppWhyUnpublished", [`version`]) }
+    public static func `devicesAwayRestarting`() -> String { PhoneWords.format("devicesAwayRestarting", []) }
     public static func `devicesAwayUpdating`() -> String { PhoneWords.format("devicesAwayUpdating", []) }
     public static func `devicesCarriedOn`(`to`: String) -> String { PhoneWords.format("devicesCarriedOn", [`to`]) }
     public static func `devicesCarryNotRemoved`(`from`: String, `why`: String) -> String { PhoneWords.format("devicesCarryNotRemoved", [`from`, `why`]) }
@@ -1160,6 +1161,29 @@ public enum PhoneMessages {
     public static func `devicesRemoteLineReadOnly`() -> String { PhoneWords.format("devicesRemoteLineReadOnly", []) }
     public static func `devicesRemoteLineReadingAgain`() -> String { PhoneWords.format("devicesRemoteLineReadingAgain", []) }
     public static func `devicesRemoteOutOfReach`(`name`: String) -> String { PhoneWords.format("devicesRemoteOutOfReach", [`name`]) }
+    public static func `devicesRestart`() -> String { PhoneWords.format("devicesRestart", []) }
+    public static func `devicesRestartBusy`(`device`: String) -> String { PhoneWords.format("devicesRestartBusy", [`device`]) }
+    public static func `devicesRestartBusyNext`() -> String { PhoneWords.format("devicesRestartBusyNext", []) }
+    public static func `devicesRestartDone`(`device`: String) -> String { PhoneWords.format("devicesRestartDone", [`device`]) }
+    public static func `devicesRestartFailed`(`device`: String) -> String { PhoneWords.format("devicesRestartFailed", [`device`]) }
+    public static func `devicesRestartFailedNext`() -> String { PhoneWords.format("devicesRestartFailedNext", []) }
+    public static func `devicesRestartLater`() -> String { PhoneWords.format("devicesRestartLater", []) }
+    public static func `devicesRestartLaterNamed`(`device`: String) -> String { PhoneWords.format("devicesRestartLaterNamed", [`device`]) }
+    public static func `devicesRestartLetGo`(`device`: String) -> String { PhoneWords.format("devicesRestartLetGo", [`device`]) }
+    public static func `devicesRestartNamed`(`device`: String) -> String { PhoneWords.format("devicesRestartNamed", [`device`]) }
+    public static func `devicesRestartNotBack`(`device`: String) -> String { PhoneWords.format("devicesRestartNotBack", [`device`]) }
+    public static func `devicesRestartNotBackNext`() -> String { PhoneWords.format("devicesRestartNotBackNext", []) }
+    public static func `devicesRestartNotLoggedIn`(`device`: String) -> String { PhoneWords.format("devicesRestartNotLoggedIn", [`device`]) }
+    public static func `devicesRestartNotLoggedInNext`() -> String { PhoneWords.format("devicesRestartNotLoggedInNext", []) }
+    public static func `devicesRestartOtherFirstmate`(`device`: String) -> String { PhoneWords.format("devicesRestartOtherFirstmate", [`device`]) }
+    public static func `devicesRestartOtherFirstmateNext`() -> String { PhoneWords.format("devicesRestartOtherFirstmateNext", []) }
+    public static func `devicesRestartOutOfReach`(`device`: String) -> String { PhoneWords.format("devicesRestartOutOfReach", [`device`]) }
+    public static func `devicesRestartOutOfReachNext`() -> String { PhoneWords.format("devicesRestartOutOfReachNext", []) }
+    public static func `devicesRestartUpdateInstead`(`device`: String) -> String { PhoneWords.format("devicesRestartUpdateInstead", [`device`]) }
+    public static func `devicesRestartUpdateInsteadNext`() -> String { PhoneWords.format("devicesRestartUpdateInsteadNext", []) }
+    public static func `devicesRestarted`(`device`: String) -> String { PhoneWords.format("devicesRestarted", [`device`]) }
+    public static func `devicesRestarting`(`device`: String) -> String { PhoneWords.format("devicesRestarting", [`device`]) }
+    public static func `devicesRestartingRow`(`device`: String) -> String { PhoneWords.format("devicesRestartingRow", [`device`]) }
     public static func `devicesSourceBuilding`(`device`: String) -> String { PhoneWords.format("devicesSourceBuilding", [`device`]) }
     public static func `devicesSourceCardAgainTitle`(`device`: String) -> String { PhoneWords.format("devicesSourceCardAgainTitle", [`device`]) }
     public static func `devicesSourceCardBody`(`commit`: String, `device`: String) -> String { PhoneWords.format("devicesSourceCardBody", [`commit`, `device`]) }
@@ -1921,6 +1945,7 @@ public enum PhoneMessages {
     public static func `nowPanelRowNewCount`(`count`: Int) -> String { PhoneWords.format("nowPanelRowNewCount", [`count`]) }
     public static func `nowPanelRowNoNewWork`() -> String { PhoneWords.format("nowPanelRowNoNewWork", []) }
     public static func `nowPanelRowPutOff`() -> String { PhoneWords.format("nowPanelRowPutOff", []) }
+    public static func `nowPanelRowRestarting`() -> String { PhoneWords.format("nowPanelRowRestarting", []) }
     public static func `nowPanelRowStart`() -> String { PhoneWords.format("nowPanelRowStart", []) }
     public static func `nowPanelRowStarting`() -> String { PhoneWords.format("nowPanelRowStarting", []) }
     public static func `nowPanelRowTryAgain`() -> String { PhoneWords.format("nowPanelRowTryAgain", []) }
@@ -3538,6 +3563,7 @@ public enum PhoneMessages {
     public static func `settingsDevicesMapPage`(`page`: String, `total`: String) -> String { PhoneWords.format("settingsDevicesMapPage", [`page`, `total`]) }
     public static func `settingsDevicesMapPrevious`() -> String { PhoneWords.format("settingsDevicesMapPrevious", []) }
     public static func `settingsDevicesMapReconnectingSsh`() -> String { PhoneWords.format("settingsDevicesMapReconnectingSsh", []) }
+    public static func `settingsDevicesMapRestarting`() -> String { PhoneWords.format("settingsDevicesMapRestarting", []) }
     public static func `settingsDevicesMapTrying`() -> String { PhoneWords.format("settingsDevicesMapTrying", []) }
     public static func `settingsDevicesMapUpdating`() -> String { PhoneWords.format("settingsDevicesMapUpdating", []) }
     public static func `settingsDevicesMapWaitingForWork`() -> String { PhoneWords.format("settingsDevicesMapWaitingForWork", []) }
@@ -4933,6 +4959,7 @@ public enum PhoneMessages {
     public static func `taskReleaseCheckReported`() -> String { PhoneWords.format("taskReleaseCheckReported", []) }
     public static func `taskReleaseCheckTitle`() -> String { PhoneWords.format("taskReleaseCheckTitle", []) }
     public static func `taskStartWaitsTag`(`task`: String) -> String { PhoneWords.format("taskStartWaitsTag", [`task`]) }
+    public static func `taskStatusComputerRestarting`(`computer`: String) -> String { PhoneWords.format("taskStatusComputerRestarting", [`computer`]) }
     public static func `taskStatusComputerUpdating`(`computer`: String) -> String { PhoneWords.format("taskStatusComputerUpdating", [`computer`]) }
     public static func `taskTabActivity`() -> String { PhoneWords.format("taskTabActivity", []) }
     public static func `taskTabCards`() -> String { PhoneWords.format("taskTabCards", []) }
@@ -6195,6 +6222,7 @@ extension PhoneWords {
         "devicesAppWhyOwnWindow": [],
         "devicesAppWhyPackageManager": [],
         "devicesAppWhyUnpublished": ["version"],
+        "devicesAwayRestarting": [],
         "devicesAwayUpdating": [],
         "devicesCarriedOn": ["to"],
         "devicesCarryNotRemoved": ["from", "why"],
@@ -6317,6 +6345,29 @@ extension PhoneWords {
         "devicesRemoteLineReadOnly": [],
         "devicesRemoteLineReadingAgain": [],
         "devicesRemoteOutOfReach": ["name"],
+        "devicesRestart": [],
+        "devicesRestartBusy": ["device"],
+        "devicesRestartBusyNext": [],
+        "devicesRestartDone": ["device"],
+        "devicesRestartFailed": ["device"],
+        "devicesRestartFailedNext": [],
+        "devicesRestartLater": [],
+        "devicesRestartLaterNamed": ["device"],
+        "devicesRestartLetGo": ["device"],
+        "devicesRestartNamed": ["device"],
+        "devicesRestartNotBack": ["device"],
+        "devicesRestartNotBackNext": [],
+        "devicesRestartNotLoggedIn": ["device"],
+        "devicesRestartNotLoggedInNext": [],
+        "devicesRestartOtherFirstmate": ["device"],
+        "devicesRestartOtherFirstmateNext": [],
+        "devicesRestartOutOfReach": ["device"],
+        "devicesRestartOutOfReachNext": [],
+        "devicesRestartUpdateInstead": ["device"],
+        "devicesRestartUpdateInsteadNext": [],
+        "devicesRestarted": ["device"],
+        "devicesRestarting": ["device"],
+        "devicesRestartingRow": ["device"],
         "devicesSourceBuilding": ["device"],
         "devicesSourceCardAgainTitle": ["device"],
         "devicesSourceCardBody": ["commit", "device"],
@@ -7078,6 +7129,7 @@ extension PhoneWords {
         "nowPanelRowNewCount": ["count"],
         "nowPanelRowNoNewWork": [],
         "nowPanelRowPutOff": [],
+        "nowPanelRowRestarting": [],
         "nowPanelRowStart": [],
         "nowPanelRowStarting": [],
         "nowPanelRowTryAgain": [],
@@ -8695,6 +8747,7 @@ extension PhoneWords {
         "settingsDevicesMapPage": ["page", "total"],
         "settingsDevicesMapPrevious": [],
         "settingsDevicesMapReconnectingSsh": [],
+        "settingsDevicesMapRestarting": [],
         "settingsDevicesMapTrying": [],
         "settingsDevicesMapUpdating": [],
         "settingsDevicesMapWaitingForWork": [],
@@ -10090,6 +10143,7 @@ extension PhoneWords {
         "taskReleaseCheckReported": [],
         "taskReleaseCheckTitle": [],
         "taskStartWaitsTag": ["task"],
+        "taskStatusComputerRestarting": ["computer"],
         "taskStatusComputerUpdating": ["computer"],
         "taskTabActivity": [],
         "taskTabCards": [],

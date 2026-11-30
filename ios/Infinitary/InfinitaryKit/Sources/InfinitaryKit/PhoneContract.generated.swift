@@ -255,6 +255,7 @@ public enum PhoneTaskRowWords {
     public static let putOff = PhoneMessages.`nowPanelRowPutOff`()
     public static let reachConnecting = PhoneMessages.`nowPanelRowConnecting`()
     public static let reachUpdating = PhoneMessages.`nowPanelRowUpdating`()
+    public static let reachRestarting = PhoneMessages.`nowPanelRowRestarting`()
     public static let reachNoNewWork = PhoneMessages.`nowPanelRowNoNewWork`()
     public static let reachAway = PhoneMessages.`nowPanelRowAway`()
     public static let earlier = PhoneWords.sentence(PhoneMessages.`nowPanelGroupEarlier`())

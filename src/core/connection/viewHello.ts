@@ -7,6 +7,7 @@ import {
   AMBIENT_PAUSE,
   AMBIENT_STYLE,
   COLOR_THEME,
+  COMPUTER_RESTARTING,
   COMPUTER_UPDATING,
   CREW_GROUPING,
   DEVICE_ADDS_BY_ADDRESS,
@@ -100,5 +101,7 @@ export function unreadLook(hello: ViewHello): string[] {
     ...(listsChange(hello.changes, WORK_UPDATE_SAVING) ? [] : ["updateWork"]),
     // A device's update, which an older view's strict device list cannot read.
     ...(listsChange(hello.changes, COMPUTER_UPDATING) ? [] : ["updating"]),
+    // A device's restart, which an older view's strict device list cannot read.
+    ...(listsChange(hello.changes, COMPUTER_RESTARTING) ? [] : ["restarting"]),
   ];
 }

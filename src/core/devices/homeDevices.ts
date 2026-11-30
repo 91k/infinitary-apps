@@ -133,6 +133,8 @@ export type HomeDevices = {
   takesNoWorkUntilUpdated: (deviceId: string) => boolean;
   /** The home follows that computer's update now (`Computers.updatingOf`): it reads updating. */
   updatingOf: (deviceId: string) => boolean;
+  /** That followed update is a restart (`Computers.restartingOf`): it reads restarting. */
+  restartingOf: (deviceId: string) => boolean;
   /** A task began waiting for an update: its card comes back, even after Not now. */
   recallUpdateCard: (deviceId: string) => void;
   /** Each computer's resources reach the pressure watch from here on. */
@@ -610,6 +612,7 @@ export async function startHomeDevices(options: {
     protectedIds: options.protectedIds,
     reachOf,
     updatingOf: (deviceId) => computers?.updatingOf(deviceId) === true,
+    restartingOf: (deviceId) => computers?.restartingOf(deviceId) === true,
   });
   return {
     work: workDevices,
@@ -633,6 +636,7 @@ export async function startHomeDevices(options: {
     signIns: deviceSignIns,
     takesNoWorkUntilUpdated: (deviceId) => computers?.takesNoWorkUntilUpdated(deviceId) === true,
     updatingOf: (deviceId) => computers?.updatingOf(deviceId) === true,
+    restartingOf: (deviceId) => computers?.restartingOf(deviceId) === true,
     recallUpdateCard: (deviceId) => updateNudge?.refresh(deviceId, true),
     attachPressure: (observe) => {
       observePressure = observe;
@@ -667,6 +671,8 @@ export async function startHomeDevices(options: {
         resumeTasks: (deviceId) => supervisor.updates.resumeAfterUpdate(deviceId),
         resumingTasks: () => supervisor.updates.resumingByComputer(),
         removeThere: (device) => remoteLogin.removeThere(device),
+        restartOverSsh: (device) => remoteLogin.restartThere(device),
+        onNote: (line, tone) => broadcastEvent({ type: "firstmate_note", ...saidLine(line), tone }),
         // Update: a computer's version against this Mac's, over Remote Login or
         // the connection (docs/devices.md, "Updating"). A run from source on
         // the person's own data names no release, so only contracts compare.

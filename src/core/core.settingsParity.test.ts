@@ -718,6 +718,42 @@ describe("the first mate's Settings actions, driven through the whole core", () 
     }
   });
 
+  // Restart Infinitary, run by the first mate as the captain asks (INF-7554).
+  it("restarts Infinitary on a computer when asked, reads how each one restarts, and leaves no line for a refusal", async () => {
+    const list = vi
+      .spyOn(core.services.computers, "list")
+      .mockImplementation(() => [
+        device({ kind: "work", remoteLogin: "builder@192.0.2.30", system: "macos" }),
+        device({ id: "air", kind: "work", name: "MacBook Air", inReach: true }),
+        device({ id: "studio", kind: "work", name: "Mac Studio", inReach: false }),
+      ]);
+    const restart = vi
+      .spyOn(core.services.computers, "restart")
+      .mockResolvedValue({ restarted: true, back: true });
+    try {
+      const done = await asked("device-restart", { deviceId: "mini" }, "Restart the Mac mini.");
+      expect(restart).toHaveBeenCalledWith("mini");
+      expect(done.reply.answer).toEqual({ restarted: true, back: true });
+      // The restart notes its own started-again line in Activity; the act's trail never repeats it.
+      expect(done.lines).toEqual(["restarted Infinitary on Mac mini"]);
+      expect(done.reply.current).toEqual({
+        devices: [
+          { id: "mini", name: "Mac mini", restartBy: "ssh" },
+          { id: "air", name: "MacBook Air", restartBy: "connection" },
+          { id: "studio", name: "Mac Studio", restartNot: "out-of-reach" },
+        ],
+      });
+
+      restart.mockResolvedValue({ refused: "busy", lines: ["", ""] });
+      const refused = await asked("device-restart", { deviceId: "air" }, "Restart the Air.");
+      expect(refused.reply.answer).toEqual({ refused: "busy" });
+      expect(refused.lines).toEqual([]);
+    } finally {
+      list.mockRestore();
+      restart.mockRestore();
+    }
+  });
+
   it("tries an SSH connection again", async () => {
     const tryAgain = vi.spyOn(core.services.sshConnections, "tryAgain").mockReturnValue(1);
     try {

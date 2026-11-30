@@ -243,10 +243,10 @@ export type BackgroundState = z.infer<typeof backgroundStateSchema>;
 
 /**
  * The one line the work mode prints on stdout when the home started it over
- * Remote Login (`work join|update|remove --from-home`, docs/helper.md): a
+ * Remote Login (`work join|update|remove|restart --from-home`, docs/helper.md): a
  * typed outcome the home reads, never words for a person. `reason` names a
  * refusal the work mode met (`JoinOutcome`'s reasons, `joined`, `busy`,
- * `not-joined`); `kept` the working copies a removal left for their
+ * `not-joined`, and a restart's `not-set-up`, `not-logged-in` and `failed`); `kept` the working copies a removal left for their
  * unmerged work or unreadable history, with `unreadable` distinguishing the
  * latter; `unremoved` what it could not remove yet, which that computer tries
  * again at its user's next login.
@@ -268,6 +268,8 @@ export const workOutcomeSchema = z.discriminatedUnion("firstmate", [
       .optional(),
   }),
   z.strictObject({ firstmate: z.literal("updated"), background: backgroundStateSchema }),
+  /** Its background's run stopped and started again, with nothing changed (`work restart`). */
+  z.strictObject({ firstmate: z.literal("restarted") }),
   z.strictObject({
     firstmate: z.literal("removed"),
     kept: z.array(z.string().max(4096)).max(64),

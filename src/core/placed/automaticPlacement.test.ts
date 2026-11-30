@@ -355,6 +355,26 @@ describe("AutomaticPlacement's words for a computer out of reach", () => {
       w.dispose();
     }
   });
+
+  // docs/devices.md, "Restarting": a placement names a computer the home restarts as restarting.
+  it("names a computer the home restarts restarting in a waiting start's words", async () => {
+    const w = world(undefined, {
+      devices: () => [macMini],
+      reachOf: () => "out-of-reach",
+      updatingOf: (deviceId) => deviceId === macMini.id,
+      restartingOf: (deviceId) => deviceId === macMini.id,
+      localFacts: async () => ({ ...facts, projectAccess: "unavailable" }),
+    });
+    try {
+      const footer = w.task("footer", "Fix the ledger footer");
+      const waited = await w.start(footer);
+      expect(waited && "wait" in waited ? waited.wait.words : "").toContain(
+        `${HERE.This}: project unavailable. Mac mini: restarting; `,
+      );
+    } finally {
+      w.dispose();
+    }
+  });
 });
 
 /**

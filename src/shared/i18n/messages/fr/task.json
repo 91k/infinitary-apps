@@ -51,6 +51,7 @@
   "taskReleaseCheckReported": "La vérification des versions a indiqué ce qu’elle a trouvé.",
   "taskReleaseCheckTitle": "Trouver la première version contenant le travail fusionné",
   "taskStartWaitsTag": "Impossible de démarrer {task} pour l’instant : elle démarre dès qu’un des tags de son projet contient tout le travail fusionné qu’elle attend.",
+  "taskStatusComputerRestarting": "{computer} redémarre",
   "taskStatusComputerUpdating": "{computer} se met à jour",
   "taskTabActivity": "Activité",
   "taskTabCards": "Cartes",

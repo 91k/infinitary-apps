@@ -581,12 +581,18 @@ export function deviceConnecting(device: {
 }
 
 /**
- * What a computer not in reach reads as, the one home of its three words:
- * updating while the home follows its update (`updating`,
- * `computer-updating.md`), connecting while its connection is being made
- * (`deviceConnecting`), out of reach otherwise.
+ * What a computer not in reach reads as, the one home of its words:
+ * restarting while the home follows its restart (`restarting`,
+ * `computer-restarting.md`), updating while it follows its update
+ * (`updating`, `computer-updating.md`), connecting while its connection is
+ * being made (`deviceConnecting`), out of reach otherwise.
  */
-export function awayWord(connecting: boolean | undefined, updating?: boolean | undefined): string {
+export function awayWord(
+  connecting: boolean | undefined,
+  updating?: boolean | undefined,
+  restarting?: boolean | undefined,
+): string {
+  if (updating && restarting) return m.devicesAwayRestarting();
   if (updating) return m.devicesAwayUpdating();
   return connecting ? "connecting" : "out of reach";
 }
@@ -595,8 +601,9 @@ export function awayWord(connecting: boolean | undefined, updating?: boolean | u
 export function servedAwayWord(
   connecting: boolean | undefined,
   updating?: boolean | undefined,
+  restarting?: boolean | undefined,
 ): string {
-  return inLanguage(SOURCE_LANGUAGE, () => awayWord(connecting, updating));
+  return inLanguage(SOURCE_LANGUAGE, () => awayWord(connecting, updating, restarting));
 }
 
 /**
@@ -705,6 +712,14 @@ export const deviceViewSchema = z.strictObject({
    * list without it.
    */
   updating: z.literal(true).optional(),
+  /**
+   * The update the home follows (`updating`) is a restart (docs/devices.md,
+   * "Restarting"): every place that names it says restarting, except the
+   * center crew animation, which says updating. A view that does not list
+   * `computer-restarting` is sent the list without it, and reads this
+   * computer updating.
+   */
+  restarting: z.literal(true).optional(),
   /**
    * Out of reach, and this Mac's address changed since it was last in
    * reach: it still looks for this Mac where it found it then, until it

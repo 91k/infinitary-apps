@@ -1068,7 +1068,7 @@ export class CrewTurns {
       // computer is back, and the feed says so once.
       this.core.options.broadcastEvent({
         type: "firstmate_note",
-        text: updatePauseLine(task.title, paused.computer, paused.behind),
+        text: updatePauseLine(task.title, paused.computer, paused.behind, paused.restart),
       });
     } else if (report && isRepairAssessment(this.core.options.tasks.get(task.id)?.shape)) {
       // An independent repair assessment's one report decides the kept

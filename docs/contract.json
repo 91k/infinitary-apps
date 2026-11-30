@@ -8699,6 +8699,10 @@
               "type": "boolean",
               "const": true
             },
+            "restarting": {
+              "type": "boolean",
+              "const": true
+            },
             "addressChanged": {
               "type": "boolean"
             },
@@ -9204,6 +9208,10 @@
                 ]
               },
               "updating": {
+                "type": "boolean",
+                "const": true
+              },
+              "restarting": {
                 "type": "boolean",
                 "const": true
               },
@@ -10182,6 +10190,10 @@
                 ]
               },
               "updating": {
+                "type": "boolean",
+                "const": true
+              },
+              "restarting": {
                 "type": "boolean",
                 "const": true
               },
@@ -11412,6 +11424,10 @@
             "type": "boolean",
             "const": true
           },
+          "restarting": {
+            "type": "boolean",
+            "const": true
+          },
           "addressChanged": {
             "type": "boolean"
           },
@@ -11884,6 +11900,10 @@
             "type": "boolean",
             "const": true
           },
+          "restarting": {
+            "type": "boolean",
+            "const": true
+          },
           "addressChanged": {
             "type": "boolean"
           },
@@ -12315,6 +12335,10 @@
             "type": "boolean",
             "const": true
           },
+          "restarting": {
+            "type": "boolean",
+            "const": true
+          },
           "addressChanged": {
             "type": "boolean"
           },
@@ -12465,6 +12489,91 @@
       },
       "response": {
         "type": "boolean"
+      }
+    },
+    "inf:devices:restart": {
+      "effect": "change",
+      "reach": "views",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        ],
+        "items": false,
+        "minItems": 1,
+        "maxItems": 1
+      },
+      "response": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "restarted": {
+                "type": "boolean",
+                "const": true
+              },
+              "back": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "restarted",
+              "back"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "letGo": {
+                "type": "boolean",
+                "const": true
+              }
+            },
+            "required": [
+              "letGo"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "refused": {
+                "type": "string",
+                "enum": [
+                  "out-of-reach",
+                  "update-instead",
+                  "not-logged-in",
+                  "busy",
+                  "other-firstmate",
+                  "failed"
+                ]
+              },
+              "lines": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "string",
+                    "maxLength": 400
+                  },
+                  {
+                    "type": "string",
+                    "maxLength": 400
+                  }
+                ],
+                "items": false,
+                "minItems": 2,
+                "maxItems": 2
+              }
+            },
+            "required": [
+              "refused",
+              "lines"
+            ]
+          }
+        ]
       }
     },
     "inf:devices:try-again": {
@@ -13010,6 +13119,10 @@
                 ]
               },
               "updating": {
+                "type": "boolean",
+                "const": true
+              },
+              "restarting": {
                 "type": "boolean",
                 "const": true
               },
@@ -14904,6 +15017,10 @@
               ]
             },
             "updating": {
+              "type": "boolean",
+              "const": true
+            },
+            "restarting": {
               "type": "boolean",
               "const": true
             },
@@ -53434,6 +53551,10 @@
                       "type": "boolean",
                       "const": true
                     },
+                    "restarting": {
+                      "type": "boolean",
+                      "const": true
+                    },
                     "catchingUpSince": {
                       "type": "number"
                     }
@@ -55363,6 +55484,10 @@
                 "type": "boolean",
                 "const": true
               },
+              "restarting": {
+                "type": "boolean",
+                "const": true
+              },
               "catchingUpSince": {
                 "type": "number"
               }
@@ -57205,6 +57330,10 @@
                       "const": true
                     },
                     "updating": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "restarting": {
                       "type": "boolean",
                       "const": true
                     },
@@ -59482,6 +59611,10 @@
                       ]
                     },
                     "updating": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "restarting": {
                       "type": "boolean",
                       "const": true
                     },
@@ -62604,6 +62737,10 @@
                   "type": "boolean",
                   "const": true
                 },
+                "restarting": {
+                  "type": "boolean",
+                  "const": true
+                },
                 "catchingUpSince": {
                   "type": "number"
                 }
@@ -64444,6 +64581,10 @@
                   "const": true
                 },
                 "updating": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "restarting": {
                   "type": "boolean",
                   "const": true
                 },
@@ -111198,6 +111339,10 @@
                       "type": "boolean",
                       "const": true
                     },
+                    "restarting": {
+                      "type": "boolean",
+                      "const": true
+                    },
                     "catchingUpSince": {
                       "type": "number"
                     }
@@ -113087,6 +113232,10 @@
                       "const": true
                     },
                     "updating": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "restarting": {
                       "type": "boolean",
                       "const": true
                     },
@@ -120286,6 +120435,10 @@
               "type": "boolean",
               "const": true
             },
+            "restarting": {
+              "type": "boolean",
+              "const": true
+            },
             "addressChanged": {
               "type": "boolean"
             },
@@ -121209,6 +121362,10 @@
               ]
             },
             "updating": {
+              "type": "boolean",
+              "const": true
+            },
+            "restarting": {
               "type": "boolean",
               "const": true
             },
@@ -136275,6 +136432,46 @@
           "required": [
             "received",
             "state"
+          ]
+        }
+      }
+    }
+  },
+  "restartOrders": {
+    "change": "work-restart",
+    "requests": {
+      "fm:firstmate:restart": {
+        "effect": "change",
+        "request": {
+          "type": "array",
+          "items": false,
+          "maxItems": 0
+        },
+        "response": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "restarts": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "restarts"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "busy": {
+                  "type": "boolean",
+                  "const": true
+                }
+              },
+              "required": [
+                "busy"
+              ]
+            }
           ]
         }
       }

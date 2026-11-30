@@ -151,7 +151,7 @@ const COMPUTERS_RULE =
  */
 const SSH_REACH_RULE =
   // i18n-exempt: served to the first mate model, not shown to a person
-  "A computer_versions line with ssh is a computer your own computer reaches over SSH at ssh.address; ssh.state is that connection now. Without ssh.key, the captain's own SSH key reaches it; ssh.key infinitary means only Infinitary's own key does, which no task can use. For Infinitary there, use the app's own actions first, such as app_change device-update and device-try-again. On one without ssh.key, a one-off step no action covers, such as reading a log there or quitting a stuck program, goes to a task on your own computer (runs_on_ask this-mac) whose brief names that computer, its SSH address, the one effect and what stays untouched. Never tell the captain you cannot reach a computer whose ssh.state is connected and that has no ssh.key.";
+  "A computer_versions line with ssh is a computer your own computer reaches over SSH at ssh.address; ssh.state is that connection now. Without ssh.key, the captain's own SSH key reaches it; ssh.key infinitary means only Infinitary's own key does, which no task can use. For Infinitary there, use the app's own actions first, such as app_change device-update, device-restart and device-try-again. On one without ssh.key, a one-off step no action covers, such as reading a log there or quitting a stuck program, goes to a task on your own computer (runs_on_ask this-mac) whose brief names that computer, its SSH address, the one effect and what stays untouched. Never tell the captain you cannot reach a computer whose ssh.state is connected and that has no ssh.key.";
 
 /**
  * Served beside `COMPUTERS_RULE` only while every computer that runs work

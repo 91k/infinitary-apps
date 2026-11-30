@@ -619,6 +619,30 @@ describe("CrewSupervisor", () => {
       await h.supervisor.disposeAll();
     });
 
+    // docs/devices.md, "Restarting": a restart's pause names it as a restart.
+    it("records a pause for its computer's restart as one, on its record and its timeline", async () => {
+      const crewmate = fakeCrewmate();
+      const h = setup(crewmate, { restartingOf: (deviceId) => deviceId === "mac-mini" });
+      const { taskId } = await h.supervisor.intake.commission({
+        title: "Restart observation",
+        intent: intentOf("keep working"),
+      });
+      await tick();
+      h.tasks.placement.setDevice(taskId, "mac-mini");
+      await h.supervisor.updates.pauseForUpdate("mac-mini");
+      expect(h.supervisor.facts.crewStatus(taskId)[0]?.restart?.text).toContain(
+        "is being restarted",
+      );
+      const notes = h.tasks
+        .timeline(taskId)
+        .filter((event) => event.kind === "note" && event.text?.startsWith("paused while"))
+        .map((event) => event.text);
+      expect(notes).toEqual([
+        expect.stringMatching(/^paused while Infinitary on .+ is restarted$/),
+      ]);
+      await h.supervisor.disposeAll();
+    });
+
     // INF-2245 (INF-2223's approved stop-and-resume update): this computer's
     // own update saves its crew's work, and the restart carries it on once.
     describe("saving work before this computer's update", () => {

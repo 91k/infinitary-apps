@@ -40,6 +40,7 @@ import type { BuildFlavor } from "@shared/userDataFolders";
 import { hostPlatform, thisDeviceSystem } from "../platform";
 import { copyCount } from "./appArchive";
 import { asDeviceName } from "./computerName";
+import type { RestartOverSsh } from "./computerRestart";
 import { type FarBuild, FarBuilds, sendCopy } from "./farBuilds";
 import {
   type FarSystem,
@@ -50,6 +51,7 @@ import {
   onHomeMacWord,
   REMOTE_PATH,
   REMOVE,
+  RESTART,
 } from "./farSystems";
 import { type HomeReach, homeAt } from "./homeAt";
 import { readHostKey, resolveDestination, signInUser } from "./hostKey";
@@ -245,6 +247,8 @@ export type Look = {
 };
 
 const LOOK_TIMEOUT_MS = 90_000;
+/** The work mode's code for a command it does not know: its usage, from a copy older than the command. */
+const RESTART_UNKNOWN_EXIT = 2;
 const SEND_TIMEOUT_MS = REMOTE_LOGIN_TIME_LIMIT_MS;
 /** More than any system's pipe holds before SSH reads from it. */
 const PIPE_HOLDS = 1024 * 1024;
@@ -1180,6 +1184,46 @@ export class RemoteLogin {
     } finally {
       secret?.fill(0);
     }
+  }
+
+  /**
+   * Restart over SSH (docs/devices.md, "Restarting"), for a computer added
+   * by its address: the copy kept there checks it runs work for this home as
+   * that computer, then its service manager stops its run, forcing a stop
+   * that hangs, and starts it again. It needs nothing of the program there,
+   * so it works when that program is stuck. Nothing is copied, and this
+   * computer's SSH connection to it is left as it is. Answers `restarted`,
+   * or why not: `update-instead` for a copy from before the restart, which
+   * answers its usage; `not-logged-in`; `out-of-reach` when SSH did not
+   * reach it or its remembered key changed, or it holds nothing of this
+   * home's; `failed` otherwise.
+   */
+  async restartThere(device: DeviceView): Promise<RestartOverSsh> {
+    const address = device.remoteLogin;
+    if (!address) return "out-of-reach";
+    if (await this.changedKey(address)) return "out-of-reach";
+    const ran = await runSsh({
+      ...this.sshFor(address),
+      command: [
+        "/bin/sh",
+        "-c",
+        RESTART,
+        "firstmate",
+        ...this.folder(),
+        ...this.expected(device.id),
+      ],
+      timeoutMs: this.options.lookTimeoutMs ?? LOOK_TIMEOUT_MS,
+    });
+    const outcome = readWorkOutcome(ran.stdout);
+    if (outcome?.firstmate === "restarted") return "restarted";
+    if (outcome?.firstmate === "refused") {
+      if (outcome.reason === "not-logged-in") return "not-logged-in";
+      if (outcome.reason === "not-joined" || outcome.reason === "other-home") return "out-of-reach";
+      return "failed";
+    }
+    // A copy from before the restart answers its usage, exiting 2.
+    if (!outcome && ran.code === RESTART_UNKNOWN_EXIT) return "update-instead";
+    return ran.code === SSH_FAILED ? "out-of-reach" : "failed";
   }
 
   /**

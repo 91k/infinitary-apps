@@ -471,10 +471,20 @@ type Adapter = {
   pause: (context: BackgroundContext, service: Service) => Promise<void>;
   /** Starts it again after a pause that changed nothing. */
   resume: (context: BackgroundContext, service: Service) => Promise<void>;
+  /**
+   * Stops its run and starts it again, forcing a stop that hangs past the
+   * manager's own limit: running once started, at-login with nobody logged
+   * in as this user, failed when the manager refused.
+   */
+  restart: (context: BackgroundContext, service: Service) => Promise<InBackgroundNow>;
   state: (context: BackgroundContext, service: Service) => Promise<InBackgroundNow>;
 };
 
 type AgentText = { launcher: Launcher; env: Readonly<Record<string, string>> };
+
+/** How long a restart asks launchd to let a label go, and how often: past launchd's own 20 s force. */
+const LAUNCHD_LET_GO_MS = 30_000;
+const LAUNCHD_ASK_EVERY_MS = 500;
 
 /** Startup outcome: running, verified next login, refusal, unsupported setup, or unreadable facts. */
 export type InBackgroundNow = "running" | "at-login" | "failed" | "unavailable" | "unknown";
@@ -636,6 +646,22 @@ const launchd: Adapter = {
   resume: async (context, service) => {
     await launchctlOf(context)(["bootstrap", `gui/${context.uid}`, service.file]);
   },
+  restart: async (context, service) => {
+    const launchctl = launchctlOf(context);
+    const domain = `gui/${context.uid}`;
+    if (!(await launchctl(["print", domain])).ok) return "at-login";
+    // launchd sends the run SIGTERM and SIGKILL after its exit timeout, 20 s
+    // unless the agent says otherwise, and bootout waits for it to go.
+    await launchctl(["bootout", `${domain}/${service.label}`]);
+    if ((await launchctl(["bootstrap", domain, service.file])).ok) return "running";
+    // A bootout that answered before the run went leaves it loaded: launchd
+    // is asked until it lets the label go, never a process number read.
+    for (let waited = 0; waited < LAUNCHD_LET_GO_MS; waited += LAUNCHD_ASK_EVERY_MS) {
+      if (!(await launchctl(["print", `${domain}/${service.label}`])).ok) break;
+      await new Promise((resolve) => setTimeout(resolve, LAUNCHD_ASK_EVERY_MS));
+    }
+    return (await launchctl(["bootstrap", domain, service.file])).ok ? "running" : "failed";
+  },
   state: async (context, service) => {
     const launchctl = launchctlOf(context);
     const domain = `gui/${context.uid}`;
@@ -704,6 +730,12 @@ const systemd: Adapter = {
   resume: async (context, service) => {
     await systemctlOf(context)(["start", service.label]);
   },
+  // The unit's own TimeoutStopSec forces a stop that hangs past 20 s.
+  restart: async (context, service) => {
+    const readiness = await linuxReadiness(context);
+    if (readiness !== "available") return readiness;
+    return (await systemctlOf(context)(["restart", service.label])).ok ? "running" : "failed";
+  },
   state: async (context, service) => {
     const systemctl = systemctlOf(context);
     const readiness = await linuxReadiness(context);
@@ -760,6 +792,13 @@ const taskScheduler: Adapter = {
     const { schtasks } = schedulerOf(context);
     await schtasks(["/Change", "/TN", service.label, "/ENABLE"]);
     await schtasks(["/Run", "/TN", service.label]);
+  },
+  // The run is asked to stop itself; the task's repeat starts it again within a minute.
+  restart: async (context, service) => {
+    if (!(await schedulerOf(context).schtasks(["/Query", "/TN", service.label])).ok)
+      return "failed";
+    requestRunStop(context.dataDir);
+    return "running";
   },
   state: async (context, service) =>
     (await schedulerOf(context).schtasks(["/Query", "/TN", service.label])).ok
@@ -1096,6 +1135,19 @@ export async function pauseInBackground(
   service: Service,
 ): Promise<void> {
   await adapterOf(context).pause(context, service);
+}
+
+/**
+ * Restarts the agent's run (docs/helper.md, "Restarted by its home"): the
+ * service manager stops it, forcing a stop that hangs, and starts it again
+ * from the agent as it is, with nothing changed. Answers running, at-login
+ * when nobody is logged in as this user, or failed.
+ */
+export async function restartInBackground(
+  context: BackgroundContext,
+  service: Service,
+): Promise<InBackgroundNow> {
+  return adapterOf(context).restart(context, service);
 }
 
 /** Starts the agent again after a pause that changed nothing. */

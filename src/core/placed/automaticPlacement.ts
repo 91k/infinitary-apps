@@ -118,6 +118,8 @@ export class AutomaticPlacement {
       reachOf?: (deviceId: string) => ComputerReach;
       /** Whether the home follows that computer's update now (`Computers.updatingOf`). */
       updatingOf?: (deviceId: string) => boolean;
+      /** Whether that followed update is a restart (`Computers.restartingOf`). */
+      restartingOf?: (deviceId: string) => boolean;
       router: Router;
       repo: (id: string) => RepoView | undefined;
       catalog: () => readonly QuotaCatalogModel[];
@@ -175,6 +177,11 @@ export class AutomaticPlacement {
   /** A compared computer the home follows the update of now: its words say updating. */
   private updating(computerId: string | null): boolean {
     return computerId !== null && this.options.updatingOf?.(computerId) === true;
+  }
+
+  /** That update is a restart (`DeviceView.restarting`): its words say restarting. */
+  private restarting(computerId: string | null): boolean {
+    return this.updating(computerId) && this.options.restartingOf?.(computerId ?? "") === true;
   }
 
   dispose(): void {
@@ -465,6 +472,7 @@ export class AutomaticPlacement {
               rejections: row.rejections,
               ...(row.reach ? { reach: row.reach } : {}),
               ...(this.updating(row.computerId) ? { updating: true as const } : {}),
+              ...(this.restarting(row.computerId) ? { restarting: true as const } : {}),
               capacity: row.capacity,
             })),
             requirements.demand,
@@ -540,6 +548,7 @@ export class AutomaticPlacement {
               rejections: row.rejections,
               ...(row.reach ? { reach: row.reach } : {}),
               ...(this.updating(row.computerId) ? { updating: true as const } : {}),
+              ...(this.restarting(row.computerId) ? { restarting: true as const } : {}),
               missingTools: row.missingTools,
               ...(said?.system ? { system: said.system } : {}),
               ...(said?.chip ? { chip: said.chip } : {}),

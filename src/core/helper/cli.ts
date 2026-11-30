@@ -43,7 +43,7 @@ import {
 import { cleanUp } from "./cleanUp";
 import { connectFromHome } from "./connect";
 import { findTools } from "./found";
-import { removeFromHome, restartInstalled, updateFromHome } from "./fromHome";
+import { removeFromHome, restartFromHome, restartInstalled, updateFromHome } from "./fromHome";
 import { fetchedLauncher, type HelperIO, joinHome } from "./join";
 import { moveWork } from "./moveWork";
 import type { HelperPlace } from "./place";
@@ -277,9 +277,13 @@ const FOLDER_COMMANDS: ReadonlySet<string> = new Set([
   "join",
   "update",
   "remove",
+  "restart",
   "connect",
   "run",
 ]);
+
+/** The code a run its home restarted ends with: "try again" (`EX_TEMPFAIL`), as an updated command run's. */
+const RESTARTED_EXIT = 75;
 
 /** Silence for a person: the home reads only the outcome line. */
 const SILENT: HelperIO = { say: () => {}, ask: async () => "" };
@@ -401,7 +405,8 @@ export async function runCli(args: readonly string[], context: CliContext): Prom
     }
     // The home's own, over Remote Login (docs/helper.md, "Started by the home").
     case "update":
-    case "remove": {
+    case "remove":
+    case "restart": {
       const flags = readFlags(rest);
       if (!flags?.fromHome || !flags.expected || flags.words.length !== 0) break;
       const uid = process.getuid?.() ?? userInfo().uid;
@@ -412,6 +417,10 @@ export async function runCli(args: readonly string[], context: CliContext): Prom
         background: backgroundOf(context, uid),
         backgroundEnv: context.backgroundEnv,
       };
+      if (command === "restart") {
+        if (flags.fetched || flags.onHomeMac !== undefined) break;
+        return answerHome(await restartFromHome(fromHomeContext));
+      }
       if (command === "update" && !flags.fetched)
         return answerHome(await restartInstalled(fromHomeContext, context.launcher));
       return answerHome(
@@ -556,7 +565,12 @@ export async function runCli(args: readonly string[], context: CliContext): Prom
       }
       // Updated by its home, the run ends and the background starts the
       // version kept here again (docs/helper.md, "Updated by its home").
-      await Promise.race([started.run.ended, context.stopSignal()]);
+      const how = await Promise.race([started.run.ended, context.stopSignal()]);
+      // Restarted by its home: its end may be the part that hung, so it is
+      // not waited for again, and the run exits with "try again"
+      // (`EX_TEMPFAIL`), which every service manager here starts again on
+      // (docs/helper.md, "Restarted by its home").
+      if (how === "restarted") return RESTARTED_EXIT;
       await started.run.stop();
       return 0;
     }

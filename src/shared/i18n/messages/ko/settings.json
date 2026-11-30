@@ -415,6 +415,7 @@
   "settingsDevicesMapPage": "{page}/{total}",
   "settingsDevicesMapPrevious": "이전",
   "settingsDevicesMapReconnectingSsh": "SSH로 다시 연결 중",
+  "settingsDevicesMapRestarting": "다시 시작 중",
   "settingsDevicesMapTrying": "연결 중",
   "settingsDevicesMapUpdating": "업데이트 중",
   "settingsDevicesMapWaitingForWork": "작업 응답 대기 중",

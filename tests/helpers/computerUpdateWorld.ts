@@ -9,6 +9,7 @@ import { join } from "node:path";
 import type { Spelling } from "@shared/codeNames";
 import { PLACED_WORK_SINCE, WORK_UPDATE_SINCE } from "@shared/contractFeatures";
 import type { DeviceView } from "@shared/devices";
+import { englishOf, type Said } from "@shared/i18n/said";
 import { PROTOCOL_VERSION } from "@shared/ipc";
 import type { UpdateDownload } from "@shared/workUpdate";
 import { assert, expect } from "vitest";
@@ -96,6 +97,10 @@ export async function world(
     prepare?: NonNullable<ConstructorParameters<typeof Computers>[0]["prepare"]>;
     /** How the computer's crew's work is saved before its update, in place of a save done at once. */
     pauseTasks?: NonNullable<ConstructorParameters<typeof Computers>[0]["pauseTasks"]>;
+    /** How the list waits, in place of the clock's own timers. */
+    schedule?: NonNullable<ConstructorParameters<typeof Computers>[0]["schedule"]>;
+    /** A restart over SSH, which `RemoteLogin.restartThere` runs (remoteLoginRestart.test.ts). */
+    restartOverSsh?: NonNullable<ConstructorParameters<typeof Computers>[0]["restartOverSsh"]>;
   } = {},
 ) {
   const userData = scratchDir("infinitary-update-home-");
@@ -134,6 +139,8 @@ export async function world(
   let detach = work.attach(connection);
   stops.push(() => detach());
   const said: DeviceUpdateEvent[] = [];
+  /** A restart's feed lines, which go out as plain notes rather than update steps. */
+  const notes: { line: Said; tone: "info" | "warn" }[] = [];
   const overRemoteLogin: string[] = [];
   const pushed: DeviceView[][] = [];
   /** The computer's crew, paused and carried on around its update, in order. */
@@ -157,12 +164,15 @@ export async function world(
     canSend: () => homeApp !== null,
     download: async () => options.download ?? null,
     ...(options.prepare ? { prepare: options.prepare } : {}),
+    ...(options.schedule ? { schedule: options.schedule } : {}),
+    ...(options.restartOverSsh ? { restartOverSsh: options.restartOverSsh } : {}),
     // Every count is said and asked for at once, so a short download shows some.
     countEveryMs: 50,
     emitUpdate: (event) => {
       said.push(event);
       nudge?.updateSaid(event);
     },
+    onNote: (line, tone) => notes.push({ line, tone }),
     updateWaitMs: options.waitMs ?? 5_000,
     // Remote Login's own update is RemoteLogin's (remoteLoginUpdate.test.ts); this
     // records that the list hands it a Mac added by its address, which goes
@@ -265,6 +275,7 @@ export async function world(
       | "trialSeconds"
       | "sourceRun"
       | "build"
+      | "changes"
     >,
     background?: BackgroundContext,
     from: string = dataDir,
@@ -302,6 +313,8 @@ export async function world(
         ? readFileSync(join(app, "Contents", "Resources", "marker"), "utf8").trim()
         : null,
     feed: () => said.map((event) => event.text),
+    /** A restart's feed lines, in English. */
+    notes: () => notes.map((note) => englishOf(note.line)),
     nudge,
     nudged,
     /** The home's own connection, which asks the computer its orders. */

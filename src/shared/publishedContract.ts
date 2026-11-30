@@ -59,11 +59,14 @@ import { BROWSER_ORDER_CHANNELS, browserOrders } from "./workBrowsers";
 import {
   DOWNLOAD_ORDER_CHANNELS,
   downloadOrders,
+  RESTART_ORDER_CHANNELS,
+  restartOrders,
   SOURCE_BUILDS_CHANGE,
   SOURCE_ORDER_CHANNELS,
   sourceOrders,
   UPDATE_ORDER_CHANNELS,
   updateOrders,
+  WORK_RESTART_CHANGE,
 } from "./workUpdate";
 
 /**
@@ -421,6 +424,27 @@ export function publishedContract() {
             {
               effect: declared.effect,
               request: received(`The ${channel} order`, declared.request),
+              response: sent(`The ${channel} answer`, declared.response),
+            },
+          ];
+        }),
+      ),
+    },
+    // The order a home asks a computer that runs work to restart its run
+    // (`src/shared/workUpdate.ts`), of one that lists `work-restart`. Its
+    // name and shape never change across majors.
+    restartOrders: {
+      change: WORK_RESTART_CHANGE,
+      requests: Object.fromEntries(
+        RESTART_ORDER_CHANNELS.map((channel) => {
+          const declared = restartOrders[channel];
+          return [
+            channel,
+            {
+              effect: declared.effect,
+              // i18n-exempt: descriptions in the published contract, never shown
+              request: received(`The ${channel} order`, declared.request),
+              // i18n-exempt: descriptions in the published contract, never shown
               response: sent(`The ${channel} answer`, declared.response),
             },
           ];

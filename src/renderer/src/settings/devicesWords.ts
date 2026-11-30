@@ -223,7 +223,7 @@ export function removeLines(device: DeviceView): [string, ...string[]] {
     return [
       m.settingsDevicesRemoveAway({
         device: label,
-        state: awayWord(deviceConnecting(device), device.updating),
+        state: awayWord(deviceConnecting(device), device.updating, device.restarting),
       }),
       projects
         ? m.settingsDevicesRemoveWaitOn({ projects, device: label })

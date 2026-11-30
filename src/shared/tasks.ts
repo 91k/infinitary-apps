@@ -318,6 +318,8 @@ export const taskPlaceSchema = z.object({
    * updating, with its mark as it was, whatever its reach.
    */
   updating: z.literal(true).optional(),
+  /** That update is a restart (`DeviceView.restarting`): the task reads restarting instead. */
+  restarting: z.literal(true).optional(),
   /**
    * In reach and still catching up with this task, since this time (epoch
    * ms): its computer came back, or its conversation is opening on this Mac.

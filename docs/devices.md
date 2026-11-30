@@ -652,6 +652,37 @@ When Remote Login could not do it, the feed says so, and this Mac keeps a cleanu
 After thirty days it stops, and says so once: "Could not remove what Infinitary set up on Mac mini: this computer has not reached sam@mini.local in thirty days." and "It stays there, with any unmerged work, until it is deleted there by hand."
 Removed in reach, a computer this Mac reaches over its own SSH hears it through that connection, which stays until it went or fifteen seconds passed, and then gets the same cleanup as a backstop, which finds nothing of this home's left once it removed it itself.
 
+## Restarting
+
+Restart Infinitary on a row in Settings -> Devices starts Infinitary on a computer that runs work again, as quitting and opening it there would, with nothing changed there (`ComputerRestarts`, `src/core/devices/computerRestart.ts`; `inf:devices:restart`).
+The first mate runs the same as the settings act `device-restart` when the captain asks for it, and its current value says how each computer restarts (`restartBy`) or why it cannot now (`restartNot`).
+The row offers it while a route reaches the computer and nothing settles it: no update, move, removal or restart under way (`offersRestart`, `src/shared/deviceActs.ts`).
+
+It goes one of two ways (`restartRoute`):
+
+- A Mac or Linux computer added by its address restarts over this computer's own SSH: the copy kept there is started as `work restart --from-home --home <pin> --device <id>`, which checks its folder runs work for this home as that computer, then has its service manager stop the run and start it again (`RemoteLogin.restartThere`; `docs/helper.md`, "Restarted by its home").
+  It needs nothing of the program running there, so it works when that program is stuck.
+- Any other computer in reach restarts by the order `fm:firstmate:restart` over its connection, once its hello lists `work-restart`: the run answers, ends as an update ends it, and its background starts it again.
+
+Before either, its crew's work is saved as before an update (above, "Saving work before an update"), but for at most a minute (`RESTART_SAVE_MS`): a restart is usually for something stuck, so a save that does not finish never holds it.
+While it saves, the row offers Restart later, which lets the restart go with nothing there stopped: "Infinitary on Mac mini was not restarted, since you chose Restart later.
+Its work carries on."
+From the save until the computer says hello again, every place that names it reads it restarting: its row says "Restarting Infinitary on Mac mini…", its tasks' place, its sign-ins, a placement's wait and its paused crew's lines say it, and its crew waits as for an update.
+The center crew animation's cluster says updating, as for an update.
+A view from before the restart reads it updating (`computer-restarting`).
+The feed says "Restarting Infinitary on Mac mini." then "Infinitary on Mac mini started again.", or, when no hello came within the update's wait, "Infinitary on Mac mini has not started again yet." and "It may still be starting.
+Check Devices before you restart it again." in warn.
+
+A restart that cannot go says why in two lines, in the feed and in place on Devices, and changes nothing there (`DEVICE_RESTART_REFUSALS`, `src/shared/deviceRestart.ts`):
+
+- `busy`: an update, a move, a removal or another restart settles it now, or its run answers that an update, a download or a source build runs there.
+- `out-of-reach`: no route reaches it, SSH did not reach it, its remembered key changed, or its folder there holds nothing of this home's.
+- `update-instead`: its Infinitary is from before the restart: its hello lacks `work-restart`, or the copy kept there answers its usage.
+  Updating starts it again.
+- `other-firstmate`: it runs work for another first mate now.
+- `not-logged-in`: nobody is logged in there as the user Infinitary runs as, so its service manager cannot start it.
+- `failed`: its run answers that nothing there would start it again (`{ restarts: false }`), so it goes on, or anything else went wrong; nothing changed there.
+
 ## A phone that joins by its address
 
 A phone away from this computer's network joins it once by the address its person signs in with, such as `kun@studio`, over SSH (INF-1183, Macs and Linux homes; the phone's side is `docs/ios.md`, "Joining by its address").

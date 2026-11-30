@@ -570,6 +570,7 @@ export class TaskPlacement {
       (away || (live && !settled)) && this.options.takesNoWorkUntilUpdated?.(device) === true;
     // Its computer's update, followed from its crew's pause to its end, reads updating whatever its reach.
     const updating = live && this.options.updatingOf?.(device) === true;
+    const restarting = updating && this.options.restartingOf?.(device) === true;
     return {
       name: label,
       where,
@@ -582,6 +583,7 @@ export class TaskPlacement {
           : "in-reach",
       ...(older ? { noNewWork: true as const } : {}),
       ...(updating ? { updating: true as const } : {}),
+      ...(restarting ? { restarting: true as const } : {}),
       ...(catchingUpSince !== undefined ? { catchingUpSince } : {}),
     };
   }

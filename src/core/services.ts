@@ -948,6 +948,7 @@ export async function createServices(
     takesNoWorkUntilUpdated,
     reachOf,
     updatingOf: homeDevices.updatingOf,
+    restartingOf: homeDevices.restartingOf,
     tasks,
     resources: computerResourceFeed,
     work: workDevices,

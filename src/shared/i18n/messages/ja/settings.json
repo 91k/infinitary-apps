@@ -415,6 +415,7 @@
   "settingsDevicesMapPage": "{total} ページ中 {page} ページ目",
   "settingsDevicesMapPrevious": "前へ",
   "settingsDevicesMapReconnectingSsh": "SSHで再接続中",
+  "settingsDevicesMapRestarting": "再起動中",
   "settingsDevicesMapTrying": "接続を試行中",
   "settingsDevicesMapUpdating": "更新中",
   "settingsDevicesMapWaitingForWork": "作業からの応答待ち",

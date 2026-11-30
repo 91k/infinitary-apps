@@ -10,6 +10,7 @@ import {
   customListedModelSchema,
   customNetworkModeSchema,
 } from "../customApi";
+import { deviceRestartResultSchema } from "../deviceRestart";
 import {
   computerPresenceSchema,
   deviceAddressesSchema,
@@ -340,6 +341,18 @@ export const deviceChannels = {
     reach: "views",
     request: z.tuple([z.string().min(1).max(64)]),
     response: z.boolean(),
+  },
+  // Restart Infinitary (docs/devices.md, "Restarting") on a computer that
+  // runs work: its crew's work is saved first for at most a minute, then it
+  // restarts over this Mac's SSH or by the order over its connection.
+  // Answers once it is back or the wait ran out, as typed data
+  // (`DeviceRestartResult`), and the feed says each step.
+  "inf:devices:restart": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.string().min(1).max(64)]),
+    response: deviceRestartResultSchema,
   },
   // Try again (docs/devices.md, "Through the home's SSH"): this Mac tries
   // its own SSH connection to a computer once now, or to every one it

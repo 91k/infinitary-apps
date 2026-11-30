@@ -429,6 +429,7 @@
   "settingsDevicesMapPage": "{page} de {total}",
   "settingsDevicesMapPrevious": "Anterior",
   "settingsDevicesMapReconnectingSsh": "Reconectando por SSH",
+  "settingsDevicesMapRestarting": "Reiniciando",
   "settingsDevicesMapTrying": "Conectando",
   "settingsDevicesMapUpdating": "Actualizando",
   "settingsDevicesMapWaitingForWork": "Esperando respuesta del trabajo",

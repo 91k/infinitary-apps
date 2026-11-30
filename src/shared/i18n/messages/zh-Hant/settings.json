@@ -415,6 +415,7 @@
   "settingsDevicesMapPage": "第 {page} 頁，共 {total} 頁",
   "settingsDevicesMapPrevious": "上一頁",
   "settingsDevicesMapReconnectingSsh": "正在透過 SSH 重新連線",
+  "settingsDevicesMapRestarting": "正在重新啟動",
   "settingsDevicesMapTrying": "正在連線",
   "settingsDevicesMapUpdating": "正在更新",
   "settingsDevicesMapWaitingForWork": "正在等待工作端回應",

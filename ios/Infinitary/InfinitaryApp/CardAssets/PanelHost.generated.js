@@ -6541,6 +6541,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "copy-stop": true,
     "device-fix-work": true,
     "device-try-again": true,
+    "device-restart": ["other-computer", "Restarts Infinitary on another computer"],
     "kept-job-check": true
   };
   const PANEL_CHANGE_NAMES = Object.keys(PANEL_CHANGES).filter((name) => PANEL_CHANGES[name] === true);
@@ -34649,6 +34650,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Infinitary ${version2} is not a published version, so install it there by hand.`;
   }
+  function devicesAwayRestarting() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `قيد إعادة التشغيل`;
+      case "de":
+        return `wird neu gestartet`;
+      case "es":
+        return `reiniciándose`;
+      case "fr":
+        return `en cours de redémarrage`;
+      case "ja":
+        return `再起動中`;
+      case "ko":
+        return `다시 시작하는 중`;
+      case "pt-BR":
+        return `reiniciando`;
+      case "zh-Hans":
+        return `正在重启`;
+      case "zh-Hant":
+        return `正在重新啟動`;
+      case "en-XA":
+        return `[ŕéšţáŕţîñĝ ~~~~]`;
+      case "ar-XB":
+        return `‮restarting‬`;
+    }
+    return `restarting`;
+  }
   function devicesAwayUpdating() {
     switch (currentLanguage()) {
       case "ar":
@@ -38209,6 +38237,641 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${name}‮ is out of reach‬`;
     }
     return `${name} is out of reach`;
+  }
+  function devicesRestart() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إعادة تشغيل Infinitary`;
+      case "de":
+        return `Infinitary neu starten`;
+      case "es":
+        return `Reiniciar Infinitary`;
+      case "fr":
+        return `Redémarrer Infinitary`;
+      case "ja":
+        return `Infinitary を再起動`;
+      case "ko":
+        return `Infinitary 다시 시작`;
+      case "pt-BR":
+        return `Reiniciar o Infinitary`;
+      case "zh-Hans":
+        return `重启 Infinitary`;
+      case "zh-Hant":
+        return `重新啟動 Infinitary`;
+      case "en-XA":
+        return `[Ŕéšţáŕţ Îñƒîñîţáŕý ~~~~~~]`;
+      case "ar-XB":
+        return `‮Restart Infinitary‬`;
+    }
+    return `Restart Infinitary`;
+  }
+  function devicesRestartBusy(input2) {
+    const device = input2.device;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يجري الآن تحديث ${device} أو نقله أو إزالته.`;
+      case "de":
+        return `${device} wird gerade aktualisiert, verschoben oder entfernt.`;
+      case "es":
+        return `${device} se está actualizando, moviendo o quitando ahora.`;
+      case "fr":
+        return `${device} est en cours de mise à jour, de déplacement ou de retrait.`;
+      case "ja":
+        return `${device} は今、アップデート、移動、または削除の途中です。`;
+      case "ko":
+        return `${device}은(는) 지금 업데이트, 이동 또는 제거 중이에요.`;
+      case "pt-BR":
+        return `${device} está sendo atualizado, movido ou removido agora.`;
+      case "zh-Hans":
+        return `${device} 正在更新、迁移或移除。`;
+      case "zh-Hant":
+        return `${device} 正在更新、搬移或移除。`;
+      case "en-XA":
+        return `[${device} îš ƀéîñĝ ûþðáţéð, ɱöṽéð öŕ ŕéɱöṽéð ñöŵ. ~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${device}‮ is being updated, moved or removed now.‬`;
+    }
+    return `${device} is being updated, moved or removed now.`;
+  }
+  function devicesRestartBusyNext() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أعد تشغيله بعد انتهاء ذلك.`;
+      case "de":
+        return `Starte es neu, sobald das erledigt ist.`;
+      case "es":
+        return `Reinícialo cuando eso termine.`;
+      case "fr":
+        return `Redémarrez-le une fois cela terminé.`;
+      case "ja":
+        return `それが終わってから再起動してください。`;
+      case "ko":
+        return `그게 끝나면 다시 시작하세요.`;
+      case "pt-BR":
+        return `Reinicie-o quando isso terminar.`;
+      case "zh-Hans":
+        return `等它完成后再重启。`;
+      case "zh-Hant":
+        return `等它完成後再重新啟動。`;
+      case "en-XA":
+        return `[Ŕéšţáŕţ îţ öñçé ţĥáţ îš ðöñé. ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Restart it once that is done.‬`;
+    }
+    return `Restart it once that is done.`;
+  }
+  function devicesRestartDone(input2) {
+    const device = input2.device;
+    switch (currentLanguage()) {
+      case "ar":
+        return `أعاد تشغيل Infinitary على ${device}`;
+      case "de":
+        return `Infinitary auf ${device} neu gestartet`;
+      case "es":
+        return `reinició Infinitary en ${device}`;
+      case "fr":
+        return `a redémarré Infinitary sur ${device}`;
+      case "ja":
+        return `${device} の Infinitary を起動し直した`;
+      case "ko":
+        return `${device}의 Infinitary를 다시 시작함`;
+      case "pt-BR":
+        return `reiniciou o Infinitary em ${device}`;
+      case "zh-Hans":
+        return `重新启动了 ${device} 上的 Infinitary`;
+      case "zh-Hant":
+        return `重新啟動了 ${device} 上的 Infinitary`;
+      case "en-XA":
+        return `[ŕéšţáŕţéð Îñƒîñîţáŕý öñ ${device} ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮restarted Infinitary on ‬${device}`;
+    }
+    return `restarted Infinitary on ${device}`;
+  }
+  function devicesRestartFailed(input2) {
+    const device = input2.device;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّرت إعادة تشغيل Infinitary على ${device}.`;
+      case "de":
+        return `Infinitary auf ${device} konnte nicht neu gestartet werden.`;
+      case "es":
+        return `No se pudo reiniciar Infinitary en ${device}.`;
+      case "fr":
+        return `Impossible de redémarrer Infinitary sur ${device}.`;
+      case "ja":
+        return `${device} の Infinitary を再起動できませんでした。`;
+      case "ko":
+        return `${device}에서 Infinitary를 다시 시작하지 못했어요.`;
+      case "pt-BR":
+        return `Não foi possível reiniciar o Infinitary em ${device}.`;
+      case "zh-Hans":
+        return `无法重启 ${device} 上的 Infinitary。`;
+      case "zh-Hant":
+        return `無法重新啟動 ${device} 上的 Infinitary。`;
+      case "en-XA":
+        return `[Çöûļð ñöţ ŕéšţáŕţ Îñƒîñîţáŕý öñ ${device}. ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Could not restart Infinitary on ‬${device}‮.‬`;
+    }
+    return `Could not restart Infinitary on ${device}.`;
+  }
+  function devicesRestartFailedNext() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يتغيّر شيء هناك. حاول مرة أخرى، أو أغلق Infinitary وافتحه هناك.`;
+      case "de":
+        return `Dort hat sich nichts geändert. Versuche es noch einmal, oder beende Infinitary dort und öffne es wieder.`;
+      case "es":
+        return `Allí no cambió nada. Inténtalo de nuevo, o cierra y abre Infinitary allí.`;
+      case "fr":
+        return `Rien n’a changé là-bas. Réessayez, ou quittez et rouvrez Infinitary là-bas.`;
+      case "ja":
+        return `向こうでは何も変わっていません。もう一度試すか、向こうで Infinitary を終了して開き直してください。`;
+      case "ko":
+        return `그곳에서는 아무것도 바뀌지 않았어요. 다시 시도하거나, 그곳에서 Infinitary를 종료하고 다시 여세요.`;
+      case "pt-BR":
+        return `Nada mudou lá. Tente de novo, ou feche e abra o Infinitary lá.`;
+      case "zh-Hans":
+        return `那里没有任何改变。请重试，或在那里退出并重新打开 Infinitary。`;
+      case "zh-Hant":
+        return `那裡沒有任何改變。請再試一次，或在那裡結束並重新開啟 Infinitary。`;
+      case "en-XA":
+        return `[Ñöţĥîñĝ çĥáñĝéð ţĥéŕé. Ţŕý áĝáîñ, öŕ ǫûîţ áñð öþéñ Îñƒîñîţáŕý ţĥéŕé. ~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Nothing changed there. Try again, or quit and open Infinitary there.‬`;
+    }
+    return `Nothing changed there. Try again, or quit and open Infinitary there.`;
+  }
+  function devicesRestartLater() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إعادة التشغيل لاحقًا`;
+      case "de":
+        return `Später neu starten`;
+      case "es":
+        return `Reiniciar más tarde`;
+      case "fr":
+        return `Redémarrer plus tard`;
+      case "ja":
+        return `後で再起動`;
+      case "ko":
+        return `나중에 다시 시작`;
+      case "pt-BR":
+        return `Reiniciar mais tarde`;
+      case "zh-Hans":
+        return `稍后重启`;
+      case "zh-Hant":
+        return `稍後重新啟動`;
+      case "en-XA":
+        return `[Ŕéšţáŕţ ļáţéŕ ~~~~~]`;
+      case "ar-XB":
+        return `‮Restart later‬`;
+    }
+    return `Restart later`;
+  }
+  function devicesRestartLaterNamed(input2) {
+    const device = input2.device;
+    switch (currentLanguage()) {
+      case "ar":
+        return `إعادة تشغيل ${device} لاحقًا`;
+      case "de":
+        return `${device} später neu starten`;
+      case "es":
+        return `Reiniciar ${device} más tarde`;
+      case "fr":
+        return `Redémarrer ${device} plus tard`;
+      case "ja":
+        return `${device} を後で再起動`;
+      case "ko":
+        return `${device}을(를) 나중에 다시 시작`;
+      case "pt-BR":
+        return `Reiniciar ${device} mais tarde`;
+      case "zh-Hans":
+        return `稍后重启 ${device}`;
+      case "zh-Hant":
+        return `稍後重新啟動 ${device}`;
+      case "en-XA":
+        return `[Ŕéšţáŕţ ${device} ļáţéŕ ~~~~~]`;
+      case "ar-XB":
+        return `‮Restart ‬${device}‮ later‬`;
+    }
+    return `Restart ${device} later`;
+  }
+  function devicesRestartLetGo(input2) {
+    const device = input2.device;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم تُعَد تشغيل Infinitary على ${device}، لأنك اخترت إعادة التشغيل لاحقًا. يستمر عمله.`;
+      case "de":
+        return `Infinitary auf ${device} wurde nicht neu gestartet, weil du „Später neu starten“ gewählt hast. Die Arbeit dort läuft weiter.`;
+      case "es":
+        return `Infinitary en ${device} no se reinició porque elegiste Reiniciar más tarde. Su trabajo continúa.`;
+      case "fr":
+        return `Infinitary sur ${device} n’a pas été redémarré, car vous avez choisi Redémarrer plus tard. Son travail continue.`;
+      case "ja":
+        return `「後で再起動」を選んだため、${device} の Infinitary は再起動されませんでした。作業はそのまま続きます。`;
+      case "ko":
+        return `나중에 다시 시작을 선택해서 ${device}의 Infinitary는 다시 시작되지 않았어요. 작업은 계속돼요.`;
+      case "pt-BR":
+        return `O Infinitary em ${device} não foi reiniciado porque você escolheu Reiniciar mais tarde. O trabalho nele continua.`;
+      case "zh-Hans":
+        return `你选择了稍后重启，因此 ${device} 上的 Infinitary 没有重启。它的工作会继续。`;
+      case "zh-Hant":
+        return `你選擇了稍後重新啟動，因此 ${device} 上的 Infinitary 沒有重新啟動。它的工作會繼續。`;
+      case "en-XA":
+        return `[Îñƒîñîţáŕý öñ ${device} ŵáš ñöţ ŕéšţáŕţéð, šîñçé ýöû çĥöšé Ŕéšţáŕţ ļáţéŕ. Îţš ŵöŕķ çáŕŕîéš öñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Infinitary on ‬${device}‮ was not restarted, since you chose Restart later. Its work carries on.‬`;
+    }
+    return `Infinitary on ${device} was not restarted, since you chose Restart later. Its work carries on.`;
+  }
+  function devicesRestartNamed(input2) {
+    const device = input2.device;
+    switch (currentLanguage()) {
+      case "ar":
+        return `إعادة تشغيل Infinitary على ${device}`;
+      case "de":
+        return `Infinitary auf ${device} neu starten`;
+      case "es":
+        return `Reiniciar Infinitary en ${device}`;
+      case "fr":
+        return `Redémarrer Infinitary sur ${device}`;
+      case "ja":
+        return `${device} の Infinitary を再起動`;
+      case "ko":
+        return `${device}에서 Infinitary 다시 시작`;
+      case "pt-BR":
+        return `Reiniciar o Infinitary em ${device}`;
+      case "zh-Hans":
+        return `重启 ${device} 上的 Infinitary`;
+      case "zh-Hant":
+        return `重新啟動 ${device} 上的 Infinitary`;
+      case "en-XA":
+        return `[Ŕéšţáŕţ Îñƒîñîţáŕý öñ ${device} ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Restart Infinitary on ‬${device}`;
+    }
+    return `Restart Infinitary on ${device}`;
+  }
+  function devicesRestartNotBack(input2) {
+    const device = input2.device;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يبدأ Infinitary على ${device} من جديد بعد.`;
+      case "de":
+        return `Infinitary auf ${device} ist noch nicht wieder gestartet.`;
+      case "es":
+        return `Infinitary en ${device} aún no ha vuelto a iniciarse.`;
+      case "fr":
+        return `Infinitary sur ${device} n’a pas encore redémarré.`;
+      case "ja":
+        return `${device} の Infinitary はまだ起動し直していません。`;
+      case "ko":
+        return `${device}의 Infinitary가 아직 다시 시작되지 않았어요.`;
+      case "pt-BR":
+        return `O Infinitary em ${device} ainda não voltou a iniciar.`;
+      case "zh-Hans":
+        return `${device} 上的 Infinitary 还没有重新启动。`;
+      case "zh-Hant":
+        return `${device} 上的 Infinitary 還沒有重新啟動。`;
+      case "en-XA":
+        return `[Îñƒîñîţáŕý öñ ${device} ĥáš ñöţ šţáŕţéð áĝáîñ ýéţ. ~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Infinitary on ‬${device}‮ has not started again yet.‬`;
+    }
+    return `Infinitary on ${device} has not started again yet.`;
+  }
+  function devicesRestartNotBackNext() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `ربما لا يزال يبدأ. تحقّق من الأجهزة قبل أن تعيد تشغيله مرة أخرى.`;
+      case "de":
+        return `Es startet vielleicht noch. Sieh unter Geräte nach, bevor du es noch einmal neu startest.`;
+      case "es":
+        return `Puede que aún se esté iniciando. Revisa Dispositivos antes de reiniciarlo otra vez.`;
+      case "fr":
+        return `Il démarre peut-être encore. Vérifiez Appareils avant de le redémarrer à nouveau.`;
+      case "ja":
+        return `まだ起動中かもしれません。もう一度再起動する前にデバイスを確認してください。`;
+      case "ko":
+        return `아직 시작하는 중일 수 있어요. 다시 시작하기 전에 기기를 확인하세요.`;
+      case "pt-BR":
+        return `Ele ainda pode estar iniciando. Confira Dispositivos antes de reiniciá-lo de novo.`;
+      case "zh-Hans":
+        return `它可能仍在启动。再次重启前请先查看设备。`;
+      case "zh-Hant":
+        return `它可能仍在啟動。再次重新啟動前請先查看裝置。`;
+      case "en-XA":
+        return `[Îţ ɱáý šţîļļ ƀé šţáŕţîñĝ. Çĥéçķ Ðéṽîçéš ƀéƒöŕé ýöû ŕéšţáŕţ îţ áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮It may still be starting. Check Devices before you restart it again.‬`;
+    }
+    return `It may still be starting. Check Devices before you restart it again.`;
+  }
+  function devicesRestartNotLoggedIn(input2) {
+    const device = input2.device;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا أحد مسجّل الدخول على ${device} بالمستخدم الذي يعمل به Infinitary.`;
+      case "de":
+        return `Auf ${device} ist niemand als der Benutzer angemeldet, unter dem Infinitary läuft.`;
+      case "es":
+        return `Nadie ha iniciado sesión en ${device} como el usuario con el que se ejecuta Infinitary.`;
+      case "fr":
+        return `Personne n’est connecté sur ${device} avec l’utilisateur sous lequel Infinitary s’exécute.`;
+      case "ja":
+        return `${device} には、Infinitary を実行するユーザーで誰もログインしていません。`;
+      case "ko":
+        return `${device}에 Infinitary를 실행하는 사용자로 로그인한 사람이 없어요.`;
+      case "pt-BR":
+        return `Ninguém está conectado em ${device} como o usuário com que o Infinitary roda.`;
+      case "zh-Hans":
+        return `${device} 上没有人以运行 Infinitary 的用户登录。`;
+      case "zh-Hant":
+        return `${device} 上沒有人以執行 Infinitary 的使用者登入。`;
+      case "en-XA":
+        return `[Ñöƀöðý îš ļöĝĝéð îñ öñ ${device} áš ţĥé ûšéŕ Îñƒîñîţáŕý ŕûñš áš. ~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Nobody is logged in on ‬${device}‮ as the user Infinitary runs as.‬`;
+    }
+    return `Nobody is logged in on ${device} as the user Infinitary runs as.`;
+  }
+  function devicesRestartNotLoggedInNext() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `سجّل الدخول هناك، وسيبدأ Infinitary تلقائيًا.`;
+      case "de":
+        return `Melde dich dort an, dann startet Infinitary von selbst.`;
+      case "es":
+        return `Inicia sesión allí e Infinitary se inicia solo.`;
+      case "fr":
+        return `Connectez-vous là-bas, et Infinitary démarre tout seul.`;
+      case "ja":
+        return `向こうでログインすると、Infinitary は自動で起動します。`;
+      case "ko":
+        return `그곳에서 로그인하면 Infinitary가 저절로 시작돼요.`;
+      case "pt-BR":
+        return `Entre lá, e o Infinitary inicia sozinho.`;
+      case "zh-Hans":
+        return `在那里登录后，Infinitary 会自动启动。`;
+      case "zh-Hant":
+        return `在那裡登入後，Infinitary 會自動啟動。`;
+      case "en-XA":
+        return `[Ļöĝ îñ ţĥéŕé, áñð Îñƒîñîţáŕý šţáŕţš ƀý îţšéļƒ. ~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Log in there, and Infinitary starts by itself.‬`;
+    }
+    return `Log in there, and Infinitary starts by itself.`;
+  }
+  function devicesRestartOtherFirstmate(input2) {
+    const device = input2.device;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يعمل ${device} الآن لصالح نائب قبطان آخر.`;
+      case "de":
+        return `${device} arbeitet jetzt für einen anderen ersten Offizier.`;
+      case "es":
+        return `${device} ahora trabaja para otro primer oficial.`;
+      case "fr":
+        return `${device} travaille maintenant pour un autre second.`;
+      case "ja":
+        return `${device} は今、別の一等航海士のために作業しています。`;
+      case "ko":
+        return `${device}은(는) 이제 다른 일등항해사를 위해 작업해요.`;
+      case "pt-BR":
+        return `${device} agora trabalha para outro imediato.`;
+      case "zh-Hans":
+        return `${device} 现在为另一位大副工作。`;
+      case "zh-Hant":
+        return `${device} 現在為另一位大副工作。`;
+      case "en-XA":
+        return `[${device} ŕûñš ŵöŕķ ƒöŕ áñöţĥéŕ ƒîŕšţ ɱáţé ñöŵ. ~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${device}‮ runs work for another first mate now.‬`;
+    }
+    return `${device} runs work for another first mate now.`;
+  }
+  function devicesRestartOtherFirstmateNext() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يُعَد تشغيل أي شيء هناك.`;
+      case "de":
+        return `Dort wurde nichts neu gestartet.`;
+      case "es":
+        return `No se reinició nada allí.`;
+      case "fr":
+        return `Rien n’a été redémarré là-bas.`;
+      case "ja":
+        return `向こうでは何も再起動されていません。`;
+      case "ko":
+        return `그곳에서는 아무것도 다시 시작되지 않았어요.`;
+      case "pt-BR":
+        return `Nada foi reiniciado lá.`;
+      case "zh-Hans":
+        return `那里没有重启任何东西。`;
+      case "zh-Hant":
+        return `那裡沒有重新啟動任何東西。`;
+      case "en-XA":
+        return `[Ñöţĥîñĝ ŵáš ŕéšţáŕţéð ţĥéŕé. ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Nothing was restarted there.‬`;
+    }
+    return `Nothing was restarted there.`;
+  }
+  function devicesRestartOutOfReach(input2) {
+    const device = input2.device;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر الوصول إلى ${device} لإعادة تشغيل Infinitary.`;
+      case "de":
+        return `${device} war nicht erreichbar, um Infinitary neu zu starten.`;
+      case "es":
+        return `No se pudo llegar a ${device} para reiniciar Infinitary.`;
+      case "fr":
+        return `Impossible de joindre ${device} pour redémarrer Infinitary.`;
+      case "ja":
+        return `Infinitary を再起動するために ${device} に接続できませんでした。`;
+      case "ko":
+        return `Infinitary를 다시 시작하려고 ${device}에 연결하지 못했어요.`;
+      case "pt-BR":
+        return `Não foi possível alcançar ${device} para reiniciar o Infinitary.`;
+      case "zh-Hans":
+        return `无法连接到 ${device} 来重启 Infinitary。`;
+      case "zh-Hant":
+        return `無法連線到 ${device} 來重新啟動 Infinitary。`;
+      case "en-XA":
+        return `[Çöûļð ñöţ ŕéáçĥ ${device} ţö ŕéšţáŕţ Îñƒîñîţáŕý. ~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Could not reach ‬${device}‮ to restart Infinitary.‬`;
+    }
+    return `Could not reach ${device} to restart Infinitary.`;
+  }
+  function devicesRestartOutOfReachNext() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أغلق Infinitary وافتحه هناك، أو أضف الكمبيوتر بعنوانه.`;
+      case "de":
+        return `Beende Infinitary dort und öffne es wieder, oder füge den Computer über seine Adresse hinzu.`;
+      case "es":
+        return `Cierra y abre Infinitary allí, o agrega la computadora por su dirección.`;
+      case "fr":
+        return `Quittez et rouvrez Infinitary là-bas, ou ajoutez l’ordinateur par son adresse.`;
+      case "ja":
+        return `向こうで Infinitary を終了して開き直すか、コンピューターをアドレスで追加してください。`;
+      case "ko":
+        return `그곳에서 Infinitary를 종료하고 다시 열거나, 컴퓨터를 주소로 추가하세요.`;
+      case "pt-BR":
+        return `Feche e abra o Infinitary lá, ou adicione o computador pelo endereço.`;
+      case "zh-Hans":
+        return `在那里退出并重新打开 Infinitary，或按地址添加这台电脑。`;
+      case "zh-Hant":
+        return `在那裡結束並重新開啟 Infinitary，或依位址加入這台電腦。`;
+      case "en-XA":
+        return `[Ǫûîţ áñð öþéñ Îñƒîñîţáŕý ţĥéŕé, öŕ áðð ţĥé çöɱþûţéŕ ƀý îţš áððŕéšš. ~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Quit and open Infinitary there, or add the computer by its address.‬`;
+    }
+    return `Quit and open Infinitary there, or add the computer by its address.`;
+  }
+  function devicesRestartUpdateInstead(input2) {
+    const device = input2.device;
+    switch (currentLanguage()) {
+      case "ar":
+        return `إصدار Infinitary على ${device} قديم جدًا لإعادة تشغيله من هنا.`;
+      case "de":
+        return `Infinitary auf ${device} ist zu alt, um es von hier aus neu zu starten.`;
+      case "es":
+        return `Infinitary en ${device} es demasiado antiguo para reiniciarlo desde aquí.`;
+      case "fr":
+        return `Infinitary sur ${device} est trop ancien pour être redémarré d’ici.`;
+      case "ja":
+        return `${device} の Infinitary は古すぎて、ここから再起動できません。`;
+      case "ko":
+        return `${device}의 Infinitary는 너무 오래되어 여기서 다시 시작할 수 없어요.`;
+      case "pt-BR":
+        return `O Infinitary em ${device} é antigo demais para reiniciar daqui.`;
+      case "zh-Hans":
+        return `${device} 上的 Infinitary 太旧，无法从这里重启。`;
+      case "zh-Hant":
+        return `${device} 上的 Infinitary 太舊，無法從這裡重新啟動。`;
+      case "en-XA":
+        return `[Îñƒîñîţáŕý öñ ${device} îš ţöö öļð ţö ŕéšţáŕţ ƒŕöɱ ĥéŕé. ~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Infinitary on ‬${device}‮ is too old to restart from here.‬`;
+    }
+    return `Infinitary on ${device} is too old to restart from here.`;
+  }
+  function devicesRestartUpdateInsteadNext() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `حدّثه بدلًا من ذلك: التحديث يبدأ تشغيله من جديد.`;
+      case "de":
+        return `Aktualisiere es stattdessen: Beim Aktualisieren startet es neu.`;
+      case "es":
+        return `Actualízalo en su lugar: al actualizarse vuelve a iniciarse.`;
+      case "fr":
+        return `Mettez-le plutôt à jour : la mise à jour le redémarre.`;
+      case "ja":
+        return `代わりにアップデートしてください。アップデートすると起動し直します。`;
+      case "ko":
+        return `대신 업데이트하세요. 업데이트하면 다시 시작돼요.`;
+      case "pt-BR":
+        return `Atualize-o em vez disso: a atualização o inicia de novo.`;
+      case "zh-Hans":
+        return `请改为更新它：更新会让它重新启动。`;
+      case "zh-Hant":
+        return `請改為更新它：更新會讓它重新啟動。`;
+      case "en-XA":
+        return `[Ûþðáţé îţ îñšţéáð: ûþðáţîñĝ šţáŕţš îţ áĝáîñ. ~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Update it instead: updating starts it again.‬`;
+    }
+    return `Update it instead: updating starts it again.`;
+  }
+  function devicesRestarted(input2) {
+    const device = input2.device;
+    switch (currentLanguage()) {
+      case "ar":
+        return `بدأ Infinitary على ${device} من جديد.`;
+      case "de":
+        return `Infinitary auf ${device} wurde neu gestartet.`;
+      case "es":
+        return `Infinitary en ${device} volvió a iniciarse.`;
+      case "fr":
+        return `Infinitary sur ${device} a redémarré.`;
+      case "ja":
+        return `${device} の Infinitary が起動し直しました。`;
+      case "ko":
+        return `${device}의 Infinitary가 다시 시작됐어요.`;
+      case "pt-BR":
+        return `O Infinitary em ${device} iniciou de novo.`;
+      case "zh-Hans":
+        return `${device} 上的 Infinitary 已重新启动。`;
+      case "zh-Hant":
+        return `${device} 上的 Infinitary 已重新啟動。`;
+      case "en-XA":
+        return `[Îñƒîñîţáŕý öñ ${device} šţáŕţéð áĝáîñ. ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Infinitary on ‬${device}‮ started again.‬`;
+    }
+    return `Infinitary on ${device} started again.`;
+  }
+  function devicesRestarting(input2) {
+    const device = input2.device;
+    switch (currentLanguage()) {
+      case "ar":
+        return `جارٍ إعادة تشغيل Infinitary على ${device}.`;
+      case "de":
+        return `Infinitary auf ${device} wird neu gestartet.`;
+      case "es":
+        return `Reiniciando Infinitary en ${device}.`;
+      case "fr":
+        return `Redémarrage d’Infinitary sur ${device}.`;
+      case "ja":
+        return `${device} の Infinitary を再起動しています。`;
+      case "ko":
+        return `${device}에서 Infinitary를 다시 시작하는 중이에요.`;
+      case "pt-BR":
+        return `Reiniciando o Infinitary em ${device}.`;
+      case "zh-Hans":
+        return `正在重启 ${device} 上的 Infinitary。`;
+      case "zh-Hant":
+        return `正在重新啟動 ${device} 上的 Infinitary。`;
+      case "en-XA":
+        return `[Ŕéšţáŕţîñĝ Îñƒîñîţáŕý öñ ${device}. ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Restarting Infinitary on ‬${device}‮.‬`;
+    }
+    return `Restarting Infinitary on ${device}.`;
+  }
+  function devicesRestartingRow(input2) {
+    const device = input2.device;
+    switch (currentLanguage()) {
+      case "ar":
+        return `جارٍ إعادة تشغيل Infinitary على ${device}…`;
+      case "de":
+        return `Infinitary auf ${device} wird neu gestartet …`;
+      case "es":
+        return `Reiniciando Infinitary en ${device}…`;
+      case "fr":
+        return `Redémarrage d’Infinitary sur ${device}…`;
+      case "ja":
+        return `${device} の Infinitary を再起動しています…`;
+      case "ko":
+        return `${device}에서 Infinitary를 다시 시작하는 중…`;
+      case "pt-BR":
+        return `Reiniciando o Infinitary em ${device}…`;
+      case "zh-Hans":
+        return `正在重启 ${device} 上的 Infinitary…`;
+      case "zh-Hant":
+        return `正在重新啟動 ${device} 上的 Infinitary…`;
+      case "en-XA":
+        return `[Ŕéšţáŕţîñĝ Îñƒîñîţáŕý öñ ${device}… ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Restarting Infinitary on ‬${device}‮…‬`;
+    }
+    return `Restarting Infinitary on ${device}…`;
   }
   function devicesSourceBuilding(input2) {
     const device = input2.device;
@@ -77400,6 +78063,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Reconnecting via SSH‬`;
     }
     return `Reconnecting via SSH`;
+  }
+  function settingsDevicesMapRestarting() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `جارٍ إعادة التشغيل`;
+      case "de":
+        return `Neustart`;
+      case "es":
+        return `Reiniciando`;
+      case "fr":
+        return `Redémarrage`;
+      case "ja":
+        return `再起動中`;
+      case "ko":
+        return `다시 시작 중`;
+      case "pt-BR":
+        return `Reiniciando`;
+      case "zh-Hans":
+        return `正在重启`;
+      case "zh-Hant":
+        return `正在重新啟動`;
+      case "en-XA":
+        return `[Ŕéšţáŕţîñĝ ~~~~]`;
+      case "ar-XB":
+        return `‮Restarting‬`;
+    }
+    return `Restarting`;
   }
   function settingsDevicesMapTrying() {
     switch (currentLanguage()) {
@@ -117659,6 +118349,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Cannot start ${task} yet: it starts once one of its project's tags holds all the merged work it waits on.`;
   }
+  function taskStatusComputerRestarting(input2) {
+    const computer = input2.computer;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${computer} قيد إعادة التشغيل`;
+      case "de":
+        return `${computer} wird neu gestartet`;
+      case "es":
+        return `${computer} se está reiniciando`;
+      case "fr":
+        return `${computer} redémarre`;
+      case "ja":
+        return `${computer} は再起動中`;
+      case "ko":
+        return `${computer} 다시 시작하는 중`;
+      case "pt-BR":
+        return `${computer} está reiniciando`;
+      case "zh-Hans":
+        return `${computer} 正在重启`;
+      case "zh-Hant":
+        return `${computer} 正在重新啟動`;
+      case "en-XA":
+        return `[${computer} îš ŕéšţáŕţîñĝ ~~~~~]`;
+      case "ar-XB":
+        return `${computer}‮ is restarting‬`;
+    }
+    return `${computer} is restarting`;
+  }
   function taskStatusComputerUpdating(input2) {
     const computer = input2.computer;
     switch (currentLanguage()) {
@@ -125196,6 +125914,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     devicesAppWhyOwnWindow,
     devicesAppWhyPackageManager,
     devicesAppWhyUnpublished,
+    devicesAwayRestarting,
     devicesAwayUpdating,
     devicesCarriedOn,
     devicesCarryNotRemoved,
@@ -125318,6 +126037,29 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     devicesRemoteLineReadOnly,
     devicesRemoteLineReadingAgain,
     devicesRemoteOutOfReach,
+    devicesRestart,
+    devicesRestartBusy,
+    devicesRestartBusyNext,
+    devicesRestartDone,
+    devicesRestartFailed,
+    devicesRestartFailedNext,
+    devicesRestartLater,
+    devicesRestartLaterNamed,
+    devicesRestartLetGo,
+    devicesRestartNamed,
+    devicesRestartNotBack,
+    devicesRestartNotBackNext,
+    devicesRestartNotLoggedIn,
+    devicesRestartNotLoggedInNext,
+    devicesRestartOtherFirstmate,
+    devicesRestartOtherFirstmateNext,
+    devicesRestartOutOfReach,
+    devicesRestartOutOfReachNext,
+    devicesRestartUpdateInstead,
+    devicesRestartUpdateInsteadNext,
+    devicesRestarted,
+    devicesRestarting,
+    devicesRestartingRow,
     devicesSourceBuilding,
     devicesSourceCardAgainTitle,
     devicesSourceCardBody,
@@ -126632,6 +127374,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsDevicesMapPage,
     settingsDevicesMapPrevious,
     settingsDevicesMapReconnectingSsh,
+    settingsDevicesMapRestarting,
     settingsDevicesMapTrying,
     settingsDevicesMapUpdating,
     settingsDevicesMapWaitingForWork,
@@ -128027,6 +128770,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     taskReleaseCheckReported,
     taskReleaseCheckTitle,
     taskStartWaitsTag,
+    taskStatusComputerRestarting,
     taskStatusComputerUpdating,
     taskTabActivity,
     taskTabCards,
@@ -129190,6 +129934,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "devicesAppWhyOwnWindow": [],
     "devicesAppWhyPackageManager": [],
     "devicesAppWhyUnpublished": ["version"],
+    "devicesAwayRestarting": [],
     "devicesAwayUpdating": [],
     "devicesCarriedOn": ["to"],
     "devicesCarryNotRemoved": ["from", "why"],
@@ -129312,6 +130057,29 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "devicesRemoteLineReadOnly": [],
     "devicesRemoteLineReadingAgain": [],
     "devicesRemoteOutOfReach": ["name"],
+    "devicesRestart": [],
+    "devicesRestartBusy": ["device"],
+    "devicesRestartBusyNext": [],
+    "devicesRestartDone": ["device"],
+    "devicesRestartFailed": ["device"],
+    "devicesRestartFailedNext": [],
+    "devicesRestartLater": [],
+    "devicesRestartLaterNamed": ["device"],
+    "devicesRestartLetGo": ["device"],
+    "devicesRestartNamed": ["device"],
+    "devicesRestartNotBack": ["device"],
+    "devicesRestartNotBackNext": [],
+    "devicesRestartNotLoggedIn": ["device"],
+    "devicesRestartNotLoggedInNext": [],
+    "devicesRestartOtherFirstmate": ["device"],
+    "devicesRestartOtherFirstmateNext": [],
+    "devicesRestartOutOfReach": ["device"],
+    "devicesRestartOutOfReachNext": [],
+    "devicesRestartUpdateInstead": ["device"],
+    "devicesRestartUpdateInsteadNext": [],
+    "devicesRestarted": ["device"],
+    "devicesRestarting": ["device"],
+    "devicesRestartingRow": ["device"],
     "devicesSourceBuilding": ["device"],
     "devicesSourceCardAgainTitle": ["device"],
     "devicesSourceCardBody": ["commit", "device"],
@@ -130626,6 +131394,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsDevicesMapPage": ["page", "total"],
     "settingsDevicesMapPrevious": [],
     "settingsDevicesMapReconnectingSsh": [],
+    "settingsDevicesMapRestarting": [],
     "settingsDevicesMapTrying": [],
     "settingsDevicesMapUpdating": [],
     "settingsDevicesMapWaitingForWork": [],
@@ -132021,6 +132790,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "taskReleaseCheckReported": [],
     "taskReleaseCheckTitle": [],
     "taskStartWaitsTag": ["task"],
+    "taskStatusComputerRestarting": ["computer"],
     "taskStatusComputerUpdating": ["computer"],
     "taskTabActivity": [],
     "taskTabCards": [],
@@ -140102,6 +140872,14 @@ ${FRAME_KEYBOARD_SCRIPT}
      */
     updating: literal(true).optional(),
     /**
+     * The update the home follows (`updating`) is a restart (docs/devices.md,
+     * "Restarting"): every place that names it says restarting, except the
+     * center crew animation, which says updating. A view that does not list
+     * `computer-restarting` is sent the list without it, and reads this
+     * computer updating.
+     */
+    restarting: literal(true).optional(),
+    /**
      * Out of reach, and this Mac's address changed since it was last in
      * reach: it still looks for this Mac where it found it then, until it
      * hears where this Mac is now (docs/devices.md, "Finding the home again").
@@ -140701,6 +141479,8 @@ ${FRAME_KEYBOARD_SCRIPT}
       }).optional()
     }),
     strictObject({ firstmate: literal("updated"), background: backgroundStateSchema }),
+    /** Its background's run stopped and started again, with nothing changed (`work restart`). */
+    strictObject({ firstmate: literal("restarted") }),
     strictObject({
       firstmate: literal("removed"),
       kept: array(string().max(4096)).max(64),
@@ -142622,6 +143402,8 @@ ${FRAME_KEYBOARD_SCRIPT}
     reach: computerReachSchema,
     /** It is being updated (`DeviceView.updating`): its words say updating rather than out of reach. */
     updating: literal(true).optional(),
+    /** That update is a restart (`DeviceView.restarting`): its words say restarting. */
+    restarting: literal(true).optional(),
     /** What it last said, or null before it said anything since this home started. */
     signIns: computerSignInsSchema$1.nullable(),
     /** When it last said it, in ms since the epoch. */
@@ -142797,6 +143579,8 @@ ${FRAME_KEYBOARD_SCRIPT}
         reach: computerReachSchema.optional(),
         /** It was being updated when it was compared (`DeviceView.updating`); absent otherwise. */
         updating: literal(true).optional(),
+        /** That update was a restart (`DeviceView.restarting`); absent otherwise. */
+        restarting: literal(true).optional(),
         missingTools: array(string().max(80)).max(RESOLVED_TOOL_LIMIT),
         /** What its fresh reading said it runs; absent when unread and on a historical row. */
         system: deviceSystemSchema.optional(),
@@ -145660,7 +146444,7 @@ ${FRAME_KEYBOARD_SCRIPT}
     const updating = task.place?.reach !== void 0 && task.place.updating === true;
     const catchingUpSince = task.place?.reach === "in-reach" && !updating ? task.place.catchingUpSince : void 0;
     const away = task.place?.reach !== void 0 && (task.place.reach !== "in-reach" || catchingUpSince !== void 0 || updating) ? task.place.name : null;
-    const awayWords = updating ? taskStatusComputerUpdating({ computer: away ?? "" }) : catchingUpSince !== void 0 ? `Catching up with ${away} since ${waitRecordedTime(catchingUpSince, now)}` : connecting ? `${away} is connecting` : task.place?.noNewWork ? `${away} takes no new work` : `${away} is out of reach`;
+    const awayWords = updating ? task.place?.restarting ? taskStatusComputerRestarting({ computer: away ?? "" }) : taskStatusComputerUpdating({ computer: away ?? "" }) : catchingUpSince !== void 0 ? `Catching up with ${away} since ${waitRecordedTime(catchingUpSince, now)}` : connecting ? `${away} is connecting` : task.place?.noNewWork ? `${away} takes no new work` : `${away} is out of reach`;
     const awayReading = (mark, reason2) => ({
       ...reading(mark, reason2 ?? awayWords),
       ...updating || connecting || catchingUpSince !== void 0 ? {} : { outOfReach: true }
@@ -146074,6 +146858,8 @@ ${FRAME_KEYBOARD_SCRIPT}
      * updating, with its mark as it was, whatever its reach.
      */
     updating: literal(true).optional(),
+    /** That update is a restart (`DeviceView.restarting`): the task reads restarting instead. */
+    restarting: literal(true).optional(),
     /**
      * In reach and still catching up with this task, since this time (epoch
      * ms): its computer came back, or its conversation is opening on this Mac.

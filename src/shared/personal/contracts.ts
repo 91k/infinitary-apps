@@ -318,6 +318,8 @@ export type PanelTaskRow = {
     noNewWork?: true;
     /** Its computer is being updated: the row reads updating, never out of reach. */
     updating?: true;
+    /** That update is a restart: the row reads restarting instead. */
+    restarting?: true;
     catchingUpSince?: number;
   };
   assignee: string | null;

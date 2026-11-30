@@ -131,8 +131,8 @@ export type UpdatedHere = WorkUpdateAnswer & { afterRun?: () => Promise<void> };
 const QUIET_MS = 60_000;
 
 /** A saved unit is not evidence that anything can restart this run. Mac behavior is unchanged. */
-async function canRestart(
-  options: UpdateHereOptions,
+export async function canRestart(
+  options: Pick<UpdateHereOptions, "background">,
   service: ReturnType<typeof readInstalled>["service"],
 ): Promise<boolean> {
   if (!service) return false;

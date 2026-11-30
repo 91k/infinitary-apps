@@ -51,6 +51,7 @@
   "taskReleaseCheckReported": "أبلغ فحص الإصدار بما وجده.",
   "taskReleaseCheckTitle": "البحث عن أول إصدار يضم العمل المدمج",
   "taskStartWaitsTag": "لا يمكن بدء {task} بعد: تبدأ حين يحمل أحد وسوم مشروعها كل العمل المدمج الذي تنتظره.",
+  "taskStatusComputerRestarting": "{computer} قيد إعادة التشغيل",
   "taskStatusComputerUpdating": "{computer} قيد التحديث",
   "taskTabActivity": "النشاط",
   "taskTabCards": "البطاقات",

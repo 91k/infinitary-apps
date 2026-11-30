@@ -48,6 +48,7 @@ import type {
 import type { CustomApiFileView } from "./customApiFile";
 import type { DecisionModelId, DecisionsSettings, DecisionsView } from "./decisions";
 import type { DecisionUseRequest } from "./decisionUses";
+import type { DeviceRestartResult } from "./deviceRestart";
 import type {
   DeviceAddresses,
   DeviceCarryOn,
@@ -539,6 +540,11 @@ export type FirstmateApi = {
      * when none is being saved.
      */
     updateLater: (deviceId: string) => Promise<boolean>;
+    /**
+     * Restart Infinitary (docs/devices.md, "Restarting") on a computer that
+     * runs work; answers once it is back or the wait ran out, or why not.
+     */
+    restart: (deviceId: string) => Promise<DeviceRestartResult>;
     /**
      * Carry its tasks on (docs/devices.md, "Joined again"): the started
      * tasks of a computer out of reach continue on `to`, and it is removed

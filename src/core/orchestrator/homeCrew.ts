@@ -151,7 +151,7 @@ export function startHomeCrew({
   placed: PlacedSessions;
   takesNoWorkUntilUpdated: HomeDevices["takesNoWorkUntilUpdated"];
   reachOf: HomeDevices["reachOf"];
-  homeDevices: Pick<HomeDevices, "recallUpdateCard" | "updatingOf">;
+  homeDevices: Pick<HomeDevices, "recallUpdateCard" | "updatingOf" | "restartingOf">;
   crewBinder: SessionBinder;
   vault: AccountVault;
   classifier: DecisionKindClassifier;
@@ -243,6 +243,7 @@ export function startHomeCrew({
     takesNoWorkUntilUpdated,
     reachOf,
     updatingOf: homeDevices.updatingOf,
+    restartingOf: homeDevices.restartingOf,
     // A task began waiting for an update: its card comes back, even after Not now.
     recallUpdateCard: homeDevices.recallUpdateCard,
     bind: async (accountId, providerId) => {

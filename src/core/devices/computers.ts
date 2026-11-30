@@ -4,6 +4,7 @@ import { APP_FOLLOW_ONLY, APP_UPDATE_LIVE, type AppFollowReport } from "@shared/
 import { type BuildIdentity, sourceCommitOf } from "@shared/buildIdentity";
 import { takesUpdate } from "@shared/contractFeatures";
 import { HERE, PLACE_SAID } from "@shared/deviceNames";
+import type { DeviceRestartResult } from "@shared/deviceRestart";
 import {
   buildsSourceThere,
   type ComputerReach,
@@ -70,6 +71,7 @@ import type { WorkDevices } from "../placed/workDevices";
 import { TaskService } from "../tasks/taskService";
 import type { RepoRegistry } from "../workspace/repoRegistry";
 import { copyCount } from "./appArchive";
+import { ComputerRestarts, type RestartHost } from "./computerRestart";
 import {
   appVersions,
   otherVersion as compareOtherVersion,
@@ -110,7 +112,8 @@ import { RemoteLoginRefusedError, type SaveBeforeUpdate } from "./remoteLogin";
 /** One step of an update over the connection, as the feed says it. */
 export type DeviceUpdateEvent = Extract<FmEvent, { type: "device_update" }>;
 
-export type ComputersOptions = {
+/** What the list needs; a restart's SSH route and feed lines are `RestartHost`'s. */
+export type ComputersOptions = Pick<RestartHost, "restartOverSsh" | "onNote"> & {
   pairing: DevicePairing;
   work: WorkDevices;
   tasks: TaskService;
@@ -252,6 +255,7 @@ export class Computers {
   /** Computers out of reach whose tasks are being carried on, with where they go (`carryOn`). */
   private readonly carrying = new Map<string, string>();
   private readonly updating = new Set<string>();
+  private readonly restarts: ComputerRestarts;
   /**
    * Computers whose crew's work is being saved before their update, each
    * with Update later's control and the tasks it waits for (`saveWork`).
@@ -275,6 +279,21 @@ export class Computers {
   private said = "";
 
   constructor(private readonly options: ComputersOptions) {
+    this.restarts = new ComputerRestarts({
+      ...options,
+      added: (deviceId) => options.pairing.list().find((entry) => entry.id === deviceId),
+      view: (deviceId) => this.viewOf(deviceId),
+      settling: (id) =>
+        this.removing.has(id) ||
+        this.carrying.has(id) ||
+        this.updating.has(id) ||
+        this.updatingOf(id),
+      follow: (deviceId) => this.follow(deviceId),
+      unfollow: (deviceId) => this.unfollow(deviceId),
+      heard: (deviceId) => this.heard(deviceId),
+      saveWork: (device, limitMs) => this.saveWork(device, undefined, limitMs),
+      waitForHello: (run) => (options.schedule ?? schedule)(this.quietMs(), run),
+    });
     options.pairing.subscribe(() => this.changed());
     options.work.onWorkDevice((contact) => {
       this.heard(contact.deviceId);
@@ -384,6 +403,7 @@ export class Computers {
           ? { restartedSince: true }
           : {}),
         ...(this.updatingOf(device.id) ? { updating: true as const } : {}),
+        ...(this.restartingOf(device.id) ? { restarting: true as const } : {}),
         // Connected on another version, it found this Mac where it is now.
         ...(stranded ? { addressChanged: true } : {}),
         // A new address strands it first: that is the way back to say.
@@ -434,6 +454,7 @@ export class Computers {
     const away = servedAwayWord(
       this.options.reachOf?.(deviceId) === "connecting",
       this.updatingOf(deviceId),
+      this.restartingOf(deviceId),
     );
     throw new Error(
       `${label} is ${away}. Choose to remove it when it is back, with its work, or now.`,
@@ -473,8 +494,9 @@ export class Computers {
           ? m.devicesSourceFailedHere({ device: deviceLabel(device) })
           : remoteLoginWords.failedHere(device, this.options.home?.app ?? "").join(" "),
       );
-    if (this.updating.has(deviceId))
-      throw new Error(`${deviceLabel(device)} is being updated already.`);
+    const doing = this.restarts.has(deviceId) ? "restarted" : "updated";
+    if (this.updating.has(deviceId) || this.restarts.has(deviceId))
+      throw new Error(`${deviceLabel(device)} is being ${doing} already.`);
     // This Mac's commit, built there from its source over the connection
     // (docs/devices.md, "Matching the home's build"), whichever way the
     // computer was added: a home run from source has no release to send over
@@ -561,14 +583,27 @@ export class Computers {
    * Update later. One whose turns are cut instead says nothing of it. False
    * once Update later let the update go first. A save that could not finish
    * - the computer went out of reach and did not come back - is `lost`'s refusal.
+   * With `limitMs`, a save still running then is let go, even one that never hears its stop.
    */
-  private async saveWork(device: DeviceView, lost?: () => never): Promise<boolean> {
+  private async saveWork(
+    device: DeviceView,
+    lost?: () => never,
+    limitMs?: number,
+  ): Promise<boolean> {
     const pause = this.options.pauseTasks;
     if (!pause) return true;
     const own = { controller: new AbortController(), tasks: [] as string[] };
     let open = true;
+    let stopLimit = () => {};
+    const limit = new Promise<"timed-out">((resolve) => {
+      if (limitMs === undefined) return;
+      stopLimit = (this.options.schedule ?? schedule)(limitMs, () => {
+        own.controller.abort();
+        resolve("timed-out");
+      });
+    });
     try {
-      const outcome = await pause(device.id, {
+      const saving = pause(device.id, {
         signal: own.controller.signal,
         waiting: (tasks) => {
           if (!open || own.controller.signal.aborted) return;
@@ -577,18 +612,30 @@ export class Computers {
           this.changed();
         },
       });
-      return outcome === "saved";
+      const outcome = await Promise.race([saving, limit]);
+      if (outcome === "timed-out") saving.catch(() => {});
+      return outcome === "saved" || outcome === "timed-out";
     } catch (caught) {
       console.warn(`[devices] could not save the work on ${deviceLabel(device)}:`, caught);
       if (lost) return lost();
       throw caught;
     } finally {
+      stopLimit();
       open = false;
       if (this.saving.get(device.id) === own) {
         this.saving.delete(device.id);
         this.changed();
       }
     }
+  }
+
+  /** Restart (docs/devices.md, "Restarting"): `ComputerRestarts.restart`. */
+  restart(deviceId: string): Promise<DeviceRestartResult> {
+    return this.restarts.restart(deviceId);
+  }
+  /** Whether the computer the home follows (`updatingOf`) is being restarted, not updated. */
+  restartingOf(deviceId: string): boolean {
+    return this.restarts.has(deviceId) && this.updatingOf(deviceId);
   }
 
   /**

@@ -447,6 +447,11 @@ export type DevicesTabViewProps = {
    * where it cannot be asked.
    */
   onUpdateLater?: (deviceId: string) => void;
+  /**
+   * Restart Infinitary on a computer that runs work (docs/devices.md,
+   * "Restarting"); absent where it cannot be asked.
+   */
+  onRestart?: (deviceId: string) => void;
   onAskChangeAddress: (deviceId: string | null) => void;
   onChangeAddress: (deviceId: string, address: string) => void;
   /** Copy a link or a command from the ways section: makes one, copies it, opens the panel. */

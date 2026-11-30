@@ -53,6 +53,8 @@ export type DeviceForgeRow = {
   connecting: boolean;
   /** The home follows its computer's update (`DeviceSignIns.updating`): it reads updating. */
   updating?: true;
+  /** That update is a restart (`DeviceSignIns.restarting`): it reads restarting. */
+  restarting?: true;
   signIn: ComputerForges["signIns"][number] | null;
   /** That computer has GitHub CLI, so its GitHub sign-in may use GitHub CLI's (docs/forge.md, "A computer's own sign-in"). */
   githubCli: boolean;
@@ -72,6 +74,7 @@ export function deviceForgeRows(devices: DeviceSignIns[]): DeviceForgeRow[] {
       inReach: device.reach === "in-reach",
       connecting: device.reach === "connecting",
       ...(device.updating ? { updating: true as const } : {}),
+      ...(device.restarting ? { restarting: true as const } : {}),
       signIn: forges.signIns.find((entry) => entry.host === host.host) ?? null,
       githubCli:
         forges.githubCli === true && (host.server?.kind ?? kindByName(host.host)) === "github",
@@ -88,7 +91,10 @@ export function deviceForgeRowView(row: DeviceForgeRow): {
   line: string;
   reauth: boolean;
 } {
-  const away = row.inReach && !row.updating ? "" : ` · ${awayWord(row.connecting, row.updating)}`;
+  const away =
+    row.inReach && !row.updating
+      ? ""
+      : ` · ${awayWord(row.connecting, row.updating, row.restarting)}`;
   if (!row.signIn)
     return {
       tone: "idle",

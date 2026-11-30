@@ -1783,7 +1783,9 @@
 "nowPanelRowCouldNotStart" = "no pudo iniciarse";
 "nowPanelRowFoundOn" = "hallada en %1$@";
 "nowPanelRowHeld" = "retenida";
+"nowPanelRowMaintainers" = "mantenedores";
 "nowPanelRowNoNewWork" = "no recibe trabajo nuevo";
+"nowPanelRowPutOff" = "pospuesto";
 "nowPanelRowStart" = "Iniciar";
 "nowPanelRowStarting" = "iniciando";
 "nowPanelRowTryAgain" = "Volver a intentar";
@@ -4563,8 +4565,10 @@
 "taskBrowserStoppedTaskClosed" = "se detuvo al cerrarse la tarea";
 "taskGroupBacklog" = "pendientes";
 "taskGroupLanded" = "terminadas · 7 d";
+"taskGroupPutOffByYou" = "pospuesto por ti";
 "taskGroupQueued" = "en cola";
 "taskGroupWaiting" = "esperándote";
+"taskGroupWaitingOnOthers" = "esperando a otros";
 "taskGroupWorking" = "trabajando";
 "taskHoldAsksFirst" = "la consulta previa";
 "taskHoldChecks" = "las comprobaciones";
@@ -4583,6 +4587,11 @@
 "taskOverrideDirectionVersion" = "Tu directriz d:%1$@ supera %2$@ para el cambio tal como está ahora, hasta que tenga una nueva versión o se retire: «%3$@»";
 "taskPinPin" = "Fijar";
 "taskPinUnpin" = "Desfijar";
+"taskPostureMaintainers" = "Esperando a los mantenedores";
+"taskPosturePutOffDate" = "Pospuesto hasta una hora fijada";
+"taskPosturePutOffEvent" = "Pospuesto hasta un evento de %1$@";
+"taskPosturePutOffWord" = "Pospuesto hasta que tú lo digas";
+"taskPostureWaitingFor" = "Esperando a %1$@";
 "taskQueueWaitRelease" = "Esperando a que %1$@ salga en una versión";
 "taskReleaseCheckClosed" = "la comprobación de versiones informó";
 "taskReleaseCheckReported" = "La comprobación de versiones informó de lo que encontró.";

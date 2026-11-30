@@ -27,7 +27,8 @@ public enum PhoneProjectFocus {
     /// The Mac's `projectPillsOf`: every project that is not archived, in the board's order, except Scratch (no
     /// repository) and the app's own workspace (a repository of kind `personal`), which get one only while each has a
     /// task Tasks lists, counting the Done rows a board read without its closed rows left out. Each task counts once, by
-    /// its own state (`PhoneTask.group`, the Mac's `nowGroupOf`), not the Working tree Tasks draws it in.
+    /// its own state (`PhoneTask.group`, the Mac's `nowGroupOf`), not the Working tree Tasks draws it in, and a task
+    /// resting at Working's end (`PhoneTaskList.rest`) is not working, as the Mac's `countsAsWorking` reads it.
     public static func pills(_ board: PhoneBoard) -> Pills {
         var counts: [String: (waiting: Int, working: Int, listed: Int)] = [:]
         var waiting = 0, working = 0
@@ -36,7 +37,7 @@ public enum PhoneProjectFocus {
             var entry = counts[task.projectId] ?? (0, 0, 0)
             entry.listed += 1
             if group == .waiting { entry.waiting += 1; waiting += 1 }
-            else if group == .working { entry.working += 1; working += 1 }
+            else if group == .working && PhoneTaskList.rest(task) == nil { entry.working += 1; working += 1 }
             counts[task.projectId] = entry
         }
         let projects = board.projects.filter { project in

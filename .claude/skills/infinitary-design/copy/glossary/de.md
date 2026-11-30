@@ -98,6 +98,7 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 | live validation | Live-Prüfung | Trying the change for real; kept apart from "Überprüfungen". |
 | log (a check's kept output) | das Log | "Protokoll" already names the task's record. |
 | main message | Hauptnachricht | |
+| maintainers (of another project, who review a contribution) | Maintainer | |
 | mark (a place marked on a picture or a page) | Markierung | "Markierung {mark}", "Bild mit Markierungen". |
 | MCP service (one turned on in a Google Cloud project) | MCP-Dienst | Masculine, plural "MCP-Dienste"; "der MCP-Dienst für Gmail", off is "ausgeschaltet". |
 | median (Usage, Cost per task) | Median | The middle task of a week's finished tasks; never "average". |
@@ -131,6 +132,8 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 | pull request | Pull Request | Masculine, as GitHub's German docs say it ("der Pull Request"). |
 | purge (task data) | endgültig löschen | Says the removal cannot be undone. |
 | push | pushen | "Den Branch gepusht", as GitHub's German docs say it. |
+| put off (a card, until a time, an event or your word) | verschoben | |
+| put off by you (sub-line under Working) | von dir verschoben | |
 | queued | eingereiht | |
 | Queued (board lane) | Eingereiht | |
 | Quick answer (a card's mark) | Schnelle Antwort | The chip on a quick answer's card. |
@@ -184,6 +187,7 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 | Use this client for an AI-powered agent (Google Cloud's checkbox) | „Use this client for an AI-powered agent“ | Google's console shows its own translation, which the app cannot check, so the label stays English in quotes. |
 | user (another user account on this computer) | Benutzer | "as {user}" is "als {user}"; "Läuft als {user}" for running as that user. |
 | version (replaces SHA, hash) | Version | |
+| waiting on others (sub-line under Working) | wartet auf andere | |
 | Waiting on you (board lane) | Wartet auf dich | |
 | where the project lives | wo das Projekt liegt | "dort, wo das Projekt liegt". |
 | working copy | Arbeitskopie | Replaces worktree. |

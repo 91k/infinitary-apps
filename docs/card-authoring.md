@@ -136,7 +136,7 @@ The rule is turned on at once, since the click that saved it was the captain's, 
 A put-off never closes an answer task and never closes the decision row its click left open.
 The task counts as stopped by the captain: the whose-turn sort and the idle ladder read the `putOff` witness, so it raises no nudge, wake or stall card (`docs/report-sort.md`).
 The next-move check counts the task and every part under it as held by the captain, so no standing-still wake or card follows a put-off (`docs/report-sort.md`, "The next-move check").
-Its posture reads the same witness: a put-off a rule raises reads as waiting on another task's work (`dependency`), and one only the captain's word brings back as waiting on the captain.
+Its posture reads what the put-off waits for (`PutOffs.postureOf`): a task's close or an app event of its own reads as waiting on another task's work (`dependency`), a time as a timed wait, an outside integration's event as waiting on that integration, and one only the captain's word brings back as waiting on the captain.
 A close put-off's awaited task counts among the task's waits: while nobody has started it, the task waits on unstarted work, which wakes the first mate to start it as any wait on unstarted work does.
 The next-move check reads that awaited task as begun work through the task that waits, from the moment the put-off was kept, so it is not left on request unseen.
 

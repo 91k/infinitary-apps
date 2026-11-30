@@ -89,6 +89,7 @@ The plural forms are "one", "many" and "other"; "many" repeats the "other" wordi
 | live validation | validação ao vivo | Trying the change for real; kept apart from the checks. |
 | log (a check's kept output) | o log | "Registro" already names the task's record. |
 | machine (avoided) | computador | Also in the voice consent line, where the English says "this machine". |
+| maintainers (of another project, who review a contribution) | mantenedores | |
 | mark (a place marked on a picture or a page) | marca | "a marca {mark}", "Imagem marcada". |
 | MCP service (one turned on in a Google Cloud project) | serviço MCP | "o serviço MCP do Gmail", off is "desativado", turn on is "ativar". |
 | median (Usage, Cost per task) | mediana | The middle task of a week's finished tasks; never "average". |
@@ -120,6 +121,8 @@ The plural forms are "one", "many" and "other"; "many" repeats the "other" wordi
 | pull request | solicitação de pull | GitHub's own Portuguese docs say "solicitação de pull"; feminine. |
 | purge (task data) | excluir | "Excluir dados das tarefas", "{count} tarefas excluídas"; plainer than "purgar". |
 | push | push, fazer push | As in GitHub's Portuguese docs: "Fez push do branch". |
+| put off (a card, until a time, an event or your word) | adiado | |
+| put off by you (sub-line under Working) | adiado por você | |
 | queued | na fila | "Enter põe na fila". |
 | Quick answer (a card's mark) | Resposta rápida | The chip on a quick answer's card. |
 | quota, rate limit, usage (avoided) | franquia | |
@@ -179,6 +182,7 @@ The plural forms are "one", "many" and "other"; "many" repeats the "other" wordi
 | Usage (Settings section) | Uso | The section's name only; never for the allowance. |
 | Use this client for an AI-powered agent (Google Cloud's checkbox) | “Use this client for an AI-powered agent” | Google's console shows its own translation, which the app cannot check, so the label stays English in quotes. |
 | user (another user account on this computer) | usuário | "as {user}" is "como {user}", as in "Rodando como outro usuário". |
+| waiting on others (sub-line under Working) | aguardando outras pessoas | |
 | where the project lives | onde o projeto fica | "o host do projeto" where the English says the project's host. |
 | window wash | véu da janela | The theme color laid over the blurred background. |
 | working copy | cópia de trabalho | |

@@ -1783,7 +1783,9 @@
 "nowPanelRowCouldNotStart" = "n’a pas pu démarrer";
 "nowPanelRowFoundOn" = "trouvée sur %1$@";
 "nowPanelRowHeld" = "retenue";
+"nowPanelRowMaintainers" = "mainteneurs";
 "nowPanelRowNoNewWork" = "n’accepte rien de nouveau";
+"nowPanelRowPutOff" = "reporté";
 "nowPanelRowStart" = "Démarrer";
 "nowPanelRowStarting" = "démarrage";
 "nowPanelRowTryAgain" = "Réessayer";
@@ -4563,8 +4565,10 @@
 "taskBrowserStoppedTaskClosed" = "arrêté à la clôture de la tâche";
 "taskGroupBacklog" = "réserve";
 "taskGroupLanded" = "terminées · 7 j";
+"taskGroupPutOffByYou" = "reporté par vous";
 "taskGroupQueued" = "en attente";
 "taskGroupWaiting" = "en attente de vous";
+"taskGroupWaitingOnOthers" = "en attente d'autres personnes";
 "taskGroupWorking" = "en cours";
 "taskHoldAsksFirst" = "la demande préalable";
 "taskHoldChecks" = "les vérifications";
@@ -4583,6 +4587,11 @@
 "taskOverrideDirectionVersion" = "Votre consigne d:%1$@ lève %2$@ pour cette version, jusqu’à ce qu’elle soit révisée ou retirée : « %3$@ »";
 "taskPinPin" = "Épingler";
 "taskPinUnpin" = "Désépingler";
+"taskPostureMaintainers" = "Attend les mainteneurs";
+"taskPosturePutOffDate" = "Reporté à une heure fixée";
+"taskPosturePutOffEvent" = "Reporté jusqu'à un événement de %1$@";
+"taskPosturePutOffWord" = "Reporté jusqu'à votre signal";
+"taskPostureWaitingFor" = "Attend %1$@";
 "taskQueueWaitRelease" = "Attend la publication de %1$@ dans une version";
 "taskReleaseCheckClosed" = "la vérification des versions a répondu";
 "taskReleaseCheckReported" = "La vérification des versions a indiqué ce qu’elle a trouvé.";

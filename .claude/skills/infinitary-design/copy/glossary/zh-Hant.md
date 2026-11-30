@@ -95,6 +95,7 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | live validation | 實際驗證 | Trying the change for real; kept apart from the checks. |
 | local merge | 本機合併 | Taiwan writes 本機, not 本地. |
 | log (a check's kept output) | 日誌 | Distinct from the record, 紀錄. |
+| maintainers (of another project, who review a contribution) | 維護者 | |
 | mark (a place marked on a picture or a page) | 標記 | 「標記 {mark}」, 「帶標記的圖片」. |
 | MCP service (one turned on in a Google Cloud project) | MCP 服務 | 「Gmail 的 MCP 服務」; on and off are 開啟 and 關閉. |
 | median (Usage, Cost per task) | 中位數 | The middle task of a week's finished tasks; never "average". |
@@ -128,6 +129,8 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | pull request | pull request | Kept in English as GitHub shows it in Taiwan; Microsoft's 提取要求 is avoided as unfamiliar. |
 | purge (task data) | 清除 | Settings → General's button and its confirm; distinct from 移除 for a device. |
 | push | 推送 | Standard. |
+| put off (a card, until a time, an event or your word) | 已延後 | |
+| put off by you (sub-line under Working) | 你已延後 | |
 | queued | 排入佇列 | Taiwan writes 佇列 for a queue; 队列 is mainland. |
 | Quick answer (a card's mark) | 快速回答 | The chip on a quick answer's card. |
 | quota, rate limit (never said) | 方案額度 | Never 配額. |
@@ -195,6 +198,7 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | usage record (on the Usage page) | 紀錄 | Counter 筆, as in 12 筆紀錄. |
 | Use this client for an AI-powered agent (Google Cloud's checkbox) | 「Use this client for an AI-powered agent」 | Google's console shows its own translation, which the app cannot check, so the label stays English in quotes. |
 | user (another user account on this computer) | 使用者 | "as {user}" is 以 {user} 身分, as in 以另一位使用者身分執行. |
+| waiting on others (sub-line under Working) | 等待他人 | |
 | where the project lives | 專案所在處 | Used for the host in general; a named host follows 在, as in 在 GitHub 合併. |
 | working copy | 工作副本 | Not 工作樹 (worktree). |
 | workspace (the personal workspace) | 工作區 | Taiwan's software word; 工作空間 is avoided. |

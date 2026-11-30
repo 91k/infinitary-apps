@@ -148,11 +148,13 @@
   },
   "nowPanelRowFoundOn": "{key} で発見",
   "nowPanelRowHeld": "保留中",
+  "nowPanelRowMaintainers": "メンテナー",
   "nowPanelRowNewCount": {
     "plural": "count",
     "other": "新規{count}件"
   },
   "nowPanelRowNoNewWork": "新しい作業は受けません",
+  "nowPanelRowPutOff": "後回し",
   "nowPanelRowStart": "開始",
   "nowPanelRowStarting": "開始中",
   "nowPanelRowTryAgain": "もう一度試す",

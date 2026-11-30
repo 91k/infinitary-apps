@@ -107,6 +107,7 @@ struct PhoneTasks: View {
                             groupHeader(part, open: open)
                             if open {
                                 ForEach(part.rows) { row in
+                                    if let rest = part.restStart(of: row) { restSubline(rest) }
                                     taskRow(row, in: part, list: list, last: part.aside.isEmpty && row.id == part.rows.last?.id)
                                 }
                                 // A card put aside with no task is a row of its own under Waiting on you.
@@ -301,6 +302,13 @@ struct PhoneTasks: View {
             title.foregroundStyle(PhoneTheme.muted).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 .accessibilityAddTraits(.isHeader).accessibilityIdentifier("group-\(part.id)")
         }
+    }
+
+    /// The Mac's rest sub-line under Working (`RestSubline`): small, tracked and tertiary, above the trees that rest that way.
+    private func restSubline(_ rest: PhoneTaskList.Rest) -> some View {
+        Text(rest.title).font(PhoneFont.micro).tracking(PhoneFont.labelTracking).foregroundStyle(PhoneTheme.muted)
+            .frame(maxWidth: .infinity, alignment: .leading).padding(.top, PhoneTheme.space2).padding(.bottom, 2)
+            .accessibilityAddTraits(.isHeader).accessibilityIdentifier("subline-\(rest.rawValue)")
     }
 
     /// The Mac's row: its status mark, the key and title with the one dim word after them, then, only while its computer

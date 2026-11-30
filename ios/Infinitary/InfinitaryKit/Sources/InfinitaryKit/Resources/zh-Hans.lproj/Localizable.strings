@@ -1783,7 +1783,9 @@
 "nowPanelRowCouldNotStart" = "无法开始";
 "nowPanelRowFoundOn" = "发现于 %1$@";
 "nowPanelRowHeld" = "暂缓";
+"nowPanelRowMaintainers" = "维护者";
 "nowPanelRowNoNewWork" = "不接新工作";
+"nowPanelRowPutOff" = "已推迟";
 "nowPanelRowStart" = "开始";
 "nowPanelRowStarting" = "正在开始";
 "nowPanelRowTryAgain" = "重试";
@@ -4563,8 +4565,10 @@
 "taskBrowserStoppedTaskClosed" = "任务关闭时已停止";
 "taskGroupBacklog" = "待办";
 "taskGroupLanded" = "完成 · 7 天";
+"taskGroupPutOffByYou" = "你已推迟";
 "taskGroupQueued" = "排队中";
 "taskGroupWaiting" = "等你处理";
+"taskGroupWaitingOnOthers" = "等待他人";
 "taskGroupWorking" = "处理中";
 "taskHoldAsksFirst" = "先询问";
 "taskHoldChecks" = "检查";
@@ -4583,6 +4587,11 @@
 "taskOverrideDirectionVersion" = "你的指引 d:%1$@ 让这个版本越过%2$@的暂缓，直到它被修订或停用：“%3$@”";
 "taskPinPin" = "固定";
 "taskPinUnpin" = "取消固定";
+"taskPostureMaintainers" = "正在等待维护者";
+"taskPosturePutOffDate" = "已推迟到设定的时间";
+"taskPosturePutOffEvent" = "已推迟到 %1$@ 传来事件";
+"taskPosturePutOffWord" = "已推迟，等你发话";
+"taskPostureWaitingFor" = "正在等待 %1$@";
 "taskQueueWaitRelease" = "正在等待 %1$@ 随版本发布";
 "taskReleaseCheckClosed" = "版本检查已报告";
 "taskReleaseCheckReported" = "版本检查已报告它的发现。";

@@ -106,6 +106,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | log in (to a computer's user account) | ログイン | Kept apart from サインイン, which is for services. |
 | machine (avoided) | コンピューター | Vocabulary rule; マシン appears only as a search word. |
 | main message | メインのメッセージ欄 | Command label. |
+| maintainers (of another project, who review a contribution) | メンテナー | |
 | mark (a place marked on a picture or a page) | マーク | 「マーク {mark}」, 「マーク付きの画像」. |
 | MCP service (one turned on in a Google Cloud project) | MCP サービス | 「Gmail の MCP サービス」; on and off are オン and オフ. |
 | median (Usage, Cost per task) | 中央値 | The middle task of a week's finished tasks; never "average". |
@@ -135,6 +136,8 @@ A number placeholder sits directly against its counter with no space (「{count}
 | pull request | プルリクエスト | GitHub's own Japanese interface says プルリクエスト. |
 | purge (task data) | 消去 | Settings → General's button and its confirm; distinct from 削除 for a device. |
 | push | プッシュ | 「ブランチをプッシュしました」. |
+| put off (a card, until a time, an event or your word) | 後回し | |
+| put off by you (sub-line under Working) | あなたが後回し | |
 | queued | 待機中 | The Queued lane. |
 | Quick | クイック | Rigor level. |
 | Quick answer (a card's mark) | クイック回答 | The chip on a quick answer's card. |
@@ -191,6 +194,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | Use this client for an AI-powered agent (Google Cloud's checkbox) | 「Use this client for an AI-powered agent」 | Google's console shows its own translation, which the app cannot check, so the label stays English in quotes. |
 | user (another user account on this computer) | ユーザー | "as {user}" is 「{user} として」, as in 「別のユーザーとして実行」. |
 | version (for a SHA) | バージョン | Never ハッシュ or SHA in a sentence. |
+| waiting on others (sub-line under Working) | 他の人待ち | |
 | Where changes go | 変更の届け先 | Row title in Settings → Projects; pairs with 届け方 for Delivery. |
 | where the project lives | プロジェクトの保管先 | Plain phrase for the remote; never リモート or オリジン. |
 | window | ウインドウ | Apple's Japanese spelling. |

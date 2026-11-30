@@ -789,6 +789,8 @@ export class CrewSupervisor {
       witnesses: (taskId, at) => this.ladder.witnesses(taskId, at),
       heldBy: (record) => this.ladder.heldBy(record),
       runtime: (taskId) => this.tasks.get(taskId),
+      putOffWait: (taskId) => this.cards.putOffs.postureOf(taskId),
+      outsideOwner: (record) => this.ladder.declaredOutside(record),
     });
     this.holdReadable = true;
     this.cards.recheckHeld("restart");

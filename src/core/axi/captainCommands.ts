@@ -2,7 +2,16 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { ANYTHING_ELSE_ANSWER, type CardAnswer, type TaskLifecycleOp } from "@shared/cards";
-import { NOW_GROUP_LABELS, type NowGroup, nowGroupOf } from "@shared/nowPanel";
+import { inLanguage } from "@shared/i18n/current";
+import {
+  countsAsWorking,
+  NOW_GROUP_LABELS,
+  type NowGroup,
+  nowGroupOf,
+  WORKING_REST_TITLES,
+  WORKING_RESTS,
+  workingRestOf,
+} from "@shared/nowPanel";
 import { dropReviewKeys } from "@shared/recordDrop";
 import { foldForSearch } from "@shared/searchText";
 import type { DropEffects } from "@shared/tasks";
@@ -1242,7 +1251,16 @@ async function home(connection: CaptainConnection): Promise<Record<string, unkno
     if (lane) lanes.get(lane)?.push(one);
   }
   const count = (lane: Lane) => lanes.get(lane)?.length ?? 0;
-  const working = (lanes.get("working") ?? []).slice(0, 10);
+  // A task resting at Working's end lists there, but is not working: the
+  // line names each rest apart, in the panel's sub-line words.
+  const moving = (lanes.get("working") ?? []).filter(countsAsWorking);
+  const rests = WORKING_RESTS.flatMap((rest) => {
+    const resting = (lanes.get("working") ?? []).filter((one) => workingRestOf(one) === rest);
+    return resting.length > 0
+      ? [` · ${resting.length} ${inLanguage("en", () => WORKING_REST_TITLES[rest])}`]
+      : [];
+  }).join("");
+  const working = moving.slice(0, 10);
   return {
     cards:
       cards.length === 0
@@ -1253,7 +1271,7 @@ async function home(connection: CaptainConnection): Promise<Record<string, unkno
             title: one.title,
             from: cardFrom(one, keys),
           })),
-    tasks: `${count("waiting")} ${NOW_GROUP_LABELS.waiting} · ${count("working")} working · ${count("queued")} queued · ${count("backlog")} in the backlog · ${count("done")} done this week`,
+    tasks: `${count("waiting")} ${NOW_GROUP_LABELS.waiting} · ${moving.length} working${rests} · ${count("queued")} queued · ${count("backlog")} in the backlog · ${count("done")} done this week`,
     working:
       working.length === 0
         ? "0 tasks working"

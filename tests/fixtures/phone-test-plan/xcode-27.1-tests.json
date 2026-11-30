@@ -83,6 +83,7 @@
   "InfinitaryUITests/PhoneJourney/testSeveralComputers",
   "InfinitaryUITests/PhoneJourney/testTakeOverFromThePhone",
   "InfinitaryUITests/PhoneJourney/testTasksAndSteer",
+  "InfinitaryUITests/PhoneJourney/testTasksRestAtWorkingsEnd",
   "InfinitaryUITests/PhoneJourney/testThreadKeepsItsPlace",
   "InfinitaryUITests/PhoneTargetPixelsTests/testCaptureExtentMatchesTheRecordedNativeAllocator",
   "InfinitaryUITests/PhoneTargetPixelsTests/testRecordedFramesCropInNativeCoordinatesBeforeRotating",

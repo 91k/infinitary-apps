@@ -17867,8 +17867,22 @@ ${events}` : prompt;
     atProvider: _enum(["retrying", "stuck"]).optional(),
     /** Pending batch status on the offered version; older views keep their checks look. */
     batch: _enum(["waiting", "in-batch", "paused"]).optional(),
-    /** The watched contribution is open with its upstream maintainers. */
-    maintainers: boolean().optional()
+    /**
+     * The watched contribution is open with its upstream maintainers: `active`
+     * while a check still runs on its version, `idle` once only they can move it.
+     */
+    maintainers: boolean().optional(),
+    /**
+     * What a card of it the captain put off waits for, when nothing nearer
+     * moves it (`PutOffUntil`'s kind): `date`, `event` or the captain's `word`.
+     * A put-off until another task's close reads as that task's wait instead.
+     */
+    putOff: _enum(["date", "event", "word"]).optional(),
+    /**
+     * Who outside the captain and crew holds its next move, in their own words:
+     * an event put-off's integration, or the owner its crewmate declared outside.
+     */
+    outside: string().optional()
   });
   const usageCostSourceSchema = _enum(["listed-prices", "claude", "reported"]);
   const usageCountsSchema = object({

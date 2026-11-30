@@ -114,6 +114,7 @@ export function boundedRecoveryOf(declared: ReportDeclaration | undefined): {
         ...(wait.end ? { end: short(wait.end) } : {}),
         observation: short(wait.observation),
         cheapestWay: short(wait.cheapestWay),
+        ...(wait.outside ? { outside: true } : {}),
       }
     : undefined;
   const ways: KeptRecoveryWay[] = [];

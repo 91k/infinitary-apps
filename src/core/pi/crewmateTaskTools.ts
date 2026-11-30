@@ -262,10 +262,11 @@ export const REPORT_TOOL = crewmateTool({
           end: Type.Optional(Type.String()),
           observation: Type.String(),
           cheapestWay: Type.String(),
+          outside: Type.Optional(Type.Boolean()),
         },
         {
           description:
-            "A work wait: owner, end fact, observation and cheapest way around it. Omit owner/end only when unknown; never poll an unchanged wait.",
+            "A work wait: owner, end fact, observation and cheapest way around it. Omit owner/end only when unknown; never poll an unchanged wait. outside true: the owner is a person outside the captain and crew, or an event they cause; the task then lists as waiting on others.",
         },
       ),
     ),

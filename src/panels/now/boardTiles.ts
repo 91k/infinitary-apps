@@ -7,7 +7,7 @@ import {
   pinnedPastWeek,
 } from "@infinitary/ui";
 import * as m from "./messages.generated";
-import { carriesTag, NO_TAG, type TagFilter, tagProjectOf } from "./rows";
+import { carriesTag, NO_TAG, restingLast, type TagFilter, tagProjectOf } from "./rows";
 
 /**
  * What the task board lists and where (docs/task-board.md; the design
@@ -192,7 +192,7 @@ export function boardTilesOf(
       });
       for (const child of childrenOf.get(task.id) ?? []) place(child, depth + 1);
     };
-    for (const root of roots) place(root, 0);
+    for (const { root } of restingLast(roots, childrenOf, lane === "working")) place(root, 0);
     tiles.set(lane, ordered);
   }
   return tiles;

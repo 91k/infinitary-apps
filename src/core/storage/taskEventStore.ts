@@ -294,13 +294,15 @@ export class TaskEventStore {
     return row?.at;
   }
 
-  /** The report sorter reads only the report it just kept and its predecessor. */
+  /**
+   * The report sorter reads only the report it just kept and its predecessor. Posture
+   * reads it for every live task on each crew event, so it reuses one compiled read (INF-683).
+   */
   lastReports(taskId: string): TaskEvent[] {
-    const rows = this.db
-      .prepare(
-        "SELECT * FROM task_events WHERE task_id = ? AND kind = 'report' ORDER BY at DESC, id DESC LIMIT 2",
-      )
-      .all(taskId) as Row[];
+    const rows = prepared(
+      this.db,
+      "SELECT * FROM task_events WHERE task_id = ? AND kind = 'report' ORDER BY at DESC, id DESC LIMIT 2",
+    ).all(taskId) as Row[];
     return rows.reverse().map(fromRow);
   }
 
@@ -640,9 +642,10 @@ export class TaskEventStore {
   }
 
   latestAt(taskId: string, kind: TaskEventKind): number | undefined {
-    const row = this.db
-      .prepare("SELECT MAX(at) AS at FROM task_events WHERE task_id = ? AND kind = ?")
-      .get(taskId, kind) as { at: number | null } | undefined;
+    const row = prepared(
+      this.db,
+      "SELECT MAX(at) AS at FROM task_events WHERE task_id = ? AND kind = ?",
+    ).get(taskId, kind) as { at: number | null } | undefined;
     return row?.at ?? undefined;
   }
 

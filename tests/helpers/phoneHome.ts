@@ -65,7 +65,12 @@ import { standInDnsSd } from "./dnsSdStandIn";
 import { phoneCardReadControls } from "./phoneCardReads";
 import { carriedHeard, raiseCarriedCard, showCarriedPast } from "./phoneCarried";
 import { awayTraffic, closeCatchUpBoard, openCatchUpBoard } from "./phoneCatchUp";
-import { clearPhoneCards, raiseGoogleQuestionCard, raiseReaderCard } from "./phoneCrewCards";
+import {
+  clearPhoneCards,
+  raiseDefaultCard,
+  raiseGoogleQuestionCard,
+  raiseReaderCard,
+} from "./phoneCrewCards";
 import { phoneGoogleControls, startPhoneGoogle } from "./phoneGoogle";
 import type {
   PhoneCaretOutcome,
@@ -98,6 +103,7 @@ import {
 } from "./phoneSettings";
 import { phoneTakeOverControls } from "./phoneTakeOver";
 import { phoneTalkControls, TALK_WRITES } from "./phoneTalk";
+import { tasksRestCommand } from "./phoneTasksRest";
 import { raiseConversationCard, seedReplyReading, THREAD_WORDS } from "./replyReading";
 import { startScriptedClient } from "./scriptedClient";
 import { bundleSqlProcess } from "./sqlProcessBundle";
@@ -2151,27 +2157,9 @@ export async function startPhoneHome(
           break;
         }
         // INF-4425: a decision with one required question and one the captain may skip, its Default marked.
-        case "POST default-card": {
-          await clearPhoneCards(core);
-          const title = "Send the harbour report";
-          core.services.supervisor.addFirstmateCard({
-            id: "phone-default-card",
-            title,
-            body: `<p>The harbour report is ready once these two calls are made.</p>
-              <fieldset data-inf-options-only><legend>Who reads the report?</legend>
-              <label><input type="radio" name="audience" required value="crew" data-inf-recommended> The crew</label>
-              <label><input type="radio" name="audience" required value="harbour"> The harbour office</label></fieldset>
-              <label for="send">When should it go out?</label><select id="send" name="send" data-inf-options-only><option value="">Choose</option><option value="friday" data-inf-recommended>Friday</option><option value="monday">Monday</option></select>`,
-            actions: [
-              { id: "send", label: "Send the report", default: true },
-              { id: "wait", label: "Not now" },
-            ],
-          });
-          core.services.supervisor.cards.closeOut({ kind: "firstmate" }, "turn-end");
-          core.services.supervisor.cards.flushBroadcast();
-          result = { title, defaultLine: "Default: Friday" };
+        case "POST default-card":
+          result = await raiseDefaultCard(core);
           break;
-        }
         case "POST google-question-card": {
           await clearPhoneCards(core);
           result = raiseGoogleQuestionCard(core);
@@ -3485,13 +3473,14 @@ export async function startPhoneHome(
           result = { ok: true, before: { ...readings } };
           await removeEveryDevice(core, await controlBody(request));
           break;
-        // The stand-in Google (tests/helpers/phoneGoogle.ts) answers first; the appearance commands, the take-over, the brings and the project filter answer every other request.
+        // The stand-in Google (tests/helpers/phoneGoogle.ts) answers first; the appearance commands, the take-over, the brings, the project filter and the tasks-rest part answer every other request.
         default:
           result =
             (await google.answer(`${request.method} ${command}`)) ??
             (await phoneAppearanceCommand(core, `${request.method} ${command}`, takeOver)) ??
             (await phoneSecretBringCommand(core, task.id, root, `${request.method} ${command}`));
           result ??= await projectFilterCommand(core, writes, until, command ?? "");
+          result ??= await tasksRestCommand(core, command ?? "");
           if (result === undefined) {
             response.writeHead(404).end();
             return;

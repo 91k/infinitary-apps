@@ -95,6 +95,7 @@ Particles after a filled value are avoided by word order, or written in the pair
 | live validation | 실제 검증 | Trying the change for real; kept apart from the checks |
 | log (a check's kept output) | 로그 | Plain loanword, distinct from the record, 기록. |
 | machine | (not used) | 컴퓨터 instead |
+| maintainers (of another project, who review a contribution) | 메인테이너 | |
 | mark (a place marked on a picture or a page) | 표시 | "표시 {mark}", "표시한 사진". |
 | MCP service (one turned on in a Google Cloud project) | MCP 서비스 | "Gmail MCP 서비스"; off is 꺼져 있음, turn on is 켜다. |
 | median (Usage, Cost per task) | 중앙값 | The middle task of a week's finished tasks; never "average". |
@@ -129,6 +130,8 @@ Particles after a filled value are avoided by word order, or written in the pair
 | pull request | 끌어오기 요청 | GitHub's own Korean docs say 끌어오기 요청 |
 | purge (task data) | 완전 삭제, 완전히 삭제하다 | Stronger than 삭제 alone, for removing every task at once |
 | push | 푸시 | "Pushed the branch" is 분기를 푸시했어요 |
+| put off (a card, until a time, an event or your word) | 미룸 | |
+| put off by you (sub-line under Working) | 선장님이 미룸 | |
 | queued / queue | 대기열 | |
 | Quick / Default / Careful | 빠르게 / 기본 / 신중하게 | |
 | Quick answer (a card's mark) | 빠른 답변 | The chip on a quick answer's card. |
@@ -187,6 +190,7 @@ Particles after a filled value are avoided by word order, or written in the pair
 | Use this client for an AI-powered agent (Google Cloud's checkbox) | “Use this client for an AI-powered agent” | Google's console shows its own translation, which the app cannot check, so the label stays English in quotes. |
 | user (another user account on this computer) | 사용자 | "as {user}" is "{user}(으)로", as in "다른 사용자로 실행" |
 | version | 버전 | Replaces SHA and hash |
+| waiting on others (sub-line under Working) | 다른 사람을 기다림 | |
 | Waiting on you (board lane) | 선장님을 기다림 | |
 | where the project lives | 프로젝트가 있는 곳 | "the project's host" is 프로젝트 호스트 |
 | working copy | 작업 사본 | |

@@ -208,6 +208,7 @@ An independent repair assessment's report is not sorted at all: it is the host's
 
 INF-1550 implements B and C from INF-1540's approved audit, as the captain's answers to its review (INF-1554, F1 to F7) shaped them.
 A work wait is a typed report declaration, `work_wait`: `owner`, the `end` fact, the current `observation`, and `cheapestWay` around it.
+`outside: true` says its owner is a person outside the captain and crew, or an event they cause: while that report stands the task's posture names the owner and it rests at Working's end under waiting on others (`IdleLadder.declaredOutside`).
 Missing ownership or an end produces a stall fact rather than an accepted quiet wait.
 Two successive reports with the same owner, end and observation produce `repeated-wait`.
 The sorter reads only the current and previous normalized report entries through `TaskService.lastReportEntries`; it does not decode unrelated timeline events or older reports.

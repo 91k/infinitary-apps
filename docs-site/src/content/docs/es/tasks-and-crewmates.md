@@ -1,5 +1,5 @@
 ---
-source: 721907725b3f9d3a
+source: 9b3a165e7636812f
 title: Tareas y tripulantes
 description: Qué es una tarea, cómo pasa de pendiente a terminada, dónde seguirla y cómo orientar al tripulante que la hace.
 ---
@@ -14,6 +14,7 @@ Tareas, a la derecha de la ventana, enumera tus tareas según en qué punto est�
 
 - **Esperándote**: una tarjeta de la tarea necesita tu decisión.
 - **Trabajando**: un tripulante está en ella ahora.
+  Una tarea que solo otra persona puede mover, como los mantenedores de otro proyecto, aparece al final bajo **esperando a otros**, y una que pospusiste hasta que tú lo digas aparece bajo **pospuesto por ti**; ninguna cuenta como trabajando.
 - **En cola**: empieza sola cuando termina aquello que espera, como otra tarea.
 - **Pendientes**: espera a que la inicies.
   Presiona **Iniciar** en su fila cuando quieras que empiece.

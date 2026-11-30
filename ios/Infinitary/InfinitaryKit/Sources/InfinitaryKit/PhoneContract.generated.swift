@@ -250,6 +250,8 @@ public enum PhoneTaskRowWords {
     public static let waiting = PhoneMessages.`nowPanelRowWaiting`()
     public static let blocked = PhoneMessages.`nowPanelRowBlocked`()
     public static let held = PhoneMessages.`nowPanelRowHeld`()
+    public static let maintainers = PhoneMessages.`nowPanelRowMaintainers`()
+    public static let putOff = PhoneMessages.`nowPanelRowPutOff`()
     public static let reachConnecting = PhoneMessages.`nowPanelRowConnecting`()
     public static let reachUpdating = PhoneMessages.`nowPanelRowUpdating`()
     public static let reachNoNewWork = PhoneMessages.`nowPanelRowNoNewWork`()

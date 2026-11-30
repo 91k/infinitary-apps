@@ -178,6 +178,7 @@
   },
   "nowPanelRowFoundOn": "وُجدت في {key}",
   "nowPanelRowHeld": "معلّقة",
+  "nowPanelRowMaintainers": "المشرفون",
   "nowPanelRowNewCount": {
     "plural": "count",
     "zero": "{count} جديد",
@@ -188,6 +189,7 @@
     "other": "{count} جديد"
   },
   "nowPanelRowNoNewWork": "لا يقبل عملًا جديدًا",
+  "nowPanelRowPutOff": "مؤجَّلة",
   "nowPanelRowStart": "بدء",
   "nowPanelRowStarting": "جارٍ البدء",
   "nowPanelRowTryAgain": "إعادة المحاولة",

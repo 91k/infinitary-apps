@@ -1,12 +1,14 @@
 import type { Card } from "@shared/cards";
 import type { KeptPutOff, PutOffUntil } from "@shared/putOff";
 import { cutText } from "@shared/textCut";
+import { appEventSource } from "../integrations/appEvents";
 import type { CardStore } from "../storage/cardStore";
 import type { ScheduleRecord, ScheduleSpec } from "../storage/scheduleStore";
 import type { TaskRecord } from "../storage/taskRecords";
 import { closedIn } from "../tasks/taskCloses";
 import type { TaskService } from "../tasks/taskService";
 import { lookOnClose, TASK_CLOSED_EVENT, TASK_EVENTS_ID } from "./taskEvents";
+import type { PutOffWait } from "./workPosture";
 
 /**
  * Automation as a put-off reaches it (docs/automation.md, "A rule that
@@ -149,6 +151,27 @@ export class PutOffs {
     const entries = this.forTask(taskId);
     if (entries.length === 0) return undefined;
     return entries.every(({ putOff }) => putOff.until.kind === "word") ? "word" : "wait";
+  }
+
+  /**
+   * What the task's put-offs wait for, as its posture reads them: the one
+   * nearest to coming back by itself - another task's close, then a time,
+   * then an event something connected tells - and the captain's word only
+   * when every one waits for it (INF-7344's plan, "Put-offs by kind").
+   */
+  postureOf(taskId: string): PutOffWait | undefined {
+    const kinds = this.forTask(taskId).map(({ putOff }) => putOff.until);
+    if (kinds.length === 0) return undefined;
+    // An event the app tells itself, such as a task closing or shipping,
+    // waits on another task, never on someone outside.
+    const ownEvent = (until: PutOffUntil) =>
+      until.kind === "event" && appEventSource(until.integration) !== undefined;
+    if (kinds.some((until) => until.kind === "close" || ownEvent(until))) return { kind: "close" };
+    if (kinds.some((until) => until.kind === "date")) return { kind: "date" };
+    const event = kinds.find((until) => until.kind === "event");
+    return event?.kind === "event"
+      ? { kind: "event", source: event.integration }
+      : { kind: "word" };
   }
 
   /** The tasks the task's close put-offs wait to close, which count as its waits. */

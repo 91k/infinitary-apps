@@ -154,12 +154,14 @@
   },
   "nowPanelRowFoundOn": "found on {key}",
   "nowPanelRowHeld": "held",
+  "nowPanelRowMaintainers": "maintainers",
   "nowPanelRowNewCount": {
     "plural": "count",
     "one": "{count} new",
     "other": "{count} new"
   },
   "nowPanelRowNoNewWork": "takes no new work",
+  "nowPanelRowPutOff": "put off",
   "nowPanelRowStart": "Start",
   "nowPanelRowStarting": "starting",
   "nowPanelRowTryAgain": "Try again",

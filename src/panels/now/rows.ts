@@ -5,6 +5,7 @@ import type {
   PanelTaskRow,
 } from "@infinitary/contracts";
 import {
+  countsAsWorking,
   foldForSearch,
   NOW_GROUP_TITLES,
   NOW_GROUPS,
@@ -12,6 +13,9 @@ import {
   nowGroupOf,
   nowGroupsOf,
   taskStatusOf,
+  WORKING_RESTS,
+  type WorkingRest,
+  workingRestOf,
 } from "@infinitary/ui";
 import * as m from "./messages.generated";
 import type { NavGroup } from "./nav";
@@ -86,6 +90,8 @@ export type NowRow = {
   depth: number;
   /** Where a row in Pinned would list otherwise (INF-3127): its Start and wait line follow it. */
   home?: NowGroup | null;
+  /** A Working row resting at the group's end (`workingRestOf`), under that rest's sub-line. */
+  rest?: WorkingRest;
 };
 
 /**
@@ -110,7 +116,9 @@ function startMarks(task: PanelTaskRow): StartMarks {
 
 /**
  * The one dim word a row may carry. A crew filing reads "found on X"; work
- * waiting on its checks reads "checks", or "batch" for a pending batch status.
+ * waiting on its checks reads "checks", or "batch" for a pending batch status;
+ * work resting on someone outside names who, and work the captain put off
+ * reads "put off".
  */
 export function wordOf(task: PanelTaskRow): string {
   const marks = startMarks(task);
@@ -125,6 +133,8 @@ export function wordOf(task: PanelTaskRow): string {
   // The row shows no reason, so the checks watch says itself (INF-676), and
   // so does a started crewmate idle on the tasks it waits on (INF-38): the
   // row's margin arrow points at them and its summary names each one.
+  const rest = restWordOf(task);
+  if (rest) return rest;
   const reading = task.status === "active" ? taskStatusOf(task) : null;
   if (reading?.wait === "batch") return ROW_WORDS.batch;
   if (reading?.wait === "checks") return ROW_WORDS.checks;
@@ -134,6 +144,18 @@ export function wordOf(task: PanelTaskRow): string {
   if (task.flags.held) return ROW_WORDS.held;
   if (task.foundOn) return foundOnWords(task.foundOn);
   return "";
+}
+
+/** What a resting row's posture says of who holds its next move. */
+type RestPosture = { workPosture?: { maintainers?: boolean; outside?: string } };
+
+/** A resting row's word: the maintainers, the outside owner's own words, or "put off". */
+function restWordOf(task: PanelTaskRow): string {
+  const rest = workingRestOf(task);
+  if (rest === "you") return ROW_WORDS.putOff;
+  if (rest !== "others") return "";
+  const posture = (task as PanelTaskRow & RestPosture).workPosture;
+  return posture?.maintainers ? ROW_WORDS.maintainers : (posture?.outside ?? "");
 }
 
 /** A backlog row's Start: its words, and why it cannot start now, or null when it can. */
@@ -313,14 +335,40 @@ export function rowsOf(board: PanelTaskBoard, filter: NowFilter): Map<PanelGroup
       }
     }
     const ordered: NowRow[] = [];
-    const place = (task: PanelTaskRow, depth: number) => {
-      ordered.push({ task, group, depth: Math.min(depth, MAX_DEPTH) });
-      for (const child of childrenOf.get(task.id) ?? []) place(child, depth + 1);
+    const place = (task: PanelTaskRow, depth: number, rest?: WorkingRest) => {
+      ordered.push({ task, group, depth: Math.min(depth, MAX_DEPTH), ...(rest ? { rest } : {}) });
+      for (const child of childrenOf.get(task.id) ?? []) place(child, depth + 1, rest);
     };
-    for (const root of roots) place(root, 0);
+    for (const { root, rest } of restingLast(roots, childrenOf, group === "working"))
+      place(root, 0, rest ?? undefined);
     rows.set(group, ordered);
   }
   return rows;
+}
+
+/**
+ * Roots in their order, the ones that rest moved last when `rests` holds
+ * (Working, in the Tasks list and on the board), each rest in WORKING_RESTS
+ * order. A part stays under its parent, so a tree rests only when every live
+ * row in it rests the same way (INF-7344).
+ */
+export function restingLast(
+  roots: readonly PanelTaskRow[],
+  childrenOf: ReadonlyMap<string, readonly PanelTaskRow[]>,
+  rests: boolean,
+): { root: PanelTaskRow; rest: WorkingRest | null }[] {
+  if (!rests) return roots.map((root) => ({ root, rest: null }));
+  const restOfTree = (task: PanelTaskRow): WorkingRest | null => {
+    const own = workingRestOf(task);
+    if (own === null) return null;
+    for (const child of childrenOf.get(task.id) ?? []) if (restOfTree(child) !== own) return null;
+    return own;
+  };
+  const marked = roots.map((root) => ({ root, rest: restOfTree(root) }));
+  return [
+    ...marked.filter((one) => one.rest === null),
+    ...WORKING_RESTS.flatMap((rest) => marked.filter((one) => one.rest === rest)),
+  ];
 }
 
 /**
@@ -650,7 +698,8 @@ export function leftOutDone(board: PanelTaskBoard, projectId: string | null = nu
  * What the collapsed panel says it holds: how many tasks wait on the
  * captain, the part that matters while any do, and how many are working.
  * Each task counts by its own state (`nowGroupOf`): a parent the Working
- * group shows only beside a working child is not working itself (FI3-1049).
+ * group shows only beside a working child is not working itself (FI3-1049),
+ * and a task resting at Working's end is not working (`countsAsWorking`).
  * Focused on a project, only its tasks count, as the top bar's pill counts
  * them (src/shared/projectFocus.ts).
  */
@@ -667,9 +716,8 @@ export function summaryOf(
   const tasks =
     projectId === null ? board.tasks : board.tasks.filter((task) => task.projectId === projectId);
   for (const task of tasks) {
-    const group = nowGroupOf(task);
-    if (group === "waiting") waiting += 1;
-    else if (group === "working") working += 1;
+    if (nowGroupOf(task) === "waiting") waiting += 1;
+    else if (countsAsWorking(task)) working += 1;
   }
   const failed = failedStartCount(tasks);
   return [

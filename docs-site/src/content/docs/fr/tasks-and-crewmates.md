@@ -1,5 +1,5 @@
 ---
-source: 721907725b3f9d3a
+source: 9b3a165e7636812f
 title: Tâches et équipiers
 description: Ce qu’est une tâche, comment elle passe de la réserve à terminée, où la suivre et comment orienter l’équipier qui s’en charge.
 ---
@@ -14,6 +14,7 @@ Tâches, à droite de la fenêtre, classe vos tâches selon leur état :
 
 - **En attente de vous** : une carte de la tâche demande votre décision.
 - **En cours** : un équipier s’en occupe maintenant.
+  Une tâche que seule une autre personne peut faire avancer, comme les mainteneurs d’un autre projet, apparaît en dernier sous **en attente d'autres personnes**, et une tâche que vous avez reportée jusqu’à votre signal apparaît sous **reporté par vous** ; aucune ne compte comme en cours.
 - **En attente** : elle démarre d’elle-même une fois terminé ce qu’elle attend, comme une autre tâche.
 - **Réserve** : elle attend que vous la démarriez.
   Appuyez sur **Démarrer** sur sa ligne quand vous voulez qu’elle commence.

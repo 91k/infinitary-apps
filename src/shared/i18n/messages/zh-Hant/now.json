@@ -148,11 +148,13 @@
   },
   "nowPanelRowFoundOn": "發現於 {key}",
   "nowPanelRowHeld": "暫緩",
+  "nowPanelRowMaintainers": "維護者",
   "nowPanelRowNewCount": {
     "plural": "count",
     "other": "{count} 項新的"
   },
   "nowPanelRowNoNewWork": "不接新工作",
+  "nowPanelRowPutOff": "已延後",
   "nowPanelRowStart": "開始",
   "nowPanelRowStarting": "啟動中",
   "nowPanelRowTryAgain": "再試一次",

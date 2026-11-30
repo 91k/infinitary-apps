@@ -90,6 +90,7 @@ A count in a message without a plural form sits after a colon ("nuevos: 3", "eli
 | log (a check's kept output) | el log | "Registro" already names the task's record. |
 | machine, server, host (never said) | computadora, por su nombre | "this machine" in the voice consent reads "esta computadora". |
 | main message | mensaje principal | |
+| maintainers (of another project, who review a contribution) | mantenedores | |
 | mark (a place marked on a picture or a page) | marca | "la marca {mark}", "Imagen marcada". |
 | MCP service (one turned on in a Google Cloud project) | servicio MCP | "el servicio MCP de Gmail", off is "desactivado", turn on is "activar". |
 | median (Usage, Cost per task) | mediana | The middle task of a week's finished tasks; never "average". |
@@ -122,6 +123,8 @@ A count in a message without a plural form sits after a colon ("nuevos: 3", "eli
 | pull request | solicitud de incorporación de cambios | GitHub's own Spanish docs say "solicitud de incorporación de cambios"; feminine; kept whole even in labels so one thing keeps one name. |
 | purge (task data) | eliminar | "Eliminar los datos de las tareas", "{count} tareas eliminadas"; plainer than "purgar". |
 | push | insertar | GitHub's Spanish docs say "insertar" for git push: "Insertó la rama". |
+| put off (a card, until a time, an event or your word) | pospuesto | |
+| put off by you (sub-line under Working) | pospuesto por ti | |
 | queued | en cola | |
 | Quick answer (a card's mark) | Respuesta rápida | The chip on a quick answer's card. |
 | quota, rate limit (never said) | asignación de tu plan | |
@@ -176,6 +179,7 @@ A count in a message without a plural form sits after a colon ("nuevos: 3", "eli
 | Usage | Uso | |
 | Use this client for an AI-powered agent (Google Cloud's checkbox) | «Use this client for an AI-powered agent» | Google's console shows its own translation, which the app cannot check, so the label stays English in quotes. |
 | user (another user account on this computer) | usuario | "as {user}" is "como {user}"; "Se ejecuta como {user}" for running as that user. |
+| waiting on others (sub-line under Working) | esperando a otros | |
 | where the project lives | donde se aloja el proyecto | |
 | window wash | velo de la ventana | The theme color laid over the blurred background. |
 | working copy | copia de trabajo | |

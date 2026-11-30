@@ -1783,7 +1783,9 @@
 "nowPanelRowCouldNotStart" = "could not start";
 "nowPanelRowFoundOn" = "found on %1$@";
 "nowPanelRowHeld" = "held";
+"nowPanelRowMaintainers" = "maintainers";
 "nowPanelRowNoNewWork" = "takes no new work";
+"nowPanelRowPutOff" = "put off";
 "nowPanelRowStart" = "Start";
 "nowPanelRowStarting" = "starting";
 "nowPanelRowTryAgain" = "Try again";
@@ -4563,8 +4565,10 @@
 "taskBrowserStoppedTaskClosed" = "stopped when the task closed";
 "taskGroupBacklog" = "backlog";
 "taskGroupLanded" = "done · 7d";
+"taskGroupPutOffByYou" = "put off by you";
 "taskGroupQueued" = "queued";
 "taskGroupWaiting" = "waiting on you";
+"taskGroupWaitingOnOthers" = "waiting on others";
 "taskGroupWorking" = "working";
 "taskHoldAsksFirst" = "asking first";
 "taskHoldChecks" = "the checks";
@@ -4583,6 +4587,11 @@
 "taskOverrideDirectionVersion" = "Your direction d:%1$@ passes %2$@ for this version, until it is revised or retired: “%3$@”";
 "taskPinPin" = "Pin";
 "taskPinUnpin" = "Unpin";
+"taskPostureMaintainers" = "Waiting for the maintainers";
+"taskPosturePutOffDate" = "Put off until a set time";
+"taskPosturePutOffEvent" = "Put off until an event from %1$@";
+"taskPosturePutOffWord" = "Put off until your word";
+"taskPostureWaitingFor" = "Waiting for %1$@";
 "taskQueueWaitRelease" = "Waiting for %1$@ to ship in a release";
 "taskReleaseCheckClosed" = "the release check reported";
 "taskReleaseCheckReported" = "The release check reported what it found.";

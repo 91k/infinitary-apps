@@ -35,6 +35,8 @@ struct PhoneTaskListTests {
     private struct Row: Decodable {
         let key: String
         let depth: Int
+        /// Where the row rests at Working's end, nil for every other row (INF-7344).
+        let rest: String?
         let word: String
         let trailing: Trailing
         let wait: String?
@@ -53,7 +55,7 @@ struct PhoneTaskListTests {
 
     @Test func theListReadsAsTheMacsTasksPanel() throws {
         let all = try readings()
-        #expect(all.count == 12)
+        #expect(all.count == 13)
         for reading in all {
             let list = PhoneTaskList(board: reading.board, cards: [], query: reading.query, tag: reading.tag, earlier: reading.earlier,
                                      project: reading.project)
@@ -70,6 +72,7 @@ struct PhoneTaskListTests {
                 #expect(part.rows.map(\.task.key) == expected.rows.map(\.key), "\(reading.name) \(expected.section): the order")
                 for (row, want) in zip(part.rows, expected.rows) {
                     #expect(row.depth == want.depth, "\(want.key): its depth")
+                    #expect(row.rest?.rawValue == want.rest, "\(want.key): where it rests")
                     #expect(PhoneTaskList.word(row.task) == want.word, "\(want.key): its word")
                     let trailing = list.trailing(of: row.task)
                     #expect(trailing == PhoneTaskList.Trailing(outOfReach: want.trailing.outOfReach,
@@ -84,5 +87,16 @@ struct PhoneTaskListTests {
                 }
             }
         }
+    }
+
+    /// INF-7344: each rest's sub-line sits above its first row in Working, waiting on others before put off by you, as
+    /// the Mac's `restStartsOf` places it.
+    @Test func eachRestsSublineSitsAboveItsFirstRow() throws {
+        let reading = try #require(try readings().first { $0.name == "tasks resting at Working's end" })
+        let list = PhoneTaskList(board: reading.board, cards: [])
+        let working = try #require(list.parts.first { $0.section == .group(.working) })
+        let starts = working.rows.compactMap { row in working.restStart(of: row).map { (row.task.key, $0) } }
+        #expect(starts.map(\.0) == ["INF-2950", "INF-2951"])
+        #expect(starts.map(\.1) == [.others, .you])
     }
 }

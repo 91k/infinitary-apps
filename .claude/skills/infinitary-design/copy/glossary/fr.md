@@ -92,6 +92,7 @@ A no-break space sits between a number and its unit or the percent sign ("1,6 Go
 | log (a check's kept output) | le journal | Distinct from the task's record, "la fiche". |
 | machine (never said) | ordinateur | "Il fonctionne sur cet ordinateur" in the voice consent line. |
 | main message | message principal | |
+| maintainers (of another project, who review a contribution) | mainteneurs | |
 | mark (a place marked on a picture or a page) | repère | Masculine: "repère {mark}", "Image avec ses repères". |
 | MCP service (one turned on in a Google Cloud project) | service MCP | "le service MCP pour Gmail", which avoids eliding before Agenda; off is "désactivé", turn on is "activer". |
 | median (Usage, Cost per task) | médiane | The middle task of a week's finished tasks; never "average". |
@@ -120,6 +121,8 @@ A no-break space sits between a number and its unit or the percent sign ("1,6 Go
 | pull request | demande de tirage | GitHub's own French docs say "demande de tirage"; feminine, so a merged one is "fusionnée". |
 | purge (task data) | effacer | "Effacer les données des tâches", "{count} tâches effacées"; plainer than "purger". |
 | push | pousser | GitHub's French docs say "pousser"; "Branche poussée". |
+| put off (a card, until a time, an event or your word) | reporté | |
+| put off by you (sub-line under Working) | reporté par vous | |
 | queued | en attente | |
 | Quick answer (a card's mark) | Réponse rapide | The chip on a quick answer's card. |
 | quota, rate limit (never said) | allocation de votre forfait | |
@@ -178,6 +181,7 @@ A no-break space sits between a number and its unit or the percent sign ("1,6 Go
 | usage record | entrée | One recorded model response in Usage ("entrées avec prix"); "fiche" stays for a task's record and "enregistrement" for a recording. |
 | Use this client for an AI-powered agent (Google Cloud's checkbox) | « Use this client for an AI-powered agent » | Google's console shows its own translation, which the app cannot check, so the label stays English in quotes. |
 | user (another user account on this computer) | utilisateur | "as {user}" is "sous l’utilisateur {user}", as in "Sous un autre utilisateur". |
+| waiting on others (sub-line under Working) | en attente d'autres personnes | |
 | where the project lives | là où le projet est hébergé | |
 | window wash | voile de la fenêtre | The theme color laid over the blurred background. |
 | working copy | copie de travail | |

@@ -1783,7 +1783,9 @@
 "nowPanelRowCouldNotStart" = "開始できません";
 "nowPanelRowFoundOn" = "%1$@ で発見";
 "nowPanelRowHeld" = "保留中";
+"nowPanelRowMaintainers" = "メンテナー";
 "nowPanelRowNoNewWork" = "新しい作業は受けません";
+"nowPanelRowPutOff" = "後回し";
 "nowPanelRowStart" = "開始";
 "nowPanelRowStarting" = "開始中";
 "nowPanelRowTryAgain" = "もう一度試す";
@@ -4563,8 +4565,10 @@
 "taskBrowserStoppedTaskClosed" = "タスクの終了とともに停止しました";
 "taskGroupBacklog" = "バックログ";
 "taskGroupLanded" = "完了 · 7日";
+"taskGroupPutOffByYou" = "あなたが後回し";
 "taskGroupQueued" = "待機中";
 "taskGroupWaiting" = "あなた待ち";
+"taskGroupWaitingOnOthers" = "他の人待ち";
 "taskGroupWorking" = "作業中";
 "taskHoldAsksFirst" = "先に確認";
 "taskHoldChecks" = "チェック";
@@ -4583,6 +4587,11 @@
 "taskOverrideDirectionVersion" = "あなたの方針 d:%1$@ により、このバージョンは%2$@の保留を越えて進めます。改訂または廃止されるまで有効です：「%3$@」";
 "taskPinPin" = "固定";
 "taskPinUnpin" = "固定を解除";
+"taskPostureMaintainers" = "メンテナー待ち";
+"taskPosturePutOffDate" = "指定の時刻まで後回し";
+"taskPosturePutOffEvent" = "%1$@ からのイベントまで後回し";
+"taskPosturePutOffWord" = "あなたの指示まで後回し";
+"taskPostureWaitingFor" = "%1$@ 待ち";
 "taskQueueWaitRelease" = "%1$@ のリリース待ち";
 "taskReleaseCheckClosed" = "リリース確認が報告しました";
 "taskReleaseCheckReported" = "リリース確認が見つけた内容を報告しました。";

@@ -103,6 +103,7 @@ Numbers reach the messages as digits from the runtime, a unit follows the number
 | log (a check's kept output) | سجل التشغيل | Never "سجل" alone, which reads as the task's record ("سجل المهمة"). |
 | machine, server, home computer (never said) | الحاسوب باسمه | "هذا الحاسوب" on itself. |
 | main message | الرسالة الرئيسية | |
+| maintainers (of another project, who review a contribution) | المشرفون | |
 | mark (a place marked on a picture or a page) | علامة | Numbered: "العلامة {mark}"; plural "علامات". |
 | MCP service (one turned on in a Google Cloud project) | خدمة MCP | Plural "خدمات MCP"; "خدمة MCP الخاصة بـ Gmail", off is "معطّلة", turn on is "فعّل". |
 | median (Usage, Cost per task) | الوسيط | The middle task of a week's finished tasks; never "average". |
@@ -139,6 +140,8 @@ Numbers reach the messages as digits from the runtime, a unit follows the number
 | pull request | طلب سحب | The term Arabic Git and GitHub material uses; masculine. |
 | purge (task data) | محو | Stronger than "حذف", for removing every task at once; "مُحيت" for "purged". |
 | push | دفع | "دُفع الفرع" for "Pushed the branch". |
+| put off (a card, until a time, an event or your word) | مؤجَّلة | |
+| put off by you (sub-line under Working) | أجّلتَها | |
 | queued | في قائمة الانتظار | |
 | Quick | سريع | |
 | Quick answer (a card's mark) | إجابة سريعة | The chip on a quick answer's card. |
@@ -197,6 +200,7 @@ Numbers reach the messages as digits from the runtime, a unit follows the number
 | Use this client for an AI-powered agent (Google Cloud's checkbox) | «Use this client for an AI-powered agent» | Google's console shows its own translation, which the app cannot check, so the label stays English in quotes. |
 | user (another user account on this computer) | مستخدم | "as {user}" is "باسم {user}", as in "التشغيل باسم مستخدم آخر". |
 | version | نسخة | Said in place of SHA or head. |
+| waiting on others (sub-line under Working) | بانتظار الآخرين | |
 | Waiting on you (board lane) | بانتظارك | |
 | where the project lives | حيث يُستضاف المشروع | "مستضيف المشروع" for "the project's host". |
 | working copy | نسخة العمل | |

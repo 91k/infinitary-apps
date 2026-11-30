@@ -1255,7 +1255,7 @@ describe("review F4/F5 recovery report bounds", () => {
     const entry = tasks.reportEntries("recovery").at(-1);
     const kept = entry?.declared;
     for (const value of Object.values(kept?.workWait ?? {}))
-      expect(value.length).toBeLessThanOrEqual(300);
+      if (typeof value === "string") expect(value.length).toBeLessThanOrEqual(300);
     expect(kept?.recoveryWays?.length).toBeGreaterThan(0);
     expect(kept?.recoveryWays?.length).toBeLessThan(recoveryWays.length);
     expect(JSON.stringify(kept?.recoveryWays).length).toBeLessThanOrEqual(MESSAGE_EXCERPT_LIMIT);

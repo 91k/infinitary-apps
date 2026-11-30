@@ -1783,7 +1783,9 @@
 "nowPanelRowCouldNotStart" = "nicht gestartet";
 "nowPanelRowFoundOn" = "gefunden bei %1$@";
 "nowPanelRowHeld" = "zurückgehalten";
+"nowPanelRowMaintainers" = "Maintainer";
 "nowPanelRowNoNewWork" = "nimmt keine neue Arbeit an";
+"nowPanelRowPutOff" = "verschoben";
 "nowPanelRowStart" = "Starten";
 "nowPanelRowStarting" = "startet";
 "nowPanelRowTryAgain" = "Erneut versuchen";
@@ -4563,8 +4565,10 @@
 "taskBrowserStoppedTaskClosed" = "beim Schließen der Aufgabe gestoppt";
 "taskGroupBacklog" = "Backlog";
 "taskGroupLanded" = "erledigt · 7 T.";
+"taskGroupPutOffByYou" = "von dir verschoben";
 "taskGroupQueued" = "eingereiht";
 "taskGroupWaiting" = "wartet auf dich";
+"taskGroupWaitingOnOthers" = "wartet auf andere";
 "taskGroupWorking" = "in Arbeit";
 "taskHoldAsksFirst" = "das Fragen vorher";
 "taskHoldChecks" = "die Überprüfungen";
@@ -4583,6 +4587,11 @@
 "taskOverrideDirectionVersion" = "Wegen deiner Vorgabe d:%1$@ halten diese Punkte diese Version nicht mehr zurück: %2$@. Das gilt, bis die Vorgabe eine neue Revision bekommt oder zurückgezogen wird: „%3$@“";
 "taskPinPin" = "Anheften";
 "taskPinUnpin" = "Nicht mehr anheften";
+"taskPostureMaintainers" = "Wartet auf die Maintainer";
+"taskPosturePutOffDate" = "Bis zu einer festgelegten Zeit verschoben";
+"taskPosturePutOffEvent" = "Bis zu einem Ereignis von %1$@ verschoben";
+"taskPosturePutOffWord" = "Verschoben, bis du es sagst";
+"taskPostureWaitingFor" = "Wartet auf %1$@";
 "taskQueueWaitRelease" = "Wartet, bis %1$@ in einer Version erscheint";
 "taskReleaseCheckClosed" = "die Versionsprüfung hat gemeldet";
 "taskReleaseCheckReported" = "Die Versionsprüfung hat gemeldet, was sie gefunden hat.";

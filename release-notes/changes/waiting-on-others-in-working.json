@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "waiting-on-others-in-working",
+      "kind": "improvement",
+      "title": "Tasks waiting on others list last in Working",
+      "body": "A started task that only someone else can move, such as a contribution waiting for another project's maintainers or a task its crewmate says waits for a person, now lists at the end of Working under waiting on others. A task you put off until you say lists under put off by you. Neither counts as working in Tasks, the project pills or the phone's Filter, and a wait on a set time still counts.",
+      "area": "tasks",
+      "picture": {
+        "dark": "waiting-on-others-in-working-dark.webp",
+        "light": "waiting-on-others-in-working-light.webp",
+        "alt": "The Tasks panel's Working group with four counted tasks first, two with crew running, one put off until a set time and one waiting on the build server, then a waiting on others sub-line over three tasks and a put off by you sub-line over one"
+      },
+      "docsSite": ["tasks-and-crewmates"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

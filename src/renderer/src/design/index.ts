@@ -29,12 +29,17 @@ export {
   listEdges,
 } from "@shared/dependencyVisual";
 export {
+  countsAsWorking,
   NOW_GROUP_LABELS,
   NOW_GROUP_TITLES,
   NOW_GROUPS,
   type NowGroup,
   nowGroupOf,
   nowGroupsOf,
+  WORKING_REST_TITLES,
+  WORKING_RESTS,
+  type WorkingRest,
+  workingRestOf,
 } from "@shared/nowPanel";
 export {
   DROP_TASK_LABEL,

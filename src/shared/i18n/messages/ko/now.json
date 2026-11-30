@@ -148,11 +148,13 @@
   },
   "nowPanelRowFoundOn": "{key}에서 발견",
   "nowPanelRowHeld": "보류",
+  "nowPanelRowMaintainers": "메인테이너",
   "nowPanelRowNewCount": {
     "plural": "count",
     "other": "새 작업 {count}개"
   },
   "nowPanelRowNoNewWork": "새 작업을 받지 않음",
+  "nowPanelRowPutOff": "미룸",
   "nowPanelRowStart": "시작",
   "nowPanelRowStarting": "시작 중",
   "nowPanelRowTryAgain": "다시 시도",

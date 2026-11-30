@@ -4,7 +4,7 @@ import { type ProofAwaitingReader, proofAwaitingReader } from "@shared/liveValid
 import { answeringAgainLine, providerOutageFold } from "@shared/plainProblem";
 import type { KeptPutOff } from "@shared/putOff";
 import { formatDurationShort } from "@shared/quotaSignals";
-import { type WorkWait, workWaitSchema } from "@shared/recovery";
+import type { WorkWait } from "@shared/recovery";
 import type { ServedWakeOrigin } from "@shared/servedFrame";
 import { capWithOverflow } from "../overflow";
 import { FIRSTMATE_RECIPIENT, type InboxStore } from "../storage/inboxStore";
@@ -1448,13 +1448,29 @@ export class IdleLadder {
    * the words.
    */
   private declaredWait(record: TaskRecord): WorkWait | undefined {
-    const newest = this.host.tasks
-      .timeline(record.id)
-      .filter((event) => event.kind === "report" || event.kind === "failed")
-      .at(-1);
-    if (newest?.kind !== "report") return undefined;
-    const wait = workWaitSchema.safeParse(newest.data?.workWait);
-    return wait.success && wait.data.end ? wait.data : undefined;
+    const wait = this.standingWait(record);
+    return wait?.end ? wait : undefined;
+  }
+
+  /**
+   * The owner its crewmate's newest report declared outside the captain and
+   * crew (`work_wait` with `outside` and an owner), while that report stands.
+   */
+  declaredOutside(record: TaskRecord): string | undefined {
+    const wait = this.standingWait(record);
+    return wait?.outside ? wait.owner : undefined;
+  }
+
+  /**
+   * The work wait the newest report declared, until a later failed turn
+   * replaces it. Posture reads this for every active task, so it reads the
+   * two newest events, never the whole timeline (docs/task-record.md).
+   */
+  private standingWait(record: TaskRecord): WorkWait | undefined {
+    const report = this.host.tasks.lastReportEntries(record.id).at(-1);
+    if (!report) return undefined;
+    if ((this.host.tasks.lastFailureAt(record.id) ?? -1) > report.at) return undefined;
+    return report.declared.workWait;
   }
 
   /**

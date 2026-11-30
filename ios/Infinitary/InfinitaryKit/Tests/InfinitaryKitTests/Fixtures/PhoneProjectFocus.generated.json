@@ -403,6 +403,90 @@
         "updatedAt": 1793984340000,
         "startedAt": null,
         "closedAt": 1793984100000
+      },
+      {
+        "id": "t-11",
+        "key": "INF-11",
+        "projectId": "p-inf",
+        "parentId": null,
+        "kind": "work",
+        "title": "Contribute the widget fix upstream",
+        "goal": "Contribute the widget fix upstream",
+        "priority": 2,
+        "status": "active",
+        "activity": "idle",
+        "closedReason": null,
+        "startPolicy": "when-ready",
+        "flags": {
+          "blocked": false,
+          "held": false,
+          "needsYou": false,
+          "ready": false
+        },
+        "blockedBy": [],
+        "blocks": [],
+        "children": {
+          "total": 0,
+          "closed": 0
+        },
+        "assignee": "crewmate",
+        "model": null,
+        "tier": null,
+        "repo": null,
+        "delivery": null,
+        "outcomeSummary": null,
+        "waitingCardId": null,
+        "createdAt": 1793805060000,
+        "updatedAt": 1793984340000,
+        "startedAt": 1793982300000,
+        "closedAt": null,
+        "workPosture": {
+          "state": "idle",
+          "reason": "checks",
+          "maintainers": true
+        }
+      },
+      {
+        "id": "t-12",
+        "key": "HAR-12",
+        "projectId": "p-har",
+        "parentId": null,
+        "kind": "work",
+        "title": "Choose the logo later",
+        "goal": "Choose the logo later",
+        "priority": 2,
+        "status": "active",
+        "activity": "idle",
+        "closedReason": null,
+        "startPolicy": "when-ready",
+        "flags": {
+          "blocked": false,
+          "held": false,
+          "needsYou": false,
+          "ready": false
+        },
+        "blockedBy": [],
+        "blocks": [],
+        "children": {
+          "total": 0,
+          "closed": 0
+        },
+        "assignee": "crewmate",
+        "model": null,
+        "tier": null,
+        "repo": null,
+        "delivery": null,
+        "outcomeSummary": null,
+        "waitingCardId": null,
+        "createdAt": 1793805120000,
+        "updatedAt": 1793984340000,
+        "startedAt": 1793983500000,
+        "closedAt": null,
+        "workPosture": {
+          "state": "idle",
+          "reason": "captain",
+          "putOff": "word"
+        }
       }
     ],
     "projects": [
@@ -742,6 +826,48 @@
         "updatedAt": 1793984340000,
         "startedAt": null,
         "closedAt": 1793984100000
+      },
+      {
+        "id": "t-11",
+        "key": "INF-11",
+        "projectId": "p-inf",
+        "parentId": null,
+        "kind": "work",
+        "title": "Contribute the widget fix upstream",
+        "goal": "Contribute the widget fix upstream",
+        "priority": 2,
+        "status": "active",
+        "activity": "idle",
+        "closedReason": null,
+        "startPolicy": "when-ready",
+        "flags": {
+          "blocked": false,
+          "held": false,
+          "needsYou": false,
+          "ready": false
+        },
+        "blockedBy": [],
+        "blocks": [],
+        "children": {
+          "total": 0,
+          "closed": 0
+        },
+        "assignee": "crewmate",
+        "model": null,
+        "tier": null,
+        "repo": null,
+        "delivery": null,
+        "outcomeSummary": null,
+        "waitingCardId": null,
+        "createdAt": 1793805060000,
+        "updatedAt": 1793984340000,
+        "startedAt": 1793982300000,
+        "closedAt": null,
+        "workPosture": {
+          "state": "idle",
+          "reason": "checks",
+          "maintainers": true
+        }
       }
     ],
     "projects": [

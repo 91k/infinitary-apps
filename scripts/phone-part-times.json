@@ -139,5 +139,9 @@
   "cards-secret-bring": {
     "iphone": 112425,
     "ipad": 70191
+  },
+  "tasks-rest": {
+    "ipad": 60000,
+    "iphone": 60000
   }
 }

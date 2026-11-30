@@ -88,7 +88,7 @@ export type NowGroupInput = Pick<
   | "startAttempt"
   | "activity"
 > &
-  Partial<Pick<TaskView, "backlogSince">>;
+  Partial<Pick<TaskView, "backlogSince" | "workPosture">>;
 
 export function nowGroupOf(task: NowGroupInput): NowGroup | null {
   if (task.answerNoteId || task.minimizedCardId) return "waiting";
@@ -121,6 +121,52 @@ export function nowGroupOf(task: NowGroupInput): NowGroup | null {
       if (task.waitingCardId) return "waiting";
       return task.startPolicy === "on-request" ? "backlog" : "queued";
   }
+}
+
+/**
+ * Where a started task rests at the end of Working (INF-7344's plan, the
+ * captain's choices "At the end of Working, under 'waiting on others', out
+ * of its count" and "waits on a clock should count. my own put off should
+ * not"): `others` while only someone outside the captain and crew can move
+ * it - another project's maintainers, an event something connected tells,
+ * or a person its crewmate declared - and `you` while a card of it waits
+ * for the captain's own word. Null for every other task, a timed wait
+ * included. The host's posture already ranks a running turn, a job, queued
+ * guidance and a check still running above these, so a rest is never
+ * moving work; nowGroupOf does not change.
+ */
+export type WorkingRest = "others" | "you";
+
+/** Each rest's sub-line under Working, in the order they list. */
+export const WORKING_RESTS = ["others", "you"] as const satisfies readonly WorkingRest[];
+
+/** A rest's sub-line words, in the process's language. */
+export const WORKING_REST_TITLES: Readonly<Record<WorkingRest, string>> = {
+  get others() {
+    return m.taskGroupWaitingOnOthers();
+  },
+  get you() {
+    return m.taskGroupPutOffByYou();
+  },
+};
+
+export function workingRestOf(
+  task: Pick<TaskView, "status"> & Partial<Pick<TaskView, "workPosture">>,
+): WorkingRest | null {
+  const posture = task.workPosture;
+  if (task.status !== "active" || posture?.state !== "idle") return null;
+  if (posture.maintainers || posture.outside !== undefined) return "others";
+  return posture.putOff === "word" ? "you" : null;
+}
+
+/**
+ * Whether a task counts as working: listed in Working and not resting
+ * there. The collapsed Tasks list, the top bar's pills and the app's own
+ * status read this, so they agree; the board's Working column counts every
+ * tile it lists, resting ones included.
+ */
+export function countsAsWorking(task: NowGroupInput): boolean {
+  return nowGroupOf(task) === "working" && workingRestOf(task) === null;
 }
 
 type PlacedTask = NowGroupInput & Pick<TaskView, "id" | "parentId">;

@@ -85,6 +85,12 @@ public struct PhoneTask: Decodable, Identifiable, Sendable {
         /// The account's typed cut-off while `access` stands on it; the record reads only its class.
         public let hold: Hold?
         public struct Hold: Decodable, Sendable { public let `class`: String? }
+        /// The watched contribution is open with another project's maintainers (the Mac's `maintainers`).
+        public let maintainers: Bool?
+        /// The kind of the captain's own put-off it rests on: `date`, `event` or `word`.
+        public let putOff: String?
+        /// Who outside the captain and crew holds its next move, in their own words.
+        public let outside: String?
     }
     public let goal: String?
     public let startedAt: Double?

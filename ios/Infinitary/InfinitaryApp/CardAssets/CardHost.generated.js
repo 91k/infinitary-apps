@@ -113398,6 +113398,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `done · 7d`;
   }
+  function taskGroupPutOffByYou() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أجّلتَها`;
+      case "de":
+        return `von dir verschoben`;
+      case "es":
+        return `pospuesto por ti`;
+      case "fr":
+        return `reporté par vous`;
+      case "ja":
+        return `あなたが後回し`;
+      case "ko":
+        return `선장님이 미룸`;
+      case "pt-BR":
+        return `adiado por você`;
+      case "zh-Hans":
+        return `你已推迟`;
+      case "zh-Hant":
+        return `你已延後`;
+      case "en-XA":
+        return `[þûţ öƒƒ ƀý ýöû ~~~~~]`;
+      case "ar-XB":
+        return `‮put off by you‬`;
+    }
+    return `put off by you`;
+  }
   function taskGroupQueued() {
     switch (currentLanguage()) {
       case "ar":
@@ -113451,6 +113478,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮waiting on you‬`;
     }
     return `waiting on you`;
+  }
+  function taskGroupWaitingOnOthers() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `بانتظار الآخرين`;
+      case "de":
+        return `wartet auf andere`;
+      case "es":
+        return `esperando a otros`;
+      case "fr":
+        return `en attente d'autres personnes`;
+      case "ja":
+        return `他の人待ち`;
+      case "ko":
+        return `다른 사람을 기다림`;
+      case "pt-BR":
+        return `aguardando outras pessoas`;
+      case "zh-Hans":
+        return `等待他人`;
+      case "zh-Hant":
+        return `等待他人`;
+      case "en-XA":
+        return `[ŵáîţîñĝ öñ öţĥéŕš ~~~~~~]`;
+      case "ar-XB":
+        return `‮waiting on others‬`;
+    }
+    return `waiting on others`;
   }
   function taskGroupWorking() {
     switch (currentLanguage()) {
@@ -113948,6 +114002,143 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Unpin‬`;
     }
     return `Unpin`;
+  }
+  function taskPostureMaintainers() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `بانتظار المشرفين على المشروع`;
+      case "de":
+        return `Wartet auf die Maintainer`;
+      case "es":
+        return `Esperando a los mantenedores`;
+      case "fr":
+        return `Attend les mainteneurs`;
+      case "ja":
+        return `メンテナー待ち`;
+      case "ko":
+        return `메인테이너 기다리는 중`;
+      case "pt-BR":
+        return `Aguardando os mantenedores`;
+      case "zh-Hans":
+        return `正在等待维护者`;
+      case "zh-Hant":
+        return `正在等待維護者`;
+      case "en-XA":
+        return `[Ŵáîţîñĝ ƒöŕ ţĥé ɱáîñţáîñéŕš ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Waiting for the maintainers‬`;
+    }
+    return `Waiting for the maintainers`;
+  }
+  function taskPosturePutOffDate() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `مؤجَّلة حتى وقت محدد`;
+      case "de":
+        return `Bis zu einer festgelegten Zeit verschoben`;
+      case "es":
+        return `Pospuesto hasta una hora fijada`;
+      case "fr":
+        return `Reporté à une heure fixée`;
+      case "ja":
+        return `指定の時刻まで後回し`;
+      case "ko":
+        return `정한 시각까지 미룸`;
+      case "pt-BR":
+        return `Adiado até um horário definido`;
+      case "zh-Hans":
+        return `已推迟到设定的时间`;
+      case "zh-Hant":
+        return `已延後到設定的時間`;
+      case "en-XA":
+        return `[Þûţ öƒƒ ûñţîļ á šéţ ţîɱé ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Put off until a set time‬`;
+    }
+    return `Put off until a set time`;
+  }
+  function taskPosturePutOffEvent(input2) {
+    const source = input2.source;
+    switch (currentLanguage()) {
+      case "ar":
+        return `مؤجَّلة حتى حدث من ${source}`;
+      case "de":
+        return `Bis zu einem Ereignis von ${source} verschoben`;
+      case "es":
+        return `Pospuesto hasta un evento de ${source}`;
+      case "fr":
+        return `Reporté jusqu'à un événement de ${source}`;
+      case "ja":
+        return `${source} からのイベントまで後回し`;
+      case "ko":
+        return `${source}의 이벤트까지 미룸`;
+      case "pt-BR":
+        return `Adiado até um evento de ${source}`;
+      case "zh-Hans":
+        return `已推迟到 ${source} 传来事件`;
+      case "zh-Hant":
+        return `已延後到 ${source} 傳來事件`;
+      case "en-XA":
+        return `[Þûţ öƒƒ ûñţîļ áñ éṽéñţ ƒŕöɱ ${source} ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Put off until an event from ‬${source}`;
+    }
+    return `Put off until an event from ${source}`;
+  }
+  function taskPosturePutOffWord() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `مؤجَّلة حتى تقول كلمتك`;
+      case "de":
+        return `Verschoben, bis du es sagst`;
+      case "es":
+        return `Pospuesto hasta que tú lo digas`;
+      case "fr":
+        return `Reporté jusqu'à votre signal`;
+      case "ja":
+        return `あなたの指示まで後回し`;
+      case "ko":
+        return `선장님 말씀이 있을 때까지 미룸`;
+      case "pt-BR":
+        return `Adiado até você dizer`;
+      case "zh-Hans":
+        return `已推迟，等你发话`;
+      case "zh-Hant":
+        return `已延後，等你發話`;
+      case "en-XA":
+        return `[Þûţ öƒƒ ûñţîļ ýöûŕ ŵöŕð ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Put off until your word‬`;
+    }
+    return `Put off until your word`;
+  }
+  function taskPostureWaitingFor(input2) {
+    const who = input2.who;
+    switch (currentLanguage()) {
+      case "ar":
+        return `بانتظار ${who}`;
+      case "de":
+        return `Wartet auf ${who}`;
+      case "es":
+        return `Esperando a ${who}`;
+      case "fr":
+        return `Attend ${who}`;
+      case "ja":
+        return `${who} 待ち`;
+      case "ko":
+        return `${who} 기다리는 중`;
+      case "pt-BR":
+        return `Aguardando ${who}`;
+      case "zh-Hans":
+        return `正在等待 ${who}`;
+      case "zh-Hant":
+        return `正在等待 ${who}`;
+      case "en-XA":
+        return `[Ŵáîţîñĝ ƒöŕ ${who} ~~~~]`;
+      case "ar-XB":
+        return `‮Waiting for ‬${who}`;
+    }
+    return `Waiting for ${who}`;
   }
   function taskQueueWaitRelease(input2) {
     const tasks = input2.tasks;
@@ -124286,8 +124477,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     taskBrowserStoppedTaskClosed,
     taskGroupBacklog,
     taskGroupLanded,
+    taskGroupPutOffByYou,
     taskGroupQueued,
     taskGroupWaiting,
+    taskGroupWaitingOnOthers,
     taskGroupWorking,
     taskHoldAsksFirst,
     taskHoldChecks,
@@ -124306,6 +124499,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     taskOverrideDirectionVersion,
     taskPinPin,
     taskPinUnpin,
+    taskPostureMaintainers,
+    taskPosturePutOffDate,
+    taskPosturePutOffEvent,
+    taskPosturePutOffWord,
+    taskPostureWaitingFor,
     taskQueueWaitRelease,
     taskReleaseCheckClosed,
     taskReleaseCheckReported,
@@ -128164,8 +128362,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "taskBrowserStoppedTaskClosed": [],
     "taskGroupBacklog": [],
     "taskGroupLanded": [],
+    "taskGroupPutOffByYou": [],
     "taskGroupQueued": [],
     "taskGroupWaiting": [],
+    "taskGroupWaitingOnOthers": [],
     "taskGroupWorking": [],
     "taskHoldAsksFirst": [],
     "taskHoldChecks": [],
@@ -128184,6 +128384,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "taskOverrideDirectionVersion": ["direction", "holds", "words"],
     "taskPinPin": [],
     "taskPinUnpin": [],
+    "taskPostureMaintainers": [],
+    "taskPosturePutOffDate": [],
+    "taskPosturePutOffEvent": ["source"],
+    "taskPosturePutOffWord": [],
+    "taskPostureWaitingFor": ["who"],
     "taskQueueWaitRelease": ["tasks"],
     "taskReleaseCheckClosed": [],
     "taskReleaseCheckReported": [],
@@ -143509,15 +143714,34 @@ ${startersHtml()}`;
     atProvider: _enum(["retrying", "stuck"]).optional(),
     /** Pending batch status on the offered version; older views keep their checks look. */
     batch: _enum(["waiting", "in-batch", "paused"]).optional(),
-    /** The watched contribution is open with its upstream maintainers. */
-    maintainers: boolean().optional()
+    /**
+     * The watched contribution is open with its upstream maintainers: `active`
+     * while a check still runs on its version, `idle` once only they can move it.
+     */
+    maintainers: boolean().optional(),
+    /**
+     * What a card of it the captain put off waits for, when nothing nearer
+     * moves it (`PutOffUntil`'s kind): `date`, `event` or the captain's `word`.
+     * A put-off until another task's close reads as that task's wait instead.
+     */
+    putOff: _enum(["date", "event", "word"]).optional(),
+    /**
+     * Who outside the captain and crew holds its next move, in their own words:
+     * an event put-off's integration, or the owner its crewmate declared outside.
+     */
+    outside: string().optional()
   });
   const AT_PROVIDER_WORDS = {
     retrying: "Retrying at its provider",
     stuck: "Stuck at its provider"
   };
   function workPostureLabel(posture) {
-    if (posture.maintainers) return "Waiting for the maintainers";
+    if (posture.maintainers) return taskPostureMaintainers();
+    if (posture.putOff === "event" && posture.outside)
+      return taskPosturePutOffEvent({ source: posture.outside });
+    if (posture.putOff === "date") return taskPosturePutOffDate();
+    if (posture.putOff === "word") return taskPosturePutOffWord();
+    if (posture.outside) return taskPostureWaitingFor({ who: posture.outside });
     if (posture.reason === "checks" && posture.batch) return "Waiting for the batch check";
     if (posture.atProvider) return AT_PROVIDER_WORDS[posture.atProvider];
     const reasons = {

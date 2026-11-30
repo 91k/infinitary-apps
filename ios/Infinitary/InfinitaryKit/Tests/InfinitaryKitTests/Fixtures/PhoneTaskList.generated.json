@@ -3151,6 +3151,604 @@
       ]
     },
     {
+      "name": "tasks resting at Working's end",
+      "query": "",
+      "tag": null,
+      "project": null,
+      "now": 1793984400000,
+      "board": {
+        "seq": 1,
+        "tasks": [
+          {
+            "id": "t-2950",
+            "key": "INF-2950",
+            "projectId": "p-inf",
+            "parentId": null,
+            "kind": "work",
+            "title": "Contribute the widget fix upstream",
+            "goal": "Contribute the widget fix upstream",
+            "priority": 2,
+            "status": "active",
+            "activity": "idle",
+            "closedReason": null,
+            "startPolicy": "when-ready",
+            "flags": {
+              "blocked": false,
+              "held": false,
+              "needsYou": false,
+              "ready": false
+            },
+            "blockedBy": [],
+            "blocks": [],
+            "children": {
+              "total": 0,
+              "closed": 0
+            },
+            "assignee": "crewmate",
+            "model": null,
+            "tier": null,
+            "repo": null,
+            "delivery": null,
+            "outcomeSummary": null,
+            "waitingCardId": null,
+            "createdAt": 1793981400000,
+            "updatedAt": 1793984340000,
+            "startedAt": 1793981400000,
+            "closedAt": null,
+            "workPosture": {
+              "state": "idle",
+              "reason": "checks",
+              "maintainers": true
+            }
+          },
+          {
+            "id": "t-2951",
+            "key": "INF-2951",
+            "projectId": "p-inf",
+            "parentId": null,
+            "kind": "work",
+            "title": "Choose the logo later",
+            "goal": "Choose the logo later",
+            "priority": 2,
+            "status": "active",
+            "activity": "idle",
+            "closedReason": null,
+            "startPolicy": "when-ready",
+            "flags": {
+              "blocked": false,
+              "held": false,
+              "needsYou": false,
+              "ready": false
+            },
+            "blockedBy": [],
+            "blocks": [],
+            "children": {
+              "total": 0,
+              "closed": 0
+            },
+            "assignee": "crewmate",
+            "model": null,
+            "tier": null,
+            "repo": null,
+            "delivery": null,
+            "outcomeSummary": null,
+            "waitingCardId": null,
+            "createdAt": 1793981460000,
+            "updatedAt": 1793984340000,
+            "startedAt": 1793981520000,
+            "closedAt": null,
+            "workPosture": {
+              "state": "idle",
+              "reason": "captain",
+              "putOff": "word"
+            }
+          },
+          {
+            "id": "t-2952",
+            "key": "INF-2952",
+            "projectId": "p-inf",
+            "parentId": null,
+            "kind": "work",
+            "title": "Confirm the caterer's quote",
+            "goal": "Confirm the caterer's quote",
+            "priority": 2,
+            "status": "active",
+            "activity": "idle",
+            "closedReason": null,
+            "startPolicy": "when-ready",
+            "flags": {
+              "blocked": false,
+              "held": false,
+              "needsYou": false,
+              "ready": false
+            },
+            "blockedBy": [],
+            "blocks": [],
+            "children": {
+              "total": 0,
+              "closed": 0
+            },
+            "assignee": "crewmate",
+            "model": null,
+            "tier": null,
+            "repo": null,
+            "delivery": null,
+            "outcomeSummary": null,
+            "waitingCardId": null,
+            "createdAt": 1793981520000,
+            "updatedAt": 1793984340000,
+            "startedAt": 1793981640000,
+            "closedAt": null,
+            "workPosture": {
+              "state": "idle",
+              "reason": "inactive",
+              "outside": "the caterer"
+            }
+          },
+          {
+            "id": "t-2953",
+            "key": "INF-2953",
+            "projectId": "p-inf",
+            "parentId": null,
+            "kind": "work",
+            "title": "Renew the certificate next week",
+            "goal": "Renew the certificate next week",
+            "priority": 2,
+            "status": "active",
+            "activity": "idle",
+            "closedReason": null,
+            "startPolicy": "when-ready",
+            "flags": {
+              "blocked": false,
+              "held": false,
+              "needsYou": false,
+              "ready": false
+            },
+            "blockedBy": [],
+            "blocks": [],
+            "children": {
+              "total": 0,
+              "closed": 0
+            },
+            "assignee": "crewmate",
+            "model": null,
+            "tier": null,
+            "repo": null,
+            "delivery": null,
+            "outcomeSummary": null,
+            "waitingCardId": null,
+            "createdAt": 1793981580000,
+            "updatedAt": 1793984340000,
+            "startedAt": 1793981760000,
+            "closedAt": null,
+            "workPosture": {
+              "state": "idle",
+              "reason": "timed-wait",
+              "putOff": "date"
+            }
+          },
+          {
+            "id": "t-2954",
+            "key": "INF-2954",
+            "projectId": "p-inf",
+            "parentId": null,
+            "kind": "work",
+            "title": "Book the venue once its email arrives",
+            "goal": "Book the venue once its email arrives",
+            "priority": 2,
+            "status": "active",
+            "activity": "idle",
+            "closedReason": null,
+            "startPolicy": "when-ready",
+            "flags": {
+              "blocked": false,
+              "held": false,
+              "needsYou": false,
+              "ready": false
+            },
+            "blockedBy": [],
+            "blocks": [],
+            "children": {
+              "total": 0,
+              "closed": 0
+            },
+            "assignee": "crewmate",
+            "model": null,
+            "tier": null,
+            "repo": null,
+            "delivery": null,
+            "outcomeSummary": null,
+            "waitingCardId": null,
+            "createdAt": 1793981640000,
+            "updatedAt": 1793984340000,
+            "startedAt": 1793981820000,
+            "closedAt": null,
+            "workPosture": {
+              "state": "idle",
+              "reason": "inactive",
+              "putOff": "event",
+              "outside": "gmail"
+            }
+          },
+          {
+            "id": "t-2955",
+            "key": "INF-2955",
+            "projectId": "p-inf",
+            "parentId": null,
+            "kind": "work",
+            "title": "Port the row's word",
+            "goal": "Port the row's word",
+            "priority": 2,
+            "status": "active",
+            "activity": "running",
+            "closedReason": null,
+            "startPolicy": "when-ready",
+            "flags": {
+              "blocked": false,
+              "held": false,
+              "needsYou": false,
+              "ready": false
+            },
+            "blockedBy": [],
+            "blocks": [],
+            "children": {
+              "total": 0,
+              "closed": 0
+            },
+            "assignee": "crewmate",
+            "model": null,
+            "tier": null,
+            "repo": null,
+            "delivery": null,
+            "outcomeSummary": null,
+            "waitingCardId": null,
+            "createdAt": 1793981700000,
+            "updatedAt": 1793984340000,
+            "startedAt": 1793981880000,
+            "closedAt": null,
+            "workPosture": {
+              "state": "active",
+              "reason": "turn"
+            }
+          },
+          {
+            "id": "t-2956",
+            "key": "INF-2956",
+            "projectId": "p-inf",
+            "parentId": null,
+            "kind": "work",
+            "title": "Print the menus",
+            "goal": "Print the menus",
+            "priority": 2,
+            "status": "active",
+            "activity": "idle",
+            "closedReason": null,
+            "startPolicy": "when-ready",
+            "flags": {
+              "blocked": false,
+              "held": false,
+              "needsYou": false,
+              "ready": false
+            },
+            "blockedBy": [],
+            "blocks": [],
+            "children": {
+              "total": 0,
+              "closed": 0
+            },
+            "assignee": "crewmate",
+            "model": null,
+            "tier": null,
+            "repo": null,
+            "delivery": null,
+            "outcomeSummary": null,
+            "waitingCardId": null,
+            "createdAt": 1793981760000,
+            "updatedAt": 1793984340000,
+            "startedAt": 1793982000000,
+            "closedAt": null,
+            "workPosture": {
+              "state": "idle",
+              "reason": "inactive",
+              "outside": "the printer"
+            }
+          },
+          {
+            "id": "t-2957",
+            "key": "INF-2957",
+            "projectId": "p-inf",
+            "parentId": "t-2956",
+            "kind": "work",
+            "title": "Proof the menus",
+            "goal": "Proof the menus",
+            "priority": 2,
+            "status": "active",
+            "activity": "idle",
+            "closedReason": null,
+            "startPolicy": "when-ready",
+            "flags": {
+              "blocked": false,
+              "held": false,
+              "needsYou": false,
+              "ready": false
+            },
+            "blockedBy": [],
+            "blocks": [],
+            "children": {
+              "total": 0,
+              "closed": 0
+            },
+            "assignee": "crewmate",
+            "model": null,
+            "tier": null,
+            "repo": null,
+            "delivery": null,
+            "outcomeSummary": null,
+            "waitingCardId": null,
+            "createdAt": 1793981820000,
+            "updatedAt": 1793984340000,
+            "startedAt": 1793982120000,
+            "closedAt": null,
+            "workPosture": {
+              "state": "idle",
+              "reason": "inactive",
+              "outside": "the printer"
+            }
+          },
+          {
+            "id": "t-2958",
+            "key": "INF-2958",
+            "projectId": "p-inf",
+            "parentId": null,
+            "kind": "work",
+            "title": "Hang the signs",
+            "goal": "Hang the signs",
+            "priority": 2,
+            "status": "active",
+            "activity": "idle",
+            "closedReason": null,
+            "startPolicy": "when-ready",
+            "flags": {
+              "blocked": false,
+              "held": false,
+              "needsYou": false,
+              "ready": false
+            },
+            "blockedBy": [],
+            "blocks": [],
+            "children": {
+              "total": 0,
+              "closed": 0
+            },
+            "assignee": "crewmate",
+            "model": null,
+            "tier": null,
+            "repo": null,
+            "delivery": null,
+            "outcomeSummary": null,
+            "waitingCardId": null,
+            "createdAt": 1793981880000,
+            "updatedAt": 1793984340000,
+            "startedAt": 1793982240000,
+            "closedAt": null,
+            "workPosture": {
+              "state": "idle",
+              "reason": "inactive",
+              "outside": "the sign maker"
+            }
+          },
+          {
+            "id": "t-2959",
+            "key": "INF-2959",
+            "projectId": "p-inf",
+            "parentId": "t-2958",
+            "kind": "work",
+            "title": "Letter the signs",
+            "goal": "Letter the signs",
+            "priority": 2,
+            "status": "active",
+            "activity": "running",
+            "closedReason": null,
+            "startPolicy": "when-ready",
+            "flags": {
+              "blocked": false,
+              "held": false,
+              "needsYou": false,
+              "ready": false
+            },
+            "blockedBy": [],
+            "blocks": [],
+            "children": {
+              "total": 0,
+              "closed": 0
+            },
+            "assignee": "crewmate",
+            "model": null,
+            "tier": null,
+            "repo": null,
+            "delivery": null,
+            "outcomeSummary": null,
+            "waitingCardId": null,
+            "createdAt": 1793981940000,
+            "updatedAt": 1793984340000,
+            "startedAt": 1793982360000,
+            "closedAt": null,
+            "workPosture": {
+              "state": "active",
+              "reason": "turn"
+            }
+          }
+        ],
+        "projects": [
+          {
+            "id": "p-inf",
+            "key": "INF",
+            "name": "Infinitary",
+            "archived": false,
+            "repo": {
+              "name": "infinitary",
+              "delivery": "direct-pr",
+              "autonomy": false
+            },
+            "counts": {
+              "needsYou": 0,
+              "waitingOnYou": 0,
+              "open": 0,
+              "active": 0,
+              "doneRecent": 0
+            }
+          }
+        ]
+      },
+      "earlier": [],
+      "chips": [],
+      "sections": [
+        {
+          "section": "working",
+          "folds": false,
+          "count": 10,
+          "rows": [
+            {
+              "key": "INF-2953",
+              "depth": 0,
+              "word": "",
+              "trailing": {
+                "outOfReach": false,
+                "connecting": false,
+                "reach": "out of reach"
+              },
+              "mark": "idle",
+              "reason": "Put off until a set time",
+              "home": "working"
+            },
+            {
+              "key": "INF-2955",
+              "depth": 0,
+              "word": "",
+              "trailing": {
+                "outOfReach": false,
+                "connecting": false,
+                "reach": "out of reach"
+              },
+              "mark": "working",
+              "reason": "",
+              "home": "working"
+            },
+            {
+              "key": "INF-2958",
+              "depth": 0,
+              "word": "the sign maker",
+              "trailing": {
+                "outOfReach": false,
+                "connecting": false,
+                "reach": "out of reach"
+              },
+              "mark": "idle",
+              "reason": "Waiting for the sign maker",
+              "home": "working"
+            },
+            {
+              "key": "INF-2959",
+              "depth": 1,
+              "word": "",
+              "trailing": {
+                "outOfReach": false,
+                "connecting": false,
+                "reach": "out of reach"
+              },
+              "mark": "working",
+              "reason": "",
+              "home": "working"
+            },
+            {
+              "key": "INF-2950",
+              "depth": 0,
+              "rest": "others",
+              "word": "maintainers",
+              "trailing": {
+                "outOfReach": false,
+                "connecting": false,
+                "reach": "out of reach"
+              },
+              "mark": "idle",
+              "reason": "Waiting for the maintainers",
+              "home": "working"
+            },
+            {
+              "key": "INF-2952",
+              "depth": 0,
+              "rest": "others",
+              "word": "the caterer",
+              "trailing": {
+                "outOfReach": false,
+                "connecting": false,
+                "reach": "out of reach"
+              },
+              "mark": "idle",
+              "reason": "Waiting for the caterer",
+              "home": "working"
+            },
+            {
+              "key": "INF-2954",
+              "depth": 0,
+              "rest": "others",
+              "word": "gmail",
+              "trailing": {
+                "outOfReach": false,
+                "connecting": false,
+                "reach": "out of reach"
+              },
+              "mark": "idle",
+              "reason": "Put off until an event from gmail",
+              "home": "working"
+            },
+            {
+              "key": "INF-2956",
+              "depth": 0,
+              "rest": "others",
+              "word": "the printer",
+              "trailing": {
+                "outOfReach": false,
+                "connecting": false,
+                "reach": "out of reach"
+              },
+              "mark": "idle",
+              "reason": "Waiting for the printer",
+              "home": "working"
+            },
+            {
+              "key": "INF-2957",
+              "depth": 1,
+              "rest": "others",
+              "word": "the printer",
+              "trailing": {
+                "outOfReach": false,
+                "connecting": false,
+                "reach": "out of reach"
+              },
+              "mark": "idle",
+              "reason": "Waiting for the printer",
+              "home": "working"
+            },
+            {
+              "key": "INF-2951",
+              "depth": 0,
+              "rest": "you",
+              "word": "put off",
+              "trailing": {
+                "outOfReach": false,
+                "connecting": false,
+                "reach": "out of reach"
+              },
+              "mark": "idle",
+              "reason": "Put off until your word",
+              "home": "working"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "a search",
       "query": "HARBOUR",
       "tag": null,

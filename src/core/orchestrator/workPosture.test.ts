@@ -1,6 +1,8 @@
 import { BATCH_CHECK, BATCH_STATUS_WORDS, BATCH_WAITING_WORDS } from "@shared/batches";
 import { describe, expect, it } from "vitest";
+import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { openInMemoryDatabase } from "../storage/db";
+import type { RunWatch } from "../storage/taskRecordTypes";
 import { seedTask } from "../tasks/seedTask";
 import { TaskService } from "../tasks/taskService";
 import { deriveWorkPosture } from "./workPosture";
@@ -113,6 +115,159 @@ describe("host-derived work posture", () => {
           liveJobs: true,
         })).state,
       ).toBe("idle");
+    } finally {
+      fixture.db.close();
+    }
+  });
+});
+
+// INF-7344's approved plan, and the captain's words "waits on a clock should
+// count. my own put off should not": a task only someone outside the captain
+// and crew can move, or the captain's own put-off, rests idle; moving work and
+// a clock wait still outrank it.
+describe("rests on someone outside or on the captain's put-off", () => {
+  const head = "a".repeat(40);
+  function contribution(
+    state: "pending" | "success" | null,
+    reading: { complete?: boolean; problem?: string } = {},
+    watched: { readonly runWatches?: readonly RunWatch[] } = {},
+  ) {
+    const fixture = record();
+    seedDelivery(fixture.tasks, "t", {
+      mode: "direct-pr",
+      prNumber: 41,
+      headSha: head,
+      contribution: {
+        upstream: {
+          id: 11,
+          fullName: "acme/widgets",
+          origin: "https://github.com/acme/widgets.git",
+        },
+        fork: { id: 12, fullName: "o/widgets", origin: "https://github.com/o/widgets.git" },
+        destination: "upstream",
+      },
+      contributionState: { number: 41, state: "open" },
+      ...(state
+        ? {
+            checks: {
+              headSha: head,
+              prNumber: 41,
+              items: [{ name: "test", state }],
+              complete: true,
+              absenceDeclared: false,
+              ...reading,
+            },
+          }
+        : {}),
+      ...(watched.runWatches ? { runWatches: [...watched.runWatches] } : {}),
+    });
+    const saved = fixture.tasks.get("t");
+    if (!saved) throw new Error("missing fixture task");
+    return { ...fixture, record: saved };
+  }
+  it.each([
+    ["pending", "active"],
+    [null, "active"],
+    ["success", "idle"],
+  ] as const)("reads a contribution whose check is %s as %s with the maintainers", (state, at) => {
+    const fixture = contribution(state);
+    try {
+      expect(deriveWorkPosture(fixture.record, () => ({ ...base, checksWatched: true }))).toEqual({
+        state: at,
+        reason: "checks",
+        maintainers: true,
+      });
+    } finally {
+      fixture.db.close();
+    }
+  });
+  // The plan's careful rule: a running check always wins over an outside wait.
+  it.each([
+    ["an incomplete reading", { complete: false }, {}],
+    ["a reading with a problem", { problem: "rate limited" }, {}],
+    [
+      "a watched run",
+      {},
+      { runWatches: [{ runId: 7, name: "phone", attempt: 1, since: 0, nextAt: 60_000 }] },
+    ],
+  ] as const)("keeps a finished-looking contribution moving with %s", (_, reading, watched) => {
+    const fixture = contribution("success", reading, watched);
+    try {
+      expect(deriveWorkPosture(fixture.record, () => ({ ...base, checksWatched: true }))).toEqual({
+        state: "active",
+        reason: "checks",
+        maintainers: true,
+      });
+    } finally {
+      fixture.db.close();
+    }
+  });
+  it.each([
+    [{ turnRunning: true }, { state: "active", reason: "turn" }],
+    [{ liveJobs: true }, { state: "active", reason: "job" }],
+    [{ pendingSettle: true }, { state: "active", reason: "settlement" }],
+    [{ deliverable: true }, { state: "active", reason: "guidance" }],
+    [{ decisionCardOpen: true }, { state: "idle", reason: "captain" }],
+  ] as const)("lets %j outrank a contribution's maintainers", (patch, posture) => {
+    const fixture = contribution("success");
+    try {
+      expect(
+        deriveWorkPosture(fixture.record, () => ({ ...base, checksWatched: true, ...patch })),
+      ).toEqual(posture);
+    } finally {
+      fixture.db.close();
+    }
+  });
+  it.each([
+    [{ kind: "word" }, { state: "idle", reason: "captain", putOff: "word" }],
+    [{ kind: "close" }, { state: "idle", reason: "dependency" }],
+    [{ kind: "date" }, { state: "idle", reason: "timed-wait", putOff: "date" }],
+    [
+      { kind: "event", source: "gmail" },
+      { state: "idle", reason: "inactive", putOff: "event", outside: "gmail" },
+    ],
+  ] as const)("reads a put-off until %j by its kind", (putOffWait, posture) => {
+    const fixture = record();
+    try {
+      expect(deriveWorkPosture(fixture.record, () => ({ ...base, putOffWait }))).toEqual(posture);
+    } finally {
+      fixture.db.close();
+    }
+  });
+  it("reads a declared outside owner, below a put-off and above an unobserved crewmate", () => {
+    const fixture = record();
+    try {
+      const outsideOwner = "the caterer";
+      expect(
+        deriveWorkPosture(fixture.record, () => ({ ...base, observable: false, outsideOwner })),
+      ).toEqual({ state: "idle", reason: "inactive", outside: "the caterer" });
+      expect(
+        deriveWorkPosture(fixture.record, () => ({
+          ...base,
+          outsideOwner,
+          putOffWait: { kind: "word" },
+        })),
+      ).toEqual({ state: "idle", reason: "captain", putOff: "word" });
+      expect(
+        deriveWorkPosture(fixture.record, () => ({ ...base, outsideOwner, turnRunning: true })),
+      ).toEqual({ state: "active", reason: "turn" });
+    } finally {
+      fixture.db.close();
+    }
+  });
+  it("keeps a clock wait counting over the maintainers and a put-off", () => {
+    const fixture = contribution("success");
+    try {
+      fixture.tasks.placement.setGate("t", { kind: "at-time", until: 100 });
+      const gated = fixture.tasks.get("t") ?? fixture.record;
+      expect(
+        deriveWorkPosture(gated, () => ({
+          ...base,
+          checksWatched: true,
+          timedWait: true,
+          putOffWait: { kind: "word" },
+        })),
+      ).toEqual({ state: "active", reason: "timed-wait" });
     } finally {
       fixture.db.close();
     }

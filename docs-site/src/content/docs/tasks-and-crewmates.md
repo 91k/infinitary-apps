@@ -13,6 +13,7 @@ Tasks, on the right of the window, lists your tasks by where they stand:
 
 - **Waiting on you**: a card on the task needs your decision.
 - **Working**: a crewmate is on it now.
+  A task only someone else can move, such as another project's maintainers, lists last under **waiting on others**, and one you put off until you say lists under **put off by you**; neither counts as working.
 - **Queued**: it starts by itself once what it waits on is done, such as another task.
 - **Backlog**: it waits for you to start it.
   Press **Start** on its row when you want it to begin.

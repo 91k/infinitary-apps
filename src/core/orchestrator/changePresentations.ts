@@ -62,6 +62,7 @@ import {
 } from "../forge";
 import { restoreKeptCopy } from "../pi/cardImages";
 import type { StagedChangePresentation } from "../pi/changePresentation";
+import { noteStep } from "../session/requestLimit";
 import { storyLedgers } from "../storage/changeProjection";
 import type { TaskService } from "../tasks/taskService";
 import { requireNamed } from "../workspace/naming";
@@ -905,8 +906,8 @@ export class ChangePresentations {
     recovery?: PresentationRecovery,
   ): Promise<Map<string, string>> {
     const urls = new Map<string, string>();
-    const words = hostWords(forge);
-    for (const asset of this.nativeAssets(story)) {
+    const [words, assets] = [hostWords(forge), this.nativeAssets(story)];
+    for (const [index, asset] of assets.entries()) {
       if (!forge.attachments)
         throw new Error("Native evidence publication is not available on this host.");
       let receipt = this.receipt(story, branch, asset);
@@ -940,6 +941,7 @@ export class ChangePresentations {
         state: "sending",
       };
       this.keepReceipt(story, branch, receipt);
+      noteStep(`uploading media ${index + 1} of ${assets.length} to ${words.place}`); // i18n-exempt: a step served to the crew
       try {
         const uploaded = await forge.attachments.upload(destination, {
           bytes,

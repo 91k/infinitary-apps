@@ -215,6 +215,11 @@ export type AccountAttachment = {
 
 export type CrewSupervisorOptions = {
   /**
+   * The cancellable timer the home's limit on crewmate requests runs on
+   * (`RequestLimit`), for deterministic checks. Absent, `setTimeout`.
+   */
+  scheduleRequestLimit?: (ms: number, run: () => void) => () => void;
+  /**
    * Where the captain's input comes from (docs/devices.md, "Where the
    * captain is"): a crewmate hears it beside each choice and reply, and in
    * emit_card's answer. Absent, nothing names it.

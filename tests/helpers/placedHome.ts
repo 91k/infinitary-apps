@@ -174,6 +174,8 @@ export function startPlacedHome(options: {
   now: () => number;
   /** The live-copy clock's cancellable scheduler, for deterministic lifecycle checks. */
   scheduleCopy?: (ms: number, run: () => void) => () => void;
+  /** The home's limit on crewmate requests runs on this timer (`RequestLimit`). */
+  scheduleRequestLimit?: (ms: number, run: () => void) => () => void;
   /** What every task's account binds to here; the computer binds its own. */
   binding: SessionBinding;
   /** The backends' control planes, as this Mac's factories declare them. */
@@ -519,6 +521,7 @@ export function startPlacedHome(options: {
       })
     : undefined;
   const supervisor = new CrewSupervisor({
+    ...(options.scheduleRequestLimit ? { scheduleRequestLimit: options.scheduleRequestLimit } : {}),
     personalResourcesEnabled: () => settings.getPersonalResourcesEnabled(),
     summaryPoint: () => settings.getSummaryPoint(),
     ...(homePersonalSet

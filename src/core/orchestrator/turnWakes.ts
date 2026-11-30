@@ -119,6 +119,18 @@ export type TurnFacts =
     }
   | {
       /**
+       * The same tool's request reached the home's limit twice in a row on
+       * one task (INF-7527 part B): the crewmate's repeat met the same stuck
+       * step, so asking again will not help.
+       */
+      kind: "request-limit";
+      task: WakeTask;
+      crewmate: string;
+      tool: string;
+      step: string;
+    }
+  | {
+      /**
        * A first mate steer with files_from, answered before the files
        * crossed (INF-3060), whose files were not handed over; its message
        * is kept on the lane. `arrived` counts the files that reached the
@@ -222,8 +234,11 @@ export function conversationRestartWake(input: {
 const RESUME_CHECK =
   "Carry on where you left off. Before you repeat a step, check what already took effect - your working copy and branch, a push, a pull request, a job or workflow you started, a card you showed - rather than doing it twice.";
 
-/** One call a quiet turn has open, by its tool and when it began (INF-2603). */
-export type OpenCallFact = { tool: string; since: number };
+/**
+ * One call a quiet turn has open, by its tool and when it began (INF-2603),
+ * and the step the home's request for it is at (INF-7527 part B).
+ */
+export type OpenCallFact = { tool: string; since: number; step?: string };
 
 function isoOf(at: number): string {
   return new Date(at).toISOString();
@@ -231,7 +246,13 @@ function isoOf(at: number): string {
 
 /** A turn's open calls in words: `github_read since 2026-11-04T03:02:08.000Z`. */
 function callsList(calls: readonly OpenCallFact[]): string {
-  return calls.map((call) => `${call.tool} since ${isoOf(call.since)}`).join(", ");
+  return calls
+    .map(
+      // i18n-exempt: a wake served to the first mate, not shown to a person
+      (call) =>
+        `${call.tool} since ${isoOf(call.since)}${call.step ? ` (the home is at: ${call.step})` : ""}`,
+    )
+    .join(", ");
 }
 
 function openCallsText(calls: readonly OpenCallFact[] | undefined): string {
@@ -260,6 +281,9 @@ export const TURN_WORDS: KindWords<TurnFacts> = {
   "steer-queued": (facts) =>
     // i18n-exempt: a wake served to the first mate, never shown to a person
     `[fm-op] a message sent to ${facts.crewmate} on task ${facts.task.id} "${facts.task.title}" at ${isoOf(facts.since)} is still queued for its next turn: ${facts.review ? "a review reads guidance only between turns" : "its session takes guidance only between turns"}, and its current turn has produced no events for ${facts.minutes} minutes. You can wait, or interrupt the turn so the message goes in as its next turn.`,
+  // i18n-exempt: a wake served to the first mate, not shown to a person
+  "request-limit": (facts) =>
+    `[fm-op] ${facts.crewmate} on task ${facts.task.id} "${facts.task.title}" asked ${facts.tool} twice in a row, and both times the app answered it after five minutes with no progress, last at: ${facts.step}. Its repeats will meet the same stuck step. Look at what that step reads before steering it to try again.`,
   "handover-failed": (facts) =>
     `[fm-op] the files from ${facts.from} for your message to task ${facts.task.id} "${facts.task.title}" were not handed over: ${facts.error} ${handoverArrivedText(facts.arrived, facts.files)} Your message is kept, and its crewmate reads it with a line saying the files did not arrive; hand them again with steer_crewmate files_from if they are still needed.`,
   "conversation-restart": (facts) =>

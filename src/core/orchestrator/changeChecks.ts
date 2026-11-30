@@ -31,6 +31,7 @@ import {
   isTransientForgeFailure,
 } from "../forge";
 import { unstepped } from "../freeze/passSteps";
+import { noteStep } from "../session/requestLimit";
 import { currentChange } from "../storage/changeProjection";
 import type { CiWatch, TaskDelivery, TaskRecord } from "../storage/taskRecords";
 import type { TaskService } from "../tasks/taskService";
@@ -482,6 +483,8 @@ export class ChangeChecks {
     const current = currentChange(record.delivery, located.branch);
     const branch = current.branch;
     try {
+      // i18n-exempt: a step name served to the crewmate and the first mate
+      noteStep("finding the change where the project lives");
       let change = await this.checkChange(record, branch, forge, located.repo);
       // A change of a project that gets batches of its own is a pushed branch
       // with no pull request of its own: its checks are read on that branch's
@@ -522,9 +525,15 @@ export class ChangeChecks {
       }
       change = await this.readiness.readyPrerequisite(taskId, forge, change);
       const batched = this.batchOf(record, branch);
+      // i18n-exempt: a step name served to the crewmate and the first mate
+      noteStep("reading the change's checks");
       const read = hostChecks(await forge.checks(change));
       const checks = batched ? this.withBatchCheck(taskId, batched, change.headSha, read) : read;
+      // i18n-exempt: a step name served to the crewmate and the first mate
+      noteStep("reading the default branch's run of each failed check");
       const main = await this.mainEvidence(record, forge, change, checks);
+      // i18n-exempt: a step name served to the crewmate and the first mate
+      noteStep("reading the pull request");
       const mergeability =
         change.number !== undefined && forge.pull ? await forge.pull(change.number) : undefined;
       this.assertCheckTarget(record);

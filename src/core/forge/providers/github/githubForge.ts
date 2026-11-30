@@ -4,6 +4,7 @@ import { settingFrom } from "@shared/envSettings";
 import { branchComparePage, forgePlace, GITHUB_COM, isGitHubEnterpriseCloud } from "@shared/forge";
 import { notSignedInText } from "@shared/forges";
 import type { NamingRule } from "../../../../shared/runbooks";
+import { requestAbort } from "../../../session/requestLimit";
 import { requireNamed } from "../../../workspace/naming";
 import {
   type ApiProject,
@@ -1196,6 +1197,7 @@ export class GitHubForge implements Forge {
             ...(body === undefined ? {} : { "Content-Type": "application/json" }),
           },
           ...(body === undefined ? {} : { body }),
+          ...requestAbort(),
         },
       );
       return await this.readAnswer(response);
@@ -1291,6 +1293,7 @@ export class GitHubForge implements Forge {
           ...(body === undefined ? {} : { "Content-Type": "application/json" }),
         },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        ...requestAbort(),
       });
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : String(caught);

@@ -198,6 +198,7 @@ export function startHome(
     runsHere?: boolean;
     claude?: ContractWorld;
     scheduleCopy?: Parameters<typeof startPlacedHome>[0]["scheduleCopy"];
+    scheduleRequestLimit?: Parameters<typeof startPlacedHome>[0]["scheduleRequestLimit"];
   } = {},
 ): PlacedHome {
   const home = startPlacedHome({
@@ -206,6 +207,7 @@ export function startHome(
     pairing,
     now: () => clock(),
     scheduleCopy: extra.scheduleCopy,
+    ...(extra.scheduleRequestLimit ? { scheduleRequestLimit: extra.scheduleRequestLimit } : {}),
     // A home whose crew runs on Claude binds every task to Claude there.
     binding: extra.claude?.binding ?? { backend: "pi", runtime },
     profiles: {
@@ -310,6 +312,7 @@ export async function world(
      */
     claude?: ContractWorld;
     scheduleCopy?: Parameters<typeof startPlacedHome>[0]["scheduleCopy"];
+    scheduleRequestLimit?: Parameters<typeof startPlacedHome>[0]["scheduleRequestLimit"];
     /** Whether Firstmate there runs work for another Firstmate now, as the home's SSH connection found. */
     runsForAnotherFirstmate?: (deviceId: string) => boolean;
     /**

@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "home-request-limit",
+      "kind": "fix",
+      "area": "crewmates",
+      "title": "A crewmate no longer waits hours on a request that never finishes",
+      "body": "When a crewmate's request to the computer where your first mate lives goes five minutes with no progress, such as a check of its change stuck on a read of GitHub, the app now answers it, and the crewmate checks what happened before trying again. The task's timeline names the step it stopped at, and your first mate hears when the same request gets stuck twice. Before, such a request could wait until the app restarted. The app also reads that task's checks again instead of waiting on the stuck read.",
+      "noPicture": "This changes when a waiting crewmate gets its answer, not how any view looks.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

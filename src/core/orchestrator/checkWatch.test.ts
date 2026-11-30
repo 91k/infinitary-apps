@@ -1,7 +1,8 @@
 import { BATCH_STATUS_WORDS } from "@shared/batches";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { LEFT_OUT_WORDS } from "../batches/combine";
+import { REQUEST_QUIET_MS } from "../session/requestLimit";
 import { openInMemoryDatabase } from "../storage/db";
 import { InboxStore } from "../storage/inboxStore";
 import { seedTask } from "../tasks/seedTask";
@@ -676,6 +677,36 @@ describe("CheckWatcher at a version the captain's approval covers (INF-4018)", (
     await at(minutes(1));
     expect(steers).toHaveLength(1);
     expect(renderWake(steers[0]!)).toContain("offer its merge when ready");
+  });
+
+  // INF-7527 part B: the watch's read of main's checks never finished, and
+  // the task was not read again until the app restarted twelve hours later.
+  it("lets go of a read that never answers and reads the task again on a later pass", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      let stuck = true;
+      const reads: number[] = [];
+      const { at } = setup({
+        read: () => {
+          reads.push(reads.length);
+          if (stuck) return new Promise<WatchedReading>(() => {});
+          return Promise.resolve({ kind: "pending", head: HEAD, change: "PR #7", pending: [] });
+        },
+      });
+      const first = at(minutes(1));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(reads).toHaveLength(1);
+      // Still out: the next pass never doubles it.
+      await at(minutes(2));
+      expect(reads).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(REQUEST_QUIET_MS);
+      await first;
+      stuck = false;
+      await at(minutes(7));
+      expect(reads).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

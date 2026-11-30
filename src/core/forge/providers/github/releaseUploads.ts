@@ -1,5 +1,6 @@
 import { GITHUB_COM, isGitHubEnterpriseCloud } from "@shared/forge";
 import { notSignedInText } from "@shared/forges";
+import { requestAbort } from "../../../session/requestLimit";
 import {
   type ApiProject,
   type ApiRoute,
@@ -158,6 +159,7 @@ export class GitHubReleaseUploads {
         // Node's fetch reads a stream and requires duplex; the DOM types name neither.
         body: file.stream,
         duplex: "half",
+        ...requestAbort(),
       } as unknown as RequestInit);
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : String(caught);

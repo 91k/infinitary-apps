@@ -4,6 +4,7 @@ import type { CheckChangeInput } from "@shared/checkRepair";
 import { type SpeedSelection, speedNote } from "@shared/crewSpeed";
 import { COMPUTER, HOME } from "@shared/deviceNames";
 import type { FmEvent } from "@shared/events";
+import { formatDurationShort } from "@shared/quotaSignals";
 import { isPullRepair, isReleaseCheck } from "@shared/routingPolicy";
 import { protectedPlaces } from "../files/fileReach";
 import type {
@@ -26,6 +27,13 @@ import {
 import type { PanelPlaceResult } from "../personal/personalExtensions";
 import { renderPlaceText } from "../pi/panelTools";
 import { followCompletions } from "../session/followCompletions";
+import { APP_TOOL_REQUESTS } from "../session/openReads";
+import {
+  type LimitedRequest,
+  RequestLimit,
+  throwIfGivenUp,
+  untilLimit,
+} from "../session/requestLimit";
 import {
   type ClientBackgroundTask,
   LOCAL_MACHINE_ID,
@@ -69,12 +77,89 @@ const MODEL_OUTPUT: ReadonlySet<FmEvent["type"]> = new Set([
  */
 export class CrewToolHooks {
   private readonly programs: CrewmatePrograms;
+  /** The home's limit on each request a crewmate's own tool asks (INF-7527 part B). */
+  readonly requests: RequestLimit;
 
   constructor(private readonly core: CrewCore) {
     this.programs = new CrewmatePrograms(core);
+    this.requests = new RequestLimit({
+      now: () => core.now(),
+      onLimit: (limited) => this.requestLimited(limited),
+      ...(core.options.scheduleRequestLimit ? { schedule: core.options.scheduleRequestLimit } : {}),
+    });
   }
 
   crewmateHooks(
+    task: TaskRuntime,
+    personal: PersonalLiveDelegate | undefined,
+  ): Omit<CrewmateSpec, "taskId" | "machineId" | "cwd"> {
+    return this.limited(task.id, this.unlimitedHooks(task, personal));
+  }
+
+  /**
+   * Every hook behind one of the app's own tools answers within the home's
+   * limit, on this Mac and for a computer that runs work alike, since both
+   * reach the home through these hooks. A late answer of the work behind a
+   * limited request changes nothing the crewmate heard.
+   */
+  private limited<H extends Omit<CrewmateSpec, "taskId" | "machineId" | "cwd">>(
+    taskId: string,
+    hooks: H,
+  ): H {
+    const out: Record<string, unknown> = { ...hooks };
+    for (const [hook, tool] of Object.entries(LIMITED_HOOKS)) {
+      const call = out[hook];
+      if (typeof call !== "function") continue;
+      out[hook] = (...args: unknown[]) =>
+        this.requests.run(taskId, tool, APP_TOOL_REQUESTS[tool], () => call(...args));
+    }
+    const knowledge = hooks.knowledge;
+    if (knowledge)
+      out.knowledge = {
+        ...knowledge,
+        read: (...args: Parameters<typeof knowledge.read>) =>
+          this.requests.run(taskId, "knowledge", APP_TOOL_REQUESTS.knowledge, () =>
+            knowledge.read(...args),
+          ),
+        record: (...args: Parameters<typeof knowledge.record>) =>
+          this.requests.run(taskId, "record_knowledge", APP_TOOL_REQUESTS.record_knowledge, () =>
+            knowledge.record(...args),
+          ),
+      };
+    return out as H;
+  }
+
+  /**
+   * A request the home answered at its limit: the task's timeline names it
+   * and the step it stopped at, and a second in a row of the same tool wakes
+   * the first mate, since the crewmate's repeat met the same stuck step.
+   */
+  private requestLimited(limited: LimitedRequest): void {
+    if (!this.core.options.tasks.get(limited.taskId)) return;
+    this.core.options.tasks.note(
+      limited.taskId,
+      `answered ${limited.tool} for the crewmate after ${formatDurationShort(limited.waitedMs)} with no progress; its last step: ${limited.step}`,
+      { news: true },
+    );
+    const task = this.core.tasks.get(limited.taskId);
+    if (!limited.again || !task) return;
+    this.core.routeCrewEvent(
+      limited.taskId,
+      {
+        once: `request-limit:${limited.taskId}:${limited.since}`,
+        facts: {
+          kind: "request-limit",
+          task: { id: task.id, title: task.title },
+          crewmate: task.crewmate,
+          tool: limited.tool,
+          step: limited.step,
+        },
+      },
+      "agent",
+    );
+  }
+
+  private unlimitedHooks(
     task: TaskRuntime,
     personal: PersonalLiveDelegate | undefined,
   ): Omit<CrewmateSpec, "taskId" | "machineId" | "cwd"> {
@@ -616,12 +701,15 @@ export class CrewToolHooks {
                   onShowMergeCard: async (
                     input: import("@shared/changePresentation").ShowMergeCardInput,
                   ) =>
-                    this.core.crewmateCards.whileShowing(task.id, async () =>
-                      this.core.crewmateCards.showMergeCard(
-                        task,
-                        await mergeCardSteps(task.id, input.story),
-                        input.card,
-                      ),
+                    this.core.crewmateCards.whileShowing(task.id, () =>
+                      // The showing mark is let go at the request's limit,
+                      // so a stuck gate never stops the app's redraws.
+                      untilLimit(async () => {
+                        const steps = await mergeCardSteps(task.id, input.story);
+                        // A card written after the home gave up would race the redraw the mark kept apart.
+                        throwIfGivenUp();
+                        return this.core.crewmateCards.showMergeCard(task, steps, input.card);
+                      }),
                     ),
                 }
               : {}),
@@ -813,6 +901,28 @@ export class CrewToolHooks {
     };
   }
 }
+
+/** Each crewmate hook behind one of the app's own tools, by that tool. */
+const LIMITED_HOOKS = {
+  onCard: "emit_card",
+  onCloseCard: "close_card",
+  onFollowup: "file_followup",
+  onStartProgram: "start_program",
+  onProgress: "note_progress",
+  onReport: "report",
+  onReply: "reply",
+  onReviseRequiredAction: "revise_required_action",
+  onReadCard: "tasks",
+  onQueryTasks: "tasks",
+  onReadWorkflow: "read_workflow",
+  onGithubRead: "github_read",
+  onGithubWrite: "github_write",
+  onPrepareChange: "prepare_change",
+  onOpenChange: "open_change",
+  onShowMergeCard: "show_merge_card",
+  onCheckChange: "check_change",
+  onDownloadArtifact: "download_artifact",
+} as const satisfies Partial<Record<keyof CrewmateSpec, keyof typeof APP_TOOL_REQUESTS>>;
 
 /** The lane rows an order names; none for one this Mac did not mint from rows. */
 function laneRowsOf(order: string | undefined): number[] {

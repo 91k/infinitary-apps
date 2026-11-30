@@ -755,11 +755,20 @@ export class CrewWatch {
     return !this.isReview(task) && task.session?.controlProfile.steer !== "followup-queue";
   }
 
-  /** What a turn has open now, oldest first, for a wake (INF-2603). */
+  /**
+   * What a turn has open now, oldest first, for a wake (INF-2603), each of
+   * the app's own calls with the step the home's request for it is at
+   * (INF-7527 part B), matched by tool in the order both began.
+   */
   private openCallFacts(task: TaskRuntime): OpenCallFact[] {
+    const requests = this.core.toolHooks.requests.steps(task.id);
     return [...task.openCalls.values()]
       .sort((a, b) => a.since - b.since)
-      .map((call) => ({ tool: call.tool, since: call.since }));
+      .map((call) => {
+        const at = requests.findIndex((request) => request.tool === call.tool);
+        const step = at >= 0 ? requests.splice(at, 1)[0]?.step : undefined;
+        return { tool: call.tool, since: call.since, ...(step ? { step } : {}) };
+      });
   }
 
   /**
@@ -780,7 +789,9 @@ export class CrewWatch {
     const now = this.core.now();
     const age = (since: number) => formatDurationShort(Math.max(0, now - since));
     const parts = [
-      ...calls.map((call) => `inside ${call.tool} ${age(call.since)}`),
+      ...calls.map(
+        (call) => `inside ${call.tool} ${age(call.since)}${call.step ? ` at ${call.step}` : ""}`,
+      ),
       ...(steers > 0
         ? [
             `${steers} steer${steers === 1 ? "" : "s"} unread ${age(task.unreadSteers[0]?.since ?? now)}`,

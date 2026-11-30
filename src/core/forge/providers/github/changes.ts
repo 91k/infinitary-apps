@@ -1,4 +1,5 @@
 import type { ForgeChangeRow } from "@shared/forges";
+import { requestAbort } from "../../../session/requestLimit";
 import { fetchWithin } from "../../api";
 import { ForgeError } from "../../forge";
 import { githubGraphqlUrl } from "./githubForge";
@@ -62,6 +63,7 @@ export async function readOpenChanges(options: {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({ query: QUERY }),
+      ...requestAbort(),
     });
   } catch (caught) {
     const message = caught instanceof Error ? caught.message : String(caught);

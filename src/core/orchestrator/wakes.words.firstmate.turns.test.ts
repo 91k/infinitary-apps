@@ -258,6 +258,27 @@ const CASES: WordsCases<FirstmateTurnWakeKind> = {
         '[fm-op] a steer handed to crewmate 61 on task 479823ee "Restructure the wakes file" at 2026-11-05T18:32:08.000Z is still unread after two quiet checks. It waits behind Bash since 2026-11-05T18:22:08.000Z, and the turn reads it only once that call returns. You can wait, or interrupt the turn so the steer goes into its next turn.',
     },
     {
+      // INF-7527 part B: the home's request names the step it is at.
+      name: "behind a request the home names the step of",
+      wake: {
+        facts: {
+          kind: "steer-unread",
+          task: TASK,
+          crewmate: "crewmate 61",
+          since: AT,
+          calls: [
+            {
+              tool: "check_change",
+              since: AT - 600_000,
+              step: "reading the default branch's checks",
+            },
+          ],
+        },
+      },
+      words:
+        '[fm-op] a steer handed to crewmate 61 on task 479823ee "Restructure the wakes file" at 2026-11-05T18:32:08.000Z is still unread after two quiet checks. It waits behind check_change since 2026-11-05T18:22:08.000Z (the home is at: reading the default branch\'s checks), and the turn reads it only once that call returns. You can wait, or interrupt the turn so the steer goes into its next turn.',
+    },
+    {
       name: "behind no call",
       wake: {
         facts: { kind: "steer-unread", task: TASK, crewmate: "crewmate 61", since: AT, calls: [] },
@@ -296,6 +317,23 @@ const CASES: WordsCases<FirstmateTurnWakeKind> = {
       },
       words:
         '[fm-op] a message sent to crewmate 61 on task 479823ee "Restructure the wakes file" at 2026-11-05T18:32:08.000Z is still queued for its next turn: its session takes guidance only between turns, and its current turn has produced no events for 20 minutes. You can wait, or interrupt the turn so the message goes in as its next turn.',
+    },
+  ],
+  // INF-7527 part B: one request answered at the home's limit twice in a row.
+  "request-limit": [
+    {
+      name: "the same step twice",
+      wake: {
+        facts: {
+          kind: "request-limit",
+          task: TASK,
+          crewmate: "crewmate 61",
+          tool: "check_change",
+          step: "reading the default branch's checks",
+        },
+      },
+      words:
+        '[fm-op] crewmate 61 on task 479823ee "Restructure the wakes file" asked check_change twice in a row, and both times the app answered it after five minutes with no progress, last at: reading the default branch\'s checks. Its repeats will meet the same stuck step. Look at what that step reads before steering it to try again.',
     },
   ],
   // A steer with files_from answered before the files crossed (INF-3060).

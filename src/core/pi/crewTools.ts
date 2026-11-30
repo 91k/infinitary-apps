@@ -168,8 +168,11 @@ export type CrewStatusEntry = {
     checkBackFor?: string;
     stalledSince?: number;
     stalledWakes?: number;
-    /** The named wait's open calls and its oldest unread steer (INF-2603). */
-    calls?: { tool: string; since: number }[];
+    /**
+     * The named wait's open calls and its oldest unread steer (INF-2603),
+     * each call with the step the home's request is at (INF-7527 part B).
+     */
+    calls?: { tool: string; since: number; step?: string }[];
     steersUnread?: number;
     steersSince?: number;
   };

@@ -52,7 +52,7 @@ export type TaskAsks = {
   readonly task: string;
   /** One work request, after prior events reach the home, within its callback's deadline. */
   call: (channel: WorkInvokeChannel, fields: object, signal?: AbortSignal) => Promise<unknown>;
-  /** One deadline spanning every request of a callback; the tool's own cancellation ends them too. */
+  /** One deadline spanning every request of a callback; the tool's own cancellation and the home's stop order end them too. */
   withDeadline: <T>(
     channel: WorkInvokeChannel,
     run: (signal: AbortSignal) => Promise<T>,

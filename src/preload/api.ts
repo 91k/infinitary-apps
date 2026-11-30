@@ -521,8 +521,12 @@ export function createApi(ipc: BridgeIpc, files: BridgeFiles): FirstmateApi {
     },
     projects: {
       list: () => invoke("inf:projects:list"),
-      rename: (projectId, name) => invoke("inf:projects:rename", projectId, name),
-      tags: (change) => invoke("inf:projects:tags", change),
+      rename: (projectId, name) =>
+        readableRequest("inf:projects:rename", () =>
+          invoke("inf:projects:rename", projectId, name),
+        ),
+      tags: (change) =>
+        readableRequest("inf:projects:tags", () => invoke("inf:projects:tags", change)),
       tagChecks: (read) =>
         read ? invoke("inf:projects:tag-checks", read) : invoke("inf:projects:tag-checks"),
       tagCheck: (change) => invoke("inf:projects:tag-check", change),

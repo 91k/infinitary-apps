@@ -47,7 +47,7 @@ export const settingsChannels = {
   "inf:projects:rename": {
     effect: "change",
     surface: "core",
-    reach: "home",
+    reach: "views",
     request: z.tuple([z.string().min(1), z.string().trim().min(1)]),
     response: z.object({ id: z.string(), name: z.string(), was: z.string() }),
   },
@@ -58,7 +58,7 @@ export const settingsChannels = {
   "inf:projects:tags": {
     effect: "change",
     surface: "core",
-    reach: "home",
+    reach: "views",
     request: z.tuple([projectTagChangeSchema]),
     response: projectTagChangeResultSchema,
   },

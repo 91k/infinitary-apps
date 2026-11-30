@@ -37,25 +37,10 @@ const unusedUpdates: UpdateChecker = {
   later: notUsed("later"),
 };
 
-// Accepted token-command plan forbids silent fixed-key fallback; INF-3508 found
-// optional-field stripping at an older home, on both local and work-account routes.
-it("refuses command settings before forwarding to an old or unknown home, without changing fixed-key calls", async () => {
-  let changes: HomeLinkState["homeChanges"] = null;
-  let homeVersion: HomeLinkState["homeVersion"] = null;
-  const invoke = vi.fn(async () => ({ listed: [] }));
-  const state: HomeLinkState = {
-    contact: "in-reach",
-    access: "full",
-    homeVersion: null,
-    homeChanges: null,
-    name: null,
-    takesWork: null,
-    onHomeMac: null,
-    heardAt: null,
-    removed: false,
-  };
+/** A window joined to a stand-in other Mac whose link reads `state` and answers with `invoke`. */
+function viewOf(state: () => HomeLinkState, invoke: (...args: never[]) => unknown): ViewBackend {
   const view = new ViewBackend({
-    joined: new JoinedHome(scratchDir("view-command-")),
+    joined: new JoinedHome(scratchDir("view-backend-")),
     record: {
       version: 1,
       grant: {
@@ -76,13 +61,34 @@ it("refuses command settings before forwarding to an old or unknown home, withou
     updates: unusedUpdates,
     link: () => ({
       start: () => {},
-      state: () => ({ ...state, homeVersion, homeChanges: changes }),
+      state,
       invoke: invoke as never,
       leave: async () => true,
       close: () => {},
     }),
   });
   views.push(view);
+  return view;
+}
+
+// Accepted token-command plan forbids silent fixed-key fallback; INF-3508 found
+// optional-field stripping at an older home, on both local and work-account routes.
+it("refuses command settings before forwarding to an old or unknown home, without changing fixed-key calls", async () => {
+  let changes: HomeLinkState["homeChanges"] = null;
+  let homeVersion: HomeLinkState["homeVersion"] = null;
+  const invoke = vi.fn(async () => ({ listed: [] }));
+  const state: HomeLinkState = {
+    contact: "in-reach",
+    access: "full",
+    homeVersion: null,
+    homeChanges: null,
+    name: null,
+    takesWork: null,
+    onHomeMac: null,
+    heardAt: null,
+    removed: false,
+  };
+  const view = viewOf(() => ({ ...state, homeVersion, homeChanges: changes }), invoke);
   const command = customApiConnectInputSchema.parse({
     label: "Company gateway",
     baseUrl: "https://gateway.example/v1",
@@ -958,4 +964,44 @@ it("answers a panel's settings read from this Mac's own look, asking the other M
     theme: { theme: "light" },
   });
   expect(asked).toEqual([]);
+});
+
+// INF-6679: a project's Name and Tags box, changed on a computer that controls the first mate,
+// are answered there (docs/view.md, "Settings on a view"); a home without `paired-project-edits`
+// refuses both from a view, so the press says to update it instead of sending.
+it("sends a project's rename and tag change to a home that has the change, and says to update an older one", async () => {
+  let changes: HomeLinkState["homeChanges"] = null;
+  const invoke = vi.fn(async () => ({ answered: true }));
+  const view = viewOf(
+    () => ({
+      contact: "in-reach",
+      access: "full",
+      homeVersion: PROTOCOL_VERSION,
+      homeChanges: changes,
+      name: null,
+      takesWork: null,
+      onHomeMac: null,
+      heardAt: null,
+      removed: false,
+    }),
+    invoke,
+  );
+  const asks = [
+    ["inf:projects:rename", ["p-1", "Website"]],
+    ["inf:projects:tags", [{ op: "add", projectId: "p-1", name: "bug", description: "Broken." }]],
+  ] as const;
+  for (const older of [null, [], ["tag-check"]]) {
+    changes = older;
+    for (const [channel, args] of asks)
+      await expect(view.dispatch(channel, [...args])).rejects.toThrow(
+        "before changing a project's name or tags here",
+      );
+  }
+  expect(invoke).not.toHaveBeenCalled();
+  changes = ["paired-project-edits"];
+  for (const [channel, args] of asks) {
+    invoke.mockClear();
+    await expect(view.dispatch(channel, [...args])).resolves.toEqual({ answered: true });
+    expect(invoke).toHaveBeenCalledExactlyOnceWith(channel, [...args]);
+  }
 });

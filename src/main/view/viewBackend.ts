@@ -68,6 +68,8 @@ import { type TakeOverOutcome, ViewTakeOver, viewTakeOverWords } from "./viewTak
 
 /** A reset of the first mate's computer asked from here (`home-reset.md`, docs/reset.md). */
 const HOME_RESET = contractChange("home-reset");
+/** A project's name and tags changed from here (`paired-project-edits.md`). */
+const PAIRED_PROJECT_EDITS = contractChange("paired-project-edits");
 
 /**
  * The app as a view of another Mac (docs/view.md): the main process's
@@ -660,6 +662,13 @@ export class ViewBackend {
       !this.homeHas("custom-token-command")
     )
       throw new Error(`Update Infinitary on ${HOME.the} before saving a token command.`);
+    if (
+      (channel === "inf:projects:rename" || channel === "inf:projects:tags") &&
+      !listsChange(this.link.state().homeChanges, PAIRED_PROJECT_EDITS)
+    )
+      throw new Error(
+        `Update Infinitary on ${HOME.the} before changing a project's name or tags here.`,
+      );
     if (noteWordsUnheard(channel, rawArgs, this.link.state().homeChanges))
       throw new Error(
         `Update Infinitary on ${HOME.the} before words go with this button. Send them with Chat first.`,

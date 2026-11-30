@@ -1119,6 +1119,12 @@ const TASKS_QUERY_PARAMETERS = {
     }),
   ),
   text: Type.Optional(Type.String({ description: "Substring over title and goal" })),
+  tag: Type.Optional(
+    Type.String({
+      description:
+        "Key read: a regular expression; first_tag names the earliest matching tag holding the merge.",
+    }),
+  ),
   parent: Type.Optional(Type.String({ description: "List the children of this task" })),
   limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 100 })),
   card: Type.Optional(Type.String()),
@@ -1197,6 +1203,14 @@ function tasksQueryRun(
     }
     if (params.offset !== undefined && !params.field) {
       return { text: "offset applies only with a field." };
+    }
+    if (params.tag !== undefined) {
+      if (!params.key) return { text: "tag applies only with a key." };
+      try {
+        new RegExp(params.tag);
+      } catch (caught) {
+        return { text: `tag is not a regular expression: ${(caught as Error).message}` };
+      }
     }
     if ((params.skip !== undefined || params.next !== undefined) && (params.key || params.field))
       return { text: "skip and next apply only to task lists." };
@@ -1282,6 +1296,7 @@ function tasksQueryRun(
               ...(params.status ? { status: params.status as TaskStatus | "live" | "closed" } : {}),
               ...(params.key ? { key: params.key } : {}),
               ...(params.field ? { field: params.field } : {}),
+              ...(params.tag !== undefined ? { tag: params.tag } : {}),
               ...(params.text ? { text: params.text } : {}),
               ...(params.parent ? { parent: params.parent } : {}),
               ...(params.limit !== undefined ? { limit: params.limit } : {}),

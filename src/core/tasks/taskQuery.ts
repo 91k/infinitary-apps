@@ -13,6 +13,7 @@ import type { TaskEventActor } from "../storage/taskEventStore";
 import type { TaskDelivery, TaskRecord, TaskStatus } from "../storage/taskRecords";
 import type { TaskSelection, TaskSelectionInput } from "../storage/taskSelection";
 import { alreadyAllowed } from "./alreadyAllowed";
+import { firstTag } from "./firstTag";
 import { queueWaitOf } from "./queueWait";
 import { TaskService } from "./taskService";
 import type { TaskTimeline } from "./taskTimeline";
@@ -57,6 +58,11 @@ export type TaskQueryInput = {
    * project's folder instead of searching the disk for it.
    */
   projects?: boolean;
+  /**
+   * With `key`: a regular expression `first_tag` counts only matching tag
+   * names under, such as one product's tags in a project tagging several.
+   */
+  tag?: string;
 };
 
 /** One repository of a project of several, with its folder where it has one. */
@@ -139,6 +145,12 @@ export type TaskQueryRow = {
   task_id: string;
   first_release?: TaskDelivery["firstRelease"] | null;
   merge_commit?: string;
+  /**
+   * A merged or landed task's earliest tag holding its merge commit, read
+   * from the project folder's git when the record is read, never stored;
+   * null when no tag holds it or the folder cannot say.
+   */
+  first_tag?: string | null;
   kind: string;
   status: string;
   title: string;
@@ -297,6 +309,56 @@ function matchesStatus(record: TaskRecord, status: TaskQueryInput["status"]): bo
 
 /** Production search: resolve small identities here, select the matching page off-thread. */
 export async function queryTasksAsync(
+  ...args: Parameters<typeof queryTasks>
+): Promise<ReturnType<typeof queryTasks>> {
+  const [tasks, input, , , , reach] = args;
+  const result = await selectAndQuery(...args);
+  return reach?.projectFolder
+    ? { ...result, rows: await withFirstTags(tasks, result.rows, reach.projectFolder, input) }
+    : result;
+}
+
+/** Rows read in parallel, a few git reads at a time: a list holds up to 100. */
+const FIRST_TAG_READS_AT_ONCE = 8;
+
+async function withFirstTags(
+  tasks: TaskService,
+  rows: TaskQueryRow[],
+  projectFolder: (repoId: string) => string | undefined,
+  input: TaskQueryInput,
+): Promise<TaskQueryRow[]> {
+  const pattern = input.key && input.tag ? new RegExp(input.tag) : undefined;
+  const repos = new Map(
+    tasks
+      .getMany(rows.map((row) => row.task_id))
+      .filter(isMergedOrLanded)
+      .map((record) => [record.id, record.repoId]),
+  );
+  const merged = rows.filter((row) => repos.has(row.task_id));
+  if (merged.length === 0) return rows;
+  const found = new Map<string, string | null>();
+  for (let at = 0; at < merged.length; at += FIRST_TAG_READS_AT_ONCE) {
+    await Promise.all(
+      merged.slice(at, at + FIRST_TAG_READS_AT_ONCE).map(async (row) => {
+        const repoId = repos.get(row.task_id);
+        const folder = repoId ? projectFolder(repoId) : undefined;
+        found.set(
+          row.task_id,
+          folder && row.merge_commit ? await firstTag(folder, row.merge_commit, pattern) : null,
+        );
+      }),
+    );
+  }
+  return rows.map((row) =>
+    found.has(row.task_id) ? { ...row, first_tag: found.get(row.task_id) ?? null } : row,
+  );
+}
+
+function isMergedOrLanded(record: TaskRecord): boolean {
+  return record.closedReason === "merged" || record.closedReason === "landed";
+}
+
+async function selectAndQuery(
   ...args: Parameters<typeof queryTasks>
 ): Promise<ReturnType<typeof queryTasks>> {
   const [tasks, input, , , , reach] = args;
@@ -523,7 +585,7 @@ function toRow(
   return {
     key: record.key || record.id,
     task_id: record.id,
-    ...(record.closedReason === "merged" || record.closedReason === "landed"
+    ...(isMergedOrLanded(record)
       ? {
           first_release: record.delivery?.firstRelease ?? null,
           ...(record.delivery?.mergedSha ? { merge_commit: record.delivery.mergedSha } : {}),

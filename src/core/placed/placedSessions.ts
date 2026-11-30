@@ -152,6 +152,12 @@ export type PlacedSessionsOptions = {
    * as that user. Absent, none may keep one.
    */
   onThisMac?: (deviceId: string) => boolean;
+  /**
+   * Whether this Mac reaches a computer on the list with the captain's own
+   * SSH key: added by its address, and not one where Infinitary let only its
+   * own key in.
+   */
+  reachedByCaptainKey?: (deviceId: string) => boolean;
   /** The home's record of kept jobs, at `<userData>/kept` when absent (docs/leftover-programs.md). */
   keptJobs?: KeptJobs;
   /** Each backend's control plane on this Mac, which it presents from there. */
@@ -453,6 +459,10 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
     )
       return undefined;
     return !this.options.onThisMac(machine);
+  }
+
+  reachedBySsh(machine: string): boolean {
+    return this.options.reachedByCaptainKey?.(machine) === true;
   }
 
   /** Whether the computer's emit_card takes files for the captain (docs/card-authoring.md). */

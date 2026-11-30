@@ -590,27 +590,29 @@ export class TaskPlacement {
 
   /**
    * The captain's computers as a crewmate's prompt names them (INF-992):
-   * every computer that runs work, and the one this crewmate runs on.
+   * every computer that runs work, the one this crewmate runs on, and, for a
+   * crewmate on this computer, which of them it reaches over SSH.
    * Nothing while none is listed, when there is no other computer to know.
    */
   computersFor(machineId: string): { computers?: CrewmateComputers } {
     const machines = this.options.machines;
     if (!machines || machines.computers().length === 0) return {};
+    // Only a crewmate on this computer reaches another over its SSH.
+    const home = machineId === LOCAL_MACHINE_ID;
     const workers = machines.computers().map((device) => {
       const place = machines.placeOf(device);
+      const ssh = home && machines.reachedBySsh?.(device) === true ? { ssh: true as const } : {};
       return place.where.startsWith("as ")
-        ? { name: place.who, sameComputer: true }
-        : { name: machines.nameOf(device) };
+        ? { name: place.who, sameComputer: true, ...ssh }
+        : { name: machines.nameOf(device), ...ssh };
     });
-    const here =
-      machineId === LOCAL_MACHINE_ID
-        ? undefined
-        : machines.placeOf(machineId).where.startsWith("as ")
-          ? machines.placeOf(machineId).who
-          : machines.nameOf(machineId);
+    const here = home
+      ? undefined
+      : machines.placeOf(machineId).where.startsWith("as ")
+        ? machines.placeOf(machineId).who
+        : machines.nameOf(machineId);
     // An older computer's emit_card has no files, so its crewmate is not told to use them.
-    const cardFiles =
-      machineId === LOCAL_MACHINE_ID || machines.takesCardFiles?.(machineId) === true;
+    const cardFiles = home || machines.takesCardFiles?.(machineId) === true;
     return {
       computers: { workers, ...(here ? { here } : {}), ...(cardFiles ? {} : { cardFiles: false }) },
     };

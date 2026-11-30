@@ -33,6 +33,7 @@ import { queueWaitOf } from "../tasks/queueWait";
 import { seedTask } from "../tasks/seedTask";
 import type { RepoRegistry } from "../workspace/repoRegistry";
 import { DECLINE_WORDS } from "./captainWakes";
+import type { RunningComputerVersion } from "./computerFacts";
 import type { FirstmateAgent } from "./firstmateAgent";
 import * as settleWords from "./settleService";
 
@@ -390,6 +391,63 @@ describe("FirstmateAgent", () => {
       expect(words).toHaveBeenCalledTimes(1);
     } finally {
       words.mockRestore();
+      await closeFixture(f);
+    }
+  });
+
+  // Intent: INF-7554, piece 1 of the approved plan. Asked to restart
+  // Infinitary on a computer its own computer reached over SSH, the first
+  // mate said it could not; while a computer carries the SSH fact, the
+  // context's computers rule tells it to plan such a step as a task instead.
+  it("serves the SSH reach rule only while a computer carries its SSH address (INF-7554)", async () => {
+    const machines = {
+      computers: () => ["dev-mini"],
+      nameOf: () => "Kun's Mac mini",
+      placeOf: () => ({
+        label: "Kun's Mac mini",
+        where: "on Kun's Mac mini",
+        who: "Kun's Mac mini",
+      }),
+      ready: () => true,
+      accountOf: () => undefined,
+      signInWait: () => undefined,
+      factories: () => undefined,
+      folders: () => undefined,
+    } as unknown as CrewMachines;
+    const mini = {
+      id: "dev-mini",
+      name: "Kun's Mac mini",
+      role: "work",
+      connected: true,
+      version: "0.8.14" as string | null,
+    };
+    const versions: RunningComputerVersion[] = [
+      {
+        id: "this-mac",
+        name: "Kun's MacBook Pro",
+        role: "home",
+        connected: true,
+        version: "0.8.14",
+      },
+      mini,
+    ];
+    const f = setup({ machines, computerVersions: () => versions });
+    try {
+      const rule =
+        "Never tell the captain you cannot reach a computer whose ssh.state is connected and that has no ssh.key.";
+      const without = decodeContext(f.agent.buildContextBlock());
+      expect(String(without.computers)).toContain(
+        "Each crew line's runs_on is its task's computer.",
+      );
+      expect(String(without.computers)).not.toContain(rule);
+      versions[1] = { ...mini, ssh: { address: "kun@mini.local", state: "connected" } };
+      const withSsh = decodeContext(f.agent.buildContextBlock());
+      expect(String(withSsh.computers)).toContain(
+        "goes to a task on your own computer (runs_on_ask this-mac) whose brief names that computer, its SSH address, the one effect and what stays untouched.",
+      );
+      expect(String(withSsh.computers)).toContain(rule);
+      expect(withSsh.computer_versions).toEqual(versions);
+    } finally {
       await closeFixture(f);
     }
   });

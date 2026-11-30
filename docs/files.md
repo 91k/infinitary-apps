@@ -21,7 +21,7 @@ A computer is named as the crewmate's computers paragraph names it, compared wit
 A path is absolute, or starts with `~` for that computer's home folder.
 A file on the computer the task runs on is refused with words that say to read it there with the crewmate's own tools.
 
-A crewmate whose shell has the command reads one sentence about it in its computers paragraph (`crewmateComputersNote`, `src/core/pi/piResources.ts`), which also says that a file the command refuses, and a program or action on another computer, stays out of its reach.
+A crewmate whose shell has the command reads one sentence about it in its computers paragraph (`crewmateComputersNote`, `src/core/pi/piResources.ts`), which also says that a file the command refuses, and a program or action on another computer, stays out of its reach; on the first mate's computer, a step its brief names on a computer that computer reaches over SSH is the one exception (`docs/devices.md`, "What the first mate knows of SSH").
 Every task on this Mac has it when the host has a command process.
 A task on a computer that runs work has it when that computer keeps task browsers and takes current work (`PlacedSessions.takesFiles`).
 

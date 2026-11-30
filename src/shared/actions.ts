@@ -729,7 +729,8 @@ const actionLines = {
           id,
           kind,
           name,
-          // Whether it was added by its address, never the login there (INF-5350).
+          // Whether it was added by its address; the address itself reaches the first mate only
+          // in its per-turn computer_versions facts, for a brief that acts there over SSH (INF-7554).
           ...(remoteLogin ? { byAddress: true } : {}),
           ...(deviceRunsWork(kind) ? { inReach: Boolean(inReach || otherVersion) } : {}),
           ...(otherVersion ? { otherVersion } : {}),

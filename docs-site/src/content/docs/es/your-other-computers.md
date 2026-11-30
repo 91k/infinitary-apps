@@ -1,5 +1,5 @@
 ---
-source: 85c9da7d6fd0e608
+source: d81e2a5c8b4e29dd
 title: Tus otras computadoras
 description: Agrega tus otras computadoras para controlar a tu primer oficial desde cualquiera de ellas, dejar que hagan el trabajo de tus proyectos y guardar una copia que pueda tomar el relevo.
 ---
@@ -86,6 +86,11 @@ Una computadora también puede hacer trabajo como otro usuario en la computadora
 Presiona **+ Como otro usuario** para crear su comando.
 
 Quitar una computadora que hace trabajo trae primero de vuelta su trabajo sin fusionar.
+
+Tu primer oficial sabe a cuáles de tus computadoras llega con tu clave SSH: las que agregaste por su dirección.
+Una computadora donde Infinitary tuvo que dejar entrar su propia clave con una contraseña no está entre ellas.
+En una de ellas, usa primero acciones de Configuración, como actualizar.
+Para un paso que ninguna acción cubre, como leer un registro allí, inicia una tarea en la computadora donde vive, que hace ese único paso por tu SSH y deja todo lo demás allí como está.
 
 ## Mover una tarea a otra computadora {#move-a-task-to-another-computer}
 

@@ -86,6 +86,11 @@ Press **+ Running as another user** to make its command.
 
 Removing a computer that runs work brings its unmerged work back first.
 
+Your first mate knows which of your computers it reaches with your SSH key: those you added by their address.
+A computer where Infinitary had to let its own key in with a password is not among them.
+On one of them, it uses Settings actions such as updating first.
+For a step no action covers, such as reading a log there, it starts a task on the computer where it lives, which does that one step over your SSH and leaves everything else there alone.
+
 ## Move a task to another computer
 
 A started task can move to another computer that runs work.

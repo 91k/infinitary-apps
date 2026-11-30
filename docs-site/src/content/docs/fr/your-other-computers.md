@@ -1,5 +1,5 @@
 ---
-source: 85c9da7d6fd0e608
+source: d81e2a5c8b4e29dd
 title: Vos autres ordinateurs
 description: Ajoutez vos autres ordinateurs pour piloter votre second depuis n’importe lequel d’entre eux, leur confier le travail de vos projets et garder une copie capable de prendre le relais.
 ---
@@ -86,6 +86,11 @@ Un ordinateur peut aussi exécuter le travail sous un autre utilisateur de l’o
 Appuyez sur **+ Sous un autre utilisateur** pour créer sa commande.
 
 Retirer un ordinateur qui exécute le travail ramène d’abord son travail non fusionné.
+
+Votre second sait quels ordinateurs il joint avec votre clé SSH : ceux que vous avez ajoutés par leur adresse.
+Un ordinateur où Infinitary a dû faire entrer sa propre clé avec un mot de passe n’en fait pas partie.
+Sur l’un d’eux, il utilise d’abord les actions des Réglages, comme la mise à jour.
+Pour une étape qu’aucune action ne couvre, comme lire un journal là-bas, il lance une tâche sur l’ordinateur où il vit, qui fait cette seule étape par votre SSH et laisse tout le reste là-bas tel quel.
 
 ## Déplacer une tâche vers un autre ordinateur {#move-a-task-to-another-computer}
 

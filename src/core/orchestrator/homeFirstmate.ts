@@ -36,13 +36,10 @@ import type { TaskService } from "../tasks/taskService";
 import type { ProjectChanges } from "../workspace/projectChanges";
 import type { ProjectSetups } from "../workspace/projectSetups";
 import type { RepoRegistry } from "../workspace/repoRegistry";
+import { runningComputerVersions } from "./computerFacts";
 import type { CrewSupervisor } from "./crewSupervisor";
 import { askToConfirmDirections } from "./directionsToConfirm";
-import {
-  FirstmateAgent,
-  type FirstmateAgentOptions,
-  type RunningComputerVersion,
-} from "./firstmateAgent";
+import { FirstmateAgent, type FirstmateAgentOptions } from "./firstmateAgent";
 import type { Flagship } from "./flagship";
 import type { Scheduler } from "./scheduler";
 import type { Ticker } from "./ticker";
@@ -59,6 +56,7 @@ export function startHomeFirstmate({
   corrections,
   workDevices,
   computers,
+  ownKeyAt,
   homeComputerName,
   host,
   runbooks,
@@ -109,6 +107,8 @@ export function startHomeFirstmate({
   workDevices: Pick<WorkDevices, "runningVersions">;
   /** Your devices' computers, for the versions each one runs. */
   computers: Pick<Computers, "list">;
+  /** Whether Infinitary let its own key in at an address, which no task's SSH can use. */
+  ownKeyAt: (address: string) => boolean;
   homeComputerName: string;
   host: HostCapabilities;
   runbooks: Runbooks;
@@ -167,38 +167,13 @@ export function startHomeFirstmate({
   const firstmate = new FirstmateAgent({
     step,
     correctionCase: (request) => corrections.cases.handle(request),
-    computerVersions: () => {
-      const running = workDevices.runningVersions();
-      return [
-        {
-          id: "this-mac",
-          name: homeComputerName,
-          role: "home",
-          connected: true,
-          version: host.app.version,
-        },
-        ...computers.list().flatMap((device): RunningComputerVersion[] => {
-          const live = running.filter((row) => row.deviceId === device.id);
-          return live.length > 0
-            ? live.map((row) => ({
-                id: device.id,
-                name: device.name,
-                role: row.role,
-                connected: true,
-                version: row.version,
-              }))
-            : [
-                {
-                  id: device.id,
-                  name: device.name,
-                  role: device.kind,
-                  connected: false,
-                  version: null,
-                },
-              ];
-        }),
-      ];
-    },
+    computerVersions: () =>
+      runningComputerVersions({
+        home: { name: homeComputerName, version: host.app.version },
+        devices: computers.list(),
+        running: workDevices.runningVersions(),
+        ownKeyAt,
+      }),
     runbooks,
     paths,
     platform: host.app.platform,

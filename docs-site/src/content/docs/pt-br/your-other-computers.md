@@ -1,5 +1,5 @@
 ---
-source: 85c9da7d6fd0e608
+source: d81e2a5c8b4e29dd
 title: Seus outros computadores
 description: Adicione seus outros computadores para controlar seu imediato de qualquer um deles, deixar que eles rodem o trabalho dos seus projetos e manter uma cópia que possa assumir.
 ---
@@ -86,6 +86,11 @@ Um computador também pode rodar trabalho como outro usuário no computador onde
 Pressione **+ Rodando como outro usuário** para criar o comando dele.
 
 Remover um computador que roda trabalho traz de volta primeiro o trabalho não mesclado dele.
+
+Seu imediato sabe quais dos seus computadores ele alcança com sua chave SSH: os que você adicionou pelo endereço.
+Um computador em que o Infinitary precisou colocar a própria chave com uma senha não está entre eles.
+Em um deles, ele usa primeiro ações dos Ajustes, como atualizar.
+Para um passo que nenhuma ação cobre, como ler um registro lá, ele inicia uma tarefa no computador onde mora, que faz só esse passo pelo seu SSH e deixa todo o resto lá como está.
 
 ## Mover uma tarefa para outro computador {#move-a-task-to-another-computer}
 

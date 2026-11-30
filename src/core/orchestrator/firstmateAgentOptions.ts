@@ -23,17 +23,10 @@ import type { InboxStore } from "../storage/inboxStore";
 import type { SettingsStore } from "../storage/settingsStore";
 import type { TaskService } from "../tasks/taskService";
 import type { RepoRegistry } from "../workspace/repoRegistry";
+import type { RunningComputerVersion } from "./computerFacts";
 import type { CrewSupervisor } from "./crewSupervisor";
 import type { Flagship } from "./flagship";
 import type { LocalOrchestratorSeat } from "./localOrchestrator";
-
-export type RunningComputerVersion = {
-  id: string;
-  name: string;
-  role: string;
-  connected: boolean;
-  version: string | null;
-};
 
 export type FirstmateAgentOptions = {
   paths: AppPaths;

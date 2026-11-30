@@ -1176,6 +1176,16 @@ One look there (`RemoteLogin.changeAddress`) must find a Mac whose Infinitary ru
 Found, `DevicePairing.setSshAddress` keeps the new address, the feed says "This computer reaches Mac mini at sam@studio.local now.", and the connection is made there.
 No address is ever guessed, and no key is ever trusted anew.
 
+### What the first mate knows of SSH
+
+The first mate's per-turn `computer_versions` facts give a computer added by its address an `ssh` fact: the address the captain added it at and this computer's connection to it, `state` as Devices reads it and a stopped connection's `reason` (`runningComputerVersions`, `src/core/orchestrator/computerFacts.ts`).
+Where the captain's key was refused at setup and Infinitary let its own key in with the password (above, "The password, once"), the fact also says `key: "infinitary"`: only that key reaches it, and no task's shell holds it.
+`state` is absent while this computer keeps no connection there, and a computer joined by a link or a command has no `ssh` at all: no address is guessed.
+While any line carries it, the context's `computers` rule adds how to use that reach: the first mate uses the app's own actions first; on a computer the captain's own key reaches, with no `key`, it sends a one-off step no action covers to a task on its own computer whose brief names the computer, its address, the one effect and what stays untouched, and never says it cannot reach one whose SSH reads connected (`SSH_REACH_RULE`, `src/core/orchestrator/firstmateContext.ts`).
+A crewmate on the first mate's computer is told which listed computers that computer reaches with the captain's own key, never the address or the state, so its stamped prompt changes only when such a computer is added or removed (`crewmateComputersNote`, `src/core/pi/piResources.ts`); it acts there over SSH only when its brief names the address and the step, never loosens SSH's host key check or accepts a key it does not already know, and reports a refused host key or sign-in to the first mate.
+A crewmate on another computer hears nothing of it: reach from one computer that runs work to another is never claimed.
+`app_state` keeps only whether a computer was added by its address (`byAddress`).
+
 ## Another version, and updating
 
 A computer that runs work says in its hello the contract it speaks and, from `WORK_UPDATE_SINCE` on, the version of Infinitary it runs (`appVersion`, `docs/connection.md`).
@@ -1899,7 +1909,7 @@ The existing explicit work process and its lifetime are described in [the helper
 
 ## Running versions in first mate facts
 
-Every first mate context includes `computer_versions`: the home's running app version and each paired device's current authenticated hello version, with its name, role and connection state.
+Every first mate context includes `computer_versions`: the home's running app version and each paired device's current authenticated hello version, with its name, role and connection state, and, for a computer added by its address, its `ssh` fact (above, "What the first mate knows of SSH").
 The connection's `runningVersions` snapshot includes views and computers on incompatible versions as well as computers taking work, excludes name-only lookups, and stops reporting a connection as soon as it closes.
 `WorkDevices.runningVersions` forwards that live snapshot without saving an installation claim or using an available update as the running version.
 A disconnected device, or an older client that did not say its app version, has a null version; its contract number is not an app version.

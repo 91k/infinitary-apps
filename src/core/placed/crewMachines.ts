@@ -369,6 +369,12 @@ export type CrewMachines = {
    * cannot tell.
    */
   takesCardFiles?(machine: string): boolean;
+  /**
+   * Whether this computer reaches the computer with the captain's own SSH
+   * key, as one added by its address where that key was let in
+   * (docs/devices.md, "What the first mate knows of SSH"); false otherwise.
+   */
+  reachedBySsh?(machine: string): boolean;
   takesChangePresentations?(machine: string): boolean;
   /** The working copy's dependencies, installed there; a failure is an outcome. */
   install(machine: string, taskId: string): Promise<DependencyInstall>;

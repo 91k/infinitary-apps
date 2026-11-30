@@ -1,10 +1,6 @@
 import type { FirstmateAgentOptions, FirstmateTurnOutcome } from "./firstmateAgentOptions";
 
-export type {
-  FirstmateAgentOptions,
-  FirstmateTurnOutcome,
-  RunningComputerVersion,
-} from "./firstmateAgentOptions";
+export type { FirstmateAgentOptions, FirstmateTurnOutcome } from "./firstmateAgentOptions";
 
 import { createHash, randomUUID } from "node:crypto";
 import type { ActionName } from "@shared/actions";

@@ -906,7 +906,12 @@ export function select({
  * selection", each journey one import further (rule 14), each one that
  * imports an edited helper's changed export (rule 2) when no more than
  * `JOURNEY_SELECTION_CAP` journeys do, and each one a fallback row marked
- * `request` names. The rest of the selection waits for the swept batch.
+ * `request` names. INF-7820's weekly audit added, with the captain's choice
+ * "keep the ones chosen through a keyboard hook or a stand-in", each keyboard
+ * journey (`*-keys.spec.ts`) that reads a hook an edited region draws (rule
+ * 6), since its Tab order moves with the region even when no hook changes,
+ * and each journey that imports a stand-in declaring the edited area (rule
+ * 13). The rest of the selection waits for the swept batch.
  */
 export function requested(reasons: Reasons): Reasons {
   const helperEdit = new RegExp(`^imports (${TESTS}/\\S+), which the change edits$`);
@@ -925,9 +930,13 @@ export function requested(reasons: Reasons): Reasons {
         (helper.startsWith(`${E2E}/scenarios/`) || (helperReaders.get(helper) ?? 0) <= JOURNEY_SELECTION_CAP))
     );
   };
+  const drawnHook = /^reads data-[a-z0-9-]+, which \S+ draws$/;
   return new Map(
     [...reasons].flatMap(([spec, whys]) => {
-      const kept = whys.filter(asks);
+      const keyboard = spec.endsWith("-keys.spec.ts");
+      const kept = whys.filter(
+        (why) => asks(why) || why.startsWith("imports stand-in ") || (keyboard && drawnHook.test(why)),
+      );
       return kept.length ? [[spec, kept] as const] : [];
     }),
   );

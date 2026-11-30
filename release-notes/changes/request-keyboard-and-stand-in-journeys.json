@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "request-keyboard-and-stand-in-journeys",
+      "reason": "A task branch's journey request now also runs keyboard journeys that read a hook an edited screen region draws and journeys whose stand-in declares the edited product area; this changes only how the project checks itself."
+    }
+  ]
+}

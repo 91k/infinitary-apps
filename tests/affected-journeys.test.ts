@@ -1142,6 +1142,30 @@ describe("complete journey selection", () => {
     ]);
   });
 
+  // INF-7820's weekly audit (the captain's choice "keep the ones chosen
+  // through a keyboard hook or a stand-in"). Real late failures: the Tags
+  // change edited ProjectPage.tsx and moved project-page-keys' Tab order with
+  // no hook changed (INF-6657); a devices change reached view.spec.ts only
+  // through tests/e2e/deviceFixtures.ts, which declares src/core/devices/.
+  it("requests keyboard journeys reading a hook an edited region draws, and a changed area's stand-in journeys", () => {
+    const pick = (changed: string[]) =>
+      requested(select({ changed, sourceDiff: "", specs: actualSpecs, read: actualRead }));
+    const page = "src/renderer/src/settings/ProjectPage.tsx";
+    expect(pick([page]).get("tests/e2e/project-page-keys.spec.ts")).toEqual([
+      `reads data-project-back, which ${page} draws`,
+    ]);
+    // A journey that is not a keyboard one, reading the same page's hook, waits for the swept batch.
+    expect(
+      select({ changed: [page], sourceDiff: "", specs: actualSpecs, read: actualRead }).get(
+        "tests/e2e/remove-project.spec.ts",
+      ),
+    ).toEqual([`reads data-project, which ${page} draws`]);
+    expect(pick([page]).has("tests/e2e/remove-project.spec.ts")).toBe(false);
+    expect(pick(["src/core/devices/hostKey.ts"]).get("tests/e2e/view.spec.ts")).toEqual([
+      "imports stand-in tests/e2e/deviceFixtures.ts for src/core/devices/, which the change edits (src/core/devices/hostKey.ts)",
+    ]);
+  });
+
   it("does not request the journeys one import further from a module more journeys than the cap reach", () => {
     const module = "src/shared/cards.ts";
     const further = (why: string) =>

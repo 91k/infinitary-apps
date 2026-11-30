@@ -1,3 +1,4 @@
+import type { AttachmentRef } from "@shared/attachments";
 import type { CutOff } from "@shared/authFailure";
 import type { Card, CardAnswer, CardThread, TurnImage } from "@shared/cards";
 import type { CheckChangeInput } from "@shared/checkRepair";
@@ -134,6 +135,8 @@ export type FirstmateHooks = {
     line?: number,
     /** The project filter the reply came with; absent keeps the last one. */
     projectFilter?: ProjectFilter | null,
+    /** The copies of `images` the reply kept, which the message names instead of copying again. */
+    kept?: AttachmentRef[],
   ) => void;
   /**
    * Rebind Firstmate to another provider (the rung-2 ladder move), or to

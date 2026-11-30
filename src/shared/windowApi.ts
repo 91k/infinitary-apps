@@ -1,5 +1,5 @@
 import type { AccountView } from "./accounts";
-import type { ChosenFile, DroppedPath } from "./attachments";
+import type { ChosenFile, DroppedPath, SentPictureOwner, SentPictureRead } from "./attachments";
 import type {
   AutomationList,
   AutomationNotes,
@@ -312,6 +312,8 @@ export type FirstmateApi = {
     thread: (request?: ConversationPageRequest) => Promise<ConversationPage>;
     /** Take back the newest message within the window (docs/task-capture.md, "Taking back a message"). */
     takeBack: (askId: string) => Promise<TakeBackResult>;
+    /** One picture the captain sent, by a view shape's `sent` owner and its number from 1. */
+    sentPicture: (owner: SentPictureOwner, number: number) => Promise<SentPictureRead>;
   };
   task: {
     abort: (taskId: string) => Promise<{ ok: true }>;

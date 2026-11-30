@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { sentPictureOwnerSchema, sentPictureReadSchema } from "../attachments";
 import { batchAnswerSchema, batchesViewSchema } from "../batches";
 import { cardNotesSchema } from "../cardNotes";
 import {
@@ -127,6 +128,17 @@ export const talkChannels = {
     reach: "views",
     request: z.tuple([conversationPageRequestSchema.optional()]),
     response: conversationPageSchema,
+  },
+  // One picture the captain sent (docs/composer.md, "Pictures you sent"):
+  // the record that sent it, from a view shape's `sent`, and its number from
+  // 1. It answers the picture, or that its kept copy is gone or changed; a
+  // record or number that names no picture is refused.
+  "inf:pictures:sent": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([sentPictureOwnerSchema, z.number().int().min(1).max(64)]),
+    response: sentPictureReadSchema,
   },
   "inf:task:abort": {
     effect: "change",

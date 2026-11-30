@@ -3,6 +3,7 @@ import type { CardAction } from "@shared/cards";
 import { migrateLegacyActions } from "@shared/legacyCardActions";
 import { addColumn } from "./addColumn";
 import type { AppDatabase } from "./db";
+import { askPictures } from "./sentPictureRead";
 
 /**
  * The card record's migrations that need code: one card shape with effects,
@@ -226,4 +227,32 @@ export function clearInterimAnswers(db: AppDatabase): void {
               AND json_extract(o.payload_json, '$.interim') = 1
         );
   `);
+}
+
+/**
+ * Pictures you sent (docs/composer.md, "Pictures you sent"): a line
+ * typed under a card keeps the references of its pictures' kept copies.
+ * A line typed under the first mate's own card before this was also saved
+ * as a message that names it (`typed_card_id`, `typed_line`), and that
+ * message kept the references, so the line takes them from it. A reply to a
+ * crewmate saved before has no record naming its copy and keeps none.
+ */
+export function addCardMessagePictures(db: AppDatabase): void {
+  addColumn(db, "card_messages", "attachments_json", "TEXT");
+  const rows = db
+    .prepare(
+      // i18n-exempt: SQL, never shown to a person
+      `SELECT typed_card_id, typed_line, images_json FROM captain_asks
+        WHERE typed_card_id IS NOT NULL AND typed_line IS NOT NULL AND images_json IS NOT NULL`,
+    )
+    .all() as { typed_card_id: string; typed_line: number; images_json: string }[];
+  const link = db.prepare(
+    // i18n-exempt: SQL, never shown to a person
+    `UPDATE card_messages SET attachments_json = ?
+      WHERE id = ? AND card_id = ? AND who = 'captain' AND attachments_json IS NULL`,
+  );
+  for (const row of rows) {
+    const refs = askPictures(row.images_json);
+    if (refs.length) link.run(JSON.stringify(refs), row.typed_line, row.typed_card_id);
+  }
 }

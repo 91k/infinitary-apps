@@ -1,0 +1,7 @@
+{
+  "entries": [],
+  "exclusions": [{
+    "id": "sent-pictures-link-and-read",
+    "reason": "Internal: the core links each picture the captain sends to the card line, choice, steer or message that sent it and adds a read for it; no view draws them yet, so nothing a person sees changes until the views that use it ship."
+  }]
+}

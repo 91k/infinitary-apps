@@ -1,3 +1,4 @@
+import { sentPicturesOf } from "@shared/attachments";
 import { cardActionSchema, cardAuthorSchema, cardPresentation } from "@shared/cards";
 import {
   CONVERSATION_PAGE_DEFAULT,
@@ -13,7 +14,9 @@ import { THROUGH_THE_COMMAND } from "@shared/through";
 import { z } from "zod";
 import { parseDeliveryFacts } from "../orchestrator/answerDelivery";
 import { askReceipt, replyOf } from "./askStore";
+import { attachmentsOf } from "./cardThreadRows";
 import type { AppDatabase } from "./db";
+import { askPictures, choicePictures } from "./sentPictureRead";
 import { prepared } from "./statements";
 
 /**
@@ -45,7 +48,7 @@ const BEFORE = "at <= ? AND (at < ? OR key < ?)";
 
 // i18n-exempt: SQL, never shown to a person
 const ASKS = `SELECT * FROM (
-  SELECT 'a:' || printf('%019d', rowid) AS key, rowid AS seq, at, text, reply, delivery_facts, through, typed_card_id, typed_line,
+  SELECT 'a:' || printf('%019d', rowid) AS key, rowid AS seq, id AS ask_id, at, text, images_json, reply, delivery_facts, through, typed_card_id, typed_line,
     taken_back_at, (SELECT o.text FROM captain_asks AS o WHERE o.id = q.correction_of) AS replaced
   FROM captain_asks AS q) WHERE ${BEFORE} ORDER BY at DESC, seq DESC LIMIT ?`;
 
@@ -57,7 +60,7 @@ const ACTIONS = `SELECT * FROM (
 
 // i18n-exempt: SQL, never shown to a person
 const LINES = `SELECT * FROM (
-  SELECT 'm:' || printf('%019d', m.id) AS key, m.id AS line, m.at AS at, m.card_id, m.text FROM card_messages AS m
+  SELECT 'm:' || printf('%019d', m.id) AS key, m.id AS line, m.at AS at, m.card_id, m.text, m.attachments_json FROM card_messages AS m
   WHERE m.who = 'captain' AND NOT EXISTS (
     SELECT 1 FROM captain_asks AS a WHERE a.typed_card_id = m.card_id AND a.typed_line = m.id))
   WHERE ${BEFORE} ORDER BY at DESC, line DESC LIMIT ?`;
@@ -81,7 +84,9 @@ const ACTIONS_JSON = z.array(cardActionSchema);
 
 type Keyed = { key: string; at: number };
 type AskRow = Keyed & {
+  ask_id: string;
   text: string;
+  images_json: string | null;
   reply: string | null;
   delivery_facts: string | null;
   through: string | null;
@@ -91,8 +96,13 @@ type AskRow = Keyed & {
   /** The words of the message this one replaced, when it did. */
   replaced: string | null;
 };
-type ActionRow = Keyed & { card_id: string; payload_json: string };
-type LineRow = Keyed & { line: number; card_id: string; text: string };
+type ActionRow = Keyed & { seq: number; card_id: string; payload_json: string };
+type LineRow = Keyed & {
+  line: number;
+  card_id: string;
+  text: string;
+  attachments_json: string | null;
+};
 type CardRow = {
   id: string;
   title: string;
@@ -175,6 +185,7 @@ function roundOf(
       deliveryFacts: parseDeliveryFacts(row.delivery_facts),
     });
     const reply = replyOf(row.reply);
+    const sent = sentPicturesOf({ kind: "ask", id: row.ask_id }, askPictures(row.images_json));
     const card = row.typed_card_id ? cardOf(row.typed_card_id) : null;
     if (card && row.typed_card_id && row.typed_line !== null) {
       return {
@@ -185,6 +196,7 @@ function roundOf(
         you,
         answer: answerOf(db, row.typed_card_id, row.typed_line),
         reply,
+        ...(sent ? { sent } : {}),
       };
     }
     return {
@@ -196,12 +208,14 @@ function roundOf(
       ...(row.through === THROUGH_THE_COMMAND ? { through: THROUGH_THE_COMMAND } : {}),
       ...(row.taken_back_at !== null ? { takenBack: true as const } : {}),
       ...(row.replaced !== null ? { replaces: row.replaced } : {}),
+      ...(sent ? { sent } : {}),
     };
   }
   const card = cardOf(item.row.card_id);
   if (!card) return undefined;
   if (item.source === "line") {
     const row = item.row;
+    const sent = sentPicturesOf({ kind: "card-message", id: row.line }, attachmentsOf(row));
     return {
       id,
       at,
@@ -209,10 +223,16 @@ function roundOf(
       card,
       you: row.text,
       answer: answerOf(db, row.card_id, row.line),
+      ...(sent ? { sent } : {}),
     };
   }
   const label = labelOf(item.row.payload_json);
-  return label === undefined ? undefined : { id, at, kind: "choice", card, label };
+  if (label === undefined) return undefined;
+  const sent = sentPicturesOf(
+    { kind: "choice", id: item.row.seq },
+    choicePictures(item.row.payload_json),
+  );
+  return { id, at, kind: "choice", card, label, ...(sent ? { sent } : {}) };
 }
 
 /** The button's words, from an action the card declared. */

@@ -17734,6 +17734,32 @@ ${events}` : prompt;
     object({ kind: literal("shortcut"), name: string().max(120) }),
     object({ kind: literal("unreadable"), name: string().max(120) })
   ]);
+  const sentPictureOwnerSchema = discriminatedUnion("kind", [
+    strictObject({ kind: literal("ask"), id: string().min(1).max(64) }),
+    strictObject({ kind: literal("card-message"), id: number().int().positive() }),
+    strictObject({ kind: literal("choice"), id: number().int().positive() }),
+    strictObject({ kind: literal("steer"), id: number().int().positive() })
+  ]);
+  const sentPictureSchema = object({
+    id: string(),
+    name: string(),
+    mimeType: _enum(IMAGE_TYPES),
+    bytes: number().int().nonnegative()
+  });
+  object({
+    owner: sentPictureOwnerSchema,
+    pictures: array(sentPictureSchema).min(1)
+  });
+  discriminatedUnion("state", [
+    object({
+      state: literal("ready"),
+      mimeType: _enum(IMAGE_TYPES),
+      /** The picture's bytes, base64. */
+      data: string()
+    }),
+    object({ state: literal("gone") }),
+    object({ state: literal("changed") })
+  ]);
   const remoteLoginAddressSchema = string().trim().min(1).max(255).regex(
     /^(?:(?:[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}@)?[A-Za-z0-9_[][A-Za-z0-9_.:%[\]-]{0,190}|ssh:\/\/(?:[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}@)?(?:[A-Za-z0-9_][A-Za-z0-9_.-]{0,190}|\[[A-Za-z0-9:.%]{2,64}\]):[1-9][0-9]{0,4})$/
   );

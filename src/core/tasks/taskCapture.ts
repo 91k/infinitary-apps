@@ -1,4 +1,4 @@
-import type { AttachmentRef } from "@shared/attachments";
+import type { AttachmentRef, SentPictureOwner, SentPictureRead } from "@shared/attachments";
 import {
   type CardAnswer,
   type CardDecisionContext,
@@ -17,6 +17,7 @@ import {
   JUDGEABLE_DELIVERY,
 } from "../orchestrator/answerDelivery";
 import type { MessageFile } from "../overflow";
+import { readSentPicture } from "../sentPictures";
 import {
   type AskAttachedVia,
   type AskImage,
@@ -424,6 +425,11 @@ export class TaskCapture {
   /** One page of the conversation, newest first (docs/composer.md "The conversation"). */
   conversation(request?: ConversationPageRequest): ConversationPage {
     return readConversation(this.writer.db, request);
+  }
+
+  /** One picture the captain sent, by the record that sent it (`inf:pictures:sent`). */
+  sentPicture(owner: SentPictureOwner, number: number): SentPictureRead {
+    return readSentPicture(this.writer.db, owner, number);
   }
 
   /** The Firstmate's reply line beside a message, kept for the next launch. */

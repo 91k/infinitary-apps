@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { attachmentRefSchema } from "./attachments";
 import { SERVED_ORIGINS } from "./servedFrame";
 import { taskEventActorSchema } from "./tasks";
 
@@ -168,6 +169,13 @@ export const steerEventDataSchema = z.object({
    * message its crewmate was sent. A span, never a copy of the words.
    */
   words: z.object({ from: z.number(), to: z.number() }).optional(),
+  /**
+   * The kept copies of the pictures the captain sent with it (docs/composer.md,
+   * "Pictures you sent"): the lane row that also names them is deleted once
+   * delivered, so this is the line's lasting link. Never sent to a view
+   * (`taskDetail`), which reads them through `inf:pictures:sent`.
+   */
+  pictures: z.array(attachmentRefSchema).optional(),
 });
 export type SteerEventData = z.infer<typeof steerEventDataSchema>;
 

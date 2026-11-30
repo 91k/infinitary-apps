@@ -73,6 +73,9 @@ function withoutPlaces(text: unknown, notes: readonly CardNote[]): Record<string
 /** A card button that carries the field's notes, files and pictures (`choice-attachments.md`). */
 const CHOICE_ATTACHMENTS_CHANGE = contractChange(CHOICE_ATTACHMENTS);
 
+/** The pictures a captain's line or choice sent, each read with `inf:pictures:sent` (`sent-pictures.md`). */
+export const SENT_PICTURES = contractChange("sent-pictures");
+
 /** The replies that may hold a past card. */
 const PAST_CARD_CHANNELS = new Set(["inf:cards:show", "inf:cards:past", "inf:cards:show-past"]);
 
@@ -81,8 +84,9 @@ export const PAST_CARD_TASK_KEY = contractChange("past-card-task-key");
 
 /**
  * A past card for its reader, which reads it strictly: one whose hello does not list
- * `choice-attachments` gets it without what its closing choice carried, and one that does not
- * list `past-card-task-key` without its task key, which such a window reads for itself.
+ * `choice-attachments` gets it without what its closing choice carried, one that lists it but not
+ * `sent-pictures` gets what was carried without the pictures' `sent`, and one that does not list
+ * `past-card-task-key` gets it without its task key, which such a window reads for itself.
  */
 export function pastCardFor(
   channel: string,
@@ -90,12 +94,26 @@ export function pastCardFor(
   changes: readonly string[] | null | undefined,
 ): unknown {
   if (!PAST_CARD_CHANNELS.has(channel) || !value || typeof value !== "object") return value;
+  const readsCarried = listsChange(changes, CHOICE_ATTACHMENTS_CHANGE);
   const unread = [
-    ...(listsChange(changes, CHOICE_ATTACHMENTS_CHANGE) ? [] : ["carried"]),
+    ...(readsCarried ? [] : ["carried"]),
     ...(listsChange(changes, PAST_CARD_TASK_KEY) ? [] : ["taskKey"]),
   ];
-  if (!unread.some((field) => field in value)) return value;
-  return Object.fromEntries(Object.entries(value).filter(([field]) => !unread.includes(field)));
+  const record = value as Record<string, unknown>;
+  const carried = record.carried;
+  const dropsSent =
+    readsCarried &&
+    !listsChange(changes, SENT_PICTURES) &&
+    !!carried &&
+    typeof carried === "object" &&
+    "sent" in carried;
+  if (!dropsSent && !unread.some((field) => field in record)) return value;
+  const rest = Object.fromEntries(
+    Object.entries(record).filter(([field]) => !unread.includes(field)),
+  );
+  if (!dropsSent) return rest;
+  const { sent: _sent, ...kept } = carried as Record<string, unknown>;
+  return { ...rest, carried: kept };
 }
 
 /** A crewmate card's declared live reads and views (`card-live-reads.md`). */
@@ -113,6 +131,7 @@ export function threadLinesFor(
     through?: boolean;
     skipped?: boolean;
     places?: boolean;
+    sent?: boolean;
   },
 ): unknown {
   if (Array.isArray(value)) return value.map((entry) => threadLinesFor(entry, reads));
@@ -129,12 +148,13 @@ export function threadLinesFor(
     ...("answers" in record ? { answers: answers(record.answers) } : {}),
     messages: record.messages.map((message) => {
       if (!message || typeof message !== "object") return message;
-      const { contributor, answersMessage, clarification, notes, through, ...line } =
+      const { contributor, answersMessage, clarification, notes, through, sent, ...line } =
         message as Record<string, unknown>;
       return {
         ...line,
         ...("answers" in line ? { answers: answers(line.answers) } : {}),
         ...(reads.through && through ? { through } : {}),
+        ...(reads.sent && sent ? { sent } : {}),
         ...(reads.sharing ? { contributor, answersMessage, clarification } : {}),
         ...(reads.annotations
           ? notes
@@ -219,6 +239,8 @@ export type CardReads = {
   liveReads: boolean;
   /** A card answered by the crewmate that asked (`CARD_ANSWERED_BY_CREWMATE`). */
   answeredByCrewmate: boolean;
+  /** A captain's line's pictures (`SENT_PICTURES`). */
+  sent: boolean;
 };
 
 /**
@@ -271,6 +293,30 @@ export const THREAD_CHANNELS = new Set([
   "inf:cards:reply",
 ]);
 
+function readsEveryLineField(reads: CardReads, sharedCards: boolean): boolean {
+  return (
+    sharedCards && reads.annotations && reads.through && reads.skipped && reads.places && reads.sent
+  );
+}
+
+/** An answer or push on `channel` with each card line as this view reads it. */
+export function threadAnswerFor(
+  channel: string,
+  value: unknown,
+  reads: CardReads,
+  sharedCards: boolean,
+): unknown {
+  if (!THREAD_CHANNELS.has(channel) || readsEveryLineField(reads, sharedCards)) return value;
+  return threadLinesFor(value, {
+    sharing: sharedCards,
+    annotations: reads.annotations,
+    through: reads.through,
+    skipped: reads.skipped,
+    places: reads.places,
+    sent: reads.sent,
+  });
+}
+
 export function cardPushFor(
   entry: JournalEntry,
   spelling: Spelling,
@@ -283,20 +329,11 @@ export function cardPushFor(
   const text = entry.channel.startsWith("inf:cards")
     ? frameWithoutUnreadActions(spelled, actionReads)
     : spelled;
-  if (
-    (!sharedCards || !reads.annotations || !reads.through || !reads.skipped || !reads.places) &&
-    THREAD_CHANNELS.has(entry.channel)
-  ) {
+  if (!readsEveryLineField(reads, sharedCards) && THREAD_CHANNELS.has(entry.channel)) {
     const frame = JSON.parse(text);
     return JSON.stringify({
       ...frame,
-      payload: threadLinesFor(frame.payload, {
-        sharing: sharedCards,
-        annotations: reads.annotations,
-        through: reads.through,
-        skipped: reads.skipped,
-        places: reads.places,
-      }),
+      payload: threadAnswerFor(entry.channel, frame.payload, reads, sharedCards),
     });
   }
   if (readsEveryCardField(reads) || entry.channel !== "inf:cards") return text;

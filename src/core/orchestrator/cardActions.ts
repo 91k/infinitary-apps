@@ -248,10 +248,10 @@ export class CardActions {
           (images ?? []).map((image) => ({ name: image.name || image.mimeType.slice(6) })),
         )}]`
       : replyWithSettings(text, answers);
-    // An accepted reply to a crewmate owns copies of its pictures before the
-    // thread or the lane records it (the Firstmate's own turn keeps its own).
-    const kept =
-      hasImages && !toFirstmate && card.taskId ? keepImages(randomUUID(), images ?? []) : undefined;
+    // An accepted reply owns copies of its pictures before the thread, the
+    // lane or the first mate's message records it: one copy per send, which
+    // the thread line and whatever delivers it both name.
+    const kept = hasImages ? keepImages(randomUUID(), images ?? []) : undefined;
     const asked = this.core.cards.addMessage(
       id,
       "captain",
@@ -260,7 +260,12 @@ export class CardActions {
       answers,
       undefined,
       false,
-      { notes, captainText: typed, ...(feedback ? { owesNoAnswer: true as const } : {}) },
+      {
+        notes,
+        captainText: typed,
+        ...(kept ? { attachments: kept } : {}),
+        ...(feedback ? { owesNoAnswer: true as const } : {}),
+      },
     );
     if (toFirstmate) {
       const delivery: [messageFiles?: MessageFile[], receipt?: string] = notes?.length
@@ -283,6 +288,7 @@ export class CardActions {
           receipt,
           asked.id,
           projectFilter,
+          kept,
         );
       return this.core.cards.thread(id);
     }

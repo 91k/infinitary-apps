@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { sentPicturesSchema } from "./attachments.ts";
 import { type LastRound, type LastTurn, lastTurnReplySchema } from "./lastTurn";
 import { throughSchema } from "./through";
 
@@ -56,6 +57,8 @@ export const conversationRoundSchema = z.discriminatedUnion("kind", [
     takenBack: z.literal(true).optional(),
     /** The words of the message this one replaced, which the captain took back to send it. */
     replaces: z.string().optional(),
+    /** The pictures the message sent, each read with `inf:pictures:sent`. */
+    sent: sentPicturesSchema.optional(),
   }),
   // A press of one of a card's own buttons.
   z.object({
@@ -64,6 +67,8 @@ export const conversationRoundSchema = z.discriminatedUnion("kind", [
     card: conversationCardSchema,
     /** The button's words. */
     label: z.string(),
+    /** The pictures the card's field sent with the choice. */
+    sent: sentPicturesSchema.optional(),
   }),
   // A line the captain typed under a card.
   z.object({
@@ -77,6 +82,8 @@ export const conversationRoundSchema = z.discriminatedUnion("kind", [
      * is also a message (null while none was given); absent on any other line.
      */
     reply: lastTurnReplySchema.nullable().optional(),
+    /** The pictures the line sent. */
+    sent: sentPicturesSchema.optional(),
   }),
 ]);
 export type ConversationRound = z.infer<typeof conversationRoundSchema>;

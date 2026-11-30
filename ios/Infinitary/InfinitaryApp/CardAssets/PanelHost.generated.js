@@ -132980,6 +132980,32 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     object({ kind: literal("shortcut"), name: string().max(120) }),
     object({ kind: literal("unreadable"), name: string().max(120) })
   ]);
+  const sentPictureOwnerSchema = discriminatedUnion("kind", [
+    strictObject({ kind: literal("ask"), id: string().min(1).max(64) }),
+    strictObject({ kind: literal("card-message"), id: number().int().positive() }),
+    strictObject({ kind: literal("choice"), id: number().int().positive() }),
+    strictObject({ kind: literal("steer"), id: number().int().positive() })
+  ]);
+  const sentPictureSchema = object({
+    id: string(),
+    name: string(),
+    mimeType: _enum(IMAGE_TYPES),
+    bytes: number().int().nonnegative()
+  });
+  const sentPicturesSchema = object({
+    owner: sentPictureOwnerSchema,
+    pictures: array(sentPictureSchema).min(1)
+  });
+  discriminatedUnion("state", [
+    object({
+      state: literal("ready"),
+      mimeType: _enum(IMAGE_TYPES),
+      /** The picture's bytes, base64. */
+      data: string()
+    }),
+    object({ state: literal("gone") }),
+    object({ state: literal("changed") })
+  ]);
   const deviceMakeSchema = _enum(["link", "command", "user-command"]);
   const HOST_OPS = [
     "restore-account",
@@ -133894,7 +133920,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
      */
     answers: cardAnswersSchema.optional(),
     /** On a captain's line: sent from his own command, `infinitary-axi`, not the window. */
-    through: throughSchema.optional()
+    through: throughSchema.optional(),
+    /** On a captain's line: the pictures it sent, each read with `inf:pictures:sent`. */
+    sent: sentPicturesSchema.optional()
   });
   strictObject({
     cardId: string(),
@@ -133947,7 +133975,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
      */
     carried: strictObject({
       notes: cardNotesSchema.optional(),
-      pictures: array(string().max(120)).optional()
+      pictures: array(string().max(120)).optional(),
+      /** The same pictures, each read with `inf:pictures:sent`, when the captain made the choice. */
+      sent: sentPicturesSchema.optional()
     }).optional(),
     messages: array(cardMessageSchema)
   });
@@ -138156,7 +138186,9 @@ ${FRAME_KEYBOARD_SCRIPT}
       /** A queued line the task closed before any turn took it: it never reached the crewmate. */
       undelivered: literal(true).optional(),
       /** How the captain sent it: typed here, or replied under a card. */
-      via: _enum(["crewmate-tab", "thread", "other"]).optional()
+      via: _enum(["crewmate-tab", "thread", "other"]).optional(),
+      /** The pictures the captain sent with it, each read with `inf:pictures:sent`. */
+      sent: sentPicturesSchema.optional()
     }),
     /** The plan it reported with a progress note. */
     object({

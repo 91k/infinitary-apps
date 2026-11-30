@@ -638,6 +638,9 @@ export class TaskTurns {
         ...(input.panel ? { panel: input.panel } : {}),
         // The span stands only on the text it was measured on.
         ...(input.words && text === input.text ? { words: input.words } : {}),
+        ...(input.actor === "captain" && input.pictures?.length
+          ? { pictures: input.pictures }
+          : {}),
       };
       return this.writer.addEvent({
         taskId: id,

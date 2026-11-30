@@ -464,6 +464,7 @@ export class CrewSteer {
       ...given,
       ...(words ? { words } : {}),
       ...(captainText !== undefined ? { captainText } : {}),
+      ...(attachments?.length ? { pictures: attachments } : {}),
     };
     const reviewBuilder = this.core.reviewBuilderOf(this.core.options.tasks.get(taskId));
     const hasImages = Boolean(images?.length);
@@ -724,6 +725,7 @@ export class CrewSteer {
         ...(source.panel ? { panel: source.panel } : {}),
         ...(source.words ? { words: source.words } : {}),
         ...(source.captainText !== undefined ? { captainText: source.captainText } : {}),
+        ...(source.pictures?.length ? { pictures: [...source.pictures] } : {}),
       });
     } catch (caught) {
       console.warn("[crew] steer capture failed:", caught);

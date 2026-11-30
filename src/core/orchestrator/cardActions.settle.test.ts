@@ -875,6 +875,7 @@ describe("CrewSupervisor: the card thread", () => {
       undefined,
       expect.any(Number),
       undefined,
+      undefined,
     );
     expect(() => h.supervisor.cardActions.act(card.id, "confirm")).toThrow();
     // Reopening and repeating a refused confirmation must not erase the pending reply.
@@ -947,6 +948,7 @@ describe("CrewSupervisor: the card thread", () => {
       undefined,
       undefined,
       expect.any(Number),
+      undefined,
       undefined,
     );
     expect(() => h.supervisor.cardActions.act(card.id, "confirm")).toThrow();
@@ -1498,6 +1500,7 @@ describe("CrewSupervisor: the card thread", () => {
       undefined,
       expect.any(Number),
       undefined,
+      undefined,
     );
     expect(crewmate.promptCalls.some((call) => call.includes("which build is it?"))).toBe(false);
   });
@@ -1528,6 +1531,7 @@ describe("CrewSupervisor: the card thread", () => {
       undefined,
       thread.messages[0]?.id,
       undefined,
+      undefined,
     );
     const answers = [
       { name: "look", values: ['{"tiltDeg":57}'], changed: true, json: true as const },
@@ -1546,6 +1550,7 @@ describe("CrewSupervisor: the card thread", () => {
       undefined,
       undefined,
       expect.any(Number),
+      undefined,
       undefined,
     );
     expect(

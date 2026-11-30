@@ -1,4 +1,5 @@
 import { basename } from "node:path";
+import { sentPicturesOf } from "@shared/attachments";
 import {
   CREW_CALL_TEXT_MAX,
   CREW_DIFF_LINES_MAX,
@@ -21,6 +22,7 @@ import { planItemStateSchema } from "@shared/taskPlan";
 import { cutText, cutTextEnd } from "@shared/textCut";
 import { runsTaskCommand, taskCommandShown } from "../axi/names";
 import { redactObserveText } from "../observe/redact";
+import { steerPictures } from "../storage/sentPictureRead";
 import {
   CLIENT_INTERRUPT_NOTICE,
   CLIENT_NOTICE,
@@ -387,6 +389,10 @@ function steerLine(
 ): Extract<CrewLine, { kind: "sent" }> {
   const from = senderOf(steer);
   const via = steer.data?.via;
+  const sent =
+    from === "captain"
+      ? sentPicturesOf({ kind: "steer", id: steer.id }, steerPictures(steer))
+      : undefined;
   return {
     kind: "sent",
     id,
@@ -397,6 +403,7 @@ function steerLine(
     ...(from === "captain"
       ? { via: via === "crewmate-tab" ? "crewmate-tab" : via === "thread" ? "thread" : "other" }
       : {}),
+    ...(sent ? { sent } : {}),
   };
 }
 

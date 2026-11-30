@@ -20,7 +20,13 @@ import {
   ANNOTATION_DRAWING_CAPTION,
   ANNOTATION_WORDS,
 } from "../../../tests/fixtures/cardAnnotations";
-import { cardPushFor, legacyCardSnapshot, pastCardFor, threadLinesFor } from "./cardCompatibility";
+import {
+  cardPushFor,
+  legacyCardSnapshot,
+  pastCardFor,
+  SENT_PICTURES,
+  threadLinesFor,
+} from "./cardCompatibility";
 
 /** Intent: the approved desktop annotation must not break strict older desktop readers or leave phone replies blank. */
 function thread() {
@@ -170,6 +176,7 @@ describe("live reads compatibility", () => {
     skipped: true,
     places: true,
     answeredByCrewmate: true,
+    sent: true,
   };
 
   it("leaves a card's reads and views out of a snapshot for a view without the change", () => {
@@ -230,6 +237,7 @@ describe("crewmate answerer compatibility", () => {
     skipped: true,
     places: true,
     liveReads: true,
+    sent: true,
   };
   const olderCardSchema = cardSchema.extend({ answeredBy: z.literal("firstmate").optional() });
 
@@ -344,5 +352,85 @@ describe("a past card's task key", () => {
     for (const channel of ["inf:cards:show", "inf:cards:past", "inf:cards:show-past"]) {
       expect(pastCardFor(channel, past, [CHOICE_ATTACHMENTS])).toEqual(older);
     }
+  });
+});
+
+// INF-7521's approved plan, part 1 (`sent-pictures.md`): a captain's line and
+// a past card's choice carry the pictures they sent, which an older desktop's
+// strict decoder cannot read, so a view that does not list the change gets
+// both without them; one that lists it keeps them.
+describe("sent pictures compatibility", () => {
+  const sent = {
+    owner: { kind: "card-message" as const, id: 1 },
+    pictures: [{ id: "a1", name: "IMG_2041.png", mimeType: "image/png" as const, bytes: 68 }],
+  };
+  const value = thread();
+  const message = value.messages[0];
+  if (!message) throw new Error("missing reply");
+  const withPicture = cardThreadSchema.parse({ ...value, messages: [{ ...message, sent }] });
+  const strictLine = cardMessageSchema.omit({ sent: true });
+  const reads = {
+    updates: true,
+    ended: true,
+    annotations: true,
+    files: true,
+    through: true,
+    skipped: true,
+    places: true,
+    liveReads: true,
+    answeredByCrewmate: true,
+  };
+
+  it("leaves a line's pictures out of a thread answer for a view without the change", () => {
+    const lineReads = {
+      sharing: true,
+      annotations: true,
+      through: true,
+      skipped: true,
+      places: true,
+    };
+    const older = threadLinesFor(withPicture, { ...lineReads, sent: false }) as typeof withPicture;
+    expect(strictLine.parse(older.messages[0])).not.toHaveProperty("sent");
+    expect(older.messages[0]?.text).toBe(message.text);
+    expect(threadLinesFor(withPicture, { ...lineReads, sent: true })).toEqual(withPicture);
+  });
+
+  it("does the same to a pushed thread, the answer to a reply included", () => {
+    for (const channel of ["inf:cards:thread", "inf:cards:reply"]) {
+      const entry = {
+        seq: 1,
+        channel,
+        frame: JSON.stringify({ t: "push", seq: 1, channel, payload: withPicture }),
+      };
+      const pushed = (sent: boolean) =>
+        JSON.parse(cardPushFor(entry, OWN_SPELLING, { ...reads, sent })).payload;
+      expect(strictLine.parse(pushed(false).messages[0])).not.toHaveProperty("sent");
+      expect(pushed(true)).toEqual(withPicture);
+    }
+  });
+
+  it("leaves a past card's carried pictures' record out for a view that lists only choice-attachments", () => {
+    const past = pastCardSchema.parse({
+      id: "annotation-card",
+      author: "crewmate",
+      title: "Which layout",
+      meta: "now",
+      body: "<p>Pick one.</p>",
+      actions: [],
+      ending: { how: "chose", at: 2, actionId: "two", label: "Two columns", by: "captain" },
+      answers: [],
+      carried: {
+        pictures: ["IMG_2041.png"],
+        sent: { ...sent, owner: { kind: "choice", id: 4 } },
+      },
+      messages: [],
+    });
+    const olderPast = pastCardSchema.extend({
+      carried: pastCardSchema.shape.carried.unwrap().omit({ sent: true }).optional(),
+    });
+    const older = pastCardFor("inf:cards:past", past, [CHOICE_ATTACHMENTS]);
+    expect(olderPast.parse(older)).toEqual({ ...past, carried: { pictures: ["IMG_2041.png"] } });
+    expect(pastCardFor("inf:cards:past", past, [CHOICE_ATTACHMENTS, SENT_PICTURES])).toEqual(past);
+    expect(pastCardFor("inf:cards:past", past, [])).not.toHaveProperty("carried");
   });
 });

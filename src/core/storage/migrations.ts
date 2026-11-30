@@ -6,6 +6,7 @@ import {
   addCardContributions,
   addCardFiles,
   addCardLiveReads,
+  addCardMessagePictures,
   clearInterimAnswers,
   migrateCardEffects,
   migrateOneMergeEffect,
@@ -1591,6 +1592,11 @@ export const MIGRATIONS: readonly Migration[] = [
       "CREATE INDEX IF NOT EXISTS captain_asks_correction_of ON captain_asks (correction_of) WHERE correction_of IS NOT NULL",
     );
   },
+  // Pictures you sent: a card line's kept copies, and older first mate
+  // replies linked from their message (`addCardMessagePictures`). `CardStore`
+  // is the only writer; no published view reads it. Dropping the column
+  // reverses it.
+  addCardMessagePictures,
 ];
 
 /**

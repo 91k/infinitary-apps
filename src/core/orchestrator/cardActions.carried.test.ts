@@ -119,10 +119,25 @@ describe("a card button carries what waits in the card's field", () => {
     expect(kept.notes).toEqual([note]);
     expect(kept.files).toContain("panic: the window closed before it drew");
     expect(kept.pictures).toHaveLength(1);
-    // The past card names what went: the note as sent, and the picture by name.
+    // The past card names what went: the note as sent, and the picture by
+    // name and by the choice that sent it, never where its copy lives.
+    const choice = (h.cardStore.observations(h.card.id) as { kind: string; seq: number }[])
+      .filter((event) => event.kind === "action")
+      .at(-1);
     expect(h.supervisor.cards.past(h.card.id)?.carried).toEqual({
       notes: [note],
       pictures: ["screen.png"],
+      sent: {
+        owner: { kind: "choice", id: choice?.seq },
+        pictures: [
+          {
+            id: kept.pictures?.[0]?.id,
+            name: "screen.png",
+            mimeType: "image/png",
+            bytes: Buffer.from(PIXEL, "base64").length,
+          },
+        ],
+      },
     });
   });
 

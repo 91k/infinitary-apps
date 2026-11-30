@@ -620,6 +620,14 @@ Every existing row and every message typed in the main input keeps both null; su
 An older build refuses the profile, because its migration history names a migration it does not know ("Before services start").
 Dropping the two columns and removing the migration's history row undoes it; an older build with the history row removed but the columns kept reads and writes the table as before, since it names its columns and never reads these two.
 
+## Pictures linked to a card line
+
+A migration adds nullable `card_messages.attachments_json`: the kept copies of the pictures a captain's line under a card sent (`docs/composer.md`, "Pictures you sent").
+It fills the column once for each line a message names by `captain_asks.typed_card_id` and `typed_line`, from that message's kept copies; a reply to a crewmate saved before has no record naming its copies and keeps its words line alone.
+A captain's `steered` task event may carry `pictures`, the same copies, in its existing JSON with no migration.
+An older build refuses the profile, because its migration history names a migration it does not know ("Before services start").
+Dropping the column and removing the migration's history row undoes it; an older build with the history row removed but the column kept reads and writes the table as before, since it names its columns, and ignores a steer event's `pictures`.
+
 ## A reader's web pages
 
 A task's delivery facts may carry a `WebReadAsk` among its `writeAsks`, with `kind: "web"`, and a `readerHolds` mark (`docs/agents-reach.md`, "Web pages"); both ride the existing JSON and add no migration.

@@ -1,3 +1,4 @@
+import type { AttachmentRef } from "@shared/attachments";
 import type { CutOff } from "@shared/authFailure";
 import type { KeptValidationInput } from "@shared/liveValidation";
 import type { InterruptEventData, SteerEventData } from "@shared/provenance";
@@ -78,6 +79,8 @@ export type SteerSource = {
   captainWords?: boolean;
   /** Private original input for its task record, never part of public steer data. */
   captainText?: string;
+  /** The kept copies of the pictures it carries, which its timeline event names. */
+  pictures?: readonly AttachmentRef[];
 };
 
 export const SUPERVISOR_STEER: SteerSource = {

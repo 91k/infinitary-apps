@@ -1046,6 +1046,9 @@ export class CardService {
         ...(who === "captain" && facts.captainText !== undefined
           ? { captainText: facts.captainText }
           : {}),
+        ...(who === "captain" && facts.attachments?.length
+          ? { attachments: facts.attachments }
+          : {}),
         ...(revision ? { revision } : {}),
         ...(facts.contributor ? { contributor: facts.contributor } : {}),
         ...(records ? { answersMessage } : {}),

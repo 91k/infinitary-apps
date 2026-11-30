@@ -78,8 +78,8 @@ import {
   legacyCardSnapshot,
   lookFor,
   pastCardFor,
-  THREAD_CHANNELS,
-  threadLinesFor,
+  SENT_PICTURES,
+  threadAnswerFor,
 } from "./cardCompatibility";
 import { type CatchUpWatch, describeCatchUp, watchCatchUp } from "./catchUpLog";
 import type {
@@ -772,6 +772,8 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
         liveReads: hello.system === "ios" || listsChange(hello.changes, CARD_LIVE_READS),
         // An older view reads who answers as a closed set, or draws a plain field beside a masked one.
         answeredByCrewmate: listsChange(hello.changes, CARD_ANSWERED_BY_CREWMATE),
+        // An older desktop reads a thread line strictly; a phone gets the pictures once it lists them.
+        sent: listsChange(hello.changes, SENT_PICTURES),
       };
       client.sharedCards =
         hello.system === "ios" || readsSharedCards(hello.protocolVersion, hello.changes);
@@ -1001,20 +1003,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
           value:
             channel === "inf:cards:list"
               ? legacyCardSnapshot(value, client.cardReads)
-              : THREAD_CHANNELS.has(channel) &&
-                  (!client.sharedCards ||
-                    !client.cardReads.annotations ||
-                    !client.cardReads.through ||
-                    !client.cardReads.skipped ||
-                    !client.cardReads.places)
-                ? threadLinesFor(value, {
-                    sharing: client.sharedCards,
-                    annotations: client.cardReads.annotations,
-                    through: client.cardReads.through,
-                    skipped: client.cardReads.skipped,
-                    places: client.cardReads.places,
-                  })
-                : value,
+              : threadAnswerFor(channel, value, client.cardReads, client.sharedCards),
         });
       } catch (error) {
         reply({ ok: false, error: error instanceof Error ? error.message : String(error) });
@@ -1060,6 +1049,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
           places: false,
           liveReads: false,
           answeredByCrewmate: false,
+          sent: false,
         },
         sharedCards: false,
         actionReads: {

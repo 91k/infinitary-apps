@@ -860,6 +860,7 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
       undefined,
       expect.any(Number),
       undefined,
+      undefined,
     );
     expect(crewmate.promptCalls.some((call) => call.includes(question))).toBe(false);
     expect(

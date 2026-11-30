@@ -1,3 +1,4 @@
+import { type AttachmentRef, attachmentRefSchema, sentPicturesOf } from "@shared/attachments";
 import { replyWithSettings } from "@shared/cardAnswerLines";
 import { cardNotesSchema } from "@shared/cardNotes";
 import {
@@ -9,6 +10,7 @@ import {
   cardRevisionSchema,
 } from "@shared/cards";
 import { THROUGH_THE_COMMAND } from "@shared/through";
+import { z } from "zod";
 
 /**
  * A thread row with the payload of the `message_ref` observation written
@@ -28,10 +30,11 @@ export type MessageRow = {
   answers_message: number | null;
   clarification: number | null;
   through: string | null;
+  attachments_json: string | null;
 };
 
 export const MESSAGE_COLUMNS = `m.notes_json, m.id, m.card_id, m.who, m.text, m.at, m.revision_json,
-  m.contributor_json, m.answers_message, m.clarification, m.through,
+  m.contributor_json, m.answers_message, m.clarification, m.through, m.attachments_json,
   (SELECT o.payload_json FROM card_observations o
     WHERE o.card_id = m.card_id AND o.kind = 'message_ref' AND o.message_id = m.id
     ORDER BY o.seq LIMIT 1) AS ref_json`;
@@ -72,6 +75,10 @@ export function messageOf(row: MessageRow): CardMessage {
       /* An unreadable note never removes the rest of the thread. */
     }
   }
+  if (row.who === "captain" && row.attachments_json) {
+    const sent = sentPicturesOf({ kind: "card-message", id: row.id }, attachmentsOf(row));
+    if (sent) message.sent = sent;
+  }
   if (row.who !== "captain" || row.ref_json === null) return message;
   let ref: unknown;
   try {
@@ -101,4 +108,15 @@ function wordsWithoutSettings(text: string, answers: readonly CardAnswer[]): str
   if (!pictures || pictures.includes("\n") || !pictures.endsWith("]")) return undefined;
   const words = text.slice(0, at);
   return words ? `${words}\n${pictures}` : pictures;
+}
+
+/** The kept copies a captain's line names (`card_messages.attachments_json`); none when unreadable. */
+export function attachmentsOf(row: Pick<MessageRow, "attachments_json">): AttachmentRef[] {
+  if (!row.attachments_json) return [];
+  try {
+    const parsed = z.array(attachmentRefSchema).safeParse(JSON.parse(row.attachments_json));
+    return parsed.success ? parsed.data : [];
+  } catch {
+    return [];
+  }
 }

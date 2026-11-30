@@ -345,6 +345,7 @@ The Claude Agent SDK accepts the same bytes as user-message image blocks (`{ typ
 An accepted reply to a crewmate owns copies of its pictures (`src/core/attachments.ts`) and its inbox row names them, so a queued or retried steer, a resumed task and a restart all still carry the bytes (`docs/inbox.md`, "Pictures ride the row by reference"); a copy that is missing blocks the delivery visibly instead of sending words alone.
 Only a row an older build wrote says its pictures were dropped (`ATTACHMENTS_DROPPED_NOTE`).
 The thread line names what rode along (`[attached 1 picture: name]`).
+Its line names the same kept copies, which a view reads back by that line (`docs/composer.md`, "Pictures you sent").
 
 `inf:cards:reply` takes the same union converse does (words, or `{ text?, images? }`).
 An image-only reply is stored as `"sent a picture"`.

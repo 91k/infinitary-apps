@@ -594,6 +594,8 @@ describe("ipc contract", () => {
       "inf:models:slots:reset",
       "inf:models:slots:set",
       "inf:models:speed:set",
+      // INF-7521's approved plan: a paired window reads back a picture the captain sent.
+      "inf:pictures:sent",
       // INF-6295: a phone draws the app's own panels the computer shows.
       "inf:plugins:app-panel-files",
       "inf:plugins:app-panels",

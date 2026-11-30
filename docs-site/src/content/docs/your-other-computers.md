@@ -104,6 +104,7 @@ Each copy adds one line to the task's Activity, naming the file and the computer
 In the menu of a computer that runs work, the three dots on its row, **Move your first mate here** moves your first mate there.
 A list first shows anything that stands in the way.
 Your [Secrets](/secrets/#when-your-first-mate-moves) go along once you confirm on the computer it leaves, and you sign in again there to your subscriptions.
+When the list says a computer lacks the disk space the move needs, **Look for space to free** under that line asks your first mate to look there; its card lists what can go, and nothing is deleted unless you pick it.
 
 ## Keep a copy on another computer
 

@@ -46,6 +46,9 @@ export const HOME_MOVE_WORDS = {
     m.devicesMoveSpaceHere({ computer: name, ...spaceFigures(free, needs) }),
   /** The destination stopped answering while each started task was read against it. */
   stoppedAnswering: (name: string) => m.devicesMoveStoppedAnswering({ computer: name }),
+  lookStarted: (name: string) => m.devicesMoveLookStarted({ computer: name }),
+  lookRoom: (name: string) => m.devicesMoveLookRoom({ computer: name }),
+  lookOff: () => m.devicesMoveLookOff(),
   /** `refusal` is the task's own reason it cannot move, which names it. */
   taskStays: (refusal: string) =>
     `${refusal} Let it finish or stop it before moving your first mate.`,

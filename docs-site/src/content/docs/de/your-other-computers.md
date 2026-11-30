@@ -1,5 +1,5 @@
 ---
-source: ce1f0a9f23bdc014
+source: 85c9da7d6fd0e608
 title: Deine anderen Computer
 description: Füge deine anderen Computer hinzu, damit du deinen ersten Offizier von jedem aus steuern kannst, sie die Arbeit deiner Projekte ausführen lassen kannst und eine Kopie behältst, die übernehmen kann.
 ---
@@ -105,6 +105,7 @@ Jede Kopie fügt der Aktivität der Aufgabe eine Zeile hinzu, die die Datei und 
 Im Menü eines Computers, der Arbeit ausführt, den drei Punkten in seiner Zeile, zieht **Deinen ersten Offizier hierher umziehen** deinen ersten Offizier dorthin um.
 Eine Liste zeigt zuerst, was im Weg steht.
 Deine [Geheimnisse](/de/secrets/#when-your-first-mate-moves) kommen mit, sobald du auf dem Computer bestätigst, den er verlässt, und du meldest dich dort erneut bei deinen Abos an.
+Fehlt einem Computer der Speicherplatz, den der Umzug braucht, bittet **Platz zum Freigeben suchen** unter dieser Zeile deinen ersten Offizier, dort nachzusehen; seine Karte listet, was weg kann, und nichts wird gelöscht, solange du es nicht auswählst.
 
 ## Eine Kopie auf einem anderen Computer behalten {#keep-a-copy-on-another-computer}
 

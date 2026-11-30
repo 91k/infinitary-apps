@@ -428,6 +428,7 @@
   "settingsDevicesMoveHere": "Move your first mate here",
   "settingsDevicesMoveHereNamed": "Move your first mate to {device}",
   "settingsDevicesMoveKeepWaiting": "Keep waiting",
+  "settingsDevicesMoveLookForSpace": "Look for space to free",
   "settingsDevicesMoveMovedSecretsStayed": "Your first mate now runs on {device}. Your Secrets could not be sealed for {device}, so they stayed on this computer.",
   "settingsDevicesMoveMovedSecretsWent": "Your first mate now runs on {device}, and your Secrets went along, sealed so only {device} can open them.",
   "settingsDevicesMoveNotNow": "Not now",

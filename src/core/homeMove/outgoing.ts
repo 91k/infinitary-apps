@@ -65,6 +65,22 @@ export type LocalTask = {
  */
 const SIZE_REUSE_MS = 60_000;
 
+/**
+ * The captain's Look for space to free under a space line, as the first mate
+ * hears it (docs/devices.md, "The Ready list"): the computer short of space,
+ * null for the one the first mate lives on, and that disk's figures in bytes.
+ */
+export type MoveSpaceLook = {
+  computerId: string | null;
+  label: string;
+  line: MoveSpaceLine;
+  freeBytes: number;
+  needBytes: number;
+};
+
+/** The Ready list's lines that can lack disk space: the destination's, and this computer's own. */
+export type MoveSpaceLine = "space" | "space-here";
+
 /** What the destination answers once the first mate is in place there. */
 type Arrived = { addresses: string[] };
 
@@ -189,6 +205,10 @@ export type OutgoingHost = {
   emit: (progress: HomeMoveProgress) => void;
   /** Reads a disk's free space; `statfsFree` unless a test stands in a disk of known room. */
   free?: FreeBytes;
+  /** Whether an enabled runbook offers a disk look (`CLEANUP_LOOK_OFFER`). */
+  cleanupOffered?: () => boolean;
+  /** Tells the first mate the captain asked for a look on a computer short of space. */
+  askLook?: (look: MoveSpaceLook) => void;
   /** Where to stage a database's consistent copy before it crosses. */
   stagingDir: string;
   /** How long the record's walk works before it gives the turn back; `WALK_SLICE_MS` unless a test stands in a shorter one. */
@@ -314,8 +334,17 @@ export class OutgoingHomeMove {
       gaps.push({ id: "addresses", level: "blocks", text: words.noAddresses(name) });
     const size = await this.moveSize();
     const short = spaceShort(size, facts);
+    const offer = (freeBytes: number, needBytes: number) =>
+      this.host.cleanupOffered?.()
+        ? { offer: "cleanup-look" as const, space: { freeBytes, needBytes } }
+        : {};
     if (short)
-      gaps.push({ id: "space", level: "blocks", text: words.space(name, short.free, short.needs) });
+      gaps.push({
+        id: "space",
+        level: "blocks",
+        text: words.space(name, short.free, short.needs),
+        ...offer(short.free, short.needs),
+      });
     // This computer stages each project's bundle and each database's copy before they cross.
     const free = freeAt(this.host.stagingDir, this.host.free);
     const needsHere = size.projects + size.database;
@@ -324,6 +353,7 @@ export class OutgoingHomeMove {
         id: "space-here",
         level: "blocks",
         text: words.spaceHere(await this.host.ownName(), free, needsHere),
+        ...offer(free, needsHere),
       });
     const tasks = await this.host.localTasks(deviceId);
     // A computer that stopped answering is its own line, once, never a reason a task cannot move.
@@ -404,6 +434,37 @@ export class OutgoingHomeMove {
     if (this.host.dictationOn())
       gaps.push({ id: "dictation", level: "notes", text: words.dictation(name) });
     return { deviceId, name, gaps, secrets, ...(stay ? { stay } : {}) };
+  }
+
+  /**
+   * The captain's Look for space to free under `line` of the Ready list for
+   * `deviceId`: read again, so a press after space was freed tells nothing,
+   * and told to the first mate only while the line still offers the look.
+   */
+  async lookForSpace(
+    deviceId: string,
+    line: MoveSpaceLine,
+  ): Promise<{ ok: boolean; text: string }> {
+    const words = HOME_MOVE_WORDS;
+    const ready = await this.ready(deviceId);
+    const label = line === "space" ? ready.name : await this.host.ownName();
+    const gap = ready.gaps.find((each) => each.id === line);
+    if (!gap) {
+      // A list that could not read the computer says nothing of its room.
+      const unread = ready.gaps.find(
+        (each) => each.id === "out-of-reach" || each.id === "not-work",
+      );
+      return unread ? { ok: false, text: unread.text } : { ok: true, text: words.lookRoom(label) };
+    }
+    if (!gap.offer || !gap.space || !this.host.askLook) return { ok: false, text: words.lookOff() };
+    this.host.askLook({
+      computerId: line === "space" ? deviceId : null,
+      label,
+      line,
+      freeBytes: gap.space.freeBytes,
+      needBytes: gap.space.needBytes,
+    });
+    return { ok: true, text: words.lookStarted(label) };
   }
 
   /**

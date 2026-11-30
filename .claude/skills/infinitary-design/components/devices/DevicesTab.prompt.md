@@ -257,6 +257,10 @@ It opens an aside under the row, the Ready list: the question "Move your first m
 This computer then controls it and keeps running work, and your other devices follow on their own.").
 While that computer is checked the aside says "Checking Mac mini…".
 Then one line per gap, a plain list at `--text-sm`: a gap that keeps the move from starting in `--warn`, a note about what differs after it in `--fg-2`; with none, "Nothing stands in the way.".
+A line saying a computer lacks the disk space the move needs carries, while the Computer cleanup runbook is on, a small secondary "Look for space to free" under its words, a Tab stop pressed with Enter or Space.
+Its press asks the first mate for a read-only look on that computer; a `role="status"` line under it then reads "Your first mate is starting a look on Mac mini.
+Its card will list what can go.", and the button stays a Tab stop but off (`aria-disabled`) for the rest of that list.
+When space was freed meanwhile the line reads "Mac mini has room for the move now." instead; a press that could not be told says why in `--warn`, and the button stays on.
 The actions are a primary "Move now", disabled while any gap blocks, and a ghost "Not now", focused so Enter never moves.
 Where the Secrets go along, their note says so before the click ("Your Secrets go along, sealed with Mac mini's own lock, once you confirm on this computer at Move now."), and Move now asks this computer's own Touch ID, password or polkit prompt once, naming Mac mini, before anything crosses; nothing is asked on Mac mini.
 Where they cannot, the note says why they stay (an older Infinitary there, no keychain there, Secrets not open here, or no way to confirm you here).
@@ -293,6 +297,7 @@ Update it there."
 The actions are a ghost "Stop keeping a copy", which deletes the copy there once it is in reach, and a ghost "Close", focused so Enter never stops it.
 Taking over is not offered here; this list only says how ready each computer is.
 A secrets gap that waits on the captain carries a small secondary "Keep Secrets there" beside its line: the click asks that computer to confirm the person on it, the line then reads "Confirm on Mac mini itself, as it asks you there, to keep your Secrets on it.", and once they confirmed it moves to the lines that only note.
+A line short of disk space carries the same "Look for space to free" as the Ready list's.
 A sign-ins gap carries one small secondary "Sign in to Claude there" per missing provider or project host, which opens Subscriptions or Integrations with that computer's sign-in already started.
 
 **Taking over** (INF-4207 piece 8).

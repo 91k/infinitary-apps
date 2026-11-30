@@ -1047,6 +1047,9 @@
 "devicesJoinStaysBeside" = "A first mate started outside this window runs here. Stop it first to join another computer from this window.";
 "devicesJoinTryAgain" = "Try again";
 "devicesJoinYourAccount" = "Your account";
+"devicesMoveLookOff" = "Your first mate cannot look for space while the Computer cleanup runbook is off. Turn it on in Settings, Runbooks, first.";
+"devicesMoveLookRoom" = "%1$@ has room for the move now.";
+"devicesMoveLookStarted" = "Your first mate is starting a look on %1$@. Its card will list what can go.";
 "devicesMoveSpace" = "%1$@ has %2$@ free and the move needs about %3$@. Free about %4$@ there first.";
 "devicesMoveSpaceHere" = "%1$@ has %2$@ free and needs about %3$@ to prepare the move. Free about %4$@ on %1$@ first.";
 "devicesMoveStoppedAnswering" = "%1$@ stopped answering while Infinitary checked it. Try again in a moment.";
@@ -3272,6 +3275,7 @@
 "settingsDevicesMoveHere" = "Move your first mate here";
 "settingsDevicesMoveHereNamed" = "Move your first mate to %1$@";
 "settingsDevicesMoveKeepWaiting" = "Keep waiting";
+"settingsDevicesMoveLookForSpace" = "Look for space to free";
 "settingsDevicesMoveMovedSecretsStayed" = "Your first mate now runs on %1$@. Your Secrets could not be sealed for %1$@, so they stayed on this computer.";
 "settingsDevicesMoveMovedSecretsWent" = "Your first mate now runs on %1$@, and your Secrets went along, sealed so only %1$@ can open them.";
 "settingsDevicesMoveNotNow" = "Not now";

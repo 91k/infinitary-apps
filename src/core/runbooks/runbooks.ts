@@ -471,6 +471,8 @@ function offersUnder(entries: Entry[], states: Record<string, boolean>): Set<Run
 
 const OFFER_NAMES: Record<RunbookOffer, string> = {
   "batched-pull-requests": "batched pull requests",
+  // i18n-exempt: no project chooses a disk look, so `offerInUse` never names it
+  "cleanup-look": "a look for disk space to free",
 };
 
 /** Why a runbook stays on: the projects named still use what it offers. */

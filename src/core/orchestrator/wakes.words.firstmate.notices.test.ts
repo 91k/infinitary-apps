@@ -2,9 +2,10 @@
  * The words of the first mate's wakes that `noticeWakes.ts` words, byte for
  * byte (INF-2625's plan, the wakes row; `tests/helpers/wakeWords.ts` says
  * why): the app's own notices: memory pressure, a blocked line, a recorded
- * freeze, a panel to update, the team queue's leftover files, a schedule
- * firing, the welcome, a model seat that moved or was not asked, and the
- * directions saved before heard marks, to confirm once.
+ * freeze, a panel to update, a look for disk space a move lacks, the team
+ * queue's leftover files, a schedule firing, the welcome, a model seat that
+ * moved or was not asked, and the directions saved before heard marks, to
+ * confirm once.
  */
 import {
   type FirstmateNoticeWakeKind,
@@ -302,6 +303,39 @@ const CASES: WordsCases<FirstmateNoticeWakeKind> = {
       },
       words:
         '[fm-op] the captain pressed Update panel on their panel "Weather" (id weather). The app refuses its server.ts before it runs, because it is written for panel API 1 and this version serves panel API 3, so its background work is paused; the panel still draws and its saved data is unchanged. Start one task in the personal workspace now, with no card first: its goal is to update that panel\'s code to the panel API this app serves, keeping what the panel does and its saved data, and its brief names the panel id and the personal-panel skill\'s "Updating a panel written for an earlier panel API". If a task is already updating this panel, start nothing. The dot by the panel\'s name clears by itself once its code is updated.',
+    },
+  ],
+  // The captain's Look for space to free on the move's sheet (INF-7293's plan, change 2: "a press becomes a typed notice"; the captain: "when disk space is not enough, i think we should offer to start a crewmate to look into cleanup opportunities").
+  "move-space-asked": [
+    {
+      name: "the computer the move goes to, 57 GB free of the 117 GB the move needs",
+      wake: {
+        facts: {
+          kind: "move-space-asked",
+          computerId: "d-mini",
+          label: "Mac mini",
+          line: "space",
+          freeBytes: 57 * 1024 ** 3,
+          needBytes: 117 * 1024 ** 3,
+        },
+      },
+      words:
+        "[fm-op] the captain pressed Look for space to free on the sheet that moves the first mate, under its line for Mac mini (computer id d-mini): it has 57.0 GB free and needs about 117.0 GB to receive the move, so it is short about 60.0 GB. The press is the captain's yes to one read-only look for disk space to free on that computer, on their plan's allowance; it permits deleting nothing. Follow Computer cleanup's procedure for this press.",
+    },
+    {
+      name: "the computer the first mate lives on, 512 MB free of the 3 GB that prepares the move",
+      wake: {
+        facts: {
+          kind: "move-space-asked",
+          computerId: null,
+          label: "MacBook Pro",
+          line: "space-here",
+          freeBytes: 512 * 1024 ** 2,
+          needBytes: 3 * 1024 ** 3,
+        },
+      },
+      words:
+        "[fm-op] the captain pressed Look for space to free on the sheet that moves the first mate, under its line for MacBook Pro (the computer you live on): it has 512 MB free and needs about 3.0 GB to prepare the move, so it is short about 2.5 GB. The press is the captain's yes to one read-only look for disk space to free on that computer, on their plan's allowance; it permits deleting nothing. Follow Computer cleanup's procedure for this press.",
     },
   ],
   // A read of the captain's panel failing for an hour (INF-6767's plan: "a card only when there is something to decide").

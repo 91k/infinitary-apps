@@ -456,6 +456,7 @@
   "settingsDevicesMoveHere": "نقل نائب القبطان إلى هنا",
   "settingsDevicesMoveHereNamed": "نقل نائب القبطان إلى {device}",
   "settingsDevicesMoveKeepWaiting": "واصل الانتظار",
+  "settingsDevicesMoveLookForSpace": "ابحث عن مساحة لتوفيرها",
   "settingsDevicesMoveMovedSecretsStayed": "يعمل نائب القبطان الآن على {device}. تعذّر ختم أسرارك من أجل {device}، لذا بقيت على هذا الحاسوب.",
   "settingsDevicesMoveMovedSecretsWent": "يعمل نائب القبطان الآن على {device}، وانتقلت أسرارك معه مختومة بحيث لا يفتحها إلا {device}.",
   "settingsDevicesMoveNotNow": "ليس الآن",

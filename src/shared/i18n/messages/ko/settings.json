@@ -421,6 +421,7 @@
   "settingsDevicesMoveHere": "일등항해사를 여기로 옮기기",
   "settingsDevicesMoveHereNamed": "일등항해사를 {device}(으)로 옮기기",
   "settingsDevicesMoveKeepWaiting": "계속 기다리기",
+  "settingsDevicesMoveLookForSpace": "확보할 공간 찾기",
   "settingsDevicesMoveMovedSecretsStayed": "일등항해사가 이제 {device}에서 실행돼요. 비밀 정보를 {device}용으로 봉인하지 못해서 이 컴퓨터에 남았어요.",
   "settingsDevicesMoveMovedSecretsWent": "일등항해사가 이제 {device}에서 실행돼요. 비밀 정보도 {device}만 열 수 있게 봉인되어 함께 옮겨졌어요.",
   "settingsDevicesMoveNotNow": "나중에",

@@ -38,6 +38,7 @@ export type FirstmateWakeKind =
   | "line-blocked"
   | "freeze-recorded"
   | "panel-update-asked"
+  | "move-space-asked"
   | "panel-reads-failing"
   | "panel-reads-asked"
   | "team-queue-left"

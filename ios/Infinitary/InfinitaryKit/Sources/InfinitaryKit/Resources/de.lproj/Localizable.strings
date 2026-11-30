@@ -1047,6 +1047,9 @@
 "devicesJoinStaysBeside" = "Hier läuft ein erster Offizier, der außerhalb dieses Fensters gestartet wurde. Beende ihn zuerst, um von diesem Fenster aus einem anderen Computer beizutreten.";
 "devicesJoinTryAgain" = "Erneut versuchen";
 "devicesJoinYourAccount" = "Dein Konto";
+"devicesMoveLookOff" = "Dein erster Offizier kann nicht nach Platz suchen, solange der Leitfaden Computer cleanup aus ist. Schalte ihn zuerst unter Einstellungen, Leitfäden ein.";
+"devicesMoveLookRoom" = "%1$@ hat jetzt Platz für den Umzug.";
+"devicesMoveLookStarted" = "Dein erster Offizier beginnt eine Durchsicht auf %1$@. Seine Karte listet, was weg kann.";
 "devicesMoveSpace" = "%1$@ hat %2$@ frei, und der Umzug braucht etwa %3$@. Gib dort zuerst etwa %4$@ frei.";
 "devicesMoveSpaceHere" = "%1$@ hat %2$@ frei und braucht etwa %3$@, um den Umzug vorzubereiten. Gib auf %1$@ zuerst etwa %4$@ frei.";
 "devicesMoveStoppedAnswering" = "%1$@ hat nicht mehr geantwortet, während Infinitary ihn geprüft hat. Versuch es gleich noch einmal.";
@@ -3272,6 +3275,7 @@
 "settingsDevicesMoveHere" = "Deinen ersten Offizier hierher umziehen";
 "settingsDevicesMoveHereNamed" = "Deinen ersten Offizier auf %1$@ umziehen";
 "settingsDevicesMoveKeepWaiting" = "Weiter warten";
+"settingsDevicesMoveLookForSpace" = "Platz zum Freigeben suchen";
 "settingsDevicesMoveMovedSecretsStayed" = "Dein erster Offizier läuft jetzt auf %1$@. Deine Geheimnisse ließen sich nicht für %1$@ versiegeln und sind auf diesem Computer geblieben.";
 "settingsDevicesMoveMovedSecretsWent" = "Dein erster Offizier läuft jetzt auf %1$@, und deine Geheimnisse sind mitgezogen, so versiegelt, dass nur %1$@ sie öffnen kann.";
 "settingsDevicesMoveNotNow" = "Nicht jetzt";

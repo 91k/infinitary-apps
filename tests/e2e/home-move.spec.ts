@@ -7,6 +7,7 @@ import { JoinedHome } from "../../src/core/devices/joinedHome";
 import { joinHome } from "../../src/core/helper/join";
 import { SESSION_AGENT_FILE } from "../../src/core/helper/runAgent";
 import { HOME_MOVE_WORDS } from "../../src/core/homeMove/words";
+import { MOVE_SPACE_ASKED_OPENING } from "../../src/core/orchestrator/noticeWakes";
 import type { FreshAuthentication } from "../../src/core/secrets/approvals";
 import { readSealedSecrets, readStandbyLocks } from "../../src/core/standby/sealedSecrets";
 import {
@@ -297,6 +298,110 @@ async function moveNow(page: Page, deviceId: string) {
 
 const windowEnded = (opened: LaunchedApp) =>
   new Promise<void>((resolve) => opened.app.process().once("exit", () => resolve()));
+
+/**
+ * Look for space to free (the captain: "when disk space is not enough, i
+ * think we should offer to start a crewmate to look into cleanup
+ * opportunities"; INF-7293's plan, change 2; docs/devices.md, "The Ready
+ * list"). The home is the built app with the mock model provider; the
+ * computer that runs work is the work mode in this process, whose disk
+ * reads 5 GB free, short of what the move writes. The captain opens the
+ * Ready list, reaches Look for space to free under the space line by keys
+ * and presses it; the first mate hears the press, and with Computer cleanup
+ * off the line offers nothing.
+ *
+ * Promised result: the press says the first mate is starting a look there,
+ * turns the button off, and the first mate's next request carries the
+ * move-space notice with that computer's figures.
+ * Data: a scratch home and a joined work mode with a stood-in disk.
+ * Completion signal: the mock provider receives the notice.
+ * Platform prerequisites: none; it runs on Linux and the Mac.
+ * Shared resources: none beyond the work mode's contact with the home.
+ */
+test("a computer short of space for the move offers Look for space to free, which tells the first mate once, only while Computer cleanup is on", async () => {
+  test.setTimeout(240_000);
+  const pro = await launchApp({
+    userDataDir: scratchDir("infinitary-home-move-look-"),
+    env: MACBOOK,
+    withMockProvider: true,
+  });
+  apps.push(pro);
+  const miniRoot = scratchDir("infinitary-home-move-look-mini-");
+  const dataDir = join(miniRoot, "work");
+  const invite = await pro.page.evaluate(() => window.infinitary.devices.invite({ kind: "work" }));
+  const joined = await joinHome({
+    text: invite.link,
+    dataDir,
+    io: { say: () => {}, ask: async () => "yes" },
+    device: { name: "Mac mini", user: BUILDER },
+    timeoutMs: 5_000,
+  });
+  if (!joined.ok) throw new Error(joined.reason);
+  const started = startHelper({
+    dataDir,
+    say: () => {},
+    retryMs: [50],
+    log: () => {},
+    appVersion: appVersion(),
+    homeFolder: join(miniRoot, "home"),
+    // 5 GB free: less than the 20 GB the move keeps free alone, so the line stands whatever the record weighs.
+    homeMoveFree: () => 5 * 1024 ** 3,
+    startHome: async () => false,
+  });
+  if (!started.ok) throw new Error(started.reason);
+  runs.push(started.run);
+  await expect
+    .poll(() => started.run.state().contact, { timeout: FIRST_CONTACT_TIMEOUT_MS })
+    .toBe("in-reach");
+  const deviceId = joined.grant.deviceId;
+  const ready = pro.page.locator(`[data-home-move="${deviceId}"]`);
+  const space = ready.locator('[data-gap="space"]');
+  const look = space.getByRole("button", { name: m.settingsDevicesMoveLookForSpace() });
+  const openReady = async () => {
+    await selectDevice(pro.page, deviceId);
+    await pressKey(await rowAction(pro.page, deviceId, "home-move"), "Enter");
+    await expect(space).toHaveAttribute("data-level", "blocks", { timeout: 30_000 });
+  };
+
+  await test.step("the space line offers Look for space to free, a Tab stop before Not now", async () => {
+    await openDevices(pro.page);
+    await openReady();
+    await expect(look).toBeVisible();
+    // Not now holds focus; Move now is off while the line blocks, so one Shift+Tab reaches the look.
+    const notNow = ready.getByRole("button", { name: m.settingsDevicesMoveNotNow() });
+    await pressKey(notNow, "Shift+Tab");
+    await expect(look).toBeFocused();
+  });
+
+  await test.step("the press says the first mate is starting a look, turns the button off, and the first mate hears the figures", async () => {
+    await pressKey(look, "Enter");
+    await expect(space.getByRole("status")).toHaveText(
+      m.devicesMoveLookStarted({ computer: "Mac mini" }),
+    );
+    await expect(look).toHaveAttribute("aria-disabled", "true");
+    const told = () =>
+      (pro.mockProvider?.requestBodies() ?? []).some(
+        (body) =>
+          body.includes(MOVE_SPACE_ASKED_OPENING) &&
+          body.includes(`Mac mini (computer id ${deviceId}): it has 5.0 GB free`),
+      );
+    await expect.poll(told, { timeout: 30_000 }).toBe(true);
+    await regionShot(ready, test.info().outputPath("home-move-look-pressed.png"));
+    if (test.info().repeatEachIndex === 0 && process.env.INFINITARY_TASK_EVIDENCE_DIR) {
+      await pro.page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+      await heroShot(pro.app, pro.page, { region: ready, name: "move-look-for-space" });
+    }
+    await pressKey(ready.getByRole("button", { name: m.settingsDevicesMoveNotNow() }), "Enter");
+    await expect(ready).toHaveCount(0);
+  });
+
+  await test.step("with Computer cleanup off, the same line offers nothing", async () => {
+    await pro.page.evaluate(() => window.infinitary.settings.setRunbook("computer-cleanup", false));
+    await openReady();
+    await expect(look).toHaveCount(0);
+    await regionShot(ready, test.info().outputPath("home-move-look-off.png"));
+  });
+});
 
 /**
  * The captain's "let me move my home from macbook to mac mini", where the

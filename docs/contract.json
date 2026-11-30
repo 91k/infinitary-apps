@@ -9809,6 +9809,29 @@
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 600
+                },
+                "offer": {
+                  "type": "string",
+                  "const": "cleanup-look"
+                },
+                "space": {
+                  "type": "object",
+                  "properties": {
+                    "freeBytes": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "needBytes": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "freeBytes",
+                    "needBytes"
+                  ]
                 }
               },
               "required": [
@@ -9893,6 +9916,47 @@
         "type": "array",
         "items": false,
         "maxItems": 0
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          }
+        },
+        "required": [
+          "ok",
+          "text"
+        ]
+      }
+    },
+    "inf:home-move:look-for-space": {
+      "effect": "change",
+      "reach": "views",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          {
+            "type": "string",
+            "enum": [
+              "space",
+              "space-here"
+            ]
+          }
+        ],
+        "items": false,
+        "minItems": 2,
+        "maxItems": 2
       },
       "response": {
         "type": "object",
@@ -10181,6 +10245,29 @@
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 600
+                },
+                "offer": {
+                  "type": "string",
+                  "const": "cleanup-look"
+                },
+                "space": {
+                  "type": "object",
+                  "properties": {
+                    "freeBytes": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "needBytes": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "freeBytes",
+                    "needBytes"
+                  ]
                 }
               },
               "required": [

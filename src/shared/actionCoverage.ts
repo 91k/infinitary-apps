@@ -224,6 +224,10 @@ export const ACTION_EXCEPTIONS: Partial<Record<CoreInvokeChannel, ActionExceptio
     "credential",
     `Asks a ${COMPUTER.one} that keeps a copy to keep the Secrets sealed with its own lock, on the captain's click in Settings; nothing is kept until the captain confirms there`,
   ],
+  "inf:home-move:look-for-space": [
+    "consent",
+    `The captain's Look for space to free under the move's space line, their yes to a read-only look on that ${COMPUTER.one} on their plan's allowance; it tells the first mate, and a model cannot grant it`,
+  ],
   "inf:home-move:start-here": [
     "destructive",
     "Starts the first mate here again on the captain's confirmed click, after the computer it moved to stayed out of reach",

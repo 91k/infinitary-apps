@@ -1047,6 +1047,9 @@
 "devicesJoinStaysBeside" = "这里运行着一个在此窗口之外启动的大副。要从此窗口加入另一台电脑，请先停止它。";
 "devicesJoinTryAgain" = "重试";
 "devicesJoinYourAccount" = "你的账户";
+"devicesMoveLookOff" = "Computer cleanup 操作手册关闭时，你的大副无法查找可腾出的空间。请先在 设置、操作手册 中打开它。";
+"devicesMoveLookRoom" = "%1$@ 现在有足够空间进行移动。";
+"devicesMoveLookStarted" = "你的大副正在 %1$@ 上开始查看。它的卡片会列出可以删除的内容。";
 "devicesMoveSpace" = "%1$@ 有 %2$@ 可用空间，而这次移动大约需要 %3$@。请先在那里腾出约 %4$@。";
 "devicesMoveSpaceHere" = "%1$@ 有 %2$@ 可用空间，准备这次移动大约需要 %3$@。请先在 %1$@ 上腾出约 %4$@。";
 "devicesMoveStoppedAnswering" = "Infinitary 检查 %1$@ 时，它停止了响应。请稍后重试。";
@@ -3272,6 +3275,7 @@
 "settingsDevicesMoveHere" = "把你的大副搬到这里";
 "settingsDevicesMoveHereNamed" = "把你的大副搬到 %1$@";
 "settingsDevicesMoveKeepWaiting" = "继续等待";
+"settingsDevicesMoveLookForSpace" = "查找可腾出的空间";
 "settingsDevicesMoveMovedSecretsStayed" = "你的大副现在在 %1$@ 上运行。你的机密无法为 %1$@ 密封，所以留在了这台电脑上。";
 "settingsDevicesMoveMovedSecretsWent" = "你的大副现在在 %1$@ 上运行，你的机密也一起过去了，已密封，只有 %1$@ 能打开。";
 "settingsDevicesMoveNotNow" = "暂不";

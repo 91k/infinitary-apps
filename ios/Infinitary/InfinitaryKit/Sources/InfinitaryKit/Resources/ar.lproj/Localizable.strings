@@ -1047,6 +1047,9 @@
 "devicesJoinStaysBeside" = "يعمل هنا نائب قبطان بدأ تشغيله خارج هذه النافذة. أوقفه أولًا للانضمام إلى حاسوب آخر من هذه النافذة.";
 "devicesJoinTryAgain" = "المحاولة مرة أخرى";
 "devicesJoinYourAccount" = "حسابك";
+"devicesMoveLookOff" = "لا يستطيع نائب القبطان البحث عن مساحة ما دام دليل التشغيل Computer cleanup متوقفًا. شغّله أولًا من الإعدادات، أدلة التشغيل.";
+"devicesMoveLookRoom" = "في %1$@ الآن مساحة تكفي للنقل.";
+"devicesMoveLookStarted" = "يبدأ نائب القبطان فحصًا على %1$@. ستعرض بطاقته ما يمكن حذفه.";
 "devicesMoveSpace" = "في %1$@ مساحة حرة قدرها %2$@، ويحتاج النقل إلى نحو %3$@. وفّر نحو %4$@ هناك أولًا.";
 "devicesMoveSpaceHere" = "في %1$@ مساحة حرة قدرها %2$@، ويحتاج إلى نحو %3$@ لتجهيز النقل. وفّر نحو %4$@ على %1$@ أولًا.";
 "devicesMoveStoppedAnswering" = "توقّف %1$@ عن الاستجابة بينما كان Infinitary يفحصه. حاول مرة أخرى بعد قليل.";
@@ -3272,6 +3275,7 @@
 "settingsDevicesMoveHere" = "نقل نائب القبطان إلى هنا";
 "settingsDevicesMoveHereNamed" = "نقل نائب القبطان إلى %1$@";
 "settingsDevicesMoveKeepWaiting" = "واصل الانتظار";
+"settingsDevicesMoveLookForSpace" = "ابحث عن مساحة لتوفيرها";
 "settingsDevicesMoveMovedSecretsStayed" = "يعمل نائب القبطان الآن على %1$@. تعذّر ختم أسرارك من أجل %1$@، لذا بقيت على هذا الحاسوب.";
 "settingsDevicesMoveMovedSecretsWent" = "يعمل نائب القبطان الآن على %1$@، وانتقلت أسرارك معه مختومة بحيث لا يفتحها إلا %1$@.";
 "settingsDevicesMoveNotNow" = "ليس الآن";

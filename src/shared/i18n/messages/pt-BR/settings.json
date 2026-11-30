@@ -435,6 +435,7 @@
   "settingsDevicesMoveHere": "Mudar seu imediato para cá",
   "settingsDevicesMoveHereNamed": "Mudar seu imediato para {device}",
   "settingsDevicesMoveKeepWaiting": "Continuar esperando",
+  "settingsDevicesMoveLookForSpace": "Procurar espaço para liberar",
   "settingsDevicesMoveMovedSecretsStayed": "Seu imediato agora roda em {device}. Não foi possível selar seus Segredos para {device}, então eles ficaram neste computador.",
   "settingsDevicesMoveMovedSecretsWent": "Seu imediato agora roda em {device}, e seus Segredos foram junto, selados para que só {device} possa abri-los.",
   "settingsDevicesMoveNotNow": "Agora não",

@@ -421,6 +421,7 @@
   "settingsDevicesMoveHere": "一等航海士をここへ移す",
   "settingsDevicesMoveHereNamed": "一等航海士を {device} へ移す",
   "settingsDevicesMoveKeepWaiting": "待ち続ける",
+  "settingsDevicesMoveLookForSpace": "空けられる容量を探す",
   "settingsDevicesMoveMovedSecretsStayed": "一等航海士は {device} で動いています。シークレットを {device} 用に封をできなかったため、このコンピューターに残りました。",
   "settingsDevicesMoveMovedSecretsWent": "一等航海士は {device} で動いています。シークレットも、{device} だけが開けるように封をして一緒に移りました。",
   "settingsDevicesMoveNotNow": "今はしない",

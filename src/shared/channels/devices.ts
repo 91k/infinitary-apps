@@ -205,6 +205,17 @@ export const deviceChannels = {
     request: z.tuple([]),
     response: z.strictObject({ ok: z.boolean(), text: z.string().min(1).max(600) }),
   },
+  // The captain's Look for space to free under a Ready list line short of disk
+  // space (docs/devices.md, "The Ready list"): the home reads the list again
+  // and tells its first mate to start a read-only look on that computer, or
+  // answers that there is room now (`home-move-look-for-space.md`).
+  "inf:home-move:look-for-space": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.string().min(1).max(64), z.enum(["space", "space-here"])]),
+    response: z.strictObject({ ok: z.boolean(), text: z.string().min(1).max(600) }),
+  },
   // Keeping a copy of the record on computers that run work (docs/devices.md,
   // "Keeping a copy on another computer"): where each copy stands, the
   // captain's Keep a copy here and Stop keeping a copy, and each one's Ready

@@ -435,6 +435,7 @@
   "settingsDevicesMoveHere": "Mudar aquí a tu primer oficial",
   "settingsDevicesMoveHereNamed": "Mudar tu primer oficial a {device}",
   "settingsDevicesMoveKeepWaiting": "Seguir esperando",
+  "settingsDevicesMoveLookForSpace": "Buscar espacio para liberar",
   "settingsDevicesMoveMovedSecretsStayed": "Tu primer oficial ya funciona en {device}. Tus Secretos no se pudieron sellar para {device}, así que se quedaron en esta computadora.",
   "settingsDevicesMoveMovedSecretsWent": "Tu primer oficial ya funciona en {device}, y tus Secretos se fueron con él, sellados para que solo {device} pueda abrirlos.",
   "settingsDevicesMoveNotNow": "Ahora no",

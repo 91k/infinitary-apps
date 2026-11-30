@@ -435,6 +435,7 @@
   "settingsDevicesMoveHere": "Déplacer votre second ici",
   "settingsDevicesMoveHereNamed": "Déplacer votre second vers {device}",
   "settingsDevicesMoveKeepWaiting": "Continuer d’attendre",
+  "settingsDevicesMoveLookForSpace": "Chercher de l’espace à libérer",
   "settingsDevicesMoveMovedSecretsStayed": "Votre second tourne maintenant sur {device}. Vos Secrets n’ont pas pu être scellés pour {device}, ils sont donc restés sur cet ordinateur.",
   "settingsDevicesMoveMovedSecretsWent": "Votre second tourne maintenant sur {device}, et vos Secrets ont suivi, scellés pour que seul {device} puisse les ouvrir.",
   "settingsDevicesMoveNotNow": "Pas maintenant",

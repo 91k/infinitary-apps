@@ -6,6 +6,7 @@ import { HOME_MOVE_CHANGE, HOME_MOVE_SECRETS_CHANGE } from "@shared/homeMove";
 import { forgeSignInHost } from "@shared/integrations";
 import { catalogEntry } from "@shared/providers";
 import { RUNS_ON_THIS_MAC } from "@shared/repos";
+import { CLEANUP_LOOK_OFFER } from "@shared/runbooks";
 import { defaultClaudeConfigDir } from "../claude/claudeQuota";
 import type { CoreServices } from "../coreServices";
 import { ownComputerName } from "../devices/computerName";
@@ -222,5 +223,8 @@ export function outgoingHomeMove(
     onStopped: () => onHomeMoved(null),
     emit: (progress) => emit("inf:home-move:progress", progress),
     stagingDir: homeMoveStaging(userData),
+    cleanupOffered: () => services.runbooks.offers().has(CLEANUP_LOOK_OFFER),
+    askLook: (look) =>
+      services.firstmate.notifyOp({ facts: { kind: "move-space-asked", ...look } }, "agent"),
   });
 }

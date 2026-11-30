@@ -36837,6 +36837,89 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Your account`;
   }
+  function devicesMoveLookOff() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يستطيع نائب القبطان البحث عن مساحة ما دام دليل التشغيل Computer cleanup متوقفًا. شغّله أولًا من الإعدادات، أدلة التشغيل.`;
+      case "de":
+        return `Dein erster Offizier kann nicht nach Platz suchen, solange der Leitfaden Computer cleanup aus ist. Schalte ihn zuerst unter Einstellungen, Leitfäden ein.`;
+      case "es":
+        return `Tu primer oficial no puede buscar espacio mientras el manual Computer cleanup esté desactivado. Actívalo primero en Configuración, Manuales.`;
+      case "fr":
+        return `Votre second ne peut pas chercher d’espace tant que la procédure Computer cleanup est désactivée. Activez-la d’abord dans Réglages, Procédures.`;
+      case "ja":
+        return `Computer cleanup ランブックがオフの間は、一等航海士は空き容量を探せません。先に 設定、ランブック でオンにしてください。`;
+      case "ko":
+        return `Computer cleanup 런북이 꺼져 있는 동안에는 일등항해사가 공간을 찾을 수 없어요. 먼저 설정, 런북에서 켜세요.`;
+      case "pt-BR":
+        return `Seu imediato não pode procurar espaço enquanto o manual Computer cleanup estiver desligado. Ligue-o primeiro em Ajustes, Manuais.`;
+      case "zh-Hans":
+        return `Computer cleanup 操作手册关闭时，你的大副无法查找可腾出的空间。请先在 设置、操作手册 中打开它。`;
+      case "zh-Hant":
+        return `Computer cleanup 作業手冊關閉時，你的大副無法查找可騰出的空間。請先在 設定、作業手冊 中開啟它。`;
+      case "en-XA":
+        return `[Ýöûŕ ƒîŕšţ ɱáţé çáññöţ ļööķ ƒöŕ šþáçé ŵĥîļé ţĥé Çöɱþûţéŕ çļéáñûþ ŕûñƀööķ îš öƒƒ. Ţûŕñ îţ öñ îñ Šéţţîñĝš, Ŕûñƀööķš, ƒîŕšţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Your first mate cannot look for space while the Computer cleanup runbook is off. Turn it on in Settings, Runbooks, first.‬`;
+    }
+    return `Your first mate cannot look for space while the Computer cleanup runbook is off. Turn it on in Settings, Runbooks, first.`;
+  }
+  function devicesMoveLookRoom(input2) {
+    const computer = input2.computer;
+    switch (currentLanguage()) {
+      case "ar":
+        return `في ${computer} الآن مساحة تكفي للنقل.`;
+      case "de":
+        return `${computer} hat jetzt Platz für den Umzug.`;
+      case "es":
+        return `${computer} ya tiene espacio para la mudanza.`;
+      case "fr":
+        return `${computer} a maintenant la place pour le déplacement.`;
+      case "ja":
+        return `${computer} に移動するための空きができました。`;
+      case "ko":
+        return `이제 ${computer}에 이동할 공간이 있어요.`;
+      case "pt-BR":
+        return `${computer} agora tem espaço para a mudança.`;
+      case "zh-Hans":
+        return `${computer} 现在有足够空间进行移动。`;
+      case "zh-Hant":
+        return `${computer} 現在有足夠空間進行移動。`;
+      case "en-XA":
+        return `[${computer} ĥáš ŕööɱ ƒöŕ ţĥé ɱöṽé ñöŵ. ~~~~~~~~~]`;
+      case "ar-XB":
+        return `${computer}‮ has room for the move now.‬`;
+    }
+    return `${computer} has room for the move now.`;
+  }
+  function devicesMoveLookStarted(input2) {
+    const computer = input2.computer;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يبدأ نائب القبطان فحصًا على ${computer}. ستعرض بطاقته ما يمكن حذفه.`;
+      case "de":
+        return `Dein erster Offizier beginnt eine Durchsicht auf ${computer}. Seine Karte listet, was weg kann.`;
+      case "es":
+        return `Tu primer oficial está empezando una revisión en ${computer}. Su tarjeta listará lo que se puede quitar.`;
+      case "fr":
+        return `Votre second commence un examen sur ${computer}. Sa carte listera ce qui peut partir.`;
+      case "ja":
+        return `一等航海士が ${computer} で調査を始めています。そのカードに削除できるものが並びます。`;
+      case "ko":
+        return `일등항해사가 ${computer}에서 살펴보기를 시작하고 있어요. 그 카드에 지울 수 있는 항목이 나와요.`;
+      case "pt-BR":
+        return `Seu imediato está começando uma verificação em ${computer}. O cartão dele vai listar o que pode sair.`;
+      case "zh-Hans":
+        return `你的大副正在 ${computer} 上开始查看。它的卡片会列出可以删除的内容。`;
+      case "zh-Hant":
+        return `你的大副正在 ${computer} 上開始查看。它的卡片會列出可以刪除的內容。`;
+      case "en-XA":
+        return `[Ýöûŕ ƒîŕšţ ɱáţé îš šţáŕţîñĝ á ļööķ öñ ${computer}. Îţš çáŕð ŵîļļ ļîšţ ŵĥáţ çáñ ĝö. ~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Your first mate is starting a look on ‬${computer}‮. Its card will list what can go.‬`;
+    }
+    return `Your first mate is starting a look on ${computer}. Its card will list what can go.`;
+  }
   function devicesMoveSpace(input2) {
     const computer = input2.computer;
     const free = input2.free;
@@ -75120,6 +75203,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Keep waiting‬`;
     }
     return `Keep waiting`;
+  }
+  function settingsDevicesMoveLookForSpace() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `ابحث عن مساحة لتوفيرها`;
+      case "de":
+        return `Platz zum Freigeben suchen`;
+      case "es":
+        return `Buscar espacio para liberar`;
+      case "fr":
+        return `Chercher de l’espace à libérer`;
+      case "ja":
+        return `空けられる容量を探す`;
+      case "ko":
+        return `확보할 공간 찾기`;
+      case "pt-BR":
+        return `Procurar espaço para liberar`;
+      case "zh-Hans":
+        return `查找可腾出的空间`;
+      case "zh-Hant":
+        return `查找可騰出的空間`;
+      case "en-XA":
+        return `[Ļööķ ƒöŕ šþáçé ţö ƒŕéé ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Look for space to free‬`;
+    }
+    return `Look for space to free`;
   }
   function settingsDevicesMoveMovedSecretsStayed(input2) {
     const device = input2.device;
@@ -121565,6 +121675,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     devicesJoinStaysBeside,
     devicesJoinTryAgain,
     devicesJoinYourAccount,
+    devicesMoveLookOff,
+    devicesMoveLookRoom,
+    devicesMoveLookStarted,
     devicesMoveSpace,
     devicesMoveSpaceHere,
     devicesMoveStoppedAnswering,
@@ -122853,6 +122966,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsDevicesMoveHere,
     settingsDevicesMoveHereNamed,
     settingsDevicesMoveKeepWaiting,
+    settingsDevicesMoveLookForSpace,
     settingsDevicesMoveMovedSecretsStayed,
     settingsDevicesMoveMovedSecretsWent,
     settingsDevicesMoveNotNow,
@@ -125439,6 +125553,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "devicesJoinStaysBeside": [],
     "devicesJoinTryAgain": [],
     "devicesJoinYourAccount": [],
+    "devicesMoveLookOff": [],
+    "devicesMoveLookRoom": ["computer"],
+    "devicesMoveLookStarted": ["computer"],
     "devicesMoveSpace": ["computer", "free", "needs", "short"],
     "devicesMoveSpaceHere": ["computer", "free", "needs", "short"],
     "devicesMoveStoppedAnswering": ["computer"],
@@ -126727,6 +126844,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsDevicesMoveHere": [],
     "settingsDevicesMoveHereNamed": ["device"],
     "settingsDevicesMoveKeepWaiting": [],
+    "settingsDevicesMoveLookForSpace": [],
     "settingsDevicesMoveMovedSecretsStayed": ["device"],
     "settingsDevicesMoveMovedSecretsWent": ["device"],
     "settingsDevicesMoveNotNow": [],

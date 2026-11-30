@@ -13,7 +13,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { fakeBinding } from "../../../tests/helpers/fakeSession";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
-import { type RunbookFacts, runbookMatches } from "../../shared/runbooks";
+import { CLEANUP_LOOK_OFFER, type RunbookFacts, runbookMatches } from "../../shared/runbooks";
 import { crewmateSessionSpec } from "../orchestrator/crewSession";
 import { appPathsFor } from "../paths";
 import { compilePersonalModule } from "../personal/compiler";
@@ -585,11 +585,12 @@ describe("runbooks over existing prompt and skill doors", () => {
       readFileSync(join(root, "lessons/skills/lessons/parts/quiz.html"), "utf8"),
     );
     books.set("lessons", false);
-    // A skill rides its runbook, not a care: the care runbook's, the programs', the cleanup's and the feedback report's stay.
+    // A skill rides its runbook, not a care: the care runbook's, the programs', the cleanup's two and the feedback report's stay.
     expect(books.crew(code).skills.map((skill) => skill.name)).toEqual([
       "careful-change",
       "programs",
       "computer-cleanup",
+      "disk-cleanup",
       "bring-secrets",
       "feedback-report",
     ]);
@@ -618,13 +619,25 @@ describe("runbooks over existing prompt and skill doors", () => {
     expect(readFileSync(join(cleanup?.dir ?? "", "SKILL.md"))).toEqual(
       readFileSync(join(root, "computer-cleanup/skills/computer-cleanup/SKILL.md")),
     );
+    // INF-7293's plan, change 2: the disk look's skill rides the same runbook, and the
+    // move's space line offers the look only while it is on.
+    const disk = staged.find((skill) => skill.name === "disk-cleanup");
+    expect(readFileSync(join(disk?.dir ?? "", "SKILL.md"))).toEqual(
+      readFileSync(join(root, "computer-cleanup/skills/disk-cleanup/SKILL.md")),
+    );
+    expect(books.offers()).toContain(CLEANUP_LOOK_OFFER);
     books.set("computer-cleanup", false);
     expect(books.firstmate().text).not.toContain(firstmateGuide);
     expect(books.firstmate().sha).not.toBe(enabled.sha);
-    expect(books.crew(look).skills.map((skill) => skill.name)).not.toContain("computer-cleanup");
+    const off = books.crew(look).skills.map((skill) => skill.name);
+    expect(off).not.toContain("computer-cleanup");
+    expect(off).not.toContain("disk-cleanup");
+    expect(books.offers()).not.toContain(CLEANUP_LOOK_OFFER);
     books.set("computer-cleanup", true);
     expect(books.firstmate()).toEqual(enabled);
-    expect(books.crew(look).skills.map((skill) => skill.name)).toContain("computer-cleanup");
+    expect(books.crew(look).skills.map((skill) => skill.name)).toEqual(
+      expect.arrayContaining(["computer-cleanup", "disk-cleanup"]),
+    );
   });
   // Intent: INF-4718's approved plan, piece 2, and the captain's words "make sure the guidance
   // is not read on every session. it should be loaded only when the user actually wants to move
@@ -742,11 +755,11 @@ describe("runbooks over existing prompt and skill doors", () => {
         (offer) => (offer === "batched-pull-requests" ? [...batching] : []),
       );
     const fresh = open();
-    expect(fresh.offers()).toEqual(new Set());
+    expect(fresh.offers()).toEqual(new Set([CLEANUP_LOOK_OFFER]));
     fresh.keepOffersInUse();
     expect(new SettingsStore(db).getRunbookStates()).toEqual({});
     fresh.set("batches", true);
-    expect(fresh.offers()).toEqual(new Set(["batched-pull-requests"]));
+    expect(fresh.offers()).toEqual(new Set(["batched-pull-requests", CLEANUP_LOOK_OFFER]));
     fresh.set("batches", false);
     // An update finds a project already on batched pull requests with the switch never saved.
     new SettingsStore(db).setRunbookStates({});
@@ -754,7 +767,7 @@ describe("runbooks over existing prompt and skill doors", () => {
     const updated = open();
     updated.keepOffersInUse();
     expect(new SettingsStore(db).getRunbookStates()).toEqual({ batches: true });
-    expect(updated.offers()).toEqual(new Set(["batched-pull-requests"]));
+    expect(updated.offers()).toEqual(new Set(["batched-pull-requests", CLEANUP_LOOK_OFFER]));
     batching.add("docs");
     expect(() => updated.set("batches", false)).toThrow(
       "website and docs still use batched pull requests. Choose another way for changes to go in Settings, under Projects, then turn this runbook off.",
@@ -766,10 +779,10 @@ describe("runbooks over existing prompt and skill doors", () => {
     withCopy.copy("batches", "my-batches", "My batches");
     withCopy.set("my-batches", true);
     expect(withCopy.list().find((book) => book.id === "batches")?.enabled).toBe(false);
-    expect(withCopy.offers()).toEqual(new Set(["batched-pull-requests"]));
+    expect(withCopy.offers()).toEqual(new Set(["batched-pull-requests", CLEANUP_LOOK_OFFER]));
     batching.clear();
     withCopy.set("my-batches", false);
-    expect(withCopy.offers()).toEqual(new Set());
+    expect(withCopy.offers()).toEqual(new Set([CLEANUP_LOOK_OFFER]));
   });
   it("puts only the matched section in the actual crew preset on both backends", () => {
     const { books } = fixture();

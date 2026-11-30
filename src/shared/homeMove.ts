@@ -245,6 +245,18 @@ export const homeMoveGapSchema = z.object({
   id: z.string().min(1).max(64),
   level: z.enum(["blocks", "notes"]),
   text: z.string().min(1).max(600),
+  /**
+   * A line short of disk space offers Look for space to free while a runbook
+   * offers the look (`home-move-look-for-space.md`); an older home sends neither field.
+   */
+  offer: z.literal("cleanup-look").optional(),
+  /** The disk's free space and what the move needs there, in bytes, beside `offer`. */
+  space: z
+    .object({
+      freeBytes: z.number().int().nonnegative(),
+      needBytes: z.number().int().nonnegative(),
+    })
+    .optional(),
 });
 export type HomeMoveGap = z.infer<typeof homeMoveGapSchema>;
 

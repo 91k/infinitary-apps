@@ -428,6 +428,7 @@
   "settingsDevicesMoveHere": "Deinen ersten Offizier hierher umziehen",
   "settingsDevicesMoveHereNamed": "Deinen ersten Offizier auf {device} umziehen",
   "settingsDevicesMoveKeepWaiting": "Weiter warten",
+  "settingsDevicesMoveLookForSpace": "Platz zum Freigeben suchen",
   "settingsDevicesMoveMovedSecretsStayed": "Dein erster Offizier läuft jetzt auf {device}. Deine Geheimnisse ließen sich nicht für {device} versiegeln und sind auf diesem Computer geblieben.",
   "settingsDevicesMoveMovedSecretsWent": "Dein erster Offizier läuft jetzt auf {device}, und deine Geheimnisse sind mitgezogen, so versiegelt, dass nur {device} sie öffnen kann.",
   "settingsDevicesMoveNotNow": "Nicht jetzt",

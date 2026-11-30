@@ -1047,6 +1047,9 @@
 "devicesJoinStaysBeside" = "Aquí se ejecuta un primer oficial iniciado fuera de esta ventana. Detenlo primero para unirte a otra computadora desde esta ventana.";
 "devicesJoinTryAgain" = "Volver a intentarlo";
 "devicesJoinYourAccount" = "Tu cuenta";
+"devicesMoveLookOff" = "Tu primer oficial no puede buscar espacio mientras el manual Computer cleanup esté desactivado. Actívalo primero en Configuración, Manuales.";
+"devicesMoveLookRoom" = "%1$@ ya tiene espacio para la mudanza.";
+"devicesMoveLookStarted" = "Tu primer oficial está empezando una revisión en %1$@. Su tarjeta listará lo que se puede quitar.";
 "devicesMoveSpace" = "%1$@ tiene %2$@ libres y la mudanza necesita unos %3$@. Libera primero unos %4$@ allí.";
 "devicesMoveSpaceHere" = "%1$@ tiene %2$@ libres y necesita unos %3$@ para preparar la mudanza. Libera primero unos %4$@ en %1$@.";
 "devicesMoveStoppedAnswering" = "%1$@ dejó de responder mientras Infinitary lo comprobaba. Vuelve a intentarlo en un momento.";
@@ -3272,6 +3275,7 @@
 "settingsDevicesMoveHere" = "Mudar aquí a tu primer oficial";
 "settingsDevicesMoveHereNamed" = "Mudar tu primer oficial a %1$@";
 "settingsDevicesMoveKeepWaiting" = "Seguir esperando";
+"settingsDevicesMoveLookForSpace" = "Buscar espacio para liberar";
 "settingsDevicesMoveMovedSecretsStayed" = "Tu primer oficial ya funciona en %1$@. Tus Secretos no se pudieron sellar para %1$@, así que se quedaron en esta computadora.";
 "settingsDevicesMoveMovedSecretsWent" = "Tu primer oficial ya funciona en %1$@, y tus Secretos se fueron con él, sellados para que solo %1$@ pueda abrirlos.";
 "settingsDevicesMoveNotNow" = "Ahora no";

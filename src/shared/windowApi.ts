@@ -547,6 +547,11 @@ export type FirstmateApi = {
       cancel: () => Promise<{ ok: boolean; text: string }>;
       /** Starts the first mate here again once the computer it moves to stayed out of reach. */
       startHere: () => Promise<{ ok: boolean; text: string }>;
+      /** The captain's Look for space to free under a line short of disk space. */
+      lookForSpace: (
+        deviceId: string,
+        line: "space" | "space-here",
+      ) => Promise<{ ok: boolean; text: string }>;
       onProgress: (listener: (progress: HomeMoveProgress) => void) => () => void;
     };
     /** Keeping a copy of the record on computers that run work (docs/devices.md, "Keeping a copy on another computer"). */

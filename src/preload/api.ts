@@ -312,6 +312,7 @@ export function createApi(ipc: BridgeIpc, files: BridgeFiles): FirstmateApi {
         start: (deviceId) => invoke("inf:home-move:start", deviceId),
         cancel: () => invoke("inf:home-move:cancel"),
         startHere: () => invoke("inf:home-move:start-here"),
+        lookForSpace: (deviceId, line) => invoke("inf:home-move:look-for-space", deviceId, line),
         onProgress: (listener) => subscribe("inf:home-move:progress", listener),
       },
       standby: {

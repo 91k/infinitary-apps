@@ -1,6 +1,6 @@
 /**
  * The first mate's own notices: memory pressure, a recorded freeze, a
- * panel to update, a held batch to repair, the team queue's leftover files to offer for removal, a task's changed policies and overrides, a schedule
+ * panel to update, a look for disk space a move lacks, a held batch to repair, the team queue's leftover files to offer for removal, a task's changed policies and overrides, a schedule
  * firing, the welcome, a model seat that moved or was not asked, and the
  * standing directions to confirm once.
  *
@@ -141,6 +141,21 @@ export type NoticeFacts =
       serves: number[];
       /** The personal workspace's repo id, when it is registered. */
       repoId?: string;
+    }
+  | {
+      /**
+       * The captain pressed Look for space to free under the move's line
+       * short of disk space (docs/devices.md, "The Ready list"). Told once
+       * per press; the first mate starts a read-only look on that computer.
+       */
+      kind: "move-space-asked";
+      /** The computer short of space; null for the one the first mate lives on. */
+      computerId: string | null;
+      label: string;
+      /** `space` when receiving the move, `space-here` when preparing it. */
+      line: "space" | "space-here";
+      freeBytes: number;
+      needBytes: number;
     }
   | {
       /**
@@ -478,6 +493,26 @@ function renderPanelUpdateAsked(facts: Extract<WakeFacts, { kind: "panel-update-
   return `${PANEL_UPDATE_ASKED_OPENING} "${facts.panel.title}" (id ${facts.panel.id}). The app refuses its server.ts before it runs, because it is written for panel API ${facts.api} and this version serves panel API ${facts.serves.join(" or ")}, so its background work is paused; the panel still draws and its saved data is unchanged. Start one task in ${workspace} now, with no card first: its goal is to update that panel's code to the panel API this app serves, keeping what the panel does and its saved data, and its brief names the panel id and the personal-panel skill's "Updating a panel written for an earlier panel API". If a task is already updating this panel, start nothing. The dot by the panel's name clears by itself once its code is updated.`;
 }
 
+export const MOVE_SPACE_ASKED_OPENING =
+  "[fm-op] the captain pressed Look for space to free on the sheet that moves the first mate";
+
+/** A size as the move's sheet writes it: gigabytes of 1024 cubed bytes to one place, megabytes below one. */
+function moveSize(bytes: number): string {
+  const gb = bytes / 1024 ** 3;
+  return gb >= 1 ? `${gb.toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / 1024 ** 2))} MB`;
+}
+
+function renderMoveSpaceAsked(facts: Extract<WakeFacts, { kind: "move-space-asked" }>): string {
+  const where =
+    // i18n-exempt: a wake served to the first mate, never shown to a person
+    facts.computerId === null ? "the computer you live on" : `computer id ${facts.computerId}`;
+  // i18n-exempt: a wake served to the first mate, never shown to a person
+  const purpose = facts.line === "space" ? "to receive the move" : "to prepare the move";
+  // i18n-exempt: a wake served to the first mate, never shown to a person
+  const computer = `${facts.label} (${where})`;
+  return `${MOVE_SPACE_ASKED_OPENING}, under its line for ${computer}: it has ${moveSize(facts.freeBytes)} free and needs about ${moveSize(facts.needBytes)} ${purpose}, so it is short about ${moveSize(facts.needBytes - facts.freeBytes)}. The press is the captain's yes to one read-only look for disk space to free on that computer, on their plan's allowance; it permits deleting nothing. Follow Computer cleanup's procedure for this press.`;
+}
+
 export const PANEL_READS_FAILING_OPENING = "[fm-op] a read of the captain's panel";
 
 function renderPanelReadsFailing(
@@ -627,6 +662,7 @@ export const NOTICE_WORDS: KindWords<NoticeFacts> = {
     `[fm-op] On ${facts.label}, a run of finished task ${facts.run.key} still counts as running in the heavy-run line while ${facts.waiting} other ${facts.waiting === 1 ? "run waits" : "runs wait"} there. Nothing was stopped. In response to this notice, do not kill, pause or slow running work; judge these facts and steer future work instead. Facts: ${JSON.stringify(facts)}. What finished tasks left is the app's record, not a reading of memory use.`,
   "freeze-recorded": (facts) => renderFreezeRecorded(facts),
   "panel-update-asked": (facts) => renderPanelUpdateAsked(facts),
+  "move-space-asked": (facts) => renderMoveSpaceAsked(facts),
   "panel-reads-failing": (facts) => renderPanelReadsFailing(facts),
   "panel-reads-asked": (facts) => renderPanelReadsAsked(facts),
   "team-queue-left": (facts) => renderTeamQueueLeft(facts),

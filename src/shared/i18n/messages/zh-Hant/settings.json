@@ -421,6 +421,7 @@
   "settingsDevicesMoveHere": "把你的大副搬到這裡",
   "settingsDevicesMoveHereNamed": "把你的大副搬到 {device}",
   "settingsDevicesMoveKeepWaiting": "繼續等待",
+  "settingsDevicesMoveLookForSpace": "查找可騰出的空間",
   "settingsDevicesMoveMovedSecretsStayed": "你的大副現在在 {device} 上執行。你的機密無法為 {device} 密封，所以留在了這台電腦上。",
   "settingsDevicesMoveMovedSecretsWent": "你的大副現在在 {device} 上執行，你的機密也一起過去了，已密封，只有 {device} 能開啟。",
   "settingsDevicesMoveNotNow": "暫時不要",

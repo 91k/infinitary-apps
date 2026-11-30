@@ -8,7 +8,7 @@ import {
   NOTICE_ACCEPTED,
 } from "@shared/integrations";
 import { fencedListReminder, fencedSpans, fenceReminder } from "@shared/outsideData";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { SHOOT_EVENT, STUDIO_CALENDAR } from "../../../../../tests/helpers/calendarStandIn";
 import { attachmentIdOf } from "../../../../../tests/helpers/googleMcpStandIn";
 import {
@@ -22,6 +22,8 @@ import {
   type GoogleWorld,
   type GoogleWorldOptions,
   googleWorld,
+  probeArrived,
+  signInProbe,
 } from "../../../../../tests/helpers/googleWorld";
 import { allowIntegrationReads } from "../../../../../tests/helpers/integrationApprovals";
 import { serveNotesHttp } from "../../../../../tests/helpers/mcpStandIn";
@@ -103,12 +105,7 @@ function earlierKeys(dir: string, keys: { access: string; refresh: string }) {
 async function signedIn(): Promise<Fixture> {
   const world = await fixture();
   await world.integrations.signIn("google", NOTICE_ACCEPTED);
-  // The sign-in's probe reads each service on its own; a knob set before it arrives would answer the probe.
-  await vi.waitFor(() =>
-    expect(world.google.calls().map((call) => call.tool)).toEqual(
-      expect.arrayContaining(["list_labels", "list_calendars", "search_files"]),
-    ),
-  );
+  await probeArrived(world);
   allowIntegrationReads(world.integrations);
   return world;
 }
@@ -125,6 +122,20 @@ function parsed(text: string) {
 }
 
 describe("Google as an integration", () => {
+  // The list the tests' sign-in waits for is the probe's own, so a service the probe gains cannot race a test's knob (INF-7645).
+  it("probes exactly the tools a test's sign-in waits for", async () => {
+    const { google, integrations } = await signedIn();
+    const before = google.calls().length;
+    await integrations.check("google");
+    expect(
+      google
+        .calls()
+        .slice(before)
+        .map((call) => call.tool)
+        .sort(),
+    ).toEqual(signInProbe(true).sort());
+  });
+
   it("signs in once on a loopback address with PKCE, asking every Gmail and Calendar permission, and shows one row", async () => {
     const { google, dir, opened, pages, pushed, integrations, keys } = await fixture();
     expect(integrations.view()).toMatchObject({

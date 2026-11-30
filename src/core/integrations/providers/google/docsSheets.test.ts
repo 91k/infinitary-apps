@@ -1,9 +1,13 @@
 import { NOTICE_ACCEPTED } from "@shared/integrations";
 import { fencedSpans } from "@shared/outsideData";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type { StandInDriveFile } from "../../../../../tests/helpers/driveMcpStandIn";
 import { STAND_IN_PROJECT } from "../../../../../tests/helpers/googleStandIn";
-import { type GoogleWorld, googleWorld } from "../../../../../tests/helpers/googleWorld";
+import {
+  type GoogleWorld,
+  googleWorld,
+  probeArrived,
+} from "../../../../../tests/helpers/googleWorld";
 import { allowIntegrationReads } from "../../../../../tests/helpers/integrationApprovals";
 import { GOOGLE_SCOPES } from "./client";
 
@@ -73,11 +77,7 @@ async function signedIn(grant: readonly string[] = GOOGLE_SCOPES): Promise<Googl
   for (const file of [STUDIO, { ...SHOT_LIST }, budget()]) world.google.files.set(file.id, file);
   world.google.knobs.consent.grant = [...grant];
   await world.integrations.signIn("google", NOTICE_ACCEPTED);
-  await vi.waitFor(() =>
-    expect(world.google.calls().map((call) => call.tool)).toEqual(
-      expect.arrayContaining(["list_labels", "list_calendars"]),
-    ),
-  );
+  await probeArrived(world);
   allowIntegrationReads(world.integrations);
   return world;
 }

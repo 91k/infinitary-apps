@@ -1,13 +1,14 @@
 import { readFileSync } from "node:fs";
 import { NOTICE_ACCEPTED } from "@shared/integrations";
 import { fencedSpans } from "@shared/outsideData";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type { StandInDriveFile } from "../../../../../tests/helpers/driveMcpStandIn";
 import { STAND_IN_PROJECT } from "../../../../../tests/helpers/googleStandIn";
 import {
   type GoogleWorld,
   type GoogleWorldOptions,
   googleWorld,
+  probeArrived,
 } from "../../../../../tests/helpers/googleWorld";
 import { allowIntegrationReads } from "../../../../../tests/helpers/integrationApprovals";
 import { GOOGLE_SCOPES } from "./client";
@@ -97,12 +98,7 @@ async function signedIn(grant: readonly string[] = GOOGLE_SCOPES): Promise<Fixtu
   for (const file of FILES) world.google.files.set(file.id, file);
   world.google.knobs.consent.grant = [...grant];
   await world.integrations.signIn("google", NOTICE_ACCEPTED);
-  // The probe reads Gmail and Calendar on its own after the sign-in; a test's knob waits for it.
-  await vi.waitFor(() =>
-    expect(world.google.calls().map((call) => call.tool)).toEqual(
-      expect.arrayContaining(["list_labels", "list_calendars"]),
-    ),
-  );
+  await probeArrived(world);
   allowIntegrationReads(world.integrations);
   return world;
 }

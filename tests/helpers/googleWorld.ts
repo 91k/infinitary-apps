@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type Database from "better-sqlite3";
+import { expect, vi } from "vitest";
 import { hostEnv } from "../../src/core/hostEnv";
 import {
   googleIntegration,
@@ -11,6 +12,7 @@ import {
   mcpIntegration,
   OutsideReads,
 } from "../../src/core/integrations";
+import { DRIVE_SCOPE } from "../../src/core/integrations/providers/google/client";
 import { handoverFileName } from "../../src/core/tasks/handoverFiles";
 import { seedTask } from "../../src/core/tasks/seedTask";
 import { TaskService } from "../../src/core/tasks/taskService";
@@ -200,3 +202,28 @@ export async function googleWorld(
 /** Every argument after `cleanup`. */
 export type GoogleWorldOptions =
   Parameters<typeof googleWorld> extends [unknown, ...infer Rest] ? Rest : never;
+
+/**
+ * The tools the Google binding's sign-in probe calls (`probe` in
+ * googleIntegration.ts): Drive, Docs and Sheets only when Drive was granted.
+ * The probe test in googleIntegration.test.ts holds this list to the probe.
+ */
+export function signInProbe(drive: boolean): string[] {
+  return [
+    "list_labels",
+    "list_calendars",
+    ...(drive ? ["search_files", "read_doc", "get_spreadsheet"] : []),
+  ];
+}
+
+/**
+ * Wait until every call of the probe a sign-in starts on its own has reached
+ * the stand-in: a knob such as a 429 not tied to one service, set before the
+ * last of them arrives, answers the probe instead of the test's own call.
+ */
+export async function probeArrived(world: GoogleWorld): Promise<void> {
+  const tools = signInProbe(world.google.knobs.consent.grant.includes(DRIVE_SCOPE));
+  await vi.waitFor(() =>
+    expect(world.google.calls().map((call) => call.tool)).toEqual(expect.arrayContaining(tools)),
+  );
+}

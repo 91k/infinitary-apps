@@ -1,2 +1,3 @@
 Name every commit subject and pull request title as type(scope): summary or type: summary, with ! and a BREAKING CHANGE footer when warranted. Use feat, fix, chore, test, refactor, docs or perf. feat, fix and breaking changes drive releases; never call a fix a feature merely to force a release.
 Name a task's branch inf/ plus a few hyphenated lowercase words saying what the work does, such as inf/fix-login-timeout, and give it as the task's branch when you file or start it; the app adds a short code.
+Name a temporary branch you push only to request checks, such as a diagnostic check, tmp/ plus a few hyphenated lowercase words, such as tmp/check-windows-overlay.

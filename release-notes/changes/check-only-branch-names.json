@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "check-only-branch-names",
+      "reason": "Naming guidance and CI documentation for temporary branches used only to request checks; no visible app behavior changes."
+    }
+  ]
+}

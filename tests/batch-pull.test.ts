@@ -209,10 +209,9 @@ describe("batch-pull-request.yml", () => {
     expect(pushStarts("fm/task-573def9c")).toBe(true);
     expect(pushStarts("inf/branch-names-runbook-573d")).toBe(true);
     expect(pushStarts(rehearsal.branch)).toBe(false);
-    // INF-7512's velocity review, the captain's pick "Let a branch pushed only
-    // to request another check start no branch check of its own": a
-    // diagnostic branch pushed for a Windows request starts nothing here.
-    expect(pushStarts("diag/windows-overlay-journey-7355")).toBe(false);
+    // The captain's naming choice from the velocity review: a check-only
+    // branch uses tmp/ and does not start the task branch check on push.
+    expect(pushStarts("tmp/check-windows-overlay")).toBe(false);
     expect(pushStarts("main")).toBe(false);
     expect(
       change({ event_name: "push", ref: "refs/heads/fm/task-573def9c", repository: REPOSITORY }),

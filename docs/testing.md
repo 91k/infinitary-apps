@@ -1109,12 +1109,13 @@ A push of `main` or of a batch's own branch, `infinitary-batch/<id>`, starts not
 
 ### A diagnostic branch
 
-A branch pushed only so another check can be requested on it, such as a Windows, phone or journeys request on a version a repair is still working out, is named `diag/` and a few lowercase words, and its push starts no branch check of its own (INF-7512's velocity review, the captain's pick "Let a branch pushed only to request another check start no branch check of its own").
+A branch pushed only to request another check, such as a Windows, phone or journeys diagnostic, follows the naming runbook: `tmp/` and a few hyphenated lowercase words.
+Its push starts no branch check of its own because the workflow allows only task branch names on push.
 A request names a version a branch of the project holds (`docs/public-ci.md`, "A check requested by hand"), so the push is what lets the request run, and the branch is deleted once its diagnostic ends.
 A diagnostic that needs the branch check asks for it by name: `ci.yml` requested on the branch with `branch_check: true` runs the jobs and steps a push of a task branch runs, measured from where the branch left `main`, or from the batch version it is built on, current or earlier, as a push finds it ("A pushed branch"), under `Manual request` names such as `Manual request · Build and critical path (Linux)`.
 A request without it runs only the code checks and the build, as before.
 A task's own branch keeps its `inf/` name and its branch check at each push, since that check is what its change needs to join a batch ("The swept batch").
-`tests/batch-pull.test.ts` holds that a `diag/` push starts nothing, and `tests/release-workflows-pr-checks.test.ts` holds that a request for the branch check runs what a push runs.
+`tests/batch-pull.test.ts` holds that a `tmp/` push starts no branch check, and `tests/release-workflows-pr-checks.test.ts` holds that a request for the branch check runs what a push runs.
 
 ### An outside contributor's pull request
 

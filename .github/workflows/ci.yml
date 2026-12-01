@@ -71,17 +71,15 @@ on:
         required: false
         type: boolean
         default: false
-      # A diagnostic branch, diag/*, starts no branch check of its own when
-      # pushed (INF-7512's velocity review, the captain's pick "Let a branch
-      # pushed only to request another check start no branch check of its
-      # own"); one that needs the branch check asks for it here.
+      # A check-only branch is outside the push allowlist; request the
+      # branch check explicitly here when the diagnostic needs it.
       branch_check:
         description: Run the branch check a pushed task branch runs, measured from where the branch left main
         required: false
         type: boolean
         default: false
   # Each push of a task's branch; the app's own batch branches
-  # (infinitary-batch/*), diagnostic branches (diag/*) and main start nothing
+  # (infinitary-batch/*), check-only branches (tmp/**) and main start nothing
   # here (docs/testing.md, "A diagnostic branch").
   push:
     branches:

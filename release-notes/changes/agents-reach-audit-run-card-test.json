@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "agents-reach-audit-run-card-test",
+      "reason": "Test-only fix: the weekly reach audit journey now checks its decision row on the automation run card. No app behavior changes."
+    }
+  ]
+}

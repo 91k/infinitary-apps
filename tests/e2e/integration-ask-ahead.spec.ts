@@ -74,7 +74,9 @@ test("a crewmate asks ahead with three rows on one card, and the captain's yes o
   await expect(rows.nth(2)).toContainText(
     m.integrationsPlaceRemovals({ project: "octo/meterlab" }),
   );
-  await expect(body.locator("[data-inf-ask-still]")).toHaveText(AHEAD_CARD_WORDS.note);
+  await expect(body.locator("[data-inf-ask-still]")).toHaveText(
+    `${AHEAD_CARD_WORDS.note} ${INTEGRATION_ASK_WORDS.stillScreened}`,
+  );
   // Nothing ran on the ask.
   expect(github.requests().filter((line) => !line.startsWith("GET "))).toEqual([]);
   await expect(card.getByRole("button", { name: INTEGRATION_APPROVAL_WORDS.once })).toHaveCount(0);

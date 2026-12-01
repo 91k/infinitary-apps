@@ -68,7 +68,7 @@ test("a crewmate's task yes on GitHub covers its later adds and changes in that 
     INTEGRATION_ASK_WORDS.taskChanges,
   );
   await expect(body.locator("[data-inf-ask-still]")).toHaveText(
-    INTEGRATION_ASK_WORDS.stillRemovals,
+    `${INTEGRATION_ASK_WORDS.stillRemovals} ${INTEGRATION_ASK_WORDS.stillScreened}`,
   );
   // The exact request waits in its fold until the captain opens it.
   const call = body.locator("[data-inf-ask-whole] [data-inf-call]");
@@ -104,7 +104,7 @@ test("a crewmate's task yes on GitHub covers its later adds and changes in that 
     INTEGRATION_ASK_WORDS.remove("issues/comments/1"),
   );
   await expect(removalBody.locator("[data-inf-ask-still]")).toHaveText(
-    INTEGRATION_ASK_WORDS.stillChanges,
+    `${INTEGRATION_ASK_WORDS.stillChanges} ${INTEGRATION_ASK_WORDS.stillScreened}`,
   );
   if (evidenceDir) await regionShot(removal, join(evidenceDir, "removal-card-after.png"));
   await pressKey(

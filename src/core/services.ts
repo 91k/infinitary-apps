@@ -3,7 +3,6 @@ import { emptyTranscript } from "@shared/crewTranscript";
 import { deviceRunsWork } from "@shared/devices";
 import { settingFrom } from "@shared/envSettings";
 import type { KnownForgeHost } from "@shared/forge";
-import { saidLine } from "@shared/i18n/said";
 import { speakChoice } from "@shared/i18n/start";
 import { parseOfferingKey } from "@shared/modelSlots";
 import { desktopConventions } from "@shared/platform";
@@ -30,13 +29,7 @@ import { primeClaudeExecutable } from "./claude/claudeCli";
 import { claudeReportingDeps } from "./claude/claudeCostPolicy";
 import { defaultClaudeConfigDir } from "./claude/claudeQuota";
 import { createClaudeSessionFactory } from "./claude/session";
-import { AutoSavedResets } from "./codex/autoSavedResets";
-import {
-  SavedResets,
-  savedResetReach,
-  signOutCodexHome,
-  takesSavedReset,
-} from "./codex/savedResets";
+import { type SavedResets, signOutCodexHome } from "./codex/savedResets";
 import type { CoreServices } from "./coreServices";
 import { CORRECTION_CASES, CORRECTION_QUESTIONS } from "./decisions/correctionConsumer";
 import { startHomeDecisions } from "./decisions/homeDecisions";
@@ -77,7 +70,6 @@ import { startHomeAutomation } from "./orchestrator/homeAutomation";
 import { startHomeChangeDelivery } from "./orchestrator/homeChangeDelivery";
 import { startHomeCrew } from "./orchestrator/homeCrew";
 import { startHomeFirstmate } from "./orchestrator/homeFirstmate";
-import { creditsOfferCardId } from "./orchestrator/hostCards";
 import { LocalOrchestratorService } from "./orchestrator/localOrchestrator";
 import { TICK_PERIOD_MS, Ticker, tickPeriodFor } from "./orchestrator/ticker";
 import type { TypedWake } from "./orchestrator/wakes";
@@ -104,7 +96,7 @@ import { createMediatedFetch } from "./plugins/mediatedFetch";
 import { PluginRecords } from "./plugins/pluginRecords";
 import { ShellPreferencesService } from "./preferences/shellPreferences";
 import { startProgramQuestions } from "./program/programQuestions";
-import { CreditsCards } from "./quota/creditsCards";
+import { startHomeCredits } from "./quota/homeCredits";
 import { claudeStoreDirOf, startHomeQuota } from "./quota/homeQuota";
 import { RecordReader } from "./recordReads/recordReader";
 import { DecisionKindClassifier } from "./routing/decisionKindClassifier";
@@ -1476,87 +1468,23 @@ export async function createServices(
       providerName: (providerId) => flagship.providerNameOf(providerId),
       note: (text) => broadcastEvent({ type: "firstmate_note", text }),
     });
-  const creditsCards = new CreditsCards({
-    setHere: (accountId, on) => homeQuota.setKeepGoingOnCredits(accountId, on),
-    onHere: (accountId) => vault.keepsGoingOnCredits(accountId),
-    latest: () => quota.latest(),
-    noteHere: (snapshot) => homeQuota.noteCredits(snapshot),
-    computers: deviceSignIns,
-    offersAutoResets: (accountId, deviceId) => {
-      if (!deviceId) {
-        const account = vault.get(accountId);
-        return (
-          Boolean(account && takesSavedReset(account.providerId)) &&
-          !vault.usesSavedResets(accountId)
-        );
-      }
-      const account = deviceSignIns
-        .lastSaid(deviceId)
-        ?.accounts.find((entry) => entry.id === accountId);
-      return (
-        deviceSignIns.takesAutoSavedResets(deviceId) &&
-        Boolean(account && takesSavedReset(account.providerId)) &&
-        account?.useSavedResets !== true
-      );
-    },
-    cards: supervisor.cards.hostCards,
-    note: (text) => broadcastEvent({ type: "firstmate_note", text }),
-    now: Date.now,
-  });
-  setKeepGoingOnCredits = (accountId, on, deviceId) =>
-    creditsCards.setKeepGoing(accountId, on, deviceId);
-  savedResets = new SavedResets({
+  const credits = startHomeCredits({
+    homeQuota,
     vault,
-    reach: savedResetReach(vault, host.app.version),
-    computers: {
-      redeemSavedReset: (deviceId, accountId, signIn) =>
-        deviceSignIns.redeemSavedReset(deviceId, accountId, signIn),
-      accountOf: (deviceId, accountId) =>
-        deviceSignIns.lastSaid(deviceId)?.accounts.find((account) => account.id === accountId),
-      setUseSavedResets: (deviceId, accountId, on, signIn) =>
-        deviceSignIns.setUseSavedResets(deviceId, accountId, on, signIn),
-    },
-    note: (fact) => broadcastEvent({ type: "firstmate_note", ...saidLine(fact) }),
-    recheck: () => void quota.refresh("demand"),
-    used: (accountId, deviceId) =>
-      supervisor.cards.hostCards.withdrawHostCard(
-        creditsOfferCardId(accountId, deviceId),
-        "saved-reset-used",
-      ),
-  });
-  const autoSavedResets = new AutoSavedResets({
+    quota,
+    deviceSignIns,
+    cards: supervisor.cards.hostCards,
     models: decisions,
-    switchOn: (accountId, deviceId) =>
-      deviceId
-        ? deviceSignIns
-            .lastSaid(deviceId)
-            ?.accounts.some((account) => account.id === accountId && account.useSavedResets) ===
-          true
-        : vault.usesSavedResets(accountId),
-    latest: (deviceId) =>
-      deviceId ? (deviceSignIns.lastSaid(deviceId)?.quota ?? undefined) : quota.latest(),
-    canUse: (deviceId) =>
-      deviceSignIns.canUseSavedReset(deviceId) && deviceSignIns.takesAutoSavedResets(deviceId),
-    use: (accountId, deviceId) =>
-      savedResets
-        ? savedResets.use(accountId, { ...(deviceId ? { deviceId } : {}), auto: true })
-        : Promise.reject(new Error("Infinitary is still starting.")),
-    note: (text) => broadcastEvent({ type: "firstmate_note", text }),
-    now: Date.now,
+    version: host.app.version,
+    broadcastEvent,
   });
-  onSpentAt = (piProviders, deviceId) => {
-    creditsCards.spentAt(piProviders, deviceId);
-    // i18n-exempt: a fact served to the decision model, not shown to a person
-    void autoSavedResets.spentAt(piProviders, "crew task", deviceId);
-  };
-  onCreditsAt = (piProviders, deviceId) =>
-    // i18n-exempt: a fact served to the decision model, not shown to a person
-    void autoSavedResets.spentAt(piProviders, "crew task", deviceId);
-  savedResetsSpent = (accountId) => void autoSavedResets.spentHere(accountId);
-  onDeviceCredits = (deviceId) => {
-    creditsCards.readThere(deviceId);
-    autoSavedResets.read(deviceId);
-  };
+  const { creditsCards, autoSavedResets } = credits;
+  setKeepGoingOnCredits = credits.setKeepGoingOnCredits;
+  savedResets = credits.savedResets;
+  onSpentAt = credits.onSpentAt;
+  onCreditsAt = credits.onCreditsAt;
+  savedResetsSpent = credits.savedResetsSpent;
+  onDeviceCredits = credits.onDeviceCredits;
   onQuotaRefreshed = () => {
     const snapshot = quota.latest();
     // The terminal needs_reauth card, only from proof (homeQuota.ts).

@@ -5,6 +5,7 @@ import type { Spelling } from "@shared/codeNames";
 import type { FetchAppRefusal, PairGrant, PairRefusal } from "@shared/connection";
 import type { DeviceChip, DeviceKind, DeviceRole, DeviceSystem } from "@shared/devices";
 import type { PhoneStandby } from "@shared/standbyPhone";
+import type { SystemPackageKind } from "@shared/workUpdate";
 import type { FarBuild } from "../devices/farBuilds";
 import type { CoreDispatch } from "../dispatcher";
 import type { CoreEventBus } from "../events";
@@ -158,6 +159,8 @@ export type WorkDeviceVersion = {
   failedUpdate?: true;
   /** It runs on Linux with no copy of its own for the update order to replace, such as Ubuntu's system package (`system-package-hello`). */
   systemPackage?: true;
+  /** Which system package it runs from, said beside `systemPackage` (`package-install-order`). */
+  packageKind?: SystemPackageKind;
   /** Which build it runs, when its hello said (docs/devices.md, "Matching the home's build"). */
   build?: BuildIdentity;
 };
@@ -301,13 +304,15 @@ export type HomeConnection = {
    * never change - it reaches one that takes no work too. Refused at
    * once with `DeviceOutOfReachError` when the device is not connected or
    * its welcome said it takes no work, and with it too when the connection
-   * goes before the answer; never asked again here.
+   * goes before the answer; never asked again here. With `secret` - an
+   * order that carries a credential - the frame is made only at its turn to
+   * be written, and its bytes are zeroed once written or dropped.
    */
   ask(
     deviceId: string,
     channel: string,
     args: unknown,
-    options?: { anyVersion?: boolean },
+    options?: { anyVersion?: boolean; secret?: boolean },
   ): Promise<unknown>;
   /**
    * Hears each computer that runs work come into reach, welcomed and taking

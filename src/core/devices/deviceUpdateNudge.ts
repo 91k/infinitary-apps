@@ -112,6 +112,15 @@ export class DeviceUpdateNudge {
   constructor(private readonly options: DeviceUpdateNudgeOptions) {}
 
   /**
+   * The list changed: a card up for a computer says again what moved under
+   * it, such as the line that updates its package by hand once this Mac
+   * looked that line up.
+   */
+  listChanged(devices: readonly DeviceView[]): void {
+    for (const device of devices) if (this.raised.has(device.id)) this.refresh(device.id);
+  }
+
+  /**
    * The device list changed: the app open on each computer gets its card
    * when it said it cannot get this computer's version by itself, or that
    * getting it did not go through (docs/devices.md, "Updating the app open
@@ -209,6 +218,9 @@ export class DeviceUpdateNudge {
       homeApp: this.options.homeApp(),
       system: device.system,
       systemPackage: device.systemPackage,
+      packageOrder: device.packageOrder,
+      packageLine: device.packageLine,
+      packageLineUbuntu: device.packageLineUbuntu,
       refusal: this.refusals.get(deviceId),
     };
     const gap = deviceUpdateGap(facts);
@@ -231,6 +243,9 @@ export class DeviceUpdateNudge {
       other.updateBy,
       facts.system,
       facts.systemPackage,
+      facts.packageOrder,
+      facts.packageLine,
+      facts.packageLineUbuntu,
       facts.refusal ?? [],
     ]);
     if (!forced && (this.raised.get(deviceId) === signature || this.remembered(id, gap, deviceId)))

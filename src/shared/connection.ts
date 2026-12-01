@@ -414,6 +414,13 @@ export const clientFrameSchema = z.union([
        */
       systemPackage: z.literal(true).optional(),
       /**
+       * Which system package it runs from, read from that package's
+       * `resources/package-type` (`package-install-order`; docs/devices.md,
+       * "Updating a package over the connection"). Said only beside
+       * `systemPackage`; absent from any other.
+       */
+      packageKind: z.enum(["deb", "rpm", "arch", "nix"]).optional(),
+      /**
        * The build it runs (`source-builds`; docs/devices.md, "Matching the
        * home's build"): a release's commit, or that it runs from source
        * (`source: true`) with the commit it names. Absent from a device too

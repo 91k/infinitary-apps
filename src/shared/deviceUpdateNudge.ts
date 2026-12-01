@@ -36,6 +36,12 @@ export type DeviceUpdateNudgeFacts = {
   system?: DeviceSystem | undefined;
   /** The update order may meet its Linux system package (`DeviceView.systemPackage`). */
   systemPackage?: DeviceView["systemPackage"] | undefined;
+  /** It takes the package install order over its connection (`DeviceView.packageOrder`). */
+  packageOrder?: DeviceView["packageOrder"] | undefined;
+  /** The line that updates its package there by hand (`DeviceView.packageLine`). */
+  packageLine?: DeviceView["packageLine"] | undefined;
+  /** That line is a guess at Infinitary's Ubuntu package (`DeviceView.packageLineUbuntu`). */
+  packageLineUbuntu?: DeviceView["packageLineUbuntu"] | undefined;
   other: DeviceOtherVersion;
   /** This computer's Firstmate version. */
   homeApp?: string | undefined;
@@ -152,17 +158,20 @@ function bodyHtml(words: readonly BodyWords[]): string {
  * The package route a Linux computer's update may take, as a saved fact the
  * card and the Firstmate's offer for it both keep (docs/devices.md,
  * "Updating"): the password an Ubuntu install by its address may ask, or
- * for one joined, the Remote Login route in place of the network copy.
+ * for one joined, its account's password asked here for the package install
+ * order, or the Remote Login route in place of the network copy.
  */
 export function packageRouteSaid(facts: {
   system?: DeviceSystem | undefined;
   systemPackage?: DeviceView["systemPackage"] | undefined;
+  packageOrder?: DeviceView["packageOrder"] | undefined;
   remoteLogin?: string | undefined;
   updateBy?: DeviceOtherVersion["updateBy"] | undefined;
 }): Said | undefined {
   if (facts.remoteLogin)
     return facts.system === "linux" ? said("devicesPackageByAddress") : undefined;
   if (facts.updateBy !== "connection") return undefined;
+  if (facts.packageOrder) return said("devicesPackageOrderCard");
   if (facts.systemPackage === true) return said("devicesPackageOnlyCard");
   return facts.systemPackage === "maybe" ? said("devicesPackageMaybeCard") : undefined;
 }
@@ -218,6 +227,12 @@ export function deviceUpdateBody(facts: DeviceUpdateNudgeFacts): string {
     : `${label} has an older Infinitary.`;
   const here = facts.homeApp ? ` ${HERE.This} has ${escapeHtml(versionWords(facts.homeApp))}.` : "";
   const paragraphs = [`${has}${here} ${escapeHtml(cost(facts))}`, bodyHtml(deviceUpdateHow(facts))];
+  // The card carries no Copy: Devices does, beside the same line.
+  if (facts.packageLine && !facts.packageOrder)
+    paragraphs.push(
+      // i18n-exempt: markup around catalog words and the command itself
+      `${bodyHtml([said(facts.packageLineUbuntu ? "devicesPackageLineUbuntu" : "devicesPackageLineByHand")])} <code class="inf-mono">${escapeHtml(facts.packageLine)}</code>`,
+    );
   if (facts.refusal && facts.refusal.length > 0)
     paragraphs.push(
       bodyHtml([

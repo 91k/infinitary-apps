@@ -432,6 +432,19 @@ From `WORK_DOWNLOAD_SINCE` on, on any major, a Mac's run also answers the downlo
 One update runs at a time: the download order asked while either runs answers `{ updating }` and changes nothing, and the update order asked while a download runs waits for it, as a home that could not look its version up asks it: a download that kept its copy answers that update's `{ restarts }`, and one that ended with nothing changed lets the update go on.
 A development run may stand in the publisher check with `INFINITARY_CODESIGN`; an installed app never reads it.
 
+### Installing its package
+
+From `package-install-order`, a run from Infinitary's Ubuntu package names its kind in its hello (`packageKind`, read from `resources/package-type`) and answers its home's package install order, `inf:package:install`, with the account's password the captain typed on the home and the deb's size and SHA-256 (`installPackageHere`, `src/core/helper/packageInstall.ts`; `docs/devices.md`, "Updating a package over the connection"):
+
+1. A run not from the Ubuntu package, such as an AppImage, a run from source or another package, answers `failed: "install"` and starts no sudo, whatever its home sent.
+2. It starts root's staging step (`STAGE_AS_ROOT`) under `sudo -k -S` in the C locale, so sudo checks the typed password for that step itself, never a ticket an earlier command left, and judges this account's right to run that step.
+   It writes the password once on the step's input only when sudo's own prompt asks for it, and zeroes its bytes as soon as they are written, then waits for the step to say it is ready, so no byte of the package is read as a password; under an account sudo runs the step for with no password, sudo shows no prompt, the step says it is ready first, and the password is zeroed unwritten. sudo asking again, or saying the password did not work, answers `wrong`; sudo saying the account may not run the step answers `refused: "cannot-install"`.
+3. It gets the home's deb for its own chip at `/firstmate` with its own key, written into the step's input as it arrives; a deb larger than its home named, or a step that stopped or reached its time limit first, lets the request go; the deb counts as sent only once the step's input took its last byte, and only once the step says it arrived whole and matched does it write the install line, so root installs its own checked copy (`INSTALL_AS_ROOT`).
+   A deb that did not arrive or match answers `failed` with `fetch` or `mismatch`, and an installer that failed answers `failed: "install"`; nothing installed changes nothing here.
+4. Installed, it answers `{ restarts }` as the update order does, says the updated lines, and its run ends as `updated`, so its service starts the new program.
+
+The password is never logged, written to a file or sent anywhere else, and one order runs at a time: asked while another update runs, it answers `{ updating }`.
+
 ### Restarted by its home
 
 From `work-restart` on, the run answers its home's restart order, `fm:firstmate:restart` (`docs/devices.md`, "Restarting"): it answers `{ restarts }`, whether a background is set up here, then ends as `restarted`, as an update ends it, with nothing copied or changed here, and the work mode exits 75 ("try again") so its service manager starts it again.

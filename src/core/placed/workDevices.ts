@@ -108,7 +108,7 @@ export class WorkDevices {
     deviceId: string,
     channel: string,
     args: unknown,
-    options?: { anyVersion?: boolean },
+    options?: { anyVersion?: boolean; secret?: boolean },
   ): Promise<unknown> {
     if (!this.link) return Promise.reject(new DeviceOutOfReachError());
     return options

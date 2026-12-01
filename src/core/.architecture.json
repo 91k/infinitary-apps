@@ -655,7 +655,7 @@
     {
       "from": "helper",
       "to": "devices",
-      "why": "dials and joins its home"
+      "why": "dials and joins its home, and installs its package with root's steps"
     },
     {
       "from": "helper",

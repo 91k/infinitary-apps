@@ -54,6 +54,7 @@ import {
   type DevicesTabViewProps,
   joinedNoticeClears,
   type LinkPanel,
+  type PackageLineShown,
   type ReachRefusal,
   reachRefusalAfter,
   reachRefusalOf,
@@ -162,21 +163,27 @@ function canEditAddress(device: DeviceView): boolean {
 function HomeDevicesTab() {
   const fromView = useShellStore((s) => isView(s.thisMac));
   const [joinedUbuntuUpdate, setJoinedUbuntuUpdate] = useState(false);
+  const [homeTakesPackagePassword, setHomeTakesPackagePassword] = useState(false);
   useEffect(() => {
     if (!fromView) return;
     let live = true;
     void window.infinitary.app
       .healthcheck()
       .then((home) => {
-        if (live) setJoinedUbuntuUpdate(home.changes?.includes("joined-ubuntu-update") ?? false);
+        if (!live) return;
+        setJoinedUbuntuUpdate(home.changes?.includes("joined-ubuntu-update") ?? false);
+        setHomeTakesPackagePassword(home.changes?.includes("package-install-order") ?? false);
       })
       .catch(() => {});
     return () => {
       live = false;
       setJoinedUbuntuUpdate(false);
+      setHomeTakesPackagePassword(false);
     };
   }, [fromView]);
   const canUpdateByPackageAddress = !fromView || joinedUbuntuUpdate;
+  // An older home's update options are strict: it is never sent `connection`.
+  const canSendPackagePassword = !fromView || homeTakesPackagePassword;
   const [devices, setDevices] = useState<DeviceView[]>([]);
   const [signIns, setSignIns] = useState<DeviceSignIns[]>([]);
   const [addresses, setAddresses] = useState<DeviceAddresses | null>(null);
@@ -224,6 +231,7 @@ function HomeDevicesTab() {
   const [workerDraft, setWorkerDraft] = useState("");
   const [workerPort, setWorkerPort] = useState("");
   const [workerRefusal, setWorkerRefusal] = useState<readonly string[] | null>(null);
+  const [workerLine, setWorkerLine] = useState<PackageLineShown | null>(null);
   const workerTry = useRef(0);
   const keepWorkerTyped = useCallback((address: string) => {
     const parts = addressParts(address);
@@ -260,6 +268,7 @@ function HomeDevicesTab() {
     workerTry.current += 1;
     setWorkerAsking(false);
     setWorkerRefusal(null);
+    setWorkerLine(null);
     setWorkerConfirming(null);
     setWorkerPasswording(null);
     setPackageUpdate(null);
@@ -588,6 +597,11 @@ function HomeDevicesTab() {
           setWorkerConfirming(null);
           setWorkerPasswording(null);
           setWorkerRefusal(answer.lines?.length ? answer.lines : null);
+          setWorkerLine(
+            answer.line
+              ? { line: answer.line, ...(answer.lineUbuntu ? { ubuntu: true } : {}) }
+              : null,
+          );
           keepWorkerTyped(answer.address ?? "");
           setPackageUpdate(worker);
           setWorkerAsking(true);
@@ -768,10 +782,14 @@ function HomeDevicesTab() {
         !device.remoteLogin &&
         !runsThisApp
       )
-        void update(device.id, { packageFallback: true }, device);
+        void update(
+          device.id,
+          { packageFallback: true, ...(canSendPackagePassword ? { connection: true } : {}) },
+          device,
+        );
       else void update(device.id);
     },
-    [canUpdateByPackageAddress, make, update],
+    [canSendPackagePassword, canUpdateByPackageAddress, make, update],
   );
 
   // A card's button lands here with what to do: make a link or a command,
@@ -898,6 +916,7 @@ function HomeDevicesTab() {
       workerAddressDraft={workerDraft}
       workerPortDraft={workerPort}
       workerAddressRefusal={workerRefusal}
+      workerLine={workerLine}
       onWorkerAddressDraft={setWorkerDraft}
       onWorkerPortDraft={setWorkerPort}
       onCancelWorkerUpdate={cancelWorkerUpdate}
@@ -930,7 +949,13 @@ function HomeDevicesTab() {
         setAskingAddress(true);
       }}
       onPassword={(question, password) => {
-        if (packageUpdate && question === workerPasswording)
+        if (packageUpdate && question === workerPasswording && question.connection)
+          void update(
+            packageUpdate.id,
+            { password, packageFallback: true, connection: true },
+            packageUpdate,
+          );
+        else if (packageUpdate && question === workerPasswording)
           void update(packageUpdate.id, { password, address: question.address });
         else if (question.for === "update" && question.deviceId)
           void update(question.deviceId, { password });

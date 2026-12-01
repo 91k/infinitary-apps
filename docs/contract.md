@@ -256,6 +256,10 @@ Where devices find this computer (`inf:devices:addresses`) may carry its optiona
 `inf:devices:update` takes an optional password and may answer the same password question Add returns.
 A home listing `joined-ubuntu-update` also accepts an optional Remote Login address and confirmation line for a joined Ubuntu package worker and may answer with the host confirmation question.
 A view that sends `packageFallback` opts into trying the Ubuntu package route when a connection update cannot replace the installed program.
+A home listing `package-install-order` also accepts `connection: true`, which a view sends only to such a home: for a computer that takes the package install order it answers the password question with `connection: true` before anything there is saved, and the password sent back goes to that computer over its connection, not over Remote Login.
+The `package-address` question may then carry `line`, the line that updates the package there by hand, with `lineUbuntu` when it guesses the Ubuntu package, and a device on the list `packageOrder`, `packageLine` and `packageLineUbuntu`; a view whose hello lacks the change is answered and pushed both without them.
+The home asks such a computer the package install order, `inf:package:install` (`packageOrders`, `src/shared/workUpdate.ts`), with the password, the deb's size and its SHA-256, as a `secret` ask: the frame is made only at its turn to be written, goes to the socket whole without waiting in the outbox, and its bytes are zeroed once written or dropped.
+It answers `restarts`, `wrong`, `refused: "cannot-install"`, `failed` with `fetch`, `mismatch` or `install`, or `updating`, and a computer runs it only when its own run is from the Ubuntu package.
 It and `inf:devices:change-address` answer a Remote Login refusal as typed data, `{ refused, lines }`.
 A device on the list may carry `connectedAt`, when the connection the row calls connected began, and Settings -> Devices clears a "could not reach" line once that time is newer than the line.
 `inf:devices:shown` answers only `shown`, and only this Mac's own window asks it.

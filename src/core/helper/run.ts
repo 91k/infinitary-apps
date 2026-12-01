@@ -36,16 +36,20 @@ import { worktreesDirOf } from "@shared/work";
 import { isBrowserOrderChannel } from "@shared/workBrowsers";
 import {
   downloadOrders,
+  packageOrders,
   restartOrders,
+  type SystemPackageKind,
   sourceOrders,
   type UpdateProgress,
   updateOrders,
   WORK_DOWNLOAD_ORDER,
+  WORK_PACKAGE_ORDER,
   WORK_PROGRESS_ORDER,
   WORK_RESTART_ORDER,
   WORK_SOURCE_ORDER,
   WORK_UPDATE_ORDER,
   type WorkDownloadAnswer,
+  type WorkPackageAnswer,
   type WorkRestartAnswer,
   type WorkSourceAnswer,
   type WorkUpdateAnswer,
@@ -93,6 +97,7 @@ import { configureComputerGit, holdsForgeSignIn } from "./forges";
 import { homePlace } from "./homePlace";
 import { homeDialAddress } from "./join";
 import { FolderBusyError, folderHolder, lockFolder } from "./lock";
+import { installPackageHere, packageKindHere } from "./packageInstall";
 import { PlacedTasks } from "./placedTasks";
 import { homeDialOptions } from "./route";
 import type { HeldSignIns } from "./signIns";
@@ -300,6 +305,14 @@ export type StartHelperOptions = {
    * (`system-package-hello.md`); read from the work folder unless a test says.
    */
   systemPackage?: boolean;
+  /**
+   * Which system package this run comes from, which its hello says beside
+   * `systemPackage` (`package-install-order.md`); read from a packaged
+   * app's resources folder unless a test says.
+   */
+  packageKind?: SystemPackageKind | null;
+  /** The program that runs the package install's root step; this system's `sudo` unless a test stands in its own. */
+  sudo?: string;
   /**
    * The program a download here checks its publisher with (`downloadHere`):
    * this Mac's own codesign unless a development run or a test stands in
@@ -893,6 +906,61 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     return { restarts };
   };
 
+  // Its package installed by its home (docs/helper.md, "Installing its
+  // package"): the home sends the account's password, and the deb's size and
+  // SHA-256; this computer gets the deb with its own key and root installs it
+  // under sudo. Once installed, the answer goes and this run ends, so its
+  // service starts the new program. Nothing installed changes nothing here.
+  const packageKind = (): SystemPackageKind | null =>
+    options.packageKind !== undefined
+      ? options.packageKind
+      : options.packaged
+        ? packageKindHere(process.resourcesPath)
+        : null;
+  const packageInstall = async (args: unknown): Promise<WorkPackageAnswer> => {
+    const [{ password: typed, ...order }] = packageOrders[WORK_PACKAGE_ORDER].request.parse(args);
+    if (updating || downloading || building) return { updating: true };
+    // Root's steps install a deb: any other run, such as an AppImage, a
+    // source run or another package, starts no sudo, whatever its home sent.
+    if (packageKind() !== "deb") {
+      // i18n-exempt: a line in that computer's own log, never shown
+      log("a package install order came for a run that is not from the Ubuntu package");
+      return { failed: "install" };
+    }
+    building = true;
+    progress = { received: 0, state: "installing" };
+    let installed: Awaited<ReturnType<typeof installPackageHere>>;
+    try {
+      installed = await installPackageHere({
+        dataDir,
+        grant: dialing,
+        order,
+        password: Buffer.from(typed, "utf8"),
+        signal: stopUpdating.signal,
+        log,
+        ...(options.now ? { now: options.now } : {}),
+        ...(options.sudo ? { sudo: options.sudo } : {}),
+      });
+    } catch (error) {
+      // i18n-exempt: a line in that computer's own log, never shown
+      log(`could not install the package here: ${String(error)}`);
+      installed = { failed: "install" };
+    }
+    if (!("installed" in installed)) {
+      building = false;
+      progress = { received: 0, state: "idle" };
+      return installed;
+    }
+    const restarts = await canRestart(
+      { background: options.background ?? null },
+      readInstalled(dataDir).service,
+    );
+    say(helperWords.updated(place, name, restarts));
+    // Kept true: the program on disk is the new one, and this run starts no other update.
+    if (restarts) setImmediate(() => void end("updated"));
+    return { restarts };
+  };
+
   const automaticStartup = readAutomaticStartup(dataDir);
   const findHome = options.findHome;
   // On the home's own Mac the home is always at loopback (`homeDialOptions`):
@@ -918,6 +986,7 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
         background: options.background ?? null,
         ...(options.sourceRun ? { fromSource: true } : {}),
       }),
+    packageKind,
     // A home that reaches this computer through its own SSH connection is
     // dialed at the route its connection keeps now, never at the grant's
     // address; with no route the dial fails, and the link keeps trying.
@@ -984,6 +1053,7 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
       if (channel === WORK_RESTART_ORDER) return restart(args);
       if (channel === WORK_DOWNLOAD_ORDER) return download(args);
       if (channel === WORK_SOURCE_ORDER) return sourceBuild(args);
+      if (channel === WORK_PACKAGE_ORDER) return packageInstall(args);
       if (channel === WORK_PROGRESS_ORDER) {
         downloadOrders[WORK_PROGRESS_ORDER].request.parse(args);
         return progress;

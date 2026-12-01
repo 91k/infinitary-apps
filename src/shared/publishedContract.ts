@@ -59,6 +59,9 @@ import { BROWSER_ORDER_CHANNELS, browserOrders } from "./workBrowsers";
 import {
   DOWNLOAD_ORDER_CHANNELS,
   downloadOrders,
+  PACKAGE_INSTALL_CHANGE,
+  PACKAGE_ORDER_CHANNELS,
+  packageOrders,
   RESTART_ORDER_CHANNELS,
   restartOrders,
   SOURCE_BUILDS_CHANGE,
@@ -459,6 +462,27 @@ export function publishedContract() {
       requests: Object.fromEntries(
         SOURCE_ORDER_CHANNELS.map((channel) => {
           const declared = sourceOrders[channel];
+          return [
+            channel,
+            {
+              effect: declared.effect,
+              // i18n-exempt: descriptions in the published contract, never shown
+              request: received(`The ${channel} order`, declared.request),
+              // i18n-exempt: descriptions in the published contract, never shown
+              response: sent(`The ${channel} answer`, declared.response),
+            },
+          ];
+        }),
+      ),
+    },
+    // The order a home asks a Linux computer that runs work from its system
+    // package to install the home's version there (`src/shared/workUpdate.ts`),
+    // of a computer that lists the `package-install-order` change.
+    packageOrders: {
+      change: PACKAGE_INSTALL_CHANGE,
+      requests: Object.fromEntries(
+        PACKAGE_ORDER_CHANNELS.map((channel) => {
+          const declared = packageOrders[channel];
           return [
             channel,
             {

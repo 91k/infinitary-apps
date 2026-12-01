@@ -172,6 +172,12 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   "src/core/connection/journal.ts": {
     DEFAULT_JOURNAL_LIMITS: physical("the oldest pushes drop; a device behind them is told to reload"),
   },
+  "src/core/connection/outbox.ts": {
+    // Holds the longest order PACKAGE_ORDER_PASSWORD_MAX allows, each character written as six bytes.
+    SECRET_ORDER_MAX_BYTES: physical(
+      "a longer credential order is refused before it is written, and the update says it could not update",
+    ),
+  },
   "src/core/decisions/correctionSources.ts": {
     // The captain chose today's sizes on INF-4527: "at most about 1,800 words, up to 600 of them from the card".
     CORRECTION_EXCERPT_BYTE_LIMIT: {
@@ -810,6 +816,12 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   "src/shared/workCopies.ts": {
     RENAMED_FROM_LIMIT: physical(
       "names past the 32 oldest are left out of the reading; the task's own branch, its first name, stays in it",
+    ),
+  },
+  "src/shared/workUpdate.ts": {
+    // The same bound as the update's own password field (`src/shared/remoteLogin.ts`).
+    PACKAGE_ORDER_PASSWORD_MAX: physical(
+      "the update's password field takes no longer one; a longer password is refused by the order's schema",
     ),
   },
   "src/shared/writeAsk.ts": {

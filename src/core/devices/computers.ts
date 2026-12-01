@@ -75,8 +75,14 @@ import {
   downloadsThere,
   onHomeRelease,
 } from "./computerVersions";
+import { installPackageOverConnection, PackageLines } from "./packageOverConnection";
 import { RemoteLoginRefusedError, type SaveBeforeUpdate } from "./remoteLogin";
-import { mayKeepNoCopy, systemPackageFact } from "./systemPackage";
+import {
+  mayKeepNoCopy,
+  packageRouteFact,
+  systemPackageFact,
+  takesPackageOrder,
+} from "./systemPackage";
 
 /**
  * Your devices as Settings -> Devices lists them, and Remove for a computer
@@ -151,6 +157,12 @@ export class Computers {
   /** Computers out of reach whose tasks are being carried on, with where they go (`carryOn`). */
   private readonly carrying = new Map<string, string>();
   private readonly updating = new Set<string>();
+  /** The line that updates Infinitary's system package by hand, once looked up. */
+  private readonly packageLines = new PackageLines(
+    (chip, kind) => this.options.packageLine?.(chip, kind) ?? Promise.resolve(null),
+    () => this.options.now(),
+    () => this.changed(),
+  );
   private readonly restarts: ComputerRestarts;
   /**
    * Computers whose crew's work is being saved before their update, each
@@ -293,6 +305,7 @@ export class Computers {
         // On this computer's version, its work's version is said as it is.
         ...(version?.app && !otherVersion ? { workVersion: version.app } : {}),
         ...systemPackageFact(device, version),
+        ...packageRouteFact(device, version, () => this.packageLines.lineOf(device, version)),
         ...(app ? { appVersion: app } : {}),
         ...(seenAt !== undefined ? { seenAt } : {}),
         ...(connectedAt !== undefined ? { connectedAt } : {}),
@@ -455,6 +468,11 @@ export class Computers {
         if (paused) this.options.resumeTasks?.(deviceId);
       }
     }
+    // A computer that takes the package install order is asked its password
+    // here first, then installs over its connection (docs/devices.md,
+    // "Updating a package over the connection").
+    if (options?.connection && takesPackageOrder(device, this.options.work.version(deviceId)))
+      return this.packageOverConnection(device, options.password);
     const packageWorker = mayKeepNoCopy(device, this.options.work.version(deviceId));
     const fallback = options?.packageFallback === true && packageWorker;
     const answer = await this.updateOverConnection(device, { fallback, packageWorker });
@@ -465,7 +483,9 @@ export class Computers {
       (peer && device.user
         ? parseRemoteLoginAddress(`${device.user}@${peer.includes(":") ? `[${peer}]` : peer}`)
         : null);
-    if (!address) return { asks: "package-address" };
+    const known = this.packageLines.lineOf(device, this.options.work.version(deviceId));
+    const line = known ? { line: known.line, ...(known.ubuntu ? { lineUbuntu: true } : {}) } : {};
+    if (!address) return { asks: "package-address", ...line };
     try {
       return await this.update(deviceId, { address });
     } catch (error) {
@@ -473,9 +493,52 @@ export class Computers {
       // account, worker or package there - opens it prefilled with why, to correct.
       // An install that may already have run keeps its warning, with nothing to try again.
       if (error instanceof RemoteLoginRefusedError && !error.uncertain)
-        return { asks: "package-address", address, lines: [...error.lines] };
+        return {
+          asks: "package-address",
+          address,
+          lines: [...error.lines],
+          ...line,
+        };
       throw error;
     }
+  }
+
+  /** The package route over the connection, on this list's own steps (`installPackageOverConnection`). */
+  private packageOverConnection(device: DeviceView, password: string | undefined) {
+    const current = () => this.runsThisVersion(device);
+    return installPackageOverConnection(
+      {
+        device,
+        work: this.options.work,
+        deb: async (chip) => (await this.options.packageDeb?.(chip)) ?? { refusal: "cannot-send" },
+        lines: this.packageLines,
+        countEveryMs: this.options.countEveryMs ?? COUNT_EVERY_MS,
+        sayUpdate: (event) => this.sayUpdate(event),
+        refused: (refusal, lines, facts, uncertain = false) => {
+          this.sayRefusal(device, lines, facts);
+          throw new RemoteLoginRefusedError(refusal, lines, lines.join(" "), uncertain);
+        },
+        current,
+        ranThisVersion: () => this.ranThisVersion(device),
+        view: () => this.viewOf(device.id) ?? device,
+        begin: () => {
+          if (this.updating.has(device.id))
+            throw new Error(`${deviceLabel(device)} is being updated already.`);
+          this.updating.add(device.id);
+          this.follow(device.id);
+        },
+        saveWork: (lost) => this.saveWork(device, lost, { caughtUp: current }),
+        sayLetGo: () => this.sayLetGo(device),
+        end: (paused) => {
+          this.updating.delete(device.id);
+          this.unfollow(device.id);
+          if (paused) this.options.resumeTasks?.(device.id);
+        },
+        back: (unchanged) => this.backOnThisVersion(device, false, unchanged),
+        notConfirmed: () => this.updateNotConfirmed(device),
+      },
+      password,
+    );
   }
 
   /**

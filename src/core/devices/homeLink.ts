@@ -36,6 +36,7 @@ import {
   type OtherHome,
   STANDBY_TAKE_OVER_CHANGE,
 } from "@shared/standby";
+import type { SystemPackageKind } from "@shared/workUpdate";
 import type { WebSocket } from "ws";
 import { CONTRACT_CHANGES } from "../connection/contractChanges";
 import { FramePartsReader } from "../connection/frameParts";
@@ -191,6 +192,11 @@ export type HomeLinkOptions = {
    * hello, which then says it. Unsaid when absent or false.
    */
   systemPackage?: () => boolean;
+  /**
+   * Which system package it runs from (`package-install-order`), said beside
+   * `systemPackage` only. Unsaid when absent or null.
+   */
+  packageKind?: () => SystemPackageKind | null;
   /**
    * Which build of Infinitary the device runs (docs/devices.md, "Matching
    * the home's build"), said in its hello beside its version. Unsaid when absent.
@@ -594,7 +600,7 @@ export class HomeLink {
             protocolVersion: this.protocolVersion,
             ...(this.options.appVersion ? { appVersion: this.options.appVersion } : {}),
             ...failedUpdateOf(this.options.failedUpdate),
-            ...(this.options.systemPackage?.() ? { systemPackage: true } : {}),
+            ...systemPackageSaid(this.options),
             ...(this.options.build ? { build: this.options.build } : {}),
             ...(this.cursor ? { cursor: this.cursor } : {}),
             ...(this.options.nameOnly ? { nameOnly: true } : {}),
@@ -1163,4 +1169,14 @@ function failedUpdateOf(read: HomeLinkOptions["failedUpdate"]): { failedUpdate?:
   } catch {
     return {};
   }
+}
+
+/** The hello's `systemPackage`, with the package's kind beside it when it names one. */
+function systemPackageSaid(options: Pick<HomeLinkOptions, "systemPackage" | "packageKind">): {
+  systemPackage?: true;
+  packageKind?: SystemPackageKind;
+} {
+  if (!options.systemPackage?.()) return {};
+  const packageKind = options.packageKind?.();
+  return { systemPackage: true, ...(packageKind ? { packageKind } : {}) };
 }

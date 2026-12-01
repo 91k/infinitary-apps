@@ -247,3 +247,67 @@ export const SOURCE_ORDER_CHANNELS = Object.keys(sourceOrders) as SourceOrderCha
 /** The source build order's channel. */
 export const WORK_SOURCE_ORDER = "inf:source:build" satisfies SourceOrderChannel;
 export type WorkSourceAnswer = z.infer<(typeof sourceOrders)[typeof WORK_SOURCE_ORDER]["response"]>;
+
+/** The contract change that brings `packageKind` in the hello and the package install order. */
+export const PACKAGE_INSTALL_CHANGE = "package-install-order";
+
+/** The system packages a hello may name (`packageKind`). */
+export const SYSTEM_PACKAGE_KINDS = ["deb", "rpm", "arch", "nix"] as const;
+export type SystemPackageKind = (typeof SYSTEM_PACKAGE_KINDS)[number];
+
+/**
+ * The step a package install over the connection stopped at, with nothing
+ * there installed: `fetch`, the deb did not arrive whole from the home;
+ * `mismatch`, it did not match the size and SHA-256 the home named;
+ * `install`, sudo let it run but the installer did not finish.
+ */
+export const PACKAGE_INSTALL_STEPS = ["fetch", "mismatch", "install"] as const;
+
+/**
+ * The order a home asks a Linux computer that runs work from its system
+ * package, once that computer lists `package-install-order`
+ * (docs/devices.md, "Updating a package over the connection"; docs/helper.md,
+ * "Installing its package"): get the deb from `FETCH_APP_PATH` with its own
+ * key, receive it as root in a folder only root may change, check its size
+ * and SHA-256, and install it, under `sudo -S` with `password` on sudo's
+ * input, never an argument, a log line or a file. It answers `restarts` as
+ * the update order does, and its run ends so its service starts the new
+ * program. `wrong`: sudo refused the password; `refused`: the account may
+ * not install software; `failed`: the step that stopped it; `updating`: an
+ * update, a download or a build already runs there. Nothing is installed in
+ * any of those. The home never replays it: a connection that drops before it
+ * answers asks the captain again.
+ */
+/** The longest account password the package install order carries, in characters. */
+export const PACKAGE_ORDER_PASSWORD_MAX = 1024;
+
+export const packageOrders = {
+  "inf:package:install": {
+    effect: "change",
+    request: z.tuple([
+      z.strictObject({
+        password: z.string().min(1).max(PACKAGE_ORDER_PASSWORD_MAX),
+        size: z.number().int().positive(),
+        sha256: z.string().regex(/^[0-9a-f]{64}$/),
+      }),
+    ]),
+    response: z.union([
+      z.object({ restarts: z.boolean() }),
+      z.object({ wrong: z.literal(true) }),
+      z.object({ refused: z.literal("cannot-install") }),
+      z.object({ failed: z.enum(PACKAGE_INSTALL_STEPS) }),
+      z.object({ updating: z.literal(true) }),
+    ]),
+  },
+} as const satisfies Record<
+  `inf:${string}`,
+  { effect: "read" | "change"; request: z.ZodType; response: z.ZodType }
+>;
+
+export type PackageOrderChannel = keyof typeof packageOrders;
+export const PACKAGE_ORDER_CHANNELS = Object.keys(packageOrders) as PackageOrderChannel[];
+/** The package install order's channel. */
+export const WORK_PACKAGE_ORDER = "inf:package:install" satisfies PackageOrderChannel;
+export type WorkPackageAnswer = z.infer<
+  (typeof packageOrders)[typeof WORK_PACKAGE_ORDER]["response"]
+>;

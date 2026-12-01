@@ -46,8 +46,18 @@ const ADDRESS_CHANNELS = new Set(["inf:devices:addresses", "inf:devices:address:
 export const WORK_UPDATE_SAVING = contractChange("work-update-saving");
 /** A Linux computer on its system package says so, and the device list carries it (`system-package-hello.md`). */
 export const SYSTEM_PACKAGE_HELLO = contractChange("system-package-hello");
+/** A computer's package install order, and its line by hand, on the device list (`package-install-order.md`). */
+export const PACKAGE_INSTALL_ORDER = contractChange("package-install-order");
 /** A device's fields an older view's strict device list cannot read, by their names in its unread list. */
-const DEVICE_FIELDS = ["updateWork", "updating", "restarting", "systemPackage"];
+const DEVICE_FIELDS = [
+  "updateWork",
+  "updating",
+  "restarting",
+  "systemPackage",
+  "packageOrder",
+  "packageLine",
+  "packageLineUbuntu",
+];
 
 /** A skipped question's answer marked as a skip (`card-answer-skipped.md`). */
 export const CARD_ANSWER_SKIPPED = contractChange("card-answer-skipped");
@@ -224,7 +234,9 @@ export function threadLinesFor(
  * `addsByAddress` (`device-adds-by-address`) is left out the same way, and
  * so are a device's `updateWork` (`work-update-saving`), `updating`
  * (`computer-updating`), `restarting` (`computer-restarting`) and
- * `systemPackage` (`system-package-hello`) on the device list.
+ * `systemPackage` (`system-package-hello`), `packageOrder`, `packageLine`
+ * and `packageLineUbuntu` (`package-install-order`) on the device list, and an update question's
+ * `line` (`package-install-order`).
  */
 export function lookFor(channel: string, value: unknown, unread: readonly string[]): unknown {
   if (unread.length === 0 || !value || typeof value !== "object") return value;
@@ -232,7 +244,10 @@ export function lookFor(channel: string, value: unknown, unread: readonly string
     return without(value, unread);
   if (devicesRead(channel, unread)) {
     const fields = DEVICE_FIELDS.filter((field) => unread.includes(field));
-    const drop = (device: unknown) => without(device, fields);
+    // An update's question for the address carries the line by hand, which
+    // an older view's strict question cannot read either.
+    const asked = unread.includes("packageLine") && "asks" in value ? ["line", "lineUbuntu"] : [];
+    const drop = (device: unknown) => without(device, [...fields, ...asked]);
     return Array.isArray(value) ? value.map(drop) : drop(value);
   }
   if (channel === "inf:plugins:personal:list" || channel === "inf:plugins:personal") {

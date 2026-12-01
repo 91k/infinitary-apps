@@ -1,3 +1,4 @@
+import { stat } from "node:fs/promises";
 import { userInfo } from "node:os";
 import { join } from "node:path";
 import type { BuildIdentity } from "@shared/buildIdentity";
@@ -436,7 +437,7 @@ export async function startHomeDevices(options: {
       request.command === "another-mac" && mac
         ? await Promise.all([
             farBuilds.downloadFor(mac, Object.values(mac.chips)[0] ?? "arm64"),
-            farBuilds.ubuntuPackageDownload(),
+            farBuilds.linuxPackageDownload(),
           ])
         : [null, null];
     const invite = devices.invite(
@@ -720,6 +721,26 @@ export async function startHomeDevices(options: {
           const build = await farBuilds.for(far, chip);
           return "refusal" in build ? build.refusal : null;
         },
+        // The Ubuntu package a computer on it installs over its connection
+        // (docs/devices.md, "Updating a package over the connection"): got and
+        // checked here, its size and SHA-256 named in the order it is sent.
+        packageDeb: async (chip) => {
+          const far = farSystemNamed("linux");
+          if (!far) return { refusal: "other-system" };
+          const build = await farBuilds.for(far, chip, "deb");
+          if ("refusal" in build) return { refusal: build.refusal };
+          if (build.form === "bundle") return { refusal: "cannot-send" };
+          const size = await stat(build.path).then(
+            (found) => found.size,
+            () => 0,
+          );
+          return size > 0 ? { size, sha256: build.sha256 } : { refusal: "no-build" };
+        },
+        // The line that updates a system package there by hand.
+        packageLine: async (chip, kind) => {
+          const published = await farBuilds.linuxPackageDownload(chip, kind);
+          return published ? linuxUpdateCommand({ chip, package: kind }, published) : null;
+        },
         // Where a Mac updated over the connection downloads this computer's
         // version itself, looked up without downloading it here
         // (docs/devices.md, "Downloading over the connection").
@@ -740,6 +761,7 @@ export async function startHomeDevices(options: {
         emit: (view) => {
           emit("inf:devices", view);
           updateNudge?.appsChanged(view);
+          updateNudge?.listChanged(view);
           emit("inf:computers:presence", computerPresenceOf(view));
           deviceSignIns.reachChanged(view);
           deviceSetup?.reachChanged(view);

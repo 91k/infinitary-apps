@@ -15958,6 +15958,29 @@ ${events}` : prompt;
      */
     systemPackage: union([literal(true), literal("maybe")]).optional(),
     /**
+     * Its system package takes the package install order over its connection
+     * (`package-install-order`; docs/devices.md, "Updating a package over the
+     * connection"): Update asks its account's password in its row and installs
+     * this Mac's version there, with no Remote Login. Said beside
+     * `systemPackage: true`. A view that does not list the change is sent the
+     * list without it.
+     */
+    packageOrder: literal(true).optional(),
+    /**
+     * The one line that updates its package by hand there, for this Mac's
+     * version and its package kind, beside `systemPackage` where it does not
+     * take the package install order and this Mac knows its published
+     * package. A view that does not list `package-install-order` is sent the
+     * list without it.
+     */
+    packageLine: string().min(1).max(2048).optional(),
+    /**
+     * `packageLine` is a guess: its hello is older than the package kind's
+     * and names none, so the line updates Infinitary's Ubuntu package, which
+     * it may not run. Sent beside `packageLine` alone.
+     */
+    packageLineUbuntu: literal(true).optional(),
+    /**
      * Out of reach, and this Mac's address changed since it was last in
      * reach: it still looks for this Mac where it found it then, until it
      * hears where this Mac is now (docs/devices.md, "Finding the home again").
@@ -18399,7 +18422,13 @@ ${events}` : prompt;
     user: string().min(1).max(64).optional(),
     wrong: literal(true).optional(),
     for: _enum(["install", "update"]).optional(),
-    deviceId: string().min(1).max(64).optional()
+    deviceId: string().min(1).max(64).optional(),
+    /**
+     * The update sends the password to that computer over its connection
+     * (`package-install-order`), not over Remote Login: `address` is then its
+     * name, which the question's words name.
+     */
+    connection: literal(true).optional()
   });
   strictObject({
     refused: remoteLoginRefusalSchema,
@@ -18426,13 +18455,32 @@ ${events}` : prompt;
     asks: literal("package-address"),
     address: remoteLoginAddressSchema.optional(),
     /** Why the address tried on its own was refused, said above it so it can be corrected. */
-    lines: array(string().max(1024)).max(4).optional()
+    lines: array(string().max(1024)).max(4).optional(),
+    /**
+     * The one line that updates the package there by hand, for this Mac's
+     * version and that computer's package kind (`package-install-order`):
+     * shown with Copy beside the address, for a computer Remote Login does
+     * not reach.
+     */
+    line: string().min(1).max(2048).optional(),
+    /**
+     * `line` is a guess at Infinitary's Ubuntu package, for a computer whose
+     * hello names no package kind (`DeviceView.packageLineUbuntu`). Sent
+     * beside `line` alone, so the two are always shown together.
+     */
+    lineUbuntu: literal(true).optional()
   });
   strictObject({
     password: string().min(1).max(1024).optional(),
     address: remoteLoginAddressSchema.optional(),
     confirm: string().min(1).max(160).optional(),
-    packageFallback: literal(true).optional()
+    packageFallback: literal(true).optional(),
+    /**
+     * The view can ask that computer's password for its package and send it
+     * over the connection (`package-install-order`); the home asks it only of
+     * a computer that takes the package install order.
+     */
+    connection: literal(true).optional()
   });
   const remoteLoginDoingSchema = _enum(["add", "update", "remove", "address"]);
   const accountHoldSchema = object({

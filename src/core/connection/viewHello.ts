@@ -12,6 +12,7 @@ import {
   CREW_GROUPING,
   DEVICE_ADDS_BY_ADDRESS,
   OWN_COLOR_THEMES,
+  PACKAGE_INSTALL_ORDER,
   SETTINGS_CURRENT,
   SYSTEM_PACKAGE_HELLO,
   WORK_UPDATE_SAVING,
@@ -106,5 +107,7 @@ export function unreadLook(hello: ViewHello): string[] {
     ...(listsChange(hello.changes, COMPUTER_RESTARTING) ? [] : ["restarting"]),
     // A computer on its system package, which an older view's strict device list cannot read.
     ...(listsChange(hello.changes, SYSTEM_PACKAGE_HELLO) ? [] : ["systemPackage"]),
+    // A computer's package install order and its line, which an older view's strict device list cannot read.
+    ...(listsChange(hello.changes, PACKAGE_INSTALL_ORDER) ? [] : ["packageOrder", "packageLine"]),
   ];
 }

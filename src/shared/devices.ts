@@ -732,6 +732,29 @@ export const deviceViewSchema = z.strictObject({
    */
   systemPackage: z.union([z.literal(true), z.literal("maybe")]).optional(),
   /**
+   * Its system package takes the package install order over its connection
+   * (`package-install-order`; docs/devices.md, "Updating a package over the
+   * connection"): Update asks its account's password in its row and installs
+   * this Mac's version there, with no Remote Login. Said beside
+   * `systemPackage: true`. A view that does not list the change is sent the
+   * list without it.
+   */
+  packageOrder: z.literal(true).optional(),
+  /**
+   * The one line that updates its package by hand there, for this Mac's
+   * version and its package kind, beside `systemPackage` where it does not
+   * take the package install order and this Mac knows its published
+   * package. A view that does not list `package-install-order` is sent the
+   * list without it.
+   */
+  packageLine: z.string().min(1).max(2048).optional(),
+  /**
+   * `packageLine` is a guess: its hello is older than the package kind's
+   * and names none, so the line updates Infinitary's Ubuntu package, which
+   * it may not run. Sent beside `packageLine` alone.
+   */
+  packageLineUbuntu: z.literal(true).optional(),
+  /**
    * Out of reach, and this Mac's address changed since it was last in
    * reach: it still looks for this Mac where it found it then, until it
    * hears where this Mac is now (docs/devices.md, "Finding the home again").
@@ -1436,12 +1459,15 @@ export const deviceWords = {
    * What Settings -> Devices says of a computer on another version of
    * Firstmate (design skill `components/devices/DevicesTab`, "Another
    * version"): which version it has, whether it still takes work, and for
-   * one that may run its system package, the routes Match's update order takes.
+   * one that may run its system package, the routes Match's update order takes:
+   * over the connection with its account's password when it takes the
+   * package install order (`packageOrder`).
    */
   otherVersion(
     other: DeviceOtherVersion,
     itself = false,
     systemPackage?: DeviceView["systemPackage"],
+    packageOrder?: DeviceView["packageOrder"],
   ): string {
     if (other.source) {
       const has = m.devicesSourceOtherBuild({ commit: shortCommit(other.source.commit) });
@@ -1461,6 +1487,7 @@ export const deviceWords = {
     // Match on one too old for the update order makes the command to run
     // there instead, whatever installed it: the routes below are the order's.
     if (other.updateBy !== "connection") return said;
+    if (packageOrder) return `${said} ${m.devicesPackageOrderMatch()}`;
     if (systemPackage === true) return `${said} ${m.devicesPackageOnlyMatch()}`;
     return systemPackage === "maybe" ? `${said} ${m.devicesPackageMaybeMatch()}` : said;
   },

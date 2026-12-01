@@ -1224,13 +1224,21 @@ public enum PhoneMessages {
     public static func `devicesNearbyPortPlaceholder`() -> String { PhoneWords.format("devicesNearbyPortPlaceholder", []) }
     public static func `devicesNearbyRemoteLoginOn`() -> String { PhoneWords.format("devicesNearbyRemoteLoginOn", []) }
     public static func `devicesNearbySshOn`() -> String { PhoneWords.format("devicesNearbySshOn", []) }
+    public static func `devicesPackageAdminLine`(`line`: String) -> String { PhoneWords.format("devicesPackageAdminLine", [`line`]) }
+    public static func `devicesPackageAdminUpdate`() -> String { PhoneWords.format("devicesPackageAdminUpdate", []) }
     public static func `devicesPackageByAddress`() -> String { PhoneWords.format("devicesPackageByAddress", []) }
+    public static func `devicesPackageCannotInstall`(`device`: String) -> String { PhoneWords.format("devicesPackageCannotInstall", [`device`]) }
+    public static func `devicesPackageLineByHand`() -> String { PhoneWords.format("devicesPackageLineByHand", []) }
+    public static func `devicesPackageLineCopy`() -> String { PhoneWords.format("devicesPackageLineCopy", []) }
+    public static func `devicesPackageLineUbuntu`() -> String { PhoneWords.format("devicesPackageLineUbuntu", []) }
     public static func `devicesPackageMaybeCard`() -> String { PhoneWords.format("devicesPackageMaybeCard", []) }
     public static func `devicesPackageMaybeMatch`() -> String { PhoneWords.format("devicesPackageMaybeMatch", []) }
     public static func `devicesPackageOnly`(`device`: String) -> String { PhoneWords.format("devicesPackageOnly", [`device`]) }
     public static func `devicesPackageOnlyCard`() -> String { PhoneWords.format("devicesPackageOnlyCard", []) }
     public static func `devicesPackageOnlyMatch`() -> String { PhoneWords.format("devicesPackageOnlyMatch", []) }
     public static func `devicesPackageOnlyUpdate`() -> String { PhoneWords.format("devicesPackageOnlyUpdate", []) }
+    public static func `devicesPackageOrderCard`() -> String { PhoneWords.format("devicesPackageOrderCard", []) }
+    public static func `devicesPackageOrderMatch`() -> String { PhoneWords.format("devicesPackageOrderMatch", []) }
     public static func `devicesReachAskAgain`() -> String { PhoneWords.format("devicesReachAskAgain", []) }
     public static func `devicesReachCheck`() -> String { PhoneWords.format("devicesReachCheck", []) }
     public static func `devicesReachCheckNoKey`(`port`: String) -> String { PhoneWords.format("devicesReachCheckNoKey", [`port`]) }
@@ -6586,13 +6594,21 @@ extension PhoneWords {
         "devicesNearbyPortPlaceholder": [],
         "devicesNearbyRemoteLoginOn": [],
         "devicesNearbySshOn": [],
+        "devicesPackageAdminLine": ["line"],
+        "devicesPackageAdminUpdate": [],
         "devicesPackageByAddress": [],
+        "devicesPackageCannotInstall": ["device"],
+        "devicesPackageLineByHand": [],
+        "devicesPackageLineCopy": [],
+        "devicesPackageLineUbuntu": [],
         "devicesPackageMaybeCard": [],
         "devicesPackageMaybeMatch": [],
         "devicesPackageOnly": ["device"],
         "devicesPackageOnlyCard": [],
         "devicesPackageOnlyMatch": [],
         "devicesPackageOnlyUpdate": [],
+        "devicesPackageOrderCard": [],
+        "devicesPackageOrderMatch": [],
         "devicesReachAskAgain": [],
         "devicesReachCheck": [],
         "devicesReachCheckNoKey": ["port"],

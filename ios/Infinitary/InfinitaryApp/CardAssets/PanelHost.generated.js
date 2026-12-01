@@ -40217,6 +40217,61 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Its SSH server, or Remote Login on a Mac, must be on.`;
   }
+  function devicesPackageAdminLine(input2) {
+    const line2 = input2.line;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يتغيّر شيء هناك. اطلب من شخص يستطيع تثبيت البرامج هناك أن يشغّل هذا السطر: ${line2}`;
+      case "de":
+        return `Dort hat sich nichts geändert. Bitte jemanden, der dort Software installieren darf, diese Zeile auszuführen: ${line2}`;
+      case "es":
+        return `No cambió nada allí. Pide a alguien que pueda instalar software allí que ejecute esta línea: ${line2}`;
+      case "fr":
+        return `Rien n’a changé là-bas. Demandez à une personne qui peut y installer des logiciels d’exécuter cette ligne : ${line2}`;
+      case "ja":
+        return `そのコンピューターでは何も変わっていません。そこでソフトウェアをインストールできる人に、次の行を実行してもらってください: ${line2}`;
+      case "ko":
+        return `그곳에서는 아무것도 바뀌지 않았어요. 그곳에 소프트웨어를 설치할 수 있는 사람에게 이 줄을 실행해 달라고 하세요: ${line2}`;
+      case "pt-BR":
+        return `Nada mudou lá. Peça a alguém que possa instalar programas lá para executar esta linha: ${line2}`;
+      case "zh-Hans":
+        return `那边没有任何变化。请能在那边安装软件的人运行这一行： ${line2}`;
+      case "zh-Hant":
+        return `那邊沒有任何變化。請能在那邊安裝軟體的人執行這一行： ${line2}`;
+      case "en-XA":
+        return `[Ñöţĥîñĝ çĥáñĝéð ţĥéŕé. Åšķ šöɱéöñé ŵĥö çáñ îñšţáļļ šöƒţŵáŕé ţĥéŕé ţö ŕûñ ţĥîš ļîñé: ${line2} ~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Nothing changed there. Ask someone who can install software there to run this line: ‬${line2}`;
+    }
+    return `Nothing changed there. Ask someone who can install software there to run this line: ${line2}`;
+  }
+  function devicesPackageAdminUpdate() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يتغيّر شيء هناك. اطلب من شخص يستطيع تثبيت البرامج هناك أن يحدّث Infinitary.`;
+      case "de":
+        return `Dort hat sich nichts geändert. Bitte jemanden, der dort Software installieren darf, Infinitary zu aktualisieren.`;
+      case "es":
+        return `No cambió nada allí. Pide a alguien que pueda instalar software allí que actualice Infinitary.`;
+      case "fr":
+        return `Rien n’a changé là-bas. Demandez à une personne qui peut y installer des logiciels de mettre à jour Infinitary.`;
+      case "ja":
+        return `そのコンピューターでは何も変わっていません。そこでソフトウェアをインストールできる人に、Infinitary をアップデートしてもらってください。`;
+      case "ko":
+        return `그곳에서는 아무것도 바뀌지 않았어요. 그곳에 소프트웨어를 설치할 수 있는 사람에게 Infinitary를 업데이트해 달라고 하세요.`;
+      case "pt-BR":
+        return `Nada mudou lá. Peça a alguém que possa instalar programas lá para atualizar o Infinitary.`;
+      case "zh-Hans":
+        return `那边没有任何变化。请能在那边安装软件的人更新 Infinitary。`;
+      case "zh-Hant":
+        return `那邊沒有任何變化。請能在那邊安裝軟體的人更新 Infinitary。`;
+      case "en-XA":
+        return `[Ñöţĥîñĝ çĥáñĝéð ţĥéŕé. Åšķ šöɱéöñé ŵĥö çáñ îñšţáļļ šöƒţŵáŕé ţĥéŕé ţö ûþðáţé Îñƒîñîţáŕý. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Nothing changed there. Ask someone who can install software there to update Infinitary.‬`;
+    }
+    return `Nothing changed there. Ask someone who can install software there to update Infinitary.`;
+  }
   function devicesPackageByAddress() {
     switch (currentLanguage()) {
       case "ar":
@@ -40243,6 +40298,115 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮On Ubuntu, installing its package may ask for the password of its account there.‬`;
     }
     return `On Ubuntu, installing its package may ask for the password of its account there.`;
+  }
+  function devicesPackageCannotInstall(input2) {
+    const device = input2.device;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يستطيع حساب ${device} هناك تثبيت البرامج.`;
+      case "de":
+        return `Das Konto von ${device} darf dort keine Software installieren.`;
+      case "es":
+        return `La cuenta de ${device} no puede instalar software allí.`;
+      case "fr":
+        return `Le compte de ${device} ne peut pas installer de logiciels là-bas.`;
+      case "ja":
+        return `${device} のアカウントは、そのコンピューターにソフトウェアをインストールできません。`;
+      case "ko":
+        return `${device}의 계정은 그곳에 소프트웨어를 설치할 수 없어요.`;
+      case "pt-BR":
+        return `A conta de ${device} não pode instalar programas lá.`;
+      case "zh-Hans":
+        return `${device} 在那边的账户无法安装软件。`;
+      case "zh-Hant":
+        return `${device} 在那邊的帳號無法安裝軟體。`;
+      case "en-XA":
+        return `[${device}'š áççöûñţ ţĥéŕé çáññöţ îñšţáļļ šöƒţŵáŕé. ~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${device}‮'s account there cannot install software.‬`;
+    }
+    return `${device}'s account there cannot install software.`;
+  }
+  function devicesPackageLineByHand() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `هذا السطر يحدّثه هناك يدويًا:`;
+      case "de":
+        return `Diese Zeile aktualisiert ihn dort von Hand:`;
+      case "es":
+        return `Esta línea la actualiza allí a mano:`;
+      case "fr":
+        return `Cette ligne le met à jour là-bas à la main :`;
+      case "ja":
+        return `次の行でそのコンピューターを手動でアップデートできます:`;
+      case "ko":
+        return `이 줄로 그곳에서 직접 업데이트할 수 있어요:`;
+      case "pt-BR":
+        return `Esta linha o atualiza lá manualmente:`;
+      case "zh-Hans":
+        return `这一行可以在那边手动更新它：`;
+      case "zh-Hant":
+        return `這一行可以在那邊手動更新它：`;
+      case "en-XA":
+        return `[Ţĥîš ļîñé ûþðáţéš îţ ţĥéŕé ƀý ĥáñð: ~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This line updates it there by hand:‬`;
+    }
+    return `This line updates it there by hand:`;
+  }
+  function devicesPackageLineCopy() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `نسخ السطر`;
+      case "de":
+        return `Zeile kopieren`;
+      case "es":
+        return `Copiar línea`;
+      case "fr":
+        return `Copier la ligne`;
+      case "ja":
+        return `行をコピー`;
+      case "ko":
+        return `줄 복사`;
+      case "pt-BR":
+        return `Copiar linha`;
+      case "zh-Hans":
+        return `拷贝这一行`;
+      case "zh-Hant":
+        return `拷貝這一行`;
+      case "en-XA":
+        return `[Çöþý ļîñé ~~~]`;
+      case "ar-XB":
+        return `‮Copy line‬`;
+    }
+    return `Copy line`;
+  }
+  function devicesPackageLineUbuntu() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إذا كان يشغّل حزمة Ubuntu من Infinitary، فهذا السطر يحدّثه هناك يدويًا:`;
+      case "de":
+        return `Wenn er das Ubuntu-Paket von Infinitary nutzt, aktualisiert ihn diese Zeile dort von Hand:`;
+      case "es":
+        return `Si usa el paquete de Ubuntu de Infinitary, esta línea la actualiza allí a mano:`;
+      case "fr":
+        return `S’il utilise le paquet Ubuntu d’Infinitary, cette ligne le met à jour là-bas à la main :`;
+      case "ja":
+        return `Infinitary の Ubuntu パッケージを使っている場合は、次の行でそのコンピューターを手動でアップデートできます:`;
+      case "ko":
+        return `Infinitary의 Ubuntu 패키지를 쓰고 있다면, 이 줄로 그곳에서 직접 업데이트할 수 있어요:`;
+      case "pt-BR":
+        return `Se ele usa o pacote do Ubuntu do Infinitary, esta linha o atualiza lá manualmente:`;
+      case "zh-Hans":
+        return `如果它运行 Infinitary 的 Ubuntu 软件包，这一行可以在那边手动更新它：`;
+      case "zh-Hant":
+        return `如果它執行 Infinitary 的 Ubuntu 套件，這一行可以在那邊手動更新它：`;
+      case "en-XA":
+        return `[Îƒ îţ ŕûñš Îñƒîñîţáŕý'š Ûƀûñţû þáçķáĝé, ţĥîš ļîñé ûþðáţéš îţ ţĥéŕé ƀý ĥáñð: ~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮If it runs Infinitary's Ubuntu package, this line updates it there by hand:‬`;
+    }
+    return `If it runs Infinitary's Ubuntu package, this line updates it there by hand:`;
   }
   function devicesPackageMaybeCard() {
     switch (currentLanguage()) {
@@ -40406,6 +40570,60 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮If it runs Infinitary's Ubuntu package on Ubuntu 24.04 or 26.04 with an Intel or AMD chip, update it over Remote Login in Devices on the computer where your first mate lives. Remote Login may ask for the password of its account there. Otherwise, update Infinitary on that computer.‬`;
     }
     return `If it runs Infinitary's Ubuntu package on Ubuntu 24.04 or 26.04 with an Intel or AMD chip, update it over Remote Login in Devices on the computer where your first mate lives. Remote Login may ask for the password of its account there. Otherwise, update Infinitary on that computer.`;
+  }
+  function devicesPackageOrderCard() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يشغّل حزمة Ubuntu من Infinitary. يطلب «تحديثه» كلمة مرور حسابه هناك، هنا في الأجهزة، ثم يثبّت الحزمة الجديدة عبر هذا الاتصال، دون «تسجيل الدخول عن بُعد».`;
+      case "de":
+        return `Er nutzt das Ubuntu-Paket von Infinitary. Aktualisieren fragt hier in Geräte nach dem Passwort seines Kontos dort und installiert dann das neue Paket über diese Verbindung, ohne „Entfernte Anmeldung“.`;
+      case "es":
+        return `Usa el paquete de Ubuntu de Infinitary. Actualizar pide la contraseña de su cuenta allí, aquí en Dispositivos, y luego instala el paquete nuevo por esta conexión, sin Sesión remota.`;
+      case "fr":
+        return `Il utilise le paquet Ubuntu d’Infinitary. Mettre à jour demande le mot de passe de son compte là-bas, ici dans Appareils, puis installe le nouveau paquet par cette connexion, sans Session à distance.`;
+      case "ja":
+        return `Infinitary の Ubuntu パッケージを使っています。「アップデート」は、この「デバイス」でそのコンピューターのアカウントのパスワードを求め、この接続で新しいパッケージをインストールします。「リモートログイン」は使いません。`;
+      case "ko":
+        return `Infinitary의 Ubuntu 패키지를 쓰고 있어요. 업데이트하면 여기 기기에서 그 컴퓨터 계정의 암호를 묻고, 원격 로그인 없이 이 연결로 새 패키지를 설치해요.`;
+      case "pt-BR":
+        return `Ele usa o pacote do Ubuntu do Infinitary. Atualizar pede a senha da conta dele lá, aqui em Dispositivos, e depois instala o pacote novo por esta conexão, sem Login Remoto.`;
+      case "zh-Hans":
+        return `它运行 Infinitary 的 Ubuntu 软件包。“更新”会在“设备”这里要求输入它那边账户的密码，然后通过这个连接安装新的软件包，无需“远程登录”。`;
+      case "zh-Hant":
+        return `它執行 Infinitary 的 Ubuntu 套件。「更新」會在「裝置」這裡要求輸入它那邊帳號的密碼，然後透過這個連線安裝新的套件，無需「遠端登入」。`;
+      case "en-XA":
+        return `[Îţ ŕûñš Îñƒîñîţáŕý'š Ûƀûñţû þáçķáĝé. Ûþðáţé îţ ášķš ƒöŕ ţĥé þáššŵöŕð öƒ îţš áççöûñţ ţĥéŕé, ĥéŕé îñ Ðéṽîçéš, ţĥéñ îñšţáļļš ţĥé ñéŵ þáçķáĝé öṽéŕ ţĥîš çöññéçţîöñ, ŵîţĥ ñö Ŕéɱöţé Ļöĝîñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮It runs Infinitary's Ubuntu package. Update it asks for the password of its account there, here in Devices, then installs the new package over this connection, with no Remote Login.‬`;
+    }
+    return `It runs Infinitary's Ubuntu package. Update it asks for the password of its account there, here in Devices, then installs the new package over this connection, with no Remote Login.`;
+  }
+  function devicesPackageOrderMatch() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يشغّل حزمة Ubuntu من Infinitary. تطلب «مطابقة» كلمة مرور حسابه هناك، ثم تثبّت الحزمة الجديدة عبر هذا الاتصال، دون «تسجيل الدخول عن بُعد».`;
+      case "de":
+        return `Er nutzt das Ubuntu-Paket von Infinitary. Angleichen fragt nach dem Passwort seines Kontos dort und installiert dann das neue Paket über diese Verbindung, ohne „Entfernte Anmeldung“.`;
+      case "es":
+        return `Usa el paquete de Ubuntu de Infinitary. Igualar pide la contraseña de su cuenta allí y luego instala el paquete nuevo por esta conexión, sin Sesión remota.`;
+      case "fr":
+        return `Il utilise le paquet Ubuntu d’Infinitary. Aligner demande le mot de passe de son compte là-bas, puis installe le nouveau paquet par cette connexion, sans Session à distance.`;
+      case "ja":
+        return `Infinitary の Ubuntu パッケージを使っています。「合わせる」はそのコンピューターのアカウントのパスワードを求め、この接続で新しいパッケージをインストールします。「リモートログイン」は使いません。`;
+      case "ko":
+        return `Infinitary의 Ubuntu 패키지를 쓰고 있어요. 맞추기는 그 컴퓨터 계정의 암호를 묻고, 원격 로그인 없이 이 연결로 새 패키지를 설치해요.`;
+      case "pt-BR":
+        return `Ele usa o pacote do Ubuntu do Infinitary. Igualar pede a senha da conta dele lá e depois instala o pacote novo por esta conexão, sem Login Remoto.`;
+      case "zh-Hans":
+        return `它运行 Infinitary 的 Ubuntu 软件包。“对齐”会要求输入它那边账户的密码，然后通过这个连接安装新的软件包，无需“远程登录”。`;
+      case "zh-Hant":
+        return `它執行 Infinitary 的 Ubuntu 套件。「對齊」會要求輸入它那邊帳號的密碼，然後透過這個連線安裝新的套件，無需「遠端登入」。`;
+      case "en-XA":
+        return `[Îţ ŕûñš Îñƒîñîţáŕý'š Ûƀûñţû þáçķáĝé. Ṁáţçĥ ášķš ƒöŕ ţĥé þáššŵöŕð öƒ îţš áççöûñţ ţĥéŕé, ţĥéñ îñšţáļļš ţĥé ñéŵ þáçķáĝé öṽéŕ ţĥîš çöññéçţîöñ, ŵîţĥ ñö Ŕéɱöţé Ļöĝîñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮It runs Infinitary's Ubuntu package. Match asks for the password of its account there, then installs the new package over this connection, with no Remote Login.‬`;
+    }
+    return `It runs Infinitary's Ubuntu package. Match asks for the password of its account there, then installs the new package over this connection, with no Remote Login.`;
   }
   function devicesReachAskAgain() {
     switch (currentLanguage()) {
@@ -130404,13 +130622,21 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     devicesNearbyPortPlaceholder,
     devicesNearbyRemoteLoginOn,
     devicesNearbySshOn,
+    devicesPackageAdminLine,
+    devicesPackageAdminUpdate,
     devicesPackageByAddress,
+    devicesPackageCannotInstall,
+    devicesPackageLineByHand,
+    devicesPackageLineCopy,
+    devicesPackageLineUbuntu,
     devicesPackageMaybeCard,
     devicesPackageMaybeMatch,
     devicesPackageOnly,
     devicesPackageOnlyCard,
     devicesPackageOnlyMatch,
     devicesPackageOnlyUpdate,
+    devicesPackageOrderCard,
+    devicesPackageOrderMatch,
     devicesReachAskAgain,
     devicesReachCheck,
     devicesReachCheckNoKey,
@@ -134569,13 +134795,21 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "devicesNearbyPortPlaceholder": [],
     "devicesNearbyRemoteLoginOn": [],
     "devicesNearbySshOn": [],
+    "devicesPackageAdminLine": ["line"],
+    "devicesPackageAdminUpdate": [],
     "devicesPackageByAddress": [],
+    "devicesPackageCannotInstall": ["device"],
+    "devicesPackageLineByHand": [],
+    "devicesPackageLineCopy": [],
+    "devicesPackageLineUbuntu": [],
     "devicesPackageMaybeCard": [],
     "devicesPackageMaybeMatch": [],
     "devicesPackageOnly": ["device"],
     "devicesPackageOnlyCard": [],
     "devicesPackageOnlyMatch": [],
     "devicesPackageOnlyUpdate": [],
+    "devicesPackageOrderCard": [],
+    "devicesPackageOrderMatch": [],
     "devicesReachAskAgain": [],
     "devicesReachCheck": [],
     "devicesReachCheckNoKey": ["port"],
@@ -145519,6 +145753,29 @@ ${FRAME_KEYBOARD_SCRIPT}
      */
     systemPackage: union([literal(true), literal("maybe")]).optional(),
     /**
+     * Its system package takes the package install order over its connection
+     * (`package-install-order`; docs/devices.md, "Updating a package over the
+     * connection"): Update asks its account's password in its row and installs
+     * this Mac's version there, with no Remote Login. Said beside
+     * `systemPackage: true`. A view that does not list the change is sent the
+     * list without it.
+     */
+    packageOrder: literal(true).optional(),
+    /**
+     * The one line that updates its package by hand there, for this Mac's
+     * version and its package kind, beside `systemPackage` where it does not
+     * take the package install order and this Mac knows its published
+     * package. A view that does not list `package-install-order` is sent the
+     * list without it.
+     */
+    packageLine: string().min(1).max(2048).optional(),
+    /**
+     * `packageLine` is a guess: its hello is older than the package kind's
+     * and names none, so the line updates Infinitary's Ubuntu package, which
+     * it may not run. Sent beside `packageLine` alone.
+     */
+    packageLineUbuntu: literal(true).optional(),
+    /**
      * Out of reach, and this Mac's address changed since it was last in
      * reach: it still looks for this Mac where it found it then, until it
      * hears where this Mac is now (docs/devices.md, "Finding the home again").
@@ -146168,7 +146425,13 @@ ${FRAME_KEYBOARD_SCRIPT}
     user: string().min(1).max(64).optional(),
     wrong: literal(true).optional(),
     for: _enum(["install", "update"]).optional(),
-    deviceId: string().min(1).max(64).optional()
+    deviceId: string().min(1).max(64).optional(),
+    /**
+     * The update sends the password to that computer over its connection
+     * (`package-install-order`), not over Remote Login: `address` is then its
+     * name, which the question's words name.
+     */
+    connection: literal(true).optional()
   });
   strictObject({
     refused: remoteLoginRefusalSchema,
@@ -146195,13 +146458,32 @@ ${FRAME_KEYBOARD_SCRIPT}
     asks: literal("package-address"),
     address: remoteLoginAddressSchema.optional(),
     /** Why the address tried on its own was refused, said above it so it can be corrected. */
-    lines: array(string().max(1024)).max(4).optional()
+    lines: array(string().max(1024)).max(4).optional(),
+    /**
+     * The one line that updates the package there by hand, for this Mac's
+     * version and that computer's package kind (`package-install-order`):
+     * shown with Copy beside the address, for a computer Remote Login does
+     * not reach.
+     */
+    line: string().min(1).max(2048).optional(),
+    /**
+     * `line` is a guess at Infinitary's Ubuntu package, for a computer whose
+     * hello names no package kind (`DeviceView.packageLineUbuntu`). Sent
+     * beside `line` alone, so the two are always shown together.
+     */
+    lineUbuntu: literal(true).optional()
   });
   strictObject({
     password: string().min(1).max(1024).optional(),
     address: remoteLoginAddressSchema.optional(),
     confirm: string().min(1).max(160).optional(),
-    packageFallback: literal(true).optional()
+    packageFallback: literal(true).optional(),
+    /**
+     * The view can ask that computer's password for its package and send it
+     * over the connection (`package-install-order`); the home asks it only of
+     * a computer that takes the package install order.
+     */
+    connection: literal(true).optional()
   });
   const remoteLoginDoingSchema = _enum(["add", "update", "remove", "address"]);
   const batchChangeSchema = object({
@@ -150789,6 +151071,13 @@ ${FRAME_KEYBOARD_SCRIPT}
          * (`system-package-hello`; docs/devices.md, "Updating"). Absent from any other.
          */
         systemPackage: literal(true).optional(),
+        /**
+         * Which system package it runs from, read from that package's
+         * `resources/package-type` (`package-install-order`; docs/devices.md,
+         * "Updating a package over the connection"). Said only beside
+         * `systemPackage`; absent from any other.
+         */
+        packageKind: _enum(["deb", "rpm", "arch", "nix"]).optional(),
         /**
          * The build it runs (`source-builds`; docs/devices.md, "Matching the
          * home's build"): a release's commit, or that it runs from source

@@ -292,6 +292,7 @@ A placed crewmate's `inf:work:read-workflow` may leave out `jobId` for the run's
 A placed crewmate's `inf:work:github-write` may name an `allowance`, the captain's yes the write rests on, which the home checks (`docs/forge.md`, "A write that asks"); an older home drops the field and keeps the write for the captain's click.
 
 The read-only `inf:working-copy:revision` order reads a task's committed revision.
+It accepts optional `batchBases` for measuring the merge card's text line count; these do not change the revision's review evidence.
 `inf:working-copy:prepare` takes an optional exact `base`, whose `headSha` its answer must acknowledge, so a computer that ignores the base never starts a review at another commit.
 It may answer the closed variants `preparation-failed` and `preparation-unknown`.
 

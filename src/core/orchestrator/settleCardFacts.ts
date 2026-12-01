@@ -50,6 +50,7 @@ import {
   RUN_WATCH_WORDS,
   reviewSameFilesWords,
 } from "@shared/vocabulary";
+import { changeLineBatchBases } from "../batches/line";
 import type { EmittedCardInput } from "../session/tools";
 import { currentReceipt, mergingClose } from "../storage/changeProjection";
 import type { RunWatch, TaskDelivery, TaskRecord } from "../storage/taskRecords";
@@ -607,12 +608,17 @@ export class SettleFacts {
       const workspace = this.options.workspace;
       // Counted from the approved version a part started on while its version still builds on it.
       const builtOn = this.options.tasks.graph.startedOn(record);
+      const batch = record.repoId ? this.options.repos.get(record.repoId)?.batch : undefined;
+      const batchBases = batch
+        ? changeLineBatchBases(batch, record.id, record.delivery?.headSha)
+        : [];
       const remote = record.deviceId
         ? await this.options.machines?.revision(
             record.deviceId,
             record.id,
             record.delivery?.headSha,
             builtOn?.head,
+            ...(batchBases.length ? [batchBases] : []),
           )
         : undefined;
       const head = record.deviceId
@@ -622,7 +628,7 @@ export class SettleFacts {
       if (!head || (record.delivery?.headSha && record.delivery.headSha !== head)) return;
       const reading = record.deviceId
         ? remote?.changeLines
-        : await workspace.changeLines(record.repoDir, head, ...(builtOn ? [builtOn.head] : []));
+        : await workspace.changeLines(record.repoDir, head, builtOn?.head, undefined, batchBases);
       if (!reading) return;
       const current = this.options.tasks.get(record.id);
       // A read crossing the connection may finish after the offered version or placement moved.

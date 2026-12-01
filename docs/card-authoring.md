@@ -163,8 +163,11 @@ The strip is at most two parts, each the card's full width: the status line, and
   At the line's far end stands the reference, in quiet mono: the project (or "Default workspace"), the PR number as a link when one is recorded on the task, the lines the offered change adds and deletes (`+128 −42`, with `+128 added · −42 deleted` on rest, INF-820), and the task's effective care only when it is not Default (`Quick care`, `Careful care`, including a per-task ask).
   The reference wraps under the states as a whole when the card is narrow, and a state or a reference wider than the card is cut by an ellipsis, never widening the card.
   The strip names no model and no computer, because the card's top line shows both; the branch is deliberately not shown.
-  The host reads the lines from git at the offered version - the head the last check reading saw, else the task's branch - against the merge base with the default branch, with renames found and binary files adding no text lines (`WorkspaceService.changeLines`), and keeps it on the task's delivery facts with both versions.
-  For work on another computer, its host measures the same git diff and returns optional counts with its revision read; an older computer returns no counts.
+  The host reads the lines from git at the offered version: the head the last check reading saw, else the task's branch.
+  It counts from the recorded batch version the change builds on, the approved version a stacked part still builds on, or the merge base with the default branch (`WorkspaceService.changeLines`).
+  Git uses histogram alignment for repetitive text, detects renames, and counts no text lines for binary files.
+  The task keeps the count with both versions.
+  For work on another computer, the computer holding the Git history measures the count with its revision read; an older build may still use the old count.
   The lines show only while that reading is of the version on offer and are read again when that version or its base moves; an unread change shows nothing, never a zero.
   A reading that finishes after the offered version or placement changes is discarded.
   An Override state names the holds the captain's recorded words pass, and says the merge goes without live proof when they pass it (`docs/delivery-rigor.md`, "The holds").

@@ -1175,6 +1175,37 @@ export function standingRebuild(
   };
 }
 
+/** The open or previously told versions an ordinary change may have rebuilt on. */
+export function rebuildVersions(record: BatchRecord, taskId: string): string[] {
+  const told = record.rebuilds?.find((entry) => entry.taskId === taskId);
+  const open = record.open?.members.length && !record.open.hold ? record.open.head : undefined;
+  return [
+    ...new Set(
+      [told?.on, ...(told?.earlier ?? []).map((entry) => entry.on), open].filter(
+        (version) => version !== undefined,
+      ),
+    ),
+  ];
+}
+
+/** The pending or already verified batch boundaries for the count at an offered version. */
+export function changeLineBatchBases(
+  record: BatchRecord,
+  taskId: string,
+  head: string | undefined,
+): string[] {
+  const kept = [...record.line, ...(record.open?.members ?? [])].find(
+    (change) => change.taskId === taskId && change.head === head,
+  );
+  const fix = declarationOf(record, { taskId, head: head ?? "" });
+  if (fix || kept?.fix || kept?.heldBase) {
+    const held = kept?.heldBase ?? (fix ? record.fixBases?.[fix] : undefined);
+    return held ? [held] : heldVersions(record);
+  }
+  if (kept?.onBatch) return [kept.onBatch.head];
+  return rebuildVersions(record, taskId);
+}
+
 /**
  * The batch version a repair declared as its new base, as the line carries
  * it (`BatchChange.onBatch`): the version its crewmate was told to rebuild

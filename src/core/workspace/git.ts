@@ -32,6 +32,28 @@ export const APP_GIT_IDENTITY = [
  */
 export const REMOTE_TIMEOUT_MS = 30 * 1000;
 
+/** Nearest recorded version the head builds on, excluding the head itself. */
+export async function nearestAncestor(
+  repoDir: string,
+  head: string,
+  versions: readonly string[],
+): Promise<string | undefined> {
+  const contains = (ancestor: string, descendant: string) =>
+    git(repoDir, ["merge-base", "--is-ancestor", ancestor, descendant]).then(
+      () => true,
+      () => false,
+    );
+  let nearest: string | undefined;
+  for (const version of versions)
+    if (
+      version !== head &&
+      (await contains(version, head)) &&
+      (nearest === undefined || (await contains(nearest, version)))
+    )
+      nearest = version;
+  return nearest;
+}
+
 /**
  * Thin git runner for the work substrate. Always explicit about the repo via
  * -C; never touches the user's global config beyond what git reads itself.

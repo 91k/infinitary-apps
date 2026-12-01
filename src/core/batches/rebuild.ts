@@ -9,6 +9,7 @@ import {
   practiceStands,
   rebuildStands,
   rebuildTold,
+  rebuildVersions,
   toldPractice,
   toldRebuild,
 } from "./line";
@@ -67,7 +68,6 @@ export class BatchRebuilds {
   async markRebuilt(repo: RepoView, record: BatchRecord): Promise<BatchRecord> {
     // A held batch's version is its repair's to build on: a version built on it is a fix,
     // carried from the held version, never a change rebuilt on the batch.
-    const open = record.open?.members.length && !record.open.hold ? record.open.head : undefined;
     const tried = this.triedAt(repo.id, record.open?.head ?? "");
     let next = record;
     for (const change of record.line) {
@@ -75,14 +75,7 @@ export class BatchRebuilds {
       // that carried that part as built on it (INF-6854). A stacked pull request is not.
       if (change.onBatch || change.fix || stacked(change)) continue;
       if (declarationsOf(record, change).length) continue;
-      const told = record.rebuilds?.find((entry) => entry.taskId === change.taskId);
-      const versions = [
-        ...new Set(
-          [told?.on, ...(told?.earlier ?? []).map((entry) => entry.on), open].filter(
-            (version) => version !== undefined,
-          ),
-        ),
-      ];
+      const versions = rebuildVersions(record, change.taskId);
       if (versions.length === 0) continue;
       const key = `built:${change.taskId}:${change.head}:${versions.join(",")}`;
       if (tried.has(key)) continue;

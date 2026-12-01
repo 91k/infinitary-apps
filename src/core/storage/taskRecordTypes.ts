@@ -454,7 +454,7 @@ export type TaskDelivery = {
   unpushed?: { pushed: string; head: string; commits: string[] };
   /**
    * The lines the whole offered change adds and deletes (INF-820), read by
-   * the host from git at `head` against the merge base `base`; the fact
+   * the host from git at `head` against its starting commit `base`; the fact
    * strip shows them only while `head` is the offered version. Absent
    * until a reading succeeded: an unread change is never zero.
    */

@@ -12,7 +12,13 @@ import {
 } from "@shared/batches";
 import { OUTSIDE_PULL_REQUEST_TRAILER } from "../releaseNotes/catalog";
 import { resolveCommitName } from "../workspace/commitName";
-import { APP_GIT_IDENTITY, git, gitFailure, REMOTE_TIMEOUT_MS } from "../workspace/git";
+import {
+  APP_GIT_IDENTITY,
+  git,
+  gitFailure,
+  nearestAncestor,
+  REMOTE_TIMEOUT_MS,
+} from "../workspace/git";
 
 /**
  * The combine of batches of your own (docs/forge.md, "Batches of your
@@ -509,16 +515,7 @@ export async function batchVersionIn(input: {
   }
   // The nearest match: a practice version descends from the open batch's version or the
   // default branch, both also offered, and the version built on it holds them all.
-  let nearest: string | undefined;
-  for (const version of input.versions)
-    if (
-      version !== input.head &&
-      (await readable(input.repoDir, version)) &&
-      (await contains(input.repoDir, input.head, version)) &&
-      (nearest === undefined || (await contains(input.repoDir, version, nearest)))
-    )
-      nearest = version;
-  return nearest;
+  return nearestAncestor(input.repoDir, input.head, input.versions);
 }
 
 /** A missing merge base is an expected Git result, unlike an unreadable commit. */

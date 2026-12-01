@@ -575,8 +575,9 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
     taskId: string,
     headSha?: string,
     builtOn?: string,
+    batchBases?: readonly string[],
   ): Promise<WorkOrderResponse<"inf:working-copy:revision">> {
-    return this.copies.revision(machine, taskId, headSha, builtOn);
+    return this.copies.revision(machine, taskId, headSha, builtOn, batchBases);
   }
 
   install(machine: string, taskId: string): Promise<DependencyInstall> {

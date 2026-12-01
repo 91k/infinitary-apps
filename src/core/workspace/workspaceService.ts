@@ -23,6 +23,7 @@ import {
   gitFailure,
   inheritWorktreeRemotes,
   isGitRepo,
+  nearestAncestor,
   REMOTE_TIMEOUT_MS,
   readFilesTree,
   releaseTaskRemote,
@@ -67,7 +68,7 @@ export type TaskWorkspace = {
  * this machine last saw. A repository without `origin` starts from its own
  * checked-out commit, as before.
  */
-/** What a change adds and deletes in text lines, against the merge base it was read from. */
+/** What a change adds and deletes in text lines, against the commit it was read from. */
 export type ChangeLineCount = { base: string; added: number; deleted: number };
 
 export type DispatchBase = {
@@ -437,12 +438,9 @@ export class WorkspaceService {
   }
 
   /**
-   * The lines the whole offered change adds and deletes (INF-820): every
-   * commit from where the commit leaves the default branch to the commit,
-   * as `reviewChangedFiles` compares them, with renames found so a moved
-   * file counts only its edited lines. A binary file adds no text lines.
-   * `base` is the merge base the counts were read against. Null when the
-   * commit or its base cannot be read here, never a zero.
+   * The offered change's net text edits. A batch it was rebuilt on is not
+   * part of the change, so prefer that verified ancestor to the fork point.
+   * Histogram keeps repetitive regenerated text aligned.
    */
   async changeLines(
     repoDir: string,
@@ -451,18 +449,24 @@ export class WorkspaceService {
     builtOn?: string,
     /** As `reviewChangedFiles`'s. */
     defaultBranch?: string,
+    batchBases: readonly string[] = [],
   ): Promise<ChangeLineCount | null> {
     if (!(await resolveCommit(repoDir, headSha))) return null;
     try {
-      const base = await git(repoDir, [
+      const fork = await git(repoDir, [
         "merge-base",
-        (await this.builtOnAt(repoDir, builtOn, headSha, defaultBranch)) ??
-          (await reviewDiffBase(repoDir, defaultBranch)),
+        await reviewDiffBase(repoDir, defaultBranch),
         headSha,
       ]);
+      const startingPoint =
+        (await this.builtOnAt(repoDir, builtOn, headSha, defaultBranch)) ?? fork;
+      const batch = await nearestAncestor(repoDir, headSha, batchBases);
+      const base =
+        batch && !(await isAncestor(repoDir, batch, startingPoint)) ? batch : startingPoint;
       const out = await git(repoDir, [
         "diff",
         "--numstat",
+        "--diff-algorithm=histogram",
         "-M",
         "--ignore-submodules=none",
         "--no-ext-diff",

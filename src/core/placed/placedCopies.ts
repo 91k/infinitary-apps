@@ -297,9 +297,15 @@ export class PlacedCopies {
     taskId: string,
     headSha?: string,
     builtOn?: string,
+    batchBases?: readonly string[],
   ): Promise<WorkOrderResponse<"inf:working-copy:revision">> {
     return this.ask(deviceId, "inf:working-copy:revision", [
-      { task: taskId, ...(headSha ? { headSha } : {}), ...(builtOn ? { builtOn } : {}) },
+      {
+        task: taskId,
+        ...(headSha ? { headSha } : {}),
+        ...(builtOn ? { builtOn } : {}),
+        ...(batchBases?.length ? { batchBases: [...batchBases] } : {}),
+      },
     ]);
   }
 

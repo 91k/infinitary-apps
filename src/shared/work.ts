@@ -1552,11 +1552,13 @@ export const workOrders = {
         headSha: commitSchema.optional(),
         /** The approved version a part started on (`built_on`), read from while the head builds on it. */
         builtOn: commitSchema.optional(),
+        /** Recorded batch commits to consider as the starting point for line counts only. */
+        batchBases: z.array(commitSchema).optional(),
       }),
     ]),
     response: z.object({
       headSha: commitSchema,
-      /** The approved version the changed files and lines were read from; absent when read from the default branch. */
+      /** The approved version the changed files were read from; absent when read from the default branch. */
       builtOn: commitSchema.optional(),
       /**
        * The default branch read in place of the clone's `origin`'s, as a full

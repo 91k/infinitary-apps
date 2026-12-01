@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   closureOf,
   declaredJourneys,
+  FALLBACKS,
   FREEZE_JOURNEY,
   freezeJourneyReason,
   holdsHook,
@@ -1166,6 +1167,40 @@ describe("complete journey selection", () => {
     ]);
   });
 
+  // INF-7820's weekly audit (the captain's choice "Three request rows for
+  // journeys that reach a changed file only through the running app"): three
+  // late failures in the swept batch were these journeys, which no request ran.
+  it("requests the journeys that reach host cards, the thread view or a continued merge only through the app", () => {
+    const pick = (changed: string[]) =>
+      requested(select({ changed, sourceDiff: "", specs: actualSpecs, read: actualRead }));
+    const hostCards = pick(["src/core/orchestrator/hostCards.ts"]);
+    for (const spec of [
+      "tests/e2e/secret-ask.spec.ts",
+      "tests/e2e/secret-bring.spec.ts",
+      "tests/e2e/devices-work-setup.spec.ts",
+    ])
+      expect(hostCards.get(spec)).toEqual([
+        "targeted fallback a request runs for src/core/orchestrator/hostCards.ts",
+      ]);
+    // The host-card row's own journey still waits for the swept batch.
+    expect(hostCards.has("tests/e2e/card-leave.spec.ts")).toBe(false);
+    for (const file of [
+      "src/renderer/src/app/LastTurn.tsx",
+      "src/renderer/src/app/ConversationCard.tsx",
+      "src/renderer/src/app/HomePrompt.tsx",
+    ])
+      expect(pick([file]).get("tests/e2e/card-threads.spec.ts")).toEqual([
+        `targeted fallback a request runs for ${file}`,
+      ]);
+    for (const file of [
+      "src/core/orchestrator/changePresentations.ts",
+      "src/core/orchestrator/changePublication.ts",
+    ])
+      expect(pick([file]).get("tests/e2e/continued-merge.spec.ts")).toEqual([
+        `targeted fallback a request runs for ${file}`,
+      ]);
+  });
+
   it("does not request the journeys one import further from a module more journeys than the cap reach", () => {
     const module = "src/shared/cards.ts";
     const further = (why: string) =>
@@ -1181,10 +1216,14 @@ describe("complete journey selection", () => {
     expect(reach.length).toBeGreaterThan(JOURNEY_SELECTION_CAP);
     const all = select({ changed: [module], sourceDiff: "", specs: actualSpecs, read: actualRead });
     expect([...all.values()].flat().filter(further)).toEqual([]);
+    // The catalog keeps every journey a fallback row names, or the chooser
+    // refuses the row as stale; those that read the module count toward the cap.
+    const rowJourneys = FALLBACKS.flatMap((row) => row.specs.map((spec) => `tests/e2e/${spec}`));
+    const readers = [...new Set([...rowJourneys.filter((spec) => reach.includes(spec)), ...reach])];
     const some = select({
       changed: [module],
       sourceDiff: "",
-      specs: reach.slice(0, JOURNEY_SELECTION_CAP),
+      specs: [...new Set([...readers.slice(0, JOURNEY_SELECTION_CAP), ...rowJourneys])],
       read: actualRead,
     });
     expect([...some.values()].flat().filter(further).length).toBeGreaterThan(0);

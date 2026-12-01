@@ -239,6 +239,11 @@ export type TaskRuntime = {
   /** When a turn of its last failed in this runtime (`turn_failed`). */
   failedAt?: number;
   turnStartedAt: number;
+  /**
+   * The kind of lane message that started the running turn (`wakeKindOf`),
+   * until the turn's first model request records it on the usage ledger.
+   */
+  wokenBy?: string;
   /** 0 = active, 1 = quiet feed line sent, 2 = quiet card raised. */
   quietLevel: 0 | 1 | 2;
   /** When the watchdog last asked the live session whether this quiet turn still works (INF-2332). */

@@ -24,6 +24,12 @@ import {
   customToolName,
 } from "./customApiProtocol";
 import type { CustomApiTransport } from "./customApiTransport";
+import {
+  readReportedCounts,
+  rememberReportedCounts,
+  reportedCounts,
+  type UsageCount,
+} from "./usagePresence";
 
 const AVAILABILITY_KEY = "firstmate-custom-availability-only";
 const FRAME_ALLOWANCE = 16_384;
@@ -53,6 +59,7 @@ export async function readCustomApiWithPi(
     if (!refusal && error instanceof CustomApiError) refusal = error;
     return error;
   };
+  const counts = reportedCounts();
   const presence = new Set<UsageCount>();
   const model = customPiModel(input);
   if (
@@ -81,7 +88,10 @@ export async function readCustomApiWithPi(
       if (field) sentMax = body[field] as number;
       return body;
     },
-    onProviderStreamEvent: (event) => observeUsagePresence(event, presence),
+    onProviderStreamEvent: (event) => {
+      observeUsagePresence(event, presence);
+      readReportedCounts(input.protocol, event, counts);
+    },
     fetch: async (request, init) => {
       try {
         const response = await transport.request(
@@ -132,6 +142,12 @@ export async function readCustomApiWithPi(
   // Signatures, thinking, tool arguments and all other retained fields are checked too.
   transport.assertSafeOutput([message]);
   restoreUnknownUsage(message.usage, model, presence, message.stopReason === "length");
+  // The session's ledger reads these facts, never the raw reply. A count only
+  // the protocol reader saw (usage inside a choice) is unknown in the usage
+  // above, so it is no measurement either.
+  for (const key of counts.present) if (!presence.has(key)) counts.present.delete(key);
+  if (!presence.has("input")) delete counts.promptTotal;
+  rememberReportedCounts(message, counts);
   for (const event of events) onEvent?.(event);
   return message;
 }
@@ -208,11 +224,15 @@ function validateReply(message: AssistantMessage, input: CustomGeneration): void
     throw new CustomApiError("incompatible");
 }
 
-type UsageCount = "input" | "output" | "cacheRead" | "cacheWrite" | "reasoning" | "totalTokens";
 function record(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" ? (value as Record<string, unknown>) : {};
 }
-/** Presence only. Pi owns normalization, cache subtraction and pricing. */
+/**
+ * Presence only, for the usage, price and context size the session reads.
+ * Pi owns normalization, cache subtraction and pricing. The ledger's
+ * measurement of each request (`readReportedCounts`) is a separate reading,
+ * so it never changes these figures or when the session compacts.
+ */
 function observeUsagePresence(event: unknown, present: Set<UsageCount>): void {
   const raw = record(event);
   // Anthropic's start event nests the counts under `message`; its delta carries them on the event.

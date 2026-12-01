@@ -52,7 +52,7 @@ import { sortReport } from "./reportSort";
 import { ReportSorting, relayRecovery } from "./reportSorting";
 import { PENDING_RESPONSES_END, PENDING_RESPONSES_OPENING } from "./reportWakes";
 import { installText, ModelWaitError, NotAcceptedError, OpenedNothingError } from "./taskMoves";
-import { keptReportNote, laneTurnText, type TypedWake } from "./wakes";
+import { batchWakeKind, keptReportNote, laneTurnText, type TypedWake, wakeTakenBy } from "./wakes";
 
 /**
  * The task timeline's line for a turn whose end never arrived, ended once
@@ -369,6 +369,9 @@ export class CrewTurns {
     task.lastEventAt = this.core.now();
     task.clientLetGo = undefined;
     task.turnStartedAt = this.core.now();
+    task.wokenBy = batchWakeKind(this.core.options.inbox, inboxIds, (id) =>
+      this.core.options.tasks.turns.steerSender(task.id, id),
+    );
     task.quietLevel = 0;
     task.wallClockEscalated = false;
     this.clearWait(task);
@@ -1672,20 +1675,29 @@ export class CrewTurns {
     );
   }
 
+  /**
+   * `observed` usage (`FmEvent` `observed`) had no accounting record: Observe
+   * keeps it with its wake, and no cost limit checks it.
+   */
   recordUsage(
     task: TaskRuntime,
     usage: NonNullable<Extract<FmEvent, { type: "turn_end" }>["usage"]>,
+    observed = false,
   ): void {
     const model = task.session?.modelRef();
     const accountId = this.servingAccount(task);
+    const wokenBy = wakeTakenBy(usage.request, task.wokenBy);
+    if (wokenBy !== undefined) task.wokenBy = undefined;
     this.core.options.recordUsage?.({
       taskId: task.id,
       ...(accountId ? { accountId } : {}),
       ...(model ? { model } : {}),
       usage,
+      ...(wokenBy !== undefined ? { wokenBy } : {}),
+      ...(observed ? { observed } : {}),
     });
     // Each recorded response is where a task meets its cost limit.
-    this.core.costLimits.recorded(task.id);
+    if (!observed) this.core.costLimits.recorded(task.id);
   }
 
   /**

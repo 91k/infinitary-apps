@@ -148644,14 +148644,57 @@ ${startersHtml()}`;
     }).optional(),
     costSource: usageCostSourceSchema.optional()
   });
+  const USAGE_REQUEST_KINDS = ["turn", "summary", "warm"];
+  const USAGE_MEASURED_COUNTS = ["input", "output", "cacheRead", "cacheWrite"];
+  const usageMeasuredSchema = array(_enum(USAGE_MEASURED_COUNTS)).optional();
+  const usageRequestSchema = union([
+    object({
+      kind: literal("turn"),
+      measured: usageMeasuredSchema,
+      /** Milliseconds from the end of the conversation's previous request to this one's start. */
+      pauseMs: number().optional(),
+      /**
+       * A turn that read its conversation again after a pause: the pause was
+       * longer than the cache lifetime and the cache served under half its
+       * prompt. Absent when the counts or the lifetime cannot tell.
+       */
+      reread: boolean().optional(),
+      /**
+       * The model lists no cache lifetime, so the re-read was judged against
+       * an assumed five minutes (`UNLISTED_CACHE_LIFETIME_MS`): a possible re-read.
+       */
+      assumedLifetime: literal(true).optional(),
+      /** An attempt the provider failed and Pi retried; the wake stays with the retry. */
+      dropped: literal(true).optional()
+    }).refine((turn) => turn.reread === void 0 || turn.pauseMs !== void 0, {
+      message: "a re-read names its pause"
+    }).refine((turn) => turn.assumedLifetime === void 0 || turn.reread !== void 0, {
+      message: "an assumed lifetime judges a re-read"
+    }),
+    object({ kind: _enum(["summary", "warm"]), measured: usageMeasuredSchema })
+  ]);
   const usageSchema = usageCountsSchema.extend({
+    /** Set by the Pi session for each of its requests; Claude's usage leaves it out. */
+    request: usageRequestSchema.optional(),
     /**
      * Each model that served the turn, with its own share, when the session
      * names them (Claude does: a turn can call several). The counts above are
      * their sum.
      */
-    models: array(usageCountsSchema.extend({ model: string().min(1) })).optional()
+    models: array(usageCountsSchema.extend({ model: string().min(1) })).optional(),
+    /**
+     * Each model request's own counts, when one event carries several (a
+     * summary Pi made in two calls). The counts above stay Pi's combined
+     * result, one record as Settings counts it; Observe counts each request.
+     */
+    requests: array(usageCountsSchema.extend({ measured: usageMeasuredSchema })).optional(),
+    /**
+     * The counts the provider measured for a record with no request kind: a
+     * failed request it measured nothing for keeps its record, measuring none.
+     */
+    measured: usageMeasuredSchema
   });
+  const observedSchema = usageSchema.optional();
   const cutOffSchema = object({
     class: _enum(CUT_OFF_CLASSES),
     resetsAt: number().optional(),
@@ -148683,9 +148726,15 @@ ${startersHtml()}`;
       toolName: string(),
       isError: boolean(),
       /** Usage reported by model-powered tool work, separate from a conversational turn. */
-      usage: usageSchema.optional()
+      usage: usageSchema.optional(),
+      observed: observedSchema
     }),
-    object({ type: literal("turn_end"), taskId: string(), usage: usageSchema.optional() }),
+    object({
+      type: literal("turn_end"),
+      taskId: string(),
+      usage: usageSchema.optional(),
+      observed: observedSchema
+    }),
     /**
      * A turn that ended in a provider error (Pi resolves these instead of
      * throwing, so without this event the failure would be invisible). The
@@ -149315,10 +149364,34 @@ ${startersHtml()}`;
     title: string(),
     messages: array(cardMessageSchema)
   });
+  const observeRequestsSchema = object({
+    kinds: array(
+      observeRecordedUsageSchema.extend({ kind: _enum([...USAGE_REQUEST_KINDS, "unmarked"]) })
+    ),
+    /**
+     * Turns that read the conversation again after a pause, by the kind of
+     * message that woke them (null when the record names none), with possible
+     * re-reads, judged against an assumed cache lifetime, apart.
+     */
+    rereadsBy: array(
+      observeRecordedUsageSchema.extend({ wokenBy: string().nullable(), possible: boolean() })
+    ),
+    /** The newest re-reads, newest first, at most `OBSERVE_REREADS_SHOWN`. */
+    rereads: array(
+      observeRecordedUsageSchema.extend({
+        at: number(),
+        pauseMs: number(),
+        wokenBy: string().nullable(),
+        possible: boolean()
+      })
+    )
+  });
   observeSessionSummarySchema.extend({
     turns: array(observeTurnSchema),
     /** Open cards on this session that have a thread, oldest message first. */
-    threads: array(observeCardThreadSchema).default([])
+    threads: array(observeCardThreadSchema).default([]),
+    /** Absent on a core built before request kinds, and when the session has no records. */
+    requests: observeRequestsSchema.optional()
   });
   const observeLiveToolSchema = object({
     callId: string(),
@@ -152783,7 +152856,11 @@ ${startersHtml()}`;
       channel: "inf:observe:detail",
       args: sessionArgs,
       toRequest: (args) => [args.id],
-      invalidate: { events: (event) => OBSERVE_RELOAD_EVENTS.has(event.type) },
+      invalidate: {
+        // A summary's usage arrives on a tool_end, after which no turn_end may follow for a while;
+        // Observe also counts the calls of a summary only it records (`observed`).
+        events: (event, args) => OBSERVE_RELOAD_EVENTS.has(event.type) || event.type === "tool_end" && (event.usage !== void 0 || event.observed !== void 0) && event.taskId === args.id
+      },
       description: "One session's header and transcript, read from its file."
     }),
     "observe.live": entry({

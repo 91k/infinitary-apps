@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { cardMessageSchema } from "./cards";
-import { usageSchema } from "./events";
+import { USAGE_REQUEST_KINDS, usageSchema } from "./events";
 import { backendIdSchema } from "./providers";
 
 /**
@@ -42,6 +42,8 @@ const observeRecordedUsageSchema = z.object({
   }),
   priced: z.number(),
 });
+/** Recorded sums with their coverage: which counts and prices the records reported. */
+export type ObserveRecordedUsage = z.infer<typeof observeRecordedUsageSchema>;
 export const observeUsageModelSchema = observeRecordedUsageSchema.extend({
   provider: z.string().nullable(),
   model: z.string().nullable(),
@@ -167,10 +169,43 @@ export const observeCardThreadSchema = z.object({
 });
 export type ObserveCardThread = z.infer<typeof observeCardThreadSchema>;
 
+/**
+ * What the session's ledger records say each Pi request was (docs/usage.md,
+ * "What a request was"). `unmarked` counts records saved without a kind:
+ * Claude's, and Pi's before kinds were recorded.
+ */
+export const observeRequestsSchema = z.object({
+  kinds: z.array(
+    observeRecordedUsageSchema.extend({ kind: z.enum([...USAGE_REQUEST_KINDS, "unmarked"]) }),
+  ),
+  /**
+   * Turns that read the conversation again after a pause, by the kind of
+   * message that woke them (null when the record names none), with possible
+   * re-reads, judged against an assumed cache lifetime, apart.
+   */
+  rereadsBy: z.array(
+    observeRecordedUsageSchema.extend({ wokenBy: z.string().nullable(), possible: z.boolean() }),
+  ),
+  /** The newest re-reads, newest first, at most `OBSERVE_REREADS_SHOWN`. */
+  rereads: z.array(
+    observeRecordedUsageSchema.extend({
+      at: z.number(),
+      pauseMs: z.number(),
+      wokenBy: z.string().nullable(),
+      possible: z.boolean(),
+    }),
+  ),
+});
+export type ObserveRequests = z.infer<typeof observeRequestsSchema>;
+
+export const OBSERVE_REREADS_SHOWN = 20;
+
 export const observeSessionDetailSchema = observeSessionSummarySchema.extend({
   turns: z.array(observeTurnSchema),
   /** Open cards on this session that have a thread, oldest message first. */
   threads: z.array(observeCardThreadSchema).default([]),
+  /** Absent on a core built before request kinds, and when the session has no records. */
+  requests: observeRequestsSchema.optional(),
 });
 export type ObserveSessionDetail = z.infer<typeof observeSessionDetailSchema>;
 

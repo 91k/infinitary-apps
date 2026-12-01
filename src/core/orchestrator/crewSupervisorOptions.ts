@@ -396,6 +396,9 @@ export type CrewSupervisorOptions = {
     accountId?: string;
     model?: { provider: string; id: string };
     usage: NonNullable<Extract<FmEvent, { type: "turn_end" }>["usage"]>;
+    wokenBy?: string;
+    /** A request no accounting reader had a record for, kept for Observe alone (`FmEvent` `observed`). */
+    observed?: true;
   }) => void;
   paths: AppPaths;
   /**

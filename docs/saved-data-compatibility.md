@@ -401,9 +401,17 @@ Nothing reverses it, and nothing needs to: an older build reading the cleared li
 
 ## What an automation run found
 
-The newest migration adds nullable `schedule_runs.found`, the closing words of the first mate's turn that handled the run (`docs/automation.md`, "Deliveries").
+A migration adds nullable `schedule_runs.found`, the closing words of the first mate's turn that handled the run (`docs/automation.md`, "Deliveries").
 Runs handled before it, waiting runs and cancelled runs keep null, and History shows no Found line for them.
 The retention rewrite of words from outside covers it as it covers the run's prompt and event summaries.
+An older build refuses the profile, because its migration history names a migration it does not know ("Before services start").
+
+## What each request was
+
+The newest migration adds nullable `usage_events.request_kind`, `pause_ms`, `reread`, `assumed_lifetime`, `woken_by`, `measured_counts` and `request_calls`, and the table `usage_requests` for requests that never had an accounting record, with their kind, calls, pause and wake (`docs/usage.md`, "What a request was").
+A Pi session may save an `fm-request-end` custom entry; an older release's Pi reads a custom entry as no message, so the conversation it sends is unchanged.
+Records written before it, and Claude's, keep null, and Observe counts them as unmarked.
+`UsageStore.record` is the only writer; no published view, daily total, report or cost limit reads them.
 An older build refuses the profile, because its migration history names a migration it does not know ("Before services start").
 
 ## What each device is

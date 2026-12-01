@@ -338,3 +338,145 @@ test("discloses category and price coverage without turning ledger rows into tur
   expect(header()).toContain("Usage record count unavailable");
   expect(header()).not.toContain("3 turns");
 });
+
+// The captain's ask: long crewmate sessions pay again to re-read their conversation.
+test("shows a session's requests by kind and its re-reads after a pause by what woke the task", async () => {
+  const session = crew("long-task");
+  const at = new Date(2026, 10, 29, 18, 41, 2).getTime();
+  const record = (input: number, cacheRead: number | undefined, cost?: number) => ({
+    records: 1,
+    input,
+    output: 600,
+    cacheRead: cacheRead ?? 0,
+    cacheWrite: 0,
+    reported: { input: 1, output: 1, cacheRead: cacheRead === undefined ? 0 : 1, cacheWrite: 0 },
+    priced: cost === undefined ? 0 : 1,
+    ...(cost === undefined ? {} : { cost }),
+  });
+  await publish("observe.sessions", [main, session]);
+  doc().querySelector<HTMLElement>('[data-observe-session="long-task"]')?.click();
+  await publish("observe.session", {
+    ...detailOf(session, []),
+    requests: {
+      kinds: [
+        {
+          kind: "summary",
+          records: 1,
+          input: 96_000,
+          output: 4_000,
+          cacheRead: 0,
+          cacheWrite: 0,
+          reported: { input: 1, output: 1, cacheRead: 0, cacheWrite: 0 },
+          priced: 1,
+          cost: 0.25,
+        },
+        {
+          kind: "turn",
+          records: 14,
+          input: 233_000,
+          output: 9_000,
+          cacheRead: 762_000,
+          cacheWrite: 0,
+          reported: { input: 14, output: 14, cacheRead: 12, cacheWrite: 0 },
+          priced: 0,
+        },
+        // A model the person listed as free.
+        { kind: "unmarked", ...record(1_200, 0, 0) },
+      ],
+      rereadsBy: [
+        { wokenBy: "checks-finished", possible: false, ...record(82_000, 0, 0.00004) },
+        { wokenBy: null, possible: false, ...record(26_000, undefined) },
+        { wokenBy: "card-choice", possible: true, ...record(150_000, 0) },
+      ],
+      rereads: [
+        {
+          at,
+          pauseMs: 14 * 60_000,
+          wokenBy: "checks-finished",
+          possible: false,
+          ...record(82_000, 0, 0.00004),
+        },
+        {
+          at: at - 3_600_000,
+          pauseMs: 65 * 60_000,
+          wokenBy: null,
+          possible: false,
+          ...record(26_000, undefined),
+        },
+        {
+          at: at - 7_200_000,
+          pauseMs: 9 * 60_000,
+          wokenBy: "card-choice",
+          possible: true,
+          ...record(150_000, 0),
+        },
+      ],
+    },
+  });
+  const requests = () => words(one("[data-observe-requests]"));
+  await expect
+    .poll(requests)
+    .toContain(
+      "turn · 233.0k in · 9.0k out · 762.0k cache read (12/14 requests) · Not available cache write · Estimated Not available (0/14 requests priced) · 14 requests",
+    );
+  expect(requests()).toContain(
+    "summary · 96.0k in · 4.0k out · Not available cache read · Not available cache write · Estimated $0.2500 (1/1 requests priced) · 1 request",
+  );
+  expect(requests()).toContain("Requests by kind (unmarked: request kind not recorded):");
+  expect(requests()).toContain(
+    "unmarked · 1.2k in · 600 out · 0 cache read · Not available cache write · Estimated $0.0000 (1/1 records priced)",
+  );
+  expect(requests()).toContain("Re-reads after a pause: 2, by what woke the task:");
+  expect(requests()).toContain(
+    "checks-finished · 82.0k in · 600 out · 0 cache read · Not available cache write · Estimated <$0.0001 (1/1 requests priced)",
+  );
+  expect(requests()).toContain("wake not recorded · 26.0k in · 600 out · Not available cache read");
+  expect(requests()).toContain("18:41:02 · after 14m · checks-finished · 82.0k in");
+  expect(requests()).toContain("after 1h 5m · wake not recorded");
+  // A re-read judged against an assumed cache lifetime is counted apart, as possible.
+  expect(requests()).toContain(
+    "1 possible re-read after a pause (the model lists no cache lifetime; five minutes assumed), by what woke the task:",
+  );
+  expect(requests()).toContain("card-choice · 150.0k in");
+  expect(requests()).toContain("16:41:02 · possible · after 9m · card-choice");
+});
+
+test("keeps the transcript in view beside a session's twenty newest re-reads, whose lines the keyboard scrolls", async () => {
+  size(900, 600);
+  const session = crew("long-task");
+  const at = new Date(2026, 10, 29, 18, 41, 2).getTime();
+  const reread = (i: number) => ({
+    records: 1,
+    input: 150_000,
+    output: 600,
+    cacheRead: 0,
+    cacheWrite: 0,
+    reported: { input: 1, output: 1, cacheRead: 1, cacheWrite: 0 },
+    priced: 0,
+    wokenBy: `wake-${i}`,
+    possible: false,
+  });
+  await publish("observe.sessions", [main, session]);
+  doc().querySelector<HTMLElement>('[data-observe-session="long-task"]')?.click();
+  await publish("observe.session", {
+    ...detailOf(session, turns(40)),
+    requests: {
+      kinds: [],
+      rereadsBy: Array.from({ length: 20 }, (_, i) => reread(i)),
+      rereads: Array.from({ length: 20 }, (_, i) => ({
+        at: at - i * 3_600_000,
+        pauseMs: 14 * 60_000,
+        ...reread(i),
+      })),
+    },
+  });
+  const header = one("[data-observe-header-scroll]") as HTMLElement;
+  await expect.poll(() => header.scrollHeight > header.clientHeight).toBe(true);
+  // The transcript keeps most of the pane, beside the header's own scroll.
+  expect(scroller().clientHeight).toBeGreaterThan(200);
+  await expect.poll(() => inViewport(transcriptRow("Message 39"))).toBe(true);
+  header.focus();
+  await expect.poll(() => doc().activeElement === header).toBe(true);
+  await userEvent.keyboard("{PageDown}");
+  await expect.poll(() => header.scrollTop).toBeGreaterThan(0);
+});

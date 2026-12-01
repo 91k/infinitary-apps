@@ -69,12 +69,14 @@ import { turnOriginOf } from "./turnOrigins";
 import type { TurnTimeLimit } from "./turnWakes";
 import {
   aboutCardIdFromRef,
+  batchWakeKind,
   captainTurn,
   captainTurnRef,
   drainWakes,
   leadingFirst,
   renderWake,
   type TypedWake,
+  wakeTakenBy,
 } from "./wakes";
 
 /** The inbox ref of a captain turn parked on the firstmate lane (`./wakes`). */
@@ -276,6 +278,11 @@ export class FirstmateAgent {
   private readonly asks: AskCapture;
   /** The origins the served batch's wakes offer, by inbox row (INF-2326). */
   private servedOrigins = new Map<number, TurnOrigin>();
+  /**
+   * The kind of message that started the running turn (`wakeKindOf`), until
+   * its first model request records it on the usage ledger.
+   */
+  private wokenBy: string | undefined;
 
   private expectRead(text: string, asks: string[], inboxIds: number[] = []): void {
     this.turn.pendingReads.push({
@@ -1036,6 +1043,10 @@ export class FirstmateAgent {
   ): Promise<void> {
     this.running = true;
     beginTurn(this.turn, asked, typed);
+    // The captain's live words ride no row (`liveCaptain`); a parked copy is typed the same.
+    this.wokenBy = this.turn.liveCaptain
+      ? "captain-turn"
+      : batchWakeKind(this.options.inbox, inboxRows?.map((row) => row.id) ?? []);
     // A parent whose last part this turn closes waits for the turn's end (INF-4509).
     this.options.supervisor.intake.firstmateTurnBegan();
     this.quiet.began();
@@ -1728,12 +1739,18 @@ export class FirstmateAgent {
         this.seat.runawayStreak = 0;
         this.seat.runawayRefused = false;
       }
-      if (event.usage) {
+      // `observed` is a request no accounting reader had a record for, kept for Observe.
+      const usage = event.usage ?? event.observed;
+      if (usage) {
         const model = this.seat.session?.modelRef();
+        const wokenBy = wakeTakenBy(usage.request, this.wokenBy);
+        if (wokenBy !== undefined) this.wokenBy = undefined;
         this.options.recordUsage?.({
           ...(this.seat.boundAccountId ? { accountId: this.seat.boundAccountId } : {}),
           ...(model ? { model } : {}),
-          usage: event.usage,
+          usage,
+          ...(wokenBy !== undefined ? { wokenBy } : {}),
+          ...(event.usage ? {} : { observed: true as const }),
         });
       }
     }

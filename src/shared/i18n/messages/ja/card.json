@@ -232,6 +232,8 @@
   "cardNoteAnnotate": "注釈を付ける",
   "cardNoteCancel": "キャンセル",
   "cardNoteCommentLabel": "この部分へのコメント",
+  "cardNoteCopied": "コピーしました",
+  "cardNoteCopy": "コピー",
   "cardNoteDiscardHint": "「キャンセル」はコメントを破棄します。「保留にする」は残します。",
   "cardNoteEdit": "編集",
   "cardNoteEditUnavailable": "このビューでは編集できません",

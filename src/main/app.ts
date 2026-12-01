@@ -65,6 +65,7 @@ import {
   START_HERE_ARG,
   startedHere,
 } from "./besideRun";
+import { followWindowMenu } from "./browserMenu";
 import { type CardOverlayHost, startCardOverlay } from "./cardOverlayWindow";
 import { disableChromiumFeatures } from "./chromiumFeatures";
 import { commandStarter } from "./commandStarter";
@@ -301,6 +302,7 @@ function createMainWindow(
   followWindowSize(win, shell.preferences);
   if (desktop.windowControls === "app") followWindowState(win);
   followPresence(win);
+  followWindowMenu(win);
   const { panel: panelCommand, ...pageCommands } = shellCommands(win);
   followWindowCommands(
     win,

@@ -595,6 +595,8 @@
 "cardNoteAnnotate" = "إضافة ملاحظة";
 "cardNoteCancel" = "إلغاء";
 "cardNoteCommentLabel" = "تعليق على هذا الجزء";
+"cardNoteCopied" = "نُسخ";
+"cardNoteCopy" = "نسخ";
 "cardNoteDiscardHint" = "الإلغاء يتجاهل تعليقك. الإضافة إلى القائمة تحفظه.";
 "cardNoteEdit" = "تعديل";
 "cardNoteEditUnavailable" = "التعديل غير متاح في هذه الواجهة";
@@ -1772,6 +1774,7 @@
 "menuBrowserPaste" = "لصق";
 "menuBrowserSelectAll" = "تحديد الكل";
 "menuCheckUpdates" = "التحقق من وجود تحديثات…";
+"menuEditCut" = "قص";
 "menuHelp" = "المساعدة";
 "menuKeyboardSettings" = "إعدادات لوحة المفاتيح…";
 "menuResetAllKeys" = "إعادة تعيين كل المفاتيح…";

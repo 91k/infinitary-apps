@@ -632,10 +632,11 @@ The shared icon button sits outside the bordered field, centred on its last line
 The choices row keeps the queued-note count visible while notes wait.
 Its default key is ⇧⌘A (Ctrl+Shift+A on Linux).
 Arrow keys move through the body parts, Enter opens an annotation popover, and Escape leaves Point at.
-With Point at off, selecting text shows one small Annotate button under the words, drawn by the host outside the frame, and opens no popover, so the native selection and usual Copy are untouched.
+With Point at off, selecting text shows two small buttons under the words, Copy and then Annotate, drawn by the host outside the frame, and opens no popover, so the native selection and usual Copy are untouched.
+Copy shows the copy key (⌘C, or Ctrl+C on Windows and Linux) and copies the selected words whole, through the window's own copy command on the card's frame, the one the key runs (`inf:window:copy`); a press on it leaves the frame's focus and selection in place, never writes the note's shortened excerpt, and reads Copied for a moment.
 Words in a choice's label can be selected and annotated like any other words, and the note is a text note on the choice's question: dragging across them leaves the choice as it was, while a click on them, a double-click's first click included, still picks it.
 Annotate shows ⏎ as its key: a click on it, or Enter or Tab in the frame while the words are selected, opens the popover with the caret in its comment.
-The button leaves when a press in the card or the window clears the selection, and on Escape.
+The buttons leave when a press in the card or the window clears the selection, and on Escape.
 With Point at on, selecting text or clicking a part opens the popover at once, with the caret in its comment.
 Point at turns off once it has picked a part or words, on the keyboard as with the pointer: the picked part stays lit and its popover open, and pointing at another part means turning Point at on again.
 The host draws the popover outside the authored frame, with the excerpt, an optional comment, Cancel and Queue.

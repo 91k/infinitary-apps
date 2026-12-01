@@ -595,6 +595,8 @@
 "cardNoteAnnotate" = "Annotate";
 "cardNoteCancel" = "Cancel";
 "cardNoteCommentLabel" = "Comment on this part";
+"cardNoteCopied" = "Copied";
+"cardNoteCopy" = "Copy";
 "cardNoteDiscardHint" = "Cancel discards your comment. Queue keeps it.";
 "cardNoteEdit" = "Edit";
 "cardNoteEditUnavailable" = "Editing is unavailable in this view";
@@ -1772,6 +1774,7 @@
 "menuBrowserPaste" = "Paste";
 "menuBrowserSelectAll" = "Select All";
 "menuCheckUpdates" = "Check for Updates…";
+"menuEditCut" = "Cut";
 "menuHelp" = "Help";
 "menuKeyboardSettings" = "Keyboard Settings…";
 "menuResetAllKeys" = "Reset All Keys…";

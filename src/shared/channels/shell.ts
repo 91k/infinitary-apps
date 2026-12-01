@@ -292,6 +292,15 @@ export const shellChannels = {
     request: z.tuple([]),
     response: browserMenuPickSchema.nullable(),
   },
+  // The card's Copy beside Annotate (docs/card-threads.md, "Pointing at a
+  // card"): the asking window's own copy command, the one its copy key runs,
+  // in the frame holding focus.
+  "inf:window:copy": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([]),
+    response: okSchema,
+  },
   "inf:window:state": {
     effect: "read",
     surface: "host",

@@ -1,5 +1,5 @@
 ---
-source: a80c41331de10143
+source: a9506feb69afa985
 title: Karten und Entscheidungen
 description: Wie dein erster Offizier und deine Crew dir Antworten und Entscheidungen als Karten bringen und wie du sie beantwortest.
 ---
@@ -76,6 +76,9 @@ Um zu sagen, um welchen Teil einer Karte es dir geht, zeig darauf.
 3. Schreib einen Kommentar, oder lass ihn leer, und drück **Vormerken**.
 
 Du kannst auch Worte in der Karte markieren und darunter **Anmerken** drücken.
+Daneben steht **Kopieren**, das die markierten Worte vollständig kopiert, wie ⌘C (Ctrl+C unter Linux und Windows).
+Ein Rechtsklick auf markierte Worte im Hauptfenster von Infinitary öffnet ein Menü mit **Kopieren**, in einem Textfeld auch mit **Ausschneiden**, **Einsetzen** und **Alles auswählen**.
+Eine Webseite im Browser-Tab einer Aufgabe, ein geöffnetes Bild und der Wissensgraph behalten ihren eigenen Rechtsklick.
 
 Jede Notiz wartet im Verlauf, mit **Nicht gesendet** gekennzeichnet, mit **Bearbeiten** und **Entfernen**.
 **Zeigen auf** schaltet sich nach jeder Notiz aus, drück es also für den nächsten Teil noch einmal.

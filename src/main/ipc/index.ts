@@ -33,7 +33,7 @@ import {
   shell as systemShell,
   type WebContents,
 } from "electron";
-import { showBrowserMenu } from "../browserMenu";
+import { copyInWindow, showBrowserMenu } from "../browserMenu";
 import type { CardOverlayHost } from "../cardOverlayWindow";
 import type { FrameMountRegistry } from "../frames/frameMounts";
 import { offerWindowKey, pressMoveKey, recordWindowKeys } from "../keyboard";
@@ -326,6 +326,8 @@ export function registerIpc(options: IpcOptions): void {
   });
   // A right click a task's page left to the browser: the asking window's own menu.
   handleInvoke("inf:window:browser-menu", rendererSource, (event) => showBrowserMenu(event.sender));
+  // The card's Copy beside Annotate: the asking window's own copy command.
+  handleInvoke("inf:window:copy", rendererSource, (event) => copyInWindow(event.sender));
   handleInvoke("inf:window:state", rendererSource, (event) => {
     const win = BrowserWindow.fromWebContents(event.sender);
     return win ? windowState(win) : { maximized: false };

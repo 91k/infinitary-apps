@@ -595,6 +595,8 @@
 "cardNoteAnnotate" = "Anotar";
 "cardNoteCancel" = "Cancelar";
 "cardNoteCommentLabel" = "Comentar esta parte";
+"cardNoteCopied" = "Copiado";
+"cardNoteCopy" = "Copiar";
 "cardNoteDiscardHint" = "Cancelar descarta seu comentário. Pôr na fila o mantém.";
 "cardNoteEdit" = "Editar";
 "cardNoteEditUnavailable" = "A edição não está disponível nesta visualização";
@@ -1772,6 +1774,7 @@
 "menuBrowserPaste" = "Colar";
 "menuBrowserSelectAll" = "Selecionar Tudo";
 "menuCheckUpdates" = "Verificar atualizações…";
+"menuEditCut" = "Recortar";
 "menuHelp" = "Ajuda";
 "menuKeyboardSettings" = "Ajustes do teclado…";
 "menuResetAllKeys" = "Redefinir todas as teclas…";

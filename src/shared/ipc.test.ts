@@ -356,6 +356,8 @@ describe("ipc contract", () => {
       // The window's own buttons where the app draws them (design skill
       // readme, "Linux desktop conventions").
       "inf:window:control",
+      // The card's Copy beside Annotate (docs/card-threads.md, "Pointing at a card").
+      "inf:window:copy",
       // The window's fence, pushed back behind every push sent before it.
       "inf:window:fence",
       // How long this computer went untouched, for a card's seen report (src/main/presence.ts).

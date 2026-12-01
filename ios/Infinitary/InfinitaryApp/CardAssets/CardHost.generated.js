@@ -22567,6 +22567,60 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Comment on this part`;
   }
+  function cardNoteCopied() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `نُسخ`;
+      case "de":
+        return `Kopiert`;
+      case "es":
+        return `Copiado`;
+      case "fr":
+        return `Copié`;
+      case "ja":
+        return `コピーしました`;
+      case "ko":
+        return `복사됨`;
+      case "pt-BR":
+        return `Copiado`;
+      case "zh-Hans":
+        return `已复制`;
+      case "zh-Hant":
+        return `已複製`;
+      case "en-XA":
+        return `[Çöþîéð ~~]`;
+      case "ar-XB":
+        return `‮Copied‬`;
+    }
+    return `Copied`;
+  }
+  function cardNoteCopy() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `نسخ`;
+      case "de":
+        return `Kopieren`;
+      case "es":
+        return `Copiar`;
+      case "fr":
+        return `Copier`;
+      case "ja":
+        return `コピー`;
+      case "ko":
+        return `복사`;
+      case "pt-BR":
+        return `Copiar`;
+      case "zh-Hans":
+        return `拷贝`;
+      case "zh-Hant":
+        return `拷貝`;
+      case "en-XA":
+        return `[Çöþý ~~]`;
+      case "ar-XB":
+        return `‮Copy‬`;
+    }
+    return `Copy`;
+  }
   function cardNoteDiscardHint() {
     switch (currentLanguage()) {
       case "ar":
@@ -51751,6 +51805,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Check for Updates…‬`;
     }
     return `Check for Updates…`;
+  }
+  function menuEditCut() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `قص`;
+      case "de":
+        return `Ausschneiden`;
+      case "es":
+        return `Cortar`;
+      case "fr":
+        return `Couper`;
+      case "ja":
+        return `カット`;
+      case "ko":
+        return `오려두기`;
+      case "pt-BR":
+        return `Recortar`;
+      case "zh-Hans":
+        return `剪切`;
+      case "zh-Hant":
+        return `剪下`;
+      case "en-XA":
+        return `[Çûţ ~]`;
+      case "ar-XB":
+        return `‮Cut‬`;
+    }
+    return `Cut`;
   }
   function menuHelp() {
     switch (currentLanguage()) {
@@ -128403,6 +128484,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardNoteAnnotate,
     cardNoteCancel,
     cardNoteCommentLabel,
+    cardNoteCopied,
+    cardNoteCopy,
     cardNoteDiscardHint,
     cardNoteEdit,
     cardNoteEditUnavailable,
@@ -129393,6 +129476,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     menuBrowserPaste,
     menuBrowserSelectAll,
     menuCheckUpdates,
+    menuEditCut,
     menuHelp,
     menuKeyboardSettings,
     menuResetAllKeys,
@@ -132527,6 +132611,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardNoteAnnotate": [],
     "cardNoteCancel": [],
     "cardNoteCommentLabel": [],
+    "cardNoteCopied": [],
+    "cardNoteCopy": [],
     "cardNoteDiscardHint": [],
     "cardNoteEdit": [],
     "cardNoteEditUnavailable": [],
@@ -133517,6 +133603,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "menuBrowserPaste": [],
     "menuBrowserSelectAll": [],
     "menuCheckUpdates": [],
+    "menuEditCut": [],
     "menuHelp": [],
     "menuKeyboardSettings": [],
     "menuResetAllKeys": [],
@@ -138511,9 +138598,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   }
   document.addEventListener('pointerup', function() { selectedAnnotation(); });
   document.addEventListener('keyup', function(event) { if (event.shiftKey) selectedAnnotation(); });
-  // A press in the card closes the host's note editor and Annotate offer, keeping the note's words.
+  // A press in the card closes the host's note editor and its Copy and Annotate offer, keeping the note's words.
   document.addEventListener('pointerdown', function(event) { if (event.isTrusted && annotation.enabled) post({ type: 'pointer-down', document: documentId }); }, true);
-  // The host's Annotate offer leaves with the selection it was offered for.
+  // The host's Copy and Annotate offer leaves with the selection it was offered for.
   document.addEventListener('selectionchange', function() {
     if (annotation.offered && window.getSelection()?.isCollapsed !== false) { annotation.offered = false; post({ type: 'selection-cleared', document: documentId }); }
   });
@@ -141190,7 +141277,7 @@ ${FRAME_KEYBOARD_SCRIPT}
   }, true);
   post({ type: "ready", reuseReads: true });
 })();`;
-  const FRAME_BRIDGE_SHA256 = "sha256-nzyJ8CToEiANRB3dDYrMym+dXtd3iwCWmEFYLkN0Bto=";
+  const FRAME_BRIDGE_SHA256 = "sha256-DnL31JFTF/FHukbttB9ua41uEFWa/OZLZQkAQj+2ENc=";
   const APP_FRAME_SCHEME = "app-frame";
   const CARD_PICTURE_HOST = "images";
   const CARD_MEDIA_HOST = "media";

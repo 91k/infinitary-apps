@@ -277,6 +277,8 @@ export type FirstmateApi = {
      * into the window, which hears it as its own paste.
      */
     browserMenu: () => Promise<BrowserMenuPick | null>;
+    /** The window's own copy command, the one its copy key runs, in the frame holding focus. */
+    copy: () => Promise<{ ok: true }>;
     onWindowState: (listener: (state: WindowState) => void) => () => void;
     /** Whether someone is at this computer (docs/ambient-music.md), and each change to it. */
     presence: () => Promise<Presence>;

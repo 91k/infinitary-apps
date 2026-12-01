@@ -641,6 +641,10 @@ export const HOST_ACTION_EXCEPTIONS: Partial<Record<HostInvokeChannel, ActionExc
     "window",
     "The window's own Copy, Paste and Select all for a right click on a task's page; only the person's pick acts",
   ],
+  "inf:window:copy": [
+    "window",
+    "The card's Copy beside Annotate: the window's own copy command on the words the person selected",
+  ],
   "inf:overlay:settings:set": [
     "window",
     "This computer's system-wide key for the card overlay, held by this computer's keyboard and set where the person presses it",

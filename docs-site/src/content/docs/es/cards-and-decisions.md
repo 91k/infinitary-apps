@@ -1,5 +1,5 @@
 ---
-source: a80c41331de10143
+source: a9506feb69afa985
 title: Tarjetas y decisiones
 description: Cómo tu primer oficial y tu tripulación te traen respuestas y decisiones como tarjetas, y cómo responderlas.
 ---
@@ -76,6 +76,9 @@ Para decir de qué parte de una tarjeta hablan tus palabras, señálala.
 3. Escribe un comentario, o déjalo vacío, y presiona **Poner en cola**.
 
 También puedes seleccionar palabras de la tarjeta y presionar **Anotar** debajo de ellas.
+A su lado está **Copiar**, que copia las palabras seleccionadas completas, como ⌘C (Ctrl+C en Linux y Windows).
+Un clic derecho sobre palabras seleccionadas en la ventana principal de Infinitary abre un menú con **Copiar**; en un campo de texto también tiene **Cortar**, **Pegar** y **Seleccionar todo**.
+Una página web en la pestaña Navegador de una tarea, una imagen abierta y el grafo de conocimiento conservan su propio clic derecho.
 
 Cada nota espera en el hilo, marcada **Sin enviar**, con **Editar** y **Quitar**.
 **Señalar** se desactiva después de cada nota, así que presiónalo otra vez para la parte siguiente.

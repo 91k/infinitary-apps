@@ -140,7 +140,7 @@ export function markPressQueued(): void {
   document.addEventListener("pointercancel", release, true);
 }
 
-/** Escape consumes only this card's Annotate offer or empty pick, without discarding a comment. */
+/** Escape consumes only this card's Copy and Annotate offer or empty pick, without discarding a comment. */
 export function dismissEmptyAnnotation(cardId: string | undefined): boolean {
   const { annotationPick: pick, annotationOffer: offer, pointAtCard } = useShellStore.getState();
   if (cardId && offer?.cardId === cardId) {
@@ -298,7 +298,7 @@ export function useAnnotationBridge(
                 ?.focus();
               return;
             }
-            // Selected words with Point at off only offer Annotate; Copy keeps the selection.
+            // Selected words with Point at off only offer Copy and Annotate, and the selection stays.
             if (!focusComment && s.pointAtCard !== cardId) {
               useShellStore.setState({ annotationOffer: { cardId, note, box: at } });
               return;

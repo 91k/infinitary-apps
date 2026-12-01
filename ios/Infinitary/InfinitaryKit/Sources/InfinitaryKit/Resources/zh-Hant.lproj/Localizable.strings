@@ -595,6 +595,8 @@
 "cardNoteAnnotate" = "加註";
 "cardNoteCancel" = "取消";
 "cardNoteCommentLabel" = "對這個部分留言";
+"cardNoteCopied" = "已複製";
+"cardNoteCopy" = "拷貝";
 "cardNoteDiscardHint" = "取消會捨棄你的留言。加入佇列則會保留。";
 "cardNoteEdit" = "編輯";
 "cardNoteEditUnavailable" = "這個檢視無法編輯";
@@ -1772,6 +1774,7 @@
 "menuBrowserPaste" = "貼上";
 "menuBrowserSelectAll" = "全選";
 "menuCheckUpdates" = "檢查更新…";
+"menuEditCut" = "剪下";
 "menuHelp" = "說明";
 "menuKeyboardSettings" = "鍵盤設定…";
 "menuResetAllKeys" = "重設所有按鍵…";

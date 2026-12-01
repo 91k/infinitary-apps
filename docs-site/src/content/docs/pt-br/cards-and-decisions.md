@@ -1,5 +1,5 @@
 ---
-source: a80c41331de10143
+source: a9506feb69afa985
 title: Cartões e decisões
 description: Como o seu imediato e a sua tripulação trazem respostas e decisões para você em cartões, e como respondê-los.
 ---
@@ -76,6 +76,9 @@ Para dizer de qual parte de um cartão as suas palavras falam, aponte para ela.
 3. Digite um comentário, ou deixe-o vazio, e pressione **Pôr na fila**.
 
 Você também pode selecionar palavras no cartão e pressionar **Anotar** embaixo delas.
+Ao lado, **Copiar** copia as palavras selecionadas por inteiro, como o ⌘C (Ctrl+C no Linux e no Windows).
+Um clique com o botão direito em palavras selecionadas na janela principal do Infinitary abre um menu com **Copiar**; em um campo de texto, ele também tem **Recortar**, **Colar** e **Selecionar Tudo**.
+Uma página da web na aba Navegador de uma tarefa, uma imagem aberta e o grafo de conhecimento mantêm o próprio clique com o botão direito.
 
 Cada nota espera na conversa do cartão, marcada **Não enviada**, com **Editar** e **Remover**.
 **Apontar para** se desliga depois de cada nota, então pressione de novo para a próxima parte.

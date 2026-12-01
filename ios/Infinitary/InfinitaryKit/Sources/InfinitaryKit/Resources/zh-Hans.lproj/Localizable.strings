@@ -595,6 +595,8 @@
 "cardNoteAnnotate" = "批注";
 "cardNoteCancel" = "取消";
 "cardNoteCommentLabel" = "对这个部分的评论";
+"cardNoteCopied" = "已复制";
+"cardNoteCopy" = "拷贝";
 "cardNoteDiscardHint" = "取消会丢弃你的评论。加入队列会保留它。";
 "cardNoteEdit" = "编辑";
 "cardNoteEditUnavailable" = "此视图无法编辑";
@@ -1772,6 +1774,7 @@
 "menuBrowserPaste" = "粘贴";
 "menuBrowserSelectAll" = "全选";
 "menuCheckUpdates" = "检查更新…";
+"menuEditCut" = "剪切";
 "menuHelp" = "帮助";
 "menuKeyboardSettings" = "键盘设置…";
 "menuResetAllKeys" = "重置所有按键…";

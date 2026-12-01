@@ -595,6 +595,8 @@
 "cardNoteAnnotate" = "주석 달기";
 "cardNoteCancel" = "취소";
 "cardNoteCommentLabel" = "이 부분에 댓글 달기";
+"cardNoteCopied" = "복사됨";
+"cardNoteCopy" = "복사";
 "cardNoteDiscardHint" = "취소하면 댓글이 사라져요. 대기열에 넣으면 유지돼요.";
 "cardNoteEdit" = "편집";
 "cardNoteEditUnavailable" = "이 보기에서는 편집할 수 없어요";
@@ -1772,6 +1774,7 @@
 "menuBrowserPaste" = "붙여넣기";
 "menuBrowserSelectAll" = "전체 선택";
 "menuCheckUpdates" = "업데이트 확인…";
+"menuEditCut" = "오려두기";
 "menuHelp" = "도움말";
 "menuKeyboardSettings" = "키보드 설정…";
 "menuResetAllKeys" = "모든 키 재설정…";

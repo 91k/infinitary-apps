@@ -567,6 +567,7 @@ The captain's inputs reach each page in the order they came, so a release never 
 
 A right click the page leaves to the browser, one it does not take for its own menu, answers `menu`, and the view shows the window's own Copy, Paste and Select All at the pointer (`inf:window:browser-menu`, `src/main/browserMenu.ts`).
 Copy and Select All send the page the copy and select-all keys; Paste pastes into the window, which the view hears as its own paste ("Paste" above), so the window never reads the clipboard on its own.
+The view cancels the window's own right click, so the window's menu for selected words and text fields (`docs/keyboard.md`, "Copy with the pointer") never opens over it.
 
 Return control hands the browser back with one press.
 While the captain has control, the view shows `Returning control lets the crewmate read and use this browser, including signed-in pages.` before that press.

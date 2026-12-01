@@ -266,6 +266,8 @@
   "cardNoteAnnotate": "Anotar",
   "cardNoteCancel": "Cancelar",
   "cardNoteCommentLabel": "Comentar esta parte",
+  "cardNoteCopied": "Copiado",
+  "cardNoteCopy": "Copiar",
   "cardNoteDiscardHint": "Cancelar descarta tu comentario. Poner en cola lo conserva.",
   "cardNoteEdit": "Editar",
   "cardNoteEditUnavailable": "No se puede editar en esta vista",

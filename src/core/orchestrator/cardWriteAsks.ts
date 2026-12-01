@@ -5,7 +5,7 @@ import {
   buildRowChoiceOf,
   type IntegrationAllowance,
 } from "@shared/writeAsk";
-import type { IntegrationAskTaken } from "../integrations";
+import { type IntegrationAskTaken, NOT_NOW_WHY } from "../integrations";
 import { TaskService } from "../tasks/taskService";
 import {
   addressesRowIssue,
@@ -81,15 +81,26 @@ export class CardWriteAsks {
     const taken: { id: string; taken: IntegrationAskTaken }[] = [];
     for (const id of ids) {
       const took = delivery.takeWriteAsk(taskId, id);
-      if (notAllowed.includes(id) && "ask" in took) {
-        const outcome = { kind: "refused" as const, why: NOT_ALLOWED_WHY, declined: true as const };
+      // Not now's turn-down is kept in this same write, not only once an
+      // answer runs: a stop before then, or the capped list dropping the
+      // taken row first, would lose it, and a decision model could then
+      // screen what the captain declined (docs/integrations.md).
+      const why = notAllowed.includes(id)
+        ? NOT_ALLOWED_WHY
+        : choice === "deny" && "ask" in took && took.ask.kind === "integration"
+          ? NOT_NOW_WHY
+          : undefined;
+      if (why && "ask" in took) {
+        const outcome = { kind: "refused" as const, why, declined: true as const };
         delivery.recordWriteAskOutcome(taskId, id, outcome);
         const ask = took.ask;
         outcomes.push({
           id,
           sent: { ok: false, ask, call: askCall(ask), place: ask.place, outcome },
         });
-      } else taken.push({ id, taken: took });
+        continue;
+      }
+      taken.push({ id, taken: took });
     }
     // Every row's pick is read before the first write runs, so a reply that
     // comes before its issue's row on the card is held back all the same.

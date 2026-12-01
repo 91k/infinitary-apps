@@ -474,7 +474,13 @@ describe("a crewmate's integration approval card (INF-2993)", () => {
     ).toEqual({});
     await tick();
     await tick();
-    expect(ran(send)).toEqual(["pr-a deny"]);
+    // Not now is kept with the click and sends nothing (docs/integrations.md).
+    expect(ran(send)).toEqual([]);
+    expect(h.tasks.get(taskId)?.delivery?.writeAsks?.[0]?.outcome).toEqual({
+      kind: "refused",
+      why: "The captain chose Not now. Nothing ran.",
+      declined: true,
+    });
     const heard = heardAll();
     expect(heard).toContain(CARRIED_OUT_ASKER_WORDS);
     expect(heard).toContain("Use the draft pull request you opened yesterday.");

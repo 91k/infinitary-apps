@@ -118,6 +118,10 @@ type Holder =
 /** A fence's random value: 64 bits, which nobody who wrote the fenced words could guess. */
 const FENCE_VALUE_BYTES = 8;
 
+/** What a crewmate hears of an integration ask the captain answered Not now. */
+// i18n-exempt: words served to the crew, which stay English
+export const NOT_NOW_WHY = "The captain chose Not now. Nothing ran.";
+
 export class IntegrationsService {
   /** The sign-in waiting for the person's browser, at most one at a time. */
   private signingIn: AbortController | undefined;
@@ -575,7 +579,7 @@ export class IntegrationsService {
     if (choice === "deny")
       return done({
         kind: "refused",
-        why: "The captain chose Not now. Nothing ran.",
+        why: NOT_NOW_WHY,
         declined: true,
       });
     if (ask.ahead && choice !== "task") return done({ kind: "refused", why: AHEAD_WORDS.onlyTask });

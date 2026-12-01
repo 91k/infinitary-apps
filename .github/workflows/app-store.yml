@@ -1,0 +1,182 @@
+name: App Store
+
+# The phone app's App Store step (docs/ios.md, "App Store releases"). A dispatch from main names one version whose
+# approved listing record, packaging/app-store/manifests/<version>.json, is already merged; every job checks out the commit
+# that last changed that record, so a later push cannot change what goes to Apple. The shared review-submission tool,
+# pinned by commit below, does every App Store Connect read and write. Each mode is its own dispatch, and the person
+# asks the captain before each one:
+#   verify          the record's listing, pictures and evidence, with no App Store Connect key
+#   create-version  creates the version and writes its listing, pictures and review notes; never submits. The first
+#                   version skips it: the tool refuses it there, and assemble creates that version with its listing
+#   assemble        attaches the version to a review submission; never submits
+#   submit          submits for review and arms app-store-watch.yml, first creating the watch's variable if it is missing
+# Every mode first refuses a record that does not go live on approval, then opens or resumes the submission's journal,
+# a public issue the tool keeps.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Phone version with an approved listing record on main, such as 1.0.0
+        required: true
+        type: string
+      confirm:
+        description: The same version again
+        required: true
+        type: string
+      mode:
+        description: verify writes nothing to Apple; create-version and assemble stop before submitting; submit sends it for review
+        required: true
+        default: verify
+        type: choice
+        options:
+          - verify
+          - create-version
+          - assemble
+          - submit
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-store
+  cancel-in-progress: false
+
+env:
+  # kunchenguid/app-review-submit, with free apps and listing languages.
+  APP_REVIEW_SUBMIT_COMMIT: 07d62a87696a272b9a34e543f2d7c1b1ab8d90e5
+
+jobs:
+  prepare:
+    name: Requested App Store · Check the approved listing record
+    if: github.repository == 'infinitary-labs/infinitary-apps' && github.ref == 'refs/heads/main'
+    # The tool's read token is the release environment's alone.
+    environment: ios-release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check out the commit that approved this version's listing record
+        env:
+          APP_STORE_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          record="packaging/app-store/manifests/${APP_STORE_VERSION}.json"
+          test -f "$record" || { echo "::error::No approved listing record at $record on main"; exit 1; }
+          git checkout --detach "$(git log -1 --format=%H -- "$record")"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Check the version goes live on approval
+        env:
+          APP_STORE_VERSION: ${{ inputs.version }}
+        run: node scripts/app-store.ts release
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: kunchenguid/app-review-submit
+          ref: ${{ env.APP_REVIEW_SUBMIT_COMMIT }}
+          path: .app-review-submit
+          token: ${{ secrets.APP_REVIEW_SUBMIT_READ_TOKEN }}
+          persist-credentials: false
+      - name: Open the submission's journal
+        env:
+          APP_REVIEW_CONFIG: ${{ github.workspace }}/packaging/app-store/app-review.config.json
+          GITHUB_TOKEN: ${{ github.token }}
+          APP_STORE_VERSION: ${{ inputs.version }}
+          APP_STORE_CONFIRM: ${{ inputs.confirm }}
+        run: node .app-review-submit/app_review_pipeline.js prepare
+
+  apple:
+    name: Requested App Store · ${{ inputs.mode == 'verify' && 'Check the listing and evidence' || inputs.mode == 'create-version' && 'Create the version' || inputs.mode == 'assemble' && 'Assemble the review submission' || 'Submit for review' }}
+    needs: prepare
+    if: github.repository == 'infinitary-labs/infinitary-apps' && github.ref == 'refs/heads/main'
+    environment: ios-release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check out the commit that approved this version's listing record
+        env:
+          APP_STORE_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          record="packaging/app-store/manifests/${APP_STORE_VERSION}.json"
+          test -f "$record" || { echo "::error::No approved listing record at $record on main"; exit 1; }
+          git checkout --detach "$(git log -1 --format=%H -- "$record")"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Check the version goes live on approval
+        env:
+          APP_STORE_VERSION: ${{ inputs.version }}
+        run: node scripts/app-store.ts release
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: kunchenguid/app-review-submit
+          ref: ${{ env.APP_REVIEW_SUBMIT_COMMIT }}
+          path: .app-review-submit
+          token: ${{ secrets.APP_REVIEW_SUBMIT_READ_TOKEN }}
+          persist-credentials: false
+      # Each step gets only what it needs: the Apple key and the variable token reach the tool's Apple step alone.
+      - name: Gather the evidence
+        if: inputs.mode != 'create-version'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          APP_STORE_VERSION: ${{ inputs.version }}
+        run: node scripts/app-store.ts evidence --out "$RUNNER_TEMP/app-store-evidence"
+      - name: Check the record, listing, pictures and evidence
+        if: inputs.mode == 'verify'
+        env:
+          APP_REVIEW_CONFIG: ${{ github.workspace }}/packaging/app-store/app-review.config.json
+          APP_STORE_VERSION: ${{ inputs.version }}
+          APP_STORE_CONFIRM: ${{ inputs.confirm }}
+        run: |
+          set -euo pipefail
+          APP_STORE_EVIDENCE="$(cat "$RUNNER_TEMP/app-store-evidence")" node .app-review-submit/app_review_pipeline.js verify-manifest
+      # The run's own settings carry the review contact, which stays in the release settings, outside the project.
+      - name: Write this run's settings with the review contact
+        if: inputs.mode != 'verify'
+        env:
+          APP_STORE_VERSION: ${{ inputs.version }}
+          APP_STORE_REVIEW_FIRST_NAME: ${{ secrets.APP_STORE_REVIEW_FIRST_NAME }}
+          APP_STORE_REVIEW_LAST_NAME: ${{ secrets.APP_STORE_REVIEW_LAST_NAME }}
+          APP_STORE_REVIEW_PHONE: ${{ secrets.APP_STORE_REVIEW_PHONE }}
+          APP_STORE_REVIEW_EMAIL: ${{ secrets.APP_STORE_REVIEW_EMAIL }}
+        run: node scripts/app-store.ts config --out "$RUNNER_TEMP/app-review.config.json"
+      - name: Run the shared tool's step with Apple
+        if: inputs.mode != 'verify'
+        env:
+          MODE: ${{ inputs.mode }}
+          APP_REVIEW_CONFIG: ${{ runner.temp }}/app-review.config.json
+          GITHUB_TOKEN: ${{ github.token }}
+          APP_STORE_VERSION: ${{ inputs.version }}
+          APP_STORE_CONFIRM: ${{ inputs.confirm }}
+          APP_STORE_VARIABLE_TOKEN: ${{ secrets.APP_STORE_VARIABLE_TOKEN }}
+          COMPANY_KEY_ID: ${{ secrets.COMPANY_APP_STORE_CONNECT_KEY_ID }}
+          COMPANY_ISSUER_ID: ${{ secrets.COMPANY_APP_STORE_CONNECT_ISSUER_ID }}
+          COMPANY_API_KEY: ${{ secrets.COMPANY_APP_STORE_CONNECT_API_KEY }}
+        run: |
+          set -euo pipefail
+          if [ "$MODE" != create-version ]; then
+            APP_STORE_EVIDENCE="$(cat "$RUNNER_TEMP/app-store-evidence")"
+            export APP_STORE_EVIDENCE
+          fi
+          # The tool arms the watch only by changing a variable that exists.
+          if [ "$MODE" = submit ]; then node scripts/app-store.ts watch-variable; fi
+          # The tool reads the key as one line of base64; the release settings may keep it wrapped.
+          APP_STORE_CONNECT_KEY_ID="$COMPANY_KEY_ID" APP_STORE_CONNECT_ISSUER_ID="$COMPANY_ISSUER_ID" \
+            APP_STORE_CONNECT_API_KEY="$(printf %s "$COMPANY_API_KEY" | tr -d '[:space:]')" \
+            node .app-review-submit/app_review_pipeline.js "$MODE"

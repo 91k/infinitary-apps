@@ -5,7 +5,7 @@ Its name is Infinitary, its bundle identifier is `com.getinfinitary.app`, and it
 Apple moves an app to another team only after an App Store release, so the app left the personal team's `com.getinfinitary.infinitary` for a new identifier and App Store Connect record: a tester installs it from TestFlight as a new app and pairs it again, and the old app's builds expire on their own.
 The phone is a view of the Mac, not a separate first mate or a place that runs work.
 It shows interactive cards on Home, with Tasks and Activity on their own tabs, sends the captain's messages and photos, and lets the captain start, continue, steer and interrupt work on the Mac.
-The version-dispatched TestFlight workflow and the square app icon support internal delivery, and the workflow adds each build to the app's external TestFlight groups; App Store distribution and background notifications remain separate work.
+The version-dispatched TestFlight workflow and the square app icon support internal delivery, and the workflow adds each build to the app's external TestFlight groups; a separate App Store step submits an approved version for Apple's review ("App Store releases"), and background notifications remain separate work.
 The visual rules live in the design skill's `components/devices/PhoneView.prompt.md`.
 
 ## Joining and trust
@@ -1173,6 +1173,65 @@ It is the workflow's only job whose token may write, `contents: write`, and `nod
 A `check_build` request makes no tag, because its source is the commit it was dispatched from, not the build's.
 A tag already at the same commit passes; one at another commit fails the job naming both, and the first build of a version keeps its tag.
 Nothing waits on the job, and no desktop release reads the tag: `scripts/resolve-release.sh` lists only `v*` tags.
+
+## App Store releases
+
+The App Store step submits a version of the phone app that testers already had on TestFlight for Apple's review, and the version goes live as soon as Apple approves it, the first one too (the captain's pick on INF-7401).
+The app is free, in the Productivity category with Developer Tools second, on iPhone and iPad only.
+`.github/workflows/app-store.yml` runs the shared review-submission tool, `kunchenguid/app-review-submit`, pinned by commit, which does every App Store Connect read and write; the project holds its settings, words and pictures in `packaging/app-store/`:
+
+- `app-review.config.json`, the tool's settings: the app record, free, the team key, the two categories, the picture sizes, the evidence it checks and the review notes.
+  The notes explain the sample, the pairing video on the help site's iPhone and iPad page, the transport-security setting ("Joining and trust"), that the phone's only other server is the notification relay (`docs/phone-push.md`), and that the phone sends nothing to AI providers.
+- `listing/<locale>.md`, the listing in each of the app's ten languages, by App Store Connect's language codes: name, subtitle, promotional text, keywords, description, the privacy policy, support and marketing pages, and each language's What's New but English's.
+  The name stays Infinitary in every language; the support page is the help site's Get help page and the marketing page the home page, each in its language, and the privacy policy is English only.
+  The tool checks each field's length but the subtitle's 30 characters and the keywords' 100 bytes, which `tests/app-store.test.ts` checks.
+- `pictures/`, five iPhone pictures at 1320 x 2868 and five iPad pictures at 2064 x 2752, the sizes of the 6.9-inch iPhone and the 13-inch iPad; Apple shows the English pictures for every language.
+- `manifests/<version>.json`, each version's approved listing record: its build, review cycle and release type, English What's New, and the digests of every language's words and every picture.
+
+### The pictures
+
+The pictures come from the phone check's `sample` part ("The sample"), so they show the garden club's made-up work and never a real project.
+`INFINITARY_CHECKS=local node scripts/app-store-pictures.ts --evidence <folder outside the working copy>` runs the part with `scripts/test-phone.ts --store-sizes` on an iPhone 17 Pro Max and an iPad Pro 13-inch (M4) simulator, the store's sizes (`PHONE_STORE_SIZES`), on each device's pinned iOS simulator and with Apple's status bar.
+It takes the pictures the settings name, `iphone-home.png` being the iPhone's `sample-home`, turns each through ImageIO (`scripts/app-store-opaque.swift`) into the PNG with no alpha channel Apple accepts, with the same colours, refuses a picture with a pixel that is not opaque or of the wrong size, and only once all ten passed writes them into `pictures/`.
+`INFINITARY_CHECKS=local` lets a computer whose checks run through CI take them; they change only when the app's look changes, and the change that moves them commits them.
+
+### A version's listing record
+
+A version reaches Apple only through its listing record, which merges first: the change that adds `manifests/<version>.json` is how the captain approves the version's words, pictures and build.
+The crewmate preparing it writes each language's What's New, commits, and runs the tool's `compute-manifest` on that clean commit with the version, the TestFlight build testers have had (`ios-release.yml`, "TestFlight releases"), `--release-type AFTER_APPROVAL`, `--first-release` for the first version or `--baseline-version` with the live one after, and the captain's approval words; it commits the record beside them.
+Every job of the step checks out the commit that last changed that record, so a later push to main changes nothing that goes to Apple, and refuses a record whose release type is not `AFTER_APPROVAL` (`node scripts/app-store.ts release`) before it opens the journal or reaches Apple.
+
+### The step
+
+The step is dispatched from main with the version twice and one mode, and each dispatch asks the captain first:
+
+1. **verify** checks the record against the listing and pictures, and the evidence, with no App Store Connect key.
+2. **create-version** creates the version in App Store Connect and writes its build, listing in every language, pictures and review notes; it never submits.
+   The first version skips it: the tool refuses create-version for a first release, and assemble creates that version with the same listing, pictures and review notes.
+3. **assemble** attaches the version to a review submission and stops.
+4. **submit** submits it for Apple's review and names the version in the `APP_STORE_REVIEW_VERSION` variable, which arms the watch.
+   The tool changes that variable only when it exists and refuses to finish otherwise, so submit first creates it naming no version, `none`, when it is missing (`node scripts/app-store.ts watch-variable`).
+
+Every mode first opens or resumes the submission's journal, a public issue the tool keeps, so a stopped run resumes where it stopped.
+Both jobs run in the `ios-release` environment, which only main reaches, with the Infinitary Labs team key the TestFlight workflow uses.
+That environment also holds what the project must not, as secrets: the tool's read token, `APP_REVIEW_SUBMIT_READ_TOKEN`; the review contact Apple's reviewers reach, `APP_STORE_REVIEW_FIRST_NAME`, `APP_STORE_REVIEW_LAST_NAME`, `APP_STORE_REVIEW_PHONE` and `APP_STORE_REVIEW_EMAIL`, which `node scripts/app-store.ts config` adds to the run's own copy of the settings and refuses without; and `APP_STORE_VARIABLE_TOKEN`, a token that may write the project's Actions variables, which the tool's writing modes need for the watch's variable.
+Each step gets only what it uses: the team key and the variable token reach the step that runs the tool with Apple alone, never the evidence or verify, which `tests/app-store.test.ts` holds.
+
+Every mode but create-version needs fresh evidence, which `node scripts/app-store.ts evidence` gathers in the same job and the tool refuses after six hours:
+
+- **phone-check**: Apple confirmed the record's build on TestFlight, read as the desktop's phone order reads it (`testFlightBuilds` in `scripts/phone-order.ts`: the release run's availability job or a later status check passed, whatever the run's end); outside testers had it, which the external testing job of that run or a later status check says in its log: the line that starts with the build ends with the review state approved, ready for external testing or in external testing ("External testing" above), never a group name's words; and the first attempt of the `ios-release.yml` run that built it uploaded it and passed every dealt phone check job, whose logs show the sample part's pass on the iPhone and the iPad ended with 0.
+  GitHub keeps job logs for the project's log retention, so an older build needs a new TestFlight build.
+- **listing-pages**: every page each listing names answers.
+- **pairing-video**: the help site's iPhone and iPad page embeds the video the review notes send reviewers to.
+
+### The watch
+
+`.github/workflows/app-store-watch.yml` runs every four hours and on request, in the same environment, and asks the tool to read Apple's review of the version `APP_STORE_REVIEW_VERSION` names, with GET requests only.
+With the variable missing, empty or `none` the job, which holds the release secrets, skips.
+When Apple approves or rejects the version, or the review cannot be read, the tool opens one public issue for that version and outcome, titled `Infinitary App Review approved`, `Infinitary App Review rejected` or the like; only the rejection's issue names the version and which items Apple rejected, and none quotes Apple's words, which stay in App Store Connect's App Review messages.
+No first mate rule wakes on these issues yet: the rule is set up after this step merges, and until then someone reads the issues.
+
+Once a version was released, a stable desktop release waits for an App Store phone build that keeps changing things on it (`docs/alpha.md`, "The phone goes first"), and each stable's promotion offers the phone version ("Promoting an alpha" there).
 
 ## Disposable verification
 

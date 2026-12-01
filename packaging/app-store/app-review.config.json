@@ -1,0 +1,195 @@
+{
+  "app": {
+    "appId": "6838484382",
+    "bundleId": "com.getinfinitary.app",
+    "name": "Infinitary",
+    "platform": "IOS"
+  },
+  "github": {
+    "repository": "infinitary-labs/infinitary-apps",
+    "defaultBranchRef": "refs/heads/main"
+  },
+  "monitor": {
+    "variableName": "APP_STORE_REVIEW_VERSION",
+    "recordMarkerPrefix": "infinitary-app-store-review"
+  },
+  "env": {
+    "version": "APP_STORE_VERSION",
+    "confirm": "APP_STORE_CONFIRM",
+    "evidence": "APP_STORE_EVIDENCE",
+    "monitorVariableToken": "APP_STORE_VARIABLE_TOKEN"
+  },
+  "manifest": {
+    "schemaVersion": 1,
+    "bindingAlgorithm": "infinitary-app-store-manifest-v1",
+    "directory": [
+      "packaging",
+      "app-store",
+      "manifests"
+    ]
+  },
+  "listingPolicy": "upload",
+  "listing": {
+    "sourcePath": [
+      "packaging",
+      "app-store",
+      "listing",
+      "en-US.md"
+    ],
+    "screenshotDirectory": [
+      "packaging",
+      "app-store",
+      "pictures"
+    ],
+    "alignmentWrites": [
+      "releaseType",
+      "build",
+      "reviewNotes",
+      "listing",
+      "screenshots",
+      "version"
+    ],
+    "localizations": [
+      {
+        "locale": "zh-Hans",
+        "sourcePath": [
+          "packaging",
+          "app-store",
+          "listing",
+          "zh-Hans.md"
+        ]
+      },
+      {
+        "locale": "zh-Hant",
+        "sourcePath": [
+          "packaging",
+          "app-store",
+          "listing",
+          "zh-Hant.md"
+        ]
+      },
+      {
+        "locale": "ja",
+        "sourcePath": [
+          "packaging",
+          "app-store",
+          "listing",
+          "ja.md"
+        ]
+      },
+      {
+        "locale": "ko",
+        "sourcePath": [
+          "packaging",
+          "app-store",
+          "listing",
+          "ko.md"
+        ]
+      },
+      {
+        "locale": "es-ES",
+        "sourcePath": [
+          "packaging",
+          "app-store",
+          "listing",
+          "es-ES.md"
+        ]
+      },
+      {
+        "locale": "fr-FR",
+        "sourcePath": [
+          "packaging",
+          "app-store",
+          "listing",
+          "fr-FR.md"
+        ]
+      },
+      {
+        "locale": "de-DE",
+        "sourcePath": [
+          "packaging",
+          "app-store",
+          "listing",
+          "de-DE.md"
+        ]
+      },
+      {
+        "locale": "pt-BR",
+        "sourcePath": [
+          "packaging",
+          "app-store",
+          "listing",
+          "pt-BR.md"
+        ]
+      },
+      {
+        "locale": "ar-SA",
+        "sourcePath": [
+          "packaging",
+          "app-store",
+          "listing",
+          "ar-SA.md"
+        ]
+      }
+    ],
+    "screenshotSpecs": [
+      {
+        "displayType": "APP_IPHONE_67",
+        "width": 1320,
+        "height": 2868,
+        "files": [
+          "iphone-home.png",
+          "iphone-reply.png",
+          "iphone-tasks.png",
+          "iphone-crewmate.png",
+          "iphone-activity.png"
+        ]
+      },
+      {
+        "displayType": "APP_IPAD_PRO_3GEN_129",
+        "width": 2064,
+        "height": 2752,
+        "files": [
+          "ipad-home.png",
+          "ipad-reply.png",
+          "ipad-tasks.png",
+          "ipad-crewmate.png",
+          "ipad-activity.png"
+        ]
+      }
+    ]
+  },
+  "commerce": {
+    "kind": "free"
+  },
+  "protected": {
+    "contentRightsDeclaration": "DOES_NOT_USE_THIRD_PARTY_CONTENT",
+    "isOrEverWasMadeForKids": false,
+    "primaryCategory": "PRODUCTIVITY",
+    "secondaryCategory": "DEVELOPER_TOOLS"
+  },
+  "evidence": {
+    "adapter": "demoPreflight",
+    "gateName": "infinitary-app-store-evidence",
+    "schemaVersion": 1,
+    "requireHostnameInNotes": false,
+    "layers": [
+      "phone-check",
+      "listing-pages",
+      "pairing-video"
+    ]
+  },
+  "journal": {
+    "recordMarkerPrefix": "infinitary-app-store-submission",
+    "issueTitleTemplate": "{appName} App Store submission {version}",
+    "scratchPrefix": "infinitary-app-store"
+  },
+  "credentials": {
+    "jwtStyle": "team"
+  },
+  "reviewDetails": {
+    "demoAccountRequired": false,
+    "notes": "Infinitary for iPhone and iPad is a companion to Infinitary, a free desktop app for Mac, Windows and Linux. The desktop app runs a first mate and a crew of AI agents on the person's own computer, with their own model subscriptions. The phone shows that computer's cards, tasks and activity, and sends the person's messages and answers back to it. Nothing runs on the phone, and no account is needed.\n\nReviewing without a computer:\n1. Open the app. The first screen explains that the app works with Infinitary on a computer.\n2. Tap Look around a sample. A made-up computer opens with a garden club's cards, tasks and activity. Every name and project in it is invented.\n3. Answer a card, send a message, open Tasks, Activity and Settings. The sample answers on the phone itself, contacts no server and keeps nothing.\n4. Tap Leave the sample in the line under the bar to return to the first screen.\n\nReviewing with a computer: a video of the app joined to a real computer, from the QR code on the computer to answering a card on the phone, is on the iPhone and iPad page of the help site: https://docs.getinfinitary.com/iphone-and-ipad/\n\nNetwork setting (NSAllowsArbitraryLoads): the phone sends the person's work, their messages and answers, only to their own computer, over TLS 1.3, and trusts only that computer's key, saved from the QR code when they paired. The phone presents its own key in the same connection. The computer's certificate is self-signed, and people often reach their computer through a private network such as Tailscale, whose addresses (100.64.0.0/10) iOS does not count as local. A narrower setting cannot name an address that belongs to each person's own network, so the app turns off App Transport Security and checks the pinned key itself. The only other server the phone reaches is Infinitary's notification relay, over ordinary HTTPS: it registers there so the computer's cards can arrive while the app is closed, and the relay passes on cards sealed with a key only the phone holds, which it cannot read. The app's web views load only content it already holds.\n\nAI providers: the phone sends nothing to any AI provider. Messages and answers go only to the person's own computer, which runs the agents with the person's own subscriptions. The app has no in-app purchases and no ads.",
+    "copyright": "2026 Infinitary Labs, Inc."
+  }
+}

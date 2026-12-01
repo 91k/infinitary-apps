@@ -1,0 +1,59 @@
+name: App Store watch
+
+# Watches Apple's review of the version app-store.yml last submitted, which it names in the APP_STORE_REVIEW_VERSION
+# variable (docs/ios.md, "App Store releases"). Every four hours it reads App Store Connect through the shared tool,
+# GET only; an approval, a rejection or a review it cannot read opens one public issue per version and outcome. The
+# issue names the outcome, and a rejection's also the version and which items Apple rejected; Apple's own words stay in
+# App Store Connect. Until a version is submitted the variable is missing or names none, and the job, which holds the
+# release secrets, skips.
+
+on:
+  schedule:
+    - cron: "17 */4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-store-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    name: ${{ github.event_name == 'workflow_dispatch' && 'Manual request' || 'Every four hours' }} · Read Apple's review
+    if: github.repository == 'infinitary-labs/infinitary-apps' && github.ref == 'refs/heads/main' && vars.APP_STORE_REVIEW_VERSION != '' && vars.APP_STORE_REVIEW_VERSION != 'none'
+    environment: ios-release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: kunchenguid/app-review-submit
+          # The same tool commit app-store.yml pins.
+          ref: 07d62a87696a272b9a34e543f2d7c1b1ab8d90e5
+          path: .app-review-submit
+          token: ${{ secrets.APP_REVIEW_SUBMIT_READ_TOKEN }}
+          persist-credentials: false
+      - name: Read Apple's review of the submitted version
+        env:
+          APP_REVIEW_CONFIG: ${{ github.workspace }}/packaging/app-store/app-review.config.json
+          GITHUB_TOKEN: ${{ github.token }}
+          APP_STORE_REVIEW_VERSION: ${{ vars.APP_STORE_REVIEW_VERSION }}
+          COMPANY_KEY_ID: ${{ secrets.COMPANY_APP_STORE_CONNECT_KEY_ID }}
+          COMPANY_ISSUER_ID: ${{ secrets.COMPANY_APP_STORE_CONNECT_ISSUER_ID }}
+          COMPANY_API_KEY: ${{ secrets.COMPANY_APP_STORE_CONNECT_API_KEY }}
+        run: |
+          set -euo pipefail
+          APP_STORE_CONNECT_KEY_ID="$COMPANY_KEY_ID" APP_STORE_CONNECT_ISSUER_ID="$COMPANY_ISSUER_ID" \
+            APP_STORE_CONNECT_API_KEY="$(printf %s "$COMPANY_API_KEY" | tr -d '[:space:]')" \
+            node .app-review-submit/app_review_pipeline.js monitor

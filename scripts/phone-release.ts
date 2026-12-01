@@ -265,6 +265,9 @@ const REVIEW_WORDS: Record<string, string> = {
   IN_BETA_TESTING: "in external testing",
 };
 
+/** The review states in which outside testers have the build, as the external job's summary words them. */
+export const EXTERNAL_TESTERS_HAVE_IT = [REVIEW_WORDS.BETA_APPROVED, REVIEW_WORDS.READY_FOR_BETA_TESTING, REVIEW_WORDS.IN_BETA_TESTING];
+
 function uploadedAt(value: unknown): number {
   const time = typeof value === "string" ? Date.parse(value) : Number.NaN;
   if (Number.isNaN(time)) throw new Error("Apple omitted a build's upload date; which build is newer is not established.");

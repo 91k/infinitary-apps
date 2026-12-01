@@ -60,6 +60,90 @@ describe("a conversation held on a computer that runs work", () => {
     expect(at.home.events.filter((record) => record.event.type === "turn_ended")).toHaveLength(1);
   });
 
+  // Finding 1: a shutdown or crash must not turn a known provider failure into a generic interruption.
+  it.each(["capable welcome", "upgrade before delivery"])(
+    "recovers the failed order before welcome (%s)",
+    async (connection) => {
+      const tasks = new PlacedTasks(scratchDir("infinitary-placed-interrupted-failure-"));
+      const failure = {
+        type: "turn_failed" as const,
+        taskId: TASK,
+        error: "Claude Code could not complete the provider request.",
+      };
+      tasks.writeState(TASK, {
+        turn: 2,
+        seq: 3,
+        kept: 3,
+        closed: false,
+        running: { turn: 2, orderId: "rows:25", failure },
+      });
+      const home = standInHome();
+      const at = Date.now();
+      await home.dispatch("inf:work:events", [
+        {
+          task: TASK,
+          events: [
+            { seq: 1, at, event: { type: "turn_started", turn: 2, orderId: "rows:25" } },
+            { seq: 2, at, event: failure },
+            { seq: 3, at, event: { type: "turn_end", taskId: TASK } },
+          ],
+        },
+      ]);
+      let changes: readonly string[] | null = null;
+      const upgraded = connection === "upgrade before delivery";
+      let queued = false;
+      let reconnect!: () => void;
+      const pending = new Promise<void>((resolve) => {
+        reconnect = resolve;
+      });
+      const host = new SessionHost({
+        tasks,
+        ask: async (channel, args) => {
+          if (upgraded && channel === "inf:work:events" && !queued) {
+            queued = true;
+            await pending;
+          }
+          return home.dispatch(channel, args);
+        },
+        factories: {},
+        homeChanges: () => changes,
+        bind: async () => ({ backend: "pi", runtime }),
+        log: () => {},
+      });
+      try {
+        expect(tasks.outbox(TASK, 3)).toMatchObject([
+          {
+            seq: 4,
+            event: {
+              type: "turn_ended",
+              turn: 2,
+              orderId: "rows:25",
+              outcome: "interrupted",
+              failure,
+            },
+          },
+        ]);
+        expect(home.events).toHaveLength(3);
+        changes = upgraded ? [] : ["joined-crew-prompt"];
+        host.reached();
+        if (upgraded) {
+          await expect.poll(() => queued).toBe(true);
+          expect(home.events).toHaveLength(3);
+          changes = ["joined-crew-prompt"];
+          host.reached();
+          reconnect();
+        }
+        await expect.poll(() => home.events.length).toBe(4);
+        const end = home.events.at(-1)?.event;
+        expect(end).toMatchObject({ type: "turn_ended", turn: 2, outcome: "interrupted" });
+        expect(end).toMatchObject({ orderId: "rows:25", failure });
+      } finally {
+        reconnect();
+        await host.close();
+      }
+    },
+  );
+
   // INF-151: the home's answer to events a stopped run sent can arrive after
   // the run that started next from the same folder has gone on.
   it("keeps the saved turn of the run that started next when a stopped run's events answer arrives late (INF-151)", async () => {

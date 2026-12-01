@@ -10,7 +10,6 @@ import {
   type PlacedEventRecord,
   type PlacedRosterTask,
   type PlacedSpec,
-  type PlacedState,
   placedTaskFolders,
   type WorkingCopyBase,
   type WorkOrderChannel,
@@ -21,6 +20,7 @@ import {
 import type { CheckedOut } from "@shared/workCopies";
 import { DeviceOutOfReachError, type WorkDeviceContact } from "../connection/connection";
 import {
+  ComputerBehindError,
   type ContractChangeName,
   contractChange,
   listsChange,
@@ -69,7 +69,6 @@ import {
   askReopen,
   confirmedSpec,
   type HeldSpec,
-  type OpenOutcome,
   openOutcome,
   type ReopenProgress,
   reopenedSpec,
@@ -134,6 +133,7 @@ const SECRET_BRINGS_ELSEWHERE = contractChange("secret-brings-elsewhere");
 
 /** Jobs the captain asked to keep running past a close (`kept-jobs.md`). */
 const KEPT_JOBS = contractChange("kept-jobs");
+const JOINED_CREW_PROMPT = contractChange("joined-crew-prompt");
 /** The idle form of the detach order (`idle-let-go.md`). */
 const IDLE_LET_GO = contractChange("idle-let-go");
 
@@ -999,6 +999,15 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
           const words = channel === "inf:session:prompt" || channel === "inf:session:steer";
           if (words && (await placed.reopening) === false) throw new NotOpenThere(task);
           if (channel === "inf:session:prompt") {
+            if (state.backend === "claude") {
+              if (!this.options.devices.version(deviceId)) throw new DeviceOutOfReachError();
+              if (!this.listsChange(deviceId, JOINED_CREW_PROMPT))
+                throw new ComputerBehindError(
+                  `${this.nameOf(deviceId)} must be updated before it can safely deliver a message to this Claude conversation.`,
+                  deviceId,
+                  JOINED_CREW_PROMPT,
+                );
+            }
             turnOrigin = await this.copies.followProject(deviceId, task, turnOrigin);
             // A reopen that began while the project was followed is waited for too.
             if ((await placed.reopening) === false) throw new NotOpenThere(task);

@@ -530,8 +530,9 @@ export function startPlacedHome(options: {
       ? { personalVersion: async () => (await homePersonalSet.current()).version }
       : {}),
     sessions: {
-      pi: options.here ?? { ...nothingHere, backend: "pi" },
-      claude: { ...nothingHere, backend: "claude" },
+      pi: options.here?.backend === "pi" ? options.here : { ...nothingHere, backend: "pi" },
+      claude:
+        options.here?.backend === "claude" ? options.here : { ...nothingHere, backend: "claude" },
     },
     machines: placed,
     recallUpdateCard: (deviceId) => updateCards.push(deviceId),

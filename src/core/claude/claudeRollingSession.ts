@@ -111,7 +111,13 @@ type Running = {
   ran: boolean;
   failed: boolean;
   interrupt?: Interrupt;
-} & ({ by: "prompt"; completion: Completion } | { by: "continuation" });
+} & (
+  | { by: "prompt"; completion: Completion }
+  | {
+      by: "continuation";
+      joined?: { input?: Pushed; resolve: (result: undefined | "unread") => void };
+    }
+);
 /** Idle keeps the last inputs only for a replay acknowledgement arriving after the boundary. */
 type Turn = { kind: "idle"; pushed: Pushed[] } | Starting | Running;
 type Life = "open" | "disposing" | "disposed" | "retired";
@@ -150,6 +156,8 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
   private wantedEffort: ThinkingLevel | "off";
   private turn: Turn = { kind: "idle", pushed: [] };
   private life: Life = "open";
+  private joinedInput: { input?: Pushed } | undefined;
+  private afterJoined: (() => void)[] | undefined;
   /** Steers that arrived while no prompt could take them, for the next one. */
   private held: string[] = [];
   /** The client reports its session state; without it a result settles. */
@@ -242,10 +250,37 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
       return Promise.reject(new Error("This session is still working on its current turn."));
     }
     this.served = undefined;
+    this.joinedInput = undefined;
     return new Promise<void>((resolve, reject) => {
       const mine: Starting = { kind: "starting", completion: { resolve, reject }, early: [] };
       this.turn = mine;
       void this.start(mine, text, images);
+    });
+  }
+
+  promptOrJoin(text: string, images?: SessionImage[]): Promise<undefined | "unread"> {
+    if (this.afterJoined)
+      return new Promise((resolve, reject) => {
+        this.afterJoined?.push(() => {
+          void this.promptOrJoin(text, images).then(resolve, reject);
+        });
+      });
+    const turn = this.turn;
+    if (
+      this.life !== "open" ||
+      turn.kind !== "running" ||
+      turn.by !== "continuation" ||
+      turn.joined
+    )
+      return this.prompt(text, images).then(() => undefined);
+    return new Promise<undefined | "unread">((resolve) => {
+      const connection = this.connection;
+      const input =
+        connection && !this.safeStop.stopping
+          ? this.push(connection, "steer", text, images)
+          : undefined;
+      turn.joined = { input, resolve };
+      this.joinedInput = turn.joined;
     });
   }
 
@@ -391,6 +426,25 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
       this.held.push(text);
     }
     return Promise.resolve();
+  }
+
+  hasUnreadPrompt(): boolean {
+    return this.joinedInput !== undefined && !this.joinedInput.input?.acked;
+  }
+
+  protected override apply(message: unknown): void {
+    if (this.afterJoined) {
+      const event = message as { type?: string; isReplay?: boolean; uuid?: string } | null;
+      if (
+        event?.type !== "user" ||
+        !event.isReplay ||
+        event.uuid !== this.joinedInput?.input?.uuid
+      ) {
+        this.afterJoined.push(() => super.apply(message));
+        return;
+      }
+    }
+    super.apply(message);
   }
 
   takeUndeliveredSteers(): string[] {
@@ -748,13 +802,15 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
     kind: Pushed["kind"],
     text: string,
     images: SessionImage[] | undefined,
-  ): void {
+  ): Pushed | undefined {
     const uuid = randomUUID();
     if (this.turn.kind !== "running") return;
-    this.turn.pushed.push({ uuid, kind, text, acked: false });
+    const input: Pushed = { uuid, kind, text, acked: false };
+    this.turn.pushed.push(input);
     connection.input.push(
       userMessage(text, kind === "steer" ? CLAUDE_STEER_PRIORITY : undefined, images, uuid),
     );
+    return input;
   }
 
   /**
@@ -896,17 +952,14 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
     }
     if (record.type === "user" && record.isReplay === true && typeof record.uuid === "string") {
       this.acksSeen = true;
+      const joined = this.joinedInput?.input;
       const pushed =
-        this.turn.kind === "starting"
-          ? undefined
-          : this.turn.pushed.find((entry) => entry.uuid === record.uuid);
-      if (pushed && !pushed.acked) {
-        pushed.acked = true;
-        this.emit({
-          type: "input_read",
-          textSha256: sha256(pushed.text),
-        });
-      }
+        joined?.uuid === record.uuid
+          ? joined
+          : this.turn.kind === "starting"
+            ? undefined
+            : this.turn.pushed.find((entry) => entry.uuid === record.uuid);
+      if (pushed) this.acknowledge(pushed);
     }
     if (record.type === "stream_event" && record.event?.type === "message_start") {
       // One model request begins: the per-inference clock starts over.
@@ -975,6 +1028,10 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
   }
 
   protected streamFailed(caught: unknown, stream: AsyncIterable<unknown>): void {
+    if (this.afterJoined) {
+      this.afterJoined.push(() => this.streamFailed(caught, stream));
+      return;
+    }
     const connection = this.connection;
     if (!connection || connection.query !== stream || connection.closing) return;
     const message = caught instanceof Error ? caught.message : String(caught);
@@ -989,6 +1046,10 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
   }
 
   protected streamEnded(stream: AsyncIterable<unknown>): void {
+    if (this.afterJoined) {
+      this.afterJoined.push(() => this.streamEnded(stream));
+      return;
+    }
     const connection = this.connection;
     if (!connection || connection.query !== stream) return;
     this.connection = undefined;
@@ -1052,14 +1113,39 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
     if (prompt) this.settle();
   }
 
+  private acknowledge(input: Pushed): void {
+    if (input.acked) return;
+    input.acked = true;
+    this.emit({ type: "input_read", textSha256: sha256(input.text) });
+  }
+
+  private async settleJoined(joined: {
+    input?: Pushed;
+    resolve: (read: undefined | "unread") => void;
+  }): Promise<void> {
+    const input = joined.input;
+    // The transcript can name the exact consumed input before its replay
+    // reaches this stream, including when idle and replay arrive in different reads.
+    if (input && !input.acked && (await this.record.hasRecordedInput(this.id, input.uuid)))
+      this.acknowledge(input);
+    joined.resolve(input?.acked ? undefined : "unread");
+    setImmediate(() => {
+      const pending = this.afterJoined;
+      this.afterJoined = undefined;
+      for (const apply of pending ?? []) apply();
+    });
+  }
+
   /** One exit for a prompt or continuation: return inputs, record, then notify its owner. */
   private settle(caught?: unknown): void {
     const turn = this.turn;
     if (turn.kind === "idle") return;
     const pushed = turn.kind === "running" ? turn.pushed : [];
     this.turn = { kind: "idle", pushed };
+    const joined = turn.kind === "running" && turn.by === "continuation" ? turn.joined : undefined;
     for (const entry of pushed) {
-      if (entry.kind === "steer" && !entry.acked) this.held.push(entry.text);
+      if (entry.kind === "steer" && !entry.acked && entry !== joined?.input)
+        this.held.push(entry.text);
     }
     if (turn.kind === "starting") {
       for (const steer of turn.early) this.held.push(steer.text);
@@ -1067,12 +1153,28 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
     this.record.mirror(this.id);
     this.safeStop.turnOver();
     if (turn.kind === "running" && turn.by === "continuation") {
+      if (joined && caught !== undefined && !turn.failed)
+        this.emit({
+          type: "turn_failed",
+          taskId: this.taskId,
+          error: String(caught instanceof Error ? caught.message : caught),
+        });
       this.emit({
         type: "continuation_ended",
         ...(caught !== undefined
           ? { error: caught instanceof Error ? caught.message : String(caught) }
           : {}),
       });
+      // This prompt owned only the input, not the continuation. Even if the
+      // client went idle without reading it, the owner gets the input back.
+      if (joined) {
+        // Drain the SDK's replay behind idle before the owner settles. A new
+        // boundary and its events must follow that settlement, not replace it.
+        this.afterJoined = [];
+        setImmediate(() => {
+          void this.settleJoined(joined);
+        });
+      }
     } else {
       this.served = pushed;
       if (pushed.some((entry) => entry.acked)) {

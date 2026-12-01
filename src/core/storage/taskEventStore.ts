@@ -635,6 +635,17 @@ export class TaskEventStore {
     return row?.filed === "true" ? true : row?.filed === "false" ? false : undefined;
   }
 
+  linkEventId(toId: string, fromId: string, type: string): number | undefined {
+    const row = prepared(
+      this.db,
+      // i18n-exempt: SQL, never shown to a person
+      `SELECT id FROM task_events WHERE task_id = ? AND kind = 'linked' AND ref = ?
+       AND CASE WHEN json_valid(data_json) THEN json_extract(data_json, '$.type') END = ?
+       ORDER BY id DESC LIMIT 1`,
+    ).get(toId, fromId, type) as { id: number } | undefined;
+    return row?.id;
+  }
+
   latestAtOtherRef(taskId: string, kind: TaskEventKind, ref: string): number | undefined {
     const row = this.db
       .prepare(

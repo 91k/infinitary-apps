@@ -1320,6 +1320,7 @@ export class CrewSessions {
     const unread = task.turn.running
       ? this.core.turns.undeliveredSteerRows(task)
       : [...task.turn.rows];
+    if (task.session?.hasUnreadPrompt?.()) unread.push(...task.turn.promptRows());
     const rows = task.turn.takeRows();
     if (rows.length > 0) {
       this.core.options.inbox.ack(rows.filter((id) => !unread.includes(id)));

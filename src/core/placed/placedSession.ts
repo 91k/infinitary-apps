@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { HERE } from "@shared/deviceNames";
 import { CLAUDE_PROVIDER_ID } from "@shared/providers";
@@ -68,7 +68,9 @@ export type PlacedSessionLink = {
 type Asked = {
   orderId: string;
   turn: number | undefined;
-  resolve: () => void;
+  unread: boolean;
+  sha: string;
+  resolve: (read: undefined | "unread") => void;
   reject: (error: Error) => void;
 };
 
@@ -104,6 +106,8 @@ export class PlacedSession implements ModelSession {
   /** The newest turn that ended there. */
   private lastEnded = 0;
   private undelivered: string[] = [];
+  private heardFailure: string | undefined;
+  private unreadPrompt = false;
   /** Orders the computer could not be reached for, asked again in order once it is back. */
   private waiting: Waiting[] = [];
   /** What runs once its first listener heard what it said before. */
@@ -186,11 +190,27 @@ export class PlacedSession implements ModelSession {
     };
   }
 
-  prompt(text: string, images?: SessionImage[], order?: string): Promise<void> {
+  async prompt(text: string, images?: SessionImage[], order?: string): Promise<void> {
+    await this.promptOrJoin(text, images, order);
+  }
+
+  promptOrJoin(
+    text: string,
+    images?: SessionImage[],
+    order?: string,
+  ): Promise<undefined | "unread"> {
     if (this.disposed) return Promise.reject(new Error(ENDED_TEXT));
     const orderId = order ?? `prompt:${randomUUID()}`;
-    return new Promise<void>((resolve, reject) => {
-      const asked: Asked = { orderId, turn: undefined, resolve, reject };
+    return new Promise<undefined | "unread">((resolve, reject) => {
+      this.unreadPrompt = false;
+      const asked: Asked = {
+        orderId,
+        turn: undefined,
+        unread: this.link.backend === "claude",
+        sha: createHash("sha256").update(text).digest("hex"),
+        resolve,
+        reject,
+      };
       this.prompts.set(orderId, asked);
       this.send("inf:session:prompt", [
         { orderId, task: this.link.task, text, ...(images?.length ? { images } : {}) },
@@ -202,7 +222,7 @@ export class PlacedSession implements ModelSession {
           // the computer answered it as it was.
           if (turn <= this.lastEnded && this.running?.turn !== turn) {
             this.prompts.delete(orderId);
-            resolve();
+            resolve(undefined);
             return;
           }
           if (!this.running) this.running = { turn, orderId, adopted: false, seen: false };
@@ -238,6 +258,10 @@ export class PlacedSession implements ModelSession {
     }
   }
 
+  hasUnreadPrompt(): boolean {
+    return this.unreadPrompt || [...this.prompts.values()].some((prompt) => prompt.unread);
+  }
+
   takeUndeliveredSteers(): string[] {
     const left = this.undelivered;
     this.undelivered = [];
@@ -260,15 +284,28 @@ export class PlacedSession implements ModelSession {
 
   async abort(failure?: string): Promise<void> {
     if (this.disposed) return;
+    const promptOrderId = this.running?.orderId ?? this.prompts.keys().next().value;
     const asked = this.send("inf:session:abort", [
-      { orderId: `abort:${randomUUID()}`, task: this.link.task, ...(failure ? { failure } : {}) },
+      {
+        orderId: `abort:${randomUUID()}`,
+        task: this.link.task,
+        ...(failure ? { failure } : {}),
+        ...(promptOrderId ? { promptOrderId } : {}),
+      },
     ]);
     // Out of reach, it goes once the computer is back; nothing here waits for that.
     if (!this.link.inReach()) {
       void asked.catch(() => undefined);
       return;
     }
-    await asked;
+    const { promptUnread } = await asked;
+    if (promptUnread !== undefined) {
+      this.unreadPrompt = promptUnread;
+      if (promptOrderId) {
+        const prompt = this.prompts.get(promptOrderId);
+        if (prompt) prompt.unread = promptUnread;
+      }
+    }
   }
 
   async detach(): Promise<void> {
@@ -300,7 +337,7 @@ export class PlacedSession implements ModelSession {
     this.unheard = [];
     this.link.released(this);
     // Whoever waits on a turn here stops waiting; the turn goes on there.
-    for (const asked of this.prompts.values()) asked.resolve();
+    for (const asked of this.prompts.values()) asked.resolve(undefined);
     this.prompts.clear();
     for (const waiting of this.waiting.splice(0)) waiting.reject(new Error(ENDED_TEXT));
     // Idle there, its client lets go too, and the record's copy takes its
@@ -328,6 +365,15 @@ export class PlacedSession implements ModelSession {
       case "turn_ended":
         await this.ended(event);
         return;
+      case "input_read":
+        for (const asked of this.prompts.values())
+          if (asked.sha === event.textSha256) asked.unread = false;
+        this.emit(event);
+        return;
+      case "turn_failed":
+        this.heardFailure = event.error;
+        this.emit(event);
+        return;
       case "background_work_changed":
         this.emit({
           type: "background_work_changed",
@@ -341,6 +387,9 @@ export class PlacedSession implements ModelSession {
         return;
       case "continuation_ended": {
         this.continuing = undefined;
+        // A prompt that joined this continuation finishes with its numbered
+        // turn, which also returns any input the client did not read.
+        if (this.running?.seen) return;
         const { interrupted, ...ended } = event;
         this.emit(interrupted ? { ...ended, error: this.link.interrupted(false) } : ended);
         return;
@@ -415,16 +464,18 @@ export class PlacedSession implements ModelSession {
    * its own answer.
    */
   async endedThere(): Promise<void> {
-    if (this.continuing) {
-      this.continuing = undefined;
-      this.emit({ type: "continuation_ended", unheard: true });
-    }
     const running = this.running;
-    if (running?.seen)
+    const continuing = this.continuing;
+    if (running?.seen) {
       await this.ended(
         { type: "turn_ended", turn: running.turn, outcome: "interrupted", undelivered: [] },
         true,
       );
+      if (this.continuing === continuing) this.continuing = undefined;
+    } else if (continuing) {
+      this.continuing = undefined;
+      this.emit({ type: "continuation_ended", unheard: true });
+    }
   }
 
   /**
@@ -470,6 +521,12 @@ export class PlacedSession implements ModelSession {
     event: Extract<PlacedEvent, { type: "turn_ended" }>,
     unheard = false,
   ): Promise<void> {
+    // A bare interruption leaves stranded rows to catch-up, not the provider retry lane.
+    if (event.orderId && !this.running && (event.outcome !== "interrupted" || event.failure))
+      this.started(event.turn, event.orderId);
+    const knownFailure = event.failure?.error ?? this.heardFailure;
+    if (event.failure && this.heardFailure !== event.failure.error) this.emit(event.failure);
+    this.heardFailure = undefined;
     if (event.state) this.state = event.state;
     // What the turn there never took in, then the steers that came after it ended.
     this.undelivered = [...event.undelivered, ...this.undelivered];
@@ -497,9 +554,10 @@ export class PlacedSession implements ModelSession {
         return;
       }
       // A turn cut off by a quit there is its task's failed turn, whose words go again.
-      if (event.outcome === "interrupted")
+      if (event.outcome === "interrupted" && knownFailure === undefined)
         this.emit({ type: "turn_failed", taskId: this.link.task, error: error as string });
-      asked.resolve();
+      this.unreadPrompt = event.promptUnread === true;
+      asked.resolve(this.unreadPrompt ? "unread" : undefined);
       return;
     }
     const report = this.continuing === "report";
@@ -507,8 +565,12 @@ export class PlacedSession implements ModelSession {
     if (running?.adopted || report)
       this.emit(
         unheard
-          ? { type: "continuation_ended", unheard: true }
-          : { type: "continuation_ended", ...(error !== undefined ? { error } : {}) },
+          ? { type: "continuation_ended", unheard: true, promptUnread: true }
+          : {
+              type: "continuation_ended",
+              ...(error !== undefined && knownFailure === undefined ? { error } : {}),
+              ...(event.promptUnread ? { promptUnread: true } : {}),
+            },
       );
   }
 
@@ -556,6 +618,7 @@ export function working(entry: PlacedRosterTask): boolean {
 }
 
 export function metCutOff(event: PlacedEvent): boolean {
+  if (event.type === "turn_ended") return event.failure?.cutOff !== undefined;
   return (
     (event.type === "turn_failed" || event.type === "continuation_ended") &&
     "cutOff" in event &&

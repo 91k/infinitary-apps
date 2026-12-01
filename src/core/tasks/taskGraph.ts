@@ -250,6 +250,15 @@ export class TaskGraph {
     return this.writer.store.latestBlockerClose(id);
   }
 
+  deadWaitGeneration(toId: string, fromId: string): string | undefined {
+    const edge = this.linksTo(toId).find(
+      (link) => link.type === "blocks" && link.fromId === fromId,
+    );
+    if (!edge) return undefined;
+    const event = this.writer.events.linkEventId(toId, fromId, "blocks");
+    return event === undefined ? `legacy:${edge.createdAt}` : `linked:${event}`;
+  }
+
   linksTo(id: string): TaskLink[] {
     const known = this.writer.projection?.linksTo.get(id);
     if (known) return known;

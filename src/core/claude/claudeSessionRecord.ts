@@ -204,6 +204,28 @@ export class ClaudeSessionRecord {
       .catch((error: unknown) => this.note(`the served stamp was not written: ${String(error)}`));
   }
 
+  private inputEntry(sessionId: string, uuid: string): SessionRecordEntry | undefined {
+    const { entries, byUuid } = this.store.index(sessionId);
+    return (
+      byUuid.get(uuid) ??
+      entries.findLast(
+        (entry) =>
+          entry.type === "attachment" &&
+          (entry.attachment as { source_uuid?: unknown } | undefined)?.source_uuid === uuid,
+      )
+    );
+  }
+
+  async hasRecordedInput(sessionId: string, uuid: string): Promise<boolean> {
+    try {
+      await this.bringUp(sessionId);
+      return this.inputEntry(sessionId, uuid) !== undefined;
+    } catch (caught) {
+      this.note(String(caught));
+      return false;
+    }
+  }
+
   /**
    * Where a prompt and its steers landed in the recorded transcript: the
    * prompt is recorded under the uuid the session gave it, a steer folded
@@ -212,17 +234,9 @@ export class ClaudeSessionRecord {
    * A message the copy does not hold keeps null locations, never a guess.
    */
   locate(sessionId: string, pushed: Pushed[]): ServedState {
-    const { entries, byUuid } = this.store.index(sessionId);
-    // A folded steer is recent: search for its attachment from the end back.
-    const find = (uuid: string): SessionRecordEntry | undefined =>
-      byUuid.get(uuid) ??
-      entries.findLast(
-        (entry) =>
-          entry.type === "attachment" &&
-          (entry.attachment as { source_uuid?: unknown } | undefined)?.source_uuid === uuid,
-      );
+    const { byUuid } = this.store.index(sessionId);
     const asServed = (message: Pushed): ServedMessage & { found: boolean } => {
-      const entry = message.acked ? find(message.uuid) : undefined;
+      const entry = message.acked ? this.inputEntry(sessionId, message.uuid) : undefined;
       const parent = entry?.parentUuid;
       return {
         textSha256: sha256(message.text),

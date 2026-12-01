@@ -294,6 +294,7 @@ const CASES: WordsCases<FirstmateStartWakeKind> = {
           kind: "dead-gate",
           task: { id: "b9299a73", key: "INF-2697", title: "Restructure the first mate files" },
           blocker: { ...TASK, key: "INF-2696" },
+          edgeGeneration: "linked:42",
           closed: "dropped",
         },
       },

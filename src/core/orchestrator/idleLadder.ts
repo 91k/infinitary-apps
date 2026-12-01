@@ -1711,8 +1711,8 @@ export class IdleLadder {
     // Firstmate, whose tools already express every way out; the row stays
     // as it is - no hold, no card (cards/tasks/agents P0, WI-3).
     for (const record of tasks.graph.listDeadBlocked()) {
-      const dead = tasks.graph.waitingOn(record.id).find((blocker) => blocker.status === "dropped");
-      if (dead) this.host.wakeDeadGate(record, dead);
+      for (const blocker of tasks.graph.waitingOn(record.id))
+        if (blocker.status === "dropped") this.host.wakeDeadGate(record, blocker);
     }
     // Waits whose answer carries on in other work move there, and those left
     // unstarted are one wake each (docs/task-graph.md).

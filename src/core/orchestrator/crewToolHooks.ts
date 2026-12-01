@@ -516,7 +516,13 @@ export class CrewToolHooks {
           return;
         }
         if (event.type === "continuation_ended") {
-          this.core.turns.endAutonomousTurn(task, event.error, event.cutOff, event.unheard);
+          this.core.turns.endAutonomousTurn(
+            task,
+            event.error,
+            event.cutOff,
+            event.unheard,
+            event.promptUnread,
+          );
           return;
         }
         if (event.type === "model_served") {

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { fileSizeWords } from "@shared/attachments";
-import { type CutOff, isAuthFailureMessage } from "@shared/authFailure";
+import type { CutOff } from "@shared/authFailure";
 import type { TurnImage } from "@shared/cards";
 import { isRepairAssessment } from "@shared/checkRepair";
 import { type ClaudeAccessSource, claudeAccessRefusedText } from "@shared/claudeAccess";
@@ -21,12 +21,7 @@ import { renderDirections } from "../knowledge/directions";
 import { capWithOverflow } from "../overflow";
 import { crewmateHandoverDir } from "../paths";
 import { NotOpenThere } from "../placed/crewMachines";
-import {
-  type ControlProfile,
-  LOCAL_MACHINE_ID,
-  type SessionEvent,
-  StoppedBeforeStartError,
-} from "../session/session";
+import { LOCAL_MACHINE_ID, type SessionEvent, StoppedBeforeStartError } from "../session/session";
 import { type InboxRow, STUCK_REFUSAL_LIMIT } from "../storage/inboxStore";
 import type { TaskRecord } from "../storage/taskRecords";
 import { verifyHandoverFiles } from "../tasks/handoverFiles";
@@ -41,6 +36,7 @@ import { handedDirections, servesDirections } from "./crewDirections";
 import { isStandingNotice } from "./crewFacts";
 import { type MoveAsk, SUPERVISOR_STEER, type TaskRuntime } from "./crewRuntime";
 import type { PersonalLiveDelegate } from "./crewSupervisorOptions";
+import { isSignInFailure, signInProvider } from "./crewTurnSignIn";
 import { updatePauseLine } from "./crewUpdates";
 import { JOB_BOUND_MS } from "./idleLadder";
 import { type BriefPart, briefText } from "./intentBrief";
@@ -305,7 +301,10 @@ export class CrewTurns {
       if (directions && conversation)
         task.directions = handedDirections(conversation, directions, served);
       this.noteKeptGuidance(task.id, ids, options.announce === true);
-      if (images?.length) await task.session?.prompt(served, images, order);
+      let promptUnread = false;
+      if (task.session?.promptOrJoin)
+        promptUnread = (await task.session.promptOrJoin(served, images, order)) === "unread";
+      else if (images?.length) await task.session?.prompt(served, images, order);
       else if (order) await task.session?.prompt(served, undefined, order);
       else await task.session?.prompt(served);
       if (this.core.disposed()) return;
@@ -315,7 +314,7 @@ export class CrewTurns {
         // A session settles the turn an interrupt cut short (Pi and Claude
         // alike); the interrupt the host asked for is what makes it one.
         const interrupted = task.turn.takeStop();
-        this.turnComplete(task, { interrupted });
+        this.turnComplete(task, { interrupted, promptUnread });
       }
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : String(caught);
@@ -605,7 +604,11 @@ export class CrewTurns {
    * rows it delivers, which its end acknowledges.
    */
   startAutonomousTurn(task: TaskRuntime, inboxIds: number[] = []): void {
-    if (this.core.tasks.get(task.id) !== task || task.turn.closing || task.turn.busy) return;
+    if (this.core.tasks.get(task.id) !== task || task.turn.closing) return;
+    if (task.turn.busy) {
+      task.turn.adoptPrompt(inboxIds);
+      return;
+    }
     this.beginTurn(task, inboxIds, true);
     // Its computer is being updated: the turn it began there stops too.
     this.core.updates.turnBegan(task);
@@ -618,7 +621,13 @@ export class CrewTurns {
    * ran it says it no longer works, ends as interrupted too, so the idle
    * ladder takes the task from there (INF-2332).
    */
-  endAutonomousTurn(task: TaskRuntime, error?: string, cutOff?: CutOff, unheard?: boolean): void {
+  endAutonomousTurn(
+    task: TaskRuntime,
+    error?: string,
+    cutOff?: CutOff,
+    unheard?: boolean,
+    promptUnread?: boolean,
+  ): void {
     if (task.turn.stage !== "continuation" || this.core.tasks.get(task.id) !== task) return;
     if (error && !task.lastTurnError) {
       task.lastTurnError = error;
@@ -626,7 +635,7 @@ export class CrewTurns {
     }
     if (unheard) this.core.options.tasks.note(task.id, UNHEARD_END_NOTE, { news: true });
     const interrupted = task.turn.takeStop() || unheard === true;
-    this.turnComplete(task, { interrupted });
+    this.turnComplete(task, { interrupted, promptUnread });
   }
 
   /**
@@ -665,13 +674,19 @@ export class CrewTurns {
    * still covers a stuck turn. A report that is not plausible prose is a
    * failed turn, never an outcome.
    */
-  private turnComplete(task: TaskRuntime, options: { interrupted?: boolean } = {}): void {
+  private turnComplete(
+    task: TaskRuntime,
+    options: { interrupted?: boolean; promptUnread?: boolean } = {},
+  ): void {
     const step = this.core.options.step;
     if (step) step("turn-end", () => this.endTurn(task, options));
     else this.endTurn(task, options);
   }
 
-  private endTurn(task: TaskRuntime, options: { interrupted?: boolean }): void {
+  private endTurn(
+    task: TaskRuntime,
+    options: { interrupted?: boolean; promptUnread?: boolean },
+  ): void {
     this.clearWait(task);
     const placement = this.core.options.tasks.get(task.id)?.placement;
     if (placement)
@@ -786,6 +801,7 @@ export class CrewTurns {
       isSignInFailure(task.session?.controlProfile, providerError, cutOff);
     const outage = this.core.options.inbox.outage(task.id);
     const unread = new Set(this.undeliveredSteerRows(task));
+    if (options.promptUnread) for (const id of task.turn.promptRows()) unread.add(id);
     const inFlight = task.turn.takeRows();
     const consumed = inFlight.filter((id) => !unread.has(id));
     // The same provider refusal three times in a row makes the lane stuck
@@ -1761,38 +1777,4 @@ export class CrewTurns {
  */
 export function laneOrder(ids: readonly number[]): string | undefined {
   return ids.length > 0 ? `rows:${ids.join(",")}:${randomUUID().slice(0, 8)}` : undefined;
-}
-
-/**
- * Whether a failed turn needs the captain's sign-in. A backend that reports
- * typed failures is read by its class alone - a failure without one is never
- * a sign-in, whatever its words say (a session that exits is a session
- * failure); a prose backend goes through the one prose classifier.
- */
-function isSignInFailure(
-  profile: ControlProfile | undefined,
-  error: string,
-  cutOff?: CutOff,
-): boolean {
-  if (cutOff) return cutOff.class === "signed_out";
-  if (profile?.failureSignals === "typed") return false;
-  return isAuthFailureMessage(error);
-}
-
-/**
- * The provider a sign-in card names: the session's own while it knows one
- * the app offers, else the one the task's record keeps (`provider/id`). A Pi
- * session whose custom connection has no runtime no longer knows its
- * provider (it reads "unknown").
- */
-function signInProvider(
-  session: string | undefined,
-  recorded: string | null | undefined,
-): string | undefined {
-  const known = (provider: string | undefined) =>
-    provider &&
-    (isCustomApiProvider(provider) || PROVIDER_CATALOG.some((entry) => entry.id === provider))
-      ? provider
-      : undefined;
-  return known(session) ?? known(recorded?.split("/")[0]);
 }

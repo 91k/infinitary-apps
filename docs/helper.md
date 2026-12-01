@@ -817,6 +817,11 @@ Its parts sit beside it in `src/core/placed/`: what the crew reads of the comput
   When the home has exactly that many events and the answer is not working, it ends what its session still follows as begun there: a carried-on turn ends as `continuation_ended` with `unheard`, and a prompt turn it saw start ends as `interrupted` with its rows going again.
   An answer behind the events the home already has is dropped, and one ahead of them waits for them; a prompt not yet seen starting there is never ended this way.
   A report replayed after the home restarts also restores a followed boundary in `PlacedSession`, even when the saved model-message checkpoint passed its prompt's start and the computer has already quit.
+  The `joined-crew-prompt` contract change lets a numbered Claude prompt join a client continuation and includes the order, unread disposition and any typed failure in its numbered end, independently of the model-message checkpoint and ordinary steers.
+  An interruption keeps the known order and typed failure on disk even before welcome.
+  Older homes ignore the added fields, and a queued event keeps them when the home updates before accepting it.
+  An abort can ask the worker whether that exact prompt was unread without waiting for the numbered end.
+  A home without the change gets ordinary prompts; an updated home holds Claude prompts for a connected worker without the change until it updates.
   That report-only boundary ends with the prompt's numbered terminal event or a caught-up idle answer, so the supervisor and its session follow the same turn and return unread guidance through the normal inbox path.
   The supervisor ends an `unheard` continuation as interrupted, notes "its turn had already ended where it ran, but that end never arrived; ended here as interrupted" on the timeline (`UNHEARD_END_NOTE`), and the idle ladder takes the task from there (`docs/report-sort.md`).
   A crewmate on this Mac is checked the same way against its own session.

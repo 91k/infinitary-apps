@@ -145,6 +145,10 @@ const lingering: { stores: SessionRecordStore[]; mcps: Promise<Client | undefine
 export async function scriptedClaudeWorld(
   controls: {
     beforeTool?: () => Promise<void>;
+    beforeInterruptResult?: () => Promise<void>;
+    beforeJoinedReplay?: () => Promise<void>;
+    beforeFoldedInputReceipts?: () => Promise<void>;
+    failAfterTool?: string;
     beforeToolRecord?: () => Promise<void>;
     /**
      * Holds a call's result out of the transcript while the client streams
@@ -156,9 +160,12 @@ export async function scriptedClaudeWorld(
 ): Promise<
   ContractWorld & {
     continueTurn: () => void;
+    receivedInput: (text: string) => Promise<void>;
     listBackgroundTasks: (tasks: { id: string; type?: string; description: string }[]) => void;
     fold: () => void;
     endClient: (error?: Error) => void;
+    finishTurn: (text: string, next?: "running-before-replay") => void;
+    readQueuedInput: () => void;
     /** The stand-in client's own folder, where its config and transcripts live. */
     clientDir: string;
   }
@@ -196,6 +203,13 @@ export async function scriptedClaudeWorld(
       listener.resolve();
     }
   };
+
+  const receivedInput = (text: string) =>
+    heard.includes(text)
+      ? Promise.resolve()
+      : new Promise<void>((resolve) => {
+          listening.push({ text, resolve });
+        });
 
   /** The app's in-process tool server, spoken to the way the client speaks to it. */
   const mcpOf = (client: PlayedClient): Promise<Client | undefined> => {
@@ -367,12 +381,17 @@ export async function scriptedClaudeWorld(
     }
     client.history.push(content);
     for (const steer of turn.steers.splice(0)) {
-      emit(says.ack(steer));
       client.history.push(textOf(steer));
-      record(client, {
-        type: "attachment",
-        attachment: { type: "queued_command", prompt: textOf(steer), source_uuid: steer.uuid },
-      });
+      const receipts = () => {
+        emit(says.ack(steer));
+        record(client, {
+          type: "attachment",
+          attachment: { type: "queued_command", prompt: textOf(steer), source_uuid: steer.uuid },
+        });
+      };
+      if (controls.beforeFoldedInputReceipts)
+        void controls.beforeFoldedInputReceipts().then(receipts);
+      else receipts();
     }
   };
 
@@ -415,6 +434,17 @@ export async function scriptedClaudeWorld(
       });
     }
     if (playing === "hang") return;
+    if (turn?.toolDone && controls.failAfterTool) {
+      emit(
+        result("", {
+          subtype: "error_during_execution",
+          is_error: true,
+          errors: [controls.failAfterTool],
+        }),
+      );
+      endTurn(client);
+      return;
+    }
     if (playing === "loop") {
       if (!turn || !mcp) return;
       await callTool(client, turn, mcp, CONTRACT_TOOL);
@@ -530,14 +560,18 @@ export async function scriptedClaudeWorld(
     onInterrupt: (emit) => {
       const attachment = attachments.find((entry) => entry.emit === emit);
       const client = attachment ? clients.get(attachment) : undefined;
-      emit(
-        result("", {
-          subtype: "error_during_execution",
-          is_error: true,
-          terminal_reason: "aborted_streaming",
-        }),
-      );
-      if (client) endTurn(client);
+      const settle = () => {
+        emit(
+          result("", {
+            subtype: "error_during_execution",
+            is_error: true,
+            terminal_reason: "aborted_streaming",
+          }),
+        );
+        if (client) endTurn(client);
+      };
+      if (controls.beforeInterruptResult) void controls.beforeInterruptResult().then(settle);
+      else settle();
     },
   });
   const clock = manualClock();
@@ -593,6 +627,51 @@ export async function scriptedClaudeWorld(
         session_id: clientOf(attachment).sessionId,
       });
     },
+    readQueuedInput: () => {
+      const attachment = attachments.at(-1);
+      if (!attachment) throw new Error("No client is attached.");
+      const client = clientOf(attachment);
+      const input = client.turn?.steers.shift();
+      if (!input) throw new Error("No joined input is queued.");
+      client.history.push(textOf(input));
+      record(client, {
+        type: "attachment",
+        attachment: { type: "queued_command", prompt: textOf(input), source_uuid: input.uuid },
+      });
+      attachment.emit(says.ack(input));
+    },
+    finishTurn: (text, next) => {
+      const attachment = attachments.at(-1);
+      if (!attachment) throw new Error("No client is attached.");
+      const client = clientOf(attachment);
+      attachment.emit(result(text));
+      client.history.push(text);
+      record(client, {
+        type: "assistant",
+        message: { role: "assistant", content: [{ type: "text", text }] },
+      });
+      const pending = client.turn?.steers ?? [];
+      endTurn(client);
+      if (next === "running-before-replay") {
+        client.turn = { steers: [], toolDone: false, requests: 0 };
+        attachment.emit(says.running);
+        for (const input of pending) {
+          client.history.push(textOf(input));
+          if (controls.beforeJoinedReplay) {
+            record(client, {
+              type: "attachment",
+              attachment: {
+                type: "queued_command",
+                prompt: textOf(input),
+                source_uuid: input.uuid,
+              },
+            });
+            void controls.beforeJoinedReplay().then(() => attachment.emit(says.ack(input)));
+          } else attachment.emit(says.ack(input));
+        }
+        void request(client);
+      }
+    },
     endClient: (error) => {
       const attachment = attachments.at(-1);
       if (!attachment) throw new Error("No client is attached.");
@@ -619,12 +698,8 @@ export async function scriptedClaudeWorld(
         : new Promise<void>((resolve) => {
             reach = resolve;
           }),
-    holds: (_session, text) =>
-      heard.includes(text)
-        ? Promise.resolve()
-        : new Promise<void>((resolve) => {
-            listening.push({ text, resolve });
-          }),
+    holds: (_session, text) => receivedInput(text),
+    receivedInput,
     served: () => served,
     records: () =>
       attachments

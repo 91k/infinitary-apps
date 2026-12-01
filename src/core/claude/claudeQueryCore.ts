@@ -266,7 +266,7 @@ export abstract class ClaudeQueryCore<E extends { type: string }> {
     }
   }
 
-  private apply(message: unknown): void {
+  protected apply(message: unknown): void {
     this.normalizer.model = this.modelRef()?.id;
     const result = this.normalized(
       fmEventsFromClaudeMessage(message, this.taskId, this.normalizer),

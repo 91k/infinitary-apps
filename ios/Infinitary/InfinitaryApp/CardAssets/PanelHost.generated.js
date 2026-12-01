@@ -149170,6 +149170,41 @@ ${FRAME_KEYBOARD_SCRIPT}
   });
   const taskStatusSchema$1 = _enum(["completed", "cancelled", "failed"]);
   const feedRunSchema = object({ id: string(), withdrawn: boolean().optional() });
+  const turnFailedSchema = object({
+    type: literal("turn_failed"),
+    taskId: string(),
+    error: string(),
+    /**
+     * The typed cut-off behind the failure, when the backend reported one
+     * in its own fields (docs/quota.md "Typed cut-offs"). Absent on an
+     * ordinary failure, and on every failure from a backend that reports
+     * prose only.
+     */
+    cutOff: cutOffSchema.optional(),
+    /** The backend exhausted its own context-length recovery. */
+    contextOverflow: literal(true).optional(),
+    /**
+     * The model refused the conversation (the API's `stop_reason`
+     * `refusal`), with the provider's category when it named one. Absent
+     * from a backend that reports prose only, and on an older side.
+     */
+    refused: object({ category: string().optional() }).optional(),
+    /**
+     * A Claude Code policy turned the client's permission bypass off, so a
+     * crewmate's commands and edits would each wait for a yes nobody can
+     * give: the turn stopped before its work (docs/claude-client.md, "A
+     * policy that turns bypass off"). Absent on an older side.
+     */
+    bypassWithheld: literal(true).optional(),
+    /**
+     * The Firstmate's seat paused on this cut-off: its pause line and card
+     * speak for the failure. Absent when the cut-off paused nothing (a
+     * spent allowance with no known reset), which is an ordinary failure.
+     */
+    paused: boolean().optional(),
+    crewmate: string().optional(),
+    title: string().optional()
+  });
   discriminatedUnion("type", [
     object({
       type: literal("task_started"),
@@ -149207,41 +149242,7 @@ ${FRAME_KEYBOARD_SCRIPT}
      * throwing, so without this event the failure would be invisible). The
      * supervisor enriches crewmate ones with the crewmate name and task title.
      */
-    object({
-      type: literal("turn_failed"),
-      taskId: string(),
-      error: string(),
-      /**
-       * The typed cut-off behind the failure, when the backend reported one
-       * in its own fields (docs/quota.md "Typed cut-offs"). Absent on an
-       * ordinary failure, and on every failure from a backend that reports
-       * prose only.
-       */
-      cutOff: cutOffSchema.optional(),
-      /** The backend exhausted its own context-length recovery. */
-      contextOverflow: literal(true).optional(),
-      /**
-       * The model refused the conversation (the API's `stop_reason`
-       * `refusal`), with the provider's category when it named one. Absent
-       * from a backend that reports prose only, and on an older side.
-       */
-      refused: object({ category: string().optional() }).optional(),
-      /**
-       * A Claude Code policy turned the client's permission bypass off, so a
-       * crewmate's commands and edits would each wait for a yes nobody can
-       * give: the turn stopped before its work (docs/claude-client.md, "A
-       * policy that turns bypass off"). Absent on an older side.
-       */
-      bypassWithheld: literal(true).optional(),
-      /**
-       * The Firstmate's seat paused on this cut-off: its pause line and card
-       * speak for the failure. Absent when the cut-off paused nothing (a
-       * spent allowance with no known reset), which is an ordinary failure.
-       */
-      paused: boolean().optional(),
-      crewmate: string().optional(),
-      title: string().optional()
-    }),
+    turnFailedSchema,
     object({
       type: literal("task_finished"),
       taskId: string(),

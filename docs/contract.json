@@ -107761,6 +107761,83 @@
                                     "type": "string"
                                   }
                                 },
+                                "promptUnread": {
+                                  "type": "boolean",
+                                  "const": true
+                                },
+                                "orderId": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 4096
+                                },
+                                "failure": {
+                                  "type": "object",
+                                  "properties": {
+                                    "type": {
+                                      "type": "string",
+                                      "const": "turn_failed"
+                                    },
+                                    "taskId": {
+                                      "type": "string"
+                                    },
+                                    "error": {
+                                      "type": "string"
+                                    },
+                                    "cutOff": {
+                                      "type": "object",
+                                      "properties": {
+                                        "class": {
+                                          "type": "string",
+                                          "enum": [
+                                            "signed_out",
+                                            "no_headroom",
+                                            "refused"
+                                          ]
+                                        },
+                                        "resetsAt": {
+                                          "type": "number"
+                                        },
+                                        "model": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        }
+                                      },
+                                      "required": [
+                                        "class"
+                                      ]
+                                    },
+                                    "contextOverflow": {
+                                      "type": "boolean",
+                                      "const": true
+                                    },
+                                    "refused": {
+                                      "type": "object",
+                                      "properties": {
+                                        "category": {
+                                          "type": "string"
+                                        }
+                                      }
+                                    },
+                                    "bypassWithheld": {
+                                      "type": "boolean",
+                                      "const": true
+                                    },
+                                    "paused": {
+                                      "type": "boolean"
+                                    },
+                                    "crewmate": {
+                                      "type": "string"
+                                    },
+                                    "title": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "type",
+                                    "taskId",
+                                    "error"
+                                  ]
+                                },
                                 "state": {
                                   "type": "object",
                                   "properties": {
@@ -130304,6 +130381,11 @@
                 },
                 "failure": {
                   "type": "string"
+                },
+                "promptOrderId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4096
                 }
               },
               "required": [
@@ -130322,6 +130404,9 @@
             "ok": {
               "type": "boolean",
               "const": true
+            },
+            "promptUnread": {
+              "type": "boolean"
             }
           },
           "required": [

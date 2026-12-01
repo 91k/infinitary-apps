@@ -21,7 +21,7 @@ import {
 import { checkChangeInputSchema } from "./checkRepair";
 import { crewResponseSchema } from "./crewResponses";
 import { crewSpeedSchema, speedSelectionSchema } from "./crewSpeed";
-import { cutOffSchema, fmEventSchema } from "./events";
+import { cutOffSchema, fmEventSchema, turnFailedSchema } from "./events";
 import { filesAnswerSchema, filesReadInputSchema } from "./files";
 import { closeOrder } from "./leftoverPrograms";
 import { keptValidationInputSchema } from "./liveValidation";
@@ -378,6 +378,9 @@ export const placedEventSchema = z.union([
       /** A failed turn its model never took, stopped by an update's save: its words go again. */
       unstarted: z.literal(true).optional(),
       undelivered: z.array(z.string()),
+      promptUnread: z.literal(true).optional(),
+      orderId: workOrderIdSchema.optional(),
+      failure: turnFailedSchema.optional(),
       state: placedStateSchema.optional(),
     }),
   ]),
@@ -1285,8 +1288,11 @@ export const workOrders = {
   },
   "inf:session:abort": {
     effect: "change",
-    request: ordered({ failure: z.string().optional() }),
-    response: doneSchema,
+    request: ordered({
+      failure: z.string().optional(),
+      promptOrderId: workOrderIdSchema.optional(),
+    }),
+    response: doneSchema.extend({ promptUnread: z.boolean().optional() }),
   },
   /**
    * The quiet watchdog's ask (INF-2603, major 15): each of

@@ -20,6 +20,7 @@ import {
   parseCardMediaFileName,
   parseCardPictureFileName,
 } from "@shared/cardPictures";
+import { turnFailedSchema } from "@shared/events";
 import {
   PLACED_COPY_CHUNK_BYTES,
   type PlacedEventRecord,
@@ -61,7 +62,13 @@ const taskStateSchema = z.object({
   /** The home closed the conversation; it opens no more. */
   closed: z.boolean(),
   /** The turn running when it was written, and the order that started it. */
-  running: z.object({ turn: z.number().int().positive(), orderId: z.string() }).optional(),
+  running: z
+    .object({
+      turn: z.number().int().positive(),
+      orderId: z.string(),
+      failure: turnFailedSchema.optional(),
+    })
+    .optional(),
   /**
    * The home was told a client-owned continuation started and not yet that
    * it ended: a boundary owed to the home, never whether the conversation

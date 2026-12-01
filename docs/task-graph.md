@@ -238,7 +238,9 @@ An explicit choice closes the row `done/answered`; host withdrawal records `drop
 The minus is not a terminal dismissal: it keeps the host card, its operation row and its captain gate open without choosing or declining.
 The sweep closes a row whose card is gone and files one for a host card that has none, as it does for first mate decision rows (`openCardTaskFor` finds either).
 
-A row whose blocker was **dropped** is a wait that cannot end: `listDeadBlocked` feeds one `[fm-op]` wake to the first mate (`wakeDeadGate`, cards/tasks/agents P0), deduped by content on the task's ref so the tick never nags, and the row stays as it is - no card, no hold.
+A row whose blocker was **dropped** is a wait that cannot end: `listDeadBlocked` feeds one `[fm-op]` wake to the first mate (`wakeDeadGate`, cards/tasks/agents P0), once per edge, using its blocker and latest link event (creation time for edges without a link event) under the waiting task’s ref, even after the first mate acknowledges the wake or the app restarts.
+Removing and recreating the dependency starts a new wait and gives the first mate one new wake.
+The row stays as it is: no card, no hold.
 The first mate's own tools are the ways out: `link_tasks remove` the dead edge (the sweep then starts it), `update_task drop` it too, or leave it waiting.
 `update_task start_now` refuses while the dead edge stands, because the wait is the edge.
 

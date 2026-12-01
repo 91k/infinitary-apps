@@ -231,7 +231,11 @@ export function startHome(
     ...(extra.runbooks ? { runbooks: extra.runbooks } : {}),
     ...(extra.personal ? { personal: extra.personal } : {}),
     ...(extra.runsHere
-      ? { here: createPiSessionFactory({ agentDir: join(userData, "pi-agent") }) }
+      ? {
+          here:
+            extra.claude?.factory ??
+            createPiSessionFactory({ agentDir: join(userData, "pi-agent") }),
+        }
       : {}),
     log: (line) => process.env.PLACED_DEBUG && process.stderr.write(`[home] ${line}\n`),
   });
@@ -609,13 +613,18 @@ export async function world(
     running: () => run,
     inReach,
     /** A queued task placed on the computer, started now that it is in reach. */
-    start: async (id: string, prompt = "Fix the footer.", repoId?: string) => {
+    start: async (
+      id: string,
+      prompt = "Fix the footer.",
+      repoId?: string,
+      where: "here" | "there" = "there",
+    ) => {
       seedTask(home.tasks, {
         id,
         title: "website",
         prompt,
         status: "queued",
-        deviceId,
+        ...(where === "there" ? { deviceId } : {}),
         ...(repoId ? { repoId } : {}),
       });
       await home.supervisor.starts.dispatchQueuedTask(id);

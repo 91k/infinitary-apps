@@ -38,7 +38,7 @@ Under Settings → Integrations, each GitHub or GitLab connection on a work comp
 Saving a name and email there sets both author and committer for new commits in fresh crewmate sessions on that connection, without writing repository or global Git settings.
 The session uses the host on its branch’s saved remote, even when the project folder’s origin changes.
 An unreadable explicit identity stops session startup instead of substituting another name; replace it or explicitly choose Git’s settings in the connection.
-Signing out or switching accounts on the same host removes the saved identity; renewing the same account keeps it.
+Signing out or switching accounts on the same host removes the saved identity; renewing or signing in again to the same verified account keeps it, but a new sign-in invalidates outstanding editor saves.
 The choice changes neither authentication nor existing commits, running shells, batch credit or merge commits made by the host.
 
 ## Contributing through an owned fork
@@ -131,7 +131,7 @@ GitHub, each GitLab host and each GitHub Enterprise host are shown in Settings -
   Copying never changes the sign-in flow, and "Open GitHub" still hands the page to the system browser.
   `INFINITARY_GITHUB_OAUTH_URL` points the flow at a stub in dev and e2e only.
 - **The store** (`signIns.ts`, `ForgeSignInStore`): `userData/forges/<host>/sign-in.json`, a 0700 directory and a 0600 one-line file `{ token, scopes, login, createdAt }` - plus `refreshToken`, `expiresAt` and `refreshExpiresAt` for a short-lived sign-in (below) - one per host.
-  An optional private `commit-identity.json` beside it binds the explicit name and email to the sign-in generation.
+  An optional private `commit-identity.json` beside it binds the explicit name and email to the connection’s attribution generation.
   It is a sibling of the account vault, never a `PROVIDER_CATALOG` row and never visible to routing.
   Signing out deletes the directory; an OAuth App with no secret cannot revoke from the app, so the person revokes on GitHub's own page (github.com/settings/applications).
   Observe's redaction covers every GitHub sign-in shape (`gho_`, `ghu_`, `ghs_`, `ghr_`, `ghp_`, `github_pat_`), and the sign-in never rides an environment variable, an argument, a log line, a timeline event, a card, or anything the window reads.

@@ -113,6 +113,7 @@ import {
 
 export type ForgeSignInRecord = {
   generation?: string;
+  attributionGeneration?: string;
   token: string;
   scopes: string[];
   login: string | null;
@@ -138,6 +139,10 @@ export const HEALTH_LOG = "health.log";
 export const HEALTH_LOG_MAX_BYTES = 64 * 1024;
 /** A short-lived sign-in renews this long before it runs out: ten of the tick's minutes. */
 export const RENEW_LEAD_MS = 10 * 60_000;
+
+function attributionGeneration(record: ForgeSignInRecord): string {
+  return record.attributionGeneration ?? generation(record);
+}
 
 function generation(record: ForgeSignInRecord): string {
   return record.generation ?? `legacy:${record.createdAt}`;
@@ -182,6 +187,9 @@ export class ForgeSignInStore {
       } else if (typeof parsed.token !== "string" || !parsed.token) return "unreadable";
       return {
         ...(typeof parsed.generation === "string" ? { generation: parsed.generation } : {}),
+        ...(typeof parsed.attributionGeneration === "string"
+          ? { attributionGeneration: parsed.attributionGeneration }
+          : {}),
         token: cli ? "" : (parsed.token as string),
         scopes: Array.isArray(parsed.scopes)
           ? parsed.scopes.filter((s) => typeof s === "string")
@@ -217,7 +225,7 @@ export class ForgeSignInStore {
       const record = current ?? this.read(host);
       if (!record || record === "unreadable" || typeof saved.generation !== "string")
         throw new Error();
-      if (generation(record) !== saved.generation) return null;
+      if (attributionGeneration(record) !== saved.generation) return null;
       return commitIdentitySchema.parse(saved.identity);
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
@@ -235,7 +243,7 @@ export class ForgeSignInStore {
     if (identity === null) rmSync(file, { force: true });
     else {
       const value = {
-        generation: generation(record),
+        generation: attributionGeneration(record),
         identity: commitIdentitySchema.parse(identity),
       };
       const temp = `${file}.${process.pid}.tmp`;
@@ -245,9 +253,17 @@ export class ForgeSignInStore {
   }
 
   replace(host: string, record: ForgeSignInRecord): void {
-    // The atomic credential rename switches attribution generations too. A failed
-    // replacement cannot clear the current choice or install another account’s.
-    this.write(host, { ...record, generation: randomUUID() });
+    const previous = this.read(host);
+    const sameAccount =
+      previous && previous !== "unreadable" && record.login && previous.login === record.login;
+    // A new sign-in invalidates outstanding editor and health reads, even when
+    // its verified account still owns the identity. Both changes publish atomically.
+    const { attributionGeneration: _oldOwner, ...fresh } = record;
+    this.write(host, {
+      ...fresh,
+      generation: randomUUID(),
+      ...(sameAccount ? { attributionGeneration: attributionGeneration(previous) } : {}),
+    });
   }
 
   /** Whether a sign-in file is here for a host, readable or not, without reading what it holds. */

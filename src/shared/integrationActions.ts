@@ -64,6 +64,21 @@ export function integrationsBrief(view: IntegrationsView): Record<string, unknow
  * write through them alike. A sign-in is always the captain's hands;
  * removal forgets one only on the captain's own words.
  */
+type ConnectionRow = Pick<ForgesView["signIns"][number], "host" | "identityRevision">;
+
+function identityConnections(rows: readonly ConnectionRow[]) {
+  return rows.flatMap(({ host, identityRevision }) =>
+    identityRevision ? [{ host, revision: identityRevision }] : [],
+  );
+}
+
+export function projectSignInFacts(rows: readonly ConnectionRow[] = []) {
+  return {
+    projectSignIns: rows.map((row) => row.host),
+    commitIdentityConnections: identityConnections(rows),
+  };
+}
+
 export const integrationLines = {
   "integration-add": {
     area: "integrations",
@@ -275,14 +290,11 @@ export const integrationLines = {
       deviceId: z.string().min(1).max(64).optional(),
     }),
     // i18n-exempt: instructions served to the first mate.
-    line: "Set a GitHub or GitLab connection's commit name and email for fresh task sessions on the named computer, or null to use Git's settings. Never infer either field from a sign-in.",
+    line: "Set a GitHub or GitLab connection's commit name and email for fresh task sessions on the named computer, or null to use Git's settings. For a work computer, use its deviceId and the revision for that host in device-sign-in's commitIdentityConnections. Never infer either field from a sign-in.",
     toRequest: (v) =>
       v.deviceId ? [v.host, v.identity, v.revision, v.deviceId] : [v.host, v.identity, v.revision],
     readValue: (c) => ({
-      hosts:
-        (c as ForgesView)?.signIns
-          ?.filter((row) => row.identityRevision)
-          .map((row) => ({ host: row.host, revision: row.identityRevision })) ?? [],
+      hosts: identityConnections((c as ForgesView)?.signIns ?? []),
     }),
     trailOf: (args) => ({ host: args[0] }),
     done: (v) => `${m.settingsForgeCommitIdentity()}: ${v.host}`,

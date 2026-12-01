@@ -104,6 +104,11 @@ describe("the store", () => {
     store.setCommitIdentity(host, identity, commitIdentityRevision(record));
     store.write(host, { ...record, token: "renewed-stub" });
     expect(store.commitIdentity(host)).toEqual(identity);
+    store.replace(host, { ...record, token: "reauthenticated-stub" });
+    expect(store.commitIdentity(host)).toEqual(identity);
+    expect(() => store.setCommitIdentity(host, null, commitIdentityRevision(record))).toThrow(
+      "connection",
+    );
     store.replace(host, { ...record, login: "another-account" });
     expect(() => store.setCommitIdentity(host, null, commitIdentityRevision(record))).toThrow(
       "connection",

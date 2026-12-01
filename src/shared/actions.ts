@@ -32,7 +32,7 @@ import type { ForgesView } from "./forges";
 import { handoverLines } from "./handoverActions";
 import * as m from "./i18n/messages.generated.ts";
 import { englishOf, type Said, type SaidPart, said } from "./i18n/said";
-import { integrationLines, integrationsBrief } from "./integrationActions";
+import { integrationLines, integrationsBrief, projectSignInFacts } from "./integrationActions";
 import {
   INTEGRATIONS_SIGN_IN_HOST,
   type IntegrationKind,
@@ -892,7 +892,7 @@ const actionLines = {
             keepGoingOnCredits: account.keepGoingOnCredits === true,
             useSavedResets: account.useSavedResets === true,
           })) ?? [],
-        projectSignIns: device.signIns?.forges?.signIns.map((signIn) => signIn.host) ?? [],
+        ...projectSignInFacts(device.signIns?.forges?.signIns),
       })),
     }),
     done: () => "offered a sign-in on a computer that runs work",

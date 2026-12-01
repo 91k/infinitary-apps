@@ -33,6 +33,11 @@ export type IntegrationAsksHost = {
   notifyOp: FirstmateHooks["notifyOp"];
   /** Steer a task's crewmate with the host's own notice (`SUPERVISOR_STEER`). */
   steer: (taskId: string, wake: TypedWake) => Promise<unknown>;
+  /**
+   * The name of the turned-on rule whose run started a reader, whose Build
+   * rows then offer to keep their pick as that rule's standing answer.
+   */
+  standingRule?: (taskId: string) => string | undefined;
 };
 
 /**
@@ -214,12 +219,14 @@ export class IntegrationAsks {
           if (later > 0) holds.set(ask.id, later);
         }
       }
+    const rule = this.host.standingRule?.(taskId);
     const options = {
       id: cardId,
       ...(joined ? { joined } : {}),
       ...(more > 0 ? { more } : {}),
       ...(waits.size > 0 ? { waits } : {}),
       ...(holds.size > 0 ? { holds } : {}),
+      ...(rule !== undefined ? { rule } : {}),
     };
     // A reader's one card lists every kind of call it makes; any other
     // crewmate's card lists asks of one kind, each joining only its own.

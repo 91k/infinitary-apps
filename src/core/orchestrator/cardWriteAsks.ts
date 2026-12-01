@@ -2,6 +2,7 @@ import { type IntegrationApprovalChoice, NOT_ALLOWED_WHY } from "@shared/integra
 import {
   allowanceCovers,
   type BuildRowAsk,
+  buildRowAlwaysOf,
   buildRowChoiceOf,
   type IntegrationAllowance,
 } from "@shared/writeAsk";
@@ -31,9 +32,18 @@ import {
 export class CardWriteAsks {
   constructor(private readonly core: CrewCore) {}
 
-  /** The captain's click on a kept write where a project lives: sent once, its crewmate told once. */
-  answerWriteAsk(cardId: string, taskId: string, askId: string): void {
+  /**
+   * The captain's click on a kept write where a project lives: sent once, its
+   * crewmate told once; `settled` hears the send's outcome, whatever it was.
+   */
+  answerWriteAsk(
+    cardId: string,
+    taskId: string,
+    askId: string,
+    settled?: (sent: WriteAskSent) => void,
+  ): void {
     void this.core.options.sendWriteAsk?.(taskId, askId).then((sent) => {
+      settled?.(sent);
       const still = this.core.options.tasks.get(taskId);
       if (!still || TaskService.isClosed(still)) return;
       if (sent.ask)
@@ -176,7 +186,13 @@ export class CardWriteAsks {
         return;
       }
       const sending = build
-        ? this.core.buildRows.answer(taskId, build, as, buildRowChoiceOf(answers, id))
+        ? this.core.buildRows.answer(
+            taskId,
+            build,
+            as,
+            buildRowChoiceOf(answers, id),
+            buildRowAlwaysOf(answers, id),
+          )
         : send(taskId, took, as, id === askId ? pick : undefined);
       const sent: WriteAskSent = await sending.catch((caught: unknown) => {
         const why = caught instanceof Error ? caught.message : String(caught);

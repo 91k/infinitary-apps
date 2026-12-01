@@ -1152,6 +1152,7 @@ export class CardThreads {
       raw.reviewTaskId && "review_task_id",
       raw.validationDecision && "validation_request",
       raw.allows && "allows",
+      raw.standing && "standing",
       (raw.browserButton !== undefined || raw.browserPage !== undefined || raw.browserHandoff) &&
         "browser controls",
     ].filter(Boolean);

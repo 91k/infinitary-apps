@@ -47,6 +47,7 @@ export function automationRuleOf(
     spec: record.spec,
     prompt: record.prompt,
     ...(record.projectId ? { projectId: record.projectId } : {}),
+    ...(record.standingStarts ? { standingStarts: record.standingStarts } : {}),
     revision: record.revision,
     // An event rule has no next time: it runs when its event arrives.
     nextFire: record.state === "enabled" && record.spec.kind !== "event" ? record.nextFire : null,

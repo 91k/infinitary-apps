@@ -35,6 +35,7 @@ import { ForgeAuthRequiredError } from "../workspace/forgeAuth";
 import { taskRemoteName } from "../workspace/git";
 import { type TaskBranchStem, taskBranchStem } from "../workspace/taskBranches";
 import type { DispatchBase, WorktreeAcquisition } from "../workspace/workspaceService";
+import { isBuildRowShape } from "./buildRows";
 import { briefCarriesPictures, type CrewBrief } from "./crewBrief";
 import type { CrewCore } from "./crewCore";
 import type { TaskRuntime } from "./crewRuntime";
@@ -1688,7 +1689,7 @@ export class CrewStarts {
     // The outside issue is the work's, not the attempt's; a Build row's kind
     // and typed result are the captain's pick on the row, which no ask restates.
     if (old.shape?.issue) shape.issue = old.shape.issue;
-    if (old.shape?.kind_source === "firstmate:build-row") {
+    if (isBuildRowShape(old.shape)) {
       shape.kind = old.shape.kind;
       shape.kind_source = old.shape.kind_source;
       if (old.shape.deliverable) shape.deliverable = old.shape.deliverable;

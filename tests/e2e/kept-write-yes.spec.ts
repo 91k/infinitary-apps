@@ -8,9 +8,10 @@ import {
   passedNothingWords,
   sentOnYesLine,
 } from "../../src/core/orchestrator/keptWriteYes";
+import { FIRSTMATE_PERSONA } from "../../src/core/pi/piResources";
 import { openDatabase } from "../../src/core/storage/db";
 import { TaskStore } from "../../src/core/storage/taskRecords";
-import { cardReaderWritesTitle } from "../../src/shared/i18n/messages.generated";
+import { cardReaderWritesTitle, cardStandingYes } from "../../src/shared/i18n/messages.generated";
 import { sendWriteWords } from "../../src/shared/vocabulary";
 import type { ForgeWriteAsk } from "../../src/shared/writeAsk";
 import { scratchDir } from "../helpers/scratchDirs";
@@ -30,10 +31,16 @@ import {
   KEPT_REPLY_WRITE,
   keptWriteCrew,
   keptWriteFirstmate,
+  NEXT_REPLY,
   SEND_AS_READER,
   SEND_ON_CLICK,
   SEND_ON_DIRECTION,
+  SEND_ON_STANDING,
   SEND_ON_UNHEARD,
+  SEND_TO_STAND,
+  STAND_REPLY,
+  STANDING_DIRECTION,
+  STANDING_WITHOUT_WRITE_REFUSAL,
 } from "./scenarios/keptWriteYes";
 import { showCard, shownCard } from "./stack";
 import { pressKey } from "./windowKeys";
@@ -50,6 +57,13 @@ import { pressKey } from "./windowKeys";
  *   that names a direction never heard from the captain is refused with
  *   nothing kept or sent; and an unsafe data reader's reply that names the
  *   heard direction waits on the reader's approval card, sending nothing.
+ *   After the captain's one-time click sends a reply and makes nothing
+ *   standing, the next reply's card offers Yes, and make it standing
+ *   (INF-7712's approved plan, part 3), which a card sending no kept write
+ *   cannot carry; that click sends it once, the first mate hears the send's
+ *   answer and the card's words for meterlab and keeps them as meterlab's
+ *   direction heard from that card, and the next reply that names it goes
+ *   with no card.
  * - Data: meterlab on GitHub over a bare repository here, the GitHub stand-in
  *   signed in with its one open issue, and for the first journey the
  *   captain's intake direction for meterlab, heard in their own words, or
@@ -319,4 +333,109 @@ test("an unsafe data reader's reply that names a heard direction waits on the re
 
   const evidence = process.env.INFINITARY_TASK_EVIDENCE_DIR;
   if (evidence) await page.screenshot({ path: join(evidence, "kept-write-reader-card.png") });
+});
+
+/** INF-7712's approved plan, part 3: the yes on a reply's card could have been made standing. */
+test("after the captain's click sends one reply, the next reply's Yes, and make it standing sends it once, keeps the card's words as meterlab's heard direction, and the reply after goes with no card", async () => {
+  test.setTimeout(5 * 60_000);
+  const userDataDir = arrange("infinitary-kept-write-standing-");
+  const { page } = await launch(userDataDir);
+  const direction = async () => {
+    const read = await page.evaluate(
+      (id) => window.infinitary.plugins.read("knowledge.direction", { id }),
+      STANDING_DIRECTION.id,
+    );
+    return read.state === "ready" ? read.direction : undefined;
+  };
+  const firstmateHeard = (words: string) =>
+    (launched?.mockProvider?.requestBodies() ?? []).some(
+      (raw) => raw.includes(FIRSTMATE_PERSONA) && raw.includes(words),
+    );
+
+  // The captain's one-time click sends the first reply and makes nothing standing.
+  await send(page, SEND_ON_CLICK.ask);
+  const first = await rowTitled(page, SEND_ON_CLICK.title);
+  await expect(shownCard(page, KEPT_REPLY_CARD_TITLE)).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("button", { name: cardStandingYes(), exact: true })).toHaveCount(0);
+  await pressKey(
+    page.getByRole("button", { name: sendWriteWords("GitHub"), exact: true }),
+    "Enter",
+  );
+  await expect
+    .poll(() => keptAsks(userDataDir, first.id), { timeout: 20_000 })
+    .toMatchObject([{ outcome: { kind: "answered", status: 201 } }]);
+  expect(github?.commentsOn(STUB_OPEN_ISSUE)).toEqual([KEPT_REPLY]);
+  expect(firstmateHeard("asked to make that yes standing")).toBe(false);
+  expect(await direction()).toBeUndefined();
+
+  // The next reply's crewmate offers the standing yes; a card that sends no
+  // kept write cannot carry one.
+  await send(page, SEND_TO_STAND.ask);
+  const row = await rowTitled(page, SEND_TO_STAND.title);
+  const strip = cardBody(page, KEPT_REPLY_CARD_TITLE).locator('[data-inf-call="standing"]');
+  await expect(strip).toContainText(STANDING_DIRECTION.text, { timeout: 60_000 });
+  expect(
+    (launched?.mockProvider?.requestBodies() ?? []).some(
+      (raw) =>
+        !raw.includes(FIRSTMATE_PERSONA) &&
+        raw.includes(SEND_TO_STAND.goal) &&
+        raw.includes(STANDING_WITHOUT_WRITE_REFUSAL),
+    ),
+  ).toBe(true);
+  expect(github?.commentsOn(STUB_OPEN_ISSUE)).toEqual([KEPT_REPLY]);
+
+  const cardId = (await page.evaluate(() => window.infinitary.cards.list())).find(
+    (one) => one.title === KEPT_REPLY_CARD_TITLE,
+  )?.id;
+  const evidence = process.env.INFINITARY_TASK_EVIDENCE_DIR;
+  if (evidence) await page.screenshot({ path: join(evidence, "kept-write-standing-card.png") });
+  await pressKey(page.getByRole("button", { name: cardStandingYes(), exact: true }), "Enter");
+  await expect
+    .poll(() => github?.commentsOn(STUB_OPEN_ISSUE), { timeout: 20_000 })
+    .toEqual([KEPT_REPLY, STAND_REPLY]);
+  // GitHub holds the comment before the app saves its answer to the ask.
+  await expect
+    .poll(() => keptAsks(userDataDir, row.id), { timeout: 20_000 })
+    .toMatchObject([{ path: KEPT_REPLY_WRITE.path, outcome: { kind: "answered", status: 201 } }]);
+
+  // The first mate hears how the send ended and the card's words for
+  // meterlab, and keeps them as meterlab's direction, heard from that card.
+  await expect
+    .poll(
+      () =>
+        firstmateHeard(
+          // The request body is JSON, so the words' quotes reach it escaped.
+          `The captain's click sent the task's write, which where the project lives answered 201 and asked to make that yes standing for project ${METERLAB.name} (${METERLAB.id}), in the words the card showed: \\"${STANDING_DIRECTION.text}\\".`,
+        ),
+      { timeout: 45_000 },
+    )
+    .toBe(true);
+  await expect.poll(direction, { timeout: 45_000 }).toMatchObject({
+    text: STANDING_DIRECTION.text,
+    scope: METERLAB.id,
+    heard: { from: "card", card: cardId },
+  });
+
+  await send(page, SEND_ON_STANDING.ask);
+  const next = await rowTitled(page, SEND_ON_STANDING.title);
+  await expect
+    .poll(() => github?.commentsOn(STUB_OPEN_ISSUE), { timeout: 60_000 })
+    .toEqual([KEPT_REPLY, STAND_REPLY, NEXT_REPLY]);
+  await expect
+    .poll(() => keptAsks(userDataDir, next.id), { timeout: 20_000 })
+    .toMatchObject([
+      { yes: `d:${STANDING_DIRECTION.id}`, outcome: { kind: "answered", status: 201 } },
+    ]);
+  const cards = await page.evaluate(() => window.infinitary.cards.list());
+  expect(cards.filter((one) => one.title === KEPT_REPLY_CARD_TITLE)).toEqual([]);
+  expect(github?.requests().filter((entry) => entry === REPLY_CALL)).toEqual([
+    REPLY_CALL,
+    REPLY_CALL,
+    REPLY_CALL,
+  ]);
+  if (evidence)
+    writeFileSync(
+      join(evidence, "kept-write-standing.txt"),
+      `Requests:\n${github?.requests().join("\n")}\n\nComments:\n${github?.commentsOn(STUB_OPEN_ISSUE).join("\n")}\n`,
+    );
 });

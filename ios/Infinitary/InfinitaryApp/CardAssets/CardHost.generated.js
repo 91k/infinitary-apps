@@ -14349,6 +14349,118 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Events skipped`;
   }
+  function automationKeptPlanLater(input2) {
+    const rule = input2.rule;
+    switch (currentLanguage()) {
+      case "ar":
+        return `الأتمتة تُدرج الآن خطوة تخطيط كل فكرة لوقت لاحق، دون بطاقة - ${rule}`;
+      case "de":
+        return `Automatisierung legt jetzt den Planungsschritt jeder Idee für später ab, ohne Karte - ${rule}`;
+      case "es":
+        return `La automatización ahora anota para después el paso de planificar cada idea, sin tarjeta - ${rule}`;
+      case "fr":
+        return `L’automatisation classe désormais pour plus tard l’étape de planification de chaque idée, sans carte - ${rule}`;
+      case "ja":
+        return `自動化はこれから、すべてのアイデアの計画ステップをカードなしで後で行うとして登録します - ${rule}`;
+      case "ko":
+        return `이제 자동화가 모든 아이디어의 계획 단계를 카드 없이 나중에 하기로 등록해요 - ${rule}`;
+      case "pt-BR":
+        return `A automação agora registra para depois a etapa de planejar cada ideia, sem cartão - ${rule}`;
+      case "zh-Hans":
+        return `自动化现在会把每个想法的规划步骤留待以后，不出卡片 - ${rule}`;
+      case "zh-Hant":
+        return `自動化現在會把每個想法的規劃步驟留待以後，不出卡片 - ${rule}`;
+      case "en-XA":
+        return `[Åûţöɱáţîöñ ñöŵ ƒîļéš éṽéŕý îðéá'š þļáñ šţéþ ƒöŕ ļáţéŕ, ŵîţĥ ñö çáŕð - ${rule} ~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Automation now files every idea's plan step for later, with no card - ‬${rule}`;
+    }
+    return `Automation now files every idea's plan step for later, with no card - ${rule}`;
+  }
+  function automationKeptPlanStart(input2) {
+    const rule = input2.rule;
+    switch (currentLanguage()) {
+      case "ar":
+        return `الأتمتة تبدأ الآن خطوة تخطيط كل فكرة، دون بطاقة - ${rule}`;
+      case "de":
+        return `Automatisierung startet jetzt den Planungsschritt jeder Idee, ohne Karte - ${rule}`;
+      case "es":
+        return `La automatización ahora empieza el paso de planificar cada idea, sin tarjeta - ${rule}`;
+      case "fr":
+        return `L’automatisation démarre désormais l’étape de planification de chaque idée, sans carte - ${rule}`;
+      case "ja":
+        return `自動化はこれから、すべてのアイデアの計画ステップをカードなしで開始します - ${rule}`;
+      case "ko":
+        return `이제 자동화가 모든 아이디어의 계획 단계를 카드 없이 시작해요 - ${rule}`;
+      case "pt-BR":
+        return `A automação agora começa a etapa de planejar cada ideia, sem cartão - ${rule}`;
+      case "zh-Hans":
+        return `自动化现在会直接开始每个想法的规划步骤，不出卡片 - ${rule}`;
+      case "zh-Hant":
+        return `自動化現在會直接開始每個想法的規劃步驟，不出卡片 - ${rule}`;
+      case "en-XA":
+        return `[Åûţöɱáţîöñ ñöŵ šţáŕţš éṽéŕý îðéá'š þļáñ šţéþ, ŵîţĥ ñö çáŕð - ${rule} ~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Automation now starts every idea's plan step, with no card - ‬${rule}`;
+    }
+    return `Automation now starts every idea's plan step, with no card - ${rule}`;
+  }
+  function automationKeptReproduceLater(input2) {
+    const rule = input2.rule;
+    switch (currentLanguage()) {
+      case "ar":
+        return `الأتمتة تُدرج الآن خطوة إعادة إنتاج كل خطأ لوقت لاحق، دون بطاقة - ${rule}`;
+      case "de":
+        return `Automatisierung legt jetzt den Reproduktionsschritt jedes Fehlers für später ab, ohne Karte - ${rule}`;
+      case "es":
+        return `La automatización ahora anota para después el paso de reproducir cada error, sin tarjeta - ${rule}`;
+      case "fr":
+        return `L’automatisation classe désormais pour plus tard l’étape de reproduction de chaque bug, sans carte - ${rule}`;
+      case "ja":
+        return `自動化はこれから、すべてのバグの再現ステップをカードなしで後で行うとして登録します - ${rule}`;
+      case "ko":
+        return `이제 자동화가 모든 버그의 재현 단계를 카드 없이 나중에 하기로 등록해요 - ${rule}`;
+      case "pt-BR":
+        return `A automação agora registra para depois a etapa de reproduzir cada bug, sem cartão - ${rule}`;
+      case "zh-Hans":
+        return `自动化现在会把每个错误的复现步骤留待以后，不出卡片 - ${rule}`;
+      case "zh-Hant":
+        return `自動化現在會把每個錯誤的重現步驟留待以後，不出卡片 - ${rule}`;
+      case "en-XA":
+        return `[Åûţöɱáţîöñ ñöŵ ƒîļéš éṽéŕý ƀûĝ'š ŕéþŕöðûçé šţéþ ƒöŕ ļáţéŕ, ŵîţĥ ñö çáŕð - ${rule} ~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Automation now files every bug's reproduce step for later, with no card - ‬${rule}`;
+    }
+    return `Automation now files every bug's reproduce step for later, with no card - ${rule}`;
+  }
+  function automationKeptReproduceStart(input2) {
+    const rule = input2.rule;
+    switch (currentLanguage()) {
+      case "ar":
+        return `الأتمتة تبدأ الآن خطوة إعادة إنتاج كل خطأ، دون بطاقة - ${rule}`;
+      case "de":
+        return `Automatisierung startet jetzt den Reproduktionsschritt jedes Fehlers, ohne Karte - ${rule}`;
+      case "es":
+        return `La automatización ahora empieza el paso de reproducir cada error, sin tarjeta - ${rule}`;
+      case "fr":
+        return `L’automatisation démarre désormais l’étape de reproduction de chaque bug, sans carte - ${rule}`;
+      case "ja":
+        return `自動化はこれから、すべてのバグの再現ステップをカードなしで開始します - ${rule}`;
+      case "ko":
+        return `이제 자동화가 모든 버그의 재현 단계를 카드 없이 시작해요 - ${rule}`;
+      case "pt-BR":
+        return `A automação agora começa a etapa de reproduzir cada bug, sem cartão - ${rule}`;
+      case "zh-Hans":
+        return `自动化现在会直接开始每个错误的复现步骤，不出卡片 - ${rule}`;
+      case "zh-Hant":
+        return `自動化現在會直接開始每個錯誤的重現步驟，不出卡片 - ${rule}`;
+      case "en-XA":
+        return `[Åûţöɱáţîöñ ñöŵ šţáŕţš éṽéŕý ƀûĝ'š ŕéþŕöðûçé šţéþ, ŵîţĥ ñö çáŕð - ${rule} ~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Automation now starts every bug's reproduce step, with no card - ‬${rule}`;
+    }
+    return `Automation now starts every bug's reproduce step, with no card - ${rule}`;
+  }
   function automationLooksFailing(input2) {
     const since = input2.since;
     switch (currentLanguage()) {
@@ -17576,6 +17688,62 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Browser`;
   }
+  function cardBuildRowAlwaysPlan(input2) {
+    const rule = input2.rule;
+    switch (currentLanguage()) {
+      case "ar":
+        return `من الآن فصاعدًا، قدّم بهذه الطريقة كل فكرة يطلب «${rule}» التخطيط لها، دون بطاقة`;
+      case "de":
+        return `Ab jetzt jede Idee, die „${rule}“ planen will, so ablegen, ohne Karte`;
+      case "es":
+        return `A partir de ahora, registrar así cada idea que «${rule}» pida planificar, sin tarjeta`;
+      case "fr":
+        return `Désormais, classer ainsi chaque idée que « ${rule} » demande de planifier, sans carte`;
+      case "ja":
+        return `今後、「${rule}」が計画を求めるアイデアはすべてカードなしでこのように登録する`;
+      case "ko":
+        return `앞으로 “${rule}”이(가) 계획을 요청하는 모든 아이디어를 카드 없이 이렇게 등록`;
+      case "pt-BR":
+        return `De agora em diante, registrar assim cada ideia que “${rule}” pedir para planejar, sem cartão`;
+      case "zh-Hans":
+        return `今后，“${rule}”要求规划的每个想法都这样登记，无需卡片`;
+      case "zh-Hant":
+        return `今後，「${rule}」要求規劃的每個想法都這樣登記，無需卡片`;
+      case "en-XA":
+        return `[Ƒŕöɱ ñöŵ öñ, ƒîļé éṽéŕý îðéá “${rule}” ášķš ţö þļáñ ţĥîš ŵáý, ŵîţĥ ñö çáŕð ~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮From now on, file every idea “‬${rule}‮” asks to plan this way, with no card‬`;
+    }
+    return `From now on, file every idea “${rule}” asks to plan this way, with no card`;
+  }
+  function cardBuildRowAlwaysReproduce(input2) {
+    const rule = input2.rule;
+    switch (currentLanguage()) {
+      case "ar":
+        return `من الآن فصاعدًا، قدّم بهذه الطريقة كل خطأ يطلب «${rule}» إعادة إنتاجه، دون بطاقة`;
+      case "de":
+        return `Ab jetzt jeden Fehler, den „${rule}“ nachstellen will, so ablegen, ohne Karte`;
+      case "es":
+        return `A partir de ahora, registrar así cada error que «${rule}» pida reproducir, sin tarjeta`;
+      case "fr":
+        return `Désormais, classer ainsi chaque bug que « ${rule} » demande de reproduire, sans carte`;
+      case "ja":
+        return `今後、「${rule}」が再現を求めるバグはすべてカードなしでこのように登録する`;
+      case "ko":
+        return `앞으로 “${rule}”이(가) 재현을 요청하는 모든 버그를 카드 없이 이렇게 등록`;
+      case "pt-BR":
+        return `De agora em diante, registrar assim cada bug que “${rule}” pedir para reproduzir, sem cartão`;
+      case "zh-Hans":
+        return `今后，“${rule}”要求复现的每个缺陷都这样登记，无需卡片`;
+      case "zh-Hant":
+        return `今後，「${rule}」要求重現的每個缺陷都這樣登記，無需卡片`;
+      case "en-XA":
+        return `[Ƒŕöɱ ñöŵ öñ, ƒîļé éṽéŕý ƀûĝ “${rule}” ášķš ţö ŕéþŕöðûçé ţĥîš ŵáý, ŵîţĥ ñö çáŕð ~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮From now on, file every bug “‬${rule}‮” asks to reproduce this way, with no card‬`;
+    }
+    return `From now on, file every bug “${rule}” asks to reproduce this way, with no card`;
+  }
   function cardBuildRowChoice() {
     switch (currentLanguage()) {
       case "ar":
@@ -17847,6 +18015,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Why`;
   }
+  function cardBuildRowsFile() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أدرِج كما اخترت`;
+      case "de":
+        return `Wie gewählt ablegen`;
+      case "es":
+        return `Anotar como elegiste`;
+      case "fr":
+        return `Classer comme choisi`;
+      case "ja":
+        return `選んだとおり登録`;
+      case "ko":
+        return `고른 대로 등록`;
+      case "pt-BR":
+        return `Registrar como escolhido`;
+      case "zh-Hans":
+        return `按所选放入`;
+      case "zh-Hant":
+        return `依所選排入`;
+      case "en-XA":
+        return `[Ƒîļé áš þîçķéð ~~~~~]`;
+      case "ar-XB":
+        return `‮File as picked‬`;
+    }
+    return `File as picked`;
+  }
   function cardBuildRowsHow() {
     switch (currentLanguage()) {
       case "ar":
@@ -17878,29 +18073,29 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     const task = input2.task;
     switch (currentLanguage()) {
       case "ar":
-        return `يقرأ فرد الطاقم في «${task}» كلامًا يمكن لأي أحد كتابته، لذا تنتظر كل مهمة يقترحها قرارك. يعرض كل صف Build التكليف الذي سيتلقاه فرد طاقمه.`;
+        return `يقرأ فرد الطاقم في «${task}» كلامًا يمكن لأي أحد كتابته، لذا تنتظر كل مهمة يقترحها قرارك، ما لم تكن أتمتته قد أجابت مسبقًا عن هذا النوع من العروض. يعرض كل صف Build التكليف الذي سيتلقاه فرد طاقمه.`;
       case "de":
-        return `Das Crewmitglied von „${task}“ liest Texte, die jeder schreiben kann, darum wartet jede Aufgabe, die es vorschlägt, auf dich. Jede Build-Zeile zeigt den Auftrag, den sein Crewmitglied bekäme.`;
+        return `Das Crewmitglied von „${task}“ liest Texte, die jeder schreiben kann, darum wartet jede Aufgabe, die es vorschlägt, auf dich, außer seine Automatisierung beantwortet diese Art Angebot schon. Jede Build-Zeile zeigt den Auftrag, den sein Crewmitglied bekäme.`;
       case "es":
-        return `El tripulante de «${task}» lee palabras que cualquiera puede escribir, así que cada tarea que propone espera tu decisión. Cada fila de Build muestra el encargo que recibiría su tripulante.`;
+        return `El tripulante de «${task}» lee palabras que cualquiera puede escribir, así que cada tarea que propone espera tu decisión, salvo que su automatización ya responda a ese tipo de oferta. Cada fila de Build muestra el encargo que recibiría su tripulante.`;
       case "fr":
-        return `L’équipier de « ${task} » lit des mots que tout le monde peut écrire : chaque tâche qu’il propose attend donc votre décision. Chaque ligne Build montre la consigne que recevrait son équipier.`;
+        return `L’équipier de « ${task} » lit des mots que tout le monde peut écrire : chaque tâche qu’il propose attend donc votre décision, sauf si son automatisation répond déjà à ce type d’offre. Chaque ligne Build montre la consigne que recevrait son équipier.`;
       case "ja":
-        return `「${task}」の担当の乗組員は誰でも書ける文章を読むため、提案するタスクはすべてあなたの判断を待ちます。各 Build 行には、担当の乗組員が受け取る指示が表示されます。`;
+        return `「${task}」の担当の乗組員は誰でも書ける文章を読むため、提案するタスクはすべてあなたの判断を待ちます。ただし、その種類の提案に自動化がすでに答えている場合を除きます。各 Build 行には、担当の乗組員が受け取る指示が表示されます。`;
       case "ko":
-        return `"${task}"의 선원은 누구나 쓸 수 있는 글을 읽으므로, 제안하는 모든 작업은 결정을 기다립니다. 각 Build 행에는 담당 선원이 받을 지시가 보입니다.`;
+        return `"${task}"의 선원은 누구나 쓸 수 있는 글을 읽으므로, 제안하는 모든 작업은 결정을 기다립니다. 단, 그 종류의 제안에 자동화가 이미 답해 둔 경우는 예외예요. 각 Build 행에는 담당 선원이 받을 지시가 보입니다.`;
       case "pt-BR":
-        return `O tripulante de “${task}” lê textos que qualquer pessoa pode escrever, então cada tarefa que ele propõe espera a sua decisão. Cada linha de Build mostra as instruções que o tripulante receberia.`;
+        return `O tripulante de “${task}” lê textos que qualquer pessoa pode escrever, então cada tarefa que ele propõe espera a sua decisão, a menos que a automação dele já responda a esse tipo de oferta. Cada linha de Build mostra as instruções que o tripulante receberia.`;
       case "zh-Hans":
-        return `“${task}”上的船员会读取任何人都能写的内容，所以它提议的每个任务都要等你决定。每个 Build 行显示其船员将收到的说明。`;
+        return `“${task}”上的船员会读取任何人都能写的内容，所以它提议的每个任务都要等你决定，除非它的自动化已经答复了这类提议。每个 Build 行显示其船员将收到的说明。`;
       case "zh-Hant":
-        return `「${task}」上的船員會讀取任何人都能寫的內容，所以它提議的每個任務都要等你決定。每個 Build 列顯示其船員將收到的說明。`;
+        return `「${task}」上的船員會讀取任何人都能寫的內容，所以它提議的每個任務都要等你決定，除非它的自動化已經答覆了這類提議。每個 Build 列顯示其船員將收到的說明。`;
       case "en-XA":
-        return `[Ţĥé çŕéŵɱáţé öñ “${task}” ŕéáðš ŵöŕðš áñýöñé çáñ ŵŕîţé, šö éáçĥ ţášķ îţ þŕöþöšéš ŵáîţš ƒöŕ ýöû. Éáçĥ Ɓûîļð ŕöŵ šĥöŵš ţĥé ƀŕîéƒ îţš çŕéŵɱáţé ŵöûļð ĝéţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Ţĥé çŕéŵɱáţé öñ “${task}” ŕéáðš ŵöŕðš áñýöñé çáñ ŵŕîţé, šö éáçĥ ţášķ îţ þŕöþöšéš ŵáîţš ƒöŕ ýöû, ûñļéšš îţš áûţöɱáţîöñ áļŕéáðý áñšŵéŕš ţĥáţ ķîñð öƒ öƒƒéŕ. Éáçĥ Ɓûîļð ŕöŵ šĥöŵš ţĥé ƀŕîéƒ îţš çŕéŵɱáţé ŵöûļð ĝéţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮The crewmate on “‬${task}‮” reads words anyone can write, so each task it proposes waits for you. Each Build row shows the brief its crewmate would get.‬`;
+        return `‮The crewmate on “‬${task}‮” reads words anyone can write, so each task it proposes waits for you, unless its automation already answers that kind of offer. Each Build row shows the brief its crewmate would get.‬`;
     }
-    return `The crewmate on “${task}” reads words anyone can write, so each task it proposes waits for you. Each Build row shows the brief its crewmate would get.`;
+    return `The crewmate on “${task}” reads words anyone can write, so each task it proposes waits for you, unless its automation already answers that kind of offer. Each Build row shows the brief its crewmate would get.`;
   }
   function cardBuildRowsTitle(input2) {
     const place = input2.place;
@@ -25310,6 +25505,88 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮If your first mate reaches ‬${provider}‮ on another sign-in, such as a token your own setup passes, trying again sends your messages once; if the allowance is still used up, it pauses again.‬`;
     }
     return `If your first mate reaches ${provider} on another sign-in, such as a token your own setup passes, trying again sends your messages once; if the allowance is still used up, it pauses again.`;
+  }
+  function cardStandingStripLead(input2) {
+    const button = input2.button;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يطلب ${button} أيضًا من نائب القبطان حفظ هذا توجيهًا دائمًا لهذا المشروع`;
+      case "de":
+        return `${button} bittet deinen ersten Offizier außerdem, dies als dauerhafte Vorgabe für dieses Projekt zu behalten`;
+      case "es":
+        return `${button} también pide a tu primer oficial que guarde esto como una directriz permanente para este proyecto`;
+      case "fr":
+        return `${button} demande aussi à votre second de garder ceci comme consigne permanente pour ce projet`;
+      case "ja":
+        return `${button}を押すと、この内容をこのプロジェクトの方針として保持するよう一等航海士にも依頼します`;
+      case "ko":
+        return `${button}은 이 내용을 이 프로젝트의 지침으로 보관하도록 일등항해사에게도 요청해요`;
+      case "pt-BR":
+        return `${button} também pede ao seu imediato que guarde isto como uma diretriz permanente para este projeto`;
+      case "zh-Hans":
+        return `${button}还会请你的大副把这句话保存为此项目的长期指引`;
+      case "zh-Hant":
+        return `${button}還會請你的大副把這句話保存為此專案的長期指引`;
+      case "en-XA":
+        return `[${button} áļšö ášķš ýöûŕ ƒîŕšţ ɱáţé ţö ķééþ ţĥîš áš á šţáñðîñĝ ðîŕéçţîöñ ƒöŕ ţĥîš þŕöĵéçţ ~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${button}‮ also asks your first mate to keep this as a standing direction for this project‬`;
+    }
+    return `${button} also asks your first mate to keep this as a standing direction for this project`;
+  }
+  function cardStandingStripNote() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تُرسَل الكتابات اللاحقة التي يشملها دون سؤالك. اطلب من نائب القبطان التراجع عنه.`;
+      case "de":
+        return `Spätere Schreibvorgänge, die es abdeckt, gehen ohne Rückfrage raus. Bitte deinen ersten Offizier, es zurückzunehmen.`;
+      case "es":
+        return `Las escrituras posteriores que cubra se envían sin preguntarte. Pide a tu primer oficial que lo retire.`;
+      case "fr":
+        return `Les écritures suivantes qu’elle couvre partent sans vous demander. Demandez à votre second de la retirer.`;
+      case "ja":
+        return `これに該当する今後の書き込みは確認なしで送信されます。取り消すには一等航海士に伝えてください。`;
+      case "ko":
+        return `이후 여기에 해당하는 쓰기는 묻지 않고 보내요. 되돌리려면 일등항해사에게 말하세요.`;
+      case "pt-BR":
+        return `Escritas futuras que ela cobre seguem sem perguntar a você. Peça ao seu imediato para desfazer.`;
+      case "zh-Hans":
+        return `之后它涵盖的写入会直接发送，不再问你。要收回，请告诉你的大副。`;
+      case "zh-Hant":
+        return `之後它涵蓋的寫入會直接送出，不再問你。要收回，請告訴你的大副。`;
+      case "en-XA":
+        return `[Ļáţéŕ ŵŕîţéš îţ çöṽéŕš ĝö ŵîţĥöûţ ášķîñĝ ýöû. Åšķ ýöûŕ ƒîŕšţ ɱáţé ţö ţáķé îţ ƀáçķ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Later writes it covers go without asking you. Ask your first mate to take it back.‬`;
+    }
+    return `Later writes it covers go without asking you. Ask your first mate to take it back.`;
+  }
+  function cardStandingYes() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `نعم، واجعلها دائمة`;
+      case "de":
+        return `Ja, und dauerhaft erlauben`;
+      case "es":
+        return `Sí, y que sea permanente`;
+      case "fr":
+        return `Oui, et de façon permanente`;
+      case "ja":
+        return `はい、今後も許可する`;
+      case "ko":
+        return `예, 앞으로도 허용`;
+      case "pt-BR":
+        return `Sim, e tornar permanente`;
+      case "zh-Hans":
+        return `同意，并长期有效`;
+      case "zh-Hant":
+        return `同意，並長期有效`;
+      case "en-XA":
+        return `[Ýéš, áñð ɱáķé îţ šţáñðîñĝ ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Yes, and make it standing‬`;
+    }
+    return `Yes, and make it standing`;
   }
   function cardTabStripLabel() {
     switch (currentLanguage()) {
@@ -126833,6 +127110,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     accountsUseSavedResetsSignInFirst,
     attachCancelled,
     automationEventsSkipped,
+    automationKeptPlanLater,
+    automationKeptPlanStart,
+    automationKeptReproduceLater,
+    automationKeptReproduceStart,
     automationLooksFailing,
     automationLooksFailingAnswer,
     automationRunAlsoSkipped,
@@ -126936,6 +127217,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardBrowserUnansweredStarting,
     cardBrowserUnansweredWorking,
     cardBrowserWord,
+    cardBuildRowAlwaysPlan,
+    cardBuildRowAlwaysReproduce,
     cardBuildRowChoice,
     cardBuildRowGoal,
     cardBuildRowHoldsLater,
@@ -126946,6 +127229,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardBuildRowSkip,
     cardBuildRowStart,
     cardBuildRowWhy,
+    cardBuildRowsFile,
     cardBuildRowsHow,
     cardBuildRowsLead,
     cardBuildRowsTitle,
@@ -127165,6 +127449,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardSoundUnplayable,
     cardSoundWord,
     cardSpentTryOnce,
+    cardStandingStripLead,
+    cardStandingStripNote,
+    cardStandingYes,
     cardTabStripLabel,
     cardThreadAddFiles,
     cardThreadCard,
@@ -130909,6 +131196,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "accountsUseSavedResetsSignInFirst": ["account"],
     "attachCancelled": ["name"],
     "automationEventsSkipped": [],
+    "automationKeptPlanLater": ["rule"],
+    "automationKeptPlanStart": ["rule"],
+    "automationKeptReproduceLater": ["rule"],
+    "automationKeptReproduceStart": ["rule"],
     "automationLooksFailing": ["since"],
     "automationLooksFailingAnswer": ["reason"],
     "automationRunAlsoSkipped": ["count"],
@@ -131012,6 +131303,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardBrowserUnansweredStarting": ["site"],
     "cardBrowserUnansweredWorking": ["site"],
     "cardBrowserWord": [],
+    "cardBuildRowAlwaysPlan": ["rule"],
+    "cardBuildRowAlwaysReproduce": ["rule"],
     "cardBuildRowChoice": [],
     "cardBuildRowGoal": [],
     "cardBuildRowHoldsLater": [],
@@ -131022,6 +131315,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardBuildRowSkip": [],
     "cardBuildRowStart": [],
     "cardBuildRowWhy": [],
+    "cardBuildRowsFile": [],
     "cardBuildRowsHow": [],
     "cardBuildRowsLead": ["task"],
     "cardBuildRowsTitle": ["place"],
@@ -131241,6 +131535,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardSoundUnplayable": [],
     "cardSoundWord": [],
     "cardSpentTryOnce": ["provider"],
+    "cardStandingStripLead": ["button"],
+    "cardStandingStripNote": [],
+    "cardStandingYes": [],
     "cardTabStripLabel": [],
     "cardThreadAddFiles": [],
     "cardThreadCard": [],
@@ -134897,7 +135194,14 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
      * docs/integrations.md, "Google"). Only the host's card for that question
      * declares it.
      */
-    pick: string().min(1).max(256).optional()
+    pick: string().min(1).max(256).optional(),
+    /**
+     * The project direction's words the click also asks the first mate to
+     * keep, heard from this card: only the host's Yes, and make it standing
+     * beside a crewmate's kept write carries it (docs/forge.md, "A yes that
+     * still stands").
+     */
+    standing: string().min(1).optional()
   });
   const signInOnSchema = object({
     deviceId: string().min(1).max(64),
@@ -145642,6 +145946,7 @@ a:hover {
   .inf-build-choice { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin: var(--space-2) 0 0; }
   .inf-build-choice legend { font-size: var(--text-sm); }
   .inf-build-choice label { font-size: var(--text-sm); }
+  .inf-build-always { margin-top: var(--space-2); font-size: var(--text-sm); }
   .inf-asks-buttons { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-1) var(--space-3); margin: 0 0 var(--space-2); font-size: var(--text-sm); }
   .inf-asks-buttons dt { color: var(--fg-1); font-weight: 500; }
   .inf-asks-buttons dd { margin: 0; color: var(--fg-2); }

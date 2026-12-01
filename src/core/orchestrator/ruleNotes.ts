@@ -1,13 +1,21 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { RULE_NOTES_MAX_CHARS } from "@shared/automation";
+import {
+  type AutomationStandingStarts,
+  RULE_NOTES_MAX_CHARS,
+  type StandingStartAnswer,
+} from "@shared/automation";
+import type { FmEvent } from "@shared/events";
 import { servedNumber } from "@shared/i18n/format";
+import * as m from "@shared/i18n/messages.generated";
 import { fencedAnswer } from "@shared/outsideData";
 import type { HandoverFile } from "@shared/work";
+import type { BuildRowStart } from "@shared/writeAsk";
 import type { RuleNotesVersion, ScheduleRecord } from "../storage/scheduleStore";
 import type { TaskService } from "../tasks/taskService";
+import { label, type SaysChange } from "./scheduler";
 
 /**
  * A rule's notes as a file (docs/automation.md, "A rule's notes"): a
@@ -48,6 +56,11 @@ export type RuleNotesRules = {
     source: { by: "crewmate"; taskId: string },
     options: { expected?: number },
   ): RuleNotesVersion | undefined;
+  update(
+    id: string,
+    changes: { standingStarts: AutomationStandingStarts },
+    options: SaysChange,
+  ): ScheduleRecord;
 };
 
 /** Delivers one file into a task's hand-over folder where it runs, answering its path there. */
@@ -62,15 +75,29 @@ function sha256Of(text: string): string {
   return createHash("sha256").update(text).digest("hex");
 }
 
+/** The Activity line a From now on tick leaves, naming the rule as its other lines do. */
+function keptWords(rule: ScheduleRecord, kind: BuildRowStart, answer: StandingStartAnswer): string {
+  const words =
+    kind === "reproduce"
+      ? answer === "start"
+        ? m.automationKeptReproduceStart
+        : m.automationKeptReproduceLater
+      : answer === "start"
+        ? m.automationKeptPlanStart
+        : m.automationKeptPlanLater;
+  return words({ rule: label(rule) });
+}
+
 function ruleName(rule: ScheduleRecord): string {
   return rule.name?.trim() || rule.prompt.trim().slice(0, 60);
 }
 
 export class RuleNotes {
   constructor(
-    private readonly tasks: Pick<TaskService, "capture" | "get" | "note">,
+    private readonly tasks: Pick<TaskService, "capture" | "get" | "list" | "note">,
     private readonly rules: RuleNotesRules,
     private readonly deliver: DeliverHandover,
+    private readonly broadcast: (event: FmEvent) => void,
   ) {}
 
   /**
@@ -83,6 +110,84 @@ export class RuleNotes {
   ruleOf(taskId: string): ScheduleRecord | undefined {
     const served = this.servedRule(taskId);
     return served === "gone" ? undefined : served;
+  }
+
+  /**
+   * The captain's standing answer to an offer of this kind from a task the
+   * rule's run started (docs/automation.md, "Standing answers to offers to
+   * start work"): only while the rule is turned on, so pausing a rule puts
+   * its offers back on the card.
+   */
+  standingStart(taskId: string, kind: BuildRowStart): StandingStartAnswer | undefined {
+    const rule = this.ruleOf(taskId);
+    return rule?.state === "enabled" ? rule.standingStarts?.[kind] : undefined;
+  }
+
+  /** The name of the turned-on rule whose run started this task, which its Build rows can answer for. */
+  standingRule(taskId: string): string | undefined {
+    const rule = this.ruleOf(taskId);
+    return rule?.state === "enabled" ? ruleName(rule) : undefined;
+  }
+
+  /**
+   * Keep the captain's pick on a Build row's ticked From now on as the
+   * standing answer of the turned-on rule whose run started the reader, for
+   * the row's kind; the rule's other answers stay. Answers the rule's name,
+   * or nothing when no turned-on rule started it or the rule refused the save.
+   */
+  keepStandingStart(
+    taskId: string,
+    kind: BuildRowStart,
+    answer: StandingStartAnswer,
+  ): string | undefined {
+    const rule = this.ruleOf(taskId);
+    if (rule?.state !== "enabled") return undefined;
+    if (rule.standingStarts?.[kind] === answer) return ruleName(rule);
+    // The captain's tick leaves the trail a Settings save does (docs/automation.md,
+    // "Who changed it"): an operation and an Activity line naming the captain,
+    // never the Scheduler's own unnamed line.
+    let said: string | undefined;
+    try {
+      this.rules.update(
+        rule.id,
+        { standingStarts: { ...rule.standingStarts, [kind]: answer } },
+        { say: () => (said = keptWords(rule, kind, answer)) },
+      );
+    } catch {
+      return undefined;
+    }
+    if (said) {
+      this.tasks.capture.fileOperation({
+        id: randomUUID().slice(0, 8),
+        title: said,
+        outcome: said,
+        tool: "card",
+        actor: "captain",
+      });
+      this.broadcast({ type: "personalized", text: said, actor: "captain" });
+    }
+    return ruleName(rule);
+  }
+
+  /**
+   * The tasks of the run that started this one, itself among them: every
+   * task the turn answering that run's wake filed or started, by the run its
+   * origin saved, so a delivery handled after a newer run still counts as
+   * its own round, and trimming the rule's run history never starts a new
+   * one. A task whose origin names no run is a round of its own.
+   */
+  roundOf(taskId: string): string[] {
+    const started = this.tasks.capture.automationStart(taskId);
+    if (started?.run === undefined) return [taskId];
+    const sameRun = this.tasks
+      .list()
+      .filter((task) => task.id !== taskId)
+      .filter((task) => {
+        const by = this.tasks.capture.automationStart(task.id);
+        return by?.ruleId === started.ruleId && by.run === started.run;
+      })
+      .map((task) => task.id);
+    return [taskId, ...sameRun];
   }
 
   /** As `ruleOf`, with `gone` for a task an automation started whose rule was deleted since. */

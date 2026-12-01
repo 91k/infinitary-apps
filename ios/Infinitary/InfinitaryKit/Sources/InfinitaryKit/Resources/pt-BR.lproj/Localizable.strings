@@ -273,6 +273,10 @@
 "activityPanelLinesLabel" = "Linhas de atividade";
 "attachCancelled" = "%1$@ cancelado";
 "automationEventsSkipped" = "Eventos ignorados";
+"automationKeptPlanLater" = "A automação agora registra para depois a etapa de planejar cada ideia, sem cartão - %1$@";
+"automationKeptPlanStart" = "A automação agora começa a etapa de planejar cada ideia, sem cartão - %1$@";
+"automationKeptReproduceLater" = "A automação agora registra para depois a etapa de reproduzir cada bug, sem cartão - %1$@";
+"automationKeptReproduceStart" = "A automação agora começa a etapa de reproduzir cada bug, sem cartão - %1$@";
 "automationLooksFailing" = "Toda verificação de novos eventos falha desde %1$@, então nada novo chega ao seu imediato. Ela volta a funcionar sozinha assim que uma verificação der certo.";
 "automationLooksFailingAnswer" = "A resposta mais recente: %1$@";
 "automationPanelEmpty" = "Nenhuma automação ainda";
@@ -454,6 +458,8 @@
 "cardBrowserUnansweredStarting" = "Nada responde em %1$@, então o Infinitary está iniciando-o de novo. A página aparece aqui assim que responder.";
 "cardBrowserUnansweredWorking" = "Nada responde em %1$@, e o tripulante está trabalhando agora. A página aparece aqui assim que responder.";
 "cardBrowserWord" = "Navegador";
+"cardBuildRowAlwaysPlan" = "De agora em diante, registrar assim cada ideia que “%1$@” pedir para planejar, sem cartão";
+"cardBuildRowAlwaysReproduce" = "De agora em diante, registrar assim cada bug que “%1$@” pedir para reproduzir, sem cartão";
 "cardBuildRowChoice" = "Quando começar";
 "cardBuildRowGoal" = "Objetivo";
 "cardBuildRowHoldsLater" = "Não registrar ou Agora não também segura as escritas para esta issue que esperam em outros cartões.";
@@ -464,8 +470,9 @@
 "cardBuildRowSkip" = "Não registrar";
 "cardBuildRowStart" = "Começar agora";
 "cardBuildRowWhy" = "Por quê";
+"cardBuildRowsFile" = "Registrar como escolhido";
 "cardBuildRowsHow" = "Uma linha de Build só registra a tarefa quando você aprova este cartão. Começar agora registra e começa, Guardar para depois registra no backlog sem começar e Não registrar descarta.";
-"cardBuildRowsLead" = "O tripulante de “%1$@” lê textos que qualquer pessoa pode escrever, então cada tarefa que ele propõe espera a sua decisão. Cada linha de Build mostra as instruções que o tripulante receberia.";
+"cardBuildRowsLead" = "O tripulante de “%1$@” lê textos que qualquer pessoa pode escrever, então cada tarefa que ele propõe espera a sua decisão, a menos que a automação dele já responda a esse tipo de oferta. Cada linha de Build mostra as instruções que o tripulante receberia.";
 "cardBuildRowsTitle" = "Registrar no backlog tarefas a partir de issues do %1$@?";
 "cardCaptainStepsLead" = "Etapas que só você pode fazer";
 "cardConsentChanges" = "Altera";
@@ -661,6 +668,9 @@
 "cardSoundUnplayable" = "Não foi possível tocar este som.";
 "cardSoundWord" = "Som";
 "cardSpentTryOnce" = "Se o seu imediato chega ao %1$@ por outro login, como um token que a sua própria configuração passa, tentar de novo envia suas mensagens uma vez; se a franquia continuar esgotada, ele pausa de novo.";
+"cardStandingStripLead" = "%1$@ também pede ao seu imediato que guarde isto como uma diretriz permanente para este projeto";
+"cardStandingStripNote" = "Escritas futuras que ela cobre seguem sem perguntar a você. Peça ao seu imediato para desfazer.";
+"cardStandingYes" = "Sim, e tornar permanente";
 "cardTabStripLabel" = "Cartão da tarefa";
 "cardThreadAddFiles" = "Adicionar arquivos a esta resposta";
 "cardThreadCard" = "cartão";

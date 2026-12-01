@@ -217,6 +217,8 @@ describe("a kept write passed by a yes that still stands", () => {
     expect(asks("task-side-effect")).toEqual([
       expect.not.objectContaining({ yes: expect.anything() }),
     ]);
+    // A standing yes rides only a write on the task's own repository (INF-7733).
+    expect(asks("task-side-effect")[0]?.own).toBe(true);
     expect(sent()).toEqual([]);
   });
 
@@ -250,6 +252,7 @@ describe("a kept write passed by a yes that still stands", () => {
       expect(answer).toContain("Not sent:");
       expect(answer).toContain(passedNothing);
       expect(asks(taskId)).toHaveLength(1);
+      expect(asks(taskId)[0]?.own).toBeUndefined();
     }
     expect(sent()).toEqual([]);
   });

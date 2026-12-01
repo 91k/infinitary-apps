@@ -6382,6 +6382,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     by: _enum(["crewmate", "captain"]),
     task: strictObject({ id: string(), key: string(), title: string() }).optional()
   });
+  const STANDING_START_ANSWERS = ["start", "later"];
+  const automationStandingStartsSchema = strictObject({
+    reproduce: _enum(STANDING_START_ANSWERS).optional(),
+    plan: _enum(STANDING_START_ANSWERS).optional()
+  });
   const automationRuleSchema = strictObject({
     id: string(),
     /** Absent when nobody named it. */
@@ -6391,6 +6396,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     prompt: string(),
     /** The project its prompt is about, when it has one. */
     projectId: string().optional(),
+    /** Its standing answers to offers to start work; absent when it has none. */
+    standingStarts: automationStandingStartsSchema.optional(),
     revision: number().int(),
     /** The next run; null unless the rule is enabled. */
     nextFire: number().nullable(),
@@ -6482,6 +6489,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     prompt: string().min(1),
     /** The project its prompt is about; absent for none. */
     projectId: string().min(1).optional(),
+    /**
+     * Its standing answers to offers to start work, replacing the ones it had;
+     * absent keeps them, so a view that never shows them never clears them.
+     */
+    standingStarts: automationStandingStartsSchema.optional(),
     /**
      * The review's Turn on: the rule runs once saved. Without it a new rule
      * is saved as a draft, and an existing one keeps its state.

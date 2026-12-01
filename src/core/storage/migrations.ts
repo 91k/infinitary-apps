@@ -1644,6 +1644,12 @@ export const MIGRATIONS: readonly Migration[] = [
   // a day. `ScheduleStore` is the only writer; no published view reads it.
   // Dropping the column reverses it.
   (db) => addColumn(db, "schedules", "also_at", "TEXT"),
+  // A rule's standing answers to offers to start work (docs/automation.md,
+  // "Standing answers to offers to start work"), as JSON such as
+  // {"reproduce":"start"}: null on every existing rule, which keeps asking
+  // on a Build row as before. `ScheduleStore` is the only writer; no
+  // published view reads it. Dropping the column reverses it.
+  (db) => addColumn(db, "schedules", "standing_starts", "TEXT"),
 ];
 
 /**

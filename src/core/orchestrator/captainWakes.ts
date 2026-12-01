@@ -18,6 +18,7 @@ import { COMPUTER, HERE } from "@shared/deviceNames";
 import type { ProjectSetupOutcome } from "@shared/projectSetup";
 import { SAVED_SIGN_IN_FAILED_WORDS, UNKNOWN_OUTCOME_WORDS } from "@shared/taskBrowser";
 import type { Through } from "@shared/through";
+import type { WriteAskOutcome } from "@shared/writeAsk";
 import { browserCommand } from "../browser/commandWords";
 import { FROM_THE_COMMAND } from "../integrations/commandWords";
 import { appCardThreadPreamble } from "../prompts/appCardThread";
@@ -105,6 +106,17 @@ export type CaptainFacts =
        * that step's task (INF-7234), with the steps still waiting on it.
        */
       declinedStep?: { waiting: { key: string; title: string }[] };
+      /**
+       * The captain's Yes, and make it standing beside a crewmate's kept
+       * write (docs/forge.md, "A yes that still stands"): how the write's send
+       * ended, and these words, shown on the card, are the project direction
+       * to keep, whatever the send's outcome.
+       */
+      standing?: {
+        covers: string;
+        project: { id: string; name: string };
+        sent: WriteAskOutcome;
+      };
     }
   | {
       /**
@@ -468,6 +480,32 @@ function renderDeviceAdd(facts: Extract<WakeFacts, { kind: "device-add" }>): str
   return `[fm-op] the captain chose on your card to add the ${COMPUTER.one} at ${facts.address}, and it was not added. The app said: ${said} Tell the captain in full what happened and what it says to do, and offer the next step on one card: what those words say to try, or another way to add it.`;
 }
 
+/** How the standing yes's own send ended, in the wake's words. */
+function standingSendWords(sent: WriteAskOutcome): string {
+  // i18n-exempt: served to the first mate
+  if (sent.kind === "answered")
+    return `sent the task's write, which where the project lives answered ${sent.status}`;
+  // i18n-exempt: served to the first mate
+  if (sent.kind === "unknown")
+    return `sent the task's write, whose outcome is unknown (${sent.why})`;
+  // i18n-exempt: served to the first mate
+  if (sent.kind === "refused")
+    return `asked to send the task's write, which was not sent (${sent.why})`;
+  // i18n-exempt: served to the first mate
+  return "sent the task's write";
+}
+
+/**
+ * What the first mate does with a standing yes (docs/forge.md, "A yes that
+ * still stands"): keep the card's words as the project's direction, heard
+ * from the card, so a later write they cover names it as its allowance.
+ */
+function standingText(facts: Extract<WakeFacts, { kind: "card-choice" }>): string {
+  if (!facts.standing || !facts.card.id) return "";
+  // i18n-exempt: served to the first mate
+  return ` The captain's click ${standingSendWords(facts.standing.sent)} and asked to make that yes standing for project ${facts.standing.project.name} (${facts.standing.project.id}), in the words the card showed: "${facts.standing.covers}". Keep them now as one of that project's directions: app_change direction, op add, scope ${facts.standing.project.id}, those words as text, from ${facts.card.id}. Revise a direction of that project that already says the same instead of adding a second.`;
+}
+
 function renderBrowserGone(facts: Extract<WakeFacts, { kind: "card-choice" }>): string {
   const ended = facts.browserGone === "quit" ? "stopped when Infinitary quit" : "had stopped";
   return `${BROWSER_GONE_OPENING} "${facts.card.title}", but the browser that card named ${ended}, so the captain got no page and nothing the card asked for was done there. Nothing from that browser was kept, and any browser you have now is a newer one. If you still need the captain on the page, open the site again with ${browserCommand("open <url>")} and ask again on a new card with browser_handoff. If the card was about something whose outcome is unknown, such as a payment the site never confirmed, it still is: never submit, reload or resend it, and check where the site lists it, such as its bookings, before you ask. ${UNKNOWN_OUTCOME_WORDS}${answersText(facts.choice, facts.source)}`;
@@ -681,7 +719,7 @@ export const CAPTAIN_WORDS: KindWords<CaptainFacts> = {
       const about = `card "${facts.card.title}"${facts.card.id ? ` (${facts.card.id})` : ""}${facts.card.taskId ? ` on task ${facts.card.taskId}` : ""}`;
       return facts.source === "frame"
         ? `[fm-op] a script chose "${facts.choice.label}" (${facts.choice.id}) on ${about}.${valueText(facts.choice)}${answersText(facts.choice, facts.source)}`
-        : `[user]\n${facts.choice.label}\nChoice on ${about}${facts.through ? `, ${FROM_THE_COMMAND}` : ""}.${declined}${declinedStepText(facts.declinedStep)}${facts.carriedOut ? ` ${CARRIED_OUT_WORDS}` : ""}${valueText(facts.choice)}${answersText(facts.choice)}${carriedText(facts.choice.carried)}`;
+        : `[user]\n${facts.choice.label}\nChoice on ${about}${facts.through ? `, ${FROM_THE_COMMAND}` : ""}.${declined}${declinedStepText(facts.declinedStep)}${facts.carriedOut ? ` ${CARRIED_OUT_WORDS}` : ""}${standingText(facts)}${valueText(facts.choice)}${answersText(facts.choice)}${carriedText(facts.choice.carried)}`;
     }
     if (facts.browserGone) return renderBrowserGone(facts);
     return `Card "${facts.card.title}": ${facts.source === "frame" ? "a script" : "the user"} chose "${facts.choice.label}" (${facts.choice.id}).${fromText(facts.from, "chose it")}${declined}${facts.carriedOut ? ` ${CARRIED_OUT_ASKER_WORDS}` : ""}${valueText(facts.choice)}${answersText(facts.choice, facts.source)}${carriedText(facts.choice.carried)}`;

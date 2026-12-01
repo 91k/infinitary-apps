@@ -375,6 +375,7 @@ export const FRAME_BASE_STYLE = `
   .inf-build-choice { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin: var(--space-2) 0 0; }
   .inf-build-choice legend { font-size: var(--text-sm); }
   .inf-build-choice label { font-size: var(--text-sm); }
+  .inf-build-always { margin-top: var(--space-2); font-size: var(--text-sm); }
   .inf-asks-buttons { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-1) var(--space-3); margin: 0 0 var(--space-2); font-size: var(--text-sm); }
   .inf-asks-buttons dt { color: var(--fg-1); font-weight: 500; }
   .inf-asks-buttons dd { margin: 0; color: var(--fg-2); }

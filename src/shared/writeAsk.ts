@@ -24,6 +24,12 @@ export type ForgeWriteAsk = {
   place: string;
   /** Whose sign-in sends it: the project's own host, or the github.com sign-in. */
   via: "project" | "account";
+  /**
+   * It addresses the task's own repository where the project lives, as the
+   * host's route reads its path, not merely through its sign-in: only such a
+   * write may offer a standing yes (docs/forge.md, "A yes that still stands").
+   */
+  own?: true;
   method: "POST" | "PATCH" | "PUT" | "DELETE";
   /** The relative path as the host's policy spelled it, with its query. */
   path: string;
@@ -95,9 +101,11 @@ export type BuildRowStart = "reproduce" | "plan";
 /**
  * An unsafe data reader's `file_followup` naming the open issue it answers
  * (docs/agents-reach.md, "A reader's Build rows"): kept on its task's
- * approval card as a Build row, never filed at once. The captain's click
- * files the brief exactly as the row showed it, starts it on Start now,
- * or files nothing.
+ * approval card as a Build row, unless the standing answer of the rule
+ * whose run started the reader files it at once (docs/automation.md,
+ * "Standing answers to offers to start work"). The captain's click files
+ * the brief exactly as the row showed it, starts it on Start now, or files
+ * nothing.
  */
 export type BuildRowAsk = {
   id: string;
@@ -139,6 +147,25 @@ export function buildRowChoiceOf(
   return (BUILD_ROW_CHOICES as readonly string[]).includes(value ?? "")
     ? (value as BuildRowChoice)
     : "start";
+}
+
+/**
+ * A Build row's From now on tick, on a reader an enabled automation's run
+ * started: ticked with Start now or Keep for later, the click also keeps
+ * that pick as the rule's standing answer for the row's kind
+ * (docs/automation.md, "Standing answers to offers to start work").
+ */
+export const BUILD_ROW_ALWAYS_FIELD = "inf-build-always-";
+export function buildRowAlwaysFieldOf(askId: string): string {
+  return `${BUILD_ROW_ALWAYS_FIELD}${askId}`;
+}
+export function buildRowAlwaysOf(
+  answers: readonly { name: string; values: readonly string[] }[] | undefined,
+  askId: string,
+): boolean {
+  return (
+    answers?.find((answer) => answer.name === buildRowAlwaysFieldOf(askId))?.values[0] === "always"
+  );
 }
 
 /** What a feedback write is, beside its exact call: its kind, title, the issue it comments on and whose account sends it. */

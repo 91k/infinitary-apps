@@ -1,5 +1,5 @@
 ---
-source: f2e3bc29a54d982b
+source: 74c66c62beef5b3a
 title: Une tournée de réception
 description: Faites lire par votre équipage les nouveaux tickets et demandes de tirage d’un projet selon un horaire, rédiger les réponses et publier les plus simples sous une consigne dans vos propres mots.
 ---
@@ -38,7 +38,17 @@ Une réponse peut partir sans carte quand vous avez dit, dans vos propres mots, 
 Infinitary vérifie seulement que votre consigne tient toujours : sa formulation actuelle a été entendue de vous, et elle n’est pas retirée.
 C’est votre équipier qui juge si une réponse est de celles que vos mots autorisent.
 Un oui que vous avez déjà donné sur une carte pour le même travail laisse partir une réponse de la même façon.
+Si vous avez déjà approuvé le même type de réponse, sa carte peut aussi proposer **Oui, et de façon permanente**.
+Ce bouton envoie la réponse et demande à votre second de garder les mots en dessous comme consigne pour le projet, pour que les réponses suivantes qu’ils couvrent partent sans carte.
 Voir [Qui suit une consigne](/fr/knowledge/#who-follows-a-direction).
+
+## Répondre une fois aux propositions de lancer du travail {#answer-offers-to-start-work-once}
+
+Quand l’équipier qui lit propose du travail sur un ticket, comme reproduire un bug ou planifier une idée, sa carte vous demande s’il faut le lancer.
+Pour répondre une fois pour toutes les tournées, choisissez **Démarrer maintenant** ou **Garder pour plus tard** sur cette ligne et cochez **Désormais**, qui nomme l’automatisation.
+Quand la ligne du lecteur sur la carte de l’automatisation ne contient que des propositions de lancer du travail, laisse sa réponse sur **Classer comme choisi** et choisis **Envoyer mes choix**.
+Tant que l’automatisation est activée, Infinitary enregistre alors ce travail sans carte, jusqu’à 8 par tournée.
+Pour changer ou effacer cette réponse, demandez-le à votre second.
 
 ## Ce qui vous attend toujours {#what-still-waits-for-you}
 

@@ -43,6 +43,7 @@ import { RemoteLoginRefusedError } from "./devices/remoteLogin";
 import { accountHandlers } from "./dispatcher/accountHandlers";
 import { createActionTrail } from "./dispatcher/actionTrail";
 import { appearanceHandlers } from "./dispatcher/appearanceHandlers";
+import { automationHistoryOf } from "./dispatcher/automationHistory";
 import { cardMediaHandlers } from "./dispatcher/cardMedia";
 import { type CoreHandlers, createCatalogDispatch } from "./dispatcher/catalogDispatch";
 import { crewGroupingHandlers } from "./dispatcher/crewGroupingHandlers";
@@ -75,7 +76,6 @@ import { plainSettingsChannels } from "./settingsChannels";
 import { SIGN_IN_RETURN_WORDS, type SignInReturns } from "./signInReturns";
 import { standbyHandlers } from "./standby/handlers";
 import type { Standbys } from "./standby/wiring";
-import { eventCounts } from "./storage/scheduleStore";
 import { readStartAtLogin, recordStartAtLogin } from "./storage/startAtLoginRecord";
 import { ProjectKeyRefusal } from "./tasks/projectKey";
 import { recentFeed } from "./tasks/taskFeed";
@@ -1445,36 +1445,7 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
         return { state: "unavailable" as const, reason: AUTOMATION_UNREADABLE, rules: lastRules };
       }
     },
-    "inf:automation:history": (id) => {
-      // What a delivery led to, as it is now: a task by its key, a card by
-      // its title, and whether that card is still up.
-      const shown = new Map(services.supervisor.cards.snapshot().map((card) => [card.id, card]));
-      return services.scheduler.history(id).map((run) => ({
-        id: run.id,
-        revision: run.revision,
-        plannedAt: run.plannedAt,
-        firedAt: run.firedAt,
-        catchUp: run.catchUp,
-        missed: run.missed,
-        ...eventCounts(run.events),
-        prompt: run.prompt,
-        // A screened run reads as never sent, with no reason; `screened` says why.
-        delivery: run.state === "screened" ? "cancelled" : run.state,
-        settledAt: run.settledAt,
-        ...(run.cancelReason ? { cancelReason: run.cancelReason } : {}),
-        tasks: run.tasks.flatMap((taskId) => {
-          const task = services.tasks.get(taskId);
-          return task ? [{ id: task.id, key: task.key, title: task.title }] : [];
-        }),
-        cards: run.cards.flatMap((cardId): { id: string; title: string; open: boolean }[] => {
-          const open = shown.get(cardId);
-          if (open) return [{ id: cardId, title: open.title, open: true }];
-          const past = services.supervisor.cards.past(cardId);
-          return past ? [{ id: cardId, title: past.title, open: false }] : [];
-        }),
-        ...(run.found ? { found: run.found } : {}),
-      }));
-    },
+    "inf:automation:history": (id) => automationHistoryOf(services, id),
     "inf:automation:preview": (spec) => ({ dates: services.scheduler.preview(spec) }),
     // A new rule is a draft until the review's Turn on (`enable`).
     // A linked rule taking its place in an event again answers once its
@@ -1490,11 +1461,13 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
               prompt: rule.prompt,
               projectId: rule.projectId ?? null,
               ...(rule.reconnect === true ? { reconnect: true } : {}),
+              ...(rule.standingStarts ? { standingStarts: rule.standingStarts } : {}),
             },
             { enable: rule.enable === true, say },
           )
         : services.scheduler.create(rule.spec, rule.prompt, true, rule.name, rule.projectId, {
             draft: rule.enable !== true,
+            ...(rule.standingStarts ? { standingStarts: rule.standingStarts } : {}),
             say,
           });
       return automationRuleOf(services, await services.scheduler.armed(record));

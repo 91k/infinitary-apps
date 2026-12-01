@@ -59,6 +59,7 @@ import {
 import { CardWriteAsks, type TakenCard } from "./cardWriteAsks";
 import type { CrewCore } from "./crewCore";
 import { SUPERVISOR_STEER } from "./crewRuntime";
+import type { WriteAskSent } from "./githubGateway";
 import { standingAuthorization } from "./mergeAuthorization";
 import { MergeCardActions } from "./mergeCardActions";
 import type { ProjectFilter } from "./projectFilter";
@@ -1013,7 +1014,15 @@ export class CardActions {
             );
           return {};
         }
-        this.writeAsks.answerWriteAsk(card.id, taskId, askId);
+        // The standing choice is its own yes, told to the first mate once the
+        // send has an outcome, so the wake says how the write ended.
+        const covers = card.author === "crewmate" ? effect.standing : undefined;
+        this.writeAsks.answerWriteAsk(
+          card.id,
+          taskId,
+          askId,
+          covers ? (sent) => this.standingYes(card, choice, taskId, covers, sent) : undefined,
+        );
         return {};
       }
       case "open":
@@ -1134,6 +1143,41 @@ export class CardActions {
         card: { id: card.id, title: card.title, ...(taskId ? { taskId } : {}) },
         choice,
         carriedOut: true,
+        ...(throughNow() ? { through: THROUGH_THE_COMMAND } : {}),
+      },
+    };
+    const hooks = this.core.hooks();
+    if (hooks.notifyCaptainChoice) hooks.notifyCaptainChoice(wake, taskId);
+    else hooks.notifyOp(wake, "agent", taskId);
+  }
+
+  /**
+   * Yes, and make it standing beside a crewmate's kept write (docs/forge.md,
+   * "A yes that still stands"): the click sent the write, and the first mate
+   * hears on a turn of the captain's choice the words to keep as the
+   * project's direction, heard from this card. The host keeps nothing of its
+   * own: the direction is the first mate's to save, and the captain's to
+   * retire where directions are kept.
+   */
+  private standingYes(
+    card: Card,
+    choice: WakeChoice,
+    taskId: string,
+    covers: string,
+    sent: WriteAskSent,
+  ): void {
+    const repoId = this.core.options.tasks.get(taskId)?.repoId;
+    if (!repoId) return;
+    const name = this.core.options.repos.get(repoId)?.name ?? repoId;
+    const wake: TypedWake = {
+      facts: {
+        kind: "card-choice",
+        to: "firstmate",
+        source: "chrome",
+        card: { id: card.id, title: card.title, taskId },
+        choice,
+        carriedOut: true,
+        standing: { covers, project: { id: repoId, name }, sent: sent.outcome },
         ...(throughNow() ? { through: THROUGH_THE_COMMAND } : {}),
       },
     };

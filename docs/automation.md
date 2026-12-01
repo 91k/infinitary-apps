@@ -16,6 +16,7 @@ The window reads it every 30 seconds while it is connected, since the Automation
 Each tick, and each round of looks an arrival starts at once (`Scheduler.lookNow`), reads what is connected once for all the event rules it walks, both to find each rule's event and for each rule's look (`IntegrationsService.reading`).
 
 Settings and the first mate change a rule through one path: each change channel is a line of the app action catalog (`src/shared/actions.ts`, `docs/orchestrator-contract.md` "App action catalog"), run by the dispatcher.
+The one other path is a ticked From now on on a reader's Build row, which sets only the rule's standing answer for that row's kind (`RuleNotes.keepStandingStart`, "Standing answers to offers to start work" below).
 `automation-edit` is Save in Setup and its Turn on, `automation-state` is Pause and Resume, `automation-pause-all` is Pause all and `automation-delete` is Delete.
 The first mate runs them with `app_change`, and its `cancel_schedule` is `automation-delete`.
 What it reads of each rule in `app_state` is `automation.list`'s record, as Settings shows it: its last run (`lastFired`) and an event rule's failing mark (`failing`) among the rest, and `automation-edit`'s line names the `automation.history` read for a rule's runs.
@@ -26,6 +27,7 @@ Pausing, resuming, pausing all and deleting are its own judgment at any turn, as
 A change the dispatcher runs, the captain's in Settings or the first mate's, leaves the catalog's trail: an operation on the task record and one Activity line that names who made it, such as "Captain · Automation paused - Weekly dependency audit".
 Its words are the Scheduler's (`automationWords`), handed to the dispatcher in place of a line of the Scheduler's own (`SaysChange`).
 A change that changes nothing leaves no line.
+The captain's ticked From now on leaves the same trail from the card, naming the captain and the answer kept, such as "Captain · Automation now files every idea's plan step for later, with no card - Outside intake" (`RuleNotes.keepStandingStart`); a tick that keeps the answer the rule already has leaves none.
 A rule `schedule_prompt` makes, and a one-time rule leaving once it ran, say their own line with no name before it (`firstmate_note`).
 `automation.list` and `automation.history` read again on either line.
 
@@ -342,6 +344,20 @@ Settings → Automation shows a saved rule's notes in its Notes tab, where the c
 The tab reads only the newest version, and Earlier versions reads every version only while it is open, since versions are never pruned.
 A captain's save leaves an operation and an Activity line, as every catalog change does; a rule itself carries no notes, so a view on an older build reads rules unchanged.
 The notes are the rule's own page, not knowledge: they reach only the rule's own crewmates, never the knowledge graph, the first mate or standing directions.
+
+## Standing answers to offers to start work
+
+A rule keeps the captain's standing answer to offers to start work that readers of its runs propose, one per kind: reproducing a bug (`reproduce`) and planning an idea (`plan`), each `start` (file and start it) or `later` (file it to wait on request), or absent, which asks on the reader's card as before (`AutomationStandingStarts`, `src/shared/automation.ts`).
+They are the rule's one typed setting beside its schedule, kept in the `standing_starts` column of its row; a save without them keeps them, `{}` clears them, and changing them makes no new revision and changes nothing about when it runs (`Scheduler.update`).
+The captain sets one where the offer is: a Build row of a reader a turned-on rule's run started carries an unticked From now on, and ticked beside Start now or Keep for later, once the row is filed its pick becomes the rule's answer for the row's kind, the rule's others kept (`BuildRows.answer`, `RuleNotes.keepStandingStart`); the first mate hears it on that row's `build-row-filed`, and Activity names the captain ("Who changed it").
+A card holding only Build rows names its yes File as picked, never Only this time, so the click that keeps a lasting answer does not read as a one-time yes; a card that also holds a write keeps Only this time (`readerApprovalCard`).
+A reader no turned-on rule started shows no tick, and Don't file or Not now keeps nothing.
+The Setup shows no answers and a save there keeps them; the first mate changes or clears them on the captain's word through `automation-edit`'s `standingStarts`.
+While the rule is turned on, a Build row a reader its run started proposes is filed on its kind's answer with no row on the card, through the same filing a click makes (`RuleNotes.standingStart`, `BuildRows.keep`; `docs/agents-reach.md`, "A reader's Build rows").
+Only the rule's state gates them: a paused, completed or draft rule's answers wait, and its runs' offers ask again, while a turned-on rule whose runs fail keeps them.
+A round files at most 8 rows this way (`WRITE_ASK_CAP`), a full card's worth, counted across the readers of the run that started them, never the rows the captain's clicks filed, by the filed task's typed mark (`BUILD_ROW_SOURCE.standing`; `RuleNotes.roundOf`, `BuildRows.standingFiled`); later ones ask on the card.
+A run's readers are the tasks the turn answering its wake filed or started, by the run their saved origin names (`SavedOrigin.run`), so a delivery handled after a newer run still counts as its own round, and trimming the rule's history never starts a new one.
+Only offers to start work have standing answers: the reader's writes and integration calls still wait for the captain's tick on its card.
 
 ## History and retention
 

@@ -592,6 +592,31 @@ describe("Scheduler (R3)", () => {
     expect(events).toEqual([]);
   });
 
+  // INF-7712's approved plan, part 3: a typed standing answer per rule and
+  // kind, the one new saved setting; leaving it out of a save keeps it.
+  it("keeps a rule's standing answers to offers to start work across a restart and an edit that leaves them out, and clears them on {}", () => {
+    const store = new ScheduleStore(openInMemoryDatabase());
+    const scheduler = new Scheduler({ store, notify: () => {}, broadcastEvent: () => {} });
+    const rule = scheduler.create(
+      { kind: "daily", hour: 9, minute: 0, timeZone: "America/Los_Angeles" },
+      "Run a round of outside intake for meter.",
+      true,
+      "Outside intake",
+      undefined,
+      { standingStarts: { reproduce: "start" } },
+    );
+    expect(rule.standingStarts).toEqual({ reproduce: "start" });
+    const edited = scheduler.update(rule.id, {
+      standingStarts: { reproduce: "start", plan: "later" },
+    });
+    expect(edited.revision).toBe(rule.revision);
+    const restarted = new Scheduler({ store, notify: () => {}, broadcastEvent: () => {} });
+    restarted.update(rule.id, { prompt: "Run a round of outside intake for meter and its docs." });
+    expect(store.get(rule.id)?.standingStarts).toEqual({ reproduce: "start", plan: "later" });
+    restarted.update(rule.id, { standingStarts: {} });
+    expect(store.get(rule.id)?.standingStarts).toBeUndefined();
+  });
+
   it("runs on the host's ticker and clock: one catch-up at start, then each tick, until stopped", () => {
     const { store } = setup();
     let clock = Date.UTC(2026, 8, 26, 12);

@@ -1028,6 +1028,7 @@ export class GithubGatewayService {
       host: target.forge.host ?? GITHUB_HOST,
       place: target.api.place,
       via: target.via,
+      ...(route.own && target.via === "project" ? { own: true as const } : {}),
       method: route.method as ForgeWriteAsk["method"],
       path: route.path,
       ...(call.body !== undefined ? { body: call.body } : {}),

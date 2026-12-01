@@ -1,11 +1,13 @@
 import { randomUUID } from "node:crypto";
 import {
   type AutomationEventItem,
+  type AutomationStandingStarts,
   automationTimes,
   eventsWords,
   fillScheduleDetails,
   RULE_NOTES_MAX_CHARS,
   ruleNotesTooLong,
+  standingStartsKept,
 } from "@shared/automation";
 import type { FmEvent } from "@shared/events";
 import { HEARTBEAT_RULE_ID } from "@shared/heartbeat";
@@ -246,6 +248,11 @@ export type RuleChanges = {
   spec?: ScheduleSpec;
   prompt?: string;
   projectId?: string | null;
+  /**
+   * Its standing answers to offers to start work, replacing the ones it had;
+   * undefined keeps them. They change no revision: a run waiting keeps going.
+   */
+  standingStarts?: AutomationStandingStarts;
 };
 
 const WEEKDAY_NAMES = [
@@ -274,7 +281,7 @@ function listenerKey(spec: { integration: string; event: string }): string {
   return `${spec.integration}\u0000${spec.event}`;
 }
 
-function label(record: Pick<ScheduleRecord, "name" | "prompt">): string {
+export function label(record: Pick<ScheduleRecord, "name" | "prompt">): string {
   return record.name ?? cutText(record.prompt, PROMPT_EXCERPT);
 }
 
@@ -1278,7 +1285,12 @@ export class Scheduler {
     captainRequested = false,
     name?: string,
     projectId?: string,
-    options: { draft?: boolean; card?: string; task?: string } & SaysChange = {},
+    options: {
+      draft?: boolean;
+      card?: string;
+      task?: string;
+      standingStarts?: AutomationStandingStarts;
+    } & SaysChange = {},
   ): ScheduleRecord {
     const { spec, connection } = this.checkEvent(normalized(given));
     const trimmed = prompt.trim();
@@ -1300,6 +1312,7 @@ export class Scheduler {
       captainRequested,
       ...(name?.trim() ? { name: name.trim() } : {}),
       ...(projectId ? { projectId } : {}),
+      ...standingStartsKept(options.standingStarts),
       state: draft ? "draft" : "enabled",
       revision: 1,
       ...(connection ? { connection } : {}),
@@ -1380,6 +1393,7 @@ export class Scheduler {
       captainRequested: true,
       ...(name ? { name } : {}),
       ...(projectId ? { projectId } : {}),
+      ...standingStartsKept(changes.standingStarts ?? record.standingStarts),
       state,
       revision: edited ? record.revision + 1 : record.revision,
       // An event rule keeps its place while it runs on as it was; turned

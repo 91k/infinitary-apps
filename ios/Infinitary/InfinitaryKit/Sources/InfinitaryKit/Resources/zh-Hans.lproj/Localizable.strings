@@ -273,6 +273,10 @@
 "activityPanelLinesLabel" = "动态条目";
 "attachCancelled" = "已取消 %1$@";
 "automationEventsSkipped" = "已跳过的事件";
+"automationKeptPlanLater" = "自动化现在会把每个想法的规划步骤留待以后，不出卡片 - %1$@";
+"automationKeptPlanStart" = "自动化现在会直接开始每个想法的规划步骤，不出卡片 - %1$@";
+"automationKeptReproduceLater" = "自动化现在会把每个错误的复现步骤留待以后，不出卡片 - %1$@";
+"automationKeptReproduceStart" = "自动化现在会直接开始每个错误的复现步骤，不出卡片 - %1$@";
 "automationLooksFailing" = "自 %1$@ 起，每次查看新事件都失败了，因此大副收不到任何新内容。一旦查看成功，它会自动恢复运行。";
 "automationLooksFailingAnswer" = "最新的回答：%1$@";
 "automationPanelEmpty" = "还没有自动化";
@@ -454,6 +458,8 @@
 "cardBrowserUnansweredStarting" = "%1$@ 没有响应，Infinitary 正在重新启动它。它一响应，页面就会显示在这里。";
 "cardBrowserUnansweredWorking" = "%1$@ 没有响应，船员正在工作。它一响应，页面就会显示在这里。";
 "cardBrowserWord" = "浏览器";
+"cardBuildRowAlwaysPlan" = "今后，“%1$@”要求规划的每个想法都这样登记，无需卡片";
+"cardBuildRowAlwaysReproduce" = "今后，“%1$@”要求复现的每个缺陷都这样登记，无需卡片";
 "cardBuildRowChoice" = "何时开始";
 "cardBuildRowGoal" = "目标";
 "cardBuildRowHoldsLater" = "不放入或暂不也会扣下这个议题在其他卡片上等待的写入。";
@@ -464,8 +470,9 @@
 "cardBuildRowSkip" = "不放入";
 "cardBuildRowStart" = "立即开始";
 "cardBuildRowWhy" = "原因";
+"cardBuildRowsFile" = "按所选放入";
 "cardBuildRowsHow" = "只有在你批准这张卡片时，Build 行才会创建任务。立即开始会创建并开始它，留待以后会把它放入待办，不放入会放弃它。";
-"cardBuildRowsLead" = "“%1$@”上的船员会读取任何人都能写的内容，所以它提议的每个任务都要等你决定。每个 Build 行显示其船员将收到的说明。";
+"cardBuildRowsLead" = "“%1$@”上的船员会读取任何人都能写的内容，所以它提议的每个任务都要等你决定，除非它的自动化已经答复了这类提议。每个 Build 行显示其船员将收到的说明。";
 "cardBuildRowsTitle" = "根据 %1$@ 上的议题创建任务吗？";
 "cardCaptainStepsLead" = "只有你能完成的步骤";
 "cardConsentChanges" = "更改";
@@ -661,6 +668,9 @@
 "cardSoundUnplayable" = "无法播放这段声音。";
 "cardSoundWord" = "声音";
 "cardSpentTryOnce" = "如果你的大副通过另一个登录（例如你自己的设置传入的令牌）连接 %1$@，再试一次会把你的消息发送一次；如果额度仍已用完，它会再次暂停。";
+"cardStandingStripLead" = "%1$@还会请你的大副把这句话保存为此项目的长期指引";
+"cardStandingStripNote" = "之后它涵盖的写入会直接发送，不再问你。要收回，请告诉你的大副。";
+"cardStandingYes" = "同意，并长期有效";
 "cardTabStripLabel" = "任务卡片";
 "cardThreadAddFiles" = "向这条回复添加文件";
 "cardThreadCard" = "卡片";

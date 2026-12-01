@@ -72,9 +72,9 @@ The maintainer has given three standing answers for intake, so these no longer w
 - **A bug that does not reproduce asks its reporter.**
   A second direction, heard from the maintainer, tells a reproduce step on an outside issue to report `next` `ask` with its question when it does not reproduce, and to show no card; the next round drafts the `needs-info` reply with that question, which goes to the send task like any plain reply ("After the reproduce step").
 - **Every bug report gets its reproduce step, up to 8 a round.**
-  The app offers no standing answer for a Build row, so each still waits on the round's card with Start now picked, and one click on the card files them all ("Reproduce first").
+  The intake rule's standing answer for reproduce steps is Start now (`standingStarts`, `docs/automation.md`, "Standing answers to offers to start work"), so the round files and starts each reproduce step with no row on its card, up to 8 a round across its readers; past that, or while the rule is paused, they wait on the round's card with Start now picked ("Reproduce first").
 
-Plan steps for ideas have no standing answer: each Build row of the kind plan first waits for the maintainer's pick.
+Plan steps for ideas have no standing answer: each Build row of the kind plan first waits for the maintainer's pick, and its From now on keeps that pick for later plans of the rule's runs.
 
 ## What a round lists
 
@@ -187,6 +187,7 @@ A report the round cannot turn into steps, because it says neither what the repo
 For every other bug, the round drafts a first reply with no mark, for the send task's follow-up, saying only that the maintainer's crew read it and will reply when it knows more; the issue keeps `needs triage`.
 Beside that reply it drafts one Build row by calling `file_followup` with the issue's number and the kind reproduce first.
 The app keeps the call as a row on the round's approval card instead of filing it (`docs/forge.md`, "A reader's writes"); the row shows the whole brief its crewmate will get and comes with Start now picked, and nothing starts until the maintainer approves the card with Start now still picked.
+While the intake rule's standing answer for reproduce steps stands ("Standing answers"), the app files and starts the step instead, with no row, up to 8 a round.
 The brief holds:
 
 1. the problem first, in the round's own words;

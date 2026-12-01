@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { RULE_NOTES_MAX_CHARS } from "@shared/automation";
+import type { FmEvent } from "@shared/events";
 import { fencedSpans } from "@shared/outsideData";
 import { describe, expect, it } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
@@ -30,19 +31,25 @@ const LEARNED = [
 function setup(clock: { now?: () => number; notify?: (wake: TypedWake) => void } = {}) {
   const db = openInMemoryDatabase();
   const store = new ScheduleStore(db);
+  const events: FmEvent[] = [];
   const scheduler = new Scheduler({
     store,
     notify: (wake) => clock.notify?.(wake),
-    broadcastEvent: () => {},
+    broadcastEvent: (event) => events.push(event),
     ...(clock.now ? { now: clock.now } : {}),
   });
   const tasks = new TaskService({ db, strict: true });
   const home = scratchDir("rule-notes-");
   const handover = (taskId: string) => join(home, taskId, "handover");
-  const notes = new RuleNotes(tasks, scheduler, async (taskId, path, name, sha256) => {
-    const file = handoverFileName(name, sha256);
-    return { file, path: await deliverHandoverFile(path, handover(taskId), file) };
-  });
+  const notes = new RuleNotes(
+    tasks,
+    scheduler,
+    async (taskId, path, name, sha256) => {
+      const file = handoverFileName(name, sha256);
+      return { file, path: await deliverHandoverFile(path, handover(taskId), file) };
+    },
+    (event) => events.push(event),
+  );
   const rule = scheduler.create(
     { kind: "daily", hour: 9, minute: 0, timeZone: "America/New_York" },
     "Audit last night's crewmate sessions and file what went wrong.",
@@ -66,7 +73,7 @@ function setup(clock: { now?: () => number; notify?: (wake: TypedWake) => void }
     const path = /(\/\S+automation-notes\.md)/.exec(section)?.[1];
     return { section, path };
   };
-  return { store, scheduler, tasks, notes, rule, run, report, handed, home };
+  return { store, scheduler, tasks, notes, rule, run, report, handed, home, events };
 }
 
 describe("a rule's notes", () => {
@@ -368,5 +375,94 @@ describe("a rule's notes", () => {
     f.scheduler.update(f.rule.id, { prompt: "Audit last night's sessions and the phone's too." });
     const { section } = await f.handed(f.run("after-edit"));
     expect(section).toContain("written before the captain last changed the automation");
+  });
+});
+
+// INF-7712's approved plan, part 3: an offer to start work from a rule's run
+// gets that rule's typed standing answer for its kind.
+describe("a rule's standing answers to offers to start work", () => {
+  it("answers each kind for its run's tasks while the rule is on, and nothing once it is paused or for another task", () => {
+    const f = setup();
+    f.scheduler.update(f.rule.id, { standingStarts: { reproduce: "start" } }, { enable: true });
+    const run = f.run("run-1");
+    seedTask(f.tasks, { id: "asked", title: "Fix the meter", status: "running" });
+    expect(f.notes.standingStart(run, "reproduce")).toBe("start");
+    expect(f.notes.standingStart(run, "plan")).toBeUndefined();
+    expect(f.notes.standingStart("asked", "reproduce")).toBeUndefined();
+    f.scheduler.pause(f.rule.id);
+    expect(f.notes.standingStart(run, "reproduce")).toBeUndefined();
+  });
+});
+
+// INF-7712's approved plan, part 3, as the captain reworked it: "yes i want to
+// reduce the rigidness here". A Build row's ticked From now on keeps its pick
+// as the answer of the turned-on rule whose run started the reader.
+describe("keeping a Build row's pick as its rule's standing answer", () => {
+  it("adds the kind's answer to the rule's others for its run's tasks, and nothing for a paused rule or another task", () => {
+    const f = setup();
+    f.scheduler.update(f.rule.id, { standingStarts: { reproduce: "start" } }, { enable: true });
+    const run = f.run("run-1");
+    seedTask(f.tasks, { id: "asked", title: "Fix the meter", status: "running" });
+    expect(f.notes.standingRule(run)).toBe("Nightly session audit");
+    expect(f.notes.standingRule("asked")).toBeUndefined();
+    f.events.length = 0;
+    expect(f.notes.keepStandingStart(run, "plan", "later")).toBe("Nightly session audit");
+    expect(f.scheduler.rule(f.rule.id).standingStarts).toEqual({
+      reproduce: "start",
+      plan: "later",
+    });
+    // The tick names the captain and the answer kept, as a Settings save does
+    // (docs/automation.md, "Who changed it").
+    const line =
+      "Automation now files every idea's plan step for later, with no card - Nightly session audit";
+    expect(f.events).toEqual([{ type: "personalized", text: line, actor: "captain" }]);
+    const [operation] = f.tasks.list().filter((task) => task.kind === "operation");
+    expect(operation?.outcome).toBe(line);
+    expect(new Set(f.tasks.timeline(operation?.id ?? "").map((entry) => entry.actor))).toEqual(
+      new Set(["captain"]),
+    );
+    f.events.length = 0;
+    expect(f.notes.keepStandingStart(run, "plan", "later")).toBe("Nightly session audit");
+    expect(f.events).toEqual([]);
+    expect(f.notes.keepStandingStart("asked", "plan", "start")).toBeUndefined();
+    f.scheduler.pause(f.rule.id);
+    expect(f.notes.standingRule(run)).toBeUndefined();
+    expect(f.notes.keepStandingStart(run, "reproduce", "later")).toBeUndefined();
+    expect(f.scheduler.rule(f.rule.id).standingStarts).toEqual({
+      reproduce: "start",
+      plan: "later",
+    });
+  });
+});
+
+// INF-7712's approved plan, part 3: a run files at most a card's worth of
+// steps on its standing answers, counted across the readers its turn started.
+describe("a rule's run's round", () => {
+  it("is every task the turn answering that run filed, by the run its origin saved, even after a newer run", () => {
+    const f = setup();
+    /** A task the turn answering run `run` of the rule filed. */
+    const filed = (id: string, run?: number) => {
+      seedTask(f.tasks, { id, title: "Read the waiting issues", status: "running" });
+      f.tasks.capture.saveOrigin(id, {
+        kind: "automation",
+        ruleId: f.rule.id,
+        ...(run !== undefined ? { run } : {}),
+      });
+      return id;
+    };
+    // Run 1's delivery waited, so run 2's reader was filed before run 1's.
+    const newer = filed("run-2-reader", 2);
+    const late = filed("run-1-late-reader", 1);
+    const other = filed("run-1-other-reader", 1);
+    const unnamed = filed("unnamed-reader");
+    // The rule's run history holds neither run, as after its settled history
+    // is trimmed: the round still rests on the runs the origins saved.
+    expect(f.scheduler.history(f.rule.id).map((one) => one.id)).not.toContain(1);
+    const notes = f.notes;
+    expect(notes.roundOf(late)).toEqual([late, other]);
+    expect(notes.roundOf(newer)).toEqual([newer]);
+    expect(notes.roundOf(unnamed)).toEqual([unnamed]);
+    seedTask(f.tasks, { id: "asked", title: "Fix the meter", status: "running" });
+    expect(notes.roundOf("asked")).toEqual(["asked"]);
   });
 });

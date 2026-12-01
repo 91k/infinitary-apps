@@ -1,7 +1,9 @@
 import {
   type AutomationEventItem,
   type AutomationSpec,
+  type AutomationStandingStarts,
   automationEventFilterSchema,
+  automationStandingStartsSchema,
 } from "@shared/automation";
 import { HEARTBEAT_RULE_ID } from "@shared/heartbeat";
 import type { AppDatabase } from "./db";
@@ -70,6 +72,11 @@ export type ScheduleRecord = {
    * its reserved id (`HEARTBEAT_RULE_ID`), never saved in a column.
    */
   brought?: "heartbeat";
+  /**
+   * Its standing answers to offers to start work (docs/automation.md,
+   * "Standing answers to offers to start work"); absent when it has none.
+   */
+  standingStarts?: AutomationStandingStarts;
 };
 
 export type RuleState = "draft" | "enabled" | "paused" | "completed";
@@ -165,6 +172,7 @@ type Row = {
   event_connection: string | null;
   card_id: string | null;
   task_id: string | null;
+  standing_starts: string | null;
 };
 
 type RunRow = {
@@ -317,8 +325,27 @@ function fromRow(row: Row): ScheduleRecord {
     ...(row.event_connection !== null ? { connection: row.event_connection } : {}),
     ...(row.card_id !== null ? { card: row.card_id } : {}),
     ...(row.task_id !== null ? { task: row.task_id } : {}),
+    ...standingStartsOf(row.standing_starts),
     ...(row.id === HEARTBEAT_RULE_ID ? { brought: "heartbeat" as const } : {}),
   };
+}
+
+/** A saved answer that no longer parses is read as none, so the rule asks again. */
+function standingStartsOf(column: string | null): { standingStarts?: AutomationStandingStarts } {
+  if (column === null) return {};
+  try {
+    const parsed = automationStandingStartsSchema.safeParse(JSON.parse(column));
+    return parsed.success && Object.keys(parsed.data).length > 0
+      ? { standingStarts: parsed.data }
+      : {};
+  } catch {
+    return {};
+  }
+}
+
+function standingStartsColumn(record: ScheduleRecord): string | null {
+  const answers = record.standingStarts;
+  return answers && Object.keys(answers).length > 0 ? JSON.stringify(answers) : null;
 }
 
 export class ScheduleStore {
@@ -327,8 +354,8 @@ export class ScheduleStore {
   insert(record: ScheduleRecord): void {
     this.db
       .prepare(
-        `INSERT INTO schedules (id, spec_kind, interval_minutes, hour, minute, at, days, time_zone, event_integration, event_name, event_filter, event_waits_for, also_at, prompt, next_fire, created_at, captain_requested, name, state, revision, project_id, event_cursor, event_connection, card_id, task_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO schedules (id, spec_kind, interval_minutes, hour, minute, at, days, time_zone, event_integration, event_name, event_filter, event_waits_for, also_at, prompt, next_fire, created_at, captain_requested, name, state, revision, project_id, event_cursor, event_connection, card_id, task_id, standing_starts)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         record.id,
@@ -345,6 +372,7 @@ export class ScheduleStore {
         record.connection ?? null,
         record.card ?? null,
         record.task ?? null,
+        standingStartsColumn(record),
       );
   }
 
@@ -353,7 +381,7 @@ export class ScheduleStore {
       .prepare(
         `UPDATE schedules SET spec_kind = ?, interval_minutes = ?, hour = ?, minute = ?, at = ?, days = ?, time_zone = ?,
            event_integration = ?, event_name = ?, event_filter = ?, event_waits_for = ?, also_at = ?, prompt = ?, next_fire = ?, captain_requested = ?, name = ?, state = ?,
-           revision = ?, project_id = ?, event_cursor = ?, event_connection = ?, card_id = ?, task_id = ? WHERE id = ?`,
+           revision = ?, project_id = ?, event_cursor = ?, event_connection = ?, card_id = ?, task_id = ?, standing_starts = ? WHERE id = ?`,
       )
       .run(
         ...specColumns(record.spec),
@@ -368,6 +396,7 @@ export class ScheduleStore {
         record.connection ?? null,
         record.card ?? null,
         record.task ?? null,
+        standingStartsColumn(record),
         record.id,
       );
   }

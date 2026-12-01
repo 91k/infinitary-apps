@@ -1,5 +1,5 @@
 ---
-source: 751eb379b9be8535
+source: 686c0903317ca238
 title: Integraciones
 description: Conecta GitHub, GitLab, Bitbucket, Google y servidores MCP para que tu primer oficial y tu tripulación puedan alcanzarlos, y elige lo que cada uno puede hacer sin preguntarte.
 ---
@@ -223,6 +223,8 @@ Cualquier cambio o llamada que quiera hacer espera tu decisión, como una fila m
 Esa tarjeta solo ofrece **Solo esta vez** y **Ahora no**.
 Una lectura a través de una integración se ejecuta sin preguntar solo cuando pusiste esa acción en **Siempre permitida**, y nunca en un servidor MCP.
 Una tarea que propone a partir de una incidencia también espera en la tarjeta, con **Empezar ahora**, **Guardar para después** y **No anotar**.
+Una tarjeta que solo propone tareas muestra **Anotar como elegiste** en lugar de **Solo esta vez**.
+Cuando esa tarjeta es una fila de la tarjeta de una automatización, **Anotar como elegiste** es la respuesta de la fila, y **Enviar mis opciones** la envía.
 
 Mientras no tiene nada tuyo, abre cualquier página web pública enseguida.
 Tiene algo tuyo en cuanto ha leído un proyecto que no es público, o la respuesta de una integración.

@@ -7,6 +7,7 @@ import {
   type AutomationList,
   type AutomationRule,
   automationSpecSchema,
+  automationStandingStartsSchema,
   scheduleDetailsWords,
 } from "./automation";
 import { automationValue } from "./automationActionValue";
@@ -1583,7 +1584,7 @@ const actionLines = {
   // Settings → Automation's own changes (docs/automation.md, "One owner").
   // The words are the Scheduler's, and the trail is the dispatcher's.
   "automation-edit": {
-    fields: ["id", "name", "spec", "prompt", "projectId", "enable", "reconnect"],
+    fields: ["id", "name", "spec", "prompt", "projectId", "standingStarts", "enable", "reconnect"],
     area: "automation",
     tier: "asked",
     change: "inf:automation:save",
@@ -1594,10 +1595,11 @@ const actionLines = {
       spec: automationSpecSchema.optional(),
       prompt: z.string().trim().min(1).optional(),
       projectId: z.string().min(1).nullable().optional(),
+      standingStarts: automationStandingStartsSchema.optional(),
       enable: z.boolean().optional(),
       reconnect: z.literal(true).optional(),
     }),
-    line: `Edit one automation by id when asked: its name, spec, prompt or projectId (null takes it off); what you leave out stays. enable true turns a draft or a paused one on. reconnect true has an event rule that waits (stopped) listen to what its integration's id is connected to now. ${scheduleDetailsWords()} Its current value is the app's record of each rule: lastFired is when it last ran (null if never), and failing says since when an event rule's every look has failed; app_state read automation.history with its id lists its recent runs.`,
+    line: `Edit one automation by id when asked: its name, spec, prompt or projectId (null takes it off); what you leave out stays. standingStarts is the captain's standing answer to offers to start work that readers of its runs propose, by kind: reproduce or plan, each "start" (file and start the step) or "later" (file it to wait on request), with no Build row; it replaces the answers the rule had, a kind left out asks again, and {} clears them. enable true turns a draft or a paused one on. reconnect true has an event rule that waits (stopped) listen to what its integration's id is connected to now. ${scheduleDetailsWords()} Its current value is the app's record of each rule: lastFired is when it last ran (null if never), and failing says since when an event rule's every look has failed; app_state read automation.history with its id lists its recent runs.`,
     toRequest: (v, current) => {
       const rule = automationRule(current, v.id);
       const projectId =
@@ -1609,6 +1611,7 @@ const actionLines = {
           spec: v.spec ?? rule.spec,
           prompt: (v.prompt as string | undefined) ?? rule.prompt,
           ...(projectId ? { projectId } : {}),
+          ...(v.standingStarts ? { standingStarts: v.standingStarts } : {}),
           ...(v.enable === true ? { enable: true } : {}),
           ...(v.reconnect === true ? { reconnect: true } : {}),
         },

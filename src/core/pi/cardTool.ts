@@ -286,6 +286,8 @@ export type EmittedCard = {
   validationDecision?: { request: string; action: string; gaps?: string[] };
   /** The ordinary action whose click the app keeps as the captain's yes, and what it covers (`allows`). */
   allows?: { action: string; covers: string };
+  /** The standing yes a kept write's card offers beside its send, and the direction's words (`standing`). */
+  standing?: { covers: string };
   /**
    * The crewmate's risk assessment of its change (`risk`, only on its
    * merge card; docs/card-authoring.md "The risk chart"): the host
@@ -570,6 +572,7 @@ type EmitCardParams = Omit<Static<typeof crewmateCardParams>, "actions" | "risk"
   browser_button?: string;
   validation_request?: { request: string; action: string; gaps?: string[] };
   allows?: { action: string; covers: string };
+  standing?: { covers: string };
   browser_handoff?: { site: string; reason: string; after: string; saved_failed?: boolean };
   browser_sign_in?: boolean;
   browser_page?: string;
@@ -581,6 +584,16 @@ type EmitCardParams = Omit<Static<typeof crewmateCardParams>, "actions" | "risk"
  */
 export const ALLOWS_PARAM =
   "Mark the yes action of a consent ask: action names an ordinary action with no effect, covers says what a yes allows, as the card asks it. The captain's own click on it is recorded and served as already allowed to later turns of this task, its reviewer, a stronger-model retry and a takeover of its work, so none asks again.";
+
+/**
+ * The standing yes beside a kept write's send (docs/forge.md, "A yes that
+ * still stands"): a top-level parameter, so a Claude crewmate reads it
+ * whole. When to offer it is the crewmate's judgment; the host checks only
+ * that the card sends one kept write where the project lives.
+ */
+export const STANDING_PARAM =
+  // i18n-exempt: a tool description served to a crewmate
+  "Only on a card asking to send one write kept by github_write on your project, with at most one other action: the host adds another button, Yes, and make it standing, beside its send. Offer it when the task record, the rule's notes or your Already allowed list show the captain approved this same kind of write before. covers is the standing direction in the captain's voice, naming the kind of write and where, such as: Post replies to reporters on this project's issues. That click sends this write and asks the first mate to keep covers as a project direction heard from this card, so later writes it covers go with no card, naming it as github_write allowance.";
 
 /**
  * The summary of what changed since the captain's last merge card
@@ -722,6 +735,7 @@ const crewmateCardParams = Type.Object({
   allows: Type.Optional(
     Type.Object({ action: Type.String(), covers: Type.String() }, { description: ALLOWS_PARAM }),
   ),
+  standing: Type.Optional(Type.Object({ covers: Type.String() }, { description: STANDING_PARAM })),
   body_file: Type.Optional(
     Type.String({
       description:
@@ -1125,6 +1139,7 @@ async function emitCard(
       : {}),
     ...(params.validation_request ? { validationDecision: params.validation_request } : {}),
     ...(params.allows ? { allows: params.allows } : {}),
+    ...(!firstmate && params.standing ? { standing: params.standing } : {}),
     ...(!firstmate && params.since_seen?.trim() ? { sinceSeen: params.since_seen.trim() } : {}),
     ...(options.browserButton && params.browser_handoff !== undefined
       ? {

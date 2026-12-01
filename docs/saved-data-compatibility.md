@@ -720,3 +720,10 @@ A reword keeps its ask's id and adds `revision` to the `ForgeWriteAsk` in a task
 A migration that changes nothing marks the boundary (`guardStableWriteAsks`), and an older build refuses the profile, because its migration history names a migration it does not know ("Before services start").
 That build would otherwise send a reword from a card still showing its earlier words, and prune asks past eight that nobody answered.
 Removing the migration's history row undoes it; the older build then reads `revision` as an unknown field it drops, and the two risks above come back for any ask still waiting.
+
+## A rule's standing answers to offers to start work
+
+A migration adds the nullable `schedules.standing_starts` column, empty on every row, which keeps every offer asking on its card as before (`docs/automation.md`, "Standing answers to offers to start work").
+It holds the rule's answers as JSON, and a value this build cannot read is treated as none.
+An older build refuses the profile, because its migration history names a migration it does not know ("Before services start").
+A view from before the change reads a rule without the answers and saves without them, which keeps them.

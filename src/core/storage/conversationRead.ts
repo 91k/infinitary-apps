@@ -38,6 +38,16 @@ import { prepared } from "./statements";
  * id is its record's letter and row number, the number padded to a fixed
  * width, so rounds of the same millisecond order the same way by id here,
  * in SQL, and by row number in each time index, which ends in the row.
+ *
+ * A page asked for one project (`projectId`, the window's project focus,
+ * docs/project-focus.md) leaves out the rounds about another project and
+ * reads on past them, so the page stays full. A press or a line takes its
+ * card's project, the project of the card's task. A message takes the
+ * card it was typed under, else the work task it was tied to; a question
+ * filed in Scratch is about no project. A round about no project stays in
+ * every focus, as a card about no task stays on the stack. Each task's
+ * project is read here, so a card about a closed task the board no longer
+ * lists is placed too.
  */
 
 /**
@@ -52,7 +62,8 @@ const ASKS = `SELECT * FROM (
   SELECT 'a:' || printf('%019d', rowid) AS key, rowid AS seq, id AS ask_id, at, text, images_json, reply, delivery_facts, through, typed_card_id, typed_line, captain_text,
     taken_back_at, (SELECT o.text FROM captain_asks AS o WHERE o.id = q.correction_of) AS replaced,
     (SELECT o.delivery_facts FROM captain_asks AS o WHERE o.id = q.correction_of) AS replaced_facts,
-    (SELECT o.images_json FROM captain_asks AS o WHERE o.id = q.correction_of) AS replaced_files
+    (SELECT o.images_json FROM captain_asks AS o WHERE o.id = q.correction_of) AS replaced_files,
+    (SELECT t.project_id FROM tasks AS t WHERE t.id = q.task_id AND t.kind = 'work') AS work_project
   FROM captain_asks AS q) WHERE ${BEFORE} ORDER BY at DESC, seq DESC LIMIT ?`;
 
 // i18n-exempt: SQL, never shown to a person
@@ -74,7 +85,7 @@ const TYPED =
   "SELECT captain_text FROM card_messages WHERE id = ? AND card_id = ? AND who = 'captain'";
 
 // i18n-exempt: SQL, never shown to a person
-const CARD = `SELECT c.id, c.title, c.author, c.actions_json, c.task_id, t.key AS task_key
+const CARD = `SELECT c.id, c.title, c.author, c.actions_json, c.task_id, t.key AS task_key, t.project_id
   FROM cards AS c LEFT JOIN tasks AS t ON t.id = c.task_id WHERE c.id = ?`;
 
 /**
@@ -106,6 +117,8 @@ type AskRow = Keyed & {
   replaced: string | null;
   replaced_facts: string | null;
   replaced_files: string | null;
+  /** The project of the work task the message was tied to. */
+  work_project: string | null;
 };
 type ActionRow = Keyed & { seq: number; card_id: string; payload_json: string };
 type LineRow = Keyed & {
@@ -123,7 +136,11 @@ type CardRow = {
   actions_json: string;
   task_id: string | null;
   task_key: string | null;
+  project_id: string | null;
 };
+
+/** A card as a round names it, with its task's project; null is about no project. */
+type Placed = { card: ConversationCard; projectId: string | null };
 
 type Pending =
   | { source: "ask"; row: AskRow }
@@ -135,27 +152,31 @@ export function readConversation(
   request: ConversationPageRequest = {},
 ): ConversationPage {
   const limit = request.limit ?? CONVERSATION_PAGE_DEFAULT;
-  const cards = new Map<string, ConversationCard | null>();
-  const cardOf = (id: string): ConversationCard | null => {
+  const cards = new Map<string, Placed | null>();
+  const cardOf = (id: string): Placed | null => {
     if (!cards.has(id)) cards.set(id, cardRef(db, id));
     return cards.get(id) ?? null;
   };
   const rounds: ConversationRound[] = [];
   let before: ConversationCursor | undefined = request.before;
-  // A round whose card is gone, or a press of a button the card never
-  // declared, draws nothing: read on until the page is full or nothing is left.
+  // A round whose card is gone, a press of a button the card never
+  // declared, or a round about another project than the one asked for
+  // draws nothing: read on until the page is full or nothing is left.
   for (;;) {
-    const { pending, more } = nextPage(db, before, limit - rounds.length);
-    for (const item of pending) {
-      const round = roundOf(db, item, cardOf);
-      if (round) rounds.push(round);
+    const { pending, more } = nextPage(db, before, limit);
+    for (const [index, item] of pending.entries()) {
+      const placed = roundOf(db, item, cardOf);
+      if (placed && inScope(placed.projectId, request.projectId)) rounds.push(placed.round);
+      if (rounds.length >= limit) return { rounds, more: more || index < pending.length - 1 };
     }
     const last = pending.at(-1);
-    if (!more) return { rounds, more: false };
-    if (rounds.length >= limit) return { rounds, more: true };
-    if (!last) return { rounds, more: false };
+    if (!more || !last) return { rounds, more: false };
     before = { at: last.row.at, id: last.row.key };
   }
+}
+
+function inScope(projectId: string | null, asked: string | undefined): boolean {
+  return asked === undefined || projectId === null || projectId === asked;
 }
 
 /** The next `limit` records past `before`, merged newest first, and whether any remain. */
@@ -188,8 +209,8 @@ function nextPage(
 function roundOf(
   db: AppDatabase,
   item: Pending,
-  cardOf: (id: string) => ConversationCard | null,
-): ConversationRound | undefined {
+  cardOf: (id: string) => Placed | null,
+): { round: ConversationRound; projectId: string | null } | undefined {
   const { key: id, at } = item.row;
   if (item.source === "ask") {
     const row = item.row;
@@ -206,59 +227,70 @@ function roundOf(
           askFiles(row.images_json),
         )
       : {};
-    const card = row.typed_card_id ? cardOf(row.typed_card_id) : null;
-    if (card && row.typed_card_id && row.typed_line !== null) {
+    const typed = row.typed_card_id ? cardOf(row.typed_card_id) : null;
+    const projectId = typed ? typed.projectId : row.work_project;
+    if (typed && row.typed_card_id && row.typed_line !== null) {
       return {
-        id,
-        at,
-        kind: "reply",
-        card,
-        you,
-        answer: answerOf(db, row.typed_card_id, row.typed_line),
-        reply,
-        ...(sent ? { sent } : {}),
-        ...files,
+        round: {
+          id,
+          at,
+          kind: "reply",
+          card: typed.card,
+          you,
+          answer: answerOf(db, row.typed_card_id, row.typed_line),
+          reply,
+          ...(sent ? { sent } : {}),
+          ...files,
+        },
+        projectId,
       };
     }
     return {
-      id,
-      at,
-      kind: "message",
-      you,
-      reply,
-      ...(row.through === THROUGH_THE_COMMAND ? { through: THROUGH_THE_COMMAND } : {}),
-      ...(row.taken_back_at !== null ? { takenBack: true as const } : {}),
-      ...(row.replaced !== null
-        ? {
-            replaces: askReceipt({
-              text: row.replaced,
-              deliveryFacts: parseDeliveryFacts(row.replaced_facts),
-              messageFiles: askFiles(row.replaced_files),
-            }),
-          }
-        : {}),
-      ...(sent ? { sent } : {}),
-      ...files,
+      round: {
+        id,
+        at,
+        kind: "message",
+        you,
+        reply,
+        ...(row.through === THROUGH_THE_COMMAND ? { through: THROUGH_THE_COMMAND } : {}),
+        ...(row.taken_back_at !== null ? { takenBack: true as const } : {}),
+        ...(row.replaced !== null
+          ? {
+              replaces: askReceipt({
+                text: row.replaced,
+                deliveryFacts: parseDeliveryFacts(row.replaced_facts),
+                messageFiles: askFiles(row.replaced_files),
+              }),
+            }
+          : {}),
+        ...(sent ? { sent } : {}),
+        ...files,
+      },
+      projectId,
     };
   }
-  const card = cardOf(item.row.card_id);
-  if (!card) return undefined;
+  const placed = cardOf(item.row.card_id);
+  if (!placed) return undefined;
+  const { card, projectId } = placed;
   if (item.source === "line") {
     const row = item.row;
     const sent = sentPicturesOf({ kind: "card-message", id: row.line }, attachmentsOf(row));
     const files = withFiles(row.captain_text ?? undefined, lineFiles(row.files_json));
     return {
-      id,
-      at,
-      kind: "reply",
-      card,
-      // A view without the file rows reads this; it never holds the preview.
-      you: shownLineText({ text: row.text, ...files, sent }),
-      answer: answerOf(db, row.card_id, row.line),
-      ...(sent ? { sent } : {}),
-      // A line that sent pictures shows their words without the app's picture line.
-      ...(sent && row.captain_text !== null && !files.words ? { words: row.captain_text } : {}),
-      ...files,
+      round: {
+        id,
+        at,
+        kind: "reply",
+        card,
+        // A view without the file rows reads this; it never holds the preview.
+        you: shownLineText({ text: row.text, ...files, sent }),
+        answer: answerOf(db, row.card_id, row.line),
+        ...(sent ? { sent } : {}),
+        // A line that sent pictures shows their words without the app's picture line.
+        ...(sent && row.captain_text !== null && !files.words ? { words: row.captain_text } : {}),
+        ...files,
+      },
+      projectId,
     };
   }
   const label = labelOf(item.row.payload_json);
@@ -269,13 +301,16 @@ function roundOf(
   );
   const files = choiceFiles(item.row.payload_json);
   return {
-    id,
-    at,
-    kind: "choice",
-    card,
-    label,
-    ...(sent ? { sent } : {}),
-    ...(files.length ? { files } : {}),
+    round: {
+      id,
+      at,
+      kind: "choice",
+      card,
+      label,
+      ...(sent ? { sent } : {}),
+      ...(files.length ? { files } : {}),
+    },
+    projectId,
   };
 }
 
@@ -323,7 +358,7 @@ function answerOf(db: AppDatabase, cardId: string, line: number): ConversationAn
   return row ? { who: row.who, text: row.text, at: row.at } : null;
 }
 
-function cardRef(db: AppDatabase, id: string): ConversationCard | null {
+function cardRef(db: AppDatabase, id: string): Placed | null {
   const row = prepared(db, CARD).get(id) as CardRow | undefined;
   if (!row) return null;
   let actions: z.infer<typeof ACTIONS_JSON> = [];
@@ -334,10 +369,16 @@ function cardRef(db: AppDatabase, id: string): ConversationCard | null {
   }
   const author = cardAuthorSchema.safeParse(row.author);
   return {
-    id: row.id,
-    title: row.title,
-    presentation: cardPresentation({ author: author.success ? author.data : "crewmate", actions }),
-    ...(row.task_id ? { taskId: row.task_id } : {}),
-    ...(row.task_key ? { taskKey: row.task_key } : {}),
+    card: {
+      id: row.id,
+      title: row.title,
+      presentation: cardPresentation({
+        author: author.success ? author.data : "crewmate",
+        actions,
+      }),
+      ...(row.task_id ? { taskId: row.task_id } : {}),
+      ...(row.task_key ? { taskKey: row.task_key } : {}),
+    },
+    projectId: row.project_id,
   };
 }

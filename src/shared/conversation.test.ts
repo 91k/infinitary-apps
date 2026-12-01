@@ -125,6 +125,49 @@ describe("the strip's rounds", () => {
     expect(strip.at(-1)).toMatchObject({ kind: "reply", you: "thanks, looks right", id: line.id });
   });
 
+  // Intent: the captain's ask that a project focus scope the conversation
+  // history, the strip above the message box among it (docs/project-focus.md).
+  // The page is read for the focused project; the window still holds every
+  // message, the newest one about another project's task.
+  const elsewhere = {
+    you: "how far along is the pricing page?",
+    reply: { text: "The website crewmate is on it." },
+    sentAt: 3_000,
+  };
+  const backlog = {
+    you: "can a panel track my backlog?",
+    reply: { text: "Yes. I started a plan for it." },
+    sentAt: asked.at,
+  };
+
+  it("leaves out a window message the page read for one project left out", () => {
+    const strip = stripRounds({
+      turn: { ...elsewhere, previous: backlog },
+      seq: 2,
+      page: { rounds: [approved, asked], seq: 2 },
+      limit: 2,
+    });
+    expect(shown(strip)).toEqual(["message:m:1:", `choice:${approved.id}:${BACKLOG_CARD.title}`]);
+    expect(strip[0]).toMatchObject({ id: asked.id, round: backlog });
+  });
+
+  it("draws a message of the page the window no longer holds from the page", () => {
+    const strip = stripRounds({
+      turn: { ...elsewhere, previous: { ...elsewhere, sentAt: 2_500 } },
+      seq: 2,
+      page: { rounds: [approved, asked], seq: 2 },
+      limit: 2,
+    });
+    expect(shown(strip)).toEqual([
+      `message:${asked.id}:`,
+      `choice:${approved.id}:${BACKLOG_CARD.title}`,
+    ]);
+    expect(strip[0]).toMatchObject({
+      id: asked.id,
+      round: { you: backlog.you, reply: backlog.reply },
+    });
+  });
+
   it("keeps to messages on a home that refuses the read", () => {
     expect(shown(stripRounds({ turn, seq: 2, page: null, limit: 2 }))).toEqual([
       "message:m:1:",

@@ -31,7 +31,7 @@ import { type CardSlice, cardSlice } from "./cardActions";
 import { startCardDrafts } from "./cardDrafts";
 import { type ComposerSlice, composerSlice, mainInputHeld } from "./composer";
 import { followOverlayLending } from "./lendDraft";
-import { projectFocus } from "./projectFocus";
+import { conversationFocus, projectFocus } from "./projectFocus";
 import { mirrorCardAnswers } from "./savedCardAnswers";
 import { shownEntry, withoutKey } from "./stack";
 import { openNotifiedCard, readCardsAgain, type StackSlice, stackSlice } from "./stackActions";
@@ -537,10 +537,16 @@ export const useShellStore = create<ShellState>()((set, get) => ({
   },
   loadStripPage: async () => {
     const seq = get().lastTurnSeq;
+    const focus = conversationFocus();
     try {
-      const page = await window.infinitary.conversation.thread({ limit: STRIP_ROUNDS });
-      // A page read across a message sent meanwhile cannot say which messages it holds.
-      if (get().lastTurnSeq === seq) set({ stripPage: { rounds: page.rounds, seq } });
+      const page = await window.infinitary.conversation.thread({
+        limit: STRIP_ROUNDS,
+        ...(focus ? { projectId: focus } : {}),
+      });
+      // A page read across a message sent meanwhile cannot say which
+      // messages it holds, and one read for another focus holds other rounds.
+      if (get().lastTurnSeq === seq && conversationFocus() === focus)
+        set({ stripPage: { rounds: page.rounds, seq } });
     } catch {
       // A home that cannot answer keeps the strip to the messages the window holds.
       set({ stripPage: null });

@@ -72,6 +72,7 @@ export function startHomeFirstmate({
   auth,
   flagship,
   quota,
+  pressAllowance,
   vault,
   setKeepGoingOnCredits,
   redeemSavedReset,
@@ -125,6 +126,8 @@ export function startHomeFirstmate({
   auth: Pick<PiAuthService, "modelRuntime">;
   flagship: Flagship;
   quota: Pick<QuotaService, "refresh" | "latestModels">;
+  /** Reads the allowances read only on the person's press, such as Antigravity's (docs/quota.md). */
+  pressAllowance: () => Promise<unknown>;
   vault: Pick<AccountVault, "get" | "codexSignedIn">;
   /** Late-bound: the credits cards are built after the first mate. */
   setKeepGoingOnCredits: CoreServices["setKeepGoingOnCredits"];
@@ -197,7 +200,7 @@ export function startHomeFirstmate({
       ),
     modelRuntime: auth.modelRuntime,
     flagship,
-    recheckAllowance: () => quota.refresh("demand"),
+    recheckAllowance: () => pressAllowance().then(() => quota.refresh("demand")),
     // A run-out card's button names a computer's account by its key (`accountKey`).
     keepGoingOnCredits: (arg) => {
       const there = vault.get(arg) ? undefined : parseAccountKey(arg);

@@ -1,6 +1,7 @@
 import type { AccountView } from "@shared/accounts";
+import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
 import * as m from "@shared/i18n/messages.generated";
-import type { AuthNotice, AuthPromptView, ProviderView } from "@shared/providers";
+import type { AuthNotice, AuthPromptView, ProviderView, SignInWarning } from "@shared/providers";
 import {
   API_KEY_LABEL,
   CLAUDE_PROVIDER_ID,
@@ -126,6 +127,9 @@ function ProviderChip({
   );
 }
 
+/** The providers whose program keeps one login for the whole computer (`MACHINE_LOGINS`). */
+const ONE_LOGIN_PROVIDERS = new Set([CLAUDE_PROVIDER_ID, ANTIGRAVITY_PROVIDER_ID]);
+
 export type ProviderGroups = { firstmate: ProviderView[]; crew: ProviderView[] };
 
 export function groupProviders(providers: readonly ProviderView[]): ProviderGroups {
@@ -216,15 +220,21 @@ export function ProviderChips({
         </ConnectedAccount>
       );
     }
-    const claudeTaken = provider.id === CLAUDE_PROVIDER_ID && account !== undefined;
+    // Claude and Antigravity each run on the one login their program keeps
+    // on the computer, so a second account of either cannot be added.
+    const loginTaken = ONE_LOGIN_PROVIDERS.has(provider.id) && account !== undefined;
     const note =
       unavailable && provider.id === CLAUDE_PROVIDER_ID && place === "there"
         ? CONNECT_CHIP_NOTES.installClaudeThere
         : unavailable?.note;
-    const name = claudeTaken
+    const name = loginTaken
       ? place === "there"
-        ? m.accountsConnectClaudeLoginThere()
-        : m.accountsConnectClaudeLoginOn({ here: home.this })
+        ? provider.id === ANTIGRAVITY_PROVIDER_ID
+          ? m.accountsConnectAntigravityLoginThere()
+          : m.accountsConnectClaudeLoginThere()
+        : provider.id === ANTIGRAVITY_PROVIDER_ID
+          ? m.accountsConnectAntigravityLoginOn({ here: home.this })
+          : m.accountsConnectClaudeLoginOn({ here: home.this })
       : account
         ? m.accountsConnectAddAnother({ provider: provider.name })
         : m.accountsConnectProvider({ provider: provider.name });
@@ -234,7 +244,7 @@ export function ProviderChips({
     const reason =
       provider.authTypes.length === 0
         ? (unavailable?.detail ?? name)
-        : claudeTaken
+        : loginTaken
           ? name
           : undefined;
     return (
@@ -326,6 +336,17 @@ export function connectMethods(
 }
 
 /**
+ * Whether pressing a provider's chip opens a step before its sign-in: a
+ * choice between two ways in, or the words a provider's terms need said
+ * first (Antigravity, INF-3776). Otherwise its one way in starts at once.
+ */
+export function asksFirst(provider: Pick<ProviderView, "id" | "authTypes">): boolean {
+  return (
+    connectMethods(provider).length > 1 || catalogEntry(provider.id)?.signInWarning !== undefined
+  );
+}
+
+/**
  * How a sign-in that did not finish ended: the person's own Cancel, which
  * says nothing; a code that ran out, past the moment the provider's own
  * answer gave (`expiresAt`); or a failure whose words the caller shows.
@@ -357,7 +378,16 @@ export function AuthMethodChoice({
   onCancel: () => void;
   framed?: boolean;
 }) {
-  const body = (
+  const warning = catalogEntry(provider.id)?.signInWarning;
+  const methods = connectMethods(provider);
+  const body = warning ? (
+    <SignInWarningStep
+      providerId={provider.id}
+      warning={warning}
+      onGo={() => onPick(methods[0] ?? "oauth")}
+      onCancel={onCancel}
+    />
+  ) : (
     <div
       className="fm-connect-aside"
       data-connect-method={provider.id}
@@ -385,6 +415,66 @@ export function AuthMethodChoice({
     </div>
   ) : (
     body
+  );
+}
+
+/**
+ * What a provider's terms need said before its sign-in starts (design skill
+ * `components/core/ConnectChips`): the title, the sentences, the links that
+ * open in the browser, then the button that starts the sign-in beside Not
+ * now. Nothing runs until the person presses the first.
+ */
+function SignInWarningStep({
+  providerId,
+  warning,
+  onGo,
+  onCancel,
+}: {
+  providerId: string;
+  warning: SignInWarning;
+  onGo: () => void;
+  onCancel: () => void;
+}) {
+  const titleId = useId();
+  return (
+    <section
+      className="fm-connect-aside fm-sign-in-warning"
+      data-connect-method={providerId}
+      data-sign-in-warning={providerId}
+      aria-labelledby={titleId}
+    >
+      <div id={titleId} className="fm-sign-in-warning-title">
+        {warning.title}
+      </div>
+      {warning.sentences.map((sentence) => (
+        <p key={sentence} className="fm-sign-in-warning-line">
+          {sentence}
+        </p>
+      ))}
+      <div className="fm-sign-in-warning-links">
+        {warning.links.map((link) => (
+          <a
+            key={link.url}
+            href={link.url}
+            className="fm-sign-in-warning-link"
+            onClick={(event) => {
+              event.preventDefault();
+              void window.infinitary.app.openExternal(link.url).catch(() => {});
+            }}
+          >
+            {link.label}
+          </a>
+        ))}
+      </div>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <Button variant="primary" size="sm" onClick={onGo}>
+          {warning.go}
+        </Button>
+        <Button variant="ghost" size="sm" onClick={onCancel}>
+          {warning.notNow}
+        </Button>
+      </div>
+    </section>
   );
 }
 

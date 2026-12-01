@@ -6703,6 +6703,988 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     if (items.length <= 1) return items.join("");
     return `${items.slice(0, -1).join(", ")} ${join} ${items.at(-1)}`;
   }
+  function accountsAntigravityBusy() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا تزال هذه المحادثة تعمل على دورها الحالي.`;
+      case "de":
+        return `Diese Unterhaltung arbeitet noch an ihrem aktuellen Durchgang.`;
+      case "es":
+        return `Esta conversación todavía está trabajando en su turno actual.`;
+      case "fr":
+        return `Cette conversation travaille encore sur son tour en cours.`;
+      case "ja":
+        return `この会話はまだ現在のターンを処理中です。`;
+      case "ko":
+        return `이 대화는 아직 지금 차례를 처리하고 있어요.`;
+      case "pt-BR":
+        return `Esta conversa ainda está trabalhando no turno atual.`;
+      case "zh-Hans":
+        return `这个对话仍在处理当前这一轮。`;
+      case "zh-Hant":
+        return `這個對話仍在處理目前這一輪。`;
+      case "en-XA":
+        return `[Ţĥîš çöñṽéŕšáţîöñ îš šţîļļ ŵöŕķîñĝ öñ îţš çûŕŕéñţ ţûŕñ. ~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This conversation is still working on its current turn.‬`;
+    }
+    return `This conversation is still working on its current turn.`;
+  }
+  function accountsAntigravityEnded() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `انتهت محادثة Antigravity هذه.`;
+      case "de":
+        return `Diese Antigravity-Unterhaltung ist beendet.`;
+      case "es":
+        return `Esta conversación de Antigravity terminó.`;
+      case "fr":
+        return `Cette conversation Antigravity est terminée.`;
+      case "ja":
+        return `この Antigravity の会話は終了しました。`;
+      case "ko":
+        return `이 Antigravity 대화는 끝났어요.`;
+      case "pt-BR":
+        return `Esta conversa do Antigravity terminou.`;
+      case "zh-Hans":
+        return `这个 Antigravity 对话已结束。`;
+      case "zh-Hant":
+        return `這個 Antigravity 對話已結束。`;
+      case "en-XA":
+        return `[Ţĥîš Åñţîĝŕáṽîţý çöñṽéŕšáţîöñ ĥáš éñðéð. ~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This Antigravity conversation has ended.‬`;
+    }
+    return `This Antigravity conversation has ended.`;
+  }
+  function accountsAntigravityInstallFirst() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `ثبّت Antigravity أولًا`;
+      case "de":
+        return `zuerst Antigravity installieren`;
+      case "es":
+        return `primero instala Antigravity`;
+      case "fr":
+        return `installez d’abord Antigravity`;
+      case "ja":
+        return `先に Antigravity をインストールしてください`;
+      case "ko":
+        return `먼저 Antigravity 설치 필요`;
+      case "pt-BR":
+        return `instale o Antigravity primeiro`;
+      case "zh-Hans":
+        return `请先安装 Antigravity`;
+      case "zh-Hant":
+        return `請先安裝 Antigravity`;
+      case "en-XA":
+        return `[îñšţáļļ Åñţîĝŕáṽîţý ƒîŕšţ ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮install Antigravity first‬`;
+    }
+    return `install Antigravity first`;
+  }
+  function accountsAntigravityLinkFaq() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الأسئلة الشائعة من Google`;
+      case "de":
+        return `Googles FAQ`;
+      case "es":
+        return `Preguntas frecuentes de Google`;
+      case "fr":
+        return `FAQ de Google`;
+      case "ja":
+        return `Google の FAQ`;
+      case "ko":
+        return `Google FAQ`;
+      case "pt-BR":
+        return `Perguntas frequentes do Google`;
+      case "zh-Hans":
+        return `Google 常见问题`;
+      case "zh-Hant":
+        return `Google 常見問題`;
+      case "en-XA":
+        return `[Ĝööĝļé'š ƑÅǪ ~~~~]`;
+      case "ar-XB":
+        return `‮Google's FAQ‬`;
+    }
+    return `Google's FAQ`;
+  }
+  function accountsAntigravityLinkTerms() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `شروط Google`;
+      case "de":
+        return `Googles Bedingungen`;
+      case "es":
+        return `Condiciones de Google`;
+      case "fr":
+        return `Conditions de Google`;
+      case "ja":
+        return `Google の規約`;
+      case "ko":
+        return `Google 약관`;
+      case "pt-BR":
+        return `Termos do Google`;
+      case "zh-Hans":
+        return `Google 条款`;
+      case "zh-Hant":
+        return `Google 條款`;
+      case "en-XA":
+        return `[Ĝööĝļé'š ţéŕɱš ~~~~~]`;
+      case "ar-XB":
+        return `‮Google's terms‬`;
+    }
+    return `Google's terms`;
+  }
+  function accountsAntigravityLoginCode() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الصق الرمز الذي تعرضه الصفحة بعد تسجيل الدخول.`;
+      case "de":
+        return `Füge den Code ein, den die Seite nach der Anmeldung zeigt.`;
+      case "es":
+        return `Pega el código que muestra la página después de iniciar sesión.`;
+      case "fr":
+        return `Collez le code que la page affiche une fois connecté.`;
+      case "ja":
+        return `サインイン後にページに表示されるコードを貼り付けてください。`;
+      case "ko":
+        return `로그인한 뒤 페이지에 나오는 코드를 붙여 넣으세요.`;
+      case "pt-BR":
+        return `Cole o código que a página mostra depois do login.`;
+      case "zh-Hans":
+        return `登录后，粘贴页面上显示的代码。`;
+      case "zh-Hant":
+        return `登入後，貼上頁面顯示的代碼。`;
+      case "en-XA":
+        return `[Þášţé ţĥé çöðé ţĥé þáĝé šĥöŵš öñçé ýöû ĥáṽé šîĝñéð îñ. ~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Paste the code the page shows once you have signed in.‬`;
+    }
+    return `Paste the code the page shows once you have signed in.`;
+  }
+  function accountsAntigravityLoginCodePlaceholder() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الصق الرمز`;
+      case "de":
+        return `Code einfügen`;
+      case "es":
+        return `pega el código`;
+      case "fr":
+        return `collez le code`;
+      case "ja":
+        return `コードを貼り付け`;
+      case "ko":
+        return `코드 붙여 넣기`;
+      case "pt-BR":
+        return `cole o código`;
+      case "zh-Hans":
+        return `粘贴代码`;
+      case "zh-Hant":
+        return `貼上代碼`;
+      case "en-XA":
+        return `[þášţé ţĥé çöðé ~~~~~]`;
+      case "ar-XB":
+        return `‮paste the code‬`;
+    }
+    return `paste the code`;
+  }
+  function accountsAntigravityLoginFinish() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أكمل تسجيل الدخول في متصفحك، ثم عُد إلى هنا.`;
+      case "de":
+        return `Schließe die Anmeldung im Browser ab und komm dann hierher zurück.`;
+      case "es":
+        return `Termina de iniciar sesión en tu navegador y vuelve aquí.`;
+      case "fr":
+        return `Terminez la connexion dans votre navigateur, puis revenez ici.`;
+      case "ja":
+        return `ブラウザでサインインを終えたら、ここに戻ってください。`;
+      case "ko":
+        return `브라우저에서 로그인을 마친 뒤 여기로 돌아오세요.`;
+      case "pt-BR":
+        return `Termine o login no navegador e depois volte aqui.`;
+      case "zh-Hans":
+        return `请在浏览器中完成登录，然后回到这里。`;
+      case "zh-Hant":
+        return `請在瀏覽器中完成登入，然後回到這裡。`;
+      case "en-XA":
+        return `[Ƒîñîšĥ šîĝñîñĝ îñ ŵîţĥ ýöûŕ ƀŕöŵšéŕ, ţĥéñ çöɱé ƀáçķ ĥéŕé. ~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Finish signing in with your browser, then come back here.‬`;
+    }
+    return `Finish signing in with your browser, then come back here.`;
+  }
+  function accountsAntigravityLoginKeyRefused() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تسجّل خطة Google AI الدخول عبر Antigravity، وليس باستخدام مفتاح.`;
+      case "de":
+        return `Ein Google-AI-Tarif meldet sich über Antigravity an, nicht mit einem Schlüssel.`;
+      case "es":
+        return `Un plan de Google AI inicia sesión con Antigravity, no con una clave.`;
+      case "fr":
+        return `Un forfait Google AI se connecte via Antigravity, pas avec une clé.`;
+      case "ja":
+        return `Google AI のプランはキーではなく Antigravity でサインインします。`;
+      case "ko":
+        return `Google AI 요금제는 키가 아니라 Antigravity로 로그인해요.`;
+      case "pt-BR":
+        return `Um plano do Google AI faz login pelo Antigravity, não com uma chave.`;
+      case "zh-Hans":
+        return `Google AI 套餐通过 Antigravity 登录，而不是用密钥。`;
+      case "zh-Hant":
+        return `Google AI 方案透過 Antigravity 登入，而不是用金鑰。`;
+      case "en-XA":
+        return `[Å Ĝööĝļé ÅÎ þļáñ šîĝñš îñ ţĥŕöûĝĥ Åñţîĝŕáṽîţý, ñöţ ŵîţĥ á ķéý. ~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮A Google AI plan signs in through Antigravity, not with a key.‬`;
+    }
+    return `A Google AI plan signs in through Antigravity, not with a key.`;
+  }
+  function accountsAntigravityLoginOpening() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `جارٍ فتح Google في متصفحك لتسجيل الدخول إلى Antigravity...`;
+      case "de":
+        return `Google wird im Browser geöffnet, um dich bei Antigravity anzumelden...`;
+      case "es":
+        return `Abriendo Google en tu navegador para iniciar sesión en Antigravity...`;
+      case "fr":
+        return `Ouverture de Google dans votre navigateur pour vous connecter à Antigravity...`;
+      case "ja":
+        return `Antigravity にサインインするため、ブラウザで Google を開いています...`;
+      case "ko":
+        return `Antigravity에 로그인하려고 브라우저에서 Google을 여는 중...`;
+      case "pt-BR":
+        return `Abrindo o Google no navegador para fazer login no Antigravity...`;
+      case "zh-Hans":
+        return `正在浏览器中打开 Google 以登录 Antigravity...`;
+      case "zh-Hant":
+        return `正在瀏覽器中開啟 Google 以登入 Antigravity...`;
+      case "en-XA":
+        return `[Öþéñîñĝ Ĝööĝļé îñ ýöûŕ ƀŕöŵšéŕ ţö šîĝñ îñ ţö Åñţîĝŕáṽîţý... ~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Opening Google in your browser to sign in to Antigravity...‬`;
+    }
+    return `Opening Google in your browser to sign in to Antigravity...`;
+  }
+  function accountsAntigravityLoginTimedOut() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `استغرق تسجيل الدخول إلى Antigravity وقتًا طويلًا. حاول مرة أخرى.`;
+      case "de":
+        return `Die Antigravity-Anmeldung hat zu lange gedauert. Versuch es noch einmal.`;
+      case "es":
+        return `El inicio de sesión en Antigravity tardó demasiado. Vuelve a intentarlo.`;
+      case "fr":
+        return `La connexion à Antigravity a pris trop de temps. Réessayez.`;
+      case "ja":
+        return `Antigravity のサインインに時間がかかりすぎました。もう一度お試しください。`;
+      case "ko":
+        return `Antigravity 로그인이 너무 오래 걸렸어요. 다시 시도하세요.`;
+      case "pt-BR":
+        return `O login no Antigravity demorou demais. Tente de novo.`;
+      case "zh-Hans":
+        return `Antigravity 登录用时过长。请重试。`;
+      case "zh-Hant":
+        return `Antigravity 登入花了太久。請再試一次。`;
+      case "en-XA":
+        return `[Ţĥé Åñţîĝŕáṽîţý šîĝñ-îñ ţööķ ţöö ļöñĝ. Ţŕý áĝáîñ. ~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The Antigravity sign-in took too long. Try again.‬`;
+    }
+    return `The Antigravity sign-in took too long. Try again.`;
+  }
+  function accountsAntigravityLoginUnfinished() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يكتمل تسجيل الدخول إلى Antigravity. حاول مرة أخرى.`;
+      case "de":
+        return `Die Antigravity-Anmeldung wurde nicht abgeschlossen. Versuch es noch einmal.`;
+      case "es":
+        return `El inicio de sesión en Antigravity no terminó. Vuelve a intentarlo.`;
+      case "fr":
+        return `La connexion à Antigravity n’a pas abouti. Réessayez.`;
+      case "ja":
+        return `Antigravity のサインインが完了しませんでした。もう一度お試しください。`;
+      case "ko":
+        return `Antigravity 로그인이 끝나지 않았어요. 다시 시도하세요.`;
+      case "pt-BR":
+        return `O login no Antigravity não terminou. Tente de novo.`;
+      case "zh-Hans":
+        return `Antigravity 登录未完成。请重试。`;
+      case "zh-Hant":
+        return `Antigravity 登入未完成。請再試一次。`;
+      case "en-XA":
+        return `[Ţĥé Åñţîĝŕáṽîţý šîĝñ-îñ ðîð ñöţ ƒîñîšĥ. Ţŕý áĝáîñ. ~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The Antigravity sign-in did not finish. Try again.‬`;
+    }
+    return `The Antigravity sign-in did not finish. Try again.`;
+  }
+  function accountsAntigravityMissing(input2) {
+    const here = input2.here;
+    switch (currentLanguage()) {
+      case "ar":
+        return `Antigravity غير مثبّت على ${here}. ثبّته لاستخدام خطة Google AI هنا.`;
+      case "de":
+        return `Antigravity ist auf ${here} nicht installiert. Installiere es, um deinen Google-AI-Tarif hier zu nutzen.`;
+      case "es":
+        return `Antigravity no está instalado en ${here}. Instálalo para usar tu plan de Google AI aquí.`;
+      case "fr":
+        return `Antigravity n’est pas installé sur ${here}. Installez-le pour utiliser votre forfait Google AI ici.`;
+      case "ja":
+        return `${here} に Antigravity がインストールされていません。ここで Google AI のプランを使うにはインストールしてください。`;
+      case "ko":
+        return `${here}에 Antigravity가 설치되어 있지 않아요. 여기서 Google AI 요금제를 쓰려면 설치하세요.`;
+      case "pt-BR":
+        return `O Antigravity não está instalado em ${here}. Instale-o para usar seu plano do Google AI aqui.`;
+      case "zh-Hans":
+        return `${here} 上未安装 Antigravity。安装后即可在这里使用你的 Google AI 套餐。`;
+      case "zh-Hant":
+        return `${here} 上尚未安裝 Antigravity。安裝後即可在這裡使用你的 Google AI 方案。`;
+      case "en-XA":
+        return `[Åñţîĝŕáṽîţý îšñ'ţ îñšţáļļéð öñ ${here}. Îñšţáļļ îţ ţö ûšé ýöûŕ Ĝööĝļé ÅÎ þļáñ ĥéŕé. ~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Antigravity isn't installed on ‬${here}‮. Install it to use your Google AI plan here.‬`;
+    }
+    return `Antigravity isn't installed on ${here}. Install it to use your Google AI plan here.`;
+  }
+  function accountsAntigravityModelNotOffered(input2) {
+    const model = input2.model;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يقدّم Antigravity النموذج ${model} مع تسجيل الدخول هذا.`;
+      case "de":
+        return `Antigravity bietet das Modell ${model} mit dieser Anmeldung nicht an.`;
+      case "es":
+        return `Antigravity no ofrece el modelo ${model} con este inicio de sesión.`;
+      case "fr":
+        return `Antigravity ne propose pas le modèle ${model} avec cette connexion.`;
+      case "ja":
+        return `このサインインでは、Antigravity はモデル ${model} を提供していません。`;
+      case "ko":
+        return `이 로그인에서는 Antigravity가 ${model} 모델을 제공하지 않아요.`;
+      case "pt-BR":
+        return `O Antigravity não oferece o modelo ${model} com este login.`;
+      case "zh-Hans":
+        return `此登录下 Antigravity 不提供模型 ${model}。`;
+      case "zh-Hant":
+        return `此登入下 Antigravity 不提供模型 ${model}。`;
+      case "en-XA":
+        return `[Åñţîĝŕáṽîţý ðöéš ñöţ öƒƒéŕ ţĥé ɱöðéļ ${model} öñ ţĥîš šîĝñ-îñ. ~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Antigravity does not offer the model ‬${model}‮ on this sign-in.‬`;
+    }
+    return `Antigravity does not offer the model ${model} on this sign-in.`;
+  }
+  function accountsAntigravityModelUnconfirmed() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يؤكد Antigravity نموذج Gemini، لذلك لم يرسل إليه Infinitary أي عمل.`;
+      case "de":
+        return `Antigravity hat das Gemini-Modell nicht bestätigt, deshalb hat Infinitary ihm keine Arbeit geschickt.`;
+      case "es":
+        return `Antigravity no confirmó el modelo Gemini, así que Infinitary no le envió trabajo.`;
+      case "fr":
+        return `Antigravity n’a pas confirmé le modèle Gemini, donc Infinitary ne lui a envoyé aucun travail.`;
+      case "ja":
+        return `Antigravity が Gemini モデルを確認しなかったため、Infinitary は作業を送りませんでした。`;
+      case "ko":
+        return `Antigravity가 Gemini 모델을 확인하지 않아서 Infinitary는 작업을 보내지 않았어요.`;
+      case "pt-BR":
+        return `O Antigravity não confirmou o modelo Gemini, então o Infinitary não enviou trabalho a ele.`;
+      case "zh-Hans":
+        return `Antigravity 没有确认 Gemini 模型，所以 Infinitary 没有给它发送任何工作。`;
+      case "zh-Hant":
+        return `Antigravity 沒有確認 Gemini 模型，所以 Infinitary 沒有傳送任何工作給它。`;
+      case "en-XA":
+        return `[Åñţîĝŕáṽîţý ðîð ñöţ çöñƒîŕɱ ţĥé Ĝéɱîñî ɱöðéļ, šö Îñƒîñîţáŕý šéñţ îţ ñö ŵöŕķ. ~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Antigravity did not confirm the Gemini model, so Infinitary sent it no work.‬`;
+    }
+    return `Antigravity did not confirm the Gemini model, so Infinitary sent it no work.`;
+  }
+  function accountsAntigravityNoGemini() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يقدّم Antigravity أي نموذج Gemini مع تسجيل الدخول هذا.`;
+      case "de":
+        return `Antigravity bietet mit dieser Anmeldung kein Gemini-Modell an.`;
+      case "es":
+        return `Antigravity no ofrece ningún modelo Gemini con este inicio de sesión.`;
+      case "fr":
+        return `Antigravity ne propose aucun modèle Gemini avec cette connexion.`;
+      case "ja":
+        return `このサインインでは、Antigravity は Gemini モデルを提供していません。`;
+      case "ko":
+        return `이 로그인에서는 Antigravity가 Gemini 모델을 제공하지 않아요.`;
+      case "pt-BR":
+        return `O Antigravity não oferece nenhum modelo Gemini com este login.`;
+      case "zh-Hans":
+        return `此登录下 Antigravity 不提供任何 Gemini 模型。`;
+      case "zh-Hant":
+        return `此登入下 Antigravity 不提供任何 Gemini 模型。`;
+      case "en-XA":
+        return `[Åñţîĝŕáṽîţý öƒƒéŕš ñö Ĝéɱîñî ɱöðéļ öñ ţĥîš šîĝñ-îñ. ~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Antigravity offers no Gemini model on this sign-in.‬`;
+    }
+    return `Antigravity offers no Gemini model on this sign-in.`;
+  }
+  function accountsAntigravityNoModel() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يقدّم Antigravity أي نموذج للاختيار.`;
+      case "de":
+        return `Antigravity hat kein Modell zur Auswahl angeboten.`;
+      case "es":
+        return `Antigravity no ofreció ningún modelo para elegir.`;
+      case "fr":
+        return `Antigravity n’a proposé aucun modèle à choisir.`;
+      case "ja":
+        return `Antigravity が選べるモデルを提示しませんでした。`;
+      case "ko":
+        return `Antigravity가 고를 수 있는 모델을 내놓지 않았어요.`;
+      case "pt-BR":
+        return `O Antigravity não ofereceu nenhum modelo para escolher.`;
+      case "zh-Hans":
+        return `Antigravity 没有提供可选的模型。`;
+      case "zh-Hant":
+        return `Antigravity 沒有提供可選的模型。`;
+      case "en-XA":
+        return `[Åñţîĝŕáṽîţý öƒƒéŕéð ñö ɱöðéļ ţö çĥööšé. ~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Antigravity offered no model to choose.‬`;
+    }
+    return `Antigravity offered no model to choose.`;
+  }
+  function accountsAntigravityNoReader() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يستطيع Antigravity تشغيل فرد طاقم يقرأ بيانات من الخارج، لأن أدواته لا يمكن قصرها على القراءة.`;
+      case "de":
+        return `Antigravity kann kein Crewmitglied ausführen, das Daten von außen liest, weil sich seine Werkzeuge nicht aufs Lesen beschränken lassen.`;
+      case "es":
+        return `Antigravity no puede ejecutar un tripulante que lee datos de fuera, porque sus herramientas no se pueden limitar a leer.`;
+      case "fr":
+        return `Antigravity ne peut pas exécuter un équipier qui lit des données extérieures, car ses outils ne peuvent pas être limités à la lecture.`;
+      case "ja":
+        return `Antigravity では、外部のデータを読む乗組員は動かせません。そのツールを読み取りだけに制限できないためです。`;
+      case "ko":
+        return `Antigravity는 외부 데이터를 읽는 선원을 실행할 수 없어요. 도구를 읽기 전용으로 제한할 수 없기 때문이에요.`;
+      case "pt-BR":
+        return `O Antigravity não pode executar um tripulante que lê dados de fora, porque as ferramentas dele não podem ficar limitadas à leitura.`;
+      case "zh-Hans":
+        return `Antigravity 无法运行读取外部数据的船员，因为它的工具无法限制为只读。`;
+      case "zh-Hant":
+        return `Antigravity 無法執行讀取外部資料的船員，因為它的工具無法限制為唯讀。`;
+      case "en-XA":
+        return `[Åñţîĝŕáṽîţý çáññöţ ŕûñ á çŕéŵɱáţé ţĥáţ ŕéáðš öûţšîðé ðáţá, ƀéçáûšé îţš ţööļš çáññöţ ƀé ļîɱîţéð ţö ŕéáðîñĝ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Antigravity cannot run a crewmate that reads outside data, because its tools cannot be limited to reading.‬`;
+    }
+    return `Antigravity cannot run a crewmate that reads outside data, because its tools cannot be limited to reading.`;
+  }
+  function accountsAntigravityNoTools(input2) {
+    const here = input2.here;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يستطيع Antigravity على ${here} الوصول إلى أدوات Infinitary. حدّث Antigravity، ثم ابدأ المهمة من جديد.`;
+      case "de":
+        return `Antigravity auf ${here} erreicht die Werkzeuge von Infinitary nicht. Aktualisiere Antigravity und starte die Aufgabe dann neu.`;
+      case "es":
+        return `El Antigravity de ${here} no puede acceder a las herramientas de Infinitary. Actualiza Antigravity y vuelve a iniciar la tarea.`;
+      case "fr":
+        return `L’Antigravity de ${here} ne peut pas atteindre les outils d’Infinitary. Mettez à jour Antigravity, puis relancez la tâche.`;
+      case "ja":
+        return `${here} の Antigravity が Infinitary のツールにアクセスできません。Antigravity を更新してから、タスクをもう一度開始してください。`;
+      case "ko":
+        return `${here}의 Antigravity가 Infinitary 도구에 접근할 수 없어요. Antigravity를 업데이트한 뒤 작업을 다시 시작하세요.`;
+      case "pt-BR":
+        return `O Antigravity em ${here} não consegue acessar as ferramentas do Infinitary. Atualize o Antigravity e inicie a tarefa de novo.`;
+      case "zh-Hans":
+        return `${here} 上的 Antigravity 无法访问 Infinitary 的工具。请更新 Antigravity，然后重新开始任务。`;
+      case "zh-Hant":
+        return `${here} 上的 Antigravity 無法存取 Infinitary 的工具。請更新 Antigravity，然後重新開始任務。`;
+      case "en-XA":
+        return `[Ţĥé Åñţîĝŕáṽîţý öñ ${here} çáññöţ ŕéáçĥ Îñƒîñîţáŕý'š ţööļš. Ûþðáţé Åñţîĝŕáṽîţý, ţĥéñ šţáŕţ ţĥé ţášķ áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The Antigravity on ‬${here}‮ cannot reach Infinitary's tools. Update Antigravity, then start the task again.‬`;
+    }
+    return `The Antigravity on ${here} cannot reach Infinitary's tools. Update Antigravity, then start the task again.`;
+  }
+  function accountsAntigravityNotGemini(input2) {
+    const model = input2.model;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يشغّل Infinitary ‏Antigravity على نماذج Gemini فقط، و${model} ليس منها.`;
+      case "de":
+        return `Infinitary nutzt Antigravity nur mit Gemini-Modellen, und ${model} ist keins.`;
+      case "es":
+        return `Infinitary usa Antigravity solo con modelos Gemini, y ${model} no es uno de ellos.`;
+      case "fr":
+        return `Infinitary n’utilise Antigravity qu’avec des modèles Gemini, et ${model} n’en est pas un.`;
+      case "ja":
+        return `Infinitary は Antigravity を Gemini モデルでのみ使います。${model} は Gemini モデルではありません。`;
+      case "ko":
+        return `Infinitary는 Antigravity를 Gemini 모델로만 써요. ${model}은(는) Gemini 모델이 아니에요.`;
+      case "pt-BR":
+        return `O Infinitary usa o Antigravity só com modelos Gemini, e ${model} não é um deles.`;
+      case "zh-Hans":
+        return `Infinitary 只用 Gemini 模型运行 Antigravity，而 ${model} 不是 Gemini 模型。`;
+      case "zh-Hant":
+        return `Infinitary 只用 Gemini 模型執行 Antigravity，而 ${model} 不是 Gemini 模型。`;
+      case "en-XA":
+        return `[Îñƒîñîţáŕý ŕûñš Åñţîĝŕáṽîţý öñ Ĝéɱîñî ɱöðéļš öñļý, áñð ${model} îš ñöţ öñé. ~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Infinitary runs Antigravity on Gemini models only, and ‬${model}‮ is not one.‬`;
+    }
+    return `Infinitary runs Antigravity on Gemini models only, and ${model} is not one.`;
+  }
+  function accountsAntigravityNotNow() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `ليس الآن`;
+      case "de":
+        return `Nicht jetzt`;
+      case "es":
+        return `Ahora no`;
+      case "fr":
+        return `Pas maintenant`;
+      case "ja":
+        return `今はしない`;
+      case "ko":
+        return `나중에`;
+      case "pt-BR":
+        return `Agora não`;
+      case "zh-Hans":
+        return `暂不`;
+      case "zh-Hant":
+        return `暫不`;
+      case "en-XA":
+        return `[Ñöţ ñöŵ ~~~]`;
+      case "ar-XB":
+        return `‮Not now‬`;
+    }
+    return `Not now`;
+  }
+  function accountsAntigravityOnlyCrew() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يشغّل Antigravity أفراد الطاقم فقط حتى الآن.`;
+      case "de":
+        return `Antigravity führt bisher nur Crewmitglieder aus.`;
+      case "es":
+        return `Por ahora, Antigravity solo ejecuta tripulantes.`;
+      case "fr":
+        return `Pour l’instant, Antigravity ne fait tourner que des équipiers.`;
+      case "ja":
+        return `現時点では、Antigravity は乗組員だけを動かします。`;
+      case "ko":
+        return `아직은 Antigravity가 선원만 실행해요.`;
+      case "pt-BR":
+        return `Por enquanto, o Antigravity só executa tripulantes.`;
+      case "zh-Hans":
+        return `目前 Antigravity 只运行船员。`;
+      case "zh-Hant":
+        return `目前 Antigravity 只執行船員。`;
+      case "en-XA":
+        return `[Åñţîĝŕáṽîţý ŕûñš çŕéŵɱáţéš öñļý, šö ƒáŕ. ~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Antigravity runs crewmates only, so far.‬`;
+    }
+    return `Antigravity runs crewmates only, so far.`;
+  }
+  function accountsAntigravitySignInGo() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `سجّل الدخول باستخدام Google`;
+      case "de":
+        return `Mit Google anmelden`;
+      case "es":
+        return `Iniciar sesión con Google`;
+      case "fr":
+        return `Se connecter avec Google`;
+      case "ja":
+        return `Google でサインイン`;
+      case "ko":
+        return `Google로 로그인`;
+      case "pt-BR":
+        return `Fazer login com o Google`;
+      case "zh-Hans":
+        return `使用 Google 登录`;
+      case "zh-Hant":
+        return `使用 Google 登入`;
+      case "en-XA":
+        return `[Šîĝñ îñ ŵîţĥ Ĝööĝļé ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Sign in with Google‬`;
+    }
+    return `Sign in with Google`;
+  }
+  function accountsAntigravitySignedOut(input2) {
+    const here = input2.here;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يُسجَّل الدخول إلى Antigravity على ${here}. سجّل الدخول إلى Antigravity، ثم ابدأ المهمة من جديد.`;
+      case "de":
+        return `Antigravity ist auf ${here} nicht angemeldet. Melde dich bei Antigravity an und starte die Aufgabe dann neu.`;
+      case "es":
+        return `Antigravity no tiene la sesión iniciada en ${here}. Inicia sesión en Antigravity y vuelve a iniciar la tarea.`;
+      case "fr":
+        return `Antigravity n’est pas connecté sur ${here}. Connectez-vous à Antigravity, puis relancez la tâche.`;
+      case "ja":
+        return `${here} で Antigravity にサインインしていません。Antigravity にサインインしてから、タスクをもう一度開始してください。`;
+      case "ko":
+        return `${here}에서 Antigravity에 로그인하지 않았어요. Antigravity에 로그인한 뒤 작업을 다시 시작하세요.`;
+      case "pt-BR":
+        return `O Antigravity não tem login feito em ${here}. Faça login no Antigravity e inicie a tarefa de novo.`;
+      case "zh-Hans":
+        return `${here} 上未登录 Antigravity。请登录 Antigravity，然后重新开始任务。`;
+      case "zh-Hant":
+        return `${here} 上尚未登入 Antigravity。請登入 Antigravity，然後重新開始任務。`;
+      case "en-XA":
+        return `[Åñţîĝŕáṽîţý îš ñöţ šîĝñéð îñ öñ ${here}. Šîĝñ îñ ţö Åñţîĝŕáṽîţý, ţĥéñ šţáŕţ ţĥé ţášķ áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Antigravity is not signed in on ‬${here}‮. Sign in to Antigravity, then start the task again.‬`;
+    }
+    return `Antigravity is not signed in on ${here}. Sign in to Antigravity, then start the task again.`;
+  }
+  function accountsAntigravitySpent() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أنهت Google الدور لأن حصة خطتك في Antigravity قد نفدت.`;
+      case "de":
+        return `Google hat den Durchgang beendet, weil das Kontingent deines Tarifs für Antigravity aufgebraucht ist.`;
+      case "es":
+        return `Google terminó el turno porque se agotó la cuota de tu plan para Antigravity.`;
+      case "fr":
+        return `Google a mis fin au tour, car le quota de votre forfait pour Antigravity est épuisé.`;
+      case "ja":
+        return `プランの Antigravity の利用枠を使い切ったため、Google がこのターンを終了しました。`;
+      case "ko":
+        return `요금제의 Antigravity 사용 한도를 다 써서 Google이 이번 차례를 끝냈어요.`;
+      case "pt-BR":
+        return `O Google encerrou o turno porque a cota do seu plano para o Antigravity acabou.`;
+      case "zh-Hans":
+        return `你的套餐中 Antigravity 的额度已用完，Google 结束了本轮。`;
+      case "zh-Hant":
+        return `你的方案中 Antigravity 的額度已用完，Google 結束了這一輪。`;
+      case "en-XA":
+        return `[Ĝööĝļé éñðéð ţĥé ţûŕñ ƀéçáûšé ýöûŕ þļáñ'š áļļöŵáñçé ƒöŕ Åñţîĝŕáṽîţý îš šþéñţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Google ended the turn because your plan's allowance for Antigravity is spent.‬`;
+    }
+    return `Google ended the turn because your plan's allowance for Antigravity is spent.`;
+  }
+  function accountsAntigravityStopped() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `توقّف Antigravity.`;
+      case "de":
+        return `Antigravity wurde beendet.`;
+      case "es":
+        return `Antigravity se detuvo.`;
+      case "fr":
+        return `Antigravity s’est arrêté.`;
+      case "ja":
+        return `Antigravity が停止しました。`;
+      case "ko":
+        return `Antigravity가 멈췄어요.`;
+      case "pt-BR":
+        return `O Antigravity parou.`;
+      case "zh-Hans":
+        return `Antigravity 已停止。`;
+      case "zh-Hant":
+        return `Antigravity 已停止。`;
+      case "en-XA":
+        return `[Åñţîĝŕáṽîţý šţöþþéð. ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Antigravity stopped.‬`;
+    }
+    return `Antigravity stopped.`;
+  }
+  function accountsAntigravityStoppedSaying(input2) {
+    const detail = input2.detail;
+    switch (currentLanguage()) {
+      case "ar":
+        return `توقّف Antigravity: ${detail}`;
+      case "de":
+        return `Antigravity wurde beendet: ${detail}`;
+      case "es":
+        return `Antigravity se detuvo: ${detail}`;
+      case "fr":
+        return `Antigravity s’est arrêté : ${detail}`;
+      case "ja":
+        return `Antigravity が停止しました: ${detail}`;
+      case "ko":
+        return `Antigravity가 멈췄어요: ${detail}`;
+      case "pt-BR":
+        return `O Antigravity parou: ${detail}`;
+      case "zh-Hans":
+        return `Antigravity 已停止：${detail}`;
+      case "zh-Hant":
+        return `Antigravity 已停止：${detail}`;
+      case "en-XA":
+        return `[Åñţîĝŕáṽîţý šţöþþéð: ${detail} ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Antigravity stopped: ‬${detail}`;
+    }
+    return `Antigravity stopped: ${detail}`;
+  }
+  function accountsAntigravityTooOld(input2) {
+    const here = input2.here;
+    const version2 = input2.version;
+    switch (currentLanguage()) {
+      case "ar":
+        return `إصدار Antigravity على ${here} قديم جدًا للعمل مع Infinitary. حدّثه إلى الإصدار ${version2} أو أحدث.`;
+      case "de":
+        return `Antigravity auf ${here} ist zu alt für Infinitary. Aktualisiere es auf Version ${version2} oder neuer.`;
+      case "es":
+        return `El Antigravity de ${here} es demasiado antiguo para funcionar con Infinitary. Actualízalo a la versión ${version2} o posterior.`;
+      case "fr":
+        return `L’Antigravity de ${here} est trop ancien pour fonctionner avec Infinitary. Mettez-le à jour vers la version ${version2} ou ultérieure.`;
+      case "ja":
+        return `${here} の Antigravity は古すぎて Infinitary で使えません。バージョン ${version2} 以降に更新してください。`;
+      case "ko":
+        return `${here}의 Antigravity가 너무 오래되어 Infinitary와 함께 쓸 수 없어요. ${version2} 이상으로 업데이트하세요.`;
+      case "pt-BR":
+        return `O Antigravity em ${here} é antigo demais para funcionar com o Infinitary. Atualize para a versão ${version2} ou mais recente.`;
+      case "zh-Hans":
+        return `${here} 上的 Antigravity 版本太旧，无法与 Infinitary 配合使用。请更新到 ${version2} 或更高版本。`;
+      case "zh-Hant":
+        return `${here} 上的 Antigravity 版本太舊，無法與 Infinitary 搭配使用。請更新到 ${version2} 或更新版本。`;
+      case "en-XA":
+        return `[Ţĥé Åñţîĝŕáṽîţý öñ ${here} îš ţöö öļð ţö ŵöŕķ ŵîţĥ Îñƒîñîţáŕý. Ûþðáţé îţ ţö ṽéŕšîöñ ${version2} öŕ ļáţéŕ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The Antigravity on ‬${here}‮ is too old to work with Infinitary. Update it to version ‬${version2}‮ or later.‬`;
+    }
+    return `The Antigravity on ${here} is too old to work with Infinitary. Update it to version ${version2} or later.`;
+  }
+  function accountsAntigravityTurnLimit(input2) {
+    const reason = input2.reason;
+    switch (currentLanguage()) {
+      case "ar":
+        return `أوقف Antigravity الدور عند حدّه الخاص (${reason}).`;
+      case "de":
+        return `Antigravity hat den Durchgang an seiner eigenen Grenze beendet (${reason}).`;
+      case "es":
+        return `Antigravity detuvo el turno en su propio límite (${reason}).`;
+      case "fr":
+        return `Antigravity a arrêté le tour à sa propre limite (${reason}).`;
+      case "ja":
+        return `Antigravity が独自の上限でターンを止めました（${reason}）。`;
+      case "ko":
+        return `Antigravity가 자체 한도에서 차례를 멈췄어요(${reason}).`;
+      case "pt-BR":
+        return `O Antigravity parou o turno no próprio limite (${reason}).`;
+      case "zh-Hans":
+        return `Antigravity 在自身限制处停止了本轮（${reason}）。`;
+      case "zh-Hant":
+        return `Antigravity 在自身限制處停止了這一輪（${reason}）。`;
+      case "en-XA":
+        return `[Åñţîĝŕáṽîţý šţöþþéð ţĥé ţûŕñ áţ îţš öŵñ ļîɱîţ (${reason}). ~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Antigravity stopped the turn at its own limit (‬${reason}‮).‬`;
+    }
+    return `Antigravity stopped the turn at its own limit (${reason}).`;
+  }
+  function accountsAntigravityTurnLimitUnknown() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `بلا سبب مذكور`;
+      case "de":
+        return `ohne Angabe eines Grundes`;
+      case "es":
+        return `sin motivo indicado`;
+      case "fr":
+        return `aucune raison donnée`;
+      case "ja":
+        return `理由なし`;
+      case "ko":
+        return `이유 없음`;
+      case "pt-BR":
+        return `nenhum motivo informado`;
+      case "zh-Hans":
+        return `未给出原因`;
+      case "zh-Hant":
+        return `未提供原因`;
+      case "en-XA":
+        return `[ñö ŕéášöñ ĝîṽéñ ~~~~~]`;
+      case "ar-XB":
+        return `‮no reason given‬`;
+    }
+    return `no reason given`;
+  }
+  function accountsAntigravityWarningAllowed() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تسمح شروط Google للتطبيقات الأخرى بتشغيل Antigravity دون تعديل، مثلًا كوكيل فرعي، وهكذا يستخدمه Infinitary.`;
+      case "de":
+        return `Googles Bedingungen erlauben anderen Apps, Antigravity unverändert auszuführen, etwa als Subagent – so nutzt Infinitary es.`;
+      case "es":
+        return `Las condiciones de Google permiten que otras apps ejecuten Antigravity sin modificarlo, por ejemplo como subagente, que es como lo usa Infinitary.`;
+      case "fr":
+        return `Les conditions de Google autorisent d’autres apps à exécuter Antigravity sans le modifier, par exemple comme sous-agent, et c’est ainsi qu’Infinitary l’utilise.`;
+      case "ja":
+        return `Google の規約では、ほかのアプリが Antigravity を改変せずに動かすこと（たとえばサブエージェントとして）が認められています。Infinitary はその方法で使います。`;
+      case "ko":
+        return `Google 약관은 다른 앱이 Antigravity를 수정하지 않고 실행하는 것을 허용해요. 예를 들어 하위 에이전트로 쓰는 방식이고, Infinitary가 이렇게 사용해요.`;
+      case "pt-BR":
+        return `Os termos do Google permitem que outros apps executem o Antigravity sem modificações, por exemplo como subagente, que é como o Infinitary o usa.`;
+      case "zh-Hans":
+        return `Google 的条款允许其他应用原样运行 Antigravity，例如作为子代理，Infinitary 就是这样使用它的。`;
+      case "zh-Hant":
+        return `Google 的條款允許其他 App 原樣執行 Antigravity，例如作為子代理，Infinitary 就是這樣使用它。`;
+      case "en-XA":
+        return `[Ĝööĝļé'š ţéŕɱš áļļöŵ öţĥéŕ áþþš ţö ŕûñ Åñţîĝŕáṽîţý ûñçĥáñĝéð, ƒöŕ éẋáɱþļé áš á šûƀáĝéñţ, ŵĥîçĥ îš ĥöŵ Îñƒîñîţáŕý ûšéš îţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Google's terms allow other apps to run Antigravity unchanged, for example as a subagent, which is how Infinitary uses it.‬`;
+    }
+    return `Google's terms allow other apps to run Antigravity unchanged, for example as a subagent, which is how Infinitary uses it.`;
+  }
+  function accountsAntigravityWarningFaq() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا تزال الأسئلة الشائعة من Google تقول إن التطبيقات الأخرى لا يجوز لها استخدام تسجيل الدخول إلى Antigravity، ولم تُحدَّث بعد وفق الشروط الجديدة.`;
+      case "de":
+        return `Googles FAQ sagt noch, dass andere Apps keine Antigravity-Anmeldung nutzen dürfen, und ist noch nicht an die neuen Bedingungen angepasst.`;
+      case "es":
+        return `Las preguntas frecuentes de Google aún dicen que otras apps no pueden usar un inicio de sesión de Antigravity, y todavía no reflejan las nuevas condiciones.`;
+      case "fr":
+        return `La FAQ de Google indique encore que d’autres apps ne peuvent pas utiliser une connexion Antigravity, et n’a pas encore suivi les nouvelles conditions.`;
+      case "ja":
+        return `Google の FAQ には、ほかのアプリが Antigravity のサインインを使ってはいけないとまだ書かれており、新しい規約にまだ追いついていません。`;
+      case "ko":
+        return `Google FAQ에는 아직 다른 앱이 Antigravity 로그인을 쓰면 안 된다고 적혀 있고, 새 약관이 반영되지 않았어요.`;
+      case "pt-BR":
+        return `As perguntas frequentes do Google ainda dizem que outros apps não podem usar um login do Antigravity, e ainda não acompanham os novos termos.`;
+      case "zh-Hans":
+        return `Google 的常见问题仍然说其他应用不能使用 Antigravity 登录，还没有跟上新条款。`;
+      case "zh-Hant":
+        return `Google 的常見問題仍說其他 App 不能使用 Antigravity 登入，還沒跟上新條款。`;
+      case "en-XA":
+        return `[Ĝööĝļé'š ƑÅǪ šţîļļ šáýš öţĥéŕ áþþš ɱáý ñöţ ûšé áñ Åñţîĝŕáṽîţý šîĝñ-îñ, áñð ĥáš ñöţ çáûĝĥţ ûþ ŵîţĥ ţĥé ñéŵ ţéŕɱš ýéţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Google's FAQ still says other apps may not use an Antigravity sign-in, and has not caught up with the new terms yet.‬`;
+    }
+    return `Google's FAQ still says other apps may not use an Antigravity sign-in, and has not caught up with the new terms yet.`;
+  }
+  function accountsAntigravityWarningRuns(input2) {
+    const here = input2.here;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يعمل أفراد الطاقم على نماذج Gemini في خطتك، عبر Antigravity على ${here} وتسجيل دخولك إلى Google.`;
+      case "de":
+        return `Crewmitglieder arbeiten mit den Gemini-Modellen deines Tarifs, über Antigravity auf ${here} und deine eigene Google-Anmeldung.`;
+      case "es":
+        return `Los tripulantes usan los modelos Gemini de tu plan, a través de Antigravity en ${here} y tu propio inicio de sesión de Google.`;
+      case "fr":
+        return `Les équipiers utilisent les modèles Gemini de votre forfait, via Antigravity sur ${here} et votre propre connexion Google.`;
+      case "ja":
+        return `乗組員は、${here} の Antigravity とあなた自身の Google サインインを通じて、プランの Gemini モデルで動きます。`;
+      case "ko":
+        return `선원들은 ${here}의 Antigravity와 본인의 Google 로그인을 통해 요금제의 Gemini 모델로 일해요.`;
+      case "pt-BR":
+        return `Os tripulantes usam os modelos Gemini do seu plano, pelo Antigravity em ${here} e com o seu próprio login do Google.`;
+      case "zh-Hans":
+        return `船员通过 ${here} 上的 Antigravity 和你自己的 Google 登录，使用你套餐中的 Gemini 模型。`;
+      case "zh-Hant":
+        return `船員會透過 ${here} 上的 Antigravity 和你自己的 Google 登入，使用你方案中的 Gemini 模型。`;
+      case "en-XA":
+        return `[Çŕéŵɱáţéš ŕûñ öñ ţĥé Ĝéɱîñî ɱöðéļš îñ ýöûŕ þļáñ, ţĥŕöûĝĥ Åñţîĝŕáṽîţý öñ ${here} áñð ýöûŕ öŵñ Ĝööĝļé šîĝñ-îñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Crewmates run on the Gemini models in your plan, through Antigravity on ‬${here}‮ and your own Google sign-in.‬`;
+    }
+    return `Crewmates run on the Gemini models in your plan, through Antigravity on ${here} and your own Google sign-in.`;
+  }
+  function accountsAntigravityWarningSignIn() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يسجّل برنامج Google نفسه دخولك، ولا يرى Infinitary كلمة مرورك أو رموزك أبدًا.`;
+      case "de":
+        return `Googles eigenes Programm meldet dich an, und Infinitary sieht nie dein Passwort oder deine Tokens.`;
+      case "es":
+        return `El propio programa de Google inicia tu sesión, e Infinitary nunca ve tu contraseña ni tus tokens.`;
+      case "fr":
+        return `C’est le programme de Google qui vous connecte, et Infinitary ne voit jamais votre mot de passe ni vos jetons.`;
+      case "ja":
+        return `サインインは Google 自身のプログラムが行い、Infinitary がパスワードやトークンを見ることはありません。`;
+      case "ko":
+        return `로그인은 Google의 프로그램이 직접 처리하고, Infinitary는 비밀번호나 토큰을 절대 보지 않아요.`;
+      case "pt-BR":
+        return `O próprio programa do Google faz o seu login, e o Infinitary nunca vê sua senha nem seus tokens.`;
+      case "zh-Hans":
+        return `由 Google 自己的程序为你登录，Infinitary 永远看不到你的密码或令牌。`;
+      case "zh-Hant":
+        return `由 Google 自己的程式為你登入，Infinitary 永遠看不到你的密碼或權杖。`;
+      case "en-XA":
+        return `[Ĝööĝļé'š öŵñ þŕöĝŕáɱ šîĝñš ýöû îñ, áñð Îñƒîñîţáŕý ñéṽéŕ šééš ýöûŕ þáššŵöŕð öŕ ţöķéñš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Google's own program signs you in, and Infinitary never sees your password or tokens.‬`;
+    }
+    return `Google's own program signs you in, and Infinitary never sees your password or tokens.`;
+  }
+  function accountsAntigravityWarningSuspend() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إذا رأت Google أن استخدامًا ما يخالف شروطها، فيمكنها تعليق وصولك إلى Antigravity، ويمكنك الاعتراض. لا يتأثر حسابك على Google.`;
+      case "de":
+        return `Wenn Google eine Nutzung als Verstoß gegen seine Bedingungen einstuft, kann es deinen Antigravity-Zugang sperren, und du kannst Einspruch erheben. Dein Google-Konto ist nicht betroffen.`;
+      case "es":
+        return `Si Google decide que un uso incumple sus condiciones, puede suspender tu acceso a Antigravity, y puedes apelar. Tu cuenta de Google no se ve afectada.`;
+      case "fr":
+        return `Si Google estime qu’un usage enfreint ses conditions, il peut suspendre votre accès à Antigravity, et vous pouvez faire appel. Votre compte Google n’est pas concerné.`;
+      case "ja":
+        return `Google が規約違反と判断した場合、Antigravity へのアクセスが停止されることがあり、異議を申し立てられます。Google アカウントには影響しません。`;
+      case "ko":
+        return `Google이 약관 위반이라고 판단하면 Antigravity 접근을 정지할 수 있고, 이의를 제기할 수 있어요. Google 계정에는 영향이 없어요.`;
+      case "pt-BR":
+        return `Se o Google decidir que um uso viola os termos, pode suspender seu acesso ao Antigravity, e você pode recorrer. Sua conta do Google não é afetada.`;
+      case "zh-Hans":
+        return `如果 Google 认定某种使用违反其条款，可能会暂停你的 Antigravity 访问权限，你可以申诉。你的 Google 账号不受影响。`;
+      case "zh-Hant":
+        return `如果 Google 認定某種使用違反其條款，可能會暫停你的 Antigravity 存取權，你可以提出申訴。你的 Google 帳戶不受影響。`;
+      case "en-XA":
+        return `[Îƒ Ĝööĝļé ðéçîðéš á ûšé ƀŕéáķš îţš ţéŕɱš, îţ çáñ šûšþéñð ýöûŕ Åñţîĝŕáṽîţý áççéšš, áñð ýöû çáñ áþþéáļ. Ýöûŕ Ĝööĝļé áççöûñţ îš ñöţ áƒƒéçţéð. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮If Google decides a use breaks its terms, it can suspend your Antigravity access, and you can appeal. Your Google account is not affected.‬`;
+    }
+    return `If Google decides a use breaks its terms, it can suspend your Antigravity access, and you can appeal. Your Google account is not affected.`;
+  }
+  function accountsAntigravityWarningTitle() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `استخدم خطة Google AI الخاصة بك`;
+      case "de":
+        return `Deinen Google-AI-Tarif nutzen`;
+      case "es":
+        return `Usa tu plan de Google AI`;
+      case "fr":
+        return `Utiliser votre forfait Google AI`;
+      case "ja":
+        return `Google AI のプランを使う`;
+      case "ko":
+        return `Google AI 요금제 사용하기`;
+      case "pt-BR":
+        return `Use seu plano do Google AI`;
+      case "zh-Hans":
+        return `使用你的 Google AI 套餐`;
+      case "zh-Hant":
+        return `使用你的 Google AI 方案`;
+      case "en-XA":
+        return `[Ûšé ýöûŕ Ĝööĝļé ÅÎ þļáñ ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Use your Google AI plan‬`;
+    }
+    return `Use your Google AI plan`;
+  }
   function accountsClaudeLoginUnreadable(input2) {
     const here = input2.here;
     switch (currentLanguage()) {
@@ -6786,6 +7768,61 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Add another ‬${provider}‮ account‬`;
     }
     return `Add another ${provider} account`;
+  }
+  function accountsConnectAntigravityLoginOn(input2) {
+    const here = input2.here;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يستخدم Antigravity تسجيل الدخول على ${here}`;
+      case "de":
+        return `Antigravity nutzt die Anmeldung auf ${here}`;
+      case "es":
+        return `Antigravity usa el inicio de sesión de ${here}`;
+      case "fr":
+        return `Antigravity utilise la connexion de ${here}`;
+      case "ja":
+        return `Antigravity は ${here} のログインを使います`;
+      case "ko":
+        return `Antigravity는 ${here}의 로그인을 사용해요`;
+      case "pt-BR":
+        return `O Antigravity usa o login de ${here}`;
+      case "zh-Hans":
+        return `Antigravity 使用 ${here} 上的登录`;
+      case "zh-Hant":
+        return `Antigravity 使用 ${here} 上的登入`;
+      case "en-XA":
+        return `[Åñţîĝŕáṽîţý ûšéš ţĥé ļöĝîñ öñ ${here} ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Antigravity uses the login on ‬${here}`;
+    }
+    return `Antigravity uses the login on ${here}`;
+  }
+  function accountsConnectAntigravityLoginThere() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يستخدم Antigravity تسجيل الدخول هناك`;
+      case "de":
+        return `Antigravity nutzt die Anmeldung dort`;
+      case "es":
+        return `Antigravity usa el inicio de sesión de allí`;
+      case "fr":
+        return `Antigravity utilise la connexion de là-bas`;
+      case "ja":
+        return `Antigravity はそちらのログインを使います`;
+      case "ko":
+        return `Antigravity는 그곳의 로그인을 사용해요`;
+      case "pt-BR":
+        return `O Antigravity usa o login de lá`;
+      case "zh-Hans":
+        return `Antigravity 使用那里的登录`;
+      case "zh-Hant":
+        return `Antigravity 使用那裡的登入`;
+      case "en-XA":
+        return `[Åñţîĝŕáṽîţý ûšéš ţĥé ļöĝîñ ţĥéŕé ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Antigravity uses the login there‬`;
+    }
+    return `Antigravity uses the login there`;
   }
   function accountsConnectBrowser() {
     switch (currentLanguage()) {
@@ -127041,9 +128078,47 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return `How we work`;
   }
   const MESSAGES = {
+    accountsAntigravityBusy,
+    accountsAntigravityEnded,
+    accountsAntigravityInstallFirst,
+    accountsAntigravityLinkFaq,
+    accountsAntigravityLinkTerms,
+    accountsAntigravityLoginCode,
+    accountsAntigravityLoginCodePlaceholder,
+    accountsAntigravityLoginFinish,
+    accountsAntigravityLoginKeyRefused,
+    accountsAntigravityLoginOpening,
+    accountsAntigravityLoginTimedOut,
+    accountsAntigravityLoginUnfinished,
+    accountsAntigravityMissing,
+    accountsAntigravityModelNotOffered,
+    accountsAntigravityModelUnconfirmed,
+    accountsAntigravityNoGemini,
+    accountsAntigravityNoModel,
+    accountsAntigravityNoReader,
+    accountsAntigravityNoTools,
+    accountsAntigravityNotGemini,
+    accountsAntigravityNotNow,
+    accountsAntigravityOnlyCrew,
+    accountsAntigravitySignInGo,
+    accountsAntigravitySignedOut,
+    accountsAntigravitySpent,
+    accountsAntigravityStopped,
+    accountsAntigravityStoppedSaying,
+    accountsAntigravityTooOld,
+    accountsAntigravityTurnLimit,
+    accountsAntigravityTurnLimitUnknown,
+    accountsAntigravityWarningAllowed,
+    accountsAntigravityWarningFaq,
+    accountsAntigravityWarningRuns,
+    accountsAntigravityWarningSignIn,
+    accountsAntigravityWarningSuspend,
+    accountsAntigravityWarningTitle,
     accountsClaudeLoginUnreadable,
     accountsClaudeLoginUnreadableReopen,
     accountsConnectAddAnother,
+    accountsConnectAntigravityLoginOn,
+    accountsConnectAntigravityLoginThere,
     accountsConnectBrowser,
     accountsConnectCancel,
     accountsConnectClaudeLoginOn,
@@ -131127,9 +132202,47 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     welcomeTitle
   };
   const MESSAGE_FILLS = {
+    "accountsAntigravityBusy": [],
+    "accountsAntigravityEnded": [],
+    "accountsAntigravityInstallFirst": [],
+    "accountsAntigravityLinkFaq": [],
+    "accountsAntigravityLinkTerms": [],
+    "accountsAntigravityLoginCode": [],
+    "accountsAntigravityLoginCodePlaceholder": [],
+    "accountsAntigravityLoginFinish": [],
+    "accountsAntigravityLoginKeyRefused": [],
+    "accountsAntigravityLoginOpening": [],
+    "accountsAntigravityLoginTimedOut": [],
+    "accountsAntigravityLoginUnfinished": [],
+    "accountsAntigravityMissing": ["here"],
+    "accountsAntigravityModelNotOffered": ["model"],
+    "accountsAntigravityModelUnconfirmed": [],
+    "accountsAntigravityNoGemini": [],
+    "accountsAntigravityNoModel": [],
+    "accountsAntigravityNoReader": [],
+    "accountsAntigravityNoTools": ["here"],
+    "accountsAntigravityNotGemini": ["model"],
+    "accountsAntigravityNotNow": [],
+    "accountsAntigravityOnlyCrew": [],
+    "accountsAntigravitySignInGo": [],
+    "accountsAntigravitySignedOut": ["here"],
+    "accountsAntigravitySpent": [],
+    "accountsAntigravityStopped": [],
+    "accountsAntigravityStoppedSaying": ["detail"],
+    "accountsAntigravityTooOld": ["here", "version"],
+    "accountsAntigravityTurnLimit": ["reason"],
+    "accountsAntigravityTurnLimitUnknown": [],
+    "accountsAntigravityWarningAllowed": [],
+    "accountsAntigravityWarningFaq": [],
+    "accountsAntigravityWarningRuns": ["here"],
+    "accountsAntigravityWarningSignIn": [],
+    "accountsAntigravityWarningSuspend": [],
+    "accountsAntigravityWarningTitle": [],
     "accountsClaudeLoginUnreadable": ["here"],
     "accountsClaudeLoginUnreadableReopen": ["here"],
     "accountsConnectAddAnother": ["provider"],
+    "accountsConnectAntigravityLoginOn": ["here"],
+    "accountsConnectAntigravityLoginThere": [],
     "accountsConnectBrowser": [],
     "accountsConnectCancel": [],
     "accountsConnectClaudeLoginOn": ["here"],
@@ -142501,6 +143614,74 @@ ${FRAME_KEYBOARD_SCRIPT}
     object({ ok: literal(true) }),
     object({ ok: literal(false), text: string() })
   ]);
+  const saidTimeSchema = strictObject({ time: number() });
+  const leafFillSchema = union([string(), number(), saidTimeSchema]);
+  const saidPartSchema = strictObject({
+    m: string(),
+    a: record(string(), leafFillSchema).optional()
+  });
+  const saidSchema = strictObject({
+    m: string(),
+    a: record(string(), union([leafFillSchema, saidPartSchema])).optional()
+  });
+  function said(m, ...args) {
+    const [a] = args;
+    return a && Object.keys(a).length ? { m, a } : { m };
+  }
+  const SAID_LIST = "[list]";
+  function wordList(fills) {
+    const given = fills ?? {};
+    const items = [];
+    for (let at = 0; at < Object.keys(given).length; at++) {
+      const name = given[String(at)];
+      const item = typeof name === "string" ? wordSaid({ m: name }) : void 0;
+      if (item === void 0) return void 0;
+      items.push(item);
+    }
+    return items.length ? formatList(items) : void 0;
+  }
+  function saidPart(m, ...args) {
+    const [a] = args;
+    return a && Object.keys(a).length ? { m, a } : { m };
+  }
+  function isMessage(name) {
+    return Object.hasOwn(MESSAGES, name);
+  }
+  function fillOf(value) {
+    if (typeof value === "string" || typeof value === "number") return value;
+    if ("time" in value) return formatTime(value.time, { hour: "numeric", minute: "2-digit" });
+    if (value.m === SAID_LIST) return wordList(value.a);
+    return wordSaid(value);
+  }
+  function wordSaid(fact) {
+    if (!isMessage(fact.m)) return void 0;
+    const given = fact.a ?? {};
+    const input2 = {};
+    for (const blank of MESSAGE_FILLS[fact.m]) {
+      const value = given[blank];
+      if (value === void 0) return void 0;
+      const filled = fillOf(value);
+      if (filled === void 0) return void 0;
+      input2[blank] = filled;
+    }
+    const word = MESSAGES[fact.m];
+    return word(input2);
+  }
+  function englishOf(fact) {
+    return inLanguage(SOURCE_LANGUAGE, () => wordSaid(fact)) ?? "";
+  }
+  function wordedLine(line2) {
+    if (!line2.said) return line2.text;
+    return wordSaid(line2.said) ?? line2.text;
+  }
+  array(strictObject({ text: string(), said: saidSchema }));
+  const HERE = {
+    this: "this computer"
+  };
+  ({
+    this: saidPart("placeThisComputer"),
+    here: saidPart("placeHere")
+  });
   const providerViewSchema = object({
     id: string(),
     name: string(),
@@ -142553,7 +143734,7 @@ ${FRAME_KEYBOARD_SCRIPT}
      */
     expiresAt: number().optional()
   });
-  const backendIdSchema = _enum(["pi", "claude"]);
+  _enum(["pi", "claude", "antigravity"]);
   const STATUS_PATTERNS = [
     // formatProviderError "<status>: <body>"; SDK messages leading with the status.
     /^\s*40[13]\b/,
@@ -142721,74 +143902,6 @@ ${FRAME_KEYBOARD_SCRIPT}
       strictObject({ kind: literal("unreadable") }),
       strictObject({ kind: literal("never-ran") })
     ]).optional()
-  });
-  const saidTimeSchema = strictObject({ time: number() });
-  const leafFillSchema = union([string(), number(), saidTimeSchema]);
-  const saidPartSchema = strictObject({
-    m: string(),
-    a: record(string(), leafFillSchema).optional()
-  });
-  const saidSchema = strictObject({
-    m: string(),
-    a: record(string(), union([leafFillSchema, saidPartSchema])).optional()
-  });
-  function said(m, ...args) {
-    const [a] = args;
-    return a && Object.keys(a).length ? { m, a } : { m };
-  }
-  const SAID_LIST = "[list]";
-  function wordList(fills) {
-    const given = fills ?? {};
-    const items = [];
-    for (let at = 0; at < Object.keys(given).length; at++) {
-      const name = given[String(at)];
-      const item = typeof name === "string" ? wordSaid({ m: name }) : void 0;
-      if (item === void 0) return void 0;
-      items.push(item);
-    }
-    return items.length ? formatList(items) : void 0;
-  }
-  function saidPart(m, ...args) {
-    const [a] = args;
-    return a && Object.keys(a).length ? { m, a } : { m };
-  }
-  function isMessage(name) {
-    return Object.hasOwn(MESSAGES, name);
-  }
-  function fillOf(value) {
-    if (typeof value === "string" || typeof value === "number") return value;
-    if ("time" in value) return formatTime(value.time, { hour: "numeric", minute: "2-digit" });
-    if (value.m === SAID_LIST) return wordList(value.a);
-    return wordSaid(value);
-  }
-  function wordSaid(fact) {
-    if (!isMessage(fact.m)) return void 0;
-    const given = fact.a ?? {};
-    const input2 = {};
-    for (const blank of MESSAGE_FILLS[fact.m]) {
-      const value = given[blank];
-      if (value === void 0) return void 0;
-      const filled = fillOf(value);
-      if (filled === void 0) return void 0;
-      input2[blank] = filled;
-    }
-    const word = MESSAGES[fact.m];
-    return word(input2);
-  }
-  function englishOf(fact) {
-    return inLanguage(SOURCE_LANGUAGE, () => wordSaid(fact)) ?? "";
-  }
-  function wordedLine(line2) {
-    if (!line2.said) return line2.text;
-    return wordSaid(line2.said) ?? line2.text;
-  }
-  array(strictObject({ text: string(), said: saidSchema }));
-  const HERE = {
-    this: "this computer"
-  };
-  ({
-    this: saidPart("placeThisComputer"),
-    here: saidPart("placeHere")
   });
   const updateChannelSchema = _enum(["stable", "alpha"]);
   const updateWorkSchema = object({
@@ -146819,6 +147932,7 @@ ${FRAME_KEYBOARD_SCRIPT}
     /** On a review task: the title of the builder it reviews. */
     reviewOf: string().nullable()
   });
+  const transcriptDialectSchema = _enum(["pi", "claude"]);
   const observeSessionSummarySchema = object({
     id: string(),
     kind: observeSessionKindSchema,
@@ -146833,12 +147947,13 @@ ${FRAME_KEYBOARD_SCRIPT}
     error: string().nullable(),
     authFailure: boolean(),
     /**
-     * The backend that serves this session's transcript. The main session's
+     * The dialect this session's transcript is written in. The main session's
      * is the seat that wrote its file (Pi, or Claude since W1); a crewmate's
-     * is the backend of the account it ran on, or null when that account is
-     * no longer registered.
+     * is its account's backend's, or null when that account is no longer
+     * registered. An Antigravity crewmate's record is written in the Pi
+     * dialect (docs/antigravity-client.md, "The record"), so it reads as Pi.
      */
-    backend: backendIdSchema.nullable(),
+    backend: transcriptDialectSchema.nullable(),
     /**
      * Why no transcript can be shown, in plain words, or null when one was
      * read (even if it holds no turns yet). The detail pane renders it in

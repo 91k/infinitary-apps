@@ -1,4 +1,5 @@
 import { type Slot, slotSchema } from "@shared/modelSlots";
+import { providerFencesReaders } from "@shared/providers";
 import {
   type CatalogModelView,
   type IntelligenceBucket,
@@ -332,8 +333,14 @@ export class Router {
     // provider out of what serves leaves it out of the pick.
     const without = options.withoutProvider;
     const only = options.only;
+    const reader = shape.unsafe_data_reader === true;
     const kept = <T extends { provider: string; id: string }>(models: T[]): T[] =>
-      models.filter((model) => (!without || model.provider !== without) && (!only || only(model)));
+      models.filter(
+        (model) =>
+          (!without || model.provider !== without) &&
+          (!only || only(model)) &&
+          (!reader || providerFencesReaders(servedProviderOf(model.provider))),
+      );
     const rawCatalog = options.pool
       ? options.pool.catalog
       : (this.options.quota.latestModels()?.models ?? []);

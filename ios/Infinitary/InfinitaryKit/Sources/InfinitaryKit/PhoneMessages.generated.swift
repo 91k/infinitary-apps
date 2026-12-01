@@ -4,9 +4,47 @@ import Foundation
 
 /// The catalog's messages on the phone: one function per message, in the phone's language.
 public enum PhoneMessages {
+    public static func `accountsAntigravityBusy`() -> String { PhoneWords.format("accountsAntigravityBusy", []) }
+    public static func `accountsAntigravityEnded`() -> String { PhoneWords.format("accountsAntigravityEnded", []) }
+    public static func `accountsAntigravityInstallFirst`() -> String { PhoneWords.format("accountsAntigravityInstallFirst", []) }
+    public static func `accountsAntigravityLinkFaq`() -> String { PhoneWords.format("accountsAntigravityLinkFaq", []) }
+    public static func `accountsAntigravityLinkTerms`() -> String { PhoneWords.format("accountsAntigravityLinkTerms", []) }
+    public static func `accountsAntigravityLoginCode`() -> String { PhoneWords.format("accountsAntigravityLoginCode", []) }
+    public static func `accountsAntigravityLoginCodePlaceholder`() -> String { PhoneWords.format("accountsAntigravityLoginCodePlaceholder", []) }
+    public static func `accountsAntigravityLoginFinish`() -> String { PhoneWords.format("accountsAntigravityLoginFinish", []) }
+    public static func `accountsAntigravityLoginKeyRefused`() -> String { PhoneWords.format("accountsAntigravityLoginKeyRefused", []) }
+    public static func `accountsAntigravityLoginOpening`() -> String { PhoneWords.format("accountsAntigravityLoginOpening", []) }
+    public static func `accountsAntigravityLoginTimedOut`() -> String { PhoneWords.format("accountsAntigravityLoginTimedOut", []) }
+    public static func `accountsAntigravityLoginUnfinished`() -> String { PhoneWords.format("accountsAntigravityLoginUnfinished", []) }
+    public static func `accountsAntigravityMissing`(`here`: String) -> String { PhoneWords.format("accountsAntigravityMissing", [`here`]) }
+    public static func `accountsAntigravityModelNotOffered`(`model`: String) -> String { PhoneWords.format("accountsAntigravityModelNotOffered", [`model`]) }
+    public static func `accountsAntigravityModelUnconfirmed`() -> String { PhoneWords.format("accountsAntigravityModelUnconfirmed", []) }
+    public static func `accountsAntigravityNoGemini`() -> String { PhoneWords.format("accountsAntigravityNoGemini", []) }
+    public static func `accountsAntigravityNoModel`() -> String { PhoneWords.format("accountsAntigravityNoModel", []) }
+    public static func `accountsAntigravityNoReader`() -> String { PhoneWords.format("accountsAntigravityNoReader", []) }
+    public static func `accountsAntigravityNoTools`(`here`: String) -> String { PhoneWords.format("accountsAntigravityNoTools", [`here`]) }
+    public static func `accountsAntigravityNotGemini`(`model`: String) -> String { PhoneWords.format("accountsAntigravityNotGemini", [`model`]) }
+    public static func `accountsAntigravityNotNow`() -> String { PhoneWords.format("accountsAntigravityNotNow", []) }
+    public static func `accountsAntigravityOnlyCrew`() -> String { PhoneWords.format("accountsAntigravityOnlyCrew", []) }
+    public static func `accountsAntigravitySignInGo`() -> String { PhoneWords.format("accountsAntigravitySignInGo", []) }
+    public static func `accountsAntigravitySignedOut`(`here`: String) -> String { PhoneWords.format("accountsAntigravitySignedOut", [`here`]) }
+    public static func `accountsAntigravitySpent`() -> String { PhoneWords.format("accountsAntigravitySpent", []) }
+    public static func `accountsAntigravityStopped`() -> String { PhoneWords.format("accountsAntigravityStopped", []) }
+    public static func `accountsAntigravityStoppedSaying`(`detail`: String) -> String { PhoneWords.format("accountsAntigravityStoppedSaying", [`detail`]) }
+    public static func `accountsAntigravityTooOld`(`here`: String, `version`: String) -> String { PhoneWords.format("accountsAntigravityTooOld", [`here`, `version`]) }
+    public static func `accountsAntigravityTurnLimit`(`reason`: String) -> String { PhoneWords.format("accountsAntigravityTurnLimit", [`reason`]) }
+    public static func `accountsAntigravityTurnLimitUnknown`() -> String { PhoneWords.format("accountsAntigravityTurnLimitUnknown", []) }
+    public static func `accountsAntigravityWarningAllowed`() -> String { PhoneWords.format("accountsAntigravityWarningAllowed", []) }
+    public static func `accountsAntigravityWarningFaq`() -> String { PhoneWords.format("accountsAntigravityWarningFaq", []) }
+    public static func `accountsAntigravityWarningRuns`(`here`: String) -> String { PhoneWords.format("accountsAntigravityWarningRuns", [`here`]) }
+    public static func `accountsAntigravityWarningSignIn`() -> String { PhoneWords.format("accountsAntigravityWarningSignIn", []) }
+    public static func `accountsAntigravityWarningSuspend`() -> String { PhoneWords.format("accountsAntigravityWarningSuspend", []) }
+    public static func `accountsAntigravityWarningTitle`() -> String { PhoneWords.format("accountsAntigravityWarningTitle", []) }
     public static func `accountsClaudeLoginUnreadable`(`here`: String) -> String { PhoneWords.format("accountsClaudeLoginUnreadable", [`here`]) }
     public static func `accountsClaudeLoginUnreadableReopen`(`here`: String) -> String { PhoneWords.format("accountsClaudeLoginUnreadableReopen", [`here`]) }
     public static func `accountsConnectAddAnother`(`provider`: String) -> String { PhoneWords.format("accountsConnectAddAnother", [`provider`]) }
+    public static func `accountsConnectAntigravityLoginOn`(`here`: String) -> String { PhoneWords.format("accountsConnectAntigravityLoginOn", [`here`]) }
+    public static func `accountsConnectAntigravityLoginThere`() -> String { PhoneWords.format("accountsConnectAntigravityLoginThere", []) }
     public static func `accountsConnectBrowser`() -> String { PhoneWords.format("accountsConnectBrowser", []) }
     public static func `accountsConnectCancel`() -> String { PhoneWords.format("accountsConnectCancel", []) }
     public static func `accountsConnectClaudeLoginOn`(`here`: String) -> String { PhoneWords.format("accountsConnectClaudeLoginOn", [`here`]) }
@@ -5287,9 +5325,47 @@ public enum PhoneMessages {
 extension PhoneWords {
     /// What each message fills, its count included, in the order its Apple format numbers them: the Mac's `MESSAGE_FILLS`.
     static let fills: [String: [String]] = [
+        "accountsAntigravityBusy": [],
+        "accountsAntigravityEnded": [],
+        "accountsAntigravityInstallFirst": [],
+        "accountsAntigravityLinkFaq": [],
+        "accountsAntigravityLinkTerms": [],
+        "accountsAntigravityLoginCode": [],
+        "accountsAntigravityLoginCodePlaceholder": [],
+        "accountsAntigravityLoginFinish": [],
+        "accountsAntigravityLoginKeyRefused": [],
+        "accountsAntigravityLoginOpening": [],
+        "accountsAntigravityLoginTimedOut": [],
+        "accountsAntigravityLoginUnfinished": [],
+        "accountsAntigravityMissing": ["here"],
+        "accountsAntigravityModelNotOffered": ["model"],
+        "accountsAntigravityModelUnconfirmed": [],
+        "accountsAntigravityNoGemini": [],
+        "accountsAntigravityNoModel": [],
+        "accountsAntigravityNoReader": [],
+        "accountsAntigravityNoTools": ["here"],
+        "accountsAntigravityNotGemini": ["model"],
+        "accountsAntigravityNotNow": [],
+        "accountsAntigravityOnlyCrew": [],
+        "accountsAntigravitySignInGo": [],
+        "accountsAntigravitySignedOut": ["here"],
+        "accountsAntigravitySpent": [],
+        "accountsAntigravityStopped": [],
+        "accountsAntigravityStoppedSaying": ["detail"],
+        "accountsAntigravityTooOld": ["here", "version"],
+        "accountsAntigravityTurnLimit": ["reason"],
+        "accountsAntigravityTurnLimitUnknown": [],
+        "accountsAntigravityWarningAllowed": [],
+        "accountsAntigravityWarningFaq": [],
+        "accountsAntigravityWarningRuns": ["here"],
+        "accountsAntigravityWarningSignIn": [],
+        "accountsAntigravityWarningSuspend": [],
+        "accountsAntigravityWarningTitle": [],
         "accountsClaudeLoginUnreadable": ["here"],
         "accountsClaudeLoginUnreadableReopen": ["here"],
         "accountsConnectAddAnother": ["provider"],
+        "accountsConnectAntigravityLoginOn": ["here"],
+        "accountsConnectAntigravityLoginThere": [],
         "accountsConnectBrowser": [],
         "accountsConnectCancel": [],
         "accountsConnectClaudeLoginOn": ["here"],

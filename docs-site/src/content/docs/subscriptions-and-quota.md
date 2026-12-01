@@ -27,6 +27,14 @@ A Claude account is different.
 It follows the Claude Code sign-in on your computer, so its row shows whoever is signed in there now.
 It has no **Rename**, and if you switch the Claude Code sign-in, the row follows.
 
+## Your Google AI plan through Antigravity
+
+If Google's Antigravity is installed on your computer, **Add account** also offers **Antigravity**, so your crewmates can work on the Gemini models in your Google AI plan.
+Your first mate does not use it.
+Before you sign in, Infinitary shows what Google's terms say: they let another app run Antigravity unchanged, and if Google decides a use breaks its terms, it can suspend your Antigravity access, which you can appeal.
+Antigravity's own Google sign-in signs you in, so Infinitary never sees your password or tokens, and you can connect one Antigravity account.
+Its allowance is read every five minutes while a crewmate works on it, and when you open **Intelligence**.
+
 ## Read your plan's allowance
 
 <img class="picture-dark" src="/pictures/subscriptions-dark.webp" alt="Settings, Intelligence section: two accounts in AI subscriptions, Codex and Claude, each with a session meter and a weekly meter, and one saved reset on the Codex account, then the Add account buttons, the Connection file row and First mate model." width="1048" height="524" />

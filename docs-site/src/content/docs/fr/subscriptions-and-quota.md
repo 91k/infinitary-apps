@@ -1,5 +1,5 @@
 ---
-source: 5e1308b756e3a412
+source: 2ce7d999e4cc669b
 title: Abonnements et allocation
 description: Comment ajouter vos abonnements d’IA, voir ce qui reste de l’allocation de votre forfait, et ce que fait votre équipage quand elle est épuisée.
 ---
@@ -27,6 +27,14 @@ Pour le changer plus tard, ouvrez le menu du compte et choisissez **Renommer**.
 Un compte Claude est différent.
 Il suit la connexion de Claude Code sur votre ordinateur, donc sa ligne affiche la personne qui y est connectée en ce moment.
 Il n’a pas de **Renommer**, et si vous changez la connexion de Claude Code, la ligne suit.
+
+## Votre forfait Google AI via Antigravity {#your-google-ai-plan-through-antigravity}
+
+Si Antigravity de Google est installé sur votre ordinateur, **Ajouter un compte** propose aussi **Antigravity**, pour que vos équipiers travaillent avec les modèles Gemini de votre forfait Google AI.
+Votre second ne l’utilise pas.
+Avant la connexion, Infinitary affiche ce que disent les conditions de Google : elles permettent à une autre app d’exécuter Antigravity sans modification, et si Google estime qu’un usage enfreint ses conditions, il peut suspendre votre accès à Antigravity, ce dont vous pouvez faire appel.
+La connexion Google propre à Antigravity vous connecte, donc Infinitary ne voit jamais votre mot de passe ni vos jetons, et vous pouvez connecter un seul compte Antigravity.
+Son allocation est lue toutes les cinq minutes pendant qu’un équipier y travaille, et quand vous ouvrez **Intelligence**.
 
 ## Lire l’allocation de votre forfait {#read-your-plans-allowance}
 

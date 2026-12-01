@@ -52,9 +52,10 @@ import {
 /**
  * The backends that seat the Firstmate, each with the vault binding its
  * seat stands on. A backend absent here has no seat factory, so none of its
- * accounts is eligible whatever the catalog says.
+ * accounts is eligible whatever the catalog says. Antigravity has none yet
+ * (docs/antigravity-client.md).
  */
-export const SEAT_BINDINGS: Readonly<Record<BackendId, string>> = {
+export const SEAT_BINDINGS: Readonly<Partial<Record<BackendId, string>>> = {
   pi: "pi-runtime",
   claude: "default-login",
 };

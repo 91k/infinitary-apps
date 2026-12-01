@@ -1,0 +1,89 @@
+import { HERE } from "./deviceNames.ts";
+import * as m from "./i18n/messages.generated.ts";
+import type { SignInWarning } from "./providers.ts";
+
+/**
+ * Antigravity on a person's Google AI plan (INF-3776, the captain's
+ * approved plan; docs/antigravity-client.md): the provider id its accounts
+ * are stored under, which is also the provider an Antigravity-served model
+ * is named under, and the words its sign-in shows before anything starts.
+ * Shared so the renderer, the core and the journeys never drift on them.
+ */
+
+/** The provider id of a Google AI plan run through the installed Antigravity. */
+export const ANTIGRAVITY_PROVIDER_ID = "google-antigravity";
+
+/** Google's terms for Antigravity, which the sign-in links to. */
+export const ANTIGRAVITY_TERMS_URL = "https://antigravity.google/terms";
+
+/**
+ * Google's Antigravity FAQ, which the sign-in links to because it still
+ * says what the terms said before Google rewrote them on 2026-11-30.
+ */
+export const ANTIGRAVITY_FAQ_URL = "https://antigravity.google/docs/faq";
+
+/**
+ * What the sign-in says before the person presses anything (INF-7957's
+ * approved plan): what Google's rewritten terms allow, what a breach costs,
+ * and that Google's FAQ still says the older rule, then the two buttons.
+ * Getters, so each read speaks the language the process speaks now.
+ * Nothing starts until Sign in with Google.
+ */
+export const ANTIGRAVITY_SIGN_IN_WORDS = {
+  get title() {
+    return m.accountsAntigravityWarningTitle();
+  },
+  get sentences(): readonly string[] {
+    return [
+      m.accountsAntigravityWarningRuns({ here: HERE.this }),
+      m.accountsAntigravityWarningSignIn(),
+      m.accountsAntigravityWarningAllowed(),
+      m.accountsAntigravityWarningSuspend(),
+      m.accountsAntigravityWarningFaq(),
+    ];
+  },
+  get terms() {
+    return m.accountsAntigravityLinkTerms();
+  },
+  get faq() {
+    return m.accountsAntigravityLinkFaq();
+  },
+  get go() {
+    return m.accountsAntigravitySignInGo();
+  },
+  get notNow() {
+    return m.accountsAntigravityNotNow();
+  },
+};
+
+/** The catalog entry's sign-in warning, read afresh on each use. */
+export const ANTIGRAVITY_SIGN_IN_WARNING: SignInWarning = {
+  get title() {
+    return ANTIGRAVITY_SIGN_IN_WORDS.title;
+  },
+  get sentences() {
+    return ANTIGRAVITY_SIGN_IN_WORDS.sentences;
+  },
+  get links() {
+    return [
+      { label: ANTIGRAVITY_SIGN_IN_WORDS.terms, url: ANTIGRAVITY_TERMS_URL },
+      { label: ANTIGRAVITY_SIGN_IN_WORDS.faq, url: ANTIGRAVITY_FAQ_URL },
+    ];
+  },
+  get go() {
+    return ANTIGRAVITY_SIGN_IN_WORDS.go;
+  },
+  get notNow() {
+    return ANTIGRAVITY_SIGN_IN_WORDS.notNow;
+  },
+};
+
+/** The note beside the disabled Antigravity chip while no program is installed. */
+export function antigravityChipInstallNote(): string {
+  return m.accountsAntigravityInstallFirst();
+}
+
+/** The one sentence a computer with no Antigravity program shows. */
+export function antigravityMissingText(): string {
+  return m.accountsAntigravityMissing({ here: HERE.this });
+}

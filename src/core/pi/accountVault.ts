@@ -30,7 +30,6 @@ import type {
   CustomFileDefinition,
   CustomHomeDefinition,
 } from "@shared/customApiFile";
-import { HERE } from "@shared/deviceNames";
 import type { ReasoningCapabilities } from "@shared/modelSlots";
 import type { BackendId } from "@shared/providers";
 import {
@@ -64,6 +63,7 @@ import {
 } from "../accounts/credentialHealth";
 import type { AppPaths } from "../paths";
 import { COPILOT_PROVIDER_ID, copilotMeterAuth } from "./copilotMeter";
+import { MachineLogins } from "./machineLogins";
 import { type ModelHold, ModelHoldBook } from "./modelHolds";
 import { modelLookup } from "./modelRuntime";
 import { authPathIn, enforceAuthFileMode, PiAccountBackend } from "./piAccountBackend";
@@ -274,8 +274,8 @@ export class AccountVault {
   private readonly loginListeners = new Set<(accountId: string) => void>();
   /** A failed sign-in's second sweep, once its backend's own work settles. */
   private readonly sweeping = new Set<Promise<void>>();
-  /** A Claude sign-in that has passed the account check and not settled. */
-  private claudeLoginInFlight = false;
+  /** The sign-in running now for each provider that keeps one login. */
+  private readonly machineLogins = new MachineLogins();
   /** The registry file is there but could not be read (`mayHoldAccounts`). */
   private registryUnread = false;
   /** Each connection's checks a connection file edit asked for, in order. */
@@ -413,19 +413,11 @@ export class AccountVault {
         : githubEnterpriseHost(options.enterpriseHost);
     if (options.enterpriseHost !== undefined && !enterpriseHost)
       throw new Error(CODE_STEP_WORDS.badEnterprise);
-    if (providerId === CLAUDE_PROVIDER_ID && this.list(providerId).length > 0) {
-      throw new Error(`Claude uses the login already on ${HERE.this}.`);
-    }
+    this.machineLogins.refuseSecond(providerId, this.list(providerId).length);
     // Set before any await, so a second click cannot start another login
     // while this one still holds the client. The button's own busy flag
     // lives in the mounted tab and does not survive leaving it.
-    const claude = providerId === CLAUDE_PROVIDER_ID;
-    if (claude) {
-      if (this.claudeLoginInFlight) {
-        throw new Error(`A Claude sign-in is already in progress on ${HERE.this}.`);
-      }
-      this.claudeLoginInFlight = true;
-    }
+    const releaseLogin = this.machineLogins.claim(providerId);
     let backend: AccountBackend | undefined;
     let id: string | undefined;
     try {
@@ -474,7 +466,7 @@ export class AccountVault {
       }
       throw caught;
     } finally {
-      if (claude) this.claudeLoginInFlight = false;
+      releaseLogin?.();
     }
   }
 
@@ -701,13 +693,7 @@ export class AccountVault {
     const type = account.kind === "api_key" ? "api_key" : "oauth";
     // Sign in runs the vendor's own login over the one it holds, so a
     // second press while the first is open would start a second login.
-    const claude = account.providerId === CLAUDE_PROVIDER_ID;
-    if (claude) {
-      if (this.claudeLoginInFlight) {
-        throw new Error(`A Claude sign-in is already in progress on ${HERE.this}.`);
-      }
-      this.claudeLoginInFlight = true;
-    }
+    const releaseLogin = this.machineLogins.claim(account.providerId);
     let release: (() => void) | undefined;
     try {
       // The seat is released once the fresh read is in, so its next turn
@@ -746,7 +732,7 @@ export class AccountVault {
       await this.status(accountId, { refresh: true });
     } finally {
       release?.();
-      if (claude) this.claudeLoginInFlight = false;
+      releaseLogin?.();
     }
   }
 

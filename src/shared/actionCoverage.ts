@@ -65,7 +65,7 @@ export const ACTION_EXCEPTIONS: Partial<Record<CoreInvokeChannel, ActionExceptio
   ],
   "inf:quota:opened": [
     "not-a-setting",
-    "An older window opening Subscriptions, answered with the snapshot the home holds; the asked refresh-usage reads every allowance",
+    "The person opening Subscriptions, which reads an allowance read only on a press; the asked refresh-usage reads it all",
   ],
   "inf:automation:kept-forget": [
     "destructive",

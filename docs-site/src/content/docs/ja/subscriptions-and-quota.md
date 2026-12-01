@@ -1,5 +1,5 @@
 ---
-source: 5e1308b756e3a412
+source: 2ce7d999e4cc669b
 title: サブスクリプションと利用枠
 description: AI サブスクリプションの追加方法、プランの利用枠の残りの見方、そして利用枠がなくなったときに乗組員がどうするかを説明します。
 ---
@@ -27,6 +27,14 @@ description: AI サブスクリプションの追加方法、プランの利用�
 Claude アカウントは扱いが異なります。
 コンピューター上の Claude Code のサインインに従うため、その行には今そこでサインインしている人が表示されます。
 **名前を変更** はなく、Claude Code のサインインを切り替えると、行もそれに合わせて変わります。
+
+## Antigravity を通じた Google AI プラン {#your-google-ai-plan-through-antigravity}
+
+コンピューターに Google の Antigravity がインストールされていると、**アカウントを追加** に **Antigravity** も表示され、乗組員が Google AI プランの Gemini モデルで作業できます。
+一等航海士はこれを使いません。
+サインインの前に、Infinitary は Google の規約の内容を表示します。規約では、ほかのアプリが Antigravity を改変せずに動かすことが認められています。Google がある使い方を規約違反と判断した場合、Antigravity へのアクセスが停止されることがあり、異議を申し立てることができます。
+サインインは Antigravity 自身の Google サインインで行うため、Infinitary があなたのパスワードやトークンを見ることはありません。つなげられる Antigravity アカウントは 1 つです。
+利用枠は、乗組員がそれで作業しているあいだ 5 分ごとに、また **インテリジェンス** を開いたときに確認されます。
 
 ## プランの利用枠を確認する {#read-your-plans-allowance}
 

@@ -6555,6 +6555,277 @@ ${events}` : prompt;
     }
     return text.slice(0, end);
   }
+  function accountsAntigravityLinkFaq() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الأسئلة الشائعة من Google`;
+      case "de":
+        return `Googles FAQ`;
+      case "es":
+        return `Preguntas frecuentes de Google`;
+      case "fr":
+        return `FAQ de Google`;
+      case "ja":
+        return `Google の FAQ`;
+      case "ko":
+        return `Google FAQ`;
+      case "pt-BR":
+        return `Perguntas frequentes do Google`;
+      case "zh-Hans":
+        return `Google 常见问题`;
+      case "zh-Hant":
+        return `Google 常見問題`;
+      case "en-XA":
+        return `[Ĝööĝļé'š ƑÅǪ ~~~~]`;
+      case "ar-XB":
+        return `‮Google's FAQ‬`;
+    }
+    return `Google's FAQ`;
+  }
+  function accountsAntigravityLinkTerms() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `شروط Google`;
+      case "de":
+        return `Googles Bedingungen`;
+      case "es":
+        return `Condiciones de Google`;
+      case "fr":
+        return `Conditions de Google`;
+      case "ja":
+        return `Google の規約`;
+      case "ko":
+        return `Google 약관`;
+      case "pt-BR":
+        return `Termos do Google`;
+      case "zh-Hans":
+        return `Google 条款`;
+      case "zh-Hant":
+        return `Google 條款`;
+      case "en-XA":
+        return `[Ĝööĝļé'š ţéŕɱš ~~~~~]`;
+      case "ar-XB":
+        return `‮Google's terms‬`;
+    }
+    return `Google's terms`;
+  }
+  function accountsAntigravityNotNow() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `ليس الآن`;
+      case "de":
+        return `Nicht jetzt`;
+      case "es":
+        return `Ahora no`;
+      case "fr":
+        return `Pas maintenant`;
+      case "ja":
+        return `今はしない`;
+      case "ko":
+        return `나중에`;
+      case "pt-BR":
+        return `Agora não`;
+      case "zh-Hans":
+        return `暂不`;
+      case "zh-Hant":
+        return `暫不`;
+      case "en-XA":
+        return `[Ñöţ ñöŵ ~~~]`;
+      case "ar-XB":
+        return `‮Not now‬`;
+    }
+    return `Not now`;
+  }
+  function accountsAntigravitySignInGo() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `سجّل الدخول باستخدام Google`;
+      case "de":
+        return `Mit Google anmelden`;
+      case "es":
+        return `Iniciar sesión con Google`;
+      case "fr":
+        return `Se connecter avec Google`;
+      case "ja":
+        return `Google でサインイン`;
+      case "ko":
+        return `Google로 로그인`;
+      case "pt-BR":
+        return `Fazer login com o Google`;
+      case "zh-Hans":
+        return `使用 Google 登录`;
+      case "zh-Hant":
+        return `使用 Google 登入`;
+      case "en-XA":
+        return `[Šîĝñ îñ ŵîţĥ Ĝööĝļé ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Sign in with Google‬`;
+    }
+    return `Sign in with Google`;
+  }
+  function accountsAntigravityWarningAllowed() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تسمح شروط Google للتطبيقات الأخرى بتشغيل Antigravity دون تعديل، مثلًا كوكيل فرعي، وهكذا يستخدمه Infinitary.`;
+      case "de":
+        return `Googles Bedingungen erlauben anderen Apps, Antigravity unverändert auszuführen, etwa als Subagent – so nutzt Infinitary es.`;
+      case "es":
+        return `Las condiciones de Google permiten que otras apps ejecuten Antigravity sin modificarlo, por ejemplo como subagente, que es como lo usa Infinitary.`;
+      case "fr":
+        return `Les conditions de Google autorisent d’autres apps à exécuter Antigravity sans le modifier, par exemple comme sous-agent, et c’est ainsi qu’Infinitary l’utilise.`;
+      case "ja":
+        return `Google の規約では、ほかのアプリが Antigravity を改変せずに動かすこと（たとえばサブエージェントとして）が認められています。Infinitary はその方法で使います。`;
+      case "ko":
+        return `Google 약관은 다른 앱이 Antigravity를 수정하지 않고 실행하는 것을 허용해요. 예를 들어 하위 에이전트로 쓰는 방식이고, Infinitary가 이렇게 사용해요.`;
+      case "pt-BR":
+        return `Os termos do Google permitem que outros apps executem o Antigravity sem modificações, por exemplo como subagente, que é como o Infinitary o usa.`;
+      case "zh-Hans":
+        return `Google 的条款允许其他应用原样运行 Antigravity，例如作为子代理，Infinitary 就是这样使用它的。`;
+      case "zh-Hant":
+        return `Google 的條款允許其他 App 原樣執行 Antigravity，例如作為子代理，Infinitary 就是這樣使用它。`;
+      case "en-XA":
+        return `[Ĝööĝļé'š ţéŕɱš áļļöŵ öţĥéŕ áþþš ţö ŕûñ Åñţîĝŕáṽîţý ûñçĥáñĝéð, ƒöŕ éẋáɱþļé áš á šûƀáĝéñţ, ŵĥîçĥ îš ĥöŵ Îñƒîñîţáŕý ûšéš îţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Google's terms allow other apps to run Antigravity unchanged, for example as a subagent, which is how Infinitary uses it.‬`;
+    }
+    return `Google's terms allow other apps to run Antigravity unchanged, for example as a subagent, which is how Infinitary uses it.`;
+  }
+  function accountsAntigravityWarningFaq() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا تزال الأسئلة الشائعة من Google تقول إن التطبيقات الأخرى لا يجوز لها استخدام تسجيل الدخول إلى Antigravity، ولم تُحدَّث بعد وفق الشروط الجديدة.`;
+      case "de":
+        return `Googles FAQ sagt noch, dass andere Apps keine Antigravity-Anmeldung nutzen dürfen, und ist noch nicht an die neuen Bedingungen angepasst.`;
+      case "es":
+        return `Las preguntas frecuentes de Google aún dicen que otras apps no pueden usar un inicio de sesión de Antigravity, y todavía no reflejan las nuevas condiciones.`;
+      case "fr":
+        return `La FAQ de Google indique encore que d’autres apps ne peuvent pas utiliser une connexion Antigravity, et n’a pas encore suivi les nouvelles conditions.`;
+      case "ja":
+        return `Google の FAQ には、ほかのアプリが Antigravity のサインインを使ってはいけないとまだ書かれており、新しい規約にまだ追いついていません。`;
+      case "ko":
+        return `Google FAQ에는 아직 다른 앱이 Antigravity 로그인을 쓰면 안 된다고 적혀 있고, 새 약관이 반영되지 않았어요.`;
+      case "pt-BR":
+        return `As perguntas frequentes do Google ainda dizem que outros apps não podem usar um login do Antigravity, e ainda não acompanham os novos termos.`;
+      case "zh-Hans":
+        return `Google 的常见问题仍然说其他应用不能使用 Antigravity 登录，还没有跟上新条款。`;
+      case "zh-Hant":
+        return `Google 的常見問題仍說其他 App 不能使用 Antigravity 登入，還沒跟上新條款。`;
+      case "en-XA":
+        return `[Ĝööĝļé'š ƑÅǪ šţîļļ šáýš öţĥéŕ áþþš ɱáý ñöţ ûšé áñ Åñţîĝŕáṽîţý šîĝñ-îñ, áñð ĥáš ñöţ çáûĝĥţ ûþ ŵîţĥ ţĥé ñéŵ ţéŕɱš ýéţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Google's FAQ still says other apps may not use an Antigravity sign-in, and has not caught up with the new terms yet.‬`;
+    }
+    return `Google's FAQ still says other apps may not use an Antigravity sign-in, and has not caught up with the new terms yet.`;
+  }
+  function accountsAntigravityWarningRuns(input) {
+    const here = input.here;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يعمل أفراد الطاقم على نماذج Gemini في خطتك، عبر Antigravity على ${here} وتسجيل دخولك إلى Google.`;
+      case "de":
+        return `Crewmitglieder arbeiten mit den Gemini-Modellen deines Tarifs, über Antigravity auf ${here} und deine eigene Google-Anmeldung.`;
+      case "es":
+        return `Los tripulantes usan los modelos Gemini de tu plan, a través de Antigravity en ${here} y tu propio inicio de sesión de Google.`;
+      case "fr":
+        return `Les équipiers utilisent les modèles Gemini de votre forfait, via Antigravity sur ${here} et votre propre connexion Google.`;
+      case "ja":
+        return `乗組員は、${here} の Antigravity とあなた自身の Google サインインを通じて、プランの Gemini モデルで動きます。`;
+      case "ko":
+        return `선원들은 ${here}의 Antigravity와 본인의 Google 로그인을 통해 요금제의 Gemini 모델로 일해요.`;
+      case "pt-BR":
+        return `Os tripulantes usam os modelos Gemini do seu plano, pelo Antigravity em ${here} e com o seu próprio login do Google.`;
+      case "zh-Hans":
+        return `船员通过 ${here} 上的 Antigravity 和你自己的 Google 登录，使用你套餐中的 Gemini 模型。`;
+      case "zh-Hant":
+        return `船員會透過 ${here} 上的 Antigravity 和你自己的 Google 登入，使用你方案中的 Gemini 模型。`;
+      case "en-XA":
+        return `[Çŕéŵɱáţéš ŕûñ öñ ţĥé Ĝéɱîñî ɱöðéļš îñ ýöûŕ þļáñ, ţĥŕöûĝĥ Åñţîĝŕáṽîţý öñ ${here} áñð ýöûŕ öŵñ Ĝööĝļé šîĝñ-îñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Crewmates run on the Gemini models in your plan, through Antigravity on ‬${here}‮ and your own Google sign-in.‬`;
+    }
+    return `Crewmates run on the Gemini models in your plan, through Antigravity on ${here} and your own Google sign-in.`;
+  }
+  function accountsAntigravityWarningSignIn() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يسجّل برنامج Google نفسه دخولك، ولا يرى Infinitary كلمة مرورك أو رموزك أبدًا.`;
+      case "de":
+        return `Googles eigenes Programm meldet dich an, und Infinitary sieht nie dein Passwort oder deine Tokens.`;
+      case "es":
+        return `El propio programa de Google inicia tu sesión, e Infinitary nunca ve tu contraseña ni tus tokens.`;
+      case "fr":
+        return `C’est le programme de Google qui vous connecte, et Infinitary ne voit jamais votre mot de passe ni vos jetons.`;
+      case "ja":
+        return `サインインは Google 自身のプログラムが行い、Infinitary がパスワードやトークンを見ることはありません。`;
+      case "ko":
+        return `로그인은 Google의 프로그램이 직접 처리하고, Infinitary는 비밀번호나 토큰을 절대 보지 않아요.`;
+      case "pt-BR":
+        return `O próprio programa do Google faz o seu login, e o Infinitary nunca vê sua senha nem seus tokens.`;
+      case "zh-Hans":
+        return `由 Google 自己的程序为你登录，Infinitary 永远看不到你的密码或令牌。`;
+      case "zh-Hant":
+        return `由 Google 自己的程式為你登入，Infinitary 永遠看不到你的密碼或權杖。`;
+      case "en-XA":
+        return `[Ĝööĝļé'š öŵñ þŕöĝŕáɱ šîĝñš ýöû îñ, áñð Îñƒîñîţáŕý ñéṽéŕ šééš ýöûŕ þáššŵöŕð öŕ ţöķéñš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Google's own program signs you in, and Infinitary never sees your password or tokens.‬`;
+    }
+    return `Google's own program signs you in, and Infinitary never sees your password or tokens.`;
+  }
+  function accountsAntigravityWarningSuspend() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إذا رأت Google أن استخدامًا ما يخالف شروطها، فيمكنها تعليق وصولك إلى Antigravity، ويمكنك الاعتراض. لا يتأثر حسابك على Google.`;
+      case "de":
+        return `Wenn Google eine Nutzung als Verstoß gegen seine Bedingungen einstuft, kann es deinen Antigravity-Zugang sperren, und du kannst Einspruch erheben. Dein Google-Konto ist nicht betroffen.`;
+      case "es":
+        return `Si Google decide que un uso incumple sus condiciones, puede suspender tu acceso a Antigravity, y puedes apelar. Tu cuenta de Google no se ve afectada.`;
+      case "fr":
+        return `Si Google estime qu’un usage enfreint ses conditions, il peut suspendre votre accès à Antigravity, et vous pouvez faire appel. Votre compte Google n’est pas concerné.`;
+      case "ja":
+        return `Google が規約違反と判断した場合、Antigravity へのアクセスが停止されることがあり、異議を申し立てられます。Google アカウントには影響しません。`;
+      case "ko":
+        return `Google이 약관 위반이라고 판단하면 Antigravity 접근을 정지할 수 있고, 이의를 제기할 수 있어요. Google 계정에는 영향이 없어요.`;
+      case "pt-BR":
+        return `Se o Google decidir que um uso viola os termos, pode suspender seu acesso ao Antigravity, e você pode recorrer. Sua conta do Google não é afetada.`;
+      case "zh-Hans":
+        return `如果 Google 认定某种使用违反其条款，可能会暂停你的 Antigravity 访问权限，你可以申诉。你的 Google 账号不受影响。`;
+      case "zh-Hant":
+        return `如果 Google 認定某種使用違反其條款，可能會暫停你的 Antigravity 存取權，你可以提出申訴。你的 Google 帳戶不受影響。`;
+      case "en-XA":
+        return `[Îƒ Ĝööĝļé ðéçîðéš á ûšé ƀŕéáķš îţš ţéŕɱš, îţ çáñ šûšþéñð ýöûŕ Åñţîĝŕáṽîţý áççéšš, áñð ýöû çáñ áþþéáļ. Ýöûŕ Ĝööĝļé áççöûñţ îš ñöţ áƒƒéçţéð. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮If Google decides a use breaks its terms, it can suspend your Antigravity access, and you can appeal. Your Google account is not affected.‬`;
+    }
+    return `If Google decides a use breaks its terms, it can suspend your Antigravity access, and you can appeal. Your Google account is not affected.`;
+  }
+  function accountsAntigravityWarningTitle() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `استخدم خطة Google AI الخاصة بك`;
+      case "de":
+        return `Deinen Google-AI-Tarif nutzen`;
+      case "es":
+        return `Usa tu plan de Google AI`;
+      case "fr":
+        return `Utiliser votre forfait Google AI`;
+      case "ja":
+        return `Google AI のプランを使う`;
+      case "ko":
+        return `Google AI 요금제 사용하기`;
+      case "pt-BR":
+        return `Use seu plano do Google AI`;
+      case "zh-Hans":
+        return `使用你的 Google AI 套餐`;
+      case "zh-Hant":
+        return `使用你的 Google AI 方案`;
+      case "en-XA":
+        return `[Ûšé ýöûŕ Ĝööĝļé ÅÎ þļáñ ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Use your Google AI plan‬`;
+    }
+    return `Use your Google AI plan`;
+  }
   function automationEventsSkipped() {
     switch (currentLanguage()) {
       case "ar":
@@ -14485,6 +14756,55 @@ ${events}` : prompt;
   function isCustomApiProvider(provider) {
     return /^fm-custom-[a-f0-9]{16}$/.test(provider);
   }
+  const ANTIGRAVITY_PROVIDER_ID = "google-antigravity";
+  const ANTIGRAVITY_TERMS_URL = "https://antigravity.google/terms";
+  const ANTIGRAVITY_FAQ_URL = "https://antigravity.google/docs/faq";
+  const ANTIGRAVITY_SIGN_IN_WORDS = {
+    get title() {
+      return accountsAntigravityWarningTitle();
+    },
+    get sentences() {
+      return [
+        accountsAntigravityWarningRuns({ here: HERE.this }),
+        accountsAntigravityWarningSignIn(),
+        accountsAntigravityWarningAllowed(),
+        accountsAntigravityWarningSuspend(),
+        accountsAntigravityWarningFaq()
+      ];
+    },
+    get terms() {
+      return accountsAntigravityLinkTerms();
+    },
+    get faq() {
+      return accountsAntigravityLinkFaq();
+    },
+    get go() {
+      return accountsAntigravitySignInGo();
+    },
+    get notNow() {
+      return accountsAntigravityNotNow();
+    }
+  };
+  const ANTIGRAVITY_SIGN_IN_WARNING = {
+    get title() {
+      return ANTIGRAVITY_SIGN_IN_WORDS.title;
+    },
+    get sentences() {
+      return ANTIGRAVITY_SIGN_IN_WORDS.sentences;
+    },
+    get links() {
+      return [
+        { label: ANTIGRAVITY_SIGN_IN_WORDS.terms, url: ANTIGRAVITY_TERMS_URL },
+        { label: ANTIGRAVITY_SIGN_IN_WORDS.faq, url: ANTIGRAVITY_FAQ_URL }
+      ];
+    },
+    get go() {
+      return ANTIGRAVITY_SIGN_IN_WORDS.go;
+    },
+    get notNow() {
+      return ANTIGRAVITY_SIGN_IN_WORDS.notNow;
+    }
+  };
   const providerViewSchema = object({
     id: string(),
     name: string(),
@@ -14537,7 +14857,7 @@ ${events}` : prompt;
      */
     expiresAt: number().optional()
   });
-  _enum(["pi", "claude"]);
+  _enum(["pi", "claude", "antigravity"]);
   const CLAUDE_PROVIDER_ID = "anthropic-claude";
   const BEDROCK_PROVIDER_ID = "amazon-bedrock";
   const OPENCODE_GO_PROVIDER_ID = "opencode-go";
@@ -14598,6 +14918,19 @@ ${events}` : prompt;
       roles: ["firstmate", "crewmate"],
       keySignIn: { site: "OpenCode Console" }
       // i18n-exempt: a product's own page name
+    },
+    {
+      // Google's own installed Antigravity program, in its mode for other
+      // apps, on the person's own sign-in (INF-3776, INF-7957): crewmates
+      // only, and the sign-in says what Google's terms and FAQ say before it
+      // starts.
+      id: ANTIGRAVITY_PROVIDER_ID,
+      name: "Antigravity",
+      // i18n-exempt: a product's own name
+      tier: "subscription",
+      backend: "antigravity",
+      roles: ["crewmate"],
+      signInWarning: ANTIGRAVITY_SIGN_IN_WARNING
     },
     {
       id: "openrouter",
@@ -16842,7 +17175,8 @@ ${events}` : prompt;
     kimi: "kimi-coding",
     copilot: "github-copilot",
     // Its own name in both worlds: "opencode" is Pi's id for OpenCode Zen.
-    "opencode-go": "opencode-go"
+    "opencode-go": "opencode-go",
+    antigravity: "google-antigravity"
   };
   function allowanceProviderOf(provider) {
     return Object.keys(QUOTA_TO_PI_PROVIDER).find((id) => QUOTA_TO_PI_PROVIDER[id] === provider);

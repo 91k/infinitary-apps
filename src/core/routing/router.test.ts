@@ -792,6 +792,38 @@ describe("Router - reviewer placement (R9, delivery rigor phase 3)", () => {
     ).toBeUndefined();
   });
 
+  it("routes work to a restored Antigravity account, but never an unsafe data reader", () => {
+    // INF-7957's approved plan restores Antigravity crewmates; a reader's
+    // session must be fenced (docs/agents-reach.md), which the program's own
+    // tools cannot be, so a reader finds nothing when only Antigravity serves.
+    const db = openInMemoryDatabase();
+    const router = new Router({
+      decisions: new DecisionStore(db),
+      settings: new SettingsStore(db),
+      quota: fakeQuota({
+        generatedAt: "now",
+        models: [
+          {
+            provider: "antigravity",
+            id: "gemini-3-pro",
+            label: "Gemini 3 Pro",
+            effectivePercentRemaining: 90,
+          },
+        ],
+      }),
+      availableModels: () => [{ provider: "google-antigravity", id: "gemini-3-pro" }],
+    });
+    const placed = { work: [], samples: [], charges: {} };
+    expect(router.preview("summarize the notes", UNCLEAR, { placed })?.result.choice).toEqual({
+      provider: "google-antigravity",
+      id: "gemini-3-pro",
+    });
+    expect(
+      router.preview("summarize the notes", { ...UNCLEAR, unsafe_data_reader: true }, { placed })
+        ?.result.choice,
+    ).toBeUndefined();
+  });
+
   it("routes a task among the pool it is given - another computer's own sign-ins - and never this Mac's", () => {
     const db = openInMemoryDatabase();
     const settings = new SettingsStore(db);

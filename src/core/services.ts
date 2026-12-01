@@ -18,9 +18,9 @@ import {
   type TaskView,
 } from "@shared/tasks";
 import type { WorkPosture } from "@shared/workPosture";
-import type { AccountBackend } from "./accounts/accountBackend";
 import { CredentialHealthService } from "./accounts/credentialHealthService";
 import { buildProviderViews } from "./accounts/providerViews";
+import { AntigravityHome } from "./antigravity/antigravityHome";
 import { initAttachmentsDir } from "./attachments";
 import { recoverAtBoot } from "./bootRecovery";
 import { openTaskChannel, startTaskBrowsers } from "./browser/homeTaskBrowsers";
@@ -205,6 +205,7 @@ export async function createServices(
   // and the first health read never wait on it.
   void loginPath.then(() => primeClaudeExecutable());
   const claudeBackend = new ClaudeAuthBackend({ keychain: host.keychain });
+  const antigravity = new AntigravityHome();
   // A sign-in or sign-out first holds the Firstmate's seat off the account
   // it rewrites (W1 S9); late-bound because the agent is built below.
   let holdSeat: ((accountId: string) => Promise<() => void>) | undefined;
@@ -214,7 +215,8 @@ export async function createServices(
   // the record exists below.
   const { vault, served, refreshCatalogs } = createAccountStore(paths, {
     pi: piBackend,
-    backends: [claudeBackend],
+    backends: [claudeBackend, antigravity.backend],
+    antigravityOffers: antigravity.offers,
     holdSeat: async (accountId) => (await holdSeat?.(accountId)) ?? (() => {}),
     signOutCodex: (home) => signOutCodexHome(home, host.app.version),
     packaged: host.app.packaged,
@@ -557,6 +559,7 @@ export async function createServices(
     },
   });
   const quota = homeQuota.quota;
+  antigravity.connect(vault, homeQuota.pushed, quota, homeQuota.noteCutOff);
   const quotaCatalogModels = homeQuota.catalogModels;
   const { recordClaudeRateLimit, noteCutOff } = homeQuota;
   const savedQuota = quota.latest();
@@ -636,6 +639,8 @@ export async function createServices(
         ...claudeReportingDeps(),
       }),
     ),
+    // Crewmates on the person's installed Antigravity (docs/antigravity-client.md).
+    antigravity: bounds.factory(antigravity.sessions(host.app.version, served)),
   };
   // A clean copy `pnpm dev`'s starter started names its commit (docs/alpha.md, "Updates from source").
   const starterDir = host.app.packaged ? undefined : settingFrom(process.env, DEV_STARTER_SETTING);
@@ -1307,6 +1312,7 @@ export async function createServices(
     auth,
     flagship,
     quota,
+    pressAllowance: () => antigravity.press(),
     vault,
     setKeepGoingOnCredits: (...args) => setKeepGoingOnCredits(...args),
     redeemSavedReset: (accountId, options) => {
@@ -1692,7 +1698,7 @@ export async function createServices(
     providerViews: () =>
       buildProviderViews({
         piProviders: () => auth.providers(),
-        backends: new Map<string, AccountBackend>([[claudeBackend.id, claudeBackend]]),
+        backends: new Map([claudeBackend, antigravity.backend].map((b) => [b.id, b] as const)),
         accounts: () =>
           vault.list().map((account) => ({
             providerId: account.providerId,
@@ -1784,6 +1790,7 @@ export async function createServices(
     broadcastEvent,
     activityRun: eventSeam.activityRun,
     quota,
+    allowanceOpened: () => antigravity.opened(),
     settings,
     notificationsSwitched: () => notifier.switched(),
     runbooks,

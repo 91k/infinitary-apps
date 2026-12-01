@@ -282,7 +282,7 @@ type Held = {
    * message (`summary-point.md`); unset keeps the app's own rule.
    */
   compaction?: SessionCompaction | undefined;
-  backend: SessionBackend | null;
+  backend: Exclude<SessionBackend, "antigravity"> | null;
   /** The version of the home's personal set the open conversation read, when it read one. */
   personal?: PersonalVersion | undefined;
   /** Lets the version folder the open conversation reads go once it ends (`PersonalCopy.forHome`). */
@@ -871,6 +871,10 @@ export class SessionHost {
     let state: PlacedState | undefined;
     const opening = (async () => {
       const binding = await this.options.bind(spec.binding);
+      // Antigravity crewmates run only on the computer the person signed in
+      // on so far (src/core/antigravity/); a computer that runs work holds none.
+      if (binding.backend === "antigravity")
+        throw new Error("This computer cannot run Antigravity conversations.");
       const factory = this.options.factories[binding.backend];
       if (!factory) throw new Error(`This computer holds no ${binding.backend} conversations.`);
       if (this.options.copies && !this.options.copies.has(held.task))

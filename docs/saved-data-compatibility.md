@@ -613,11 +613,12 @@ No database migration or saved-data format revision is needed; the settings tabl
 
 ## Antigravity accounts an alpha connected
 
-An alpha connected a Google AI plan through the installed Antigravity program; the app no longer offers it.
-Its account's registry row, under the provider id `google-antigravity`, and its empty store folder stay on disk, and every live read skips them (`RETIRED_PROVIDER_IDS`, `src/shared/providers.ts`), as with Cursor.
-No row, chip, model, allowance or routing candidate comes from it, and the program's own sign-in is left as it was.
-A task that ran on it is refused a resume with the words that it ran on a subscription Infinitary no longer offers, and its waiting guidance stays on its record (`CrewSessions.retiredProviderOf`).
-Its pushed allowance readings stay in `pushed_quota`, and nothing reads them.
+An alpha connected a Google AI plan through the installed Antigravity program, a later build stopped offering it, and the app offers it again.
+While it was not offered, the account's registry row, under the provider id `google-antigravity`, and its empty store folder stayed on disk and every live read skipped them.
+The id is no longer in `RETIRED_PROVIDER_IDS` (`src/shared/providers.ts`), so that row loads again as it was saved, with no migration: its row, chip, models, allowance and routing return, and the program's own sign-in is as the person left it.
+A task that ran on it, refused a resume while the provider was retired, resumes its recorded conversation again (`docs/antigravity-client.md`, "The record").
+Allowance readings pushed before the removal stay in `pushed_quota` and are shown with their age until the next reading replaces them.
+A build that still retires the id skips the account again, as before.
 
 ## What the team queue left saved
 

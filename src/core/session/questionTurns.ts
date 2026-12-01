@@ -332,8 +332,14 @@ export class QuestionTurns {
     }
   }
 
+  /**
+   * Whether the model's backend has a factory to answer on. Antigravity's
+   * runs crewmates only, so it never answers a question
+   * (docs/antigravity-client.md).
+   */
   private answers(model: { provider: string }): boolean {
-    return this.options.sessions[backendForProvider(model.provider)] !== undefined;
+    const backend = backendForProvider(model.provider);
+    return backend !== "antigravity" && this.options.sessions[backend] !== undefined;
   }
 
   /**

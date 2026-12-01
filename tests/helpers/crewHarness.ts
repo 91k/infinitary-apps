@@ -152,7 +152,7 @@ export function crewSessions(
   paths: AppPaths,
   open: (spec: SessionSpec) => Promise<ModelSession>,
   specs: CrewmateSpec[] = [],
-  alsoServes: readonly "claude"[] = [],
+  alsoServes: readonly ("claude" | "antigravity")[] = [],
 ): Pick<CrewSupervisorOptions, "sessions" | "bind" | "sessionSpec"> {
   const others = Object.fromEntries(
     alsoServes.map((backend) => [backend, { backend, controlProfile: PI_CONTROL_PROFILE, open }]),
@@ -352,7 +352,7 @@ export type SetupExtras = {
   /** An account's binding; absent, every account binds to a Pi runtime. */
   bind?: CrewSupervisorOptions["bind"];
   /** The backends besides Pi the fake crewmate opens for (`crewSessions`). */
-  alsoServes?: readonly "claude"[];
+  alsoServes?: readonly ("claude" | "antigravity")[];
   /** Opens each crewmate session in place of the fake, as a live probe opens a real client. */
   open?: (spec: SessionSpec) => Promise<ModelSession>;
   /** Open cards a previous build saved, there before the supervisor starts. */

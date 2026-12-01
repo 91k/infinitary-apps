@@ -97,6 +97,21 @@ linux:
 # that path, so the Fedora package makes the links again once its whole
 # transaction is done (--rpm-posttrans). docs/linux-packages.md, "The old
 # program path".
+#
+# Secrets keeps its keys in the session's secret store, so the Ubuntu package
+# recommends one, GNOME Keyring first: apt installs recommended packages by
+# default and takes the first alternative only when none is installed, so a
+# computer with KWallet's or KeePassXC's store gets nothing new. KWallet's
+# store is kwallet6 on Ubuntu 26.04 and Debian 13 and libkf5wallet-bin on
+# Ubuntu 24.04. KeePassXC's is keepassxc-full where Debian splits it, since
+# keepassxc-minimal has no Secret Service, and keepassxc before 2.7.7 where
+# it does not, as on Ubuntu 24.04. The Fedora package carries the same as a weak
+# dependency, which dnf installs by default; an rpm `or` ranks no provider,
+# so it also suggests GNOME Keyring, which dnf reads as the provider to
+# prefer and never installs on its own. fpm writes no rpm Recommends or
+# Suggests of its own, so the Fedora package names them as spec tags.
+# libappindicator3-1 is electron-builder's own recommendation, which naming
+# `recommends` replaces. docs/linux-packages.md, "A secret store".
 deb:
   packageName: infinitary
   afterInstall: packaging/linux/scripts/after-install.tpl
@@ -122,6 +137,9 @@ deb:
     - libsecret-1-0
     - libasound2t64 | libasound2
     - libgbm1
+  recommends:
+    - libappindicator3-1
+    - gnome-keyring | kwallet6 | libkf5wallet-bin | keepassxc-full | keepassxc (<< 2.7.7)
 rpm:
   packageName: infinitary
   afterInstall: packaging/linux/scripts/after-install.tpl
@@ -131,6 +149,8 @@ rpm:
     - --conflicts=firstmate-3000
     - --provides=firstmate-3000
     - --rpm-posttrans=packaging/linux/scripts/rpm-posttrans.sh
+    - "--rpm-tag=Recommends: (gnome-keyring or kf6-kwallet or keepassxc)"
+    - "--rpm-tag=Suggests: gnome-keyring"
     - packaging/linux/package-type/rpm=/opt/infinitary/resources/package-type
     - packaging/generated/linux/app.infinitary.secrets.approve.policy=/usr/share/polkit-1/actions/app.infinitary.secrets.approve.policy
   depends:

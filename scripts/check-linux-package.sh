@@ -80,6 +80,58 @@ OLD_PATH='for old in /opt/firstmate-3000/firstmate-3000 /usr/bin/firstmate-3000;
   [ "$to" = /opt/infinitary/infinitary ] || { echo "$old leads to ${to:-nothing}, not /opt/infinitary/infinitary" >&2; exit 1; }
 done'
 
+# Secrets keeps its keys in the session's secret store, so the Ubuntu
+# package recommends one, the Fedora package carries the same as a weak
+# dependency and suggests GNOME Keyring, and the Arch recipe lists them as
+# optional (docs/linux-packages.md, "A secret store"). The Ubuntu and Fedora
+# checks read that metadata, then install the package with
+# scripts/linux-store-case.sh, which compares the stores installed before and
+# after: with no store it adds GNOME Keyring alone, with KWallet's store or
+# KeePassXC's full build it adds none, and with KeePassXC's minimal build,
+# which has no Secret Service, it adds GNOME Keyring. The check's own
+# container takes the no-store case, so the journey runs on that install;
+# each other case gets a throwaway container of the same image.
+DEB_STORE='gnome-keyring | kwallet6 | libkf5wallet-bin | keepassxc-full | keepassxc (<< 2.7.7)'
+RPM_STORE='(gnome-keyring or kf6-kwallet or keepassxc)'
+deb_recommends_store() {
+  local recommends
+  recommends="$(dpkg-deb -f "$DEB" Recommends)"
+  echo "$recommends" > "$EVIDENCE/deb-recommends.txt"
+  [[ ", $recommends," == *", $DEB_STORE,"* ]] || fail "the Ubuntu package recommends '$recommends', not '$DEB_STORE'"
+}
+
+# A list of words as one sorted line.
+words() { tr ' ' '\n' | awk NF | sort | xargs; }
+
+# Judges one store case's output, kept as store-<case>.txt: the store put
+# there first must be this system's own package for the case, and before the
+# install the stores must be exactly that one and after it that one plus the
+# expected additions, so a store already there, one the install took away, a
+# missing line or another case's output fails. A case this system does not
+# package passes only where it may be missing.
+judge_store_case() {
+  local case="$1" fixture="$2" adds="$3" may_be_missing="$4" out="$EVIDENCE/store-$1.txt" field store before after
+  if grep -qx unavailable "$out"; then
+    [[ "$may_be_missing" == yes ]] || fail "this system packages no store for the $case case"
+    return
+  fi
+  for field in store before after; do
+    [[ "$(grep -c "^$field: " "$out")" == 1 ]] || fail "the $case case's output has no single $field line"
+  done
+  store="$(sed -n 's/^store: //p' "$out" | words)"
+  before="$(sed -n 's/^before: //p' "$out" | words)"
+  after="$(sed -n 's/^after: //p' "$out" | words)"
+  [[ "$store" == "$fixture" ]] || fail "the $case case put '$store' there first, not '$fixture'"
+  [[ "$before" == "$fixture" ]] || fail "with $case, the stores before the install were '$before', not '$fixture'"
+  [[ "$after" == "$(echo "$fixture $adds" | words)" ]] || fail "with $case, the stores after the install were '$after', not '$(echo "$fixture $adds" | words)'"
+}
+
+store_case() {
+  local package="$1" case="$2"
+  docker run --rm -v "$WORKSPACE:$WORKSPACE:ro" -v "$PACKAGES:$PACKAGES:ro" "$IMAGE" \
+    "$WORKSPACE/scripts/linux-store-case.sh" "$package" "$case" | tee "$EVIDENCE/store-$case.txt"
+}
+
 # As a person, never root: Chromium refuses to run as root with its sandbox on.
 journey_in_box() {
   docker exec -u "$(id -u):$(id -g)" -w "$WORKSPACE" \
@@ -102,6 +154,7 @@ start_box() {
 
 case "$SYSTEM" in
   ubuntu-host)
+    deb_recommends_store
     "$WORKSPACE/scripts/apt-install.sh" "$DEB"
     [[ -f /etc/apparmor.d/infinitary ]] || fail "the package loaded no AppArmor profile"
     bash -euo pipefail -c "$OLD_PATH" || fail "the package left no link at Firstmate 3000's program path"
@@ -112,14 +165,40 @@ case "$SYSTEM" in
     ;;
   ubuntu)
     start_box
-    in_box "apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y '$DEB'"
+    deb_recommends_store
+    in_box "'$WORKSPACE/scripts/linux-store-case.sh' '$DEB' none" | tee "$EVIDENCE/store-none.txt"
+    judge_store_case none "" gnome-keyring no
     in_box "$OLD_PATH" || fail "the package left no link at Firstmate 3000's program path"
+    # Only Ubuntu 24.04 keeps KeePassXC whole and KWallet at version 5; every
+    # later release splits KeePassXC and ships kwallet6, so there the minimal
+    # build must be installed and judged.
+    if grep -qx 'VERSION_ID="24.04"' "$EVIDENCE/os-release.txt"; then
+      kwallet=libkf5wallet-bin keepassxc_full=keepassxc minimal_may_be_missing=yes
+    else
+      kwallet=kwallet6 keepassxc_full=keepassxc-full minimal_may_be_missing=no
+    fi
+    store_case "$DEB" kwallet
+    judge_store_case kwallet "$kwallet" "" no
+    store_case "$DEB" keepassxc-full
+    judge_store_case keepassxc-full "$keepassxc_full" "" no
+    store_case "$DEB" keepassxc-minimal
+    judge_store_case keepassxc-minimal keepassxc-minimal gnome-keyring "$minimal_may_be_missing"
     in_box "command -v git"
     journey_in_box /usr/bin/infinitary
     ;;
   fedora)
     start_box
-    in_box "dnf install -y '$(one '*.rpm')'"
+    RPM="$(one '*.rpm')"
+    in_box "rpm -qp --recommends '$RPM'" | tee "$EVIDENCE/rpm-recommends.txt"
+    grep -qxF "$RPM_STORE" "$EVIDENCE/rpm-recommends.txt" || fail "the Fedora package does not recommend '$RPM_STORE'"
+    in_box "rpm -qp --suggests '$RPM'" | tee "$EVIDENCE/rpm-suggests.txt"
+    grep -qx gnome-keyring "$EVIDENCE/rpm-suggests.txt" || fail "the Fedora package does not suggest gnome-keyring"
+    in_box "'$WORKSPACE/scripts/linux-store-case.sh' '$RPM' none" | tee "$EVIDENCE/store-none.txt"
+    judge_store_case none "" gnome-keyring no
+    store_case "$RPM" kwallet
+    judge_store_case kwallet kf6-kwallet "" no
+    store_case "$RPM" keepassxc-full
+    judge_store_case keepassxc-full keepassxc "" no
     in_box "$OLD_PATH" || fail "the package left no link at Firstmate 3000's program path"
     in_box "command -v git"
     journey_in_box /usr/bin/infinitary
@@ -132,6 +211,12 @@ case "$SYSTEM" in
     in_box "cd /tmp/build && su builder -c 'makepkg --cleanbuild --nodeps'"
     in_box "pacman -U --noconfirm /tmp/build/*.pkg.tar.zst"
     in_box "pacman -Qi \$(pacman -Qq | grep '^infinitary')" | tee "$EVIDENCE/pacman.txt"
+    # Each optional dependency's name, in order, from the field and its
+    # continuation lines.
+    awk '/^Optional Deps/ {on = 1; sub(/^[^:]*: */, "")} on && /^[A-Z]/ && !/^Optional Deps/ {on = 0} on {sub(/^ +/, ""); sub(/:.*/, ""); print}' \
+      "$EVIDENCE/pacman.txt" > "$EVIDENCE/arch-optional.txt"
+    [[ "$(grep -xE 'gnome-keyring|kwallet|keepassxc' "$EVIDENCE/arch-optional.txt" | xargs)" == "gnome-keyring kwallet keepassxc" ]] \
+      || fail "the Arch package's optional dependencies are '$(xargs < "$EVIDENCE/arch-optional.txt")', not gnome-keyring, kwallet and keepassxc in that order"
     in_box "command -v git"
     journey_in_box /usr/bin/infinitary
     ;;

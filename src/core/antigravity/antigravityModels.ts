@@ -10,10 +10,17 @@ import { isGeminiModel, type OfferedModel } from "./acpReading";
  * not in hand. Gemini models only (INF-3776, kept by INF-7957): Google's
  * ACP page offers its other models only to the editors it lists. The program names a model by its family in its model
  * choice and sets the thinking level apart, so ids carry no level.
+ *
+ * The program asks Google which models a sign-in may use, whatever its own
+ * version, so this names the model choice of its recorded answer
+ * (`tests/fixtures/antigravity/session-new.json`). A model Google stops
+ * offering is refused at the account's first session, which then hands
+ * over the program's own list; replace the fixture with the program's new
+ * answer and this list with its model.
  */
 export const ANTIGRAVITY_MODELS: ReadonlyArray<{ id: string; name: string }> = [
   // i18n-exempt: a model's own name
-  { id: "gemini-3.8-flash", name: "Gemini 3.8 Flash" },
+  { id: "gemini-4-hydrogen", name: "Gemini 4 Hydrogen" },
 ];
 
 /** Availability contributed by a connected Antigravity account, each model by its name. */

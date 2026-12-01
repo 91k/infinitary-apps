@@ -96,6 +96,12 @@ Nothing asks Google whether the sign-in still holds: a session that meets the pr
 An Antigravity account serves the shipped Gemini list (`ANTIGRAVITY_MODELS`, `antigravityModels.ts`) until one of its sessions has opened a conversation.
 Each session hands over the models the program offered that sign-in when its conversation opened, and `AntigravityOffers` keeps the Gemini ones as the account's list, read by the served-models catalog (`docs/model-lists.md`).
 Nothing starts the program just to ask for its models.
+`AntigravityOffers` holds the list only while the app runs, so after a restart the account serves the shipped list again until a session opens.
+
+The program asks Google which models a sign-in may use, so the offer changes on Google's side whatever the program's version.
+The shipped list names the model choice of the program's recorded `session/new` answer, `tests/fixtures/antigravity/session-new.json`, and `antigravityHome.integration.test.ts` holds the list to that answer and runs a new account's first turn on it.
+A shipped model Google no longer offers is refused when the account's first session opens ("Antigravity does not offer the model … on this sign-in"); that session has already handed over the program's list, which re-reads the account's served list, so later work routes to a model it offers.
+When the offer changes, record the program's new `session/new` answer into the fixture and name its model choice in `ANTIGRAVITY_MODELS`.
 
 ## The allowance
 

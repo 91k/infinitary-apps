@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "finished-tasks-plan-check-pauses",
+      "kind": "fix",
+      "area": "other",
+      "title": "Fewer pauses each minute when you have many finished tasks",
+      "body": "At least once a minute the app checks for an approved plan whose tasks were never filed, and it did so by reading every task you had finished. With thousands of finished tasks, that check could pause the window for up to a second. It now reads only the plans that can still need it, so it takes a few milliseconds however many tasks you have finished. Work waiting on a plan is checked the same way.",
+      "noPicture": "The fix changes how long a background check takes, not how any view looks.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

@@ -443,6 +443,12 @@ The optional `tasks_status` index on `status`, `tasks_kind_status` index on `(ki
 They let the crew's status reads and the Tasks board read the live set and the last week without scanning a long record's older closed rows, and the first launch's crew facts find one task of a kind without reading every task.
 An older build reads the table as before and keeps the indexes up to date on its own writes.
 
+## Unfiled plan index
+
+The optional `task_permissions_unfiled_chain` index, over the permission rows whose plan chain was neither filed nor reminded, is installed on opening the current schema, without a migration version or changed table shape.
+It lets the gate sweep's reminder (`TaskStore.listUnfiledPlans`) seek those few rows instead of reading every finished task.
+An older build opens the same database, reads the table as before and keeps the index up to date on its own writes.
+
 ## Task event reference index
 
 The optional `task_events_ref` index on `(kind, ref)`, over the events that carry a reference, is installed on opening the current schema, without a migration version or changed table shape.

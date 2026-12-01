@@ -31,6 +31,7 @@ import {
   type PermissionRow,
   splitDelivery,
   TaskDeliveryStore,
+  UNFILED_CHAIN,
 } from "./taskDeliveryStore";
 import {
   EXECUTION_COLUMNS,
@@ -1201,9 +1202,9 @@ export class TaskStore {
   /**
    * Closed plans whose plan card declared a chain that start_plan never
    * filed and whose first mate has not been told so (docs/task-graph.md, "An
-   * approved plan's chain"): what the sweep's one reminder reads. It reads
-   * only rows with a required-action offer, and tests each offer's chain in
-   * SQL, so a closed plan's rows are never composed unless they match.
+   * approved plan's chain"): what the sweep's one reminder reads. It seeks
+   * the unfiled chains through their own index (`UNFILED_CHAIN`), so it never
+   * reads a finished task that holds none, and composes only the rows it finds.
    */
   listUnfiledPlans(): TaskRecord[] {
     if (!this.delivery.exists())
@@ -1214,12 +1215,9 @@ export class TaskStore {
     const ids = prepared(
       this.db,
       // i18n-exempt: SQL, never shown to a person
-      `SELECT p.task_id FROM task_permissions p JOIN tasks t ON t.id = p.task_id
-       WHERE p.required_action_offer_json IS NOT NULL AND t.status = 'done'
-         AND json_valid(p.required_action_offer_json)
-         AND json_type(p.required_action_offer_json, '$.chain') = 'object'
-         AND json_type(p.required_action_offer_json, '$.chain.filed') IS NULL
-         AND json_type(p.required_action_offer_json, '$.chain.remindedAt') IS NULL`,
+      `SELECT p.task_id FROM task_permissions p INDEXED BY task_permissions_unfiled_chain
+       JOIN tasks t ON t.id = p.task_id
+       WHERE (${UNFILED_CHAIN}) = 1 AND t.status = 'done'`,
     )
       .pluck()
       .all() as string[];
@@ -1230,7 +1228,9 @@ export class TaskStore {
    * Which of these tasks closed done with a plan card that declared parts
    * (docs/task-graph.md, "A wait on a later plan"): tested in SQL on the
    * required-action offer, so a waiter's other closed waits are never
-   * composed, as `TaskGraph.blocksIn` keeps them uncomposed.
+   * composed, as `TaskGraph.blocksIn` keeps them uncomposed. The CROSS JOIN
+   * keeps the named ids leading: with no statistics SQLite otherwise reads
+   * every finished task by status and looks each one up in the list.
    */
   donePlansWithParts(ids: readonly string[]): string[] {
     if (ids.length === 0) return [];
@@ -1241,7 +1241,7 @@ export class TaskStore {
     return prepared(
       this.db,
       // i18n-exempt: SQL, never shown to a person
-      `SELECT p.task_id FROM task_permissions p JOIN tasks t ON t.id = p.task_id
+      `SELECT p.task_id FROM task_permissions p CROSS JOIN tasks t ON t.id = p.task_id
        WHERE p.task_id IN (SELECT value FROM json_each(?)) AND t.status = 'done'
          AND p.required_action_offer_json IS NOT NULL
          AND json_valid(p.required_action_offer_json)

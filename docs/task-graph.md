@@ -120,11 +120,12 @@ Such a build never starts whole: while the first mate cannot answer its Start wa
 A plan of steps alone keeps its saved build, which starts as any Start does, since the steps do not build the plan.
 
 When the first mate's turn on the plan's close has ended and a plan the captain approved with its card's default choice, with no words beside it, still has its chain unfiled, the sweep tells the first mate once (the `plan-unfiled` wake, `TaskStore.listUnfiledPlans`); any other choice or words are the first mate's to read, so they wake nothing.
+The sweep runs at least once a minute, so that read seeks the unfiled chains through their own partial index (`task_permissions_unfiled_chain`), never every finished task by status.
 
 ## A wait on a later plan
 
 Work can wait on a plan before the plan is answered, such as a part of an earlier plan that needs a later plan's work (INF-7341's plan, part 2).
-The plan's answer is not that work, so a wait that closed done on a plan whose card declared parts holds the waiter's start (`TaskGraph.awaitingPlanParts`, read in SQL by `TaskStore.donePlansWithParts` so other closed waits are never composed): the ready query leaves it out, its row reads neither blocked nor ready, and its queue line reads "Waiting for the plan's parts to be filed", dated from the plan's answer or, for a wait added later, from that wait's own link (`TaskGraph.awaitsFirstmateGo`, which names this reason).
+The plan's answer is not that work, so a wait that closed done on a plan whose card declared parts holds the waiter's start (`TaskGraph.awaitingPlanParts`, read in SQL by `TaskStore.donePlansWithParts`, which seeks only the waits' own rows, so other closed waits are never composed): the ready query leaves it out, its row reads neither blocked nor ready, and its queue line reads "Waiting for the plan's parts to be filed", dated from the plan's answer or, for a wait added later, from that wait's own link (`TaskGraph.awaitsFirstmateGo`, which names this reason).
 The hold reaches work that starts at an approval too ("A part that starts at approval"), since such work can wait on the plan beside its approved part.
 Side-effect work is left out, since its own rule holds a wait closed with nothing merged ("A side-effect task" below).
 

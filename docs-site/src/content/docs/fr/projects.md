@@ -1,5 +1,5 @@
 ---
-source: 53724ddadd9eadf2
+source: 6af884da24e2f67a
 title: Projets
 description: Comment ajouter un projet à Infinitary, y réunir plusieurs dépôts, lui donner des étiquettes, concentrer la fenêtre sur un seul projet, choisir comment ses changements sont fusionnés et le retirer.
 ---
@@ -133,6 +133,7 @@ Tant qu’un projet a le focus :
 - Activité n’affiche que les lignes sur ce projet, et les lignes qui ne concernent aucune tâche.
 - Les cartes sur d’autres projets attendent que le focus change.
   Rien n’est fermé, et chaque projet envoie toujours des notifications.
+- Les lignes au-dessus de la zone de message et [toute la conversation](/fr/the-first-mate/#the-whole-conversation) n’affichent que les messages et les cartes de ce projet, et ceux qui ne concernent aucun projet.
 - Une courte ligne à côté de la pastille indique combien de tâches vous attendent ailleurs, comme « 2 en attente ailleurs ».
 - Votre second connaît le focus à chaque message que vous envoyez.
   Sauf si vous nommez un autre projet, il place le nouveau travail dans ce projet, et ses réponses et ses actions sur de nombreuses tâches ne couvrent que ce projet et disent ce qu'elles ont laissé de côté.

@@ -11,6 +11,7 @@
         "light": "conversation-project-focus-light.webp",
         "alt": "Focused on one project, the conversation's Cards view lists only that project's card and the first mate's own"
       },
+      "docsSite": ["projects"],
       "provenance": { "origin": "change" }
     }
   ],

@@ -15,6 +15,8 @@ import { TASK_BROWSER_IDLE_MS } from "./taskBrowsers";
 async function wired() {
   const h = harness();
   const status = new Map<string, TaskRecord["status"]>();
+  /** The computer that runs work each task moved to; absent while it runs here. */
+  const placed = new Map<string, string>();
   let listener: ((change: TaskChange) => void) | undefined;
   await openTaskChannel({
     // No task command process: the browsers alone hear the close.
@@ -22,7 +24,10 @@ async function wired() {
     paths: { taskChannelDir: "" },
     axiBinDir: "",
     tasks: {
-      get: (id) => (status.has(id) ? ({ id, status: status.get(id) } as TaskRecord) : undefined),
+      get: (id) =>
+        status.has(id)
+          ? ({ id, status: status.get(id), deviceId: placed.get(id) ?? null } as TaskRecord)
+          : undefined,
       onChange: (next) => {
         listener = next;
         return () => undefined;
@@ -35,7 +40,12 @@ async function wired() {
     status.set(id, to);
     listener?.({ seq: 1, taskIds: [id], events: [], removed: [], reset: false });
   };
-  return { ...h, status, close };
+  const move = (id: string, to: string | undefined) => {
+    if (to) placed.set(id, to);
+    else placed.delete(id);
+    listener?.({ seq: 1, taskIds: [id], events: [], removed: [], reset: false });
+  };
+  return { ...h, status, close, move };
 }
 
 describe("a closed task's browser", () => {
@@ -71,5 +81,36 @@ describe("a closed task's browser", () => {
     close("t3", "done");
     expect(browsers.fact("t3")).toMatchObject({ state: "stopped", stopped: "task-closed" });
     expect(await browsers.reopen("t3")).toMatchObject({ ok: false });
+  });
+});
+
+// INF-7971: a crewmate the four-browser limit refused has no browser yet, so
+// only its wait tells the task channel's watch that its close must reach it.
+describe("a closed task the browser limit refused", () => {
+  it("is forgotten at its close, so a later stop wakes nobody", async () => {
+    const { browsers, status, close, slotFree } = await wired();
+    for (const task of ["t1", "t2", "t3", "t4", "t5"]) {
+      status.set(task, "active");
+      await browsers.forTask(task).navigate({ url: "http://localhost:5173/" });
+    }
+    expect(browsers.waits("t5")).toBe(true);
+    close("t5", "dropped");
+    expect(browsers.waits("t5")).toBe(false);
+    browsers.stopByCaptain("t1");
+    expect(slotFree).toEqual([]);
+  });
+
+  it("is forgotten when its task moves to another computer, and not woken after it moves back", async () => {
+    const { browsers, status, move, slotFree } = await wired();
+    for (const task of ["t1", "t2", "t3", "t4", "t5"]) {
+      status.set(task, "active");
+      await browsers.forTask(task).navigate({ url: "http://localhost:5173/" });
+    }
+    expect(browsers.waits("t5")).toBe(true);
+    move("t5", "work");
+    move("t5", undefined);
+    expect(browsers.waits("t5")).toBe(false);
+    browsers.stopByCaptain("t1");
+    expect(slotFree).toEqual([]);
   });
 });

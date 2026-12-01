@@ -82,6 +82,7 @@ import { type SignedInSite, signInSite } from "./webSignIns";
 export type {
   BrowserFrameSink,
   BrowserReturned,
+  BrowserSlotFree,
   CrewmateBrowser,
   PageUnanswered,
   ProjectPage,
@@ -198,6 +199,16 @@ export class TaskBrowsers {
   private readonly browsers = new Map<string, Browser>();
   /** Why a task's last browser stopped, told to its crewmate once. */
   private readonly stopped = new Map<string, string>();
+  /**
+   * The tasks whose crewmate's open the limit refused, in the order they
+   * were refused, until a browser here stops and wakes them or they open one
+   * (docs/task-browser.md, "What a crewmate has").
+   */
+  private readonly waiting = new Set<string>();
+  /** Browsers whose start has claimed room under the limit and not yet opened or failed. */
+  private starting = 0;
+  /** The app quits: no room it frees is offered to anyone, since nothing opens again in this run. */
+  private quitting = false;
   /** A task's last browser, stopped, as the captain reads it until the app quits. */
   private readonly ended = new Map<string, Extract<TaskBrowserFact, { state: "stopped" }>>();
   /** The project folder a task's stopped browser served, so Open again serves it afresh. */
@@ -275,7 +286,9 @@ export class TaskBrowsers {
       session: this.session,
       browsers: this.browsers,
       stopped: this.stopped,
+      waiting: this.waiting,
       max: this.max,
+      full: () => this.full(),
       timer: this.timer,
       lastBook: (taskId) => this.books.get(taskId) ?? 0,
       fact: (taskId) => this.fact(taskId),
@@ -835,7 +848,7 @@ export class TaskBrowsers {
       if (this.browsers.has(taskId)) {
         return { ok: false, text: "This task's browser opened meanwhile; press the button again." };
       }
-      if (this.browsers.size >= this.max) {
+      if (this.full()) {
         return {
           ok: false,
           text: `${NUMBER_WORDS[this.max] ?? this.max} task browsers are already open on ${HERE.this}. Stop one, then press the button again.`,
@@ -994,6 +1007,16 @@ export class TaskBrowsers {
     this.options.starts?.turn(taskId, running, this.browsers.has(taskId));
   }
 
+  /** Whether the task's crewmate waits for room under the limit, so its close must forget it. */
+  waits(taskId: string): boolean {
+    return this.waiting.has(taskId);
+  }
+
+  /** The task left this computer: a refusal here belonged to that placement alone. */
+  forgetWait(taskId: string): void {
+    this.waiting.delete(taskId);
+  }
+
   /** The task closed: its browser goes, with nothing kept and nothing to tell. */
   closeTask(taskId: string, options: { gone?: boolean } = {}): void {
     // A closed task's build is never started again, and one the host started stops.
@@ -1016,6 +1039,7 @@ export class TaskBrowsers {
     this.allowed.delete(taskId);
     this.outages.forget(taskId);
     this.stopped.delete(taskId);
+    this.waiting.delete(taskId);
   }
 
   /**
@@ -1024,6 +1048,7 @@ export class TaskBrowsers {
    * again starts it there (docs/task-browser.md, "After a restart").
    */
   closeAll(): void {
+    this.quitting = true;
     for (const [taskId, browser] of [...this.browsers]) {
       const fact = this.fact(taskId);
       // A page the captain's own click opened holds none of the task's sign-ins; the task keeps them.
@@ -1061,6 +1086,35 @@ export class TaskBrowsers {
     url: string,
     opened: string,
     options: { captains?: boolean; kept?: boolean } = {},
+  ): Promise<Browser | undefined> {
+    // The check and the claim run with no await between them, so two opens
+    // racing for the last room under the limit never both take it.
+    if (this.full()) return undefined;
+    this.starting += 1;
+    const claim = { held: true };
+    try {
+      return await this.startClaimed(taskId, url, opened, options, claim);
+    } finally {
+      // A start that failed gives its room back, so a crewmate refused while
+      // it held the room is woken; it has no browser to name the wake by.
+      if (claim.held) {
+        this.starting -= 1;
+        this.wakeWaiting(`${this.session}:failed-start:${randomUUID()}`);
+      }
+    }
+  }
+
+  /** No room under the limit: browsers open and browsers still starting both take it. */
+  private full(): boolean {
+    return this.browsers.size + this.starting >= this.max;
+  }
+
+  private async startClaimed(
+    taskId: string,
+    url: string,
+    opened: string,
+    options: { captains?: boolean; kept?: boolean },
+    claim: { held: boolean },
   ): Promise<Browser | undefined> {
     const allowed = this.allowanceOf(taskId);
     // A page the captain's own click opens is his, signed in to nothing of the task's.
@@ -1112,6 +1166,10 @@ export class TaskBrowsers {
     if (options.captains) page.allowCopies();
     this.generations.set(taskId, browser.generation);
     this.browsers.set(taskId, browser);
+    // The claim becomes the open browser in the same step, so no check sees it counted twice.
+    this.starting -= 1;
+    claim.held = false;
+    this.waiting.delete(taskId);
     // A view maximized or restored while it opened: the page follows.
     if (!sameSize(browser.size, this.pageSize(taskId))) this.resizePages(taskId);
     this.ended.delete(taskId);
@@ -1536,6 +1594,22 @@ export class TaskBrowsers {
       }
       this.options.onChange?.(taskId);
     }
+    if (why) this.wakeWaiting(`${this.session}:${taskId}:${browser.generation}`);
+  }
+
+  /**
+   * A browser stopped for a reason, or a start failed, so there is room again: every crewmate
+   * the limit refused is woken once, and the first to open again takes the
+   * room; one refused again waits for the next stop. The app's quit wakes
+   * nobody, since no browser opens again in this run.
+   */
+  private wakeWaiting(stopped: string): void {
+    if (this.quitting || this.full()) return;
+    const woken = [...this.waiting];
+    this.waiting.clear();
+    for (const taskId of woken) {
+      this.options.onSlotFree?.(taskId, { once: `browser-slot-free:${stopped}` });
+    }
   }
 
   /** The project folder a browser's page serves, as Open again needs it. */
@@ -1624,7 +1698,7 @@ export class TaskBrowsers {
       server?.close();
       return { ok: false, text: check.reason };
     }
-    if (this.browsers.size >= this.max) {
+    if (this.full()) {
       server?.close();
       return {
         ok: false,

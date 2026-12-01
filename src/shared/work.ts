@@ -1076,6 +1076,8 @@ export const workRequests = {
             })
             .optional(),
         }),
+        // Room came free there while a task waited for it (`browser-slot-free.md`).
+        z.object({ kind: z.literal("slot-free"), once: z.string().min(1).max(512) }),
         z.object({
           kind: z.literal("sign-in"),
           site: z.string().min(1),

@@ -35,7 +35,7 @@ import { ACTION_VALUE_MAX_BYTES } from "../../shared/plugins/bridge";
 import { askedFromAView } from "../askedFromAView";
 import { THROUGH_THE_COMMAND, throughNow } from "../askedFromTheCommand";
 import { keepImages } from "../attachments";
-import type { BrowserReturned, PageUnanswered } from "../browser/taskBrowsers";
+import type { BrowserReturned, BrowserSlotFree, PageUnanswered } from "../browser/taskBrowsers";
 import type { IntegrationAskTaken } from "../integrations";
 import { type MessageFile, withPastedFiles } from "../overflow";
 import { checklistApprovesNothing, StaleValidationDecisionError } from "../tasks/liveValidation";
@@ -1286,6 +1286,10 @@ export class CardActions {
 
   pageUnanswered(taskId: string, unanswered: PageUnanswered): void {
     this.browsers.pageUnanswered(taskId, unanswered);
+  }
+
+  browserSlotFree(taskId: string, free: BrowserSlotFree): void {
+    this.browsers.browserSlotFree(taskId, free);
   }
 
   holdReturnWords(taskId: string, words: string | null): void {

@@ -95,6 +95,8 @@ type Watching = { sink: BrowserFrameSink; unwatch: () => void };
 
 /** A home that hears a page nothing answers at (`page-unanswered.md`). */
 const PAGE_UNANSWERED = contractChange("page-unanswered");
+/** A home that hears a browser stop leave room for a refused task (`browser-slot-free.md`). */
+const BROWSER_SLOT_FREE = contractChange("browser-slot-free");
 
 export class ComputerBrowsers {
   /** The tasks whose browser has said anything here: the facts the home asks for. */
@@ -137,6 +139,12 @@ export class ComputerBrowsers {
       onUnanswered: (task, unanswered) => {
         if (!listsChange(options.homeChanges?.() ?? null, PAGE_UNANSWERED)) return;
         this.event(task, { kind: "unanswered", ...unanswered });
+      },
+      // Room came free here while a task waited for it: its crewmate's
+      // one wake, from a home that hears it; an older one hears nothing.
+      onSlotFree: (task, free) => {
+        if (!listsChange(options.homeChanges?.() ?? null, BROWSER_SLOT_FREE)) return;
+        this.event(task, { kind: "slot-free", once: free.once });
       },
       // A stopped page is kept in its task's folder here, beside its stops.
       // A page's saved start beside it, run here when nothing answers there.
@@ -447,7 +455,8 @@ type BrowserOrderEvent =
       url: string;
       once: string;
       start?: { command: string; exit?: number | null; ranOut?: true; log: string };
-    };
+    }
+  | { kind: "slot-free"; once: string };
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);

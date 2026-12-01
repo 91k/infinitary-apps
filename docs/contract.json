@@ -107074,6 +107074,24 @@
                     "properties": {
                       "kind": {
                         "type": "string",
+                        "const": "slot-free"
+                      },
+                      "once": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "once"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
                         "const": "sign-in"
                       },
                       "site": {

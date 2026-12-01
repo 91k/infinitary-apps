@@ -828,6 +828,7 @@ export class DeviceSignIns {
     deviceId: string,
     host: string,
     identity: CommitIdentity | null,
+    revision: string,
   ): Promise<void> {
     this.computer(deviceId);
     if (
@@ -837,7 +838,11 @@ export class DeviceSignIns {
       )
     )
       throw new Error(`${this.who(deviceId)} needs an update before it can set a commit identity.`);
-    await this.options.work.ask(deviceId, "inf:sign-ins:commit-identity", [host, identity]);
+    await this.options.work.ask(deviceId, "inf:sign-ins:commit-identity", [
+      host,
+      identity,
+      revision,
+    ]);
     await this.refresh(deviceId);
   }
 

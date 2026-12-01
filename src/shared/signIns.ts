@@ -91,6 +91,7 @@ export const computerForgesSchema = z.object({
       login: z.string().max(100).nullable(),
       state: forgeSignInStateSchema,
       commitIdentity: connectionIdentityViewSchema.optional(),
+      identityRevision: z.string().length(64).optional(),
       /** When the sign-in was made there. */
       since: z.number().int().nonnegative(),
       /** Made through that computer's own GitHub CLI, which it asks for each sign-in. */
@@ -343,7 +344,7 @@ export const signInOrders = {
   },
   "inf:sign-ins:commit-identity": {
     effect: "change",
-    request: z.tuple([forgeHostSchema, commitIdentitySchema.nullable()]),
+    request: z.tuple([forgeHostSchema, commitIdentitySchema.nullable(), z.string().length(64)]),
     response: okSchema,
   },
   /** Signs that computer out where a project lives: its sign-in there is deleted. */

@@ -81,6 +81,7 @@ export const forgeSignInViewSchema = z
     login: z.string().max(100).nullable(),
     state: forgeSignInStateSchema,
     commitIdentity: connectionIdentityViewSchema.optional(),
+    identityRevision: z.string().length(64).optional(),
     /** How many of the person's projects live on this host. */
     projects: z.number().int().nonnegative(),
     /** When the sign-in was made. */

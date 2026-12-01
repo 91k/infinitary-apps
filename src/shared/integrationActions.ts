@@ -271,16 +271,18 @@ export const integrationLines = {
     value: z.strictObject({
       host: z.string().min(1).max(253),
       identity: commitIdentitySchema.nullable(),
+      revision: z.string().length(64),
       deviceId: z.string().min(1).max(64).optional(),
     }),
     // i18n-exempt: instructions served to the first mate.
     line: "Set a GitHub or GitLab connection's commit name and email for fresh task sessions on the named computer, or null to use Git's settings. Never infer either field from a sign-in.",
-    toRequest: (v) => (v.deviceId ? [v.host, v.identity, v.deviceId] : [v.host, v.identity]),
+    toRequest: (v) =>
+      v.deviceId ? [v.host, v.identity, v.revision, v.deviceId] : [v.host, v.identity, v.revision],
     readValue: (c) => ({
       hosts:
         (c as ForgesView)?.signIns
-          ?.filter((row) => row.commitIdentity !== undefined)
-          .map((row) => row.host) ?? [],
+          ?.filter((row) => row.identityRevision)
+          .map((row) => ({ host: row.host, revision: row.identityRevision })) ?? [],
     }),
     trailOf: (args) => ({ host: args[0] }),
     done: (v) => `${m.settingsForgeCommitIdentity()}: ${v.host}`,

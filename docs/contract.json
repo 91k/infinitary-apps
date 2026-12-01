@@ -18550,6 +18550,11 @@
                                   }
                                 ]
                               },
+                              "identityRevision": {
+                                "type": "string",
+                                "minLength": 64,
+                                "maxLength": 64
+                              },
                               "since": {
                                 "type": "integer",
                                 "minimum": 0,
@@ -38749,6 +38754,11 @@
                     }
                   ]
                 },
+                "identityRevision": {
+                  "type": "string",
+                  "minLength": 64,
+                  "maxLength": 64
+                },
                 "projects": {
                   "type": "integer",
                   "minimum": 0,
@@ -39456,6 +39466,11 @@
                     }
                   ]
                 },
+                "identityRevision": {
+                  "type": "string",
+                  "minLength": 64,
+                  "maxLength": 64
+                },
                 "projects": {
                   "type": "integer",
                   "minimum": 0,
@@ -39708,13 +39723,18 @@
           },
           {
             "type": "string",
+            "minLength": 64,
+            "maxLength": 64
+          },
+          {
+            "type": "string",
             "minLength": 1,
             "maxLength": 64
           }
         ],
         "items": false,
-        "minItems": 2,
-        "maxItems": 3
+        "minItems": 3,
+        "maxItems": 4
       },
       "response": {
         "type": "object",
@@ -39785,6 +39805,11 @@
                       "type": "null"
                     }
                   ]
+                },
+                "identityRevision": {
+                  "type": "string",
+                  "minLength": 64,
+                  "maxLength": 64
                 },
                 "projects": {
                   "type": "integer",
@@ -40086,6 +40111,11 @@
                       "type": "null"
                     }
                   ]
+                },
+                "identityRevision": {
+                  "type": "string",
+                  "minLength": 64,
+                  "maxLength": 64
                 },
                 "projects": {
                   "type": "integer",
@@ -117104,6 +117134,11 @@
                             }
                           ]
                         },
+                        "identityRevision": {
+                          "type": "string",
+                          "minLength": 64,
+                          "maxLength": 64
+                        },
                         "since": {
                           "type": "integer",
                           "minimum": 0,
@@ -131647,6 +131682,11 @@
                     }
                   ]
                 },
+                "identityRevision": {
+                  "type": "string",
+                  "minLength": 64,
+                  "maxLength": 64
+                },
                 "projects": {
                   "type": "integer",
                   "minimum": 0,
@@ -134584,6 +134624,11 @@
                                   }
                                 ]
                               },
+                              "identityRevision": {
+                                "type": "string",
+                                "minLength": 64,
+                                "maxLength": 64
+                              },
                               "since": {
                                 "type": "integer",
                                 "minimum": 0,
@@ -136487,6 +136532,11 @@
                                     "type": "null"
                                   }
                                 ]
+                              },
+                              "identityRevision": {
+                                "type": "string",
+                                "minLength": 64,
+                                "maxLength": 64
                               },
                               "since": {
                                 "type": "integer",
@@ -141035,6 +141085,11 @@
                           }
                         ]
                       },
+                      "identityRevision": {
+                        "type": "string",
+                        "minLength": 64,
+                        "maxLength": 64
+                      },
                       "since": {
                         "type": "integer",
                         "minimum": 0,
@@ -142190,11 +142245,16 @@
                   "type": "null"
                 }
               ]
+            },
+            {
+              "type": "string",
+              "minLength": 64,
+              "maxLength": 64
             }
           ],
           "items": false,
-          "minItems": 2,
-          "maxItems": 2
+          "minItems": 3,
+          "maxItems": 3
         },
         "response": {
           "type": "object",

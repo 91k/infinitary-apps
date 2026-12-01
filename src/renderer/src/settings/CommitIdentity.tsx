@@ -7,7 +7,7 @@ export function CommitIdentity({
   connection,
   deviceId,
 }: {
-  connection: Pick<ForgeSignInView, "host" | "commitIdentity">;
+  connection: Pick<ForgeSignInView, "host" | "commitIdentity" | "identityRevision">;
   deviceId?: string;
 }) {
   const id = useId();
@@ -17,13 +17,15 @@ export function CommitIdentity({
   const [email, setEmail] = useState(pair?.email ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
-  if (saved === undefined) return null;
+  const revision = connection.identityRevision;
+  if (saved === undefined || !revision) return null;
   const parsed = commitIdentitySchema.safeParse({ name, email });
   async function save(value: typeof pair) {
     setBusy(true);
     setError(false);
     try {
-      await window.infinitary.forges.setCommitIdentity(connection.host, value, deviceId);
+      if (!revision) return;
+      await window.infinitary.forges.setCommitIdentity(connection.host, value, revision, deviceId);
       setName(value?.name ?? "");
       setEmail(value?.email ?? "");
     } catch {

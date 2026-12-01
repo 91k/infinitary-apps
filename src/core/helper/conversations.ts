@@ -294,7 +294,8 @@ export async function startConversations(options: {
   host = new SessionHost({
     tasks,
     copies,
-    commitName: (cwd) => sessionCommitName(cwd, (host) => forgeStore.commitIdentity(host)),
+    commitName: (cwd, taskId) =>
+      sessionCommitName(cwd, { taskId }, (host) => forgeStore.commitIdentity(host)),
     secretRunsDir,
     personal: new PersonalCopy(join(options.dataDir, "personal")),
     ...(options.source ? { source: options.source } : {}),

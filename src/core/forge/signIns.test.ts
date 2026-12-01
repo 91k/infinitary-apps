@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { type GitHubCli, type GitHubCliToken, readGitHubCliToken } from "./githubCli";
 import {
+  commitIdentityRevision,
   type ForgeDeviceCode,
   type ForgeDeviceResult,
   type ForgeHealthChange,
@@ -100,11 +101,31 @@ describe("the store", () => {
     const record = { token: "stub", scopes: [], createdAt: 5, login: "octo" };
     const identity = { name: "Project Example", email: "project@example.invalid" };
     store.write(host, record);
-    store.setCommitIdentity(host, identity);
+    store.setCommitIdentity(host, identity, commitIdentityRevision(record));
     store.write(host, { ...record, token: "renewed-stub" });
     expect(store.commitIdentity(host)).toEqual(identity);
-    store.write(host, { ...record, login: "another-account" });
+    store.replace(host, { ...record, login: "another-account" });
+    expect(() => store.setCommitIdentity(host, null, commitIdentityRevision(record))).toThrow(
+      "connection",
+    );
     expect(store.commitIdentity(host)).toBeNull();
+  });
+
+  it("keeps an unknown login's identity through discovery but rejects edits from its old row", async () => {
+    const { store, service } = harness(scripted({}));
+    const host = "github.com";
+    const record = { token: "fixture", scopes: [], createdAt: 5, login: null };
+    store.write(host, record);
+    const signIns = service();
+    const revision = commitIdentityRevision(record);
+    const identity = { name: "Project Example", email: "project@example.invalid" };
+    signIns.setCommitIdentity(host, identity, revision);
+    await signIns.checkHealth();
+    expect(signIns.view().signIns[0]).toMatchObject({ login: "octo", commitIdentity: identity });
+    expect(() => signIns.setCommitIdentity(host, null, revision)).toThrow("connection");
+    store.replace(host, record);
+    expect(signIns.commitIdentity(host)).toBeNull();
+    expect(() => signIns.setCommitIdentity(host, identity, revision)).toThrow("connection");
   });
 
   it("refuses anything that is not a host name, so no path escapes the store", () => {
@@ -140,6 +161,7 @@ describe("signing in", () => {
         login: "octo",
         state: "ok",
         commitIdentity: null,
+        identityRevision: expect.stringMatching(/^[0-9a-f]{64}$/),
         projects: 2,
         since: 1_000,
       },
@@ -872,6 +894,7 @@ describe("a key sign-in to a host on the person's own server", () => {
     expect(result).toEqual({ ok: true, host: "github.corp.example" });
     expect(h.asked).toEqual([{ host: "github.corp.example", token: KEY }]);
     expect(h.store.read("github.corp.example")).toEqual({
+      generation: expect.any(String),
       token: KEY,
       scopes: ["repo"],
       login: "mona",
@@ -892,6 +915,7 @@ describe("a key sign-in to a host on the person's own server", () => {
         state: "ok",
         projects: 1,
         commitIdentity: null,
+        identityRevision: expect.stringMatching(/^[0-9a-f]{64}$/),
         since: 5_000,
         server: { kind: "github", name: "GitHub Enterprise" },
       },
@@ -1104,6 +1128,7 @@ describe("a sign-in through GitHub CLI", () => {
     const file = readFileSync(join(h.root, "github.com", "sign-in.json"), "utf8");
     expect(file).not.toContain(CLI_TOKEN);
     expect(JSON.parse(file)).toEqual({
+      generation: expect.any(String),
       scopes: ["repo", "read:org", "gist"],
       login: "octo",
       createdAt: 10_000,
@@ -1118,6 +1143,7 @@ describe("a sign-in through GitHub CLI", () => {
         state: "ok",
         projects: 1,
         commitIdentity: null,
+        identityRevision: expect.stringMatching(/^[0-9a-f]{64}$/),
         since: 10_000,
         way: "cli",
       },

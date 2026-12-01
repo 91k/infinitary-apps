@@ -193,7 +193,7 @@ export type SessionHostOptions = {
    * copy here as it opens (`workspace/commitName.ts`). Absent, as in tests
    * with no real git, the shell carries none.
    */
-  commitName?: (cwd: string) => Promise<CommitName>;
+  commitName?: (cwd: string, taskId: string) => Promise<CommitName>;
   /**
    * This computer's task channel and its task browsers (docs/task-browser.md,
    * "On another computer"): a conversation whose task the home says has a
@@ -980,7 +980,12 @@ export class SessionHost {
         builtins: "coding",
         tools,
         ...(this.options.commitName
-          ? { shell: withCommitName(granted?.shell, await this.options.commitName(folders.work)) }
+          ? {
+              shell: withCommitName(
+                granted?.shell,
+                await this.options.commitName(folders.work, held.task),
+              ),
+            }
           : granted
             ? { shell: granted.shell }
             : {}),

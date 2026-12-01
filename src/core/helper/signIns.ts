@@ -221,8 +221,9 @@ export class SignInHost {
         return { ok: true };
       }
       case "inf:sign-ins:commit-identity": {
-        const [host, identity] = request as SignInOrderRequest<"inf:sign-ins:commit-identity">;
-        this.options.forges.setCommitIdentity(host, identity);
+        const [host, identity, revision] =
+          request as SignInOrderRequest<"inf:sign-ins:commit-identity">;
+        this.options.forges.setCommitIdentity(host, identity, revision);
         return { ok: true };
       }
       case "inf:sign-ins:forge-out": {

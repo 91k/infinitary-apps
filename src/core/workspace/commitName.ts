@@ -1,7 +1,8 @@
 import { forgeOf } from "@shared/forge";
 import { isForgeHostName } from "@shared/forges";
 import type { TaskShell } from "../session/session";
-import { APP_GIT_EMAIL, APP_GIT_NAME, configValues, git } from "./git";
+import { APP_GIT_EMAIL, APP_GIT_NAME, configValues, effectiveConfigValues, git } from "./git";
+import { branchOfTask } from "./taskBranches";
 
 export type CommitName = { name: string; email: string };
 
@@ -30,11 +31,15 @@ const INHERITED_AUTHOR = { GIT_AUTHOR_NAME: undefined, GIT_AUTHOR_EMAIL: undefin
  * git guessing one from the account and computer names, so a computer with
  * none saved gets the Infinitary name instead of a made-up one.
  */
-export async function resolveCommitName(cwd: string): Promise<CommitName> {
+export async function resolveCommitName(cwd: string, signal?: AbortSignal): Promise<CommitName> {
   const ident = await git(cwd, ["-c", "user.useConfigOnly=true", "var", "GIT_AUTHOR_IDENT"], {
     env: INHERITED_AUTHOR,
     timeoutMs: RESOLVE_TIMEOUT_MS,
-  }).catch(() => "");
+    ...(signal ? { signal } : {}),
+  }).catch((error: unknown) => {
+    if (signal?.aborted) throw error;
+    return "";
+  });
   // "Name <email> 1764000000 -0800"
   const [, name, email] = /^(.+?) <([^<>]+)> \d+ [+-]\d{4}$/.exec(ident) ?? [];
   return name && email ? { name, email } : CREW_FALLBACK_COMMIT_NAME;
@@ -42,23 +47,19 @@ export async function resolveCommitName(cwd: string): Promise<CommitName> {
 
 export async function sessionCommitName(
   cwd: string,
+  task: { branch: string | null | undefined } | { taskId: string },
   identity: (host: string) => CommitName | null,
 ): Promise<CommitName> {
-  // A task keeps its remote when the project moves. Read the configured address,
-  // not a transport rewrite, which can point even a hosted project at a local mirror.
-  const origin = (await configValues(cwd, [], "remote.origin.url"))[0];
-  const branch = await git(cwd, ["branch", "--show-current"]).catch((error: unknown) => {
-    if (!origin && (error as { code?: number }).code === 128) return "";
-    throw error;
-  });
-  const remote = branch && (await configValues(cwd, [], `branch.${branch}.remote`))[0];
-  const url =
-    remote && remote !== "origin"
-      ? (await configValues(cwd, [], `remote.${remote}.url`))[0]
-      : origin;
+  const signal = AbortSignal.timeout(RESOLVE_TIMEOUT_MS);
+  // A review can detach HEAD. Attribution belongs to the assigned branch,
+  // not its checkout or a URL rewritten to a transport mirror.
+  const branch = "branch" in task ? task.branch : await branchOfTask(cwd, task.taskId, signal);
+  const values = (key: string) => configValues(cwd, [], key, signal);
+  const remote = branch && (await values(`branch.${branch}.remote`)).at(-1);
+  const url = effectiveConfigValues(await values(`remote.${remote || "origin"}.url`))[0];
   if (remote && remote !== "." && !url) throw new Error("The task's saved remote has no address.");
   const host = forgeOf(url).host;
-  return (host && isForgeHostName(host) ? identity(host) : null) ?? resolveCommitName(cwd);
+  return (host && isForgeHostName(host) ? identity(host) : null) ?? resolveCommitName(cwd, signal);
 }
 
 /**

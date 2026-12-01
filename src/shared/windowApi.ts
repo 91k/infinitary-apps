@@ -1235,6 +1235,7 @@ export type FirstmateApi = {
     setCommitIdentity: (
       host: string,
       identity: CommitIdentity | null,
+      revision: string,
       deviceId?: string,
     ) => Promise<ForgesView>;
     signOut: (host: string) => Promise<ForgesView>;

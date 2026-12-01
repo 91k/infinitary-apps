@@ -246,9 +246,15 @@ async function unsetConfig(repo: string, args: string[]): Promise<void> {
   });
 }
 
-export async function configValues(repo: string, scope: string[], key: string): Promise<string[]> {
+export async function configValues(
+  repo: string,
+  scope: string[],
+  key: string,
+  signal?: AbortSignal,
+): Promise<string[]> {
   const data = await git(repo, ["config", ...scope, "--null", "--get-all", key], {
     trim: false,
+    ...(signal ? { signal } : {}),
   }).catch((error: unknown) => {
     if (
       error instanceof Error &&
@@ -261,7 +267,7 @@ export async function configValues(repo: string, scope: string[], key: string): 
   return data ? data.split("\0").slice(0, -1) : [];
 }
 
-function effectiveConfigValues(values: string[]): string[] {
+export function effectiveConfigValues(values: string[]): string[] {
   return values.slice(values.lastIndexOf("") + 1);
 }
 

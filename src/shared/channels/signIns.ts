@@ -341,7 +341,12 @@ export const signInChannels = {
     effect: "change",
     surface: "core",
     reach: "views",
-    request: z.tuple([z.string().min(1).max(253), commitIdentitySchema.nullable(), DEVICE]),
+    request: z.tuple([
+      z.string().min(1).max(253),
+      commitIdentitySchema.nullable(),
+      z.string().length(64),
+      DEVICE,
+    ]),
     response: forgesViewSchema,
   },
   // A second element signs a computer that runs work out of its own sign-in

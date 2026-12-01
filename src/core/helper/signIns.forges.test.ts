@@ -52,6 +52,7 @@ describe("a computer that runs work signs in to its own subscriptions from its h
           login: "octo-mini",
           state: "ok",
           commitIdentity: null,
+          identityRevision: expect.stringMatching(/^[0-9a-f]{64}$/),
           since: expect.any(Number),
         },
       ]);
@@ -134,6 +135,7 @@ describe("a computer that runs work signs in to its own subscriptions from its h
           login: "octo-mini",
           state: "ok",
           commitIdentity: null,
+          identityRevision: expect.stringMatching(/^[0-9a-f]{64}$/),
           since: expect.any(Number),
           way: "cli",
         },

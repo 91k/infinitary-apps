@@ -238,7 +238,10 @@ export function startHomeCrew({
   const supervisor: CrewSupervisor = new CrewSupervisor({
     captainPlaces,
     fileRules: (repoId) => later.fileRules(repoId),
-    commitName: (cwd) => sessionCommitName(cwd, (host) => forgeSignIns.commitIdentity(host)),
+    commitName: (cwd, branch, taskId) =>
+      sessionCommitName(cwd, branch ? { branch } : { taskId }, (host) =>
+        forgeSignIns.commitIdentity(host),
+      ),
     readerCheck: cardReader(decisions),
     reviewerChooser: reviewerChooser(decisions, knowledge.directions),
     prepareContribution: (taskId) => later.projectContributions().prepareTask(taskId, tasks, false),

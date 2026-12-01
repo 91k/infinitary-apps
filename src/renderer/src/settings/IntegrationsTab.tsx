@@ -589,7 +589,7 @@ export function IntegrationsTab() {
               />
               {forge && (
                 <CommitIdentity
-                  key={`${forge.host}:${forge.since}:${JSON.stringify(forge.commitIdentity)}`}
+                  key={`${forge.host}:${forge.identityRevision}:${JSON.stringify(forge.commitIdentity)}`}
                   connection={forge}
                 />
               )}

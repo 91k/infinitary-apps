@@ -314,7 +314,7 @@ export function DeviceForgeRows({ onAny }: { onAny?: (any: boolean) => void } = 
                   />
                   {row.signIn && (
                     <CommitIdentity
-                      key={`${row.signIn.since}:${JSON.stringify(row.signIn.commitIdentity)}`}
+                      key={`${row.signIn.identityRevision}:${JSON.stringify(row.signIn.commitIdentity)}`}
                       connection={row.signIn}
                       deviceId={row.deviceId}
                     />

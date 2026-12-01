@@ -14,6 +14,7 @@ import {
   DEVICE_ADDS_BY_ADDRESS,
   DEVICE_SAVED_NAMES,
   MCP_COMMAND_EDIT,
+  FORGE_COMMIT_IDENTITY,
   OWN_COLOR_THEMES,
   PACKAGE_INSTALL_ORDER,
   PACKAGE_KEPT_COPY,
@@ -88,6 +89,7 @@ export function unnumberedFor(hello: ViewHello, name: FoldedInto16): Unnumbered 
 /** The look's later choices and panel reads a view does not have, which it cannot read (`lookFor`). */
 export function unreadLook(hello: ViewHello): string[] {
   return [
+    ...(listsChange(hello.changes, FORGE_COMMIT_IDENTITY) ? [] : ["commitIdentity"]),
     ...(viewHas(hello, "language-choice") ? [] : ["language"]),
     ...(viewHas(hello, "font-choice") ? [] : ["fonts"]),
     ...(listsChange(hello.changes, AMBIENT_MUSIC) ? [] : ["ambientMusic", "ambientVolume"]),

@@ -558,6 +558,14 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     // The rerun of a batch's jobs GitHub never placed, which holds an Actions
     // write token (docs/testing.md, "A job GitHub never placed").
     "unplaced-jobs.yml:rerun",
+    // The Mac placement probe's Linux jobs, which keep the disposable probe
+    // on GitHub's own machines and off the project's (docs/testing.md, "A
+    // probe of a job GitHub never placed").
+    "mac-placement-probe.yml:read",
+    "mac-placement-probe.yml:unless-cancelled",
+    "mac-placement-probe.yml:when-cancelled",
+    "mac-placement-probe.yml:on-failure",
+    "mac-placement-probe.yml:verdict",
   ];
   // DOP-251's plan: each kind is one stage of moving Linux jobs to the Mac
   // mini's Linux guests (docs/testing.md, "Each Linux job's kind").

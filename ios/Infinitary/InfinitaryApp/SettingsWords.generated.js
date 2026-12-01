@@ -14302,7 +14302,7 @@ ${events}` : prompt;
     id: string().min(1).max(256),
     context: number().int().nonnegative(),
     output: number().int().nonnegative(),
-    /** Absent on older connections: reasoning off and explicit caching off. */
+    /** Absent on older connections and for Model's own: no reasoning setting is sent. */
     reasoningProfile: string().max(512).optional(),
     cacheRetention: customCacheRetentionSchema.optional(),
     /**
@@ -14428,6 +14428,8 @@ ${events}` : prompt;
       customModelInputSchema.extend({
         checked: boolean(),
         readsPictures: boolean().optional(),
+        /** Its check saw it reason with no reasoning level sent. */
+        reasonsOnItsOwn: boolean().optional(),
         state: _enum([
           "untested",
           "checking",

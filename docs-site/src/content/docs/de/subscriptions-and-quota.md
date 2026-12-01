@@ -1,5 +1,5 @@
 ---
-source: f152dcd8b0d392d5
+source: 5e1308b756e3a412
 title: Abos und Kontingent
 description: Wie du deine KI-Abos hinzuf체gst, das Kontingent deines Tarifs ablesen kannst und was deine Crew tut, wenn es aufgebraucht ist.
 ---
@@ -121,6 +121,12 @@ Betreibt deine Organisation einen eigenen KI-Server, w채hl unter **Konto hinzuf�
 Gib ihr einen Namen, die Adresse des Servers, einen Schl체ssel, falls er einen braucht, und die Modelle, die genutzt werden sollen.
 **Speichern** pr체ft jedes Modell, bevor deine Crew es nutzen kann.
 Danach w채hlst du auf der **Modelltafel**, ob deine Crew diese Modelle nutzt.
+
+### Denkaufwand auf deinem eigenen Server {#reasoning-on-your-own-server}
+
+Passt kein **Denkaufwand-Profil** zu einem Modell, sendet Infinitary ihm keinen Denkaufwand, also erreicht der Aufwand, den du f체r deine Crew w채hlst, das Modell nicht.
+Die **Modelltafel** zeigt seinen Denkaufwand dann als **Modellstandard**: Ob und wie viel das Modell denkt, entscheidet sein Server.
+Sieht **Speichern** das Modell trotzdem denken, zeigt seine Zeile **Denkt von sich aus**.
 
 ### Verbindungen aus einer Datei {#connections-from-a-file}
 

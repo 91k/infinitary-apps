@@ -2,6 +2,7 @@ import { getSupportedThinkingLevels } from "@earendil-works/pi-ai";
 import type { ReasoningCapabilities } from "@shared/modelSlots";
 import type { Reasoning } from "@shared/reasoning";
 import { openingReasoning, type ThinkingLevel } from "../session/session";
+import { isUnprofiledCustomModel } from "./customApiModels";
 import type { ModelRuntime } from "./types";
 
 const THINKING_LEVELS = ["minimal", "low", "medium", "high", "xhigh", "max"] as const;
@@ -12,6 +13,8 @@ export function piReasoningCapabilities(
   model: ReturnType<ModelRuntime["getModel"]>,
 ): ReasoningCapabilities | undefined {
   if (!model) return undefined;
+  // A custom model with no profile may still reason; the app just sends it no level.
+  if (isUnprofiledCustomModel(model)) return { levels: [], fixed: "default" };
   if (!model.reasoning) return { levels: [], fixed: "off" };
   const map = model.thinkingLevelMap;
   const supported = getSupportedThinkingLevels(model);
@@ -33,8 +36,9 @@ export function clampThinkingLevel(
   runtime: ModelRuntime,
   requested: ThinkingLevel | undefined,
   quick = false,
-): Reasoning & { level: Exclude<Reasoning["level"], "default"> } {
+): Reasoning {
   const model = runtime.getModel(ref.provider, ref.id);
+  if (model && isUnprofiledCustomModel(model)) return { level: "default" };
   if (!model?.reasoning) return { level: "off" };
   const available = getSupportedThinkingLevels(model);
   const supported = THINKING_LEVELS.filter((level) => available.includes(level));

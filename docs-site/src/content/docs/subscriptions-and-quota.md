@@ -121,6 +121,12 @@ Give it a name, the server's address, a key if it needs one, and the models to u
 **Save** checks each model before your crew can use it.
 You then choose on the **Models** board whether your crew uses these models.
 
+### Reasoning on your own server
+
+When no **Reasoning profile** fits a model, Infinitary sends it no reasoning level, so the level you pick for your crew does not reach it.
+The **Models** board then shows its reasoning as **Model's own**: the model reasons, or not, as its server decides.
+If **Save** sees the model reason anyway, its line shows **Reasons on its own**.
+
 ### Connections from a file
 
 If you already keep your connections in a file in Pi's `models.json` format, Infinitary can read them from it.

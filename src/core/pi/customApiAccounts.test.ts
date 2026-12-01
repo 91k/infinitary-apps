@@ -331,7 +331,8 @@ it.each(["openai-completions", "openai-responses"] as const)(
         provider: account.providerId,
         id: "operator-model",
         name: "operator-model",
-        reasoningCapabilities: { levels: [], fixed: "off" },
+        // No profile: nothing is sent, so the model reasons at its own default (INF-7872).
+        reasoningCapabilities: { levels: [], fixed: "default" },
       },
     ]);
     const runtime = await world.vault.runtimeFor(account.id);

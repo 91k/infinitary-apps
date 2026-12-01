@@ -1,5 +1,5 @@
 ---
-source: f152dcd8b0d392d5
+source: 5e1308b756e3a412
 title: Assinaturas e franquia
 description: Como adicionar suas assinaturas de IA, ver quanto ainda resta da franquia do seu plano e o que sua tripulação faz quando ela acaba.
 ---
@@ -121,6 +121,12 @@ Se a sua organização tem o próprio servidor de IA, escolha **API personalizad
 Dê a ela um nome, o endereço do servidor, uma chave se ele precisar e os modelos a usar.
 **Salvar** verifica cada modelo antes que sua tripulação possa usá-lo.
 Depois, você escolhe no quadro **Modelos** se sua tripulação usa esses modelos.
+
+### Raciocínio no seu próprio servidor {#reasoning-on-your-own-server}
+
+Quando nenhum **Perfil de raciocínio** serve para um modelo, o Infinitary não envia nível de raciocínio a ele, então o nível que você escolhe para sua tripulação não chega ao modelo.
+O quadro **Modelos** mostra então o raciocínio dele como **Padrão do modelo**: o modelo raciocina, ou não, conforme o servidor decide.
+Se **Salvar** vir o modelo raciocinar mesmo assim, a linha dele mostra **Raciocina por conta própria**.
 
 ### Conexões de um arquivo {#connections-from-a-file}
 

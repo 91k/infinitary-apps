@@ -1,5 +1,5 @@
 ---
-source: f152dcd8b0d392d5
+source: 5e1308b756e3a412
 title: Abonnements et allocation
 description: Comment ajouter vos abonnements d’IA, voir ce qui reste de l’allocation de votre forfait, et ce que fait votre équipage quand elle est épuisée.
 ---
@@ -121,6 +121,12 @@ Si votre organisation fait tourner son propre serveur d’IA, choisissez **API p
 Donnez-lui un nom, l’adresse du serveur, une clé si elle en demande une, et les modèles à utiliser.
 **Enregistrer** vérifie chaque modèle avant que votre équipage puisse l’utiliser.
 Vous choisissez ensuite sur le tableau **Modèles** si votre équipage utilise ces modèles.
+
+### Le raisonnement sur votre propre serveur {#reasoning-on-your-own-server}
+
+Quand aucun **Profil de raisonnement** ne convient à un modèle, Infinitary ne lui envoie aucun niveau de raisonnement : le niveau que vous choisissez pour votre équipage ne lui parvient pas.
+Le tableau **Modèles** affiche alors son raisonnement comme **Celui du modèle** : le modèle raisonne, ou non, selon son serveur.
+Si **Enregistrer** voit le modèle raisonner malgré tout, sa ligne affiche **Raisonne de lui-même**.
 
 ### Connexions depuis un fichier {#connections-from-a-file}
 

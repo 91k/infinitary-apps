@@ -47,6 +47,7 @@ export async function readCustomApiWithPi(
   input: CustomGeneration,
   signal?: AbortSignal,
   onEvent?: (event: AssistantMessageEvent) => void,
+  onSent?: (sent: { reasoning: boolean }) => void,
 ): Promise<AssistantMessage> {
   const output = Math.min(input.maxOutput ?? input.limits.output, input.limits.output);
   const operation = customOperation(input.protocol);
@@ -82,6 +83,7 @@ export async function readCustomApiWithPi(
     env: {},
     onPayload: (payload) => {
       const body = enforcePolicy(input, payload);
+      onSent?.({ reasoning: sendsReasoning(body, model) });
       const field = ["max_tokens", "max_completion_tokens", "max_output_tokens"].find(
         (key) => typeof body[key] === "number",
       );
@@ -150,6 +152,29 @@ export async function readCustomApiWithPi(
   rememberReportedCounts(message, counts);
   for (const event of events) onEvent?.(event);
   return message;
+}
+
+/**
+ * The body fields Pi's three request writers set or switch reasoning off
+ * through, an explicit off included, plus a model's own thinking-budget field.
+ */
+const REASONING_FIELDS = [
+  "reasoning",
+  "reasoning_effort",
+  "thinking",
+  "enable_thinking",
+  "chat_template_kwargs",
+  "chat_template_args",
+  "output_config",
+  "thinking_token_budget",
+];
+function sendsReasoning(
+  body: Record<string, unknown>,
+  model: Model<CustomGeneration["protocol"]>,
+): boolean {
+  const budget = (model.compat as { thinkingTokenBudgetField?: string } | undefined)
+    ?.thinkingTokenBudgetField;
+  return [...REASONING_FIELDS, ...(budget ? [budget] : [])].some((key) => body[key] !== undefined);
 }
 
 /** Narrow transport/storage policy, not a second request serializer. */
@@ -248,7 +273,8 @@ function observeUsagePresence(event: unknown, present: Set<UsageCount>): void {
       usage.cached_tokens ??
       usage.cache_read_input_tokens,
     cacheWrite: prompt.cache_write_tokens ?? usage.cache_creation_input_tokens,
-    reasoning: output.reasoning_tokens,
+    // Chat and Responses name it reasoning_tokens; Messages, thinking_tokens.
+    reasoning: output.reasoning_tokens ?? output.thinking_tokens,
     totalTokens: usage.total_tokens,
   };
   for (const [key, value] of Object.entries(values))

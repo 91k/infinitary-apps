@@ -7622,29 +7622,29 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function accountsCustomApiCapabilityHint() {
     switch (currentLanguage()) {
       case "ar":
-        return `يفحص الحفظ الملف المختار وإعداد الذاكرة المؤقتة. قد تترتب على الفحوصات رسوم، ولا تُثبت الاستدلال ولا الاستفادة من الذاكرة المؤقتة. قد يستخدم خادمك الذاكرة المؤقتة تلقائيًا، حتى مع «لا شيء». «غير محدد» لا يرسل أي إعدادات استدلال، وبعض النماذج تستدل رغم ذلك وفق إعدادها الافتراضي.`;
+        return `يفحص الحفظ الملف المختار وإعداد الذاكرة المؤقتة. قد تترتب على الفحوصات رسوم، ولا تُثبت الاستدلال ولا الاستفادة من الذاكرة المؤقتة. قد يستخدم خادمك الذاكرة المؤقتة تلقائيًا، حتى مع «لا شيء». «افتراضي النموذج» لا يرسل أي إعدادات استدلال، لذا لا يصل مستوى الاستدلال الذي تختاره إلى النموذج، وبعض النماذج تستدل رغم ذلك وفق إعدادها الافتراضي.`;
       case "de":
-        return `Speichern prüft das gewählte Profil und die Cache-Einstellung. Prüfungen können Kosten verursachen; sie beweisen weder Denkaufwand noch einen Cache-Treffer. Dein Server kann auch bei „Keine“ automatisch zwischenspeichern. „Nicht festgelegt“ sendet keine Denkaufwand-Einstellungen; manche Modelle denken trotzdem mit ihrem eigenen Standard.`;
+        return `Speichern prüft das gewählte Profil und die Cache-Einstellung. Prüfungen können Kosten verursachen; sie beweisen weder Denkaufwand noch einen Cache-Treffer. Dein Server kann auch bei „Keine“ automatisch zwischenspeichern. „Modellstandard“ sendet keine Denkaufwand-Einstellung, also erreicht der Denkaufwand, den du wählst, das Modell nicht; manche Modelle denken trotzdem mit ihrem eigenen Standard.`;
       case "es":
-        return `Guardar comprueba el perfil y la caché elegidos. Las comprobaciones pueden tener costo; no demuestran el razonamiento ni un acierto de caché. Tu servidor puede usar caché por su cuenta, incluso con «Ninguna». «Sin definir» no envía ajustes de razonamiento; algunos modelos razonan igualmente con su propio valor predeterminado.`;
+        return `Guardar comprueba el perfil y la caché elegidos. Las comprobaciones pueden tener costo; no demuestran el razonamiento ni un acierto de caché. Tu servidor puede usar caché por su cuenta, incluso con «Ninguna». «El del modelo» no envía ajustes de razonamiento, así que el nivel de razonamiento que eliges no le llega al modelo; algunos modelos razonan igualmente con su propio valor predeterminado.`;
       case "fr":
-        return `Enregistrer vérifie le profil et le réglage de cache choisis. Les vérifications peuvent être facturées ; elles ne prouvent ni le raisonnement ni l’utilisation du cache. Votre serveur peut mettre en cache de lui-même, même avec « Aucune ». « Non défini » n’envoie aucun réglage de raisonnement ; certains modèles raisonnent quand même selon leur propre réglage.`;
+        return `Enregistrer vérifie le profil et le réglage de cache choisis. Les vérifications peuvent être facturées ; elles ne prouvent ni le raisonnement ni l’utilisation du cache. Votre serveur peut mettre en cache de lui-même, même avec « Aucune ». « Celui du modèle » n’envoie aucun réglage de raisonnement : le niveau de raisonnement que vous choisissez ne parvient pas au modèle ; certains modèles raisonnent quand même selon leur propre réglage.`;
       case "ja":
-        return `「保存」で、選んだプロファイルとキャッシュ設定をチェックします。チェックには料金がかかることがあり、推論やキャッシュヒットを証明するものではありません。「なし」でも、サーバーが自動でキャッシュすることがあります。「未設定」では推論の設定を送りません。モデルによっては、それでも既定の設定で推論します。`;
+        return `「保存」で、選んだプロファイルとキャッシュ設定をチェックします。チェックには料金がかかることがあり、推論やキャッシュヒットを証明するものではありません。「なし」でも、サーバーが自動でキャッシュすることがあります。「モデルの既定値」では推論の設定を送らないため、選んだ推論レベルはモデルに届きません。モデルによっては、それでも既定の設定で推論します。`;
       case "ko":
-        return `저장하면 선택한 프로필과 캐시 설정을 확인해요. 확인에 요금이 청구될 수 있으며, 확인했다고 추론이나 캐시 적중이 보장되지는 않아요. ‘없음’으로 두어도 서버가 자동으로 캐시할 수 있어요. ‘설정 안 함’은 추론 설정을 보내지 않아요. 일부 모델은 그래도 자체 기본값으로 추론해요.`;
+        return `저장하면 선택한 프로필과 캐시 설정을 확인해요. 확인에 요금이 청구될 수 있으며, 확인했다고 추론이나 캐시 적중이 보장되지는 않아요. ‘없음’으로 두어도 서버가 자동으로 캐시할 수 있어요. ‘모델 기본값’은 추론 설정을 보내지 않아서, 고른 추론 수준이 모델에 전달되지 않아요. 일부 모델은 그래도 자체 기본값으로 추론해요.`;
       case "pt-BR":
-        return `Salvar verifica o perfil e a configuração de cache escolhidos. As verificações podem gerar cobranças; elas não provam o raciocínio nem um acerto de cache. Seu servidor pode usar cache por conta própria, mesmo com “Nenhuma”. “Não definido” não envia configurações de raciocínio; alguns modelos raciocinam mesmo assim, no padrão deles.`;
+        return `Salvar verifica o perfil e a configuração de cache escolhidos. As verificações podem gerar cobranças; elas não provam o raciocínio nem um acerto de cache. Seu servidor pode usar cache por conta própria, mesmo com “Nenhuma”. “Padrão do modelo” não envia configurações de raciocínio, então o nível de raciocínio que você escolhe não chega ao modelo; alguns modelos raciocinam mesmo assim, no padrão deles.`;
       case "zh-Hans":
-        return `“保存”会检查所选的推理配置和缓存设置。检查可能产生费用；它们并不能证明推理或缓存命中。即使选择“无”，你的服务器也可能自动缓存。“未设置”不会发送推理设置；有些模型仍会按自身默认设置进行推理。`;
+        return `“保存”会检查所选的推理配置和缓存设置。检查可能产生费用；它们并不能证明推理或缓存命中。即使选择“无”，你的服务器也可能自动缓存。“模型默认”不会发送推理设置，所以你选的推理级别不会传给模型；有些模型仍会按自身默认设置进行推理。`;
       case "zh-Hant":
-        return `「儲存」會檢查所選的設定檔和快取設定。檢查可能產生費用；檢查結果不代表確實有推理或命中快取。即使選「無」，你的伺服器也可能自動快取。「未設定」不會傳送推理設定；有些模型仍會依自身預設進行推理。`;
+        return `「儲存」會檢查所選的設定檔和快取設定。檢查可能產生費用；檢查結果不代表確實有推理或命中快取。即使選「無」，你的伺服器也可能自動快取。「模型預設」不會傳送推理設定，所以你選的推理等級不會傳給模型；有些模型仍會依自身預設進行推理。`;
       case "en-XA":
-        return `[Šáṽé çĥéçķš ţĥé çĥöšéñ þŕöƒîļé áñð çáçĥé šéţţîñĝ. Çĥéçķš ɱáý îñçûŕ çĥáŕĝéš; ţĥéý ðö ñöţ þŕöṽé ŕéášöñîñĝ öŕ á çáçĥé ĥîţ. Ýöûŕ šéŕṽéŕ ɱáý çáçĥé áûţöɱáţîçáļļý, éṽéñ ŵîţĥ Ñöñé. Ñöţ šéţ šéñðš ñö ŕéášöñîñĝ šéţţîñĝš; šöɱé ɱöðéļš šţîļļ ţĥîñķ áţ ţĥéîŕ öŵñ ðéƒáûļţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Šáṽé çĥéçķš ţĥé çĥöšéñ þŕöƒîļé áñð çáçĥé šéţţîñĝ. Çĥéçķš ɱáý îñçûŕ çĥáŕĝéš; ţĥéý ðö ñöţ þŕöṽé ŕéášöñîñĝ öŕ á çáçĥé ĥîţ. Ýöûŕ šéŕṽéŕ ɱáý çáçĥé áûţöɱáţîçáļļý, éṽéñ ŵîţĥ Ñöñé. Ṁöðéļ'š öŵñ šéñðš ñö ŕéášöñîñĝ šéţţîñĝ, šö ţĥé ŕéášöñîñĝ ļéṽéļ ýöû þîçķ ðöéš ñöţ ŕéáçĥ ţĥé ɱöðéļ; šöɱé ɱöðéļš šţîļļ ţĥîñķ áţ ţĥéîŕ öŵñ ðéƒáûļţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Save checks the chosen profile and cache setting. Checks may incur charges; they do not prove reasoning or a cache hit. Your server may cache automatically, even with None. Not set sends no reasoning settings; some models still think at their own default.‬`;
+        return `‮Save checks the chosen profile and cache setting. Checks may incur charges; they do not prove reasoning or a cache hit. Your server may cache automatically, even with None. Model's own sends no reasoning setting, so the reasoning level you pick does not reach the model; some models still think at their own default.‬`;
     }
-    return `Save checks the chosen profile and cache setting. Checks may incur charges; they do not prove reasoning or a cache hit. Your server may cache automatically, even with None. Not set sends no reasoning settings; some models still think at their own default.`;
+    return `Save checks the chosen profile and cache setting. Checks may incur charges; they do not prove reasoning or a cache hit. Your server may cache automatically, even with None. Model's own sends no reasoning setting, so the reasoning level you pick does not reach the model; some models still think at their own default.`;
   }
   function accountsCustomApiCertificate(input2) {
     const host = input2.host;
@@ -12158,29 +12158,56 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function accountsCustomApiReasoningOff() {
     switch (currentLanguage()) {
       case "ar":
-        return `غير محدد (الافتراضي للنموذج)`;
+        return `افتراضي النموذج · لا يُرسل شيء`;
       case "de":
-        return `Nicht festgelegt (Standard des Modells)`;
+        return `Modellstandard · nichts gesendet`;
       case "es":
-        return `Sin definir (predeterminado del modelo)`;
+        return `El del modelo · no se envía nada`;
       case "fr":
-        return `Non défini (réglage du modèle)`;
+        return `Celui du modèle · rien n'est envoyé`;
       case "ja":
-        return `未設定（モデルの既定）`;
+        return `モデルの既定値 · 何も送信しない`;
       case "ko":
-        return `설정 안 함(모델 기본값)`;
+        return `모델 기본값 · 아무것도 보내지 않음`;
       case "pt-BR":
-        return `Não definido (padrão do modelo)`;
+        return `Padrão do modelo · nada é enviado`;
       case "zh-Hans":
-        return `未设置（模型默认）`;
+        return `模型默认 · 不发送任何设置`;
       case "zh-Hant":
-        return `未設定（模型預設）`;
+        return `模型預設 · 不傳送任何設定`;
       case "en-XA":
-        return `[Ñöţ šéţ (ɱöðéļ'š ðéƒáûļţ) ~~~~~~~~~]`;
+        return `[Ṁöðéļ'š öŵñ · ñöţĥîñĝ šéñţ ~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Not set (model's default)‬`;
+        return `‮Model's own · nothing sent‬`;
     }
-    return `Not set (model's default)`;
+    return `Model's own · nothing sent`;
+  }
+  function accountsCustomApiReasonsOnItsOwn() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يستدل من تلقاء نفسه`;
+      case "de":
+        return `Denkt von sich aus`;
+      case "es":
+        return `Razona por su cuenta`;
+      case "fr":
+        return `Raisonne de lui-même`;
+      case "ja":
+        return `自ら推論する`;
+      case "ko":
+        return `스스로 추론함`;
+      case "pt-BR":
+        return `Raciocina por conta própria`;
+      case "zh-Hans":
+        return `自行推理`;
+      case "zh-Hant":
+        return `自行推理`;
+      case "en-XA":
+        return `[Ŕéášöñš öñ îţš öŵñ ~~~~~~]`;
+      case "ar-XB":
+        return `‮Reasons on its own‬`;
+    }
+    return `Reasons on its own`;
   }
   function accountsCustomApiRedirect() {
     switch (currentLanguage()) {
@@ -126732,6 +126759,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     accountsCustomApiReasoning,
     accountsCustomApiReasoningFor,
     accountsCustomApiReasoningOff,
+    accountsCustomApiReasonsOnItsOwn,
     accountsCustomApiRedirect,
     accountsCustomApiRefreshAfter,
     accountsCustomApiRefused,
@@ -130807,6 +130835,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "accountsCustomApiReasoning": [],
     "accountsCustomApiReasoningFor": ["name"],
     "accountsCustomApiReasoningOff": [],
+    "accountsCustomApiReasonsOnItsOwn": [],
     "accountsCustomApiRedirect": [],
     "accountsCustomApiRefreshAfter": [],
     "accountsCustomApiRefused": [],
@@ -148550,7 +148579,7 @@ ${startersHtml()}`;
     id: string().min(1).max(256),
     context: number().int().nonnegative(),
     output: number().int().nonnegative(),
-    /** Absent on older connections: reasoning off and explicit caching off. */
+    /** Absent on older connections and for Model's own: no reasoning setting is sent. */
     reasoningProfile: string().max(512).optional(),
     cacheRetention: customCacheRetentionSchema.optional(),
     /**
@@ -148676,6 +148705,8 @@ ${startersHtml()}`;
       customModelInputSchema.extend({
         checked: boolean(),
         readsPictures: boolean().optional(),
+        /** Its check saw it reason with no reasoning level sent. */
+        reasonsOnItsOwn: boolean().optional(),
         state: _enum([
           "untested",
           "checking",

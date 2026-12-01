@@ -15949,6 +15949,9 @@
                                 "readsPictures": {
                                   "type": "boolean"
                                 },
+                                "reasonsOnItsOwn": {
+                                  "type": "boolean"
+                                },
                                 "state": {
                                   "type": "string",
                                   "enum": [
@@ -17768,6 +17771,9 @@
                     "readsPictures": {
                       "type": "boolean"
                     },
+                    "reasonsOnItsOwn": {
+                      "type": "boolean"
+                    },
                     "state": {
                       "type": "string",
                       "enum": [
@@ -18262,6 +18268,9 @@
                   "type": "boolean"
                 },
                 "readsPictures": {
+                  "type": "boolean"
+                },
+                "reasonsOnItsOwn": {
                   "type": "boolean"
                 },
                 "state": {
@@ -18766,6 +18775,9 @@
                 "readsPictures": {
                   "type": "boolean"
                 },
+                "reasonsOnItsOwn": {
+                  "type": "boolean"
+                },
                 "state": {
                   "type": "string",
                   "enum": [
@@ -19177,6 +19189,9 @@
                   "type": "boolean"
                 },
                 "readsPictures": {
+                  "type": "boolean"
+                },
+                "reasonsOnItsOwn": {
                   "type": "boolean"
                 },
                 "state": {
@@ -30677,6 +30692,9 @@
                     "readsPictures": {
                       "type": "boolean"
                     },
+                    "reasonsOnItsOwn": {
+                      "type": "boolean"
+                    },
                     "state": {
                       "type": "string",
                       "enum": [
@@ -31469,6 +31487,9 @@
                 "readsPictures": {
                   "type": "boolean"
                 },
+                "reasonsOnItsOwn": {
+                  "type": "boolean"
+                },
                 "state": {
                   "type": "string",
                   "enum": [
@@ -31876,6 +31897,9 @@
                   "type": "boolean"
                 },
                 "readsPictures": {
+                  "type": "boolean"
+                },
+                "reasonsOnItsOwn": {
                   "type": "boolean"
                 },
                 "state": {
@@ -32359,6 +32383,9 @@
                 "readsPictures": {
                   "type": "boolean"
                 },
+                "reasonsOnItsOwn": {
+                  "type": "boolean"
+                },
                 "state": {
                   "type": "string",
                   "enum": [
@@ -32763,6 +32790,9 @@
                   "type": "boolean"
                 },
                 "readsPictures": {
+                  "type": "boolean"
+                },
+                "reasonsOnItsOwn": {
                   "type": "boolean"
                 },
                 "state": {
@@ -33788,6 +33818,9 @@
                     "type": "boolean"
                   },
                   "readsPictures": {
+                    "type": "boolean"
+                  },
+                  "reasonsOnItsOwn": {
                     "type": "boolean"
                   },
                   "state": {
@@ -108182,6 +108215,9 @@
                           "readsPictures": {
                             "type": "boolean"
                           },
+                          "reasonsOnItsOwn": {
+                            "type": "boolean"
+                          },
                           "state": {
                             "type": "string",
                             "enum": [
@@ -124881,6 +124917,9 @@
                                 "readsPictures": {
                                   "type": "boolean"
                                 },
+                                "reasonsOnItsOwn": {
+                                  "type": "boolean"
+                                },
                                 "state": {
                                   "type": "string",
                                   "enum": [
@@ -126702,6 +126741,9 @@
                                   "type": "boolean"
                                 },
                                 "readsPictures": {
+                                  "type": "boolean"
+                                },
+                                "reasonsOnItsOwn": {
                                   "type": "boolean"
                                 },
                                 "state": {
@@ -131035,6 +131077,9 @@
                         "readsPictures": {
                           "type": "boolean"
                         },
+                        "reasonsOnItsOwn": {
+                          "type": "boolean"
+                        },
                         "state": {
                           "type": "string",
                           "enum": [
@@ -132554,6 +132599,9 @@
                       "readsPictures": {
                         "type": "boolean"
                       },
+                      "reasonsOnItsOwn": {
+                        "type": "boolean"
+                      },
                       "state": {
                         "type": "string",
                         "enum": [
@@ -133043,6 +133091,9 @@
                   "readsPictures": {
                     "type": "boolean"
                   },
+                  "reasonsOnItsOwn": {
+                    "type": "boolean"
+                  },
                   "state": {
                     "type": "string",
                     "enum": [
@@ -133526,6 +133577,9 @@
                   "readsPictures": {
                     "type": "boolean"
                   },
+                  "reasonsOnItsOwn": {
+                    "type": "boolean"
+                  },
                   "state": {
                     "type": "string",
                     "enum": [
@@ -133930,6 +133984,9 @@
                     "type": "boolean"
                   },
                   "readsPictures": {
+                    "type": "boolean"
+                  },
+                  "reasonsOnItsOwn": {
                     "type": "boolean"
                   },
                   "state": {

@@ -207,6 +207,7 @@ public enum PhoneMessages {
     public static func `accountsCustomApiReasoning`() -> String { PhoneWords.format("accountsCustomApiReasoning", []) }
     public static func `accountsCustomApiReasoningFor`(`name`: String) -> String { PhoneWords.format("accountsCustomApiReasoningFor", [`name`]) }
     public static func `accountsCustomApiReasoningOff`() -> String { PhoneWords.format("accountsCustomApiReasoningOff", []) }
+    public static func `accountsCustomApiReasonsOnItsOwn`() -> String { PhoneWords.format("accountsCustomApiReasonsOnItsOwn", []) }
     public static func `accountsCustomApiRedirect`() -> String { PhoneWords.format("accountsCustomApiRedirect", []) }
     public static func `accountsCustomApiRefreshAfter`() -> String { PhoneWords.format("accountsCustomApiRefreshAfter", []) }
     public static func `accountsCustomApiRefused`() -> String { PhoneWords.format("accountsCustomApiRefused", []) }
@@ -5479,6 +5480,7 @@ extension PhoneWords {
         "accountsCustomApiReasoning": [],
         "accountsCustomApiReasoningFor": ["name"],
         "accountsCustomApiReasoningOff": [],
+        "accountsCustomApiReasonsOnItsOwn": [],
         "accountsCustomApiRedirect": [],
         "accountsCustomApiRefreshAfter": [],
         "accountsCustomApiRefused": [],

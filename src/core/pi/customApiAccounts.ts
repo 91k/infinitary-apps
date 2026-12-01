@@ -895,6 +895,7 @@ export class CustomApiAccountOwner {
           ...model,
           checked,
           readsPictures: checked && stored.proofs[model.id]?.readsPictures === true,
+          reasonsOnItsOwn: checked && stored.proofs[model.id]?.reasonsOnItsOwn === true,
           state:
             draft?.checking === model.id
               ? "checking"

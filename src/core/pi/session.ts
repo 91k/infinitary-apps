@@ -1453,7 +1453,10 @@ async function openCoding(
     agentDir: deps.agentDir,
     modelRuntime: observed.runtime,
     ...(routedModel ? { model: routedModel } : {}),
-    ...(reasoning ? { thinkingLevel: reasoning.level } : {}),
+    // Model's own sends no level, as off does for a model Pi marks non-reasoning.
+    ...(reasoning
+      ? { thinkingLevel: reasoning.level === "default" ? "off" : reasoning.level }
+      : {}),
     resourceLoader,
     sessionManager,
     settingsManager,

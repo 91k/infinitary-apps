@@ -17,7 +17,7 @@ import {
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useShellStore } from "../app/store";
-import { Button, IconButton, StatusDot, type StatusDotTone } from "../design";
+import { Badge, Button, IconButton, StatusDot, type StatusDotTone } from "../design";
 import { useModalKeys } from "../design/core/modalKeys";
 import { focusWithRing } from "../design/focus";
 import { useFirstMatePlace } from "../devices/useFirstMatePlace";
@@ -45,6 +45,11 @@ type FormModel = {
   output: number;
   uiId: string;
   state?: RowState;
+  /**
+   * A check that still stands saw it reason with no reasoning setting sent.
+   * Dropped once the line or the connection's checked settings change.
+   */
+  reasonsOnItsOwn?: boolean;
   reasoningProfile?: string;
   /** A person chose this line's profile, or it was saved: an exact ID match never replaces it. */
   profileChosen?: boolean;
@@ -271,22 +276,51 @@ export function CustomApiForm({
       headersSummary.current;
     if (target) focusWithRing(target);
   }, [headers, id]);
+  const sourceCurrent = (original?.file ?? original?.home)?.state === "current";
+  const checkedFromSource = (
+    line: CustomFileDefinition["models"][number],
+  ): Pick<FormModel, "state" | "reasonsOnItsOwn"> => {
+    const saved = sourceCurrent
+      ? original?.models.find((model) => model.id === line.id && model.checked)
+      : undefined;
+    // The home keeps its checked model when it refuses a line's new profile or
+    // cache setting, and fills a size the line leaves out; only a line it took
+    // as it stands is the model that check was for.
+    const taken =
+      saved &&
+      saved.reasoningProfile === line.reasoningProfile &&
+      saved.cacheRetention === line.cacheRetention &&
+      JSON.stringify(saved.statedReasoning) === JSON.stringify(line.statedReasoning) &&
+      (!line.context || line.context === saved.context) &&
+      (!line.output || line.output === saved.output);
+    return taken ? { state: "ok", reasonsOnItsOwn: saved.reasonsOnItsOwn } : {};
+  };
   const [models, setModels] = useState<FormModel[]>(
-    defined?.models.map(
-      ({ id, context, output, reasoningProfile, cacheRetention, name, cost }) => ({
-        reasoningProfile,
-        name,
-        prices: priceText(cost),
-        profileChosen: true,
-        cacheRetention,
-        id,
-        context,
-        output,
-        uiId: crypto.randomUUID(),
-      }),
-    ) ??
+    defined?.models.map((line) => ({
+      reasoningProfile: line.reasoningProfile,
+      name: line.name,
+      prices: priceText(line.cost),
+      profileChosen: true,
+      cacheRetention: line.cacheRetention,
+      id: line.id,
+      context: line.context,
+      output: line.output,
+      uiId: crypto.randomUUID(),
+      // Status and tag together, from the check the home still holds for this line.
+      ...checkedFromSource(line),
+    })) ??
       original?.models.map(
-        ({ id, context, output, checked, reasoningProfile, cacheRetention, name, cost }) => ({
+        ({
+          id,
+          context,
+          output,
+          checked,
+          reasonsOnItsOwn,
+          reasoningProfile,
+          cacheRetention,
+          name,
+          cost,
+        }) => ({
           reasoningProfile,
           name,
           prices: priceText(cost),
@@ -296,7 +330,7 @@ export function CustomApiForm({
           context,
           output,
           uiId: crypto.randomUUID(),
-          ...(checked ? { state: "ok" as const } : {}),
+          ...(checked ? { state: "ok" as const, reasonsOnItsOwn } : {}),
         }),
       ) ??
       [],
@@ -397,6 +431,19 @@ export function CustomApiForm({
   const edited = (...fields: Field[]) => {
     setPausedDraft(undefined);
     setSummary("");
+    // The name is no part of a check. A line's own edit drops that line's tag and
+    // Checked status (changeModel); any other field was sent with every check, so
+    // every line's go.
+    if (!fields.length || fields.some((field) => field !== "name" && field !== "models"))
+      setModels((rows) =>
+        rows.some((row) => row.reasonsOnItsOwn || row.state === "ok")
+          ? rows.map((row) =>
+              row.state === "ok" || row.reasonsOnItsOwn
+                ? { ...row, state: undefined, reasonsOnItsOwn: undefined }
+                : row,
+            )
+          : rows,
+      );
     if (fields.length)
       setErrors((current) => {
         const next = { ...current };
@@ -429,7 +476,11 @@ export function CustomApiForm({
     setModels((current) =>
       current.map((model) =>
         model.uiId === uiId
-          ? withExactProfile({ ...model, ...change, state: undefined }, protocol, profiles)
+          ? withExactProfile(
+              { ...model, ...change, state: undefined, reasonsOnItsOwn: undefined },
+              protocol,
+              profiles,
+            )
           : model,
       ),
     );
@@ -713,8 +764,10 @@ export function CustomApiForm({
           return stop();
         }
         let current = filled(models, view);
-        const mark = (uiId: string, state: RowState) => {
-          current = current.map((row) => (row.uiId === uiId ? { ...row, state } : row));
+        const mark = (uiId: string, state: RowState, reasonsOnItsOwn?: boolean) => {
+          current = current.map((row) =>
+            row.uiId === uiId ? { ...row, state, reasonsOnItsOwn } : row,
+          );
           setModels(current);
         };
         setModels(current);
@@ -729,8 +782,9 @@ export function CustomApiForm({
           tested = true;
           const modelId = row.id.trim();
           // A saved check that still counts, such as after a name or price edit, is not sent again.
-          if (view.models.find((model) => model.id === modelId)?.checked) {
-            mark(row.uiId, "ok");
+          const saved = view.models.find((model) => model.id === modelId);
+          if (saved?.checked) {
+            mark(row.uiId, "ok", saved.reasonsOnItsOwn);
             continue;
           }
           mark(row.uiId, "run");
@@ -744,7 +798,7 @@ export function CustomApiForm({
           const checked = await api.check(view.draftId, modelId);
           const after = checked.models.find((model) => model.id === modelId);
           if (after?.checked) {
-            mark(row.uiId, "ok");
+            mark(row.uiId, "ok", after.reasonsOnItsOwn);
             continue;
           }
           mark(row.uiId, "bad");
@@ -1466,7 +1520,12 @@ export function CustomApiForm({
                       )}
                       <div className="fm-custom-capabilities">
                         <label className="fm-custom-field">
-                          <span>{m.accountsCustomApiReasoning()}</span>
+                          <span className="fm-custom-field-head">
+                            {m.accountsCustomApiReasoning()}
+                            {model.reasonsOnItsOwn && (
+                              <Badge>{m.accountsCustomApiReasonsOnItsOwn()}</Badge>
+                            )}
+                          </span>
                           <select
                             aria-label={m.accountsCustomApiReasoningFor({ name })}
                             disabled={locked}

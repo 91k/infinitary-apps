@@ -162,7 +162,10 @@ export function RemoteCustomConnection({
       </div>
       {view.models.map((model) => (
         <div className="fm-custom-lrow" key={model.id} data-custom-model={model.id}>
-          <span className="fm-custom-mono fm-custom-model-id">{model.id}</span>
+          <span className="fm-custom-model-cell">
+            <span className="fm-custom-mono fm-custom-model-id">{model.id}</span>
+            {model.reasonsOnItsOwn && <Badge>{m.accountsCustomApiReasonsOnItsOwn()}</Badge>}
+          </span>
           <span className="fm-custom-status">
             <StatusDot
               tone={model.checked ? (view.enabled && !held ? "ok" : "idle") : "ring"}
@@ -400,7 +403,10 @@ export function CustomApiAccountsSection() {
               const isChosen = chosen?.provider === provider && chosen.id === model.id;
               return (
                 <div className="fm-custom-lrow" key={model.id} data-custom-model={model.id}>
-                  <span className="fm-custom-mono fm-custom-model-id">{model.id}</span>
+                  <span className="fm-custom-model-cell">
+                    <span className="fm-custom-mono fm-custom-model-id">{model.id}</span>
+                    {model.reasonsOnItsOwn && <Badge>{m.accountsCustomApiReasonsOnItsOwn()}</Badge>}
+                  </span>
                   <span className="fm-custom-status">
                     <StatusDot
                       tone={model.checked ? (running ? "ok" : "idle") : "ring"}

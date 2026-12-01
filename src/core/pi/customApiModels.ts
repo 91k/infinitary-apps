@@ -248,6 +248,19 @@ export function customStatedCapabilities(
   if (!withHonestReasoning(capabilities).reasoning) throw new CustomApiError("incompatible");
   return capabilities;
 }
+/**
+ * A custom connection's model with neither a catalog profile nor stated
+ * reasoning: the app sends it no reasoning level, and it reasons, or not, at
+ * its server's own default. Every profile and stated way reasons, so a
+ * custom-addressed definition that does not is exactly this one.
+ */
+export function isUnprofiledCustomModel(model: { baseUrl: string; reasoning: boolean }): boolean {
+  return (
+    !model.reasoning &&
+    (model.baseUrl === CUSTOM_PI_BASE || model.baseUrl === CUSTOM_PI_MESSAGES_BASE)
+  );
+}
+
 /** The profile name a file's stated reasoning is saved under; no catalog profile has it. */
 export const STATED_PROFILE = "connection-file";
 

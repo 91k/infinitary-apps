@@ -1,5 +1,5 @@
 ---
-source: f152dcd8b0d392d5
+source: 5e1308b756e3a412
 title: Suscripciones y asignación
 description: Cómo agregar tus suscripciones de IA, leer cuánto queda de la asignación de tu plan y qué hace tu tripulación cuando se agota.
 ---
@@ -121,6 +121,12 @@ Si tu organización tiene su propio servidor de IA, elige **API personalizada** 
 Dale un nombre, la dirección del servidor, una clave si la necesita y los modelos que usar.
 **Guardar** comprueba cada modelo antes de que tu tripulación pueda usarlo.
 Luego eliges en el tablero **Modelos** si tu tripulación usa estos modelos.
+
+### Razonamiento en tu propio servidor {#reasoning-on-your-own-server}
+
+Si ningún **Perfil de razonamiento** encaja con un modelo, Infinitary no le envía ningún nivel de razonamiento, así que el nivel que eliges para tu tripulación no le llega.
+El tablero **Modelos** muestra entonces su razonamiento como **El del modelo**: el modelo razona, o no, según decida su servidor.
+Si **Guardar** ve que el modelo razona de todos modos, su línea muestra **Razona por su cuenta**.
 
 ### Conexiones desde un archivo {#connections-from-a-file}
 

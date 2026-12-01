@@ -149,7 +149,7 @@ export const customModelInputSchema = z.object({
   id: z.string().min(1).max(256),
   context: z.number().int().nonnegative(),
   output: z.number().int().nonnegative(),
-  /** Absent on older connections: reasoning off and explicit caching off. */
+  /** Absent on older connections and for Model's own: no reasoning setting is sent. */
   reasoningProfile: z.string().max(512).optional(),
   cacheRetention: customCacheRetentionSchema.optional(),
   /**
@@ -328,6 +328,8 @@ export const customApiViewSchema = z.object({
     customModelInputSchema.extend({
       checked: z.boolean(),
       readsPictures: z.boolean().optional(),
+      /** Its check saw it reason with no reasoning level sent. */
+      reasonsOnItsOwn: z.boolean().optional(),
       state: z.enum([
         "untested",
         "checking",

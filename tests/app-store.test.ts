@@ -10,8 +10,6 @@ import {
   phoneCheckLayer,
   prepareWatchVariable,
   RELEASE_TYPE,
-  REVIEW_CONTACT,
-  runConfig,
   SAMPLE_PASSES,
   testFlightContactConfig,
   UNARMED,
@@ -100,23 +98,10 @@ describe("the App Store settings", () => {
     expect(config.reviewDetails.demoAccountRequired).toBe(false);
   });
 
-  it("keep the review contact out of the project and add it for one run", () => {
-    expect(Object.keys(config.reviewDetails)).not.toContain("contactEmail");
-    const env = {
-      APP_STORE_REVIEW_FIRST_NAME: "Ada",
-      APP_STORE_REVIEW_LAST_NAME: "Lovelace",
-      APP_STORE_REVIEW_PHONE: "+15550100",
-      APP_STORE_REVIEW_EMAIL: "review@example.invalid",
-    };
-    expect(runConfig(config, env).reviewDetails).toEqual({
-      ...config.reviewDetails,
-      contactFirstName: "Ada",
-      contactLastName: "Lovelace",
-      contactPhone: "+15550100",
-      contactEmail: "review@example.invalid",
-    });
-    expect(() => runConfig(config, { ...env, APP_STORE_REVIEW_PHONE: " " })).toThrow(
-      `Add ${REVIEW_CONTACT.contactPhone} to the ios-release environment's secrets`,
+  // INF-8006: the contact comes from Apple at run time, so none belongs in the committed settings.
+  it("keeps all review contact values out of the committed settings", () => {
+    expect(Object.keys(config.reviewDetails).filter((name) => name.startsWith("contact"))).toEqual(
+      [],
     );
   });
 
@@ -585,7 +570,6 @@ describe("the App Store workflows", () => {
     "COMPANY_APP_STORE_CONNECT_ISSUER_ID",
     "COMPANY_APP_STORE_CONNECT_API_KEY",
   ];
-  const CONTACT = Object.values(REVIEW_CONTACT);
   const main = { repository: "infinitary-labs/infinitary-apps", ref: "refs/heads/main" };
   const armed = { APP_STORE_REVIEW_VERSION: "1.0.0" };
 
@@ -597,13 +581,13 @@ describe("the App Store workflows", () => {
         .map((each) => [each.name ?? each.uses, secrets(each)] as const)
         .filter(([, names]) => names.length);
       expect(Object.fromEntries(held)).toEqual({
+        "Check the release environment holds the deploy key": ["APP_REVIEW_SUBMIT_DEPLOY_KEY"],
         "actions/checkout@11d5960a326750d5838078e36cf38b85af677262": [
-          "APP_REVIEW_SUBMIT_READ_TOKEN",
+          "APP_REVIEW_SUBMIT_DEPLOY_KEY",
         ],
         ...(mode === "verify"
           ? {}
           : {
-              "Write this run's settings with the review contact": CONTACT,
               "Run the shared tool's step with Apple": APPLE,
             }),
       });
@@ -664,6 +648,24 @@ describe("the App Store workflows", () => {
     expect(refs).toEqual([pin, pin, pin, pin]);
   });
 
+  // INF-8006: every production checkout uses the same authentication as the preflight, without a personal token.
+  it("fetches the review tool with its deploy key without keeping checkout credentials", () => {
+    const checkoutAuth = (job: Job) => {
+      const inputs = job.steps.find(
+        (each) => each.with?.repository === "kunchenguid/app-review-submit",
+      )?.with;
+      return {
+        sshKey: inputs?.["ssh-key"],
+        persistCredentials: inputs?.["persist-credentials"],
+        token: inputs?.token,
+      };
+    };
+    const expected = checkoutAuth(jobOf(preflight, "tool"));
+    for (const job of [jobOf(step, "prepare"), jobOf(step, "apple"), jobOf(watch, "watch")]) {
+      expect(checkoutAuth(job)).toEqual(expected);
+    }
+  });
+
   // INF-8022: the preflight proves the step's reads from main before a submission. Its jobs hold the release environment's
   // secrets with a read-only grant: the deploy key reaches the tool's checkout alone and the team key the contact read
   // alone, and no job holds a token that may write.
@@ -692,13 +694,19 @@ describe("the App Store workflows", () => {
     const checkout = jobOf(preflight, "tool").steps.find(
       (each) => each.with?.repository === "kunchenguid/app-review-submit",
     );
-    expect(checkout?.with).toMatchObject({ "persist-credentials": false });
+    const deployKey = "-----BEGIN OPENSSH PRIVATE KEY-----";
+    expect(
+      workflowString(checkout?.with?.["ssh-key"] ?? "", {
+        secrets: { APP_REVIEW_SUBMIT_DEPLOY_KEY: deployKey },
+      }),
+    ).toBe(deployKey);
+    expect(checkout?.with?.["persist-credentials"]).toBe(false);
     expect(checkout?.with?.token).toBeUndefined();
     // GitHub reads a secret the environment lacks as empty; the check sees only whether the key is there.
     const present = jobOf(preflight, "tool").steps[0]?.env?.DEPLOY_KEY_SET ?? "";
     expect(
       workflowString(present, {
-        secrets: { APP_REVIEW_SUBMIT_DEPLOY_KEY: "-----BEGIN OPENSSH PRIVATE KEY-----" },
+        secrets: { APP_REVIEW_SUBMIT_DEPLOY_KEY: deployKey },
       }),
     ).toBe("true");
     expect(workflowString(present, { secrets: { APP_REVIEW_SUBMIT_DEPLOY_KEY: "" } })).toBe(

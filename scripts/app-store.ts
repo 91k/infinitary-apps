@@ -3,13 +3,12 @@
  * (.github/workflows/app-store.yml; docs/ios.md, "App Store releases"):
  *
  *   node scripts/app-store.ts release                 refuses a listing record that does not go live on approval
- *   node scripts/app-store.ts config --out <file>     the tool's settings with the review contact, for one run
- *   node scripts/app-store.ts contact --out <file>    the same settings with TestFlight's review contact, read from Apple
+ *   node scripts/app-store.ts contact --out <file>    the tool's settings with TestFlight's review contact, read from Apple
  *   node scripts/app-store.ts evidence --out <file>   the readiness evidence the tool checks, as base64
  *   node scripts/app-store.ts watch-variable          creates the watch's variable, naming no version, if it is missing
  *
  * It holds no Apple credential: contact reads Apple with GET alone, through the team key its step passes in the
- * environment (.github/workflows/app-store-preflight.yml). watch-variable is its only write where the project lives.
+ * environment. watch-variable is its only write where the project lives.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -36,14 +35,6 @@ type Config = {
 };
 const readConfig = (): Config => JSON.parse(readFileSync(CONFIG, "utf8"));
 
-/** The review contact Apple's reviewers reach: release settings, never the public project. */
-export const REVIEW_CONTACT = {
-  contactFirstName: "APP_STORE_REVIEW_FIRST_NAME",
-  contactLastName: "APP_STORE_REVIEW_LAST_NAME",
-  contactPhone: "APP_STORE_REVIEW_PHONE",
-  contactEmail: "APP_STORE_REVIEW_EMAIL",
-} as const;
-
 /** The watch's variable while no version was ever submitted, which the watch skips. The shared tool arms the watch by
  * reading the variable and then changing it, and refuses to finish a submission while the variable is missing, so the
  * first submission needs it to exist first; a version cannot stand in, because a version with no submission reads to
@@ -61,17 +52,8 @@ export async function prepareWatchVariable(request: GitHubRequest, repository: s
   return "created";
 }
 
-type ContactField = keyof typeof REVIEW_CONTACT;
-const CONTACT_FIELDS = Object.keys(REVIEW_CONTACT) as ContactField[];
-const withContact = (config: Config, contact: Record<ContactField, string>) =>
-  ({ ...config, reviewDetails: { ...config.reviewDetails, ...contact } });
-
-/** The committed settings with the review contact from `env`; a first release refuses a missing field, so this does too. */
-export function runConfig(config: Config, env: Environment) {
-  const missing = Object.values(REVIEW_CONTACT).filter((name) => !env[name]?.trim());
-  if (missing.length) throw new Error(`Add ${missing.join(", ")} to the ios-release environment's secrets: Apple's reviewers reach this contact.`);
-  return withContact(config, Object.fromEntries(CONTACT_FIELDS.map((field) => [field, env[REVIEW_CONTACT[field]]!.trim()])) as Record<ContactField, string>);
-}
+const CONTACT_FIELDS = ["contactFirstName", "contactLastName", "contactPhone", "contactEmail"] as const;
+type ContactField = typeof CONTACT_FIELDS[number];
 
 /**
  * The committed settings with the contact TestFlight's Test Information holds for the settings' app, which Apple required
@@ -88,7 +70,7 @@ export async function testFlightContactConfig(config: Config, read: AppleRead) {
   const value = (field: ContactField) => { const each = attributes[field]; return typeof each === "string" ? each.trim() : ""; };
   const missing = CONTACT_FIELDS.filter((field) => !value(field));
   if (missing.length) throw new Error(`TestFlight's Test Information for app ${app} has no ${missing.join(", ")}: Apple's reviewers reach this contact, so fill it in App Store Connect.`);
-  return withContact(config, Object.fromEntries(CONTACT_FIELDS.map((field) => [field, value(field)])) as Record<ContactField, string>);
+  return { ...config, reviewDetails: { ...config.reviewDetails, ...Object.fromEntries(CONTACT_FIELDS.map((field) => [field, value(field)])) } };
 }
 
 /** Every version goes live as soon as Apple approves it, the first one too: the captain's pick on INF-7401. The tool
@@ -257,11 +239,6 @@ async function main(env: Environment) {
     console.log(`The listing record names build ${build} and goes live on approval`);
     return;
   }
-  if (command === "config") {
-    if (!out) throw new Error("Pass --out with the run's own settings file");
-    writeFileSync(out, `${JSON.stringify(runConfig(config, env), null, 2)}\n`, { mode: 0o600 });
-    return;
-  }
   if (command === "contact") {
     if (!out) throw new Error("Pass --out with the run's own settings file");
     writeFileSync(out, `${JSON.stringify(await testFlightContactConfig(config, appleReader(env)), null, 2)}\n`, { mode: 0o600 });
@@ -313,7 +290,7 @@ async function main(env: Environment) {
     console.log(outcome === "created" ? `Created ${name} naming no version yet (${UNARMED})` : `${name} exists`);
     return;
   }
-  throw new Error("Use release, config --out <file>, contact --out <file>, evidence --out <file> or watch-variable");
+  throw new Error("Use release, contact --out <file>, evidence --out <file> or watch-variable");
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) await main(process.env);

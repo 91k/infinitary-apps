@@ -1189,7 +1189,7 @@ Nothing waits on the job, and no desktop release reads the tag: `scripts/resolve
 
 The App Store step submits a version of the phone app that testers already had on TestFlight for Apple's review, and the version goes live as soon as Apple approves it, the first one too (the captain's pick on INF-7401).
 The app is free, in the Productivity category with Developer Tools second, on iPhone and iPad only.
-`.github/workflows/app-store.yml` runs the shared review-submission tool, `kunchenguid/app-review-submit`, pinned by commit, which does every App Store Connect read and write; the project holds its settings, words and pictures in `packaging/app-store/`:
+`.github/workflows/app-store.yml` runs the shared review-submission tool, `kunchenguid/app-review-submit`, pinned by commit, for release operations; the project holds its settings, words and pictures in `packaging/app-store/`:
 
 - `app-review.config.json`, the tool's settings: the app record, free, the team key, the two categories, the picture sizes, the evidence it checks and the review notes.
   The notes explain the sample, the pairing video on the help site's iPhone and iPad page, the transport-security setting ("Joining and trust"), that the phone's only other server is the notification relay (`docs/phone-push.md`), and that the phone sends nothing to AI providers.
@@ -1224,9 +1224,15 @@ The step is dispatched from main with the version twice and one mode, and each d
    The tool changes that variable only when it exists and refuses to finish otherwise, so submit first creates it naming no version, `none`, when it is missing (`node scripts/app-store.ts watch-variable`).
 
 Every mode first opens or resumes the submission's journal, a public issue the tool keeps, so a stopped run resumes where it stopped.
-Both jobs run in the `ios-release` environment, which only main reaches, with the Infinitary Labs team key the TestFlight workflow uses.
-That environment also holds what the project must not, as secrets: the tool's read token, `APP_REVIEW_SUBMIT_READ_TOKEN`; the review contact Apple's reviewers reach, `APP_STORE_REVIEW_FIRST_NAME`, `APP_STORE_REVIEW_LAST_NAME`, `APP_STORE_REVIEW_PHONE` and `APP_STORE_REVIEW_EMAIL`, which `node scripts/app-store.ts config` adds to the run's own copy of the settings and refuses without; and `APP_STORE_VARIABLE_TOKEN`, a token that may write the project's Actions variables, which the tool's writing modes need for the watch's variable.
-Each step gets only what it uses: the team key and the variable token reach the step that runs the tool with Apple alone, never the evidence or verify, which `tests/app-store.test.ts` holds.
+Both jobs run in the `ios-release` environment, which only main reaches.
+Each tool checkout uses `APP_REVIEW_SUBMIT_DEPLOY_KEY`, a read-only key of the tool's repository, without keeping checkout credentials.
+Without the key, the workflow stops by name before the checkout can try HTTPS with the built-in token.
+The step that runs the tool with Apple uses the Infinitary Labs team key TestFlight uses, and `APP_STORE_VARIABLE_TOKEN`, which lets the tool arm the watch.
+Before running the tool, `node scripts/app-store.ts contact` reads the four review contact fields from TestFlight into the run's temporary settings copy, as in "The preflight" below.
+A missing contact field stops the Apple step before it creates the watch variable or writes to Apple.
+The earlier journal step is unchanged.
+The contact command receives no GitHub token, the watch-variable command receives no Apple key, and the step removes the settings copy on exit.
+Neither the Apple key nor the variable token reaches the evidence or verify, which `tests/app-store.test.ts` holds.
 
 Every mode but create-version needs fresh evidence, which `node scripts/app-store.ts evidence` gathers in the same job and the tool refuses after six hours:
 
@@ -1250,6 +1256,7 @@ It writes nothing to Apple, opens no journal and grants each job only `contents:
 ### The watch
 
 `.github/workflows/app-store-watch.yml` runs every four hours and on request, in the same environment, and asks the tool to read Apple's review of the version `APP_STORE_REVIEW_VERSION` names, with GET requests only.
+It checks out the same pinned tool with the same read-only deploy key.
 With the variable missing, empty or `none` the job, which holds the release secrets, skips.
 When Apple approves or rejects the version, or the review cannot be read, the tool opens one public issue for that version and outcome, titled `Infinitary App Review approved`, `Infinitary App Review rejected` or the like; only the rejection's issue names the version and which items Apple rejected, and none quotes Apple's words, which stay in App Store Connect's App Review messages.
 No first mate rule wakes on these issues yet: the rule is set up after this step merges, and until then someone reads the issues.

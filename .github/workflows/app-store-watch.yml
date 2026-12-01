@@ -36,13 +36,22 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24
+      - name: Check the release environment holds the deploy key
+        env:
+          DEPLOY_KEY_SET: ${{ secrets.APP_REVIEW_SUBMIT_DEPLOY_KEY != '' }}
+        run: |
+          set -euo pipefail
+          if [ "$DEPLOY_KEY_SET" != true ]; then
+            echo "::error::Add APP_REVIEW_SUBMIT_DEPLOY_KEY, a read-only deploy key of kunchenguid/app-review-submit, to the ios-release environment's secrets"
+            exit 1
+          fi
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: kunchenguid/app-review-submit
           # The same tool commit app-store.yml pins.
           ref: 07d62a87696a272b9a34e543f2d7c1b1ab8d90e5
           path: .app-review-submit
-          token: ${{ secrets.APP_REVIEW_SUBMIT_READ_TOKEN }}
+          ssh-key: ${{ secrets.APP_REVIEW_SUBMIT_DEPLOY_KEY }}
           persist-credentials: false
       - name: Read Apple's review of the submitted version
         env:

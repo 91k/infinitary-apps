@@ -1,11 +1,6 @@
 import { cardAnswerLines, replyWithSettings } from "@shared/cardAnswerLines";
 import { cardPictureFiles } from "@shared/cardPictures";
-import {
-  type CardAnswer,
-  cardAnswersSchema,
-  cardMessageText,
-  choiceCarriedRecordSchema,
-} from "@shared/cards";
+import { type CardAnswer, cardAnswersSchema, cardMessageText } from "@shared/cards";
 import { type ContributionRoute, contributesUpstream } from "@shared/contributions";
 import { softHoldWords } from "@shared/holds";
 import { deliveryForRecord, opensPullRequest, ownsBatches, type RepoView } from "@shared/repos";
@@ -546,24 +541,9 @@ export function sourceFacts(
   const answers = latest ? cardAnswerLines(authorWords(latest)) : undefined;
   // What the captain's field sent with the closing choice (`choice-attachments.md`):
   // its notes and files as words here, its pictures among the brief's own.
-  const closing = card
-    ? options.cardStore
-        .observations(card.id)
-        .filter((event) => event.kind === "action" && event.actor === "captain")
-        .at(-1)
-    : undefined;
-  const carriedRecord = choiceCarriedRecordSchema.safeParse(
-    (closing?.payload as { carried?: unknown } | undefined)?.carried,
-  );
-  // The record and the thread keep the first mate's copy of a cut file; a
-  // builder opens the file, so its brief reads the crewmate's copy.
-  const carried = carriedRecord.success
-    ? carriedLines({
-        ...carriedRecord.data,
-        ...(carriedRecord.data.files
-          ? { files: withoutFirstmateHint(carriedRecord.data.files) }
-          : {}),
-      })
+  const sent = resolution?.carried;
+  const carried = sent
+    ? carriedLines({ ...sent, ...(sent.files ? { files: withoutFirstmateHint(sent.files) } : {}) })
     : [];
   const result = options.tasks.latestResult(basis.id);
   const unmarkedBody = offer?.body ?? card?.body;

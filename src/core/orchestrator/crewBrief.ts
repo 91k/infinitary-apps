@@ -45,6 +45,7 @@ import {
   renderReviewedPlanSection,
   renderRigorSection,
   UNSAFE_DATA_READER_WORDS,
+  withApprovalWords,
   withoutOriginReadLine,
 } from "./intentBrief";
 import { lostComputer, SourceOutOfReach } from "./lostStarts";
@@ -376,14 +377,22 @@ export class CrewBrief {
         sections.push([CONTRIBUTION_DELIVERY_WORDS]);
       }
       const basis = basisFacts(this.options, this.host.cards, record);
-      if (basis)
+      if (basis) {
+        const builder = record?.shape?.kind !== "review";
+        const facts = await this.withCardFile(taskId, basis);
+        const withWords =
+          builder && record?.intent && facts.carried
+            ? withApprovalWords(base, record.intent.userWords, facts.carried)
+            : base;
         sections.push(
           basisSectionParts(
-            await this.withCardFile(taskId, basis),
+            withWords === base ? facts : { ...facts, carried: undefined },
             "basis",
-            record?.shape?.kind !== "review",
+            builder,
           ),
         );
+        base = withWords;
+      }
       // A review's basis is the builder it reads; the task that builder is
       // built on, such as its plan, may settle a finding (INF-6608).
       const reviewed =

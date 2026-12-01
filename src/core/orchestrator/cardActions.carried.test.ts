@@ -276,10 +276,10 @@ describe("a card button carries what waits in the card's field", () => {
     expect(notice).toContain("Use the wider column here");
     expect(notice).toContain("panic: the window closed before it drew");
     expect(notice).toContain("[attached: 1 picture: screen.png]");
-    // The builder's brief reads the notes after the answers, and carries the picture.
+    // The approved plan-approval fix: captain wording precedes the builder’s goal.
     await h.supervisor.intake.commission({
       title: "Build the two-column settings page",
-      intent: intentOf("build it"),
+      intent: { ...intentOf("build it"), goal: "Keep the current settings layout" },
       shape: { basis: h.tasks.get(taskId)?.key ?? taskId },
     });
     await tick();
@@ -291,9 +291,8 @@ describe("a card button carries what waits in the card's field", () => {
       await tick();
     }
     const brief = builder.promptCalls[0] ?? "";
-    expect(brief).toContain("What the captain sent with that choice:");
-    expect(brief.indexOf("Use the wider column here")).toBeGreaterThan(
-      brief.indexOf("Ship it this week"),
+    expect(brief).toMatch(
+      /\nbuild it\n\n[^\n]*outrank the goal and the plan card[^\n]*\n[\s\S]*?the captain wrote: "Use the wider column here"[\s\S]*?\nGoal: Keep the current settings layout\n/,
     );
     expect(brief).toContain("panic: the window closed before it drew");
     expect(builder.promptImageCalls[0]).toEqual([expect.objectContaining({ data: PIXEL })]);

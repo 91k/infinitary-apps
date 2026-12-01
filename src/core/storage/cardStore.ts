@@ -17,6 +17,7 @@ import {
   type CardObservationPayload,
   type CardObservationSource,
   type CardRevisionLinks,
+  type ChoiceCarriedRecord,
   cardAnswersSchema,
   cardContributorSchema,
   cardObservationPayloadSchemas,
@@ -143,6 +144,8 @@ export type CardResolution = {
   action: string;
   resolvedAt: number;
   answers?: CardAnswer[];
+  /** What the captain sent with this closing press. */
+  carried?: ChoiceCarriedRecord;
   /** Exact offer dispatched at the closing interaction, when capture exists. */
   offer?: CardObservationPayload<"offer">;
   /** The choice came from the captain's own command, `infinitary-axi`, not the window. */
@@ -165,11 +168,11 @@ function closingAction(
   rows: readonly ObservationRow[],
   chosenAction: string,
   resolvedAt: number,
-): CardObservation | undefined {
+): Extract<CardObservation, { kind: "action" }> | undefined {
   return rows
     .flatMap((row) => observationOf(row) ?? [])
     .findLast(
-      (entry) =>
+      (entry): entry is Extract<CardObservation, { kind: "action" }> =>
         entry.kind === "action" &&
         entry.payload.closes &&
         entry.payload.actionId === chosenAction &&
@@ -748,11 +751,13 @@ export class CardStore {
     const answers = row.answers_json
       ? cardAnswersSchema.safeParse(JSON.parse(row.answers_json))
       : undefined;
-    const offerId = closingAction(
+    const closing = closingAction(
       prepared(this.db, ACTION_OBSERVATIONS).all(card.id) as ObservationRow[],
       row.chosen_action,
       row.resolved_at,
-    )?.offerId;
+    );
+    const offerId = closing?.offerId;
+    const carried = closing?.actor === "captain" ? closing.payload.carried : undefined;
     const offerRow = offerId
       ? (prepared(this.db, OFFER_OBSERVATION).get(offerId, card.id) as ObservationRow | undefined)
       : undefined;
@@ -761,6 +766,7 @@ export class CardStore {
       card,
       action: row.chosen_action,
       resolvedAt: row.resolved_at,
+      ...(carried ? { carried } : {}),
       ...(offer?.kind === "offer" ? { offer: offer.payload } : {}),
       ...(answers?.success && answers.data.length > 0 ? { answers: answers.data } : {}),
       ...(row.resolved_through === THROUGH_THE_COMMAND ? { through: THROUGH_THE_COMMAND } : {}),

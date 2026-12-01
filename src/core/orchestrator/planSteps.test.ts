@@ -6,6 +6,7 @@
  * plan keeps it and starts nothing, whatever the captain chose, and the first
  * mate's start_plan makes each its own task with its own card, once.
  */
+import { cardNavigationParts } from "@shared/cardParts";
 import { inLanguage } from "@shared/i18n/current";
 import { wordSaidMarks } from "@shared/i18n/said";
 import { describe, expect, it, vi } from "vitest";
@@ -1229,6 +1230,39 @@ describe("an approved plan's chain", () => {
         { name: "anything_else", values: ["drop the guard"], changed: true },
       ]),
     ).toEqual([]);
+  });
+
+  it("does not send the unfiled reminder for a note-only approval (INF-8032)", async () => {
+    const h = await plannerWithPlanCard(CHAIN);
+    const excerpt =
+      "Part 1 adds the guard. Part 2 is your request to Google. Part 3 adds the sign-in once Google answers.";
+    const marked = cardNavigationParts(h.plan.body ?? "").find((part) =>
+      h.plan.body?.slice(part.start).startsWith(`<p>${excerpt}`),
+    );
+    if (!marked) throw new Error("missing text for the Gemini sign-in plan");
+    h.supervisor.cardActions.act(h.plan.id, "build", "chrome", {
+      answers: [],
+      notes: [
+        {
+          start: marked.start,
+          key: marked.key,
+          kind: "paragraph",
+          line: 1,
+          excerpt,
+          comment: "Drop the guard.",
+        },
+      ],
+    });
+    await tick();
+    expect(
+      h.inbox
+        .allFor(FIRSTMATE_RECIPIENT)
+        .map((row) => renderWake(row))
+        .join("\n"),
+    ).toContain('the captain wrote: "Drop the guard."');
+    h.inbox.ack(h.inbox.allFor(FIRSTMATE_RECIPIENT).map((row) => row.id));
+    await h.supervisor.watch.sweepGates(Date.now());
+    expect(h.ops.filter((line) => line.includes("were never filed"))).toEqual([]);
   });
 });
 

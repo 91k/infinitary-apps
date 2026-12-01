@@ -840,5 +840,6 @@ it("keeps the full authoring and handoff sources word for word", () => {
   // INF-7716's approved plan, Part 3, retires the release moment: that task waits on a tag, and the first mate answers shipping from first_tag.
   // INF-7994 (the captain's "A tick the app draws on each part's row") asks careful review on each declared part's row, never as an option of another question,
   // and drops the first mate's filing for a part whose own question chose it.
-  expect(hash(HANDOFF)).toBe("8db6bbd63b0a8e0234d0b9f2c3fe7cd37a0a7c88c3e23921f4c6ad49f057f499");
+  // The accepted plan-approval fix (INF-8032) treats notes as words in start_plan.
+  expect(hash(HANDOFF)).toBe("82b97465dcd9d16820bc02329bd9ceb094d139ce06b218e484b4e67c2902c77f");
 });

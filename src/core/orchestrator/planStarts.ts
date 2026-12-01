@@ -239,6 +239,7 @@ export function remindUnfiledPlans(host: PlanStartHost): void {
     const approved =
       resolution !== undefined &&
       actions.find((action) => action.id === resolution.action)?.default === true &&
+      !resolution.carried?.notes?.length &&
       !(resolution.answers ?? []).some(
         (answer) =>
           answer.name === ANYTHING_ELSE_ANSWER &&

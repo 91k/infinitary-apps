@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "disk-watch-mac-test-coverage",
+      "reason": "Test coverage only: the Mac verification lane runs the disk-watch integration file for its native process attribution case."
+    }
+  ]
+}

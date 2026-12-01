@@ -302,9 +302,11 @@ jobs:
     needs: batch
     name: ${{ format('{0} · Watch for a stop', inputs.trigger) }}
     # A reading every half minute for as long as the batch runs, about 40
-    # minutes, so it takes the light kind's queue and bills no hosted minutes.
+    # minutes, so it takes a kind of its own, which the project's home sends
+    # to the PC's Linux places, leaving GitHub's Linux machines to the
+    # batch's checks (docs/public-ci.md, "The project's own Linux jobs").
     # Only this project's own batch branches reach this file.
-    runs-on: ${{ fromJSON(vars.LINUX_QUEUES || '{}').light || vars.LINUX_RUNNER || 'ubuntu-24.04' }}
+    runs-on: ${{ fromJSON(vars.LINUX_QUEUES || '{}').watch || vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     continue-on-error: true
     outputs:
       stop: ${{ steps.watch.outputs.stop }}

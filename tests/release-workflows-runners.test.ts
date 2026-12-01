@@ -565,12 +565,14 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
       "agent-memory.yml:agent-memory",
       // The docs site's check builds and browses the site, nothing that needs a desktop.
       "docs-site.yml:build-and-check",
-      // The batch's watch polls its run for about 40 minutes; only this project's own batch reaches it.
-      "batch-checks.yml:watch",
       // INF-7175: a dealt phone check's join of its jobs' part times reads small JSON files with plain Node.
       "phone.yml:part-times",
     ],
     light_gate: ["journeys.yml:replace-older-request"],
+    // The batch's watch polls its run for about 40 minutes, so the project's
+    // home sends it off GitHub's Linux machines (the captain's pick in the
+    // velocity review of 2026-11-30); only this project's own batch reaches it.
+    watch: ["batch-checks.yml:watch"],
     ci: [
       "ci.yml:unit-tests",
       "ci.yml:integration-tests",

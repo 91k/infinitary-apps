@@ -38,7 +38,7 @@ export function afterMergeStrip(
     ? `<section aria-label="${text(requiredLead)}" data-inf-required-actions="">${lead("captain", requiredLead)}<ul>${actions
         .map(
           (action) =>
-            `<li><span>${text(`${action.title} · ${action.target}`)}</span><p>${text(action.consequence)}</p></li>`,
+            `<li><span>${text(`${action.title} · ${action.target}`)}</span><p>${text(action.consequence)}</p>${action.whyOnlyYou ? `<p>${text(m.cardWhyOnlyYou({ reason: action.whyOnlyYou }))}</p>` : ""}</li>`,
         )
         .join("")}</ul></section>`
     : "";

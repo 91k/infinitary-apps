@@ -124,7 +124,10 @@ struct PhoneAfterMerge: View {
                 if !actions.isEmpty {
                     group(merges ? PhoneCardWords.requiredActionsLead : PhoneCardWords.captainStepsLead, color: PhoneTheme.warning, id: "card-required-actions") {
                         ForEach(Array(actions.enumerated()), id: \.offset) { _, action in
-                            entry("\(action["title"].text ?? "") · \(action["target"].text ?? "")", [action["consequence"].text ?? ""])
+                            entry("\(action["title"].text ?? "") · \(action["target"].text ?? "")", [
+                                action["consequence"].text,
+                                action["whyOnlyYou"].text.map { PhoneMessages.cardWhyOnlyYou(reason: $0) },
+                            ].compactMap { $0 })
                         }
                     }
                 }

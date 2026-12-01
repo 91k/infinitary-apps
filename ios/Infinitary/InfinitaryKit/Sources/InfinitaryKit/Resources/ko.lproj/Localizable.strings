@@ -762,6 +762,7 @@
 "cardTradeoffTable" = "장단점을 표로 보기";
 "cardUseSavedReset" = "저장된 재설정 사용";
 "cardUseSavedResets" = "저장된 재설정 자동 사용";
+"cardWhyOnlyYou" = "선장님만 할 수 있는 이유: %1$@";
 "closeYourFirstMate" = "일등항해사: “%1$@”";
 "closedDropped" = "%1$@ 중단됨";
 "closedFinished" = "%1$@ 끝남";

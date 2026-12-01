@@ -1,5 +1,5 @@
 ---
-source: a9506feb69afa985
+source: 8e4ce8d09d342bd0
 title: Karten und Entscheidungen
 description: Wie dein erster Offizier und deine Crew dir Antworten und Entscheidungen als Karten bringen und wie du sie beantwortest.
 ---
@@ -169,6 +169,7 @@ Seine Karte listet ihn ganz oben auf, unter „Schritte, die nur du erledigen ka
 Darunter zeigt ein Plan in Teilen „Wann jeder Teil und Schritt startet“: wann jeder Teil startet, etwa sobald du den Plan freigibst oder sobald ein früherer Teil zusammengeführt ist, und wann dich die Karte jedes Schritts fragt.
 Die Karte eines Schritts kommt erst, wenn die Crew die Arbeit erledigt hat, die der Schritt braucht.
 
+Die Karte, die den Schritt ankündigt, und die Karte des Schritts selbst erklären, warum die Crew ihn nicht für dich erledigen kann.
 Nachdem du die Änderung zusammengeführt oder den Plan genehmigt hast, kommt jedes davon als eigene Karte zurück.
 Tu, was sie sagt, und drück dann ihre Schaltfläche zur Bestätigung.
 Hat es nicht funktioniert, füg in ihr Feld ein, was du gesehen hast, und wähl **Es ist fehlgeschlagen**, und dein erster Offizier sorgt für eine Lösung.

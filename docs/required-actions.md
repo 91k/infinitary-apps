@@ -6,11 +6,16 @@ Work the fleet can carry out after the merge is an after-merge step on the chang
 A newly authored merge card declares `required_actions`, including `[]` when there are none.
 Old saved cards without the declaration remain historical unknowns.
 The declaration is display-only: it grants no execution permission.
+Each new action includes `whyOnlyYou`, a line of up to 100 characters naming what the crew lacks.
+The app checks the line's shape, not whether the author is right about ownership.
+Before filing a step, the author checks the available tools and access, and asks for consent rather than handing over the work when consent is all the crew lacks.
+Independent change reviewers read the builder's proposed steps and report any the crew could cover.
+Saved actions without the line still read as before.
 
 ## Before merging
 
 The host draws “After merging, you need to…” at the top of the merge card's body, inside its scroller, so it scrolls away as the captain reads on (design skill `components/cards/ResponseCard.prompt.md`); its lead takes the warning color.
-Each action names its imperative, target and consequence of waiting, every one written out; none is folded or truncated.
+Each action names its imperative, target, consequence of waiting and why only the captain can do it, every one written out; none is folded or truncated.
 The crew's after-merge steps follow in the same strip ("After-merge steps", `docs/task-graph.md`).
 The phone draws the same strip at the top of the card's body (`docs/ios.md`).
 The source task keeps the declaration and offered version before the merge.
@@ -48,6 +53,7 @@ A step's prerequisites may name the plan's parts, which the same write files fir
 A step's card goes up only once the first mate's turn that started it has ended (`holdStepsForTurn`), and every task blocking it is done (`captainActionReady`); a card already shown when a later link arrives comes back down until that work is done (`holdRequiredAction`), and activating the step again drops only a prerequisite the replaced declaration named, never a link made since.
 A plan saved for later starts its steps only when the captain starts its saved build, with the first mate's `start_plan` (`docs/task-graph.md`, "An approved plan's chain"), and an abandoned one never does; only a plan, an answer task, takes the call, and a change's required actions still wait for its merge.
 
+A step's own card repeats why only the captain can do it.
 A step's card names the open work that waits on it, one catalog line each (`cardRequiredActionWaits`), and the gate sweep redraws the shown card's body when that work changes, since the pieces are filed after the step's card went up.
 Work that waits only on a step reads as waiting on the captain, as work they stopped does (`waitsOnStopped`, `docs/report-sort.md`), so the first mate is not woken to start it.
 

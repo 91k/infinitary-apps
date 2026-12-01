@@ -1,5 +1,5 @@
 ---
-source: a9506feb69afa985
+source: 8e4ce8d09d342bd0
 title: Tarjetas y decisiones
 description: Cómo tu primer oficial y tu tripulación te traen respuestas y decisiones como tarjetas, y cómo responderlas.
 ---
@@ -169,6 +169,7 @@ Su tarjeta lo enumera en su parte superior, bajo «Pasos que solo tú puedes hac
 Debajo, un plan dividido en partes muestra «Cuándo empieza cada parte y cada paso»: cuándo empieza cada parte, como cuando apruebas el plan o cuando se fusiona una parte anterior, y cuándo te pregunta la tarjeta de cada paso.
 La tarjeta de un paso llega solo cuando la tripulación termina el trabajo que el paso necesita.
 
+La tarjeta que anuncia el paso y la tarjeta del propio paso explican por qué la tripulación no puede hacerlo por ti.
 Después de fusionar el cambio o aprobar el plan, cada una de estas cosas vuelve como una tarjeta propia.
 Haz lo que dice y luego presiona su botón para confirmarlo.
 Si no funcionó, pega lo que viste en su campo y elige **Falló**, y tu primer oficial organiza una corrección.

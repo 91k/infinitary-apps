@@ -168,6 +168,7 @@ Its card lists it at the top, under "Steps only you can do", and once you approv
 Under it, a plan split into parts shows "When each part and step starts": when each part starts, such as when you approve the plan or once an earlier part merges, and when each step's card asks you.
 A step's card comes only once the crew has finished the work the step needs.
 
+The offer and the step’s own card explain why the crew cannot do the step for you.
 After you merge the change or approve the plan, each of these comes back as a card of its own.
 Do what it says, then press its button to confirm.
 If it did not work, paste what you saw into its field and choose **It failed**, and your first mate arranges a fix.

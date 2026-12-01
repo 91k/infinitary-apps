@@ -8,7 +8,7 @@ import {
   hostedPresentation,
   presentationDestinationSchema,
 } from "./presentationDestination";
-import { requiredActionsSchema } from "./requiredActions";
+import { newRequiredActionsSchema, requiredActionsSchema } from "./requiredActions";
 
 /** INF-132: one explicit story, not a scraper for arbitrary card HTML. */
 const words = z.string().trim().min(1).max(4000);
@@ -161,7 +161,7 @@ export const changePresentationDraftSchema = z
     validationRows: validationRows.optional(),
     verification: z.array(words).max(20),
     risk: riskDeclarationSchema,
-    requiredActions: requiredActionsSchema,
+    requiredActions: newRequiredActionsSchema,
     /** Work the crew starts once the merge goes through (INF-2796); optional, never published. */
     afterMerge: afterMergeStepsSchema.optional(),
     unfinished: z.array(words).max(20),

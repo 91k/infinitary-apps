@@ -605,6 +605,7 @@ const REQUEST = {
   target: "The provider's developer console",
   title: "Ask the provider to approve the app's sign-in client",
   consequence: "Until the provider approves it, the sign-in cannot be offered.",
+  whyOnlyYou: "The provider requires the account owner to submit the request.",
   instructions: ["Submit the approval request."],
   criterion: "The provider shows the request as submitted.",
   prerequisites: [],

@@ -28355,6 +28355,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Use saved resets on their own`;
   }
+  function cardWhyOnlyYou(input2) {
+    const reason = input2.reason;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لماذا أنت وحدك: ${reason}`;
+      case "de":
+        return `Warum nur du: ${reason}`;
+      case "es":
+        return `Por qué solo tú: ${reason}`;
+      case "fr":
+        return `Pourquoi vous seul : ${reason}`;
+      case "ja":
+        return `あなたにしかできない理由：${reason}`;
+      case "ko":
+        return `선장님만 할 수 있는 이유: ${reason}`;
+      case "pt-BR":
+        return `Por que só você: ${reason}`;
+      case "zh-Hans":
+        return `为什么只能由你完成：${reason}`;
+      case "zh-Hant":
+        return `為什麼只能由你完成：${reason}`;
+      case "en-XA":
+        return `[Ŵĥý öñļý ýöû: ${reason} ~~~~~]`;
+      case "ar-XB":
+        return `‮Why only you: ‬${reason}`;
+    }
+    return `Why only you: ${reason}`;
+  }
   function closeYourFirstMate(input2) {
     const sentence = input2.sentence;
     switch (currentLanguage()) {
@@ -130003,6 +130031,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardTradeoffTable,
     cardUseSavedReset,
     cardUseSavedResets,
+    cardWhyOnlyYou,
     closeYourFirstMate,
     closedDropped,
     closedFinished,
@@ -134176,6 +134205,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardTradeoffTable": [],
     "cardUseSavedReset": [],
     "cardUseSavedResets": [],
+    "cardWhyOnlyYou": ["reason"],
     "closeYourFirstMate": ["sentence"],
     "closedDropped": ["key"],
     "closedFinished": ["key"],
@@ -138078,12 +138108,14 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
      */
     task: string().min(1).optional()
   });
+  const whyOnlyYou = string().trim().min(1).max(100).regex(/^[^\r\n\u2028\u2029]+$/);
   const requiredActionSchema = object({
     id: string().min(1).max(64).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
     sharedId: string().min(1).max(64).optional(),
     target: string().min(1).max(200),
     title: string().min(1).max(200),
     consequence: string().min(1).max(500),
+    whyOnlyYou: whyOnlyYou.optional(),
     instructions: array(string().min(1).max(2e3)).min(1).max(20),
     criterion: string().min(1).max(1e3),
     prerequisites: array(string().min(1).max(64)).max(50),
@@ -138097,11 +138129,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     ])
   });
   const requiredActionsSchema = array(requiredActionSchema).max(20);
-  array(
-    requiredActionSchema.extend({
-      prerequisites: requiredActionSchema.shape.prerequisites.default([])
-    })
-  ).max(20);
+  const newRequiredActionSchema = requiredActionSchema.extend({ whyOnlyYou });
+  array(newRequiredActionSchema).max(20);
+  const declarationPrerequisites = requiredActionSchema.shape.prerequisites.default([]);
+  array(newRequiredActionSchema.extend({ prerequisites: declarationPrerequisites })).max(20);
+  array(requiredActionSchema.extend({ prerequisites: declarationPrerequisites })).max(20);
   const requiredActionTextSchema = requiredActionSchema.pick({ title: true, consequence: true, instructions: true, criterion: true }).partial();
   const requiredActionCorrectionSchema = object({
     operationId: string().min(1).max(128),

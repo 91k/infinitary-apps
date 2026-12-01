@@ -470,5 +470,6 @@
   "cardThreadWrittenByAfterClose": "Written by {label}, after the card closed",
   "cardTradeoffTable": "The tradeoff as a table",
   "cardUseSavedReset": "Use a saved reset",
-  "cardUseSavedResets": "Use saved resets on their own"
+  "cardUseSavedResets": "Use saved resets on their own",
+  "cardWhyOnlyYou": "Why only you: {reason}"
 }

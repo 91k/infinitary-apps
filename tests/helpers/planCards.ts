@@ -9,16 +9,17 @@ import { bindTool } from "../../src/core/session/tools";
 import { fakeCrewmate, intentOf, setup, tick } from "./crewHarness";
 
 /** INF-7139's part 2, the captain's own request to Google, as its plan would declare it. */
-export const GOOGLE_REQUEST: RequiredAction = {
+export const GOOGLE_REQUEST = {
   id: "google-request",
   target: "Google Cloud",
   title: "Ask Google to verify the app's sign-in",
   consequence: "Until Google answers, the Gemini sign-in cannot start.",
+  whyOnlyYou: "The provider requires the account owner to make the verification request.",
   instructions: ["Open the Google Cloud console.", "Submit the verification request."],
   criterion: "Google shows the request as submitted.",
   prerequisites: [],
   completion: { kind: "manual", label: "I submitted it" },
-};
+} satisfies RequiredAction;
 
 /** A read-only planner whose plan card is up, declaring what `first` names. */
 export async function plannerWithPlanCard(

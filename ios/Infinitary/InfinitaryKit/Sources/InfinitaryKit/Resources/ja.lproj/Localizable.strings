@@ -762,6 +762,7 @@
 "cardTradeoffTable" = "トレードオフを表で見る";
 "cardUseSavedReset" = "保存済みのリセットを使う";
 "cardUseSavedResets" = "保存済みのリセットを自動で使う";
+"cardWhyOnlyYou" = "あなたにしかできない理由：%1$@";
 "closeYourFirstMate" = "一等航海士：「%1$@」";
 "closedDropped" = "%1$@ 取りやめ";
 "closedFinished" = "%1$@ 完了";

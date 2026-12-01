@@ -817,6 +817,7 @@
   {"said":{"m":"cardTradeoffTable"},"words":"The tradeoff as a table"},
   {"said":{"m":"cardUseSavedReset"},"words":"Use a saved reset"},
   {"said":{"m":"cardUseSavedResets"},"words":"Use saved resets on their own"},
+  {"said":{"m":"cardWhyOnlyYou","a":{"reason":"‹reason›"}},"words":"Why only you: ‹reason›"},
   {"said":{"m":"closeYourFirstMate","a":{"sentence":"‹sentence›"}},"words":"Your first mate: “‹sentence›”"},
   {"said":{"m":"closedDropped","a":{"key":"‹key›"}},"words":"‹key› dropped"},
   {"said":{"m":"closedFinished","a":{"key":"‹key›"}},"words":"‹key› finished"},

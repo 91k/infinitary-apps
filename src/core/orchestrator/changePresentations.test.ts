@@ -330,6 +330,7 @@ describe("saved change publication", () => {
       target: "The work computer",
       title: "Update Infinitary",
       consequence: "The new story needs the matching app version.",
+      whyOnlyYou: "The work computer is disconnected and the crew cannot reach its updater.",
       instructions: ["Install the matching app."],
       criterion: "The computer shows the new version.",
       prerequisites: [],

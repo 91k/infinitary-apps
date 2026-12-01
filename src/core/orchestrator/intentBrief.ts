@@ -4,6 +4,7 @@ import type { HoldOverride } from "@shared/holds";
 import { type LiveValidation, validationRevision } from "@shared/liveValidation";
 import { fencedListReminder } from "@shared/outsideData";
 import type { RepoDelivery } from "@shared/repos";
+import type { RequiredAction } from "@shared/requiredActions";
 import type { Rigor } from "@shared/rigor";
 import {
   type Deliverable,
@@ -1207,6 +1208,7 @@ export type ReviewBriefFacts = {
    * no file could be written there), the pictures in it and its risk chart.
    */
   captainCard?: CaptainCardFacts;
+  requiredActions?: RequiredAction[];
   /**
    * What was decided so far on this change, oldest first (INF-993): the
    * review rounds, the captain's answers and each validation answer, written
@@ -1592,6 +1594,9 @@ export function renderReviewBrief(
     "",
     ...(facts.evidenceDir ? [`The builder's evidence folder: ${facts.evidenceDir}`, ""] : []),
     ...(facts.captainCard ? captainCardLines(facts.captainCard) : []),
+    // i18n-exempt: served to the reviewer model, not shown on a card
+    "Review any steps the builder hands to the captain, in the saved offer below or in the builder's report. Check what the crew can do with the access, tools and consent available. Report as a finding any manual step the crew can cover, even if it needs the captain's consent first.",
+    ...(facts.requiredActions?.map((step) => `- ${JSON.stringify(step)}`) ?? []),
     `Delivery: ${DELIVERY_TEXT[delivery]}.`,
   ].join("\n");
 }

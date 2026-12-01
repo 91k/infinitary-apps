@@ -20,6 +20,7 @@ import { crewmateCardPicturesDir, crewmateEvidenceDir, crewmateSourceCardsDir } 
 import { verifyKeptValidationEvidence } from "../pi/validationEvidence";
 import { tierFor } from "../routing/policy";
 import type { RouteResult } from "../routing/router";
+import { storyLedgerOf } from "../storage/changeProjection";
 import type { MergeRepairAssessment, TaskRecord } from "../storage/taskRecords";
 import { alreadyAllowed } from "../tasks/alreadyAllowed";
 import { TaskService } from "../tasks/taskService";
@@ -168,6 +169,14 @@ export class Reviews {
         `${builder.key || builder.id} has no commits on its branch to review yet. Steer the crewmate to commit its work and report first.`,
       );
     const captainCard = this.captainCardFacts(builder);
+    const story = storyLedgerOf(builder.delivery, builder.branch, builder.branch)?.revisions.at(-1);
+    const offer = builder.delivery?.requiredActionOffer;
+    const requiredActions =
+      story?.head === headSha
+        ? story.requiredActions
+        : offer?.head === headSha
+          ? offer.actions
+          : undefined;
     const standing = standingOverride(builder.delivery, headSha);
     const proof = builder.delivery?.liveValidation?.runs.at(-1);
     if (proof)
@@ -207,6 +216,7 @@ export class Reviews {
       ...(changeReading ? { changeReading } : {}),
       ...(filesTree ? { filesTree } : {}),
       ...(captainCard ? { captainCard } : {}),
+      ...(requiredActions?.length ? { requiredActions } : {}),
       history: reviewHistory(this.options.tasks, builder),
       ...(standing ? { override: standing } : {}),
       allowed: alreadyAllowed(this.options.tasks, builder, headSha).allowances,

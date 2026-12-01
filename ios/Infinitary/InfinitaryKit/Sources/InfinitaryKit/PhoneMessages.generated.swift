@@ -813,6 +813,7 @@ public enum PhoneMessages {
     public static func `cardTradeoffTable`() -> String { PhoneWords.format("cardTradeoffTable", []) }
     public static func `cardUseSavedReset`() -> String { PhoneWords.format("cardUseSavedReset", []) }
     public static func `cardUseSavedResets`() -> String { PhoneWords.format("cardUseSavedResets", []) }
+    public static func `cardWhyOnlyYou`(`reason`: String) -> String { PhoneWords.format("cardWhyOnlyYou", [`reason`]) }
     public static func `closeYourFirstMate`(`sentence`: String) -> String { PhoneWords.format("closeYourFirstMate", [`sentence`]) }
     public static func `closedDropped`(`key`: String) -> String { PhoneWords.format("closedDropped", [`key`]) }
     public static func `closedFinished`(`key`: String) -> String { PhoneWords.format("closedFinished", [`key`]) }
@@ -6183,6 +6184,7 @@ extension PhoneWords {
         "cardTradeoffTable": [],
         "cardUseSavedReset": [],
         "cardUseSavedResets": [],
+        "cardWhyOnlyYou": ["reason"],
         "closeYourFirstMate": ["sentence"],
         "closedDropped": ["key"],
         "closedFinished": ["key"],

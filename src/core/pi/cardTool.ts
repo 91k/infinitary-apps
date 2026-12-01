@@ -10,7 +10,11 @@ import type { SqlViewName } from "@shared/personal/contracts";
 import { PANEL_READ_NAMES } from "@shared/personal/manifest";
 import type { PlanPart } from "@shared/planParts";
 import type { PutOffUntil } from "@shared/putOff";
-import { declaredRequiredActionsSchema, type RequiredAction } from "@shared/requiredActions";
+import {
+  copiedRequiredActionsSchema,
+  declaredRequiredActionsSchema,
+  type RequiredAction,
+} from "@shared/requiredActions";
 import {
   RISK_DIMENSIONS,
   RISK_WHY_MAX,
@@ -486,7 +490,7 @@ function crewActionParam<Effect extends TSchema>(effect: Effect) {
  * tool's own description (`CARD_PARAMS`).
  */
 const REQUIRED_ACTIONS_DESCRIPTION =
-  "Required on merge cards, [] when none. Display-only obligations: id (stable kebab-case), optional sharedId (explicitly shared outstanding action), target, title (imperative), consequence, instructions (list), criterion, prerequisites (task IDs), completion (manual with label, or device-version with deviceId and minVersion). Merge never performs them; only the captain can. A plan card declares its steps only the captain can give the same way, which wait for approval, not a merge. The first mate may declare immediately required actions on a non-merge card.";
+  "Required on merge cards, [] when none. Display-only obligations: id (stable kebab-case), optional sharedId (explicitly shared outstanding action), target, title (imperative), consequence, instructions (list), whyOnlyYou (one line, at most 100 characters, naming what the crew lacks), criterion, prerequisites (task IDs), completion (manual with label, or device-version with deviceId and minVersion). Merge never performs them; only the captain can. Check available access and tools first; keep crew work with the crew and ask for consent, not manual work, when consent is all you lack. A plan card declares its steps only the captain can give the same way, which wait for approval, not a merge. The first mate may declare immediately required actions on a non-merge card.";
 
 const sharedCardParams = {
   required_actions: Type.Optional(
@@ -941,7 +945,7 @@ function savedStoryCopies(params: EmitCardParams): {
       facts: {
         ...(params.risk !== undefined ? { riskDeclaration: riskDeclarationOf(params.risk) } : {}),
         ...(params.required_actions !== undefined
-          ? { requiredActions: declaredRequiredActionsSchema.parse(params.required_actions) }
+          ? { requiredActions: copiedRequiredActionsSchema.parse(params.required_actions) }
           : {}),
       },
       names: [

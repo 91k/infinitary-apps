@@ -186,6 +186,11 @@ extension PhoneJourney {
         XCTAssertTrue(required.exists, app.debugDescription)
         XCTAssertTrue(crew.exists, app.debugDescription)
         XCTAssertLessThan(required.frame.minY, crew.frame.minY, "The captain's actions come first")
+        // INF-8062 finding 4: the captain chose to see why the crew cannot do the step.
+        let reason = app.staticTexts["Why only you: The crew cannot reach the noticeboard inside the harbour office."]
+        XCTAssertTrue(reason.waitForPresence(timeout: 10), app.debugDescription)
+        reveal(reason)
+        picture("merge-required-action-reason")
         waitUntilEnabled(app.buttons["card-action-merge"])
         // Both appearances of the merge card supply the release note's hero pair.
         try await appearances("merge-card", showing: cardHeading(title))

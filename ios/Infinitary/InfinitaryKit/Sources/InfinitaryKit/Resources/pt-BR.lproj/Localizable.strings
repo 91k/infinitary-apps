@@ -762,6 +762,7 @@
 "cardTradeoffTable" = "A comparação em tabela";
 "cardUseSavedReset" = "Usar uma redefinição salva";
 "cardUseSavedResets" = "Usar redefinições salvas por conta própria";
+"cardWhyOnlyYou" = "Por que só você: %1$@";
 "closeYourFirstMate" = "Seu imediato: “%1$@”";
 "closedDropped" = "%1$@ abandonada";
 "closedFinished" = "%1$@ concluída";

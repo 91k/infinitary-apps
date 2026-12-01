@@ -500,5 +500,6 @@
   "cardThreadWrittenByAfterClose": "Escrita por {label} después de cerrarse la tarjeta",
   "cardTradeoffTable": "La comparación en una tabla",
   "cardUseSavedReset": "Usar un restablecimiento guardado",
-  "cardUseSavedResets": "Usar restablecimientos guardados por sí solo"
+  "cardUseSavedResets": "Usar restablecimientos guardados por sí solo",
+  "cardWhyOnlyYou": "Por qué solo tú: {reason}"
 }

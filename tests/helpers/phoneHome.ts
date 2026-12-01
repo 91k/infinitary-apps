@@ -1655,6 +1655,7 @@ export async function startPhoneHome(
                 target: "Harbour office",
                 title: "Post the new chart at the harbour office",
                 consequence: "Skippers keep reading the old chart until it is posted.",
+                whyOnlyYou: "The crew cannot reach the noticeboard inside the harbour office.",
                 instructions: ["Print the new chart and pin it beside the old one."],
                 criterion: "The new chart hangs at the harbour office.",
                 prerequisites: [],
@@ -1752,7 +1753,6 @@ export async function startPhoneHome(
               `the survey crewmate's line was not written: ${JSON.stringify(contributed)}`,
             );
           }
-          // The words the phone shows come from the Mac's owners, which the phone's generated words copy.
           result = {
             title: "Merge the north entrance chart",
             key: core.services.tasks.get(merging.id)?.key,

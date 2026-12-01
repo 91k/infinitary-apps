@@ -762,6 +762,7 @@
 "cardTradeoffTable" = "The tradeoff as a table";
 "cardUseSavedReset" = "Use a saved reset";
 "cardUseSavedResets" = "Use saved resets on their own";
+"cardWhyOnlyYou" = "Why only you: %1$@";
 "closeYourFirstMate" = "Your first mate: “%1$@”";
 "closedDropped" = "%1$@ dropped";
 "closedFinished" = "%1$@ finished";

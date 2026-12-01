@@ -1,5 +1,5 @@
 ---
-source: a9506feb69afa985
+source: 8e4ce8d09d342bd0
 title: Cartões e decisões
 description: Como o seu imediato e a sua tripulação trazem respostas e decisões para você em cartões, e como respondê-los.
 ---
@@ -169,6 +169,7 @@ O cartão dele lista isso no topo, em “Etapas que só você pode fazer”, e d
 Logo abaixo, um plano dividido em partes mostra “Quando cada parte e etapa começa”: quando cada parte começa, como quando você aprova o plano ou quando uma parte anterior é mesclada, e quando o cartão de cada etapa pergunta a você.
 O cartão de uma etapa só chega depois que a tripulação termina o trabalho de que a etapa precisa.
 
+O cartão que anuncia a etapa e o cartão da própria etapa explicam por que a tripulação não pode realizá-la por você.
 Depois que você mescla a mudança ou aprova o plano, cada um desses itens volta como um cartão próprio.
 Faça o que ele diz e depois pressione o botão dele para confirmar.
 Se não deu certo, cole o que você viu no campo dele e escolha **Falhou**, e o seu imediato providencia uma correção.

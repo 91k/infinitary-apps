@@ -140,6 +140,7 @@ export const PREPARE_CHANGE_STORY_DESCRIPTION = [
   "why one sentence; whatChanged 1 to 5 one-clause bullets of what a person gains; before and after one sentence each with measured numbers; checked 1 to 6 observed {check, result} facts outside recorded scenarios. With live validation, give one public validationRows [{id, scenario, evidence}] per scenario; the app supplies results and counts. Kept files open only on the merge card, never upload.",
   WHAT_CHANGED_PART_RULE,
   STORY_FILES_RULE,
+  "For each requiredActions entry, whyOnlyYou names what the crew lacks in one line of at most 100 characters. Check available access and tools first. Keep crew work in afterMerge and ask only for consent when that is all you lack.",
   "base, head and each captureHead are full 40-character commit ids from git rev-parse, never short; a later revision keeps the first base and each kept view's Before media.",
   "Before media name base, After media head; another version needs applicability and is kept, not displayed. Kind new has no Before.",
   "layout adjacent needs exactly two media in each shown state.",

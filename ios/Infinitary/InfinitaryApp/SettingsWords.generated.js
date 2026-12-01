@@ -14577,7 +14577,16 @@ ${events}` : prompt;
     "xhigh",
     "max"
   ];
+  const customReasoningWaySchema = _enum([
+    "effort",
+    "chat-template",
+    "top-level",
+    "deepseek",
+    "responses",
+    "messages"
+  ]);
   const customStatedReasoningSchema = object({
+    discovered: customReasoningWaySchema.optional(),
     thinkingLevelMap: partialRecord(_enum(CUSTOM_THINKING_LEVELS), string().max(64).nullable()).optional(),
     compat: record(string().max(64), union([boolean(), string().max(64)])).optional()
   });
@@ -14587,6 +14596,7 @@ ${events}` : prompt;
     output: number().int().nonnegative(),
     /** Absent on older connections and for Model's own: no reasoning setting is sent. */
     reasoningProfile: string().max(512).optional(),
+    reasoningChoice: _enum(["find", "own"]).optional(),
     cacheRetention: customCacheRetentionSchema.optional(),
     /**
      * What the person calls the model and what it costs, both winning over the

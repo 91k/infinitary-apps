@@ -160,6 +160,8 @@
 "accountsCustomApiFileTitle" = "Verbindungsdatei";
 "accountsCustomApiFileUnreadable" = "Infinitary kann diese Datei nicht lesen. Ihre Verbindungen behalten den letzten gelesenen Stand.";
 "accountsCustomApiFileUnused" = "Hier nicht verwendet: %1$@";
+"accountsCustomApiFindReasoning" = "Beim Prüfen ermitteln";
+"accountsCustomApiFindReasoningHint" = "Die Suche vergleicht Antworten und prüft, ob das Denken beginnt oder aufhört. Vor der Prüfung der Stufen sind bis zu vier kurze Anfragen pro Modell möglich.";
 "accountsCustomApiFirstMate" = "Erster Offizier";
 "accountsCustomApiFootHint" = "Speichern sendet %1$@ an diese Adresse und prüft dann jedes Modell. Das kann ein paar Tokens verbrauchen.";
 "accountsCustomApiFullAddress" = "Gib die vollständige Adresse ein, beginnend mit https:// oder http://, ohne Abfrage oder Anmeldedaten darin.";
@@ -236,8 +238,15 @@
 "accountsCustomApiReadFailed" = "Diese Verbindung konnte nicht gelesen werden.";
 "accountsCustomApiReady" = "%1$@ ist bereit";
 "accountsCustomApiReasoning" = "Denkaufwand-Profil";
+"accountsCustomApiReasoningDetail" = "Wie Speichern den Denkaufwand übermittelt";
+"accountsCustomApiReasoningFollows" = "Folgt deiner Denkaufwand-Stufe";
 "accountsCustomApiReasoningFor" = "Denkaufwand-Profil für %1$@";
 "accountsCustomApiReasoningOff" = "Modellstandard · nichts gesendet";
+"accountsCustomApiReasoningSwitch" = "Denkt auf jeder Stufe";
+"accountsCustomApiReasoningWayChatTemplate" = "Schalter der Chatvorlage";
+"accountsCustomApiReasoningWayDeepSeek" = "DeepSeek-Schalter";
+"accountsCustomApiReasoningWayEffort" = "Feld für Denkaufwand";
+"accountsCustomApiReasoningWayTopLevel" = "Schalter auf oberster Ebene";
 "accountsCustomApiReasonsOnItsOwn" = "Denkt von sich aus";
 "accountsCustomApiRedirect" = "Der Server hat die Anfrage woandershin geschickt. Gib die Adresse ein, auf die er weiterleitet.";
 "accountsCustomApiRefreshAfter" = "Erneuern nach (Sekunden)";
@@ -259,6 +268,7 @@
 "accountsCustomApiSaveFailed" = "Diese Verbindung konnte nicht gespeichert werden.";
 "accountsCustomApiSavePaused" = "Pausiert speichern, ohne zu prüfen";
 "accountsCustomApiSavedKeyKept" = "Gespeicherter Schlüssel bleibt · zum Ersetzen tippen";
+"accountsCustomApiSavedReasoning" = "Gespeicherte Denkaufwand-Einstellung";
 "accountsCustomApiSavedValueKept" = "Gespeicherter Wert bleibt; zum Ersetzen tippen";
 "accountsCustomApiSaving" = "Wird gespeichert …";
 "accountsCustomApiSecret" = "Geheim";

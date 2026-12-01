@@ -2,6 +2,7 @@ import { CUSTOM_READS_PICTURES, CUSTOM_TOKEN_FAILURE, type CustomApiView } from 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useShellStore } from "../app/store";
 import { Badge, Button, StatusDot } from "../design";
+import { CustomReasoningStatus } from "./CustomReasoningStatus";
 import { CUSTOM_EXCEPTION_WORDS } from "./customApiFailures";
 import "./customApi.css";
 import {
@@ -164,7 +165,11 @@ export function RemoteCustomConnection({
         <div className="fm-custom-lrow" key={model.id} data-custom-model={model.id}>
           <span className="fm-custom-model-cell">
             <span className="fm-custom-mono fm-custom-model-id">{model.id}</span>
-            {model.reasonsOnItsOwn && <Badge>{m.accountsCustomApiReasonsOnItsOwn()}</Badge>}
+            <CustomReasoningStatus
+              way={model.checked ? model.statedReasoning?.discovered : undefined}
+              reasonsOnItsOwn={model.reasonsOnItsOwn}
+              checkedFind={model.checked && model.reasoningChoice === "find"}
+            />
           </span>
           <span className="fm-custom-status">
             <StatusDot
@@ -405,7 +410,11 @@ export function CustomApiAccountsSection() {
                 <div className="fm-custom-lrow" key={model.id} data-custom-model={model.id}>
                   <span className="fm-custom-model-cell">
                     <span className="fm-custom-mono fm-custom-model-id">{model.id}</span>
-                    {model.reasonsOnItsOwn && <Badge>{m.accountsCustomApiReasonsOnItsOwn()}</Badge>}
+                    <CustomReasoningStatus
+                      way={model.checked ? model.statedReasoning?.discovered : undefined}
+                      reasonsOnItsOwn={model.reasonsOnItsOwn}
+                      checkedFind={model.checked && model.reasoningChoice === "find"}
+                    />
                   </span>
                   <span className="fm-custom-status">
                     <StatusDot

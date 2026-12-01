@@ -137,7 +137,10 @@ This is a transport lifetime, not the account Pause policy.
    Listing never imports endpoints, headers, executable configuration, prices or any other capability claim.
    It never checks or activates a model, and saving still needs at least one model.
    Startup and Settings never wait for discovery.
-5. A model's check uses fixed synthetic instructions and the in-memory `firstmate_echo` tool only: two text requests per offered reasoning level (once with no level when none is offered) followed by an optional tool-picture request, 60 seconds total, each request first sent with at most 128 output tokens (or the smaller documented output cap).
+5. Discovery, when selected, compares the first reply with up to four short probes before the offered-level check.
+   A reply cut short without visible reasoning cannot establish the baseline.
+   Probing and qualifying candidates together have a separate 32-second budget, so a stalled candidate cannot consume the remaining ordinary check time.
+   A model's check uses fixed synthetic instructions and the in-memory `firstmate_echo` tool only: two text requests per offered reasoning level (once with no level when none is offered) followed by an optional tool-picture request, 60 seconds total, each request first sent with at most 128 output tokens (or the smaller documented output cap).
    The two text requests must finish valid text/tool/result replay.
    A reply that stops at that allowance having only reasoned (thinking blocks or counted reasoning tokens, with no words or tool call) is asked once more, that request alone, with room to reason: 2,048 output tokens or the smaller documented output cap, inside the same 60 seconds; a model that thinks by default spends its first 128 tokens thinking.
    A reply that reasoned to a request whose body carried no reasoning field (no level and no explicit off, `sendsReasoning`), the first try and the retry alike, marks that model **Reasons on its own**, saved beside the check and bound to its fingerprint like the picture result.
@@ -209,7 +212,9 @@ A home receiving a command from a view, and a work computer, must be on major 16
 
 ## Checked reasoning and cache settings
 
-A model line nobody chose a profile for takes the first profile on its protocol whose model ID is exactly the line's, in catalog order (`customExactProfile`), and Reasoning profile Model's own when none is; a person's choice and a saved line's profile are never replaced.
+A new model line takes the first profile on its protocol whose model ID exactly matches, in catalog order (`customExactProfile`).
+With no match, **Find when checking** is the default for a typed line; an existing unlisted line with nothing set offers it on its next checked Save.
+An explicit profile, Model's own, or file definition is never replaced.
 Model's own sends no reasoning settings, so the model reasons at its own default: some models, such as Claude Fable 5.2, always think.
 The form's option reads Model's own · nothing sent, and the hint under it says the reasoning level picked for the crew does not reach the model.
 Such a model reports `{ levels: [], fixed: "default" }` and its sessions open at `default`, so the Models board and a task's recorded reasoning read Model's own, never None (`isUnprofiledCustomModel`, `piReasoningCapabilities`, `clampThinkingLevel`).
@@ -225,7 +230,14 @@ The form uses the same typed reader locally or on the computer that runs work.
 Only cache retentions that profile supports are offered.
 Save captures the profile and checks a synthetic tool/result roundtrip at every level the existing reasoning selector can offer, plus the optional picture request.
 The notice names possible charges, automatic server caching and the difference between accepted options and actual reasoning/cache hits.
-A successful check proves interoperability, not that reasoning ran or a cache hit occurred.
+A successful ordinary check proves interoperability, not that reasoning ran or a cache hit occurred.
+For **Find when checking**, a checked Save compares the first unprofiled reply with one short request per way: Chat tries effort, chat-template switch, top-level switch and DeepSeek switch, in that order; Responses and Messages try their native setting.
+It keeps the first way that visibly stops reasoning at None or starts it at High, and passes the check at every offered level.
+A refusal or no visible change leaves the baseline check intact; the connection's approved address and output limit still apply.
+Save binds the discovered way to the proof as stated reasoning.
+Startup and launch rechecks use that checked way, never discover a new one.
+The checked model line says **Follows your reasoning level** for effort, or **Reasoning on at every level** for a switch.
+The model's folded detail names the way.
 The private connection record saves that exact capability snapshot with its proof, so a catalog refresh cannot silently change checked behavior.
 Profile and retention edits require a new check; a failed replacement leaves the old connection intact.
 The check, model menu and actual request share `customPiModel`; no parallel reduced definition exists.

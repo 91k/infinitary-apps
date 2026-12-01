@@ -15,6 +15,7 @@ import {
   customApiConnectInputSchema,
   customApiInputSchema,
   customDefaultCacheRetention,
+  customExactProfile,
   withListedLimits,
 } from "@shared/customApi";
 import type { CustomFileDefinition } from "@shared/customApiFile";
@@ -319,6 +320,19 @@ export class CustomApiAccountOwner {
       }
     }
     const catalog = this.catalog();
+    if (!input.file && !input.home) {
+      for (const model of input.models) {
+        if (!model.statedReasoning?.discovered) continue;
+        const saved =
+          original &&
+          sameAddress(original.stored.input) &&
+          original.stored.input.protocol === input.protocol
+            ? original.stored.input.models.find((entry) => entry.id === model.id)
+            : undefined;
+        if (JSON.stringify(saved?.statedReasoning) !== JSON.stringify(model.statedReasoning))
+          delete model.statedReasoning;
+      }
+    }
     // An edit that changes nothing but model names and prices keeps the saved
     // checks, since neither reaches the server. Any other Save, one with no
     // change included, checks every model again: Save is how a person retries
@@ -359,9 +373,28 @@ export class CustomApiAccountOwner {
     draft.checking = modelId;
     draft.failures.delete(modelId);
     try {
-      const proof = await checkCustomApiModel(this.candidate(draft, modelId), draft.abort.signal);
+      const candidate = this.candidate(draft, modelId);
+      const model = draft.input.models.find((entry) => entry.id === modelId);
+      const findReasoning =
+        model?.reasoningChoice === "find" &&
+        !candidate.capabilities &&
+        !draft.input.file &&
+        !draft.input.home &&
+        !customExactProfile(customCapabilityProfiles(this.catalog()), candidate.protocol, modelId);
+      const { discoveredReasoning, ...proof } = await checkCustomApiModel(
+        { ...candidate, findReasoning },
+        draft.abort.signal,
+      );
       if (this.drafts.get(draftId) !== draft || draft.abort.signal.aborted)
         throw new CustomApiError("cancelled");
+      if (model && discoveredReasoning) {
+        model.statedReasoning = discoveredReasoning;
+        draft.capabilities ??= {};
+        draft.capabilities[modelId] = customStatedCapabilities(
+          candidate.protocol,
+          discoveredReasoning,
+        );
+      }
       draft.proofs[modelId] = proof;
     } catch (error) {
       if (draft.abort.signal.aborted) throw new CustomApiError("cancelled");
@@ -952,6 +985,7 @@ function onlyNamesOrPrices(saved: CustomApiInput, next: CustomApiInput): boolean
         model.context,
         model.output,
         model.reasoningProfile ?? null,
+        model.reasoningChoice === "own" ? "own" : null,
         model.cacheRetention ?? customDefaultCacheRetention(input.protocol),
         model.input ?? null,
         model.statedReasoning ?? null,

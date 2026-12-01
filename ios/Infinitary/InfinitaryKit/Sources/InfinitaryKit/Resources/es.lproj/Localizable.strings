@@ -160,6 +160,8 @@
 "accountsCustomApiFileTitle" = "Archivo de conexiones";
 "accountsCustomApiFileUnreadable" = "Infinitary no puede leer este archivo. Sus conexiones mantienen la última lectura.";
 "accountsCustomApiFileUnused" = "No se usa aquí: %1$@";
+"accountsCustomApiFindReasoning" = "Detectar al comprobar";
+"accountsCustomApiFindReasoningHint" = "La detección compara respuestas para ver si el razonamiento empieza o se detiene. Puede enviar hasta cuatro solicitudes breves por modelo antes de comprobar los niveles encontrados.";
 "accountsCustomApiFirstMate" = "Primer oficial";
 "accountsCustomApiFootHint" = "Guardar envía %1$@ a esta dirección y luego comprueba cada modelo. Puede usar algunos tokens.";
 "accountsCustomApiFullAddress" = "Escribe la dirección completa, empezando por https:// o http://, sin consulta ni datos de inicio de sesión.";
@@ -236,8 +238,15 @@
 "accountsCustomApiReadFailed" = "No se pudo leer esta conexión.";
 "accountsCustomApiReady" = "%1$@ está lista";
 "accountsCustomApiReasoning" = "Perfil de razonamiento";
+"accountsCustomApiReasoningDetail" = "Cómo se envía el razonamiento al guardar";
+"accountsCustomApiReasoningFollows" = "Sigue tu nivel de razonamiento";
 "accountsCustomApiReasoningFor" = "Perfil de razonamiento de %1$@";
 "accountsCustomApiReasoningOff" = "El del modelo · no se envía nada";
+"accountsCustomApiReasoningSwitch" = "Razonamiento activo en todos los niveles";
+"accountsCustomApiReasoningWayChatTemplate" = "Interruptor de la plantilla de chat";
+"accountsCustomApiReasoningWayDeepSeek" = "Interruptor de DeepSeek";
+"accountsCustomApiReasoningWayEffort" = "Campo de esfuerzo de razonamiento";
+"accountsCustomApiReasoningWayTopLevel" = "Interruptor de nivel superior";
 "accountsCustomApiReasonsOnItsOwn" = "Razona por su cuenta";
 "accountsCustomApiRedirect" = "El servidor envió la solicitud a otro lugar. Escribe la dirección a la que redirige.";
 "accountsCustomApiRefreshAfter" = "Renovar después de (segundos)";
@@ -259,6 +268,7 @@
 "accountsCustomApiSaveFailed" = "No se pudo guardar esta conexión.";
 "accountsCustomApiSavePaused" = "Guardar en pausa sin comprobar";
 "accountsCustomApiSavedKeyKept" = "Clave guardada conservada · escribe para reemplazarla";
+"accountsCustomApiSavedReasoning" = "Ajuste de razonamiento guardado";
 "accountsCustomApiSavedValueKept" = "Valor guardado conservado; escribe para reemplazarlo";
 "accountsCustomApiSaving" = "Guardando…";
 "accountsCustomApiSecret" = "Secreto";

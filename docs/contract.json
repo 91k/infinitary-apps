@@ -15830,6 +15830,13 @@
                                   "type": "string",
                                   "maxLength": 512
                                 },
+                                "reasoningChoice": {
+                                  "type": "string",
+                                  "enum": [
+                                    "find",
+                                    "own"
+                                  ]
+                                },
                                 "cacheRetention": {
                                   "type": "string",
                                   "enum": [
@@ -15882,6 +15889,17 @@
                                 "statedReasoning": {
                                   "type": "object",
                                   "properties": {
+                                    "discovered": {
+                                      "type": "string",
+                                      "enum": [
+                                        "effort",
+                                        "chat-template",
+                                        "top-level",
+                                        "deepseek",
+                                        "responses",
+                                        "messages"
+                                      ]
+                                    },
                                     "thinkingLevelMap": {
                                       "type": "object",
                                       "propertyNames": {
@@ -17274,6 +17292,13 @@
                       "type": "string",
                       "maxLength": 512
                     },
+                    "reasoningChoice": {
+                      "type": "string",
+                      "enum": [
+                        "find",
+                        "own"
+                      ]
+                    },
                     "cacheRetention": {
                       "type": "string",
                       "enum": [
@@ -17326,6 +17351,17 @@
                     "statedReasoning": {
                       "type": "object",
                       "properties": {
+                        "discovered": {
+                          "type": "string",
+                          "enum": [
+                            "effort",
+                            "chat-template",
+                            "top-level",
+                            "deepseek",
+                            "responses",
+                            "messages"
+                          ]
+                        },
                         "thinkingLevelMap": {
                           "type": "object",
                           "propertyNames": {
@@ -17652,6 +17688,13 @@
                       "type": "string",
                       "maxLength": 512
                     },
+                    "reasoningChoice": {
+                      "type": "string",
+                      "enum": [
+                        "find",
+                        "own"
+                      ]
+                    },
                     "cacheRetention": {
                       "type": "string",
                       "enum": [
@@ -17704,6 +17747,17 @@
                     "statedReasoning": {
                       "type": "object",
                       "properties": {
+                        "discovered": {
+                          "type": "string",
+                          "enum": [
+                            "effort",
+                            "chat-template",
+                            "top-level",
+                            "deepseek",
+                            "responses",
+                            "messages"
+                          ]
+                        },
                         "thinkingLevelMap": {
                           "type": "object",
                           "propertyNames": {
@@ -18151,6 +18205,13 @@
                   "type": "string",
                   "maxLength": 512
                 },
+                "reasoningChoice": {
+                  "type": "string",
+                  "enum": [
+                    "find",
+                    "own"
+                  ]
+                },
                 "cacheRetention": {
                   "type": "string",
                   "enum": [
@@ -18203,6 +18264,17 @@
                 "statedReasoning": {
                   "type": "object",
                   "properties": {
+                    "discovered": {
+                      "type": "string",
+                      "enum": [
+                        "effort",
+                        "chat-template",
+                        "top-level",
+                        "deepseek",
+                        "responses",
+                        "messages"
+                      ]
+                    },
                     "thinkingLevelMap": {
                       "type": "object",
                       "propertyNames": {
@@ -18656,6 +18728,13 @@
                   "type": "string",
                   "maxLength": 512
                 },
+                "reasoningChoice": {
+                  "type": "string",
+                  "enum": [
+                    "find",
+                    "own"
+                  ]
+                },
                 "cacheRetention": {
                   "type": "string",
                   "enum": [
@@ -18708,6 +18787,17 @@
                 "statedReasoning": {
                   "type": "object",
                   "properties": {
+                    "discovered": {
+                      "type": "string",
+                      "enum": [
+                        "effort",
+                        "chat-template",
+                        "top-level",
+                        "deepseek",
+                        "responses",
+                        "messages"
+                      ]
+                    },
                     "thinkingLevelMap": {
                       "type": "object",
                       "propertyNames": {
@@ -19072,6 +19162,13 @@
                   "type": "string",
                   "maxLength": 512
                 },
+                "reasoningChoice": {
+                  "type": "string",
+                  "enum": [
+                    "find",
+                    "own"
+                  ]
+                },
                 "cacheRetention": {
                   "type": "string",
                   "enum": [
@@ -19124,6 +19221,17 @@
                 "statedReasoning": {
                   "type": "object",
                   "properties": {
+                    "discovered": {
+                      "type": "string",
+                      "enum": [
+                        "effort",
+                        "chat-template",
+                        "top-level",
+                        "deepseek",
+                        "responses",
+                        "messages"
+                      ]
+                    },
                     "thinkingLevelMap": {
                       "type": "object",
                       "propertyNames": {
@@ -30203,6 +30311,13 @@
                       "type": "string",
                       "maxLength": 512
                     },
+                    "reasoningChoice": {
+                      "type": "string",
+                      "enum": [
+                        "find",
+                        "own"
+                      ]
+                    },
                     "cacheRetention": {
                       "type": "string",
                       "enum": [
@@ -30255,6 +30370,17 @@
                     "statedReasoning": {
                       "type": "object",
                       "properties": {
+                        "discovered": {
+                          "type": "string",
+                          "enum": [
+                            "effort",
+                            "chat-template",
+                            "top-level",
+                            "deepseek",
+                            "responses",
+                            "messages"
+                          ]
+                        },
                         "thinkingLevelMap": {
                           "type": "object",
                           "propertyNames": {
@@ -30581,6 +30707,13 @@
                       "type": "string",
                       "maxLength": 512
                     },
+                    "reasoningChoice": {
+                      "type": "string",
+                      "enum": [
+                        "find",
+                        "own"
+                      ]
+                    },
                     "cacheRetention": {
                       "type": "string",
                       "enum": [
@@ -30633,6 +30766,17 @@
                     "statedReasoning": {
                       "type": "object",
                       "properties": {
+                        "discovered": {
+                          "type": "string",
+                          "enum": [
+                            "effort",
+                            "chat-template",
+                            "top-level",
+                            "deepseek",
+                            "responses",
+                            "messages"
+                          ]
+                        },
                         "thinkingLevelMap": {
                           "type": "object",
                           "propertyNames": {
@@ -31000,6 +31144,13 @@
                       "type": "string",
                       "maxLength": 512
                     },
+                    "reasoningChoice": {
+                      "type": "string",
+                      "enum": [
+                        "find",
+                        "own"
+                      ]
+                    },
                     "cacheRetention": {
                       "type": "string",
                       "enum": [
@@ -31052,6 +31203,17 @@
                     "statedReasoning": {
                       "type": "object",
                       "properties": {
+                        "discovered": {
+                          "type": "string",
+                          "enum": [
+                            "effort",
+                            "chat-template",
+                            "top-level",
+                            "deepseek",
+                            "responses",
+                            "messages"
+                          ]
+                        },
                         "thinkingLevelMap": {
                           "type": "object",
                           "propertyNames": {
@@ -31376,6 +31538,13 @@
                   "type": "string",
                   "maxLength": 512
                 },
+                "reasoningChoice": {
+                  "type": "string",
+                  "enum": [
+                    "find",
+                    "own"
+                  ]
+                },
                 "cacheRetention": {
                   "type": "string",
                   "enum": [
@@ -31428,6 +31597,17 @@
                 "statedReasoning": {
                   "type": "object",
                   "properties": {
+                    "discovered": {
+                      "type": "string",
+                      "enum": [
+                        "effort",
+                        "chat-template",
+                        "top-level",
+                        "deepseek",
+                        "responses",
+                        "messages"
+                      ]
+                    },
                     "thinkingLevelMap": {
                       "type": "object",
                       "propertyNames": {
@@ -31788,6 +31968,13 @@
                   "type": "string",
                   "maxLength": 512
                 },
+                "reasoningChoice": {
+                  "type": "string",
+                  "enum": [
+                    "find",
+                    "own"
+                  ]
+                },
                 "cacheRetention": {
                   "type": "string",
                   "enum": [
@@ -31840,6 +32027,17 @@
                 "statedReasoning": {
                   "type": "object",
                   "properties": {
+                    "discovered": {
+                      "type": "string",
+                      "enum": [
+                        "effort",
+                        "chat-template",
+                        "top-level",
+                        "deepseek",
+                        "responses",
+                        "messages"
+                      ]
+                    },
                     "thinkingLevelMap": {
                       "type": "object",
                       "propertyNames": {
@@ -32272,6 +32470,13 @@
                   "type": "string",
                   "maxLength": 512
                 },
+                "reasoningChoice": {
+                  "type": "string",
+                  "enum": [
+                    "find",
+                    "own"
+                  ]
+                },
                 "cacheRetention": {
                   "type": "string",
                   "enum": [
@@ -32324,6 +32529,17 @@
                 "statedReasoning": {
                   "type": "object",
                   "properties": {
+                    "discovered": {
+                      "type": "string",
+                      "enum": [
+                        "effort",
+                        "chat-template",
+                        "top-level",
+                        "deepseek",
+                        "responses",
+                        "messages"
+                      ]
+                    },
                     "thinkingLevelMap": {
                       "type": "object",
                       "propertyNames": {
@@ -32681,6 +32897,13 @@
                   "type": "string",
                   "maxLength": 512
                 },
+                "reasoningChoice": {
+                  "type": "string",
+                  "enum": [
+                    "find",
+                    "own"
+                  ]
+                },
                 "cacheRetention": {
                   "type": "string",
                   "enum": [
@@ -32733,6 +32956,17 @@
                 "statedReasoning": {
                   "type": "object",
                   "properties": {
+                    "discovered": {
+                      "type": "string",
+                      "enum": [
+                        "effort",
+                        "chat-template",
+                        "top-level",
+                        "deepseek",
+                        "responses",
+                        "messages"
+                      ]
+                    },
                     "thinkingLevelMap": {
                       "type": "object",
                       "propertyNames": {
@@ -33039,6 +33273,13 @@
                             "type": "string",
                             "maxLength": 512
                           },
+                          "reasoningChoice": {
+                            "type": "string",
+                            "enum": [
+                              "find",
+                              "own"
+                            ]
+                          },
                           "cacheRetention": {
                             "type": "string",
                             "enum": [
@@ -33091,6 +33332,17 @@
                           "statedReasoning": {
                             "type": "object",
                             "properties": {
+                              "discovered": {
+                                "type": "string",
+                                "enum": [
+                                  "effort",
+                                  "chat-template",
+                                  "top-level",
+                                  "deepseek",
+                                  "responses",
+                                  "messages"
+                                ]
+                              },
                               "thinkingLevelMap": {
                                 "type": "object",
                                 "propertyNames": {
@@ -33358,6 +33610,13 @@
                             "type": "string",
                             "maxLength": 512
                           },
+                          "reasoningChoice": {
+                            "type": "string",
+                            "enum": [
+                              "find",
+                              "own"
+                            ]
+                          },
                           "cacheRetention": {
                             "type": "string",
                             "enum": [
@@ -33410,6 +33669,17 @@
                           "statedReasoning": {
                             "type": "object",
                             "properties": {
+                              "discovered": {
+                                "type": "string",
+                                "enum": [
+                                  "effort",
+                                  "chat-template",
+                                  "top-level",
+                                  "deepseek",
+                                  "responses",
+                                  "messages"
+                                ]
+                              },
                               "thinkingLevelMap": {
                                 "type": "object",
                                 "propertyNames": {
@@ -33709,6 +33979,13 @@
                     "type": "string",
                     "maxLength": 512
                   },
+                  "reasoningChoice": {
+                    "type": "string",
+                    "enum": [
+                      "find",
+                      "own"
+                    ]
+                  },
                   "cacheRetention": {
                     "type": "string",
                     "enum": [
@@ -33761,6 +34038,17 @@
                   "statedReasoning": {
                     "type": "object",
                     "properties": {
+                      "discovered": {
+                        "type": "string",
+                        "enum": [
+                          "effort",
+                          "chat-template",
+                          "top-level",
+                          "deepseek",
+                          "responses",
+                          "messages"
+                        ]
+                      },
                       "thinkingLevelMap": {
                         "type": "object",
                         "propertyNames": {
@@ -108201,6 +108489,13 @@
                             "type": "string",
                             "maxLength": 512
                           },
+                          "reasoningChoice": {
+                            "type": "string",
+                            "enum": [
+                              "find",
+                              "own"
+                            ]
+                          },
                           "cacheRetention": {
                             "type": "string",
                             "enum": [
@@ -108253,6 +108548,17 @@
                           "statedReasoning": {
                             "type": "object",
                             "properties": {
+                              "discovered": {
+                                "type": "string",
+                                "enum": [
+                                  "effort",
+                                  "chat-template",
+                                  "top-level",
+                                  "deepseek",
+                                  "responses",
+                                  "messages"
+                                ]
+                              },
                               "thinkingLevelMap": {
                                 "type": "object",
                                 "propertyNames": {
@@ -124911,6 +125217,13 @@
                                   "type": "string",
                                   "maxLength": 512
                                 },
+                                "reasoningChoice": {
+                                  "type": "string",
+                                  "enum": [
+                                    "find",
+                                    "own"
+                                  ]
+                                },
                                 "cacheRetention": {
                                   "type": "string",
                                   "enum": [
@@ -124963,6 +125276,17 @@
                                 "statedReasoning": {
                                   "type": "object",
                                   "properties": {
+                                    "discovered": {
+                                      "type": "string",
+                                      "enum": [
+                                        "effort",
+                                        "chat-template",
+                                        "top-level",
+                                        "deepseek",
+                                        "responses",
+                                        "messages"
+                                      ]
+                                    },
                                     "thinkingLevelMap": {
                                       "type": "object",
                                       "propertyNames": {
@@ -126737,6 +127061,13 @@
                                   "type": "string",
                                   "maxLength": 512
                                 },
+                                "reasoningChoice": {
+                                  "type": "string",
+                                  "enum": [
+                                    "find",
+                                    "own"
+                                  ]
+                                },
                                 "cacheRetention": {
                                   "type": "string",
                                   "enum": [
@@ -126789,6 +127120,17 @@
                                 "statedReasoning": {
                                   "type": "object",
                                   "properties": {
+                                    "discovered": {
+                                      "type": "string",
+                                      "enum": [
+                                        "effort",
+                                        "chat-template",
+                                        "top-level",
+                                        "deepseek",
+                                        "responses",
+                                        "messages"
+                                      ]
+                                    },
                                     "thinkingLevelMap": {
                                       "type": "object",
                                       "propertyNames": {
@@ -131071,6 +131413,13 @@
                           "type": "string",
                           "maxLength": 512
                         },
+                        "reasoningChoice": {
+                          "type": "string",
+                          "enum": [
+                            "find",
+                            "own"
+                          ]
+                        },
                         "cacheRetention": {
                           "type": "string",
                           "enum": [
@@ -131123,6 +131472,17 @@
                         "statedReasoning": {
                           "type": "object",
                           "properties": {
+                            "discovered": {
+                              "type": "string",
+                              "enum": [
+                                "effort",
+                                "chat-template",
+                                "top-level",
+                                "deepseek",
+                                "responses",
+                                "messages"
+                              ]
+                            },
                             "thinkingLevelMap": {
                               "type": "object",
                               "propertyNames": {
@@ -132214,6 +132574,13 @@
                         "type": "string",
                         "maxLength": 512
                       },
+                      "reasoningChoice": {
+                        "type": "string",
+                        "enum": [
+                          "find",
+                          "own"
+                        ]
+                      },
                       "cacheRetention": {
                         "type": "string",
                         "enum": [
@@ -132266,6 +132633,17 @@
                       "statedReasoning": {
                         "type": "object",
                         "properties": {
+                          "discovered": {
+                            "type": "string",
+                            "enum": [
+                              "effort",
+                              "chat-template",
+                              "top-level",
+                              "deepseek",
+                              "responses",
+                              "messages"
+                            ]
+                          },
                           "thinkingLevelMap": {
                             "type": "object",
                             "propertyNames": {
@@ -132593,6 +132971,13 @@
                         "type": "string",
                         "maxLength": 512
                       },
+                      "reasoningChoice": {
+                        "type": "string",
+                        "enum": [
+                          "find",
+                          "own"
+                        ]
+                      },
                       "cacheRetention": {
                         "type": "string",
                         "enum": [
@@ -132645,6 +133030,17 @@
                       "statedReasoning": {
                         "type": "object",
                         "properties": {
+                          "discovered": {
+                            "type": "string",
+                            "enum": [
+                              "effort",
+                              "chat-template",
+                              "top-level",
+                              "deepseek",
+                              "responses",
+                              "messages"
+                            ]
+                          },
                           "thinkingLevelMap": {
                             "type": "object",
                             "propertyNames": {
@@ -133085,6 +133481,13 @@
                     "type": "string",
                     "maxLength": 512
                   },
+                  "reasoningChoice": {
+                    "type": "string",
+                    "enum": [
+                      "find",
+                      "own"
+                    ]
+                  },
                   "cacheRetention": {
                     "type": "string",
                     "enum": [
@@ -133137,6 +133540,17 @@
                   "statedReasoning": {
                     "type": "object",
                     "properties": {
+                      "discovered": {
+                        "type": "string",
+                        "enum": [
+                          "effort",
+                          "chat-template",
+                          "top-level",
+                          "deepseek",
+                          "responses",
+                          "messages"
+                        ]
+                      },
                       "thinkingLevelMap": {
                         "type": "object",
                         "propertyNames": {
@@ -133571,6 +133985,13 @@
                     "type": "string",
                     "maxLength": 512
                   },
+                  "reasoningChoice": {
+                    "type": "string",
+                    "enum": [
+                      "find",
+                      "own"
+                    ]
+                  },
                   "cacheRetention": {
                     "type": "string",
                     "enum": [
@@ -133623,6 +134044,17 @@
                   "statedReasoning": {
                     "type": "object",
                     "properties": {
+                      "discovered": {
+                        "type": "string",
+                        "enum": [
+                          "effort",
+                          "chat-template",
+                          "top-level",
+                          "deepseek",
+                          "responses",
+                          "messages"
+                        ]
+                      },
                       "thinkingLevelMap": {
                         "type": "object",
                         "propertyNames": {
@@ -133980,6 +134412,13 @@
                     "type": "string",
                     "maxLength": 512
                   },
+                  "reasoningChoice": {
+                    "type": "string",
+                    "enum": [
+                      "find",
+                      "own"
+                    ]
+                  },
                   "cacheRetention": {
                     "type": "string",
                     "enum": [
@@ -134032,6 +134471,17 @@
                   "statedReasoning": {
                     "type": "object",
                     "properties": {
+                      "discovered": {
+                        "type": "string",
+                        "enum": [
+                          "effort",
+                          "chat-template",
+                          "top-level",
+                          "deepseek",
+                          "responses",
+                          "messages"
+                        ]
+                      },
                       "thinkingLevelMap": {
                         "type": "object",
                         "propertyNames": {
@@ -134274,6 +134724,13 @@
                               "type": "string",
                               "maxLength": 512
                             },
+                            "reasoningChoice": {
+                              "type": "string",
+                              "enum": [
+                                "find",
+                                "own"
+                              ]
+                            },
                             "cacheRetention": {
                               "type": "string",
                               "enum": [
@@ -134326,6 +134783,17 @@
                             "statedReasoning": {
                               "type": "object",
                               "properties": {
+                                "discovered": {
+                                  "type": "string",
+                                  "enum": [
+                                    "effort",
+                                    "chat-template",
+                                    "top-level",
+                                    "deepseek",
+                                    "responses",
+                                    "messages"
+                                  ]
+                                },
                                 "thinkingLevelMap": {
                                   "type": "object",
                                   "propertyNames": {

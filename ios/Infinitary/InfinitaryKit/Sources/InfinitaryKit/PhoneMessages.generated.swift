@@ -166,6 +166,8 @@ public enum PhoneMessages {
     public static func `accountsCustomApiFileTitle`() -> String { PhoneWords.format("accountsCustomApiFileTitle", []) }
     public static func `accountsCustomApiFileUnreadable`() -> String { PhoneWords.format("accountsCustomApiFileUnreadable", []) }
     public static func `accountsCustomApiFileUnused`(`keys`: String) -> String { PhoneWords.format("accountsCustomApiFileUnused", [`keys`]) }
+    public static func `accountsCustomApiFindReasoning`() -> String { PhoneWords.format("accountsCustomApiFindReasoning", []) }
+    public static func `accountsCustomApiFindReasoningHint`() -> String { PhoneWords.format("accountsCustomApiFindReasoningHint", []) }
     public static func `accountsCustomApiFirstMate`() -> String { PhoneWords.format("accountsCustomApiFirstMate", []) }
     public static func `accountsCustomApiFootHint`(`sent`: String) -> String { PhoneWords.format("accountsCustomApiFootHint", [`sent`]) }
     public static func `accountsCustomApiFullAddress`() -> String { PhoneWords.format("accountsCustomApiFullAddress", []) }
@@ -243,8 +245,15 @@ public enum PhoneMessages {
     public static func `accountsCustomApiReadFailed`() -> String { PhoneWords.format("accountsCustomApiReadFailed", []) }
     public static func `accountsCustomApiReady`(`name`: String) -> String { PhoneWords.format("accountsCustomApiReady", [`name`]) }
     public static func `accountsCustomApiReasoning`() -> String { PhoneWords.format("accountsCustomApiReasoning", []) }
+    public static func `accountsCustomApiReasoningDetail`() -> String { PhoneWords.format("accountsCustomApiReasoningDetail", []) }
+    public static func `accountsCustomApiReasoningFollows`() -> String { PhoneWords.format("accountsCustomApiReasoningFollows", []) }
     public static func `accountsCustomApiReasoningFor`(`name`: String) -> String { PhoneWords.format("accountsCustomApiReasoningFor", [`name`]) }
     public static func `accountsCustomApiReasoningOff`() -> String { PhoneWords.format("accountsCustomApiReasoningOff", []) }
+    public static func `accountsCustomApiReasoningSwitch`() -> String { PhoneWords.format("accountsCustomApiReasoningSwitch", []) }
+    public static func `accountsCustomApiReasoningWayChatTemplate`() -> String { PhoneWords.format("accountsCustomApiReasoningWayChatTemplate", []) }
+    public static func `accountsCustomApiReasoningWayDeepSeek`() -> String { PhoneWords.format("accountsCustomApiReasoningWayDeepSeek", []) }
+    public static func `accountsCustomApiReasoningWayEffort`() -> String { PhoneWords.format("accountsCustomApiReasoningWayEffort", []) }
+    public static func `accountsCustomApiReasoningWayTopLevel`() -> String { PhoneWords.format("accountsCustomApiReasoningWayTopLevel", []) }
     public static func `accountsCustomApiReasonsOnItsOwn`() -> String { PhoneWords.format("accountsCustomApiReasonsOnItsOwn", []) }
     public static func `accountsCustomApiRedirect`() -> String { PhoneWords.format("accountsCustomApiRedirect", []) }
     public static func `accountsCustomApiRefreshAfter`() -> String { PhoneWords.format("accountsCustomApiRefreshAfter", []) }
@@ -266,6 +275,7 @@ public enum PhoneMessages {
     public static func `accountsCustomApiSaveFailed`() -> String { PhoneWords.format("accountsCustomApiSaveFailed", []) }
     public static func `accountsCustomApiSavePaused`() -> String { PhoneWords.format("accountsCustomApiSavePaused", []) }
     public static func `accountsCustomApiSavedKeyKept`() -> String { PhoneWords.format("accountsCustomApiSavedKeyKept", []) }
+    public static func `accountsCustomApiSavedReasoning`() -> String { PhoneWords.format("accountsCustomApiSavedReasoning", []) }
     public static func `accountsCustomApiSavedValueKept`() -> String { PhoneWords.format("accountsCustomApiSavedValueKept", []) }
     public static func `accountsCustomApiSaving`() -> String { PhoneWords.format("accountsCustomApiSaving", []) }
     public static func `accountsCustomApiSecret`() -> String { PhoneWords.format("accountsCustomApiSecret", []) }
@@ -5490,6 +5500,8 @@ extension PhoneWords {
         "accountsCustomApiFileTitle": [],
         "accountsCustomApiFileUnreadable": [],
         "accountsCustomApiFileUnused": ["keys"],
+        "accountsCustomApiFindReasoning": [],
+        "accountsCustomApiFindReasoningHint": [],
         "accountsCustomApiFirstMate": [],
         "accountsCustomApiFootHint": ["sent"],
         "accountsCustomApiFullAddress": [],
@@ -5567,8 +5579,15 @@ extension PhoneWords {
         "accountsCustomApiReadFailed": [],
         "accountsCustomApiReady": ["name"],
         "accountsCustomApiReasoning": [],
+        "accountsCustomApiReasoningDetail": [],
+        "accountsCustomApiReasoningFollows": [],
         "accountsCustomApiReasoningFor": ["name"],
         "accountsCustomApiReasoningOff": [],
+        "accountsCustomApiReasoningSwitch": [],
+        "accountsCustomApiReasoningWayChatTemplate": [],
+        "accountsCustomApiReasoningWayDeepSeek": [],
+        "accountsCustomApiReasoningWayEffort": [],
+        "accountsCustomApiReasoningWayTopLevel": [],
         "accountsCustomApiReasonsOnItsOwn": [],
         "accountsCustomApiRedirect": [],
         "accountsCustomApiRefreshAfter": [],
@@ -5590,6 +5609,7 @@ extension PhoneWords {
         "accountsCustomApiSaveFailed": [],
         "accountsCustomApiSavePaused": [],
         "accountsCustomApiSavedKeyKept": [],
+        "accountsCustomApiSavedReasoning": [],
         "accountsCustomApiSavedValueKept": [],
         "accountsCustomApiSaving": [],
         "accountsCustomApiSecret": [],

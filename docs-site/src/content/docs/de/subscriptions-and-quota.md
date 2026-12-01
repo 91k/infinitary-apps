@@ -1,5 +1,5 @@
 ---
-source: 2ce7d999e4cc669b
+source: 06ba66629c286e00
 title: Abos und Kontingent
 description: Wie du deine KI-Abos hinzufügst, das Kontingent deines Tarifs ablesen kannst und was deine Crew tut, wenn es aufgebraucht ist.
 ---
@@ -132,7 +132,10 @@ Danach wählst du auf der **Modelltafel**, ob deine Crew diese Modelle nutzt.
 
 ### Denkaufwand auf deinem eigenen Server {#reasoning-on-your-own-server}
 
-Passt kein **Denkaufwand-Profil** zu einem Modell, sendet Infinitary ihm keinen Denkaufwand, also erreicht der Aufwand, den du für deine Crew wählst, das Modell nicht.
+Passt kein **Denkaufwand-Profil**, lass **Beim Prüfen ermitteln** ausgewählt, damit Speichern eine vom Server beachtete Einstellung sucht.
+Speichern übernimmt eine Einstellung erst, wenn es eine Änderung im Denken beobachtet und die angebotenen Stufen geprüft hat. Dabei kann es je Modell bis zu vier kurze Suchanfragen senden, die ein kostenpflichtiger Server berechnen kann.
+Bei einem Treffer steht in der Modellzeile **Folgt deiner Denkaufwand-Stufe** oder **Denkt auf jeder Stufe**, wenn der Server nur einen Schalter anbietet.
+Mit **Modellstandard · nichts gesendet** überspringst du die Suche. Bei dieser Wahl oder ohne Treffer sendet Infinitary keine Einstellung.
 Die **Modelltafel** zeigt seinen Denkaufwand dann als **Modellstandard**: Ob und wie viel das Modell denkt, entscheidet sein Server.
 Sieht **Speichern** das Modell trotzdem denken, zeigt seine Zeile **Denkt von sich aus**.
 

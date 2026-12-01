@@ -132,6 +132,20 @@ export const CUSTOM_THINKING_LEVELS = [
   "xhigh",
   "max",
 ] as const;
+export const customReasoningWaySchema = z.enum([
+  "effort",
+  "chat-template",
+  "top-level",
+  "deepseek",
+  "responses",
+  "messages",
+]);
+export type CustomReasoningWay = z.infer<typeof customReasoningWaySchema>;
+
+export function customReasoningSwitch(way: CustomReasoningWay): boolean {
+  return way === "chat-template" || way === "top-level" || way === "deepseek";
+}
+
 /**
  * Reasoning a connection file states for a model with no catalog profile:
  * the provider's own value for each level (null where it refuses one) and
@@ -139,6 +153,7 @@ export const CUSTOM_THINKING_LEVELS = [
  * and history. Checked like a profile's, at every level it offers.
  */
 export const customStatedReasoningSchema = z.object({
+  discovered: customReasoningWaySchema.optional(),
   thinkingLevelMap: z
     .partialRecord(z.enum(CUSTOM_THINKING_LEVELS), z.string().max(64).nullable())
     .optional(),
@@ -151,6 +166,7 @@ export const customModelInputSchema = z.object({
   output: z.number().int().nonnegative(),
   /** Absent on older connections and for Model's own: no reasoning setting is sent. */
   reasoningProfile: z.string().max(512).optional(),
+  reasoningChoice: z.enum(["find", "own"]).optional(),
   cacheRetention: customCacheRetentionSchema.optional(),
   /**
    * What the person calls the model and what it costs, both winning over the

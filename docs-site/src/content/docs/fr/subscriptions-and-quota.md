@@ -1,5 +1,5 @@
 ---
-source: 2ce7d999e4cc669b
+source: 06ba66629c286e00
 title: Abonnements et allocation
 description: Comment ajouter vos abonnements d’IA, voir ce qui reste de l’allocation de votre forfait, et ce que fait votre équipage quand elle est épuisée.
 ---
@@ -132,7 +132,10 @@ Vous choisissez ensuite sur le tableau **Modèles** si votre équipage utilise c
 
 ### Le raisonnement sur votre propre serveur {#reasoning-on-your-own-server}
 
-Quand aucun **Profil de raisonnement** ne convient à un modèle, Infinitary ne lui envoie aucun niveau de raisonnement : le niveau que vous choisissez pour votre équipage ne lui parvient pas.
+Si aucun **Profil de raisonnement** ne convient, laissez **Détecter lors de la vérification** sélectionné pour rechercher un réglage que le serveur respecte.
+L’enregistrement ne garde un réglage qu’après avoir observé un changement dans le raisonnement et vérifié les niveaux proposés. Il peut envoyer jusqu’à quatre courtes requêtes de détection par modèle, que le serveur peut facturer.
+S’il trouve un réglage, la ligne indique **Suit votre niveau de raisonnement** ou **Raisonnement actif à tous les niveaux** si le serveur n’a qu’un interrupteur.
+Choisissez **Celui du modèle · rien n’est envoyé** pour ignorer la détection. Avec ce choix ou si rien n’est trouvé, Infinitary n’envoie aucun réglage.
 Le tableau **Modèles** affiche alors son raisonnement comme **Celui du modèle** : le modèle raisonne, ou non, selon son serveur.
 Si **Enregistrer** voit le modèle raisonner malgré tout, sa ligne affiche **Raisonne de lui-même**.
 

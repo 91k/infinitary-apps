@@ -160,6 +160,8 @@
 "accountsCustomApiFileTitle" = "連線檔案";
 "accountsCustomApiFileUnreadable" = "Infinitary 無法讀取這個檔案。其中的連線保持上次讀取的內容。";
 "accountsCustomApiFileUnused" = "此處不使用：%1$@";
+"accountsCustomApiFindReasoning" = "檢查時尋找";
+"accountsCustomApiFindReasoningHint" = "尋找會比較回覆，觀察推理是否開始或停止。檢查找到的等級前，每個模型最多可能收到四次簡短的測試請求。";
 "accountsCustomApiFirstMate" = "大副";
 "accountsCustomApiFootHint" = "「儲存」會把%1$@傳送到這個位址，然後逐一檢查每個模型。可能會用掉少量 token。";
 "accountsCustomApiFullAddress" = "請輸入完整位址，以 https:// 或 http:// 開頭，不含查詢參數或登入資訊。";
@@ -236,8 +238,15 @@
 "accountsCustomApiReadFailed" = "無法讀取這個連線。";
 "accountsCustomApiReady" = "%1$@ 已就緒";
 "accountsCustomApiReasoning" = "推理設定檔";
+"accountsCustomApiReasoningDetail" = "儲存時如何傳送推理設定";
+"accountsCustomApiReasoningFollows" = "遵循你選擇的推理等級";
 "accountsCustomApiReasoningFor" = "%1$@ 的推理設定檔";
 "accountsCustomApiReasoningOff" = "模型預設 · 不傳送任何設定";
+"accountsCustomApiReasoningSwitch" = "所有等級均開啟推理";
+"accountsCustomApiReasoningWayChatTemplate" = "聊天範本開關";
+"accountsCustomApiReasoningWayDeepSeek" = "DeepSeek 開關";
+"accountsCustomApiReasoningWayEffort" = "推理強度欄位";
+"accountsCustomApiReasoningWayTopLevel" = "頂層開關";
 "accountsCustomApiReasonsOnItsOwn" = "自行推理";
 "accountsCustomApiRedirect" = "伺服器把要求轉到別的地方。請輸入它重新導向的位址。";
 "accountsCustomApiRefreshAfter" = "多久後更新（秒）";
@@ -259,6 +268,7 @@
 "accountsCustomApiSaveFailed" = "無法儲存這個連線。";
 "accountsCustomApiSavePaused" = "儲存為暫停，不檢查";
 "accountsCustomApiSavedKeyKept" = "已保留儲存的金鑰 · 輸入即可取代";
+"accountsCustomApiSavedReasoning" = "已儲存的推理設定";
 "accountsCustomApiSavedValueKept" = "已保留儲存的值；輸入即可取代";
 "accountsCustomApiSaving" = "儲存中…";
 "accountsCustomApiSecret" = "機密";

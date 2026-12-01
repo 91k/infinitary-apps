@@ -1,5 +1,5 @@
 ---
-source: 2ce7d999e4cc669b
+source: 06ba66629c286e00
 title: Suscripciones y asignación
 description: Cómo agregar tus suscripciones de IA, leer cuánto queda de la asignación de tu plan y qué hace tu tripulación cuando se agota.
 ---
@@ -132,7 +132,10 @@ Luego eliges en el tablero **Modelos** si tu tripulación usa estos modelos.
 
 ### Razonamiento en tu propio servidor {#reasoning-on-your-own-server}
 
-Si ningún **Perfil de razonamiento** encaja con un modelo, Infinitary no le envía ningún nivel de razonamiento, así que el nivel que eliges para tu tripulación no le llega.
+Si no encaja ningún **Perfil de razonamiento**, deja **Detectar al comprobar** seleccionado para que Guardar busque un ajuste que el servidor respete.
+Guardar conserva un ajuste solo tras observar un cambio en el razonamiento y comprobar los niveles disponibles. Puede enviar hasta cuatro solicitudes breves de detección por modelo, que un servidor de pago puede cobrar.
+Si encuentra un ajuste, la línea muestra **Sigue tu nivel de razonamiento** o **Razonamiento activo en todos los niveles** si el servidor solo tiene un interruptor.
+Elige **El del modelo · no se envía nada** para saltar la detección. Si lo eliges o no se encuentra ningún ajuste, Infinitary no envía ninguno.
 El tablero **Modelos** muestra entonces su razonamiento como **El del modelo**: el modelo razona, o no, según decida su servidor.
 Si **Guardar** ve que el modelo razona de todos modos, su línea muestra **Razona por su cuenta**.
 

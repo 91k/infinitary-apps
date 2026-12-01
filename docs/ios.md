@@ -1607,6 +1607,7 @@ The shared sampler (`readPhoneTarget`) reads the current application frame and t
 That frame is the app under test's while it is in front and SpringBoard's while it is away, as for a notification's tap after Home: reading the app away also read its card body's web process while WebKit suspended it, and XCTest waited about 40 seconds on each read until the notification had left (INF-6067).
 The crop uses the screenshot's declared scale and converts the target to native coordinates before cropping the raw backing and applying its orientation.
 The iPhone's backing can omit the display's last pixel, so dividing pixel width by the application's point width or cropping upright first would read the wrong region.
+XCTest's extent is that of the target turned into the display's orientation and then scaled, each step as CoreGraphics applies a transform to a rectangle, moving its corners and measuring between them; the scaled size, or corners scaled in the screen's own orientation, can sit a floating-point step to the other side of an even integer (INF-8009).
 The iOS 27 capture callback truncates each scaled extent to test parity: an odd integer supplies integer-minus-one, while an even integer retains the original floating extent; UIKit allocates from that value converted to `Float`, rounded to nearest with ties away from zero.
 Before taking a display picture, the sampler uses the same crop owner to check containment and pixel alignment at the screen's scale in every unmirrored orientation; unsupported target geometry goes straight to the native screenshot.
 This conservative check avoids capturing the display first for clipped or genuinely subpixel targets, without guessing the picture's orientation.
@@ -1614,6 +1615,7 @@ The captured picture still supplies its own scale, orientation and backing dimen
 An origin within floating-point representation error of the pixel grid takes the integer crop.
 An unreadable supported crop is a missing observation, never a steady blank target; an off-screen target still supplies no pixels.
 `PhoneTargetPixelsTests` checks recorded native allocation and geometry and compares crops with XCTest's own element pictures on real native controls in portrait, both landscapes and a sheet on both devices.
+Each welcome-page target is first dragged wholly below the navigation bar, whose glass alternates between two pictures as above, so the two pictures of a target under it can differ.
 It runs in the `tools` selection, beside the clock-only `PhoneWaitsTests`, and not in the rest part.
 A crewmate orbiting in the scene waits instead until every orbiting crewmate rides its own orbit no faster than that orbit's pace (`PhoneOrbitPace`, INF-2039), since the first mate's warp fidget speeds the crew up until a neighbour reaches the tapped point before the touch lands.
 It is then tapped at its own center, through a coordinate read as the touch is synthesized, since overlapping squares give a touch to the nearer center (`PhoneTouchCell`) while XCTest's element tap aims wherever accessibility's own hit test finds the element, which can be a corner nearer a neighbour (INF-4447).

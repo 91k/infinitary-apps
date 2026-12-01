@@ -7,7 +7,7 @@ import { PHONE_MESSAGES_PATH } from "./generate-messages.ts";
 import { PART_OWNERS, phoneFileOwners } from "./phone-part-owners.ts";
 import {
   dealPhonePasses, devicePartNames, PHONE_DEVICES, PHONE_JOURNEY, PHONE_PART_TIMES, PHONE_PARTS, type PhoneDealtJob, type PhoneDevice,
-  type PhoneJob, type PhonePassTimes, partDevices, partIdentifier, partTimes, phonePasses, phoneToolEntry,
+  type PhoneJob, type PhonePassTimes, partDevices, partIdentifier, partTimes, PHONE_STORE_TEST, phonePasses, phoneToolEntry,
 } from "./phone-test-plan.ts";
 
 export { partTimes };
@@ -640,6 +640,8 @@ export function partReach(
   const rest = parts.at(-1)!.name;
   const toolTests = new Set<string>();
   const repeat = (part: string, test?: string) => {
+    // The App Store pictures' store test runs in no part's pass (PHONE_STORE_TEST), so no pass repeats it by name.
+    if (test === PHONE_STORE_TEST) return;
     repeats.add(part);
     if (test && part === rest && phoneToolEntry(test)) toolTests.add(test);
     if (!test) broadRepeats.add(part);

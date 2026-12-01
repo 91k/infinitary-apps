@@ -70,6 +70,16 @@ describe("the App Store listing", () => {
     expect(text).toMatch(/^Marketing URL: `https:\/\/getinfinitary\.com\/(?:[a-z-]+\/)?`$/m);
   });
 
+  // The approved plan for the launch-style pictures: the listing speaks the landing page's words, its hero line as the
+  // subtitle and its first line under it opening the promotional text.
+  it("opens with the landing page's words in English", () => {
+    const english = readFileSync(join(...config.listing.sourcePath), "utf8");
+    expect(section(english, "Subtitle")).toBe("Your own AI studio");
+    expect(section(english, "Promotional text")).toBe(
+      "Run agents at extreme velocity. Answer your first mate's cards, start tasks and follow your crew from anywhere. Try the sample, no computer needed.",
+    );
+  });
+
   // The shared tool takes English What's New from each version's record and every other language's from its file.
   it("gives every language but English its own What's New", () => {
     for (const [locale, text] of listings)
@@ -496,33 +506,44 @@ describe("the App Store evidence", () => {
 });
 
 describe("the App Store pictures", () => {
-  it("come from the sample part's pictures on the store's devices", () => {
-    expect(
-      config.listing.screenshotSpecs.flatMap((spec: { displayType: string; files: string[] }) =>
-        spec.files.map((file) => storePictureSource(spec.displayType, file)),
-      ),
-    ).toEqual(
-      ["iphone", "ipad"].flatMap((device) =>
-        ["home", "reply", "tasks", "crewmate", "activity"].map((name) => ({
-          device,
-          picture: `sample-${name}`,
-        })),
-      ),
+  // The approved plan for the launch-style pictures: eight pictures on each device, in the launch video's order, each
+  // with the launch video's or the landing page's words above the store test's screen of the same name.
+  it("draw the launch video's words around the store test's screens", () => {
+    const pictures = config.listing.screenshotSpecs.flatMap(
+      (spec: { displayType: string; files: string[] }) =>
+        spec.files.map((file) => {
+          const { device, picture, words } = storePictureSource(spec.displayType, file);
+          return [device, picture, words.no ?? "", words.headline, words.under ?? ""].join(" | ");
+        }),
+    );
+    const words = [
+      "store-hero |  | Your own AI studio | Run agents at extreme velocity.",
+      "store-crew | No sessions to babysit. | One first mate orchestrates all your work. | ",
+      "store-deck | No walls of text. | Decisions come back as a deck of cards. | ",
+      "store-rigor | No diffs to review. | The crew presents risks, proof and architecture. | ",
+      "store-vendor | No vendor lock-in. | Your computers. Your AI subscriptions. | ",
+      "store-automation |  | Automate repetitive work. | Give your chores to your first mate and watch it get done.",
+      "store-panels |  | Make it personal. | Custom widgets that turn Infinitary into exactly what you need.",
+      "store-close |  | Free and open source. | macOS, Linux, Windows and mobile.",
+    ];
+    expect(pictures).toEqual(
+      ["iphone", "ipad"].flatMap((device) => words.map((line) => `${device} | ${line}`)),
     );
   });
 
-  it("finds each picture the sample part kept in an exported result", () => {
+  it("finds each picture the store test kept in an exported result", () => {
     const manifest = [
       {
-        testIdentifier: "PhoneJourney/testSample()",
+        testIdentifier: "PhoneJourney/testStorePictures()",
         attachments: [
           {
             exportedFileName: "A1.png",
-            suggestedHumanReadableName: "sample-home_0_2B8F4C1E-1D3A-4B6C-9E2F-0A1B2C3D4E5F.png",
+            suggestedHumanReadableName: "store-hero_0_2B8F4C1E-1D3A-4B6C-9E2F-0A1B2C3D4E5F.png",
           },
           {
             exportedFileName: "A2.png",
-            suggestedHumanReadableName: "sample-reply_0_3C9F4C1E-1D3A-4B6C-9E2F-0A1B2C3D4E5F.png",
+            suggestedHumanReadableName:
+              "store-automation_0_3C9F4C1E-1D3A-4B6C-9E2F-0A1B2C3D4E5F.png",
           },
           { exportedFileName: "A3.txt", suggestedHumanReadableName: "phone-log.txt" },
         ],
@@ -530,8 +551,8 @@ describe("the App Store pictures", () => {
     ];
     expect(exportedPictures(manifest)).toEqual(
       new Map([
-        ["sample-home", "A1.png"],
-        ["sample-reply", "A2.png"],
+        ["store-hero", "A1.png"],
+        ["store-automation", "A2.png"],
       ]),
     );
   });

@@ -41,6 +41,7 @@ import {
   PHONE_DEVICES,
   PHONE_PART_TIMES,
   PHONE_PARTS,
+  PHONE_STORE_TEST,
   PHONE_TOOL_TESTS,
   type PhoneDevice,
   type PhoneJob,
@@ -1009,6 +1010,18 @@ describe("an edited tool test of the phone check", () => {
     expect(rest.repeatTests).toBeUndefined();
     expect(passes.every(({ tests }) => tests === undefined)).toBe(true);
     expect(rounds(passes)).toEqual(everyRound);
+  });
+
+  // The App Store pictures' store test runs in no part's pass, so an edit to it once dealt it to a rest pass by name,
+  // which the dealt job's plan then refused before any test ran.
+  it("deals no pass that names the App Store pictures' store test when the change edits it", () => {
+    const store = `${UI_TESTS}PhoneJourney+StorePictures.swift`;
+    const line = '        picture("store-close")';
+    const edit: Edit = { path: store, old: line, next: `${line} ` };
+    const { passes } = request([edit], files);
+    expect(passes.length).toBeGreaterThan(0);
+    expect(passes.flatMap(({ tests }) => tests ?? [])).not.toContain(PHONE_STORE_TEST);
+    expect(() => readPhonePlan(JSON.stringify(passes))).not.toThrow();
   });
 
   it("runs an edited app-hosted tool test in every rest pass too", () => {

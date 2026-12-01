@@ -20,6 +20,7 @@ import {
   PHONE_PART_TIMES,
   PHONE_PARTS,
   PHONE_PASS_TIMES,
+  PHONE_STORE_TEST,
   PHONE_TOOL_TESTS,
   type PhoneDevice,
   type PhoneJob,
@@ -744,10 +745,13 @@ describe("the native clock proof selection", () => {
     expect(partSelection("rest", "waits")).toEqual([
       "-only-testing:InfinitaryUITests/PhoneWaitsTests",
     ]);
-    // INF-4326: a part on the Mac is no target of the app's build, so the rest part skips only the device parts.
-    expect(partSelection("rest")).toHaveLength(
-      PHONE_PARTS.filter((part) => !partOnMac(part.name)).length - 1 + PHONE_TOOL_TESTS.length,
+    // INF-4326: a part on the Mac is no target of the app's build, so the rest part skips only the device parts. It
+    // skips the App Store pictures' store test too, which only the sample part's pass at the store's sizes runs.
+    const rest = partSelection("rest");
+    expect(rest).toHaveLength(
+      PHONE_PARTS.filter((part) => !partOnMac(part.name)).length - 1 + PHONE_TOOL_TESTS.length + 1,
     );
+    expect(rest).toContain(`-skip-testing:${PHONE_STORE_TEST}`);
     expect(() => partSelection("cards-form", "waits")).toThrow(
       "Native wait-clock and tool tests belong to the rest part",
     );

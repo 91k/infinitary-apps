@@ -66,6 +66,7 @@ import { keepHarbourCardFiles } from "./phoneCardFiles";
 import { phoneCardReadControls } from "./phoneCardReads";
 import { carriedHeard, raiseCarriedCard, showCarriedPast } from "./phoneCarried";
 import { awayTraffic, closeCatchUpBoard, openCatchUpBoard } from "./phoneCatchUp";
+import { controlBody } from "./phoneControlBody";
 import { CREW_CARD_FIXTURES, clearPhoneCards, raiseGoogleQuestionCard } from "./phoneCrewCards";
 import { phoneGoogleControls, startPhoneGoogle } from "./phoneGoogle";
 import type {
@@ -77,6 +78,7 @@ import type {
   PhonePickerPreview,
   PhoneTouchOutcome,
 } from "./phoneKeyboard";
+import { LAUNCH_HOME_NAME, phoneLaunchWorld, prepareLaunchHome } from "./phoneLaunchWorld";
 import { raiseMoveCard, showMoveCardPast } from "./phoneMoveCard";
 import { phoneNewCards } from "./phoneNewCards";
 import { phonePanelControls } from "./phonePanels";
@@ -134,16 +136,6 @@ const PHONE_ASKED_MESSAGE = [
   "could you check what changed in the last few days, and whether the order is still the one we agreed on?",
   "if it is a regression, please fix it, but keep minimize as it is.",
 ].join("\n\n");
-/** A control request's small JSON body, or "" when it sent none. */
-async function controlBody(request: IncomingMessage): Promise<string> {
-  let body = "";
-  for await (const chunk of request) {
-    body += chunk.toString();
-    if (body.length > 1024) throw new Error("A control request is too large");
-  }
-  return body;
-}
-
 /** INF-64 piece 2: a disposable real home, never a replacement for the wire or stores. */
 export async function startPhoneHome(
   root: string,
@@ -179,9 +171,9 @@ export async function startPhoneHome(
   },
   // INF-3563: the Settings pages part's computer starts with accounts, projects, usage and automations to show.
   // INF-5265: a second computer beside it names itself (tests/helpers/phoneSecondHome.ts).
-  options: { settings?: boolean; name?: string } = {},
+  options: { settings?: boolean; name?: string; launch?: boolean } = {},
 ) {
-  const homeName = options.name ?? "Test Mac mini";
+  const homeName = options.name ?? (options.launch ? LAUNCH_HOME_NAME : "Test Mac mini");
   const port = await claimedPort();
   process.env.INFINITARY_CONNECTION_LOOPBACK_PORT = String(port);
   process.env.INFINITARY_DNS_SD = standInDnsSd([]);
@@ -212,7 +204,10 @@ export async function startPhoneHome(
   // The held-turn script streams Anthropic tool results; Pi still owns every model session.
   const models = JSON.parse(mockModelsJson(provider.port));
   models.providers[MOCK_PROVIDER_ID].api = "anthropic-messages";
-  writeFileSync(paths.modelsPath, JSON.stringify(models));
+  writeFileSync(
+    paths.modelsPath,
+    JSON.stringify(options.launch ? prepareLaunchHome(models) : models),
+  );
   if (options.settings) seedPhoneSettings(root, userData);
   let secretConfirms = 0;
   /** INF-5265: the cards `homes-card` made on this home. */
@@ -273,6 +268,7 @@ export async function startPhoneHome(
   const google = phoneGoogleControls(core, googleStandIn);
   const settingsRules = options.settings ? await seedPhoneAutomations(core) : {};
   const panels = phonePanelControls(core, frameLib);
+  const launch = phoneLaunchWorld(core, userData, frameLib, () => connection.settled());
   const cardReads = phoneCardReadControls(core, async () => {
     sqlEntry ??= await bundleSqlProcess();
   });
@@ -3432,7 +3428,7 @@ export async function startPhoneHome(
           result = { ok: true, before: { ...readings } };
           await removeEveryDevice(core, await controlBody(request));
           break;
-        // The stand-in Google (tests/helpers/phoneGoogle.ts) answers first; the appearance commands, the take-over, the brings, the project filter, the tasks-rest part, the run card and the new cards answer every other request.
+        // The stand-in Google (tests/helpers/phoneGoogle.ts) answers first; the appearance commands, the take-over, the brings, the project filter, the tasks-rest part, the run card, the launch pictures and the new cards answer every other request.
         default:
           result =
             (await google.answer(`${request.method} ${command}`)) ??
@@ -3441,6 +3437,9 @@ export async function startPhoneHome(
           result ??= await projectFilterCommand(core, writes, until, command ?? "");
           result ??= await tasksRestCommand(core, command ?? "");
           result ??= await runCard.command(`${request.method} ${command}`);
+          result ??= await launch.command(`${request.method} ${command}`, () =>
+            controlBody(request),
+          );
           result ??= await newCards.command(
             `${request.method} ${command}`,
             await controlBody(request),
@@ -3529,6 +3528,7 @@ export async function startPhoneHome(
       await ssh?.stop();
       await takeOver.stop();
       await secondHome.stop();
+      await launch.close();
       unreach();
       await connection.close();
       unsubscribe("net.server.socket", countAttempt);

@@ -8,11 +8,11 @@ Infinitary
 
 ## Subtitle
 
-Sua tripulação de IA à mão
+Seu próprio estúdio de IA
 
 ## Promotional text
 
-Responda aos cartões do seu imediato, inicie e conduza tarefas e acompanhe de qualquer lugar o trabalho da sua tripulação no computador. Experimente antes o exemplo.
+Rode agentes em velocidade extrema. Responda aos cartões do seu imediato, inicie tarefas e acompanhe sua tripulação de onde estiver. Experimente o exemplo sem computador.
 
 ## Keywords
 

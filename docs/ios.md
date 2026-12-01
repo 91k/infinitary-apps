@@ -1196,15 +1196,20 @@ The app is free, in the Productivity category with Developer Tools second, on iP
 - `listing/<locale>.md`, the listing in each of the app's ten languages, by App Store Connect's language codes: name, subtitle, promotional text, keywords, description, the privacy policy, support and marketing pages, and each language's What's New but English's.
   The name stays Infinitary in every language; the support page is the help site's Get help page and the marketing page the home page, each in its language, and the privacy policy is English only.
   The tool checks each field's length but the subtitle's 30 characters and the keywords' 100 bytes, which `tests/app-store.test.ts` checks.
-- `pictures/`, five iPhone pictures at 1320 x 2868 and five iPad pictures at 2064 x 2752, the sizes of the 6.9-inch iPhone and the 13-inch iPad; Apple shows the English pictures for every language.
+- `pictures/`, eight iPhone pictures at 1320 x 2868 and eight iPad pictures on its side at 2752 x 2064, the sizes of the 6.9-inch iPhone and the 13-inch iPad; Apple shows the English pictures for every language.
 - `manifests/<version>.json`, each version's approved listing record: its build, review cycle and release type, English What's New, and the digests of every language's words and every picture.
 
 ### The pictures
 
-The pictures come from the phone check's `sample` part ("The sample"), so they show the garden club's made-up work and never a real project.
-`INFINITARY_CHECKS=local node scripts/app-store-pictures.ts --evidence <folder outside the working copy>` runs the part with `scripts/test-phone.ts --store-sizes` on an iPhone 17 Pro Max and an iPad Pro 13-inch (M4) simulator, the store's sizes (`PHONE_STORE_SIZES`), on each device's pinned iOS simulator and with Apple's status bar.
-It takes the pictures the settings name, `iphone-home.png` being the iPhone's `sample-home`, turns each through ImageIO (`scripts/app-store-opaque.swift`) into the PNG with no alpha channel Apple accepts, with the same colours, refuses a picture with a pixel that is not opaque or of the wrong size, and only once all ten passed writes them into `pictures/`.
-`INFINITARY_CHECKS=local` lets a computer whose checks run through CI take them; they change only when the app's look changes, and the change that moves them commits them.
+Each picture puts the launch video's and the landing page's words above a real screen of the phone app, in the launch video's look: a dark background with a soft cyan glow, a No line in JetBrains Mono or a line under the headline, the headline in Space Grotesk, and the screen in a rounded window with a one-pixel line and no device frame.
+The words and the screen behind each picture are `STORE_PICTURES` in `scripts/app-store-pictures.ts`: hero, crew, deck, rigor, vendor, automation, panels and close; the pictures stay English for every language.
+
+The screens come from the phone check's store test, `PHONE_STORE_TEST` (`PhoneJourney+StorePictures.swift`), which no part runs and the sample part's pass at the store's sizes runs alone.
+It runs in dark appearance, the iPad on its side, against a test home that names itself Mac mini and carries the launch video's made-up work (`tests/helpers/phoneLaunchWorld.ts`): eight launch tasks and the ask behind them, the weekend playtest plan, the returns merge card with its proof and map, the Monday morning sales report, a running club's panel, and a Linux VPS and a Windows PC beside the Mac mini.
+`INFINITARY_CHECKS=local node scripts/app-store-pictures.ts --evidence <folder outside the working copy>` runs it with `scripts/test-phone.ts --store-sizes` on an iPhone 17 Pro Max and an iPad Pro 13-inch (M4) simulator, the store's sizes (`PHONE_STORE_SIZES`), on each device's pinned iOS simulator and with Apple's status bar.
+It draws each picture the settings name around its screen with Playwright's Chromium at the store's exact size, `iphone-hero.png` around the iPhone's `store-hero`, and takes an iPad's screen whose pixels stand upright with its turn named in the file, as an iPad on its side keeps them.
+It turns each picture through ImageIO (`scripts/app-store-opaque.swift`) into the PNG with no alpha channel Apple accepts, with the same colours, refuses a missing screen or one not of the store's size, and a picture with a pixel that is not opaque or of the wrong size, and only once all sixteen passed writes them into `pictures/`.
+`INFINITARY_CHECKS=local` lets a computer whose checks run through CI take them; they change only when the app's look or the launch words change, and the change that moves them commits them.
 
 ### A version's listing record
 

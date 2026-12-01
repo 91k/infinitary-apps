@@ -239,6 +239,11 @@ export const PHONE_TOOL_TESTS = [
   "InfinitaryTests/PhoneSceneEvidenceTests/testLongIdleSampleNamesTheActualUnexpectedMode",
 ] as const;
 
+/** The App Store's pictures (scripts/app-store-pictures.ts): the phone joined to a computer holding the launch video's
+ * made-up work, photographed at each picture's screen. It checks nothing a part does not, so no part runs it: the
+ * sample part's pass at the store's sizes (`--store-sizes`) runs it alone, and the rest part skips it. */
+export const PHONE_STORE_TEST = `${PHONE_JOURNEY}/testStorePictures`;
+
 /** The entry of PHONE_TOOL_TESTS that holds a test identifier: the test itself or the tool class it is in. */
 export function phoneToolEntry(test: string): string | undefined {
   return PHONE_TOOL_TESTS.find((entry) => test === entry || test.startsWith(`${entry}/`));
@@ -302,7 +307,8 @@ export function partSelection(name: string, only?: PhoneToolSelection, tools: re
   const running = new Set(tools.map((test) => phoneToolEntry(test)));
   // A part on the Mac runs a package test target the app's test plan does not hold.
   return [...PHONE_PARTS.slice(0, -1).filter((part) => !partOnMac(part.name)).map((part) => `-skip-testing:${partIdentifier(part)}`),
-    ...PHONE_TOOL_TESTS.filter((test) => !running.has(test)).map((test) => `-skip-testing:${test}`)];
+    ...PHONE_TOOL_TESTS.filter((test) => !running.has(test)).map((test) => `-skip-testing:${test}`),
+    `-skip-testing:${PHONE_STORE_TEST}`];
 }
 
 /** INF-4326: whether a part runs on the Mac itself, beside the simulated devices, rather than on a device. */
@@ -349,6 +355,7 @@ export function phoneTestSelection(part: string, tests: readonly string[] = [], 
   for (const test of named)
     if (!/^(?:InfinitaryTests|InfinitaryUITests|PhoneWeakLinkTests)\/\w+\/test\w+$/.test(test)) throw new Error(`Invalid phone test: ${test}`);
   if (!tests.length) return selection;
+  if (part === "sample" && tests.length === 1 && tests[0] === PHONE_STORE_TEST) return [`-only-testing:${PHONE_STORE_TEST}`];
   const matches = (test: string, selected: string) => test === selected || test.startsWith(`${selected}/`);
   for (const test of tests) {
     if (selection.some((arg) => arg.startsWith("-only-testing:") && !matches(test, arg.slice("-only-testing:".length))) ||

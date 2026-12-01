@@ -47,30 +47,29 @@ describe.runIf(process.platform === "darwin")("an App Store picture", () => {
   }, 60_000);
 
   // A set with one picture of the wrong size replaces none of the committed ones.
-  it("leaves the committed pictures whole when one picture of the set is refused", () => {
+  it("leaves the committed pictures whole when one picture of the set is refused", async () => {
     const config = JSON.parse(readFileSync("packaging/app-store/app-review.config.json", "utf8"));
     const target = join(folder, "committed");
     cpSync("packaging/app-store/pictures", target, { recursive: true });
     const before = readdirSync(target).map((file) =>
       readFileSync(join(target, file)).toString("base64"),
     );
-    // The committed pictures themselves stand in for the sample's exports, but for one picture from another view.
+    // The committed pictures themselves stand in for the store test's screens, but for one picture from another view.
     const exported = new Map(
       ["iphone", "ipad"].map((device) => [
         device,
         new Map(
-          ["home", "reply", "tasks", "crewmate", "activity"].map((name) => [
-            `sample-${name}`,
-            `packaging/app-store/pictures/${device}-${name}.png`,
-          ]),
+          ["hero", "crew", "deck", "rigor", "vendor", "automation", "panels", "close"].map(
+            (name) => [`store-${name}`, `packaging/app-store/pictures/${device}-${name}.png`],
+          ),
         ),
       ]),
     );
     exported
       .get("ipad")
-      ?.set("sample-activity", "release-notes/pictures/native-phone-crew-scene-light.png");
-    expect(() => storePictures(config, exported, join(folder, "staged"), target)).toThrow(
-      "sample-activity on the ipad is 1344 x 756, not the App Store's 2064 x 2752",
+      ?.set("store-close", "release-notes/pictures/native-phone-crew-scene-light.png");
+    await expect(storePictures(config, exported, join(folder, "staged"), target)).rejects.toThrow(
+      "store-close on the ipad is 1344 x 756, not the App Store's 2752 x 2064",
     );
     expect(
       readdirSync(target).map((file) => readFileSync(join(target, file)).toString("base64")),

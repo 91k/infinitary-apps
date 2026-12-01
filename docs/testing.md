@@ -1970,7 +1970,7 @@ Stalled and failed refreshes share one count, three refreshes in all, and any ot
 Ninety seconds is longer than apt's own longest silence, about a minute while it retries a silent connection.
 The pause after a failure is shorter than the 90 seconds a stall takes to notice, so three refreshes of either kind still end inside an install step's ten minutes, or end at all where a step has no limit of its own.
 None of this helps while a hosted machine's own mirror, the first its list names, stops answering: apt then falls back to Ubuntu's main archive, which can stall each of the three refreshes, so a step downloads nothing it can do without.
-An install inside a container needs none of this: the container's apt is its own, and nothing in it updates automatically.
+An install inside a container needs none of this: the container's apt is its own, and nothing in it updates automatically; the Linux package checks' Ubuntu containers fetch from the runner's own mirror and Azure's before the image's archive (`docs/linux-packages.md`, "The checks").
 
 ## The Linux source desktop
 

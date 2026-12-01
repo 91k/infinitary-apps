@@ -109,6 +109,7 @@ The Nix package recommends nothing, since Nix has no such relation.
 A store that is installed but turned off, such as KeePassXC's with its Secret Service integration turned off, is still the person's to turn on.
 The installed-package check reads the Ubuntu package's `Recommends`, the Fedora package's weak dependency and suggestion and each of the Arch package's optional dependencies.
 On Ubuntu and Fedora it then installs the package with `scripts/linux-store-case.sh`, which prints the stores installed before and after, with recommended packages and weak dependencies on as a person's system has them.
+The helper refreshes the package lists first, and a list it cannot download fails the case, so an archive that does not answer is never read as a store the system does not package.
 The check names each case's own store package for its release, and compares the package the helper put there first and both lists with the expected ones, so a store already there, one the install took away, or a missing or mislabeled record fails it.
 With no store the install must add GNOME Keyring alone, with KWallet's store or KeePassXC's full build it must add none, and with only KeePassXC's minimal build it must add GNOME Keyring; that case must run on every Ubuntu release but 24.04, which keeps KeePassXC whole.
 The no-store case is the check's own container, which the journey then runs on, and each other case runs in a throwaway container of the same image.
@@ -174,6 +175,9 @@ A rehearsal or an unset release variable keeps every job on GitHub's hosted Ubun
 The runner itself needs only Xvfb for the virtual screen, which GitHub's hosted Ubuntu images hold, so on them no check downloads anything from the runner's own mirrors for it (`docs/testing.md`, "The runner's automatic updates").
 
 A container stands in for a clean copy of its system.
+A clean Ubuntu image fetches from Ubuntu's main archive, which a hosted runner reaches across the internet and which can slow to a few hundred kB/s or stop answering while a mirror in the runner's own cloud serves the same packages at more than 10 MB/s.
+Each Ubuntu case downloads nearly 200 MB, so the Ubuntu containers try mirrors in order through apt's mirror list: the runner's own, which GitHub's hosted images list in `/etc/apt/apt-mirrors.txt` (Azure's on most runners, a regional EC2 mirror on some); then Azure's, so a runner whose own mirror fails with the archive, as an EC2 mirror can, still has one in another cloud; and the image's own archive last.
+HTTPS mirrors are left out, since a clean image has no certificates to check them, and apt checks every list's signature either way.
 It runs privileged so Chromium can make its sandbox's namespaces, and the runner lifts Ubuntu's restriction on user namespaces for it, as Fedora, Arch and NixOS have none; the Ubuntu machine jobs keep the restriction and the package's own profile.
 It shares the runner's shared memory (`--ipc host`), as an app shares its computer's: Chromium keeps the window's frames and pictures in `/dev/shm`, and the journey needs nearly 58 MiB there, within a few MiB of Docker's own 64 MiB, where a copy that finds no room makes the browser stop the GPU process and the window's screenshot fail.
 

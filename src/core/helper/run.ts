@@ -14,7 +14,7 @@ import { KEPT_JOB_ORDER } from "@shared/keptJobs";
 import { LEFT_BEHIND_ORDER, leftBehindOrders } from "@shared/leftoverPrograms";
 import { LOAD_ORDER, loadOrders } from "@shared/load";
 import { PLACEMENT_FACTS_ORDER } from "@shared/placement";
-import { RESOURCE_ORDER, type ResourceMemory, resourceOrders } from "@shared/resources";
+import { DISK_ORDER, RESOURCE_ORDER, type ResourceMemory, resourceOrders } from "@shared/resources";
 import { isSignInOrderChannel } from "@shared/signIns";
 import {
   HOME_GOODBYE_LIVE,
@@ -32,7 +32,7 @@ import {
   STANDBY_PHONE_TAKE_OVER,
   standbyPhoneOrders,
 } from "@shared/standbyPhone";
-import { placedTaskFolders, worktreesDirOf } from "@shared/work";
+import { worktreesDirOf } from "@shared/work";
 import { isBrowserOrderChannel } from "@shared/workBrowsers";
 import {
   downloadOrders,
@@ -64,6 +64,7 @@ import type { FreeBytes } from "../homeMove/space";
 import type { HostChildSpawner, HostKeychain } from "../host";
 import { hostEnv } from "../hostEnv";
 import type { MediaProbe, TypefaceProbe } from "../pi/cardImages";
+import type { DiskDiscovery } from "../placed/diskVolumes";
 import { LoadLine } from "../placed/loadLine";
 import { answerPlacementFacts } from "../placed/placementFacts";
 import { readProcesses } from "../placed/processResources";
@@ -184,6 +185,7 @@ export type StartHelperOptions = {
    * (`FileReachOptions.setAsideProcess`).
    */
   setAsideProcess?: HostChildSpawner;
+  diskDiscovery?: DiskDiscovery | undefined;
   interfaces?: () => NodeJS.Dict<NetworkInterfaceInfo[]>;
   /**
    * Where it listens for the other copies while it keeps one (docs/devices.md,
@@ -405,15 +407,23 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
   const resources = new ResourceSampler({
     memory: options.resourceMemory,
     processes: readProcesses,
-    // A program a task's shell left behind still counts as that task's.
-    taskFolders: () =>
-      placedTasks
-        .list()
-        .filter((task) => !placedTasks.state(task).closed)
-        .map((task) => {
-          const folders = placedTaskFolders(placedTasks.tasksDir, task, worktreesDirOf(dataDir));
-          return { taskId: task, folders: [folders.work, folders.temp] };
-        }),
+    disk: {
+      discovery: options.diskDiscovery,
+      roots: [
+        { path: dirname(dataDir), location: { kind: "app-data" } },
+        { path: dataDir, location: { kind: "helper-data" } },
+        { path: placedTasks.tasksDir, location: { kind: "task-area" } },
+        { path: worktreesDirOf(dataDir), location: { kind: "work-area" } },
+      ],
+      tasks: () =>
+        placedTasks
+          .list()
+          .filter((task) => !placedTasks.state(task).closed)
+          .map((task) => ({
+            taskId: task,
+            ...placedTasks.folders(task),
+          })),
+    },
     observed: (observation, processes, started, window, cpuWindow) =>
       loadLine.observe(observation, processes, started, window, cpuWindow),
   });
@@ -999,9 +1009,13 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
       if (channel === STANDBY_LOCK_ORDER) return standbyLock.answer(args);
       if (isStandbyOrderChannel(channel)) return standby.answer(channel, args);
       if (isStandbyPeersOrderChannel(channel)) return peers.answer(channel, args);
+      if (channel === DISK_ORDER) {
+        const [receipt] = resourceOrders[DISK_ORDER].request.parse(args);
+        return resources.readDisk(receipt);
+      }
       if (channel === RESOURCE_ORDER) {
-        resourceOrders[RESOURCE_ORDER].request.parse(args);
-        return resources.read();
+        const [receipt] = resourceOrders[RESOURCE_ORDER].request.parse(args);
+        return resources.read(receipt);
       }
       if (isSignInOrderChannel(channel)) return (await signingIn()).host.answer(channel, args);
       if (isFileOrderChannel(channel)) return files.answer(channel, args);

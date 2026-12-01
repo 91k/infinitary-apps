@@ -70,6 +70,8 @@
   "feedDeliveryLocal": "merged locally",
   "feedDeliveryPull": "pull request",
   "feedDiscarded": "Discarded",
+  "feedDiskFilling": "Disk filling · {computer}",
+  "feedDiskLow": "Disk low · {computer}",
   "feedDropped": "Dropped: {sentence}",
   "feedFailed": "Failed: {problem}",
   "feedFinished": "Finished",

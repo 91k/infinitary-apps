@@ -1328,6 +1328,8 @@
 "feedDeliveryLocal" = "本地合并";
 "feedDeliveryPull" = "拉取请求";
 "feedDiscarded" = "已丢弃";
+"feedDiskFilling" = "磁盘空间正在耗尽 · %1$@";
+"feedDiskLow" = "磁盘空间不足 · %1$@";
 "feedDropped" = "已放弃：%1$@";
 "feedFailed" = "失败：%1$@";
 "feedFinished" = "已完成";

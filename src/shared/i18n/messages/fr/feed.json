@@ -72,6 +72,8 @@
   "feedDeliveryLocal": "fusion locale",
   "feedDeliveryPull": "demande de tirage",
   "feedDiscarded": "Abandonnée",
+  "feedDiskFilling": "Le disque se remplit · {computer}",
+  "feedDiskLow": "Peu d’espace disque · {computer}",
   "feedDropped": "Écartée : {sentence}",
   "feedFailed": "Échec : {problem}",
   "feedFinished": "Terminée",

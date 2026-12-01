@@ -82,6 +82,25 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
       "a part past twice its recorded time fails naming itself; a part that grew records its new time in scripts/phone-part-times.json",
     ),
   },
+  "src/core/placed/diskDiagnosis.ts": {
+    DIAGNOSIS_LIMIT: physical("if a native reading stalls, tell the warning with the growth facts available so far"),
+  },
+  "src/core/placed/diskRates.ts": {
+    MAX_GAP: record("a gap longer than ordinary fresh resource observations restarts the rate window; low space still qualifies"),
+  },
+  "src/core/placed/diskWarning.ts": {
+    ONSET_DIAGNOSIS_LIMIT: record("tell the first warning even if a volume stops returning diagnosis"),
+    MAX_SAMPLE_GAP: record("a gap longer than ordinary fresh resource observations restarts the confirmed quiet stretch"),
+  },
+  "src/main/host/diskDiscovery.ts": {
+    DISCOVERY_TIME_LIMIT_MS: physical("ask a stalled discovery process to exit before recycling its slot"),
+  },
+  "src/core/placed/diskVolumes.ts": {
+    VOLUME_PROVEN_LIMIT: physical("reserve independent probe slots for previously readable work paths"),
+    VOLUME_STRANDED_LIMIT: physical("bound outstanding native probes even if many mounts do not respond"),
+    VOLUME_WORKER_LIMIT: physical("isolate blocked filesystem reads without unbounded worker growth"),
+    DISK_READ_BUDGET_MS: physical("leave disk availability unknown on a slow filesystem; other resource facts and placement do not wait for it"),
+  },
   "src/core/claude/claudeCostReports.ts": {
     CLAUDE_COST_REPORT_BODY_MAX: physical("a local export over 1 MiB is refused; terminal usage accounting remains available"),
     CLAUDE_FORWARD_BODY_MAX: physical(

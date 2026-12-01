@@ -961,7 +961,7 @@
   }
   const duration = /^P(?:(\d+W)|(?!.*W)(?=\d|T\d)(\d+Y)?(\d+M)?(\d+D)?(T(?=\d)(\d+H)?(\d+M)?(\d+([.,]\d+)?S)?)?)$/;
   const guid = /^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$/;
-  const uuid = (version2) => {
+  const uuid$1 = (version2) => {
     if (!version2)
       return /^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$/;
     return new RegExp(`^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-${version2}[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$`);
@@ -1576,9 +1576,9 @@ ${content.join("\n")}
       const v = versionMap[def.version];
       if (v === void 0)
         throw new Error(`Invalid UUID version: "${def.version}"`);
-      def.pattern ?? (def.pattern = uuid(v));
+      def.pattern ?? (def.pattern = uuid$1(v));
     } else
-      def.pattern ?? (def.pattern = uuid());
+      def.pattern ?? (def.pattern = uuid$1());
     $ZodStringFormat.init(inst, def);
   });
   const $ZodEmail = /* @__PURE__ */ $constructor("$ZodEmail", (inst, def) => {
@@ -4294,8 +4294,8 @@ ${content.join("\n")}
     return segment.replace(/~/g, "~0").replace(/\//g, "~1");
   }
   function extractDefs(ctx, schema) {
-    const root = ctx.seen.get(schema);
-    if (!root)
+    const root2 = ctx.seen.get(schema);
+    if (!root2)
       throw new Error("Unprocessed schema. This is a bug in Zod.");
     if (ctx.external && ctx.sharedDefsExtractedFor === ctx.external)
       return;
@@ -4324,7 +4324,7 @@ ${content.join("\n")}
       }
       const uriPrefix = `#`;
       const defUriPrefix = `${uriPrefix}/${defsSegment}/`;
-      if (entry2[1] === root && !entry2[1].schema.id) {
+      if (entry2[1] === root2 && !entry2[1].schema.id) {
         return { ref: uriPrefix };
       }
       const defId = entry2[1].schema.id ?? `__schema${ctx.counter++}`;
@@ -4495,8 +4495,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     assignProps(json, folded);
   }
   function finalize(ctx, schema) {
-    const root = ctx.seen.get(schema);
-    if (!root)
+    const root2 = ctx.seen.get(schema);
+    if (!root2)
       throw new Error("Unprocessed schema. This is a bug in Zod.");
     const flattenRef = (zodSchema) => {
       const seen = ctx.seen.get(zodSchema);
@@ -4606,7 +4606,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         throw new Error("Schema is missing an `id` property");
       result.$id = ctx.external.uri(id2);
     }
-    assignProps(result, root.defId ? root.schema : root.def ?? root.schema);
+    assignProps(result, root2.defId ? root2.schema : root2.def ?? root2.schema);
     const rootMetaId = ctx.metadataRegistry.get(schema)?.id;
     if (rootMetaId !== void 0 && result.id === rootMetaId)
       delete result.id;
@@ -5741,6 +5741,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     $ZodUUID.init(inst, def);
     ZodStringFormat.init(inst, def);
   });
+  function uuid(params) {
+    return /* @__PURE__ */ _uuid(ZodUUID, params);
+  }
   const ZodURL = /* @__PURE__ */ $constructor("ZodURL", (inst, def) => {
     $ZodURL.init(inst, def);
     ZodStringFormat.init(inst, def);
@@ -44919,6 +44922,62 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Discarded`;
   }
+  function feedDiskFilling(input2) {
+    const computer = input2.computer;
+    switch (currentLanguage()) {
+      case "ar":
+        return `القرص يمتلئ · ${computer}`;
+      case "de":
+        return `Datenträger füllt sich · ${computer}`;
+      case "es":
+        return `El disco se está llenando · ${computer}`;
+      case "fr":
+        return `Le disque se remplit · ${computer}`;
+      case "ja":
+        return `ディスクの空き容量が減少中 · ${computer}`;
+      case "ko":
+        return `디스크가 차고 있음 · ${computer}`;
+      case "pt-BR":
+        return `O disco está enchendo · ${computer}`;
+      case "zh-Hans":
+        return `磁盘空间正在耗尽 · ${computer}`;
+      case "zh-Hant":
+        return `磁碟空間正在耗盡 · ${computer}`;
+      case "en-XA":
+        return `[Ðîšķ ƒîļļîñĝ · ${computer} ~~~~~]`;
+      case "ar-XB":
+        return `‮Disk filling · ‬${computer}`;
+    }
+    return `Disk filling · ${computer}`;
+  }
+  function feedDiskLow(input2) {
+    const computer = input2.computer;
+    switch (currentLanguage()) {
+      case "ar":
+        return `مساحة القرص منخفضة · ${computer}`;
+      case "de":
+        return `Wenig freier Speicherplatz · ${computer}`;
+      case "es":
+        return `Poco espacio en disco · ${computer}`;
+      case "fr":
+        return `Peu d’espace disque · ${computer}`;
+      case "ja":
+        return `ディスクの空き容量が不足 · ${computer}`;
+      case "ko":
+        return `디스크 공간 부족 · ${computer}`;
+      case "pt-BR":
+        return `Pouco espaço em disco · ${computer}`;
+      case "zh-Hans":
+        return `磁盘空间不足 · ${computer}`;
+      case "zh-Hant":
+        return `磁碟空間不足 · ${computer}`;
+      case "en-XA":
+        return `[Ðîšķ ļöŵ · ${computer} ~~~~]`;
+      case "ar-XB":
+        return `‮Disk low · ‬${computer}`;
+    }
+    return `Disk low · ${computer}`;
+  }
   function feedDropped(input2) {
     const sentence = input2.sentence;
     switch (currentLanguage()) {
@@ -67893,60 +67952,60 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return `Sends to`;
   }
   function secretsApprovalTaskMany(input2) {
-    const program = input2.program;
+    const program2 = input2.program;
     switch (currentLanguage()) {
       case "ar":
-        return `${program} مع هذه الأسرار، مهما كان البرنامج النصي`;
+        return `${program2} مع هذه الأسرار، مهما كان البرنامج النصي`;
       case "de":
-        return `${program} mit diesen Geheimnissen, mit jedem Skript`;
+        return `${program2} mit diesen Geheimnissen, mit jedem Skript`;
       case "es":
-        return `${program} con estos secretos, con cualquier script`;
+        return `${program2} con estos secretos, con cualquier script`;
       case "fr":
-        return `${program} avec ces secrets, quel que soit le script`;
+        return `${program2} avec ces secrets, quel que soit le script`;
       case "ja":
-        return `これらのシークレットを使う ${program}。どのスクリプトでも`;
+        return `これらのシークレットを使う ${program2}。どのスクリプトでも`;
       case "ko":
-        return `이 비밀 정보들을 쓰는 ${program}, 어떤 스크립트든`;
+        return `이 비밀 정보들을 쓰는 ${program2}, 어떤 스크립트든`;
       case "pt-BR":
-        return `${program} com estes segredos, rodando qualquer script`;
+        return `${program2} com estes segredos, rodando qualquer script`;
       case "zh-Hans":
-        return `使用这些机密的 ${program}，可运行任何脚本`;
+        return `使用这些机密的 ${program2}，可运行任何脚本`;
       case "zh-Hant":
-        return `使用這些機密的 ${program}，可執行任何指令碼`;
+        return `使用這些機密的 ${program2}，可執行任何指令碼`;
       case "en-XA":
-        return `[${program} ŵîţĥ ţĥéšé šéçŕéţš, ŕûññîñĝ áñý šçŕîþţ ~~~~~~~~~~~~~]`;
+        return `[${program2} ŵîţĥ ţĥéšé šéçŕéţš, ŕûññîñĝ áñý šçŕîþţ ~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `${program}‮ with these secrets, running any script‬`;
+        return `${program2}‮ with these secrets, running any script‬`;
     }
-    return `${program} with these secrets, running any script`;
+    return `${program2} with these secrets, running any script`;
   }
   function secretsApprovalTaskOne(input2) {
-    const program = input2.program;
+    const program2 = input2.program;
     switch (currentLanguage()) {
       case "ar":
-        return `${program} مع هذا السر، مهما كان البرنامج النصي`;
+        return `${program2} مع هذا السر، مهما كان البرنامج النصي`;
       case "de":
-        return `${program} mit diesem Geheimnis, mit jedem Skript`;
+        return `${program2} mit diesem Geheimnis, mit jedem Skript`;
       case "es":
-        return `${program} con este secreto, con cualquier script`;
+        return `${program2} con este secreto, con cualquier script`;
       case "fr":
-        return `${program} avec ce secret, quel que soit le script`;
+        return `${program2} avec ce secret, quel que soit le script`;
       case "ja":
-        return `このシークレットを使う ${program}。どのスクリプトでも`;
+        return `このシークレットを使う ${program2}。どのスクリプトでも`;
       case "ko":
-        return `이 비밀 정보를 쓰는 ${program}, 어떤 스크립트든`;
+        return `이 비밀 정보를 쓰는 ${program2}, 어떤 스크립트든`;
       case "pt-BR":
-        return `${program} com este segredo, rodando qualquer script`;
+        return `${program2} com este segredo, rodando qualquer script`;
       case "zh-Hans":
-        return `使用此机密的 ${program}，可运行任何脚本`;
+        return `使用此机密的 ${program2}，可运行任何脚本`;
       case "zh-Hant":
-        return `使用此機密的 ${program}，可執行任何指令碼`;
+        return `使用此機密的 ${program2}，可執行任何指令碼`;
       case "en-XA":
-        return `[${program} ŵîţĥ ţĥîš šéçŕéţ, ŕûññîñĝ áñý šçŕîþţ ~~~~~~~~~~~~~]`;
+        return `[${program2} ŵîţĥ ţĥîš šéçŕéţ, ŕûññîñĝ áñý šçŕîþţ ~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `${program}‮ with this secret, running any script‬`;
+        return `${program2}‮ with this secret, running any script‬`;
     }
-    return `${program} with this secret, running any script`;
+    return `${program2} with this secret, running any script`;
   }
   function secretsApprovalTitleApp(input2) {
     const secrets = input2.secrets;
@@ -67977,62 +68036,62 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return `Give ${secrets} to Infinitary?`;
   }
   function secretsApprovalTitleProgram(input2) {
-    const program = input2.program;
+    const program2 = input2.program;
     const secrets = input2.secrets;
     switch (currentLanguage()) {
       case "ar":
-        return `هل تعطي ${secrets} إلى ${program}؟`;
+        return `هل تعطي ${secrets} إلى ${program2}؟`;
       case "de":
-        return `${secrets} an ${program} geben?`;
+        return `${secrets} an ${program2} geben?`;
       case "es":
-        return `¿Dar ${secrets} a ${program}?`;
+        return `¿Dar ${secrets} a ${program2}?`;
       case "fr":
-        return `Donner ${secrets} à ${program} ?`;
+        return `Donner ${secrets} à ${program2} ?`;
       case "ja":
-        return `${secrets} を ${program} に渡しますか？`;
+        return `${secrets} を ${program2} に渡しますか？`;
       case "ko":
-        return `${secrets}을(를) ${program}에 줄까요?`;
+        return `${secrets}을(를) ${program2}에 줄까요?`;
       case "pt-BR":
-        return `Dar ${secrets} a ${program}?`;
+        return `Dar ${secrets} a ${program2}?`;
       case "zh-Hans":
-        return `将 ${secrets} 交给 ${program}？`;
+        return `将 ${secrets} 交给 ${program2}？`;
       case "zh-Hant":
-        return `將 ${secrets} 交給 ${program}？`;
+        return `將 ${secrets} 交給 ${program2}？`;
       case "en-XA":
-        return `[Ĝîṽé ${secrets} ţö ${program}? ~~~~]`;
+        return `[Ĝîṽé ${secrets} ţö ${program2}? ~~~~]`;
       case "ar-XB":
-        return `‮Give ‬${secrets}‮ to ‬${program}‮?‬`;
+        return `‮Give ‬${secrets}‮ to ‬${program2}‮?‬`;
     }
-    return `Give ${secrets} to ${program}?`;
+    return `Give ${secrets} to ${program2}?`;
   }
   function secretsApprovalTitleProgramOne(input2) {
     const name = input2.name;
-    const program = input2.program;
+    const program2 = input2.program;
     switch (currentLanguage()) {
       case "ar":
-        return `هل تعطي ${name} إلى ${program}؟`;
+        return `هل تعطي ${name} إلى ${program2}؟`;
       case "de":
-        return `${name} an ${program} geben?`;
+        return `${name} an ${program2} geben?`;
       case "es":
-        return `¿Dar ${name} a ${program}?`;
+        return `¿Dar ${name} a ${program2}?`;
       case "fr":
-        return `Donner ${name} à ${program} ?`;
+        return `Donner ${name} à ${program2} ?`;
       case "ja":
-        return `${name} を ${program} に渡しますか？`;
+        return `${name} を ${program2} に渡しますか？`;
       case "ko":
-        return `${name}을(를) ${program}에 줄까요?`;
+        return `${name}을(를) ${program2}에 줄까요?`;
       case "pt-BR":
-        return `Dar ${name} a ${program}?`;
+        return `Dar ${name} a ${program2}?`;
       case "zh-Hans":
-        return `将 ${name} 交给 ${program}？`;
+        return `将 ${name} 交给 ${program2}？`;
       case "zh-Hant":
-        return `將 ${name} 交給 ${program}？`;
+        return `將 ${name} 交給 ${program2}？`;
       case "en-XA":
-        return `[Ĝîṽé ţĥé ${name} ţö ${program}? ~~~~~]`;
+        return `[Ĝîṽé ţĥé ${name} ţö ${program2}? ~~~~~]`;
       case "ar-XB":
-        return `‮Give the ‬${name}‮ to ‬${program}‮?‬`;
+        return `‮Give the ‬${name}‮ to ‬${program2}‮?‬`;
     }
-    return `Give the ${name} to ${program}?`;
+    return `Give the ${name} to ${program2}?`;
   }
   function secretsApprovalTitleTask(input2) {
     const secrets = input2.secrets;
@@ -102528,33 +102587,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return `Allowed for its task`;
   }
   function settingsSecretsAllowedForTaskRow(input2) {
-    const program = input2.program;
+    const program2 = input2.program;
     const task = input2.task;
     switch (currentLanguage()) {
       case "ar":
-        return `يمكن لـ ${program} استخدامه في «${task}»`;
+        return `يمكن لـ ${program2} استخدامه في «${task}»`;
       case "de":
-        return `${program} darf es für „${task}“ nutzen`;
+        return `${program2} darf es für „${task}“ nutzen`;
       case "es":
-        return `${program} puede usarlo para «${task}»`;
+        return `${program2} puede usarlo para «${task}»`;
       case "fr":
-        return `${program} peut l’utiliser pour « ${task} »`;
+        return `${program2} peut l’utiliser pour « ${task} »`;
       case "ja":
-        return `${program} は「${task}」で使えます`;
+        return `${program2} は「${task}」で使えます`;
       case "ko":
-        return `${program}이(가) “${task}”에 사용할 수 있어요`;
+        return `${program2}이(가) “${task}”에 사용할 수 있어요`;
       case "pt-BR":
-        return `${program} pode usá-lo em “${task}”`;
+        return `${program2} pode usá-lo em “${task}”`;
       case "zh-Hans":
-        return `${program} 可在“${task}”中使用`;
+        return `${program2} 可在“${task}”中使用`;
       case "zh-Hant":
-        return `${program} 可在「${task}」中使用`;
+        return `${program2} 可在「${task}」中使用`;
       case "en-XA":
-        return `[${program} ɱáý ûšé îţ ƒöŕ “${task}” ~~~~~~]`;
+        return `[${program2} ɱáý ûšé îţ ƒöŕ “${task}” ~~~~~~]`;
       case "ar-XB":
-        return `${program}‮ may use it for “‬${task}‮”‬`;
+        return `${program2}‮ may use it for “‬${task}‮”‬`;
     }
-    return `${program} may use it for “${task}”`;
+    return `${program2} may use it for “${task}”`;
   }
   function settingsSecretsBackupNote() {
     switch (currentLanguage()) {
@@ -130169,6 +130228,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     feedDeliveryLocal,
     feedDeliveryPull,
     feedDiscarded,
+    feedDiskFilling,
+    feedDiskLow,
     feedDropped,
     feedFailed,
     feedFinished,
@@ -134322,6 +134383,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "feedDeliveryLocal": [],
     "feedDeliveryPull": [],
     "feedDiscarded": [],
+    "feedDiskFilling": ["computer"],
+    "feedDiskLow": ["computer"],
     "feedDropped": ["sentence"],
     "feedFailed": ["problem"],
     "feedFinished": [],
@@ -144329,9 +144392,9 @@ ${FRAME_KEYBOARD_SCRIPT}
   function parseCardDataFileName(name) {
     const match = DATA_FILE_NAME.exec(name);
     if (!match) return void 0;
-    const [, taskId, hex] = match;
-    if (!taskId || !hex) return void 0;
-    return { taskId, id: `${taskId}-${hex}`, fileName: name };
+    const [, taskId2, hex] = match;
+    if (!taskId2 || !hex) return void 0;
+    return { taskId: taskId2, id: `${taskId2}-${hex}`, fileName: name };
   }
   function cardDataName(src) {
     const prefix = `${APP_FRAME_SCHEME}://${CARD_DATA_HOST}/`;
@@ -146263,6 +146326,62 @@ ${FRAME_KEYBOARD_SCRIPT}
     limit: costLimitSchema,
     source: _enum(["task", "project", "app"])
   });
+  const bytes$1 = number().int().nonnegative();
+  const growth = number().int().positive();
+  const taskId = string().min(1).max(128);
+  const program = string().min(1).max(256);
+  const root = _enum(["working-copy", "temp", "evidence", "task"]);
+  const diskGrowthSchema = discriminatedUnion("kind", [
+    object({
+      kind: literal("task-file"),
+      taskId,
+      root,
+      program,
+      sizeBytes: bytes$1,
+      path: string().min(1).max(4096).refine((path) => !/^[\\/]|^[A-Za-z]:|\0/.test(path) && !path.split(/[\\/]/).includes("..")),
+      growthBytesPerMinute: growth,
+      readsItToo: boolean()
+    }),
+    object({ kind: literal("other-program"), program, growthBytesPerMinute: growth }),
+    object({
+      kind: literal("task-folder"),
+      basis: _enum(["allocated", "logical"]),
+      taskId,
+      root,
+      sizeBytes: bytes$1,
+      growthBytesPerMinute: growth
+    })
+  ]);
+  const location = discriminatedUnion("kind", [
+    object({ kind: _enum(["app-data", "helper-data", "work-area", "task-area"]) }),
+    object({ kind: literal("task-root"), taskId, root })
+  ]);
+  const diskReceiptSchema = object({
+    epoch: uuid(),
+    through: number().int().positive(),
+    volumes: array(number().int().positive())
+  });
+  const volume = object({
+    id: number().int().positive(),
+    location: location.optional(),
+    volumeIdentity: string().regex(/^[a-f0-9]{64}$/).optional(),
+    freeBytes: bytes$1,
+    totalBytes: bytes$1.positive(),
+    state: _enum(["unknown", "normal", "low", "filling"]),
+    qualifying: object({ state: _enum(["low", "filling"]), freeBytes: bytes$1 }).optional(),
+    diagnosing: boolean(),
+    growth: array(diskGrowthSchema).max(8)
+  }).refine((reading) => reading.freeBytes <= reading.totalBytes);
+  const diskResourcesSchema = object({
+    /** The platform could not read one or more of the known work locations. */
+    incomplete: boolean(),
+    volumes: array(volume)
+  });
+  const diskObservationSchema = object({
+    epoch: uuid(),
+    sequence: number().int().positive(),
+    disk: diskResourcesSchema
+  });
   const loadDemandSchema = object({
     cpu: number().finite().positive(),
     memoryBytes: number().int().positive().max(Number.MAX_SAFE_INTEGER)
@@ -146478,6 +146597,7 @@ ${FRAME_KEYBOARD_SCRIPT}
   const RESOURCE_SAMPLE_MS = 250;
   const RESOURCE_MAX_SAMPLE_MS = 5e3;
   const RESOURCE_MAX_AGE_MS = 1e4;
+  const DISK_ORDER = "inf:computer:disk";
   const RESOURCE_ORDER = "inf:computer:resources";
   const bytes = number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
   const macMemoryPressureSchema = _enum(["normal", "warning", "critical"]);
@@ -146528,7 +146648,8 @@ ${FRAME_KEYBOARD_SCRIPT}
     }),
     memory: resourceMemorySchema,
     /** Absent on older computers. Process identifiers never cross the connection. */
-    processes: processResourcesSchema.optional()
+    processes: processResourcesSchema.optional(),
+    disk: diskResourcesSchema.optional()
   });
   discriminatedUnion("status", [
     sampledResourceObservationSchema,
@@ -146575,8 +146696,12 @@ ${FRAME_KEYBOARD_SCRIPT}
   });
   const RESOURCE_DEMAND_RENEW_MS = 5e3;
   ({
+    [DISK_ORDER]: {
+      request: union([tuple([]), tuple([diskReceiptSchema])]),
+      response: diskObservationSchema.nullable()
+    },
     [RESOURCE_ORDER]: {
-      request: tuple([])
+      request: union([tuple([]), tuple([diskReceiptSchema])])
     }
   });
   function panelComputerResources(view) {

@@ -1328,6 +1328,8 @@
 "feedDeliveryLocal" = "로컬에서 병합";
 "feedDeliveryPull" = "끌어오기 요청";
 "feedDiscarded" = "폐기함";
+"feedDiskFilling" = "디스크가 차고 있음 · %1$@";
+"feedDiskLow" = "디스크 공간 부족 · %1$@";
 "feedDropped" = "중단함: %1$@";
 "feedFailed" = "실패: %1$@";
 "feedFinished" = "끝남";

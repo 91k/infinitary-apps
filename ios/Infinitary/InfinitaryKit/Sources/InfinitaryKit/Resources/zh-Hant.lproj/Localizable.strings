@@ -1328,6 +1328,8 @@
 "feedDeliveryLocal" = "本機合併";
 "feedDeliveryPull" = "pull request";
 "feedDiscarded" = "已捨棄";
+"feedDiskFilling" = "磁碟空間正在耗盡 · %1$@";
+"feedDiskLow" = "磁碟空間不足 · %1$@";
 "feedDropped" = "已放棄：%1$@";
 "feedFailed" = "失敗：%1$@";
 "feedFinished" = "已完成";

@@ -1328,6 +1328,8 @@
 "feedDeliveryLocal" = "fusionado localmente";
 "feedDeliveryPull" = "solicitud de incorporación de cambios";
 "feedDiscarded" = "Descartada";
+"feedDiskFilling" = "El disco se está llenando · %1$@";
+"feedDiskLow" = "Poco espacio en disco · %1$@";
 "feedDropped" = "Abandonada: %1$@";
 "feedFailed" = "Falló: %1$@";
 "feedFinished" = "Terminada";

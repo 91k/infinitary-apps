@@ -1,5 +1,5 @@
 ---
-source: c63d72b929124574
+source: 003dd9c28ef1e961
 title: Deine anderen Computer
 description: Füge deine anderen Computer hinzu, damit du deinen ersten Offizier von jedem aus steuern kannst, sie die Arbeit deiner Projekte ausführen lassen kannst und eine Kopie behältst, die übernehmen kann.
 ---
@@ -96,6 +96,12 @@ Dein erster Offizier weiß, welche deiner Computer er mit deinem SSH-Schlüssel 
 Ein Computer, auf dem Infinitary seinen eigenen Schlüssel mit einem Passwort hinterlegen musste, gehört nicht dazu.
 Auf einem davon nutzt er zuerst Aktionen aus den Einstellungen, etwa das Aktualisieren oder den Neustart.
 Für einen Schritt, den keine Aktion abdeckt, etwa ein Protokoll dort zu lesen, startet er eine Aufgabe auf dem Computer, auf dem er lebt, die genau diesen einen Schritt über dein SSH ausführt und alles andere dort in Ruhe lässt.
+
+## Speicherplatz auf einem Computer, der Aufgaben ausführt {#disk-space-on-a-computer-that-runs-work}
+
+Die Aktivität warnt einmal, wenn ein Datenträger voraussichtlich innerhalb von zwei Stunden voll ist oder weniger als 20 GiB frei hat, auch wenn die Crew gerade nicht arbeitet.
+Dein Erster Offizier wendet sich an das Crewmitglied, dessen Aufgabe die Datei schreibt, oder fragt dich, wenn die Crew nicht helfen kann.
+Eine Warnung stoppt keine Arbeit und hindert neue Aufgaben nicht am Start.
 
 ## Eine Aufgabe auf einen anderen Computer verschieben {#move-a-task-to-another-computer}
 

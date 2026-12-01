@@ -375,6 +375,7 @@
         "!src/core/hostEnv.test.ts",
         "!src/core/jobs/jobManager.test.ts",
         "!src/core/placed/processResources.integration.test.ts",
+        "!src/core/placed/diskWatch.integration.test.ts",
         "!src/core/placed/placementFacts.integration.test.ts",
         "!src/core/placed/loadLine.integration.test.ts",
         "!src/core/placed/windowsProcesses.integration.test.ts",

@@ -1328,6 +1328,8 @@
 "feedDeliveryLocal" = "mesclado localmente";
 "feedDeliveryPull" = "solicitação de pull";
 "feedDiscarded" = "Descartada";
+"feedDiskFilling" = "O disco está enchendo · %1$@";
+"feedDiskLow" = "Pouco espaço em disco · %1$@";
 "feedDropped" = "Abandonada: %1$@";
 "feedFailed" = "Falhou: %1$@";
 "feedFinished" = "Concluída";

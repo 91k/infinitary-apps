@@ -16,6 +16,7 @@ import {
   type CaptainAllowance,
 } from "@shared/captainAllowances";
 import { HERE } from "@shared/deviceNames";
+import type { DiskGrowth } from "@shared/diskResources";
 import {
   directionOverrideEndedWords,
   directionOverrideWords,
@@ -30,9 +31,11 @@ import type { FreezeLine } from "../freeze/freezeRecorder";
 import type { FreezeLocation, VersionSummary } from "../freeze/freezeTally";
 import { capWithOverflow } from "../overflow";
 import { failingReadWords } from "../personal/panelReadWords";
+import type { DiskWarningVolume } from "../placed/diskWarning";
 import type { LeftBehindFacts, LineBlockedRun } from "../placed/leftBehindNotices";
 import type { PressureLeftover, PressureTaskShare } from "../placed/resourcePressure";
 import { type SentBackFacts, sentBackLine } from "./deliveryWakes";
+import { readerSavedAnswer } from "./readerData";
 import type { SeatPauseClass } from "./seat";
 import type { SeatDigestTurn } from "./seatDigest";
 import type { KindWords, WakeFacts } from "./wakes";
@@ -75,6 +78,21 @@ export type NoticeFacts =
       clearMinutes: number;
       endedAt: string;
     }
+  | {
+      kind: "disk-filling";
+      computerId: string | null;
+      label: string;
+      warningId: string;
+      volumes: Omit<DiskWarningVolume, "diagnosing">[];
+    }
+  | {
+      kind: "disk-writer-confirmed";
+      computerId: string | null;
+      label: string;
+      warningId: string;
+      writer: Extract<DiskGrowth, { kind: "task-file" }>;
+    }
+  | { kind: "disk-warning-ended"; computerId: string | null; label: string; warningId: string }
   | {
       /**
        * A finished task's run still counts as running in the computer's
@@ -658,6 +676,24 @@ export const NOTICE_WORDS: KindWords<NoticeFacts> = {
     `[fm-op] ${facts.label} reports ${facts.pressure} memory pressure. Nothing was killed, paused or slowed. In response to this notice, do not kill, pause or slow running work; judge these facts and steer future work instead. Current resource facts: ${JSON.stringify(facts)}. Task use is attributed only to known process trees; everything else is unclaimed, resident bytes may count shared pages more than once, and missing facts are unknown.${facts.warning ? ` This is memory warning ${facts.warning.id}, begun ${facts.warning.since}, and it is told once: while it lasts, only a first turn to critical is told again, and its end is told when the computer reads normal after a quiet stretch. Offer the captain at most one card for this warning ID; after their answer, offer again only for a new warning ID.` : ""}`,
   "memory-warning-ended": (facts) =>
     `[fm-op] Memory warning ${facts.warning.id} on ${facts.label}, begun ${facts.warning.since}, ended at ${facts.endedAt}: the computer read normal after ${facts.clearMinutes} minutes without warning or critical. Show no card for this. Take down an offer about this warning that nobody answered. Facts: ${JSON.stringify(facts)}.`,
+  "disk-filling": (facts) =>
+    [
+      `[fm-op] Disk warning ${facts.warningId}. Nothing was stopped or deleted. Space returns only when nothing holds the file open. Work starts and places as usual.`,
+      // i18n-exempt: Operational instructions served only to the first mate.
+      "For an open task's writer, use steer_crewmate at once. Name the task-relative file or measured folder, size, program and growth where known. Ask the crewmate to verify the writer, stop what writes it, and remove or empty the file unless the task needs it. Folder growth is a lead, not proof of a particular writer. Do not delete or stop anything yourself.",
+      // i18n-exempt: Operational instructions served only to the first mate.
+      "Show at most one card for this warning ID, and only if the writer belongs to no task, the data is wanted, or no crewmate can act. For an unowned writer or a low disk with no identified writer, offer Computer cleanup's read-only disk look on this computer when the runbook is enabled; start it only on yes.",
+      readerSavedAnswer(facts.warningId, JSON.stringify(facts)),
+    ].join("\n"),
+  "disk-writer-confirmed": (facts) =>
+    [
+      `[fm-op] A task writer was confirmed after disk warning ${facts.warningId}. This is the same warning, not another one.`,
+      // i18n-exempt: Operational instructions served only to the first mate.
+      "Use steer_crewmate now. Give the task-relative file, size, program and growth. Ask the crewmate to verify the writer, stop what writes it, and remove or empty the file unless the task needs it. Do not stop or delete anything yourself. Do not add an Activity line or a new card allowance for this update.",
+      readerSavedAnswer(facts.warningId, JSON.stringify(facts)),
+    ].join("\n"),
+  "disk-warning-ended": (facts) =>
+    `[fm-op] Disk warning ${facts.warningId} ended after 30 minutes without low space or filling. Show no card. Take down any unanswered offer for this warning.`,
   "line-blocked": (facts) =>
     `[fm-op] On ${facts.label}, a run of finished task ${facts.run.key} still counts as running in the heavy-run line while ${facts.waiting} other ${facts.waiting === 1 ? "run waits" : "runs wait"} there. Nothing was stopped. In response to this notice, do not kill, pause or slow running work; judge these facts and steer future work instead. Facts: ${JSON.stringify(facts)}. What finished tasks left is the app's record, not a reading of memory use.`,
   "freeze-recorded": (facts) => renderFreezeRecorded(facts),

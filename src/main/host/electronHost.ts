@@ -11,6 +11,7 @@ import { appWindows, frontWindows } from "../windows";
 import { type AutostartEntry, readAutostart, writeAutostart } from "./autostartEntry";
 import { createAxiProcessSpawner } from "./axiProcess";
 import { createDarwinSecretClipboard } from "./darwinSecretClipboard";
+import { diskDiscovery } from "./diskDiscovery";
 import { createDesktopKeychain } from "./electronKeychain";
 import { createLinuxSecretClipboard } from "./linuxSecretClipboard";
 import { macUpdateStandIn } from "./macUpdateStandIn";
@@ -60,6 +61,7 @@ export type ElectronHostOptions = {
   keychainProcessPath?: string | undefined;
   /** The built `sqlProcess` entry: the query process behind the `sql` read. */
   sqlProcessPath?: string | undefined;
+  diskVolumeProcessPath?: string | undefined;
   recordProcessPath?: string | undefined;
   /** The built `axiProcess` entry: the process that runs one task command. */
   axiProcessPath?: string | undefined;
@@ -169,6 +171,7 @@ export function createElectronHost(options: ElectronHostOptions = {}): HostCapab
     isolatedUserDataDir,
     keychainProcessPath,
     sqlProcessPath,
+    diskVolumeProcessPath,
     recordProcessPath,
     axiProcessPath,
     programProcessPath,
@@ -308,6 +311,7 @@ export function createElectronHost(options: ElectronHostOptions = {}): HostCapab
       });
       return picked.canceled ? [] : picked.filePaths;
     }),
+    ...(diskVolumeProcessPath ? { diskDiscovery: diskDiscovery(diskVolumeProcessPath) } : {}),
     ...(recordProcessPath ? { recordProcess: createSqlProcessSpawner(recordProcessPath) } : {}),
     ...(sqlProcessPath ? { sqlProcess: createSqlProcessSpawner(sqlProcessPath) } : {}),
     ...(axiProcessPath ? { axiProcess: createAxiProcessSpawner(axiProcessPath) } : {}),

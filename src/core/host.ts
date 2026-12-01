@@ -736,6 +736,7 @@ export type HostCapabilities = {
   readonly sqlProcess?: HostChildSpawner;
   /** Read-only placement scoring and bounded task selection, apart from the window. */
   readonly recordProcess?: HostChildSpawner;
+  readonly diskDiscovery?: import("./placed/diskVolumes").DiskDiscovery;
   /**
    * Starts the process that runs one task command (`infinitary-browser-axi`,
    * src/core/axi/axiProcess.ts): axi-sdk-js writes `process.exitCode`, so

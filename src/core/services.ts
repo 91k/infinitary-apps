@@ -1339,12 +1339,12 @@ export async function createServices(
     firstmate.notifyOp(wake, "agent");
   });
   homeDevices.cardAdds.attach((wake) => firstmate.notifyOp(wake, "agent"));
-  attachComputerNotices(homeDevices, computerResourceFeed.snapshot(), {
+  attachComputerNotices(homeDevices, {
     tasks,
     here: leftBehind,
     work: workDevices,
     notify: (wake) => notifyFirstmate(wake, "scheduled"),
-    heard: (prefix) => inbox.wokenNames("", prefix),
+    inbox,
     broadcast: broadcastEvent,
   });
   // The freeze recorder, in alpha builds only (docs/freeze-recorder.md).

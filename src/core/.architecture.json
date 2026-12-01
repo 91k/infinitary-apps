@@ -219,7 +219,7 @@
     {
       "name": "placed",
       "path": "src/core/placed",
-      "about": "Work placed on other computers",
+      "about": "Work placed on other computers, their resource readings and warnings",
       "group": "Other computers"
     },
     {
@@ -700,7 +700,7 @@
     {
       "from": "helper",
       "to": "placed",
-      "why": "measures its load and answers placement facts"
+      "why": "measures its load and disk space and answers placement facts"
     },
     {
       "from": "helper",
@@ -1075,7 +1075,7 @@
     {
       "from": "placed",
       "to": "orchestrator",
-      "why": "wakes the first mate and resumes crewmates"
+      "why": "wakes the first mate about resource warnings and resumes crewmates"
     },
     {
       "from": "placed",
@@ -1100,7 +1100,7 @@
     {
       "from": "placed",
       "to": "storage",
-      "why": "reads timelines and session calls"
+      "why": "reads timelines and session calls, and keeps resource warnings from repeating"
     },
     {
       "from": "placed",

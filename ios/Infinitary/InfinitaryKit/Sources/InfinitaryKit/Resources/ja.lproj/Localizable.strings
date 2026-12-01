@@ -1328,6 +1328,8 @@
 "feedDeliveryLocal" = "ローカルでマージ";
 "feedDeliveryPull" = "プルリクエスト";
 "feedDiscarded" = "破棄";
+"feedDiskFilling" = "ディスクの空き容量が減少中 · %1$@";
+"feedDiskLow" = "ディスクの空き容量が不足 · %1$@";
 "feedDropped" = "取りやめ：%1$@";
 "feedFailed" = "失敗：%1$@";
 "feedFinished" = "完了";

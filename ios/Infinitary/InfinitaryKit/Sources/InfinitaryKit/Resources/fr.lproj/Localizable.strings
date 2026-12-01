@@ -1328,6 +1328,8 @@
 "feedDeliveryLocal" = "fusion locale";
 "feedDeliveryPull" = "demande de tirage";
 "feedDiscarded" = "Abandonnée";
+"feedDiskFilling" = "Le disque se remplit · %1$@";
+"feedDiskLow" = "Peu d’espace disque · %1$@";
 "feedDropped" = "Écartée : %1$@";
 "feedFailed" = "Échec : %1$@";
 "feedFinished" = "Terminée";

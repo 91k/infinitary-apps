@@ -1,5 +1,5 @@
 ---
-source: c63d72b929124574
+source: 003dd9c28ef1e961
 title: Tus otras computadoras
 description: Agrega tus otras computadoras para controlar a tu primer oficial desde cualquiera de ellas, dejar que hagan el trabajo de tus proyectos y guardar una copia que pueda tomar el relevo.
 ---
@@ -96,6 +96,12 @@ Tu primer oficial sabe a cuáles de tus computadoras llega con tu clave SSH: las
 Una computadora donde Infinitary tuvo que dejar entrar su propia clave con una contraseña no está entre ellas.
 En una de ellas, usa primero acciones de Configuración, como actualizar o reiniciar.
 Para un paso que ninguna acción cubre, como leer un registro allí, inicia una tarea en la computadora donde vive, que hace ese único paso por tu SSH y deja todo lo demás allí como está.
+
+## Espacio en disco en un equipo que ejecuta tareas {#disk-space-on-a-computer-that-runs-work}
+
+Actividad avisa una vez si un disco se va a llenar en dos horas o tiene menos de 20 GiB libres, incluso cuando la tripulación no está trabajando.
+Tu primer oficial avisa al tripulante cuya tarea escribe el archivo o te pregunta si la tripulación no puede intervenir.
+Una advertencia no detiene el trabajo ni impide iniciar otras tareas.
 
 ## Mover una tarea a otra computadora {#move-a-task-to-another-computer}
 

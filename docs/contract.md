@@ -311,7 +311,10 @@ Each account a computer's sign-ins serve may carry `accountList`, the ids a Code
 
 ### Resources
 
-The read-only `inf:computer:resources` order in `resourceOrders` answers bounded, numbered CPU and memory observations or an explicit unknown (`docs/helper.md`, "Resource observations").
+The read-only `inf:computer:resources` order in `resourceOrders` answers bounded, numbered resource observations or an explicit unknown (`docs/helper.md`, "Resource observations").
+The home may include a receipt of qualifying disk volumes from the same sampler epoch after the warning observer receives them.
+A sampled observation may carry disk space and bounded growth facts for each work volume, without absolute file paths, device numbers or process identifiers.
+A missing disk block means unknown.
 A Mac's memory reading may carry inactive memory, speculative memory and macOS pressure, and a reading without them counts free, purgeable and file-backed bytes as free (`docs/routing.md`).
 A fresh reading may carry `memoryUsedBytes`, installed memory the home counts as used, by the one figure in `docs/routing.md`.
 The `computers.resources` panel read, the `inf:computers:resources` request and its push share these live observations (`docs/helper.md`, "Shared live readings").

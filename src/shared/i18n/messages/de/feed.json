@@ -70,6 +70,8 @@
   "feedDeliveryLocal": "lokal zusammengeführt",
   "feedDeliveryPull": "Pull Request",
   "feedDiscarded": "Verworfen",
+  "feedDiskFilling": "Datenträger füllt sich · {computer}",
+  "feedDiskLow": "Wenig freier Speicherplatz · {computer}",
   "feedDropped": "Aufgegeben: {sentence}",
   "feedFailed": "Fehlgeschlagen: {problem}",
   "feedFinished": "Abgeschlossen",

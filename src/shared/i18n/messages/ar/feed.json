@@ -78,6 +78,8 @@
   "feedDeliveryLocal": "دمج محلي",
   "feedDeliveryPull": "طلب سحب",
   "feedDiscarded": "تم التجاهل",
+  "feedDiskFilling": "القرص يمتلئ · {computer}",
+  "feedDiskLow": "مساحة القرص منخفضة · {computer}",
   "feedDropped": "أُسقطت: {sentence}",
   "feedFailed": "فشل: {problem}",
   "feedFinished": "انتهت",

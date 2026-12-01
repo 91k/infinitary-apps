@@ -96,6 +96,12 @@ A computer where Infinitary had to let its own key in with a password is not amo
 On one of them, it uses Settings actions such as updating or restarting first.
 For a step no action covers, such as reading a log there, it starts a task on the computer where it lives, which does that one step over your SSH and leaves everything else there alone.
 
+## Disk space on a computer that runs work
+
+Activity warns once when a disk is filling fast enough to run out within two hours or has less than 20 GiB free, even while the crew is idle.
+Your first mate contacts the crewmate whose task is writing the file, or asks you when the crew cannot handle it.
+A warning does not stop work or prevent new tasks from starting.
+
 ## Move a task to another computer
 
 A started task can move to another computer that runs work.

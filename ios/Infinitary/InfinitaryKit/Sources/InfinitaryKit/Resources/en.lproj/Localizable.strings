@@ -1328,6 +1328,8 @@
 "feedDeliveryLocal" = "merged locally";
 "feedDeliveryPull" = "pull request";
 "feedDiscarded" = "Discarded";
+"feedDiskFilling" = "Disk filling · %1$@";
+"feedDiskLow" = "Disk low · %1$@";
 "feedDropped" = "Dropped: %1$@";
 "feedFailed" = "Failed: %1$@";
 "feedFinished" = "Finished";

@@ -5,16 +5,23 @@ description: Look into a computer short of disk space after the captain pressed 
 
 # A disk look
 
-The captain pressed Look for space to free on the sheet that moves the first mate, and the first mate started you on the computer short of space.
-Confirm that press in the task’s brief, with the computer and its free, needed and short figures; if it is missing, ask before looking and start nothing until yes.
-The short figure is your target: what must go before the move fits.
+The captain gave permission either by pressing Look for space to free on the move sheet or by accepting the look offered on a disk warning card.
+Confirm the press or accepted choice in the brief along with the reporting computer; if it is missing, ask before looking and start nothing until yes.
+For a move, use the free, needed and short figures in the brief; the short figure is the target.
+For a warning, use its warning ID, the reported free space and the affected volume’s typed location and volume identity, not a move target.
 Permission to look is not permission to delete anything.
 Use the computer named in the brief; a shell on another computer cannot measure it, so report needs_firstmate to coordinate a crewmate there rather than guessing from local readings.
-Keep one look per computer, no project, and reuse its card and task while open.
+Keep one move look per computer and one warning look per computer and volume identity, with no project; reuse only a scope that matches.
 
 ## Read without changing anything
 
-Record the free space on the disk that holds the app’s data folder, the one the figures name, with `df -k`; measure folders with `du -sk` on exact paths.
+For a move, record the free space on the disk holding the app’s data folder.
+For a warning, resolve only the named root on the reporting computer: `app-data` is the app data folder, `helper-data` is its helper state directory, `work-area` is the app’s worktree area, and `task-area` is the folder that holds task records.
+For `task-root`, read that task’s record and resolve only its `task`, `temp`, `evidence` or `working-copy` root on that computer; never treat a selector or a filename as a shell command.
+If you cannot resolve the root unambiguously, or the task has moved, report the gap and do not substitute another volume.
+For a warning, verify the root before the first measurement and again before any later measurement or removal. Read its bigint `dev`, `ino`, and `birthtimeNs` with Node’s `stat` after resolving the typed location, join their decimal values with `:`, and compare the SHA-256 hex digest locally with the warning’s volume identity. If any field cannot be read or the digest differs, stop and report the mismatch without measuring or removing anything on the replacement disk.
+Record free space for that root with `df -k` or the platform’s equivalent; measure exact folders with `du -sk` or the platform’s equivalent.
+Include only folders on the selected volume; do not follow links or descend into other mounted volumes.
 Read names and sizes only: never open a file’s contents, never use sudo or administrator rights, and never read credentials, environment variables or real keychains.
 Keep raw listings private in the evidence folder and leave personal file names off the card unless a folder’s name is what the captain needs to recognize it.
 
@@ -31,7 +38,7 @@ Your own evidence folder’s path names the app’s data folder on this computer
 A retired folder keeps its original name with a random suffix, and a task’s temporary folder can read `<task-id>-temp-<suffix>`: treat the task id as a lookup lead and confirm it with tasks.
 Read each owner’s actual status with tasks; age and idleness never mean finished.
 
-Then walk down from the largest folders of the home folder, names and sizes only, as far as finding the short figure takes.
+Then walk down from the largest folders of the home folder, names and sizes only, as far as the look needs, on the selected volume only.
 Skip the places macOS guards, and report them as not measured: Desktop, Documents, Downloads, Pictures, Movies, Music, iCloud Drive (`Library/Mobile Documents`), Mail, Messages, Safari, and other apps’ containers (`Library/Containers`, `Library/Group Containers`), and synced cloud folders such as Dropbox, OneDrive and Google Drive (`Library/CloudStorage`).
 Never pass a guarded folder, or one that contains it, to a listing; skip any folder whose read is refused, and never make a read that would ask macOS for permission.
 Do not search the whole disk or folders outside the home folder.
@@ -54,7 +61,7 @@ Open tasks’ working copies appear as information, with their task, and no cont
 ## One card, grouped by kind
 
 If nothing is eligible to offer, show no cleanup card: report what holds the space, the evidence and what was not measured.
-Otherwise lead with the total that can go against the short figure, then one card grouped by the three kinds, finished tasks first.
+Otherwise lead with the total that can go against the short figure, or against the warning’s free-space reading, then one card grouped by the three kinds, finished tasks first.
 For each item say what it is, its size, the ownership evidence, what deleting it costs and whether it can be made again.
 Show what is never offered separately, as information, so the captain sees where the rest of the space is.
 Use short plain labels and a compact table or still figure; follow the app’s card and design rules, not a new screen.
@@ -77,6 +84,6 @@ Prefer the owner’s own remove command, such as `infinitary-stops-axi rerun <ta
 Otherwise delete exactly the disclosed path with `rm -rf -- '<path>'`: no wildcard, nothing through a link, nothing as administrator.
 A failed or uncertain deletion is reported, not forced or repeated without new permission.
 
-Then measure the free space again on the same disk, and report what was freed against the short figure, whether the move now fits, which picks were deleted, which remained and why, and that everything else was left alone.
+Then measure the free space again on the same disk, and report what was freed against the short figure, whether the move now fits if this was a move look, which picks were deleted, which remained and why, and that everything else was left alone.
 Keep evidence of the before reading, the selection, each check and the after reading.
 The first mate receives the result on this task, not through another cleanup task.

@@ -35,6 +35,7 @@ import type { AppPaths } from "../paths";
 import { ComputerLoads } from "../placed/computerLoads";
 import { ComputerResourceFeed } from "../placed/computerResourceFeed";
 import { ComputerResources } from "../placed/computerResources";
+import type { DiskComputerSample } from "../placed/diskWarning";
 import { LoadLine } from "../placed/loadLine";
 import type { PlacedSessions } from "../placed/placedSessions";
 import { readProcesses } from "../placed/processResources";
@@ -138,7 +139,10 @@ export type HomeDevices = {
   /** A task began waiting for an update: its card comes back, even after Not now. */
   recallUpdateCard: (deviceId: string) => void;
   /** Each computer's resources reach the pressure watch from here on. */
-  attachPressure: (observe: (view: ComputerResourcesView) => void) => void;
+  attachPressure: (
+    observe: (view: ComputerResourcesView) => void,
+    disk: (sample: DiskComputerSample) => void,
+  ) => void;
   /** A computer's word on its sign-ins reaches the crew from here on. */
   attachSignIns: (changed: (deviceId: string) => void) => void;
   /** Your devices and each computer's setup and update cards, once the supervisor holds the stack. */
@@ -163,8 +167,11 @@ export type DevicesCrew = {
 };
 
 export async function startHomeDevices(options: {
-  host: Pick<HostCapabilities, "app" | "resourceMemory">;
-  paths: Pick<AppPaths, "userData" | "devicesDir" | "phoneDoorDir" | "crewmatesDir">;
+  host: Pick<HostCapabilities, "app" | "resourceMemory" | "diskDiscovery">;
+  paths: Pick<
+    AppPaths,
+    "userData" | "devicesDir" | "phoneDoorDir" | "crewmatesDir" | "worktreesDir"
+  >;
   standIns: StandIns;
   tasks: TaskService;
   emit: CoreEventSink;
@@ -193,20 +200,30 @@ export async function startHomeDevices(options: {
     local: new ResourceSampler({
       memory: host.resourceMemory,
       processes: readProcesses,
-      // A program a task's shell left behind still counts as that task's.
-      taskFolders: () =>
-        tasks
-          .listActive()
-          .filter((record) => !record.deviceId)
-          .map((record) => ({
-            taskId: record.id,
-            folders: [
-              ...(record.worktreeDir && record.workspaceState === "present"
-                ? [record.worktreeDir]
-                : []),
-              join(paths.crewmatesDir, record.id, TEMP_DIR_NAME),
-            ],
-          })),
+      disk: {
+        discovery: host.diskDiscovery,
+        roots: [
+          { path: paths.userData, location: { kind: "app-data" } },
+          { path: paths.crewmatesDir, location: { kind: "task-area" } },
+          { path: paths.worktreesDir, location: { kind: "work-area" } },
+        ],
+        tasks: () =>
+          tasks
+            .listActive()
+            .filter((record) => !record.deviceId)
+            .map((record) => {
+              const root = join(paths.crewmatesDir, record.id);
+              return {
+                taskId: record.id,
+                root,
+                temp: join(root, TEMP_DIR_NAME),
+                evidence: join(root, "evidence"),
+                ...(record.worktreeDir && record.workspaceState === "present"
+                  ? { work: record.worktreeDir }
+                  : {}),
+              };
+            }),
+      },
       observed: (observation, processes, started, window, cpuWindow) =>
         loadLine.observe(observation, processes, started, window, cpuWindow),
     }),
@@ -226,6 +243,7 @@ export async function startHomeDevices(options: {
   let leaveWithWork: (device: DeviceView) => boolean = () => false;
   // Devices reads each connection's state; the list is made further on.
   let devicesChanged = () => {};
+  let observeDisk: (sample: DiskComputerSample) => void = () => {};
   let observePressure: (view: ComputerResourcesView) => void = () => {};
   // A computer's word on its sign-ins reaches the crew once it exists: a
   // cut-off it names holds its tasks there, and its end lets them go on.
@@ -297,6 +315,10 @@ export async function startHomeDevices(options: {
   });
   const computerResourceFeed = new ComputerResourceFeed({
     resources: computerResources,
+    idleDisk: {
+      poll: (id, accept) => computerResources.pollDisk(id, accept),
+      observe: (sample) => observeDisk(sample),
+    },
     computers: () => [
       { computerId: null, label: HERE.This },
       ...devices
@@ -638,8 +660,9 @@ export async function startHomeDevices(options: {
     updatingOf: (deviceId) => computers?.updatingOf(deviceId) === true,
     restartingOf: (deviceId) => computers?.restartingOf(deviceId) === true,
     recallUpdateCard: (deviceId) => updateNudge?.refresh(deviceId, true),
-    attachPressure: (observe) => {
+    attachPressure: (observe, disk) => {
       observePressure = observe;
+      observeDisk = disk;
     },
     attachSignIns: (changed) => {
       onDeviceSignIns = changed;

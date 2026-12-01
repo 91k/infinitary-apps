@@ -24,6 +24,7 @@ import { homeFinder } from "../devices/findHome";
 import { shellWord } from "../devices/shellWord";
 import type { HostChildSpawner, HostKeychain, HostTaskBrowser } from "../host";
 import type { MediaProbe, TypefaceProbe } from "../pi/cardImages";
+import type { DiskDiscovery } from "../placed/diskVolumes";
 import { hostPlatform } from "../platform";
 import type { StandbyLockHost } from "../standby/lock";
 import { adoptBundledGit, type BundledGitApp } from "../workspace/bundledGit";
@@ -96,6 +97,7 @@ export type CliContext = {
    * aside in (`FileReachOptions.setAsideProcess`); absent, in this process.
    */
   setAsideProcess?: HostChildSpawner;
+  diskDiscovery?: DiskDiscovery | undefined;
   /** How this app starts itself, which the background starts again at each login. */
   launcher: Launcher;
   /**
@@ -534,6 +536,7 @@ export async function runCli(args: readonly string[], context: CliContext): Prom
         ...(context.browser
           ? { browser: { ...context.browser, ...browserLookup(place.packaged) } }
           : {}),
+        diskDiscovery: context.diskDiscovery,
         ...(context.setAsideProcess ? { setAsideProcess: context.setAsideProcess } : {}),
         signOutClaude,
         cleanUp: removing,

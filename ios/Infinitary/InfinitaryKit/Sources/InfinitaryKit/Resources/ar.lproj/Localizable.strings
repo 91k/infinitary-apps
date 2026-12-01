@@ -1328,6 +1328,8 @@
 "feedDeliveryLocal" = "دمج محلي";
 "feedDeliveryPull" = "طلب سحب";
 "feedDiscarded" = "تم التجاهل";
+"feedDiskFilling" = "القرص يمتلئ · %1$@";
+"feedDiskLow" = "مساحة القرص منخفضة · %1$@";
 "feedDropped" = "أُسقطت: %1$@";
 "feedFailed" = "فشل: %1$@";
 "feedFinished" = "انتهت";

@@ -1,0 +1,378 @@
+import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
+import { once } from "node:events";
+import { mkdir, stat, statfs, writeFile } from "node:fs/promises";
+import { basename, join } from "node:path";
+import { expect, it, vi } from "vitest";
+import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { hostEnv } from "../hostEnv";
+import { diskFolders, readDiskFolderSizes } from "./diskFolders";
+import { folderGrowth, openFileGrowth, ownedDiskFiles } from "./diskGrowth";
+import { readDiskOpenFiles } from "./diskOpenFiles";
+import { DiskVolumeReader } from "./diskVolumes";
+import { DiskWatch } from "./diskWatch";
+import { ProcessAttribution, readProcesses } from "./processResources";
+import { ResourceSampler } from "./resourceSampler";
+import { folderOwners, readWorkingFolders } from "./workingFolders";
+
+it("samples real work volumes without CPU or memory on an idle disk read", async () => {
+  // The disk-watch review enables checks while idle without requiring a resource window.
+  const root = scratchDir("infinitary-idle-disk-");
+  const { blocks, bsize } = await statfs(root, { bigint: true });
+  let resourceReads = 0;
+  const sampler = new ResourceSampler({
+    cpus: () => {
+      resourceReads++;
+      return [];
+    },
+    memory: () => {
+      resourceReads++;
+      return null;
+    },
+    disk: { roots: [{ path: root, location: { kind: "app-data" } }], tasks: () => [] },
+  });
+  const reading = await sampler.readDisk();
+  expect(reading?.disk).toMatchObject({
+    incomplete: false,
+    volumes: [{ totalBytes: Number(blocks * bsize), location: { kind: "app-data" } }],
+  });
+  expect(resourceReads).toBe(0);
+});
+
+it.skipIf(process.platform !== "darwin")(
+  "collects native process identities only when idle Mac disk diagnosis needs them",
+  async () => {
+    // The approved idle check keeps outside-writer attribution but does not poll processes at rest.
+    const root = scratchDir("infinitary-idle-writer-");
+    const roots = [{ path: root, location: { kind: "app-data" as const } }];
+    const space = await new DiskVolumeReader().read(roots);
+    expect(space.incomplete).toBe(false);
+    const volume = space.volumes[0];
+    if (!volume) throw new Error("Native scratch volume did not report");
+    const gib = 1024 ** 3;
+    const replay = vi.spyOn(DiskWatch.prototype, "space");
+    replay
+      .mockResolvedValueOnce({ ...space, volumes: [{ ...volume, freeBytes: 20 * gib }] })
+      .mockResolvedValueOnce({ ...space, volumes: [{ ...volume, freeBytes: 19.75 * gib }] });
+    let at = 0;
+    const processes = vi.fn(readProcesses);
+    let fullReads = 0;
+    const sampler = new ResourceSampler({
+      now: () => at,
+      processes,
+      cpus: () => {
+        fullReads++;
+        return [];
+      },
+      memory: () => {
+        fullReads++;
+        return null;
+      },
+      disk: { roots, tasks: () => [] },
+    });
+    try {
+      await sampler.readDisk();
+      expect(processes).not.toHaveBeenCalled();
+      at = 5_000;
+      const low = await sampler.readDisk();
+      expect(low?.disk.volumes[0]).toMatchObject({ state: "low", diagnosing: true });
+      expect(processes).toHaveBeenCalledTimes(1);
+      expect(fullReads).toBe(0);
+    } finally {
+      replay.mockRestore();
+      await Promise.allSettled(processes.mock.results.map(({ value }) => value));
+    }
+  },
+);
+
+it("reports work locations on the same real filesystem once, in bytes", async () => {
+  // INF-7973: paths on the same device are one observation, regardless of the folder's role.
+  const root = scratchDir("infinitary-disk-volumes-");
+  const work = join(root, "work");
+  await mkdir(work);
+  const metadata = await stat(root, { bigint: true });
+  const identity = createHash("sha256")
+    .update(`${metadata.dev}:${metadata.ino}:${metadata.birthtimeNs}`)
+    .digest("hex");
+  const before = await statfs(root, { bigint: true });
+  const actual = await new DiskVolumeReader().read([
+    { path: root, location: { kind: "app-data" } },
+    { path: work, location: { kind: "work-area" } },
+    { path: root, location: { kind: "app-data" } },
+  ]);
+  const after = await statfs(root, { bigint: true });
+  expect(actual).toEqual({
+    incomplete: false,
+    volumes: [
+      {
+        device: (await stat(work, { bigint: true })).dev,
+        location: { kind: "app-data" },
+        mountIdentity: expect.any(String),
+        volumeIdentity: identity,
+        totalBytes: Number(after.blocks * after.bsize),
+        freeBytes: expect.any(Number),
+      },
+    ],
+  });
+  const free = [before, after].map(({ bavail, bsize }) => Number(bavail * bsize));
+  // Other work can allocate blocks between the two native observations.
+  const tolerance = 16 * 1024 * 1024;
+  expect(actual.volumes[0]?.freeBytes).toBeGreaterThanOrEqual(Math.min(...free) - tolerance);
+  expect(actual.volumes[0]?.freeBytes).toBeLessThanOrEqual(Math.max(...free) + tolerance);
+});
+
+it("delivers a steady-low warning after the only work root disappears", async () => {
+  // INF-7973: a steady-low disk warns even if the helper’s first answer never reaches the home.
+  const root = scratchDir("infinitary-disk-disconnected-");
+  const roots = [{ path: root, location: { kind: "app-data" as const } }];
+  const watch = new DiskWatch({ roots, tasks: () => [] });
+  const native = await watch.space([]);
+  const volume = native.volumes[0];
+  if (!volume) throw new Error("The native work volume was not read");
+  const low = 10 * 1024 ** 3;
+  const processes = { processes: [], owners: new Map<number, string>() };
+  watch.observe({ ...native, volumes: [{ ...volume, freeBytes: low }] }, [], 0, 1, processes);
+  const absent = { volumes: [], incomplete: false };
+  const reconnect = watch.observe(absent, [], 30_000, 2, processes);
+  expect(reconnect.volumes).toMatchObject([
+    { id: 1, state: "unknown", diagnosing: false, qualifying: { state: "low", freeBytes: low } },
+  ]);
+  watch.acknowledge({ epoch: "d46b67d1-a5e2-41a2-aec4-4373fbc33d9e", through: 2, volumes: [1] });
+  expect(watch.observe(absent, [], 32_000, 3, processes).volumes).toEqual([]);
+});
+
+it("retains five minutes of rates and its cleanup selector across two roots on one filesystem", async () => {
+  // INF-7973: history belongs to the filesystem; cleanup approval belongs to the original root.
+  const root = scratchDir("infinitary-disk-root-switch-");
+  const work = join(root, "work");
+  await mkdir(work);
+  const original = { path: root, location: { kind: "app-data" as const } };
+  const alternate = { path: work, location: { kind: "work-area" as const } };
+  const reader = new DiskVolumeReader();
+  const before = await reader.read([original]);
+  const after = await reader.read([alternate]);
+  const first = before.volumes[0];
+  const second = after.volumes[0];
+  if (!first || !second) throw new Error("The native roots were not read");
+  const watch = new DiskWatch({ roots: [original, alternate], tasks: () => [] });
+  const processes = { processes: [], owners: new Map<number, string>() };
+  const gib = 1024 ** 3;
+  for (let seconds = 0; seconds <= 300; seconds += 2)
+    watch.observe(
+      {
+        ...before,
+        volumes: [{ ...first, freeBytes: Math.round((220 - (3.5 * seconds) / 60) * gib) }],
+      },
+      [],
+      seconds * 1000,
+      seconds / 2 + 1,
+      processes,
+    );
+  const switched = watch.observe(
+    { ...after, volumes: [{ ...second, freeBytes: 202 * gib }] },
+    [],
+    302_000,
+    152,
+    processes,
+  );
+  expect(switched.volumes).toMatchObject([
+    {
+      id: 1,
+      state: "filling",
+      volumeIdentity: first.volumeIdentity,
+      location: original.location,
+      qualifying: { state: "filling", freeBytes: 202.5 * gib },
+    },
+  ]);
+});
+
+it.skipIf(process.platform !== "linux" && process.platform !== "darwin")(
+  "keeps an undelivered warning separate when a different mounted filesystem reuses a device number",
+  async () => {
+    // INF-7973: replay a device-number collision with identities read from two real mounts.
+    const root = scratchDir("infinitary-disk-replacement-");
+    const original = { path: root, location: { kind: "app-data" as const } };
+    const next = { path: "/dev", location: { kind: "work-area" as const } };
+    const reader = new DiskVolumeReader();
+    const before = await reader.read([original]);
+    const after = await reader.read([next]);
+    const first = before.volumes[0];
+    const second = after.volumes[0];
+    if (!first || !second) throw new Error("The native mounts were not read");
+    expect(second.device).not.toBe(first.device);
+    const watch = new DiskWatch({ roots: [original, next], tasks: () => [] });
+    const processes = { processes: [], owners: new Map<number, string>() };
+    watch.observe(
+      { ...before, volumes: [{ ...first, freeBytes: 10 * 1024 ** 3 }] },
+      [],
+      0,
+      1,
+      processes,
+    );
+    const reused = { ...after, volumes: [{ ...second, device: first.device }] };
+    const mixed = watch.observe(
+      { ...before, volumes: [{ ...first, freeBytes: 10 * 1024 ** 3 }, ...reused.volumes] },
+      [],
+      30_000,
+      2,
+      processes,
+    );
+    expect(mixed).toMatchObject({
+      incomplete: true,
+      volumes: [
+        {
+          id: 1,
+          state: "unknown",
+          growth: [],
+          volumeIdentity: first.volumeIdentity,
+          qualifying: { state: "low" },
+        },
+      ],
+    });
+    const reconnect = watch.observe(reused, [], 32_000, 3, processes);
+    expect(reconnect.volumes).toMatchObject([
+      { id: 2, volumeIdentity: second.volumeIdentity, location: next.location },
+      {
+        id: 1,
+        volumeIdentity: first.volumeIdentity,
+        location: original.location,
+        qualifying: { state: "low" },
+      },
+    ]);
+    watch.acknowledge({ epoch: "d46b67d1-a5e2-41a2-aec4-4373fbc33d9e", through: 3, volumes: [2] });
+    expect(watch.observe(reused, [], 34_000, 4, processes).volumes.map(({ id }) => id)).toEqual([
+      2, 1,
+    ]);
+  },
+);
+
+it.skipIf(process.platform !== "linux" && process.platform !== "darwin")(
+  "attributes a bounded self-feeding file via real OS descriptors without sending process numbers or absolute paths",
+  async () => {
+    // INF-7973: a follower reads and writes the same log. The parent grants exactly one append.
+    const root = scratchDir("infinitary-disk-follower-");
+    const temp = join(root, "temp");
+    await mkdir(temp);
+    const path = join(temp, "output.log");
+    const initial = "Saved build output\n";
+    await writeFile(path, initial);
+    const taskId = "release-notes";
+    const child = spawn(
+      process.execPath,
+      [
+        "-e",
+        `
+      const fs = require('node:fs');
+      const path = process.argv[1];
+      const from = fs.openSync(path, 'r');
+      const to = fs.openSync(path, 'a');
+      let appended = false;
+      process.on('message', () => {
+        if (appended) return;
+        appended = true;
+        const line = Buffer.alloc(fs.fstatSync(from).size);
+        fs.readSync(from, line);
+        fs.writeSync(to, line);
+        process.send('appended');
+      });
+      process.send('open');
+    `,
+        path,
+      ],
+      { cwd: temp, env: hostEnv(), stdio: ["ignore", "ignore", "inherit", "ipc"] },
+    );
+    const opened = once(child, "message");
+    const exited = once(child, "exit");
+    const folders = await diskFolders([{ root, temp, evidence: join(root, "evidence"), taskId }]);
+    const attribution = new ProcessAttribution();
+    const frame = async (at: number, owned: boolean) => {
+      const processes = await readProcesses();
+      if (!processes || !child.pid)
+        throw new Error("Native process table did not include the fixture");
+      const raw = (await readDiskOpenFiles(processes)).filter((file) => file.pid === child.pid);
+      const working = await readWorkingFolders([child.pid]);
+      const owners =
+        owned && working
+          ? attribution.owners(
+              processes,
+              new Map(),
+              new Map(),
+              await folderOwners(working, [{ taskId, folders: [temp] }]),
+            )
+          : new Map();
+      return { at, entries: ownedDiskFiles(raw, processes, owners, folders) };
+    };
+    try {
+      expect((await opened)[0]).toBe("open");
+      const before = await frame(0, true);
+      const unownedBefore = await frame(0, false);
+      const appended = once(child, "message");
+      child.send("append");
+      expect((await appended)[0]).toBe("appended");
+      const after = await frame(30_000, true);
+      const unownedAfter = await frame(30_000, false);
+      const device = (await stat(path, { bigint: true })).dev;
+      const program = basename(process.execPath);
+      expect(openFileGrowth(before, after)).toEqual([
+        {
+          device,
+          growth: {
+            kind: "task-file",
+            taskId,
+            root: "temp",
+            path: "output.log",
+            program,
+            sizeBytes: Buffer.byteLength(initial) * 2,
+            growthBytesPerMinute: Buffer.byteLength(initial) * 2,
+            readsItToo: true,
+          },
+        },
+      ]);
+      expect(openFileGrowth(unownedBefore, unownedAfter)).toEqual([
+        {
+          device,
+          growth: {
+            kind: "other-program",
+            program,
+            growthBytesPerMinute: Buffer.byteLength(initial) * 2,
+          },
+        },
+      ]);
+    } finally {
+      if (child.connected) child.disconnect();
+      await exited;
+    }
+  },
+);
+
+it("names a task folder that grew after a writer closed its output", async () => {
+  // INF-7973: Windows and otherwise unexplained growth use two actual folder measurements.
+  const root = scratchDir("infinitary-disk-folder-");
+  const temp = join(root, "temp");
+  const evidence = join(root, "evidence");
+  await Promise.all([mkdir(temp), mkdir(evidence)]);
+  const taskId = "release-notes";
+  const folders = await diskFolders([{ root, temp, evidence, taskId }]);
+  const device = (await stat(temp, { bigint: true })).dev;
+  const disk = new Set([device]);
+  const before = await readDiskFolderSizes(folders, disk);
+  const html = "<!doctype html><title>Release notes</title><h1>Release notes</h1>";
+  await writeFile(join(temp, "release-notes.html"), html);
+  const file = await stat(join(temp, "release-notes.html"), { bigint: true });
+  const basis = process.platform === "win32" ? "logical" : "allocated";
+  const bytes = basis === "logical" ? Buffer.byteLength(html) : Number(file.blocks * 512n);
+  const after = await readDiskFolderSizes(folders, disk);
+  expect(folderGrowth({ at: 0, entries: before }, { at: 60_000, entries: after })).toEqual([
+    {
+      device,
+      growth: {
+        kind: "task-folder",
+        taskId,
+        root: "temp",
+        basis,
+        sizeBytes: bytes,
+        growthBytesPerMinute: bytes,
+      },
+    },
+  ]);
+});

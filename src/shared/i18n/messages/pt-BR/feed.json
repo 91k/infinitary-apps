@@ -72,6 +72,8 @@
   "feedDeliveryLocal": "mesclado localmente",
   "feedDeliveryPull": "solicitação de pull",
   "feedDiscarded": "Descartada",
+  "feedDiskFilling": "O disco está enchendo · {computer}",
+  "feedDiskLow": "Pouco espaço em disco · {computer}",
   "feedDropped": "Abandonada: {sentence}",
   "feedFailed": "Falhou: {problem}",
   "feedFinished": "Concluída",

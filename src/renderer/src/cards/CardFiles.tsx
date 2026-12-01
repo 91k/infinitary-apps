@@ -7,6 +7,7 @@ import {
   cardFileInFolderWords,
   cardFileMissingWords,
   cardFileNotSavedWords,
+  cardFileOriginWords,
   cardFileRevealedWords,
   cardFileSavedWords,
   cardFilesAllWords,
@@ -30,7 +31,8 @@ const OPEN_ROWS = 6;
  * A card's files for the captain (docs/card-authoring.md, "Files for the
  * captain"; the design skill's ResponseCard, "Files for the captain"): one
  * row of host chrome per file between the body and the buttons - its name,
- * its size and Save. The card holds only a reference: Save asks this
+ * its size and Save, and on a merge card what the file is beside the
+ * version it offers. The card holds only a reference: Save asks this
  * window's own process to read the file from wherever its kept copy is and
  * save it into this computer's Downloads, so the bytes move only on that
  * click. It is never a card action: it answers nothing and runs no effect,
@@ -322,6 +324,8 @@ function CardFileStrip({
   const detail =
     saved &&
     (saved.folder ? cardFileInFolderWords(saved.folder) : cardFileSavedWords(saved.savedAs));
+  const origin = file.origin ? cardFileOriginWords(file.origin) : undefined;
+  const said = [file.name, fileSizeWords(file.bytes), origin, detail].filter(Boolean).join(" · ");
   return (
     <div
       data-card-file={file.id}
@@ -337,7 +341,7 @@ function CardFileStrip({
       <MicroLabel style={{ flexShrink: 0 }}>{CARD_FILE_WORDS.label}</MicroLabel>
       <span
         data-card-file-line=""
-        title={notice || (detail ? `${file.name} · ${detail}` : file.name)}
+        title={notice || said}
         style={{
           flex: 1,
           minWidth: 0,
@@ -353,6 +357,11 @@ function CardFileStrip({
               {file.name}
             </span>{" "}
             · {fileSizeWords(file.bytes)}
+            {origin ? (
+              <span data-card-file-origin={file.origin} style={{ color: "var(--fg-2)" }}>
+                {` · ${origin}`}
+              </span>
+            ) : null}
             {detail ? ` · ${detail}` : null}
           </>
         )}

@@ -72,8 +72,30 @@ export const batchChangeSchema = z.object({
 });
 export type BatchChange = z.infer<typeof batchChangeSchema>;
 
-/** A change in the open batch: its own commit on the batch branch. */
-export const batchMemberSchema = batchChangeSchema.extend({ commit: z.string() });
+/** One person a batch's commit credits, as git names them. */
+export const creditPersonSchema = z.object({ name: z.string(), email: z.string() });
+export type CreditPerson = z.infer<typeof creditPersonSchema>;
+
+/**
+ * Who wrote a change's own commits (docs/forge.md, "Credit on a batch's
+ * commit"): the author of the oldest one, and everyone else who authored one
+ * or was named in one's `Co-authored-by` lines, each once, in the order met.
+ */
+export const batchCreditSchema = z.object({
+  author: creditPersonSchema,
+  coAuthors: z.array(creditPersonSchema),
+});
+export type BatchCredit = z.infer<typeof batchCreditSchema>;
+
+/**
+ * A change in the open batch: its own commit on the batch branch, and the
+ * credit that commit carries, absent on records saved before credit was kept
+ * and for an outside pull request, whose own commits keep their names.
+ */
+export const batchMemberSchema = batchChangeSchema.extend({
+  commit: z.string(),
+  credit: batchCreditSchema.optional(),
+});
 export type BatchMember = z.infer<typeof batchMemberSchema>;
 
 /**
@@ -229,6 +251,12 @@ export const batchReceiptSchema = z.object({
   number: z.number().int().positive(),
   url: z.string().nullable().optional(),
   at: z.number(),
+  /**
+   * The credited people the commit that landed no longer names, as its
+   * author or in a `Co-authored-by` line, such as after a host's squash wrote
+   * its own words; absent when every one is there or it could not be read.
+   */
+  creditMissing: z.array(creditPersonSchema).optional(),
 });
 export type BatchReceipt = z.infer<typeof batchReceiptSchema>;
 
@@ -281,6 +309,13 @@ export const batchLeftOutSchema = z.object({
    * kept approval merges it alone (docs/forge.md, "An outside pull request in a batch").
    */
   alone: z.literal(true).optional(),
+  /**
+   * The left-out change's own pull request and, for an outside one, its
+   * source repository (`BatchChange.number`, `BatchChange.fork`): an ended
+   * approval takes the record away only when it names the same pull request.
+   */
+  number: z.number().int().positive().optional(),
+  fork: z.string().optional(),
 });
 export type BatchLeftOut = z.infer<typeof batchLeftOutSchema>;
 
@@ -320,16 +355,46 @@ export const finishedBatchSchema = z.object({
 });
 export type FinishedBatch = z.infer<typeof finishedBatchSchema>;
 
-/** One crewmate told to rebuild its change on an open batch's version (`BatchRecord.rebuilds`). */
+/**
+ * One crewmate told to rebuild its change (`BatchRecord.rebuilds`): on an
+ * open batch's version, or, while it waited in line, on a practice version
+ * of the next batch or the default branch (`practice`).
+ */
 export const batchRebuildSchema = z.object({
   taskId: z.string(),
-  /** The change's version that clashed with the batch. */
+  /** The change's version that clashed. */
   head: z.string(),
-  /** The open batch's version it was told to rebuild on, and that batch's branch. */
+  /**
+   * The version it was told to rebuild on, and where to fetch it: the open
+   * batch's version and branch, or as `practice` says.
+   */
   on: z.string(),
   branch: z.string(),
   members: z.array(z.object({ taskId: z.string(), head: z.string() })),
   at: z.number(),
+  /**
+   * Told while the change waited in line, on a practice version of the next
+   * batch (docs/forge.md, "A change rebuilt while it waits"): `on` is the
+   * practice version just ahead of it, published at the ref `branch`, which
+   * is no branch of the project (`BatchRecord.practiced`), and `members`
+   * the changes it carries, the open batch's first. With no members, it was
+   * told to bring the change up to date with the default branch at `on`.
+   */
+  practice: z.literal(true).optional(),
+  /**
+   * Each version the crewmate was told before `on` for this task, with the
+   * changes it carried, oldest first: a version the crewmate rebuilt on one
+   * of them before the newer tell reached it still goes behind those changes.
+   * Kept until the task closes.
+   */
+  earlier: z
+    .array(
+      z.object({
+        on: z.string(),
+        members: z.array(z.object({ taskId: z.string(), head: z.string() })),
+      }),
+    )
+    .optional(),
   /**
    * That batch merged carrying each of `members` at its version: the rebuild
    * stands, so the clashing version stays out of later batches and its merge
@@ -389,6 +454,12 @@ export const batchRecordSchema = z.object({
    * until the task closes.
    */
   rebuilds: z.array(batchRebuildSchema).optional(),
+  /**
+   * The refs, outside the project's branches, where the app published a
+   * practice version for a crewmate to rebuild on, until it deletes each
+   * once no told rebuild names it.
+   */
+  practiced: z.array(z.string()).optional(),
 });
 export type BatchRecord = z.infer<typeof batchRecordSchema>;
 
@@ -526,11 +597,12 @@ export const SQUASH_ONLY_WORDS =
  * The merge a batch takes, from what the host allows. A batch holding an
  * outside pull request (`outside`) merges with a merge commit alone, a batch
  * of one included: a squash or a rebase would write new commits in place of
- * its author's, and the host would not read that pull request merged. A
- * batch of one otherwise merges as that change's pull request does, by
- * squash, where the project allows it. A batch of several keeps one commit
- * per change: a rebase merge where allowed, a merge commit otherwise.
- * Undefined when no allowed merge fits.
+ * its author's, and the host would not read that pull request merged. Any
+ * other batch keeps the commits the app wrote, with their credit: a rebase
+ * merge where allowed, a merge commit otherwise. A batch of one takes a squash
+ * only where nothing else is allowed, since a squash lets the host pick its
+ * author (docs/forge.md, "Credit on a batch's commit"). Undefined when no
+ * allowed merge fits.
  */
 export function mergeWayFor(
   ways: MergeWays,
@@ -538,10 +610,74 @@ export function mergeWayFor(
   outside = false,
 ): MergeWay | undefined {
   if (outside) return ways.merge ? "merge" : undefined;
-  if (members === 1 && ways.squash) return "squash";
   if (ways.rebase) return "rebase";
   if (ways.merge) return "merge";
+  if (members === 1 && ways.squash) return "squash";
   return undefined;
+}
+
+/**
+ * Whether an address can belong to someone who could be credited: not the
+ * app's own (`infinitary@localhost`), with a dot after the `@`, not under a
+ * name reserved for examples, tests or a local network (RFC 2606, RFC 6761,
+ * RFC 6762), such as the stand-in names a test or an unset git writes, and
+ * not a known AI model's or bot's (`MODEL_ADDRESSES`), since the captain
+ * chose that a batch's commit credits people, never a model.
+ */
+export function creditable(email: string): boolean {
+  const address = email.toLowerCase();
+  const at = address.lastIndexOf("@");
+  const domain = address.slice(at + 1);
+  if (at < 1 || !domain.includes(".")) return false;
+  if (RESERVED_DOMAINS.includes(domain)) return false;
+  if (MODEL_ADDRESSES.includes(address)) return false;
+  // GitHub's address for an app's bot account, such as `github-actions[bot]`, and for Copilot.
+  const local = address.slice(0, at);
+  if (
+    domain === "users.noreply.github.com" &&
+    (local.endsWith("[bot]") || /^(\d+\+)?copilot$/.test(local))
+  )
+    return false;
+  return !RESERVED_ENDINGS.some((ending) => domain.endsWith(ending));
+}
+
+/** The addresses AI coding tools write in a commit's `Co-authored-by` line or as its author. */
+const MODEL_ADDRESSES: readonly string[] = ["noreply@anthropic.com", "cursoragent@cursor.com"];
+
+const RESERVED_DOMAINS: readonly string[] = ["example.com", "example.net", "example.org"];
+const RESERVED_ENDINGS: readonly string[] = [
+  ".example",
+  ".invalid",
+  ".local",
+  ".localhost",
+  ".test",
+];
+
+/** A credited person as a `Co-authored-by` value. */
+export function creditValue(person: CreditPerson): string {
+  return `${person.name} <${person.email}>`;
+}
+
+/**
+ * The trailer paragraph that credits a change's other authors. `everyone`
+ * names the author too, for a squash, where the host picks the author.
+ * Empty when there is no one to name.
+ */
+export function creditTrailer(credit: BatchCredit | undefined, everyone = false): string {
+  if (!credit) return "";
+  const people = everyone ? [credit.author, ...credit.coAuthors] : credit.coAuthors;
+  return people.map((person) => `Co-authored-by: ${creditValue(person)}`).join("\n");
+}
+
+/**
+ * A commit's words with its credit: git reads trailers only from the last
+ * paragraph, so the credit is its own paragraph after any breaking-change
+ * footer.
+ */
+export function withCredit(words: string, trailer: string): string {
+  const trimmed = words.trim();
+  if (!trailer) return trimmed;
+  return trimmed ? `${trimmed}\n\n${trailer}` : trailer;
 }
 
 /**
@@ -665,6 +801,16 @@ export const batchesViewSchema = z.object({
           reason: z.string(),
           /** The change ahead it clashes with, by key. */
           aheadKey: z.string().nullable(),
+          /** The open review, or repair assessment, of its task; null with none. */
+          review: batchTaskSchema.nullable(),
+          /**
+           * The captain's approval of its task stands at a version newer than
+           * the one left out, and its newest run waits on that version's
+           * checks: it goes in line again once they pass.
+           */
+          rejoins: z.boolean(),
+          /** An outside pull request that its kept approval merges alone (`BatchLeftOut.alone`). */
+          alone: z.boolean(),
         }),
       ),
       finished: z.array(
@@ -743,6 +889,58 @@ export function crewHolds(state: BatchHoldState): boolean {
     state === "sent-back" ||
     state === "passed"
   );
+}
+
+/**
+ * What happens next to a change left out of its batch, and who has it
+ * (docs/forge.md, "The Batches panel"). The first that holds wins: the
+ * captain while its task waits on a merge card (`merge`) or another card of
+ * theirs (`answer`); nothing needed while its kept approval carries to a
+ * newer version whose checks run (`rejoins`); the crew while its crewmate
+ * works (`rebuilding`) or a review of it is open (`review`); nothing needed
+ * while it waits on a change ahead (`after`) or merges alone (`alone`); and
+ * no one otherwise. A carried approval comes before the crew because an
+ * open review never holds its merge. The Batches panel keeps a copy
+ * (`leftOutNext` in its `words.ts`), since a panel imports only its own
+ * files; a test holds the two equal.
+ */
+export type LeftOutNext =
+  | "merge"
+  | "answer"
+  | "rejoins"
+  | "rebuilding"
+  | "review"
+  | "after"
+  | "alone"
+  | "none";
+
+/** The facts `leftOutNext` reads. */
+export type LeftOutFacts = {
+  /** The left-out entry's own facts, as `batches.list` gives them. */
+  rejoins: boolean;
+  review: boolean;
+  ahead: boolean;
+  alone: boolean;
+  /** Its task as the board lists it, or null when the board does not list it. */
+  task: {
+    status: string;
+    activity: string | null;
+    waitingCardId: string | null;
+    waitingCardMerges?: boolean;
+  } | null;
+};
+
+/** What happens next to a change left out of its batch. */
+export function leftOutNext(facts: LeftOutFacts): LeftOutNext {
+  const { task } = facts;
+  if (task?.waitingCardId) return task.waitingCardMerges ? "merge" : "answer";
+  if (facts.rejoins) return "rejoins";
+  if (task?.status === "active" && (task.activity === "running" || task.activity === "starting"))
+    return "rebuilding";
+  if (facts.review) return "review";
+  if (facts.ahead) return "after";
+  if (facts.alone) return "alone";
+  return "none";
 }
 
 /**

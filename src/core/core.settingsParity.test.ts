@@ -691,6 +691,65 @@ describe("the first mate's Settings actions, driven through the whole core", () 
     }
   });
 
+  // INF-7970's plan, part 1 (docs/secrets.md, "From a window on another computer"): End access
+  // pressed in a window on another computer writes one feed line, the one Secrets writes naming
+  // that computer, and keeps the operation on the record; the same press on the first mate's own
+  // window keeps the Activity line it has.
+  it("writes no second feed line, but keeps the operation, for a read the captain ends in a window on another computer", async () => {
+    const real = await core.dispatch("inf:secrets:view", []);
+    const read = {
+      id: "read-1",
+      key: "k1",
+      label: "the deploy token",
+      destination: "INF-12",
+      secrets: ["deploy"],
+      expires: Date.now() + 600_000,
+      remaining: 1,
+    };
+    let reads = [read];
+    const view = vi
+      .spyOn(core.services.secrets, "view")
+      .mockImplementation(async () => ({ ...real, reads }) as SecretsView);
+    const action = vi.spyOn(core.services.secrets, "action").mockImplementation(async () => {
+      reads = [];
+      return { ...real, reads } as SecretsView;
+    });
+    const operations = () =>
+      core.services.tasks
+        .list()
+        .filter((task) => task.kind === "operation" && task.title.includes("the deploy token"))
+        .length;
+    const lines: string[] = [];
+    const detach = core.events.subscribe((channel, payload) => {
+      const event = payload as FmEvent;
+      if (
+        channel === "inf:event" &&
+        event.type === "personalized" &&
+        event.text.includes("the deploy token")
+      )
+        lines.push(event.text);
+    });
+    try {
+      const before = operations();
+      await core.dispatch("inf:secrets:action", [{ kind: "end-read", id: "read-1" }], {
+        kind: "captain",
+        view: "air",
+      });
+      expect(operations()).toBe(before + 1);
+      expect(lines).toEqual([]);
+      reads = [read];
+      await core.dispatch("inf:secrets:action", [{ kind: "end-read", id: "read-1" }], {
+        kind: "captain",
+      });
+      expect(operations()).toBe(before + 2);
+      expect(lines).toHaveLength(1);
+    } finally {
+      detach();
+      view.mockRestore();
+      action.mockRestore();
+    }
+  });
+
   it("keeps a computer waiting to be removed, and asks a Mac to set up its work again", async () => {
     let removal: DeviceView["removal"] = "when-back";
     const list = vi
@@ -715,6 +774,42 @@ describe("the first mate's Settings actions, driven through the whole core", () 
       list.mockRestore();
       keep.mockRestore();
       fixWork.mockRestore();
+    }
+  });
+
+  // Restart Infinitary, run by the first mate as the captain asks (INF-7554).
+  it("restarts Infinitary on a computer when asked, reads how each one restarts, and leaves no line for a refusal", async () => {
+    const list = vi
+      .spyOn(core.services.computers, "list")
+      .mockImplementation(() => [
+        device({ kind: "work", remoteLogin: "builder@192.0.2.30", system: "macos" }),
+        device({ id: "air", kind: "work", name: "MacBook Air", inReach: true }),
+        device({ id: "studio", kind: "work", name: "Mac Studio", inReach: false }),
+      ]);
+    const restart = vi
+      .spyOn(core.services.computers, "restart")
+      .mockResolvedValue({ restarted: true, back: true });
+    try {
+      const done = await asked("device-restart", { deviceId: "mini" }, "Restart the Mac mini.");
+      expect(restart).toHaveBeenCalledWith("mini");
+      expect(done.reply.answer).toEqual({ restarted: true, back: true });
+      // The restart notes its own started-again line in Activity; the act's trail never repeats it.
+      expect(done.lines).toEqual(["restarted Infinitary on Mac mini"]);
+      expect(done.reply.current).toEqual({
+        devices: [
+          { id: "mini", name: "Mac mini", restartBy: "ssh" },
+          { id: "air", name: "MacBook Air", restartBy: "connection" },
+          { id: "studio", name: "Mac Studio", restartNot: "out-of-reach" },
+        ],
+      });
+
+      restart.mockResolvedValue({ refused: "busy", lines: ["", ""] });
+      const refused = await asked("device-restart", { deviceId: "air" }, "Restart the Air.");
+      expect(refused.reply.answer).toEqual({ refused: "busy" });
+      expect(refused.lines).toEqual([]);
+    } finally {
+      list.mockRestore();
+      restart.mockRestore();
     }
   });
 

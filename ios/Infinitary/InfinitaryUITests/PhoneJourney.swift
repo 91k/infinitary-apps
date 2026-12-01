@@ -591,8 +591,8 @@ import XCTest
             XCTAssertTrue(close.waitForAbsence(timeout: 10))
         }
 
-        // INF-6221: a phone not set up keeps every choice the computer's card carries. Allow once says where to set
-        // up and the computer's short allowance says to do it on the computer; neither sends anything, and Don't allow
+        // INF-6221: a phone not set up keeps every choice the computer's card carries. Only this time says where to
+        // set up and the computer's short allowance says to do it on the computer; neither sends anything, and Not now
         // still refuses here.
         let unset = try await home("secrets-request")
         let unsetTitle = try XCTUnwrap(unset["title"] as? String)
@@ -603,9 +603,9 @@ import XCTest
         let allowHere = passed("allow-once"), allowOnComputer = passed("allow-short"), denyHere = app.buttons["approval-deny"]
         XCTAssertTrue(denyHere.waitForPresence(timeout: 20), app.debugDescription)
         XCTAssertTrue(allowHere.exists && allowOnComputer.exists, app.debugDescription)
-        XCTAssertEqual(allowHere.label, "Allow once")
+        XCTAssertEqual(allowHere.label, "Only this time")
         XCTAssertEqual(allowOnComputer.label, "Allow for 10 minutes")
-        XCTAssertFalse(app.buttons["approval-allow"].exists, "Allow once here needs this phone's key first")
+        XCTAssertFalse(app.buttons["approval-allow"].exists, "Only this time here needs this phone's key first")
         waitUntilEnabled(allowHere)
         // The note and three choices can leave the body less room than they take, so the whole card scrolls and its
         // choices sit below the fold until revealed; a picture reads only what is on the screen.
@@ -622,6 +622,35 @@ import XCTest
             "waiting", "Neither press decides the use")
         reveal(denyHere); tapOnPhone(denyHere, repeatDiscarded: false)
         XCTAssertTrue(cardHeading(unsetTitle).waitForAbsence(timeout: 20), app.debugDescription)
+
+        // INF-7282's approved plan, part 2 (option B, the captain: "Also on the phone, with Face ID, as its Allow once
+        // works"). A bring whose program needs a kept key says, before this phone is set up, where to turn approvals
+        // on; its Bring runs nothing and asks nothing of the computer, and Don't bring still ends it here.
+        let unsetKey = try await home("secrets-bring-key")
+        let keyTitle = try XCTUnwrap(unsetKey["title"] as? String)
+        let turnOn = "To allow here, turn on Approves secret uses in Settings. You can also allow on Test Mac mini."
+        showCard(keyTitle)
+        waitForShownBodyRevealed()
+        let keyNote = app.staticTexts["secret-bring-approval-note"]
+        XCTAssertTrue(keyNote.waitForPresence(timeout: 20), app.debugDescription)
+        XCTAssertEqual(keyNote.label, turnOn)
+        let unsetBring = app.buttons["card-action-\(try XCTUnwrap(unsetKey["go"] as? String))"]
+        let unsetBefore = try await home("secrets-state", method: "GET")
+        let unsetAsked = try XCTUnwrap(unsetBefore["confirmed"] as? Int)
+        reveal(unsetBring)
+        try await appearances("secret-bring-key-not-set-up", showing: unsetBring)
+        tapOnPhone(unsetBring, repeatDiscarded: false)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label == %@", turnOn)).element(boundBy: 1)
+            .waitForPresence(timeout: 10), app.debugDescription)
+        picture("secret-bring-key-not-set-up-pressed")
+        let unsetRan = try await home("secrets-bring-state", method: "GET")
+        XCTAssertEqual(unsetRan["vaultRuns"] as? Int, 0, "A Bring this phone cannot approve runs nothing")
+        XCTAssertEqual(((unsetRan["keys"] as? [[String: Any]])?.first)?["state"] as? String, "waiting", "\(unsetRan)")
+        let unsetAfter = try await home("secrets-state", method: "GET")
+        XCTAssertEqual(unsetAfter["confirmed"] as? Int, unsetAsked, "The press asks nothing of the computer")
+        let unsetDontBring = app.buttons["card-action-\(try XCTUnwrap(unsetKey["dontBring"] as? String))"]
+        reveal(unsetDontBring); tapOnPhone(unsetDontBring, repeatDiscarded: false)
+        XCTAssertTrue(cardHeading(keyTitle).waitForAbsence(timeout: 20), app.debugDescription)
 
         // Settings offers this phone's key when its Approves secret uses switch is turned on (INF-1690 piece 4); the
         // computer raises its card with the code this phone shows.
@@ -675,18 +704,18 @@ import XCTest
         showCard(title)
         let allow = app.buttons["approval-allow"]
         XCTAssertTrue(allow.waitForPresence(timeout: 20), app.debugDescription)
-        XCTAssertEqual(allow.label, "Allow once")
+        XCTAssertEqual(allow.label, "Only this time")
         XCTAssertTrue(app.staticTexts["approval-note"].label.hasPrefix("Each Allow here asks for Face ID"), app.staticTexts["approval-note"].label)
         // The computer's own approval body (INF-1690's plan) says who asks and why, in the open.
         func body(_ words: String) -> XCUIElement {
             app.webViews.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
         }
-        for words in ["Asked by the crewmate on", "Read my next planning meeting"] {
+        for words in ["Crewmate's reason", "Read my next planning meeting"] {
             XCTAssertTrue(body(words).waitForPresence(timeout: 20), app.debugDescription)
         }
         // INF-1109: the shared body says confirmation comes before sharing without naming a device, and that
         // temporary access is only the computer's; no Allow here offers it.
-        XCTAssertTrue(body("asks you to confirm first").exists, app.debugDescription)
+        XCTAssertTrue(body("Each yes asks for your fingerprint or password").exists, app.debugDescription)
         XCTAssertFalse(body("Your computer asks you to confirm").exists, app.debugDescription)
         // INF-4087: the line beside the computer's Allow for 10 minutes says the read is only the computer's.
         let temporary = body("On your computer, repeats only this exact read")
@@ -782,6 +811,43 @@ import XCTest
         XCTAssertEqual(denied["state"] as? String, "denied")
         XCTAssertEqual(state["sent"] as? [Bool], [true], "A refusal sends nothing")
         XCTAssertEqual((state["cards"] as? [Any])?.count, 0)
+
+        // INF-7282's approved plan, part 2: once this phone approves, its Bring of a bring that gives a kept key to its
+        // program asks for Face ID, as Allow once does, and the computer runs it on that signed Allow with no
+        // confirmation of its own. Completion: Secrets keeps the vault's login, the vault ran once with the key, the
+        // key's use reads as this phone's approval, and no frame the phone received held a value.
+        let remoteBefore = (state["history"] as? [[String: Any]])?.filter { $0["approval"] as? String == "remote" }.count ?? 0
+        let keyed = try await home("secrets-bring-key")
+        showCard(keyTitle)
+        waitForShownBodyRevealed()
+        let enrolledNote = app.staticTexts["secret-bring-approval-note"]
+        XCTAssertTrue(enrolledNote.waitForPresence(timeout: 20), app.debugDescription)
+        XCTAssertTrue(enrolledNote.label.hasPrefix("Each Allow here asks for Face ID"), enrolledNote.label)
+        let keyBring = app.buttons["card-action-\(try XCTUnwrap(keyed["go"] as? String))"]
+        reveal(keyBring)
+        try await appearances("secret-bring-key", showing: keyBring)
+        tapOnPhone(keyBring, repeatDiscarded: false)
+        _ = waitForPhonePredicate(NSPredicate { _, _ in confirmationRefused() || permitted.exists }, object: nil, timeout: 10)
+        if permitted.exists { tapOnPhone(permitted, repeatDiscarded: false) }
+        _ = try await home("face-in-view")
+        let keyEnded = waitForPhonePredicate(NSPredicate { _, _ in
+            confirmationRefused() || !self.cardHeading(keyTitle).exists
+        }, object: nil, timeout: 30)
+        _ = try await home("face-away")
+        XCTAssertNil(confirmationProblem, "The phone did not confirm the bring: \(confirmationProblem ?? "")")
+        XCTAssertEqual(keyEnded, .completed, app.debugDescription)
+        picture("secret-bring-key-brought")
+        let keyState = try await home("secrets-bring-state", method: "GET")
+        XCTAssertEqual(((keyState["keys"] as? [[String: Any]])?.last)?["state"] as? String, "kept", "\(keyState)")
+        XCTAssertEqual(keyState["vaultRuns"] as? Int, 1, "The vault ran once, with the key")
+        XCTAssertTrue(try XCTUnwrap(keyState["entries"] as? [[String: Any]]).contains { $0["label"] as? String == "Vault login" },
+            "\(keyState)")
+        XCTAssertEqual(keyState["framesWithValue"] as? Int, 0, "A frame the phone received held an invented value")
+        state = try await home("secrets-state", method: "GET")
+        let remote = (state["history"] as? [[String: Any]])?.filter { $0["approval"] as? String == "remote" } ?? []
+        XCTAssertEqual(remote.count, remoteBefore + 1, "\(state)")
+        XCTAssertTrue(remote.allSatisfy { $0["device"] as? String == enrolled }, "\(remote)")
+        XCTAssertEqual(state["confirmed"] as? Int, asked, "A Bring approved on this phone asks for no confirmation on the computer")
 
         // INF-4241 removed the damaged-record relaunch and the computer stopping approvals from this journey: the phone's
         // side is PhoneSecretsTests' and ApprovalStorageTests', and the damaged key ApprovalKeyTests', on the same rules.

@@ -637,8 +637,8 @@ export class ChangePublication {
         return `Prepare the current change story with prepare_change, then pass its presentation revision, not body. Native media hosts confirm every selected attachment before publication; other description hosts receive text only. A plain branch keeps its story on the merge card. To change only the words around a published story, pass around. ${softHoldWords("story", "crewmate")}`;
       if (!usesStory && input.presentation !== undefined)
         return "This host or existing pull request does not use saved change stories. Keep its existing delivery.";
-      if (!usesStory && input.around !== undefined)
-        return "This pull request does not carry a saved story, so around has nothing to keep; pass body to replace its description.";
+      if (!usesStory && (input.around !== undefined || input.record))
+        return "This pull request does not carry a saved story, so around and record have nothing to work on; pass body to replace its description.";
       if (
         input.around &&
         presentationLines(input.around.from) === presentationLines(input.around.to)
@@ -752,6 +752,7 @@ export class ChangePublication {
               : {}),
             ...(selectedRequest !== undefined ? { selectedRequest } : {}),
             ...(input.base ? { base: input.base } : {}),
+            ...(input.record ? { record: true } : {}),
             ...(located.repo ? { branchOrigin: () => this.context.approvedOrigin(taskId) } : {}),
             ...(read === branch ? {} : { source: read }),
           },

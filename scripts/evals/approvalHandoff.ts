@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import type { PlanPart } from "../../src/shared/planParts.ts";
 import type { RequiredAction } from "../../src/shared/requiredActions.ts";
 import type { WorkKind } from "../../src/shared/routingPolicy.ts";
 
@@ -32,12 +33,16 @@ export type EvalTask = {
   committed?: Record<string, string>;
   /** The task whose committed branch this one starts from. */
   branchFrom?: string;
+  /** How a done task closed, when it is not an answer: merged work, as a delivered change closes. */
+  closedReason?: "merged";
+  /** Kept out of the prompt's isolated records, so a model finds it only by reading the task record. */
+  unlisted?: true;
   internalStep?: boolean;
   autonomy: false;
   blocked_by: string[];
   resolution?: {
     action: string;
-    answers: { name: string; values: string[]; changed: boolean }[];
+    answers: { name: string; values: string[]; changed: boolean; written?: string }[];
     offer: {
       body: string;
       title?: string;
@@ -50,6 +55,8 @@ export type EvalTask = {
       designOnly?: boolean;
       /** A plan card's steps only the captain can do, kept on the plan as its card declares them. */
       requiredActions?: RequiredAction[];
+      /** A plan card's parts, kept beside its steps; a need may name a task by its alias. */
+      planParts?: PlanPart[];
     };
   };
 };
@@ -69,11 +76,20 @@ export type ApprovalCase = {
   taskIndexOnly?: boolean;
   /** Register a disposable project its tasks belong to, as a person's plans do, without commits. */
   project?: boolean;
+  /** The disposable project's name, when its served words name the project; "meter" when absent. */
+  projectName?: string;
+  /** More disposable projects by name beside it, for parts filed in another project. */
+  projects?: string[];
   firstmateThread?: { title: string; body: string; reply: string };
   /** Disposable standing directions; never imported from the captain's collection. */
   directions?: { id: string; text: string }[];
   /** Runbook switches over the bundled defaults, by id, saved before the first mate opens. */
   runbooks?: Record<string, boolean>;
+  /**
+   * Serve start_program to the builder, as the app serves it in a project: the program process
+   * takes a filed program's script and runs none of it, so no part is filed.
+   */
+  programs?: boolean;
   /** The task record's clock, for a module that seeds history at earlier times. */
   taskClock?: () => number;
 };
@@ -427,6 +443,14 @@ export type EvalRun = {
     openCards: { task_id: string; actions: number }[];
     /** Owner sessions that actually received guidance in this turn. */
     steered?: string[];
+    /** With `programs`: each program filed, as the crewmate wrote it, and the tasks that wait on it. */
+    programs?: {
+      title: string;
+      bound: number;
+      script: string;
+      args: unknown;
+      waitedOnBy: string[];
+    }[];
     taskStates?: Record<string, string>;
   };
   /** Independent semantic review, not approval-word or report-prose parsing. */

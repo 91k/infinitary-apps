@@ -1,5 +1,10 @@
 import { appFollowLine } from "@shared/appFollow";
-import { offersAddressChange, offersHomeMove, offersStandby } from "@shared/deviceActs";
+import {
+  offersAddressChange,
+  offersHomeMove,
+  offersRestart,
+  offersStandby,
+} from "@shared/deviceActs";
 import { HERE } from "@shared/deviceNames";
 import {
   appBehind,
@@ -82,6 +87,7 @@ export function DeviceRow({
   onFixWork,
   onUpdateApp,
   onUpdateLater,
+  onRestart,
   onAskChangeAddress,
   onAskMoveHome,
   standby,
@@ -146,15 +152,20 @@ export function DeviceRow({
       id: "update-saving",
       text: here(workLine),
       hook: { "data-device-update-saving": "" },
+      // A restart's save lets go the same way, under its own name.
       act: onUpdateLater ? (
         <Button
           variant="secondary"
           size="sm"
-          aria-label={m.devicesUpdateLaterNamed({ device: label })}
+          aria-label={
+            device.restarting
+              ? m.devicesRestartLaterNamed({ device: label })
+              : m.devicesUpdateLaterNamed({ device: label })
+          }
           data-device-update-later={device.id}
           onClick={() => onUpdateLater(device.id)}
         >
-          {m.devicesUpdateLater()}
+          {device.restarting ? m.devicesRestartLater() : m.devicesUpdateLater()}
         </Button>
       ) : undefined,
     });
@@ -239,15 +250,21 @@ export function DeviceRow({
             ? remoteLoginWords.reachingRow(moved.address)
             : device.carrying
               ? m.settingsDevicesCarrying({ to: carryName(devices, device.carrying) })
-              : updatingHere
-                ? copy?.download
-                  ? remoteLoginWords.downloading(label, copy.download.received, copy.download.total)
-                  : copy?.state === "sending"
-                    ? remoteLoginWords.sendingRow(label, copy.sent ?? 0)
-                    : copy?.state === "starting"
-                      ? remoteLoginWords.startingRow(label)
-                      : remoteLoginWords.updatingRow(device)
-                : deviceSummary(device, own),
+              : device.restarting
+                ? m.devicesRestartingRow({ device: label })
+                : updatingHere
+                  ? copy?.download
+                    ? remoteLoginWords.downloading(
+                        label,
+                        copy.download.received,
+                        copy.download.total,
+                      )
+                    : copy?.state === "sending"
+                      ? remoteLoginWords.sendingRow(label, copy.sent ?? 0)
+                      : copy?.state === "starting"
+                        ? remoteLoginWords.startingRow(label)
+                        : remoteLoginWords.updatingRow(device)
+                  : deviceSummary(device, own),
       )
     : deviceSummary(device, undefined);
   return (
@@ -313,6 +330,19 @@ export function DeviceRow({
         {standby && <StandbyLine view={standby} now={now} />}
         {approvesSecretUses(device) && <PhoneApprovals paired={device.id} name={label} />}
       </div>
+      {works && onRestart && offersRestart(device, settling) && (
+        <div className="fm-devices-row-acts">
+          <Button
+            variant="secondary"
+            size="sm"
+            aria-label={m.devicesRestartNamed({ device: label })}
+            data-device-restart={device.id}
+            onClick={() => onRestart(device.id)}
+          >
+            {m.devicesRestart()}
+          </Button>
+        </div>
+      )}
       {notices.length > 0 && (
         <div className="fm-devices-notices">
           {notices.map((notice) => (
@@ -496,7 +526,7 @@ function computerNotices({
   if (other && !updatingHere)
     notices.push({
       id: "version",
-      text: here(deviceWords.otherVersion(other, installedThere(device))),
+      text: here(deviceWords.otherVersion(other, installedThere(device), device.systemPackage)),
       tone: other.takesWork ? undefined : "warn",
       act:
         !settling && device.removal !== "when-back" && !installedThere(device)

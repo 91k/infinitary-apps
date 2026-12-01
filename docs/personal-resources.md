@@ -57,8 +57,9 @@ Both sides speak the `personal-sync` contract change (`src/shared/contract-chang
 Plugin files go only to a computer that lists the `personal-plugins` change (`src/shared/contract-changes/personal-plugins.md`); a computer without it is sent the set without them, under that set's own version, and is sent nothing more while neither changes.
 
 On the computer, `PersonalCopy` (`src/core/helper/personalCopy.ts`) is the one writer over `personal/` in its work folder (`docs/helper.md`).
-It accepts only the three instruction files, files inside a skill folder and files inside a plugin's folder under `.claude/plugins/<plugin id>/`, writes the set into a fresh folder, keeps it only when what it wrote has the fingerprint the home named, then points `current` at it with one rename and removes every other version.
-The reader reads `current` in place of the home folder, its plugins from the set's plugin folder alone and never that computer's own Claude settings, so a computer out of reach keeps the version it last received, and one that has received none serves no personal file or skills.
+It accepts only the three instruction files, files inside a skill folder and files inside a plugin's folder under `.claude/plugins/<plugin id>/`, writes the set into a fresh folder, keeps it only when what it wrote has the fingerprint the home named, then points `current` at it with one rename and removes every other version that no open conversation reads.
+A conversation opened with the switch on reads the folder of the version kept as it opened, never `current`, and that folder stays until the conversation ends, so a skill script running from it keeps its files; the version's folder goes once its last conversation ends and a newer one is kept.
+The reader reads that folder in place of the home folder, its plugins from the set's plugin folder alone and never that computer's own Claude settings, so a computer out of reach keeps the version it last received, and one that has received none serves no personal file or skills.
 A conversation already open keeps what it opened with; the next one reads the newest kept version.
 
 When a crewmate's conversation opens with the switch on, the supervisor writes which version it read, and on which computer, to the task's timeline (`personal` in the note's data): another computer by its name, or `home` for the computer where the first mate lives.
@@ -91,6 +92,7 @@ Both carry a SHA-256 of the instruction text and a digest of the selected skill 
 The skill digest describes the index read at attachment, not a copy or a snapshot of supporting files a skill may read later.
 Claude stages the files again at each attachment.
 A reopened Claude session whose personal digests or opt-in changed starts a fresh conversation through the existing renewal seam, preserving its previous record, because the client otherwise restores its old opening prompt.
+A newly kept version on a computer that runs work counts as such a change, since its skills sit in that version's own folder.
 Its first prompt says why and points the crewmate at its task's record and earlier transcript, as every renewed crewmate's does (`docs/claude-client.md`).
 
 ## Checks
@@ -104,6 +106,7 @@ Placed-session tests hold the flag's production sender and receiver to the same 
 `personalCopy.test.ts` covers keeping, replacing and refusing a set on a computer, and a plugin's files kept under its id with its other parts left out and one fingerprint on both sides.
 `personalSync.test.ts` checks a computer without `personal-plugins` is sent the set without plugin files, once.
 `sessionHostPersonal.test.ts` sends the home's set through the real connection and helper, edits it on the home, and checks one fingerprint on both computers and a crewmate's served prompt with the computer's own files unread.
+It also keeps a new version while a crewmate's conversation is open and checks the skill folder named in its prompt still holds the version it opened with, until that conversation closes.
 `placedPersonal.test.ts` also carries a plugin's skill to the computer's crewmate from the kept set and a plugin update in one send.
 `placedPersonal.test.ts` drives the home's own triggers - its contact with the computer, conversations opening there and an edit on the home - and checks one send per version, never one per task, and the crewmate's served prompt.
 `crewSessions.test.ts`, `taskProtocol.detail.test.ts` and `record.frame.test.ts` cover the version a task read, from the note to the Info tab.

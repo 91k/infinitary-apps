@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import InfinitaryKit
+import PhoneTestIdentity
 
 /// INF-6342, the captain's choice setup-on-phone ("Bring the client file setup to the phone itself"): the phone's Google
 /// row reads the computer's client facts and says what the computer's row says, in the same order. Data: integrations
@@ -55,24 +56,29 @@ import Testing
             health: "ok", client: #"{"kept":true,"endsAt":1792771200000,"mcp":{"refused":"agent","link":"\#(link)"}}"#)
         let state = try #require(PhoneGoogleClientState.of(client, health: health, computer: "Studio Mac"))
         #expect(state.words == "Mark your client for agents")
-        #expect(state.detail.hasSuffix("then choose Check now on the Google row in Settings → Integrations on Studio Mac."))
+        // INF-7536's plan, A7: the phone checks again itself on the way back, so no line sends the person to the computer.
+        #expect(state.detail.hasSuffix("and save. Infinitary checks again when you come back."))
         #expect(state.tone == .warning)
         #expect(state.next == .open(try #require(URL(string: link))))
         #expect(state.nextWords == "Open Google Cloud")
     }
 
-    @Test func aServiceTurnedOffNamesItAndOpensGooglesPageForIt() throws {
-        let link = "https://console.developers.google.com/apis/api/calendarmcp.googleapis.com/overview?project=582093176224"
-        let (one, health) = try row(health: "ok", client: #"{"kept":true,"mcp":{"refused":"service","services":["calendar"],"link":"\#(link)"}}"#)
-        let state = try #require(PhoneGoogleClientState.of(one, health: health, computer: "Studio Mac"))
-        #expect(state.words == "A Google service is off")
-        #expect(state.detail.hasPrefix("The Calendar MCP service is off in your Google Cloud project"))
-        #expect(state.next.link == URL(string: link))
-        let (both, _) = try row(
-            health: "ok",
-            client: #"{"kept":true,"mcp":{"refused":"service","services":["gmail","calendar"],"link":"https://console.cloud.google.com/flows/enableapi?apiid=gmailmcp.googleapis.com,calendarmcp.googleapis.com&project=582093176224"}}"#)
-        let two = try #require(PhoneGoogleClientState.of(both, health: health, computer: "Studio Mac"))
-        #expect(two.detail.hasPrefix("The Gmail and Calendar MCP services are off"))
+    /// INF-7536's ask, "what does this mean? it's unclear what i need to do": the row names what to turn on, what still
+    /// works and the presses on Google's page, in the computer's words.
+    @Test func aServiceTurnedOffNamesWhatToTurnOnWhatWorksAndWhatToPress() throws {
+        let link = "https://console.cloud.google.com/flows/enableapi?apiid=drivemcp.googleapis.com,docsmcp.googleapis.com,sheetsmcp.googleapis.com&project=582093176224"
+        let (three, health) = try row(health: "ok", client: #"{"kept":true,"mcp":{"refused":"service","off":["drive","docs","sheets"],"link":"\#(link)"}}"#)
+        let state = try #require(PhoneGoogleClientState.of(three, health: health, computer: "Studio Mac"))
+        #expect(state.words == "Turn on Drive, Docs and Sheets")
+        #expect(state.detail == "Gmail and Calendar work. Drive, Docs and Sheets are switched off in your Google Cloud project. Press Turn on in Google Cloud, then Next and Enable on Google's page. Infinitary checks again when you come back.")
+        #expect(state.next == .turnOn(try #require(URL(string: link))))
+        #expect(state.nextWords == "Turn on in Google Cloud")
+        let (older, _) = try row(health: "ok", client: #"{"kept":true,"mcp":{"refused":"service","services":["gmail","calendar"],"link":"\#(link)"}}"#)
+        let two = try #require(PhoneGoogleClientState.of(older, health: health, computer: "Studio Mac"))
+        #expect(two.words == "Turn on Gmail and Calendar")
+        #expect(two.detail.hasPrefix("Drive, Docs and Sheets work. Gmail and Calendar are switched off"))
+        let (four, _) = try row(health: "ok", client: #"{"kept":true,"mcp":{"refused":"service","off":["gmail","drive","docs","sheets"],"link":"\#(link)"}}"#)
+        #expect(PhoneGoogleClientState.of(four, health: health, computer: "Studio Mac")?.words == "Turn on Google's services")
     }
 
     @Test func aRefusalLinkThatIsNotHttpsOpensNothing() throws {
@@ -95,9 +101,22 @@ import Testing
     }
 
     @Test func driveOffIsNamedFromTheOffList() throws {
-        let link = "https://console.developers.google.com/apis/api/drivemcp.googleapis.com/overview?project=582093176224"
+        let link = "https://console.cloud.google.com/flows/enableapi?apiid=drivemcp.googleapis.com&project=582093176224"
         let (client, health) = try row(health: "ok", client: #"{"kept":true,"mcp":{"refused":"service","off":["drive"],"link":"\#(link)"}}"#)
         let state = try #require(PhoneGoogleClientState.of(client, health: health, computer: "Studio Mac"))
-        #expect(state.detail.hasPrefix("The Drive MCP service is off in your Google Cloud project"))
+        #expect(state.words == "Turn on Drive")
+        #expect(state.detail.hasPrefix("Gmail, Calendar, Docs and Sheets work. Drive is switched off in your Google Cloud project."))
+    }
+
+    /// INF-7536's plan, A4 on the phone, and its careful review: a phone that only reads cannot ask its computer to
+    /// check, so pressing Google Cloud arms no return check and the row shows no refusal or keeps-checking line.
+    @Test @MainActor func aPhoneThatOnlyReadsArmsNoReturnCheck() throws {
+        let mac = JoinedMac(addresses: ["192.168.1.24:47321"], pin: "b8f1c3e0a9d24f7e8c6b5a4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b7c6d5e4f",
+                            deviceID: "6F1D2C3B-4A59-4E8F-9B7A-1C2D3E4F5A6B", name: "Studio Mac")
+        let session = ReadOnlySession(mac: mac, phone: try ScratchPhone.identity())
+        #expect(!session.canChange)
+        let google = PhoneGoogle(session: session)
+        google.pressedGoogleCloud()
+        #expect(!google.returning)
     }
 }

@@ -1,6 +1,7 @@
 import { inLanguage } from "@shared/i18n/current";
 import { SOURCE_LANGUAGE } from "@shared/i18n/languages";
 import type { LiveValidation } from "@shared/liveValidation";
+import type { PlanPart } from "@shared/planParts";
 import type { CaptainAction } from "@shared/requiredActions";
 import { foldForSearch } from "@shared/searchText";
 import { taskChangeOf } from "@shared/taskFacts";
@@ -12,6 +13,7 @@ import type { TaskEventActor } from "../storage/taskEventStore";
 import type { TaskDelivery, TaskRecord, TaskStatus } from "../storage/taskRecords";
 import type { TaskSelection, TaskSelectionInput } from "../storage/taskSelection";
 import { alreadyAllowed } from "./alreadyAllowed";
+import { firstTag } from "./firstTag";
 import { queueWaitOf } from "./queueWait";
 import { TaskService } from "./taskService";
 import type { TaskTimeline } from "./taskTimeline";
@@ -56,6 +58,11 @@ export type TaskQueryInput = {
    * project's folder instead of searching the disk for it.
    */
   projects?: boolean;
+  /**
+   * With `key`: a regular expression `first_tag` counts only matching tag
+   * names under, such as one product's tags in a project tagging several.
+   */
+  tag?: string;
 };
 
 /** One repository of a project of several, with its folder where it has one. */
@@ -124,6 +131,11 @@ export type TaskQueryRow = {
   policies?: EffectiveTaskPolicies;
   required_action?: CaptainAction;
   /**
+   * On a by-key read of a plan whose card declared parts, those parts as the
+   * card kept them: start_plan's changes name them by these ids.
+   */
+  plan_parts?: PlanPart[];
+  /**
    * On a by-key read, each yes the captain gave that this task's turns are
    * served as already allowed (INF-3170 piece 2): its card, their click's
    * words, what it covers, and the task it was given on when that is another.
@@ -131,8 +143,13 @@ export type TaskQueryRow = {
   allowed?: { card: string; words: string; covers: string; at: string; from?: string }[];
   key: string;
   task_id: string;
-  first_release?: TaskDelivery["firstRelease"] | null;
   merge_commit?: string;
+  /**
+   * A merged or landed task's earliest tag holding its merge commit, read
+   * from the project folder's git when the record is read, never stored;
+   * null when no tag holds it or the folder cannot say.
+   */
+  first_tag?: string | null;
   kind: string;
   status: string;
   title: string;
@@ -143,6 +160,12 @@ export type TaskQueryRow = {
   start_policy?: string;
   parent?: string;
   blocked_by?: string[];
+  /**
+   * A side-effect task's every wait, closed ones too: `blocked_by` names only
+   * what still holds it, so once its waits closed and a tag held their work,
+   * this is how a reader finds the work it waited on.
+   */
+  waits?: string[];
   blocks?: string[];
   children?: string;
   discovered_from?: string[];
@@ -212,7 +235,9 @@ export type TaskQueryRow = {
   /** A side-effect task: every wait needs the merge (docs/task-graph.md, "A side-effect task"). */
   side_effect?: true;
   /** A side-effect task's moment, when the first mate set one; merge when absent. */
-  moment?: "release" | "merge";
+  moment?: "tag" | "merge";
+  /** A tag-moment task's tag name expression, when the first mate set one; any tag when absent. */
+  moment_tag?: string;
   /** The branch name the first mate wrote, which the app adds a code to when it starts. */
   branch?: string;
   /** The JSON Schema its report's result must fit (INF-799). By-key only. */
@@ -291,6 +316,56 @@ function matchesStatus(record: TaskRecord, status: TaskQueryInput["status"]): bo
 
 /** Production search: resolve small identities here, select the matching page off-thread. */
 export async function queryTasksAsync(
+  ...args: Parameters<typeof queryTasks>
+): Promise<ReturnType<typeof queryTasks>> {
+  const [tasks, input, , , , reach] = args;
+  const result = await selectAndQuery(...args);
+  return reach?.projectFolder
+    ? { ...result, rows: await withFirstTags(tasks, result.rows, reach.projectFolder, input) }
+    : result;
+}
+
+/** Rows read in parallel, a few git reads at a time: a list holds up to 100. */
+const FIRST_TAG_READS_AT_ONCE = 8;
+
+async function withFirstTags(
+  tasks: TaskService,
+  rows: TaskQueryRow[],
+  projectFolder: (repoId: string) => string | undefined,
+  input: TaskQueryInput,
+): Promise<TaskQueryRow[]> {
+  const pattern = input.key && input.tag ? new RegExp(input.tag) : undefined;
+  const repos = new Map(
+    tasks
+      .getMany(rows.map((row) => row.task_id))
+      .filter(isMergedOrLanded)
+      .map((record) => [record.id, record.repoId]),
+  );
+  const merged = rows.filter((row) => repos.has(row.task_id));
+  if (merged.length === 0) return rows;
+  const found = new Map<string, string | null>();
+  for (let at = 0; at < merged.length; at += FIRST_TAG_READS_AT_ONCE) {
+    await Promise.all(
+      merged.slice(at, at + FIRST_TAG_READS_AT_ONCE).map(async (row) => {
+        const repoId = repos.get(row.task_id);
+        const folder = repoId ? projectFolder(repoId) : undefined;
+        found.set(
+          row.task_id,
+          folder && row.merge_commit ? await firstTag(folder, row.merge_commit, pattern) : null,
+        );
+      }),
+    );
+  }
+  return rows.map((row) =>
+    found.has(row.task_id) ? { ...row, first_tag: found.get(row.task_id) ?? null } : row,
+  );
+}
+
+function isMergedOrLanded(record: TaskRecord): boolean {
+  return record.closedReason === "merged" || record.closedReason === "landed";
+}
+
+async function selectAndQuery(
   ...args: Parameters<typeof queryTasks>
 ): Promise<ReturnType<typeof queryTasks>> {
   const [tasks, input, , , , reach] = args;
@@ -479,6 +554,9 @@ function toRow(
       ? tasks.graph.waitsHolding(record.id)
       : tasks.graph.waitingOn(record.id)
   ).map((blocker) => blocker.key || blocker.id);
+  const waits = record.shape?.side_effect
+    ? tasks.graph.blockers(record.id).map((wait) => wait.key || wait.id)
+    : [];
   const blocks = tasks.graph.blocking(record.id).map((blocked) => blocked.key || blocked.id);
   const children = tasks.graph.children(record.id);
   const openChildren = children.filter((child) => !TaskService.isClosed(child));
@@ -495,8 +573,8 @@ function toRow(
             tasks.graph.blockers(record.id),
             tasks.graph.linksTo(record.id),
             children,
-            tasks.graph.nothingMerged(record) !== undefined,
-            tasks.graph.awaitingRelease(record),
+            tasks.graph.awaitsFirstmateGo(record),
+            tasks.graph.awaitingTag(record),
           ),
         )?.line
       : undefined) ??
@@ -517,13 +595,13 @@ function toRow(
   return {
     key: record.key || record.id,
     task_id: record.id,
-    ...(record.closedReason === "merged" || record.closedReason === "landed"
-      ? {
-          first_release: record.delivery?.firstRelease ?? null,
-          ...(record.delivery?.mergedSha ? { merge_commit: record.delivery.mergedSha } : {}),
-        }
+    ...(isMergedOrLanded(record) && record.delivery?.mergedSha
+      ? { merge_commit: record.delivery.mergedSha }
       : {}),
     ...(record.delivery?.captainAction ? { required_action: record.delivery.captainAction } : {}),
+    ...(cardBody && record.delivery?.requiredActionOffer?.chain
+      ? { plan_parts: record.delivery.requiredActionOffer.chain.parts }
+      : {}),
     ...(allowed.length > 0
       ? {
           allowed: allowed.map((entry) => ({
@@ -547,6 +625,7 @@ function toRow(
       : {}),
     ...(parent ? { parent: parent.key || parent.id } : {}),
     ...(blockedBy.length > 0 ? { blocked_by: blockedBy } : {}),
+    ...(waits.length > 0 ? { waits } : {}),
     ...(blocks.length > 0 ? { blocks } : {}),
     ...(children.length > 0
       ? { children: `${openChildren.length} open of ${children.length}` }
@@ -583,6 +662,9 @@ function toRow(
     ...(record.shape?.side_effect ? { side_effect: true as const } : {}),
     ...(record.shape?.side_effect && record.shape.side_effect_moment
       ? { moment: record.shape.side_effect_moment }
+      : {}),
+    ...(record.shape?.side_effect && record.shape.side_effect_tag
+      ? { moment_tag: record.shape.side_effect_tag }
       : {}),
     ...(record.shape?.branch ? { branch: record.shape.branch } : {}),
     ...(cardBody && record.shape?.result_schema

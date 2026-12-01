@@ -1,3 +1,4 @@
+import type { AttachmentRef } from "@shared/attachments";
 import type { CutOff } from "@shared/authFailure";
 import type { Card, CardAnswer, CardThread, TurnImage } from "@shared/cards";
 import type { CheckChangeInput } from "@shared/checkRepair";
@@ -134,6 +135,8 @@ export type FirstmateHooks = {
     line?: number,
     /** The project filter the reply came with; absent keeps the last one. */
     projectFilter?: ProjectFilter | null,
+    /** The copies of `images` the reply kept, which the message names instead of copying again. */
+    kept?: AttachmentRef[],
   ) => void;
   /**
    * Rebind Firstmate to another provider (the rung-2 ladder move), or to
@@ -215,6 +218,11 @@ export type AccountAttachment = {
 
 export type CrewSupervisorOptions = {
   /**
+   * The cancellable timer the home's limit on crewmate requests runs on
+   * (`RequestLimit`), for deterministic checks. Absent, `setTimeout`.
+   */
+  scheduleRequestLimit?: (ms: number, run: () => void) => () => void;
+  /**
    * Where the captain's input comes from (docs/devices.md, "Where the
    * captain is"): a crewmate hears it beside each choice and reply, and in
    * emit_card's answer. Absent, nothing names it.
@@ -278,6 +286,8 @@ export type CrewSupervisorOptions = {
    * (`Computers.updatingOf`): its open tasks read updating, not out of reach.
    */
   updatingOf?: (deviceId: string) => boolean;
+  /** That followed update is a restart (`Computers.restartingOf`): its open tasks read restarting. */
+  restartingOf?: (deviceId: string) => boolean;
   /** A task began waiting for that computer's update: its Update card returns, even after Not now. */
   recallUpdateCard?: (deviceId: string) => void;
   /**
@@ -386,6 +396,9 @@ export type CrewSupervisorOptions = {
     accountId?: string;
     model?: { provider: string; id: string };
     usage: NonNullable<Extract<FmEvent, { type: "turn_end" }>["usage"]>;
+    wokenBy?: string;
+    /** A request no accounting reader had a record for, kept for Observe alone (`FmEvent` `observed`). */
+    observed?: true;
   }) => void;
   paths: AppPaths;
   /**

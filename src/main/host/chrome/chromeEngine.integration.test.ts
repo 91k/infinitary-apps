@@ -54,6 +54,13 @@ const guarded: string[] = [];
 /** A name off this computer the guard resolves to a stand-in address, which it reaches on loopback. */
 const PUBLIC_NAME = "shop.example.com";
 const PUBLIC_ADDRESS = "93.184.215.14";
+/** No page here pastes or copies: an empty clipboard that keeps nothing, so the Mac's own is never touched. */
+const NO_CLIPBOARD = {
+  readText: () => "",
+  keep: () => undefined,
+  clear: () => undefined,
+  empty: () => true,
+};
 
 const PAGES: Record<string, string> = {
   "/": `<!doctype html><title>Sign up</title><h1>Sign up</h1>
@@ -198,7 +205,7 @@ function engine(dir = scratchDir("chrome-engine-"), kept?: { kept: true }): Chro
     profileDir: join(dir, "profile"),
     downloadsDir: join(dir, "downloads"),
     env: () => process.env,
-    clipboardText: () => "",
+    clipboard: NO_CLIPBOARD,
     log: () => undefined,
   });
   engines.push(made);
@@ -623,7 +630,7 @@ describe("a computer whose Chrome cannot open the browser", () => {
       profileDir: join(dir, "profile"),
       downloadsDir: join(dir, "downloads"),
       env: () => process.env,
-      clipboardText: () => "",
+      clipboard: NO_CLIPBOARD,
       log: () => undefined,
     });
     await expect(none.open(open)).rejects.toMatchObject({ reason: "not-installed" });
@@ -659,7 +666,7 @@ require("node:fs").createReadStream(null, { fd: 3 }).on("data", (chunk) => {
       profileDir: join(dir, "profile"),
       downloadsDir: join(dir, "downloads"),
       env: () => process.env,
-      clipboardText: () => "",
+      clipboard: NO_CLIPBOARD,
       log: () => undefined,
     });
     const error = await declined.open(open).then(
@@ -703,7 +710,7 @@ fs.createReadStream(null, { fd: 3 }).on("data", (chunk) => {
       profileDir: join(dir, "profile"),
       downloadsDir: join(dir, "downloads"),
       env: () => process.env,
-      clipboardText: () => "",
+      clipboard: NO_CLIPBOARD,
       log: () => undefined,
     });
     await expect(refusing.open(open)).rejects.toMatchObject({ reason: "would-not-start" });

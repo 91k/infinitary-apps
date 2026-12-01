@@ -89,9 +89,12 @@ public struct PhoneSecretBring: Equatable, Sendable {
 
     /// Sends the pass and the ids of the ticked rows, in the offer's order and only rows that can be kept. The home runs
     /// or reads the source and keeps only those; a Bring it cannot finish leaves the card up and says why.
-    @MainActor public func bring(_ picked: Set<String>, home: some SecretsKeeping) async throws -> Outcome {
+    /// A bring that gives kept keys to its program also carries this phone's signed Allow (`PhoneSecrets.bringDecision`).
+    @MainActor public func bring(_ picked: Set<String>, decision: [String: Any]? = nil, home: some SecretsKeeping) async throws -> Outcome {
         let sent = rows.filter { picked.contains($0.id) && $0.cannot == nil }.map(\.id)
-        let answer = try await home.request(.secretBring, args: [["pass": pass, "picked": sent]], as: PhoneSecretBrought.self)
+        var input: [String: Any] = ["pass": pass, "picked": sent]
+        if let decision { input["decision"] = decision }
+        let answer = try await home.request(.secretBring, args: [input], as: PhoneSecretBrought.self)
         return answer.brought ? .brought : .refused(answer.words ?? PhoneMessages.phoneSecretsRefusedUnknown())
     }
 }

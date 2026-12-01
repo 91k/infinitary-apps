@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "forge-screening-journey-copy",
+      "reason": "Updates the approval journeys to check the conditional screening notice already shown on forge cards. No app behavior changes."
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 ---
-source: e79c070e2d1e1999
+source: a9506feb69afa985
 title: Tarjetas y decisiones
 description: Cómo tu primer oficial y tu tripulación te traen respuestas y decisiones como tarjetas, y cómo responderlas.
 ---
@@ -76,6 +76,9 @@ Para decir de qué parte de una tarjeta hablan tus palabras, señálala.
 3. Escribe un comentario, o déjalo vacío, y presiona **Poner en cola**.
 
 También puedes seleccionar palabras de la tarjeta y presionar **Anotar** debajo de ellas.
+A su lado está **Copiar**, que copia las palabras seleccionadas completas, como ⌘C (Ctrl+C en Linux y Windows).
+Un clic derecho sobre palabras seleccionadas en la ventana principal de Infinitary abre un menú con **Copiar**; en un campo de texto también tiene **Cortar**, **Pegar** y **Seleccionar todo**.
+Una página web en la pestaña Navegador de una tarea, una imagen abierta y el grafo de conocimiento conservan su propio clic derecho.
 
 Cada nota espera en el hilo, marcada **Sin enviar**, con **Editar** y **Quitar**.
 **Señalar** se desactiva después de cada nota, así que presiónalo otra vez para la parte siguiente.
@@ -148,6 +151,11 @@ Cada uno es bajo, medio o alto, y la forma crece hacia los más altos.
 Deja el puntero sobre un punto para leer el motivo del tripulante.
 No hay una puntuación global.
 
+**Archivos para guardar.**
+Un cambio puede traerte archivos para conservar, como un documento que edita o una imagen hecha a partir de él.
+Cada uno tiene una fila con **Guardar**, y nada llega a tu computadora hasta que lo pulsas.
+Un archivo del cambio sale de la versión que se ofrece, y la fila indica cuándo un archivo se hizo a partir de una versión anterior.
+
 **Los botones.**
 **Fusionar la solicitud de incorporación de cambios** la fusiona, **Revisar con cuidado** pide primero una revisión independiente, y **Descartar** abandona el trabajo.
 Consulta [Tu primera tarea](/es/your-first-task/) para saber qué hace cada botón mientras las comprobaciones están en curso o después de que fallan.
@@ -158,6 +166,7 @@ A veces un cambio necesita, después de fusionarse, algo que solo tú puedes hac
 La tarjeta de fusión lo enumera entonces en su parte superior, bajo «Después de fusionar, necesitas…», con lo que pasa si esperas.
 Un plan también puede necesitar un paso así, como una compra o una solicitud a tu nombre.
 Su tarjeta lo enumera en su parte superior, bajo «Pasos que solo tú puedes hacer», y cuando apruebas el plan, las partes que necesitan el paso lo esperan.
+Debajo, un plan dividido en partes muestra «Cuándo empieza cada parte y cada paso»: cuándo empieza cada parte, como cuando apruebas el plan o cuando se fusiona una parte anterior, y cuándo te pregunta la tarjeta de cada paso.
 La tarjeta de un paso llega solo cuando la tripulación termina el trabajo que el paso necesita.
 
 Después de fusionar el cambio o aprobar el plan, cada una de estas cosas vuelve como una tarjeta propia.

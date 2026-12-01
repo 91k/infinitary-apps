@@ -109,6 +109,14 @@ describe("a past card on the stage", () => {
     expect(hide).toHaveLength(1);
   });
 
+  // INF-7602: the key comes with the card, so the strip names it on the
+  // first drawing instead of after a read of the task's whole detail.
+  it("names the card's task key in the strip on its first drawing", () => {
+    const root = column({ ...past, taskKey: "SCR-7833" });
+    const strip = find(root, (n) => n.attribs?.["data-past-strip"] !== undefined)[0] as Node;
+    expect(textOf(strip)).toContain("SCR-7833 · You chose Approve and build");
+  });
+
   // INF-5005's move card saves the facts its words came from: the strip names
   // the chosen button as the button reads, not the English the card saved.
   it("names the chosen button in the strip in the words its saved fact gives", () => {

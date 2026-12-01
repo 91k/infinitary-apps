@@ -1,5 +1,5 @@
 ---
-source: b36cddf31c037a39
+source: 1230ce77da2ae376
 title: O que sai do seu computador
 description: O que o Infinitary envia, para onde vai e o único botão que envia algo para nós.
 ---
@@ -118,6 +118,7 @@ Veja [Obter ajuda](/pt-br/get-help/#send-feedback-from-the-app).
 
 ## Segredos {#secrets}
 
-Os valores que você guarda em Ajustes → **Segredos** ficam no seu computador.
+Os valores que você guarda em Ajustes → **Segredos** ficam no computador onde vive seu imediato.
+Um valor que você digita em **Segredos** em outro dos seus computadores vai para esse computador uma vez, criptografado na sua própria conexão com ele, e o computador onde você o digitou não guarda nenhuma cópia.
 Cada valor vai direto para Segredos: o Infinitary nunca o mostra de novo, e nem o imediato nem a tripulação o recebem.
 Veja [Segredos](/pt-br/secrets/).

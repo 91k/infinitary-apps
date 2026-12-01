@@ -82,6 +82,12 @@ export type ClaudeSessionDeps = {
   records?: (dir: string) => SessionRecordStore;
   /** A plan-window reading the client pushed, for the account's quota. */
   onRateLimit?: (accountId: string, reading: ClaudeRateLimit) => void;
+  /**
+   * The client reported a permission mode other than bypass at start: a
+   * Claude Code policy turned bypass off for this account's sessions
+   * (`ClaudeRollingSession.notePermissionMode`).
+   */
+  onBypassWithheld?: (accountId: string) => void;
   /** A turn succeeded on this account: the provider accepted its login. */
   onServed?: (accountId: string) => void;
   /** The client's own stderr, and the session's notes about the client. */
@@ -261,6 +267,7 @@ export abstract class ClaudeQueryCore<E extends { type: string }> {
   }
 
   private apply(message: unknown): void {
+    this.normalizer.model = this.modelRef()?.id;
     const result = this.normalized(
       fmEventsFromClaudeMessage(message, this.taskId, this.normalizer),
       message,
@@ -286,6 +293,8 @@ export abstract class ClaudeQueryCore<E extends { type: string }> {
     return result;
   }
 
+  /** The model the session asks for now. */
+  abstract modelRef(): { provider: string; id: string } | undefined;
   /** Every message, before it is routed: ids, model, activity, the session's own signals. */
   protected abstract observe(message: unknown, result: ClaudeNormalizeResult): void;
   /** The provider failed a turn; its class, when it has one, rides `failure.cutOff`. */

@@ -1,5 +1,5 @@
 ---
-source: a8386567e2fc7990
+source: 7d5e8f937191909c
 title: 설치
 description: Mac, Linux 또는 Windows용 Infinitary 안정 버전을 내려받거나, iPhone과 iPad용 비공개 TestFlight 초대를 요청하세요.
 ---
@@ -18,6 +18,7 @@ Apple 실리콘 Mac이나 Intel Mac에 맞는 **디스크 이미지(.dmg)** 파�
 Ubuntu나 Debian이라면 **.deb** 패키지를, Fedora라면 **.rpm** 패키지를 고르고, 시스템의 소프트웨어 설치 프로그램으로 여세요.
 Arch나 Omarchy에서는 Arch 패키지 레시피를, NixOS에서는 Nix 레시피를 쓰세요.
 다른 x64 Linux 시스템에서는 **AppImage**를 내려받고, 파일 속성에서 프로그램으로 실행하도록 허용한 다음 여세요.
+AppImage에서는 컴퓨터가 선장님 본인인지 확인할 수 없어서, 그곳에서는 선원들의 비밀 정보 사용을 승인하는 휴대폰이나 Mac에서만 허용할 수 있어요. .deb, .rpm, Arch 패키지는 컴퓨터 자체에서 본인을 확인해요.
 
 ## Windows에서 {#on-windows}
 

@@ -78,7 +78,12 @@ export type OutageFacts =
       since: number;
       /** When a spent allowance returns, epoch ms (`no_headroom` only). */
       resetsAt?: number;
-      /** The open tasks on the account. */
+      /**
+       * The one model held for usage credits, while the plan serves the
+       * account's others (docs/quota.md, "A hold on one model").
+       */
+      model?: string;
+      /** The open tasks on the account, or on the held model. */
       tasks: WakeTask[];
     }
   | {
@@ -87,6 +92,8 @@ export type OutageFacts =
       provider: string;
       /** When the cut-off it ends began, epoch ms. */
       since: number;
+      /** The held model that serves again, when the cut-off held one model. */
+      model?: string;
       /** The open tasks on the account, whose kept guidance goes out now. */
       tasks: WakeTask[];
     };
@@ -192,18 +199,36 @@ export function recoveredWake(task: WakeTask & { crewmate: string }, failures: n
 /** What every cut-off wake's once-name starts with, so the names can be read back. */
 export const CUT_OFF_ONCE_PREFIX = "cut-off:";
 
-/** The name the cut-off wake goes out once for: the cut-off, by its account and when it began. */
-export function cutOffOnce(accountId: string, since: number): string {
-  return `${CUT_OFF_ONCE_PREFIX}${accountId}:${since}`;
+/**
+ * The name the cut-off wake goes out once for: the hold, by its key (an
+ * account id, or a `modelHoldKey` for one model) and when it began.
+ */
+export function cutOffOnce(holdKey: string, since: number): string {
+  return `${CUT_OFF_ONCE_PREFIX}${holdKey}:${since}`;
 }
 
-/** The name the back wake goes out once for: the cut-off it ends. */
-export function providerBackOnce(accountId: string, since: number): string {
-  return `provider-back:${accountId}:${since}`;
+/** The name the back wake goes out once for: the hold it ends, keyed as `cutOffOnce`. */
+export function providerBackOnce(holdKey: string, since: number): string {
+  return `provider-back:${holdKey}:${since}`;
+}
+
+/**
+ * The key a hold on one model goes out once under, in place of the account
+ * id: `#` appears in no account id or model id, and the once-names split on
+ * their last `:`, so a model id may hold one.
+ */
+export function modelHoldKey(accountId: string, model: string): string {
+  return `${accountId}#${model}`;
+}
+
+/** The account and model a `modelHoldKey` names; undefined for an account's own key. */
+export function heldModelOf(key: string): { accountId: string; model: string } | undefined {
+  const split = key.indexOf("#");
+  return split > 0 ? { accountId: key.slice(0, split), model: key.slice(split + 1) } : undefined;
 }
 
 export function providerCutOffWake(
-  account: { id: string; provider: string },
+  account: { id: string; provider: string; model?: string },
   cutOff: { class: CutOffClass; since: number; resetsAt?: number },
   tasks: readonly WakeTask[],
 ): TypedWake {
@@ -216,14 +241,18 @@ export function providerCutOffWake(
       ...(cutOff.class === "no_headroom" && cutOff.resetsAt !== undefined
         ? { resetsAt: cutOff.resetsAt }
         : {}),
+      ...(account.model ? { model: account.model } : {}),
       tasks: tasks.map((task) => ({ id: task.id, title: task.title })),
     },
-    once: cutOffOnce(account.id, cutOff.since),
+    once: cutOffOnce(
+      account.model ? modelHoldKey(account.id, account.model) : account.id,
+      cutOff.since,
+    ),
   };
 }
 
 export function providerBackWake(
-  account: { id: string; provider: string },
+  account: { id: string; provider: string; model?: string },
   since: number,
   tasks: readonly WakeTask[],
 ): TypedWake {
@@ -232,9 +261,13 @@ export function providerBackWake(
       kind: "provider-back",
       provider: account.provider,
       since,
+      ...(account.model ? { model: account.model } : {}),
       tasks: tasks.map((task) => ({ id: task.id, title: task.title })),
     },
-    once: providerBackOnce(account.id, since),
+    once: providerBackOnce(
+      account.model ? modelHoldKey(account.id, account.model) : account.id,
+      since,
+    ),
   };
 }
 
@@ -244,12 +277,23 @@ function tasksText(tasks: readonly WakeTask[]): string {
 
 type CutOffFacts = Extract<WakeFacts, { kind: "provider-cut-off" }>;
 
-export function cutOffOpening(facts: Pick<CutOffFacts, "class" | "provider">): string {
-  return `${cutOffCause(facts)}, so the crewmates on it are paused`;
+export function cutOffOpening(facts: Pick<CutOffFacts, "class" | "provider" | "model">): string {
+  return facts.model
+    ? // i18n-exempt: served to the first mate, never shown to a person
+      `${facts.provider} needs usage credits for ${facts.model}, and they are used up, so the crewmates on that model are paused while its other models serve`
+    : `${cutOffCause(facts)}, so the crewmates on it are paused`;
 }
 
-export function providerBackOpening(provider: string): string {
-  return `${provider} is answering again, so the crewmates paused on it go on`;
+export function providerBackOpening(provider: string, model?: string): string {
+  return model
+    ? // i18n-exempt: served to the first mate, never shown to a person
+      `${backAgain(provider, model)}, so the crewmates paused on it go on`
+    : `${provider} is answering again, so the crewmates paused on it go on`;
+}
+
+function backAgain(provider: string, model: string): string {
+  // i18n-exempt: served to the first mate, never shown to a person
+  return `${provider} serves ${model} again`;
 }
 
 function cutOffCause(facts: Pick<CutOffFacts, "class" | "provider">): string {
@@ -275,6 +319,11 @@ function cutOffWayBack(facts: CutOffFacts): string {
     case "signed_out":
       return "until the captain signs in again";
     case "no_headroom":
+      if (facts.model)
+        // i18n-exempt: served to the first mate, never shown to a person
+        return `until a reading shows usage credits again or it resets${
+          facts.resetsAt !== undefined ? ` at ${new Date(facts.resetsAt).toISOString()}` : ""
+        }`;
       return facts.resetsAt !== undefined
         ? `before it resets at ${new Date(facts.resetsAt).toISOString()}`
         : "before it resets";
@@ -291,9 +340,10 @@ export const OUTAGE_WORDS: KindWords<OutageFacts> = {
   "outage-recovered": (facts) =>
     `[fm-op] ${facts.crewmate} on task ${facts.task.id} "${facts.task.title}" is answering again after ${facts.failures} failed tries at the provider; its guidance went through.`,
   "provider-cut-off": (facts) =>
-    `[fm-op] ${cutOffOpening(facts)}: ${tasksText(facts.tasks)}. Their guidance is kept, and nothing is sent to ${facts.provider} ${cutOffWayBack(facts)}; you will hear when it answers again. Nothing moves a crewmate to another model on its own: to go on sooner, spawn a follow-up on another model.`,
+    `[fm-op] ${cutOffOpening(facts)}: ${tasksText(facts.tasks)}. Their guidance is kept, and nothing is sent to ${facts.model ?? facts.provider} ${cutOffWayBack(facts)}; you will hear when it answers again. Nothing moves a crewmate to another model on its own: to go on sooner, spawn a follow-up on another model.`,
   "provider-back": (facts) =>
     facts.tasks.length > 0
-      ? `[fm-op] ${providerBackOpening(facts.provider)}: ${tasksText(facts.tasks)}. Their kept guidance goes out now.`
-      : `[fm-op] ${facts.provider} is answering again; no crewmate is left waiting on it.`,
+      ? `[fm-op] ${providerBackOpening(facts.provider, facts.model)}: ${tasksText(facts.tasks)}. Their kept guidance goes out now.`
+      : // i18n-exempt: served to the first mate, never shown to a person
+        `[fm-op] ${facts.model ? backAgain(facts.provider, facts.model) : `${facts.provider} is answering again`}; no crewmate is left waiting on it.`,
 };

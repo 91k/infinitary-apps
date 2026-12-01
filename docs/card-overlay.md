@@ -1,12 +1,15 @@
 # The card overlay
 
-On a Mac, one system-wide key shows the card stack in a small panel over whatever app is in front, a full-screen game included, so a person answers a card without switching to Infinitary's window.
+On a Mac and on Windows, one system-wide key shows the card stack in a small panel over whatever app is in front, a full-screen game included, so a person answers a card without switching to Infinitary's window.
 It is this computer's own, off until a person turns it on in Settings → Keyboard, and it gives the keys back to the app behind it as soon as it goes.
 
 | Part | Where |
 | --- | --- |
 | The switch and key, their rules, the panel's place | `src/shared/cardOverlay.ts` |
 | macOS's own shortcuts and whether a key is one | `src/shared/macSystemShortcuts.ts` (`systemHotKeys`, `isSystemHotKey`, `isMacOwnKey`) |
+| Windows' own keys and whether a key is one | `src/shared/windowsSystemShortcuts.ts` (`isWindowsOwnKey`) |
+| The window in front at the key, and exclusive full screen, on Windows | `src/main/windowsFront.ts` (`frontWindow`, `giveFrontBack`, `exclusiveFullScreen`) |
+| The panel's click shape on Windows | `overlayShape` in `src/shared/cardOverlay.ts`, `followOverlayShape` in `src/renderer/src/overlay/overlayShape.ts` |
 | The shortcut, the phases, the saved file and the carried-key rule | `src/main/cardOverlay.ts` (`CardOverlayController`, `cardOverlayFile`, `carriedKeys`) |
 | The panel window, its keys and the system events that send it away | `src/main/cardOverlayWindow.ts` (`startCardOverlay`) |
 | The page: its reads, the card it shows, Escape, the pointer | `src/renderer/src/overlay/` |
@@ -18,7 +21,7 @@ It is this computer's own, off until a person turns it on in Settings → Keyboa
 ## The switch and the key
 
 The key is Control+Shift+O until a person records another.
-It must hold Control, Option or Command, so plain typing and a game's Shift-modified movement never press it, and it is never Escape, Tab, Return, Space or Delete (`overlayKeyAllowed`).
+It must hold Control, Option or Command (Ctrl or Alt on Windows), so plain typing and a game's Shift-modified movement never press it, and it is never Escape, Tab, Return, Space or Delete (`overlayKeyAllowed`).
 The switch and key live in `card-overlay.json` in this computer's app data, whichever first mate the window follows, since the key is pressed on this keyboard; `cardOverlayFile` is that file's one writer, and a file it cannot read is off.
 
 The app registers the key with the system (`globalShortcut`) only while the switch is on, and lets it go when the switch goes off, the key changes, or the app quits.
@@ -31,7 +34,10 @@ The list names keys by their place on the keyboard, so the app finds a chord's k
 The keys every Mac app answers, which Keyboard settings never records for a command either (`reservedKeys`: ⌘C, ⌘Q, ⌃⌘F, a text field's ⌃A and the rest), are refused the same way, since held system-wide they would stop working in every app.
 The dictation key is not a system-wide shortcut and stays as it is.
 
-Every desktop but a Mac's reports `unsupported`, and the row does not show there.
+On Windows the system refuses a key another program registered, and the row says the key is taken; the keys Windows answers itself are refused the same way as macOS's ("On Windows" below).
+
+Every desktop but a Mac's and Windows' reports `unsupported`, and the row does not show there.
+A Windows PC on Arm, where the x64 build runs translated, reports `arm`: the row shows, says the overlay does not work there yet, and keeps its switch off and its key unheld.
 
 ## Which card it shows
 
@@ -133,6 +139,22 @@ Words an opening took stay kept until that opening hands back, so a page whose f
 
 A send carries the shown card's id as the window's does (`visibleCardId`), as a hint, not the topic.
 After a send from the box in this opening, the newest round - the message, the first mate's mark, its working words and its reply line - shows above the field on the same surface; it is not a button and opens nothing, since the conversation stays in the window.
+
+## On Windows
+
+The overlay works on Windows 11 as on a Mac, with these differences.
+
+- The keys Windows answers itself are refused, and the row says Windows uses the key (`isWindowsOwnKey`): any key with the Windows key, Alt+Tab, Alt+F4, Alt+Esc, Alt+Space, Ctrl+Esc, Ctrl+Shift+Esc, Ctrl+Alt+Delete and Alt+Print Screen, and the keys every app answers, such as Ctrl+C, Ctrl+V and Ctrl+Z.
+  The Ctrl+Alt keys `reservedKeys` holds for a Linux desktop stay free.
+- The panel is a `type: "toolbar"` window, so it has no taskbar button and no place in Alt+Tab; it is topmost and takes the keys as it shows (`focus()`).
+  Its topmost level is `screen-saver`, not `floating`: Electron places a window at `floating` just behind the taskbar each time it turns active, and over a full-screen game the taskbar is not topmost, so the panel would lose its topmost place as it took the keys.
+- It shows over a game in borderless full screen.
+  Over a game in exclusive full screen - Windows' notification state says a Direct3D program holds the screen (`SHQueryUserNotificationState`, `QUNS_RUNNING_D3D_FULL_SCREEN`) - the key opens nothing, since a window there would take the game out of full screen; the row says to set the game to borderless or windowed.
+- A click beside the card reaches the game through the window's shape, not pointer forwarding: the page tells the main process the boxes it draws (`inf:overlay:shape`), each element directly in the clear area with 12 pixels of air for its shadow and focus ring, every time they change and every frame while a card moves, and the main process sets the panel's shape to them (`setShape`), so Windows neither draws nor takes clicks outside them.
+  The page tells its boxes as it says it is ready, so the panel shows with its shape; before then the shape is empty.
+- Ctrl+Q and Ctrl+W send the overlay away, and so does Alt+F4, which would otherwise close the panel's window: the panel's close is held and the overlay leaves as from any way out, except while the app quits.
+- As the key is pressed the panel notes the window in front and its process (`GetForegroundWindow`), and as it goes while it still has the keys, it puts that window in front again (`SetForegroundWindow`), only while the same window still runs under the same process (`GetWindowThreadProcessId`).
+  A panel that lost the keys first leaves the front to the window the person moved to.
 
 ## Timing marks
 

@@ -52,6 +52,7 @@ Other words on a task say what holds it:
 - "Retrying at its provider": the provider failed, and the app tries again on its own.
 - "Stuck at its provider": the provider refused the same request three times, and your first mate is choosing what to do.
 - "Blocked by another task": it starts once that task finishes.
+- "Waiting for" and something outside the app, such as another project's release: a part of an approved plan starts once that comes.
 
 ## The checks failed on a pull request
 

@@ -1,4 +1,11 @@
-import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
 import { PROTOCOL_VERSION } from "@shared/ipc";
 import { describe, expect, it, vi } from "vitest";
@@ -122,6 +129,81 @@ describe("the home's personal instructions on a computer that runs work", () => 
     ]) {
       expect(system, absent).not.toContain(absent);
     }
+  });
+
+  // INF-7604's reproduction: keeping a new set removed the version folder an
+  // open conversation's skill scripts were reading, mid-run.
+  it("keeps the version an open conversation read until that conversation ends", async () => {
+    computerHome();
+    const home = scratchDir("infinitary-personal-home-");
+    put(join(home, "AGENTS.md"), "The home's first rule.\n");
+    plantSkill(home, "report-builder", "Builds a report from its own templates.");
+    put(
+      join(home, ".agents", "skills", "report-builder", "references", "template.md"),
+      "Version A.\n",
+    );
+    const at = await placed({ homeChanges: ["personal-sync"], personal: true });
+    let saved: { version: string; since: number } | undefined;
+    const set = new HomePersonalSet({
+      enabled: () => true,
+      saved: { get: () => saved, set: (seen) => (saved = seen) },
+      now: () => Date.now(),
+      home,
+    });
+    const keep = async () => {
+      const { version, files } = await set.read();
+      await at.order("inf:session:personal", [
+        {
+          version: version.version,
+          since: version.since,
+          files: files.map((file) => ({
+            path: file.path,
+            data: file.data.toString("base64"),
+            ...(file.exec ? { exec: true } : {}),
+          })),
+        },
+      ]);
+      return version.version;
+    };
+    const personal = join(at.dataDir, "personal");
+    const first = await keep();
+    await at.order("inf:session:open", [
+      { orderId: `open:${TASK}:1`, task: TASK, spec: { ...at.spec, personalResources: true } },
+    ]);
+    const system = await servedOn(at, 1);
+    const named = /[^"\s<>]*report-builder\/SKILL\.md/.exec(system.replaceAll("\\\\", "\\"))?.[0];
+    expect(named, system).toBeDefined();
+    const template = join(named as string, "..", "references", "template.md");
+
+    // The person edits the skill on the home while the conversation is open.
+    put(
+      join(home, ".agents", "skills", "report-builder", "references", "template.md"),
+      "Version B.\n",
+    );
+    const second = await keep();
+    expect(second).not.toBe(first);
+    expect(
+      readFileSync(
+        join(
+          personal,
+          "current",
+          ".agents",
+          "skills",
+          "report-builder",
+          "references",
+          "template.md",
+        ),
+        "utf8",
+      ),
+    ).toBe("Version B.\n");
+    expect(readFileSync(template, "utf8")).toBe("Version A.\n");
+    expect(existsSync(join(personal, `v-${first}`))).toBe(true);
+
+    // Once it ends, only the version kept now stays.
+    await at.order("inf:session:close", [{ orderId: "close:1", task: TASK }]);
+    expect(readdirSync(personal).sort()).toEqual(
+      ["current", `v-${second}`, `v-${second}.json`].sort(),
+    );
   });
 
   it("reads the computer's own files for a home that sends no set", async () => {

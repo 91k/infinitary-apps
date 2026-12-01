@@ -1,5 +1,6 @@
 import { type ClaudeSignal, type CutOff, classifyClaudeSignal } from "@shared/authFailure";
 import type { FmEvent, FmModelUsage, FmUsage } from "@shared/events";
+import { boundsNothing } from "@shared/quotaSignals";
 import type { ClientBackgroundTask } from "../session/session";
 
 /**
@@ -46,8 +47,10 @@ export type ClaudeNormalizerState = {
    */
   turnSignal: Pick<
     ClaudeSignal,
-    "assistantError" | "rateLimitStatus" | "resetsAt" | "overageStatus"
+    "assistantError" | "rateLimitStatus" | "resetsAt" | "overageStatus" | "creditsRequired"
   >;
+  /** The model the session asks for, set by the session before each message. */
+  model?: string;
   /** The turn's own assistant message stopped on a model refusal since the last result. */
   turnRefusal?: ModelRefusal;
 };
@@ -68,6 +71,8 @@ export type ClaudeRateLimit = {
   overageDisabledReason?: string;
   /** The session says it is answering on extra usage right now. */
   usingOverage?: boolean;
+  /** The client's `errorCode`: `credits_required` when the model asked for needs usage credits. */
+  errorCode?: string;
 };
 
 /**
@@ -217,6 +222,8 @@ export function fmEventsFromClaudeMessage(
       if (rateLimit.overageStatus !== undefined)
         state.turnSignal.overageStatus = rateLimit.overageStatus;
       else delete state.turnSignal.overageStatus;
+      if (needsCredits(rateLimit)) state.turnSignal.creditsRequired = true;
+      else delete state.turnSignal.creditsRequired;
       return { events: [], rateLimit };
     }
     case "result": {
@@ -249,6 +256,7 @@ function turnFailure(
   const outputCapped = state.turnSignal.assistantError === "max_output_tokens";
   const outcome = classifyClaudeSignal({
     ...state.turnSignal,
+    ...(state.model ? { model: state.model } : {}),
     ...(typeof message.subtype === "string" ? { resultSubtype: message.subtype } : {}),
     isError: message.is_error === true,
     ...(typeof message.api_error_status === "number"
@@ -302,6 +310,8 @@ function deltaEvents(event: unknown, taskId: string): FmEvent[] {
   if (delta.type === "thinking_delta" && typeof delta.thinking === "string") {
     return [{ type: "thinking_delta", taskId, text: delta.thinking }];
   }
+  // A tool call's input streaming in is the model at work (as `piEvents.ts` reads it).
+  if (delta.type === "input_json_delta") return [{ type: "thinking_delta", taskId, text: "" }];
   return [];
 }
 
@@ -503,8 +513,11 @@ function readRateLimit(info: unknown): ClaudeRateLimit | undefined {
       : typeof info.overageInUse === "boolean"
         ? info.overageInUse
         : undefined;
+  const errorCode =
+    typeof info.errorCode === "string" && info.errorCode !== "" ? info.errorCode : undefined;
   return {
     status,
+    ...(errorCode ? { errorCode } : {}),
     ...(utilization !== undefined ? { utilization } : {}),
     ...(resetsAt !== undefined ? { resetsAt } : {}),
     ...(windowId ? { windowId } : {}),
@@ -512,6 +525,19 @@ function readRateLimit(info: unknown): ClaudeRateLimit | undefined {
     ...(overageDisabledReason ? { overageDisabledReason } : {}),
     ...(using !== undefined ? { usingOverage: using } : {}),
   };
+}
+
+/**
+ * A refused reading that names usage credits rather than the plan: the
+ * client's `credits_required` (it then reports `rejected` against a plan
+ * window that still has room), or a refused overage window.
+ */
+function needsCredits(reading: ClaudeRateLimit): boolean {
+  if (reading.status !== "rejected") return false;
+  return (
+    reading.errorCode === "credits_required" ||
+    (reading.windowId !== undefined && boundsNothing(reading.windowId))
+  );
 }
 
 function num(value: unknown): number | undefined {

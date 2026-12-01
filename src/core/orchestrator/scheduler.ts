@@ -1,10 +1,13 @@
 import { randomUUID } from "node:crypto";
 import {
   type AutomationEventItem,
+  type AutomationStandingStarts,
+  automationTimes,
   eventsWords,
   fillScheduleDetails,
   RULE_NOTES_MAX_CHARS,
   ruleNotesTooLong,
+  standingStartsKept,
 } from "@shared/automation";
 import type { FmEvent } from "@shared/events";
 import { HEARTBEAT_RULE_ID } from "@shared/heartbeat";
@@ -23,7 +26,7 @@ import {
   type ScheduleSpec,
   type ScheduleStore,
 } from "../storage/scheduleStore";
-import { isTimeZone, localTimeZone, nextZonedFire } from "./calendar";
+import { isTimeZone, localTimeZone, nextZonedFire, wallAt, zonedInstant } from "./calendar";
 import { HEARTBEAT_LINE, HEARTBEAT_MINUTES, type HeartbeatBeat } from "./heartbeat";
 import type { Ticker } from "./ticker";
 import type { TypedWake, WakeFacts } from "./wakes";
@@ -69,6 +72,8 @@ export type ListenedEvent = {
   filters?: readonly { name: string; label: string; defaultValue?: string; required?: true }[];
   /** The integration says when something arrives, so a rule finds its place as soon as it listens. */
   atOnce?: boolean;
+  /** The event happens once for a rule: a rule that delivered it completes and looks no more. */
+  once?: true;
   /** The person paused the integration: it answers no look, and its rules wait without looking. */
   paused?: boolean;
   /** Why a filter's value could never match, refused when the rule is saved; undefined when it can. */
@@ -175,6 +180,8 @@ export type SchedulerOptions = {
    * Absent, such a run ends nothing.
    */
   endHold?: (taskId: string, ruleId: string, events: string) => void;
+  /** Told each rule taken away, with the task it is tied to and what it watched, so a part it alone could start is not left waiting unseen. */
+  removed?: (rule: ScheduleRecord) => void;
   /**
    * Told each rule that is saved or turned on and ends enabled, so the
    * event screen can be offered for one with an Only if condition while it
@@ -183,12 +190,12 @@ export type SchedulerOptions = {
    */
   enabled?: (record: ScheduleRecord) => void;
   /**
-   * The automation a task was filed or started while answering, and when
-   * (the task's saved origin, INF-2326): a turn that handled several runs
-   * links each only to the tasks its own rule started in that turn
+   * The automation run a task's work came from, and when it was saved
+   * (`TaskCapture.automationStart`, INF-2326): a turn that handled several
+   * runs links each only to the tasks its own run led to in that turn
    * (docs/automation.md, "Deliveries"). Absent, no task has one.
    */
-  startedBy?: (taskId: string) => { ruleId: string; at: number } | undefined;
+  startedBy?: (taskId: string) => { ruleId: string; run?: number; at: number } | undefined;
   /**
    * The beat due now for the rule the heartbeat wake brings
    * (docs/automation.md, "The heartbeat"), or undefined when none is.
@@ -241,6 +248,11 @@ export type RuleChanges = {
   spec?: ScheduleSpec;
   prompt?: string;
   projectId?: string | null;
+  /**
+   * Its standing answers to offers to start work, replacing the ones it had;
+   * undefined keeps them. They change no revision: a run waiting keeps going.
+   */
+  standingStarts?: AutomationStandingStarts;
 };
 
 const WEEKDAY_NAMES = [
@@ -269,7 +281,7 @@ function listenerKey(spec: { integration: string; event: string }): string {
   return `${spec.integration}\u0000${spec.event}`;
 }
 
-function label(record: Pick<ScheduleRecord, "name" | "prompt">): string {
+export function label(record: Pick<ScheduleRecord, "name" | "prompt">): string {
   return record.name ?? cutText(record.prompt, PROMPT_EXCERPT);
 }
 
@@ -310,12 +322,7 @@ function validate(spec: ScheduleSpec, prompt: string, now: number): void {
   if (spec.kind === "every" && spec.minutes < MIN_INTERVAL_MINUTES) {
     throw new Error(`Recurring schedules run at most every ${MIN_INTERVAL_MINUTES} minutes.`);
   }
-  if (
-    (spec.kind === "daily" || spec.kind === "weekly") &&
-    (spec.hour < 0 || spec.hour > 23 || spec.minute < 0 || spec.minute > 59)
-  ) {
-    throw new Error("daily_at needs a valid HH:MM time.");
-  }
+  if (spec.kind === "daily" || spec.kind === "weekly") checkTimes(spec);
   if (
     spec.kind === "weekly" &&
     (spec.days.length === 0 ||
@@ -335,23 +342,95 @@ function validate(spec: ScheduleSpec, prompt: string, now: number): void {
   }
 }
 
-/** The same schedule written one way: a weekly rule's days sorted, each once. */
+/** A calendar rule's times: each valid, each once, each the floor from the next. */
+function checkTimes(spec: Extract<ScheduleSpec, { kind: "daily" | "weekly" }>): void {
+  const times = automationTimes(spec);
+  // The floor below allows no more than this many; refusing a longer list
+  // first keeps the checks after it from working through a huge one.
+  if (times.length > (24 * 60) / MIN_INTERVAL_MINUTES) {
+    throw new Error(`A schedule's times are at least ${MIN_INTERVAL_MINUTES} minutes apart.`);
+  }
+  if (
+    times.some(
+      (time) =>
+        !Number.isInteger(time.hour) ||
+        !Number.isInteger(time.minute) ||
+        time.hour < 0 ||
+        time.hour > 23 ||
+        time.minute < 0 ||
+        time.minute > 59,
+    )
+  ) {
+    throw new Error("daily_at needs a valid HH:MM time.");
+  }
+  const clocks = times.map((time) => clockText(time.hour, time.minute));
+  const repeated = clocks.find((clock, index) => clocks.indexOf(clock) !== index);
+  if (repeated) throw new Error(`${repeated} is in the schedule twice; give each time once.`);
+  // A day's times keep the floor a repeating rule has, the last one's gap to the next day's first included.
+  const minutes = times.map((time) => time.hour * 60 + time.minute).sort((a, b) => a - b);
+  const close = minutes.findIndex(
+    (at, index) =>
+      times.length > 1 &&
+      (minutes[index + 1] ?? (minutes[0] ?? 0) + 24 * 60) - at < MIN_INTERVAL_MINUTES,
+  );
+  if (close >= 0) {
+    throw new Error(
+      `A schedule's times are at least ${MIN_INTERVAL_MINUTES} minutes apart; ${clocks.sort()[close]} is closer to the next.`,
+    );
+  }
+}
+
+/**
+ * The same schedule written one way: a weekly rule's days sorted, each once,
+ * and an empty list of further times left out, so it saves as a rule that
+ * runs once a day.
+ */
 function normalized(spec: ScheduleSpec): ScheduleSpec {
-  return spec.kind === "weekly"
-    ? { ...spec, days: [...new Set(spec.days)].sort((a, b) => a - b) }
-    : spec;
+  if (spec.kind !== "daily" && spec.kind !== "weekly") return spec;
+  const { alsoAt, ...once } = spec;
+  const timed = alsoAt?.length ? { ...once, alsoAt } : once;
+  return timed.kind === "weekly"
+    ? { ...timed, days: [...new Set(timed.days)].sort((a, b) => a - b) }
+    : timed;
 }
 
 /** Occurrences beyond the one that fires, folded in because `now` is late. */
 export function missedOccurrences(spec: ScheduleSpec, due: number, now: number): number {
   if (spec.kind === "once" || spec.kind === "event") return 0;
   if (spec.kind === "every") return Math.max(0, Math.floor((now - due) / (spec.minutes * 60_000)));
-  // A calendar's days are not all the same length: count them one by one.
-  let missed = 0;
-  for (let at = computeNextFire(spec, due); at <= now && missed < MISSED_COUNT_CAP; missed++) {
-    at = computeNextFire(spec, at);
+  // A rule made before time zones keeps this computer's own clock, as its
+  // next run does: count its occurrences by that clock, as it always was.
+  if (spec.kind === "daily" && !spec.timeZone) {
+    let missed = 0;
+    for (let at = computeNextFire(spec, due); at <= now && missed < MISSED_COUNT_CAP; missed++) {
+      at = computeNextFire(spec, at);
+    }
+    return missed;
   }
-  return missed;
+  // A calendar's days are not all the same length: walk them one by one,
+  // resolving each day's times once. Times a spring clock change moves onto
+  // the same instant are each an occurrence, so beyond the one that fires at
+  // `due` they count as missed too.
+  const zone = timeZoneOf(spec);
+  const days = spec.kind === "weekly" ? spec.days : undefined;
+  const times = automationTimes(spec);
+  const first = wallAt(due, zone);
+  let missed = -1;
+  for (let ahead = 0; missed < MISSED_COUNT_CAP; ahead++) {
+    const date = new Date(Date.UTC(first.year, first.month - 1, first.day + ahead));
+    const day = {
+      year: date.getUTCFullYear(),
+      month: date.getUTCMonth() + 1,
+      day: date.getUTCDate(),
+    };
+    if (zonedInstant(day, 0, 0, zone) > now) break;
+    if (days && !days.includes(date.getUTCDay())) continue;
+    for (const time of times) {
+      const at = zonedInstant(day, time.hour, time.minute, zone);
+      if (at >= due && at <= now) missed++;
+    }
+  }
+  return Math.min(Math.max(0, missed), MISSED_COUNT_CAP);
 }
 
 /** The zone a rule's times are read in: its own, or this computer's for one that keeps none. */
@@ -376,16 +455,22 @@ export function computeNextFire(spec: ScheduleSpec, from: number): number {
     case "every":
       return from + spec.minutes * 60_000;
     case "weekly":
-      return nextZonedFire(from, spec.hour, spec.minute, spec.timeZone, spec.days);
+      return earliest(spec, (time) =>
+        nextZonedFire(from, time.hour, time.minute, spec.timeZone, spec.days),
+      );
     case "daily": {
-      if (spec.timeZone) return nextZonedFire(from, spec.hour, spec.minute, spec.timeZone);
+      const { timeZone } = spec;
+      if (timeZone)
+        return earliest(spec, (time) => nextZonedFire(from, time.hour, time.minute, timeZone));
       // Made before time zones: this computer's clock, as it always was.
-      const next = new Date(from);
-      next.setHours(spec.hour, spec.minute, 0, 0);
-      if (next.getTime() <= from) {
-        next.setDate(next.getDate() + 1);
-      }
-      return next.getTime();
+      return earliest(spec, (time) => {
+        const next = new Date(from);
+        next.setHours(time.hour, time.minute, 0, 0);
+        if (next.getTime() <= from) {
+          next.setDate(next.getDate() + 1);
+        }
+        return next.getTime();
+      });
     }
     case "once":
       return spec.at;
@@ -401,14 +486,30 @@ export function scheduleText(spec: ScheduleSpec): string {
     case "every":
       return `every ${spec.minutes} minutes`;
     case "daily":
-      return `every day at ${clockText(spec.hour, spec.minute)}${spec.timeZone ? ` (${spec.timeZone})` : ""}`;
+      return `every day at ${clocksText(spec)}${spec.timeZone ? ` (${spec.timeZone})` : ""}`;
     case "weekly":
-      return `every ${weekdaysText(spec.days)} at ${clockText(spec.hour, spec.minute)} (${spec.timeZone})`;
+      return `every ${weekdaysText(spec.days)} at ${clocksText(spec)} (${spec.timeZone})`;
     case "once":
       return `once at ${formatDateTime(spec.at)}`;
     case "event":
       return `on each ${spec.event} from ${spec.integration}${spec.waitsFor ? `, only if "${spec.waitsFor}"` : ""}`;
   }
+}
+
+/** The first time after `from` among a calendar rule's times. */
+function earliest(
+  spec: Extract<ScheduleSpec, { kind: "daily" | "weekly" }>,
+  next: (time: { hour: number; minute: number }) => number,
+): number {
+  return Math.min(...automationTimes(spec).map(next));
+}
+
+/** A calendar rule's times in order of the day: "09:00, 14:00 and 20:00". */
+function clocksText(spec: Extract<ScheduleSpec, { kind: "daily" | "weekly" }>): string {
+  const clocks = automationTimes(spec)
+    .map((time) => clockText(time.hour, time.minute))
+    .sort();
+  return servedList(clocks);
 }
 
 function clockText(hour: number, minute: number): string {
@@ -418,7 +519,12 @@ function clockText(hour: number, minute: number): string {
 /** "Sunday", "Monday and Thursday", "Monday, Wednesday and Friday". */
 function weekdaysText(days: readonly number[]): string {
   const names = [...new Set(days)].sort((a, b) => a - b).map((day) => WEEKDAY_NAMES[day] ?? "");
-  return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names.join("");
+  return servedList(names);
+}
+
+/** Words joined as the first mate reads them: "a", "a and b", "a, b and c". */
+function servedList(items: readonly string[]): string {
+  return items.length > 1 ? `${items.slice(0, -1).join(", ")} and ${items.at(-1)}` : items.join("");
 }
 
 export class Scheduler {
@@ -905,7 +1011,8 @@ export class Scheduler {
     const now = this.now();
     const next = {
       nextFire: now,
-      state: record.card || record.task ? ("completed" as const) : ("enabled" as const),
+      state:
+        record.card || record.task || found.once ? ("completed" as const) : ("enabled" as const),
       cursor: answer.cursor,
     };
     if (kept.length === 0) {
@@ -1019,7 +1126,7 @@ export class Scheduler {
    * delivery it served and acknowledged is handled, linked to the tasks and
    * cards the turn touched - less the tasks the turn's other messages were
    * about - and the turn's closing words as what the run found. A turn that
-   * handled several runs links each only to the tasks its own rule filed or
+   * handled several runs links each only to the tasks its own run filed or
    * started in that turn, so two runs never list the same work. A delivery
    * released for a retry keeps waiting.
    */
@@ -1037,18 +1144,22 @@ export class Scheduler {
       return run?.delivery === "waiting" ? [run] : [];
     });
     const touched = record.disposition.tasks.filter((task) => !about.has(task));
-    const tasksOf = (scheduleId: string): string[] =>
-      runs.length < 2
-        ? touched
-        : touched.filter((task) => {
-            const started = this.options.startedBy?.(task);
-            return started?.ruleId === scheduleId && started.at >= record.startedAt;
-          });
+    const tasksOf = (run: RecordedRun): string[] =>
+      touched.filter((task) => {
+        const started = this.options.startedBy?.(task);
+        // A task that keeps its run belongs to that run alone, even in a
+        // turn that served one run; one saved before runs were kept with
+        // their origin names its rule alone, and is matched by when it began.
+        if (started?.run !== undefined)
+          return started.ruleId === run.scheduleId && started.run === run.id;
+        if (runs.length < 2) return true;
+        return started?.ruleId === run.scheduleId && started.at >= record.startedAt;
+      });
     for (const run of runs) {
       this.options.store.settle(run.id, {
         delivery: "handled",
         at: record.endedAt,
-        tasks: tasksOf(run.scheduleId),
+        tasks: tasksOf(run),
         cards: record.disposition.cards,
         ...(found ? { found } : {}),
       });
@@ -1174,7 +1285,12 @@ export class Scheduler {
     captainRequested = false,
     name?: string,
     projectId?: string,
-    options: { draft?: boolean; card?: string; task?: string } & SaysChange = {},
+    options: {
+      draft?: boolean;
+      card?: string;
+      task?: string;
+      standingStarts?: AutomationStandingStarts;
+    } & SaysChange = {},
   ): ScheduleRecord {
     const { spec, connection } = this.checkEvent(normalized(given));
     const trimmed = prompt.trim();
@@ -1196,6 +1312,7 @@ export class Scheduler {
       captainRequested,
       ...(name?.trim() ? { name: name.trim() } : {}),
       ...(projectId ? { projectId } : {}),
+      ...standingStartsKept(options.standingStarts),
       state: draft ? "draft" : "enabled",
       revision: 1,
       ...(connection ? { connection } : {}),
@@ -1249,11 +1366,11 @@ export class Scheduler {
     // What the rule waits for is read like its prompt: a new revision that
     // keeps the rule's place, never a new schedule.
     const rescheduled =
-      JSON.stringify(unscreened(spec)) !== JSON.stringify(unscreened(record.spec)) ||
+      specKey(unscreened(spec)) !== specKey(unscreened(record.spec)) ||
       connection !== record.connection;
     const edited =
       rescheduled ||
-      JSON.stringify(spec) !== JSON.stringify(record.spec) ||
+      specKey(spec) !== specKey(record.spec) ||
       prompt !== record.prompt ||
       projectId !== record.projectId;
     const state: RuleState =
@@ -1276,6 +1393,7 @@ export class Scheduler {
       captainRequested: true,
       ...(name ? { name } : {}),
       ...(projectId ? { projectId } : {}),
+      ...standingStartsKept(changes.standingStarts ?? record.standingStarts),
       state,
       revision: edited ? record.revision + 1 : record.revision,
       // An event rule keeps its place while it runs on as it was; turned
@@ -1359,11 +1477,14 @@ export class Scheduler {
     return count;
   }
 
-  /** The next dates a schedule would run, for the preview: no effect at all. */
+  /** The next dates a schedule would run, for the preview: no effect at all; it throws for times a save refuses. */
   preview(spec: ScheduleSpec, count = PREVIEW_COUNT): number[] {
     const now = this.now();
     if (spec.kind === "event") return [];
     if (spec.kind === "once") return spec.at > now ? [spec.at] : [];
+    // Times a save would refuse are refused here with the same words, so
+    // Setup says what to fix instead of showing no dates.
+    if (spec.kind === "daily" || spec.kind === "weekly") checkTimes(spec);
     const dates: number[] = [];
     let from = now;
     for (let i = 0; i < count; i++) {
@@ -1409,6 +1530,7 @@ export class Scheduler {
     }
     this.options.store.delete(id);
     this.announce(automationWords.cancelled(record.prompt), options);
+    this.options.removed?.(record);
     return true;
   }
 
@@ -1514,6 +1636,11 @@ export class Scheduler {
 
   rule(id: string): ScheduleRecord {
     return this.require(id);
+  }
+
+  /** The saved rule, or undefined when there is none, for a check that leaves the refusal to the change. */
+  saved(id: string): ScheduleRecord | undefined {
+    return this.options.store.get(id);
   }
 
   /** A rule's newest notes version, an empty one when they were cleared, or undefined when it has none. */
@@ -1630,6 +1757,18 @@ function wakeOf(
     ...(project ? { project } : {}),
   };
   return { facts };
+}
+
+/**
+ * A schedule as text that is the same for the same schedule whatever order
+ * its keys came in: a saved rule and an edit of it build theirs differently.
+ */
+function specKey(spec: ScheduleSpec): string {
+  return JSON.stringify(spec, (_key, value: unknown) =>
+    value && typeof value === "object" && !Array.isArray(value)
+      ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+      : value,
+  );
 }
 
 /** A spec without what an event rule waits for: the schedule alone. */

@@ -6,7 +6,7 @@ It is the host's own card with the Attention chip, never the first mate's, so it
 **Usually no card.**
 A computer this computer can update with nothing asked of the person is updated as it connects, its running work paused for a moment and carried on after.
 The feed alone says so: "Updating Infinitary on Mac mini." and then "Mac mini runs this computer's version of Infinitary now."
-The card goes up only when the update asked a password there, did not go through, needs a new command run there, or is for a Windows PC, or when the person said Not now for that gap.
+The card goes up only when the computer is a joined Linux computer that keeps no copy of its own or is too old to say how it was installed (never updated by itself: its card goes up at once, with nothing paused there), or when the update asked a password there, did not go through, needs a new command run there, or is for a Windows PC, or when the person said Not now for that gap.
 
 **Card.**
 Meta: the computer's name ("Mac mini", "Running as Builder").
@@ -19,14 +19,21 @@ Work already running there goes on."
 While it still takes work it says "It still takes work.
 Updating keeps the two in step."
 Second paragraph: how Update it reaches it, over Remote Login with your own SSH key, over your network, or on this computer's own Infinitary for another user on this computer; its running work stops for a moment and goes on after.
+A Linux computer added by its address adds "On Ubuntu, installing its package may ask for the password of its account there."
+A joined Linux computer that keeps no copy of its own reads "It keeps no copy of Infinitary for this connection to replace.
+If it runs Infinitary's Ubuntu package on Ubuntu 24.04 or 26.04 with an Intel or AMD chip, Devices updates that package over Remote Login.
+Remote Login may ask for the password of its account there.
+Otherwise, update Infinitary on that computer."
+An older joined Linux computer that does not say reads "Its older Infinitary does not say how it was installed." and names both routes: a copy of its own over this connection, or that package over Remote Login instead.
+Those sentences and a package refusal's lines are saved facts, worded in each reader's language, on this card and on the first mate's offer for the same computer.
 A Mac a command added that downloads its update itself reads "It downloads this computer's version of Infinitary, or this computer sends its own copy over your network, with a count."
 (`AddAMac.prompt.md`, "Updating any other computer").
 A computer too old to update from here says "Its version of Infinitary is too old to update from here, so it needs a new command.", and its button reads Make the command.
-After a refused update, the person's own or the one the app tried by itself, the card returns once with a third paragraph carrying the refusal.
+After a refused update, the person's own or the one the app tried by itself, the card returns once with a third paragraph carrying the refusal; a later refusal replaces it whole.
 
 **Buttons.**
 Update it (default) opens Settings → Devices and the update runs on arrival, so the row reads "Updating Infinitary on Mac mini…".
-For a joined Ubuntu package worker the update the app tried by itself went over the connection alone, and the card goes up as soon as the worker comes back unchanged from that update without being sent a copy; Update it tries the connection again, then the package route, with any address, confirmation or approval question under that worker's row (`DevicesTab.prompt.md`, "Another version").
+For a joined Linux computer Update it takes the route its row's Match takes: the package route at once for one that keeps no copy, or the connection first and then the package route for one too old to say, with any address, confirmation or approval question under that worker's row (`DevicesTab.prompt.md`, "Another version").
 Not now holds the card away until a version changes, and nothing updates that computer by itself for that gap.
 
 **When.**

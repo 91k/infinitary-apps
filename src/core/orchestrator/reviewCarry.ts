@@ -1,5 +1,18 @@
+import type { ChangePresentation } from "@shared/changePresentation";
+import * as m from "@shared/i18n/messages.generated";
+import {
+  acceptedValidation,
+  latestValidationRun,
+  type ProofAwaitingReader,
+  proofAwaitingReader,
+  type SameFiles,
+  sameFilesIn,
+} from "@shared/liveValidation";
+import { liveValidationSummary } from "@shared/liveValidationSummary";
+import { presentationValidation } from "@shared/presentationValidation";
 import type { TaskDelivery, TaskRecord } from "../storage/taskRecords";
 import type { TaskService } from "../tasks/taskService";
+import { readFilesTree } from "../workspace/git";
 import { readChangeReading } from "../workspace/workspaceService";
 
 /**
@@ -25,10 +38,70 @@ export function storedChangeReading(
 }
 
 /**
+ * The change reading stored for a version, the review's own included: the
+ * reading taken when that review was assigned.
+ */
+function readingOf(delivery: TaskDelivery | null | undefined, head: string): string | undefined {
+  return (
+    storedChangeReading(delivery, head) ??
+    (delivery?.reviewSha === head ? delivery.reviewChange : undefined)
+  );
+}
+
+/** The same-files rule over the tree ids and readings this task stored (INF-7520). */
+export function sameFilesOf(delivery: TaskDelivery | null | undefined): SameFiles {
+  return sameFilesIn(delivery?.versionTrees, (head) => readingOf(delivery, head));
+}
+
+/** The task's live validation summary at `head`, under its same-files rule. */
+export function validationSummaryOf(delivery: TaskDelivery | null | undefined, head: string) {
+  return liveValidationSummary(delivery?.liveValidation, head, false, sameFilesOf(delivery));
+}
+
+/** A story's live validation table at `head`, under the task's same-files rule. */
+export function storyValidationOf(
+  delivery: TaskDelivery | null | undefined,
+  head: string,
+  rows: ChangePresentation["validationRows"],
+) {
+  return presentationValidation(delivery?.liveValidation, head, rows, sameFilesOf(delivery));
+}
+
+/** Whether the task's proof is accepted at `head`, under its same-files rule. */
+export function acceptedValidationOf(delivery: TaskDelivery | null | undefined, head: string) {
+  return acceptedValidation(delivery?.liveValidation, head, sameFilesOf(delivery));
+}
+
+/** The task's recorded proof that waits for a reader, under its same-files rule. */
+export function proofAwaitingReaderOf(
+  delivery: TaskDelivery | null | undefined,
+): ProofAwaitingReader | undefined {
+  return proofAwaitingReader(
+    delivery?.liveValidation,
+    delivery?.validationHead,
+    sameFilesOf(delivery),
+  );
+}
+
+/**
+ * Whether a passed review read another version whose files are the same
+ * as this head's (INF-7520): only commit messages, order or squashing
+ * differ, so the review and the proof it accepted cover this head.
+ */
+export function reviewSameFilesAt(
+  delivery: TaskDelivery | null | undefined,
+  head: string | undefined,
+): boolean {
+  const read = delivery?.reviewVerdict === "pass" ? delivery.reviewSha : undefined;
+  return Boolean(read && head && read !== head && sameFilesOf(delivery)(read, head));
+}
+
+/**
  * Whether a passed review covers this head (INF-148). Exact head, a carry
- * recorded before the reading was stored with the version, or a stored
- * change reading that matches the review's. A missing head, a verdict that
- * is not a pass, or no stored match does not cover it.
+ * recorded before the reading was stored with the version, the same files
+ * (INF-7520), or a stored change reading that matches the review's. A
+ * missing head, a verdict that is not a pass, or no stored match does not
+ * cover it.
  */
 export function reviewCoversHead(
   delivery: TaskDelivery | null | undefined,
@@ -37,8 +110,23 @@ export function reviewCoversHead(
   if (!delivery) return false;
   if (delivery.reviewVerdict !== "pass" || !head) return false;
   if (delivery.reviewSha === head || delivery.reviewCarrySha === head) return true;
+  if (reviewSameFilesAt(delivery, head)) return true;
   const stored = storedChangeReading(delivery, head);
   return Boolean(delivery.reviewChange && stored && stored === delivery.reviewChange);
+}
+
+/**
+ * Whether a pass that does not cover `offered` read one of the commits the
+ * task's working copy holds past it, never pushed (INF-7438): a newer
+ * version than the one on offer, never an earlier one.
+ */
+export function reviewPassesUnpushed(
+  delivery: TaskDelivery | null | undefined,
+  offered: string | undefined,
+): boolean {
+  const read = delivery?.reviewVerdict === "pass" ? delivery.reviewSha : undefined;
+  if (!read || !offered || reviewCoversHead(delivery, offered)) return false;
+  return delivery?.unpushed?.pushed === offered && delivery.unpushed.commits.includes(read);
 }
 
 /**
@@ -55,9 +143,10 @@ export function earlierPassOf(
 }
 
 /**
- * Record that a passed review covers `head` when its change reading matches.
- * Compares stored readings. A version with none yet is read once and the
- * reading is stored - never a second carried-to head. Unreadable versions
+ * Record that a passed review covers `head` when its change reading matches,
+ * or when its files are the same (INF-7520). Compares stored readings. A
+ * version with none yet is read once and the reading is stored, a differing
+ * one too - never a second carried-to head. Unreadable versions
  * record nothing. A placed task whose computer gave no reading does not
  * carry: an older computer reads none.
  */
@@ -68,11 +157,24 @@ export async function carryPassedReview(options: {
   repoDir: string | null | undefined;
   head: string;
   read?: (repoDir: string, sha: string) => Promise<string | null>;
+  readTree?: (repoDir: string, sha: string) => Promise<string | null>;
 }): Promise<boolean> {
-  const delivery = options.record.delivery;
+  const before = options.tasks.get(options.taskId)?.delivery ?? options.record.delivery;
+  await storeFilesTrees(options);
+  const delivery = options.tasks.get(options.taskId)?.delivery ?? options.record.delivery;
   if (!delivery) return false;
   if (delivery.reviewVerdict !== "pass" || !delivery.reviewSha) return false;
-  if (reviewCoversHead(delivery, options.head)) return true;
+  const sameChange = () =>
+    options.tasks.note(
+      options.taskId,
+      `review at ${delivery.reviewSha?.slice(0, 7)} covers ${options.head.slice(0, 7)}: the same change`,
+      { news: false, feed: false },
+    );
+  if (reviewCoversHead(delivery, options.head)) {
+    if (!reviewCoversHead(before, options.head) && !reviewSameFilesAt(delivery, options.head))
+      sameChange();
+    return true;
+  }
   if (!options.repoDir) return false;
   const read = options.read ?? readChangeReading;
   let reviewed = delivery.reviewChange ?? null;
@@ -90,10 +192,84 @@ export async function carryPassedReview(options: {
   options.tasks.delivery.recordChangeEvidence(options.taskId, {
     versionReadings: { ...latest?.versionReadings, [options.head]: headReading },
   });
-  options.tasks.note(
-    options.taskId,
-    `review at ${delivery.reviewSha.slice(0, 7)} covers ${options.head.slice(0, 7)}: the same change`,
-    { news: false, feed: false },
-  );
+  sameChange();
   return true;
+}
+
+/**
+ * Store a version's tree id that the review read gave (INF-7520), where the
+ * builder's own computer read it, so a later version read in another folder
+ * can still be compared with the reviewed one. A missing id stores nothing.
+ */
+export function storeFilesTree(
+  tasks: TaskService,
+  taskId: string,
+  head: string,
+  tree: string | undefined,
+): void {
+  const trees = tasks.get(taskId)?.delivery?.versionTrees;
+  if (!tree || trees?.[head] === tree) return;
+  tasks.delivery.recordChangeEvidence(taskId, { versionTrees: { ...trees, [head]: tree } });
+}
+
+/**
+ * Store the tree ids of the offered version and of the versions its review
+ * and latest proof run read, and the change readings of the offered and
+ * latest-run versions, where this folder holds them (INF-7520), so the
+ * gates can tell a version with the same files from an edited one or one
+ * set on a moved default branch. The offered version's reading is stored
+ * even when it differs, so every gate reads the mismatch. A fact already
+ * stored, such as the tree id the builder's computer gave at review, is
+ * never read again; the reviewed version's reading is the review's own. A
+ * version this folder lacks stores nothing, and nothing carries to it by
+ * files. Notes once, on the task's timeline only, when the passed review
+ * newly covers the offered version by its files.
+ */
+async function storeFilesTrees(options: {
+  tasks: TaskService;
+  taskId: string;
+  record: TaskRecord;
+  repoDir: string | null | undefined;
+  head: string;
+  read?: (repoDir: string, sha: string) => Promise<string | null>;
+  readTree?: (repoDir: string, sha: string) => Promise<string | null>;
+}): Promise<void> {
+  const delivery = options.tasks.get(options.taskId)?.delivery ?? options.record.delivery;
+  if (!delivery || !options.repoDir) return;
+  const reviewed = delivery.reviewVerdict === "pass" ? delivery.reviewSha : undefined;
+  const proved = latestValidationRun(delivery.liveValidation)?.head;
+  const compared = [...new Set([reviewed, proved])].filter(
+    (sha): sha is string => Boolean(sha) && sha !== options.head,
+  );
+  if (compared.length === 0) return;
+  const trees: Record<string, string> = {};
+  const readings: Record<string, string> = {};
+  const readTree = options.readTree ?? readFilesTree;
+  const readReading = options.read ?? readChangeReading;
+  for (const sha of [options.head, ...compared]) {
+    if (!delivery.versionTrees?.[sha]) {
+      const tree = await readTree(options.repoDir, sha).catch(() => null);
+      if (tree) trees[sha] = tree;
+    }
+    if (sha !== delivery.reviewSha && !readingOf(delivery, sha)) {
+      const reading = await readReading(options.repoDir, sha).catch(() => null);
+      if (reading) readings[sha] = reading;
+    }
+  }
+  if (Object.keys(trees).length === 0 && Object.keys(readings).length === 0) return;
+  const latest = options.tasks.get(options.taskId)?.delivery;
+  options.tasks.delivery.recordChangeEvidence(options.taskId, {
+    versionTrees: { ...latest?.versionTrees, ...trees },
+    versionReadings: { ...latest?.versionReadings, ...readings },
+  });
+  const updated = options.tasks.get(options.taskId)?.delivery;
+  if (reviewSameFilesAt(updated, options.head) && !reviewSameFilesAt(delivery, options.head))
+    options.tasks.note(
+      options.taskId,
+      m.taskNoteSameFiles({
+        head: options.head.slice(0, 7),
+        reviewed: (updated?.reviewSha ?? "").slice(0, 7),
+      }),
+      { news: false, feed: false },
+    );
 }

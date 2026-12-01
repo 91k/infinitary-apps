@@ -250,7 +250,10 @@ A round is one thing the captain did and what came back: a message and the reply
   File previews are transport context, not typed input; even four previews can accompany a full typed draft.
   Recall restores file chips; a failed send preserves them.
 - The first mate has no file reads: it carries the preview and pointer verbatim into `user_words` and tells the crewmate to read the whole file.
-  Records display that text plainly.
+  When characters were cut, the first mate's copy carries one more line under the pointer (`CUT_FILE_FIRSTMATE_HINT` in `src/core/overflow.ts`): only the part above reached it, so when the ask needs the rest it starts a crewmate from the message and never asks for the text again.
+  That line is the rule's one home in what the first mate is served.
+  The first mate's copy is a message from the main box, a reply on a card the first mate answers, and the files any choice carries to the first mate, including a choice on a crewmate's card that the app carries out or that closes an answer task; a crewmate's copy has no line, since a crewmate opens the file.
+  Records display that text plainly, the line included.
 
 ## Files
 
@@ -300,6 +303,18 @@ The task prompt and a card's reply row (both layouts) take files through the sam
 - **Privacy.**
   Local preparation shares nothing.
   Send shares the typed words (paths included), previews and pictures with the selected model; a crewmate that later reads a file may share its contents.
+
+## Pictures you sent
+
+Each picture the captain sends stays linked to the record that sent it, so a view can draw it again later without ever learning where its copy lives.
+A record owns one kept copy per send: a message to the first mate (`captain_asks.images_json`), a line typed under a card (`card_messages.attachments_json`, captain lines only), a card choice whose field sent pictures (its `action` observation's `carried.pictures`) and a line typed in a task's Crewmate tab (its `steered` event's `pictures`).
+A reply typed under a card keeps its pictures once, before its line is written, on both routes: the first mate's message and a crewmate's steer name that same copy.
+
+A view sees each picture as `SentPicture` (`src/shared/attachments.ts`: id, name, type and size), grouped with its owner on `sent`: a card thread's captain line, a past card's carried choice, a conversation round and a Crewmate tab line.
+No view shape names a file; task detail drops a steer event's `pictures` before answering.
+
+`inf:pictures:sent` (`window.infinitary.conversation.sentPicture(owner, number)`) reads one picture by its owner (`ask`, `card-message`, `choice` or `steer`, with that record's id) and its number from 1, in the order it was sent.
+The core finds the record, checks the copy against its recorded digest, size and type (`loadImages`) and answers `ready` with the bytes, `gone` when the copy is missing, or `changed` when it no longer matches; a record that sent no such picture is refused.
 
 ## Voice
 

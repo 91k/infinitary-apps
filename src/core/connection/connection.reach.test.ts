@@ -221,4 +221,35 @@ describe("the home's connection", () => {
     await expect(phone.invoke("inf:cards:close", ["card-1"])).rejects.toThrow("malformed request");
     expect(at.asked.map((ask) => ask.channel)).toEqual(["inf:cards:close"]);
   });
+
+  // INF-7970's plan, part 1 (docs/secrets.md, "From a window on another computer"): Settings ->
+  // Secrets answers a computer's window that lists the change; a phone keeps only its approvals.
+  it("answers Settings -> Secrets to a computer's window that lists the change, never to a phone or an older window", async () => {
+    const at = await home();
+    const grant = await at.join("view");
+    const window = await connectClient(grant, {
+      changes: ["secrets-from-a-view"],
+      system: { system: "macos" },
+    });
+    const older = await connectClient(grant, { system: { system: "macos" } });
+    const phone = await connectClient(grant, {
+      changes: ["secrets-from-a-view"],
+      system: { system: "ios" },
+    });
+    await expect(window.invoke("inf:secrets:action", [{}])).rejects.toThrow("malformed request");
+    for (const device of [older, phone])
+      for (const channel of [
+        "inf:secrets:shown",
+        "inf:secrets:view",
+        "inf:secrets:entry",
+        "inf:secrets:action",
+        "inf:secrets:history",
+      ] as const)
+        await expect(device.invoke(channel, [{}])).rejects.toThrow(`answered only on ${HOME.the}`);
+    await expect(phone.invoke("inf:secrets:approvals", [{}])).rejects.toThrow("malformed request");
+    expect(at.asked.map((ask) => ask.channel)).toEqual([
+      "inf:secrets:action",
+      "inf:secrets:approvals",
+    ]);
+  });
 });

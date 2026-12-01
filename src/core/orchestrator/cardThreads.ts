@@ -1,3 +1,4 @@
+import type { AttachmentRef } from "@shared/attachments";
 import { cardAnswerLines } from "@shared/cardAnswerLines";
 import { ANSWER_DONE_LABEL } from "@shared/cardLeave";
 import type { CardNote } from "@shared/cardNotes";
@@ -87,6 +88,8 @@ export type MessageFacts = {
   notes?: CardNote[];
   /** The original captain caption before pasted-file or settings decoration. */
   captainText?: string;
+  /** The kept copies of the pictures a captain's line sent. */
+  attachments?: AttachmentRef[];
   contributor?: CardContributor;
   answersMessage?: number;
   clarification?: true;
@@ -465,7 +468,10 @@ export class CardThreads {
    * same on every read (`readerSavedAnswer`); the captain's card keeps the
    * words as written.
    */
-  servedCardWords(card: Pick<Card, "id" | "author" | "taskId">, words: string): string {
+  servedCardWords(
+    card: Pick<Card, "id" | "author" | "taskId"> & Partial<Pick<Card, "body">>,
+    words: string,
+  ): string {
     return this.readerCard(card) ? readerSavedAnswer(`card:${card.id}`, words) : words;
   }
 
@@ -502,7 +508,7 @@ export class CardThreads {
   }
 
   /** Whether an unsafe data reader wrote this card. */
-  readerCard(card: Pick<Card, "author" | "taskId">): boolean {
+  readerCard(card: Pick<Card, "author" | "taskId"> & Partial<Pick<Card, "body">>): boolean {
     return readerWroteCard(this.host.tasks, card);
   }
 
@@ -1139,12 +1145,14 @@ export class CardThreads {
     }
     const owned = [
       raw.requiredActions !== undefined && "required_actions",
+      raw.planParts !== undefined && "parts",
       raw.riskDeclaration && "risk",
       raw.presentationRevision !== undefined && "presentation",
       raw.sinceSeen !== undefined && "since_seen",
       raw.reviewTaskId && "review_task_id",
       raw.validationDecision && "validation_request",
       raw.allows && "allows",
+      raw.standing && "standing",
       (raw.browserButton !== undefined || raw.browserPage !== undefined || raw.browserHandoff) &&
         "browser controls",
     ].filter(Boolean);

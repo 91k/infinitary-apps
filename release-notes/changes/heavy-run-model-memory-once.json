@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "heavy-run-model-memory-once",
+      "kind": "fix",
+      "area": "crewmates",
+      "title": "A large local model no longer holds back heavy runs that fit in free memory",
+      "body": "While a crewmate's heavy run used a large local model, the computer's line could count the model's memory twice, so its free memory showed below zero and smaller runs waited although plenty of memory was free. The line now counts that memory once, inside what the run declared, and smaller runs that fit start beside it.",
+      "noPicture": "This changes when a crewmate's heavy run starts; no view or control changes.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AuthAside,
   AuthMethodChoice,
+  asksFirst,
   CodeExpired,
   connectMethods,
   ProviderChips,
@@ -157,7 +158,7 @@ export function FirstRunGate() {
   const [methodChoice, setMethodChoice] = useState<ProviderView | null>(null);
   const connect = (provider: ProviderView) => {
     const methods = connectMethods(provider);
-    if (methods.length > 1) {
+    if (asksFirst(provider)) {
       setMethodChoice(provider);
       setError(null);
       return;

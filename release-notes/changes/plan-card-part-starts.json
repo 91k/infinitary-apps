@@ -1,0 +1,23 @@
+{
+  "entries": [
+    {
+      "id": "plan-card-part-starts",
+      "kind": "improvement",
+      "area": "tasks",
+      "title": "A plan card shows when each of its parts and steps starts",
+      "body": "A plan split into parts now opens with \"When each part and step starts\", under the steps only you can do: each part with the moment it starts, such as when you approve the plan, once an earlier part merges, or after a step only you can do, and when each step's card asks you. On a project that merges in batches, a part can start once an earlier part is approved to merge, and the card says so. A part offered only for one of your answers says which. The app works this out from what the plan declares, by the rules it starts work with, and shows it on your Mac and your phone, in your language.",
+      "picture": {
+        "dark": "plan-card-part-starts-dark.webp",
+        "light": "plan-card-part-starts-light.webp",
+        "alt": "A plan card whose steps panel is followed by When each part and step starts: four numbered parts, the first starting when you approve the plan and the others after part 1, part 2 or your step, then the step, which asks you after part 1 merges"
+      },
+      "docsSite": [
+        "cards-and-decisions"
+      ],
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

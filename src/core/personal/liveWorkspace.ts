@@ -1,4 +1,5 @@
-import { mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, relative, sep } from "node:path";
 import { PERSONAL_ID_PATTERN } from "@shared/personal/manifest";
 import type { NamingRule } from "@shared/runbooks";
@@ -22,10 +23,10 @@ import { PERSONAL_ENTRY_FILES } from "./compiler";
  *   paths, by their first segment, kept when that folder is a panel now or
  *   in the last commit, so a stamp or a lint knows what the crewmate is
  *   working on without the crewmate saying so;
- * - the provenance stamp (`stampOrigin`): `manifest.json` `origin.taskId`
- *   names the task that built (or last revised) the extension, which is
- *   what lights the running dot while that task is active and what the
- *   record links back from;
+ * - the provenance stamp (`stampOrigin`, whose task `panelHolder` picks):
+ *   `manifest.json` `origin.taskId` names the task that built (or last
+ *   revised) the extension, which is what lights the running dot while
+ *   that task is active and what the record links back from;
  * - the commit at the end of a turn (`commitWorkspace`), under the app's
  *   identity with the crewmate's report as the message, only when the
  *   tree changed - the crewmate never has to commit and a turn that changed
@@ -51,10 +52,10 @@ const PORCELAIN_LINE = /^([ MADRCU?!]{1,2}) (.+)$/;
 
 /**
  * The workspace-relative paths git reports as changed, staged or not, untracked included.
- * A live task's reconcile reads this while the host commits the turn, so the
- * read never takes git's optional index lock: a read holding it makes the
- * turn's `git add` or `git commit` fail on `index.lock: File exists`
- * (`commitWorkspace`).
+ * The lint and place tools, and a reconcile with no live task, read this
+ * while the host may be committing a turn, so the read never takes git's
+ * optional index lock: a read holding it makes the turn's `git add` or
+ * `git commit` fail on `index.lock: File exists` (`commitWorkspace`).
  */
 export async function changedPaths(workspaceDir: string): Promise<string[]> {
   const out = await git(workspaceDir, [
@@ -159,8 +160,42 @@ export async function stampOrigin(
       : {};
   if (origin.taskId === taskId) return false;
   manifest.origin = { ...origin, taskId };
-  await writeFile(path, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
+  // A whole new file renamed over the old one: `writeFile` alone truncates
+  // before it writes, and a reader in that window - the compiler, or the
+  // turn's `git add` - takes an empty or partial manifest.
+  const temp = join(dir, `.manifest.json.${randomUUID()}.tmp`);
+  try {
+    await writeFile(temp, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
+    await rename(temp, path);
+  } catch (error) {
+    await rm(temp, { force: true });
+    throw error;
+  }
   return true;
+}
+
+/**
+ * The live task a panel with uncommitted changes belongs to, from the task
+ * its stamp names (`stamped`). The host cannot see who saved a file, so a
+ * stamp holds the panel while the task it names has its turn `underway`
+ * (its commit queued counts): no other live task's stamp or turn takes the
+ * panel over then. A stamp left by a turn already committed holds nothing,
+ * so a second task revising a panel an open task built takes it. A panel
+ * nobody holds goes to the turn now ending (`ending`), else to the only live
+ * task, else to the only one whose turn is underway, since a crewmate writes
+ * during its own turn; with several underway it stays unclaimed (null) for
+ * a turn's end to take.
+ */
+export function panelHolder(
+  stamped: string | null,
+  live: readonly string[],
+  ending: string | null,
+  underway: (taskId: string) => boolean,
+): string | null {
+  if (stamped && live.includes(stamped) && underway(stamped)) return stamped;
+  if (ending) return ending;
+  const candidates = live.length === 1 ? live : live.filter(underway);
+  return candidates.length === 1 ? (candidates[0] ?? null) : null;
 }
 
 export async function readStamp(workspaceDir: string, extensionId: string): Promise<string | null> {
@@ -269,23 +304,53 @@ export type WorkspaceCommit = {
   paths: string[];
 };
 
+/** Every panel the workspace has, in the last commit or on disk. */
+async function panelIds(workspaceDir: string): Promise<string[]> {
+  const ids = new Set((await committedTrees(workspaceDir)).keys());
+  const entries = await readdir(workspaceDir, { withFileTypes: true }).catch(() => []);
+  for (const entry of entries) {
+    if (entry.isDirectory() && (await isPanelFolder(entry.name, join(workspaceDir, entry.name)))) {
+      ids.add(entry.name);
+    }
+  }
+  return [...ids];
+}
+
 /** The width of the subject line git shows, which a long report's subject is cut to. */
 const SUBJECT_WIDTH = 72;
 
 /**
- * Stages everything and commits under the app's identity when the index
- * differs from HEAD. The report's first sentence is the subject, kept when
- * the active naming runbook accepts it and otherwise put in the runbook's
- * form. The rest rides as the body, so the report stays whole in the history.
+ * Stages everything (or `only` those paths) and commits it under the app's
+ * identity when it differs from HEAD. Given `panels`, every other panel - in
+ * the last commit or on disk when the commit runs - stays out, so an edit
+ * landing after the caller read what changed stays out with it. The
+ * report's first sentence is the subject, kept when the active naming
+ * runbook accepts it and otherwise put in the runbook's form. The rest rides as the body, so the report stays whole in the history.
  */
 export async function commitWorkspace(
   workspaceDir: string,
   message: string,
-  options: { only?: string[]; namingRule?: NamingRule | null } = {},
+  options: { only?: string[]; panels?: string[]; namingRule?: NamingRule | null } = {},
 ): Promise<WorkspaceCommit> {
-  const paths = options.only && options.only.length > 0 ? options.only : undefined;
+  const only = options.only && options.only.length > 0 ? options.only : ["."];
+  const kept = options.panels;
+  const except = kept
+    ? (await panelIds(workspaceDir))
+        .filter((id) => !kept.includes(id))
+        .map((id) => `:(exclude)${id}`)
+    : [];
+  const paths =
+    (options.only && options.only.length > 0) || except.length > 0
+      ? [...only, ...except]
+      : undefined;
   await git(workspaceDir, ["add", "-A", "--", ...(paths ?? ["."])]);
-  const staged = await git(workspaceDir, ["diff", "--cached", "--name-only"]);
+  const staged = await git(workspaceDir, [
+    "diff",
+    "--cached",
+    "--name-only",
+    "--",
+    ...(paths ?? []),
+  ]);
   const changed = staged
     .split("\n")
     .map((line) => line.trim())

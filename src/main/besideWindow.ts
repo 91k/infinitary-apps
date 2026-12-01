@@ -3,6 +3,7 @@ import { contractChange, listsChange } from "@core/connection/contractChanges";
 import { type HomeLinkConnection, HomeOutOfReachError } from "@core/devices/homeLink";
 import type { JoinedHome } from "@core/devices/joinedHome";
 import { STOPPED_RUN_WAIT_MS } from "@core/helper/lock";
+import type { KickOutcome } from "@core/helper/runAgent";
 import type { HostNotifications, HostPresence } from "@core/host";
 import { AskedInstall } from "@core/update/homeUpdate";
 import type { UpdateChecker } from "@core/update/updateChecker";
@@ -159,6 +160,13 @@ export type BesideWindowOptions = {
   now: () => number;
 };
 
+/** The ends whose next start the job owes: a crash, an update's and a restart's exit 75. */
+const KICKED_ENDINGS: ReadonlySet<CommandNotice["ending"]> = new Set([
+  "crashed",
+  "updated",
+  "restart",
+]);
+
 export class BesideWindow {
   /** The followed look and keys, which the window's size steps and installed keys read. */
   readonly preferences: PreferenceSource;
@@ -212,6 +220,11 @@ export class BesideWindow {
   private ownerTimer: ReturnType<typeof setInterval> | null = null;
   /** When this window last started the command, until that one welcomes it. */
   private startedAt: number | null;
+  /**
+   * The one direct start this window asked since its last welcome, for a run that ended and was
+   * not started again in its wait (`kickRunAgent`), with its answer once it came.
+   */
+  private kick: { result: KickOutcome | null } | null = null;
   private macStartDiagnostic: {
     startedAt: number;
     result: import("./macStartReason").MacStartReason;
@@ -1034,6 +1047,8 @@ export class BesideWindow {
   private back(): void {
     if (this.closed) return;
     this.stopReading();
+    // A run that welcomed the window: its next end gets a direct start of its own.
+    this.kick = null;
     this.stoppedAt = null;
     this.unansweredSince = null;
     // A start, or Restart it, ends only on a welcome from the run it started, through the door that
@@ -1280,6 +1295,31 @@ export class BesideWindow {
       goneFor: now() - (end.at ?? this.stoppedAt),
       waitMs,
     });
+    // A run that ended without a clean stop, or a start, that nothing started in its wait: launchd
+    // may hold the start it owes the job, as in its on-demand-only mode, so the window asks it once
+    // to start the run directly before it says the first mate stopped. Once a start comes, the
+    // window waits for it to welcome it as for any start; one that never ran says so.
+    const kickStarter = beside.starter?.kick;
+    if (notice?.state === "stopped" && kickStarter && KICKED_ENDINGS.has(notice.ending)) {
+      if (!this.kick) {
+        const kick: { result: KickOutcome | null } = { result: null };
+        this.kick = kick;
+        void kickStarter().then((result) => {
+          if (this.closed || this.kick !== kick) return;
+          kick.result = result;
+          if (result === "started") this.startedAt = now();
+          this.read();
+        });
+      }
+      if (this.kick.result === null) {
+        this.show({ state: "waiting", ending: notice.ending, byWindow: true });
+        return;
+      }
+      if (this.kick.result === "never-ran") {
+        this.show({ ...notice, byWindow: true, macStartDiagnostic: { kind: "never-ran" } });
+        return;
+      }
+    }
     if (neverStarted && notice?.state === "stopped" && beside.starter?.macStartReason) {
       if (this.macStartDiagnostic?.startedAt !== started) {
         this.macStartDiagnostic = { startedAt: started, result: null };

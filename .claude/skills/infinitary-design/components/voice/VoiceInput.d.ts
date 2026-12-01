@@ -6,7 +6,7 @@ export interface VoiceInputProps {
   mode?: "idle" | "recording";
   /** Centered placeholder. Default "type, or press/hold right ⌥ to talk"; the host picks the first-run or gated line (docs/first-launch.md). */
   keybindHint?: string;
-  /** The first-launch gate: the pill dims to 45%, takes no typing, shows no submit; the host ignores hold-to-talk too. */
+  /** The first-launch gate: the pill stays at full strength, takes no typing, shows no submit; the host ignores hold-to-talk too. */
   disabled?: boolean;
   value?: string;
   onChange?: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;

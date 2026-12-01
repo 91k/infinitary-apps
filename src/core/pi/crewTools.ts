@@ -98,7 +98,8 @@ export type CrewStatusEntry = {
   ci?: CiReadingFact;
   /**
    * Where the independent review stands, on a task with a review or a
-   * review task: `review open (<key>)`, `review: findings`, `review passed`,
+   * review task: `review open (<key>)`, `review: findings` (with the
+   * version it read when a newer one has no verdict), `review passed`,
    * or `reviews <key>` on the reviewer's own row. Absent with no review.
    */
   review?: string;
@@ -123,8 +124,9 @@ export type CrewStatusEntry = {
   job?: string;
   /**
    * What a quiet turn waits on, once the twenty-minute check named it and
-   * until the turn moves (INF-2603): its open calls and unread steers,
-   * `inside github_read 13h 46m; 1 steer unread 12h`.
+   * until the turn moves (INF-2603): its open calls, or the model request
+   * it waits on when none is open, and unread steers and messages queued for
+   * its next turn, `inside github_read 13h 46m; 1 steer unread 12h`.
    */
   waiting?: string;
   /** How long ago its crewmate last reported (INF-1244): `1h 26m ago`. */
@@ -166,8 +168,11 @@ export type CrewStatusEntry = {
     checkBackFor?: string;
     stalledSince?: number;
     stalledWakes?: number;
-    /** The named wait's open calls and its oldest unread steer (INF-2603). */
-    calls?: { tool: string; since: number }[];
+    /**
+     * The named wait's open calls and its oldest unread steer (INF-2603),
+     * each call with the step the home's request is at (INF-7527 part B).
+     */
+    calls?: { tool: string; since: number; step?: string }[];
     steersUnread?: number;
     steersSince?: number;
   };
@@ -245,11 +250,12 @@ export type CrewDelegate = {
     message: string,
     response?: import("@shared/crewResponses").AskedResponsePolicy,
   ): Promise<void>;
+  /** Answers `approvalEnded` when the stop ended a kept merge approval that stood before it. */
   interruptCrewmate(
     taskId: string,
     mode: "interrupt" | "cancel",
     closingSentence?: string,
-  ): Promise<void>;
+  ): Promise<{ approvalEnded?: true } | undefined>;
   crewStatus(taskId?: string): CrewStatusEntry[];
   /**
    * Moves a started task to another computer at a safe pause, or cancels
@@ -313,6 +319,13 @@ export type CrewDelegate = {
  * both of its close tools, so its rule reaches a Claude first mate whole.
  * settle_task's says it once; interrupt_crewmate's points there.
  */
+/**
+ * What the first mate hears when its stop ended the captain's kept merge approval (INF-7706
+ * piece B): its words to the crewmate after a stop once said the approval carried on.
+ */
+export const STOP_ENDED_APPROVAL =
+  "This stop ended the kept merge approval: it does not carry on, whatever the checks read next, so never tell the crewmate that it does. Only a new merge card the captain clicks merges the change.";
+
 export const CLOSING_SENTENCE_DESCRIPTION =
   "Required except done answered or carried_on: one plain sentence for the captain on what became of the work and why.";
 
@@ -322,7 +335,7 @@ export function closingSentenceMissing(mode: string): string {
 
 /** What `internal_step` means, shared by spawn_crewmate and create_task. */
 export const INTERNAL_STEP_DESCRIPTION =
-  "True when the captain did not ask for this work: a sequence step, a helper another task needs, a crewmate's request, or work you start unasked. Its drop or finish puts no note up; a merge or release still does. A step's answer goes to the next step, and once that step has started you close it with settle_task done, why answered. Omit it when the captain asked for this result - by message, card choice or schedule: that stays theirs to close.";
+  "True when the captain did not ask for this work: a sequence step, a helper another task needs, a crewmate's request, or work you start unasked. Its drop or finish puts no note up; a merge or release still does. A step's answer goes to the next step, and once that step has started you close it with settle_task done, why answered. Omit it when the captain asked for this result - by message or card choice: that stays theirs to close. Work you file answering an automation, or a report or notice of work one led to, with no words of theirs, is marked for you; pass false only for a run's one answer to them, such as a briefing.";
 
 /**
  * What `basis` means, shared by spawn_crewmate and create_task: a planned
@@ -554,6 +567,9 @@ export function heldSteerText(taskId: string, hold?: LaneHold): string {
           return `Task ${taskId}'s model is on no level in Settings any more and no other model there can take it, ${kept} once one can. ${softHoldWords("model-levels", "firstmate")} ${tail}`;
       }
     case "account":
+      if (hold.model)
+        // i18n-exempt: served to the first mate, never shown to a person
+        return `Task ${taskId}'s model ${hold.model} needs usage credits that are used up, ${kept} once a reading shows credits again or it resets; you will hear when it does. ${tail}`;
       return `Task ${taskId}'s account is not answering right now, ${kept} when it answers again; you will hear when it does. ${tail}`;
     case "update":
       return `The computer task ${taskId} runs on is being updated, ${kept} once the update is over and it is back. ${tail}`;
@@ -848,7 +864,7 @@ export function createCrewTools(delegate: CrewDelegate) {
     run: async (params) => {
       const sentence = params.closing_sentence?.trim();
       if (params.mode === "cancel" && !sentence) return { text: closingSentenceMissing("cancel") };
-      await delegate.interruptCrewmate(
+      const done = await delegate.interruptCrewmate(
         params.task_id,
         params.mode,
         ...(params.mode === "cancel" && sentence ? [sentence] : []),
@@ -857,7 +873,7 @@ export function createCrewTools(delegate: CrewDelegate) {
         text:
           params.mode === "cancel"
             ? `Cancelled task ${params.task_id}.`
-            : `Interrupted task ${params.task_id}; it remains steerable.`,
+            : `Interrupted task ${params.task_id}; it remains steerable.${done?.approvalEnded ? ` ${STOP_ENDED_APPROVAL}` : ""}`,
       };
     },
   });
@@ -1061,7 +1077,9 @@ function shapeAskFrom(params: {
     ...(params.placement_requirements
       ? { placement_requirements: params.placement_requirements }
       : {}),
-    ...(params.internal_step ? { internal_step: true } : {}),
+    // Read by presence: `false` is the first mate keeping an automation's
+    // task the captain's own answer (INF-7712 part 1).
+    ...(params.internal_step !== undefined ? { internal_step: params.internal_step } : {}),
     ...(params.unsafe_data_reader ? { unsafe_data_reader: true } : {}),
     ...(params.in_folder ? { in_folder: true } : {}),
     ...(reviewOf ? { review_of: reviewOf } : {}),

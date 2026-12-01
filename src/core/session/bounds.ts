@@ -249,6 +249,11 @@ class WatchedSession implements ModelSession {
     return this.inner.detach();
   }
 
+  get letGoIdle(): (() => Promise<boolean>) | undefined {
+    const inner = this.inner;
+    return inner.letGoIdle ? () => inner.letGoIdle?.() ?? Promise.resolve(false) : undefined;
+  }
+
   dispose(): void {
     this.inner.dispose();
   }

@@ -146,10 +146,22 @@ import XCTest
         XCTAssertEqual(phoneTargetCrop(frame: portrait, screen: CGRect(x: 0, y: 0, width: 393, height: 852),
                                        scale: 3, orientation: .up, backing: backing),
                        CGRect(x: 72, y: 1618, width: 1034, height: 236))
+        // INF-8009: main's phone run 46589391624 read this frame once the first screen offered its sample, and XCTest's
+        // own picture of it was 1034 × 236 pixels. Its height alone scales to 235.9999999999999; its edges to 236 apart.
+        let lower = CGRect(x: 24, y: 630.6666666666666, width: 345, height: 78.66666666666663)
+        XCTAssertEqual(phoneTargetCrop(frame: lower, screen: CGRect(x: 0, y: 0, width: 393, height: 852),
+                                       scale: 3, orientation: .up, backing: backing),
+                       CGRect(x: 72, y: 1892, width: 1034, height: 236))
         let landscape = CGRect(x: 216, y: 166.66666666666663, width: 420, height: 78.66666666666663)
         XCTAssertEqual(phoneTargetCrop(frame: landscape, screen: CGRect(x: 0, y: 0, width: 852, height: 393),
                                        scale: 3, orientation: .left, backing: backing),
                        CGRect(x: 443, y: 648, width: 234, height: 1260))
+        // INF-8009: phone run 46618802988 read this frame on its left side, and XCTest's own picture of it was 1260 × 234
+        // pixels. Its corners scale 236 apart in the screen's orientation, 235.99999999999994 apart turned first.
+        let lowered = CGRect(x: 216, y: 216.66666666666669, width: 420, height: 78.66666666666663)
+        XCTAssertEqual(phoneTargetCrop(frame: lowered, screen: CGRect(x: 0, y: 0, width: 852, height: 393),
+                                       scale: 3, orientation: .left, backing: backing),
+                       CGRect(x: 293, y: 648, width: 234, height: 1260))
         // INF-2251's live transform retained this fractional origin; an integer crop cannot stand in for it.
         let subpixel = CGRect(x: 147.75, y: 216.125, width: 78.66666666666663, height: 420)
         let screen = CGRect(x: 0, y: 0, width: 393, height: 852)
@@ -250,16 +262,44 @@ import XCTest
             print("Target pixel reference \(name): matched")
         }
 
-        try check(paste, "portrait")
-        turnPhone(to: .landscapeLeft, in: app, moving: paste)
         // On iPhone the welcome page's buttons are below the landscape viewport. Reveal the real target first;
         // an off-screen frame correctly supplies no crop and cannot be a visible-pixel reference.
-        if !app.frame.contains(try paste.snapshot().frame) { app.scrollViews.firstMatch.swipeUp() }
+        // INF-8009: the page also scrolls under the navigation bar, whose glass alternates between two pictures a few
+        // colour levels apart (INF-4886), so the screen's picture and XCTest's own can catch different ones there. Once
+        // the sample row came below the buttons, a swipe to the page's end left the paste-link's top 13 points under the
+        // bar and its first 40 pixel rows differed. A target already wholly below the bar's foot stays where it is;
+        // any other is dragged to the middle of what shows there, away from the screen's foot too, in drags that start
+        // and end inside it and hold still before lifting, so the page does not coast on.
+        func revealBelowBar(_ target: XCUIElement, _ name: String) throws {
+            let page = app.scrollViews.firstMatch
+            let clear = phoneCardReadingBounds(page, app: app)
+            let frame = phoneAccessibilityBounds(try target.snapshot().frame)
+            print("Target pixel reveal \(name): frame=\(frame), below the bar=\(clear)")
+            guard !clear.contains(frame) else { return }
+            let total = clear.midY - frame.midY
+            let drags = max(1, Int((abs(total) / (clear.height * 0.6)).rounded(.up)))
+            for _ in 0..<drags {
+                let travel = total / CGFloat(drags)
+                let start = app.coordinate(withNormalizedOffset: .zero)
+                    .withOffset(CGVector(dx: clear.midX, dy: clear.midY - travel / 2))
+                start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: travel)),
+                            withVelocity: .slow, thenHoldForDuration: 0.3)
+                waitForSteadyTarget(target)
+            }
+            let revealed = phoneAccessibilityBounds(try target.snapshot().frame)
+            print("Target pixel revealed \(name): frame=\(revealed)")
+            XCTAssertTrue(clear.contains(revealed), "\(name): \(revealed) is not wholly below the navigation bar, in \(clear)\n\(app.debugDescription)")
+        }
+
+        try revealBelowBar(paste, "portrait")
+        try check(paste, "portrait")
+        turnPhone(to: .landscapeLeft, in: app, moving: paste)
+        try revealBelowBar(paste, "landscape")
         try check(paste, "landscape")
         // Go through portrait so turnPhone's moved-frame observation still witnesses each rotation.
         turnPhone(to: .portrait, in: app, moving: paste)
         turnPhone(to: .landscapeRight, in: app, moving: paste)
-        if !app.frame.contains(try paste.snapshot().frame) { app.scrollViews.firstMatch.swipeUp() }
+        try revealBelowBar(paste, "landscape-right")
         try check(paste, "landscape-right")
         turnPhone(to: .portrait, in: app, moving: paste)
         tapOnPhone(paste)

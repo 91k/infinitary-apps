@@ -1,5 +1,6 @@
 import { isForkReview } from "@shared/mergeReview";
 import { allowanceResetOf, BATCH_CHECK, isRedCheckState } from "../forge";
+import { REQUEST_QUIET_MS, underSignal } from "../session/requestLimit";
 import type { InboxStore } from "../storage/inboxStore";
 import type { CiWatch, TaskRecord } from "../storage/taskRecords";
 import { TaskService } from "../tasks/taskService";
@@ -175,14 +176,25 @@ export type CheckWatcherHost = {
    * after that work ends is owed again. Absent = never working.
    */
   working?(record: TaskRecord): boolean;
+  /**
+   * Record the commits the task's working copy holds past the version just
+   * read (INF-7438, `TaskDelivery.unpushed`): read inside the read after a
+   * turn, so a merge card held for that read returns knowing them. Absent =
+   * never read.
+   */
+  readUnpushed?(taskId: string): Promise<void>;
 };
 
 type SettledWakeFacts = Extract<WakeFacts, { kind: "checks-settled" }>;
 type SettledFacts = Omit<SettledWakeFacts, "kind">;
 
 export class CheckWatcher {
-  /** Tasks whose read is out now: a slow read is never doubled by the next tick. */
-  private readonly reading = new Set<string>();
+  /**
+   * Tasks whose read is out now, each by its own pass's mark: a slow read
+   * is never doubled by the next tick, and a read let go at the limit that
+   * ends later never clears a newer read's mark.
+   */
+  private readonly reading = new Map<string, object>();
   /**
    * When a pass last read a task without recording a reading: a failed
    * read, an allowance wait or a merge confirmation alone backs off here,
@@ -299,36 +311,63 @@ export class CheckWatcher {
     );
   }
 
-  /** Merge facts outlive check watches, captain choices, dependencies and app restarts. */
+  /**
+   * One read of a task, let go after `REQUEST_QUIET_MS` (INF-7527 part B):
+   * a read that never settles then counts as a failed read, whose mark in
+   * `refreshAfter` stays, so a later pass reads the task again instead of
+   * waiting for that read until a restart. Its fetches that join the
+   * request signal are aborted then, so a stuck read does not pile up.
+   */
   private async pollRecord(record: TaskRecord, now: number): Promise<void> {
-    this.reading.add(record.id);
+    const mark = {};
+    this.reading.set(record.id, mark);
     this.refreshAfter.set(record.id, now);
     if (this.host.working?.(record) === true) this.readWhileWorking.add(record.id);
     else this.readWhileWorking.delete(record.id);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const abort = new AbortController();
+    const limit = new Promise<void>((resolve) => {
+      timer = setTimeout(() => {
+        abort.abort();
+        console.warn(
+          `[crew] check watch let go of a read of ${record.id} after ${REQUEST_QUIET_MS / 60_000} minutes without an answer`,
+        );
+        resolve();
+      }, REQUEST_QUIET_MS);
+    });
     try {
-      if (record.delivery?.prNumber !== undefined && this.host.reconcileMerged) {
-        try {
-          if (await this.host.reconcileMerged(record.id)) return;
-        } catch (caught) {
-          // A spent allowance: every read waits for the host's reset (INF-2149).
-          const resetAt = allowanceResetOf(caught);
-          if (resetAt === undefined) throw caught;
-          this.waitForAllowance(record.id, resetAt, now);
-          return;
-        }
-      }
-      const after = this.host.tasks.get(record.id);
-      if (!after || TaskService.isClosed(after)) return;
-      // A comment reading that fails, a spent allowance included, waits for a later pass.
-      if (after.delivery?.prNumber !== undefined)
-        await this.host.readComments?.(record.id).catch((caught: unknown) => {
-          console.warn("[crew] could not read a pull request's comments:", caught);
-        });
-      if (after.delivery?.ciWatch) await this.pollTask(record.id, now);
-      else if (this.refreshesChecks(after)) await this.refreshTask(record.id, now);
+      await Promise.race([underSignal(abort.signal, () => this.readRecord(record, now)), limit]);
     } finally {
-      this.reading.delete(record.id);
+      clearTimeout(timer);
+      if (this.reading.get(record.id) === mark) this.reading.delete(record.id);
     }
+  }
+
+  /** Merge facts outlive check watches, captain choices, dependencies and app restarts. */
+  private async readRecord(record: TaskRecord, now: number): Promise<void> {
+    if (record.delivery?.prNumber !== undefined && this.host.reconcileMerged) {
+      try {
+        if (await this.host.reconcileMerged(record.id)) return;
+      } catch (caught) {
+        // A spent allowance: every read waits for the host's reset (INF-2149).
+        const resetAt = allowanceResetOf(caught);
+        if (resetAt === undefined) throw caught;
+        this.waitForAllowance(record.id, resetAt, now);
+        return;
+      }
+    }
+    const after = this.host.tasks.get(record.id);
+    if (!after || TaskService.isClosed(after)) return;
+    // A comment reading that fails, a spent allowance included, waits for a later pass.
+    if (after.delivery?.prNumber !== undefined)
+      await this.host.readComments?.(record.id).catch((caught: unknown) => {
+        console.warn("[crew] could not read a pull request's comments:", caught);
+      });
+    if (after.delivery?.ciWatch) await this.pollTask(record.id, now);
+    else if (this.refreshesChecks(after)) await this.refreshTask(record.id, now);
+    await this.host.readUnpushed?.(record.id).catch((caught: unknown) => {
+      console.warn("[crew] could not read a task's unpushed commits:", caught);
+    });
   }
 
   private async refreshTask(taskId: string, now: number): Promise<void> {

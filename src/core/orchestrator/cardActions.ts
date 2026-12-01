@@ -32,12 +32,13 @@ import { heldMerges } from "@shared/mergeHeld";
 import { SECRET_BRING_CARD_WORDS } from "@shared/secretBring";
 import { SECRET_ASK_CARD_WORDS } from "@shared/secrets";
 import { ACTION_VALUE_MAX_BYTES } from "../../shared/plugins/bridge";
-import { askedFromAView } from "../askedFromAView";
+import { askedFromAView, askingViewLists } from "../askedFromAView";
 import { THROUGH_THE_COMMAND, throughNow } from "../askedFromTheCommand";
 import { keepImages } from "../attachments";
-import type { BrowserReturned, PageUnanswered } from "../browser/taskBrowsers";
+import type { BrowserReturned, BrowserSlotFree, PageUnanswered } from "../browser/taskBrowsers";
 import type { IntegrationAskTaken } from "../integrations";
 import { type MessageFile, withPastedFiles } from "../overflow";
+import { SECRETS_FROM_A_VIEW } from "../secrets/fromAWindow";
 import { checklistApprovesNothing, StaleValidationDecisionError } from "../tasks/liveValidation";
 import { TaskService } from "../tasks/taskService";
 import { carriedText, type WakeChoice } from "./captainWakes";
@@ -47,6 +48,7 @@ import type { CardInteractionEvidence } from "./cardEvidence";
 import type { CardService } from "./cardService";
 import {
   chromeValue,
+  forCrewmate,
   gestureSchema,
   interactionOf,
   type KeptCarried,
@@ -55,14 +57,16 @@ import {
   type NotePress,
   withoutCarried,
 } from "./cardSubmissionValue";
-import { CardWriteAsks } from "./cardWriteAsks";
+import { CardWriteAsks, type TakenCard } from "./cardWriteAsks";
 import type { CrewCore } from "./crewCore";
 import { SUPERVISOR_STEER } from "./crewRuntime";
+import type { WriteAskSent } from "./githubGateway";
 import { standingAuthorization } from "./mergeAuthorization";
 import { MergeCardActions } from "./mergeCardActions";
 import type { ProjectFilter } from "./projectFilter";
 import { reviewedTaskOf } from "./reviewCard";
 import { reviewHistory } from "./reviewHistory";
+import { decliningAction, parseRunCardArg, rowOwnAnswers } from "./runCards";
 import { holdsMerge, type MergeBehind } from "./settleCardFacts";
 import { askedUnderCardLine } from "./threadWords";
 import type { TypedWake } from "./wakes";
@@ -105,6 +109,7 @@ export class CardChoiceUnavailableError extends Error {
  */
 function mergeBehindRefusal(behind: MergeBehind | undefined): string {
   if (behind?.why === "earlier") return m.mergeRefusedEarlier();
+  if (behind?.why === "unpushed") return m.mergeRefusedUnpushed();
   if (behind?.why === "other")
     return "Another pull request became this task's current change after this card went up, so I did not merge. The card now says so.";
   const version = behind?.current ? `, ${behind.current.slice(0, 7)},` : "";
@@ -218,17 +223,6 @@ export class CardActions {
         throw new Error(CARD_ANSWERS_TOO_LONG);
       }
     }
-    const messageFiles: MessageFile[] = [];
-    const text = withPastedFiles(typed, files, messageFiles);
-    const context = replyWithSettings(cardMessageText({ text, notes }), answers);
-    // The thread names what rode along: a picture is a line, never markup.
-    // The row keeps the text as the author read it; the thread reads the
-    // settings back apart from his words (`CardStore.messages`, FI3-617).
-    const shown = hasImages
-      ? `${replyWithSettings(text, answers)}${text ? "\n" : ""}[attached ${attachmentWords(
-          (images ?? []).map((image) => ({ name: image.name || image.mimeType.slice(6) })),
-        )}]`
-      : replyWithSettings(text, answers);
     // A note its closed task kept has no crewmate left to answer: the
     // Firstmate takes the reply, as it does on its own card.
     const closedTask = card.taskId ? this.core.options.tasks.get(card.taskId) : undefined;
@@ -241,10 +235,26 @@ export class CardActions {
       pressed?.closesTask === true ||
       cardAnswerer(card) === "firstmate" ||
       (closedTask !== undefined && TaskService.isClosed(closedTask));
-    // An accepted reply to a crewmate owns copies of its pictures before the
-    // thread or the lane records it (the Firstmate's own turn keeps its own).
-    const kept =
-      hasImages && !toFirstmate && card.taskId ? keepImages(randomUUID(), images ?? []) : undefined;
+    const messageFiles: MessageFile[] = [];
+    const text = withPastedFiles(
+      typed,
+      files,
+      messageFiles,
+      toFirstmate ? "firstmate" : "crewmate",
+    );
+    const context = replyWithSettings(cardMessageText({ text, notes }), answers);
+    // The thread names what rode along: a picture is a line, never markup.
+    // The row keeps the text as the author read it; the thread reads the
+    // settings back apart from his words (`CardStore.messages`, FI3-617).
+    const shown = hasImages
+      ? `${replyWithSettings(text, answers)}${text ? "\n" : ""}[attached ${attachmentWords(
+          (images ?? []).map((image) => ({ name: image.name || image.mimeType.slice(6) })),
+        )}]`
+      : replyWithSettings(text, answers);
+    // An accepted reply owns copies of its pictures before the thread, the
+    // lane or the first mate's message records it: one copy per send, which
+    // the thread line and whatever delivers it both name.
+    const kept = hasImages ? keepImages(randomUUID(), images ?? []) : undefined;
     const asked = this.core.cards.addMessage(
       id,
       "captain",
@@ -253,7 +263,12 @@ export class CardActions {
       answers,
       undefined,
       false,
-      { notes, captainText: typed, ...(feedback ? { owesNoAnswer: true as const } : {}) },
+      {
+        notes,
+        captainText: typed,
+        ...(kept ? { attachments: kept } : {}),
+        ...(feedback ? { owesNoAnswer: true as const } : {}),
+      },
     );
     if (toFirstmate) {
       const delivery: [messageFiles?: MessageFile[], receipt?: string] = notes?.length
@@ -276,6 +291,7 @@ export class CardActions {
           receipt,
           asked.id,
           projectFilter,
+          kept,
         );
       return this.core.cards.thread(id);
     }
@@ -322,6 +338,53 @@ export class CardActions {
         });
     }
     return this.core.cards.thread(id);
+  }
+
+  /**
+   * The captain's Send my picks or Not now on a rule's run card (docs/automation.md,
+   * "A run's card"), already checked against the offer it showed and, for a
+   * send, a whole reading of it (`RunCards.complete`): each row the host
+   * kept for that offer, whose own card still shows the offer drawn there,
+   * is answered through a click on its own card at that offer, with the
+   * row's choice, or its own way to say no, and only the answers to its own
+   * fields. A row that joined or changed since, or whose card refuses, stays
+   * open, and the run card raised next lists it again.
+   */
+  answerRunCard(
+    runCard: Card,
+    arg: string | undefined,
+    answers: readonly CardAnswer[] | undefined,
+  ): void {
+    const parsed = parseRunCardArg(arg);
+    if (!parsed || !runCard.offerId) return;
+    const runs = this.core.cards.runs;
+    runs.holding(() => {
+      for (const { row, drawn } of runs.answerable(parsed.ruleId, runCard.offerId ?? "")) {
+        const card = row.card;
+        const choice = answers?.find((answer) => answer.name === drawn.field)?.values[0];
+        const picked =
+          parsed.answer === "decline"
+            ? decliningAction(card)
+            : card.actions.find((action) => action.id === choice);
+        if (!picked) continue;
+        try {
+          this.act(
+            card.id,
+            picked.id,
+            "chrome",
+            { answers: rowOwnAnswers(drawn, answers) },
+            {
+              id: randomUUID(),
+              offerId: drawn.offerId,
+              ...(drawn.lifecycleId ? { lifecycleId: drawn.lifecycleId } : {}),
+            },
+          );
+          runs.noteAnswered(card.id, picked.label);
+        } catch (caught) {
+          console.warn(`[crew] a run card's row ${card.id} was not answered:`, caught);
+        }
+      }
+    });
   }
 
   /** A task's title for a feed line, or what the caller had when there is no record. */
@@ -392,7 +455,13 @@ export class CardActions {
       throw new Error(SECRET_BRING_CARD_WORDS.fine);
     // An act Settings shows only on the first mate's own computer (docs/view.md): a paired
     // window's click, an older one's included, leaves the card up for the captain there.
-    if (chosen.effect?.kind === "open" && chosen.effect.fromHome && askedFromAView())
+    // Secrets opens in a window that has its page (`secrets-from-a-view.md`).
+    if (
+      chosen.effect?.kind === "open" &&
+      chosen.effect.fromHome &&
+      askedFromAView() &&
+      !(chosen.effect.section === "secrets" && askingViewLists(SECRETS_FROM_A_VIEW))
+    )
       throw new Error(m.viewFromHomeOnlyThere());
     // A frame value belongs only to a frame reply, never a host effect; a
     // footer click's value is only ever its answers.
@@ -629,19 +698,59 @@ export class CardActions {
     }
     // A crewmate's approval card lists the asks that joined it while it
     // waited (INF-2993 piece 2): a click answers exactly the asks of the
-    // offer it showed, so a click on an older offer is refused and the card
-    // shows its current list.
+    // offer it showed, so a click on an older offer, or a yes that names no
+    // offer, is refused and the card shows its current list. A Not now that
+    // names no offer stands only while it refuses nothing on another card,
+    // since that refusal is disclosed by the offer it never named.
+    if (
+      card.taskId &&
+      card.author === "host" &&
+      effect?.kind === "request_write" &&
+      effect.integration
+    ) {
+      const gesture = submission === undefined ? undefined : gestureSchema.safeParse(submission);
+      if (
+        gesture === undefined
+          ? effect.integration !== "deny" ||
+            this.core.integrationAsks.declineReachesOtherCards(card.taskId, card.id)
+          : !gesture.success || gesture.data.remounted || gesture.data.offerId !== card.offerId
+      ) {
+        this.core.cards.showOpenCard(card.id);
+        throw new CardChoiceUnavailableError("action-changed");
+      }
+    }
+    // The same offer can still draw other asks than now name its card, as
+    // when the app stopped between keeping an ask and drawing it: the click
+    // is refused before it resolves the card, so its saved picks stay, and
+    // the card is drawn again from the asks now naming it.
     if (
       card.taskId &&
       card.author === "host" &&
       effect?.kind === "request_write" &&
       effect.integration &&
-      submission !== undefined
+      !this.core.integrationAsks.drewAsks(card.taskId, card.id, card.body, effect.ask)
     ) {
+      this.core.integrationAsks.showAsks(card.taskId, card.id);
+      throw new CardChoiceUnavailableError("action-changed");
+    }
+    // A rule's run card answers only the rows the offer it showed drew, and
+    // a send only with every row's answers read: a click with no reading of
+    // that offer, or a row it left unread, sends nothing (docs/automation.md,
+    // "A run's card").
+    if (effect?.kind === "host" && effect.op === "answer-run-card") {
       const gesture = gestureSchema.safeParse(submission);
       if (!gesture.success || gesture.data.remounted || gesture.data.offerId !== card.offerId) {
         this.core.cards.showOpenCard(card.id);
         throw new CardChoiceUnavailableError("action-changed");
+      }
+      const run = parseRunCardArg(effect.arg);
+      if (
+        !run ||
+        (run.answer === "send" &&
+          !this.core.cards.runs.complete(run.ruleId, card.offerId ?? "", answers))
+      ) {
+        this.core.cards.showOpenCard(card.id);
+        throw new CardChoiceUnavailableError("not-ready");
       }
     }
     // INF-1108: the first mate's held call waits on its card's own row, which
@@ -663,6 +772,9 @@ export class CardActions {
           }
         : undefined;
     let takenFirstmateAsk: IntegrationAskTaken | undefined;
+    // A crewmate's approval card: the click takes its rows in the write that
+    // resolves it, so a stop after the click never offers them again.
+    let takenCard: TakenCard | undefined;
     // INF-4446: the captain's yes to a check, kept with their other yeses.
     let checkYes = false;
     // What else the field sent goes on the choice's record, its pictures
@@ -693,6 +805,20 @@ export class CardActions {
             takenFirstmateAsk = this.core.options.tasks.delivery.takeWriteAsk(
               firstmateAsk.rowId,
               firstmateAsk.ask,
+            );
+          if (
+            card.taskId &&
+            source === "chrome" &&
+            card.author === "host" &&
+            effect?.kind === "request_write" &&
+            effect.integration
+          )
+            takenCard = this.writeAsks.takeIntegrationCard(
+              card.id,
+              card.taskId,
+              effect.integration,
+              notAllowedAsks(answers),
+              answers,
             );
           if (validationDecision && card.taskId && card.offerId)
             checkYes = this.core.options.tasks.delivery.decideLiveValidation(card.taskId, {
@@ -883,21 +1009,27 @@ export class CardActions {
         if (effect.integration) {
           // Integration asks can only be answered on the app's own card.
           if (card.author !== "host") return {};
-          // The rows the captain unticked; a row the click carries no
-          // reading of (an older card, a key with no frame) stays allowed.
-          const refused = notAllowedAsks(answers);
-          void this.writeAsks.answerIntegrationCard(
-            card.id,
-            taskId,
-            askId,
-            effect.integration,
-            refused,
-            answers,
-            effect.pick,
-          );
+          if (takenCard)
+            void this.writeAsks.answerIntegrationCard(
+              card.id,
+              taskId,
+              askId,
+              effect.integration,
+              takenCard,
+              answers,
+              effect.pick,
+            );
           return {};
         }
-        this.writeAsks.answerWriteAsk(card.id, taskId, askId);
+        // The standing choice is its own yes, told to the first mate once the
+        // send has an outcome, so the wake says how the write ended.
+        const covers = card.author === "crewmate" ? effect.standing : undefined;
+        this.writeAsks.answerWriteAsk(
+          card.id,
+          taskId,
+          askId,
+          covers ? (sent) => this.standingYes(card, choice, taskId, covers, sent) : undefined,
+        );
         return {};
       }
       case "open":
@@ -928,6 +1060,11 @@ export class CardActions {
           },
         };
       case "host":
+        // A run card answers the rows the host kept for the clicked offer, so it takes that card.
+        if (effect.op === "answer-run-card") {
+          this.answerRunCard(card, effect.arg, answers);
+          return {};
+        }
         return this.core.hostOps.runHostOp(effect, answers);
       default:
         break;
@@ -1022,6 +1159,41 @@ export class CardActions {
   }
 
   /**
+   * Yes, and make it standing beside a crewmate's kept write (docs/forge.md,
+   * "A yes that still stands"): the click sent the write, and the first mate
+   * hears on a turn of the captain's choice the words to keep as the
+   * project's direction, heard from this card. The host keeps nothing of its
+   * own: the direction is the first mate's to save, and the captain's to
+   * retire where directions are kept.
+   */
+  private standingYes(
+    card: Card,
+    choice: WakeChoice,
+    taskId: string,
+    covers: string,
+    sent: WriteAskSent,
+  ): void {
+    const repoId = this.core.options.tasks.get(taskId)?.repoId;
+    if (!repoId) return;
+    const name = this.core.options.repos.get(repoId)?.name ?? repoId;
+    const wake: TypedWake = {
+      facts: {
+        kind: "card-choice",
+        to: "firstmate",
+        source: "chrome",
+        card: { id: card.id, title: card.title, taskId },
+        choice,
+        carriedOut: true,
+        standing: { covers, project: { id: repoId, name }, sent: sent.outcome },
+        ...(throughNow() ? { through: THROUGH_THE_COMMAND } : {}),
+      },
+    };
+    const hooks = this.core.hooks();
+    if (hooks.notifyCaptainChoice) hooks.notifyCaptainChoice(wake, taskId);
+    else hooks.notifyOp(wake, "agent", taskId);
+  }
+
+  /**
    * Where the captain input running now came from, for a crewmate's steer
    * (docs/devices.md, "Where the captain is"): nothing outside the captain's
    * own input, or with one computer.
@@ -1050,7 +1222,7 @@ export class CardActions {
             source,
             card: { title: card.title, id: card.id },
             // Its pictures ride the steer, kept on the lane row by reference.
-            choice,
+            choice: forCrewmate(choice),
             ...(source === "chrome" ? this.captainFrom() : {}),
             ...(browserGone ? { browserGone } : {}),
             ...(carriedOut ? { carriedOut } : {}),
@@ -1092,7 +1264,7 @@ export class CardActions {
         // After the review closed, no reviewer reads the answer: the builder
         // delivers a chosen change as a new version.
         stage: review && TaskService.isClosed(review) ? "decided" : "decision",
-        excerpt: `The captain chose "${choice.label}" on "${card.title}".${carriedText(choice.carried)}`,
+        excerpt: `The captain chose "${choice.label}" on "${card.title}".${carriedText(forCrewmate(choice).carried)}`,
         history: reviewHistory(this.core.options.tasks, builder),
       },
       once: `review-decision:${card.id}:${card.offerId ?? card.lifecycleId ?? ""}`,
@@ -1121,6 +1293,10 @@ export class CardActions {
 
   pageUnanswered(taskId: string, unanswered: PageUnanswered): void {
     this.browsers.pageUnanswered(taskId, unanswered);
+  }
+
+  browserSlotFree(taskId: string, free: BrowserSlotFree): void {
+    this.browsers.browserSlotFree(taskId, free);
   }
 
   holdReturnWords(taskId: string, words: string | null): void {

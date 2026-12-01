@@ -55,6 +55,8 @@ const placedSecretReceiptSchema = z.strictObject({
   request: z.string().min(1),
   state: secretStateSchema,
   exitCode: z.number().int().optional(),
+  /** Why an unavailable use asked nothing, to a computer listing `secret-use-confirmation`. */
+  reason: z.literal("confirmation").optional(),
 });
 
 /**
@@ -88,7 +90,8 @@ export type PlacedSecretUseInput = z.infer<typeof placedSecretUseInputSchema>;
 export const placedSecretUseAnswerSchema = z.union([
   z.strictObject({
     check: z.union([
-      z.strictObject({ problem: z.enum(["secret", "unavailable"]) }),
+      // `confirmation` only to a computer listing `secret-use-confirmation`.
+      z.strictObject({ problem: z.enum(["secret", "unavailable", "confirmation"]) }),
       z.strictObject({ decision: z.enum(["never", "ask", "allow"]) }),
     ]),
   }),

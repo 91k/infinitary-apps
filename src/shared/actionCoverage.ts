@@ -65,7 +65,7 @@ export const ACTION_EXCEPTIONS: Partial<Record<CoreInvokeChannel, ActionExceptio
   ],
   "inf:quota:opened": [
     "not-a-setting",
-    "An older window opening Subscriptions, answered with the snapshot the home holds; the asked refresh-usage reads every allowance",
+    "The person opening Subscriptions, which reads an allowance read only on a press; the asked refresh-usage reads it all",
   ],
   "inf:automation:kept-forget": [
     "destructive",
@@ -132,6 +132,10 @@ export const ACTION_EXCEPTIONS: Partial<Record<CoreInvokeChannel, ActionExceptio
     "Sign-in interaction: an MCP server's sign-in made again in the captain's browser from its row",
   ],
   "inf:integrations:sign-in-cancel": ["credential", "Sign-in cancellation"],
+  "inf:integrations:forget-place": [
+    "consent",
+    "The captain's Remove on a place their Always allow here kept, in Settings; it takes back their own yes",
+  ],
   "inf:integrations:sign-in-page": [
     "credential",
     "Sign-in interaction: the waiting sign-in's page opened once more in the captain's browser",
@@ -223,6 +227,10 @@ export const ACTION_EXCEPTIONS: Partial<Record<CoreInvokeChannel, ActionExceptio
   "inf:standby:keep-secrets": [
     "credential",
     `Asks a ${COMPUTER.one} that keeps a copy to keep the Secrets sealed with its own lock, on the captain's click in Settings; nothing is kept until the captain confirms there`,
+  ],
+  "inf:home-move:look-for-space": [
+    "consent",
+    `The captain's Look for space to free under the move's space line, their yes to a read-only look on that ${COMPUTER.one} on their plan's allowance; it tells the first mate, and a model cannot grant it`,
   ],
   "inf:home-move:start-here": [
     "destructive",
@@ -411,6 +419,7 @@ export const ACTION_EXCEPTIONS: Partial<Record<CoreInvokeChannel, ActionExceptio
   "inf:work:download-artifact": WORK_REQUEST,
   "inf:work:record-knowledge": WORK_REQUEST,
   "inf:work:use-integration": WORK_REQUEST,
+  "inf:work:ask-integrations-ahead": WORK_REQUEST,
   "inf:work:copy-file": WORK_REQUEST,
   "inf:work:picture": WORK_REQUEST,
   "inf:work:media": WORK_REQUEST,
@@ -482,6 +491,10 @@ export const ACTION_FIELD_EXCEPTIONS: Partial<
     ],
     "kind=save-rules": ["consent", "Which tasks may use which secret is the captain's consent"],
     "kind=forget": ["destructive", "Forgetting a secret deletes it"],
+    "kind=end-allowance": [
+      "consent",
+      "Which task's program may use a secret is the captain's consent",
+    ],
     "kind=delete-history": ["destructive", "Deleting the record of secret uses"],
     "kind=backup-recovery": ["credential", "A recovery backup holds the key to every secret"],
     "kind=restore-recovery": ["credential", "Restoring takes the captain's recovery key"],
@@ -624,6 +637,14 @@ export const HOST_ACTION_EXCEPTIONS: Partial<Record<HostInvokeChannel, ActionExc
   ],
   "inf:keyboard:record": ["window", "Keyboard settings recording the person's own presses"],
   "inf:window:control": ["window", "The window's own minimize, maximize and close buttons"],
+  "inf:window:browser-menu": [
+    "window",
+    "The window's own Copy, Paste and Select all for a right click on a task's page; only the person's pick acts",
+  ],
+  "inf:window:copy": [
+    "window",
+    "The card's Copy beside Annotate: the window's own copy command on the words the person selected",
+  ],
   "inf:overlay:settings:set": [
     "window",
     "This computer's system-wide key for the card overlay, held by this computer's keyboard and set where the person presses it",
@@ -649,6 +670,10 @@ export const HOST_ACTION_EXCEPTIONS: Partial<Record<HostInvokeChannel, ActionExc
   "inf:overlay:pointer": [
     "window",
     "Whether the pointer is over the overlay's card, so clicks elsewhere reach the app behind it",
+  ],
+  "inf:overlay:shape": [
+    "window",
+    "On Windows, the boxes the overlay's page draws, so clicks beside them reach the app behind it",
   ],
   "inf:app:choose-folder": [
     "window",

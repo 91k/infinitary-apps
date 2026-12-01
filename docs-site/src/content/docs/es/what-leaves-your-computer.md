@@ -1,5 +1,5 @@
 ---
-source: b36cddf31c037a39
+source: 1230ce77da2ae376
 title: Lo que sale de tu computadora
 description: Lo que envía Infinitary, adónde va, y el único interruptor que nos envía algo a nosotros.
 ---
@@ -118,6 +118,7 @@ Consulta [Obtener ayuda](/es/get-help/#send-feedback-from-the-app).
 
 ## Secretos {#secrets}
 
-Los valores que guardas en Configuración → **Secretos** se quedan en tu computadora.
+Los valores que guardas en Configuración → **Secretos** se quedan en la computadora donde vive tu primer oficial.
+Un valor que escribes en **Secretos** en otra de tus computadoras va a esa computadora una vez, cifrado por tu propia conexión con ella, y la computadora donde lo escribiste no guarda ninguna copia.
 Cada valor va directamente a Secretos: Infinitary nunca vuelve a mostrarlo, y ni el primer oficial ni la tripulación lo reciben.
 Consulta [Secretos](/es/secrets/).

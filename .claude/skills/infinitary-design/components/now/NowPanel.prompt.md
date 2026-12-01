@@ -16,6 +16,8 @@ Count each task once.
 A waiting child separates into Waiting on you while its nonwaiting parent and siblings keep their existing working grouping; do not duplicate parent context or add row decoration.
 Working lists a working task's live tree beside it: its parent and the parent's other open parts.
 A finished part - a done review, plan or piece of work - stays under done · 7d, never in Working, and finished work does not hold a tree together.
+Working lists last the started tasks that rest: those only someone outside can move under a "waiting on others" sub-line, then the captain's own put-offs under "put off by you", each sub-line in `--text-xs`, `--tracking-label`, `--fg-3`, lowercase, unlike the uppercase group titles, above its first row.
+A resting row's one dim word names who holds it: "maintainers", the declared owner's own words, or "put off"; a tree rests only when every live row in it rests the same way, and resting rows leave the `N working` count; the board's Working column still counts every tile it shows.
 
 A row is a shared task status mark, the task key in dim mono at the start of the title, and the title (one line, ellipsized); the row names neither its project nor the computer that runs it, so the title has the row's width (the captain: the right side was noisy, and the computer's name is not important there).
 The key's prefix says the project, and the row's summary names both.

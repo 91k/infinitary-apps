@@ -198,6 +198,7 @@ export function startHome(
     runsHere?: boolean;
     claude?: ContractWorld;
     scheduleCopy?: Parameters<typeof startPlacedHome>[0]["scheduleCopy"];
+    scheduleRequestLimit?: Parameters<typeof startPlacedHome>[0]["scheduleRequestLimit"];
   } = {},
 ): PlacedHome {
   const home = startPlacedHome({
@@ -206,6 +207,7 @@ export function startHome(
     pairing,
     now: () => clock(),
     scheduleCopy: extra.scheduleCopy,
+    ...(extra.scheduleRequestLimit ? { scheduleRequestLimit: extra.scheduleRequestLimit } : {}),
     // A home whose crew runs on Claude binds every task to Claude there.
     binding: extra.claude?.binding ?? { backend: "pi", runtime },
     profiles: {
@@ -310,6 +312,7 @@ export async function world(
      */
     claude?: ContractWorld;
     scheduleCopy?: Parameters<typeof startPlacedHome>[0]["scheduleCopy"];
+    scheduleRequestLimit?: Parameters<typeof startPlacedHome>[0]["scheduleRequestLimit"];
     /** Whether Firstmate there runs work for another Firstmate now, as the home's SSH connection found. */
     runsForAnotherFirstmate?: (deviceId: string) => boolean;
     /**
@@ -410,6 +413,7 @@ export async function world(
   let run: HelperRun | undefined;
   /** The computer refuses to open a conversation, as one with no sign-in for its provider does. */
   let refusing = false;
+  let workOrderRefusal: Error | undefined;
   /** The contract the running computer's hello names. */
   let protocolVersion = options.protocolVersion;
   /** The contract changes the running computer's hello lists. */
@@ -563,6 +567,7 @@ export async function world(
         const answer = held.answer.bind(held);
         held.answer = (channel, args) => {
           ordered.push(channel);
+          if (workOrderRefusal) return Promise.reject(workOrderRefusal);
           const answered = answer(channel, args);
           answering.add(answered);
           const settle = () => answering.delete(answered);
@@ -672,6 +677,9 @@ export async function world(
     ordered,
     refuseOpens: (on: boolean) => {
       refusing = on;
+    },
+    refuseWorkOrders: (reason: string) => {
+      workOrderRefusal = new Error(reason);
     },
     /** What the computer holds: a folder per task, and a working copy per task. */
     holds: () => ({

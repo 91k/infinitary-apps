@@ -471,7 +471,8 @@ export class CrewmateCommands {
     const site = browser ? siteOf(addressOf(browser, browser.current)) : undefined;
     let fresh = "";
     if (!browser) {
-      if (this.core.browsers.size >= this.core.max) {
+      if (this.core.full()) {
+        this.core.waiting.add(taskId);
         return refused(
           `${NUMBER_WORDS[this.core.max] ?? this.core.max} task browsers are already open on ${HERE.this}, the most it runs at once. This task's opens once one of them closes: try again later, or carry on without it.`,
         );

@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
 import { CLAUDE_CLIENT_MISSING_TEXT } from "@shared/claudeClient";
 import { HERE } from "@shared/deviceNames";
 import type { AuthNotice, AuthPromptView } from "@shared/providers";
@@ -783,49 +784,6 @@ describe("AccountVault", () => {
     };
     expect(stored.accounts.map((account) => account.id)).toEqual(["acct_cursor"]);
   });
-
-  it("skips an Antigravity account an earlier version connected, keeping its row and folder", async () => {
-    // The captain removed Antigravity support on 2026-11-12, and an account
-    // someone already connected must not break the app. This is the row and
-    // empty store folder the alpha's Antigravity sign-in wrote.
-    const paths = freshPaths();
-    const store = join(paths.accountsDir, "google-antigravity", "acct_5e1f09ab");
-    mkdirSync(store, { recursive: true, mode: 0o700 });
-    writeFileSync(
-      join(paths.accountsDir, "registry.json"),
-      JSON.stringify({
-        version: 1,
-        accounts: [
-          {
-            id: "acct_5e1f09ab",
-            providerId: "google-antigravity",
-            kind: "subscription_oauth",
-            label: "Antigravity",
-            enabled: true,
-            createdAt: 1794470000000,
-            lastConnectedAt: 1794470000000,
-          },
-        ],
-        pins: { "google-antigravity": "acct_5e1f09ab" },
-      }),
-    );
-    const vault = AccountVault.create(paths);
-    await vault.warm();
-    expect(vault.list()).toEqual([]);
-    expect(await vault.views()).toEqual([]);
-    expect(vault.availableModels()).toEqual([]);
-    expect(await vault.sweepLiveness()).toEqual([]);
-    expect(vault.backendIdOf("acct_5e1f09ab")).toBeUndefined();
-    expect(() => vault.binding("acct_5e1f09ab")).toThrow(/Unknown account/);
-    await expect(vault.add("google-antigravity", "oauth", bridge())).rejects.toThrow(
-      /not available to connect/,
-    );
-    expect(existsSync(store)).toBe(true);
-    const stored = JSON.parse(readFileSync(join(paths.accountsDir, "registry.json"), "utf8")) as {
-      accounts: { id: string }[];
-    };
-    expect(stored.accounts.map((account) => account.id)).toEqual(["acct_5e1f09ab"]);
-  });
 });
 
 /**
@@ -1592,5 +1550,102 @@ describe("a typed cut-off on the account", () => {
     world.facts.now = resetsAt;
     expect(vault.cutOff(id)).toBeUndefined();
     expect(world.open().cutOff(id)).toBeUndefined();
+  });
+});
+
+describe("an Antigravity account on the program's one login", () => {
+  /**
+   * Intent: INF-3776's approved plan - a Google AI plan signs in through the
+   * installed Antigravity, which keeps one sign-in for the whole user, and a
+   * session that meets that sign-in signed out withholds the account until
+   * the row's Sign in runs the program's own login again. The backend here
+   * stands in for the program's login, which the backend's own tests run.
+   */
+  function antigravityVault(paths = freshPaths()) {
+    let logins = 0;
+    let holdLogin: Promise<void> | undefined;
+    const backend: AccountBackend = {
+      id: "antigravity",
+      authTypes: () => ["oauth"],
+      login: async () => {
+        logins += 1;
+        await holdLogin;
+      },
+      logout: async () => ({ login: "kept" }),
+      health: async () => ({ state: "healthy", authType: "oauth" }),
+      renew: async () => ({ outcome: "unsupported" }),
+      status: async () => statusFromHealth({ state: "healthy", authType: "oauth" }),
+      binding: () => ({ via: "antigravity-login" }),
+    };
+    const vault = AccountVault.create(paths, { backends: [backend] });
+    return {
+      vault,
+      logins: () => logins,
+      hold: (until: Promise<void>) => {
+        holdLogin = until;
+      },
+    };
+  }
+
+  it("loads an account saved before Antigravity was removed, as it was saved", async () => {
+    // INF-7957's approved plan: take google-antigravity out of the retired
+    // providers "so saved accounts come back", with no migration.
+    const paths = freshPaths();
+    mkdirSync(paths.accountsDir, { recursive: true });
+    const saved = {
+      id: "acct_agy_saved",
+      providerId: ANTIGRAVITY_PROVIDER_ID,
+      kind: "subscription_oauth",
+      label: "Personal",
+      enabled: true,
+      createdAt: 3,
+    };
+    writeFileSync(
+      join(paths.accountsDir, "registry.json"),
+      JSON.stringify({ version: 1, accounts: [saved], pins: {} }),
+    );
+    const world = antigravityVault(paths);
+    expect(world.vault.list(ANTIGRAVITY_PROVIDER_ID)).toEqual([
+      expect.objectContaining({ id: "acct_agy_saved", label: "Personal", enabled: true }),
+    ]);
+    expect((await world.vault.views()).map((view) => [view.id, view.providerId])).toEqual([
+      ["acct_agy_saved", ANTIGRAVITY_PROVIDER_ID],
+    ]);
+  });
+
+  it("keeps one account, and one sign-in at a time", async () => {
+    const world = antigravityVault();
+    let release: () => void = () => {};
+    world.hold(
+      new Promise<void>((resolve) => {
+        release = resolve;
+      }),
+    );
+    const adding = world.vault.add(ANTIGRAVITY_PROVIDER_ID, "oauth", bridge());
+    await vi.waitFor(() => expect(world.logins()).toBe(1));
+    await expect(world.vault.add(ANTIGRAVITY_PROVIDER_ID, "oauth", bridge())).rejects.toThrow(
+      `An Antigravity sign-in is already in progress on ${HERE.this}.`,
+    );
+    release();
+    const account = await adding;
+    expect(account.providerId).toBe(ANTIGRAVITY_PROVIDER_ID);
+    await expect(world.vault.add(ANTIGRAVITY_PROVIDER_ID, "oauth", bridge())).rejects.toThrow(
+      `Antigravity uses the login already on ${HERE.this}.`,
+    );
+    expect(world.logins()).toBe(1);
+    expect(world.vault.list(ANTIGRAVITY_PROVIDER_ID)).toHaveLength(1);
+  });
+
+  it("withholds a signed-out account until its Sign in runs the program's login again", async () => {
+    const world = antigravityVault();
+    const account = await world.vault.add(ANTIGRAVITY_PROVIDER_ID, "oauth", bridge());
+
+    world.vault.noteCutOff(account.id, { class: "signed_out" });
+    expect(world.vault.servesSync(account.id)).toBe(false);
+
+    await world.vault.signIn(account.id, bridge());
+    expect(world.logins()).toBe(2);
+    expect(world.vault.cutOff(account.id)).toBeUndefined();
+    expect(world.vault.servesSync(account.id)).toBe(true);
   });
 });

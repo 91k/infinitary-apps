@@ -75,6 +75,9 @@
   "cards-revised-scroll": {
     "iphone": 200000
   },
+  "scene-drift": {
+    "iphone": 60000
+  },
   "cards-reader": {
     "iphone": 60000
   },
@@ -86,6 +89,9 @@
   },
   "cards-drafts": {
     "iphone": 84495
+  },
+  "cards-run": {
+    "iphone": 80941
   },
   "cards-carried": {
     "iphone": 150000
@@ -139,5 +145,21 @@
   "cards-secret-bring": {
     "iphone": 112425,
     "ipad": 70191
+  },
+  "tasks-rest": {
+    "ipad": 60000,
+    "iphone": 60000
+  },
+  "cards-new": {
+    "iphone": 153802,
+    "duo": 155117
+  },
+  "sample": {
+    "ipad": 45338,
+    "iphone": 97841
+  },
+  "cards-files": {
+    "iphone": 128358,
+    "ipad": 139168
   }
 }

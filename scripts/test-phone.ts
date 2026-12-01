@@ -1,6 +1,7 @@
 /** INF-64 piece 2's native gate: disposable real home, simulators sized to the Mac, no signing. */
 import { type ChildProcess, spawn } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { availableParallelism, totalmem, userInfo } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
@@ -54,6 +55,9 @@ const { values } = parseArgs({ options: {
   device: { type: "string", multiple: true },
   // INF-4241 piece 8: every device PHONE_PARTS names, from one build, as the phone release's full check runs.
   "every-device": { type: "boolean", default: false },
+  // The App Store's pictures: the sample part on the iPhone and the iPad at the store's picture sizes
+  // (`PHONE_STORE_SIZES`), with Apple's status bar, for scripts/app-store-pictures.ts.
+  "store-sizes": { type: "boolean", default: false },
   // INF-4241 piece 8: a Duo part's hinge helper, built once by the gate (scripts/phone-hinge.ts).
   "hinge-helper": { type: "string" },
   "key-helper": { type: "string" },
@@ -118,6 +122,11 @@ if (values.plan && (values.part || values["iphone-part"] || values["repeat-part"
   throw new Error("--plan names the job's passes itself, so it takes no parts, devices or selection");
 if (values["skip-package-tests"] && !values.plan) throw new Error("--skip-package-tests belongs to a dealt job's --plan");
 if (values["shared-build"] && (values.xctestrun || values.mac)) throw new Error("--shared-build belongs to the gate, not one part");
+if (values["store-sizes"] && (values.part?.length !== 1 || values.part[0] !== "sample" || values.plan || values.xctestrun || values.mac
+  || values["iphone-part"] || values["repeat-part"] || values.waits || values.tools || values.passes || values["every-device"] || values.both || values.ipad
+  || values.device?.some((device) => device === "duo")))
+  throw new Error("--store-sizes runs only the sample part, on the iPhone and the iPad it names with --device");
+const storeSizes = values["store-sizes"];
 // A part the gate started, on its device's simulator or on the Mac.
 const onePartOnly = !!(values.xctestrun || values.mac);
 const repeatTests: Record<string, string[]> = JSON.parse(values["repeat-tests"] || "{}");
@@ -133,7 +142,8 @@ const devices: PhoneDevice[] = planned ? PHONE_DEVICES.filter((device) => planne
 // jobs of one request keep one layout.
 const perDevice = devices.length > 1 || !!planned;
 const named = !!(values.part || values["iphone-part"]);
-const jobs: PhoneJob[] = planned ?? phonePasses(devices, only ? { parts: ["rest"] } : {
+// The store's pictures take the sample on both devices, whatever devices its row of PHONE_PARTS checks it on.
+const jobs: PhoneJob[] = storeSizes ? devices.map((device) => ({ device, part: "sample", round: 1 })) : planned ?? phonePasses(devices, only ? { parts: ["rest"] } : {
   parts: named ? values.part ?? [] : PHONE_PARTS.map((part) => part.name),
   iphoneOnly: values["iphone-part"], repeats: values["repeat-part"], repeatTests });
 // INF-4241 piece 6: a part runs only on the devices its row of PHONE_PARTS names, so a gate whose parts none of its
@@ -374,6 +384,19 @@ const recording = {
     // Reproduce a truncated version of the actual saved record, never another simulator's data.
     writeFileSync(saved, bytes.subarray(0, bytes.length - 8));
   },
+  // INF-7850 part 2: what opened card files left in the app's temporary folder, each folder and `<folder>/<name>`
+  // (`PhoneCardFileStore`, docs/ios.md, "Files on a card"), read from this run's own simulator, with each file's sha256
+  // so a journey can tell the whole file from a partial or wrong one.
+  cardFileCopies: async () => {
+    if (!simulator) throw new Error("No owned simulator exists");
+    const container = resolve((await run("xcrun", ["simctl", "get_app_container", simulator, phoneBundle, "data"])).trim());
+    if (!container.split("/").includes(simulator)) throw new Error("The app container is not on this run's simulator");
+    const store = join(container, "tmp", "card-files");
+    const names = existsSync(store) ? readdirSync(store, { recursive: true, encoding: "utf8" }) : [];
+    const files = names.filter((name) => statSync(join(store, name)).isFile());
+    const sha256 = Object.fromEntries(files.map((name) => [name, createHash("sha256").update(readFileSync(join(store, name))).digest("hex")]));
+    return { copies: names.toSorted(), sha256 };
+  },
   start: async (name = "reconnect") => {
     if (!demo.enabled || recorder || !simulator) return;
     if (!["reconnect", "reopen", "talk", "composer", "character", "conversation", "native-scene-pan", "native-scene-keyboard", "native-orbit-gap", "card-form", "card-paging", "card-reply", "card-picture", "card-recording", "review-recovery"].includes(name)) throw new Error("Unknown phone recording");
@@ -465,7 +488,7 @@ const faceIdStarted = async (device: PhoneDevice, owned: string) => phoneFaceIdS
     heard ? PHONE_FACE_ID_BUDGET_MS + PHONE_COMMAND_BUDGET_MS : PHONE_COMMAND_BUDGET_MS) });
 const startSimulator = async (device: PhoneDevice): Promise<Lane> => {
   const catalog = JSON.parse(await run("xcrun", ["simctl", "list", "--json"]));
-  const { kind, runtime } = phoneSimulator(catalog, device);
+  const { kind, runtime } = phoneSimulator(catalog, device, { store: storeSizes });
   if (!sharedCaches.has(runtime.identifier)) sharedCaches.set(runtime.identifier, (async () => {
     const folder = phoneSharedCacheFolder((await run("sw_vers", ["-buildVersion"])).trim(), runtime);
     const removed = await removeEmptyPhoneSharedCache(folder,
@@ -533,6 +556,9 @@ const readyForPart = async (lane: Lane, name: string) => {
   await run("xcrun", ["simctl", "ui", owned, "appearance", "light"]);
   await run("xcrun", ["simctl", "ui", owned, "content_size", "large"]);
   await run("xcrun", hardwareKeyboardArguments(owned, false));
+  // Apple's own pictures show this status bar; a store picture shows no simulator's clock or carrier.
+  if (storeSizes) await run("xcrun", ["simctl", "status_bar", owned, "override", "--time", "9:41", "--dataNetwork", "wifi", "--wifiMode", "active",
+    "--wifiBars", "3", "--cellularMode", "active", "--cellularBars", "4", "--batteryState", "charged", "--batteryLevel", "100"]);
   if ((await installedApps(owned))[phoneBundle]) throw new Error(`${device}: the previous part's app survived its uninstall`);
   await faceIdStarted(device, owned);
 };
@@ -718,6 +744,9 @@ const planFor = async (built: string, url: string, owned: string) => {
     // Xcode does not inherit the launcher's environment into its test targets.
     await run("plutil", ["-replace", key.replace(/PHONE_TEST_HOME$/, "INFINITARY_PERF_BUDGETS"),
       "-string", GRADES_BUDGETS ? "1" : "0", plan]);
+    // Only a run that asks for it lets the sample part visit the public privacy policy page.
+    await run("plutil", ["-replace", key.replace(/PHONE_TEST_HOME$/, "INFINITARY_PHONE_SITE_VISIT"),
+      "-string", process.env.INFINITARY_PHONE_SITE_VISIT === "1" ? "1" : "0", plan]);
   }
   return plan;
 };
@@ -854,7 +883,7 @@ const onePart = async () => {
 };
 // INF-4326 (INF-4241's speed-ups): a part on the Mac itself, beside the simulated devices: its own disposable home, and
 // its tests from the phone's package, built by the gate's package tests, on the real timers. Its phone identity is kept
-// in memory, never in this Mac's keychain (PhoneWeakLinkTests.swift).
+// in memory, never in this Mac's keychain (Tests/PhoneTestIdentity/ScratchPhone.swift).
 const macPart = async () => {
   const { startPhoneHome } = await runner.import<typeof import("../tests/helpers/phoneHome")>(join(REPO_ROOT, "tests/helpers/phoneHome.ts"));
   fixture = await startPhoneHome(root);

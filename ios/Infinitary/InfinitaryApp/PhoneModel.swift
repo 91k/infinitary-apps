@@ -26,6 +26,11 @@ struct AddressJoin: Equatable {
 
 @MainActor @Observable final class PhoneModel {
     var connection: ReadOnlySession?
+    /// The made-up computer the first screen offers (docs/ios.md, "The sample"), while it shows. It keeps nothing: no
+    /// kept computer, key, push or Secrets approval belongs to it, and a joined computer always shows in its place.
+    private(set) var sample: ReadOnlySession?
+    /// The computer the window shows: the joined one, or else the sample.
+    var shown: ReadOnlySession? { connection ?? sample }
     /// This phone's Secrets approvals with the joined computer.
     var secrets: PhoneSecrets?
     /// INF-3454's phone part: Google's row in Settings → Integrations, for the computer this phone controls.
@@ -34,6 +39,8 @@ struct AddressJoin: Equatable {
     var settings: PhoneSettings?
     /// INF-4794: card pushes, or nil in an isolated phone check that did not ask for them (`PhonePushes.live`).
     var pushes: PhonePushes? { didSet { keptPushes() } }
+    /// INF-7417: the app's slot of the Home Screen widget's record.
+    let glance = PhoneGlanceWriter()
     /// The computer's row rules and words for those pages, built from its own code and carried in the app.
     private static let settingsScript = Bundle.main.url(forResource: "SettingsWords.generated", withExtension: "js")
         .flatMap { try? String(contentsOf: $0, encoding: .utf8) }
@@ -172,6 +179,9 @@ struct AddressJoin: Equatable {
             if let mac = kept.shown {
                 guard Self.usable(mac) else { return discardDamagedMac() }
                 connect(mac)
+            } else {
+                // A first launch, or a phone that kept no computer, such as after a reinstall that left the Keychain.
+                glance.none()
             }
             problem = nil
             lookAtOthers()
@@ -212,6 +222,7 @@ struct AddressJoin: Equatable {
         do {
             try forget()
             keptPushes()
+            glance.none()
             problem = PhoneMessages.phoneModelForgotDamaged()
             if let next = kept.shown, Self.usable(next) { connect(next) }
             openTapped()
@@ -378,6 +389,7 @@ struct AddressJoin: Equatable {
             }
             kept = next
             forgotPushes(pin)
+            glance.forgot(computer: pin)
             lookAtOthers()
             return
         }
@@ -386,6 +398,7 @@ struct AddressJoin: Equatable {
             try forget()
             close()
             forgotPushes(pin)
+            glance.none()
             removed = false; proposal = nil; problem = nil
             showKept()
         } catch {
@@ -499,8 +512,22 @@ struct AddressJoin: Equatable {
         backgroundTime = .invalid
     }
 
+    func openSample() {
+        guard connection == nil, sample == nil, !busy else { return }
+        let session = ReadOnlySession.sample()
+        sample = session
+        session.start()
+    }
+
+    /// Leaving returns to the first screen; the sample's answers and messages go with it.
+    func leaveSample() {
+        sample?.stop()
+        sample = nil
+    }
+
     private func connect(_ mac: JoinedMac) {
         guard let identity else { return }
+        leaveSample()
         let session = ReadOnlySession(mac: mac, phone: identity)
         session.usage = Self.usage
         session.onMacChanged = { [weak self] mac in
@@ -512,7 +539,7 @@ struct AddressJoin: Equatable {
         session.onRemoved = { [weak self, weak session] in
             guard let self, let session, connection === session, leavingSession !== session else { return }
             let pin = session.mac.pin
-            do { try forget() } catch {
+            do { try forget(); glance.none() } catch {
                 // Not forgotten: the removed screen stays on this computer, and its Forget tries again.
                 problem = PhoneMessages.phoneModelForgetTryLeave(); removed = true; return
             }
@@ -579,6 +606,56 @@ struct AddressJoin: Equatable {
         guard restored, let computer = pushes?.owner(named: named) ?? named,
               kept.all.contains(where: { $0.pin == computer }) else { return nil }
         return computer
+    }
+
+    /// INF-7417: a place a widget tap opens, until the workspace of its computer takes it.
+    var glanceOpening: PhoneGlanceOpening?
+
+    /// INF-7417: a widget tap (docs/ios.md, "The Home Screen widget"). A waiting card opens as a notification's tap opens
+    /// it; a working task shows its computer first, as a card does, and opens its record in Tasks; a task of a computer
+    /// no longer kept, the message box and anywhere else open Home.
+    func open(_ link: PhoneGlanceLink) {
+        switch link {
+        case .card(let id, let computer): openCard(id, computer: computer)
+        case .task(let id, let computer):
+            _ = restore()
+            guard restored, kept.all.contains(where: { $0.pin == computer }), show(computer) else { return glanceOpens(.home) }
+            glanceOpens(.task(id))
+        case .message: glanceOpens(.message)
+        case .home: glanceOpens(.home)
+        }
+    }
+
+    private func glanceOpens(_ place: PhoneGlanceOpening.Place) {
+        var opening = PhoneGlanceOpening(place: place)
+        let id = opening.id
+        opening.taken = { [weak self] in if self?.glanceOpening?.id == id { self?.glanceOpening = nil } }
+        glanceOpening = opening
+    }
+
+    /// INF-7418: the session a Shortcuts action uses, the computer the app shows; nil when the phone shows none. An action
+    /// can run while the app is in the background or not running, so its session starts then and stays for the
+    /// background time iOS gives, as a short trip away keeps it (`keepThroughBackgroundTime`).
+    func shortcutSession() -> ReadOnlySession? {
+        _ = restore()
+        guard let session = connection, !removed else { return nil }
+        if !foreground { session.start(); keepThroughBackgroundTime() }
+        return session
+    }
+
+    /// INF-7418: Check what's waiting's fresh facts, the record written from them as Home's own change writes it; nil
+    /// when the computer shown does not answer within `PhoneShortcut.checkLimit`, and the action answers from the record.
+    func shortcutGlance() async -> PhoneGlance? {
+        guard let session = shortcutSession() else { return nil }
+        guard await PhoneShortcut.until(.now + PhoneShortcut.checkLimit, { session.readsCurrent }),
+              let board = session.board, let heard = session.heardAt else { return nil }
+        // Launched by the action, the app has drawn no window to give the theme, so the record keeps the colors it had.
+        let colors = glance.colors ?? (try? PhoneGlanceStore.read(.app))?.colors
+        var facts = PhoneGlance.of(computer: .init(pin: session.mac.pin, name: session.mac.name), board: board,
+                                   stack: session.openStack, at: heard, colors: colors)
+        glance.shown(facts, heard: heard)
+        facts.at = min(heard, Date()).timeIntervalSince1970
+        return facts
     }
 
     /// Forgets the shown computer's record; the kept computer shown most recently becomes the shown one.

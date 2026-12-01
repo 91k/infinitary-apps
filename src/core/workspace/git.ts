@@ -1,4 +1,7 @@
+import { spawn } from "node:child_process";
+import { createWriteStream } from "node:fs";
 import { appendFile, open, readFile, realpath, rename, rm, stat } from "node:fs/promises";
+import { pipeline } from "node:stream/promises";
 import { cutText } from "@shared/textCut";
 import { RENAMED_FROM_LIMIT } from "@shared/workCopies";
 import { bundledGit, gitHelperResetParameters, hostEnv } from "../hostEnv";
@@ -320,6 +323,38 @@ async function runGit(
   return options.trim === false ? stdout : stdout.trim();
 }
 
+/**
+ * Writes one blob's bytes into `to`, a new file at 0600, streamed rather than
+ * read into memory as `git()` reads its output: a merge card's file may be
+ * up to 1 GB (docs/forge.md, "Files on a merge card").
+ */
+export async function writeGitBlob(repoDir: string, object: string, to: string): Promise<void> {
+  const app = bundledGit();
+  const command = atUtilityQos(app?.binary ?? "git", ["-C", repoDir, "cat-file", "blob", object]);
+  const child = spawn(command.file, command.args, {
+    env: { ...hostEnv(), ...app?.env },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  const stderr: Buffer[] = [];
+  child.stderr.on("data", (chunk: Buffer) => stderr.push(chunk));
+  const exited = new Promise<number | null>((resolve, reject) => {
+    child.once("error", reject);
+    child.once("close", resolve);
+  });
+  try {
+    await pipeline(child.stdout, createWriteStream(to, { flags: "wx", mode: 0o600 }));
+  } catch (caught) {
+    child.kill("SIGTERM");
+    await exited.catch(() => {});
+    throw caught;
+  }
+  const code = await exited;
+  if (code !== 0)
+    throw Object.assign(new Error(`git cat-file blob ${object} failed`), {
+      stderr: Buffer.concat(stderr).toString("utf8"),
+    });
+}
+
 /** A git failure's first meaningful line, for a timeline-sized reason. */
 export function gitFailure(caught: unknown): string {
   const failure = caught as { stderr?: string; message?: string };
@@ -388,4 +423,14 @@ export async function isGitRepo(dir: string): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+/**
+ * The git tree id of a commit (INF-7520): the same id for two commits means
+ * the same files, whatever their messages or history. Null when the commit
+ * is not here. Spawned through `git()`, which uses hostEnv.
+ */
+export async function readFilesTree(repoDir: string, headSha: string): Promise<string | null> {
+  const tree = await git(repoDir, ["rev-parse", "--verify", `${headSha}^{tree}`]).catch(() => "");
+  return tree || null;
 }

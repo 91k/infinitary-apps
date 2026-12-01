@@ -1,5 +1,5 @@
 ---
-source: 5e315f8ecaed8af5
+source: 9e66bb8abc262a41
 title: Suscripciones y asignación
 description: Cómo agregar tus suscripciones de IA, leer cuánto queda de la asignación de tu plan y qué hace tu tripulación cuando se agota.
 ---
@@ -27,6 +27,14 @@ Para cambiarlo más adelante, abre el menú de la cuenta y elige **Cambiar nombr
 Una cuenta de Claude es distinta.
 Sigue el inicio de sesión de Claude Code en tu computadora, así que su fila muestra a quien tenga la sesión iniciada ahí ahora.
 No tiene **Cambiar nombre**, y si cambias el inicio de sesión de Claude Code, la fila lo sigue.
+
+## Tu plan de Google AI con Antigravity {#your-google-ai-plan-through-antigravity}
+
+Si Antigravity de Google está instalado en tu computadora, **Agregar cuenta** también ofrece **Antigravity**, para que tus tripulantes trabajen con los modelos Gemini de tu plan de Google AI.
+Tu primer oficial no lo usa.
+Antes de iniciar sesión, Infinitary muestra lo que dicen los términos de Google: permiten que otra app ejecute Antigravity sin cambios, y si Google decide que un uso incumple sus términos, puede suspender tu acceso a Antigravity, y puedes apelar.
+El propio inicio de sesión de Google de Antigravity te conecta, así que Infinitary nunca ve tu contraseña ni tus tokens, y puedes conectar una cuenta de Antigravity.
+Su asignación se lee cada cinco minutos mientras un tripulante trabaja con ella, y cuando abres **Inteligencia**.
 
 ## Leer la asignación de tu plan {#read-your-plans-allowance}
 
@@ -121,6 +129,15 @@ Si tu organización tiene su propio servidor de IA, elige **API personalizada** 
 Dale un nombre, la dirección del servidor, una clave si la necesita y los modelos que usar.
 **Guardar** comprueba cada modelo antes de que tu tripulación pueda usarlo.
 Luego eliges en el tablero **Modelos** si tu tripulación usa estos modelos.
+
+### Razonamiento en tu propio servidor {#reasoning-on-your-own-server}
+
+Si no encaja ningún **Perfil de razonamiento**, deja **Detectar al comprobar** seleccionado para que Guardar busque un ajuste que el servidor respete.
+Guardar conserva un ajuste solo tras observar un cambio en el razonamiento y comprobar los niveles disponibles. Puede enviar hasta cuatro solicitudes breves de detección por modelo, que un servidor de pago puede cobrar.
+Si encuentra un ajuste, la línea muestra **Sigue tu nivel de razonamiento** o **Razonamiento activo en todos los niveles** si el servidor solo tiene un interruptor.
+Elige **El del modelo · no se envía nada** para saltar la detección. Si lo eliges o no se encuentra ningún ajuste, Infinitary no envía ninguno.
+El tablero **Modelos** muestra entonces su razonamiento como **El del modelo**: el modelo razona, o no, según decida su servidor.
+Si **Guardar** ve que el modelo razona de todos modos, su línea muestra **Razona por su cuenta**.
 
 ### Conexiones desde un archivo {#connections-from-a-file}
 

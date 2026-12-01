@@ -1,5 +1,5 @@
 ---
-source: e79c070e2d1e1999
+source: a9506feb69afa985
 title: Cartões e decisões
 description: Como o seu imediato e a sua tripulação trazem respostas e decisões para você em cartões, e como respondê-los.
 ---
@@ -76,6 +76,9 @@ Para dizer de qual parte de um cartão as suas palavras falam, aponte para ela.
 3. Digite um comentário, ou deixe-o vazio, e pressione **Pôr na fila**.
 
 Você também pode selecionar palavras no cartão e pressionar **Anotar** embaixo delas.
+Ao lado, **Copiar** copia as palavras selecionadas por inteiro, como o ⌘C (Ctrl+C no Linux e no Windows).
+Um clique com o botão direito em palavras selecionadas na janela principal do Infinitary abre um menu com **Copiar**; em um campo de texto, ele também tem **Recortar**, **Colar** e **Selecionar Tudo**.
+Uma página da web na aba Navegador de uma tarefa, uma imagem aberta e o grafo de conhecimento mantêm o próprio clique com o botão direito.
 
 Cada nota espera na conversa do cartão, marcada **Não enviada**, com **Editar** e **Remover**.
 **Apontar para** se desliga depois de cada nota, então pressione de novo para a próxima parte.
@@ -148,6 +151,11 @@ Cada um é baixo, médio ou alto, e a forma cresce na direção dos mais altos.
 Pare o ponteiro sobre um ponto para ler o motivo do tripulante.
 Não há uma nota geral.
 
+**Arquivos para salvar.**
+Uma mudança pode trazer arquivos para você guardar, como um documento que ela edita ou uma imagem feita a partir dela.
+Cada um tem uma linha com **Salvar**, e nada chega ao seu computador até você apertar.
+Um arquivo da mudança vem da versão oferecida, e a linha diz quando um arquivo foi feito a partir de uma versão anterior.
+
 **Os botões.**
 **Mesclar a solicitação de pull** mescla a mudança, **Revisar com cuidado** pede antes uma revisão independente, e **Descartar** abandona o trabalho.
 Veja [Sua primeira tarefa](/pt-br/your-first-task/) para saber o que cada botão faz enquanto as verificações rodam ou depois que elas falham.
@@ -158,6 +166,7 @@ Veja [Sua primeira tarefa](/pt-br/your-first-task/) para saber o que cada botão
 O cartão de mesclagem então lista isso no topo, em “Depois da mesclagem, você precisa…”, com o que acontece se você esperar.
 Um plano também pode precisar de uma etapa assim, como uma compra ou um pedido em seu nome.
 O cartão dele lista isso no topo, em “Etapas que só você pode fazer”, e depois que você aprova o plano, as partes que precisam da etapa esperam por ela.
+Logo abaixo, um plano dividido em partes mostra “Quando cada parte e etapa começa”: quando cada parte começa, como quando você aprova o plano ou quando uma parte anterior é mesclada, e quando o cartão de cada etapa pergunta a você.
 O cartão de uma etapa só chega depois que a tripulação termina o trabalho de que a etapa precisa.
 
 Depois que você mescla a mudança ou aprova o plano, cada um desses itens volta como um cartão próprio.

@@ -337,6 +337,7 @@ describe("ipc contract", () => {
       "inf:overlay:ready",
       "inf:overlay:settings",
       "inf:overlay:settings:set",
+      "inf:overlay:shape",
       "inf:overlay:start",
       "inf:overlay:wide",
       // The save sheet for Secrets history, metadata only, on the window the
@@ -350,9 +351,13 @@ describe("ipc contract", () => {
       "inf:voice:recognizer",
       "inf:voice:transcribe",
       "inf:voice:warm-up",
+      // The window's own menu for a right click on a task's page (docs/task-browser.md, "Copy").
+      "inf:window:browser-menu",
       // The window's own buttons where the app draws them (design skill
       // readme, "Linux desktop conventions").
       "inf:window:control",
+      // The card's Copy beside Annotate (docs/card-threads.md, "Pointing at a card").
+      "inf:window:copy",
       // The window's fence, pushed back behind every push sent before it.
       "inf:window:fence",
       // How long this computer went untouched, for a card's seen report (src/main/presence.ts).
@@ -525,6 +530,7 @@ describe("ipc contract", () => {
       "inf:devices:nearby",
       "inf:devices:push",
       "inf:devices:remove",
+      "inf:devices:restart",
       "inf:devices:runs-on",
       "inf:devices:shown",
       "inf:devices:sign-in",
@@ -550,6 +556,7 @@ describe("ipc contract", () => {
       "inf:forges:sign-in-key",
       "inf:forges:sign-out",
       "inf:home-move:cancel",
+      "inf:home-move:look-for-space",
       "inf:home-move:ready",
       "inf:home-move:start",
       "inf:home-move:start-here",
@@ -561,8 +568,10 @@ describe("ipc contract", () => {
       "inf:integrations:check",
       "inf:integrations:client",
       "inf:integrations:configure",
+      "inf:integrations:forget-place",
       "inf:integrations:inbox-link",
       "inf:integrations:list",
+      "inf:integrations:places",
       "inf:integrations:remove",
       "inf:integrations:rule",
       "inf:integrations:secret",
@@ -588,6 +597,8 @@ describe("ipc contract", () => {
       "inf:models:slots:reset",
       "inf:models:slots:set",
       "inf:models:speed:set",
+      // INF-7521's approved plan: a paired window reads back a picture the captain sent.
+      "inf:pictures:sent",
       // INF-6295: a phone draws the app's own panels the computer shows.
       "inf:plugins:app-panel-files",
       "inf:plugins:app-panels",
@@ -605,9 +616,11 @@ describe("ipc contract", () => {
       "inf:plugins:retry",
       "inf:plugins:update",
       "inf:projects:list",
+      "inf:projects:rename",
       "inf:projects:suggest-tags",
       "inf:projects:tag-check",
       "inf:projects:tag-checks",
+      "inf:projects:tags",
       "inf:quota:models",
       "inf:quota:opened",
       "inf:quota:refresh",
@@ -624,11 +637,16 @@ describe("ipc contract", () => {
       "inf:retention:delete-outside",
       "inf:retention:purge",
       "inf:retention:scope",
+      "inf:secrets:action",
       "inf:secrets:approvals",
       "inf:secrets:bring",
       "inf:secrets:decide",
       "inf:secrets:enroll",
+      "inf:secrets:entry",
+      "inf:secrets:history",
       "inf:secrets:keep",
+      "inf:secrets:shown",
+      "inf:secrets:view",
       "inf:settings:appearance:get",
       "inf:settings:cost-limit:get",
       "inf:settings:cost-limit:set",
@@ -708,7 +726,7 @@ describe("ipc contract", () => {
    * (src/shared/work.ts): one request per tool callback - the change and
    * artifact tools among them, which the home does with its own sign-in,
    * the knowledge pair, which reads and writes the home's knowledge, and
-   * the integrations pair, which the integrations command asks, the files
+   * the integrations requests, which the integrations command asks, the files
    * pair, which the files command asks (docs/files.md), and the
    * shared-card pair that reads one card and corrects a required action's
    * words (INF-2214, docs/card-threads.md "Shared cards"), the start of a
@@ -718,6 +736,7 @@ describe("ipc contract", () => {
    */
   it("lets a computer that runs work ask only the work requests", () => {
     expect([...WORK_INVOKE_CHANNELS].sort()).toEqual([
+      "inf:work:ask-integrations-ahead",
       "inf:work:browser",
       "inf:work:browser-event",
       "inf:work:browser-frame",
@@ -779,7 +798,7 @@ describe("ipc contract", () => {
     const views = new Set<string>(VIEW_INVOKE_CHANNELS);
     expect(stays.length).toBeGreaterThan(0);
     for (const channel of stays) expect(views.has(channel), channel).toBe(false);
-    for (const prefix of ["inf:voice:status", "inf:secrets:view"])
+    for (const prefix of ["inf:voice:status", "inf:secrets:rehearse"])
       expect(stays.filter((channel) => channel === prefix)).toEqual([prefix]);
     for (const channel of [
       "inf:browser:watch",
@@ -804,18 +823,25 @@ describe("ipc contract", () => {
   });
 
   // INF-1109's accepted Secrets boundary (docs/secrets.md, "Remote decisions"): a view asks only
-  // the Secrets requests every paired view asks, whatever started its first mate.
-  it("keeps Secrets on the first mate's computer", () => {
+  // the Secrets requests every paired view asks, whatever started its first mate. INF-7970's
+  // approved plan, part 1, adds Settings -> Secrets ("From a window on another computer"); a use's
+  // rehearsal stays on the first mate's computer.
+  it("keeps a Secrets use's rehearsal on the first mate's computer", () => {
     const secrets = CORE_INVOKE_CHANNELS.filter((channel) => channel.startsWith("inf:secrets:"));
     const home = secrets.filter((channel) => invokeContract[channel].reach === "home");
     expect(home.length).toBeGreaterThan(0);
     for (const channel of home) expect(isViewInvokeChannel(channel), channel).toBe(false);
     expect(secrets.filter((one) => invokeContract[one].reach === "views").sort()).toEqual([
+      "inf:secrets:action",
       "inf:secrets:approvals",
       "inf:secrets:bring",
       "inf:secrets:decide",
       "inf:secrets:enroll",
+      "inf:secrets:entry",
+      "inf:secrets:history",
       "inf:secrets:keep",
+      "inf:secrets:shown",
+      "inf:secrets:view",
     ]);
   });
 });

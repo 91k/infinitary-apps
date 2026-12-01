@@ -1,5 +1,5 @@
 ---
-source: ce1f0a9f23bdc014
+source: c63d72b929124574
 title: Deine anderen Computer
 description: Füge deine anderen Computer hinzu, damit du deinen ersten Offizier von jedem aus steuern kannst, sie die Arbeit deiner Projekte ausführen lassen kannst und eine Kopie behältst, die übernehmen kann.
 ---
@@ -87,6 +87,16 @@ Drück **+ Als anderer Benutzer**, um seinen Befehl zu erstellen.
 
 Wenn du einen Computer entfernst, der Arbeit ausführt, kommt seine nicht zusammengeführte Arbeit zuerst zurück.
 
+**Infinitary neu starten** in der Zeile eines Computers startet Infinitary dort neu, als würdest du es beenden und öffnen, ohne dort etwas zu ändern.
+Die Arbeit seiner Crew wird zuerst gesichert, höchstens eine Minute lang, und **Später neu starten** lässt den Neustart fallen, solange gesichert wird.
+Ein Computer, den du über seine Adresse hinzugefügt hast, startet über dein SSH neu, was auch funktioniert, wenn Infinitary dort hängt.
+Dein erster Offizier kann einen auch neu starten, wenn du ihn darum bittest.
+
+Dein erster Offizier weiß, welche deiner Computer er mit deinem SSH-Schlüssel erreicht: die, die du über ihre Adresse hinzugefügt hast.
+Ein Computer, auf dem Infinitary seinen eigenen Schlüssel mit einem Passwort hinterlegen musste, gehört nicht dazu.
+Auf einem davon nutzt er zuerst Aktionen aus den Einstellungen, etwa das Aktualisieren oder den Neustart.
+Für einen Schritt, den keine Aktion abdeckt, etwa ein Protokoll dort zu lesen, startet er eine Aufgabe auf dem Computer, auf dem er lebt, die genau diesen einen Schritt über dein SSH ausführt und alles andere dort in Ruhe lässt.
+
 ## Eine Aufgabe auf einen anderen Computer verschieben {#move-a-task-to-another-computer}
 
 Eine gestartete Aufgabe kann auf einen anderen Computer wechseln, der Arbeit ausführt.
@@ -105,6 +115,7 @@ Jede Kopie fügt der Aktivität der Aufgabe eine Zeile hinzu, die die Datei und 
 Im Menü eines Computers, der Arbeit ausführt, den drei Punkten in seiner Zeile, zieht **Deinen ersten Offizier hierher umziehen** deinen ersten Offizier dorthin um.
 Eine Liste zeigt zuerst, was im Weg steht.
 Deine [Geheimnisse](/de/secrets/#when-your-first-mate-moves) kommen mit, sobald du auf dem Computer bestätigst, den er verlässt, und du meldest dich dort erneut bei deinen Abos an.
+Fehlt einem Computer der Speicherplatz, den der Umzug braucht, bittet **Platz zum Freigeben suchen** unter dieser Zeile deinen ersten Offizier, dort nachzusehen; seine Karte listet, was weg kann, und nichts wird gelöscht, solange du es nicht auswählst.
 
 ## Eine Kopie auf einem anderen Computer behalten {#keep-a-copy-on-another-computer}
 

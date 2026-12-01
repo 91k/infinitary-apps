@@ -13,7 +13,7 @@ Off drops capture/pending transcription, leaves keys and microphone to other app
 
 Default hint: "type, or press/hold right ⌥ to talk" (keybind configurable).
 The hint has three states, and the host picks one (`docs/first-launch.md`): the standard hint; the first-run hint "give your first mate a task, or press/hold right ⌥ to talk" from the moment the first subscription connects until the captain's first turn ("give" is not "chat", "task" is the frame); and, while the first-launch gate is up, `disabled` with the line "connect a subscription first".
-Disabled dims the whole pill to 45%, takes no typing, shows no submit control, and the host ignores hold-to-talk in the same state - the caption on the stage says what to do instead.
+Disabled keeps the pill at full opacity, so its line reads over a bright desktop; it takes no typing, shows no submit control, and the host ignores hold-to-talk in the same state - the caption on the stage says what to do instead.
 Before the host has read whether the gate is up, it holds the input the same way but keeps the pill at full strength with its usual hint, so a launch that is ready never fades in.
 No error color: an empty app is not a fault.
 The empty field is one line, so an input too narrow for a hint shows its shorter form, never a hint cut off mid-sentence.

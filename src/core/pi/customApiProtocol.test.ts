@@ -8,7 +8,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   beginAnthropicStream,
   finishAnthropicStream,
+  writeAnthropicEvent,
   writeAnthropicText,
+  writeAnthropicToolUse,
 } from "../../../tests/helpers/anthropicDialect";
 import {
   chatFrame,
@@ -28,7 +30,7 @@ import {
   customModelProofMatches,
   listCustomApiModels,
 } from "./customApiCheck";
-import { customCapabilities } from "./customApiModels";
+import { customCapabilities, customStatedCapabilities } from "./customApiModels";
 import { CustomApiError } from "./customApiPolicy";
 import {
   type CustomApiProtocol,
@@ -1318,5 +1320,185 @@ describe("an OpenCode address's session header", () => {
       sessionId: "conversation-a",
     });
     expect(sessions).toEqual(["chosen-by-person"]);
+  });
+});
+
+// INF-7872, part 1 of its approved plan: a local Qwen3 4B on Ollama, sent no
+// reasoning level, spent the check's whole 128 tokens reasoning and stopped at
+// its allowance, so Save refused it; given room it called the tool after 214 to
+// 497 tokens. Its server streams that reasoning in the `reasoning` field.
+describe("a check reply that ran out of room only reasoning", () => {
+  const thought = "The check asks me to call firstmate_echo with the token, so I will.";
+  // How the 128-token reply shows it only reasoned: streamed reasoning, the
+  // same beside a blank text delta, or reasoning tokens counted but never sent.
+  const outOfRoom = {
+    thinking: chatFrame({ reasoning: thought }),
+    blank: chatFrame({ reasoning: thought }) + chatFrame({ content: " \n" }),
+    hidden: "",
+  };
+  function thinksByDefault(
+    wire: number[],
+    first: keyof typeof outOfRoom = "thinking",
+    retryReasons = true,
+  ) {
+    return fixture(async (req, res) => {
+      const payload = await bodyOf(req);
+      const room = payload.max_tokens as number;
+      wire.push(room);
+      if (room <= 128) {
+        const usage = `data: ${JSON.stringify({
+          choices: [],
+          usage: {
+            prompt_tokens: 40,
+            completion_tokens: 128,
+            completion_tokens_details: { reasoning_tokens: 128 },
+          },
+        })}\n\n`;
+        sendCustomStream(
+          res,
+          `${outOfRoom[first]}${chatFrame({}, "length")}${usage}data: [DONE]\n\n`,
+        );
+        return;
+      }
+      const transcript = JSON.stringify(payload);
+      sendCustomStream(
+        res,
+        (retryReasons ? chatFrame({ reasoning: thought }) : "") +
+          (transcript.includes("data:image/png;base64,")
+            ? customChatText("47")
+            : transcript.includes('"role":"tool"')
+              ? customChatText("FIRSTMATE_CUSTOM_API_OK")
+              : customChatCall("firstmate_echo", '{"text":"FIRSTMATE_CUSTOM_API_OK"}')),
+      );
+    });
+  }
+
+  it("asks each such request once more with room to reason and marks the model Reasons on its own", async () => {
+    const wire: number[] = [];
+    const config = {
+      ...candidate(await thinksByDefault(wire), "openai-completions"),
+      limits: { context: 32_768, output: 8192 },
+    };
+    const proof = await checkCustomApiModel(config);
+    expect(customModelProofMatches(config, proof)).toBe(true);
+    // The tool call, its replay and the picture each ran out at 128, then had 2,048.
+    expect(wire).toEqual([128, 2048, 128, 2048, 128, 2048]);
+    expect(proof.reasonsOnItsOwn).toBe(true);
+    expect(proof.readsPictures).toBe(true);
+  });
+
+  it("gives the retry no more room than the model's own output limit", async () => {
+    const wire: number[] = [];
+    const config = {
+      ...candidate(await thinksByDefault(wire), "openai-completions"),
+      limits: { context: 32_768, output: 1024 },
+    };
+    await checkCustomApiModel(config);
+    expect(wire).toEqual([128, 1024, 128, 1024, 128, 1024]);
+  });
+
+  for (const first of ["blank", "hidden"] as const)
+    it(`retries a ${first} reply that only reasoned, and keeps what it showed`, async () => {
+      const wire: number[] = [];
+      const config = {
+        ...candidate(await thinksByDefault(wire, first), "openai-completions"),
+        limits: { context: 32_768, output: 8192 },
+      };
+      const proof = await checkCustomApiModel(config);
+      expect(wire).toEqual([128, 2048, 128, 2048, 128, 2048]);
+      expect(proof.reasonsOnItsOwn).toBe(true);
+    });
+
+  it("marks the model from the reply the retry replaced, even when the retry shows no reasoning", async () => {
+    const wire: number[] = [];
+    const config = {
+      ...candidate(await thinksByDefault(wire, "thinking", false), "openai-completions"),
+      limits: { context: 32_768, output: 8192 },
+    };
+    const proof = await checkCustomApiModel(config);
+    expect(wire).toEqual([128, 2048, 128, 2048, 128, 2048]);
+    expect(proof.reasonsOnItsOwn).toBe(true);
+  });
+
+  it("retries a Messages reply that stopped counting only thinking tokens", async () => {
+    const wire: number[] = [];
+    const base = await fixture(async (req, res) => {
+      const payload = await bodyOf(req);
+      const room = payload.max_tokens as number;
+      wire.push(room);
+      beginAnthropicStream(res, 40, wire.length);
+      if (room <= 128) {
+        writeAnthropicEvent(res, "message_delta", {
+          type: "message_delta",
+          delta: { stop_reason: "max_tokens", stop_sequence: null },
+          usage: { output_tokens: 128, output_tokens_details: { thinking_tokens: 128 } },
+        });
+        writeAnthropicEvent(res, "message_stop", { type: "message_stop" });
+        res.end();
+        return;
+      }
+      const transcript = JSON.stringify(payload);
+      if (transcript.includes('"type":"image"')) writeAnthropicText(res, 0, "47");
+      else if (transcript.includes('"type":"tool_result"'))
+        writeAnthropicText(res, 0, "FIRSTMATE_CUSTOM_API_OK");
+      else {
+        writeAnthropicToolUse(res, 0, {
+          id: `toolu_${wire.length}`,
+          name: "firstmate_echo",
+          args: { text: "FIRSTMATE_CUSTOM_API_OK" },
+        });
+        finishAnthropicStream(res, "tool_use", 20);
+        return;
+      }
+      finishAnthropicStream(res, "end_turn", 20);
+    });
+    const config = {
+      ...candidate(base, "anthropic-messages"),
+      limits: { context: 32_768, output: 8192 },
+    };
+    const proof = await checkCustomApiModel(config);
+    expect(wire).toEqual([128, 2048, 128, 2048, 128, 2048]);
+    expect(proof.reasonsOnItsOwn).toBe(true);
+  });
+
+  it("marks a model that reasoned to a request carrying no reasoning field, though it has levels", async () => {
+    // A connection file's stated way with no off value: the text requests name
+    // Low, Medium and High, and the picture request, naming none, carries nothing.
+    const sent: boolean[] = [];
+    const base = await fixture(async (req, res) => {
+      const payload = await bodyOf(req);
+      sent.push(payload.reasoning_effort !== undefined);
+      const transcript = JSON.stringify(payload);
+      sendCustomStream(
+        res,
+        chatFrame({ reasoning: thought }) +
+          (transcript.includes("data:image/png;base64,")
+            ? customChatText("47")
+            : transcript.includes('"role":"tool"')
+              ? customChatText("FIRSTMATE_CUSTOM_API_OK")
+              : customChatCall("firstmate_echo", '{"text":"FIRSTMATE_CUSTOM_API_OK"}')),
+      );
+    });
+    const config = {
+      ...candidate(base, "openai-completions"),
+      limits: { context: 32_768, output: 8192 },
+      capabilities: customStatedCapabilities("openai-completions", {
+        thinkingLevelMap: { off: null, high: "high" },
+      }),
+    };
+    const proof = await checkCustomApiModel(config);
+    expect(sent).toEqual([true, true, true, true, true, true, false]);
+    expect(proof.reasonsOnItsOwn).toBe(true);
+  });
+
+  it("does not mark a model that reasoned at a level the app sent it", async () => {
+    const wire: number[] = [];
+    const config = {
+      ...candidate(await thinksByDefault(wire), "openai-completions"),
+      limits: { context: 32_768, output: 8192 },
+      capabilities: customCapabilities("openai-completions", "openrouter/openai/gpt-5.2"),
+    };
+    const proof = await checkCustomApiModel(config);
+    expect(proof.reasonsOnItsOwn).toBe(false);
   });
 });

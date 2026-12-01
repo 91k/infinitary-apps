@@ -30,6 +30,7 @@ import {
   repaired,
   reworded,
   standing,
+  toldPractice,
   toldRebuild,
   withdraw,
 } from "./line";
@@ -320,7 +321,8 @@ describe("a held batch", () => {
     });
   });
 
-  it("sends two changes back: both leave, and the rest combine again with the line", () => {
+  // Intent: the captain's pick on INF-7598's card, "Only the held changes and its fix; waiting changes go next".
+  it("sends every change back: they leave, and a held batch with no change and no fix carries nothing from the line", () => {
     let record = hold(
       enqueue(enqueue(openBatch(), LEGEND), { ...LEGEND, taskId: "t-axis", at: 4_000 }),
       failed,
@@ -328,13 +330,14 @@ describe("a held batch", () => {
     record = withdraw(withdraw(record, PARSER.taskId), EXPORT.taskId);
     expect(record.open?.members).toEqual([]);
     expect(record.open?.stale).toBe(true);
+    expect(carried(record, "fixes")).toEqual([]);
+    // A batch whose every member left by other means still takes the line on its pull request.
     expect(carried(record, "line").map((change) => change.taskId)).toEqual(["t-legend", "t-axis"]);
     expect(standing(record, PARSER.taskId, PARSER.head)).toBeUndefined();
   });
 
-  // Intent: the captain's direction that a held batch's repair takes "everything waiting
-  // plus the fix, without asking".
-  it("ends by a declared fix: the fix joins right behind the members, and the rest of the line behind it", () => {
+  // Intent: the captain's pick on INF-7598's card, "Only the held changes and its fix; waiting changes go next".
+  it("ends by a declared fix: the fix joins right behind the members, and the rest of the line waits for the next batch", () => {
     const held = hold(openBatch(), failed).record;
     const fix = {
       ...LEGEND,
@@ -346,11 +349,10 @@ describe("a held batch", () => {
     const withLine = enqueue(enqueue(held, LEGEND), fix);
     expect(fixWaits(withLine)).toBe(true);
     expect(fixWaits(enqueue(held, LEGEND))).toBe(false);
-    expect(carried(withLine, "line").map((change) => change.taskId)).toEqual([
+    expect(carried(withLine, "fixes").map((change) => change.taskId)).toEqual([
       "t-parser",
       "t-export",
       "t-fix",
-      "t-legend",
     ]);
     const fixed = combined(
       release(withLine),
@@ -358,12 +360,11 @@ describe("a held batch", () => {
         member(PARSER, PARSER_COMMIT),
         member(EXPORT, EXPORT_COMMIT),
         member(fix, LEGEND_COMMIT),
-        member(LEGEND, "4444444444444444444444444444444444444444"),
       ]),
       { branch: "infinitary-batch/7c41", at: 8_000 },
     );
     expect(fixed.open?.hold).toBeUndefined();
-    expect(fixed.line).toEqual([]);
+    expect(fixed.line.map((change) => change.taskId)).toEqual(["t-legend"]);
   });
 
   // Intent: upstream issue #55's second review, a bug being fixed: the held version an
@@ -399,7 +400,7 @@ describe("a held batch", () => {
       ...declared({ ...held, line: [approved] }, "t-repair", approved.head),
       fixBases: { "t-repair": PARSER_COMMIT },
     };
-    const fix = carried(record, "line").at(-1);
+    const fix = carried(record, "fixes").at(-1);
     expect(fix).toEqual({ ...approved, fix: true });
     const pushed = combined(record, combineOf([member(fix ?? approved, LEGEND_COMMIT)]), {
       branch: "infinitary-batch/7c41",
@@ -421,7 +422,7 @@ describe("a held batch", () => {
       delivered.head,
     );
     const record = enqueue({ ...both, fixBases: { "t-repair": failed.head } }, delivered);
-    expect(carried(record, "line").at(-1)).toEqual({ ...delivered, heldBase: failed.head });
+    expect(carried(record, "fixes").at(-1)).toEqual({ ...delivered, heldBase: failed.head });
   });
 
   it("ends when its checks run again", () => {
@@ -671,12 +672,39 @@ describe("a change rebuilt on an open batch", () => {
     expect(carried(withdraw(record, EXPORT.taskId)).map((entry) => entry.taskId)).toEqual([
       "t-parser",
     ]);
-    // When the line joins a held batch, it goes behind the declared fixes and ahead of the rest.
+  });
+
+  // Intent: the captain's pick on INF-7598's card, "Only the held changes and its fix; waiting changes go next": a change rebuilt on a batch that held is waiting, so it goes first in
+  // the next batch, never into a later combine of the held one.
+  it("joins no later combine of a batch once it held, its repair's fix included", () => {
+    const record = enqueue(enqueue(openBatch(), LEGEND), {
+      ...REBUILT,
+      taskId: "t-axis",
+      onBatch: {
+        head: BATCH_HEAD,
+        members: [
+          { taskId: PARSER.taskId, head: PARSER.head },
+          { taskId: EXPORT.taskId, head: EXPORT.head },
+        ],
+      },
+    });
+    const held = hold(record, {
+      at: 6_000,
+      head: BATCH_HEAD,
+      reason: "checks",
+      checks: ["unit-tests"],
+    }).record;
+    expect(carried(held).map((entry) => entry.taskId)).toEqual(["t-parser", "t-export"]);
+    // Its hold ended by a rerun or Try again, it has still held.
+    expect(carried(release(held)).map((entry) => entry.taskId)).toEqual(["t-parser", "t-export"]);
     const fix = { ...LEGEND, taskId: "t-fix", fix: true as const, at: 9_000 };
-    expect(carried(enqueue(record, fix), "line").map((entry) => entry.taskId)).toEqual([
+    expect(carried(enqueue(held, fix), "fixes").map((entry) => entry.taskId)).toEqual([
       "t-parser",
       "t-export",
       "t-fix",
+    ]);
+    // Once the held batch merged, it goes first in the next batch.
+    expect(carried(merged(held, new Map(), 9_500)).map((entry) => entry.taskId)).toEqual([
       "t-axis",
       "t-legend",
     ]);
@@ -744,6 +772,141 @@ describe("a change rebuilt on an open batch", () => {
     const record = pruned(told, (taskId) => taskId !== LEGEND.taskId);
     expect(record.rebuilds).toBeUndefined();
     expect(pruned(told, () => true)).toBe(told);
+  });
+});
+
+describe("a change rebuilt while it waits", () => {
+  // Intent: INF-7484's approved plan, from the captain's ask to use the time approved changes
+  // wait for a batch to resolve their clashes: a crewmate told while its change waited in line
+  // hears nothing again from the batch that then forms with the changes it was told about,
+  // its rebuild stands once they merged, and a version rebuilt on any version it was told is
+  // read as built on that version.
+  const reason = LEFT_OUT_WORDS.aheadInLine(PARSER.title);
+  const PRACTICE = "8".repeat(40);
+  const BRANCH = "refs/infinitary/practice/1a2b3c4d";
+  const members = [
+    { taskId: PARSER.taskId, head: PARSER.head },
+    { taskId: EXPORT.taskId, head: EXPORT.head },
+  ];
+  /** LEGEND waiting in line, told to rebuild on a practice version carrying PARSER and EXPORT. */
+  const waiting = () =>
+    toldPractice(
+      enqueue(enqueue(enqueue(EMPTY_BATCH_RECORD, PARSER), EXPORT), LEGEND),
+      LEGEND,
+      { on: PRACTICE, branch: BRANCH, members },
+      6_000,
+    ).record;
+  /** That batch formed with PARSER and EXPORT, LEGEND left out for its clash. */
+  const formed = (record: BatchRecord, carriedNow = [PARSER, EXPORT]) => {
+    const commits = [PARSER_COMMIT, EXPORT_COMMIT];
+    return combined(
+      record,
+      combineOf(
+        carriedNow.map((change, index) => member(change, commits[index] as string)),
+        [{ change: LEGEND, reason, ahead: PARSER.taskId, clash: true }],
+      ),
+      { branch: "infinitary-batch/7c41", at: 7_000 },
+    );
+  };
+
+  it("tells nothing again once the batch forms carrying the changes it was told about, and shows the practice version it was told", () => {
+    const told = waiting();
+    const batch = formed({ ...told, leftOut: [] });
+    expect(rebuildTold(batch, LEGEND)).toBe(true);
+    expect(toldRebuild(batch, LEGEND, 8_000).fresh).toBe(false);
+    const withRebuild = {
+      ...batch,
+      leftOut: batch.leftOut.map((entry) => ({
+        ...entry,
+        rebuild: { head: PRACTICE, branch: BRANCH },
+      })),
+    };
+    expect(standing(withRebuild, LEGEND.taskId, LEGEND.head)).toMatchObject({
+      state: "left-out",
+      rebuild: { head: PRACTICE, branch: BRANCH },
+    });
+
+    // Formed without a change it was told about, the open batch tells it again on its version.
+    const fewer = formed({ ...told, leftOut: [] }, [PARSER]);
+    expect(rebuildTold(fewer, LEGEND)).toBe(false);
+    expect(toldRebuild(fewer, LEGEND, 8_000)).toMatchObject({
+      fresh: true,
+      told: { on: PARSER_COMMIT, branch: "infinitary-batch/7c41" },
+    });
+    expect(
+      standing(
+        {
+          ...fewer,
+          leftOut: fewer.leftOut.map((entry) => ({
+            ...entry,
+            rebuild: { head: PRACTICE, branch: BRANCH },
+          })),
+        },
+        LEGEND.taskId,
+        LEGEND.head,
+      ),
+    ).not.toHaveProperty("rebuild");
+  });
+
+  it("lets the rebuild stand once each change it was told about merged, with this batch or an earlier one", () => {
+    const batch = formed({ ...waiting(), leftOut: [] }, [EXPORT]);
+    const open = { ...(batch.open as NonNullable<BatchRecord["open"]>), number: 32 };
+    const parserMerged = {
+      ...batch,
+      open,
+      receipts: [{ taskId: PARSER.taskId, head: PARSER.head, number: 31, at: 6_500 }],
+    };
+    expect(merged(parserMerged, new Map(), 9_000).rebuilds?.[0]?.merged).toBe(true);
+    expect(merged({ ...parserMerged, receipts: [] }, new Map(), 9_000).rebuilds?.[0]?.merged).toBe(
+      undefined,
+    );
+  });
+
+  // INF-6854's reviews: a tell to bring the change up to date with the default branch carries no
+  // change, so no batch that forms or merges covers it or makes it stand, and it stays the
+  // change's one instruction for that version, so a batch formed meanwhile sends no second one.
+  it("keeps a tell to bring the change up to date with the default branch its one instruction, which no batch covers or makes stand", () => {
+    const MAIN = "7".repeat(40);
+    const toMain = toldPractice(
+      enqueue(enqueue(EMPTY_BATCH_RECORD, PARSER), LEGEND),
+      LEGEND,
+      { on: MAIN, branch: "main", members: [] },
+      6_000,
+    ).record;
+    const batch = formed({ ...toMain, leftOut: [] }, [PARSER]);
+    expect(rebuildTold(batch, LEGEND)).toBe(true);
+    expect(toldRebuild(batch, LEGEND, 7_000)).toEqual({ record: batch, fresh: false });
+    const earlier = { head: "8".repeat(40), branch: "infinitary-batch/3e5d" };
+    const left = {
+      ...batch,
+      leftOut: [
+        { taskId: LEGEND.taskId, head: LEGEND.head, reason: "", at: 6_500, rebuild: earlier },
+      ],
+    };
+    expect(standing(left, LEGEND.taskId, LEGEND.head)).not.toHaveProperty("rebuild");
+    const open = { ...(batch.open as NonNullable<BatchRecord["open"]>), number: 32 };
+    expect(merged({ ...batch, open }, new Map(), 9_000).rebuilds?.[0]?.merged).toBe(undefined);
+  });
+
+  it("keeps every version its crewmate was told, so a version rebuilt on an earlier one still goes behind its changes", () => {
+    const first = waiting();
+    const NEWER = "9".repeat(40);
+    const again = toldPractice(
+      first,
+      LEGEND,
+      { on: NEWER, branch: "refs/infinitary/practice/5e6f7a8b", members: members.slice(0, 1) },
+      7_000,
+    ).record;
+    expect(builtOnBatch(again, LEGEND.taskId, PRACTICE)).toEqual({ head: PRACTICE, members });
+    expect(builtOnBatch(again, LEGEND.taskId, NEWER)).toEqual({
+      head: NEWER,
+      members: members.slice(0, 1),
+    });
+    // Told on the open batch afterwards, it still keeps both practice versions.
+    const batch = formed({ ...again, leftOut: [] }, [PARSER]);
+    const onOpen = toldRebuild(batch, LEGEND, 8_000).record;
+    expect(builtOnBatch(onOpen, LEGEND.taskId, PRACTICE)).toEqual({ head: PRACTICE, members });
+    expect(builtOnBatch(onOpen, LEGEND.taskId, NEWER)?.members).toEqual(members.slice(0, 1));
   });
 });
 

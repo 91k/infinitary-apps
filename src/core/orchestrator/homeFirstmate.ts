@@ -36,13 +36,10 @@ import type { TaskService } from "../tasks/taskService";
 import type { ProjectChanges } from "../workspace/projectChanges";
 import type { ProjectSetups } from "../workspace/projectSetups";
 import type { RepoRegistry } from "../workspace/repoRegistry";
+import { runningComputerVersions } from "./computerFacts";
 import type { CrewSupervisor } from "./crewSupervisor";
 import { askToConfirmDirections } from "./directionsToConfirm";
-import {
-  FirstmateAgent,
-  type FirstmateAgentOptions,
-  type RunningComputerVersion,
-} from "./firstmateAgent";
+import { FirstmateAgent, type FirstmateAgentOptions } from "./firstmateAgent";
 import type { Flagship } from "./flagship";
 import type { Scheduler } from "./scheduler";
 import type { Ticker } from "./ticker";
@@ -59,6 +56,7 @@ export function startHomeFirstmate({
   corrections,
   workDevices,
   computers,
+  ownKeyAt,
   homeComputerName,
   host,
   runbooks,
@@ -74,6 +72,7 @@ export function startHomeFirstmate({
   auth,
   flagship,
   quota,
+  pressAllowance,
   vault,
   setKeepGoingOnCredits,
   redeemSavedReset,
@@ -109,6 +108,8 @@ export function startHomeFirstmate({
   workDevices: Pick<WorkDevices, "runningVersions">;
   /** Your devices' computers, for the versions each one runs. */
   computers: Pick<Computers, "list">;
+  /** Whether Infinitary let its own key in at an address, which no task's SSH can use. */
+  ownKeyAt: (address: string) => boolean;
   homeComputerName: string;
   host: HostCapabilities;
   runbooks: Runbooks;
@@ -125,6 +126,8 @@ export function startHomeFirstmate({
   auth: Pick<PiAuthService, "modelRuntime">;
   flagship: Flagship;
   quota: Pick<QuotaService, "refresh" | "latestModels">;
+  /** Reads the allowances read only on the person's press, such as Antigravity's (docs/quota.md). */
+  pressAllowance: () => Promise<unknown>;
   vault: Pick<AccountVault, "get" | "codexSignedIn">;
   /** Late-bound: the credits cards are built after the first mate. */
   setKeepGoingOnCredits: CoreServices["setKeepGoingOnCredits"];
@@ -167,38 +170,13 @@ export function startHomeFirstmate({
   const firstmate = new FirstmateAgent({
     step,
     correctionCase: (request) => corrections.cases.handle(request),
-    computerVersions: () => {
-      const running = workDevices.runningVersions();
-      return [
-        {
-          id: "this-mac",
-          name: homeComputerName,
-          role: "home",
-          connected: true,
-          version: host.app.version,
-        },
-        ...computers.list().flatMap((device): RunningComputerVersion[] => {
-          const live = running.filter((row) => row.deviceId === device.id);
-          return live.length > 0
-            ? live.map((row) => ({
-                id: device.id,
-                name: device.name,
-                role: row.role,
-                connected: true,
-                version: row.version,
-              }))
-            : [
-                {
-                  id: device.id,
-                  name: device.name,
-                  role: device.kind,
-                  connected: false,
-                  version: null,
-                },
-              ];
-        }),
-      ];
-    },
+    computerVersions: () =>
+      runningComputerVersions({
+        home: { name: homeComputerName, version: host.app.version },
+        devices: computers.list(),
+        running: workDevices.runningVersions(),
+        ownKeyAt,
+      }),
     runbooks,
     paths,
     platform: host.app.platform,
@@ -222,7 +200,7 @@ export function startHomeFirstmate({
       ),
     modelRuntime: auth.modelRuntime,
     flagship,
-    recheckAllowance: () => quota.refresh("demand"),
+    recheckAllowance: () => pressAllowance().then(() => quota.refresh("demand")),
     // A run-out card's button names a computer's account by its key (`accountKey`).
     keepGoingOnCredits: (arg) => {
       const there = vault.get(arg) ? undefined : parseAccountKey(arg);
@@ -273,12 +251,14 @@ export function startHomeFirstmate({
     selfSourceFactsAsync: () => readSelfSourceAsync(sourceLocation),
     noteCutOff,
     // The orchestrator's own burn is tracked under the conversation surface.
-    recordUsage: ({ accountId, model, usage }) =>
+    recordUsage: ({ accountId, model, usage, wokenBy, observed }) =>
       recordUsage({
         taskId: "firstmate",
         ...(accountId ? { accountId } : {}),
         ...(model ? { model } : {}),
         usage,
+        ...(wokenBy !== undefined ? { wokenBy } : {}),
+        ...(observed ? { observed } : {}),
       }),
     supervisionLog: (limit) => ledger.recent(limit),
     flagMissedEscalation: (input) => ledger.flagMissedEscalation(input),

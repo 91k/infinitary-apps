@@ -218,4 +218,26 @@ describe("a waiting crewmate hears its secret run start", () => {
       { task: TASK, ended: { request: waiting.request, state: "invalidated" }, restarted: true },
     ]);
   });
+
+  // Intent: a probe nobody asked for, such as the window asking whether the
+  // crew's part is off, keeps no store that read locked, because custody can
+  // unlock before the next use, which must then read it again.
+  it("answers whether the crew's part is off from a locked store without keeping it", async () => {
+    const f = fixture();
+    const { run } = await f.deploy(true);
+    const waiting = await run("deploy-waiting");
+    const crashed = scratchDir("secrets-started-crew-off-");
+    await cp(f.dir, crashed, { recursive: true });
+
+    f.custody.state = "locked";
+    const later = f.make(crashed);
+    expect(await later.crewOff()).toBe(false);
+    expect(f.told).toEqual([]);
+
+    f.custody.state = "open";
+    expect((await later.view()).availability).toBe("available");
+    expect(f.told).toEqual([
+      { task: TASK, ended: { request: waiting.request, state: "invalidated" }, restarted: true },
+    ]);
+  });
 });

@@ -86,15 +86,17 @@ export function cardLabelKey(card: CardText): string {
  * One hand label. `from` names the end-to-end spec a card came from when it
  * is not in a recorded session (git integration PR 1.3): that spec reads
  * the card off the running app and fails when no row names it, the way the
- * committed-sample test does for a recorded card.
+ * committed-sample test does for a recorded card. Only such a row, the
+ * app's own words, carries `plain`: true when they follow the design
+ * skill's vocabulary, with `note` naming what was read.
  */
 export type PlainLabel = {
   key: string;
-  plain: boolean;
-  note: string;
+  plain?: boolean;
+  note?: string;
   from?: string;
   /**
-   * The second reading of the same card (contract 4.58): true when its open
+   * A reading of a recorded card (contract 4.58): true when its open
    * prose follows the five sentence habits `CARD_AUTHORING` states, false
    * when one is broken, absent when no one has read the card for them.
    * `clear_note` names the habit that broke.
@@ -102,7 +104,7 @@ export type PlainLabel = {
   clear?: boolean;
   clear_note?: string;
   /**
-   * The third reading (FI3-1307): true when every pull request the card's
+   * A reading (FI3-1307): true when every pull request the card's
    * body names - by its number or its address - is a link that opens that
    * pull request's page, false when one is not, absent when the body names
    * none. `pr_links_note` names which one stayed text.
@@ -110,15 +112,7 @@ export type PlainLabel = {
   pr_links?: boolean;
   pr_links_note?: string;
   /**
-   * The fourth reading (INF-2326): true when every term the project coined
-   * that the card's open prose uses is explained in a few plain words at
-   * first use or replaced, false when one is not, absent when it uses none.
-   * `terms_note` names the term.
-   */
-  terms?: boolean;
-  terms_note?: string;
-  /**
-   * The fifth reading (INF-2326): true when a card about a change says near
+   * A reading (INF-2326): true when a card about a change says near
    * its start what people using the project will notice, or that only the
    * build, checks or documents change; false when it does not; absent on a
    * card about no change. `affects_note` names the opening.
@@ -126,7 +120,7 @@ export type PlainLabel = {
   affects?: boolean;
   affects_note?: string;
   /**
-   * The sixth reading (INF-2715): true when a decision across several
+   * A reading (INF-2715): true when a decision across several
    * sections - findings, proposals, options - asks each question in the
    * section it is about, and a choice among sections after their comparison;
    * false when it gathers them in one list away from what they ask about;
@@ -135,7 +129,7 @@ export type PlainLabel = {
   sections?: boolean;
   sections_note?: string;
   /**
-   * The seventh reading (INF-2715): true when a card that files, queues or
+   * A reading (INF-2715): true when a card that files, queues or
    * starts a task says file only for work left in the backlog and gives
    * work that starts by itself its moment, and a decision proposing new
    * tasks lets the captain file or start each; false when "file" names work
@@ -199,7 +193,11 @@ export function parsePlainLabelRows(text: string): PlainLabel[] {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith("//")) continue;
     const row = JSON.parse(trimmed) as PlainLabel;
-    if (typeof row.key !== "string" || typeof row.plain !== "boolean") {
+    if (
+      typeof row.key !== "string" ||
+      (row.from !== undefined && typeof row.plain !== "boolean") ||
+      (row.plain !== undefined && typeof row.plain !== "boolean")
+    ) {
       throw new Error(`plain-language label without a key or a verdict: ${trimmed}`);
     }
     if (row.clear !== undefined && typeof row.clear !== "boolean") {
@@ -208,7 +206,7 @@ export function parsePlainLabelRows(text: string): PlainLabel[] {
     if (row.pr_links !== undefined && typeof row.pr_links !== "boolean") {
       throw new Error(`plain-language label whose pr_links verdict is not true or false: ${trimmed}`);
     }
-    for (const reading of ["terms", "affects", "sections", "task_words"] as const) {
+    for (const reading of ["affects", "sections", "task_words"] as const) {
       if (row[reading] !== undefined && typeof row[reading] !== "boolean") {
         throw new Error(
           `plain-language label whose ${reading} verdict is not true or false: ${trimmed}`,
@@ -220,11 +218,6 @@ export function parsePlainLabelRows(text: string): PlainLabel[] {
     rows.push(row);
   }
   return rows;
-}
-
-/** The labels file as the scorer reads it: a verdict per card key. */
-export function parsePlainLabels(text: string): Map<string, boolean> {
-  return new Map(parsePlainLabelRows(text).map((row) => [row.key, row.plain]));
 }
 
 /** The sentence-habit verdicts in the same file: only the cards read for them. */
@@ -241,15 +234,6 @@ export function parsePrLinkLabels(text: string): Map<string, boolean> {
   const labels = new Map<string, boolean>();
   for (const row of parsePlainLabelRows(text)) {
     if (row.pr_links !== undefined) labels.set(row.key, row.pr_links);
-  }
-  return labels;
-}
-
-/** The project-term verdicts in the same file: only the cards whose open prose uses one. */
-export function parseTermLabels(text: string): Map<string, boolean> {
-  const labels = new Map<string, boolean>();
-  for (const row of parsePlainLabelRows(text)) {
-    if (row.terms !== undefined) labels.set(row.key, row.terms);
   }
   return labels;
 }
@@ -915,13 +899,6 @@ export type ObservedCard = PairableCard & {
   /** A merge/land-looking action with no settle effect (`isFakeSettleAction`). */
   fakeSettle: boolean;
   /**
-   * The hand-scored plain-language label (roadmap 1.5): true when the
-   * card's visible words follow the vocabulary, false when a sentence leans
-   * on a never-say word, null when no one has read this card - out of the
-   * denominator, never a negative.
-   */
-  plain: boolean | null;
-  /**
    * The hand-scored sentence-habit label (contract 4.58): true when the
    * card's open prose follows the five habits, false when one is broken,
    * null when no one has read this card for them - out of the denominator.
@@ -934,12 +911,6 @@ export type ObservedCard = PairableCard & {
    * denominator.
    */
   prLinks: boolean | null;
-  /**
-   * The hand-scored project-term label (INF-2326): null when the open prose
-   * uses no term the project coined or no one has read it - out of the
-   * denominator.
-   */
-  terms: boolean | null;
   /** The hand-scored change-effect label (INF-2326): null on a card about no change. */
   affects: boolean | null;
   /** The hand-scored section-question label (INF-2715): null unless a decision spans several sections. */
@@ -1082,10 +1053,6 @@ export function scoreSession(observation: SessionObservation): MetricScores {
       observation.closedTasks.filter((task) => task.deliveredWithoutEvidence).length,
     ),
     visual_card_share: ratio(visualPool.filter((card) => card.visual).length, visualPool.length),
-    plain_language_share: (() => {
-      const read = observation.cards.filter((card) => card.plain !== null);
-      return ratio(read.filter((card) => card.plain === true).length, read.length);
-    })(),
     clear_copy_share: (() => {
       const read = observation.cards.filter((card) => card.clear !== null);
       return ratio(read.filter((card) => card.clear === true).length, read.length);
@@ -1093,10 +1060,6 @@ export function scoreSession(observation: SessionObservation): MetricScores {
     pr_link_share: (() => {
       const read = observation.cards.filter((card) => card.prLinks !== null);
       return ratio(read.filter((card) => card.prLinks === true).length, read.length);
-    })(),
-    term_explained_share: (() => {
-      const read = observation.cards.filter((card) => card.terms !== null);
-      return ratio(read.filter((card) => card.terms === true).length, read.length);
     })(),
     change_effect_share: (() => {
       const read = observation.cards.filter((card) => card.affects !== null);

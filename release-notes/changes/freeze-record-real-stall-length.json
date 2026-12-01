@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "freeze-record-real-stall-length",
+      "reason": "The alpha-only freeze recorder now measures each stall as the gap between the main thread's own heartbeat stamps, so its own record writes no longer lengthen short stalls, and records every gap past the line, including ones it noticed only once they ended; it changes what the local diagnostic record holds, and nothing a person sees or does."
+    }
+  ]
+}

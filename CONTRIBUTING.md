@@ -18,15 +18,16 @@ Only the pull request's author can accept, and a new version of the agreement as
 
 Material that is not your own work goes in a separate submission (section 3 of the agreement): keep the copyright and license information it came with, and in the pull request's description write "Submission containing materials of a third party:" followed by the third party's name and any licenses or other restrictions you know of.
 
-Each run of the project's checks on an outside pull request is approved before it starts, by a maintainer, or by the maintainers' crew under the maintainer's standing direction for an author whose checks already ran here and a change that leaves the check files alone, and every one of them runs on GitHub's machines; how an outside pull request is checked and merged is in `docs/public-ci.md`, "Outside contributors".
+Each run of the project's checks on an outside pull request is approved before it starts, by a maintainer, or by the maintainers' crew under the maintainer's standing direction for an author whose checks a maintainer already let run here and a change that leaves the check files alone, and every one of them runs on GitHub's machines; how an outside pull request is checked and merged is in `docs/public-ci.md`, "Outside contributors".
 A pull request adds a release note under `release-notes/changes/` when people using the app will notice the change, or an exclusion with a reason when they will not; a note for a feature, improvement or removal also names the docs site pages the pull request updated in `docsSite`, or says why none needs to in `noDocsSite`. The release-note check fails until it has them (`docs/release-notes.md`).
 
 ## Infinitary's Careful review
 
 Raise an outside pull request with Infinitary at the Careful rigor level: an independent review, and live validation that the review accepted, of the pull request's newest version.
 Open it from your own copy of the project with Infinitary, which writes its story and a record at the end of the description; after each later push, let Infinitary review and validate that version too, so the record names it.
+A push that only rewords, reorders or squashes commits keeps the same files, so it keeps its review and live validation, and the record names the new version without another review.
 The pull request's "PR raised with Infinitary's Careful review" check reads that record and passes; until then it fails and leaves one comment saying why.
-A record written by another tool does not count (`docs/public-ci.md`, "The Careful review check").
+A record written by another tool does not count (`docs/public-ci.md`, "The Careful review check"). Infinitary writes that record only for a project whose checks name it, as this project's Careful review check does.
 
 ## What happens after you open an issue or pull request
 

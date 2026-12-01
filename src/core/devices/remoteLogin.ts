@@ -40,6 +40,7 @@ import type { BuildFlavor } from "@shared/userDataFolders";
 import { hostPlatform, thisDeviceSystem } from "../platform";
 import { copyCount } from "./appArchive";
 import { asDeviceName } from "./computerName";
+import type { RestartOverSsh } from "./computerRestart";
 import { type FarBuild, FarBuilds, sendCopy } from "./farBuilds";
 import {
   type FarSystem,
@@ -50,6 +51,7 @@ import {
   onHomeMacWord,
   REMOTE_PATH,
   REMOVE,
+  RESTART,
 } from "./farSystems";
 import { type HomeReach, homeAt } from "./homeAt";
 import { readHostKey, resolveDestination, signInUser } from "./hostKey";
@@ -65,7 +67,7 @@ import {
   readDownloadCount,
   UPDATE_STARTING,
 } from "./remoteDownload";
-import { afterLogoutLines, RemoteLoginUbuntu } from "./remoteLoginUbuntu";
+import { afterLogoutLines, type BeforeUpdateSteps, RemoteLoginUbuntu } from "./remoteLoginUbuntu";
 import { runSsh, SSH_FAILED, SSH_OPTIONS, SshMaster, type SshProgram, type SshResult } from "./ssh";
 import { type PasswordMethod, passwordMethods, placeOwnKey } from "./sshPassword";
 import { sshRefusal } from "./sshRefusal";
@@ -245,6 +247,8 @@ export type Look = {
 };
 
 const LOOK_TIMEOUT_MS = 90_000;
+/** The work mode's code for a command it does not know: its usage, from a copy older than the command. */
+const RESTART_UNKNOWN_EXIT = 2;
 const SEND_TIMEOUT_MS = REMOTE_LOGIN_TIME_LIMIT_MS;
 /** More than any system's pipe holds before SSH reads from it. */
 const PIPE_HOLDS = 1024 * 1024;
@@ -560,7 +564,7 @@ export class RemoteLogin {
    */
   async update(
     deviceId: string,
-    options: RemoteLoginUpdateOptions & { pause?: SaveBeforeUpdate } = {},
+    options: RemoteLoginUpdateOptions & BeforeUpdateSteps = {},
   ): Promise<DeviceView | RemoteLoginPasswordQuestion | RemoteLoginConfirmQuestion> {
     const device = this.device(deviceId);
     const oneTime = !device.remoteLogin && options.address !== undefined;
@@ -568,13 +572,19 @@ export class RemoteLogin {
     if (!address) throw new Error(`${deviceLabel(device)} could not be reached at that address.`);
     return this.once(deviceId, deviceLabel(device), () =>
       this.holding(deviceId, async () => {
-        const step = this.stepper(address, "update", device);
+        // A joined computer brought to this Mac's version meanwhile is told
+        // no refusal or question its update no longer needs.
+        const stillNeeded = oneTime ? options.stillNeeded : undefined;
+        const step = this.stepper(address, "update", device, false, stillNeeded);
         if (!this.builds.canSendAny()) return step.refuse("cannot-send");
         if (oneTime) {
           // A join link does not grant Remote Login. Ask for a verified host
           // before signing in, and check the joined folder before installing.
           const gated = await this.confirmHost(address, options.confirm);
-          if ("asks" in gated) return gated;
+          if ("asks" in gated) {
+            stillNeeded?.();
+            return gated;
+          }
           if ("refusal" in gated) return step.refuse(gated.refusal, reachOf(gated.reach));
           const look = await this.look(address, "");
           if ("refusal" in look) return step.refuse(look.refusal, reachOf(look.reach));
@@ -599,8 +609,8 @@ export class RemoteLogin {
             address,
             true,
           );
-          if (!("asks" in outcome))
-            this.options.pairing.rememberPackageUpdateAddress(deviceId, address);
+          if ("asks" in outcome) stillNeeded?.();
+          else this.options.pairing.rememberPackageUpdateAddress(deviceId, address);
           return outcome;
         }
         const changed = await this.changedKey(address);
@@ -1183,6 +1193,46 @@ export class RemoteLogin {
   }
 
   /**
+   * Restart over SSH (docs/devices.md, "Restarting"), for a computer added
+   * by its address: the copy kept there checks it runs work for this home as
+   * that computer, then its service manager stops its run, forcing a stop
+   * that hangs, and starts it again. It needs nothing of the program there,
+   * so it works when that program is stuck. Nothing is copied, and this
+   * computer's SSH connection to it is left as it is. Answers `restarted`,
+   * or why not: `update-instead` for a copy from before the restart, which
+   * answers its usage; `not-logged-in`; `out-of-reach` when SSH did not
+   * reach it or its remembered key changed, or it holds nothing of this
+   * home's; `failed` otherwise.
+   */
+  async restartThere(device: DeviceView): Promise<RestartOverSsh> {
+    const address = device.remoteLogin;
+    if (!address) return "out-of-reach";
+    if (await this.changedKey(address)) return "out-of-reach";
+    const ran = await runSsh({
+      ...this.sshFor(address),
+      command: [
+        "/bin/sh",
+        "-c",
+        RESTART,
+        "firstmate",
+        ...this.folder(),
+        ...this.expected(device.id),
+      ],
+      timeoutMs: this.options.lookTimeoutMs ?? LOOK_TIMEOUT_MS,
+    });
+    const outcome = readWorkOutcome(ran.stdout);
+    if (outcome?.firstmate === "restarted") return "restarted";
+    if (outcome?.firstmate === "refused") {
+      if (outcome.reason === "not-logged-in") return "not-logged-in";
+      if (outcome.reason === "not-joined" || outcome.reason === "other-home") return "out-of-reach";
+      return "failed";
+    }
+    // A copy from before the restart answers its usage, exiting 2.
+    if (!outcome && ran.code === RESTART_UNKNOWN_EXIT) return "update-instead";
+    return ran.code === SSH_FAILED ? "out-of-reach" : "failed";
+  }
+
+  /**
    * One removal over SSH, checked there to be this home's and that
    * computer's: how many working copies it kept for their unmerged work,
    * `unremoved` when it could not remove all yet, `nothing` when nothing of
@@ -1479,7 +1529,23 @@ export class RemoteLogin {
    * Says each step of one operation in the feed, and its refusal as two warn
    * lines; `quiet` says nothing there, for a join that writes no feed line.
    */
-  private stepper(address: string, doing: RemoteLoginDoing, device?: DeviceView, quiet = false) {
+  /**
+   * One operation's steps in the feed. `stillNeeded` runs before a refusal
+   * or a stop is said, to let an update go that nothing there needs any
+   * more, until its installer or restart starts there (`installing`): what
+   * either answers is said whatever the computer runs now.
+   */
+  private stepper(
+    address: string,
+    doing: RemoteLoginDoing,
+    device?: DeviceView,
+    quiet = false,
+    stillNeeded?: () => void,
+  ) {
+    let installing = false;
+    const unneeded = () => {
+      if (!installing) stillNeeded?.();
+    };
     const emit = (
       stage: RemoteLoginStage,
       text: string,
@@ -1519,7 +1585,11 @@ export class RemoteLogin {
       caution: (said: readonly string[], extra: { name?: string; deviceId?: string } = {}) => {
         for (const line of said) emit("done", line, "warn", extra);
       },
+      installing: () => {
+        installing = true;
+      },
       packageAddressRefused: (): never => {
+        unneeded();
         const said = remoteLoginWords.packageAddressRefused(device ? deviceLabel(device) : address);
         for (const line of said) emit("refused", line, "warn");
         throw new RemoteLoginRefusedError("failed", said);
@@ -1530,14 +1600,17 @@ export class RemoteLogin {
         throw new RemoteLoginRefusedError("failed", said, said.join("\n"), true);
       },
       stopped: (name: string, why: NonNullable<SshResult["stopped"]>): never => {
+        unneeded();
         const said = remoteLoginWords.stopped(name, doing, why);
         for (const line of said) emit("refused", line, "warn", { name });
         throw new RemoteLoginRefusedError("failed", said);
       },
       warn: (refusal: RemoteLoginRefusal) => {
+        unneeded();
         for (const line of lines(refusal, {})) emit("refused", line, "warn");
       },
       refuse: (refusal: RemoteLoginRefusal, at: At = {}): never => {
+        unneeded();
         const said = lines(refusal, at);
         for (const line of said) emit("refused", line, "warn", at.name ? { name: at.name } : {});
         throw new RemoteLoginRefusedError(refusal, said, undefined, false, at.reach);

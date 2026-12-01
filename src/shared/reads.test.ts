@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { isStreamedEvent } from "./events";
 import { CORE_INVOKE_CHANNELS, invokeContract } from "./ipc";
 import { isReadName, READ_NAMES, readCatalog } from "./reads";
 import { DEFAULT_USAGE_QUERY, USAGE_TASK_PAGE } from "./usage";
@@ -135,6 +136,27 @@ describe("the read catalog", () => {
     expect(sessions.events?.({ type: "turn_end", taskId: "t" }, {})).toBe(true);
     expect(sessions.events?.({ type: "assistant_delta", taskId: "t", text: "x" }, {})).toBe(false);
     expect(sessions.pollMs).toBe(2_000);
+    // A summary's usage lands on a tool_end, and the selected session's requests re-read.
+    const session = readCatalog["observe.session"].invalidate.events;
+    const summary = {
+      type: "tool_end" as const,
+      taskId: "t1",
+      callId: "t1:compaction",
+      toolName: "compact",
+      isError: false,
+      usage: { input: 96_000, output: 4_000, request: { kind: "summary" as const } },
+    };
+    expect(session?.(summary, { id: "t1" })).toBe(true);
+    expect(session?.(summary, { id: "t2" })).toBe(false);
+    expect(session?.({ ...summary, usage: undefined }, { id: "t1" })).toBe(false);
+    // A summary only Observe records refreshes the selected session, never Settings' usage reads.
+    const observedOnly = { ...summary, usage: undefined, observed: summary.usage };
+    expect(session?.(observedOnly, { id: "t1" })).toBe(true);
+    expect(
+      readCatalog["usage.summary"].invalidate.events?.(observedOnly, DEFAULT_USAGE_QUERY),
+    ).toBe(false);
+    expect(isStreamedEvent(observedOnly)).toBe(false);
+    expect(isStreamedEvent({ ...summary, usage: undefined })).toBe(true);
     expect(
       readCatalog["feed.recent"].invalidate.events?.({ type: "firstmate_note", text: "x" }, {}),
     ).toBe(true);

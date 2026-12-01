@@ -29,6 +29,7 @@ import {
   tick,
 } from "../../../tests/helpers/crewHarness";
 import { deferred } from "../../../tests/helpers/deferred";
+import { crewmateComputersNote } from "../pi/piResources";
 import type { CrewMachines } from "../placed/crewMachines";
 import { LOCAL_MACHINE_ID } from "../session/session";
 import { seedTask } from "../tasks/seedTask";
@@ -370,6 +371,31 @@ describe("where a task runs", () => {
     takes.now = true;
     expect(supervisor.placement.computersFor(MINI).computers).not.toHaveProperty("cardFiles");
     expect(supervisor.placement.everyComputerTakesCardFiles()).toBe(true);
+  });
+
+  // Intent: INF-7554, piece 1 of the approved plan - a crewmate on the first
+  // mate's computer learns which computers that computer reaches with the
+  // captain's own SSH, so it carries out a brief that acts there instead of
+  // refusing it; its stamped note never holds the address or the state.
+  it("tells only a crewmate on the first mate's computer which computers it reaches over SSH (INF-7554)", () => {
+    const machines = {
+      ...oneComputer().machines,
+      reachedBySsh: (device: string) => device === MINI,
+    } as unknown as CrewMachines;
+    const { supervisor } = setup(fakeCrewmate(), { machines });
+    const home = supervisor.placement.computersFor(LOCAL_MACHINE_ID).computers;
+    expect(home?.workers).toEqual([{ name: MINI_NAME, ssh: true }]);
+    const note = crewmateComputersNote(home!);
+    expect(note).toContain(
+      `${MINI_NAME}, which runs work and which this computer reaches with the captain's own SSH`,
+    );
+    expect(note).toContain(
+      "when your brief names its SSH address and the step, run that one step there with ssh at that address",
+    );
+    // The crewmate on the Mac mini itself is told nothing of this computer's SSH.
+    const there = supervisor.placement.computersFor(MINI).computers;
+    expect(there?.workers).toEqual([{ name: MINI_NAME }]);
+    expect(crewmateComputersNote(there!)).not.toContain("SSH");
   });
 
   // Intent: INF-4461, main's failing check - docs/helper.md, "A quit lifts no

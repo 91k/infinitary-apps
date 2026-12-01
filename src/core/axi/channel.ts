@@ -763,6 +763,16 @@ export class AxiChannel {
             reason,
           );
         }
+        case "integrations.ahead": {
+          const { rows } = (message.input ?? {}) as IntegrationOpInput["integrations.ahead"];
+          if (!integrations.ahead)
+            return {
+              // i18n-exempt: words served to the crew, which stay English
+              text: "Refused: asking ahead is not open to this task. Call each action when it is needed.",
+              refused: "refused",
+            };
+          return await integrations.ahead(rows, signal);
+        }
         default:
           return { text: "That is not an integrations operation.", refused: "invalid" };
       }
@@ -1011,10 +1021,16 @@ export class AxiChannel {
             ...(message.input as Injection),
             ...(cwd ? { cwd } : {}),
           });
-          // A request that failed a check raised no card; the pre-check names which.
-          return receipt.state === "unavailable"
-            ? { receipt, help: SECRETS_CHECK_WORDS.refused }
-            : { receipt };
+          if (receipt.state !== "unavailable") return { receipt };
+          // A request that failed a check raised no card; the pre-check names
+          // which, unless no allow could be carried out where Secrets is kept.
+          return {
+            receipt,
+            help:
+              receipt.reason === "confirmation"
+                ? SECRETS_CHECK_WORDS.cannotConfirm
+                : SECRETS_CHECK_WORDS.refused,
+          };
         }
         case "secrets.bring": {
           if (!secrets.bring) return { unavailable: true, help: SECRET_BRING_WORDS.notHere };

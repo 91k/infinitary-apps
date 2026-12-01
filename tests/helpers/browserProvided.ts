@@ -1,6 +1,24 @@
 import type { PushPayload } from "@shared/ipc";
+import type { SecretsView } from "@shared/secrets";
 import type { TaskBoard } from "@shared/tasks";
 import type { WriteAsk } from "@shared/writeAsk";
+
+/** A Secrets use card's inputs, as the core's card builder takes them. */
+export type SecretUseCard = {
+  use: SecretsView["uses"][number];
+  ask: {
+    task: string | null;
+    run: {
+      kind: "program";
+      program: string;
+      argv: string[];
+      cwd: string;
+      env: Record<string, string>;
+    };
+    runner?: string;
+  };
+  identities: { ref: string; label: string; environment: string }[];
+};
 
 /**
  * What the browser project's Node side gives its pages (docs/testing.md,
@@ -86,5 +104,6 @@ declare module "vitest/browser" {
     holdCommandProcess(milliseconds: number): Promise<void>;
     holdBootLine(milliseconds: number): Promise<void>;
     readerApprovalCardBody(asks: WriteAsk[], joined: string[]): Promise<string>;
+    secretUseCardBody(card: SecretUseCard, offers?: "once" | "none"): Promise<string>;
   }
 }

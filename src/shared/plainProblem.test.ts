@@ -259,6 +259,23 @@ describe("plainProblem for a typed failure", () => {
       typedFailureOf({ error: "x", failureSignals: "typed", cutOff: { class: "gone" } }),
     ).toEqual({});
   });
+
+  // A refusal for usage credits while the plan has room holds only the
+  // refused model, so its line never says the plan ran out (docs/quota.md,
+  // "A hold on one model").
+  it("says a model held for usage credits needs extra usage, never that the plan ran out", () => {
+    // The event the real Claude client's credits refusal records.
+    const typed = typedFailureOf({
+      error: "You're out of usage credits. Switch to another model to continue.",
+      failureSignals: "typed",
+      cutOff: { class: "no_headroom", resetsAt: 1795939447000, model: "claude-fable-5-2" },
+    });
+    expect(
+      plainProblem("You're out of usage credits. Switch to another model to continue.", typed),
+    ).toBe(
+      "this model needs extra usage, and it is used up - it goes on once extra usage has room again or the plan resets",
+    );
+  });
 });
 
 // INF-3714: a crewmate's request the provider refused (its 400) reads as that,

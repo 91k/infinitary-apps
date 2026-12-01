@@ -313,6 +313,55 @@ describe("a conversation held on a computer that runs work", () => {
     },
   );
 
+  it.each([
+    { homeChanges: ["plan-parts-uncapped"], count: 13, sent: true },
+    { homeChanges: [], count: 12, sent: true },
+    { homeChanges: [], count: 13, sent: false },
+  ])(
+    "sends a plan card of more than 12 parts only to a home that reads them all ($count parts, $homeChanges)",
+    async ({ homeChanges, count, sent }) => {
+      const at = await placed({ homeChanges });
+      await at.open();
+      const parts = Array.from({ length: count }, (_, index) => ({
+        id: `piece-${index + 1}`,
+        title: `Build piece ${index + 1}`,
+        goal: `Build piece ${index + 1} of the plan.`,
+        needs: [],
+      }));
+      model([
+        {
+          tools: [
+            {
+              name: "emit_card",
+              args: {
+                title: "Build it in pieces",
+                body: "<p>Each piece builds one part of the plan.</p>",
+                actions: [{ id: "build", label: "Approve and build", default: true }],
+                parts,
+              },
+            },
+          ],
+        },
+        { text: "Shown." },
+      ]);
+      await at.order("inf:session:prompt", [
+        { orderId: `rows:parts-${count}`, task: TASK, text: "Show the plan." },
+      ]);
+      await at.ended(1);
+
+      if (!sent) {
+        expect(at.home.effects.map((effect) => effect.channel)).toEqual([]);
+        expect(JSON.stringify(api.requests.at(-1)?.body?.messages)).toContain(
+          "files at most 12 parts of one plan, and this card declares 13. Declare at most 12 parts here and the rest on a later plan card",
+        );
+        return;
+      }
+      expect(at.home.effects.map((effect) => effect.channel)).toEqual(["inf:work:card"]);
+      const card = at.home.effects[0]?.request.card as { planParts?: { id: string }[] };
+      expect(card.planParts?.map((part) => part.id)).toEqual(parts.map((part) => part.id));
+    },
+  );
+
   // The captain, on the map grown too large for a card: "the actual data
   // should live in a file, and the renderer loads from the file". A card's
   // data file goes home before the card, so the home holds it when the

@@ -15,6 +15,7 @@ import {
   taskFactsPartOf,
   withMergeClosesLine,
 } from "@shared/cards";
+import type { ChangeReceipt } from "@shared/change";
 import {
   CHECKS_ABSENT_WORDS,
   CHECKS_UNREADABLE_WORDS,
@@ -47,14 +48,16 @@ import {
   RIGOR_REFERENCE_WORD,
   RIGOR_WORDS,
   RUN_WATCH_WORDS,
+  reviewSameFilesWords,
 } from "@shared/vocabulary";
 import type { EmittedCardInput } from "../session/tools";
+import { currentReceipt, mergingClose } from "../storage/changeProjection";
 import type { RunWatch, TaskDelivery, TaskRecord } from "../storage/taskRecords";
 import { TaskService } from "../tasks/taskService";
 import { escapeCardText } from "./cardText";
 import { checkVerdicts } from "./checkVerdicts";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
-import { reviewCoversHead } from "./reviewCarry";
+import { reviewCoversHead, reviewPassesUnpushed, reviewSameFilesAt } from "./reviewCarry";
 
 /**
  * What a settle card carries from the record rather than its author's words
@@ -101,8 +104,10 @@ export type MergeBehind = {
    * `earlier`: an earlier version of Infinitary saved the card's offer
    * without where its change lives, so its click approves nothing until the
    * card is shown again, though the change itself did not move.
+   * `unpushed`: the task's working copy holds commits newer than the card's
+   * version that were never pushed (INF-7438), so a merge would leave them out.
    */
-  why: "pushed" | "other" | "earlier" | "story";
+  why: "pushed" | "other" | "earlier" | "unpushed" | "story";
   /** The version the card showed. */
   shown?: string;
   /** The change's version now, when the record names one. */
@@ -119,14 +124,19 @@ export function holdsMerge(behind: MergeBehind | null | undefined): behind is Me
 }
 
 /** The held line itself, keeping the merges it took off. */
-export function heldLine(why: "pushed" | "other" | "earlier", merges: Card["actions"]): string {
+export function heldLine(
+  why: "pushed" | "other" | "earlier" | "unpushed",
+  merges: Card["actions"],
+): string {
   const kept = escapeCardText(JSON.stringify(merges));
   const words = said(
     why === "pushed"
       ? "mergeHeldPushed"
       : why === "earlier"
         ? "mergeHeldEarlier"
-        : "mergeHeldOther",
+        : why === "unpushed"
+          ? "mergeHeldUnpushed"
+          : "mergeHeldOther",
   );
   return `<p class="inf-panel" ${MERGE_HELD_MARK}="${kept}">${saidMark(words, "strong")}</p>`;
 }
@@ -459,31 +469,41 @@ export class SettleFacts {
       const review = record.delivery;
       if (review?.reviewVerdict) {
         // A pass that does not cover the version on offer reads as one at
-        // an earlier version, never a plain green pass (INF-3141).
-        const earlier =
+        // an earlier version, never a plain green pass (INF-3141), or at a
+        // newer one when it read a commit not pushed past it (INF-7438).
+        const uncovered =
           review.reviewVerdict === "pass" &&
           offered !== undefined &&
           !reviewCoversHead(review, offered);
+        const newer = uncovered && reviewPassesUnpushed(review, offered);
+        const earlier = uncovered && !newer;
+        // A pass that covers the version on offer because its files are the same.
+        const sameFiles = !uncovered && reviewSameFilesAt(review, offered);
         // A pass a takeover carries names the task that earned it.
         const carried = review.reviewVerdict === "pass" ? review.reviewFrom : undefined;
         state(
           "review",
-          review.reviewVerdict === "pass" && !earlier
+          review.reviewVerdict === "pass" && !uncovered
             ? "ok"
             : review.reviewVerdict === "blocked"
               ? "failed"
               : "warn",
           "Review",
-          earlier
-            ? REVIEW_EARLIER_WORDS
-            : carried
-              ? saidMark(said("recordReviewPassedIn", { key: carried.key }))
-              : REVIEW_WORDS[review.reviewVerdict],
-          // On rest: the version it read and its risk, then that it reads
-          // an earlier version, then the reviewer's note on the risk.
+          newer
+            ? saidMark(said("recordReviewPassedNewer"))
+            : earlier
+              ? REVIEW_EARLIER_WORDS
+              : carried
+                ? saidMark(said("recordReviewPassedIn", { key: carried.key }))
+                : REVIEW_WORDS[review.reviewVerdict],
+          // On rest: the version it read and its risk, then that it does
+          // not cover the version on offer, then the reviewer's note on the risk.
           [
-            `${capital(REVIEW_WORDS[review.reviewVerdict])}${review.reviewSha ? ` ${review.reviewSha.slice(0, 7)}` : ""}${review.reviewRisk ? ` · risk ${review.reviewRisk}` : ""}${earlier || review.reviewRiskNote ? "." : ""}`,
-            ...(earlier ? [`It does not cover ${offered.slice(0, 7)}, the version on offer.`] : []),
+            `${capital(REVIEW_WORDS[review.reviewVerdict])}${review.reviewSha ? ` ${review.reviewSha.slice(0, 7)}` : ""}${review.reviewRisk ? ` · risk ${review.reviewRisk}` : ""}${uncovered || sameFiles || review.reviewRiskNote ? "." : ""}`,
+            ...(uncovered
+              ? [`It does not cover ${offered.slice(0, 7)}, the version on offer.`]
+              : []),
+            ...(sameFiles ? [reviewSameFilesWords(offered)] : []),
             ...(review.reviewRiskNote ? [review.reviewRiskNote] : []),
           ].join(" "),
         );
@@ -826,3 +846,29 @@ const STANDALONE_CHECK_WORDS: ReadonlySet<string> = new Set([
   CHECK_WORDS["no-pr"],
   CHECK_WORDS.merged,
 ]);
+
+/**
+ * The merge a story note's line tells (INF-2678): its change's receipt once
+ * it says merged. A close that merged tells every note. A merge that kept
+ * the task open tells only notes made before it, and a local one only the
+ * story version it landed (`landedHead`): a note made, or revised under
+ * its id, for a later version waits for its own merge, and a later close
+ * that merged nothing does not lend it the earlier merge's line. A local
+ * merge let past its story's check names a version its story does not, so
+ * its note shows at the close (INF-2678).
+ */
+export function storyNoteMergeReceipt(record: TaskRecord, card: Card): ChangeReceipt | undefined {
+  const receipt = currentReceipt(record);
+  if (receipt?.outcome !== "merged") return undefined;
+  // The close that merged is the change's last merge: every note tells it.
+  if (TaskService.isClosed(record) && mergingClose(record.closedReason)) return receipt;
+  // A note made after this merge tells a later one; a note revised under
+  // its first id keeps its first time, so its story's version decides. A
+  // local merge names the version it landed; a pull request's later story
+  // needs a change of its own, so one merged past its story still tells it.
+  if (receipt.at !== null && receipt.at < card.createdAt) return undefined;
+  const story = record.delivery?.presentation?.revisions.at(-1)?.head;
+  const landed = record.delivery?.landedHead;
+  if (story && landed && story !== landed) return undefined;
+  return receipt;
+}

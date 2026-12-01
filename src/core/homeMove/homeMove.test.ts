@@ -1,60 +1,31 @@
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  rmSync,
-  statSync,
-  truncateSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import {
-  HOME_RECEIVE_ORDER,
-  type HomeMoveOrderChannel,
-  type HomeMoveProgress,
-} from "@shared/homeMove";
-import { SECRETS_WORDS } from "@shared/secrets";
+import { HOME_RECEIVE_ORDER, type HomeMoveOrderChannel } from "@shared/homeMove";
+import { moveOutOfReach } from "@shared/recordBar";
 import { describe, expect, it, vi } from "vitest";
 import { setup as cardServiceSetup } from "../../../tests/helpers/cardServiceHarness";
 import {
-  type DisposableCustody,
-  disposableCustody,
-} from "../../../tests/helpers/disposableCustody";
-import { scratchDir } from "../../../tests/helpers/scratchDirs";
+  destination,
+  filesUnder,
+  finished,
+  move,
+  oldHome,
+  ownRecord,
+  sh,
+  VERSION,
+} from "../../../tests/helpers/homeMoveHarness";
 import { DeviceOutOfReachError } from "../connection/connection";
 import type { CoreServices } from "../coreServices";
 import { readHomeNumber } from "../devices/homeNumber";
 import { DevicePairing } from "../devices/pairing";
 import type { CoreEventSink } from "../events";
-import { httpSecretBroker } from "../secrets/httpBroker";
-import { ProtectedSecrets } from "../secrets/protected";
-import { SecretsSettings } from "../secrets/settings";
-import { readStandbyLock } from "../standby/lock";
-import {
-  makeLock,
-  readSealedSecrets,
-  readStandbyLocks,
-  SEALED_HERE_FILE,
-  sealedFor,
-  writeStandbyLocks,
-} from "../standby/sealedSecrets";
-import { StandbySecrets } from "../standby/secrets";
-import { STANDBY_WORDS } from "../standby/words";
 import { openDatabase } from "../storage/db";
-import { seedTask } from "../tasks/seedTask";
 import { TaskService } from "../tasks/taskService";
-import { HOME_ARRIVING_DIR, IncomingHomeMove } from "./arriving";
-import {
-  type HomeHandOver,
-  movePending,
-  OutgoingHomeMove,
-  type OutgoingHost,
-  START_HERE_OFFER_MS,
-} from "./outgoing";
+import { HOME_ARRIVING_DIR } from "./arriving";
+import { movePending, START_HERE_OFFER_MS } from "./outgoing";
 import { MOVED_AWAY_DIR, restoreAside, setAsideRecord } from "./record";
-import { moveSecretsHost } from "./secrets";
 import {
   askSignInsAgain,
   keepSignInsToAsk,
@@ -62,7 +33,6 @@ import {
   SIGN_IN_AGAIN_FILE,
   type SignInToAsk,
 } from "./signInAgain";
-import { spaceShort } from "./space";
 import { askSignInsAgainAt } from "./wiring";
 import { HOME_MOVE_WORDS } from "./words";
 
@@ -74,164 +44,6 @@ vi.mock("../utilityQos", async (importOriginal) =>
 // Real git, SQLite backups and files crossing between two folders: five times
 // the slowest test's fastest measured run (1.3 s), rounded up (docs/test-cohorts.md).
 vi.setConfig({ testTimeout: 10_000 });
-
-const VERSION = "0.8.0-alpha.600";
-
-function sh(cwd: string, ...args: string[]): string {
-  return execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
-}
-
-/**
- * The old home's record as the app writes it: a migrated database holding a
- * started task and a project outside the data folder, a project repository
- * with a branch and a remote, and a conversation file of a crewmate's.
- */
-function oldHome() {
-  const root = scratchDir("infinitary-home-move-old-");
-  const userData = join(root, "data");
-  const homeDir = join(root, "home");
-  const project = join(root, "code", "website");
-  mkdirSync(project, { recursive: true });
-  sh(project, "init", "-q", "-b", "main");
-  sh(project, "config", "user.email", "test@example.com");
-  sh(project, "config", "user.name", "Test");
-  writeFileSync(join(project, "README.md"), "website\n");
-  sh(project, "add", ".");
-  sh(project, "commit", "-q", "-m", "first");
-  sh(project, "branch", "fm/task-1");
-  sh(project, "remote", "add", "origin", "https://example.com/acme/website.git");
-  const db = openDatabase(userData);
-  db.prepare(
-    "INSERT INTO repos (id, path, name, added_at, setup_kind, origin, delivery, autonomy, rigor, kind) VALUES ('r1', ?, 'website', 1, 'adopt', NULL, 'direct-pr', 0, 'standard', 'project')",
-  ).run(project);
-  const tasks = new TaskService({ db, now: () => 5_000 });
-  const task = seedTask(tasks, { id: "task-1", title: "Fix the footer", status: "idle" });
-  db.close();
-  mkdirSync(join(userData, "crewmates", "task-1", "sessions"), { recursive: true });
-  writeFileSync(join(userData, "crewmates", "task-1", "sessions", "one.jsonl"), '{"a":1}\n');
-  mkdirSync(join(userData, "devices"), { recursive: true });
-  writeFileSync(join(userData, "devices", "devices.json"), "[]\n");
-  return { userData, homeDir, project, key: task.key };
-}
-
-/** A disk with a terabyte free, so no test reads the room on the disk it runs on. */
-const ROOMY = 1024 ** 4;
-
-const GB = 1024 ** 3;
-
-/** The destination: a computer that runs work, its app's data folder beside its work folder. */
-function destination(startHome?: () => Promise<boolean>, free: () => number = () => ROOMY) {
-  const root = scratchDir("infinitary-home-move-new-");
-  const homeData = join(root, "data");
-  const homeDir = join(root, "home");
-  mkdirSync(join(homeData, "work"), { recursive: true });
-  const started: string[] = [];
-  const incomingAt = (start = startHome) =>
-    new IncomingHomeMove({
-      homeData,
-      arrivingDir: join(homeData, "work", HOME_ARRIVING_DIR),
-      homeDir,
-      claudeDir: null,
-      appVersion: VERSION,
-      addresses: () => ["192.168.1.30:47213"],
-      background: true,
-      free,
-      startHome:
-        start ??
-        (async () => {
-          started.push(homeData);
-          return true;
-        }),
-      log: () => {},
-    });
-  return { root, homeData, homeDir, incoming: incomingAt(), incomingAt, started } as {
-    root: string;
-    homeData: string;
-    homeDir: string;
-    incoming: IncomingHomeMove;
-    incomingAt: typeof incomingAt;
-    started: string[];
-  };
-}
-
-/** The destination's own first mate's record and its window's grant, which a move sets aside. */
-function ownRecord(to: ReturnType<typeof destination>) {
-  writeFileSync(join(to.homeData, "firstmate.db"), "the mini's own record");
-  mkdirSync(join(to.homeData, "joined"), { recursive: true });
-  writeFileSync(join(to.homeData, "joined", "grant.json"), "the mini's own grant");
-}
-
-function filesUnder(dir: string): string[] {
-  if (!existsSync(dir)) return [];
-  return execFileSync("find", [".", "-type", "f"], { cwd: dir, encoding: "utf8" })
-    .split("\n")
-    .filter(Boolean)
-    .sort();
-}
-
-/** Both sides joined as the connection joins them: every order and answer crosses as JSON. */
-function move(
-  old: ReturnType<typeof oldHome>,
-  to: ReturnType<typeof destination>,
-  overrides: Partial<OutgoingHost> = {},
-) {
-  const progress: HomeMoveProgress[] = [];
-  const handOvers: (HomeHandOver | null)[] = [];
-  const held: (string | null)[] = [];
-  const orders: string[] = [];
-  const host: OutgoingHost = {
-    userData: old.userData,
-    homeDir: old.homeDir,
-    claudeDir: null,
-    appVersion: VERSION,
-    ownName: async () => "MacBook Pro",
-    computer: (id) => (id === "mini" ? { name: "Mac mini", runsWork: true } : undefined),
-    ask: async (_id, channel, args) => {
-      orders.push(channel);
-      const answer = await to.incoming.answer(
-        channel as HomeMoveOrderChannel,
-        JSON.parse(JSON.stringify(args)),
-      );
-      return JSON.parse(JSON.stringify(answer));
-    },
-    speaksMove: () => true,
-    inReach: () => false,
-    homeNumber: () => 1,
-    raiseHomeNumber: () => {},
-    homeKey: () => "pin-of-the-home",
-    addMovedHome: () => ({ deviceId: "old-home", key: "key", cert: "cert" }),
-    removeMovedHome: () => {},
-    localTasks: async () => [],
-    moveTask: async () => ({ ok: true, text: "" }),
-    cancelTask: () => {},
-    projects: () => [{ id: "r1", path: old.project }],
-    providers: () => [{ id: "claude", name: "Claude" }],
-    forges: () => [],
-    sshComputers: () => [],
-    secretsKept: () => false,
-    integrationsSignedIn: () => [],
-    dictationOn: () => false,
-    quiesce: async () => {},
-    hold: (why) => held.push(why),
-    tellMoved: async () => {},
-    onMoved: (handOver) => handOvers.push(handOver),
-    onStopped: () => handOvers.push(null),
-    emit: (step) => progress.push(step),
-    stagingDir: join(old.userData, "home-moving"),
-    free: () => ROOMY,
-    ...overrides,
-  };
-  const outgoing = new OutgoingHomeMove(host);
-  return { outgoing, progress, handOvers, held, orders };
-}
-
-async function finished(progress: HomeMoveProgress[]): Promise<HomeMoveProgress> {
-  await vi.waitFor(() => {
-    const last = progress.at(-1);
-    if (!last || !["moved", "failed", "cancelled"].includes(last.stage)) throw new Error("moving");
-  });
-  return progress.at(-1) as HomeMoveProgress;
-}
 
 describe("moving the first mate to a computer that runs work", () => {
   it("carries the whole record with the next home number, keeps each task's key, and clones each project with its branches", async () => {
@@ -969,6 +781,70 @@ describe("moving the first mate to a computer that runs work", () => {
     expect(held).toEqual([]);
   });
 
+  // INF-7295's plan, the captain's "why do we have tasks that can't be read?":
+  // a destination that stops answering while each task is read against it is
+  // that computer's one line, never a reason a task cannot move.
+  it("names a destination that stopped answering once, as its own line, and never a task", async () => {
+    const old = oldHome();
+    const refusal = (key: string) =>
+      `${key} "Fix the footer" cannot move: Infinitary could not read what Mac mini runs.`;
+    const { outgoing } = move(old, destination(), {
+      localTasks: async () => [
+        {
+          id: "task-1",
+          handle: 'INF-1 "Fix the footer"',
+          movable: false,
+          refusal: refusal("INF-1"),
+          unanswered: true,
+        },
+        {
+          id: "task-2",
+          handle: 'INF-2 "Fix the footer"',
+          movable: false,
+          refusal: refusal("INF-2"),
+          unanswered: true,
+        },
+      ],
+    });
+    const stopped = {
+      id: "stopped-answering",
+      level: "blocks",
+      text: "Mac mini stopped answering while Infinitary checked it. Try again in a moment.",
+    };
+    const gaps = (await outgoing.ready("mini")).gaps;
+    expect(gaps.filter((gap) => gap.level === "blocks")).toEqual([stopped]);
+    expect(await outgoing.start("mini")).toEqual({ ok: false, text: stopped.text });
+  });
+
+  it("fails a move whose destination stops answering as the tasks step reads it, before the first mate stops", async () => {
+    const old = oldHome();
+    const handle = 'INF-1 "Fix the footer"';
+    let reads = 0;
+    const { outgoing, progress, held } = move(old, destination(), {
+      // The Ready list inside the click reads the task as movable; the tasks step finds the computer gone.
+      localTasks: async () => [
+        ++reads === 1
+          ? { id: "task-1", handle, movable: true }
+          : {
+              id: "task-1",
+              handle,
+              movable: false,
+              refusal: `${handle} cannot move: ${moveOutOfReach("Mac mini")}`,
+              unanswered: true,
+            },
+      ],
+    });
+    expect((await outgoing.start("mini")).ok).toBe(true);
+    expect(await finished(progress)).toMatchObject({
+      stage: "failed",
+      text: HOME_MOVE_WORDS.failed(
+        "Mac mini",
+        "Mac mini stopped answering while Infinitary checked it. Try again in a moment.",
+      ),
+    });
+    expect(held).toEqual([]);
+  });
+
   it("says its first step as the click is accepted, before anything crosses", async () => {
     const old = oldHome();
     const to = destination();
@@ -1114,618 +990,5 @@ describe("moving the first mate to a computer that runs work", () => {
     accounts.push({ providerId: "claude" });
     for (const sink of sinks) sink("inf:quota", {} as never);
     expect(up()).toEqual([`${SIGN_IN_AGAIN_CARD}forge-codeberg.org`]);
-  });
-});
-
-// Intent: the approved plan to count what a move writes on the Ready list's
-// space line, rather than twice the record (docs/devices.md, "The Ready list").
-describe("the Ready list's room for a move", () => {
-  /** A record of 40 GB without writing it: a sparse file the walk counts by its size. */
-  function largeRecord(old: ReturnType<typeof oldHome>) {
-    truncateSync(join(old.userData, "crewmates", "task-1", "sessions", "one.jsonl"), 40 * GB);
-  }
-
-  it("lets a 40 GB record move to a disk with 70 GB free, which twice the record refused", async () => {
-    const old = oldHome();
-    largeRecord(old);
-    const { outgoing } = move(
-      old,
-      destination(undefined, () => 70 * GB),
-    );
-    expect((await outgoing.ready("mini")).gaps.map((gap) => gap.id)).not.toContain("space");
-  });
-
-  it("names what a 40 GB record needs with 20 GB kept free, and how much to free", async () => {
-    const old = oldHome();
-    largeRecord(old);
-    const { outgoing } = move(
-      old,
-      destination(undefined, () => 50 * GB),
-    );
-    const space = {
-      id: "space",
-      level: "blocks",
-      text: "Mac mini has 50.0 GB free and the move needs about 60.0 GB. Free about 10.0 GB there first.",
-    };
-    expect((await outgoing.ready("mini")).gaps).toContainEqual(space);
-    expect(await outgoing.start("mini")).toEqual({ ok: false, text: space.text });
-  });
-
-  it("counts each project twice on one disk, and splits the count when the holding folder is on another", () => {
-    const size = { record: 40 * GB, projects: 5 * GB, database: 2 * GB };
-    // One disk: the record, the bundle and its clone, the database's rewrite and 20 GB kept free.
-    expect(spaceShort(size, { freeBytes: 71 * GB })).toEqual({ free: 71 * GB, needs: 72 * GB });
-    expect(spaceShort(size, { freeBytes: 72 * GB })).toBeNull();
-    // Two disks: the holding folder takes the record and the bundles; the data folder the rest.
-    const twoDisks = { freeBytes: 67 * GB, holdingFreeBytes: 44 * GB };
-    expect(spaceShort(size, twoDisks)).toEqual({ free: 44 * GB, needs: 45 * GB });
-    expect(spaceShort(size, { freeBytes: 66 * GB, holdingFreeBytes: 45 * GB })).toEqual({
-      free: 66 * GB,
-      needs: 67 * GB,
-    });
-    expect(spaceShort(size, { freeBytes: 67 * GB, holdingFreeBytes: 45 * GB })).toBeNull();
-  });
-
-  it("blocks the move when this computer lacks the room to stage the database's copy", async () => {
-    const old = oldHome();
-    const database = statSync(join(old.userData, "firstmate.db")).size;
-    const here = (free: number) =>
-      move(old, destination(), { projects: () => [], free: () => free }).outgoing;
-    const spaceHere = {
-      id: "space-here",
-      level: "blocks",
-      text: HOME_MOVE_WORDS.spaceHere("MacBook Pro", database - 1, database),
-    };
-    expect((await here(database - 1).ready("mini")).gaps).toContainEqual(spaceHere);
-    expect(await here(database - 1).start("mini")).toEqual({ ok: false, text: spaceHere.text });
-    expect((await here(database).ready("mini")).gaps.map((gap) => gap.id)).not.toContain(
-      "space-here",
-    );
-  });
-});
-
-// Intent: part 1 of INF-7294's approved plan, from the captain's "can we truly
-// not move secrets? that's a huge pain if the user needs to manually move
-// them": the Secrets cross in every move after one fresh confirmation on the
-// old computer at Move now, sealed to the destination's lock and taken there
-// with no restore by hand. Native custody and the confirmation are stand-ins;
-// the real owner, archive, sealing, orders and record files run.
-const MOVED_TOKEN = "ya29.invented-moved-token";
-
-/** A first mate's Secrets on one computer, as Settings drives them, with a calendar broker that records what it sends. */
-function secretsAt(dir: string, custody: DisposableCustody) {
-  const sent: string[] = [];
-  const cards: { title: string; actions: { label: string; effect?: unknown }[] }[] = [];
-  const withdrawn: string[] = [];
-  const confirmation = { answer: true, available: true, reasons: [] as string[] };
-  const settings = new SecretsSettings({
-    open: (initialize) =>
-      ProtectedSecrets.open({
-        dir,
-        custody,
-        initialize,
-        environment: () => ({}),
-        authentication: {
-          available: async () => confirmation.available,
-          confirm: async (reason) => {
-            confirmation.reasons.push(reason);
-            return confirmation.answer;
-          },
-        },
-      }),
-    raise: (card) => {
-      cards.push(card);
-    },
-    withdraw: (id) => {
-      withdrawn.push(id);
-    },
-    changed: () => {},
-    taskTitle: () => "Plan the week",
-  });
-  settings.registerBroker(
-    httpSecretBroker({
-      id: "calendar",
-      label: "Google Calendar",
-      resolve: () => ({
-        url: "https://www.googleapis.com/calendar/v3/calendars/primary/events",
-        method: "GET",
-        credentials: {
-          token: {
-            ref: "calendar",
-            delivery: { kind: "header", name: "authorization", prefix: "Bearer " },
-          },
-        },
-        operation: "Read planning calendar",
-        read: true,
-        result: "Calendar events to the integration owner",
-      }),
-      send: async (_url, init) => {
-        sent.push(new Headers(init.headers).get("authorization") ?? "");
-        return new Response(JSON.stringify({ items: [] }), {
-          headers: { "content-type": "application/json" },
-        });
-      },
-    }),
-  );
-  const put = (value: string) =>
-    settings.put({
-      ref: "calendar",
-      label: "Planning calendar",
-      value,
-      expectedVersion: 0,
-      expectedRevision: null,
-      environment: "Personal",
-    });
-  const use = async (id: string) => {
-    const receipt = await settings.broker({
-      id,
-      reason: "Read my next planning meeting",
-      broker: "calendar",
-      input: { calendar: "primary" },
-    });
-    const effect = cards.at(-1)?.actions.find((a) => a.label === SECRETS_WORDS.once)?.effect as
-      | { kind: string; arg?: string }
-      | undefined;
-    if (effect?.kind !== "host" || !effect.arg) throw new Error("No Allow once on the card.");
-    await settings.decide(effect.arg);
-    await settings.takeBrokerResult(receipt.request);
-  };
-  /** Presses a card's button, as the captain's click does. */
-  const press = async (title: string, label: string) => {
-    const effect = cards
-      .findLast((card) => card.title === title)
-      ?.actions.find((a) => a.label === label)?.effect as
-      | { kind: string; arg?: string }
-      | undefined;
-    if (effect?.kind !== "host" || !effect.arg) throw new Error(`No ${label} on ${title}.`);
-    await settings.decide(effect.arg);
-  };
-  return { settings, sent, put, use, cards, withdrawn, press, confirmation };
-}
-
-/** The old home with one secret kept, the destination with its own lock's custody, and the move between them. */
-async function secretsMove(
-  overrides: Partial<OutgoingHost> = {},
-  startHome?: () => Promise<boolean>,
-) {
-  const old = oldHome();
-  const oldSecrets = secretsAt(join(old.userData, "secrets"), disposableCustody());
-  await oldSecrets.put(MOVED_TOKEN);
-  const lock = disposableCustody();
-  const to = destination(startHome);
-  to.incoming = new IncomingHomeMove({
-    homeData: to.homeData,
-    arrivingDir: join(to.homeData, "work", HOME_ARRIVING_DIR),
-    homeDir: to.homeDir,
-    claudeDir: null,
-    appVersion: VERSION,
-    addresses: () => ["192.168.1.30:47213"],
-    background: true,
-    startHome: startHome ?? (async () => true),
-    lock,
-    log: () => {},
-  });
-  const moving = move(old, to, {
-    secretsKept: () => true,
-    secretsGoTo: () => false,
-    moveSecrets: moveSecretsHost(old.userData, oldSecrets.settings, () => true),
-    ...overrides,
-  });
-  return { old, oldSecrets, lock, to, ...moving };
-}
-
-describe("Secrets crossing in a move", () => {
-  it("asks one confirmation here at Move now, seals the Secrets to the destination's lock, and the new home runs an approved use with no restore by hand", async () => {
-    const { oldSecrets, lock, to, outgoing, progress, orders } = await secretsMove();
-    const asked = oldSecrets.confirmation.reasons.length;
-
-    expect((await outgoing.ready("mini")).gaps.find((gap) => gap.id === "secrets")?.text).toBe(
-      HOME_MOVE_WORDS.secretsMove("Mac mini", false),
-    );
-    expect(await outgoing.start("mini")).toEqual({
-      ok: true,
-      text: HOME_MOVE_WORDS.started("Mac mini"),
-    });
-    expect(await finished(progress)).toMatchObject({
-      stage: "moved",
-      text: HOME_MOVE_WORDS.movedSecretsWent("Mac mini"),
-    });
-    expect(oldSecrets.confirmation.reasons.slice(asked)).toEqual([
-      HOME_MOVE_WORDS.secretsReason("Mac mini"),
-    ]);
-    expect(orders.filter((order) => order === "inf:home:lock")).toEqual(["inf:home:lock"]);
-    // The move's lock is never one a copy is sealed to.
-    expect(readStandbyLocks(to.homeData).locks).toEqual([]);
-    const held = await readStandbyLock(lock);
-    if (!held || held === "unavailable") throw new Error("The mini kept no lock.");
-    expect(readSealedSecrets(to.homeData)?.keys.map((each) => each.device)).toEqual(["mini"]);
-
-    // The first mate there takes them, asking nobody there.
-    const newSecrets = secretsAt(join(to.homeData, "secrets"), disposableCustody());
-    const taken = new StandbySecrets({
-      userData: to.homeData,
-      secrets: newSecrets.settings,
-      ownLock: lock,
-      speaks: () => true,
-      ask: async () => {
-        throw new Error("out of reach");
-      },
-      listed: () => [],
-      changed: () => {},
-      log: () => {},
-      pollMs: 5,
-    });
-    await taken.adopt();
-    expect(newSecrets.confirmation.reasons).toEqual([]);
-    await newSecrets.use("after-move");
-    expect(newSecrets.sent).toEqual([`Bearer ${MOVED_TOKEN}`]);
-    taken.dispose();
-  });
-
-  it("starts no move when the confirmation here is refused, and the destination drops the lock it made for it", async () => {
-    const { oldSecrets, lock, to, outgoing, progress, orders, old } = await secretsMove();
-    oldSecrets.confirmation.answer = false;
-    expect(await outgoing.start("mini")).toEqual({
-      ok: false,
-      text: HOME_MOVE_WORDS.secretsRefused,
-    });
-    expect(progress).toEqual([]);
-    expect(orders).toEqual(["inf:home:ready", "inf:home:lock", "inf:home:abandon"]);
-    expect(await readStandbyLock(lock)).toBeUndefined();
-    expect(filesUnder(join(to.homeData, "work", HOME_ARRIVING_DIR))).toEqual([]);
-    expect(readSealedSecrets(old.userData)).toBeUndefined();
-  });
-
-  it("keeps a lock the destination already had when the move it was asked for does not happen", async () => {
-    const { oldSecrets, lock, outgoing } = await secretsMove();
-    const own = makeLock();
-    await lock.write("root", Buffer.from(JSON.stringify(own)));
-    oldSecrets.confirmation.answer = false;
-    expect((await outgoing.start("mini")).ok).toBe(false);
-    expect(await readStandbyLock(lock)).toMatchObject({ publicKey: own.publicKey });
-  });
-
-  it("takes the destination's key out of the old home's record when the move fails after the seal", async () => {
-    const { old, lock, outgoing, progress } = await secretsMove({}, async () => {
-      throw new Error("The disk there is full.");
-    });
-    await outgoing.start("mini");
-    expect(await finished(progress)).toMatchObject({ stage: "failed" });
-    expect(sealedFor(old.userData, "mini")).toBe(false);
-    expect(await readStandbyLock(lock)).toBeUndefined();
-  });
-
-  it("takes the destination's key out when the captain starts the first mate here again", async () => {
-    let clock = 1_000_000;
-    let arrives = 0;
-    const { old, outgoing, progress, to } = await secretsMove({
-      now: () => clock,
-      inReach: () => false,
-      ask: async (_id, channel, args) => {
-        if (channel === "inf:home:arrive") {
-          arrives++;
-          throw new DeviceOutOfReachError();
-        }
-        return JSON.parse(
-          JSON.stringify(
-            await to.incoming.answer(
-              channel as HomeMoveOrderChannel,
-              JSON.parse(JSON.stringify(args)),
-            ),
-          ),
-        );
-      },
-    });
-    await outgoing.start("mini");
-    await vi.waitFor(() => expect(arrives).toBe(1));
-    expect(sealedFor(old.userData, "mini")).toBe(true);
-    clock += START_HERE_OFFER_MS;
-    await vi.waitFor(() => expect(progress.at(-1)).toMatchObject({ startHere: true }), {
-      timeout: 5_000,
-    });
-    expect(outgoing.startHere().ok).toBe(true);
-    expect(sealedFor(old.userData, "mini")).toBe(false);
-  });
-
-  it("moves as today to a computer that keeps the sealed Secrets already, asking nothing", async () => {
-    const { oldSecrets, outgoing, progress, orders } = await secretsMove({
-      secretsGoTo: () => true,
-    });
-    const asked = oldSecrets.confirmation.reasons.length;
-    expect((await outgoing.ready("mini")).gaps.find((gap) => gap.id === "secrets")?.text).toBe(
-      HOME_MOVE_WORDS.secretsGo("Mac mini"),
-    );
-    await outgoing.start("mini");
-    expect(await finished(progress)).toMatchObject({ stage: "moved" });
-    expect(oldSecrets.confirmation.reasons.length).toBe(asked);
-    expect(orders).not.toContain("inf:home:lock");
-  });
-
-  it("asks nothing of a computer whose version does not take the Secrets, or that keeps no lock, and says why they stay", async () => {
-    for (const [overrides, line, started] of [
-      [
-        { moveSecrets: undefined },
-        HOME_MOVE_WORDS.secrets("Mac mini"),
-        HOME_MOVE_WORDS.started("Mac mini"),
-      ],
-      [
-        { speaksSecrets: false },
-        HOME_MOVE_WORDS.secretsStay("Mac mini", "older"),
-        HOME_MOVE_WORDS.startedSecretsStay("Mac mini"),
-      ],
-      [
-        { lockless: true },
-        HOME_MOVE_WORDS.secretsStay("Mac mini", "no-lock"),
-        HOME_MOVE_WORDS.startedSecretsStay("Mac mini"),
-      ],
-    ] as const) {
-      const moving = await secretsMove();
-      if ("moveSecrets" in overrides)
-        moving.outgoing = move(moving.old, moving.to, {
-          secretsKept: () => true,
-        }).outgoing;
-      if ("speaksSecrets" in overrides)
-        moving.outgoing = move(moving.old, moving.to, {
-          secretsKept: () => true,
-          moveSecrets: moveSecretsHost(
-            moving.old.userData,
-            moving.oldSecrets.settings,
-            () => false,
-          ),
-        }).outgoing;
-      if ("lockless" in overrides)
-        moving.outgoing = move(moving.old, destination(), {
-          secretsKept: () => true,
-          moveSecrets: moveSecretsHost(moving.old.userData, moving.oldSecrets.settings, () => true),
-        }).outgoing;
-      const asked = moving.oldSecrets.confirmation.reasons.length;
-      expect(
-        (await moving.outgoing.ready("mini")).gaps.find((gap) => gap.id === "secrets")?.text,
-      ).toBe(line);
-      expect(await moving.outgoing.start("mini")).toEqual({ ok: true, text: started });
-      expect(moving.oldSecrets.confirmation.reasons.length).toBe(asked);
-      expect(await readStandbyLock(moving.lock)).toBeUndefined();
-      expect(readSealedSecrets(moving.old.userData)).toBeUndefined();
-    }
-  });
-
-  it("says why the Secrets stay when they are not open here or this computer cannot confirm the captain, and asks nothing", async () => {
-    const closed = await secretsMove();
-    closed.outgoing = move(closed.old, closed.to, {
-      secretsKept: () => true,
-      moveSecrets: {
-        ...moveSecretsHost(closed.old.userData, closed.oldSecrets.settings, () => true),
-        ready: async () => "closed",
-      },
-    }).outgoing;
-    expect(
-      (await closed.outgoing.ready("mini")).gaps.find((gap) => gap.id === "secrets")?.text,
-    ).toBe(HOME_MOVE_WORDS.secretsStay("Mac mini", "closed"));
-    const headless = await secretsMove();
-    headless.oldSecrets.confirmation.available = false;
-    expect(
-      (await headless.outgoing.ready("mini")).gaps.find((gap) => gap.id === "secrets")?.text,
-    ).toBe(HOME_MOVE_WORDS.secretsStay("Mac mini", "no-confirm"));
-    expect(await headless.outgoing.start("mini")).toEqual({
-      ok: true,
-      text: HOME_MOVE_WORDS.startedSecretsStay("Mac mini"),
-    });
-    expect(headless.oldSecrets.confirmation.reasons).toEqual([]);
-    expect(headless.orders).not.toContain("inf:home:lock");
-  });
-
-  it("says in its first and last steps that the Secrets stayed when Move now could not ask for them after the Ready list said they go", async () => {
-    for (const cut of ["no-lock", "no-confirm"] as const) {
-      const { oldSecrets, lock, old, outgoing, progress } = await secretsMove();
-      expect((await outgoing.ready("mini")).gaps.find((gap) => gap.id === "secrets")?.text).toBe(
-        HOME_MOVE_WORDS.secretsMove("Mac mini", false),
-      );
-      // Between the Ready list and the click, the lock there or the way to confirm here went.
-      if (cut === "no-lock") lock.state = "unavailable";
-      else oldSecrets.confirmation.available = false;
-      expect(await outgoing.start("mini")).toEqual({
-        ok: true,
-        text: HOME_MOVE_WORDS.startedSecretsStay("Mac mini"),
-      });
-      expect(progress[0]).toMatchObject({
-        stage: "copying",
-        text: HOME_MOVE_WORDS.startedSecretsStay("Mac mini"),
-      });
-      expect(await finished(progress)).toMatchObject({
-        stage: "moved",
-        text: HOME_MOVE_WORDS.movedSecretsStayed("Mac mini"),
-      });
-      expect(oldSecrets.confirmation.reasons).toEqual([]);
-      expect(sealedFor(old.userData, "mini")).toBe(false);
-    }
-  });
-
-  it("ends the pass and drops the lock when the captain cancels after confirming, before the stop, and seals nothing", async () => {
-    let moveId = "";
-    const { oldSecrets, lock, old, to, outgoing, progress } = await secretsMove({
-      localTasks: async () => [
-        { id: "task-1", handle: 'INF-1 "Fix the footer"', movable: true, moving: { to: "mini" } },
-      ],
-    });
-    const answer = to.incoming.answer.bind(to.incoming);
-    to.incoming.answer = (channel, args) => {
-      if (channel === "inf:home:lock") moveId = (args as [{ move: string }])[0].move;
-      return answer(channel, args);
-    };
-    expect((await outgoing.start("mini")).ok).toBe(true);
-    expect(await readStandbyLock(lock)).toMatchObject({ publicKey: expect.any(String) });
-    await vi.waitFor(() => expect(progress.at(-1)?.stage).toBe("tasks"));
-    expect(outgoing.cancel().ok).toBe(true);
-    expect(await finished(progress)).toMatchObject({ stage: "cancelled" });
-    await vi.waitFor(async () => expect(await readStandbyLock(lock)).toBeUndefined());
-    expect(readSealedSecrets(old.userData)).toBeUndefined();
-    // Read once: a seal that works spends the pass, so asking again proves nothing.
-    const owner = await oldSecrets.settings.moveOwner();
-    expect(moveId).not.toBe("");
-    expect(await owner?.sealForMove(moveId, () => "sealed")).toBe("unavailable");
-  });
-
-  it("says on the new home what to do while its keychain keeps the Secrets sealed, and takes them once it opens", async () => {
-    const { lock, to, outgoing, progress } = await secretsMove();
-    await outgoing.start("mini");
-    expect(await finished(progress)).toMatchObject({ stage: "moved" });
-    const newSecrets = secretsAt(join(to.homeData, "secrets"), disposableCustody());
-    const taken = new StandbySecrets({
-      userData: to.homeData,
-      secrets: newSecrets.settings,
-      ownLock: lock,
-      speaks: () => true,
-      ask: async () => {
-        throw new Error("out of reach");
-      },
-      listed: () => [],
-      changed: () => {},
-      log: () => {},
-    });
-    lock.state = "locked";
-    await taken.adopt();
-    expect(newSecrets.cards.map((card) => card.title)).toEqual([STANDBY_WORDS.waitingTitle]);
-    // A later failed try asks nothing again while the card is up.
-    await taken.seal();
-    expect(newSecrets.cards.map((card) => card.title)).toEqual([STANDBY_WORDS.waitingTitle]);
-    // Try again while it is still locked says so once more.
-    await newSecrets.press(STANDBY_WORDS.waitingTitle, STANDBY_WORDS.waitingRetry);
-    await vi.waitFor(() => expect(newSecrets.cards).toHaveLength(2));
-    // Unlocked, the next change of Secrets there takes them and the card goes.
-    lock.state = "open";
-    const before = newSecrets.withdrawn.length;
-    await taken.seal();
-    expect(newSecrets.withdrawn.slice(before)).toEqual(["card-secrets-standby-waiting"]);
-    await newSecrets.use("after-unlock");
-    expect(newSecrets.sent).toEqual([`Bearer ${MOVED_TOKEN}`]);
-    taken.dispose();
-  });
-
-  it("raises no waiting card on a home that starts locked with only its own file for the copies", async () => {
-    const { lock, to, outgoing, progress } = await secretsMove();
-    await outgoing.start("mini");
-    expect(await finished(progress)).toMatchObject({ stage: "moved" });
-    const custody = disposableCustody();
-    const newSecrets = secretsAt(join(to.homeData, "secrets"), custody);
-    const standbys = (secrets: ReturnType<typeof secretsAt>) =>
-      new StandbySecrets({
-        userData: to.homeData,
-        secrets: secrets.settings,
-        ownLock: lock,
-        speaks: () => true,
-        ask: async () => {
-          throw new Error("out of reach");
-        },
-        listed: () => ["studio"],
-        changed: () => {},
-        log: () => {},
-      });
-    const home = standbys(newSecrets);
-    await home.adopt();
-    // The new home keeps a copy on another computer: it seals its own file for it.
-    writeStandbyLocks(to.homeData, {
-      locks: [{ device: "studio", key: makeLock().publicKey, at: 1 }],
-    });
-    await home.seal();
-    expect(readSealedSecrets(to.homeData)?.keys.map((each) => each.device)).toEqual(["studio"]);
-    home.dispose();
-    // It starts again with its keychain locked, its Secrets and its lock alike: nothing came to it, so nothing waits.
-    custody.state = "locked";
-    lock.state = "locked";
-    const restarted = secretsAt(join(to.homeData, "secrets"), custody);
-    const again = standbys(restarted);
-    await again.adopt();
-    expect(restarted.cards).toEqual([]);
-    again.dispose();
-  });
-
-  it.each(["seal", "adopt"] as const)(
-    "raises no waiting card on a locked home whose own file for the copies predates its marker, once it has run open (%s)",
-    async (step) => {
-      const { lock, to, outgoing, progress } = await secretsMove();
-      await outgoing.start("mini");
-      expect(await finished(progress)).toMatchObject({ stage: "moved" });
-      const custody = disposableCustody();
-      const standbys = (secrets: ReturnType<typeof secretsAt>) =>
-        new StandbySecrets({
-          userData: to.homeData,
-          secrets: secrets.settings,
-          ownLock: lock,
-          speaks: () => true,
-          ask: async () => {
-            throw new Error("out of reach");
-          },
-          listed: () => ["studio"],
-          changed: () => {},
-          log: () => {},
-        });
-      const home = standbys(secretsAt(join(to.homeData, "secrets"), custody));
-      await home.adopt();
-      writeStandbyLocks(to.homeData, {
-        locks: [{ device: "studio", key: makeLock().publicKey, at: 1 }],
-      });
-      await home.seal();
-      home.dispose();
-      // A version before the marker sealed this file: it left no marker beside it.
-      rmSync(join(to.homeData, SEALED_HERE_FILE));
-      const open = standbys(secretsAt(join(to.homeData, "secrets"), custody));
-      await open[step]();
-      open.dispose();
-      custody.state = "locked";
-      lock.state = "locked";
-      const restarted = secretsAt(join(to.homeData, "secrets"), custody);
-      const again = standbys(restarted);
-      await again.adopt();
-      expect(restarted.cards).toEqual([]);
-      again.dispose();
-    },
-  );
-
-  it("says before the move that the first mate there asks which Secrets to use, where it keeps its own", async () => {
-    const { to, outgoing } = await secretsMove();
-    mkdirSync(join(to.homeData, "secrets"), { recursive: true });
-    writeFileSync(join(to.homeData, "secrets", "root.json"), "the mini's own Secrets");
-    expect((await outgoing.ready("mini")).gaps.find((gap) => gap.id === "secrets")?.text).toBe(
-      HOME_MOVE_WORDS.secretsMove("Mac mini", true),
-    );
-  });
-
-  it("leaves a sign-in Secrets keep off the signed-in-here-only line when the Secrets go", async () => {
-    const signedIn = () => [
-      { name: "Google", inSecrets: true },
-      { name: "Linear MCP", inSecrets: true },
-      { name: "Slack" },
-    ];
-    const going = await secretsMove({ integrationsSignedIn: signedIn });
-    expect(
-      (await going.outgoing.ready("mini")).gaps.find((gap) => gap.id === "integrations")?.text,
-    ).toBe(HOME_MOVE_WORDS.integrations("Mac mini", ["Slack"]));
-    const staying = await secretsMove({ integrationsSignedIn: signedIn, moveSecrets: undefined });
-    expect(
-      (await staying.outgoing.ready("mini")).gaps.find((gap) => gap.id === "integrations")?.text,
-    ).toBe(HOME_MOVE_WORDS.integrations("Mac mini", ["Google", "Linear MCP", "Slack"]));
-  });
-});
-
-describe("the protected owner's pass for a move", () => {
-  it("seals only for the move the captain confirmed, once", async () => {
-    const custody = disposableCustody();
-    const dir = scratchDir("infinitary-move-pass-");
-    const owner = await ProtectedSecrets.open({
-      dir,
-      custody,
-      initialize: true,
-      environment: () => ({}),
-      authentication: { available: async () => true, confirm: async () => true },
-    });
-    const lock = { device: "mini", key: makeLock().publicKey };
-    const sealed = (move: string) => owner.sealForMove(move, (_files, _home, to) => to.device);
-    expect(await sealed("move-1")).toBe("unavailable");
-    expect(await owner.confirmMove("move-1", lock, "Move")).toBe("confirmed");
-    expect(await sealed("move-2")).toBe("unavailable");
-    expect(await sealed("move-1")).toBe("unavailable");
-    expect(await owner.confirmMove("move-1", lock, "Move")).toBe("confirmed");
-    expect(await sealed("move-1")).toBe("mini");
-    expect(await sealed("move-1")).toBe("unavailable");
   });
 });

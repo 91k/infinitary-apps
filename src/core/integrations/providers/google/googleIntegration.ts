@@ -4,6 +4,7 @@ import * as m from "@shared/i18n/messages.generated";
 import {
   GOOGLE_CLIENTS_PAGE,
   GOOGLE_DATA_KEPT,
+  GOOGLE_FOLLOW_UP_WAITS_MS,
   GOOGLE_MCP_SERVICES,
   googleMcpEnablePage,
   INTEGRATION_KIND_NAMES,
@@ -113,7 +114,7 @@ const CLIENT_REFUSALS = ["invalid_client", "deleted_client"] as const;
 const NO_SECRETS =
   "Google keeps its sign-in in Secrets, which this computer does not offer. Google is not available here.";
 const SECRETS_LOCKED =
-  "Google waits for Secrets, which is locked or cannot open now. Unlock it in Settings -> Secrets.";
+  "Google waits for Secrets, which is locked, not set up or cannot open now. Unlock or set it up in Settings -> Secrets.";
 const SIGN_IN_AGAIN = "Google is signed out. Sign in again in Settings -> Integrations.";
 /** Drive's actions, and Docs' and Sheets', which Drive's one permission reaches too. */
 const DRIVE_WIDE_ACTIONS = [...DRIVE_ACTIONS, ...DOCS_ACTIONS, ...SHEETS_ACTIONS];
@@ -121,7 +122,7 @@ const DRIVE_WIDE_ACTIONS = [...DRIVE_ACTIONS, ...DOCS_ACTIONS, ...SHEETS_ACTIONS
 const PROBE_FILE = "infinitary-probe";
 /** A Drive, Docs or Sheets call on a sign-in without Drive's permission: nothing reaches Google. */
 const WITHOUT_DRIVE =
-  "Not run: Drive, Docs and Sheets were not added to the captain's Google sign-in, so nothing reached Google. The captain chooses Sign in again on the Google row in Settings -> Integrations and leaves the Drive box ticked; Gmail and Calendar keep working meanwhile.";
+  "Not run: Drive, Docs and Sheets were not added to the captain's Google sign-in, so nothing reached Google. The captain chooses Sign in again on the Google row in Settings -> Integrations and presses Select all on Google's page; Gmail and Calendar keep working meanwhile.";
 
 export type GoogleIntegrationOptions = {
   /** The integrations folder, where `google.json` lives. */
@@ -145,6 +146,16 @@ export type GoogleIntegrationOptions = {
   fetch?: typeof fetch;
   /** The app's version, which the MCP clients name to Google. */
   version?: string;
+  /** Runs `run` after `ms` and answers how to cancel it: the follow-up checks' and the sign-in's wait, which tests move. */
+  schedule?: (run: () => void, ms: number) => () => void;
+};
+
+/** How long a sign-in waits for its first check before it answers, so the row's first reading is the checked one. */
+export const GOOGLE_SIGN_IN_PROBE_WAIT_MS = 5_000;
+
+const scheduleByTimer = (run: () => void, ms: number) => {
+  const timer = setTimeout(run, ms);
+  return () => clearTimeout(timer);
 };
 
 type Answer = { status: number; body: Record<string, unknown> };
@@ -216,9 +227,17 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
   /**
    * The access key Google refused just after renewing it: renewing again
    * cannot help until the captain marks the client, so a request with it
-   * stops there, until the key ends or the captain checks the row.
+   * stops there, until the key ends, the captain checks the row, or a
+   * follow-up check renews it once more.
    */
   let agentRefused: string | undefined;
+  const schedule = options.schedule ?? scheduleByTimer;
+  /** The newest check's follow-ups: a newer check, a sign-out, a removal or the close cancels them. */
+  let followUps: (() => void) | undefined;
+  const stopFollowUps = () => {
+    followUps?.();
+    followUps = undefined;
+  };
 
   const setHealth = (health: ForgeSignInState) => {
     const record = store.read();
@@ -551,6 +570,7 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
 
   /** Let go of both MCP connections and what they were refused: the sign-in they spoke for is gone. */
   const letGo = async () => {
+    stopFollowUps();
     refusals.clear();
     agentRefused = undefined;
     await Promise.all([gmail, calendar, drive, docs, sheets].map((service) => service.close()));
@@ -561,38 +581,69 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
    * says what Google refuses before the crew or a rule meets it. Drive's
    * asks for no file's words and keeps nothing of its answer.
    */
-  const probe = async () => {
-    await Promise.allSettled([
-      gmail.tools()("list_labels", {}),
-      calendar.tools()("list_calendars", {}),
-      ...(hasDrive(store.read())
-        ? [
-            drive.tools()("search_files", { pageSize: 1, excludeContentSnippets: true }),
-            // Docs and Sheets read nothing without a file: an id no file has is answered
-            // "not found" by a service that is on, and refused by one that is off.
-            docs.tools()("read_doc", { documentId: PROBE_FILE }),
-            sheets.tools()("get_spreadsheet", {
-              spreadsheetId: PROBE_FILE,
-              fields: ["spreadsheetId"],
-            }),
-          ]
-        : []),
-    ]);
+  const probes: Record<GoogleService, () => Promise<unknown>> = {
+    gmail: () => gmail.tools()("list_labels", {}),
+    calendar: () => calendar.tools()("list_calendars", {}),
+    drive: () => drive.tools()("search_files", { pageSize: 1, excludeContentSnippets: true }),
+    // Docs and Sheets read nothing without a file: an id no file has is answered
+    // "not found" by a service that is on, and refused by one that is off.
+    docs: () => docs.tools()("read_doc", { documentId: PROBE_FILE }),
+    sheets: () =>
+      sheets.tools()("get_spreadsheet", { spreadsheetId: PROBE_FILE, fields: ["spreadsheetId"] }),
+  };
+  const probe = async (only?: readonly GoogleService[]) => {
+    const reached = hasDrive(store.read()) ? GOOGLE_MCP_SERVICES : (["gmail", "calendar"] as const);
+    await Promise.allSettled(
+      reached
+        .filter((service) => !only || only.includes(service))
+        .map((service) => probes[service]()),
+    );
+  };
+
+  /**
+   * While Google still refuses a service, ask the refused ones again on
+   * `GOOGLE_FOLLOW_UP_WAITS_MS`, since Google can take minutes to apply
+   * Enable; it stops once none is refused or the schedule ends.
+   */
+  const followUp = (step = 0) => {
+    // Two checks can overlap (the window's return check beside Check now), so a new schedule ends the older one.
+    if (step === 0) stopFollowUps();
+    const wait = GOOGLE_FOLLOW_UP_WAITS_MS[step];
+    if (wait === undefined || refusals.size === 0) {
+      followUps = undefined;
+      return;
+    }
+    let cancelled = false;
+    const cancel = schedule(() => {
+      if (cancelled || !store.read()) return;
+      // The captain may have marked the client meanwhile: a refused key is renewed once more.
+      agentRefused = undefined;
+      void probe([...refusals.keys()]).then(() => {
+        if (!cancelled) followUp(step + 1);
+      });
+    }, wait);
+    followUps = () => {
+      cancelled = true;
+      cancel();
+    };
   };
 
   /** What the row says of Google's MCP refusals: the client's mark first, since it stops both services. */
   const mcpFact = (): IntegrationClientView["mcp"] => {
+    const record = store.read();
+    // Google's pages open as the sign-in's account, so a browser signed in to several opens its project.
+    const account = record?.account;
     if ([...refusals.values()].some((refusal) => refusal.kind === "agent")) {
       // A client id starts with its project's number, which opens the client in its own project.
       const own = clients.read()?.id;
       const project = own ? /^(\d+)-/.exec(own)?.[1] : undefined;
-      return {
-        refused: "agent",
-        link:
-          own && project
-            ? `${GOOGLE_CLIENTS_PAGE}/${encodeURIComponent(own)}?project=${project}`
-            : GOOGLE_CLIENTS_PAGE,
-      };
+      const page =
+        own && project ? `${GOOGLE_CLIENTS_PAGE}/${encodeURIComponent(own)}` : GOOGLE_CLIENTS_PAGE;
+      const query = new URLSearchParams({
+        ...(own && project ? { project } : {}),
+        ...(account ? { authuser: account } : {}),
+      }).toString();
+      return { refused: "agent", link: query ? `${page}?${query}` : page };
     }
     const off = GOOGLE_MCP_SERVICES.flatMap((service) => {
       const refusal = refusals.get(service);
@@ -609,10 +660,15 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
       ...(older.length > 0 ? { services: older } : {}),
       off: services,
     };
-    if (off.length === 1) return { refused: "service", ...named, link: first.link };
-    // More than one off: one page turns them all on, in the project Google named.
+    // One page turns every refused service on, in the project Google named, with Drive, Docs and
+    // Sheets too while the sign-in lacks Drive's permission, since nothing has asked those yet:
+    // an older setup then makes one trip to Google rather than two.
     const project = new URL(first.link).searchParams.get("project") ?? undefined;
-    return { refused: "service", ...named, link: googleMcpEnablePage(services, project) };
+    const unasked = hasDrive(record) ? [] : (["drive", "docs", "sheets"] as const);
+    const turnOn = GOOGLE_MCP_SERVICES.filter(
+      (service) => services.includes(service) || (unasked as readonly string[]).includes(service),
+    );
+    return { refused: "service", ...named, link: googleMcpEnablePage(turnOn, project, account) };
   };
 
   /** Google's question or refusal, as an answer the service carries. */
@@ -846,12 +902,12 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
       if (!key) return forget(options.keys.shown() ? SECRETS_LOCKED : NO_SECRETS);
       if (!issued.scopes.includes(GMAIL_SCOPE))
         return forget(
-          "Google did not grant the Gmail permission. Sign in again and leave every box checked.",
+          "Google did not grant the Gmail permission. Sign in again and press Select all on Google's page.",
         );
       // Drive may stay unticked: the sign-in keeps Gmail and Calendar (the captain's answer 2a on INF-6447).
       if (!GOOGLE_REQUIRED_SCOPES.every((scope) => issued.scopes.includes(scope)))
         return forget(
-          "Google did not grant every Gmail and Calendar permission. Sign in again and leave every box checked.",
+          "Google did not grant every Gmail and Calendar permission. Sign in again and press Select all on Google's page.",
         );
       let profile: Answer | undefined;
       try {
@@ -900,16 +956,25 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
       } catch {
         // Nothing reads it again.
       }
-      // Its answers reach the row on their own (`heard`); the sign-in is kept either way.
-      void probe();
+      // The sign-in answers once its first check does, or after a short wait, so the row's first
+      // reading already says what Google refuses; later answers reach the row on their own (`heard`).
+      await new Promise<void>((resolve) => {
+        const cancel = schedule(resolve, GOOGLE_SIGN_IN_PROBE_WAIT_MS);
+        void probe().finally(() => {
+          cancel();
+          resolve();
+        });
+      });
       return GOOGLE_ID;
     },
     check: async () => {
       if (!store.read()) return;
       // The captain may have marked the client since: a refused key is renewed once more.
       agentRefused = undefined;
+      stopFollowUps();
       // The health and refusals it finds are kept; the row shows them.
       await probe();
+      followUp();
     },
     remove: async () => {
       const token = access?.token;

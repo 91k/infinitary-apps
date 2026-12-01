@@ -35,6 +35,12 @@ export const ROW_WORDS = {
   get held() {
     return m.nowPanelRowHeld();
   },
+  get maintainers() {
+    return m.nowPanelRowMaintainers();
+  },
+  get putOff() {
+    return m.nowPanelRowPutOff();
+  },
 };
 
 /** The word of a row a crewmate filed while working on another task. */
@@ -49,6 +55,9 @@ export const ROW_REACH_WORDS = {
   },
   get updating() {
     return m.nowPanelRowUpdating();
+  },
+  get restarting() {
+    return m.nowPanelRowRestarting();
   },
   get noNewWork() {
     return m.nowPanelRowNoNewWork();

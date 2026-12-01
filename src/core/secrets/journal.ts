@@ -55,6 +55,13 @@ export type JournalEntry =
        * as `brought` does, so a build that predates it reads a use.
        */
       copied?: true;
+      /**
+       * The asking task's allowance covered it, which the person confirmed
+       * earlier (docs/secrets.md, "Allow for this task"), so no approval line
+       * follows. It rides the request, as `given` does, so a build that
+       * predates it reads a use with no approval.
+       */
+      forTask?: true;
     }
   | { kind: "approved"; request: string; method: ApprovalMethod; device?: string }
   /** Written and synced before the recipient starts; the effect may follow. */
@@ -236,6 +243,7 @@ export class UseJournal {
           ...(entry.computer ? { computer: entry.computer } : {}),
           ...(entry.brought ? { brought: entry.brought } : {}),
           ...(entry.copied ? { copied: true as const } : {}),
+          ...(entry.forTask ? { forTask: true as const } : {}),
         });
         continue;
       }

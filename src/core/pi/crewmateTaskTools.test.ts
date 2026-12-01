@@ -232,6 +232,24 @@ describe("the crewmate tool spec", () => {
     }
   });
 
+  // Source: INF-7775's approved plan, part B: the check_back words "say the
+  // app wakes the crewmate at that time; they stop telling it to start a
+  // background sleep. One rule for Pi and Claude crewmates."
+  it("tells Pi and Claude crewmates alike that the app wakes a check-back, with no background sleep", () => {
+    const delegate = crewmateToolDelegate();
+    const pi = createCrewmateTools(delegate).find((tool) => tool.name === "report") as PiTool;
+    const claude = claudeCrewmateTools(delegate).find(
+      (tool) => tool.name === "report",
+    ) as ClaudeTool;
+    for (const schema of [pi.parameters, claudeSchema(claude)]) {
+      const words = (schema as { properties: Record<string, { description?: string }> }).properties
+        .check_back?.description;
+      expect(words).toContain("or time alone. The app wakes you then;");
+      expect(words).toContain("never start a background sleep to wait");
+      expect(words).not.toContain("start a background sleep.");
+    }
+  });
+
   it("keeps the progress rule within Claude's tool description limit", () => {
     const tool = CREWMATE_TOOLS.find((entry) => entry.name === "note_progress");
     expect(tool?.description.length).toBeLessThan(2048);
@@ -347,13 +365,6 @@ describe("the crewmate tool spec", () => {
       text: "The captain approved the plan by reply, with the limit at 32.",
       needs_firstmate: "start the builder on the approved plan",
       finished: true,
-      // INF-1607: the same evidenced attribution reaches the host from either runtime.
-      first_release: {
-        version: "0.6.0",
-        url: "https://github.com/infinitary-labs/infinitary/releases/tag/v0.6.0",
-        evidence: "Published source contains the merge, absent from earlier published sources.",
-        tasks: ["INF-1607"],
-      },
     };
     const pi = createCrewmateTools(delegate).find((tool) => tool.name === "report");
     const claude = claudeCrewmateTools(delegate).find((tool) => tool.name === "report");
@@ -362,7 +373,6 @@ describe("the crewmate tool spec", () => {
     const expected = {
       needsFirstmate: "start the builder on the approved plan",
       finished: true,
-      firstRelease: params.first_release,
     };
     expect(declared).toEqual([expected, expected]);
     // The rule rides a top-level parameter, which the Claude client serves.

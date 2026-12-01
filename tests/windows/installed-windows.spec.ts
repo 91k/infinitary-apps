@@ -58,6 +58,7 @@ import {
   MOCK_COMPLETION_TEXT,
   SPAWN_PROMPT_MARKER,
 } from "../e2e/mockProvider";
+import { expectOpaqueVoid } from "../e2e/opaqueVoid";
 import { promptInput } from "../e2e/prompt";
 import { dockFrameElement, reportLine, startedLine, taskKey } from "../e2e/rails";
 import { claimedPort } from "../helpers/claimedPort";
@@ -809,6 +810,8 @@ test("the Windows installer installs for this person, offers Git, starts the com
       const { page, mockProvider } = launched;
       const health = await page.evaluate(() => window.infinitary.app.healthcheck());
       expect(health.platform).toBe("win32");
+      // The 40% default wash leaves a shown Windows window opaque.
+      await expectOpaqueVoid(page);
       const repo = nodeProject(join(gitRoot, "cmd", "git.exe"));
       const { repo: project } = await page.evaluate(
         (path) => window.infinitary.repos.setup({ kind: "adopt", path }),

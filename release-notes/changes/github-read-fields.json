@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "github-read-fields",
+      "reason": "A crewmate's GitHub read can keep only the fields it names, so a task replying to outside issues reads their state, labels and author without the issue text; nothing a person sees in the app changes."
+    }
+  ]
+}

@@ -1,8 +1,18 @@
+import { randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { ANYTHING_ELSE_ANSWER, type CardAnswer, type TaskLifecycleOp } from "@shared/cards";
-import { NOW_GROUP_LABELS, type NowGroup, nowGroupOf } from "@shared/nowPanel";
+import { inLanguage } from "@shared/i18n/current";
+import {
+  countsAsWorking,
+  NOW_GROUP_LABELS,
+  type NowGroup,
+  nowGroupOf,
+  WORKING_REST_TITLES,
+  WORKING_RESTS,
+  workingRestOf,
+} from "@shared/nowPanel";
 import { dropReviewKeys } from "@shared/recordDrop";
 import { foldForSearch } from "@shared/searchText";
 import type { DropEffects } from "@shared/tasks";
@@ -184,7 +194,30 @@ type CardRow = {
   actions?: { id: string; label: string; default?: boolean }[];
   replies?: number;
   offerId?: string;
+  lifecycleId?: string;
 };
+
+/**
+ * The version of a card `card show` printed, which `card act --version` sends
+ * back as the press's offer and lifecycle, for the host's offer checks
+ * (docs/card-evidence.md) to judge the card as it was read.
+ */
+function versionOf(card: CardRow): string | undefined {
+  if (!card.offerId && !card.lifecycleId) return undefined;
+  return `${card.offerId ?? ""}/${card.lifecycleId ?? ""}`;
+}
+
+function readVersion(raw: string): { offerId?: string; lifecycleId?: string } {
+  const at = raw.indexOf("/");
+  if (at < 0 || raw.indexOf("/", at + 1) >= 0)
+    // i18n-exempt: the command answers in English, as its usage line does
+    invalid(`--version takes the version card show printed, not ${raw}`, [
+      `Usage: ${C} ${CARD_USAGE}`,
+    ]);
+  const offerId = raw.slice(0, at);
+  const lifecycleId = raw.slice(at + 1);
+  return { ...(offerId ? { offerId } : {}), ...(lifecycleId ? { lifecycleId } : {}) };
+}
 
 type TaskRow = Parameters<typeof nowGroupOf>[0] & {
   id: string;
@@ -282,7 +315,7 @@ function one(args: AxiArguments, what: string, usage: string): string {
 }
 
 const CARD_USAGE =
-  "card [list | show <id> | thread <id> | act <id> <action> [--answer name=value]... | reply <id> <words> [--answer name=value]... | close <id>] [--limit <n>] [--fields a,b] [--full] [--json]";
+  "card [list | show <id> | thread <id> | act <id> <action> [--version <v>] [--answer name=value]... | reply <id> <words> [--answer name=value]... | close <id>] [--limit <n>] [--fields a,b] [--full] [--json]";
 
 function answersOf(args: AxiArguments, open: CardRow): CardAnswer[] {
   const raw = args.flags["--answer"];
@@ -391,6 +424,7 @@ async function card(args: AxiArguments, connection: CaptainConnection): Promise<
       actions,
       questions,
       thread: `${thread.messages.length} replies`,
+      ...(open && versionOf(open) ? { version: versionOf(open) } : {}),
     },
     [
       ...(cut.chars ? [`${C} card show ${id} --full`] : []),
@@ -577,6 +611,7 @@ async function cardChange(
     if (!action || args.positional.length > 3)
       invalid("card act takes a card id and one of its buttons", [`Usage: ${C} ${CARD_USAGE}`]);
     const button = open.actions?.find((one) => one.id === action);
+    const version = args.flags["--version"];
     if (!button)
       invalid(`Card ${id} has no button ${action}`, [
         open.actions?.length
@@ -587,7 +622,19 @@ async function cardChange(
       connection,
       "card",
       "inf:cards:act",
-      [id, action, "chrome", ...(answers.length > 0 ? [{ answers }] : [])],
+      // The version card show printed is the press's offer and lifecycle, so
+      // the host's offer checks (docs/card-evidence.md) judge the card as it
+      // was read. A press naming no version sends none, which a yes on held
+      // calls is refused for (docs/integrations.md, "The rules").
+      [
+        id,
+        action,
+        "chrome",
+        answers.length > 0 ? { answers } : null,
+        ...(typeof version === "string"
+          ? [{ id: `cli-${randomUUID()}`, ...readVersion(version) }]
+          : []),
+      ],
     );
     if (result.refusal) throw new AxiError(result.refusal, "REFUSED", [`${C} card show ${id}`]);
     return printed(
@@ -1242,7 +1289,16 @@ async function home(connection: CaptainConnection): Promise<Record<string, unkno
     if (lane) lanes.get(lane)?.push(one);
   }
   const count = (lane: Lane) => lanes.get(lane)?.length ?? 0;
-  const working = (lanes.get("working") ?? []).slice(0, 10);
+  // A task resting at Working's end lists there, but is not working: the
+  // line names each rest apart, in the panel's sub-line words.
+  const moving = (lanes.get("working") ?? []).filter(countsAsWorking);
+  const rests = WORKING_RESTS.flatMap((rest) => {
+    const resting = (lanes.get("working") ?? []).filter((one) => workingRestOf(one) === rest);
+    return resting.length > 0
+      ? [` · ${resting.length} ${inLanguage("en", () => WORKING_REST_TITLES[rest])}`]
+      : [];
+  }).join("");
+  const working = moving.slice(0, 10);
   return {
     cards:
       cards.length === 0
@@ -1253,7 +1309,7 @@ async function home(connection: CaptainConnection): Promise<Record<string, unkno
             title: one.title,
             from: cardFrom(one, keys),
           })),
-    tasks: `${count("waiting")} ${NOW_GROUP_LABELS.waiting} · ${count("working")} working · ${count("queued")} queued · ${count("backlog")} in the backlog · ${count("done")} done this week`,
+    tasks: `${count("waiting")} ${NOW_GROUP_LABELS.waiting} · ${moving.length} working${rests} · ${count("queued")} queued · ${count("backlog")} in the backlog · ${count("done")} done this week`,
     working:
       working.length === 0
         ? "0 tasks working"
@@ -1275,8 +1331,8 @@ function commands(cwd: string): Record<string, AxiCommand<CaptainConnection>> {
     card: {
       usage: CARD_USAGE,
       description:
-        "Your open cards: list them, show one as plain words with its buttons and questions, or read its thread; press a button with act, answering its questions with --answer name=value, reply in its thread, or close it. A change is recorded as yours from this command.",
-      flags: { ...LIST_FLAGS, ...SHOW_FLAGS, "--answer": "values" },
+        "Your open cards: list them, show one as plain words with its buttons and questions, or read its thread; press a button with act, naming the version card show printed with --version and answering its questions with --answer name=value, reply in its thread, or close it. A change is recorded as yours from this command.",
+      flags: { ...LIST_FLAGS, ...SHOW_FLAGS, "--answer": "values", "--version": "value" },
       run: card,
     },
     task: {

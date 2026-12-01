@@ -246,11 +246,13 @@ describe("a put-off choice the app keeps (Not until…)", () => {
     expect(h.rules.list()).toEqual([
       expect.objectContaining({ card: card.id, spec: { kind: "once", at: Date.parse(at) } }),
     ]);
-    // A rule brings it back, so the task reads as waiting on that moment.
+    // A rule brings it back at that time, so the task reads as a timed
+    // wait, never another task's (INF-7344: "waits on a clock should count").
     await h.endTurn();
-    expect(h.supervisor.postures.workPosture(h.tasks.get(h.taskId) as TaskRecord)).toMatchObject({
+    expect(h.supervisor.postures.workPosture(h.tasks.get(h.taskId) as TaskRecord)).toEqual({
       state: "idle",
-      reason: "dependency",
+      reason: "timed-wait",
+      putOff: "date",
     });
 
     clock.now += minutes(89);
@@ -276,11 +278,13 @@ describe("a put-off choice the app keeps (Not until…)", () => {
     h.supervisor.cardActions.act(card.id, "ask-me");
     await settle();
     expect(h.rules.list()).toEqual([]);
-    // Only the captain brings it back, so the task waits on the captain.
+    // Only the captain brings it back, so the task waits on the captain's
+    // own put-off, which leaves the Working count (INF-7344).
     await h.endTurn();
-    expect(h.supervisor.postures.workPosture(h.tasks.get(h.taskId) as TaskRecord)).toMatchObject({
+    expect(h.supervisor.postures.workPosture(h.tasks.get(h.taskId) as TaskRecord)).toEqual({
       state: "idle",
       reason: "captain",
+      putOff: "word",
     });
 
     clock.now += minutes(60 * 24 * 7);
@@ -317,6 +321,13 @@ describe("a put-off choice the app keeps (Not until…)", () => {
     expect(h.rules.list()).toEqual([
       expect.objectContaining({ card: card.id, spec: expect.objectContaining({ kind: "event" }) }),
     ]);
+    // An event the app tells of another task waits on that task, not on
+    // someone outside (INF-7344).
+    await h.endTurn();
+    expect(h.supervisor.postures.workPosture(h.tasks.get(h.taskId) as TaskRecord)).toEqual({
+      state: "idle",
+      reason: "dependency",
+    });
 
     await h.tick();
     expect(h.shown()).toBeUndefined();

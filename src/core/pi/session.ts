@@ -59,7 +59,7 @@ import { stagePluginTrees } from "../session/stagedPlugins";
 import { claimStagingFolder } from "../session/stagingFolders";
 import { PI_CONTROL_PROFILE } from "./controlProfile";
 import { speedRuntime } from "./crewSpeed";
-import { customCompaction } from "./customCompaction";
+import { customCacheRetention, customCompaction } from "./customCompaction";
 import { customPictureContext } from "./customPictureContext";
 
 export { PI_CONTROL_PROFILE } from "./controlProfile";
@@ -67,11 +67,21 @@ export { PI_CONTROL_PROFILE } from "./controlProfile";
 import { createEventBashTool, type EventBashInput } from "./bashTool";
 import { fencedPiReadTools } from "./fencedTools";
 import { LOCAL_CONTEXT_RESERVE, localInputFits } from "./ollamaStream";
-import { piSessionEvents, usageFromMessage } from "./piEvents";
+import {
+  measuredCounts,
+  type ObservedRequest,
+  type PiRequestClock,
+  type PiSessionShared,
+  piSessionEvents,
+  REQUEST_END_ENTRY,
+  usageFromMessage,
+} from "./piEvents";
 import { createCrewmateResourceLoader } from "./piResourceLoader";
+import { observeRequests, retentionLifetimeMs, sentRetention } from "./requestObserver";
 import { piToolsOf } from "./toolSpec";
 import type { ModelRuntime } from "./types";
 import { answerUnansweredCalls } from "./unansweredCalls";
+import { rememberReportedCounts, reportedCountsOf } from "./usagePresence";
 
 /**
  * Pi's implementation of the one session contract (`src/core/session/`):
@@ -248,9 +258,49 @@ export function rewriteTimedOutTurn(event: unknown, cut: boolean, errorMessage: 
     message.stopReason === "error" ||
     message.stopReason === undefined;
   if (!stopped) return event;
+  const rewritten = { ...message, stopReason: "error", errorMessage };
+  // The copy keeps what the provider reported, so a count it left out stays unmeasured.
+  const reported = reportedCountsOf(message);
+  if (reported) rememberReportedCounts(rewritten, reported);
+  return { ...typed, message: rewritten };
+}
+
+/** The requests each session's runtime sent (`observeRequests`), for marking them. */
+const sentRequests = new WeakMap<AgentSession, readonly ObservedRequest[]>();
+/** Each session's request facts, shared by its subscriptions (`PiRequestClock.shared`). */
+const sharedFacts = new WeakMap<AgentSession, PiSessionShared>();
+/** The newest request end each session kept, so its subscriptions save it once. */
+const keptEnds = new WeakMap<AgentSession, number>();
+
+/**
+ * The session's cache facts for marking its requests: each observed
+ * request's own retention, else the model's listed lifetime for the
+ * retention Pi resolves when a request names none.
+ */
+function requestClock(session: AgentSession): PiRequestClock {
   return {
-    ...typed,
-    message: { ...message, stopReason: "error", errorMessage },
+    cacheLifetimeMs: () => {
+      const model = session.model;
+      return model ? retentionLifetimeMs(model, sentRetention(model, undefined)) : undefined;
+    },
+    entries: () => session.sessionManager.getBranch(),
+    now: Date.now,
+    requests: () => sentRequests.get(session) ?? [],
+    shared: () => {
+      const shared = sharedFacts.get(session) ?? {};
+      sharedFacts.set(session, shared);
+      return shared;
+    },
+    keepEnd: (endedAt) => {
+      if (keptEnds.get(session) === endedAt) return;
+      try {
+        session.sessionManager.appendCustomEntry(REQUEST_END_ENTRY, { endedAt });
+        keptEnds.set(session, endedAt);
+      } catch (error) {
+        // Timing for Observe only: the summary's own outcome is still delivered.
+        console.error("[session] could not save a request's end", error);
+      }
+    },
   };
 }
 
@@ -300,7 +350,11 @@ class PiOneShotSession implements ModelSession {
   }
 
   subscribe(listener: (event: SessionEvent) => void): () => void {
-    const translate = piSessionEvents(this.owner, () => this.modelRef()?.provider);
+    const translate = piSessionEvents(
+      this.owner,
+      () => this.modelRef()?.provider,
+      requestClock(this.session),
+    );
     const deliver = holdingRecoverableAttempt((event) => {
       const reported = rewriteTimedOutTurn(event, this.failure !== undefined, this.failure ?? "");
       for (const sessionEvent of translate(reported)) listener(sessionEvent);
@@ -497,7 +551,11 @@ class PiRollingSession implements ModelSession {
   }
 
   subscribe(listener: (event: SessionEvent) => void): () => void {
-    const translate = piSessionEvents(this.options.owner, () => this.modelRef()?.provider);
+    const translate = piSessionEvents(
+      this.options.owner,
+      () => this.modelRef()?.provider,
+      requestClock(this.session),
+    );
     const deliver = holdingRecoverableAttempt((event) => {
       const rewritten = rewriteTimedOutTurn(event, this.failure !== undefined, this.failure ?? "");
       for (const sessionEvent of translate(rewritten)) {
@@ -968,9 +1026,11 @@ export function holdingRecoverableAttempt(
  * it again. No failure, no closing text.
  */
 function preserveMeasuredUsage(deliver: (event: unknown) => void, event: unknown): void {
-  const usage = usageFromMessage((event as { message?: unknown }).message);
+  const message = (event as { message?: unknown }).message;
+  const usage = usageFromMessage(message);
   if (!usage) return;
-  deliver({ type: "turn_end", usageOnly: true, usage });
+  const measured = measuredCounts(message);
+  deliver({ type: "turn_end", usageOnly: true, usage, ...(measured ? { measured } : {}) });
 }
 
 /** A provider-error turn_end that is not an overflow Pi recovers by compacting. */
@@ -1092,10 +1152,11 @@ async function openOneShot(
   );
   await resourceLoader.reload();
 
+  const observed = observeRequests(runtime);
   const { session } = await createAgentSession({
     cwd: spec.cwd,
     agentDir: deps.agentDir,
-    modelRuntime: runtime,
+    modelRuntime: observed.runtime,
     model: modelOf(spec, runtime),
     thinkingLevel: spec.thinking.level,
     resourceLoader,
@@ -1104,6 +1165,7 @@ async function openOneShot(
     noTools: "builtin",
     customTools: piToolsOf(spec.tools),
   });
+  sentRequests.set(session, observed.requests);
   return new PiOneShotSession(session, spec.owner);
 }
 
@@ -1245,10 +1307,11 @@ async function openRolling(
   );
   await resourceLoader.reload();
 
+  const observed = observeRequests(binding.runtime);
   const { session } = await createAgentSession({
     cwd: spec.cwd,
     agentDir: deps.agentDir,
-    modelRuntime: binding.runtime,
+    modelRuntime: observed.runtime,
     model: modelOf(spec, binding.runtime),
     thinkingLevel: spec.thinking.level,
     resourceLoader,
@@ -1259,6 +1322,7 @@ async function openRolling(
     noTools: "builtin",
     customTools: piToolsOf(spec.tools),
   });
+  sentRequests.set(session, observed.requests);
   // Resume can restore a previous medium/high from the JSONL; pin the
   // spec's level again so a grok-4.6 rebind cannot inherit an unbounded
   // effort. A per-turn session raises it for one turn only (WI-13).
@@ -1383,12 +1447,16 @@ async function openCoding(
   // bash shadows Pi's blocking bash), so the builtin never competes.
   const customNames = new Set(customTools.map((tool) => tool.name));
   const builtins = spec.fenced ? [] : PI_CODING_BUILTINS.filter((name) => !customNames.has(name));
+  const observed = observeRequests(runtime);
   const { session } = await createAgentSession({
     cwd: spec.cwd,
     agentDir: deps.agentDir,
-    modelRuntime: runtime,
+    modelRuntime: observed.runtime,
     ...(routedModel ? { model: routedModel } : {}),
-    ...(reasoning ? { thinkingLevel: reasoning.level } : {}),
+    // Model's own sends no level, as off does for a model Pi marks non-reasoning.
+    ...(reasoning
+      ? { thinkingLevel: reasoning.level === "default" ? "off" : reasoning.level }
+      : {}),
     resourceLoader,
     sessionManager,
     settingsManager,
@@ -1397,6 +1465,7 @@ async function openCoding(
     tools: [...builtins, ...customTools.map((tool) => tool.name)],
     customTools,
   });
+  sentRequests.set(session, observed.requests);
 
   if (personal) sessionManager.appendCustomEntry("personal-resources", personal.digests);
   return new PiRollingSession(session, {

@@ -210,6 +210,46 @@ describe("the quiet-crewmate watchdog (P4)", () => {
     expect(tasks.timeline(taskId).at(-1)?.text).toContain("may be stuck");
   });
 
+  // INF-7440, failure C: a turn after an interrupted quiet one that goes quiet
+  // too says so. The interrupted turn's own tool_end, which Claude reports
+  // after the abort resolves, is no new work; the next turn's output is.
+  it("counts an interrupted quiet turn toward the next quiet wake until the crewmate writes again", async () => {
+    const crewmate = fakeCrewmate();
+    const { supervisor, ops } = setup(crewmate);
+    const { taskId } = await supervisor.intake.commission({
+      title: "Slow build",
+      intent: intentOf("build it"),
+    });
+    await tick();
+    crewmate.emit({ type: "tool_start", taskId, callId: "call-1", toolName: "bash" });
+    const quietAt = async (minutes: number) => {
+      vi.setSystemTime(Date.now() + minutes * MIN);
+      supervisor.watch.checkQuietTasks(Date.now());
+      await tick();
+    };
+    await quietAt(21);
+    await supervisor.sessions.interruptCrewmate(taskId, "interrupt");
+    crewmate.emit({ type: "tool_end", taskId, callId: "call-1", toolName: "bash", isError: true });
+    crewmate.emit({ type: "turn_end", taskId });
+    crewmate.finishPrompt();
+    await tick();
+    await supervisor.steer.steerCrewmate(taskId, "Carry on with the build.");
+    await tick();
+    expect(crewmate.promptCalls.at(-1)).toContain("Carry on with the build.");
+
+    await quietAt(21);
+    const stuck = () => ops.filter((line) => line.includes("may be stuck"));
+    expect(stuck()).toHaveLength(2);
+    expect(stuck()[1]).toContain(
+      "Its turn before this one also went quiet and was interrupted. Besides another interrupt, you can cancel it and start the work again, or tell the captain.",
+    );
+
+    crewmate.emit({ type: "assistant_delta", taskId, text: "Building." });
+    await quietAt(21);
+    expect(stuck()).toHaveLength(3);
+    expect(stuck()[2]).not.toContain("turn before this one");
+  });
+
   it("treats any session event as activity, so a fresh silence wakes again", async () => {
     const crewmate = fakeCrewmate();
     const { supervisor, cards, ops } = setup(crewmate);

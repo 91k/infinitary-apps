@@ -20,6 +20,8 @@ Counts take a measure word after the number (3 个部分, 2 条消息, 1 张卡�
 | address (of a computer) | 地址 | The address used with SSH; also a browser page's address. |
 | agent plugins | 智能体插件 | Only the plugins turned on in the person's coding agent; a panel stays 面板. |
 | AI-powered agent (what Google's Gmail and Calendar servers serve) | AI 智能体 | The same 智能体 as agent plugins. |
+| Allow for this task (secrets approval button) | 在此任务中允许 | Lets the same program use the secret again within one task. |
+| Always allow (secrets approval button) | 始终允许 | Saves one exact run for any task. |
 | Always use | 始终使用 | The setting that sends all crew work to one model; quoted as “始终使用” in sentences. |
 | Appearance | 外观 | |
 | Approves secret uses (switch) | 批准机密使用 | The computer's Settings → Devices should show the same words. |
@@ -27,6 +29,7 @@ Counts take a measure word after the number (3 个部分, 2 条消息, 1 张卡�
 | backlog | 待办列表 | |
 | batch (your approved changes, combined) | 这批改动 | 批量 stays the adjective in 批量检查 and 批量拉取请求. |
 | batched pull request | 批量拉取请求 | |
+| borderless (a game's display mode) | 无边框 | As games name it in their display settings. |
 | branch | 分支 | |
 | bring up to date | 更新到最新 | Used instead of rebase and conflict where the app speaks. |
 | built in place | 就地构建 | |
@@ -61,8 +64,10 @@ Counts take a measure word after the number (3 个部分, 2 条消息, 1 张卡�
 | Done / Got it | 完成 / 知道了 | |
 | drop (a task) | 放弃 | |
 | Dynamic routing | 动态分配 | Plain words for sending work to a level and then to the model with the most allowance left. |
+| End access (on a secret's row) | 结束访问 | Ends what Allow for this task allowed. |
 | estimate / estimated (cost) | 估算 | As in 估算美元. |
 | evidence / source | 证据 / 来源 | A finding's support and what it cites. |
+| exclusive full screen (a game's display mode) | 独占全屏 | As games name it in their display settings. |
 | extra usage (Claude's credits past the allowance) | 额外用量 | |
 | feed / activity | 动态 | |
 | feedback (/feedback, to Infinitary's maker) | 反馈 | “发送反馈”; the card's button is “提交反馈”. |
@@ -88,12 +93,14 @@ Counts take a measure word after the number (3 个部分, 2 条消息, 1 张卡�
 | issue (where the project lives) | 议题 | |
 | join (the phone joins a computer) | 连接 |  |
 | key (an integration's key) | 密钥 | Named by its place, such as Linear 密钥, instead of token or secret. |
+| keyring (a Linux secret store's) | 密钥环 | The store's own container for secrets, as GNOME Keyring names it. |
 | Knowledge (the panel) | 知识 | The panel's name. |
 | Leave (a device) | 离开 | |
 | level (a model's level; also "slot") | 级别 | The Models board's Premium / High / Med / Low; "slot" and "slotted model" say the same thing. |
 | link (to add a device) | 链接 | The one-time link that adds a computer or phone. |
 | live validation | 实测验证 | Trying the change for real; kept apart from the checks. |
 | log (a check's kept output) | 日志 | Distinct from the record, 记录. |
+| maintainers (of another project, who review a contribution) | 维护者 | |
 | mark (a place marked on a picture or a page) | 标记 | “标记 {mark}”, “带标记的图片”. |
 | MCP service (one turned on in a Google Cloud project) | MCP 服务 | “Gmail 的 MCP 服务”; on and off are 开启 and 关闭. |
 | median (Usage, Cost per task) | 中位数 | The middle task of a week's finished tasks; never "average". |
@@ -108,6 +115,7 @@ Counts take a measure word after the number (3 个部分, 2 条消息, 1 张卡�
 | note (a card kind) | 便笺 | |
 | note (a comment pointed at part of a card) | 批注 | The queued comment, measure word 条: “发送 2 条批注”; a note card stays 便笺. |
 | Observe | 观测 | |
+| Only this time (secrets approval button) | 仅此一次 | Gives the secret to one run. |
 | out of reach | 无法联系 | Used instead of offline or disconnected. |
 | panel | 面板 | |
 | part (of a program or task) | 部分 / 组成部分 | |
@@ -131,6 +139,8 @@ Counts take a measure word after the number (3 个部分, 2 条消息, 1 张卡�
 | purge (task data) | 清除 | Settings → General's button and its confirm; distinct from 移除 for a device. |
 | push | 推送 | |
 | Put aside (a card) | 放到一边 | The card's own button; a card set aside without an answer. |
+| put off (a card, until a time, an event or your word) | 已推迟 | |
+| put off by you (sub-line under Working) | 你已推迟 | |
 | queued | 排队中 | |
 | Quick answer (a card's mark) | 快速回答 | The chip on a quick answer's card. |
 | rail | 侧栏 | |
@@ -166,6 +176,7 @@ Counts take a measure word after the number (3 个部分, 2 条消息, 1 张卡�
 | stop | 停止 | |
 | story (a change's) | 改动说明 | |
 | subscription | 订阅 | |
+| tag (a name a project gives one commit, such as v1.2.0) | 标签 | Git's word in GitHub's Simplified Chinese; the sentence names a pattern or the work it holds, which keeps it apart from a task's tag. |
 | tag (a project's name for a kind of task) | 标签 | The app's own word in Settings → Projects and in Tasks, and GitHub's Simplified Chinese word for a label; counted with 个. A tab is written 标签页 to keep the two apart. |
 | take over (another computer's first mate) | 接手 | The app's own button. |
 | task | 任务 | |
@@ -186,6 +197,7 @@ Counts take a measure word after the number (3 个部分, 2 条消息, 1 张卡�
 | Use this client for an AI-powered agent (Google Cloud's checkbox) | “Use this client for an AI-powered agent” | Google's console shows its own translation, which the app cannot check, so the label stays English in quotes. |
 | user (another user account on this computer) | 用户 | "as {user}" is 以 {user} 身份, as in 以另一个用户身份运行. |
 | version | 版本 | Used instead of SHA, hash or head. |
+| waiting on others (sub-line under Working) | 等待他人 | |
 | where the project lives | 项目托管处 | Used instead of remote, origin or upstream. |
 | working copy | 工作副本 | Used instead of worktree. |
 | workspace (the personal workspace) | 工作区 | |

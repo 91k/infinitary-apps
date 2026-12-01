@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "quiet-review-waits",
+      "kind": "fix",
+      "area": "crewmates",
+      "title": "A quiet review says what it waits for, and which messages it has not read yet",
+      "body": "When a crewmate goes quiet while it waits on its model, your first mate now hears that the model has not answered. A message sent to a busy review shows on its Activity tab as waiting to be delivered until its next turn takes it in, and a line from the Crewmate tab that a cancel kept from it reads never delivered. When turns keep going quiet after an interrupt, your first mate hears that and can cancel the work and start again, or tell you.",
+      "picture": {
+        "dark": "quiet-review-waits-dark.webp",
+        "light": "quiet-review-waits-light.webp",
+        "alt": "A quiet review's Activity tab where five messages sent after the line quiet for 21 minutes; may be stuck each read Waiting to be delivered"
+      },
+      "docsSite": ["tasks-and-crewmates"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

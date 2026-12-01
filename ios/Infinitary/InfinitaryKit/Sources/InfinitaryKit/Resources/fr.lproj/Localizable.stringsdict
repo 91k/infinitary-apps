@@ -363,6 +363,24 @@
       <string>· via %1$ld tâches</string>
     </dict>
   </dict>
+  <key>cardAsksMoreWaiting</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld autre appel attend</string>
+      <key>many</key>
+      <string>%1$ld autres appels attendent</string>
+      <key>other</key>
+      <string>%1$ld autres appels attendent</string>
+    </dict>
+  </dict>
   <key>cardCarriedNotes</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -687,6 +705,60 @@
       <string>%1$ld parties retirées</string>
     </dict>
   </dict>
+  <key>cardRunFinished</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>1 terminée</string>
+      <key>many</key>
+      <string>%1$ld terminées</string>
+      <key>other</key>
+      <string>%1$ld terminées</string>
+    </dict>
+  </dict>
+  <key>cardRunLead</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Une tâche issue des exécutions de cette automatisation attend ta réponse.</string>
+      <key>many</key>
+      <string>%1$ld tâches issues des exécutions de cette automatisation attendent ta réponse.</string>
+      <key>other</key>
+      <string>%1$ld tâches issues des exécutions de cette automatisation attendent ta réponse.</string>
+    </dict>
+  </dict>
+  <key>cardRunWaiting</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>1 autre attend le tour suivant</string>
+      <key>many</key>
+      <string>%1$ld autres attendent le tour suivant</string>
+      <key>other</key>
+      <string>%1$ld autres attendent le tour suivant</string>
+    </dict>
+  </dict>
   <key>cardSavedResetsNow</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -993,6 +1065,24 @@
       <string>%1$ld chemins de fichier ajoutés comme texte</string>
     </dict>
   </dict>
+  <key>integrationsGoogleNotOnYet</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Google ne l’a pas encore activé. Cela peut prendre quelques minutes après Enable. Infinitary continue de vérifier.</string>
+      <key>many</key>
+      <string>Google ne les a pas encore activés. Cela peut prendre quelques minutes après Enable. Infinitary continue de vérifier.</string>
+      <key>other</key>
+      <string>Google ne les a pas encore activés. Cela peut prendre quelques minutes après Enable. Infinitary continue de vérifier.</string>
+    </dict>
+  </dict>
   <key>integrationsGoogleServiceOffDetail</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -1004,11 +1094,47 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>one</key>
-      <string>Le service MCP pour %2$@ est désactivé dans votre projet Google Cloud, donc Infinitary ne peut pas l’atteindre. Activez-le dans Google Cloud, puis choisissez Vérifier maintenant dans le menu de cette ligne.</string>
+      <string>%2$@ est désactivé dans votre projet Google Cloud.</string>
       <key>many</key>
-      <string>Les services MCP pour %2$@ sont désactivés dans votre projet Google Cloud, donc Infinitary ne peut pas les atteindre. Activez-les dans Google Cloud, puis choisissez Vérifier maintenant dans le menu de cette ligne.</string>
+      <string>%2$@ sont désactivés dans votre projet Google Cloud.</string>
       <key>other</key>
-      <string>Les services MCP pour %2$@ sont désactivés dans votre projet Google Cloud, donc Infinitary ne peut pas les atteindre. Activez-les dans Google Cloud, puis choisissez Vérifier maintenant dans le menu de cette ligne.</string>
+      <string>%2$@ sont désactivés dans votre projet Google Cloud.</string>
+    </dict>
+  </dict>
+  <key>integrationsGoogleServiceWorks</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%2$@ fonctionne.</string>
+      <key>many</key>
+      <string>%2$@ fonctionnent.</string>
+      <key>other</key>
+      <string>%2$@ fonctionnent.</string>
+    </dict>
+  </dict>
+  <key>integrationsGoogleServicesOn</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%2$@ est activé.</string>
+      <key>many</key>
+      <string>%2$@ sont activés.</string>
+      <key>other</key>
+      <string>%2$@ sont activés.</string>
     </dict>
   </dict>
   <key>knowledgePanelAllDirections</key>
@@ -1551,24 +1677,6 @@
       <string>%2$@ · %3$@ · via %1$ld tâches</string>
     </dict>
   </dict>
-  <key>phoneCardFiles</key>
-  <dict>
-    <key>NSStringLocalizedFormatKey</key>
-    <string>%1$#@count@</string>
-    <key>count</key>
-    <dict>
-      <key>NSStringFormatSpecTypeKey</key>
-      <string>NSStringPluralRuleType</string>
-      <key>NSStringFormatValueTypeKey</key>
-      <string>ld</string>
-      <key>one</key>
-      <string>Cette carte contient %1$ld fichier. Enregistrez-le sur un ordinateur.</string>
-      <key>many</key>
-      <string>Cette carte contient %1$ld fichiers. Enregistrez-les sur un ordinateur.</string>
-      <key>other</key>
-      <string>Cette carte contient %1$ld fichiers. Enregistrez-les sur un ordinateur.</string>
-    </dict>
-  </dict>
   <key>phoneCardsReplyTooLong</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -1621,24 +1729,6 @@
       <string>%1$ld en attente ailleurs</string>
       <key>other</key>
       <string>%1$ld en attente ailleurs</string>
-    </dict>
-  </dict>
-  <key>phoneGoogleServiceOffDetail</key>
-  <dict>
-    <key>NSStringLocalizedFormatKey</key>
-    <string>%2$#@count@</string>
-    <key>count</key>
-    <dict>
-      <key>NSStringFormatSpecTypeKey</key>
-      <string>NSStringPluralRuleType</string>
-      <key>NSStringFormatValueTypeKey</key>
-      <string>ld</string>
-      <key>one</key>
-      <string>Le service MCP pour %3$@ est désactivé dans votre projet Google Cloud, donc Infinitary ne peut pas l’atteindre. Activez-le dans Google Cloud, puis choisissez Vérifier maintenant sur la ligne Google de Réglages → Intégrations sur %1$@.</string>
-      <key>many</key>
-      <string>Les services MCP pour %3$@ sont désactivés dans votre projet Google Cloud, donc Infinitary ne peut pas les atteindre. Activez-les dans Google Cloud, puis choisissez Vérifier maintenant sur la ligne Google de Réglages → Intégrations sur %1$@.</string>
-      <key>other</key>
-      <string>Les services MCP pour %3$@ sont désactivés dans votre projet Google Cloud, donc Infinitary ne peut pas les atteindre. Activez-les dans Google Cloud, puis choisissez Vérifier maintenant sur la ligne Google de Réglages → Intégrations sur %1$@.</string>
     </dict>
   </dict>
   <key>phoneMediaPicturePosition</key>
@@ -1911,6 +2001,60 @@
       <string>Programme, %1$ld parties en cours</string>
     </dict>
   </dict>
+  <key>phoneShortcutMoreCards</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld autre carte</string>
+      <key>many</key>
+      <string>%1$ld autres cartes</string>
+      <key>other</key>
+      <string>%1$ld autres cartes</string>
+    </dict>
+  </dict>
+  <key>phoneShortcutWaiting</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%2$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%2$ld tâche vous attend sur %1$@.</string>
+      <key>many</key>
+      <string>%2$ld tâches vous attendent sur %1$@.</string>
+      <key>other</key>
+      <string>%2$ld tâches vous attendent sur %1$@.</string>
+    </dict>
+  </dict>
+  <key>phoneShortcutWorking</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld tâche est en cours.</string>
+      <key>many</key>
+      <string>%1$ld tâches sont en cours.</string>
+      <key>other</key>
+      <string>%1$ld tâches sont en cours.</string>
+    </dict>
+  </dict>
   <key>phoneTaskFactsPartsDoWork</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -1945,6 +2089,42 @@
       <string>Attend %1$ld tâches</string>
       <key>other</key>
       <string>Attend %1$ld tâches</string>
+    </dict>
+  </dict>
+  <key>phoneWidgetMore</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>+%1$ld autre</string>
+      <key>many</key>
+      <string>+%1$ld autres</string>
+      <key>other</key>
+      <string>+%1$ld autres</string>
+    </dict>
+  </dict>
+  <key>phoneWidgetWorking</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld au travail</string>
+      <key>many</key>
+      <string>%1$ld au travail</string>
+      <key>other</key>
+      <string>%1$ld au travail</string>
     </dict>
   </dict>
   <key>projectsMoveAsks</key>

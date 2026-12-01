@@ -20,7 +20,9 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 | agent plugins | Agenten-Plugins | Only the plugins turned on in the person's coding agent; a panel stays "Panel". |
 | AI-powered agent (what Google's Gmail and Calendar servers serve) | KI-gestützter Agent | "KI-Agenten" for AI agents in general. |
 | Allow (secrets approval button) | „Erlauben“ |  |
+| Allow for this task (secrets approval button) | Für diese Aufgabe erlauben | Lets the same program use the secret again within one task. |
 | allowance reading, as of | Stand | "Stand: vor 5 Min.", "letzter Stand veraltet"; the allowance itself is "gelesen" ("kein Kontingent gelesen"). |
+| Always allow (secrets approval button) | Immer erlauben | Saves one exact run for any task. |
 | Always use | Immer verwenden | Quoted „Immer verwenden“ mid-sentence. |
 | Appearance | Erscheinungsbild | As macOS German names it. |
 | Approves secret uses (switch) | Gibt Geheimnisse frei | The computer's Settings → Devices should show the same words. |
@@ -31,6 +33,7 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 | batch / batch run | Bündel / Bündellauf | Matches "gebündelter Pull Request"; "Sammelprüfung" stays the batch check. |
 | batch check | Sammelprüfung | The checks of a batch of approved changes, run together. |
 | batched pull request | gebündelter Pull Request | |
+| borderless (a game's display mode) | randlos | As games name it in their display settings. |
 | branch | Branch | Masculine; "main branch" is "Hauptbranch". |
 | bring up to date | auf den neuesten Stand bringen | Replaces rebase and conflict; "kollidiert mit neuerer Arbeit" says what happened. |
 | built in place | direkt im Ordner gebaut | Says where the work happened without "in place" jargon. |
@@ -66,8 +69,10 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 | Done / Got it | Fertig / Verstanden | |
 | drop (a task) | aufgeben | Kept apart from discard. |
 | Dynamic routing | Dynamische Verteilung | |
+| End access (on a secret's row) | Zugriff beenden | Ends what Allow for this task allowed. |
 | estimated (Usage) | geschätzt | |
 | evidence | Belege | "Widersprüchliche Belege" |
+| exclusive full screen (a game's display mode) | exklusives Vollbild | As games name it in their display settings. |
 | extra usage (Claude's credits past the allowance) | zusätzliche Nutzung | |
 | feed / activity | Aktivität | |
 | feedback (/feedback, to Infinitary's maker) | Feedback | "Feedback senden"; the card's button is "Feedback absenden". |
@@ -92,12 +97,14 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 | issue (where the project lives) | Issue | As GitHub's German pages keep it. |
 | join (the phone joins a computer) | sich mit … verbinden | "Mit {computer} verbinden?", "Erneut verbinden"; reads more naturally than "beitreten". |
 | key (an integration's key) | Schlüssel | "Linear-Schlüssel", "API-Schlüssel". |
+| keyring (a Linux secret store's) | Schlüsselbund | The store's own container for secrets, as GNOME Keyring names it. |
 | Knowledge (panel) | Wissen | "Wissen öffnen" |
 | Leave (a device) | Verlassen | "{name} hat deine Geräte verlassen." |
 | level (premium / high / medium / low) | Stufe | Settings → Models places; "model slots" is Modellstufen, never Slots. |
 | live validation | Live-Prüfung | Trying the change for real; kept apart from "Überprüfungen". |
 | log (a check's kept output) | das Log | "Protokoll" already names the task's record. |
 | main message | Hauptnachricht | |
+| maintainers (of another project, who review a contribution) | Maintainer | |
 | mark (a place marked on a picture or a page) | Markierung | "Markierung {mark}", "Bild mit Markierungen". |
 | MCP service (one turned on in a Google Cloud project) | MCP-Dienst | Masculine, plural "MCP-Dienste"; "der MCP-Dienst für Gmail", off is "ausgeschaltet". |
 | median (Usage, Cost per task) | Median | The middle task of a week's finished tasks; never "average". |
@@ -112,6 +119,7 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 | Not now | Nicht jetzt | |
 | note (a comment pointed at part of a card) | Notiz | The queued comment, "2 Notizen senden"; a note card stays "Hinweis". |
 | on pace / empty (allowance verdicts) | im Plan / leer | "leer in 2h", "jetzt leer". |
+| Only this time (secrets approval button) | Nur dieses Mal | Gives the secret to one run. |
 | out of reach | außer Reichweite | Replaces offline and unreachable. |
 | panel | Panel | Neuter, plural "Panels"; common in German software. |
 | part (of a task) | Teil | Plural "Teile", as in "Alle Teile einklappen". |
@@ -131,6 +139,8 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 | pull request | Pull Request | Masculine, as GitHub's German docs say it ("der Pull Request"). |
 | purge (task data) | endgültig löschen | Says the removal cannot be undone. |
 | push | pushen | "Den Branch gepusht", as GitHub's German docs say it. |
+| put off (a card, until a time, an event or your word) | verschoben | |
+| put off by you (sub-line under Working) | von dir verschoben | |
 | queued | eingereiht | |
 | Queued (board lane) | Eingereiht | |
 | Quick answer (a card's mark) | Schnelle Antwort | The chip on a quick answer's card. |
@@ -164,6 +174,7 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 | stop | stoppen | |
 | story (a change's) | Geschichte | |
 | subscription | Abo | The short everyday word. |
+| tag (a name a project gives one commit, such as v1.2.0) | Tag | Git's own word, kept as in German developer tools; neuter, "das Tag". "Ein Tag erreicht" for work a tag holds. |
 | tag (a project's name for a kind of task) | Tag | The loanword the app's catalog already uses and German software commonly says; neuter ("das Tag", "ein Tag"), plural "Tags". Tagging a task is "taggen" ("getaggt"), and a task "trägt" its tags. |
 | task | Aufgabe | Feminine. |
 | task board | Aufgabenboard | "Board" alone for the board itself. |
@@ -184,6 +195,7 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 | Use this client for an AI-powered agent (Google Cloud's checkbox) | „Use this client for an AI-powered agent“ | Google's console shows its own translation, which the app cannot check, so the label stays English in quotes. |
 | user (another user account on this computer) | Benutzer | "as {user}" is "als {user}"; "Läuft als {user}" for running as that user. |
 | version (replaces SHA, hash) | Version | |
+| waiting on others (sub-line under Working) | wartet auf andere | |
 | Waiting on you (board lane) | Wartet auf dich | |
 | where the project lives | wo das Projekt liegt | "dort, wo das Projekt liegt". |
 | working copy | Arbeitskopie | Replaces worktree. |

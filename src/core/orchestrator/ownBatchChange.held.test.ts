@@ -170,8 +170,10 @@ describe("a repair's answer to its project's held batch", () => {
 
   // Intent: INF-4421's finding, a bug being fixed: a repair's change approved before it was
   // declared the held batch's fix never joined, and its kept approval left it no new merge
-  // card, so the batch and the fix waited on each other.
-  it("declares its own change the fix after its approval: it joins the held batch at once with the changes waiting in line", async () => {
+  // card, so the batch and the fix waited on each other. The changes waiting in line stay there
+  // for the next batch (the captain's pick on INF-7598's card, "Only the held changes and its
+  // fix; waiting changes go next").
+  it("declares its own change the fix after its approval: it joins the held batch at once, and the changes waiting in line go next", async () => {
     const at = await held();
     const before = at.forge.batchHead;
     at.other("axis04", "fix(chart): label the time axis in local time", AXIS_HEAD);
@@ -190,10 +192,9 @@ describe("a repair's answer to its project's held batch", () => {
       "export02",
       "legend03",
       TASK,
-      "axis04",
     ]);
     expect(at.open()?.hold).toBeUndefined();
-    expect(at.line()).toEqual([]);
+    expect(at.line().map((change) => change.taskId)).toEqual(["axis04"]);
     expect(at.forge.batchHead).not.toBe(before);
   });
 
@@ -252,8 +253,8 @@ describe("a repair's answer to its project's held batch", () => {
       "export02",
       "legend03",
       "deliver06",
-      "earlier05",
     ]);
+    expect(at.line().map((change) => change.taskId)).toEqual(["earlier05"]);
     expect(at.open()?.hold).toBeUndefined();
     expect(at.forge.batchHead).not.toBe(before);
     expect(at.batches.record(REPO).fixes).toEqual([REPAIR]);

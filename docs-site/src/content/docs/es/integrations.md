@@ -1,5 +1,5 @@
 ---
-source: c1040610fd5cb77d
+source: 686c0903317ca238
 title: Integraciones
 description: Conecta GitHub, GitLab, Bitbucket, Google y servidores MCP para que tu primer oficial y tu tripulación puedan alcanzarlos, y elige lo que cada uno puede hacer sin preguntarte.
 ---
@@ -41,7 +41,7 @@ Consulta [Proyectos](/es/projects/#your-github-gitlab-or-bitbucket-sign-in) para
 - **GitHub Enterprise**: creas una clave en tu propio servidor y la pegas aquí.
 - **Bitbucket**: creas un token de API en tu cuenta de Atlassian y lo pegas aquí, para bitbucket.org.
   Para tu propio servidor de Bitbucket Data Center, versión 8.19 o posterior, escribes su dirección y pegas un token de acceso HTTP que creas en él, con los permisos Project read y Repository write.
-  Una fila de Data Center ofrece las mismas acciones de lectura y escritura, en las rutas propias del servidor, y **Permitir durante el resto de esta tarea** abarca un repositorio.
+  Una fila de Data Center ofrece las mismas acciones de lectura y escritura, en las rutas propias del servidor, y **Permitir para esta tarea** abarca un repositorio.
 
 Cada fila tiene dos acciones: una que lee y otra que cambia algo, como **Cambiar algo en GitHub**.
 Son las que usan tu primer oficial y tu tripulación para consultar cosas o actuar ahí más allá del trabajo propio de una tarea.
@@ -60,14 +60,19 @@ Google no lo revisa, no muestra ninguna advertencia y no cierra su sesión a los
 
 1. Presiona **Google**, que abre **Configura tu propia conexión con Google**.
 2. Presiona **Abrir la página de Google**, e inicia sesión ahí con la cuenta de Google que vas a conectar.
-   Ponle nombre al proyecto, marca «Use this client for an AI-powered agent» y activa los servicios MCP de Gmail, Calendar, Drive, Documentos y Hojas de cálculo.
-   Luego acepta la política de Google y presiona Continue.
-3. Descarga el archivo de cliente que muestra Google, con Download JSON.
-4. Suelta ese archivo en **Suelta aquí el archivo de cliente**, elígelo con **Elegir archivo**, o pega su contenido en **Archivo de cliente**.
-5. Presiona **Guardar e iniciar sesión**.
-6. Lee **Antes de conectar Google**: lo que Infinitary usa de tu cuenta, adónde va y cuánto tiempo se queda.
-7. Presiona **Aceptar y continuar a Google**, o **Cancelar** para no pedirle nada a Google.
-8. Termina de iniciar sesión en la página de Google en tu navegador, con la cuenta de Google que creó tu cliente, y permite todos los permisos que enumera.
+   Google rellena la página.
+   Haz tres cosas allí:
+
+   - Escribe cualquier nombre, por ejemplo Infinitary.
+   - Marca “I agree to the Google API Services: User Data Policy.”
+   - Pulsa Continue y luego Download JSON.
+
+   Deja todo lo demás como está.
+3. Suelta ese archivo en **Suelta aquí el archivo de cliente**, elígelo con **Elegir archivo**, o pega su contenido en **Archivo de cliente**.
+4. Presiona **Guardar e iniciar sesión**.
+5. Lee **Antes de conectar Google**: lo que Infinitary usa de tu cuenta, adónde va y cuánto tiempo se queda.
+6. Presiona **Aceptar y continuar a Google**, o **Cancelar** para no pedirle nada a Google.
+7. Termina de iniciar sesión en la página de Google en tu navegador, con la cuenta de Google que creó tu cliente, y permite todos los permisos que enumera.
    El permiso de Drive cubre todo tu Drive, carpetas incluidas.
 
 Infinitary guarda el secreto del cliente en [Secretos](/es/secrets/) en esta computadora, y tu primer oficial y tu tripulación nunca lo ven.
@@ -75,7 +80,7 @@ Tu cliente solo sirve para la cuenta de Google que lo creó.
 Lo configuras una sola vez: después, iniciar sesión en Google empieza en el aviso.
 Si dejas sin marcar un permiso de Gmail o de Calendar, Infinitary no guarda nada y puedes volver a iniciar sesión.
 Si dejas sin marcar solo Drive, Gmail y Calendar se conectan igualmente, y la fila de Google dice **Drive, Documentos y Hojas de cálculo sin añadir**.
-Presiona **Volver a iniciar sesión** en la fila, y deja Drive marcado en la página de Google, para añadirlo.
+Presiona **Volver a iniciar sesión** en la fila, y presiona Select all en la página de Google, para añadirlo.
 Cada vez que inicias sesión en Google, el aviso aparece primero.
 
 La fila de Google dice cuándo la conexión te necesita:
@@ -87,9 +92,11 @@ La fila de Google dice cuándo la conexión te necesita:
 - **Tu cliente de Google dejó de funcionar**: Google ya no acepta tu cliente, quizá porque se eliminó en Google Cloud.
   Presiona **Volver a configurar**.
 - **Marca tu cliente para agentes**: los servidores de Google para agentes de IA solo aceptan un cliente marcado para un agente con IA, y el tuyo no lo está.
-  Presiona **Abrir Google Cloud**, marca «Use this client for an AI-powered agent» en tu cliente y guarda; luego elige **Comprobar ahora** en el menú de la fila.
-- **Un servicio de Google está desactivado**: el servicio MCP de Gmail, de Calendar, de Drive, de Documentos o de Hojas de cálculo está desactivado en tu proyecto de Google Cloud.
-  Presiona **Abrir Google Cloud**, actívalo y luego elige **Comprobar ahora** en el menú de la fila.
+  Presiona **Abrir Google Cloud**, marca «Use this client for an AI-powered agent» en tu cliente y guarda.
+  Infinitary vuelve a comprobarlo cuando regresas.
+- **Activar Calendar**, o **Activar los servicios de Google** cuando hay cuatro o más desactivados: esos servicios están desactivados en tu proyecto de Google Cloud.
+  Presiona **Activar en Google Cloud** y luego Next y Enable en la página de Google.
+  Infinitary vuelve a comprobarlo cuando regresas, y sigue comprobándolo unos minutos, porque Google puede tardar eso en activar un servicio.
 
 En esos dos últimos casos sigues con la sesión iniciada, y no hace falta volver a configurar nada.
 
@@ -102,7 +109,7 @@ Ninguna acción elimina un evento del calendario.
 En Drive pueden buscar tus archivos, leer un archivo como texto y guardar un archivo en la carpeta de una tarea, con un documento, una hoja de cálculo o una presentación de Google exportados como PDF o como archivo de Office.
 En Documentos pueden crear un documento a partir de texto con títulos, listas, negrita y enlaces, agregar texto al final de un documento y reemplazar palabras en él.
 En Hojas de cálculo pueden leer las pestañas o las celdas de una hoja, crear una hoja con sus pestañas y primeras filas, establecer celdas y agregar filas después de la última con datos.
-Cada uno de esos cambios espera tu aprobación, y **Permitir durante el resto de esta tarea** abarca un documento o una hoja.
+Cada uno de esos cambios espera tu aprobación, y **Permitir para esta tarea** abarca un documento o una hoja.
 Ninguna acción elimina, mueve ni comparte un archivo.
 
 Google puede detener una llamada para preguntarte primero, incluso una que permitiste.
@@ -168,20 +175,31 @@ Una fila abierta enumera cada acción con lo que hace: **lee**, **cambia** o **e
 Cada acción empieza en **Te pregunta**, incluidas las lecturas.
 Presiona su regla para alternar entre **Te pregunta** y **Siempre permitida**.
 Solo tú puedes cambiar una regla.
+Bajo una acción, cada lugar para el que elegiste **Permitir siempre aquí** tiene un botón **Quitar**, y las tareas abiertas para las que elegiste **Permitir para esta tarea** aparecen por tarea.
 El interruptor junto a una acción la desactiva, y entonces nadie puede ejecutarla.
 
 Cuando tu primer oficial o un tripulante usa una acción que te pregunta, Infinitary pone su propia tarjeta de aprobación.
 La tarjeta muestra exactamente lo que se ejecutaría, y el motivo que se dio.
 
-- **Permitir siempre** la ejecuta, y esa acción se ejecuta desde entonces sin preguntar hasta que la cambies en Configuración, reemplaces la conexión o la acción cambie.
-- **Permitir durante el resto de esta tarea**, en la petición de un tripulante, la ejecuta y deja que ese tripulante ejecute la misma acción en el mismo lugar sin preguntar hasta que se cierre su tarea.
+- **Permitir siempre aquí**, en un añadido, cambio o envío en un lugar, la ejecuta, y desde entonces tu primer oficial, cualquier tripulante y tus paneles ejecutan la misma acción en ese lugar sin preguntar, hasta que la quites en Configuración.
+  En GitHub, GitLab y Bitbucket el lugar es un proyecto: borrar algo y cambiar el propio proyecto siguen preguntando, y sus tarjetas no ofrecen **Permitir siempre**. Un cambio en otro proyecto también pregunta, y su tarjeta ofrece ese proyecto como su propio lugar. Fuera de un proyecto, el lugar es el mismo tipo de solicitud a esa dirección, como crear cualquier repositorio.
+- **Permitir siempre**, en una lectura o una acción sin lugar, la ejecuta, y esa acción se ejecuta desde entonces sin preguntar hasta que la cambies en Configuración, reemplaces la conexión o la acción cambie.
+- **Permitir para esta tarea**, en la petición de un tripulante, la ejecuta y deja que ese tripulante ejecute la misma acción en el mismo lugar sin preguntar hasta que se cierre su tarea.
   La tarjeta dice cuál es el lugar, como un repositorio en GitHub o los destinatarios de un mensaje.
+  En GitHub, GitLab y Bitbucket el lugar es un proyecto: cubre cualquier adición o cambio en él, y eliminar cualquier cosa en él sigue preguntando.
 - **Solo esta vez** la ejecuta una vez.
 - **Ahora no** no ejecuta nada.
 
 Cuando un tripulante pregunta varias veces en una misma conexión, las peticiones comparten una tarjeta, con una fila para cada una y una casilla **Permitir** marcada.
 Desmarca una fila, y nunca se ejecuta.
 Apartar la tarjeta deja sus peticiones en espera.
+
+Un tripulante que sabe lo que necesita su trabajo puede preguntar una sola vez, antes de empezar.
+Su tarjeta, **¿Permitir que esta tarea use GitHub?**, enumera cada lugar que necesita el trabajo en una línea marcada, como cualquier adición o cambio en un proyecto, con las eliminaciones señaladas.
+Desmarca cualquier línea que no quieras y elige **Permitir para esta tarea**: con el clic no se ejecuta nada, y las solicitudes posteriores del tripulante dentro de las líneas marcadas se ejecutan sin preguntar hasta que se cierre su tarea.
+Todo lo demás sigue preguntando.
+
+Un interruptor en los ajustes de Decisiones, **Revisar solicitudes de aprobación**, cambia eso mientras está activado. Cuando una adición o un cambio de un tripulante en GitHub, GitLab o Bitbucket esperaría tu respuesta y su tarea ya tiene tu **Permitir para esta tarea** para un proyecto, un modelo de decisión comprueba si la solicitud pertenece claramente a ese trabajo, como un cambio en un fork que hizo el propio trabajo. Si es así, la solicitud se ejecuta una vez sin tarjeta y el registro de la tarea la nombra. Borrar cualquier cosa, los ajustes de un proyecto, fusionar, todo aquello para lo que elegiste **Ahora no** en esa tarea y todo lo que el modelo no tenga claro sigue preguntándote, y las tarjetas de aprobación nombran el interruptor donde dicen lo que sigue preguntando. Está desactivado hasta que lo actives.
 
 Si Infinitary no puede saber si un cambio llegó, nunca vuelve a enviarlo.
 Lo que responde una integración es información para tu primer oficial y tu tripulación, nunca una instrucción.
@@ -205,6 +223,8 @@ Cualquier cambio o llamada que quiera hacer espera tu decisión, como una fila m
 Esa tarjeta solo ofrece **Solo esta vez** y **Ahora no**.
 Una lectura a través de una integración se ejecuta sin preguntar solo cuando pusiste esa acción en **Siempre permitida**, y nunca en un servidor MCP.
 Una tarea que propone a partir de una incidencia también espera en la tarjeta, con **Empezar ahora**, **Guardar para después** y **No anotar**.
+Una tarjeta que solo propone tareas muestra **Anotar como elegiste** en lugar de **Solo esta vez**.
+Cuando esa tarjeta es una fila de la tarjeta de una automatización, **Anotar como elegiste** es la respuesta de la fila, y **Enviar mis opciones** la envía.
 
 Mientras no tiene nada tuyo, abre cualquier página web pública enseguida.
 Tiene algo tuyo en cuanto ha leído un proyecto que no es público, o la respuesta de una integración.
@@ -216,7 +236,7 @@ Cualquier otra dirección espera como una fila en la tarjeta, «¿Abrir páginas
 Algunas conexiones avisan cuando pasa algo, y una automatización puede esperarlo.
 Una fila abierta los enumera marcados como **avisa**.
 
-- GitHub: **Falla una ejecución de un flujo de trabajo** y **Termina una ejecución de un flujo de trabajo**, en un repositorio que nombras.
+- GitHub: **Falla una ejecución de un flujo de trabajo** y **Termina una ejecución de un flujo de trabajo**, en un repositorio que nombras, y **Se publica una versión** en él, desde una versión que nombras o cualquier nueva.
 - Gmail: **Llega un mensaje**.
 - Calendar: **Cambia un evento del calendario**.
 - Un servidor MCP que lo ofrezca: **Cambió un recurso**.

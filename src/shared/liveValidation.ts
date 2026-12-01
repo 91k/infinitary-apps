@@ -548,15 +548,47 @@ function reviewGap(
  */
 export type ValidationSupplier = "crewmate" | "reviewer";
 /**
+ * Whether two versions hold the same files: the same version, or git read
+ * the same tree id for both and the same change reading against the
+ * default branch. Only commit messages, order or squashing can differ
+ * between them, so no scenario can tell them apart.
+ */
+export type SameFiles = (a: string, b: string) => boolean;
+
+/**
+ * The same-files rule over the tree ids and change readings the home stored
+ * by version (`TaskDelivery.versionTrees`, the stored readings). The tree
+ * alone is not enough: a squash made with `git reset --soft` onto a moved
+ * default branch keeps the reviewed tree but would undo that branch's newer
+ * work on merge, and its change reading differs. A version missing either
+ * fact, such as one an older computer read, matches only itself.
+ */
+export function sameFilesIn(
+  trees: Readonly<Record<string, string>> | undefined,
+  readingOf: (head: string) => string | undefined,
+): SameFiles {
+  return (a, b) => {
+    if (a === b) return true;
+    const reading = readingOf(a);
+    return Boolean(trees?.[a] && trees[a] === trees[b] && reading && reading === readingOf(b));
+  };
+}
+
+const exactVersion: SameFiles = (a, b) => a === b;
+
+/**
  * Proof accepted at a version (INF-2672): the latest run of the current
  * scenarios, judged by an independent review at that version. The run may
  * sit at an earlier version: a review at this version that judged it is
  * the reviewer's typed word that the difference since reaches none of its
- * scenarios, so a wording commit keeps the proof already run.
+ * scenarios, so a wording commit keeps the proof already run. A version
+ * with the same files as the reviewed one (INF-7520) reads that review as
+ * its own: nothing a scenario runs differs between them.
  */
 export function acceptedValidation(
   state: LiveValidation | undefined,
   head: string | undefined,
+  sameFiles: SameFiles = exactVersion,
 ): {
   ready: boolean;
   label?: string;
@@ -574,10 +606,10 @@ export function acceptedValidation(
         : "The latest run does not cover the current scenarios; the crewmate runs them and records the run.",
       by: "crewmate",
     };
-  const review = state.reviews.findLast(
-    (item) => item.head === head && item.revision === run.revision,
-  );
-  if (!review && run.head !== head)
+  const review =
+    state.reviews.findLast((item) => item.head === head && item.revision === run.revision) ??
+    state.reviews.findLast((item) => item.revision === run.revision && sameFiles(item.head, head));
+  if (!review && !sameFiles(run.head, head))
     return {
       ready: false,
       reason:
@@ -657,11 +689,12 @@ export type ProofAwaitingReader = { run: number; head: string };
 export function proofAwaitingReader(
   state: LiveValidation | undefined,
   head: string | undefined,
+  sameFiles?: SameFiles,
 ): ProofAwaitingReader | undefined {
   const run = latestValidationRun(state);
   if (!run) return undefined;
   const at = head ?? run.head;
-  const acceptance = acceptedValidation(state, at);
+  const acceptance = acceptedValidation(state, at, sameFiles);
   return !acceptance.ready && acceptance.by === "reviewer"
     ? { run: run.revision, head: at }
     : undefined;

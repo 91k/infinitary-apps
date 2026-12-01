@@ -33,6 +33,12 @@ export type Device = {
   reachedAt: number | undefined;
   /** The feed said it went, so it says when its work caught up. */
   saidGone: boolean;
+  /**
+   * Since when, in this contact, its roster read has been refused - a
+   * computer stuck stopping answers every order with a refusal while its
+   * link stays up - until a read is answered.
+   */
+  refusedAt: number | undefined;
   /** Resolves once this contact's roster is read: what it asks first waits for it. */
   rostered: Promise<void>;
   rosterRead: () => void;
@@ -103,6 +109,7 @@ export function newDevice(deviceId: string, startedAt: number): Device {
     goneSince: startedAt,
     reachedAt: undefined,
     saidGone: false,
+    refusedAt: undefined,
     rostered: Promise.resolve(),
     rosterRead: () => {},
   };

@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { generateKeyPairSync, type KeyObject, randomUUID, sign } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
@@ -7,7 +8,8 @@ import { JoinedHome } from "../../src/core/devices/joinedHome";
 import { joinHome } from "../../src/core/helper/join";
 import { SESSION_AGENT_FILE } from "../../src/core/helper/runAgent";
 import { HOME_MOVE_WORDS } from "../../src/core/homeMove/words";
-import type { FreshAuthentication } from "../../src/core/secrets/approvals";
+import { MOVE_SPACE_ASKED_OPENING } from "../../src/core/orchestrator/noticeWakes";
+import { decisionMessage, type FreshAuthentication } from "../../src/core/secrets/approvals";
 import { readSealedSecrets, readStandbyLocks } from "../../src/core/standby/sealedSecrets";
 import {
   RUN_LAST_STOP,
@@ -18,7 +20,12 @@ import {
 import { COMMAND_NOTICE_WORDS } from "../../src/shared/commandNotice";
 import * as m from "../../src/shared/i18n/messages.generated";
 import { secretName } from "../../src/shared/secretNames";
-import { SECRET_APPROVAL_CARD_WORDS, SECRETS_WORDS, secretsNamed } from "../../src/shared/secrets";
+import {
+  SECRET_APPROVAL_CARD_WORDS,
+  SECRET_DEVICE_WORDS,
+  SECRETS_WORDS,
+  secretsNamed,
+} from "../../src/shared/secrets";
 import { claimedPort } from "../helpers/claimedPort";
 import { disposableCustody } from "../helpers/disposableCustody";
 import { scratchDir } from "../helpers/scratchDirs";
@@ -29,7 +36,7 @@ import { FIRST_CONTACT_TIMEOUT_MS } from "./helperContact";
 import { type HelperRun, startHelper } from "./helperRun";
 import { builtAppDir, type LaunchedApp, launchApp } from "./launch";
 import { heroShot, regionShot } from "./pictures";
-import { launchSecrets, type SecretsJourneyGlobal } from "./secretsHarness";
+import { launchSecrets, type SecretsJourneyGlobal, secretsArea } from "./secretsHarness";
 import { settingsSection } from "./settings";
 import { shownCard } from "./stack";
 import { pressKey, runFromSearch } from "./windowKeys";
@@ -299,6 +306,110 @@ const windowEnded = (opened: LaunchedApp) =>
   new Promise<void>((resolve) => opened.app.process().once("exit", () => resolve()));
 
 /**
+ * Look for space to free (the captain: "when disk space is not enough, i
+ * think we should offer to start a crewmate to look into cleanup
+ * opportunities"; INF-7293's plan, change 2; docs/devices.md, "The Ready
+ * list"). The home is the built app with the mock model provider; the
+ * computer that runs work is the work mode in this process, whose disk
+ * reads 5 GB free, short of what the move writes. The captain opens the
+ * Ready list, reaches Look for space to free under the space line by keys
+ * and presses it; the first mate hears the press, and with Computer cleanup
+ * off the line offers nothing.
+ *
+ * Promised result: the press says the first mate is starting a look there,
+ * turns the button off, and the first mate's next request carries the
+ * move-space notice with that computer's figures.
+ * Data: a scratch home and a joined work mode with a stood-in disk.
+ * Completion signal: the mock provider receives the notice.
+ * Platform prerequisites: none; it runs on Linux and the Mac.
+ * Shared resources: none beyond the work mode's contact with the home.
+ */
+test("a computer short of space for the move offers Look for space to free, which tells the first mate once, only while Computer cleanup is on", async () => {
+  test.setTimeout(240_000);
+  const pro = await launchApp({
+    userDataDir: scratchDir("infinitary-home-move-look-"),
+    env: MACBOOK,
+    withMockProvider: true,
+  });
+  apps.push(pro);
+  const miniRoot = scratchDir("infinitary-home-move-look-mini-");
+  const dataDir = join(miniRoot, "work");
+  const invite = await pro.page.evaluate(() => window.infinitary.devices.invite({ kind: "work" }));
+  const joined = await joinHome({
+    text: invite.link,
+    dataDir,
+    io: { say: () => {}, ask: async () => "yes" },
+    device: { name: "Mac mini", user: BUILDER },
+    timeoutMs: 5_000,
+  });
+  if (!joined.ok) throw new Error(joined.reason);
+  const started = startHelper({
+    dataDir,
+    say: () => {},
+    retryMs: [50],
+    log: () => {},
+    appVersion: appVersion(),
+    homeFolder: join(miniRoot, "home"),
+    // 5 GB free: less than the 20 GB the move keeps free alone, so the line stands whatever the record weighs.
+    homeMoveFree: () => 5 * 1024 ** 3,
+    startHome: async () => false,
+  });
+  if (!started.ok) throw new Error(started.reason);
+  runs.push(started.run);
+  await expect
+    .poll(() => started.run.state().contact, { timeout: FIRST_CONTACT_TIMEOUT_MS })
+    .toBe("in-reach");
+  const deviceId = joined.grant.deviceId;
+  const ready = pro.page.locator(`[data-home-move="${deviceId}"]`);
+  const space = ready.locator('[data-gap="space"]');
+  const look = space.getByRole("button", { name: m.settingsDevicesMoveLookForSpace() });
+  const openReady = async () => {
+    await selectDevice(pro.page, deviceId);
+    await pressKey(await rowAction(pro.page, deviceId, "home-move"), "Enter");
+    await expect(space).toHaveAttribute("data-level", "blocks", { timeout: 30_000 });
+  };
+
+  await test.step("the space line offers Look for space to free, a Tab stop before Not now", async () => {
+    await openDevices(pro.page);
+    await openReady();
+    await expect(look).toBeVisible();
+    // Not now holds focus; Move now is off while the line blocks, so one Shift+Tab reaches the look.
+    const notNow = ready.getByRole("button", { name: m.settingsDevicesMoveNotNow() });
+    await pressKey(notNow, "Shift+Tab");
+    await expect(look).toBeFocused();
+  });
+
+  await test.step("the press says the first mate is starting a look, turns the button off, and the first mate hears the figures", async () => {
+    await pressKey(look, "Enter");
+    await expect(space.getByRole("status")).toHaveText(
+      m.devicesMoveLookStarted({ computer: "Mac mini" }),
+    );
+    await expect(look).toHaveAttribute("aria-disabled", "true");
+    const told = () =>
+      (pro.mockProvider?.requestBodies() ?? []).some(
+        (body) =>
+          body.includes(MOVE_SPACE_ASKED_OPENING) &&
+          body.includes(`Mac mini (computer id ${deviceId}): it has 5.0 GB free`),
+      );
+    await expect.poll(told, { timeout: 30_000 }).toBe(true);
+    await regionShot(ready, test.info().outputPath("home-move-look-pressed.png"));
+    if (test.info().repeatEachIndex === 0 && process.env.INFINITARY_TASK_EVIDENCE_DIR) {
+      await pro.page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+      await heroShot(pro.app, pro.page, { region: ready, name: "move-look-for-space" });
+    }
+    await pressKey(ready.getByRole("button", { name: m.settingsDevicesMoveNotNow() }), "Enter");
+    await expect(ready).toHaveCount(0);
+  });
+
+  await test.step("with Computer cleanup off, the same line offers nothing", async () => {
+    await pro.page.evaluate(() => window.infinitary.settings.setRunbook("computer-cleanup", false));
+    await openReady();
+    await expect(look).toHaveCount(0);
+    await regionShot(ready, test.info().outputPath("home-move-look-off.png"));
+  });
+});
+
+/**
  * The captain's "let me move my home from macbook to mac mini", where the
  * MacBook's first mate is started by a command with its window beside it,
  * as a Mac runs it by default (docs/devices.md, "Every device follows";
@@ -482,13 +593,16 @@ test("a destination that never answers: Start my first mate here again from the 
  * captain reads the Ready list, presses Move now and refuses the
  * confirmation here once, then presses it again and confirms. The new home
  * starts on Mac mini's folder with the lock Mac mini made, and runs an
- * approved use with the secret's value.
+ * approved use with the secret's value. Part 2 of the same plan: a phone
+ * the old home enrolled, and the old home's own approval key, cross with
+ * them (docs/devices.md, "Approving devices in a move").
  *
- * Promised result: the Ready list says the Secrets go once the captain
- * confirms here; a refusal starts no move and leaves Mac mini no lock; after
- * the yes the record carries the values sealed to Mac mini's lock alone,
- * Mac mini asked nobody, and the new home sends the value on Allow once with
- * no restore by hand.
+ * Promised result: the Ready list says the Secrets and approving devices go
+ * once the captain confirms here; a refusal starts no move and leaves Mac
+ * mini no lock; after the yes the record carries the values sealed to Mac
+ * mini's lock alone, Mac mini asked nobody, the new home sends the value on
+ * Allow once with no restore by hand, and a signed Allow from the phone or
+ * the old computer passes there while one from a key never enrolled does not.
  * Data: an invented calendar credential; a broker whose transport records
  * what it would send instead of reaching the network.
  * Completion signal: the Ready list's secrets line, Mac mini's lock custody,
@@ -501,8 +615,22 @@ test("Secrets go along: one confirmation on the old home at Move now, and the ne
   const TOKEN = "ya29.invented-moved-calendar";
   const SECRET = { ref: "planning-calendar", label: "Planning calendar", environment: "Personal" };
   const proDir = scratchDir("infinitary-home-move-secrets-pro-");
+  const approvalKey = () => {
+    const pair = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+    const key = pair.publicKey.export({ format: "der", type: "spki" }).toString("base64");
+    return { privateKey: pair.privateKey, key };
+  };
+  const phone = { device: randomUUID(), label: "Pocket phone", ...approvalKey() };
+  const own = { device: randomUUID(), ...approvalKey() };
   const pro = await launchSecrets({
     userDataDir: proDir,
+    approver: Buffer.from(
+      JSON.stringify({
+        device: own.device,
+        privateKey: own.privateKey.export({ format: "der", type: "pkcs8" }).toString("base64"),
+        publicKey: own.key,
+      }),
+    ),
     env: { ...MACBOOK, INFINITARY_CONNECTION_LOOPBACK_PORT: String(await claimedPort()) },
   });
   apps.push(pro);
@@ -526,6 +654,95 @@ test("Secrets go along: one confirmation on the old home at Move now, and the ne
     });
   });
   if (!signIn) throw new Error("Secrets kept no sign-in.");
+  /**
+   * A calendar broker that adds a meeting: not a read, so its card offers
+   * Always allow. Both homes register the same one, so a decision saved
+   * here would match its uses there.
+   */
+  const addingBroker = (app: LaunchedApp["app"]) =>
+    app.evaluate(async (_electron, ref) => {
+      const fixture = (globalThis as SecretsJourneyGlobal).secretsJourney;
+      fixture.core.services.secrets.registerBroker(
+        fixture.httpBroker({
+          id: "calendar-add",
+          label: "Planning calendar",
+          resolve: () => ({
+            url: "https://www.googleapis.com/calendar/v3/calendars/primary/events",
+            method: "POST",
+            body: JSON.stringify({ summary: "Planning" }),
+            credentials: {
+              access: {
+                ref,
+                delivery: { kind: "header", name: "authorization", prefix: "Bearer " },
+              },
+            },
+            operation: "Add a planning meeting",
+            read: false,
+            result: "The new meeting's id to the trusted owner only",
+          }),
+          send: async (_url, options) => {
+            const probe = fixture.readProbe;
+            if (probe) {
+              probe.deliveries += 1;
+              probe.credentialMatched &&=
+                new Headers(options?.headers).get("authorization") ===
+                "Bearer ya29.invented-moved-calendar";
+            }
+            return new Response(JSON.stringify({ id: "meeting-1" }));
+          },
+        }),
+      );
+    }, SECRET.ref);
+  const brokered = (app: LaunchedApp["app"], id: string, broker: string) =>
+    app.evaluate(
+      async (_electron, { id, broker }) =>
+        (globalThis as SecretsJourneyGlobal).secretsJourney.core.services.secrets.broker(
+          { id, reason: "Plan the week", broker, input: { calendar: "primary" } },
+          "",
+        ),
+      { id, broker },
+    );
+  const useState = (app: LaunchedApp["app"], request: string) =>
+    app.evaluate(async (_electron, request) => {
+      const view = await (
+        globalThis as SecretsJourneyGlobal
+      ).secretsJourney.core.services.secrets.view();
+      return view.uses.find((one) => one.request === request)?.state;
+    }, request);
+  // A decision saved here, Always allow on adding a meeting, which never crosses.
+  await addingBroker(pro.app);
+  const savedHere = await brokered(pro.app, "add-before-move", "calendar-add");
+  expect(savedHere.state).toBe("waiting");
+  const addTitle = SECRET_APPROVAL_CARD_WORDS.title(
+    secretsNamed([secretName([SECRET], SECRET.ref)]),
+    null,
+  );
+  const adding = shownCard(pro.page, addTitle);
+  await expect(adding).toBeVisible();
+  await runFromSearch(pro.app, pro.page, "focus.card-actions");
+  await pressKey(adding.getByRole("button", { name: SECRETS_WORDS.always, exact: true }), "Enter");
+  await expect.poll(() => useState(pro.app, savedHere.request)).toBe("completed");
+  expect(
+    await pro.app.evaluate(
+      async () =>
+        (await (globalThis as SecretsJourneyGlobal).secretsJourney.core.services.secrets.view())
+          .rules.length,
+    ),
+  ).toBe(1);
+
+  // A phone approves Secrets uses here, enrolled through the code card.
+  await pro.app.evaluate(async (_electron, { device, label, key }) => {
+    const settings = (globalThis as SecretsJourneyGlobal).secretsJourney.core.services.secrets;
+    await settings.enroll({ device, label, key });
+  }, phone);
+  const enrollment = shownCard(pro.page, SECRET_DEVICE_WORDS.enrollTitle(phone.label));
+  await expect(enrollment).toBeVisible();
+  await runFromSearch(pro.app, pro.page, "focus.card-actions");
+  await pressKey(
+    enrollment.getByRole("button", { name: SECRET_DEVICE_WORDS.confirm, exact: true }),
+    "Enter",
+  );
+  await expect(enrollment).toHaveCount(0);
 
   const miniRoot = scratchDir("infinitary-home-move-secrets-mini-");
   const dataDir = join(miniRoot, "work");
@@ -591,7 +808,7 @@ test("Secrets go along: one confirmation on the old home at Move now, and the ne
     const row = await selectDevice(pro.page, deviceId);
     await pressKey(await rowAction(pro.page, deviceId, "home-move"), "Enter");
     await expect(ready.locator('[data-gap="secrets"]')).toHaveText(
-      HOME_MOVE_WORDS.secretsMove("Mac mini", false),
+      HOME_MOVE_WORDS.secretsMove("Mac mini", false, "here"),
       { timeout: 30_000 },
     );
     await expect(now).toBeEnabled();
@@ -726,5 +943,77 @@ test("Secrets go along: one confirmation on the old home at Move now, and the ne
     expect(
       await app.evaluate(() => (globalThis as SecretsJourneyGlobal).secretsJourney.readProbe),
     ).toEqual({ deliveries: 1, credentialMatched: true });
+  });
+
+  await test.step("the phone and the old computer approve there, and a key never enrolled does not", async () => {
+    if (!mini) throw new Error("The work mode never started the first mate.");
+    const { app, page } = await mini;
+    expect(
+      await app.evaluate(async () =>
+        (
+          await (globalThis as SecretsJourneyGlobal).secretsJourney.core.services.secrets.view()
+        ).devices.map(({ device, label, generation }) => ({ device, label, generation })),
+      ),
+    ).toEqual([
+      { device: phone.device, label: phone.label, generation: 1 },
+      { device: own.device, label: MACBOOK.INFINITARY_DEVICE_NAME, generation: 1 },
+    ]);
+    await runFromSearch(app, page, "settings.secrets");
+    await secretsArea(page, "phone");
+    const approving = settingsSection(page, "secrets").locator(
+      'details[data-secrets-area="phone"]',
+    );
+    await expect(approving).toContainText(phone.label);
+    await expect(approving).toContainText(MACBOOK.INFINITARY_DEVICE_NAME);
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await regionShot(approving, test.info().outputPath("home-move-approving-devices.png"));
+    if (test.info().repeatEachIndex === 0 && process.env.INFINITARY_TASK_EVIDENCE_DIR)
+      await heroShot(app, page, { region: approving, name: "approvals-carry-in-a-move" });
+    /** A device's signed Allow on one waiting use, as a phone sends it. */
+    const allow = async (request: string, device: string, privateKey: KeyObject) => {
+      const approvals = await app.evaluate(
+        async (_electron, device) =>
+          (globalThis as SecretsJourneyGlobal).secretsJourney.core.services.secrets.approvals(
+            device,
+          ),
+        phone.device,
+      );
+      const waiting = approvals.waiting.find((one) => one.request === request);
+      if (!waiting?.nonce || !approvals.home) throw new Error("No challenge for the phone.");
+      const fields = { ...waiting, nonce: waiting.nonce, home: approvals.home, device };
+      const signature = sign("sha256", Buffer.from(decisionMessage({ ...fields, generation: 1 })), {
+        key: privateKey,
+        dsaEncoding: "der",
+      }).toString("base64");
+      const decision = { kind: "allow" as const, request, device, generation: 1 };
+      return app.evaluate(
+        async (_electron, input) =>
+          (
+            await (
+              globalThis as SecretsJourneyGlobal
+            ).secretsJourney.core.services.secrets.decideRemotely(input)
+          ).state,
+        { ...decision, nonce: fields.nonce, signature },
+      );
+    };
+    const completed = (request: string) =>
+      expect.poll(() => useState(app, request)).toBe("completed");
+    // The decision saved on the old home stayed there: the same use waits here.
+    await addingBroker(app);
+    const added = await brokered(app, "phone-after-move", "calendar-add");
+    expect(added.state).toBe("waiting");
+    const byPhone = added.request;
+    expect(await allow(byPhone, phone.device, approvalKey().privateKey)).toBe("waiting");
+    expect(await allow(byPhone, randomUUID(), phone.privateKey)).toBe("waiting");
+    expect(["executing", "completed"]).toContain(
+      await allow(byPhone, phone.device, phone.privateKey),
+    );
+    await completed(byPhone);
+    const byOldMac = (await brokered(app, "old-mac-after-move", "calendar-after-move")).request;
+    expect(["executing", "completed"]).toContain(await allow(byOldMac, own.device, own.privateKey));
+    await completed(byOldMac);
+    expect(
+      await app.evaluate(() => (globalThis as SecretsJourneyGlobal).secretsJourney.readProbe),
+    ).toEqual({ deliveries: 3, credentialMatched: true });
   });
 });

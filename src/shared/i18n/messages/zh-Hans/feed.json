@@ -4,6 +4,7 @@
   "feedAsksFirst": "先询问",
   "feedBatchBlocked": "{project}：{label} 已通过检查，但 {place} 因必需的审查或主分支的其他规则暂缓了它。等这条规则放行后，它就会合并。",
   "feedBatchBlockedHost": "{project}：{label} 已通过检查，但项目的托管平台因必需的审查或主分支的其他规则暂缓了它。等这条规则放行后，它就会合并。",
+  "feedBatchCreditMissing": "{project}：“{title}”已合并，但它的提交不再署名 {people}。",
   "feedBatchFixClosed": "{project}：它等待的修复在修正获批前就关闭了，所以 {label} 仍暂缓。另一个修复的修正，或“重试”，会解除暂缓。",
   "feedBatchFormedMany": {
     "plural": "count",
@@ -55,6 +56,7 @@
   "feedChecksPassed": "检查已通过",
   "feedChecksRunning": "检查正在运行",
   "feedChecksUpdated": "检查已更新",
+  "feedClaudeBypassWithheld": "一项 Claude Code 策略关闭了权限绕过，因此这位船员无法运行命令或编辑文件",
   "feedComputerLeft": "{name} 已离开。",
   "feedComputerOtherFirstMate": "{name} 现在为另一位大副运行工作。你{here}移除它后，它在 {projects} 上的工作就会停止。",
   "feedComputerOutOfReach": "{name} 无法联系。它回来后，它在 {projects} 上的工作会{here}补上。",
@@ -74,6 +76,7 @@
   "feedFirstMateSet": "大副 · {text}",
   "feedMerged": "已合并",
   "feedMergesOnItsOwn": "自动合并",
+  "feedModelCreditsRanOut": "这个模型需要额外用量，而它已用完 - 额外用量重新有余量或套餐重置后会继续",
   "feedMoved": "已换用更强的模型：由 {key} 继续",
   "feedMovedOnTier": "已换用更强的模型：{tier}；由 {key} 继续",
   "feedNoChecksEnded": "项目 {name} · 重新要求拉取请求检查：{check} 在 {change} 上运行了。",

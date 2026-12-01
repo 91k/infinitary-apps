@@ -85,6 +85,12 @@ public struct PhoneTask: Decodable, Identifiable, Sendable {
         /// The account's typed cut-off while `access` stands on it; the record reads only its class.
         public let hold: Hold?
         public struct Hold: Decodable, Sendable { public let `class`: String? }
+        /// The watched contribution is open with another project's maintainers (the Mac's `maintainers`).
+        public let maintainers: Bool?
+        /// The kind of the captain's own put-off it rests on: `date`, `event` or `word`.
+        public let putOff: String?
+        /// Who outside the captain and crew holds its next move, in their own words.
+        public let outside: String?
     }
     public let goal: String?
     public let startedAt: Double?
@@ -546,6 +552,25 @@ public struct PhoneAnswer: Decodable, Sendable {
     public let text: String?
     public func accepted() throws {
         if !ok { throw PhoneError.refused(text ?? PhoneMessages.phoneSessionChangeFailed()) }
+    }
+}
+
+extension PhoneTask.QueueWait {
+    private enum Keys: String, CodingKey { case line, since, said }
+
+    /// A wait the Mac saved with its fact reads in the phone's language, with when it began (the Mac's `queueWaitOf`);
+    /// an older wait, or one this catalog cannot word, keeps the line the Mac wrote.
+    public init(from decoder: Decoder) throws {
+        let wait = try decoder.container(keyedBy: Keys.self)
+        let since = try wait.decodeIfPresent(Double.self, forKey: .since)
+        let fact = try? wait.decodeIfPresent(PhoneSaid.self, forKey: .said)
+        self.init(line: Self.worded(try wait.decode(String.self, forKey: .line), said: fact ?? nil, since: since), since: since)
+    }
+
+    static func worded(_ line: String, said: PhoneSaid?, since: Double?) -> String {
+        guard let said, let wait = PhoneWords.word(said) else { return line }
+        guard let since else { return PhoneMessages.taskQueueWaitSinceUnrecorded(wait: wait) }
+        return PhoneMessages.taskQueueWaitSince(since: PhoneFormats.since(Date(timeIntervalSince1970: since / 1000)), wait: wait)
     }
 }
 

@@ -110,8 +110,7 @@ describe("captain input from the Crewmate tab", () => {
       data: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
       name: "marked-1.png",
     };
-    const pointed =
-      '- page "Sign up" (http://localhost:5173/sign-up), mark 1, box 40,132 47×18 in the 1280×800 picture, on text "Name": This should say what happens next';
+    const pointed = `- page "Sign up" (http://localhost:5173/sign-up), mark 1, box 40,132 47×18 in the 1280×800 picture, on text "Name", the captain wrote: ${JSON.stringify(note.comment)}`;
 
     // Notes alone are a line: the box needs no words beside them.
     expect(

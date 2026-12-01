@@ -4,6 +4,8 @@
   "placeOn": "على {computer}",
   "placeOnOther": "على الحاسوب الآخر",
   "placeOther": "الحاسوب الآخر",
+  "placePremiumModelWait": "في الانتظار: {model}، النموذج المسمّى لهذه المهمة، صار الآن في مستوى ممتاز، ولم يُطلب ممتاز. يبقى العمل الحالي حيث بدأ.",
   "placeRunningAs": "التشغيل باسم {user}",
+  "placeTaskWait": "«{title}»: {wait}",
   "placeThisComputer": "هذا الحاسوب"
 }

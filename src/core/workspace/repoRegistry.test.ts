@@ -358,6 +358,67 @@ describe("RepoRegistry while Batched pull requests is off", () => {
 });
 
 /**
+ * The app paused once a minute while a 48-change batch was held: each read of
+ * the project parsed its whole saved batch record again and scanned the
+ * runbook folders on disk, and the app reads projects many times a minute.
+ */
+describe("RepoRegistry reads of a batched project", () => {
+  const MAIN = "9d1c7e2a4b6f8091a3c5e7d9f1b3a5c7e9d1f3b5";
+  const approved = (taskId: string, head: string) => ({
+    taskId,
+    branch: `inf/fix-login-timeout-${taskId.slice(0, 4)}`,
+    head,
+    title: "fix(login): keep the sign-in open while the code is typed",
+    body: "The sign-in no longer times out while a person types the code from their phone.",
+    at: 1_764_400_000_000,
+  });
+  const batched = (path: string) => {
+    const db = openInMemoryDatabase();
+    seedProject(db, {
+      id: "meter",
+      name: "meter",
+      path,
+      origin: "https://github.com/o/meter.git",
+      delivery: "queue-pr",
+    });
+    return db;
+  };
+
+  it("parses the saved batch record once, and again once another writer changed it", () => {
+    const fleet = scratchDir("infinitary-fleet-");
+    const db = batched(join(fleet, "meter"));
+    const registry = new RepoRegistry(db, fleet);
+    const writer = new RepoRegistry(db, fleet);
+    const first = approved("a1b2c3d4", MAIN.replace("9d1c", "41f9"));
+    writer.recordBatch("meter", { line: [first], receipts: [], leftOut: [] });
+    const read = registry.get("meter")?.batch;
+    expect(read?.line).toEqual([first]);
+    expect(registry.get("meter")?.batch).toBe(read);
+
+    const second = approved("e5f6a7b8", MAIN.replace("9d1c", "1da4"));
+    writer.recordBatch("meter", { line: [first, second], receipts: [], leftOut: [] });
+    expect(registry.get("meter")?.batch?.line).toEqual([first, second]);
+  });
+
+  it("asks the runbooks once for a project's reads, again after a runbook changed, and afresh for the list", () => {
+    const fleet = scratchDir("infinitary-fleet-");
+    const asked = vi.fn(() => true);
+    const registry = new RepoRegistry(batched(join(fleet, "meter")), fleet, {
+      batchesOffered: asked,
+    });
+    for (let read = 0; read < 3; read += 1)
+      expect(registry.get("meter")).toMatchObject({ batchesOffered: true });
+    expect(asked).toHaveBeenCalledTimes(1);
+
+    registry.runbooksChanged();
+    registry.get("meter");
+    expect(asked).toHaveBeenCalledTimes(2);
+    registry.list();
+    expect(asked).toHaveBeenCalledTimes(3);
+  });
+});
+
+/**
  * Require pull request checks (INF-2114): the captain's question under its
  * merge card, "this probably doesn't make sense when the repo chose to
  * deliver through local merges only", answered by refusing the record on a

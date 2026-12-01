@@ -1,13 +1,41 @@
 import { COMPUTER, HERE } from "@shared/deviceNames";
 import { offeringKey, parseOfferingKey } from "@shared/modelSlots";
+import type { ComputerMove } from "@shared/placement";
 import { leftBehindLine, moveOutOfReach } from "@shared/recordBar";
 import { RUNS_ON_THIS_MAC } from "@shared/repos";
-import type { TaskView } from "@shared/tasks";
+import type { ComputerMoveView, TaskView } from "@shared/tasks";
+import type { MoveRefusal } from "../placed/automaticPlacement";
 import type { TaskRecord } from "../storage/taskRecords";
 import { TaskService } from "../tasks/taskService";
 import type { TaskRuntime } from "./crewRuntime";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
 import { describeStatus } from "./settleService";
+
+/**
+ * How long a computer in reach may go without moving a task's move on -
+ * catching up, or a waiting move making no progress - before the move
+ * counts it, or asks it, as answering nothing.
+ */
+export const ANSWER_BOUND = 15 * 60 * 1000;
+
+/**
+ * A move to another computer holds its task's lane from the moment its work
+ * starts crossing (`crossing`, set once the move's look decides it goes,
+ * before the crossing's first wait) until it has moved, its new
+ * conversation opened there and its dependencies installed (`restartFrom`,
+ * `preparing`, `reopenMovedTask`). A move still waiting for a safe pause
+ * holds nothing: what it waits for, such as the task's own review, may
+ * need the crewmate's next turn (INF-7437). Read by `CrewFacts.laneHold`
+ * and by the record's footer, so both say one span.
+ */
+export function moveHoldsLane(move: ComputerMove | undefined, crossing: boolean): boolean {
+  return (
+    crossing ||
+    move?.phase === "moving" ||
+    move?.restartFrom !== undefined ||
+    move?.preparing === true
+  );
+}
 
 type EligibilityHost = {
   now(): number;
@@ -17,6 +45,8 @@ type EligibilityHost = {
   modelName(model: { provider: string; id: string }): string;
   beingUpdated(deviceId: string): boolean;
   waitsOnAwaySource(record: TaskRecord): boolean;
+  isCrossing(taskId: string): boolean;
+  laneHeld(taskId: string): boolean;
 };
 
 export class ComputerMoveEligibility {
@@ -26,18 +56,19 @@ export class ComputerMoveEligibility {
   ) {}
 
   /**
-   * The computer a task runs on is out of reach - not catching up, not
-   * being updated - so a move can only leave what it holds behind
-   * (docs/helper.md, "Moving a task off a computer that is out of reach").
+   * The computer a task runs on answers nothing for a move - out of reach,
+   * in reach but refusing its roster read as a computer stuck stopping does,
+   * or catching up past `ANSWER_BOUND` - and is not being updated, so a
+   * move can only leave what it holds behind (docs/helper.md, "Moving a
+   * task off a computer that is out of reach").
    */
   isAway(from: string, taskId: string): boolean {
-    if (from === RUNS_ON_THIS_MAC) return false;
+    if (from === RUNS_ON_THIS_MAC || this.host.beingUpdated(from)) return false;
     const machines = this.options.machines;
-    return (
-      machines?.ready(from, taskId) !== true &&
-      machines?.catchingUpSince?.(from, taskId) === undefined &&
-      !this.host.beingUpdated(from)
-    );
+    if (machines?.refusingSince?.(from) !== undefined) return true;
+    if (machines?.ready(from, taskId) === true) return false;
+    const since = machines?.catchingUpSince?.(from, taskId);
+    return since === undefined || this.host.now() - since >= ANSWER_BOUND;
   }
 
   readComputerMoveFacts(record: TaskRecord): Pick<TaskView, "movable" | "computerMove"> {
@@ -63,6 +94,7 @@ export class ComputerMoveEligibility {
           waitingFor: move.phase === "waiting" ? this.pauseBlockers(record.id) : [],
           ...(move.problem ? { problem: move.problem } : {}),
           ...(leftBehind ? { leftBehind, toId: move.to } : {}),
+          ...this.messagesFact(record.id, move),
         },
       };
     }
@@ -74,6 +106,22 @@ export class ComputerMoveEligibility {
       (id) => id !== from,
     );
     return others.length ? { movable: true } : {};
+  }
+
+  /**
+   * What happens to messages to a task while it moves, for its footer:
+   * they wait while the move holds its lane, and reach it while a move
+   * waits, nothing else holds the lane and the computer it leaves is not
+   * out of reach for a move (`isAway`). Another hold - that computer out of
+   * reach, being updated or catching up, a cost limit, a spent allowance
+   * or a model wait - says neither, as that hold's own words say why it
+   * waits.
+   */
+  private messagesFact(taskId: string, move: ComputerMove): Pick<ComputerMoveView, "messages"> {
+    if (moveHoldsLane(move, this.host.isCrossing(taskId))) return { messages: "wait" };
+    if (move.phase === "waiting" && !this.host.laneHeld(taskId) && !this.isAway(move.from, taskId))
+      return { messages: "reach" };
+    return {};
   }
 
   computerOf(record: TaskRecord): string {
@@ -117,7 +165,7 @@ export class ComputerMoveEligibility {
     return undefined;
   }
 
-  async destinationRefusal(record: TaskRecord, to: string): Promise<string | undefined> {
+  async destinationRefusal(record: TaskRecord, to: string): Promise<MoveRefusal | undefined> {
     const name = this.computerName(to);
     const repo = record.repoId ? this.options.repos.get(record.repoId) : undefined;
     // What a start reads of a computer: its system, chip and programs, and
@@ -133,11 +181,12 @@ export class ComputerMoveEligibility {
     if (to === RUNS_ON_THIS_MAC) return eligible();
     const machines = this.options.machines;
     if (!machines?.computers().includes(to))
-      return "No computer that runs work has that deviceId. Look with app_state.";
+      return { text: "No computer that runs work has that deviceId. Look with app_state." };
     // Reach first: a computer out of reach has no version to read until it is back.
-    if (machines.ready(to, record.id) !== true) return moveOutOfReach(name);
+    if (machines.ready(to, record.id) !== true)
+      return { text: moveOutOfReach(name), unanswered: true };
     if (machines.takesMoves?.(to) !== true || !machines.moveIn)
-      return `Infinitary on ${name} cannot take a started task yet. Update it first.`;
+      return { text: `Infinitary on ${name} cannot take a started task yet. Update it first.` };
     const model = this.modelOfTask(record);
     if (model) {
       const pool = await machines.served(to).catch(() => undefined);
@@ -145,7 +194,9 @@ export class ComputerMoveEligibility {
         ? (pool.modelAccounts?.has(offeringKey(model)) ?? pool.accounts.has(model.provider))
         : false;
       if (!serves)
-        return `${name} has no signed-in account that serves ${this.host.modelName(model)}.`;
+        return {
+          text: `${name} has no signed-in account that serves ${this.host.modelName(model)}.`,
+        };
     }
     return eligible();
   }

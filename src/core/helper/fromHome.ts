@@ -9,6 +9,7 @@ import {
   type Launcher,
   pauseInBackground,
   readInstalled,
+  restartInBackground,
   resumeInBackground,
   type Service,
   startInBackground,
@@ -187,6 +188,27 @@ export async function restartInstalled(
       }).catch(() => "failed" as const)
     : "none";
   return { firstmate: "updated", background: state };
+}
+
+/**
+ * Restart (docs/helper.md, "Restarted by its home"): the service manager
+ * stops this folder's run, forcing a stop that hangs, and starts it again
+ * from the agent as it is. Nothing is copied or changed here, and the
+ * folder is not taken: the run itself may be the stuck program. Refused
+ * `not-set-up` with no background here, `not-logged-in` when nobody is
+ * logged in as this user, and `failed` when the manager refused.
+ */
+export async function restartFromHome(context: FromHomeContext): Promise<WorkOutcome> {
+  const { dataDir, background } = context;
+  const joined = new JoinedHome(dataDir, () => {}).read();
+  if (!joined) return { firstmate: "refused", reason: "not-joined" };
+  if (!expectedHere(joined.grant, context.expected))
+    return { firstmate: "refused", reason: "other-home" };
+  const { service } = readInstalled(dataDir);
+  if (!background || !service) return { firstmate: "refused", reason: "not-set-up" };
+  const state = await restartInBackground(background, service).catch(() => "failed" as const);
+  if (state === "running") return { firstmate: "restarted" };
+  return { firstmate: "refused", reason: state === "at-login" ? "not-logged-in" : "failed" };
 }
 
 /**

@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { SecretAskAnswer, SecretAskInput } from "./asks";
 import { type BrokeredUse, brokerInputDigest, validBrokeredUse } from "./brokers";
-import type { LaunchResult, RecipientFacts } from "./recipient";
+import { keepsHostVariable, type LaunchResult, type RecipientFacts } from "./recipient";
 
 /** Metadata only. Values never cross this contract. Task labels are not authority (INF-1093). */
 /** One listed secret: metadata only, with the captain's environment label when it has one. */
@@ -24,7 +24,17 @@ export type UseState =
   | "invalidated"
   | "unavailable"
   | "unknown";
-export type UseReceipt = { request: string; state: UseState; exitCode?: number };
+/**
+ * A use's receipt. `reason` says why an unavailable use asked nothing when
+ * that is a typed fact: no allow can be carried out where Secrets is kept
+ * (docs/secrets.md, "On a computer that cannot confirm you").
+ */
+export type UseReceipt = {
+  request: string;
+  state: UseState;
+  exitCode?: number;
+  reason?: UseRefused["refused"];
+};
 
 /** What the crew's pre-check reads: an injection's run, before it is asked with a reason. */
 export type UseCheckInput = Pick<Injection, "argv" | "env" | "cwd">;
@@ -32,7 +42,10 @@ export type UseCheckInput = Pick<Injection, "argv" | "env" | "cwd">;
  * Which check a run failed, as a typed fact (docs/secrets.md, "The crew's
  * pre-check"): a named secret the crew cannot use, the working folder, a
  * variable a recipient cannot receive a secret in, the program, the
- * interpreter its `#!` line names, or protection that cannot answer now.
+ * interpreter its `#!` line names, protection that cannot answer now, or a
+ * run that would need the captain's card on a computer where no allow can be
+ * carried out (`confirmation`, docs/secrets.md, "On a computer that cannot
+ * confirm you").
  */
 export type UseCheckProblem =
   | "secret"
@@ -40,7 +53,8 @@ export type UseCheckProblem =
   | "variable"
   | "program"
   | "interpreter"
-  | "unavailable";
+  | "unavailable"
+  | "confirmation";
 /**
  * The pre-check's answer: the failed check, or the checked run - the program
  * and interpreter by real path, the file arguments bound by content, the
@@ -122,19 +136,27 @@ export type PreparedUse = {
   /** Dispose snapshots and private output, recording how the use ended; failure makes the outcome unknown. */
   dispose: (ended: UseState) => Promise<void>;
 };
+/**
+ * A use the backend checked and refused before asking anyone, for a typed
+ * reason: only the captain's card could allow it, and no allow can be carried
+ * out where Secrets is kept (docs/secrets.md, "On a computer that cannot confirm you").
+ */
+export type UseRefused = { refused: "confirmation" };
+/** What a backend's prepare answers: the checked use, a typed refusal, or a refusal naming nothing. */
+export type Prepared = PreparedUse | UseRefused | undefined;
 export interface SecretsBackend {
   /** The captain's own entries' metadata, never system credentials or values. */
   list(): Promise<SecretReference[]>;
-  /** Unsupported or unavailable protection refuses before policy; no plaintext fallback. */
-  prepare(input: Injection, request: string, expires: number): Promise<PreparedUse | undefined>;
+  /**
+   * Unsupported or unavailable protection refuses before policy; no plaintext fallback.
+   * `asker` names the task whose channel asked, as the app's own channel names it:
+   * it can meet that task's own allowance (docs/secrets.md, "Allow for this task").
+   */
+  prepare(input: Injection, request: string, expires: number, asker?: UseAsker): Promise<Prepared>;
   /** The same checks `prepare` makes, and nothing recorded, approved or run. */
-  check?(input: UseCheckInput): Promise<UseCheck>;
+  check?(input: UseCheckInput, asker?: UseAsker): Promise<UseCheck>;
   /** A use whose program runs on a computer that runs work, bound there. */
-  prepareElsewhere?(
-    use: ElsewhereUse,
-    request: string,
-    expires: number,
-  ): Promise<PreparedUse | undefined>;
+  prepareElsewhere?(use: ElsewhereUse, request: string, expires: number): Promise<Prepared>;
   /** The secrets and saved decision a run on a computer that runs work meets. */
   checkElsewhere?(computer: string, facts: RecipientFacts): Promise<ElsewhereCheck>;
   /** A registered trusted adapter, not an arbitrary value getter. */
@@ -152,14 +174,23 @@ export interface SecretsBackend {
   restored?(): { intent: string; inputDigest: string; receipt: UseReceipt }[];
 }
 
-/** The existing exact-use confirmation lifetime, also used for a Settings rule proposal. */
+/**
+ * How long one confirmation stays good once it is asked for, also used for a
+ * Settings rule proposal. A use a task asked for waits for the captain without
+ * it (docs/secrets.md, "Trusted approvals"); one no task asked for still ends
+ * once this passes.
+ */
 export const SECRET_REQUEST_LIFETIME_MS = 300_000;
+
+/** The task whose channel asked for a use: the app's own word for it, never the request's. */
+export type UseAsker = { task: string };
 
 type Kept = {
   inputDigest: string;
   prepared?: PreparedUse;
   receipt: UseReceipt;
-  expires: number;
+  /** When a waiting use ends unanswered; null while it waits for the captain however long. */
+  expires: number | null;
   disposing?: boolean;
   notified?: UseReceipt;
 };
@@ -242,12 +273,24 @@ export class SecretRequests {
     return [...this.requests.values()].map((kept) => this.view(kept));
   }
 
-  async inject(input: Injection): Promise<UseReceipt> {
+  /**
+   * A task's use (`asker`) waits until it is answered, withdrawn or a fact
+   * it binds changes; any other use ends unanswered after
+   * SECRET_REQUEST_LIFETIME_MS.
+   */
+  async inject(input: Injection, asker?: UseAsker): Promise<UseReceipt> {
     // Copy before awaiting: the requesting program cannot mutate approved input.
     const copied: Injection = JSON.parse(JSON.stringify(input));
     if (!validInjection(copied)) throw new Error("Invalid injection request.");
-    return this.submit(copied.id, inputDigest(copied), (request, expires) =>
-      this.backend.prepare(copied, request, expires),
+    const by = asker?.task ? { task: asker.task } : undefined;
+    return this.submit(
+      copied.id,
+      inputDigest(copied),
+      (request, expires) =>
+        by
+          ? this.backend.prepare(copied, request, expires, by)
+          : this.backend.prepare(copied, request, expires),
+      !!by,
     );
   }
 
@@ -255,13 +298,13 @@ export class SecretRequests {
    * The crew's pre-check: what asking for this exact run would meet, before a
    * reason or an intent is spent on it. It records, approves and runs nothing.
    */
-  async check(input: UseCheckInput): Promise<UseCheck> {
+  async check(input: UseCheckInput, asker?: UseAsker): Promise<UseCheck> {
     const copied: UseCheckInput = JSON.parse(JSON.stringify(input));
     if (!validInjection({ ...copied, id: "check", reason: "Check before asking" }))
       throw new Error("Invalid check request.");
     if (this.paused || !this.backend.check) return { problem: "unavailable" };
     try {
-      return await this.backend.check(copied);
+      return await this.backend.check(copied, asker);
     } catch {
       // Backend errors may contain values; never serialize their text.
       return { problem: "unavailable" };
@@ -275,7 +318,7 @@ export class SecretRequests {
    * namespaced to that computer and task, so one task's id never answers
    * another's.
    */
-  async injectElsewhere(intent: string, use: ElsewhereUse): Promise<UseReceipt> {
+  async injectElsewhere(intent: string, use: ElsewhereUse, asker?: UseAsker): Promise<UseReceipt> {
     const copied: ElsewhereUse = {
       ...structuredClone({ ...use, hand: undefined }),
       hand: use.hand,
@@ -299,10 +342,14 @@ export class SecretRequests {
         }),
       )
       .digest("hex");
-    return this.submit(intent, digest, (request, expires) =>
-      this.backend.prepareElsewhere
-        ? this.backend.prepareElsewhere(copied, request, expires)
-        : Promise.resolve(undefined),
+    return this.submit(
+      intent,
+      digest,
+      (request, expires) =>
+        this.backend.prepareElsewhere
+          ? this.backend.prepareElsewhere(copied, request, expires)
+          : Promise.resolve(undefined),
+      !!asker?.task,
     );
   }
 
@@ -332,12 +379,13 @@ export class SecretRequests {
   private async submit(
     intent: string,
     digest: string,
-    prepare: (request: string, expires: number) => Promise<PreparedUse | undefined>,
+    prepare: (request: string, expires: number) => Promise<Prepared>,
+    waits = false,
   ): Promise<UseReceipt> {
     if (this.paused) return { request: randomUUID(), state: "unavailable" };
     let work = this.intents.get(intent);
     if (!work) {
-      work = this.track(this.prepare(prepare, digest));
+      work = this.track(this.prepare(prepare, digest, waits));
       this.intents.set(intent, work);
     }
     const kept = await work;
@@ -347,17 +395,20 @@ export class SecretRequests {
   }
 
   private async prepare(
-    prepare: (request: string, expires: number) => Promise<PreparedUse | undefined>,
+    prepare: (request: string, expires: number) => Promise<Prepared>,
     inputDigest: string,
+    waits: boolean,
   ): Promise<Kept> {
     const kept: Kept = {
       inputDigest,
-      expires: this.now() + SECRET_REQUEST_LIFETIME_MS,
+      expires: waits ? null : this.now() + SECRET_REQUEST_LIFETIME_MS,
       receipt: { request: randomUUID(), state: "unavailable" },
     };
     this.requests.set(kept.receipt.request, kept);
     try {
-      kept.prepared = await prepare(kept.receipt.request, kept.expires);
+      const prepared = await prepare(kept.receipt.request, this.window(kept));
+      if (prepared && "refused" in prepared) kept.receipt.reason = prepared.refused;
+      else kept.prepared = prepared;
       if (kept.prepared) {
         kept.receipt.state = kept.prepared.rule === "never" ? "denied" : "waiting";
         if (kept.prepared.rule === "allow") void this.start(kept);
@@ -371,11 +422,22 @@ export class SecretRequests {
     return kept;
   }
 
-  /** What a trusted controller approves: the checked digest and its expiry. Never an agent operation. */
+  /**
+   * What a trusted controller approves: the checked digest, and until when a
+   * confirmation asked for now stays good. Never an agent operation.
+   */
   pending(request: string): { digest: string; expires: number } | undefined {
     const kept = this.requests.get(request);
     if (!kept?.prepared || this.view(kept).state !== "waiting") return undefined;
-    return { digest: kept.prepared.digest, expires: kept.expires };
+    return { digest: kept.prepared.digest, expires: this.window(kept) };
+  }
+
+  /**
+   * A waiting task's use has no end of its own, so each confirmation gets a
+   * fresh window from when it is asked; any other use's window is its own end.
+   */
+  private window(kept: Kept): number {
+    return kept.expires ?? this.now() + SECRET_REQUEST_LIFETIME_MS;
   }
 
   status(request: string): UseReceipt | undefined {
@@ -392,7 +454,12 @@ export class SecretRequests {
   }
 
   private view(kept: Kept): UseReceipt {
-    if (!this.paused && kept.receipt.state === "waiting" && this.now() >= kept.expires) {
+    if (
+      !this.paused &&
+      kept.receipt.state === "waiting" &&
+      kept.expires !== null &&
+      this.now() >= kept.expires
+    ) {
       kept.receipt.state = "expired";
       void this.dispose(kept).then(() => this.notify(kept));
     }
@@ -434,6 +501,26 @@ export class SecretRequests {
   }
 
   /**
+   * Whether a waiting use still binds what it checked, read before the person
+   * is asked to confirm: one whose facts changed ends `invalidated` now, so no
+   * fingerprint or password is asked for a run that cannot start.
+   */
+  recheck(request: string): Promise<boolean> {
+    return this.paused ? Promise.resolve(false) : this.track(this.recheckNow(request));
+  }
+
+  private async recheckNow(request: string): Promise<boolean> {
+    const kept = this.requests.get(request);
+    if (!kept?.prepared || this.view(kept).state !== "waiting") return false;
+    if (await kept.prepared.current()) return true;
+    if (this.view(kept).state !== "waiting") return false;
+    kept.receipt.state = "invalidated";
+    await this.dispose(kept);
+    this.notify(kept);
+    return false;
+  }
+
+  /**
    * Called by trusted app chrome/native authentication only, never through AXI.
    * `until: "started"` answers once the proof passed and the use began, for a
    * caller on another device that hears the end through Secrets' own change;
@@ -463,7 +550,7 @@ export class SecretRequests {
       authenticated = await this.backend.authenticate(
         request,
         kept.prepared.digest,
-        kept.expires,
+        this.window(kept),
         proof,
       );
     } catch {
@@ -494,7 +581,7 @@ export class SecretRequests {
     try {
       await this.beforeUse();
       const current = await kept.prepared.current();
-      if (this.now() >= kept.expires || !current) {
+      if ((kept.expires !== null && this.now() >= kept.expires) || !current) {
         kept.receipt.state = "invalidated";
       } else {
         let begun = false;
@@ -567,6 +654,25 @@ export function inputDigest(input: Injection): string {
       }),
     )
     .digest("hex");
+}
+
+/**
+ * The request a run elsewhere stands for, checked as a request here is: no
+ * variable a recipient keeps from its computer or a launcher controls, and
+ * facts that name each variable and argument as the injection would.
+ */
+export function elsewhereInjection(use: ElsewhereUse): Injection | undefined {
+  const input: Injection = {
+    id: use.id,
+    reason: use.reason,
+    env: { ...use.facts.env },
+    argv: [...use.facts.argv],
+    cwd: use.facts.cwd,
+  };
+  if (!validInjection(input)) return undefined;
+  if (Object.keys(input.env).some((name) => keepsHostVariable(name))) return undefined;
+  if (use.facts.delivery !== "environment") return undefined;
+  return input;
 }
 
 /** Typed mapping validation, not a heuristic for whether code is safe. */

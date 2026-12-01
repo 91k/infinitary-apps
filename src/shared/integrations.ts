@@ -290,14 +290,27 @@ export const GOOGLE_CLIENTS_PAGE = "https://console.cloud.google.com/auth/client
 /** Google Cloud's page that turns services on, by their names after `apiid=`. */
 export const GOOGLE_MCP_ENABLE_PAGE = "https://console.cloud.google.com/flows/enableapi";
 
-/** The page that turns on every named service's MCP server at once, in `project` when Google named it. */
+/**
+ * The page that turns on every named service's MCP server at once, in
+ * `project` when Google named it, opened as `account` (Google's `authuser`)
+ * so a browser signed in to several Google accounts opens the sign-in's own.
+ */
 export function googleMcpEnablePage(
   services: readonly GoogleMcpService[],
   project?: string,
+  account?: string,
 ): string {
   const ids = services.map((service) => `${service}mcp.googleapis.com`).join(",");
-  return `${GOOGLE_MCP_ENABLE_PAGE}?apiid=${ids}${project ? `&project=${encodeURIComponent(project)}` : ""}`;
+  return `${GOOGLE_MCP_ENABLE_PAGE}?apiid=${ids}${project ? `&project=${encodeURIComponent(project)}` : ""}${account ? `&authuser=${encodeURIComponent(account)}` : ""}`;
 }
+
+/**
+ * After a check that finds a Google service refused, the waits before each
+ * of its follow-up checks, in milliseconds: Google can take minutes to apply
+ * Enable, so the row clears on its own once it does (docs/integrations.md,
+ * "Google"). The views read the sum as how long the binding keeps checking.
+ */
+export const GOOGLE_FOLLOW_UP_WAITS_MS = [5_000, 15_000, 30_000, 60_000, 120_000] as const;
 
 /** A client file as the person drops or pastes it: Google's JSON is a few hundred bytes. */
 export const integrationClientFileSchema = z
@@ -390,6 +403,76 @@ export const integrationsViewSchema = z
   })
   .strict();
 export type IntegrationsView = z.infer<typeof integrationsViewSchema>;
+
+/**
+ * The longest scope key or words a kept place holds: a Gmail place names
+ * every recipient, with no count of its own, so a longer one is not kept
+ * and asks again (`IntegrationSettingsStore.places`).
+ */
+export const PLACE_TEXT_MAX = 65_536;
+
+/** A forge change's place as typed facts (`ForgePlace`, `writeAsk.ts`). */
+export const forgePlaceViewSchema = z
+  .object({
+    size: z.enum(["changes", "removals", "project", "outside"]),
+    project: z.string().max(PLACE_TEXT_MAX).optional(),
+    path: z.string().max(PLACE_TEXT_MAX),
+    removes: z.boolean(),
+  })
+  .strict();
+
+/** One saved place as Settings lists it. */
+export const placeViewSchema = z
+  .object({
+    integration: integrationIdSchema,
+    action: integrationActionNameSchema,
+    scope: z.string().max(PLACE_TEXT_MAX),
+    words: z.string().max(PLACE_TEXT_MAX),
+    forge: forgePlaceViewSchema.optional(),
+    at: z.number(),
+  })
+  .strict();
+
+/** One open task's yes as Settings lists it. */
+export const taskYesViewSchema = z
+  .object({
+    integration: integrationIdSchema,
+    action: integrationActionNameSchema,
+    words: z.string().max(PLACE_TEXT_MAX),
+    forge: forgePlaceViewSchema.optional(),
+  })
+  .strict();
+
+/**
+ * The yeses smaller than an action's rule, as Settings -> Integrations lists
+ * them (INF-7339 piece 2): each place kept by Always allow here under its
+ * connection and action, which the captain removes there, and each open
+ * task's Allow for this task by task. `words` are the scope's English words
+ * the crew is told; `forge` lets Settings say a forge's place in the
+ * reader's language. A view reads them apart from `IntegrationsView`, whose
+ * shape an older view reads strictly.
+ */
+export const integrationPlacesViewSchema = z
+  .object({
+    places: z.array(placeViewSchema).max(4096),
+    tasks: z
+      .array(
+        z
+          .object({
+            task: z.string().min(1).max(64),
+            key: z.string().max(64).optional(),
+            title: z.string().max(1024),
+            yeses: z.array(taskYesViewSchema).max(256),
+          })
+          .strict(),
+      )
+      .max(1024),
+  })
+  .strict();
+export type IntegrationPlacesView = z.infer<typeof integrationPlacesViewSchema>;
+
+/** The scope key of a saved place, as Settings' Remove sends it back. */
+export const integrationPlaceScopeSchema = z.string().max(PLACE_TEXT_MAX);
 
 /**
  * A change to one integration's settings: a new name (null restores the
@@ -771,24 +854,122 @@ export function integrationNoticeRefusal(name: string): string {
 }
 
 /**
- * The app's approval card buttons, shared with keyboard journeys. `task`
- * is the allowance for the rest of the asking task (INF-2993), offered only
- * on a crewmate's ask.
+ * The app's approval card buttons in English: an unsafe data reader's card
+ * (`forgeApprovalCard.ts`) draws them as they are, the crew's click wake
+ * names `task` from here, and keyboard journeys press them. `task` is the
+ * allowance for the rest of the asking task (INF-2993), offered only on a
+ * crewmate's ask; an integration approval card draws each in the reader's
+ * language instead (`integrationApprovalLabel`).
  */
 export const INTEGRATION_APPROVAL_WORDS = {
   always: "Always allow",
-  task: "Allow for the rest of this task",
+  task: "Allow for this task",
   once: "Only this time",
   deny: "Not now",
 } as const;
 export type IntegrationApprovalChoice = keyof typeof INTEGRATION_APPROVAL_WORDS;
 
+/** An approval card's button as the card draws it, in the app's language. */
+export function integrationApprovalLabel(choice: IntegrationApprovalChoice): string {
+  if (choice === "always") return m.integrationsAskAlways();
+  if (choice === "task") return m.integrationsAskTask();
+  if (choice === "once") return m.integrationsAskOnce();
+  return m.integrationsAskDeny();
+}
+
 /**
- * The approval card's one line on what Allow for the rest of this task
- * covers (INF-2993), given the place's words, already escaped for HTML.
+ * The words of a crewmate's approval card for one call (INF-7339, the
+ * captain's pick "Answer in the footer"): the rows naming what is asked,
+ * one line per yes saying how far it reaches beside the label saying how
+ * long it lasts, and one quiet line naming what still asks.
  */
-export function integrationTaskAllowLine(covers: string): string {
-  return `${INTEGRATION_APPROVAL_WORDS.task} lets this crewmate run this action for ${covers} without asking, until the task closes.`;
+export const INTEGRATION_ASK_WORDS = {
+  changeTitle: (place: string) => m.integrationsAskChangeTitle({ place }),
+  removalTitle: (place: string) => m.integrationsAskRemovalTitle({ place }),
+  get project() {
+    return m.integrationsAskProject();
+  },
+  get request() {
+    return m.integrationsAskRequest();
+  },
+  get reason() {
+    return m.integrationsAskReason();
+  },
+  addOrChange: (path: string) => m.integrationsAskAddOrChange({ path }),
+  remove: (path: string) => m.integrationsAskRemove({ path }),
+  get changeProject() {
+    return m.integrationsAskChangeProject();
+  },
+  get removeProject() {
+    return m.integrationsAskRemoveProject();
+  },
+  get whole() {
+    return m.integrationsAskWhole();
+  },
+  /** Each yes's reach, beside its label. */
+  get onceLine() {
+    return m.integrationsAskOnceLine();
+  },
+  get taskChanges() {
+    return m.integrationsAskTaskChanges();
+  },
+  get taskRemovals() {
+    return m.integrationsAskTaskRemovals();
+  },
+  get taskProject() {
+    return m.integrationsAskTaskProject();
+  },
+  get taskExact() {
+    return m.integrationsAskTaskExact();
+  },
+  get taskWhole() {
+    return m.integrationsAskTaskWhole();
+  },
+  /** A scope that names its own place, in the English words the crew is also told. */
+  taskFor: (covers: string) => m.integrationsAskTaskFor({ covers }),
+  get alwaysLine() {
+    return m.integrationsAskAlwaysLine();
+  },
+  /** Always allow where it keeps one place (INF-7339 piece 2), and its reach beside the task's. */
+  get alwaysHere() {
+    return m.integrationsAskAlwaysHere();
+  },
+  get alwaysHereLine() {
+    return m.integrationsAskAlwaysHereLine();
+  },
+  /** Its reach on the first mate's or a panel's card, which has no task line to point at. */
+  alwaysPlaceLine: (place: string) => m.integrationsAskAlwaysPlaceLine({ place }),
+  /** What a task yes leaves asking. */
+  get stillRemovals() {
+    return m.integrationsAskStillRemovals();
+  },
+  get stillChanges() {
+    return m.integrationsAskStillChanges();
+  },
+  get stillElse() {
+    return m.integrationsAskStillElse();
+  },
+  /** What Screen approval requests adds to those lines while it is on (INF-7339 piece 6). */
+  get stillScreened() {
+    return m.integrationsAskStillScreened();
+  },
+};
+
+/**
+ * A yes's place in the reader's language: a forge's adds and changes in one
+ * project by the project's name, any other by the scope's English words, as
+ * the task's line names them.
+ */
+export function placeWords(scope: {
+  words: string;
+  forge?: { size: string; project?: string };
+}): string {
+  const forge = scope.forge;
+  if (forge?.project && forge.size === "changes")
+    return m.integrationsPlaceChanges({ project: forge.project });
+  if (forge?.project && forge.size === "removals")
+    return m.integrationsPlaceRemovals({ project: forge.project });
+  return INTEGRATION_ASK_WORDS.taskFor(scope.words);
 }
 
 /**
@@ -830,10 +1011,35 @@ export const ASK_ROW_WORDS = {
 } as const;
 
 /**
+ * The card for rows a crewmate asked ahead (INF-7339 piece 3,
+ * docs/integrations.md "Asking ahead"): one ticked line per row, and a yes
+ * kept for the task, never a call run.
+ */
+export const AHEAD_CARD_WORDS = {
+  title: (place: string) => m.integrationsAheadTitle({ place }),
+  get needs() {
+    return m.integrationsAheadNeeds();
+  },
+  get note() {
+    return m.integrationsAheadNote();
+  },
+  get example() {
+    return m.integrationsAheadExample();
+  },
+  exact: (path: string) => m.integrationsAheadExact({ path }),
+  get allow() {
+    return m.integrationsAheadAllow();
+  },
+};
+
+/**
  * What each button does on a card listing several asks (INF-2993 piece 2),
  * given what the rest of the task would cover, already escaped for HTML.
  */
-export function integrationApprovalsButtonLines(covers: string | undefined): readonly {
+export function integrationApprovalsButtonLines(
+  covers: string | undefined,
+  here = false,
+): readonly {
   choice: IntegrationApprovalChoice;
   words: string;
 }[] {
@@ -849,8 +1055,9 @@ export function integrationApprovalsButtonLines(covers: string | undefined): rea
         ]),
     {
       choice: "always",
-      words:
-        "The same, and these actions run without asking until you change it in Settings, replace the connection, or the action changes.",
+      words: here
+        ? m.integrationsAsksAlwaysHereLine()
+        : "The same, and these actions run without asking until you change it in Settings, replace the connection, or the action changes.",
     },
     { choice: "deny", words: "Nothing runs." },
   ];

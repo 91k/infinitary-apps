@@ -6,7 +6,7 @@ import type { NamingRule } from "@shared/runbooks";
 import { Batches, type BatchesOptions } from "../batches/batches";
 import { forgeLocationOf, type WorkflowRun } from "../forge";
 import type { InboxStore } from "../storage/inboxStore";
-import type { MergeAuthorization } from "../storage/taskRecords";
+import type { MergeAuthorization, TaskRecord } from "../storage/taskRecords";
 import { TaskGraph } from "../tasks/taskGraph";
 import { TaskService } from "../tasks/taskService";
 import type { ChangeChecks } from "./changeChecks";
@@ -73,7 +73,7 @@ export function createOwnBatches(owners: {
   ticker: Pick<Ticker, "now" | "register">;
   tasks: TaskService;
   presentations: Pick<ChangePresentations, "batchRegion">;
-  inbox: Pick<InboxStore, "enqueue">;
+  inbox: Pick<InboxStore, "enqueue" | "enqueueWake">;
   /** Owners built after this one, read when a callback runs. */
   late: () => {
     checks: Pick<ChangeChecks, "declaredAbsent">;
@@ -97,20 +97,20 @@ export function createOwnBatches(owners: {
 }): Batches {
   const { tasks, forgeFor } = owners;
   // The standing approval, or one queued behind it, that covers this version of the task's own branch.
+  // A saved-story card's approval names the review only by its pull request, as selectCovered reads it.
+  const reviewOf = (record: TaskRecord, entry: MergeAuthorization) =>
+    entry.review ??
+    taskPull(record, tasks.changesFor(record.id), entry.target.prNumber, {
+      repoId: entry.target.repoId,
+      branch: entry.target.branch,
+    })?.review;
   const approval = (taskId: string, head: string) => {
     const record = tasks.get(taskId);
     const top = standingAuthorization(record?.delivery);
     if (!record || TaskService.isClosed(record) || !top) return undefined;
-    // A reviewed outside pull request joins only where its review read that it does. A
-    // saved-story card's approval names the review only by its pull request, as selectCovered reads it.
-    const reviewOf = (entry: MergeAuthorization) =>
-      entry.review ??
-      taskPull(record, tasks.changesFor(taskId), entry.target.prNumber, {
-        repoId: entry.target.repoId,
-        branch: entry.target.branch,
-      })?.review;
+    // A reviewed outside pull request joins only where its review read that it does.
     return [top, ...(top.queued ?? [])].find((entry) => {
-      const review = reviewOf(entry);
+      const review = reviewOf(record, entry);
       return (
         (review ? review.batch === true : entry.target.branch === record.branch) &&
         candidateHead(entry) === head
@@ -158,6 +158,17 @@ export function createOwnBatches(owners: {
         ...new Set([builtOn.head, ...(approval ? [TaskGraph.newestApproved(approval)] : [])]),
       ];
     },
+    mergedBase: (change) => {
+      const builtOn = tasks.graph.startedOn(tasks.get(change.taskId));
+      const merged = builtOn ? TaskGraph.mergedAt(builtOn.task) : undefined;
+      if (!builtOn || !merged) return undefined;
+      // Every version that task pushed: the change may have been built on any of them.
+      const pushed = (tasks.changeFor(builtOn.task.id)?.versions ?? []).map(
+        (version) => version.head,
+      );
+      const versions = [...new Set([builtOn.head, ...pushed])].filter((head) => head !== merged);
+      return { versions, landed: builtOn.task.delivery?.mergeAuthorization?.receipt?.sha };
+    },
     story: async (member, forge) => {
       const { story, region } = await owners.presentations.batchRegion(
         member.taskId,
@@ -196,20 +207,24 @@ export function createOwnBatches(owners: {
         },
       });
     },
-    rebuild: ({ change, reason, told, open }) => {
+    practice: true,
+    rebuild: ({ change, reason, told, open, carries, merged }) => {
       // The approval stays kept: the rebuilt version is declared as its repair.
       const kept = approval(change.taskId, change.head);
       const front = kept ? standingAuthorization(tasks.get(change.taskId)?.delivery) : undefined;
-      // No approval covers the version any more: its line and merge card say what follows.
-      if (!front) return;
+      // No approval covers the version any more: its line and merge card say what follows,
+      // except once the batch it waited on merged, when nothing else would tell it (INF-6854).
+      if (!front && !merged) return;
       const repoId = tasks.get(change.taskId)?.repoId;
       const repo = repoId ? owners.repos.get(repoId) : undefined;
+      // A practice version is no batch's: it names no pull request.
+      const batch = told.practice ? undefined : open;
       const label =
-        repo && open.number !== undefined
+        repo && batch?.number !== undefined
           ? forgeFor(repo).label({
-              number: open.number,
-              branch: open.branch,
-              headSha: open.head,
+              number: batch.number,
+              branch: batch.branch,
+              headSha: batch.head,
               url: null,
             })
           : undefined;
@@ -219,15 +234,20 @@ export function createOwnBatches(owners: {
           head: change.head,
           reason,
           ...(label ? { change: label } : {}),
-          ...(open.url ? { url: open.url } : {}),
+          ...(batch?.url ? { url: batch.url } : {}),
+          ...(told.practice ? { waiting: told.members.length ? "line" : "main" } : {}),
           branch: told.branch,
           on: told.on,
           members: told.members.map((member) => ({
             task: tasks.get(member.taskId)?.key || member.taskId,
-            title: open.members.find((entry) => entry.taskId === member.taskId)?.title ?? "",
+            title: carries.find((entry) => entry.taskId === member.taskId)?.title ?? "",
           })),
-          // i18n-exempt: served to a crewmate, never shown to a person (docs/i18n.md, "What stays English")
-          approval: `The captain's merge approval is kept and covers ${candidateHead(front)}: impact none keeps it, with no new card.`,
+          ...(front ? {} : { unapproved: true as const }),
+          approval: front
+            ? // i18n-exempt: served to a crewmate, never shown to a person (docs/i18n.md, "What stays English")
+              `The captain's merge approval is kept and covers ${candidateHead(front)}: impact none keeps it, with no new card.`
+            : // i18n-exempt: served to a crewmate, never shown to a person (docs/i18n.md, "What stays English")
+              "No merge approval of the captain's covers this version any more: once the new version's own checks pass, show a new merge card.",
         },
       });
     },
@@ -248,6 +268,56 @@ export function createOwnBatches(owners: {
       }
       owners.inbox.enqueue(change.taskId, {
         facts: { kind: "batch-sent-back", head: change.head, reason },
+      });
+    },
+    leftLine: ({ taskId, head, place }) => {
+      const record = tasks.get(taskId);
+      // A newer approval, or one held for the captain's guidance, still stands: nothing ended.
+      if (!record || TaskService.isClosed(record) || standingAuthorization(record.delivery)) return;
+      // A new merge card or click supersedes an approval, and a merge spends one: neither ended it.
+      const ended = record.delivery?.mergeAuthorization;
+      if (ended?.status !== "revoked" && ended?.status !== "invalidated") return;
+      const facts = {
+        kind: "approval-left-line" as const,
+        task: { id: taskId, key: record.key, title: record.title },
+        head,
+        place,
+        // i18n-exempt: served to the crew inside a wake, never shown to a person
+        why: ended.reason ?? "it no longer stands",
+        ...(ended.issuer === "autonomy" ? { app: true as const } : {}),
+        ended: `${ended.id}:${ended.generation}`,
+        ...(reviewOf(record, ended) ? { outside: true as const } : {}),
+      };
+      // Once per ended approval and lane: a later pass that withdraws it again tells no one.
+      const once = `approval-left-line:${facts.ended}`;
+      owners.inbox.enqueueWake(
+        taskId,
+        { facts: { ...facts, lane: "crewmate" }, once: `${once}:crewmate` },
+        "agent",
+        taskId,
+      );
+      owners
+        .firstmate()
+        ?.notifyOp(
+          { facts: { ...facts, lane: "firstmate" }, once: `${once}:firstmate` },
+          "agent",
+          taskId,
+        );
+    },
+    clashMerged: ({ taskId, head, ahead }) => {
+      const record = tasks.get(taskId);
+      // A standing approval runs the change's kept merge, which reads its place and says what follows.
+      if (!record || TaskService.isClosed(record) || standingAuthorization(record.delivery)) return;
+      const before = tasks.get(ahead);
+      // The approval that put it in line, ended now, says whose branch the change is.
+      const last = record.delivery?.mergeAuthorization;
+      owners.inbox.enqueue(taskId, {
+        facts: {
+          kind: "batch-clash-merged",
+          head,
+          ahead: { task: before?.key || ahead, title: before?.title ?? "" },
+          ...(last && reviewOf(record, last) ? { outside: true as const } : {}),
+        },
       });
     },
     trialFailed: ({ repo, open, trial }) => {

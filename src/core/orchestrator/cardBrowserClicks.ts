@@ -5,7 +5,7 @@ import {
   type TaskBrowserCommandResult,
   type TaskBrowserHandle,
 } from "@shared/taskBrowser";
-import type { BrowserReturned, PageUnanswered } from "../browser/taskBrowsers";
+import type { BrowserReturned, BrowserSlotFree, PageUnanswered } from "../browser/taskBrowsers";
 import type { WakeChoice } from "./captainWakes";
 import type { CrewCore } from "./crewCore";
 import { SUPERVISOR_STEER } from "./crewRuntime";
@@ -259,6 +259,24 @@ export class CardBrowserClicks {
     void this.core.steer.steerInternal(taskId, wake, SUPERVISOR_STEER).catch((caught: unknown) => {
       // No conversation to resume: the ladder reads the task on its own clock.
       console.warn("[crew] page-unanswered steer not delivered:", caught);
+    });
+  }
+
+  /**
+   * Room came free on the computer that runs a task whose crewmate's open
+   * the limit refused (docs/task-browser.md, "What a crewmate has"): its
+   * crewmate's one steer for that, through the task's durable lane.
+   */
+  browserSlotFree(taskId: string, free: BrowserSlotFree): void {
+    const tasks = this.core.options.tasks;
+    const record = tasks.get(taskId);
+    if (!record || record.status === "done" || record.status === "dropped") return;
+    if (this.core.options.inbox.woken(taskId, free.once)) return;
+    tasks.turns.endIdle(taskId);
+    const wake: TypedWake = { facts: { kind: "browser-slot-free" }, once: free.once };
+    void this.core.steer.steerInternal(taskId, wake, SUPERVISOR_STEER).catch((caught: unknown) => {
+      // No conversation to resume: the ladder reads the task on its own clock.
+      console.warn("[crew] browser-slot-free steer not delivered:", caught);
     });
   }
 

@@ -66,8 +66,12 @@ const INPUTS = [
   "tests/helpers/phoneCarried.ts",
   // INF-2820 piece 2: the project-filter part's three projects.
   "tests/helpers/phoneProjectFilter.ts",
+  // INF-7399: the new cards "N new" walks and the switch that refuses their sightings.
+  "tests/helpers/phoneNewCards.ts",
   // INF-6865: the cards-revised-scroll part's long card, revised in place.
   "tests/helpers/phoneRevisedCard.ts",
+  // INF-7472: the scene-drift part's crew and cards.
+  "tests/helpers/phoneSceneDrift.ts",
   // INF-6476: the test home's removal, which many parts start from and the weak-link part's removal check reads.
   "tests/helpers/phoneRemove.ts",
 ] as const;
@@ -1031,8 +1035,9 @@ export function requestBase(
 /**
  * A branch rebuilt on an open batch's version, as a held batch's repair is, starts at the newest version of a batch
  * branch, `infinitary-batch/<id>`, that it holds and that holds its merge point with its base, as
- * `.github/actions/change-base` finds it for the branch's own check; the batch's other changes then count as none of
- * the branch's edits. Each of them ran its own phone check, and the batch runs none (docs/testing.md, "The phone check
+ * `.github/actions/change-base` finds a batch branch's current version for the branch's own check; unlike that step,
+ * it does not look up an earlier version no batch branch points at any more. The batch's other changes then count as
+ * none of the branch's edits. Each of them ran its own phone check, and the batch runs none (docs/testing.md, "The phone check
  * on request"). A branch no batch version is under, or a clone whose batch branches cannot be read, keeps its base.
  */
 export function batchBase(

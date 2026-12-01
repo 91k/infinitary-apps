@@ -1,5 +1,5 @@
 ---
-source: 072cf3b1f029fa0a
+source: 53724ddadd9eadf2
 title: Projets
 description: Comment ajouter un projet à Infinitary, y réunir plusieurs dépôts, lui donner des étiquettes, concentrer la fenêtre sur un seul projet, choisir comment ses changements sont fusionnés et le retirer.
 ---
@@ -169,6 +169,8 @@ Il est activé pour un nouveau projet, si bien que le travail terminé attend vo
 Désactivez-le, et le travail qui réussit les vérifications peut fusionner sans vous demander.
 
 **Soin** règle le degré de vérification du travail : **Rapide**, **Par défaut** ou **Minutieux**.
+La description d’une demande de tirage contient l’histoire du changement, sans lignes cachées.
+Sur GitHub, un changement **Minutieux** la termine par une fiche de revue seulement quand les vérifications du projet en lisent une.
 
 **Signaler l’aide de l’IA** est activé pour un projet dont les changements passent par des demandes de tirage.
 Quand un équipier relit la demande de tirage d’une autre personne, le commentaire qu’il publie commence par une ligne qui dit qu’un équipier d’Infinitary l’a écrit.

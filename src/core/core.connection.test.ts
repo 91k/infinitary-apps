@@ -268,7 +268,8 @@ describe("the connection serves the core to paired devices", () => {
 
   it("answers every read a view may ask intact over the wire, and refuses what stays home", async () => {
     const { grant } = await pairDevice("view", "Mac C");
-    const view = await connectClient(grant);
+    // Settings -> Secrets' reads are among them, answered only for a window whose hello lists secrets-from-a-view.
+    const view = await connectClient(grant, { changes: ["secrets-from-a-view"] });
     // Each answer is parsed against its channel's own response schema.
     const reads = VIEW_INVOKE_CHANNELS.filter(
       (channel) =>

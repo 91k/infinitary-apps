@@ -61,6 +61,7 @@ Changing the starting levels is a commit to that file in the tap; a development 
 | --- | --- | --- |
 | Claude | the installed client's `supportedModels()` (`readClaudeModelCatalog`), checked for known-incomplete older metadata and an answer of aliases only, a one-shot under `claudeStoreLease` that **defers** while a crewmate session holds the store | `CLAUDE_MODELS` |
 | Codex, Grok | Pi's catalog (bundled plus the pi.dev overlay), filtered by the account's **own list**: `chatgpt.com/backend-api/codex/models?client_version=…` and `api.x.ai/v1/models`, read with the account's auth the way quota reads it, through the same bounded transport with a wider 8 MiB reply limit (a meter's is 64 KB; a list describing every model may run past that) | Pi's catalog, unfiltered |
+| Antigravity | the Gemini models the installed program offered when a session's conversation opened (`AntigravityOffers`), kept per account; nothing starts the program just to ask (`docs/antigravity-client.md`, "The model list") | `ANTIGRAVITY_MODELS` |
 | Kimi Code | Pi's catalog (Kimi serves no list of its own) | - |
 | Copilot | Pi's catalog, which Pi itself narrows at sign-in to the models the account may use (it stores their ids with the sign-in), and keeps narrowed while the catalog refreshes | - |
 | OpenCode Go | Pi's catalog; OpenCode publishes its own list at `opencode.ai/inference/go/v1/models`, which pi.dev's overlay follows and the app does not read itself | - |
@@ -150,6 +151,14 @@ Provider-reported allowance meters are unchanged.
 The same facade sends every Codex request's instructions as the first message of its input, a developer message, and fixes its `instructions` field to one short line (`src/core/pi/codexInstructions.ts`).
 GPT-6.2 never answers the `instructions` field from its prompt cache, so a long instruction text there is paid for in full on every request, while the input's leading items are reused like the rest of the conversation.
 Pi's OpenAI Responses driver sends a system prompt the same way, and the one fixed line keeps a conversation's requests alike, so its WebSocket still sends only what is new.
+
+## The Codex prompt cache
+
+Pi's catalog lists no cache lifetime for the ChatGPT sign-in's models, so the app keeps the one it measured on the sign-in (`CHATGPT_SIGN_IN_CACHE_LIFETIME_MS` in `src/core/pi/requestObserver.ts`): five minutes, the span a conversation's cached prefix was always still there.
+Past it the cache usually lasts about half an hour and is gone by ninety minutes; the usage ledger judges a pause past five minutes by the cached-token count the reply reports.
+The sign-in keeps the cache under one key per conversation (Pi sends the session id as `prompt_cache_key`) and refuses `prompt_cache_retention` and `prompt_cache_options`, so Pi's long retention cannot lengthen it; every reply already names a 24-hour retention it does not keep to.
+A summary asks for retention `none`, and Pi then sends no cache key at all.
+OpenAI's Codex rate card prices cached input at a twentieth of fresh input and cache writes at nothing; the sign-in's allowance meter is a whole weekly percent, too coarse to show what one request takes.
 
 ## The news
 

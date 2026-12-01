@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { afterMergeShownListSchema } from "./afterMerge.ts";
-import { attachmentRefSchema } from "./attachments.ts";
+import { attachmentRefSchema, sentPicturesSchema } from "./attachments.ts";
 import {
   cardEffectSchema,
   forgeSignInOnSchema,
@@ -1191,6 +1191,8 @@ export const cardMessageSchema = z.strictObject({
   answers: cardAnswersSchema.optional(),
   /** On a captain's line: sent from his own command, `infinitary-axi`, not the window. */
   through: throughSchema.optional(),
+  /** On a captain's line: the pictures it sent, each read with `inf:pictures:sent`. */
+  sent: sentPicturesSchema.optional(),
 });
 export type CardMessage = z.infer<typeof cardMessageSchema>;
 
@@ -1227,6 +1229,12 @@ export const pastCardSchema = z.strictObject({
   id: z.string(),
   reviewTaskId: z.string().optional(),
   taskId: z.string().optional(),
+  /**
+   * The key of `taskId`'s task, for the PAST strip (`past-card-task-key`):
+   * a window joined to another computer's first mate would otherwise read
+   * the task's whole detail just for it (INF-7602).
+   */
+  taskKey: z.string().optional(),
   author: cardAuthorSchema,
   title: z.string(),
   meta: z.string(),
@@ -1257,6 +1265,8 @@ export const pastCardSchema = z.strictObject({
     .strictObject({
       notes: cardNotesSchema.optional(),
       pictures: z.array(z.string().max(120)).optional(),
+      /** The same pictures, each read with `inf:pictures:sent`, when the captain made the choice. */
+      sent: sentPicturesSchema.optional(),
     })
     .optional(),
   messages: z.array(cardMessageSchema),

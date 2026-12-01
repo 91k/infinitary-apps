@@ -110,6 +110,7 @@
   "commandMoveUp": "Monter",
   "commandMoveUpWords": "flèche, haut, précédent",
   "commandNoticeMacLogUnreadable": "Votre second n’a pas pu démarrer. Ce compte ne peut pas lire le journal macOS qui pourrait en indiquer la raison.",
+  "commandNoticeMacNeverRan": "macOS a été invité à démarrer votre second, mais ne l’a jamais lancé. Démarrez-le ici pour le lancer dans cette fenêtre.",
   "commandNoticeMacReason": "macOS n’a pas pu démarrer votre second : {reason}",
   "commandNoticeNotAnsweringRetry": "Votre second tourne mais ne répond pas. Attendez-le, ou démarrez-le ici pour vous y reconnecter.",
   "commandNoticeStopping": "Votre second est en cours d’arrêt. Cette fenêtre le démarre ici une fois qu’il s’est arrêté.",

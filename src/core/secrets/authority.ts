@@ -170,8 +170,12 @@ export class ProtectedAuthority {
     return written;
   }
 
-  /** Never precedes Ask, then Allow; every required secret must pass; no match asks. */
-  evaluate(secrets: string[], operation: string): Evaluation {
+  /**
+   * Never precedes Ask, then Allow; every required secret must pass; no match
+   * asks. A run may answer to more than one key (`PreparedRecipient.operations`):
+   * a rule naming any of them meets it.
+   */
+  evaluate(secrets: string[], operation: string | readonly string[]): Evaluation {
     return evaluateRules(this.current.rules, secrets, operation);
   }
 
@@ -210,12 +214,17 @@ export class ProtectedAuthority {
 }
 
 /** Metadata-only rehearsal and the live check share this one evaluation. */
-export function evaluateRules(rules: Rule[], secrets: string[], operation: string): Evaluation {
+export function evaluateRules(
+  rules: Rule[],
+  secrets: string[],
+  operation: string | readonly string[],
+): Evaluation {
+  const keys: readonly string[] = typeof operation === "string" ? [operation] : operation;
   const matched: string[] = [];
   const effects = secrets.map((secret) => {
     const applies = rules.filter(
       (rule) =>
-        rule.secret === secret && (rule.operation === undefined || rule.operation === operation),
+        rule.secret === secret && (rule.operation === undefined || keys.includes(rule.operation)),
     );
     for (const effect of ["never", "ask", "allow"] as const) {
       const hits = applies.filter((rule) => rule.effect === effect);

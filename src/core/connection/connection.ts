@@ -66,6 +66,7 @@ import { copyStream, type FarBuild } from "../devices/farBuilds";
 import { createKeyIdentity } from "../devices/identity";
 import type { CoreActor } from "../dispatcher";
 import { listenAddresses, listenOn } from "./addresses";
+import { automationFor } from "./automationCompatibility";
 import {
   CARD_ANSWER_SKIPPED,
   CARD_ANSWERED_BY_CREWMATE,
@@ -77,9 +78,10 @@ import {
   decisionsFor,
   legacyCardSnapshot,
   lookFor,
+  MERGE_CARD_FILES,
   pastCardFor,
-  THREAD_CHANNELS,
-  threadLinesFor,
+  SENT_PICTURES,
+  threadAnswerFor,
 } from "./cardCompatibility";
 import { type CatchUpWatch, describeCatchUp, watchCatchUp } from "./catchUpLog";
 import type {
@@ -110,22 +112,25 @@ import { type OpenLocalDoor, openLocalDoor } from "./localDoor";
 const CATCH_UP_SHOWN_CHANGE = contractChange(CATCH_UP_SHOWN);
 /** A device hears its removal as a frame and closes itself (`removal-notice.md`). */
 const REMOVAL_NOTICE_CHANGE = contractChange(REMOVAL_NOTICE);
+/**
+ * Settings -> Secrets from a window on another computer (`secrets-from-a-view.md`): asked only by
+ * a computer's window that lists the change. A phone approves uses through its own requests and
+ * manages none, so it is refused these as an older window is.
+ */
+const SECRETS_FROM_A_VIEW = contractChange("secrets-from-a-view");
+const SECRETS_PAGE: ReadonlySet<CoreInvokeChannel> = new Set<CoreInvokeChannel>([
+  "inf:secrets:shown",
+  "inf:secrets:view",
+  "inf:secrets:entry",
+  "inf:secrets:action",
+  "inf:secrets:history",
+]);
 
 /** The name on the local door's own certificate. */
 const LOCAL_DOOR_NAME = "Infinitary local door";
 
 import { Outbox } from "./outbox";
-import {
-  type ActionReads,
-  readsAutoSavedResets,
-  readsEventScreenOffer,
-  readsKeepGoing,
-  readsSavedReset,
-  readsSecretBring,
-  readsSecretKeep,
-  readsTaskAllow,
-  withoutUnreadActions,
-} from "./taskAllow";
+import { type ActionReads, actionReadsFor, withoutUnreadActions } from "./taskAllow";
 import {
   COMPUTER_READINGS_LIVE,
   EVERY_VIEW_ASKS,
@@ -181,11 +186,18 @@ function askerOf(
   channel: CoreInvokeChannel,
   changes: readonly string[] | undefined,
   version: string,
+  phone: boolean,
 ): CoreActor | null {
   // A client of the local door asks as the window on this computer always
   // has: everything but the work requests, as the captain himself.
   if (role === "view" && device === LOCAL_DEVICE)
     return isWorkInvokeChannel(channel) ? null : { kind: "captain" };
+  if (
+    role === "view" &&
+    SECRETS_PAGE.has(channel) &&
+    (phone || !listsChange(changes, SECRETS_FROM_A_VIEW))
+  )
+    return null;
   if (role === "view")
     return isViewInvokeChannel(channel)
       ? {
@@ -762,6 +774,8 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
         annotations: viewHas(hello, "card-annotations"),
         // An older desktop reads a card strictly; a phone ignores the field and draws no Save.
         files: hello.system === "ios" || viewHas(hello, "card-files"),
+        // An older desktop reads a card's file strictly; a phone ignores the origin.
+        fileOrigins: hello.system === "ios" || listsChange(hello.changes, MERGE_CARD_FILES),
         // A view without the command's mark, the phone included, gets the line without it.
         through: viewHas(hello, "from-the-command"),
         // An older desktop or phone reads answers strictly: a view gets the mark once its hello lists it.
@@ -772,18 +786,12 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
         liveReads: hello.system === "ios" || listsChange(hello.changes, CARD_LIVE_READS),
         // An older view reads who answers as a closed set, or draws a plain field beside a masked one.
         answeredByCrewmate: listsChange(hello.changes, CARD_ANSWERED_BY_CREWMATE),
+        // An older desktop reads a thread line strictly; a phone gets the pictures once it lists them.
+        sent: listsChange(hello.changes, SENT_PICTURES),
       };
       client.sharedCards =
         hello.system === "ios" || readsSharedCards(hello.protocolVersion, hello.changes);
-      client.actionReads = {
-        taskAllow: readsTaskAllow(hello.protocolVersion, hello.changes),
-        keepGoing: readsKeepGoing(hello.protocolVersion, hello.changes, hello.system),
-        secretKeep: readsSecretKeep(hello.changes),
-        eventScreen: readsEventScreenOffer(hello.changes, hello.system),
-        secretBring: readsSecretBring(hello.changes),
-        savedReset: readsSavedReset(hello.changes),
-        autoSavedResets: readsAutoSavedResets(hello.changes),
-      };
+      client.actionReads = actionReadsFor(hello);
       client.streamed = unnumberedFor(hello, STREAMED_EVENTS_LIVE);
       client.readings = unnumberedFor(hello, COMPUTER_READINGS_LIVE);
       client.drafts = listsChange(hello.changes, CARD_DRAFTS_CHANGE) ? "live" : "none";
@@ -892,6 +900,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
           takesWork: client.takesWork,
           ...(hello.changes?.length ? { changes: hello.changes } : {}),
           ...(hello.failedUpdate ? { failedUpdate: hello.failedUpdate } : {}),
+          ...(hello.systemPackage ? { systemPackage: hello.systemPackage } : {}),
           ...(hello.build ? { build: hello.build } : {}),
         });
       if (client.takesWork) tellWork({ deviceId: client.device.id, contact: "in-reach" });
@@ -926,7 +935,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
       }
       const channel = frame.channel as CoreInvokeChannel;
       const actor = client.role
-        ? askerOf(client.device, client.role, channel, client.changes, client.speaks)
+        ? askerOf(client.device, client.role, channel, client.changes, client.speaks, client.phone)
         : null;
       if (!actor) {
         reply({
@@ -988,7 +997,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
           channel,
           channel.startsWith("inf:cards")
             ? withoutUnreadActions(answered, client.actionReads)
-            : answered,
+            : automationFor(channel, answered, client.changes),
           client.unreadLook,
         );
         const value = decisionsFor(
@@ -1001,20 +1010,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
           value:
             channel === "inf:cards:list"
               ? legacyCardSnapshot(value, client.cardReads)
-              : THREAD_CHANNELS.has(channel) &&
-                  (!client.sharedCards ||
-                    !client.cardReads.annotations ||
-                    !client.cardReads.through ||
-                    !client.cardReads.skipped ||
-                    !client.cardReads.places)
-                ? threadLinesFor(value, {
-                    sharing: client.sharedCards,
-                    annotations: client.cardReads.annotations,
-                    through: client.cardReads.through,
-                    skipped: client.cardReads.skipped,
-                    places: client.cardReads.places,
-                  })
-                : value,
+              : threadAnswerFor(channel, value, client.cardReads, client.sharedCards),
         });
       } catch (error) {
         reply({ ok: false, error: error instanceof Error ? error.message : String(error) });
@@ -1055,11 +1051,13 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
           ended: false,
           annotations: false,
           files: false,
+          fileOrigins: false,
           through: false,
           skipped: false,
           places: false,
           liveReads: false,
           answeredByCrewmate: false,
+          sent: false,
         },
         sharedCards: false,
         actionReads: {
@@ -1070,6 +1068,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
           secretBring: false,
           savedReset: false,
           autoSavedResets: false,
+          runCard: false,
         },
         streamed: "none",
         readings: "none",
@@ -1568,9 +1567,15 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
     return started;
   }
 
-  /** More than `maxBufferedBytes` waits to reach it, here and in the socket. */
+  /**
+   * More than `maxBufferedBytes` waits to reach it, here and in the socket. The
+   * one order in the outbox counts for at most the half pacing leaves it: it may
+   * be a whole frame, past the limit, as the personal set is.
+   */
   function behind(client: Client): boolean {
-    return client.ws.bufferedAmount + client.out.waiting > maxBufferedBytes;
+    const order = client.out.waitingOrder;
+    const room = Math.min(order, maxBufferedBytes - pacing.aheadBytes);
+    return client.ws.bufferedAmount + client.out.waiting - order + room > maxBufferedBytes;
   }
 
   function cut(client: Client, code: number, reason: string) {
@@ -1708,7 +1713,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
             cut(client, CONNECTION_CLOSE.behind, "behind");
             return;
           }
-          client.out.send(text, (error) => {
+          client.out.sendOrder(text, (error) => {
             if (!error || !client.asked.has(id)) return;
             client.asked.delete(id);
             reject(new DeviceOutOfReachError());

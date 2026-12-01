@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "first-tag-read",
+      "reason": "Agents reading a merged task now also get the earliest tag holding its merge commit; nothing a person sees changes until a later change has the first mate answer from it, which carries its own note."
+    }
+  ]
+}

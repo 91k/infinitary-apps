@@ -182,6 +182,7 @@ Every message the card was shown for takes it as its answer, where `close_card` 
 
 The captain never reads an outdated merge card as if it were current (INF-4031).
 When a push or another pull request leaves an open merge card behind, the app revises that card in place: it takes Merge off and writes one line at the top saying a newer version is coming, with no author turn and no thread message.
+Commits the crewmate made past the card's version without pushing them hold the card the same way, and its line says the crewmate must push them and show the card again (INF-7438).
 The card keeps its place, its thread and its other choices.
 When a published story at the new version exists, the app redraws the same card from it and Merge returns; otherwise the card's author is woken once and its next merge card revises the same card.
 The rules and the click are in `docs/delivery-rigor.md`, "A card behind its change".
@@ -204,7 +205,7 @@ The version the card showed is the offer the stage last showed (`CardStore.lastA
 While held, the stage keeps that version beside its thread, with the host's live facts: Merge off and the line saying a newer version was pushed ("A merge card behind its change"), and the fact strip reading the new version's checks.
 A held card the captain put aside stays aside while it is held, whether he put it aside before its author's answer or between later turns, a restart included: the close-out reads the hold before it brings the card back, and saves a card the stage kept aside (`StageHold.aside`) as aside again; only a restart between its author's line and that turn's end brings it back, as above.
 `CardService.recheckHeld` returns the card once nothing holds it - after a record change, after the read, and on every tick - once, unread, with no crewmate turn needed; its `card_raised` event carries `heldFor`, the fact that last held it, and the task's timeline carries one note once the record shows the newer version with its checks watched, never for the crewmate's work or the read alone.
-A reply that pushed nothing returns once the crewmate's turn and background jobs end, within one read of the change.
+A reply that pushed nothing returns once the crewmate's turn and background jobs end, within one read of the change; when that reply committed without pushing, the card returns with Merge held for the unpushed commits.
 A wake the lane cannot deliver holds nothing: a held account, a lane stuck at its provider, a computer out of reach or waiting for its update.
 A project with no checks, or only checks a person starts, arms no watch, so the card returns when the crewmate's turn and background jobs end.
 A failed read holds nothing.
@@ -224,7 +225,7 @@ The line reads the task's work posture, the typed state the Tasks dot reads (`Wo
 Nothing reads anyone's words.
 
 - `access`: the reply is kept, not sent.
-  The posture carries the typed cut-off (`WorkPosture.hold`: its class, the provider and a spent allowance's reset), so the line names the way back the cut-off contract gives (`docs/quota.md`, "Typed cut-offs"): the reset, on its own; signing in again; another login or an updated client for a refusal - and, where the wait can be long, asking the first mate to move the work to another model.
+  The posture carries the typed cut-off (`WorkPosture.hold`: its class, the provider, a spent allowance's reset, and the model a hold for usage credits stands on), so the line names the way back the cut-off contract gives (`docs/quota.md`, "Typed cut-offs"): the reset, on its own; for a model held for usage credits, that the model needs extra usage and goes on once extra usage has room again or the plan resets; signing in again; another login or an updated client for a refusal - and, where the wait can be long, asking the first mate to move the work to another model.
   For a task on a computer that runs work the hold also says where that computer's own sign-in is (`where`, "on Mac mini"), and the line names it: "Claude needs you to sign in again on Mac mini."
   It never offers a Retry that cannot clear the hold.
 - `checks`: the author waits for the checks and answers when they finish (the check watch's wake).
@@ -233,6 +234,10 @@ Nothing reads anyone's words.
 - `guidance`: nothing else holds the author, and it has not answered yet.
 
 A running turn shows `working` in its place.
+The two share one status line, the live list's last row (`StatusLine` in `CardThread.tsx`), drawn one small line tall even with nothing in it, so `working` coming and going never changes the thread's height (INF-7551, the captain: "this causes the card to thrash up and down").
+The card beside an open thread takes the thread's height and the stage keeps it centred, so a row added and removed on every turn moved both its edges.
+The status line keeps the tallest height it reached while the same card version shows at the same width, so a two-line waiting line giving way to `working` leaves the card where it was; a new version, a new width or a window resize starts that again, and the card still grows when a message arrives.
+A past card's thread keeps none.
 The turn is the card's answerer's: the first mate's on a card it wrote or answers, the app's own cards it answers included, such as the stuck alert or an integration ask with no crewmate behind it, and otherwise the crewmate of the card's task (`entryWorking`, the phone's `PhoneCard.working`; INF-7111).
 The first mate's busy flag is its whole turn, not this card's, so such a card shows `working` during any first mate turn, as the first mate's own cards do.
 On a crewmate's card the captain replied under, `working` is followed by what the crewmate did last since the captain's newest line: its task record's Now line (`nowOf`, `docs/task-record.md` "The Now line"), usually the description it gave the command it runs (`useReplyDoing`).
@@ -340,6 +345,7 @@ The Claude Agent SDK accepts the same bytes as user-message image blocks (`{ typ
 An accepted reply to a crewmate owns copies of its pictures (`src/core/attachments.ts`) and its inbox row names them, so a queued or retried steer, a resumed task and a restart all still carry the bytes (`docs/inbox.md`, "Pictures ride the row by reference"); a copy that is missing blocks the delivery visibly instead of sending words alone.
 Only a row an older build wrote says its pictures were dropped (`ATTACHMENTS_DROPPED_NOTE`).
 The thread line names what rode along (`[attached 1 picture: name]`).
+Its line names the same kept copies, which a view reads back by that line (`docs/composer.md`, "Pictures you sent").
 
 `inf:cards:reply` takes the same union converse does (words, or `{ text?, images? }`).
 An image-only reply is stored as `"sent a picture"`.
@@ -626,10 +632,11 @@ The shared icon button sits outside the bordered field, centred on its last line
 The choices row keeps the queued-note count visible while notes wait.
 Its default key is ⇧⌘A (Ctrl+Shift+A on Linux).
 Arrow keys move through the body parts, Enter opens an annotation popover, and Escape leaves Point at.
-With Point at off, selecting text shows one small Annotate button under the words, drawn by the host outside the frame, and opens no popover, so the native selection and usual Copy are untouched.
+With Point at off, selecting text shows two small buttons under the words, Copy and then Annotate, drawn by the host outside the frame, and opens no popover, so the native selection and usual Copy are untouched.
+Copy shows the copy key (⌘C, or Ctrl+C on Windows and Linux) and copies the selected words whole, through the window's own copy command on the card's frame, the one the key runs (`inf:window:copy`); a press on it leaves the frame's focus and selection in place, never writes the note's shortened excerpt, and reads Copied for a moment.
 Words in a choice's label can be selected and annotated like any other words, and the note is a text note on the choice's question: dragging across them leaves the choice as it was, while a click on them, a double-click's first click included, still picks it.
 Annotate shows ⏎ as its key: a click on it, or Enter or Tab in the frame while the words are selected, opens the popover with the caret in its comment.
-The button leaves when a press in the card or the window clears the selection, and on Escape.
+The buttons leave when a press in the card or the window clears the selection, and on Escape.
 With Point at on, selecting text or clicking a part opens the popover at once, with the caret in its comment.
 Point at turns off once it has picked a part or words, on the keyboard as with the pointer: the picked part stays lit and its popover open, and pointing at another part means turning Point at on again.
 The host draws the popover outside the authored frame, with the excerpt, an optional comment, Cancel and Queue.

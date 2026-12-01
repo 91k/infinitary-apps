@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "readme-launch-video-order",
+      "reason": "Gives the project readme the launch video's order and words and opens it with the launch video; the app itself does not change."
+    }
+  ]
+}

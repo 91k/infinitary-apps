@@ -16,7 +16,8 @@ The captain talks to one first mate, by typing or by speaking; a crewmate asks f
 One first mate serves one captain, also when that captain works within a team: what the team shares reaches each person through their own first mate.
 Crewmates are never a focal point: how they work is one click deeper, never in the way.
 Harnesses, transports, routing and sessions are machinery; the app speaks of providers, accounts and allowances and nothing below them.
-The app speaks plainly, so that someone who has never opened a terminal can follow it and a technical person never feels talked down to; a technical name appears where the captain chose it, where it is the thing itself, or one click deeper.
+The app's own words speak plainly, so that someone who has never opened a terminal can follow them; there a technical name appears where the captain chose it, where it is the thing itself, or one click deeper.
+The first mate and crew write in the words they judge clearest for this captain, technical terms included, so a technical person never feels talked down to.
 Nothing the captain may need is deliberately kept from them: what is not on the surface - how a crewmate worked, the changed code, what a task cost - can be one click deeper, never deliberately kept absent.
 The fewer concepts the captain must learn, the better: a capability is first something to ask the first mate for, and a control only where the captain's standing choice is the point.
 The app does not teach itself with a tour: each feature is discoverable at the right moment and in the right place, and anything can also be found by asking.

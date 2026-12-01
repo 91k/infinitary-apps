@@ -1,7 +1,7 @@
 import { acceptedValidation } from "@shared/liveValidation";
 import { type Forge, type ForgeChange, ForgeError } from "../forge";
 import type { ChangeContext, ChangeDeliveryOptions } from "./changeContext";
-import { reviewCoversHead } from "./reviewCarry";
+import { reviewCoversHead, sameFilesOf } from "./reviewCarry";
 
 /**
  * A prerequisite draft's readiness: the draft pull request a task opened for
@@ -25,7 +25,11 @@ export class DraftReadiness {
       return (
         task?.branch === change.branch &&
         reviewCoversHead(task.delivery, change.headSha) &&
-        acceptedValidation(task.delivery?.liveValidation, change.headSha).ready &&
+        acceptedValidation(
+          task.delivery?.liveValidation,
+          change.headSha,
+          sameFilesOf(task.delivery),
+        ).ready &&
         task.delivery?.liveValidation?.permissions.some(
           (item) =>
             item.state === "succeeded" &&

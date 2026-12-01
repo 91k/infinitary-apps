@@ -31,6 +31,7 @@ import {
   placementFactsAnswerSchema,
   placementFactsRequestSchema,
 } from "./placement";
+import { planPartsSchema } from "./planParts";
 import { privateSiteSchema } from "./privateSites";
 import { putOffUntilSchema } from "./putOff";
 import { reasoningSchema } from "./reasoning";
@@ -40,7 +41,6 @@ import { runbookSkillFilesSchema } from "./runbooks";
 import { sourceIdentitySchema } from "./selfSource";
 import { placedCompactionSchema } from "./summaryPoint";
 import { heldSignInSchema, taskBrowserFactSchema, taskBrowserFrameSchema } from "./taskBrowser";
-import { firstReleaseReportSchema } from "./taskRelease";
 import { toolObservationSchema } from "./toolCompletion";
 import {
   bundledRefSchema,
@@ -455,6 +455,8 @@ export const placedCardSchema = z.object({
   interim: z.boolean().optional(),
   riskDeclaration: riskDeclarationSchema.optional(),
   requiredActions: requiredActionsSchema.optional(),
+  /** A plan card's parts (`plan-parts.md`); an older home drops them. */
+  planParts: planPartsSchema.optional(),
   asking: z.boolean().optional(),
   designOnly: z.boolean().optional(),
   /** The choice on it is not its task's answer (INF-1226, `Card.continues`). */
@@ -493,6 +495,8 @@ export const placedCardSchema = z.object({
   sql: cardViewsSchema.optional(),
   /** The ordinary action whose click the home keeps as the captain's yes, and what it covers (docs/delivery-rigor.md, "What the captain already allowed"). */
   allows: z.object({ action: z.string(), covers: z.string() }).optional(),
+  /** The standing yes beside a kept write's send, and its direction's words (docs/forge.md, "A yes that still stands"). */
+  standing: z.object({ covers: z.string() }).optional(),
 });
 
 const cardRefusalReasonSchema = z.enum(["checks", "ci-cap", "review", "shape", "other"]);
@@ -598,7 +602,6 @@ export const workRequests = {
       declared: z
         .object({
           responses: z.array(crewResponseSchema).optional(),
-          firstRelease: firstReleaseReportSchema.optional(),
           validation: keptValidationInputSchema.optional(),
           workWait: workWaitSchema.optional(),
           recoveryWays: z.array(keptRecoveryWaySchema).optional(),
@@ -710,7 +713,12 @@ export const workRequests = {
   "inf:work:github-read": {
     effect: "read",
     request: asked({
-      input: z.object({ path: z.string(), method: z.enum(["GET", "HEAD"]).optional() }),
+      input: z.object({
+        path: z.string(),
+        method: z.enum(["GET", "HEAD"]).optional(),
+        // The fields a successful answer keeps (`github-read-fields.md`).
+        fields: z.array(z.string()).optional(),
+      }),
     }),
     response: toolTextSchema,
   },
@@ -723,6 +731,8 @@ export const workRequests = {
         body: z.string().optional(),
         validationEffect: z.string().optional(),
         allowance: z.string().optional(),
+        // A reword of a waiting write (`github-write-replaces.md`).
+        replaces: z.string().optional(),
       }),
     }),
     response: toolTextSchema,
@@ -824,6 +834,16 @@ export const workRequests = {
         reason: z.string().optional(),
       }),
     }),
+    response: integrationAnswerSchema,
+  },
+  /**
+   * The integrations command's ask ahead there (`integrations-ask-ahead.md`;
+   * docs/integrations.md, "Asking ahead"): the home checks each row under
+   * the task's rules and keeps the rest on its approval card. Nothing runs.
+   */
+  "inf:work:ask-integrations-ahead": {
+    effect: "change",
+    request: asked({ input: z.object({ rows: z.unknown() }) }),
     response: integrationAnswerSchema,
   },
   /**
@@ -1056,6 +1076,8 @@ export const workRequests = {
             })
             .optional(),
         }),
+        // Room came free there while a task waited for it (`browser-slot-free.md`).
+        z.object({ kind: z.literal("slot-free"), once: z.string().min(1).max(512) }),
         z.object({
           kind: z.literal("sign-in"),
           site: z.string().min(1),
@@ -1285,11 +1307,16 @@ export const workOrders = {
         .max(100),
     }),
   },
-  /** Lets go of the live client at an idle boundary; the next prompt reattaches. */
+  /**
+   * Lets go of the live client at an idle boundary; the next prompt
+   * reattaches. `idle` lets go only while nothing of the conversation runs,
+   * its client's own background work included, and `letGo` answers whether
+   * no client runs for it now (`idle-let-go.md`).
+   */
   "inf:session:detach": {
     effect: "change",
-    request: ordered({}),
-    response: doneSchema,
+    request: ordered({ idle: z.literal(true).optional() }),
+    response: z.object({ ok: z.literal(true), letGo: z.boolean().optional() }),
   },
   /** Ends the conversation for good; its stops run there first (`closeOrder`, docs/leftover-programs.md). */
   "inf:session:close": {
@@ -1553,6 +1580,14 @@ export const workOrders = {
       changeReading: z
         .string()
         .regex(/^[0-9a-f]{64}$/)
+        .optional(),
+      /**
+       * The git tree id at that commit (INF-7520). Absent from a computer on
+       * an older contract, which then carries no review or proof by files.
+       */
+      filesTree: z
+        .string()
+        .regex(/^[0-9a-f]{40}(?:[0-9a-f]{24})?$/)
         .optional(),
     }),
   },

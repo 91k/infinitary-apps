@@ -3,10 +3,10 @@ import type { DecisionRecord } from "@shared/provenance";
 import { describe, expect, it } from "vitest";
 import { openInMemoryDatabase } from "../storage/db";
 import { FIRSTMATE_RECIPIENT, InboxStore } from "../storage/inboxStore";
-import { ScheduleStore } from "../storage/scheduleStore";
+import { type ScheduleSpec, ScheduleStore } from "../storage/scheduleStore";
 import { seedTask } from "../tasks/seedTask";
 import { TaskService } from "../tasks/taskService";
-import { computeNextFire, Scheduler } from "./scheduler";
+import { computeNextFire, missedOccurrences, Scheduler, scheduleText } from "./scheduler";
 import { TICK_PERIOD_MS, Ticker } from "./ticker";
 import { renderWake, type TypedWake } from "./wakes";
 
@@ -134,6 +134,168 @@ describe("computeNextFire", () => {
     expect(next - base).toBeLessThan(24 * 60 * 60 * 1000);
     const past = computeNextFire({ kind: "daily", hour: 7, minute: 0 }, base);
     expect(new Date(past).getDate()).toBe(20);
+  });
+});
+
+// INF-7712 part 4: one rule runs a job several times a day, so outside
+// intake's 9 AM, 2 PM and 8 PM rounds are one rule with one page of notes.
+describe("several times a day", () => {
+  const zone = "America/Los_Angeles";
+  // Monday, November 30, 2026, in Los Angeles (UTC-8).
+  const at = (day: number, hour: number) => Date.UTC(2026, 10, day, hour + 8, 0);
+  const intake: ScheduleSpec = {
+    kind: "daily",
+    hour: 9,
+    minute: 0,
+    alsoAt: [
+      { hour: 20, minute: 0 },
+      { hour: 14, minute: 0 },
+    ],
+    timeZone: zone,
+  };
+
+  it("runs at each time in the day's order, then the first time the next day", () => {
+    expect(computeNextFire(intake, at(30, 8))).toBe(at(30, 9));
+    expect(computeNextFire(intake, at(30, 9))).toBe(at(30, 14));
+    expect(computeNextFire(intake, at(30, 14))).toBe(at(30, 20));
+    expect(computeNextFire(intake, at(30, 20))).toBe(at(31, 9));
+    expect(missedOccurrences(intake, at(30, 9), at(30, 21))).toBe(2);
+  });
+
+  it("runs a weekly rule's further times only on its days", () => {
+    // Monday and Wednesday.
+    const weekly: ScheduleSpec = {
+      kind: "weekly",
+      days: [1, 3],
+      hour: 9,
+      minute: 0,
+      alsoAt: [{ hour: 14, minute: 0 }],
+      timeZone: zone,
+    };
+    expect(computeNextFire(weekly, at(30, 10))).toBe(at(30, 14));
+    // Wednesday, December 2, at 9:00 AM.
+    expect(computeNextFire(weekly, at(30, 14))).toBe(Date.UTC(2026, 11, 2, 17, 0));
+  });
+
+  it("keeps every time through a restart, and refuses a time given twice", () => {
+    const db = openInMemoryDatabase();
+    const options = { notify: () => {}, broadcastEvent: () => {}, now: () => at(30, 10) };
+    const first = new Scheduler({ store: new ScheduleStore(db), ...options });
+    const rule = first.create(intake, "Outside intake round at {{scheduled time}}.", true);
+    const reread = new ScheduleStore(db).get(rule.id);
+    expect(reread?.spec).toEqual(intake);
+    expect(reread?.nextFire).toBe(at(30, 14));
+    expect(scheduleText(intake)).toBe(`every day at 09:00, 14:00 and 20:00 (${zone})`);
+    expect(() =>
+      first.create({ ...intake, alsoAt: [{ hour: 9, minute: 0 }] }, "Outside intake round.", true),
+    ).toThrow("09:00 is in the schedule twice");
+    // The last time is 15 minutes from the next day's first at the least, as a repeating rule is.
+    expect(() =>
+      first.create(
+        { kind: "daily", hour: 0, minute: 5, alsoAt: [{ hour: 23, minute: 55 }], timeZone: zone },
+        "Outside intake round.",
+        true,
+      ),
+    ).toThrow("at least 15 minutes apart; 23:55 is closer to the next");
+    const once = first.create(
+      { kind: "daily", hour: 9, minute: 0, timeZone: zone },
+      "Morning digest.",
+      true,
+    );
+    expect(new ScheduleStore(db).get(once.id)?.spec).toEqual({
+      kind: "daily",
+      hour: 9,
+      minute: 0,
+      timeZone: zone,
+    });
+  });
+
+  it("keeps a run waiting when the rule is saved with the same times", () => {
+    const db = openInMemoryDatabase();
+    let now = at(30, 10);
+    const scheduler = new Scheduler({
+      store: new ScheduleStore(db),
+      notify: () => {},
+      broadcastEvent: () => {},
+      now: () => now,
+    });
+    const rule = scheduler.create(intake, "Outside intake round.", true);
+    // 2:00 PM passed with no tick yet; Settings saves the rule as it reads it.
+    now = at(30, 15);
+    const saved = new ScheduleStore(db).get(rule.id);
+    scheduler.update(rule.id, {
+      spec: {
+        kind: "daily",
+        timeZone: zone,
+        alsoAt: [
+          { minute: 0, hour: 20 },
+          { minute: 0, hour: 14 },
+        ],
+        minute: 0,
+        hour: 9,
+      },
+    });
+    const after = new ScheduleStore(db).get(rule.id);
+    expect(after?.nextFire).toBe(at(30, 14));
+    expect(after?.revision).toBe(saved?.revision);
+  });
+
+  // A spring clock change skips 2:00 to 3:00 AM in Los Angeles on March 14,
+  // 2027, so a 2:15 and a 2:45 run both fall at 3:00 AM (10:00 UTC).
+  it("counts both times a clock change moves onto one instant", () => {
+    const night: ScheduleSpec = {
+      kind: "daily",
+      hour: 2,
+      minute: 15,
+      alsoAt: [{ hour: 2, minute: 45 }],
+      timeZone: zone,
+    };
+    const three = Date.UTC(2027, 2, 14, 10, 0);
+    expect(computeNextFire(night, three - 60_000)).toBe(three);
+    expect(missedOccurrences(night, three, three + 60_000)).toBe(1);
+  });
+
+  it("refuses to preview times it would refuse to save, with the save's words", () => {
+    const scheduler = new Scheduler({
+      store: new ScheduleStore(openInMemoryDatabase()),
+      notify: () => {},
+      broadcastEvent: () => {},
+      now: () => at(30, 10),
+    });
+    expect(scheduler.preview(intake)).toEqual([at(30, 14), at(30, 20), at(31, 9)]);
+    expect(() => scheduler.preview({ ...intake, alsoAt: [{ hour: 9, minute: 0 }] })).toThrow(
+      "09:00 is in the schedule twice",
+    );
+    expect(() => scheduler.preview({ ...intake, alsoAt: [{ hour: 9, minute: 10 }] })).toThrow(
+      "at least 15 minutes apart; 09:00 is closer to the next",
+    );
+    const everyMinute = Array.from({ length: 24 * 60 - 1 }, (_, i) => ({
+      hour: Math.floor((i + 1) / 60),
+      minute: (i + 1) % 60,
+    }));
+    expect(() => scheduler.preview({ ...intake, alsoAt: everyMinute })).toThrow(
+      "at least 15 minutes apart",
+    );
+  });
+
+  // A rule made before time zones runs by this computer's clock, whose 2:30
+  // AM on the spring change is 3:30 AM; catch-up counts by that clock too.
+  it("counts a rule made before time zones by this computer's clock", () => {
+    const zone = process.env.TZ;
+    process.env.TZ = "America/Los_Angeles";
+    try {
+      const legacy: ScheduleSpec = { kind: "daily", hour: 2, minute: 30 };
+      // March 13, 2027, 2:30 AM PST, to March 14, 3:15 AM PDT.
+      expect(
+        missedOccurrences(legacy, Date.UTC(2027, 2, 13, 10, 30), Date.UTC(2027, 2, 14, 10, 15)),
+      ).toBe(0);
+      expect(
+        missedOccurrences(legacy, Date.UTC(2027, 2, 13, 10, 30), Date.UTC(2027, 2, 14, 10, 30)),
+      ).toBe(1);
+    } finally {
+      if (zone === undefined) delete process.env.TZ;
+      else process.env.TZ = zone;
+    }
   });
 });
 
@@ -287,7 +449,23 @@ describe("Scheduler (R3)", () => {
     // existing task neither run started.
     const startedAt = Date.now();
     seedTask(tasks, { id: "audit-task", title: "Audit last day's sessions", status: "running" });
-    tasks.capture.saveOrigin("audit-task", { kind: "automation", ruleId: audit.id });
+    const auditRun = store.runByInbox(rows[0]?.id ?? 0);
+    expect(auditRun?.scheduleId).toBe(audit.id);
+    tasks.capture.saveOrigin("audit-task", {
+      kind: "automation",
+      ruleId: audit.id,
+      run: auditRun?.id,
+    });
+    // INF-7712 part 1: work filed from the audit's report keeps its run, and
+    // a task an older run of the same rule led to is not this run's.
+    seedTask(tasks, { id: "fix-task", title: "Fix the stale session reader", status: "running" });
+    tasks.capture.saveOrigin("fix-task", { kind: "report", taskId: "audit-task" });
+    seedTask(tasks, { id: "older-task", title: "Audit the week's sessions", status: "running" });
+    tasks.capture.saveOrigin("older-task", {
+      kind: "automation",
+      ruleId: audit.id,
+      run: (auditRun?.id ?? 0) + 1_000,
+    });
     seedTask(tasks, {
       id: "velocity-task",
       title: "Audit development velocity",
@@ -299,15 +477,60 @@ describe("Scheduler (R3)", () => {
       handledTurn(
         startedAt,
         rows.map((row) => row.id),
-        ["audit-task", "velocity-task", "steered-task"],
+        ["audit-task", "velocity-task", "steered-task", "fix-task", "older-task"],
       ),
     );
 
     expect(scheduler.history(audit.id).map((run) => [run.state, run.tasks])).toEqual([
-      ["handled", ["audit-task"]],
+      ["handled", ["audit-task", "fix-task"]],
     ]);
     expect(scheduler.history(velocity.id).map((run) => [run.state, run.tasks])).toEqual([
       ["handled", ["velocity-task"]],
+    ]);
+  });
+
+  // INF-7712 part 1: a turn that served one run lists what it touched, but a
+  // task kept with another run of the rule is that run's alone.
+  it("leaves a task kept with another run out of a turn that served one run", () => {
+    const db = openInMemoryDatabase();
+    const store = new ScheduleStore(db);
+    const inbox = new InboxStore(db);
+    const tasks = new TaskService({ db, strict: true });
+    const scheduler = new Scheduler({
+      store,
+      notify: (wake, origin) => inbox.enqueue(FIRSTMATE_RECIPIENT, wake, undefined, origin),
+      inbox,
+      broadcastEvent: () => {},
+      startedBy: (taskId) => tasks.capture.automationStart(taskId),
+    });
+    const audit = scheduler.create(
+      { kind: "daily", hour: 3, minute: 0, timeZone: "America/Los_Angeles" },
+      "Audit my sessions over the past 24h and propose product improvements.",
+      true,
+      "Nightly session audit",
+    );
+    scheduler.tick(audit.nextFire + 1);
+    const rows = inbox.allFor(FIRSTMATE_RECIPIENT);
+    const run = store.runByInbox(rows[0]?.id ?? 0);
+    const startedAt = Date.now();
+    seedTask(tasks, { id: "this-run", title: "Audit last day's sessions", status: "running" });
+    tasks.capture.saveOrigin("this-run", { kind: "automation", ruleId: audit.id, run: run?.id });
+    seedTask(tasks, { id: "older-run", title: "Audit the week's sessions", status: "running" });
+    tasks.capture.saveOrigin("older-run", {
+      kind: "automation",
+      ruleId: audit.id,
+      run: (run?.id ?? 0) + 1_000,
+    });
+    seedTask(tasks, { id: "steered-task", title: "Fix the alpha notes", status: "running" });
+    scheduler.noteDecision(
+      handledTurn(
+        startedAt,
+        rows.map((row) => row.id),
+        ["this-run", "older-run", "steered-task"],
+      ),
+    );
+    expect(scheduler.history(audit.id).map((entry) => entry.tasks)).toEqual([
+      ["this-run", "steered-task"],
     ]);
   });
 
@@ -367,6 +590,31 @@ describe("Scheduler (R3)", () => {
       "Schedule cancelled - hourly check",
     ]);
     expect(events).toEqual([]);
+  });
+
+  // INF-7712's approved plan, part 3: a typed standing answer per rule and
+  // kind, the one new saved setting; leaving it out of a save keeps it.
+  it("keeps a rule's standing answers to offers to start work across a restart and an edit that leaves them out, and clears them on {}", () => {
+    const store = new ScheduleStore(openInMemoryDatabase());
+    const scheduler = new Scheduler({ store, notify: () => {}, broadcastEvent: () => {} });
+    const rule = scheduler.create(
+      { kind: "daily", hour: 9, minute: 0, timeZone: "America/Los_Angeles" },
+      "Run a round of outside intake for meter.",
+      true,
+      "Outside intake",
+      undefined,
+      { standingStarts: { reproduce: "start" } },
+    );
+    expect(rule.standingStarts).toEqual({ reproduce: "start" });
+    const edited = scheduler.update(rule.id, {
+      standingStarts: { reproduce: "start", plan: "later" },
+    });
+    expect(edited.revision).toBe(rule.revision);
+    const restarted = new Scheduler({ store, notify: () => {}, broadcastEvent: () => {} });
+    restarted.update(rule.id, { prompt: "Run a round of outside intake for meter and its docs." });
+    expect(store.get(rule.id)?.standingStarts).toEqual({ reproduce: "start", plan: "later" });
+    restarted.update(rule.id, { standingStarts: {} });
+    expect(store.get(rule.id)?.standingStarts).toBeUndefined();
   });
 
   it("runs on the host's ticker and clock: one catch-up at start, then each tick, until stopped", () => {

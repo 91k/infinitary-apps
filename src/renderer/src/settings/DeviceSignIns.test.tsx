@@ -295,11 +295,17 @@ describe("a computer's Claude account row", () => {
 
 describe("the note under a computer that is not in reach", () => {
   const mini = { deviceId: "mini", name: "Mac mini", onThisMac: false, signIns: null };
-  const note = (over: { reach: DeviceSignIns["reach"] }) =>
+  const note = (over: Pick<DeviceSignIns, "reach" | "updating" | "restarting">) =>
     renderToStaticMarkup(<OutOfReachNote device={{ ...mini, ...over }} />);
   it("says connecting while its connection is being made, out of reach otherwise, and nothing in reach", () => {
     expect(note({ reach: "connecting" })).toContain(">connecting<");
     expect(note({ reach: "out-of-reach" })).toContain(">out of reach<");
     expect(note({ reach: "in-reach" })).toBe("");
+  });
+
+  // docs/devices.md, "Restarting": the note names a restart as one, even in reach.
+  it("says restarting while the home follows its restart, and updating for an update", () => {
+    expect(note({ reach: "in-reach", updating: true, restarting: true })).toContain(">restarting<");
+    expect(note({ reach: "in-reach", updating: true })).toContain(">updating<");
   });
 });

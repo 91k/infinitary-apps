@@ -16,17 +16,21 @@ import {
   buildRowFieldOf,
   type ForgeWriteAsk,
   type IntegrationAsk,
+  WRITE_ASK_CAP,
 } from "@shared/writeAsk";
 import { describe, expect, it, vi } from "vitest";
 import {
   fakeCrewmate,
   fakeCrewTimersEachTest,
   intentOf,
+  reboot,
   setup,
   tick,
 } from "../../../tests/helpers/crewHarness";
 import type { IntegrationAskTaken, TaskIntegrations } from "../integrations";
 import { seedProject } from "../workspace/seedProject";
+import { CardChoiceUnavailableError } from "./cardActions";
+import { CardDrafts } from "./cardDrafts";
 import type { CrewmateSpec } from "./crewSession";
 import type { WriteAskSent } from "./githubGateway";
 
@@ -161,8 +165,584 @@ describe("an unsafe data reader's one approval card", () => {
       ),
     ).toEqual(["comment once", "read once"]);
     const left = h.tasks.get(taskId)?.delivery?.writeAsks?.find((ask) => ask.id === "note");
-    expect(left?.outcome).toEqual({ kind: "refused", why: NOT_ALLOWED_WHY });
+    expect(left?.outcome).toEqual({ kind: "refused", why: NOT_ALLOWED_WHY, declined: true });
     expect(h.supervisor.cards.get("write-ask-comment")).toBeUndefined();
+  });
+});
+
+// INF-7712's approved plan, part 5: "Accepted when rewording #147 on an
+// 8-row card keeps #152's row and removes the old #147 reply."
+describe("a reword on a reader's full approval card", () => {
+  const cardId = "write-ask-offer-152";
+  const offer: BuildRowAsk = {
+    id: "offer-152",
+    kind: "build",
+    place: "GitHub",
+    issue: 152,
+    issueUrl: "https://github.com/octo/meter/issues/152",
+    start: "reproduce",
+    title: "Reproduce the stuck sync on issue 152",
+    goal: "Issue 152's stuck sync is reproduced or ruled out.",
+    why: "The reporter says sync stops after sleep.",
+    at: 1,
+  };
+  const reply = (id: string, issue: number, words: string, at: number): ForgeWriteAsk => ({
+    ...comment,
+    id,
+    path: `/repos/octo/meter/issues/${issue}/comments`,
+    body: JSON.stringify({ body: words }),
+    at,
+  });
+  const fullCard = async () => {
+    const sent = vi.fn(
+      async (_taskId: string, taken: IntegrationAskTaken): Promise<WriteAskSent> =>
+        "ask" in taken
+          ? { ok: true, ask: taken.ask, call: "", place: "", outcome: { kind: "ran" } }
+          : { ok: false, call: "", place: "", outcome: { kind: "refused", why: taken.refused } },
+    );
+    const h = setup(fakeCrewmate(), { sendTakenIntegrationAsk: sent });
+    const folder = join(h.paths.fleetDir, "meter");
+    mkdirSync(join(folder, ".git"), { recursive: true });
+    const repo = seedProject(h.db, { id: "meter", name: "meter", path: folder, setupKind: "init" });
+    h.repos.configure(repo.id, { origin: "https://github.com/octo/meter.git" });
+    const { taskId } = await h.supervisor.intake.commission({
+      title: "Read the waiting issues",
+      intent: {
+        ...intentOf("read the waiting issues and draft a reply to each"),
+        constraints: [{ kind: "read-only" as const }],
+      },
+      repoId: repo.id,
+      shape: { unsafe_data_reader: true },
+    });
+    await tick();
+    const rows: (BuildRowAsk | ForgeWriteAsk)[] = [
+      offer,
+      reply("reply-147", 147, "We will add this soon.", 2),
+      ...[148, 149, 150, 151, 153, 154].map((issue, n) =>
+        reply(`reply-${issue}`, issue, `Thanks for issue ${issue}.`, n + 3),
+      ),
+    ];
+    // A reword keeps the id of the ask it replaces, as the gateway hands it on.
+    const arrive = (ask: BuildRowAsk | ForgeWriteAsk, replaces?: string) => {
+      h.tasks.delivery.keepWriteAsk(taskId, ask, replaces);
+      return h.supervisor.integrationAsks.askForge(
+        taskId,
+        replaces === undefined ? ask : { ...ask, id: replaces },
+      );
+    };
+    for (const ask of rows) arrive(ask);
+    await tick();
+    const body = () => h.supervisor.cards.get(cardId)?.body ?? "";
+    const shown = () =>
+      [...body().matchAll(/data-inf-(?:ask|build)-row="([^"]+)"/g)].map((m) => m[1]);
+    const cardOf = (id: string) =>
+      h.tasks.get(taskId)?.delivery?.writeAsks?.find((ask) => ask.id === id)?.card;
+    expect(shown()).toHaveLength(8);
+    return { h, taskId, sent, arrive, body, shown, cardOf };
+  };
+  const sentIds = (sent: ReturnType<typeof vi.fn>) =>
+    sent.mock.calls.map(([, taken]) =>
+      "ask" in (taken as IntegrationAskTaken) ? (taken as { ask: { id: string } }).ask.id : "-",
+    );
+
+  it("keeps #152's row and shows the reworded #147 reply in the old one's row", async () => {
+    const { arrive, body, shown } = await fullCard();
+    const reworded = reply(
+      "reworded-147",
+      147,
+      "We will not add this, because it duplicates #120.",
+      40,
+    );
+
+    expect(arrive(reworded, "reply-147")).toBe(true);
+    await tick();
+
+    expect(shown()).toEqual([
+      "reply-147#1",
+      "reply-148",
+      "reply-149",
+      "reply-150",
+      "reply-151",
+      "reply-153",
+      "reply-154",
+      "offer-152",
+    ]);
+    expect(body()).toContain("because it duplicates #120.");
+    expect(body()).not.toContain("We will add this soon.");
+    expect(body()).not.toContain("data-inf-asks-more");
+    expect(body()).not.toContain("Joined while this card waited");
+  });
+
+  // A row the captain unticked stays unticked when its words change, even
+  // on a build that names rows by id alone, and a click answers only the
+  // rows its card drew, refused before the card resolves so its saved picks stay.
+  it("keeps a saved untick through a reword and through a click on an offer that drew other rows", async () => {
+    const { h, taskId, sent, arrive, body, shown } = await fullCard();
+    const drafts = new CardDrafts(h.db, () => {});
+    const opened = h.supervisor.cards.get(cardId);
+    drafts.change(cardId, {
+      since: 0,
+      ...(opened?.lifecycleId ? { lifecycle: opened.lifecycleId } : {}),
+      answers: [
+        { name: allowFieldOf("reply-147"), values: [], changed: true },
+        { name: buildRowFieldOf("offer-152"), values: ["skip"], changed: true },
+      ],
+    });
+    arrive(reply("reworded-147", 147, "We will not add this.", 40), "reply-147");
+    await tick();
+    expect(body()).toContain(`name="${allowFieldOf("reply-147")}"`);
+    // A reword kept but never drawn, as when the app stops between the two.
+    h.tasks.delivery.keepWriteAsk(
+      taskId,
+      reply("reworded-148", 148, "Fixed in the next version.", 41),
+      "reply-148",
+    );
+    const saved = () => drafts.read().find((draft) => draft.cardId === cardId)?.answers ?? [];
+    const click = (gesture: string) => {
+      const card = h.supervisor.cards.get(cardId);
+      return h.supervisor.cardActions.act(
+        cardId,
+        "once",
+        "chrome",
+        { answers: saved() },
+        { id: gesture, lifecycleId: card?.lifecycleId, offerId: card?.offerId },
+      );
+    };
+
+    expect(() => click("gesture-0001")).toThrow(CardChoiceUnavailableError);
+    await tick();
+
+    expect(sent).not.toHaveBeenCalled();
+    expect(shown()).toContain("reply-148#1");
+    expect(body()).toContain("Fixed in the next version.");
+    expect(saved().map(({ name, values }) => [name, values])).toEqual([
+      [allowFieldOf("reply-147"), []],
+      [buildRowFieldOf("offer-152"), ["skip"]],
+    ]);
+
+    click("gesture-0002");
+    await tick();
+    await tick();
+
+    expect(sentIds(sent)).toEqual([
+      "reply-148",
+      "reply-149",
+      "reply-150",
+      "reply-151",
+      "reply-153",
+      "reply-154",
+    ]);
+    expect((sent.mock.calls[0]?.[1] as { ask: ForgeWriteAsk } | undefined)?.ask.body).toContain(
+      "Fixed in the next version.",
+    );
+    const outcome = h.tasks
+      .get(taskId)
+      ?.delivery?.writeAsks?.find((ask) => ask.id === "reply-147")?.outcome;
+    expect(outcome).toEqual({ kind: "refused", why: NOT_ALLOWED_WHY, declined: true });
+  });
+
+  // The approved plan: a card shows at most 8 rows, and a reply never goes
+  // out before the captain picks its issue's Build row.
+  const offerFor = (issue: number, at: number): BuildRowAsk => ({
+    ...offer,
+    id: `offer-${issue}`,
+    issue,
+    issueUrl: `https://github.com/octo/meter/issues/${issue}`,
+    title: `Reproduce the crash on issue ${issue}`,
+    at,
+  });
+  const clickOnce = (
+    h: Awaited<ReturnType<typeof fullCard>>["h"],
+    id: string,
+    answers: { name: string; values: string[]; changed: true }[],
+  ) => {
+    const card = h.supervisor.cards.get(id);
+    return h.supervisor.cardActions.act(
+      id,
+      "once",
+      "chrome",
+      { answers },
+      { id: "gesture-0003", lifecycleId: card?.lifecycleId, offerId: card?.offerId },
+    );
+  };
+  const rowsOn = (h: Awaited<ReturnType<typeof fullCard>>["h"], id: string) =>
+    [
+      ...(h.supervisor.cards.get(id)?.body ?? "").matchAll(/data-inf-(?:ask|build)-row="([^"]+)"/g),
+    ].map((m) => m[1]);
+
+  it("keeps a reply in its row until the click, then moves it still ticked to its issue's Build row on a later card", async () => {
+    const { h, sent, arrive, body, shown, cardOf } = await fullCard();
+
+    expect(arrive(offerFor(154, 50))).toBe(true);
+    expect(arrive(reply("reply-160", 160, "Thanks for issue 160.", 51))).toBe(true);
+    await tick();
+
+    expect(shown()).toContain("reply-154");
+    expect(cardOf("offer-154")).toBe("write-ask-offer-154");
+    expect(body()).toContain("Goes out only after you pick for issue #154's Build row");
+    expect(body()).toContain('data-inf-asks-more="2"');
+    expect(body()).toContain("except a write to an issue you mark Don't file here");
+
+    clickOnce(h, cardId, [
+      { name: buildRowFieldOf("offer-152"), values: ["start"], changed: true },
+    ]);
+    expect(cardOf("reply-154")).toBe("write-ask-offer-154");
+    await tick();
+    await tick();
+
+    expect(sentIds(sent)).not.toContain("reply-154");
+    expect(rowsOn(h, "write-ask-offer-154")).toEqual(["reply-154", "reply-160", "offer-154"]);
+    expect(h.supervisor.cards.get("write-ask-offer-154")?.body).toMatch(
+      new RegExp(`name="${allowFieldOf("reply-154")}" value="allow" checked`),
+    );
+  });
+
+  it("refuses an unticked reply whose Build row waits on a later card, rather than moving it", async () => {
+    const { h, taskId, sent, arrive, cardOf } = await fullCard();
+    arrive(offerFor(154, 50));
+    await tick();
+
+    clickOnce(h, cardId, [{ name: allowFieldOf("reply-154"), values: [], changed: true }]);
+    await tick();
+    await tick();
+
+    expect(sentIds(sent)).not.toContain("reply-154");
+    expect(cardOf("reply-154")).toBe(cardId);
+    expect(
+      h.tasks.get(taskId)?.delivery?.writeAsks?.find((ask) => ask.id === "reply-154")?.outcome,
+    ).toEqual({ kind: "refused", why: NOT_ALLOWED_WHY, declined: true });
+    expect(rowsOn(h, "write-ask-offer-154")).toEqual(["offer-154"]);
+  });
+
+  it("moves a reply behind a full Build card, and that card comes up before a card that began later", async () => {
+    const { h, sent, arrive, cardOf } = await fullCard();
+    arrive(offerFor(154, 50));
+    for (const issue of [161, 162, 163, 164, 165, 166, 167])
+      arrive(reply(`reply-${issue}`, issue, `Thanks for issue ${issue}.`, issue));
+    arrive(reply("reply-170", 170, "Thanks for issue 170.", 170));
+    await tick();
+    expect(rowsOn(h, "write-ask-offer-154")).toHaveLength(0);
+    expect(cardOf("reply-167")).toBe("write-ask-offer-154");
+    expect(cardOf("reply-170")).toBe("write-ask-reply-170");
+
+    clickOnce(h, cardId, []);
+    await tick();
+    await tick();
+
+    expect(sentIds(sent)).not.toContain("reply-154");
+    expect(cardOf("reply-154")).toBe("write-ask-offer-154~2");
+    expect(rowsOn(h, "write-ask-offer-154")).toHaveLength(8);
+
+    clickOnce(h, "write-ask-offer-154", []);
+    await tick();
+    await tick();
+
+    expect(rowsOn(h, "write-ask-offer-154~2")).toEqual(["reply-154"]);
+    expect(h.supervisor.cards.get("write-ask-reply-170")).toBeUndefined();
+  });
+
+  it("joins a reply kept before the app stopped to the reader's cards at start", async () => {
+    const { h, taskId, cardOf } = await fullCard();
+    // Kept, then the app stopped before the reply named its card.
+    h.tasks.delivery.keepWriteAsk(taskId, reply("reply-170", 170, "Thanks for issue 170.", 70));
+
+    const restarted = reboot({ paths: h.paths, db: h.db, workspace: h.workspace }, async () =>
+      fakeCrewmate(),
+    );
+    restarted.setFirstmateHooks({ notifyOp: vi.fn(), retryConverse: vi.fn() });
+    await tick();
+
+    expect(cardOf("reply-170")).toBe("write-ask-reply-170");
+    expect(restarted.cards.get(cardId)?.body).toContain('data-inf-asks-more="1"');
+    await restarted.disposeAll();
+  });
+
+  it("draws the card up again at start, still aside, so a reply named to a later card before a stop shows in its fold and Build line", async () => {
+    const { h, taskId } = await fullCard();
+    // Named to a later card, then the app stopped before the card up was redrawn.
+    h.tasks.delivery.keepWriteAsk(taskId, reply("later-152", 152, "We looked into it.", 60));
+    h.tasks.delivery.listWriteAsk(taskId, "later-152", "write-ask-later-152");
+    expect(h.supervisor.cards.get(cardId)?.body).not.toContain("data-inf-asks-more");
+    h.supervisor.cards.setMinimized(cardId, true);
+
+    const restarted = reboot({ paths: h.paths, db: h.db, workspace: h.workspace }, async () =>
+      fakeCrewmate(),
+    );
+    restarted.setFirstmateHooks({ notifyOp: vi.fn(), retryConverse: vi.fn() });
+    await tick();
+
+    const body = restarted.cards.get(cardId)?.body ?? "";
+    expect(body).toContain('data-inf-asks-more="1"');
+    expect(body).toContain(
+      "Don't file or Not now also holds back this issue's writes waiting on other cards.",
+    );
+    expect(restarted.cards.get(cardId)?.minimized).toBe(true);
+    await restarted.disposeAll();
+  });
+
+  it("leaves a card set aside as it was at start when nothing on it changed", async () => {
+    const { h } = await fullCard();
+    h.supervisor.cards.setMinimized(cardId, true);
+    const offer = h.supervisor.cards.get(cardId)?.offerId;
+
+    const restarted = reboot({ paths: h.paths, db: h.db, workspace: h.workspace }, async () =>
+      fakeCrewmate(),
+    );
+    restarted.setFirstmateHooks({ notifyOp: vi.fn(), retryConverse: vi.fn() });
+    await tick();
+
+    expect(restarted.cards.get(cardId)?.minimized).toBe(true);
+    expect(restarted.cards.get(cardId)?.offerId).toBe(offer);
+    await restarted.disposeAll();
+  });
+
+  it("withdraws the card and its Build row's waiting reply in one write, so a stop between them leaves neither and tells no one", async () => {
+    const { h, taskId, arrive, cardOf } = await fullCard();
+    arrive(reply("later-152", 152, "We looked into the stuck sync.", 60));
+    await tick();
+    const asks = h.supervisor.integrationAsks;
+    const refuse = asks.withdrawDependents.bind(asks);
+    const withdraw = vi.spyOn(asks, "withdrawDependents").mockImplementation((...args) => {
+      expect(refuse(...args).map(({ ask }) => ask.id)).toEqual(["later-152"]);
+      throw new Error("The app stopped.");
+    });
+    const heard: number[] = [];
+    const stop = h.tasks.onChange((change) => {
+      if (change.taskIds.includes(taskId)) heard.push(change.seq);
+    });
+
+    expect(() => h.supervisor.closeCard(cardId, { kind: "crewmate", taskId })).toThrow(
+      "The app stopped.",
+    );
+    stop();
+    withdraw.mockRestore();
+    expect(heard).toEqual([]);
+
+    const restarted = reboot({ paths: h.paths, db: h.db, workspace: h.workspace }, async () =>
+      fakeCrewmate(),
+    );
+    restarted.setFirstmateHooks({ notifyOp: vi.fn(), retryConverse: vi.fn() });
+    await tick();
+    expect(restarted.cards.get(cardId)?.body).toContain("data-inf-build-row");
+    expect(cardOf("later-152")).toBe("write-ask-later-152");
+    expect(
+      h.tasks.get(taskId)?.delivery?.writeAsks?.find((ask) => ask.id === "later-152")?.sentAt,
+    ).toBeUndefined();
+    await restarted.disposeAll();
+  });
+
+  it("keeps a card set aside at start when a reply kept before the stop joins it then", async () => {
+    const { h, taskId, cardOf } = await fullCard();
+    h.supervisor.cards.setMinimized(cardId, true);
+    // Kept, then the app stopped before the reply named its card.
+    h.tasks.delivery.keepWriteAsk(taskId, reply("later-152", 152, "We looked into it.", 60));
+
+    const restarted = reboot({ paths: h.paths, db: h.db, workspace: h.workspace }, async () =>
+      fakeCrewmate(),
+    );
+    restarted.setFirstmateHooks({ notifyOp: vi.fn(), retryConverse: vi.fn() });
+    await tick();
+
+    expect(cardOf("later-152")).toBe("write-ask-later-152");
+    expect(restarted.cards.get(cardId)?.body).toContain('data-inf-asks-more="1"');
+    expect(restarted.cards.get(cardId)?.minimized).toBe(true);
+    await restarted.disposeAll();
+  });
+
+  it("closes a Build card as a duplicate with no pick: its waiting reply is withdrawn and the next card comes up", async () => {
+    const { h, taskId, sent, arrive } = await fullCard();
+    arrive(reply("later-152", 152, "We looked into the stuck sync.", 60));
+    arrive(reply("reply-170", 170, "Thanks for issue 170.", 70));
+    await tick();
+    h.supervisor.cards.put({
+      id: "card-earlier-offer",
+      taskId,
+      author: "host",
+      title: "The same offer, raised earlier",
+      meta: "",
+      body: "<p>Issue 152.</p>",
+      actions: [],
+      priority: 30,
+      status: "ready",
+      createdAt: Date.now(),
+    });
+
+    expect(
+      h.supervisor.flagDuplicate({
+        cardId,
+        duplicateOf: "card-earlier-offer",
+        note: "raised twice",
+      }),
+    ).toMatchObject({ status: "flagged" });
+    await tick();
+
+    const why =
+      "The first mate closed the card with issue #152's Build row as a duplicate, so the app withdrew this write to issue #152, which waited for the captain's pick on that row. Nothing was sent. If the issue still needs a reply, ask again with its Build row.";
+    expect(
+      h.tasks.get(taskId)?.delivery?.writeAsks?.find((ask) => ask.id === "later-152")?.outcome,
+    ).toEqual({ kind: "refused", why });
+    expect(rowsOn(h, "write-ask-later-152")).toEqual(["reply-170"]);
+    expect(sent).not.toHaveBeenCalled();
+  });
+
+  it("holds back a reply waiting behind the Build row when the captain presses Not now on the whole card, and brings up the rest", async () => {
+    const { h, taskId, sent, arrive } = await fullCard();
+    const stale = h.supervisor.cards.get(cardId);
+    arrive(reply("later-152", 152, "We looked into the stuck sync.", 60));
+    arrive(reply("reply-170", 170, "Thanks for issue 170.", 70));
+    await tick();
+    expect(h.supervisor.cards.get(cardId)?.body).toContain(
+      "Don't file or Not now also holds back this issue's writes waiting on other cards.",
+    );
+    const card = h.supervisor.cards.get(cardId);
+    expect(card?.offerId).not.toBe(stale?.offerId);
+
+    // A Not now read before the reply waited behind the Build row, or naming
+    // no offer, never saw that it refuses the reply, so it is refused.
+    expect(() =>
+      h.supervisor.cardActions.act(
+        cardId,
+        "deny",
+        "chrome",
+        { answers: [] },
+        { id: "gesture-0002", lifecycleId: stale?.lifecycleId, offerId: stale?.offerId },
+      ),
+    ).toThrow(CardChoiceUnavailableError);
+    expect(() => h.supervisor.cardActions.act(cardId, "deny", "chrome", { answers: [] })).toThrow(
+      CardChoiceUnavailableError,
+    );
+    expect(h.supervisor.cards.get(cardId)).toBeDefined();
+    expect(
+      h.tasks.get(taskId)?.delivery?.writeAsks?.find((ask) => ask.id === "later-152")?.sentAt,
+    ).toBeUndefined();
+
+    h.supervisor.cardActions.act(
+      cardId,
+      "deny",
+      "chrome",
+      { answers: [] },
+      { id: "gesture-0004", lifecycleId: card?.lifecycleId, offerId: card?.offerId },
+    );
+    await tick();
+    await tick();
+
+    expect(
+      h.tasks.get(taskId)?.delivery?.writeAsks?.find((ask) => ask.id === "later-152")?.outcome,
+    ).toEqual({
+      kind: "refused",
+      why: "The captain chose Not now on the card with issue #152's Build row, so the app held back this write to issue #152, which waited on a card behind that row. Nothing was sent. If the issue still needs a reply, ask again with its Build row.",
+    });
+    expect(rowsOn(h, "write-ask-later-152")).toEqual(["reply-170"]);
+    expect(sentIds(sent)).not.toContain("later-152");
+    expect(sentIds(sent)).not.toContain("reply-170");
+  });
+
+  it("retires the rows of a card its crewmate withdrew, so they no longer count as waiting asks kept", async () => {
+    const { h, taskId, arrive, shown } = await fullCard();
+    const rows = shown();
+    arrive(reply("reply-170", 170, "Thanks for issue 170.", 70));
+    await tick();
+
+    h.supervisor.closeCard(cardId, { kind: "crewmate", taskId });
+    arrive(reply("reply-171", 171, "Thanks for issue 171.", 71));
+    await tick();
+
+    const kept = h.tasks.get(taskId)?.delivery?.writeAsks ?? [];
+    expect(kept).toHaveLength(WRITE_ASK_CAP);
+    expect(kept.filter((ask) => ask.sentAt === undefined).map((ask) => ask.id)).toEqual([
+      "reply-171",
+      "reply-170",
+    ]);
+    for (const ask of kept.filter((one) => rows.includes(one.id)))
+      expect(ask.outcome).toEqual({
+        kind: "refused",
+        why: "You withdrew the approval card this write waited on, so the app never sent it.",
+      });
+  });
+
+  it("withdraws a reply waiting for the Build row's pick with the card its crewmate withdrew", async () => {
+    const { h, taskId, sent, arrive, cardOf } = await fullCard();
+    arrive(reply("later-152", 152, "We looked into the stuck sync.", 60));
+    arrive(reply("reply-170", 170, "Thanks for issue 170.", 70));
+    await tick();
+    expect(cardOf("later-152")).toBe("write-ask-later-152");
+
+    const answer = h.supervisor.closeCard(cardId, { kind: "crewmate", taskId });
+    await tick();
+
+    expect(answer).toContain("Also withdrawn, nothing sent:\nlater-152: You withdrew the card");
+    const asks = h.tasks.get(taskId)?.delivery?.writeAsks;
+    expect(asks?.find((ask) => ask.id === "later-152")?.outcome).toEqual({
+      kind: "refused",
+      why: "You withdrew the card with issue #152's Build row, so the app withdrew this write to issue #152, which waited for the captain's pick on that row. Nothing was sent. If the issue still needs a reply, ask again with its Build row.",
+    });
+    expect(rowsOn(h, "write-ask-later-152")).toEqual(["reply-170"]);
+    expect(sent).not.toHaveBeenCalled();
+  });
+
+  it("refuses Only this time that names no offer it was read from, and keeps the card up", async () => {
+    const { h, sent } = await fullCard();
+
+    expect(() => h.supervisor.cardActions.act(cardId, "once")).toThrow(CardChoiceUnavailableError);
+    await tick();
+
+    expect(sent).not.toHaveBeenCalled();
+    expect(h.supervisor.cards.get(cardId)).toBeDefined();
+  });
+
+  it("answers Don't file and holds back its issue's later reply in one write, so a stop between them leaves neither", async () => {
+    const { h, taskId, sent, arrive } = await fullCard();
+    arrive(reply("later-152", 152, "We looked into the stuck sync.", 60));
+    await tick();
+    const held = vi.spyOn(h.supervisor.integrationAsks, "takeHeldBehind").mockImplementation(() => {
+      throw new Error("The app stopped.");
+    });
+
+    expect(() =>
+      clickOnce(h, cardId, [
+        { name: buildRowFieldOf("offer-152"), values: ["skip"], changed: true },
+      ]),
+    ).toThrow("The app stopped.");
+    held.mockRestore();
+    await tick();
+
+    expect(sent).not.toHaveBeenCalled();
+    expect(h.supervisor.cards.get(cardId)).toBeDefined();
+    expect(
+      h.tasks.get(taskId)?.delivery?.writeAsks?.filter((ask) => ask.sentAt !== undefined),
+    ).toEqual([]);
+  });
+
+  it("holds back a later reply on a card behind the row the captain marked Don't file", async () => {
+    const { h, taskId, sent, arrive, cardOf } = await fullCard();
+    const later = reply("later-152", 152, "We looked into the stuck sync.", 60);
+
+    arrive(later);
+    await tick();
+    expect(cardOf("later-152")).toBe("write-ask-later-152");
+    expect(h.supervisor.cards.get(cardId)?.body).toContain(
+      "Don't file or Not now also holds back this issue's writes waiting on other cards.",
+    );
+
+    const card = h.supervisor.cards.get(cardId);
+    h.supervisor.cardActions.act(
+      cardId,
+      "once",
+      "chrome",
+      { answers: [{ name: buildRowFieldOf("offer-152"), values: ["skip"], changed: true }] },
+      { id: "gesture-0004", lifecycleId: card?.lifecycleId, offerId: card?.offerId },
+    );
+    await tick();
+    await tick();
+
+    expect(sentIds(sent)).not.toContain("later-152");
+    expect(
+      h.tasks.get(taskId)?.delivery?.writeAsks?.find((ask) => ask.id === "later-152")?.outcome,
+    ).toEqual({
+      kind: "refused",
+      why: "The captain chose Don't file for issue #152's Build row, so the app held back this write to issue #152, which waited on a card behind that row. Nothing was sent. If the issue still needs a reply, write a new one that fits the captain's choice not to file the work.",
+    });
+    expect(h.supervisor.cards.get("write-ask-later-152")).toBeUndefined();
   });
 });
 

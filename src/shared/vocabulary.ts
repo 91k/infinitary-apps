@@ -264,6 +264,16 @@ export function reviewCarriedWords(key: string): string {
 }
 
 /**
+ * A pass that read another version whose files are the same as the one on
+ * offer (INF-7520): why it covers that version, beside the verdict.
+ */
+export function reviewSameFilesWords(head?: string): string {
+  return head
+    ? m.recordReviewSameFilesCovers({ head: head.slice(0, 7) })
+    : m.recordReviewSameFilesHere();
+}
+
+/**
  * What a plugin can read, in the person's words (the consent card, one
  * plugin vehicle Phase A; the design skill's vocabulary table): the app's
  * own reads a panel may declare, by catalog name.

@@ -510,6 +510,19 @@ export const REMOVE = [...KEPT_COPY, '"$X" work remove --from-home --home "$3" -
 );
 
 /**
+ * Restarts the work's run there with the copy kept there: `$1` and `$2`
+ * name the data folders (`farFolderArgs`), `$3` is the home's pin and `$4`
+ * the computer's id, which the work mode checks before it restarts
+ * anything (`other-home`). A copy from before the restart answers its usage
+ * and exits 2.
+ */
+export const RESTART = [
+  ...KEPT_COPY,
+  // i18n-exempt: a shell command run there, never shown
+  '"$X" work restart --from-home --home "$3" --device "$4"',
+].join("\n");
+
+/**
  * The controller, from the copy of Firstmate kept there: `$1` and `$2` name
  * the data folders (`farFolderArgs`), `$3` the home's pin and `$4` that
  * computer's id, which it checks before it touches anything.

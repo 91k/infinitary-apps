@@ -7,7 +7,7 @@ export function prepareComposerTurn(turn: InvokeRequest<"inf:converse">[0]) {
   const messageFiles: MessageFile[] = [];
   return {
     ...input,
-    text: withPastedFiles(input.text ?? "", input.files, messageFiles),
+    text: withPastedFiles(input.text ?? "", input.files, messageFiles, "firstmate"),
     captainText: (input.text ?? "").trim(),
     messageFiles,
   };

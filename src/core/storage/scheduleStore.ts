@@ -1,7 +1,9 @@
 import {
   type AutomationEventItem,
   type AutomationSpec,
+  type AutomationStandingStarts,
   automationEventFilterSchema,
+  automationStandingStartsSchema,
 } from "@shared/automation";
 import { HEARTBEAT_RULE_ID } from "@shared/heartbeat";
 import type { AppDatabase } from "./db";
@@ -70,6 +72,11 @@ export type ScheduleRecord = {
    * its reserved id (`HEARTBEAT_RULE_ID`), never saved in a column.
    */
   brought?: "heartbeat";
+  /**
+   * Its standing answers to offers to start work (docs/automation.md,
+   * "Standing answers to offers to start work"); absent when it has none.
+   */
+  standingStarts?: AutomationStandingStarts;
 };
 
 export type RuleState = "draft" | "enabled" | "paused" | "completed";
@@ -159,10 +166,13 @@ type Row = {
   event_name: string | null;
   event_filter: string | null;
   event_waits_for: string | null;
+  /** A calendar rule's times after its first, `HH:MM` comma-separated. */
+  also_at: string | null;
   event_cursor: string | null;
   event_connection: string | null;
   card_id: string | null;
   task_id: string | null;
+  standing_starts: string | null;
 };
 
 type RunRow = {
@@ -239,6 +249,7 @@ function specOf(row: Row): ScheduleSpec {
         kind: "daily",
         hour: row.hour ?? 0,
         minute: row.minute ?? 0,
+        ...alsoAtOf(row.also_at),
         ...(row.time_zone ? { timeZone: row.time_zone } : {}),
       };
     case "weekly":
@@ -247,6 +258,7 @@ function specOf(row: Row): ScheduleSpec {
         days: (row.days ?? "").split(",").filter(Boolean).map(Number),
         hour: row.hour ?? 0,
         minute: row.minute ?? 0,
+        ...alsoAtOf(row.also_at),
         timeZone: row.time_zone ?? "UTC",
       };
     case "once":
@@ -264,6 +276,21 @@ function specOf(row: Row): ScheduleSpec {
   }
 }
 
+/** The saved further times as the spec holds them; none for a rule that runs once a day. */
+function alsoAtOf(saved: string | null): { alsoAt?: { hour: number; minute: number }[] } {
+  const alsoAt = (saved ?? "")
+    .split(",")
+    .map((clock) => /^(\d{2}):(\d{2})$/.exec(clock))
+    .flatMap((match) => (match ? [{ hour: Number(match[1]), minute: Number(match[2]) }] : []));
+  return alsoAt.length ? { alsoAt } : {};
+}
+
+function alsoAtColumn(spec: ScheduleSpec): string | null {
+  if ((spec.kind !== "daily" && spec.kind !== "weekly") || !spec.alsoAt?.length) return null;
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return spec.alsoAt.map((time) => `${pad(time.hour)}:${pad(time.minute)}`).join(",");
+}
+
 /** The spec's own columns, in the order `insert` and `save` write them. */
 function specColumns(spec: ScheduleSpec) {
   return [
@@ -278,6 +305,7 @@ function specColumns(spec: ScheduleSpec) {
     spec.kind === "event" ? spec.event : null,
     spec.kind === "event" && spec.filter ? JSON.stringify(spec.filter) : null,
     spec.kind === "event" && spec.waitsFor ? spec.waitsFor : null,
+    alsoAtColumn(spec),
   ] as const;
 }
 
@@ -297,8 +325,27 @@ function fromRow(row: Row): ScheduleRecord {
     ...(row.event_connection !== null ? { connection: row.event_connection } : {}),
     ...(row.card_id !== null ? { card: row.card_id } : {}),
     ...(row.task_id !== null ? { task: row.task_id } : {}),
+    ...standingStartsOf(row.standing_starts),
     ...(row.id === HEARTBEAT_RULE_ID ? { brought: "heartbeat" as const } : {}),
   };
+}
+
+/** A saved answer that no longer parses is read as none, so the rule asks again. */
+function standingStartsOf(column: string | null): { standingStarts?: AutomationStandingStarts } {
+  if (column === null) return {};
+  try {
+    const parsed = automationStandingStartsSchema.safeParse(JSON.parse(column));
+    return parsed.success && Object.keys(parsed.data).length > 0
+      ? { standingStarts: parsed.data }
+      : {};
+  } catch {
+    return {};
+  }
+}
+
+function standingStartsColumn(record: ScheduleRecord): string | null {
+  const answers = record.standingStarts;
+  return answers && Object.keys(answers).length > 0 ? JSON.stringify(answers) : null;
 }
 
 export class ScheduleStore {
@@ -307,8 +354,8 @@ export class ScheduleStore {
   insert(record: ScheduleRecord): void {
     this.db
       .prepare(
-        `INSERT INTO schedules (id, spec_kind, interval_minutes, hour, minute, at, days, time_zone, event_integration, event_name, event_filter, event_waits_for, prompt, next_fire, created_at, captain_requested, name, state, revision, project_id, event_cursor, event_connection, card_id, task_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO schedules (id, spec_kind, interval_minutes, hour, minute, at, days, time_zone, event_integration, event_name, event_filter, event_waits_for, also_at, prompt, next_fire, created_at, captain_requested, name, state, revision, project_id, event_cursor, event_connection, card_id, task_id, standing_starts)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         record.id,
@@ -325,6 +372,7 @@ export class ScheduleStore {
         record.connection ?? null,
         record.card ?? null,
         record.task ?? null,
+        standingStartsColumn(record),
       );
   }
 
@@ -332,8 +380,8 @@ export class ScheduleStore {
     this.db
       .prepare(
         `UPDATE schedules SET spec_kind = ?, interval_minutes = ?, hour = ?, minute = ?, at = ?, days = ?, time_zone = ?,
-           event_integration = ?, event_name = ?, event_filter = ?, event_waits_for = ?, prompt = ?, next_fire = ?, captain_requested = ?, name = ?, state = ?,
-           revision = ?, project_id = ?, event_cursor = ?, event_connection = ?, card_id = ?, task_id = ? WHERE id = ?`,
+           event_integration = ?, event_name = ?, event_filter = ?, event_waits_for = ?, also_at = ?, prompt = ?, next_fire = ?, captain_requested = ?, name = ?, state = ?,
+           revision = ?, project_id = ?, event_cursor = ?, event_connection = ?, card_id = ?, task_id = ?, standing_starts = ? WHERE id = ?`,
       )
       .run(
         ...specColumns(record.spec),
@@ -348,6 +396,7 @@ export class ScheduleStore {
         record.connection ?? null,
         record.card ?? null,
         record.task ?? null,
+        standingStartsColumn(record),
         record.id,
       );
   }
@@ -499,6 +548,15 @@ export class ScheduleStore {
       | RunRow
       | undefined;
     return row ? runOf(row) : undefined;
+  }
+
+  /** When a run fired, while its record is kept. */
+  runFiredAt(id: number): number | undefined {
+    // i18n-exempt: a query, read by the database alone
+    const row = this.db.prepare("SELECT fired_at FROM schedule_runs WHERE id = ?").get(id) as
+      | { fired_at: number }
+      | undefined;
+    return row?.fired_at;
   }
 
   runs(scheduleId: string, limit = 50): RecordedRun[] {

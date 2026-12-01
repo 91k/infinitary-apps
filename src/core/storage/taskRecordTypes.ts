@@ -15,9 +15,8 @@ import type { RiskAssessment } from "@shared/risk";
 import type { WorkShape } from "@shared/routingPolicy";
 import type { LevelWaitCause } from "@shared/taskHold";
 import type { EffectiveTaskPolicies } from "@shared/taskPolicies";
-import type { FirstRelease } from "@shared/taskRelease";
 import type { ReviewFrom, RunChecks, TaskDeliveryMode } from "@shared/tasks";
-import type { IntegrationAllowance, WriteAsk } from "@shared/writeAsk";
+import type { IntegrationAllowance, IntegrationDecline, WriteAsk } from "@shared/writeAsk";
 import type { SpawnIntent } from "../orchestrator/intentBrief";
 
 export type TaskStatus = "open" | "active" | "done" | "dropped";
@@ -444,6 +443,16 @@ export type TaskDelivery = {
   /** The PR head the last CI read saw, or the assigned commit on an independent review task. */
   headSha?: string;
   /**
+   * Commits on the task's branch in its working copy that `pushed`, the
+   * `headSha` read beside it, does not hold (INF-7438): `head` is the
+   * checked-out tip, `commits` the newest of the commits it is ahead by (at
+   * most `UNPUSHED_COMMITS_KEPT`). Read by the host after
+   * the crewmate's turn; absent while nothing is unpushed or nothing was
+   * read, such as on another computer. A merge card at `pushed` refuses its
+   * click while this stands, since the merge would leave these out.
+   */
+  unpushed?: { pushed: string; head: string; commits: string[] };
+  /**
    * The lines the whole offered change adds and deletes (INF-820), read by
    * the host from git at `head` against the merge base `base`; the fact
    * strip shows them only while `head` is the offered version. Absent
@@ -490,8 +499,6 @@ export type TaskDelivery = {
   landedHead?: string;
   /** The resulting merge, not the proposed branch head. */
   mergedSha?: string;
-  /** Earliest published release verified to contain the change; absent is unknown. */
-  firstRelease?: FirstRelease;
   /**
    * The independent review's latest verdict on a reviewed task (delivery
    * rigor phase 2), recorded on the BUILDER: the verdict, the head the
@@ -525,6 +532,14 @@ export type TaskDelivery = {
    * repair, keyed by head (INF-416 G). Not a published field.
    */
   versionReadings?: Record<string, string>;
+  /**
+   * The git tree id of each version the home compared, keyed by head
+   * (INF-7520): two versions with the same tree id hold the same files,
+   * so a review and the proof it accepted at one cover the other. Absent
+   * for a version no computer could read, including one an older computer
+   * reviewed. Not a published field.
+   */
+  versionTrees?: Record<string, string>;
   reviewRisk?: ReviewRisk;
   reviewRiskNote?: string;
   reviewedAt?: number;
@@ -602,6 +617,12 @@ export type TaskDelivery = {
    * card. `TaskService` is their one writer, and a close drops them.
    */
   integrationAllowances?: IntegrationAllowance[];
+  /**
+   * The connections and actions the captain turned down a crewmate's ask of
+   * (INF-7339 piece 6), which a decision model never screens for this task.
+   * `TaskService` is their one writer, and a close drops them.
+   */
+  integrationDeclines?: IntegrationDecline[];
   /**
    * When an unsafe data reader first held something of the captain's, such
    * as an integration's answer or a read of its project past the public

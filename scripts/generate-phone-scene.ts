@@ -11,7 +11,7 @@ import { staleGeneratedFile } from "./github-errors.ts";
 
 /** The parts of the Mac's Tasks panel (src/panels/now/rows.ts) this reads; that module builds with the renderer, not here. */
 type NowBoard = PanelTaskBoard;
-type NowRow = { task: PanelTaskRow; depth: number; home?: string | null };
+type NowRow = { task: PanelTaskRow; depth: number; home?: string | null; rest?: string };
 type NowFilter = { query: string; projectId: string | null; tag?: string | null };
 type NowRows = {
   NOW_GROUPS: readonly string[];
@@ -570,6 +570,11 @@ try {
       keyed(8, "OLD", "p-old", "Retire the old site", { ...started(10), ...idle("captain"), waitingCardId: "card-8" }),
       keyed(9, "WS", "p-ws", "Tidy the workspace notes", { ...done(30) }),
       keyed(10, "INF", "p-inf", "Mark the old wreck", { status: "dropped", closedReason: "dropped", closedAt: now - 5 * min }),
+      // INF-7344: work resting on another project's maintainers, or on the captain's own put-off, lists but is not working.
+      keyed(11, "INF", "p-inf", "Contribute the widget fix upstream", { ...started(35), activity: "idle",
+        workPosture: { state: "idle", reason: "checks", maintainers: true } }),
+      keyed(12, "HAR", "p-har", "Choose the logo later", { ...started(15), activity: "idle",
+        workPosture: { state: "idle", reason: "captain", putOff: "word" } }),
     ];
     const board = { seq: 1, tasks, projects, closedLeftOut: { done: { "p-scr": ["t-99"] } } };
     const pills = projectPillsOf(board);
@@ -684,7 +689,7 @@ try {
           return { section, folds: !OPEN_BY_DEFAULT.has(section), count: rows.length,
             newWords: fresh > 0 ? newCountWords(fresh) : undefined,
             failedWords: section === "backlog" && failed > 0 ? failedCountWords(failed) : undefined,
-            rows: rows.map(({ task, depth, home }) => ({ key: task.key, depth, word: wordOf(task), trailing: rowTrailing(task),
+            rows: rows.map(({ task, depth, home, rest }) => ({ key: task.key, depth, rest, word: wordOf(task), trailing: rowTrailing(task),
               mark: taskStatusOf(task, now).mark, reason: taskStatusOf(task, now).reason,
               // The group it lists under by its state, where a pinned row would list unpinned: its Start and wait line follow it.
               home: section === "pinned" ? (home ?? undefined) : section === "earlier" ? undefined : section,
@@ -693,7 +698,24 @@ try {
       // The phone reads a board with its seq, which a panel reading has no use for.
       return { name, query, tag: asked, project: projectId, now, board: { seq: 1, ...board }, earlier: found, chips, sections };
     };
+    // INF-7344: started work only someone outside can move, or that the captain put off, lists last in Working under
+    // its own sub-line, a tree resting only when every part rests the same way; a clock wait keeps its place.
+    const posture = (workPosture: Record<string, unknown>) => ({ activity: "idle", workPosture });
+    const resting = { tasks: [
+      row(2950, "Contribute the widget fix upstream", { ...started(50), ...posture({ state: "idle", reason: "checks", maintainers: true }) }),
+      row(2951, "Choose the logo later", { ...started(48), ...posture({ state: "idle", reason: "captain", putOff: "word" }) }),
+      row(2952, "Confirm the caterer's quote", { ...started(46), ...posture({ state: "idle", reason: "inactive", outside: "the caterer" }) }),
+      row(2953, "Renew the certificate next week", { ...started(44), ...posture({ state: "idle", reason: "timed-wait", putOff: "date" }) }),
+      row(2954, "Book the venue once its email arrives", { ...started(43),
+        ...posture({ state: "idle", reason: "inactive", putOff: "event", outside: "gmail" }) }),
+      row(2955, "Port the row's word", { ...started(42), ...running }),
+      row(2956, "Print the menus", { ...started(40), ...posture({ state: "idle", reason: "inactive", outside: "the printer" }) }),
+      row(2957, "Proof the menus", { ...started(38), ...posture({ state: "idle", reason: "inactive", outside: "the printer" }), parentId: "t-2956" }),
+      row(2958, "Hang the signs", { ...started(36), ...posture({ state: "idle", reason: "inactive", outside: "the sign maker" }) }),
+      row(2959, "Letter the signs", { ...started(34), ...running, parentId: "t-2958" }),
+    ], projects: [project("p-inf", "INF", "Infinitary", "infinitary")] };
     return { readings: [read("several projects", several, "", []), read("one project", single, "", []),
+      read("tasks resting at Working's end", resting, "", []),
       read("a search", several, "HARBOUR", earlier),
       read("the tag row", oneTagged, "", []),
       read("a tag", oneTagged, "", [], "tag-bug"),

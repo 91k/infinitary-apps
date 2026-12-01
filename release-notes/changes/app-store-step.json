@@ -1,0 +1,8 @@
+{
+  "exclusions": [
+    {
+      "id": "app-store-step",
+      "reason": "Internal: adds the phone app's App Store listing, pictures and submission step, and a watch of Apple's review. Nothing in the desktop or phone app changes until a version is submitted, which its own change announces."
+    }
+  ]
+}

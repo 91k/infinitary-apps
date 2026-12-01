@@ -54,11 +54,15 @@ function rootDir(): string {
   return attachmentsDir ?? join(tmpdir(), "infinitary-attachments");
 }
 
+/** Why a kept copy cannot be read: no file there, or not the bytes recorded when it was kept. */
+export type AttachmentUnavailableReason = "missing" | "changed";
+
 /** A copy that is missing, changed or not the picture it was recorded as. */
 export class AttachmentUnavailableError extends Error {
   constructor(
     readonly attachment: AttachmentRef,
     why: string,
+    readonly reason: AttachmentUnavailableReason,
   ) {
     super(`The picture "${attachment.name}" is not available (${why}).`);
     this.name = "AttachmentUnavailableError";
@@ -149,20 +153,24 @@ export function loadImages(refs: readonly AttachmentRef[]): TurnImage[] {
     try {
       file = attachmentPath(ref);
     } catch {
-      throw new AttachmentUnavailableError(ref, "its reference points outside the saved copies");
+      throw new AttachmentUnavailableError(
+        ref,
+        "its reference points outside the saved copies",
+        "changed",
+      );
     }
     let bytes: Buffer;
     try {
       bytes = readFileSync(file);
     } catch {
-      throw new AttachmentUnavailableError(ref, "the saved copy is missing");
+      throw new AttachmentUnavailableError(ref, "the saved copy is missing", "missing");
     }
     if (
       bytes.length !== ref.bytes ||
       createHash("sha256").update(bytes).digest("hex") !== ref.sha256 ||
       sniffImageType(bytes) !== ref.mimeType
     ) {
-      throw new AttachmentUnavailableError(ref, "the saved copy changed");
+      throw new AttachmentUnavailableError(ref, "the saved copy changed", "changed");
     }
     images.push({ mimeType: ref.mimeType, data: bytes.toString("base64") });
   }

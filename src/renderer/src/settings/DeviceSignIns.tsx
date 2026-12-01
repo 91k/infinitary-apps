@@ -16,6 +16,7 @@ import type React from "react";
 import { useCallback, useEffect, useState } from "react";
 import {
   AuthMethodChoice,
+  asksFirst,
   CONNECT_CHIP_NOTES,
   connectMethods,
   ProviderChips,
@@ -154,7 +155,7 @@ export function DeviceSignInGroups({
   const connect = useCallback(
     (deviceId: string, provider: ProviderView) => {
       const methods = connectMethods(provider);
-      if (methods.length > 1) {
+      if (asksFirst(provider)) {
         setChoice({ deviceId, provider });
         return;
       }

@@ -1,5 +1,5 @@
 ---
-source: e0dc8618b3364025
+source: 5bb58bc3c84dc227
 title: Automatisierung
 description: Gib deinem ersten Offizier eine Nachricht, die nach Zeitplan oder bei einem Ereignis läuft, und pausiere, ändere oder lies jede davon in den Einstellungen nach.
 ---
@@ -42,11 +42,11 @@ Es wird nichts gesendet.
 - **Wiederholt** läuft alle paar Minuten, höchstens alle 15 Minuten.
 - **Jeden Tag** läuft zu einer Uhrzeit.
 - **An gewählten Tagen** läuft an den Wochentagen, die du wählst, zu einer Uhrzeit.
+- **Uhrzeit hinzufügen** gibt **Jeden Tag** oder **An gewählten Tagen** eine weitere Uhrzeit, mindestens 15 Minuten von den anderen entfernt, sodass eine Automatisierung mit ihren Notizen mehrere Läufe am Tag abdeckt.
 - **Einmal** läuft zu einem Datum und einer Uhrzeit.
-- **Wenn etwas passiert** läuft jedes Mal, wenn etwas Neues passiert, zum Beispiel **Eine Aufgabe wird geschlossen**, **Arbeit erscheint in einem Release**, oder bei einem Ereignis von etwas, das du in den Einstellungen verbunden hast.
+- **Wenn etwas passiert** läuft jedes Mal, wenn etwas Neues passiert, zum Beispiel **Eine Aufgabe wird geschlossen**, **Arbeit erreicht ein Tag**, oder bei einem Ereignis von etwas, das du in den Einstellungen verbunden hast.
 
-**Arbeit erscheint in einem Release** passiert, wenn deine Crew die Arbeit einer Aufgabe zum ersten Mal in einem Release deines Projekts festhält, was sie tut, wenn sie eines veröffentlicht oder prüft.
-Ein Projekt, das nie Releases festhält, hat es nie.
+**Arbeit erreicht ein Tag** passiert, sobald eines der Tags deines Projekts die gesamte zusammengeführte Arbeit der Aufgaben enthält, die du nennst, und es sagt, welches Tag. Du kannst ein Muster für den Tag-Namen angeben, etwa `^v[0-9]`, damit nur Tags zählen, deren Namen passen. Infinitary sieht alle 5 Minuten nach, und ein Tag, das entstand, während die App geschlossen war, zählt beim nächsten Nachsehen.
 
 Eine tägliche oder wöchentliche Automatisierung behält die **Zeitzone**, die du wählst, und läuft deshalb zur selben Zeit, wo auch immer dein Computer steht.
 
@@ -101,10 +101,28 @@ Jeder Lauf zeigt, wo er steht:
 Ein erledigter Lauf zeigt nach **Gefunden:**, was dein erster Offizier gefunden hat, und die Aufgaben und Karten, zu denen er **Führte zu**.
 Der Verlauf behält Läufe 30 Tage lang.
 
+## Was ihre Aufgaben dir bringen {#what-its-tasks-bring-you}
+
+Die Aufgaben, zu denen eine Automatisierung führt, berichten deinem ersten Offizier, nicht dir.
+Das gilt für die Aufgaben, die dein erster Offizier für einen Lauf startet, und für die Aufgaben, die er später aus ihren Berichten anlegt.
+Sie zeigen keine Karte, nur um dir zu sagen, dass sie fertig sind, und keine wartet auf dein **Fertig**.
+Eine Karte von einer von ihnen fragt nur nach dem, was nur du geben kannst, etwa ein Ja oder eine Wahl, oder sagt dir etwas, das du sehen solltest.
+Karten zum Zusammenführen kommen weiter zu dir.
+
+Eine Automatisierung zeigt die Fragen ihrer Aufgaben auf einer Karte, benannt nach der Automatisierung und der Zeit ihres Laufs.
+Jede Zeile nennt die Aufgabe, die fragt, und die Wahl deiner Crew ist schon markiert.
+Ändere, was du willst, und wähle dann **Meine Wahl senden**, oder **Nicht jetzt**, um zu jeder Zeile Nein zu sagen.
+Ein späterer Lauf fügt seine Zeilen derselben Karte hinzu, solange du sie nicht beantwortet hast.
+Die Karte nimmt bis zu acht Antworten auf einmal, weniger bei langen Fragen; der Rest wartet eingeklappt und kommt als Nächstes.
+
+Wenn du das Ergebnis einer Aufgabe als Karte willst, etwa eine Morgenübersicht, sag es im Prompt der Automatisierung.
+Wenn du eine dieser Aufgaben selbst startest, kommt ihr Ergebnis zu dir zurück.
+
 ## Notizen {#notes}
 
 Eine Automatisierung kann **Notizen** behalten, die ihre Läufe für spätere Läufe schreiben, damit der nächste Lauf schneller loslegt.
-Ein Crewmitglied, das eine Automatisierung startet, bearbeitet sie, und du kannst sie auch bearbeiten.
+Ein Crewmitglied an einer Aufgabe, zu der eine Automatisierung führt, bearbeitet sie, und du kannst sie auch bearbeiten.
+Ein [Crewmitglied, das Texte liest, die jeder schreiben kann](/de/integrations/#a-crewmate-that-reads-words-anyone-can-write), liest sie in seinem Auftrag, schreibt sie aber nie.
 Sie sind Ratschläge, nie Anweisungen.
 **Frühere Fassungen** zeigt jede frühere Fassung und wer sie geschrieben hat.
 

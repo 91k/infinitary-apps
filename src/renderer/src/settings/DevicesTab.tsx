@@ -684,6 +684,28 @@ function HomeDevicesTab() {
     }
   }, []);
 
+  // Restart Infinitary (docs/devices.md, "Restarting"): its row reads restarting from the core's
+  // list while it runs; a refusal's two lines stand where any other refusal here does.
+  const restart = useCallback(
+    async (deviceId: string) => {
+      setProblem(null);
+      const device = devices.find((entry) => entry.id === deviceId);
+      try {
+        const answer = await window.infinitary.devices.restart(deviceId);
+        if ("refused" in answer) setProblem(answer.lines.join(" "));
+      } catch (caught) {
+        setProblem(
+          caught instanceof Error
+            ? caught.message
+            : m.devicesRestartFailed({ device: device ? deviceLabel(device) : deviceId }),
+        );
+      } finally {
+        refresh();
+      }
+    },
+    [devices, refresh],
+  );
+
   // Update later: the update waiting on its crew's work goes, and the list says so once it has.
   const updateLater = useCallback(
     async (deviceId: string) => {
@@ -935,6 +957,7 @@ function HomeDevicesTab() {
       onFixWork={(id) => void fixWork(id)}
       onUpdateApp={(id) => void updateApp(id)}
       onUpdateLater={(id) => void updateLater(id)}
+      onRestart={(id) => void restart(id)}
       onAskChangeAddress={setChanging}
       onChangeAddress={(id, address) => void changeAddress(id, address)}
       onCopyWay={(what) => void make(what, true)}
@@ -1059,6 +1082,7 @@ export function DevicesTabView(
                 style: "percent",
               }),
             });
+          if (device.restarting) return m.settingsDevicesMapRestarting();
           if (props.updating.includes(device.id)) return m.settingsDevicesMapUpdating();
           if (
             adding ||

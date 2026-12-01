@@ -24,6 +24,7 @@ import {
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { Runbooks } from "../runbooks/runbooks";
 import { forkChildProcess } from "../sql/forkChildProcess";
+import type { SavedOrigin } from "../tasks/taskOrigin";
 import { NO_WORDS_FOR_THIS_TASK, parseSpawnIntent, type SpawnIntent } from "./intentBrief";
 
 vi.mock("../utilityQos", async (importOriginal) =>
@@ -43,7 +44,12 @@ describe("a crewmate's start_program (INF-3022)", () => {
   `;
 
   async function started(
-    options: { runbooksOff?: boolean; personal?: boolean; intent?: SpawnIntent } = {},
+    options: {
+      runbooksOff?: boolean;
+      personal?: boolean;
+      intent?: SpawnIntent;
+      origin?: SavedOrigin;
+    } = {},
   ) {
     const sessions = [fakeCrewmate(), fakeCrewmate(), fakeCrewmate(), fakeCrewmate()];
     const runbooks = options.runbooksOff
@@ -65,6 +71,7 @@ describe("a crewmate's start_program (INF-3022)", () => {
       intent:
         options.intent ?? intentOf("cap what the meter renders; use start_program to do this"),
       repoId: repo.id,
+      ...(options.origin ? { origin: options.origin } : {}),
     });
     await vi.waitFor(() => expect(sessions[0]?.promptCalls).toHaveLength(1), WAIT);
     const origin = sessions[0] as FakeCrewmate;
@@ -96,6 +103,30 @@ describe("a crewmate's start_program (INF-3022)", () => {
     };
     return { ...h, sessions, taskId, spec, endTurn, heard, part, report, repo };
   }
+
+  // INF-7712 part 1: the run a task's work came from reaches every task filed
+  // from it, a program its crewmate starts included; the program runs as it
+  // would have.
+  it("keeps the automation run its task came from on the program it starts, and its parts", async () => {
+    const run: SavedOrigin = { kind: "automation", ruleId: "r-meter", name: "Meter sweep", run: 7 };
+    const h = await started({ origin: run });
+    await h.spec?.onStartProgram?.({
+      title: "Cap each renderer",
+      goal: "Cap the result each renderer draws at 4 KiB.",
+      script: TWO_PARTS,
+      args: { files: ["src/meter.ts", "src/gauge.ts"] },
+      bound: 2,
+    });
+    const program = h.tasks.list().find((row) => row.shape?.program);
+    expect(h.tasks.capture.automationRun(program?.id ?? "")).toEqual(run);
+    expect(program?.shape?.internal_step).toBeUndefined();
+    expect(program?.startPolicy).toBe("when-ready");
+    // A part the program files keeps the run too, so its rule's notes reach it.
+    const part = await h.part(program?.id ?? "", 0);
+    expect(h.tasks.capture.automationRun(part.id)).toEqual(run);
+    // The run's history reads the same run for it.
+    expect(h.tasks.capture.automationStart(part.id)).toMatchObject({ ruleId: "r-meter", run: 7 });
+  });
 
   it("files the program found on the task, which waits on it until it closes, and steers the crewmate once at its end", async () => {
     const h = await started();

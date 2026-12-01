@@ -766,6 +766,86 @@ describe("a task that runs on a computer that runs work", () => {
       .toHaveLength(1);
   });
 
+  // INF-7527 part B: a check_change and a show_merge_card from a crewmate on
+  // the Mac mini waited over eleven hours on a read at the home that never
+  // finished. The home answers a request with no progress for five minutes
+  // with the warning a restart gives, keeps it for a repeat of the same call,
+  // and runs a new call afresh.
+  it("answers a change request whose work never finishes at the home's limit, keeps the answer, and runs a new call", async () => {
+    const project = await gitProject();
+    // Files copied byte for byte from a real phone-logs artifact.
+    const artifact = readFileSync("tests/fixtures/forge/phone-logs-sample.zip");
+    let stuck = true;
+    let downloads = 0;
+    const forgeOf = () => {
+      const forge = project.forge(artifact);
+      const workflows = forge.workflows;
+      if (!workflows) throw new Error("the stand-in project reads no workflows");
+      return Object.assign(forge, {
+        workflows: {
+          ...workflows,
+          download: (...args: Parameters<typeof workflows.download>) => {
+            downloads++;
+            return stuck ? new Promise<never>(() => {}) : workflows.download(...args);
+          },
+        },
+      });
+    };
+    // The limit's timer looks again every few milliseconds; the home's clock decides.
+    const at = await world(forgeOf, {
+      scheduleRequestLimit: (_ms, run) => {
+        const timer = setTimeout(run, 5);
+        return () => clearTimeout(timer);
+      },
+    });
+    const home = at.home();
+    const { repo } = await adoptHere(home.repos, project.home);
+    home.repos.configure(repo.id, { delivery: "direct-pr" });
+    const download = { name: "download_artifact", args: { runId: 41, artifactId: 9 } };
+    model([{ tools: [download] }, { text: "Waited for the files." }]);
+    const asked = api.requests.length;
+    await at.start("t-limit", "Read the check files.", repo.id);
+    await expect.poll(() => downloads).toBe(1);
+    // Four minutes without progress: still waiting.
+    ahead += 4 * 60_000;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(api.requests.length - asked).toBe(1);
+    ahead += 60_000;
+    await expect.poll(() => home.tasks.get("t-limit")?.activity).toBe("idle");
+    expect(said(api.requests.at(-1))).toContain(
+      "had no progress for 5 minutes while keeping these check files (its last step: starting), so the files may already be kept. Check your task's files before downloading them again.",
+    );
+    expect(home.tasks.timeline("t-limit").map((event) => event.text)).toContain(
+      "answered download_artifact for the crewmate after 5m with no progress; its last step: starting",
+    );
+
+    // Its computer asks the same call again: the kept answer, no second download.
+    const dir = crewmatePlacedDir(home.paths, "t-limit");
+    const kept = readFileSync(join(dir, "calls.jsonl"), "utf8")
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line) as { callId: string; channel: string; error?: string })
+      .find((line) => line.channel === "inf:work:download-artifact");
+    expect(kept?.error).toContain("had no progress for 5 minutes");
+    await expect(
+      home.placed.answer(at.deviceId, "inf:work:download-artifact", {
+        task: "t-limit",
+        callId: kept?.callId ?? "",
+        input: { runId: 41, artifactId: 9 },
+      }),
+    ).rejects.toThrow("had no progress for 5 minutes");
+    expect(downloads).toBe(1);
+
+    // A new call runs afresh once the project answers.
+    stuck = false;
+    model([{ tools: [download] }, { text: "Read the files." }]);
+    await home.supervisor.steer.steerCrewmate("t-limit", "Download them again.");
+    await expect
+      .poll(() => said(api.requests.at(-1)))
+      .toContain(createHash("sha256").update(artifact).digest("hex"));
+    expect(downloads).toBe(2);
+  });
+
   // INF-378's two divergent-record cases now belong to pi/placedMigration.test.ts.
 
   it("closes the conversation there when its record closes, now or once the computer is back", async () => {
@@ -1373,6 +1453,64 @@ describe("a task that runs on a computer that runs work", () => {
       }),
     ).rejects.toThrow("That task is closed on");
   });
+
+  // Intent: INF-7715's plan, the captain's pick "turn off the crew's part and
+  // say why": a computer that runs work hears the home's typed reason that
+  // nothing was asked only when its hello listed secret-use-confirmation; an
+  // older build, whose strict schema has no reason, hears the bare refusal.
+  // Secrets on the home are a stand-in answering as a home that cannot
+  // confirm; settings.cannotConfirm.test.ts owns what it answers.
+  for (const older of [false, true])
+    it(`carries the home's confirmation reason to a computer ${older ? "without" : "listing"} the change`, async () => {
+      const at = await world(undefined, {
+        taskChannel: await bundleAxiProcess(),
+        changes: CONTRACT_CHANGES.names.filter(
+          (name) => !older || name !== "secret-use-confirmation",
+        ),
+        secrets: {
+          forTask: () => ({
+            list: async () => [],
+            receipts: () => [],
+            check: async () => ({ problem: "confirmation" }),
+            inject: async (input) => ({ request: input.id, state: "unavailable" }),
+            cancel: async () => undefined,
+            status: () => undefined,
+          }),
+          elsewhere: () => ({
+            use: async (_computer, input) =>
+              input.op === "status"
+                ? {
+                    receipt: {
+                      request: input.request,
+                      state: "unavailable",
+                      reason: "confirmation",
+                    },
+                  }
+                : { receipt: null },
+            take: async () => ({ state: "unavailable" }),
+            gone: () => {},
+          }),
+        },
+      });
+      model([{ text: "Deploying." }]);
+      await at.start("t-deploy");
+      const home = at.home();
+      await expect.poll(() => home.tasks.get("t-deploy")?.activity).toBe("idle");
+      expect(home.placed.takesSecretUses(at.deviceId)).toBe(true);
+      await expect(
+        home.placed.answer(at.deviceId, "inf:work:secret-use", {
+          task: "t-deploy",
+          callId: "status-1",
+          input: { op: "status", request: "use-1" },
+        }),
+      ).resolves.toEqual({
+        receipt: {
+          request: "use-1",
+          state: "unavailable",
+          ...(older ? {} : { reason: "confirmation" }),
+        },
+      });
+    });
 
   // Intent: INF-4718's plan, piece 4: "bring runs there and values cross once
   // to the home over the authenticated work route". A bring's requests reach

@@ -430,9 +430,25 @@ export type HostBrowserPage = {
   /**
    * The captain's own input while he has control (docs/task-browser.md,
    * "Taking control"): a pointer, a wheel or a key, sent to the page as it
-   * came. The core decides whether it may; the host keeps none.
+   * came. The core decides whether it may; the host keeps none. With
+   * `carry`, the captain's window is on another computer: the words a copy
+   * or cut, or the page's own write, put on this computer's clipboard come
+   * back as `copied` (docs/task-browser.md, "Copy"). `menu` says a right
+   * click was left to the browser, which shows no menu of its own.
    */
-  input: (input: HostBrowserInput) => Promise<void>;
+  input: (
+    input: HostBrowserInput,
+    options?: { carry?: boolean },
+  ) => Promise<HostBrowserInputAnswer>;
+  /**
+   * The captain holds the browser (docs/task-browser.md, "Copy"): from now
+   * until `revokeAsks`, a site of its pages may write the clipboard once his
+   * input reached it, as a site's copy button does in a person's browser.
+   * The grant is by site: in Chrome's kept profile it covers that site in
+   * every browser of the profile until `revokeAsks`. A page's own copy command
+   * is not held back by it.
+   */
+  allowCopies: () => void;
   /**
    * Lay the page out at another size: its window, its viewport, every point
    * and picture from now on, and the pictures a watcher gets. The core
@@ -538,6 +554,9 @@ export type HostPageStorage = {
 
 /** The captain's input as the host sends it to a page: the shared shape, less navigation and page picks. */
 export type HostBrowserInput = Exclude<TaskBrowserInput, { kind: "go" } | { kind: "page" }>;
+
+/** What the captain's input did that his view acts on (`HostBrowserPage.input`). */
+export type HostBrowserInputAnswer = { copied?: string; menu?: true };
 
 /** One picture of a watched page: a JPEG as base64, at the page's own size. */
 export type HostBrowserFrame = { data: string; width: number; height: number };
@@ -645,6 +664,15 @@ export type HostCapabilities = {
      * when the first mate starts here from that copy; never written here.
      */
     standbyLock?: SecretCustody;
+    /**
+     * This computer's own custody for the approval key it approves another
+     * computer's Secrets uses with once it is a window of it (`nativeApprover`,
+     * docs/secrets.md, "Remote decisions"): a move makes or reads it here, so
+     * the new home lists this computer among its approving devices
+     * (docs/devices.md, "Approving devices in a move"). Absent where this
+     * computer cannot approve.
+     */
+    approver?: SecretCustody;
   };
   /**
    * The frame realm's library this build made (docs/ui-plugins.md, "The

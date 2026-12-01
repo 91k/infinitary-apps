@@ -30,6 +30,7 @@
     "many": "+{count} linhas",
     "other": "+{count} linhas"
   },
+  "crewmateMoveSourceSilent": "{computer} está conectado, mas não responde, então a mudança não pode continuar lá",
   "crewmateNoOutput": "sem saída",
   "crewmateNoResult": "sem resultado",
   "crewmateOpen": "abrir",
@@ -52,6 +53,7 @@
   "crewmateStoppedCaptain": "Você parou o turno dele.",
   "crewmateStoppedFirstmate": "Seu imediato parou o turno dele.",
   "crewmateStopping": "Parando…",
+  "crewmateUndelivered": "não entregue",
   "crewmateUnreadable": "Não foi possível ler a sessão deste tripulante.",
   "crewmateWaiting": "Aguardando você",
   "crewmateWaitsForModel": "{left} não está mais em nenhum nível dos Ajustes e nenhum outro modelo dos seus níveis pode assumir esta tarefa, então ela espera até que um possa",

@@ -32,6 +32,12 @@ describe("a candidate's saved verdict", () => {
     expect(lines({ reach: "connecting" })[0]).toContain("Mac mini: connecting.");
     expect(lines({})[0]).toContain("Mac mini: out of reach.");
   });
+
+  // docs/devices.md, "Restarting": a placement's wait names a restart as one.
+  it("says restarting for a computer whose restart the home followed, and updating for an update", () => {
+    expect(lines({ updating: true, restarting: true })[0]).toContain("Mac mini: restarting.");
+    expect(lines({ updating: true })[0]).toContain("Mac mini: updating.");
+  });
 });
 
 /** INF-1870: the record explains locality without inventing it on older snapshots. */

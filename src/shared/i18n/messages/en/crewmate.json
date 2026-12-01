@@ -27,6 +27,7 @@
     "one": "+{count} line",
     "other": "+{count} lines"
   },
+  "crewmateMoveSourceSilent": "{computer} is connected but does not answer, so the move cannot go on there",
   "crewmateNoOutput": "no output",
   "crewmateNoResult": "no result",
   "crewmateOpen": "open",
@@ -49,6 +50,7 @@
   "crewmateStoppedCaptain": "You stopped its turn.",
   "crewmateStoppedFirstmate": "Your first mate stopped its turn.",
   "crewmateStopping": "Stopping…",
+  "crewmateUndelivered": "never delivered",
   "crewmateUnreadable": "This crewmate's session could not be read.",
   "crewmateWaiting": "Waiting on you",
   "crewmateWaitsForModel": "{left} is on no level in Settings any more, and no other model on your levels can take this task, so it waits until one can",

@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { CHOSEN_FILES_MAX, chosenFileSchema, droppedPathSchema } from "../attachments";
-import { cardOverlaySchema, cardOverlaySetSchema, savedCardOverlaySchema } from "../cardOverlay";
+import {
+  cardOverlaySchema,
+  cardOverlaySetSchema,
+  overlayBoxSchema,
+  savedCardOverlaySchema,
+} from "../cardOverlay";
 import { crewWordSchema, firstRunViewSchema } from "../firstRun";
 import { MAIN_COMMAND_IDS, type MainCommandId } from "../keyboard";
 import { offeredKeySchema } from "../keyboardOffer";
@@ -8,6 +13,7 @@ import { keymapSnapshotSchema, panelCommandsSchema, savedKeymapSchema } from "..
 import { keyRemindersSchema } from "../keyReminders";
 import { keptDraftSchema, lentDraftSchema } from "../overlayDraft";
 import { resetAnswerSchema } from "../reset";
+import { browserMenuPickSchema } from "../taskBrowser";
 import {
   micAccessSchema,
   recognizerPlaceSchema,
@@ -237,6 +243,13 @@ export const shellChannels = {
     request: z.tuple([z.boolean()]),
     response: okSchema,
   },
+  // On Windows, the boxes the overlay's page draws, in its own pixels: the panel takes clicks only there (docs/card-overlay.md, "On Windows").
+  "inf:overlay:shape": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([z.array(overlayBoxSchema)]),
+    response: okSchema,
+  },
   // The panels' commands the window has now (docs/keyboard.md, "A panel's
   // commands"): installed with the catalog's, each suggested key given only
   // where nothing else uses it. Answers the installed keys.
@@ -268,6 +281,25 @@ export const shellChannels = {
     surface: "host",
     request: z.tuple([windowControlSchema]),
     response: windowStateSchema,
+  },
+  // A right click a task's page left to the browser (docs/task-browser.md,
+  // "Copy"): the asking window's own menu of Copy, Paste and Select all. Only
+  // the person's pick in it acts; Paste pastes into the window, which hears
+  // it as its own paste. Answers the pick, or null when the menu closed with none.
+  "inf:window:browser-menu": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([]),
+    response: browserMenuPickSchema.nullable(),
+  },
+  // The card's Copy beside Annotate (docs/card-threads.md, "Pointing at a
+  // card"): the asking window's own copy command, the one its copy key runs,
+  // in the frame holding focus.
+  "inf:window:copy": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([]),
+    response: okSchema,
   },
   "inf:window:state": {
     effect: "read",

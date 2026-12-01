@@ -7,6 +7,7 @@ import { cutText } from "@shared/textCut";
 import {
   API_RESPONSE_MAX_BYTES,
   type ForgeApiResponse,
+  fetchWithin,
   gatewayAnswerBytes,
   type ReleaseUpload,
 } from "../../api";
@@ -99,17 +100,22 @@ export class BitbucketClient {
     let response: Response;
     beforeSend?.();
     try {
-      response = await this.fetcher(`${this.options.apiBaseUrl}${path}`, {
-        method,
-        headers: {
-          Authorization: `Bearer ${token}`,
-          Accept: "application/json",
-          ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      response = await fetchWithin(
+        this.fetcher,
+        REQUEST_TIMEOUT_MS,
+        this.place,
+        `${this.options.apiBaseUrl}${path}`,
+        {
+          method,
+          headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: "application/json",
+            ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+          },
+          ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+          redirect: "error",
         },
-        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-        redirect: "error",
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-      });
+      );
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : String(caught);
       throw new ForgeError("transient", `could not reach ${this.place}: ${message}`);
@@ -173,18 +179,23 @@ export class BitbucketClient {
     if (!token) throw new ForgeError("sign-in", notSignedInText(this.place, this.host));
     let response: Response;
     try {
-      response = await this.fetcher(`${this.options.apiBaseUrl}${path}`, {
-        method,
-        headers: {
-          // i18n-exempt: an HTTP header, not words
-          Authorization: `Bearer ${token}`,
-          Accept: "application/json",
-          ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      response = await fetchWithin(
+        this.fetcher,
+        REQUEST_TIMEOUT_MS,
+        this.place,
+        `${this.options.apiBaseUrl}${path}`,
+        {
+          method,
+          headers: {
+            // i18n-exempt: an HTTP header, not words
+            Authorization: `Bearer ${token}`,
+            Accept: "application/json",
+            ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+          },
+          ...(body === undefined ? {} : { body }),
+          redirect: "manual",
         },
-        ...(body === undefined ? {} : { body }),
-        redirect: "manual",
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-      });
+      );
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : String(caught);
       throw new ForgeError("transient", `could not reach ${this.place}: ${message}`);
@@ -223,7 +234,7 @@ export class BitbucketClient {
     );
     let response: Response;
     try {
-      response = await this.fetcher(url, {
+      response = await fetchWithin(this.fetcher, RELEASE_UPLOAD_TIMEOUT_MS, this.place, url, {
         method: "POST",
         redirect: "manual",
         // i18n-exempt: HTTP headers, not words
@@ -236,7 +247,6 @@ export class BitbucketClient {
         // Node's fetch reads a stream and requires duplex; the DOM types name neither.
         body: stream,
         duplex: "half",
-        signal: AbortSignal.timeout(RELEASE_UPLOAD_TIMEOUT_MS),
       } as unknown as RequestInit);
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : String(caught);
@@ -261,7 +271,7 @@ export class BitbucketClient {
     let signed = true;
     try {
       for (let hops = 0; hops <= MAX_DOWNLOAD_REDIRECTS; hops++) {
-        const response = await this.fetcher(url, {
+        const response = await fetchWithin(this.fetcher, REQUEST_TIMEOUT_MS, this.place, url, {
           method: "GET",
           redirect: "manual",
           signal,

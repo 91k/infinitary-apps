@@ -1,13 +1,14 @@
 import { readFileSync } from "node:fs";
 import { NOTICE_ACCEPTED } from "@shared/integrations";
 import { fencedSpans } from "@shared/outsideData";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type { StandInDriveFile } from "../../../../../tests/helpers/driveMcpStandIn";
 import { STAND_IN_PROJECT } from "../../../../../tests/helpers/googleStandIn";
 import {
   type GoogleWorld,
   type GoogleWorldOptions,
   googleWorld,
+  probeArrived,
 } from "../../../../../tests/helpers/googleWorld";
 import { allowIntegrationReads } from "../../../../../tests/helpers/integrationApprovals";
 import { GOOGLE_SCOPES } from "./client";
@@ -97,12 +98,7 @@ async function signedIn(grant: readonly string[] = GOOGLE_SCOPES): Promise<Fixtu
   for (const file of FILES) world.google.files.set(file.id, file);
   world.google.knobs.consent.grant = [...grant];
   await world.integrations.signIn("google", NOTICE_ACCEPTED);
-  // The probe reads Gmail and Calendar on its own after the sign-in; a test's knob waits for it.
-  await vi.waitFor(() =>
-    expect(world.google.calls().map((call) => call.tool)).toEqual(
-      expect.arrayContaining(["list_labels", "list_calendars"]),
-    ),
-  );
+  await probeArrived(world);
   allowIntegrationReads(world.integrations);
   return world;
 }
@@ -298,7 +294,7 @@ describe("Drive on the Google row", () => {
     integrations.setRule("google", "search_files", false);
     const refused = await call(world, "search_files", { name: "shot", max: 5 });
     expect(refused).toEqual({
-      text: "Not run: Drive, Docs and Sheets were not added to the captain's Google sign-in, so nothing reached Google. The captain chooses Sign in again on the Google row in Settings -> Integrations and leaves the Drive box ticked; Gmail and Calendar keep working meanwhile.",
+      text: "Not run: Drive, Docs and Sheets were not added to the captain's Google sign-in, so nothing reached Google. The captain chooses Sign in again on the Google row in Settings -> Integrations and presses Select all on Google's page; Gmail and Calendar keep working meanwhile.",
       refused: "refused",
     });
     expect(tasks.get("task-1")?.delivery?.writeAsks ?? []).toEqual([]);
@@ -316,7 +312,7 @@ describe("Drive on the Google row", () => {
     expect(mcp).toEqual({
       refused: "service",
       off: ["drive"],
-      link: `https://console.developers.google.com/apis/api/drivemcp.googleapis.com/overview?project=${STAND_IN_PROJECT}`,
+      link: `https://console.cloud.google.com/flows/enableapi?apiid=drivemcp.googleapis.com&project=${STAND_IN_PROJECT}&authuser=ada.park%40gmail.com`,
     });
     expect(mcp).not.toHaveProperty("services");
   });

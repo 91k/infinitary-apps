@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "move-footer-silent-computer-test",
+      "reason": "Test only: the stuck-stopping move tests now check that a move off a connected computer that answers nothing never offers the keeps-working footer line; app behavior is unchanged."
+    }
+  ]
+}

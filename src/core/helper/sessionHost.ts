@@ -29,7 +29,7 @@ import {
 import { WORK_RELEASE_ORDER, WORK_SAVE_ORDER } from "@shared/workUpdate";
 import type { CrewmateBrowser } from "../browser/taskBrowsers";
 import { contractChange, listsChange } from "../connection/contractChanges";
-import { WorkRequestAbortedError } from "../devices/homeLink";
+import { HomeLinkStoppedError, WorkRequestAbortedError } from "../devices/homeLink";
 import type { TaskFiles } from "../files/taskFiles";
 import { hostEnv } from "../hostEnv";
 import {
@@ -268,7 +268,7 @@ const SECRET_ASK_HOW = contractChange("secret-ask-how");
 /** The provider's retries a crewmate's turn gets when the home names none. */
 const RETRIES = 2;
 
-type Flush = { seq: number; resolve: () => void };
+type Flush = { seq: number; resolve: () => void; reject: (error: Error) => void };
 
 type Held = {
   readonly task: string;
@@ -282,9 +282,11 @@ type Held = {
    * message (`summary-point.md`); unset keeps the app's own rule.
    */
   compaction?: SessionCompaction | undefined;
-  backend: SessionBackend | null;
+  backend: Exclude<SessionBackend, "antigravity"> | null;
   /** The version of the home's personal set the open conversation read, when it read one. */
   personal?: PersonalVersion | undefined;
+  /** Lets the version folder the open conversation reads go once it ends (`PersonalCopy.forHome`). */
+  releasePersonal?: (() => void) | undefined;
   /** The last Pi shell count sent, so another task's job does not repeat it. */
   jobs: number | undefined;
   /** The job that count last named, so a change of its longest-running job is sent too. */
@@ -298,6 +300,13 @@ type Held = {
   clientTasks: Map<string, PlacedJob>;
   /** The app's own reads the open conversation has open, which the home's quiet check may answer (INF-2603). */
   readonly openReads: OpenReads;
+  /**
+   * Aborted by the home's stop order (`inf:session:abort`), then replaced: it
+   * ends every request of this task's tool callbacks and commands still
+   * waiting on the home, so an answer that never comes cannot hold an
+   * interrupt (INF-7527).
+   */
+  waits: AbortController;
   /** The account of this computer's own the open conversation is bound to, if it is one. */
   account: string | undefined;
   /** The session the open conversation started over from, until a turn of it finishes (`PlacedState.renewal`). */
@@ -361,6 +370,7 @@ export class SessionHost {
   private readonly now: () => number;
   private readonly log: (line: string) => void;
   private stopped = false;
+  private closed = false;
   /** Nothing is sent until the home is first in reach, or asks something. */
   private live = false;
   /** Its home's update while it saves the crew's work here. */
@@ -568,12 +578,25 @@ export class SessionHost {
   }
 
   /**
+   * This computer is stopping, before its link to the home closes: an
+   * answer or refusal the link's close brings reads as the stop's, never
+   * as the home's, and nothing waits any longer for events the pump will
+   * not send.
+   */
+  stopping(): void {
+    this.stopped = true;
+    for (const held of this.held.values())
+      for (const flush of held.flushes.splice(0)) flush.reject(new HomeLinkStoppedError(false));
+  }
+
+  /**
    * This computer stops: every conversation lets go, a running turn ends
    * as `interrupted`, and what is not on disk is written.
    */
   async close(): Promise<void> {
-    if (this.stopped) return;
-    this.stopped = true;
+    if (this.closed) return;
+    this.closed = true;
+    this.stopping();
     if (this.writeTimer) clearImmediate(this.writeTimer);
     this.writeTimer = undefined;
     this.updates.close();
@@ -688,16 +711,28 @@ export class SessionHost {
         const [abort] = request as WorkOrderRequest<"inf:session:abort">;
         // Nothing open: nothing to do, now or when asked again.
         if (!held.session) return { ok: true };
-        await held.session.abort(abort.failure);
+        // The turn is told to stop before its waiting tools answer, so the
+        // model does not take their answers as a reason to go on.
+        const stopping = held.session.abort(abort.failure);
+        held.waits.abort();
+        held.waits = new AbortController();
+        await stopping;
         answer = { ok: true };
         break;
       }
-      case "inf:session:detach":
-        if (!held.session) return { ok: true };
-        // A conversation in a turn, or carrying on by itself, keeps its client.
-        if (!this.busy(held)) await held.session.detach();
-        answer = { ok: true };
+      case "inf:session:detach": {
+        const [detach] = request as WorkOrderRequest<"inf:session:detach">;
+        if (!held.session) return { ok: true, letGo: true };
+        // A conversation in a turn, or carrying on by itself, keeps its client;
+        // the idle form also keeps one whose client runs background work.
+        if (detach.idle ? this.working(held) : this.busy(held)) {
+          answer = { ok: true, letGo: false };
+          break;
+        }
+        await held.session.detach();
+        answer = { ok: true, letGo: true };
         break;
+      }
       case "inf:session:close": {
         const [close] = request as WorkOrderRequest<"inf:session:close">;
         const wasClosed = held.state.closed;
@@ -836,6 +871,10 @@ export class SessionHost {
     let state: PlacedState | undefined;
     const opening = (async () => {
       const binding = await this.options.bind(spec.binding);
+      // Antigravity crewmates run only on the computer the person signed in
+      // on so far (src/core/antigravity/); a computer that runs work holds none.
+      if (binding.backend === "antigravity")
+        throw new Error("This computer cannot run Antigravity conversations.");
       const factory = this.options.factories[binding.backend];
       if (!factory) throw new Error(`This computer holds no ${binding.backend} conversations.`);
       if (this.options.copies && !this.options.copies.has(held.task))
@@ -861,7 +900,9 @@ export class SessionHost {
               browser: spec.browser === true,
               ...(spec.load ? { load: true } : {}),
               ...(spec.stops ? { stops: true, keeps: spec.keeps } : {}),
-              ...(spec.integrations ? { integrations: integrationsCommand(this.asks(held)) } : {}),
+              ...(spec.integrations
+                ? { integrations: integrationsCommand(this.asks(held), this.options.homeChanges) }
+                : {}),
               ...(spec.files ? { files: filesCommand(this.asks(held)) } : {}),
               ...(spec.secrets ? { secretsCatalog: secretsCommand(this.asks(held)) } : {}),
               // Its uses, decided by the home and run here (docs/secrets.md, "On a computer that runs work").
@@ -941,12 +982,19 @@ export class SessionHost {
         bounds: { request: { retries: spec.retries ?? RETRIES } },
         compaction: () => held.compaction ?? SESSION_COMPACTION,
       };
-      const session = await factory.open(sessionSpec);
+      let session: ModelSession;
+      try {
+        session = await factory.open(sessionSpec);
+      } catch (caught) {
+        personal?.release();
+        throw caught;
+      }
       // An open that fails once its conversation began lets it go, and says
       // it left nothing new here only once that let-go is over.
       try {
         if (this.stopped) throw new Error("This computer is stopping.");
         held.session = session;
+        held.releasePersonal = personal?.release;
         held.opened = {
           tools: spec.tools,
           instructions: spec.instructions,
@@ -1000,7 +1048,10 @@ export class SessionHost {
       } catch (caught) {
         lingering = true;
         if (held.session === session) await this.releaseConversation(held);
-        else session.dispose();
+        else {
+          session.dispose();
+          personal?.release();
+        }
         lingering = false;
         throw caught;
       }
@@ -1164,6 +1215,8 @@ export class SessionHost {
     this.clientEnded(held);
     session.dispose();
     await session.closed().catch(() => undefined);
+    held.releasePersonal?.();
+    held.releasePersonal = undefined;
   }
 
   private prompt(
@@ -1264,6 +1317,8 @@ export class SessionHost {
       session.dispose();
       await session.closed();
     }
+    held.releasePersonal?.();
+    held.releasePersonal = undefined;
   }
 
   /**
@@ -1382,12 +1437,18 @@ export class SessionHost {
     try {
       return await run(signal);
     } catch (error) {
-      if (!signal.aborted) throw error;
+      const stopped = error instanceof HomeLinkStoppedError;
+      if (!signal.aborted && !stopped) throw error;
       const days = PLACED_REQUEST_WAIT_MS / (24 * 60 * 60 * 1000);
-      const ended = controller.signal.aborted
-        ? `The request waited ${days} days for ${HOME.the}`
-        : `The conversation stopped waiting for ${HOME.the}`;
-      const sent = error instanceof WorkRequestAbortedError && error.everSent;
+      const ended = stopped
+        ? // i18n-exempt: the crewmate's tool answer, served only to a model
+          `This computer stopped before ${HOME.the} answered`
+        : controller.signal.aborted
+          ? `The request waited ${days} days for ${HOME.the}`
+          : `The conversation stopped waiting for ${HOME.the}`;
+      const sent =
+        (error instanceof WorkRequestAbortedError || error instanceof HomeLinkStoppedError) &&
+        error.everSent;
       if (invokeContract[channel].effect === "read")
         throw new Error(
           sent
@@ -1411,7 +1472,15 @@ export class SessionHost {
     return {
       task: held.task,
       call: (channel, fields, signal) => this.call(held, channel, fields, signal),
-      withDeadline: (channel, run, toolSignal) => this.withDeadline(channel, run, toolSignal),
+      // The home's stop order ends what waits here: every tool callback and
+      // the files, integrations and secrets-list commands. A request no stop
+      // may end, such as a refusal record, is asked through `call` alone.
+      withDeadline: (channel, run, toolSignal) =>
+        this.withDeadline(
+          channel,
+          run,
+          toolSignal ? AbortSignal.any([toolSignal, held.waits.signal]) : held.waits.signal,
+        ),
       log: (line) => this.log(line),
     };
   }
@@ -1431,8 +1500,10 @@ export class SessionHost {
     try {
       return await this.options.ask(channel, [{ task: held.task, ...fields }], signal);
     } catch (error) {
-      if (!(error instanceof WorkRequestAbortedError)) throw error;
       const finalRequest = !requestRepeatsSafely(channel);
+      if (error instanceof HomeLinkStoppedError)
+        throw new HomeLinkStoppedError(finalRequest && error.everSent);
+      if (!(error instanceof WorkRequestAbortedError)) throw error;
       throw new WorkRequestAbortedError(finalRequest && error.everSent, error.cause);
     }
   }
@@ -1467,6 +1538,7 @@ export class SessionHost {
       clientTasks: new Map(),
       // Marked by event number: the home names reads by the events it has taken.
       openReads: new OpenReads(this.now, () => held.state.seq),
+      waits: new AbortController(),
       account: undefined,
       renewal: undefined,
       opening: null,
@@ -1630,6 +1702,7 @@ export class SessionHost {
   private flushed(held: Held, signal?: AbortSignal): Promise<void> {
     const seq = held.state.seq;
     if (held.through >= seq || held.refused) return Promise.resolve();
+    if (this.stopped) return Promise.reject(new HomeLinkStoppedError(false));
     return new Promise((resolve, reject) => {
       const abort = () => {
         held.flushes = held.flushes.filter((entry) => entry !== flush);
@@ -1640,6 +1713,10 @@ export class SessionHost {
         resolve: () => {
           signal?.removeEventListener("abort", abort);
           resolve();
+        },
+        reject: (error: Error) => {
+          signal?.removeEventListener("abort", abort);
+          reject(error);
         },
       };
       signal?.addEventListener("abort", abort, { once: true });

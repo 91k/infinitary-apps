@@ -1,5 +1,5 @@
 ---
-source: 721907725b3f9d3a
+source: a2c4888f6acf5fd4
 title: Tâches et équipiers
 description: Ce qu’est une tâche, comment elle passe de la réserve à terminée, où la suivre et comment orienter l’équipier qui s’en charge.
 ---
@@ -14,6 +14,7 @@ Tâches, à droite de la fenêtre, classe vos tâches selon leur état :
 
 - **En attente de vous** : une carte de la tâche demande votre décision.
 - **En cours** : un équipier s’en occupe maintenant.
+  Une tâche que seule une autre personne peut faire avancer, comme les mainteneurs d’un autre projet, apparaît en dernier sous **en attente d'autres personnes**, et une tâche que vous avez reportée jusqu’à votre signal apparaît sous **reporté par vous** ; aucune ne compte comme en cours.
 - **En attente** : elle démarre d’elle-même une fois terminé ce qu’elle attend, comme une autre tâche.
 - **Réserve** : elle attend que vous la démarriez.
   Appuyez sur **Démarrer** sur sa ligne quand vous voulez qu’elle commence.
@@ -133,6 +134,7 @@ Vous pouvez dire quelque chose à un équipier de trois façons :
 1. Tapez sous l’une de ses cartes, et appuyez sur **Discuter**.
 2. Tapez dans la zone au pied de son onglet **Équipier**.
    Un équipier en cours de travail prend en compte vos mots tout en travaillant ; un équipier inactif repart de ces mots.
+   Un équipier qui fait une revue indépendante ne les prend en compte qu’à la fin de son tour en cours ; d’ici là, son onglet **Activité** les montre comme en attente de remise.
 3. Dites-le à votre second, dans la zone de message.
 
 Pour arrêter le tour d’un équipier, appuyez sur **Arrêter** dans son onglet Équipier.
@@ -151,6 +153,14 @@ Chaque projet a son propre Soin, dans Réglages → Projets.
 Pour une seule tâche, dites avec quel soin travailler quand vous la demandez, par exemple « sois minutieux avec celle-ci ».
 Sur une carte de fusion, **Revoir minutieusement** fait passer cette tâche à Minutieux.
 
+### Quand une nouvelle revue a lieu {#when-a-new-review-runs}
+
+En Minutieux, la revue indépendante et la preuve couvrent la version qu'elles ont lue.
+Un envoi ultérieur garde les deux quand ses fichiers sont les mêmes, par exemple un envoi qui ne fait que reformuler, réordonner ou regrouper des commits.
+L'information **Revue** de la tâche indique alors « mêmes fichiers que cette version ».
+Un envoi qui met la tâche à jour avec sa branche principale garde la revue du code quand le changement lui-même se lit de la même façon, et le relecteur juge si la preuve tient toujours.
+Un envoi qui modifie des fichiers reçoit une revue de ce qui a changé, et le membre d'équipage relance les vérifications que ce changement touche.
+
 ## Demander avant de fusionner {#asking-before-merging}
 
 Chaque projet soit demande avant de fusionner, soit fusionne seul.
@@ -166,8 +176,8 @@ Elle attend chaque tâche qui fait le travail, y compris les parties ajoutées p
 
 - Elle ne démarre qu’une fois que chacune de ces tâches a fusionné son changement, ou s’est terminée sans rien à fusionner.
 - Si l’une d’elles est abandonnée, l’étape ne fait rien et votre second vous prévient.
-- Si vous avez demandé l’étape pour quand le travail sera dans une version publiée, elle attend que votre équipage enregistre une version qui contient le travail ; voir [Automatisation](/fr/automation/#when-it-runs).
-  Pendant qu’elle attend, Infinitary lance une courte tâche, **Trouver la première version contenant le travail fusionné**, peu après l’apparition d’une nouvelle étiquette dans votre projet et au moins une fois par jour ; elle cherche cette version comme votre projet publie les siennes, puis se ferme d’elle-même.
+- Si vous avez demandé l’étape pour quand le travail sera dans une version publiée, elle attend qu’un des tags de votre projet contienne le travail ; voir [Automatisation](/fr/automation/#when-it-runs).
+  Infinitary lit lui-même les tags de votre projet toutes les 5 minutes, donc l’étape démarre peu après qu’un tag contient le travail ; un projet qui ne pose jamais de tag sur ses versions n’a rien à attendre.
 
 Infinitary n’ajoute à un changement fusionné aucun mot qui ferme un ticket, donc un ticket se ferme par la tâche propre à cette étape.
 

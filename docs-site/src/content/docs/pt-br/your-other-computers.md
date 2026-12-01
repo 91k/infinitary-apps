@@ -1,5 +1,5 @@
 ---
-source: ce1f0a9f23bdc014
+source: c63d72b929124574
 title: Seus outros computadores
 description: Adicione seus outros computadores para controlar seu imediato de qualquer um deles, deixar que eles rodem o trabalho dos seus projetos e manter uma cópia que possa assumir.
 ---
@@ -87,6 +87,16 @@ Pressione **+ Rodando como outro usuário** para criar o comando dele.
 
 Remover um computador que roda trabalho traz de volta primeiro o trabalho não mesclado dele.
 
+**Reiniciar o Infinitary** na linha de um computador inicia o Infinitary lá de novo, como fechar e abrir, sem mudar nada lá.
+O trabalho da tripulação dele é salvo primeiro, por no máximo um minuto, e **Reiniciar mais tarde** desiste do reinício enquanto salva.
+Um computador que você adicionou pelo endereço reinicia pelo seu SSH, o que funciona mesmo quando o Infinitary lá está travado.
+Seu imediato também pode reiniciar um quando você pede.
+
+Seu imediato sabe quais dos seus computadores ele alcança com sua chave SSH: os que você adicionou pelo endereço.
+Um computador em que o Infinitary precisou colocar a própria chave com uma senha não está entre eles.
+Em um deles, ele usa primeiro ações dos Ajustes, como atualizar ou reiniciar.
+Para um passo que nenhuma ação cobre, como ler um registro lá, ele inicia uma tarefa no computador onde mora, que faz só esse passo pelo seu SSH e deixa todo o resto lá como está.
+
 ## Mover uma tarefa para outro computador {#move-a-task-to-another-computer}
 
 Uma tarefa iniciada pode ir para outro computador que roda trabalho.
@@ -105,6 +115,7 @@ Cada cópia acrescenta uma linha à Atividade da tarefa, com o nome do arquivo e
 No menu de um computador que roda trabalho, os três pontos na linha dele, **Mudar seu imediato para cá** leva seu imediato para lá.
 Uma lista mostra antes qualquer coisa que esteja no caminho.
 Seus [Segredos](/pt-br/secrets/#when-your-first-mate-moves) vão junto quando você confirma no computador que ele deixa, e você faz login de novo nas suas assinaturas lá.
+Quando falta a um computador o espaço em disco de que a mudança precisa, **Procurar espaço para liberar** abaixo dessa linha pede ao seu imediato que verifique lá; o cartão dele lista o que pode sair, e nada é apagado sem a sua escolha.
 
 ## Manter uma cópia em outro computador {#keep-a-copy-on-another-computer}
 

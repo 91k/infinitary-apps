@@ -227,6 +227,11 @@ export function parseTogether(
   );
 }
 
+/** A question's accounting record, then the requests Observe alone keeps. */
+function burnedBy(turn: { usage?: DecisionUsage; observed?: DecisionUsage[] }): DecisionUsage[] {
+  return [...(turn.usage ? [turn.usage] : []), ...(turn.observed ?? [])];
+}
+
 /** The adapter's single user message: the consumer's pinned text, else the facts. */
 export function renderAdapterState(state: DecisionState): string {
   if (state.adapterText !== undefined) return state.adapterText;
@@ -290,7 +295,7 @@ export class AdaptedDecisionModel implements DecisionModel {
     for (const [id, question] of Object.entries(questions)) {
       const run = await this.ask(caller, state, question, signal);
       answers[id] = run.answer;
-      if (run.usage) usage.push(run.usage);
+      usage.push(...run.usage);
     }
     return { answers, usage };
   }
@@ -317,7 +322,7 @@ export class AdaptedDecisionModel implements DecisionModel {
       set: true,
       ...(named ? { named } : {}),
     });
-    const usage = turn.usage ? [turn.usage] : [];
+    const usage = burnedBy(turn);
     const parsed = "failed" in turn ? undefined : parseTogether(turn.text, questions);
     const answers: Record<string, DecisionAnswer> = {};
     for (const [id, question] of Object.entries(questions)) {
@@ -344,7 +349,7 @@ export class AdaptedDecisionModel implements DecisionModel {
     state: DecisionState,
     question: DecisionQuestion,
     signal: AbortSignal,
-  ): Promise<{ answer: DecisionAnswer; usage?: DecisionUsage }> {
+  ): Promise<{ answer: DecisionAnswer; usage: DecisionUsage[] }> {
     const instruction = renderAdapterInstruction(question);
     const version = questionVersion(question, instruction);
     const named = parseDecisionOffering(this.options.offering?.() ?? "auto");
@@ -355,12 +360,12 @@ export class AdaptedDecisionModel implements DecisionModel {
       signal,
       ...(named ? { named } : {}),
     });
-    const usage = turn.usage ? { usage: turn.usage } : {};
+    const usage = burnedBy(turn);
     if ("failed" in turn)
-      return { answer: failedAnswer(question, turn.failed, version, turn.source), ...usage };
+      return { answer: failedAnswer(question, turn.failed, version, turn.source), usage };
     const value = parseOption(turn.text, adapterOptions(question));
     if (!value) {
-      return { answer: failedAnswer(question, "unparsed", version, turn.source), ...usage };
+      return { answer: failedAnswer(question, "unparsed", version, turn.source), usage };
     }
     return {
       answer: {
@@ -369,7 +374,7 @@ export class AdaptedDecisionModel implements DecisionModel {
         source: turn.source,
         version,
       },
-      ...usage,
+      usage,
     };
   }
 
@@ -441,6 +446,8 @@ export class DecisionModels {
   private readonly rejected = new Set<string>();
   /** Built once per key, so a stored key is not re-read on every decision. */
   private cachedNative: { id: string; key: string; model: DecisionModel } | undefined;
+  /** Counts every use switch set since launch (`switchMark`). */
+  private useSets = 0;
 
   constructor(private readonly options: DecisionModelsOptions) {}
 
@@ -524,6 +531,14 @@ export class DecisionModels {
   }
 
   /**
+   * Changes whenever any use's switch is set, so a caller that read it before
+   * asking can tell a switch turned off and on again while the model thought.
+   */
+  switchMark(): number {
+    return this.useSets;
+  }
+
+  /**
    * One use switched from Settings. An always-on use refuses to turn off.
    * `approve` is the approval screen the person just agreed to in the
    * consent dialog: it raises the answering Jev or provider approval, never
@@ -555,6 +570,7 @@ export class DecisionModels {
           });
       }
     }
+    this.useSets += 1;
     this.options.settings.setDecisionUses({
       ...saved,
       [use.id]: { on: request.on, ...(use.kind === "needs-ok" && agreed >= 0 ? { agreed } : {}) },
@@ -757,6 +773,7 @@ export class DecisionModels {
         ...(burned.accountId ? { accountId: burned.accountId } : {}),
         ...(burned.model ? { model: burned.model } : {}),
         usage: burned.usage,
+        ...(burned.observed ? { observed: true as const } : {}),
       });
     }
     if (model.native) this.recordNative(model, run);

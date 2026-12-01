@@ -250,6 +250,9 @@ export function ciJobs(
   // How many parts the tests a change reaches take (scripts/unit-repeats.ts,
   // reachParts), which the code checks count for reached-tests-parts.
   parts = 1,
+  // A request's `branch_check` input, which runs the branch check as a push
+  // of its branch does (docs/testing.md, "A diagnostic branch").
+  branchCheck = false,
 ): { id: string; name: string; runs: string[] }[] {
   const ci = loadCi();
   const repository = "infinitary-labs/infinitary-apps";
@@ -258,34 +261,35 @@ export function ciJobs(
     repository,
     event: { pull_request: { head: { repo: { full_name: repository } } } },
   };
-  const steps =
-    eventName !== "workflow_dispatch"
-      ? batch
-        ? {
-            base: { outputs: { batch } },
-            paths: { outputs: {} },
-            "critical-path": { outcome: "skipped" },
-            "window-methods": { outcome: "skipped" },
-          }
-        : {
-            base: { outputs: {} },
-            paths: { outputs: { build: String(paths.build), browser: String(paths.browser) } },
-            "critical-path": { outcome: paths.build ? "success" : "skipped" },
-            "window-methods": { outcome: paths.build ? "success" : "skipped" },
-          }
-      : {
-          base: { outputs: {} },
+  const change = eventName !== "workflow_dispatch" || branchCheck;
+  const steps = change
+    ? batch
+      ? {
+          base: { outputs: { batch } },
           paths: { outputs: {} },
           "critical-path": { outcome: "skipped" },
           "window-methods": { outcome: "skipped" },
-        };
-  // A request asks for the sweep through ci.yml's `sweep` input.
-  const inputs = { sweep };
+        }
+      : {
+          base: { outputs: {} },
+          paths: { outputs: { build: String(paths.build), browser: String(paths.browser) } },
+          "critical-path": { outcome: paths.build ? "success" : "skipped" },
+          "window-methods": { outcome: paths.build ? "success" : "skipped" },
+        }
+    : {
+        base: { outputs: {} },
+        paths: { outputs: {} },
+        "critical-path": { outcome: "skipped" },
+        "window-methods": { outcome: "skipped" },
+      };
+  // A request asks for the sweep through ci.yml's `sweep` input; a push and
+  // a pull request carry no inputs.
+  const inputs = eventName === "workflow_dispatch" ? { sweep, branch_check: branchCheck } : {};
   // The code checks' count of the parts, when its step runs, in the output
   // its own script writes.
   const count = ci.jobs["code-checks"]?.steps.find((step) => step.id === "reach-parts");
   const counted =
-    count?.if === undefined || workflowValue(count.if, { github, steps }) === true
+    count?.if === undefined || workflowValue(count.if, { github, inputs, steps }) === true
       ? laterParts(Array.from({ length: parts }, () => []))
       : "";
   const needs = { "code-checks": { outputs: { "reach-parts": counted } } };
@@ -315,12 +319,13 @@ export function ciJobs(
       };
       return {
         id,
-        name: workflowString(job.name ?? id, { github, ...contexts }),
+        name: workflowString(job.name ?? id, { github, inputs, ...contexts }),
         // A run line reads its step's environment, which carries the matrix
         // values (INF-2539: no expression inside a shell script).
         runs: job.steps.flatMap((step) =>
           step.run &&
-          (step.if === undefined || workflowValue(step.if, { github, steps, ...contexts }) === true)
+          (step.if === undefined ||
+            workflowValue(step.if, { github, inputs, steps, ...contexts }) === true)
             ? [interpolated(step, { github, ...contexts })]
             : [],
         ),

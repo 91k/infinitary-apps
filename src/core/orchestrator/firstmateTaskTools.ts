@@ -5,6 +5,7 @@ import { cutText } from "@shared/textCut";
 import type { TaskToolsDelegate } from "../pi/taskTools";
 import { FIRSTMATE_RECIPIENT } from "../storage/inboxStore";
 import type { TaskRecord } from "../storage/taskRecords";
+import { eventStartWait } from "../tasks/queueWait";
 import { TaskGraphRefusal } from "../tasks/taskGraph";
 import { queryTasksAsync } from "../tasks/taskQuery";
 import { TaskService } from "../tasks/taskService";
@@ -113,7 +114,8 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
     plan: ({ captainStop, ...input }) => {
       let record: TaskRecord;
       try {
-        record = supervisor.intake.plan(input);
+        const origin = host.asks.startOrigin();
+        record = supervisor.intake.plan({ ...input, ...(origin ? { origin } : {}) });
       } catch (caught) {
         // A refused hand-off (INF-799) files nothing and reads as words.
         if (caught instanceof TaskGraphRefusal)
@@ -273,6 +275,7 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
             ...(input.needsMerge !== undefined ? { needsMerge: input.needsMerge } : {}),
             ...(input.sideEffect !== undefined ? { sideEffect: input.sideEffect } : {}),
             ...(input.moment !== undefined ? { moment: input.moment } : {}),
+            ...(input.momentTag !== undefined ? { momentTag: input.momentTag } : {}),
             ...(input.internalStep !== undefined ? { internalStep: input.internalStep } : {}),
             ...(input.speed !== undefined ? { speed: input.speed } : {}),
             ...(input.model !== undefined && !moveTo ? { model: input.model } : {}),
@@ -461,19 +464,53 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
         }
         return cardMutationText(mutation);
       }),
-    startPlanSteps: (input) =>
+    startPlan: (input) =>
       asText(() => {
         const record = resolve(input.task);
         host.asks.attach(record.id, "update_task", undefined, "tie");
-        const started = supervisor.startPlanSteps(record.id);
+        const started = supervisor.startPlan(record.id, {
+          changes: input.changes,
+          ...(input.careful ? { careful: input.careful } : {}),
+        });
         if ("refused" in started)
-          return `${record.key} declared no steps for the captain on a plan card, so nothing was filed.`;
-        tookEffect(record.id, `Started the captain's steps of ${record.key}: ${record.title}`);
-        const lines = started.steps.map(
-          (step) =>
-            `${step.key}: ${step.title} (${TaskService.isClosed(step) ? `closed ${step.status}` : "waiting on the captain"})`,
+          return started.refused === "no-chain"
+            ? `${record.key} declared no parts or steps on a plan card, so nothing was filed; file its pieces with create_task.`
+            : `Nothing was filed. ${started.refused}`;
+        if (!started.again)
+          tookEffect(record.id, `Filed the approved plan ${record.key}: ${record.title}`);
+        const careful = new Set(started.careful);
+        const lines = started.filed.map(({ id, task, kind, waits, event }) => {
+          const closed = TaskService.isClosed(task) ? `closed ${task.status}` : undefined;
+          // A watch that could not be made lifted the gate.
+          const outside = event && eventStartWait(task) ? [`the outside event: ${event.why}`] : [];
+          const all = [...waits, ...outside];
+          const when =
+            closed ??
+            (kind === "step"
+              ? waits.length
+                ? `its card shows when ${waits.join(", ")} ${waits.length > 1 ? "are" : "is"} done`
+                : "its card shows when your turn ends"
+              : all.length
+                ? `waits for ${all.join(", ")}`
+                : "starts now");
+          return `${task.key} (${id}): ${task.title} - ${when}${careful.has(id) ? ", Careful" : ""}`;
+        });
+        const left = started.left.map(({ id, why }) => `${id} not filed: ${why}`);
+        const unwatched = started.watched.flatMap(({ ok, text }) => (ok ? [] : [text]));
+        const replaced = started.replaced.map(
+          (task) =>
+            `Dropped ${task.key}: ${task.title}, the saved build the captain started; this chain does its work.`,
         );
-        return `The captain's steps of ${record.key}, each its own task with its own card:\n${lines.join("\n")}\nGive each piece that needs a step blocked_by its key; put up no other card for these steps.`;
+        const carried = started.carried.map(
+          ({ waiter, to }) =>
+            `${waiter.key} "${waiter.title}" waited on ${record.key}; it now waits on ${to.map((task) => task.key).join(", ")}.`,
+        );
+        const standing = started.standing.length
+          ? [
+              `Still open on ${record.key}: ${started.standing.map((task) => `${task.key} "${task.title}"`).join(", ")}; drop any this chain replaces with update_task drop.`,
+            ]
+          : [];
+        return `${started.again ? `${record.key} was already filed; nothing new was filed.` : `Filed ${record.key}'s approved plan in one write.`}\n${[...lines, ...left, ...unwatched, ...carried, ...replaced, ...standing].join("\n")}\nFile and link none of these by hand, and put up no card for a step.`;
       }),
     withdrawMerge: (input) =>
       asText(() => {
@@ -630,7 +667,13 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
       }),
     startAgain: async (input) => {
       const record = resolve(input.task);
-      const result = supervisor.starts.startAgain(record.id);
+      // A message of the captain's asking for it makes its answer theirs.
+      const result = supervisor.starts.startAgain(
+        record.id,
+        "tool",
+        undefined,
+        host.asks.current() !== undefined,
+      );
       if (!result.ok) return result.text;
       host.asks.attach(record.id, "update_task");
       host.asks.attach(result.task.id, "update_task");
@@ -648,7 +691,10 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
       // INF-6091 finding 1: the first mate's own open card still asks.
       const held = cardHeldStartRefusal(record, cardHold(record.id));
       if (held) return held;
-      const text = await supervisor.starts.startQueuedNow(record.id);
+      // A message of the captain's asking for it makes its answer theirs.
+      const text = await supervisor.starts.startQueuedNow(record.id, {
+        ...(host.asks.current() ? { captainAsked: true } : {}),
+      });
       // A refusal comes back as text; a start now running behind the
       // answer (INF-3060), or a task a crewmate now holds, took effect.
       if (
@@ -669,8 +715,8 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
       // the ready sweep start what the first mate's own open card asks about.
       if (input.remove && input.type === "blocks" && to.startPolicy === "when-ready") {
         // The ready sweep's own rule: an approved base answers a wait too,
-        // and a release-moment task's hold names the merged parts under a
-        // finished wait (`TaskGraph.awaitingRelease`), which leave with its
+        // and a tag-moment task's hold names the merged parts under a
+        // finished wait (`TaskGraph.awaitingTag`), which leave with its
         // edge unless another edge still reaches them.
         const kept = new Set(
           tasks.graph

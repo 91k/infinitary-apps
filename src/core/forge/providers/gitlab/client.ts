@@ -6,6 +6,7 @@ import type { NamingRule } from "../../../../shared/runbooks";
 import {
   API_RESPONSE_MAX_BYTES,
   type ForgeApiResponse,
+  fetchWithin,
   gatewayAnswerBytes,
   type ReleaseUpload,
 } from "../../api";
@@ -297,7 +298,7 @@ export class GitLabClient {
     }
     let response: Response;
     try {
-      response = await this.fetcher(url, {
+      response = await fetchWithin(this.fetcher, RELEASE_UPLOAD_TIMEOUT_MS, this.place, url, {
         method,
         redirect: "manual",
         headers: {
@@ -309,7 +310,6 @@ export class GitLabClient {
         // Node's fetch reads a stream and requires duplex; the DOM types name neither.
         body: file.stream,
         duplex: "half",
-        signal: AbortSignal.timeout(RELEASE_UPLOAD_TIMEOUT_MS),
       } as unknown as RequestInit);
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : String(caught);
@@ -373,7 +373,7 @@ export class GitLabClient {
     let signed = true;
     try {
       for (let hops = 0; hops <= MAX_DOWNLOAD_REDIRECTS; hops++) {
-        const response = await this.fetcher(url, {
+        const response = await fetchWithin(this.fetcher, REQUEST_TIMEOUT_MS, this.place, url, {
           method: "GET",
           redirect: "manual",
           signal,
@@ -433,19 +433,24 @@ export class GitLabClient {
     body?: unknown,
     options: { raw?: boolean; redirect?: RequestRedirect } = {},
   ): Promise<Response> {
-    return this.fetcher(`${this.options.apiBaseUrl}${path}`, {
-      method,
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Accept: "application/json",
-        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+    return fetchWithin(
+      this.fetcher,
+      REQUEST_TIMEOUT_MS,
+      this.place,
+      `${this.options.apiBaseUrl}${path}`,
+      {
+        method,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/json",
+          ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+        },
+        ...(body === undefined
+          ? {}
+          : { body: options.raw ? (body as string) : JSON.stringify(body) }),
+        redirect: options.redirect ?? "error",
       },
-      ...(body === undefined
-        ? {}
-        : { body: options.raw ? (body as string) : JSON.stringify(body) }),
-      redirect: options.redirect ?? "error",
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
+    );
   }
 
   /**

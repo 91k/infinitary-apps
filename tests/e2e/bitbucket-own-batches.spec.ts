@@ -46,9 +46,10 @@ const build = (state: BitbucketStubStatus["state"]): BitbucketStubStatus[] => [
  * bitbucket as another forge integration just like github and gitlab,
  * reaching parity as much as possible": batches of the captain's own reach
  * Bitbucket Cloud as they do GitLab. A batch of one is one pull request
- * squashed under the change's title; a batch of several keeps one commit
- * per change, with Bitbucket's rebase merge where the branch allows it. A
- * batch whose build failed holds, and Try again in Settings, by keys,
+ * under the change's title; every batch keeps one commit per change, with
+ * Bitbucket's rebase merge where the branch allows it (INF-7343's approved
+ * plan, the captain's pick "Keep the batch's commit as written, for every
+ * one-change batch"). A batch whose build failed holds, and Try again in Settings, by keys,
  * combines it again on the same pull request. A merge Bitbucket takes and
  * keeps reading as running shows as a wait in Settings and once on the
  * Activity feed, is never asked for again, and Try again on it, by keys,
@@ -70,7 +71,7 @@ const build = (state: BitbucketStubStatus["state"]): BitbucketStubStatus[] => [
  * queue, main's commits and each task's close. Requires desktop Electron
  * and local git; no real sign-in or shared pull request.
  */
-test("approved changes of a Bitbucket project merge in batches of the captain's own: one squashed, two rebased as their own commits through the merge queue after Try again by keys on a hold and on a merge still running", async () => {
+test("approved changes of a Bitbucket project merge in batches of the captain's own: one rebased, two rebased as their own commits through the merge queue after Try again by keys on a hold and on a merge still running", async () => {
   test.setTimeout(5 * 60_000);
   const userDataDir = scratchDir("infinitary-bitbucket-own-batches-");
   const repoDir = join(userDataDir, "field-notes");
@@ -201,14 +202,15 @@ test("approved changes of a Bitbucket project merge in batches of the captain's 
 
     bitbucket.setPullRequestStatuses(1, build("SUCCESSFUL"));
     await expect.poll(() => bitbucket.merges().length, { timeout: 30_000 }).toBe(1);
-    expect(bitbucket.merges()[0]).toMatchObject({ id: 1, strategy: "squash" });
+    expect(bitbucket.merges()[0]).toMatchObject({ id: 1, strategy: "rebase_merge" });
     expect(bitbucket.merges()[0]?.message.split("\n")[0]).toBe(ownBatchTitle("dates"));
     await expect
       .poll(() => saved("dates")?.closedReason ?? null, { timeout: 30_000 })
       .toBe("merged");
+    // Its receipt names its rebased commit, under the merge commit the rebase ended in.
     expect(saved("dates")?.delivery?.mergeAuthorization).toMatchObject({
       status: "consumed",
-      receipt: { sha: git(["rev-parse", "main"]) },
+      receipt: { sha: git(["rev-parse", "main^2"]) },
     });
 
     await expect.poll(() => bitbucket.pullRequests().length, { timeout: 30_000 }).toBe(2);

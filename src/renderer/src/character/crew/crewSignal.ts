@@ -228,6 +228,8 @@ export function applyCrewEvent(model: CrewOrbit, event: FmEvent, now: number): v
       return;
     case "task_changed":
       if (event.kind !== "work") return;
+      if (model instanceof ComputerOrbits && event.projectId !== undefined)
+        model.setProject(event.taskId, event.projectId);
       if (model instanceof ComputerOrbits && event.executionDeviceId !== undefined)
         model.setPlacement(event.taskId, event.executionDeviceId);
       // A review is a host-shaped child of the builder. Its task's lifetime

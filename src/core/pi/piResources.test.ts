@@ -807,9 +807,10 @@ it("keeps the full authoring and handoff sources word for word", () => {
   // The fact strip's wording calls the task's setting its rigor level.
   // INF-6614's approved plan names tradeoff headings positively so high is better (save cost), the suggestions examples only.
   // INF-6639 (the captain's yes) moves a preview's rules to an answer's brief and restores its app's-look sentence.
+  // INF-7783's approved plan drops the say-instead and coined-term rules, keeping file or start and keys in mono.
   const hash = (text: string) => createHash("sha256").update(text).digest("hex");
   expect(hash(CARD_AUTHORING)).toBe(
-    "e7e9a4ab1e1c7b4960b9a4b105b7438f4a0664b0f879457bed7e7081d0c267da",
+    "fa9576fcdddbd35a386ec47bfe0772039b8a3f03279a55e75705d67a4bb18b93",
   );
   // INF-416 piece H drops HANDOFF's restatement of reading the saved plan by key; the core still says it.
   // INF-976 widens the first mate's check before a start to filing, read off the built-on work.
@@ -824,8 +825,21 @@ it("keeps the full authoring and handoff sources word for word", () => {
   // INF-6293's approved plan makes room for the tradeoff chart text: the merge permission line says the same in fewer words.
   // INF-6639 (the captain's yes) restores the read-only, closed-answer, bounded-work, last-piece and parent lines and "more than one part", and serves the planner's and builder's parts in their briefs.
   // INF-6776 part 1 (the captain's pick: its own task, waiting on every task that does the work) files an outside action that waits on work as a side-effect task.
-  // INF-7198 part 1 (the captain's "Approve and build") has the first mate set that task's moment, release or merge.
+  // INF-7198 part 1 (the captain's "Approve and build") has the first mate set that task's moment.
   // INF-7250 finding 3 (the captain's pick: every step only they can do is its own task) names a plan's steps on its card and starts each as a task at approval;
   // the captain's review answer holds a step until the parts it needs are done, as every planned piece waits on exactly what it needs.
-  expect(hash(HANDOFF)).toBe("0aea26bb8101247b19a9ab9c20c5cc911df242ffff5a1ce74fbf5e4224ae5ac2");
+  // INF-7341 part 1 (the captain's "Approve and build") has one start_plan call file a plan's declared parts and steps, a saved plan's Start approve it as Approve and build would,
+  // and filing by hand only for a plan whose card declared no parts.
+  // INF-7784 (the captain's "Start fixing the plan-card rule") keeps a part only some answers build out of the careful list
+  // and asks its careful review in its own question, which the first mate's filing reads too.
+  // INF-7341 part 4 (the captain's "Build it now, as a fourth part") has a planner name a part's outside event, and approval words change it.
+  // INF-7851's approved plan (the captain's "Approve and build") has a planner check its plan's fit before the card goes up
+  // and fold it under How this fits, with a finding the captain must decide on in the open.
+  // Its search reaches closed tasks by several of the ask's words, after the plan fit evaluation's live run missed merged work;
+  // How this fits is the first folded part, closed, labeled "How this fits" in English, and names only the closest tasks, as that plan specifies.
+  // INF-7716's approved plan, Part 3, retires the release moment: that task waits on a tag, and the first mate answers shipping from first_tag.
+  // INF-7994 (the captain's "A tick the app draws on each part's row") asks careful review on each declared part's row, never as an option of another question,
+  // and drops the first mate's filing for a part whose own question chose it.
+  // The accepted plan-approval fix (INF-8032) treats notes as words in start_plan.
+  expect(hash(HANDOFF)).toBe("82b97465dcd9d16820bc02329bd9ceb094d139ce06b218e484b4e67c2902c77f");
 });

@@ -1,5 +1,5 @@
 ---
-source: b36cddf31c037a39
+source: 1230ce77da2ae376
 title: Ce qui quitte votre ordinateur
 description: Ce qu’envoie Infinitary, où cela va, et le seul interrupteur qui nous envoie quoi que ce soit.
 ---
@@ -118,6 +118,7 @@ Voir [Obtenir de l’aide](/fr/get-help/#send-feedback-from-the-app).
 
 ## Secrets {#secrets}
 
-Les valeurs que vous gardez dans Réglages → **Secrets** restent sur votre ordinateur.
+Les valeurs que vous gardez dans Réglages → **Secrets** restent sur l’ordinateur où vit votre second.
+Une valeur que vous saisissez dans **Secrets** sur un autre de vos ordinateurs part une fois vers cet ordinateur, chiffrée sur votre propre connexion avec lui, et l’ordinateur où vous l’avez saisie n’en garde aucune copie.
 Chaque valeur va directement dans Secrets : Infinitary ne l’affiche plus jamais, et ni le second ni l’équipage ne la reçoivent.
 Voir [Secrets](/fr/secrets/).

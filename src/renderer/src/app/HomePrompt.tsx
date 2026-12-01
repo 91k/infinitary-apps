@@ -151,7 +151,6 @@ export const HomePrompt = memo(function HomePrompt() {
   const view = useShellStore((s) => s.view);
   const recording = useShellStore((s) => s.recording);
   const recordingHere = useShellStore(recordingIntoMain);
-  const gateOpen = firstRun?.gateOpen === true;
   // The last turn above the input takes room the stage gives it the way it
   // gives the composer's growth (./promptGeometry `lastTurnRise`): two
   // rounds, or only the newest while a card is up (./LastTurn).
@@ -308,9 +307,6 @@ export const HomePrompt = memo(function HomePrompt() {
           width="100%"
           value={inputText}
           disabled={held}
-          // Only the gate dims the pill. Before the first read the input
-          // takes nothing at full strength, so a ready launch never fades in.
-          style={held && !gateOpen ? { opacity: 1 } : undefined}
           onFocusChange={setFocused}
           keybindHint={inputPlaceholder({
             firstRun,

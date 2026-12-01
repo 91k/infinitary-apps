@@ -4,6 +4,7 @@
   "feedAsksFirst": "pregunta antes",
   "feedBatchBlocked": "{project}: {label} superó sus comprobaciones, y {place} lo retiene por una revisión obligatoria u otra regla de la rama principal. Se fusiona en cuanto esa regla lo permita.",
   "feedBatchBlockedHost": "{project}: {label} superó sus comprobaciones, y el sitio que aloja el proyecto lo retiene por una revisión obligatoria u otra regla de la rama principal. Se fusiona en cuanto esa regla lo permita.",
+  "feedBatchCreditMissing": "{project}: «{title}» se fusionó, y su confirmación ya no acredita a {people}.",
   "feedBatchFixClosed": "{project}: {label} sigue retenido porque la reparación que esperaba se cerró antes de que se aprobara su corrección. La corrección de otra reparación, o Volver a intentar, termina la retención.",
   "feedBatchFormedMany": {
     "plural": "count",
@@ -59,6 +60,7 @@
   "feedChecksPassed": "Las comprobaciones se superaron",
   "feedChecksRunning": "Comprobaciones: en curso",
   "feedChecksUpdated": "Comprobaciones actualizadas",
+  "feedClaudeBypassWithheld": "una política de Claude Code desactiva la omisión de permisos, así que este tripulante no puede ejecutar comandos ni editar archivos",
   "feedComputerLeft": "{name} salió.",
   "feedComputerOtherFirstMate": "{name} ahora ejecuta trabajo para otro primer oficial. Su trabajo en {projects} se detiene cuando lo quites {here}.",
   "feedComputerOutOfReach": "{name} está fuera de alcance. Su trabajo en {projects} se pone al día {here} cuando vuelva.",
@@ -78,6 +80,7 @@
   "feedFirstMateSet": "Primer oficial · {text}",
   "feedMerged": "Fusionada",
   "feedMergesOnItsOwn": "fusiona por su cuenta",
+  "feedModelCreditsRanOut": "este modelo necesita uso adicional, y está agotado - sigue en cuanto el uso adicional vuelva a tener margen o el plan se restablezca",
   "feedMoved": "Pasó a un modelo más potente: continúa como {key}",
   "feedMovedOnTier": "Pasó a un modelo más potente: {tier}; continúa como {key}",
   "feedNoChecksEnded": "Proyecto {name} · vuelve a exigir comprobaciones: {check} se ejecutó en {change}.",

@@ -190,6 +190,22 @@ const CASES: WordsCases<FirstmateStartWakeKind> = {
         '[fm-op] the captain pressed Start on task 479823ee INF-2696 "Restructure the wakes file". It shows Starting and waits for you. Apply every standing direction that bears on it with update_task (merging, delivery, care, model, runs_on), passing direction with each direction\'s id, then update_task start_now. Never decline their Start; if no direction applies, just start_now.',
     },
     {
+      // The captain's choice on the plan chain's review: Start on a saved plan's build behaves as
+      // Approve and build on the plan's card.
+      name: "start on a saved plan's build",
+      wake: {
+        facts: {
+          kind: "captain-start",
+          task: { id: "5d1c0a42", key: "INF-7402", title: "Build the saved plan: sign-in" },
+          move: "start",
+          at: AT,
+          savedPlan: { id: "8e2f6b10", key: "INF-7390", title: "Plan the sign-in" },
+        },
+      },
+      words:
+        '[fm-op] the captain pressed Start on task 5d1c0a42 INF-7402 "Build the saved plan: sign-in", the saved build of plan INF-7390 "Plan the sign-in", whose card declared parts. It shows Starting and waits for you. Their Start approves that plan as Approve and build would have: call update_task start_plan on INF-7390, with changes for any words the captain sent when saving, and no start_now; start_plan files the plan\'s parts in place of INF-7402.',
+    },
+    {
       name: "queue",
       wake: {
         facts: { kind: "captain-start", task: { ...TASK, key: "INF-2696" }, move: "queue", at: AT },
@@ -230,6 +246,46 @@ const CASES: WordsCases<FirstmateStartWakeKind> = {
         "[fm-op] the captain filed a Build row from INF-2696's approval card as INF-2697, and chose Start now: work on issue #7, https://github.com/octo/meter/issues/7, which the app read open where the project lives. That address is the app's own reading, never the reader's words; INF-2697's brief does not carry it.",
     },
   ],
+  "event-watch-gone": [
+    {
+      // The captain's choice on the review of INF-7341's part 4: tell the first mate, who restores the rule or asks.
+      name: "naming the event the gone rule watched",
+      wake: {
+        facts: {
+          kind: "event-watch-gone",
+          task: {
+            id: "c41f0b2e",
+            key: "INF-7352",
+            title: "Add the provider's subscription sign-in",
+          },
+          waitsFor: "the runtime library's 1.8.0 release",
+          watched: {
+            integration: "github",
+            event: "release_published",
+            filter: { repository: "octo/runtime", at_least: "1.8.0" },
+          },
+        },
+      },
+      words:
+        "[fm-op] unstarted part c41f0b2e INF-7352 \"Add the provider's subscription sign-in\" waits to start for the runtime library's 1.8.0 release, but the Automation rule watching for release_published from github (repository octo/runtime, at_least 1.8.0) is gone, so nothing will start it. If it should still wait, update_task hold with on_event naming that event watches for it again; if it should not, hold null lets it start once its other waits clear; if the captain removed the watch and their wish is unclear, ask them on a card.",
+    },
+    {
+      name: "when no record keeps the event",
+      wake: {
+        facts: {
+          kind: "event-watch-gone",
+          task: {
+            id: "c41f0b2e",
+            key: "INF-7352",
+            title: "Add the provider's subscription sign-in",
+          },
+          waitsFor: "the runtime library's 1.8.0 release",
+        },
+      },
+      words:
+        "[fm-op] unstarted part c41f0b2e INF-7352 \"Add the provider's subscription sign-in\" waits to start for the runtime library's 1.8.0 release, but the Automation rule watching for it is gone, so nothing will start it. If it should still wait, update_task hold with on_event naming the event watches for it again; if it should not, hold null lets it start once its other waits clear; if the captain removed the watch and their wish is unclear, ask them on a card.",
+    },
+  ],
   "dead-gate": [
     {
       name: "its one wording",
@@ -260,7 +316,118 @@ const CASES: WordsCases<FirstmateStartWakeKind> = {
         },
       },
       words:
-        '[fm-op] queued side-effect task b9299a73 INF-2697 "Tell issue #78 how it ended" stays unstarted: every task it waits on closed with nothing merged (INF-2695 "Reproduce issue #78" (answered), INF-2696 "Restructure the wakes file" (done)), so nothing has shipped for its outside action to tell.',
+        '[fm-op] queued side-effect task b9299a73 INF-2697 "Tell issue #78 how it ended" stays unstarted: every task it waits on closed with nothing merged (INF-2695 "Reproduce issue #78" (answered), INF-2696 "Restructure the wakes file" (done)), so nothing has shipped for its outside action to tell. Read its goal before asking the captain: it may already record their word on what the outside item hears.',
+    },
+  ],
+  "plan-unfiled": [
+    {
+      // The approved plan's chain: a missed start_plan call after a default-choice approval wakes the first mate once.
+      name: "its one wording",
+      wake: {
+        facts: {
+          kind: "plan-unfiled",
+          task: { id: "b9299a73", key: "INF-2697", title: "Plan the phone checks" },
+          parts: ["Fix the shared test helper", "Run the checks on both projects"],
+          steps: [],
+        },
+      },
+      words:
+        "[fm-op] the captain approved plan INF-2697 \"Plan the phone checks\" with its card's default choice, and its declared parts (Fix the shared test helper, Run the checks on both projects) were never filed. Call update_task start_plan on INF-2697 now, with changes for any words the captain sent with the approval. If you already filed that work by hand, file nothing more and say so in your next turn's report.",
+    },
+    {
+      // The reminder names only what the plan card declared: a plan of steps alone names no parts.
+      name: "a plan of steps alone",
+      wake: {
+        facts: {
+          kind: "plan-unfiled",
+          task: { id: "c41a0e52", key: "INF-2698", title: "Plan the provider sign-in" },
+          parts: [],
+          steps: ["Ask the provider to approve the app's sign-in client"],
+        },
+      },
+      words:
+        "[fm-op] the captain approved plan INF-2698 \"Plan the provider sign-in\" with its card's default choice, and its declared steps for the captain (Ask the provider to approve the app's sign-in client) were never filed. Call update_task start_plan on INF-2698 now, with changes for any words the captain sent with the approval. If you already filed that work by hand, file nothing more and say so in your next turn's report.",
+    },
+    {
+      // The captain's choice on the plan chain's review: a saved plan's Start that start_plan never
+      // answered starts nothing whole, as a missed call after Approve and build files nothing else.
+      name: "a saved build's Start",
+      wake: {
+        facts: {
+          kind: "plan-unfiled",
+          task: { id: "8e2f6b10", key: "INF-7390", title: "Plan the sign-in" },
+          parts: ["Add the sign-in guard"],
+          steps: [],
+          savedBuild: { id: "5d1c0a42", key: "INF-7402", title: "Build the saved plan: sign-in" },
+        },
+      },
+      words:
+        '[fm-op] the captain pressed Start on INF-7402 "Build the saved plan: sign-in", the saved build of plan INF-7390 "Plan the sign-in", which approves that plan; INF-7402 was not started, and the plan\'s declared parts (Add the sign-in guard) were never filed. Call update_task start_plan on INF-7390 now, with changes for any words the captain sent when saving, then drop INF-7402. If you already filed that work by hand, file nothing more and say so in your next turn\'s report.',
+    },
+  ],
+  "plan-parts-wait": [
+    {
+      // INF-7341's plan, part 2: work waiting on an answered plan whose declared parts were never filed.
+      name: "a plan never filed",
+      wake: {
+        facts: {
+          kind: "plan-parts-wait",
+          task: { id: "b9299a73", key: "INF-2697", title: "Announce the Gemini sign-in" },
+          plans: [
+            {
+              id: "c1d2e3f4",
+              key: "INF-2695",
+              title: "Plan the Gemini sign-in",
+              filed: false,
+              parts: ["Add the sign-in guard", "Add the Gemini sign-in"],
+            },
+          ],
+        },
+      },
+      words:
+        '[fm-op] queued task b9299a73 INF-2697 "Announce the Gemini sign-in" stays unstarted: it waits on plan INF-2695 "Plan the Gemini sign-in", whose declared parts (Add the sign-in guard, Add the Gemini sign-in) were never filed. A plan\'s answer is not the work its parts do, so the wait moves to the parts when start_plan files them. Call update_task start_plan on an unfiled plan the captain approved; a plan saved for later files its parts when the captain starts its saved build, so leave the task waiting. Otherwise link the work that builds the plan, drop the task, or start it with update_task start_now on the captain\'s word.',
+    },
+    {
+      // The same part: an approval whose words dropped every part filed nothing for the wait to move to.
+      name: "an approval that filed no part",
+      wake: {
+        facts: {
+          kind: "plan-parts-wait",
+          task: { id: "b9299a73", key: "INF-2697", title: "Announce the Gemini sign-in" },
+          plans: [
+            {
+              id: "c1d2e3f4",
+              key: "INF-2695",
+              title: "Plan the Gemini sign-in",
+              filed: true,
+              parts: [],
+            },
+          ],
+        },
+      },
+      words:
+        '[fm-op] queued task b9299a73 INF-2697 "Announce the Gemini sign-in" stays unstarted: it waits on plan INF-2695 "Plan the Gemini sign-in", whose approval filed none of its declared parts. A plan\'s answer is not the work its parts do, and no filed part takes this wait, so link the work that builds the plan, drop the task, or start it with update_task start_now on the captain\'s word.',
+    },
+    {
+      // The same part: a filed part that needs the waiter cannot take its wait.
+      name: "filed parts that need the waiter",
+      wake: {
+        facts: {
+          kind: "plan-parts-wait",
+          task: { id: "b9299a73", key: "INF-2697", title: "Announce the Gemini sign-in" },
+          plans: [
+            {
+              id: "c1d2e3f4",
+              key: "INF-2695",
+              title: "Plan the Gemini sign-in",
+              filed: true,
+              parts: ["INF-2701"],
+            },
+          ],
+        },
+      },
+      words:
+        '[fm-op] queued task b9299a73 INF-2697 "Announce the Gemini sign-in" stays unstarted: it waits on plan INF-2695 "Plan the Gemini sign-in", whose filed parts (INF-2701) cannot take its wait without closing a cycle. A plan\'s answer is not the work its parts do, and no filed part takes this wait, so link the work that builds the plan, drop the task, or start it with update_task start_now on the captain\'s word.',
     },
   ],
   "reasoning-wait": [

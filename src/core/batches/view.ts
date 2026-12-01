@@ -20,6 +20,13 @@ export type BatchesViewSources = {
   reading: (repoId: string) => BatchChecksReading | undefined;
   /** A task's key and title; undefined for a task no longer recorded. */
   task: (taskId: string) => { key: string; title: string } | undefined;
+  /**
+   * A task's standing merge approval: the newest version it covers and what
+   * its newest run waits on, or null before one stops; undefined with none.
+   */
+  approval: (taskId: string) => { head: string; waits: string | null } | undefined;
+  /** The task of an open review, or repair assessment, of a task; undefined with none. */
+  review: (taskId: string) => string | undefined;
   now: number;
 };
 
@@ -113,11 +120,21 @@ function repoView(
         ...taskOf(entry.taskId),
         reason: entry.reason,
         aheadKey: entry.ahead ? keyOf(entry.ahead) : null,
+        ...nextFacts(entry.taskId, entry.head, sources, taskOf),
+        alone: entry.alone === true,
       })),
       ...record.line.flatMap((change) => {
         const waits = standingRebuild(record, change);
         return waits
-          ? [{ ...taskOf(change.taskId, change.title), reason: waits.reason, aheadKey: null }]
+          ? [
+              {
+                ...taskOf(change.taskId, change.title),
+                reason: waits.reason,
+                aheadKey: null,
+                ...nextFacts(change.taskId, change.head, sources, taskOf),
+                alone: false,
+              },
+            ]
           : [];
       }),
     ],
@@ -130,6 +147,28 @@ function repoView(
       holds: batch.holds,
       members: batch.members.map((member) => taskOf(member.taskId, member.title)),
     })),
+  };
+}
+
+/**
+ * What a left-out version's next step reads beyond its entry: the open
+ * review of its task, and whether its task's kept approval covers a newer
+ * version whose run waits only on its checks, or has not stopped yet.
+ */
+function nextFacts(
+  taskId: string,
+  head: string,
+  sources: BatchesViewSources,
+  taskOf: (taskId: string) => { taskId: string; key: string | null; title: string },
+): { review: { taskId: string; key: string | null; title: string } | null; rejoins: boolean } {
+  const review = sources.review(taskId);
+  const approval = sources.approval(taskId);
+  return {
+    review: review ? taskOf(review) : null,
+    rejoins:
+      approval !== undefined &&
+      approval.head !== head &&
+      (approval.waits === null || approval.waits === "checks"),
   };
 }
 

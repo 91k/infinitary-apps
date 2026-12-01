@@ -351,6 +351,15 @@ export class SettingsStore {
       }
       this.set("wash-default-zero-v1", true);
     }
+    // 0% left the window unreadable over a bright desktop; everyone at 0%
+    // moves to the 40% default once, and a 0% chosen afterwards stays.
+    if (!this.has("wash-default-forty-v1")) {
+      if (appearance.washStrength === 0) {
+        appearance = { ...appearance, washStrength: 40 };
+        this.set("appearance", appearance);
+      }
+      this.set("wash-default-forty-v1", true);
+    }
     const maximize = cardMaximizeRowSchema.safeParse(this.get("card-maximize"));
     const language = languageRowSchema.safeParse(this.get("language"));
     const fonts = fontsRowSchema.safeParse(this.get("fonts"));

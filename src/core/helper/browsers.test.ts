@@ -3,11 +3,12 @@ import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { PROTOCOL_VERSION } from "@shared/ipc";
 import type { TaskBrowserFact } from "@shared/taskBrowser";
+import { workRequests } from "@shared/work";
 import { afterEach, describe, expect, it } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { FakePage, flush } from "../../../tests/helpers/taskBrowserStandIn";
 import { keptPagesIn } from "../browser/keptPages";
-import type { PageUnanswered } from "../browser/taskBrowsers";
+import type { BrowserSlotFree, PageUnanswered } from "../browser/taskBrowsers";
 import { PlacedBrowsers } from "../placed/placedBrowsers";
 import { ComputerBrowsers } from "./browsers";
 
@@ -181,5 +182,87 @@ describe('a work computer\'s kept page and outage, heard at the home (docs/task-
     // A second check ran and reached the home, still under the outage's one name.
     expect(told).toHaveLength(2);
     expect(new Set(told.map((entry) => entry.unanswered.once)).size).toBe(1);
+  });
+});
+
+// INF-7971: a crewmate refused at the four-browser limit on a computer that
+// runs work is told its browser "opens once one of them closes", so a stop
+// there wakes it from the home, which alone reaches the crewmate's lane.
+describe('a work computer\'s browser stop, heard at the home (docs/task-browser.md, "What a crewmate has")', () => {
+  async function refusedThere(homeChanges: string[], taskNowOn = "work") {
+    const folders = scratchDir("infinitary-work-limit-");
+    const dir = scratchDir("infinitary-work-limit-run-");
+    const woken: { task: string; free: BrowserSlotFree }[] = [];
+    const sent: string[] = [];
+    const home = new PlacedBrowsers({
+      devices: {
+        ask: async () => undefined,
+        onWorkDevice: () => () => {},
+        version: () => ({ contract: PROTOCOL_VERSION, takesWork: true, changes: homeChanges }),
+      },
+      deviceOf: () => taskNowOn,
+      nameOf: () => "Work computer",
+      note: () => {},
+      onChange: () => {},
+      onReturned: () => {},
+      onSlotFree: (task, free) => woken.push({ task, free }),
+      log: () => {},
+    });
+    const computer = await ComputerBrowsers.open({
+      host: { open: async (input) => new FakePage(input) },
+      spawner: {
+        spawn: () => {
+          throw new Error("No command runs on this computer here.");
+        },
+      },
+      binDir: join(dir, "bin"),
+      version: "9.9.9-test",
+      keysDir: join(dir, "task-channel"),
+      evidenceDir: (task) => join(folders, task, "evidence"),
+      taskFolder: (task) => join(folders, task),
+      heldTasks: () => ["t1", "t2", "t3", "t4", "t5"],
+      tell: async () => undefined,
+      ask: async (channel, args) => {
+        if (channel !== "inf:work:browser-event") return;
+        // What the home's request schema takes from the wire, never the sender's own object.
+        const [{ task, event }] = workRequests["inf:work:browser-event"].request.parse(args);
+        sent.push(event.kind);
+        home.heardEvent("work", task, event);
+      },
+      homeChanges: () => homeChanges,
+      log: () => {},
+    });
+    opened.push(computer);
+    for (const task of ["t1", "t2", "t3", "t4"]) {
+      await computer.browsers.forTask(task).navigate({ url: "https://example.com/" });
+    }
+    const refused = await computer.browsers.forTask("t5").navigate({ url: "https://example.com/" });
+    expect(refused.text).toContain("Four task browsers are already open");
+    return { computer, woken, sent };
+  }
+
+  it("wakes the refused task's crewmate once, from a home that hears it", async () => {
+    const { computer, woken } = await refusedThere(["browser-slot-free"]);
+    await computer.browsers.forTask("t1").close();
+    for (let i = 0; i < 20 && woken.length === 0; i += 1) await flush();
+    expect(woken).toEqual([
+      { task: "t5", free: { once: expect.stringMatching(/^browser-slot-free:.+:t1:1$/) } },
+    ]);
+  });
+
+  it("tells an older home nothing, as before", async () => {
+    const { computer, woken, sent } = await refusedThere([]);
+    await computer.browsers.forTask("t1").close();
+    for (let i = 0; i < 20; i += 1) await flush();
+    expect(sent).not.toContain("slot-free");
+    expect(woken).toEqual([]);
+  });
+
+  it("wakes nobody for a task that has since moved to another computer", async () => {
+    const { computer, woken, sent } = await refusedThere(["browser-slot-free"], "other");
+    await computer.browsers.forTask("t1").close();
+    for (let i = 0; i < 20 && !sent.includes("slot-free"); i += 1) await flush();
+    expect(sent).toContain("slot-free");
+    expect(woken).toEqual([]);
   });
 });

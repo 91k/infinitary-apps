@@ -405,6 +405,33 @@ describe("the Crewmate tab's transcript", () => {
     expect(lines[2]).toMatchObject({ kind: "sent", queued: false });
   });
 
+  // INF-7521's approved plan, part 1: a line the captain sent with a picture
+  // names it by its steer, so the tab can read it, never by where its copy lives.
+  it("names the pictures the captain sent with a line by its steer", () => {
+    const { dir, transcripts } = setup();
+    const ref = {
+      id: "5f0c2a8e-4b1d-4c3e-9a77-1d2e3f4a5b6c",
+      kind: "image" as const,
+      name: "spacing.png",
+      mimeType: "image/png" as const,
+      bytes: 70,
+      sha256: "a".repeat(64),
+      file: "0b6f9c1e-steer/1-5f0c2a8e.png",
+    };
+    const typed = steer(9, 2, typedLine(TYPED), "crewmate-tab");
+    typed.data = { ...typed.data, pictures: [ref] };
+    writeFileSync(
+      join(dir, `${SESSION}.jsonl`),
+      jsonl([claude.prompt(1, BRIEF), claude.prompt(3, typed.text)]),
+    );
+    const { lines } = transcripts.of(task(), [typed], false);
+    expect(ofKind(lines, "sent")[0]?.sent).toEqual({
+      owner: { kind: "steer", id: 9 },
+      pictures: [{ id: ref.id, name: "spacing.png", mimeType: "image/png", bytes: 70 }],
+    });
+    expect(JSON.stringify(lines)).not.toContain(ref.file);
+  });
+
   it("leaves out the client's own interrupt notice, and reads a line sent again as its sender's", () => {
     const { dir, transcripts } = setup();
     const typed = steer(1, 2, typedLine(TYPED), "crewmate-tab");

@@ -110,6 +110,7 @@
   "commandMoveUp": "上へ移動",
   "commandMoveUpWords": "矢印, 上, 前",
   "commandNoticeMacLogUnreadable": "一等航海士を開始できませんでした。このアカウントでは、理由が記録されている可能性があるmacOSのログを読めません。",
+  "commandNoticeMacNeverRan": "macOSに一等航海士の開始を依頼しましたが、一度も実行されませんでした。ここで開始すると、このウィンドウで実行します。",
   "commandNoticeMacReason": "macOSは一等航海士を開始できませんでした: {reason}",
   "commandNoticeNotAnsweringRetry": "一等航海士は動いていますが応答しません。応答を待つか、ここで開始してもう一度つなぎ直します。",
   "commandNoticeStopping": "一等航海士を停止しています。停止したら、このウインドウでここで開始します。",

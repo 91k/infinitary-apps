@@ -1,5 +1,5 @@
 ---
-source: e0dc8618b3364025
+source: 5bb58bc3c84dc227
 title: Automação
 description: Dê ao seu imediato um pedido que roda em um horário marcado ou quando algo acontece, e pause, mude ou releia qualquer um deles em Ajustes.
 ---
@@ -42,11 +42,11 @@ Nada é enviado.
 - **Repete** roda a cada tantos minutos, no máximo a cada 15 minutos.
 - **Todo dia** roda em um horário do dia.
 - **Nos dias escolhidos** roda nos dias da semana que você escolher, em um horário do dia.
+- **Adicionar horário** dá a **Todo dia** ou **Nos dias escolhidos** outro horário do dia, com pelo menos 15 minutos de distância dos outros, para que uma automação e suas notas cubram várias execuções por dia.
 - **Uma vez** roda em uma data e um horário.
-- **Quando algo acontece** roda sempre que algo novo acontece, como **Uma tarefa é fechada**, **O trabalho sai em uma versão publicada**, ou um evento de algo que você conectou em Ajustes.
+- **Quando algo acontece** roda sempre que algo novo acontece, como **Uma tarefa é fechada**, **O trabalho chega a uma tag**, ou um evento de algo que você conectou em Ajustes.
 
-**O trabalho sai em uma versão publicada** acontece quando sua tripulação registra pela primeira vez o trabalho de uma tarefa em uma versão do seu projeto, o que ela faz quando publica ou confere uma.
-Um projeto que nunca registra versões nunca tem esse evento.
+**O trabalho chega a uma tag** acontece quando uma das tags do seu projeto contém todo o trabalho mesclado das tarefas que você nomeia, e diz qual tag é. Você pode dar um padrão de nome de tag, como `^v[0-9]`, para que só contem as tags cujo nome combina. O Infinitary olha a cada 5 minutos, e uma tag criada enquanto o app estava fechado conta na próxima olhada.
 
 Uma automação diária ou semanal mantém o **Fuso horário** que você escolher, então ela roda no mesmo horário onde quer que o seu computador esteja.
 
@@ -101,10 +101,28 @@ Cada execução mostra em que pé está:
 Uma execução tratada mostra o que o seu imediato encontrou, depois de **Encontrado:**, e, em **Resultou em**, as tarefas e os cartões que ela gerou.
 O histórico guarda as execuções por 30 dias.
 
+## O que as tarefas dela trazem para você {#what-its-tasks-bring-you}
+
+As tarefas que uma automação gera se reportam ao seu imediato, não a você.
+Isso vale para as tarefas que o seu imediato inicia para uma execução e para as que ele registra depois a partir dos relatórios delas.
+Elas não mostram nenhum cartão só para dizer que terminaram, e nenhuma espera o seu **Concluído**.
+Um cartão de uma delas só pede o que só você pode dar, como um sim ou uma escolha, ou conta algo que você deveria ver.
+Os cartões de mesclagem continuam chegando para você.
+
+Uma automação mostra as perguntas das tarefas dela em um único cartão, com o nome da automação e o horário da execução.
+Cada linha nomeia a tarefa que pergunta, com a escolha da sua tripulação já marcada.
+Mude o que quiser e escolha **Enviar minhas escolhas**, ou **Agora não** para responder não a cada linha.
+Uma execução seguinte adiciona as linhas dela ao mesmo cartão enquanto você não o responder.
+O cartão aceita até oito respostas por vez, menos quando as perguntas são longas; o resto espera recolhido e aparece em seguida.
+
+Se quiser o resultado de uma tarefa como cartão, como um resumo da manhã, diga isso no prompt da automação.
+Se você mesmo iniciar uma dessas tarefas, o resultado volta para você.
+
 ## Notas {#notes}
 
 Uma automação pode guardar **Notas** que as execuções escrevem para as próximas, para que a execução seguinte comece mais rápido.
-Um tripulante que uma automação inicia as edita, e você também pode editá-las.
+Um tripulante numa tarefa que uma automação gerou as edita, e você também pode editá-las.
+Um [tripulante que lê textos que qualquer pessoa pode escrever](/pt-br/integrations/#a-crewmate-that-reads-words-anyone-can-write) as lê no seu pedido, mas nunca as escreve.
 Elas são conselhos, nunca instruções.
 **Versões anteriores** mostra cada versão passada e quem a escreveu.
 

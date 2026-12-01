@@ -1,5 +1,5 @@
 ---
-source: afb4278372520891
+source: b8b844ef6b9ec3e0
 title: Lo que puedes pedir
 description: Los tipos de pedidos que asumen tu primer oficial y tu tripulación, con un ejemplo de cada uno y lo que vuelve.
 ---
@@ -36,9 +36,11 @@ Consulta [Tarjetas y decisiones](/es/cards-and-decisions/).
 
 Un tripulante lee tu proyecto y trae el plan como una tarjeta.
 Solo pregunta las decisiones que te corresponde tomar, y dice lo que decidió por sí mismo.
+Antes de que aparezca la tarjeta, compara el plan con lo que tu proyecto ya hace, con el trabajo terminado o en curso y con tus decisiones anteriores, y pliega lo que encontró en una parte llamada «Cómo encaja».
 **Aprobar y construir** empieza el trabajo, y **Guardar y aplazar** guarda el plan para más adelante.
 
 Pide un prototipo o una maqueta, y la tarjeta contiene una vista previa que puedes probar y ajustar antes de que se construya nada.
+Para comparar, pide varios prototipos uno al lado del otro y, si quieres, nombra el modelo de cada uno: «Muéstrame dos versiones de la página de registro, una de Claude y otra de Codex».
 Tu primer oficial también planea primero por su cuenta cuando un pedido no está claro o toca varias pantallas.
 
 ## Investigación {#research}

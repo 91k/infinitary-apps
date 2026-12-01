@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { ACTIONS } from "../../src/shared/actions";
 import { feedLineFrom } from "../../src/shared/feed";
+import { DEFAULT_APPEARANCE } from "../../src/shared/preferences";
 import { waitForFirstmateIdle } from "./crew";
 import { THIS_DESKTOP } from "./desktop";
 import { type LaunchedApp, launchApp } from "./launch";
@@ -19,6 +20,8 @@ import { MAC_ONLY_TAG } from "./tags";
  */
 
 const wash = ACTIONS["window-wash"];
+/** A fresh install's wash, where the first drag starts. */
+const START = DEFAULT_APPEARANCE.washStrength as number;
 
 /** The captain's line for a run of the wash from one strength to another. */
 function captainWash(from: number, to: number): string {
@@ -68,14 +71,14 @@ test("a drag of the window wash is one Activity line and one change, also after 
     const { page } = launched;
     const before = await operations(page);
     await dragWash(page, [20, 35, 50]);
-    await expect(feedLine(page, captainWash(0, 50))).toBeVisible();
+    await expect(feedLine(page, captainWash(START, 50))).toBeVisible();
     const lines = await activityLines(page);
-    expect(lines.filter((line) => line === captainWash(0, 50))).toHaveLength(1);
-    expect(lines).not.toContain(captainWash(0, 20));
-    expect(lines).not.toContain(captainWash(0, 35));
+    expect(lines.filter((line) => line === captainWash(START, 50))).toHaveLength(1);
+    expect(lines).not.toContain(captainWash(START, 20));
+    expect(lines).not.toContain(captainWash(START, 35));
     expect(await operations(page)).toEqual([
       ...before,
-      wash.settled?.({ strength: 0 }, { strength: 50 }),
+      wash.settled?.({ strength: START }, { strength: 50 }),
     ]);
   } finally {
     await launched.close();
@@ -84,13 +87,13 @@ test("a drag of the window wash is one Activity line and one change, also after 
   launched = await launchApp({ withMockProvider: true, userDataDir, homeDir });
   try {
     const { page } = launched;
-    await expect(feedLine(page, captainWash(0, 50))).toBeVisible();
-    expect((await activityLines(page)).filter((line) => line === captainWash(0, 50))).toHaveLength(
-      1,
-    );
+    await expect(feedLine(page, captainWash(START, 50))).toBeVisible();
+    expect(
+      (await activityLines(page)).filter((line) => line === captainWash(START, 50)),
+    ).toHaveLength(1);
     const kept = await operations(page);
     expect(
-      kept.filter((title) => title === wash.settled?.({ strength: 0 }, { strength: 50 })),
+      kept.filter((title) => title === wash.settled?.({ strength: START }, { strength: 50 })),
     ).toHaveLength(1);
 
     // Firstmate's change in the middle ends the captain's run: the next step starts another.

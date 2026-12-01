@@ -1,4 +1,5 @@
 import { basename } from "node:path";
+import { sentPicturesOf } from "@shared/attachments";
 import {
   CREW_CALL_TEXT_MAX,
   CREW_DIFF_LINES_MAX,
@@ -21,6 +22,7 @@ import { planItemStateSchema } from "@shared/taskPlan";
 import { cutText, cutTextEnd } from "@shared/textCut";
 import { runsTaskCommand, taskCommandShown } from "../axi/names";
 import { redactObserveText } from "../observe/redact";
+import { steerPictures } from "../storage/sentPictureRead";
 import {
   CLIENT_INTERRUPT_NOTICE,
   CLIENT_NOTICE,
@@ -335,10 +337,15 @@ export function transcriptLines(
   }
   // A line the captain sent that the session does not hold: on its way while
   // no prompt reached the crewmate after it, else it went out in other words.
+  // One kept on the lane for a later turn that no prompt carried before the
+  // task closed never reached it, and says so.
   for (const steer of steers) {
     if (delivered.has(steer.id) || steer.actor !== "captain") continue;
     const line = steerLine(steer, `steer#${steer.id}`, steer.at, false);
-    if (!closed && steer.at >= lastPrompt) lines.push({ ...line, queued: true });
+    const waiting = steer.at >= lastPrompt;
+    if (waiting && !closed) lines.push({ ...line, queued: true });
+    else if (waiting && keptForLaterTurn(steer))
+      lines.push({ ...line, queued: true, undelivered: true });
     else placeByTime(lines, line);
   }
   return lines;
@@ -382,6 +389,10 @@ function steerLine(
 ): Extract<CrewLine, { kind: "sent" }> {
   const from = senderOf(steer);
   const via = steer.data?.via;
+  const sent =
+    from === "captain"
+      ? sentPicturesOf({ kind: "steer", id: steer.id }, steerPictures(steer))
+      : undefined;
   return {
     kind: "sent",
     id,
@@ -392,7 +403,16 @@ function steerLine(
     ...(from === "captain"
       ? { via: via === "crewmate-tab" ? "crewmate-tab" : via === "thread" ? "thread" : "other" }
       : {}),
+    ...(sent ? { sent } : {}),
   };
+}
+
+/** A steer its lane kept for a later turn rather than handing it to the running one. */
+function keptForLaterTurn(steer: TaskEvent): boolean {
+  const outcome = steer.data?.outcome;
+  return (
+    outcome === "queued-next-turn" || outcome === "recorded-held" || outcome === "recorded-queued"
+  );
 }
 
 function senderOf(event: TaskEvent): CrewSender {

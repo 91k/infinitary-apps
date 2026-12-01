@@ -6,7 +6,6 @@ import { providerOutageFold, type TypedFailure } from "@shared/plainProblem";
 import type { DecisionRecord, InterruptEventData, SteerEventData } from "@shared/provenance";
 import type { IntelligenceBucket } from "@shared/quota";
 import { type KeptRecoveryWay, recoveryWay, type WorkWait } from "@shared/recovery";
-import type { FirstReleaseReport } from "@shared/taskRelease";
 import type { HandoverFile } from "@shared/work";
 import { redactObserveText } from "../observe/redact";
 import { capWithOverflow, MESSAGE_EXCERPT_LIMIT } from "../overflow";
@@ -14,6 +13,7 @@ import { withoutOutsideWords } from "../storage/outsideDataScrub";
 import type { TaskEventActor } from "../storage/taskEventStore";
 import type { AppUpdateWait, TaskActivity, TaskRecord } from "../storage/taskRecords";
 import { conversationOf, type TaskSession } from "../storage/taskSessionStore";
+import { eventStartWait } from "./queueWait";
 import type { RelayedWords } from "./taskOrigin";
 import type { TaskService } from "./taskService";
 import type { TaskWriter } from "./taskWriter";
@@ -45,7 +45,6 @@ export type RelayedCaptainWords = { from: string } & RelayedWords;
 export type ReportDeclaration = {
   /** Explicit individually correlated answers, saved immediately by the inbox owner. */
   responses?: CrewResponse[];
-  firstRelease?: FirstReleaseReport;
   workWait?: WorkWait;
   recoveryWays?: KeptRecoveryWay[];
   validation?: KeptValidationInput;
@@ -114,6 +113,7 @@ export function boundedRecoveryOf(declared: ReportDeclaration | undefined): {
         ...(wait.end ? { end: short(wait.end) } : {}),
         observation: short(wait.observation),
         cheapestWay: short(wait.cheapestWay),
+        ...(wait.outside ? { outside: true } : {}),
       }
     : undefined;
   const ways: KeptRecoveryWay[] = [];
@@ -259,6 +259,18 @@ export class TaskTurns {
     return inboxIds.every((row) => nudged.has(row));
   }
 
+  /** Who sent the steer that rode this inbox row, if a steer did (`wakeKindOf`). */
+  steerSender(id: string, inboxId: number): string | undefined {
+    return this.writer.events.steerSender(id, inboxId);
+  }
+
+  /** Which of these inbox rows carry steers the lane kept for the task's next turn, not yet named delivered. */
+  queuedSteersAmong(id: string, inboxIds: readonly number[]): number[] {
+    if (inboxIds.length === 0) return [];
+    const queued = new Set(this.writer.events.queuedSteerRows(id));
+    return inboxIds.filter((row) => queued.has(row));
+  }
+
   /** The resume pointer and its conversation association commit together. */
   setSessionFile(
     id: string,
@@ -372,7 +384,6 @@ export class TaskTurns {
             : {}),
           ...(input.declared?.captainWords ? { captainWords: input.declared.captainWords } : {}),
           ...(result ? { result } : {}),
-          ...(input.declared?.firstRelease ? { firstRelease: input.declared.firstRelease } : {}),
           ...(input.declared?.responses?.length ? { responses: input.declared.responses } : {}),
           ...(recovery.workWait ? { workWait: recovery.workWait } : {}),
           ...(recovery.recoveryWays ? { recoveryWays: recovery.recoveryWays } : {}),
@@ -435,6 +446,26 @@ export class TaskTurns {
       const name = record.key || record.id;
       const at = this.writer.now();
       if (hold === null) {
+        // An unstarted part's wait for its outside event lifts the same way; its rule goes with it.
+        const event = eventStartWait(record);
+        if (event) {
+          this.writer.patch(id, { gate: null, updatedAt: at });
+          this.writer.addEvent({
+            taskId: id,
+            at,
+            actor: "firstmate",
+            kind: "status",
+            // i18n-exempt: an English timeline note, as a hold's own lines are
+            text: `Its start no longer waits for ${event}`,
+            data: { gate: null },
+            feed: false,
+          });
+          return {
+            ok: true as const,
+            // i18n-exempt: a tool answer served to the first mate, not shown to a person
+            text: `Lifted ${name}'s wait for ${event}; it starts once its other waits clear.`,
+          };
+        }
         if (record.status !== "active" || record.gate?.kind !== "at-time")
           return { ok: false as const, text: `${name} is not held; nothing changed.` };
         this.writer.patch(id, { gate: null, updatedAt: at });
@@ -463,7 +494,7 @@ export class TaskTurns {
         gate,
         // The hold owns the task's next move, as a park does: an earlier
         // check-back no longer stands (its time would read as this gate's,
-        // an unowned timer), and the ladder's rungs start over.
+        // the crewmate's own check-back), and the ladder's rungs start over.
         ...(record.delivery?.checkBack
           ? { delivery: this.writer.mergeDelivery(record, { checkBack: undefined }) }
           : {}),
@@ -545,6 +576,7 @@ export class TaskTurns {
           ...(typed?.cutOff ? { cutOff: typed.cutOff } : {}),
           ...(typed?.access ? { access: typed.access } : {}),
           ...(typed?.refused ? { refused: typed.refused } : {}),
+          ...(typed?.bypassWithheld ? { bypassWithheld: true } : {}),
           ...(retry ? { retry, feedOnce: providerOutageFold(retry.since) } : {}),
         },
       });
@@ -630,6 +662,9 @@ export class TaskTurns {
         ...(input.panel ? { panel: input.panel } : {}),
         // The span stands only on the text it was measured on.
         ...(input.words && text === input.text ? { words: input.words } : {}),
+        ...(input.actor === "captain" && input.pictures?.length
+          ? { pictures: input.pictures }
+          : {}),
       };
       return this.writer.addEvent({
         taskId: id,

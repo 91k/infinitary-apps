@@ -1,4 +1,8 @@
-import { GOOGLE_CLIENTS_PAGE, NOTICE_ACCEPTED } from "@shared/integrations";
+import {
+  GOOGLE_CLIENTS_PAGE,
+  GOOGLE_FOLLOW_UP_WAITS_MS,
+  NOTICE_ACCEPTED,
+} from "@shared/integrations";
 import { fencedSpans } from "@shared/outsideData";
 import { afterEach, describe, expect, it } from "vitest";
 import { APPROVAL_CHOICES, approvalQuestion } from "../../../../../tests/helpers/googleMcpStandIn";
@@ -9,6 +13,7 @@ import {
   googleWorld,
 } from "../../../../../tests/helpers/googleWorld";
 import { allowIntegrationReads } from "../../../../../tests/helpers/integrationApprovals";
+import { DRIVE_SCOPE } from "./client";
 
 /**
  * INF-7012's approved plan, piece 1: Gmail and Calendar go through Google's
@@ -232,8 +237,12 @@ describe("Google's MCP servers", () => {
 
     const row = () => integrations.view().integrations[0];
     expect(row()).toMatchObject({ health: "ok", client: { mcp: { refused: "agent" } } });
-    // A run's own client is none of the person's, so the link opens their list of clients.
-    expect(row()?.client?.mcp).toEqual({ refused: "agent", link: GOOGLE_CLIENTS_PAGE });
+    // A run's own client is none of the person's, so the link opens their list of clients, as the
+    // sign-in's account (INF-7536's plan, B2: Google's pages open as the account on the row).
+    expect(row()?.client?.mcp).toEqual({
+      refused: "agent",
+      link: `${GOOGLE_CLIENTS_PAGE}?authuser=ada.park%40gmail.com`,
+    });
 
     const renewals = () => google.tokens.filter((form) => form.grant_type === "refresh_token");
     const renewed = renewals().length;
@@ -255,7 +264,9 @@ describe("Google's MCP servers", () => {
     expect(found.refused).toBeUndefined();
   });
 
-  it("names the MCP service that is off on the row with Google's own page to turn it on, and one page for both", async () => {
+  // INF-7536's plan, B1 and B2: one Google page turns on every service found off, in the project
+  // Google named, opened as the sign-in's account.
+  it("names the MCP service that is off on the row with one page that turns on every service off, as the sign-in's account", async () => {
     const world = await signedIn();
     const { google, integrations } = world;
     const row = () => integrations.view().integrations[0];
@@ -273,7 +284,7 @@ describe("Google's MCP servers", () => {
       refused: "service",
       services: ["calendar"],
       off: ["calendar"],
-      link: `https://console.developers.google.com/apis/api/calendarmcp.googleapis.com/overview?project=${STAND_IN_PROJECT}`,
+      link: `https://console.cloud.google.com/flows/enableapi?apiid=calendarmcp.googleapis.com&project=${STAND_IN_PROJECT}&authuser=ada.park%40gmail.com`,
     });
 
     google.knobs.off.add("gmail");
@@ -282,12 +293,93 @@ describe("Google's MCP servers", () => {
       refused: "service",
       services: ["gmail", "calendar"],
       off: ["gmail", "calendar"],
-      link: `https://console.cloud.google.com/flows/enableapi?apiid=gmailmcp.googleapis.com,calendarmcp.googleapis.com&project=${STAND_IN_PROJECT}`,
+      link: `https://console.cloud.google.com/flows/enableapi?apiid=gmailmcp.googleapis.com,calendarmcp.googleapis.com&project=${STAND_IN_PROJECT}&authuser=ada.park%40gmail.com`,
     });
 
     google.knobs.off.clear();
     await integrations.check("google");
     expect(row()?.client).not.toHaveProperty("mcp");
+  });
+
+  // INF-7536's plan, B1: a sign-in without Drive's permission has never asked Drive, Docs or Sheets,
+  // so the page turns those on too and an older setup makes one trip to Google, not two.
+  it("adds Drive, Docs and Sheets to the page for a sign-in without Drive, and names only what Google refused", async () => {
+    const world = await fixture();
+    const { google, integrations } = world;
+    google.knobs.consent.grant = google.knobs.consent.grant.filter(
+      (scope) => scope !== DRIVE_SCOPE,
+    );
+    await integrations.signIn("google", NOTICE_ACCEPTED);
+    google.knobs.off.add("calendar");
+    await integrations.check("google");
+    expect(integrations.view().integrations[0]?.client).toMatchObject({
+      withoutDrive: true,
+      mcp: {
+        refused: "service",
+        off: ["calendar"],
+        link: `https://console.cloud.google.com/flows/enableapi?apiid=calendarmcp.googleapis.com,drivemcp.googleapis.com,docsmcp.googleapis.com,sheetsmcp.googleapis.com&project=${STAND_IN_PROJECT}&authuser=ada.park%40gmail.com`,
+      },
+    });
+  });
+
+  // INF-7536's plan, B3: "what does this mean? it's unclear what i need to do": Google can take
+  // minutes to apply Enable, so the binding asks again by itself until the row clears.
+  it("asks a refused service again on the follow-up schedule and stops once Google turns it on", async () => {
+    const { google, integrations, timers } = await signedIn();
+    const row = () => integrations.view().integrations[0];
+    google.knobs.off.add("calendar");
+    await integrations.check("google");
+    expect(row()?.client?.mcp).toMatchObject({ refused: "service", off: ["calendar"] });
+    expect(timers.map((timer) => timer.ms)).toEqual([5_000]);
+
+    // Still off at the first follow-up: the next one waits 15 seconds, and asks only Calendar.
+    const asked = google.calls("gmail").length;
+    timers[0]?.run();
+    await expect.poll(() => timers.map((timer) => timer.ms)).toEqual([15_000]);
+    expect(google.calls("gmail")).toHaveLength(asked);
+    expect(row()?.client?.mcp).toMatchObject({ refused: "service", off: ["calendar"] });
+
+    google.knobs.off.clear();
+    timers[0]?.run();
+    await expect.poll(() => row()?.client?.mcp).toBeUndefined();
+    expect(timers).toEqual([]);
+  });
+
+  it("ends the follow-ups at the schedule's end, and on removal", async () => {
+    const { google, integrations, timers } = await signedIn();
+    google.knobs.off.add("calendar");
+    await integrations.check("google");
+    const waited: number[] = [];
+    while (timers[0]) {
+      const timer = timers[0];
+      waited.push(timer.ms);
+      timer.run();
+      await expect.poll(() => timers[0] !== timer).toBe(true);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    expect(waited).toEqual([5_000, 15_000, 30_000, 60_000, 120_000]);
+    expect(waited).toEqual([...GOOGLE_FOLLOW_UP_WAITS_MS]);
+    expect(integrations.view().integrations[0]?.client?.mcp).toMatchObject({ off: ["calendar"] });
+
+    await integrations.check("google");
+    expect(timers).toHaveLength(1);
+    // The careful review's finding: two checks that overlap, such as the return check beside Check now, keep one
+    // schedule, so the removal below ends every follow-up.
+    await Promise.all([integrations.check("google"), integrations.check("google")]);
+    expect(timers).toHaveLength(1);
+    await integrations.remove("google");
+    expect(timers).toEqual([]);
+  });
+
+  // INF-7536's plan, B4: the row never says signed in and then turns into the warning.
+  it("answers a sign-in with Google's refusal already on the row", async () => {
+    const world = await fixture();
+    world.google.knobs.off.add("drive");
+    await world.integrations.signIn("google", NOTICE_ACCEPTED);
+    expect(world.integrations.view().integrations[0]?.client?.mcp).toMatchObject({
+      refused: "service",
+      off: ["drive"],
+    });
   });
 
   it("keeps a send as a draft and says nothing was sent when Gmail's server offers no sending", async () => {

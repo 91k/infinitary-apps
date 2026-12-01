@@ -1,4 +1,6 @@
+import type { BatchRecord } from "@shared/batches";
 import { LEFT_OUT_WORDS } from "../batches/combine";
+import { versionsCarrying } from "../batches/line";
 import type { TaskRecord } from "../storage/taskRecords";
 import { TaskGraph } from "../tasks/taskGraph";
 import { TaskService } from "../tasks/taskService";
@@ -42,6 +44,8 @@ export async function followBase(
   tasks: TaskService,
   taskId: string,
   head: string,
+  /** Each project's batch record: a version rebuilt on a batch that carries the part counts as built on it. */
+  repos?: { get(repoId: string): { batch?: BatchRecord } | undefined },
 ): Promise<string | undefined> {
   const record = tasks.get(taskId);
   const base = newestBase(tasks, record);
@@ -49,7 +53,15 @@ export async function followBase(
   if (!record?.repoDir || !base || !builtOn) return undefined;
   const held = await holds(record.repoDir, head, base.newest);
   if (held === null) return undefined;
-  if (!held) return LEFT_OUT_WORDS.behindBase(base.newest);
+  if (!held) {
+    const batch = record.repoId ? repos?.get(record.repoId)?.batch : undefined;
+    const carriers = batch
+      ? versionsCarrying(batch, taskId, { taskId: base.task.id, head: base.newest })
+      : [];
+    for (const version of carriers)
+      if (await holds(record.repoDir, head, version)) return undefined;
+    return LEFT_OUT_WORDS.behindBase(base.newest);
+  }
   if (base.newest !== base.from)
     tasks.placement.setBuiltOn(taskId, { ...builtOn, head: base.newest });
   return undefined;

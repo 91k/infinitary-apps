@@ -80,6 +80,18 @@
 }
 
 /*
+ * A video (docs/docs-site.md, "Videos") sits on the same mat in both themes:
+ * it shows the app as recorded, so it has no light copy.
+ */
+.sl-markdown-content video {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line-1);
+  border-radius: 8px;
+}
+
+/*
  * The marks beside each task, drawn on the Tasks and crewmates page with the
  * shapes and colors the app gives them (TaskStatusMark in the app's design
  * code), so each follows the site's theme. A mark that starts a list item

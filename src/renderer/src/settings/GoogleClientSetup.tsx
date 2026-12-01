@@ -2,6 +2,9 @@ import { formatDate, formatList } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import {
   GOOGLE_CLIENT_SETUP_PAGE,
+  GOOGLE_FOLLOW_UP_WAITS_MS,
+  GOOGLE_MCP_SERVICES,
+  type GoogleMcpService,
   type IntegrationClientView,
   type IntegrationsView,
 } from "@shared/integrations";
@@ -105,6 +108,12 @@ export function GoogleClientSetup({
         <ol className="fm-integrations-setup-steps">
           <li>
             <p>{m.integrationsGoogleSetupStepPage()}</p>
+            <ul data-integration-setup-page-steps="">
+              <li>{m.integrationsGoogleSetupStepName()}</li>
+              <li>{m.integrationsGoogleSetupStepPolicy()}</li>
+              <li>{m.integrationsGoogleSetupStepContinue()}</li>
+            </ul>
+            <p>{m.integrationsGoogleSetupStepLeave()}</p>
             <div className="fm-forges-aside-actions">
               <Button
                 variant="secondary"
@@ -211,13 +220,37 @@ export type GoogleClientState = {
   detail: string;
   /**
    * The one next step: set the client up again, open the Google Cloud
-   * page `link` names, which fixes what Google's MCP servers refused, or
-   * sign in again to grant what the sign-in left out.
+   * page `link` names to mark the client for agents (`open`) or to turn
+   * refused services on (`turn-on`), or sign in again to grant what the
+   * sign-in left out.
    */
-  next: "set-up-again" | "open" | "sign-in-again";
-  /** The Google Cloud page the `open` step opens. */
+  next: "set-up-again" | "open" | "turn-on" | "sign-in-again";
+  /** The Google Cloud page the `open` and `turn-on` steps open. */
   link?: string;
+  /** The services Google refused, by name, for the words while it still does and once it stops. */
+  off?: { count: number; services: string };
 };
+
+const serviceName = (service: string) =>
+  service === "gmail"
+    ? m.integrationsGoogleServiceGmail()
+    : service === "calendar"
+      ? m.integrationsGoogleServiceCalendar()
+      : service === "drive"
+        ? m.integrationsGoogleServiceDrive()
+        : service === "docs"
+          ? m.integrationsGoogleServiceDocs()
+          : m.integrationsGoogleServiceSheets();
+
+/** Sentences as one line: a sentence ending in a full-width stop, as Chinese and Japanese write it, takes no space after. */
+export function sentences(parts: readonly string[]): string {
+  return parts
+    .filter((part) => part.length > 0)
+    .reduce(
+      (line, part) => (!line ? part : /[。！？]$/.test(line) ? line + part : `${line} ${part}`),
+      "",
+    );
+}
 
 /**
  * The Google row's state from its client facts (INF-5549's plan): a refused
@@ -250,26 +283,37 @@ export function googleClientState(
     };
   if (client.mcp?.refused === "service") {
     // A view from before Drive names its services in `services` alone.
-    const names = (client.mcp.off ?? client.mcp.services ?? []).map((service) =>
-      service === "gmail"
-        ? m.integrationsGoogleServiceGmail()
-        : service === "calendar"
-          ? m.integrationsGoogleServiceCalendar()
-          : service === "drive"
-            ? m.integrationsGoogleServiceDrive()
-            : service === "docs"
-              ? m.integrationsGoogleServiceDocs()
-              : m.integrationsGoogleServiceSheets(),
+    const off: readonly GoogleMcpService[] = client.mcp.off ?? client.mcp.services ?? [];
+    const names = formatList(off.map(serviceName));
+    const count = Math.max(off.length, 1);
+    // What still works: the rest, less Drive, Docs and Sheets while the sign-in leaves them out.
+    const works = GOOGLE_MCP_SERVICES.filter(
+      (service) =>
+        !off.includes(service) &&
+        !(
+          client.withoutDrive &&
+          (service === "drive" || service === "docs" || service === "sheets")
+        ),
     );
     return {
-      words: m.integrationsGoogleServiceOff(),
+      words:
+        off.length > 0 && off.length <= 3
+          ? m.integrationsGoogleTurnOn({ services: names })
+          : m.integrationsGoogleTurnOnAll(),
       tone: "warn",
-      detail: m.integrationsGoogleServiceOffDetail({
-        count: Math.max(names.length, 1),
-        services: formatList(names),
-      }),
-      next: "open",
+      detail: sentences([
+        works.length > 0
+          ? m.integrationsGoogleServiceWorks({
+              count: works.length,
+              services: formatList(works.map(serviceName)),
+            })
+          : "",
+        m.integrationsGoogleServiceOffDetail({ count, services: names }),
+        m.integrationsGoogleTurnOnSteps(),
+      ]),
+      next: "turn-on",
       link: client.mcp.link,
+      off: { count, services: names },
     };
   }
   if (client.endsAt !== undefined) {
@@ -295,7 +339,89 @@ export function googleClientState(
 export function googleNextWords(next: GoogleClientState["next"]): string {
   return next === "open"
     ? m.integrationsGoogleOpenCloud()
-    : next === "sign-in-again"
-      ? m.settingsIntegrationsSignInAgain()
-      : m.integrationsGoogleSetUpAgain();
+    : next === "turn-on"
+      ? m.integrationsGoogleTurnOnCloud()
+      : next === "sign-in-again"
+        ? m.settingsIntegrationsSignInAgain()
+        : m.integrationsGoogleSetUpAgain();
+}
+
+/** How long the binding keeps checking after a check that finds a refusal (`GOOGLE_FOLLOW_UP_WAITS_MS`). */
+const FOLLOW_UP_WINDOW_MS = GOOGLE_FOLLOW_UP_WAITS_MS.reduce((sum, wait) => sum + wait, 0);
+
+/**
+ * The Google row's return check (docs/integrations.md, "Google"): once the
+ * person pressed the row's Google Cloud step, the window's next focus asks
+ * Google again, and the binding keeps asking for a few minutes after. While
+ * Google still refuses inside that time, the line says Google has not
+ * switched the services on yet; once it stops refusing, `cleared` says so
+ * once, for a polite live region.
+ */
+export function useGoogleReturnCheck(
+  state: GoogleClientState | undefined,
+  check: () => Promise<void>,
+): {
+  /** Call when the row's `open` or `turn-on` step was pressed. */
+  pressed: () => void;
+  checking: boolean;
+  /** The line under the row in place of the state's own, while Google still refuses. */
+  detail: string | undefined;
+  cleared: string;
+} {
+  const [away, setAway] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [checkedAt, setCheckedAt] = useState<number | undefined>(undefined);
+  const [cleared, setCleared] = useState("");
+  const watched = useRef<GoogleClientState | undefined>(undefined);
+  const latestCheck = useRef(check);
+  latestCheck.current = check;
+
+  useEffect(() => {
+    if (!away) return;
+    const back = () => {
+      setAway(false);
+      setChecking(true);
+      setCheckedAt(Date.now());
+      void latestCheck
+        .current()
+        .catch(() => {})
+        .finally(() => setChecking(false));
+    };
+    window.addEventListener("focus", back, { once: true });
+    return () => window.removeEventListener("focus", back);
+  }, [away]);
+
+  // The window closes on its own, so the line goes back to the state's words when the binding stops asking.
+  useEffect(() => {
+    if (checkedAt === undefined) return;
+    const timer = setTimeout(() => setCheckedAt(undefined), FOLLOW_UP_WINDOW_MS);
+    return () => clearTimeout(timer);
+  }, [checkedAt]);
+
+  const refused = state?.next === "open" || state?.next === "turn-on" ? state : undefined;
+  // The refusal as it stood at the press: the follow-ups clear services one at a time, and the
+  // words name every one that came back on.
+  useEffect(() => {
+    const pressedOn = watched.current;
+    if (!pressedOn || refused || checkedAt === undefined) return;
+    setCleared(
+      pressedOn.off ? m.integrationsGoogleServicesOn(pressedOn.off) : m.integrationsGoogleAgentOn(),
+    );
+    watched.current = undefined;
+    setCheckedAt(undefined);
+  }, [refused, checkedAt]);
+
+  return {
+    pressed: () => {
+      watched.current = refused;
+      setCleared("");
+      setAway(true);
+    },
+    checking,
+    detail:
+      refused?.off && checkedAt !== undefined
+        ? m.integrationsGoogleNotOnYet({ count: refused.off.count })
+        : undefined,
+    cleared,
+  };
 }

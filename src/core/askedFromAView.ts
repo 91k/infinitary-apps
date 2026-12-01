@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { type FoldedInto16, hasSince16 } from "@shared/contractFeatures";
+import type { ContractChangeName } from "./connection/contractChanges";
 
 /**
  * The paired view asking: the paired device it is, when known, and the
@@ -41,6 +42,15 @@ export function askedFromAView(): boolean {
 export function askingViewHas(name: FoldedInto16): boolean {
   const from = asking.getStore();
   return hasSince16(from?.version, from?.changes, name);
+}
+
+/**
+ * Whether the paired view whose request this work began with listed a named
+ * contract change, as `listsChange` reads it. It imports only the name's type:
+ * the command processes that load this module have no changes folder to read.
+ */
+export function askingViewLists(change: ContractChangeName): boolean {
+  return asking.getStore()?.changes?.includes(change) ?? false;
 }
 
 export function askingView(): string | undefined {

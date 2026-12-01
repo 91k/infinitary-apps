@@ -559,6 +559,39 @@ describe("the task graph (task-system P2)", () => {
       expect(tasks.graph.approvedBase(tasks.get("later")!)?.task.id).toBe(second.id);
     });
 
+    // INF-7341's plan, part 2: "a part waiting on a plan whose card declared parts stays
+    // unstarted when that plan closes answered", on the approval path as on the plain one.
+    it("keeps a part unstarted at its base's approval while it also waits on an answered plan's parts", () => {
+      const { tasks, work } = setup();
+      const first = work("first", { startPolicy: "on-request" });
+      const plan = work("plan", {
+        startPolicy: "on-request",
+        shape: { kind: "research", deliverable: "answer" },
+      });
+      tasks.delivery.declareRequiredActions(plan.id, {
+        cardId: "card-plan",
+        offerId: "offer-plan",
+        actions: [],
+        chain: {
+          parts: [{ id: "guard", title: "Add the guard", goal: "Guard the sign-in.", needs: [] }],
+          stepNeeds: {},
+        },
+      });
+      tasks.close(plan.id, { status: "done", reason: "answered", actor: "host" });
+      work("later", {
+        blockedBy: ["first", "plan"],
+        shape: { ...BATCHED, kind: "implement", start_at_approval: "first" },
+      });
+      approve(tasks, first.id);
+      expect(tasks.graph.approvedBase(tasks.get("later")!)?.task.id).toBe(first.id);
+      expect(tasks.graph.listReady().map((r) => r.id)).toEqual([]);
+      expect(
+        tasks.graph
+          .listAwaitingPlanParts()
+          .map(({ record, plans }) => [record.id, plans.map((p) => p.id)]),
+      ).toEqual([["later", ["plan"]]]);
+    });
+
     it("keeps waiting while another prerequisite is unfinished", () => {
       const { tasks, work } = setup();
       const first = work("first", { startPolicy: "on-request" });

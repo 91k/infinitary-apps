@@ -1,7 +1,14 @@
-import { SECRET_DEVICE_WORDS, type SecretAction, type SecretsView } from "@shared/secrets";
+import * as m from "@shared/i18n/messages.generated";
+import {
+  SECRET_DEVICE_WORDS,
+  SECRETS_CREW_OFF_WORDS,
+  type SecretAction,
+  type SecretsView,
+} from "@shared/secrets";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useShellStore } from "../app/store";
 import { Button, Switch } from "../design";
+import { isView } from "../devices/viewWords";
 import { SecretQuestion } from "./SecretQuestion";
 
 /**
@@ -51,6 +58,11 @@ function useOpenSecrets(): [SecretsView | null, (action: SecretAction) => void, 
     const next = await secrets.view().catch(() => null);
     setView(next?.availability === "available" ? next : null);
   }, []);
+  // A change made while the link was down sends no push: each return of the link reads again.
+  const linkReturns = useShellStore((s) => s.linkReturns);
+  useEffect(() => {
+    if (linkReturns > 0) void read();
+  }, [linkReturns, read]);
   useEffect(() => {
     void read();
     return window.infinitary.secrets.onChange(() => void read());
@@ -72,6 +84,8 @@ function useOpenSecrets(): [SecretsView | null, (action: SecretAction) => void, 
 /** The line under a paired phone's or Mac's summary and its switch, or nothing while Secrets are not open. */
 export function PhoneApprovals({ paired, name }: { paired: string; name: string }) {
   const [view, act, busy] = useOpenSecrets();
+  // In a window on another computer the switch is that computer's own window's (docs/secrets.md).
+  const there = useShellStore((s) => (isView(s.thisMac) ? s.thisMac.name : null));
   const approval = view ? phoneApprovalOf(view, paired) : null;
   const question =
     approval?.state === "on" &&
@@ -104,6 +118,9 @@ export function PhoneApprovals({ paired, name }: { paired: string; name: string 
   );
   if (!view || !approval) return null;
   const checked = approval.state !== "off";
+  // Setting up and stopping approvals each save under this computer's own
+  // confirmation, so the switch is off where it cannot confirm the person.
+  const confirms = (view.allows ?? "here") === "here";
   const line =
     approval.state === "waiting"
       ? SECRET_DEVICE_WORDS.waiting(name)
@@ -118,6 +135,12 @@ export function PhoneApprovals({ paired, name }: { paired: string; name: string 
         checked={checked}
         label={SECRET_DEVICE_WORDS.approves}
         aria-label={`${name} ${SECRET_DEVICE_WORDS.approves.toLowerCase()}`}
+        off={there !== null || !confirms}
+        {...(there !== null
+          ? { note: m.settingsSecretsOnlyThere({ mac: there }) }
+          : confirms
+            ? {}
+            : { note: SECRETS_CREW_OFF_WORDS.note })}
         onChange={() =>
           act(
             approval.state === "on"

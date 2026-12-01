@@ -1,4 +1,9 @@
-import { BATCH_CHECK, BATCH_STATUS_WORDS, EMPTY_BATCH_RECORD } from "@shared/batches";
+import {
+  BATCH_CHECK,
+  BATCH_STATUS_WORDS,
+  type BatchRecord,
+  EMPTY_BATCH_RECORD,
+} from "@shared/batches";
 import type { MergeReview } from "@shared/mergeReview";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -10,6 +15,7 @@ import {
 } from "../../../tests/helpers/mergeReviewsHarness";
 import { Batches } from "../batches/batches";
 import { LEFT_OUT_WORDS } from "../batches/combine";
+import { type LinePlace, placeOf } from "../batches/line";
 import { ForgeError } from "../forge";
 import type { MergeGuard } from "./changeMerge";
 
@@ -51,7 +57,7 @@ describe("an outside pull request a batched project's click puts in line", () =>
       unattended: false,
       beforeDispatch: () => undefined,
     };
-    return { at, place, enqueue, approveChange, guard };
+    return { at, place, enqueue, approveChange, guard, batches };
   }
 
   it("puts the clicked version in line, approving it once, and merges nothing alone", async () => {
@@ -287,6 +293,107 @@ describe("an outside pull request a batched project's click puts in line", () =>
       `still reads open at ${pushed}: its author pushed after the batch took the approved version ${HEAD}, so that newer version needs a new review`,
     );
   });
+
+  // Intent: INF-7706's approved plan, piece B: an approval that ends while its change waits takes
+  // that change out of line, outside pull requests included, so its crewmate and the first mate
+  // hear it. The contributor's branch is not the review task's, so the version is what finds it.
+  it("takes a left-out outside pull request out of its batch's record when its approval ends", async () => {
+    const { at, guard, batches } = await batched();
+    await at.service.checkTool.checkForCrew(at.task.id, { pull: 23 });
+    const review = at.reviews().find((item) => !item.skips) as MergeReview;
+    await at.service.reviews.mergeReview(at.task.id, review.id, guard);
+    const repoId = at.task.repoId as string;
+    const leftOut = {
+      taskId: at.task.id,
+      head: HEAD,
+      reason: "it clashes",
+      at: 1,
+      ahead: "t9",
+      number: 23,
+      fork: CONTRIBUTOR,
+    };
+    const withdrawn = stubWithdraw(batches, { ...EMPTY_BATCH_RECORD, leftOut: [leftOut] });
+    await at.service.merges.removeQueuedApproval(at.task.id, removal(at, review, MERGED, 23));
+    expect(withdrawn).toEqual([]);
+    await at.service.merges.removeQueuedApproval(at.task.id, removal(at, review, HEAD, 23));
+    expect(withdrawn).toEqual([[repoId, at.task.id]]);
+  });
+
+  it("leaves the task's change in place when the ended approval named another pull request, source or project at the same version", async () => {
+    const { at, guard, batches } = await batched();
+    await at.service.checkTool.checkForCrew(at.task.id, { pull: 23 });
+    const review = at.reviews().find((item) => !item.skips) as MergeReview;
+    await at.service.reviews.mergeReview(at.task.id, review.id, guard);
+    const repoId = at.task.repoId as string;
+    const change = {
+      taskId: at.task.id,
+      branch: review.branch,
+      head: HEAD,
+      title: "feat(report): add a total row",
+      body: "",
+      at: 1,
+    };
+    const outside = { ...change, number: 23, fork: CONTRIBUTOR };
+    const left = { taskId: at.task.id, head: HEAD, reason: "it clashes", at: 1 };
+    const records: [string, BatchRecord, boolean][] = [
+      ["in line", { ...EMPTY_BATCH_RECORD, line: [outside] }, true],
+      [
+        "left out",
+        { ...EMPTY_BATCH_RECORD, leftOut: [{ ...left, number: 23, fork: CONTRIBUTOR }] },
+        true,
+      ],
+      ["a change with no pull request", { ...EMPTY_BATCH_RECORD, line: [change] }, false],
+      // A left-out record an older build saved: neither pull request's approval names it.
+      [
+        "a left-out record saved without its pull request",
+        { ...EMPTY_BATCH_RECORD, leftOut: [left] },
+        false,
+      ],
+    ];
+    for (const [name, record, ours] of records) {
+      const withdrawn = stubWithdraw(batches, record);
+      await at.service.merges.removeQueuedApproval(at.task.id, removal(at, review, HEAD, 24));
+      const elsewhere = { ...review, headRepo: "someone/else" };
+      await at.service.merges.removeQueuedApproval(at.task.id, removal(at, elsewhere, HEAD, 23));
+      const other = removal(at, review, HEAD, 23, "another-project");
+      await at.service.merges.removeQueuedApproval(at.task.id, other);
+      expect(withdrawn, name).toEqual([]);
+      await at.service.merges.removeQueuedApproval(at.task.id, removal(at, review, HEAD, 23));
+      // An approval whose review names no source still needs the pull request's number.
+      const unsourced = { ...review, headRepo: undefined } as unknown as MergeReview;
+      await at.service.merges.removeQueuedApproval(at.task.id, removal(at, unsourced, HEAD, 23));
+      const once = [repoId, at.task.id];
+      expect(withdrawn, name).toEqual(ours ? [once, once] : []);
+    }
+  });
+
+  type Harness = Awaited<ReturnType<typeof batched>>["at"];
+  type Removal = Parameters<Harness["service"]["merges"]["removeQueuedApproval"]>[1];
+  // The ended approval's target names its project, the contributor's branch and its pull request.
+  function removal(
+    at: Harness,
+    review: MergeReview,
+    head: string,
+    number: number,
+    repoId = at.task.repoId as string,
+  ): Removal {
+    const target = { repoId, branch: review.branch, prNumber: number };
+    return { head, target, review: { ...review, number } } as Removal;
+  }
+
+  // Batches.withdraw's own test owns the write; this one answers its filter
+  // from the real place the stand-in record gives the task.
+  function stubWithdraw(batches: Batches, record: BatchRecord): string[][] {
+    const withdrawn: string[][] = [];
+    Object.assign(batches, {
+      record: () => record,
+      withdraw: async (repoId: string, taskId: string, only?: (place: LinePlace) => boolean) => {
+        const place = placeOf(record, taskId);
+        if (place && (!only || only(place))) withdrawn.push([repoId, taskId]);
+      },
+    });
+    return withdrawn;
+  }
 
   it("merges alone on its kept approval once its batch left it out because the project stopped allowing merge commits", async () => {
     const ways = { squash: true, rebase: true, merge: true };

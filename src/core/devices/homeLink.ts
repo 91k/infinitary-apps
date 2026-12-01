@@ -132,6 +132,17 @@ export class HomeOutOfReachError extends Error {
 }
 
 /**
+ * A work request this device's stop ended unanswered. Whether it was ever
+ * sent says whether the home may already have done it.
+ */
+export class HomeLinkStoppedError extends HomeOutOfReachError {
+  constructor(readonly everSent: boolean) {
+    super(STOPPED);
+    this.name = "HomeLinkStoppedError";
+  }
+}
+
+/**
  * The home's own refusal of a request it was asked: its words, as its
  * request's error carried them back (`docs/contract.md`, refusals). A
  * computer that controls it tells them apart from its own (`namedHere`,
@@ -174,6 +185,12 @@ export type HomeLinkOptions = {
    * Unsaid when it answers false.
    */
   failedUpdate?: () => boolean;
+  /**
+   * A Linux computer that runs work with no copy of its own for an update to
+   * replace, as on Ubuntu's system package (`system-package-hello`): read at each
+   * hello, which then says it. Unsaid when absent or false.
+   */
+  systemPackage?: () => boolean;
   /**
    * Which build of Infinitary the device runs (docs/devices.md, "Matching
    * the home's build"), said in its hello beside its version. Unsaid when absent.
@@ -437,7 +454,7 @@ export class HomeLink {
    * a repeat by. An optional signal withdraws it, including from future retries.
    */
   ask(channel: string, args: unknown, signal?: AbortSignal): Promise<unknown> {
-    if (this.stopped) return Promise.reject(new HomeOutOfReachError(STOPPED));
+    if (this.stopped) return Promise.reject(new HomeLinkStoppedError(false));
     if (signal?.aborted) return Promise.reject(new WorkRequestAbortedError(false, signal.reason));
     return new Promise((resolve, reject) => {
       const finish = (action: () => void) => {
@@ -577,6 +594,7 @@ export class HomeLink {
             protocolVersion: this.protocolVersion,
             ...(this.options.appVersion ? { appVersion: this.options.appVersion } : {}),
             ...failedUpdateOf(this.options.failedUpdate),
+            ...(this.options.systemPackage?.() ? { systemPackage: true } : {}),
             ...(this.options.build ? { build: this.options.build } : {}),
             ...(this.cursor ? { cursor: this.cursor } : {}),
             ...(this.options.nameOnly ? { nameOnly: true } : {}),
@@ -1077,7 +1095,7 @@ export class HomeLink {
     if (this.stopped) {
       const asked = [...this.asked];
       this.asked.clear();
-      for (const entry of asked) entry.reject(new HomeOutOfReachError(STOPPED));
+      for (const entry of asked) entry.reject(new HomeLinkStoppedError(entry.everSent));
     }
     this.wake();
   }

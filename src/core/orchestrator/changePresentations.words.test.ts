@@ -22,7 +22,13 @@ describe("the words around a published story", () => {
     );
     await at.service.prepare(TASK, staged, at.forge);
     const opened = await at.publish();
-    return { at, opened, region: readPresentationRegion(opened.body ?? "", TASK) };
+    return {
+      at,
+      opened,
+      region: readPresentationRegion(opened.body ?? "", TASK, [
+        at.tasks.delivery.changePresentation(TASK)?.published?.region,
+      ]),
+    };
   }
 
   it("changes one passage in place and keeps the story, its files and the squash footer", async () => {

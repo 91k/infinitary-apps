@@ -34,10 +34,10 @@ A computer that controls another's first mate, and a fresh check (below), ask no
 The same provider chip row the Intelligence tab has sits under This computer, in catalog order, one group.
 Sign-in happens right there: a chip runs the provider's own flow (Pi's select, a browser bounce or a device code, a pasted key) through the same aside the tab renders, anchored under the row.
 While a sign-in step is up (`data-sign-in-step`), the band takes the held input's room, the input is hidden, and a window under 720 pixels tall hides the heading, so a code step fits the smallest window without scrolling (INF-842).
-The input is disabled meanwhile, dimmed, with its own line ("connect a subscription first"), and hold-to-talk is ignored in the same state.
+The input is disabled meanwhile, with its own line ("connect a subscription first") and at full opacity so the line reads over a bright desktop, and hold-to-talk is ignored in the same state.
 Before the window's first read of the gate settles, nobody knows yet whether it is up, so the input is held the same way: no typing, files, focus or hold-to-talk (`mainInputHeld`, `src/renderer/src/app/composer.ts`).
 Words sent in that moment would reach a first mate that cannot answer and skip the welcome.
-The held input keeps full strength and its usual hint, so a launch that is ready never fades in; a fresh one dims when the gate's caption arrives.
+The held input keeps its usual hint at full strength, as the gated input does, so nothing fades in or out when the gate's caption arrives.
 A first read that fails still settles it, and the input opens as it did before any read rather than waiting for a read that may not come.
 An answer that would open the input applies only after the window's fence (`docs/architecture.md` section 17), so every push the core sent before answering, the welcome's card among them, reaches the window before the input opens.
 A newer read wins over an older one still waiting at the fence.

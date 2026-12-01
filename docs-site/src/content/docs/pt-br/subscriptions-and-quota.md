@@ -1,5 +1,5 @@
 ---
-source: 5e315f8ecaed8af5
+source: 9e66bb8abc262a41
 title: Assinaturas e franquia
 description: Como adicionar suas assinaturas de IA, ver quanto ainda resta da franquia do seu plano e o que sua tripulação faz quando ela acaba.
 ---
@@ -27,6 +27,14 @@ Para mudá-lo depois, abra o menu da conta e escolha **Renomear**.
 Uma conta do Claude é diferente.
 Ela segue o login do Claude Code no seu computador, então a linha dela mostra quem estiver com login feito ali no momento.
 Ela não tem **Renomear**, e se você trocar o login do Claude Code, a linha acompanha.
+
+## Seu plano do Google AI pelo Antigravity {#your-google-ai-plan-through-antigravity}
+
+Se o Antigravity do Google estiver instalado no seu computador, **Adicionar conta** também oferece **Antigravity**, para que seus tripulantes trabalhem com os modelos Gemini do seu plano do Google AI.
+Seu imediato não o usa.
+Antes de você entrar, o Infinitary mostra o que dizem os termos do Google: eles permitem que outro app execute o Antigravity sem alterações, e se o Google decidir que um uso viola os termos, pode suspender seu acesso ao Antigravity, e você pode recorrer.
+O próprio login do Google do Antigravity faz sua entrada, então o Infinitary nunca vê sua senha nem seus tokens, e você pode conectar uma conta do Antigravity.
+A franquia dela é lida a cada cinco minutos enquanto um tripulante trabalha nela, e quando você abre **Inteligência**.
 
 ## Ver a franquia do seu plano {#read-your-plans-allowance}
 
@@ -121,6 +129,15 @@ Se a sua organização tem o próprio servidor de IA, escolha **API personalizad
 Dê a ela um nome, o endereço do servidor, uma chave se ele precisar e os modelos a usar.
 **Salvar** verifica cada modelo antes que sua tripulação possa usá-lo.
 Depois, você escolhe no quadro **Modelos** se sua tripulação usa esses modelos.
+
+### Raciocínio no seu próprio servidor {#reasoning-on-your-own-server}
+
+Se nenhum **Perfil de raciocínio** servir, deixe **Detectar ao verificar** selecionado para que Salvar procure uma configuração que o servidor respeite.
+Salvar só mantém uma configuração após observar uma mudança no raciocínio e verificar os níveis disponíveis. Pode enviar até quatro solicitações curtas de detecção por modelo, que um servidor pago pode cobrar.
+Quando encontra uma configuração, a linha mostra **Segue seu nível de raciocínio** ou **Raciocínio ativo em todos os níveis** se o servidor tiver apenas uma chave.
+Escolha **Padrão do modelo · nada é enviado** para pular a detecção. Nesse caso, ou se nada for encontrado, o Infinitary não envia configuração de raciocínio.
+O quadro **Modelos** mostra então o raciocínio dele como **Padrão do modelo**: o modelo raciocina, ou não, conforme o servidor decide.
+Se **Salvar** vir o modelo raciocinar mesmo assim, a linha dele mostra **Raciocina por conta própria**.
 
 ### Conexões de um arquivo {#connections-from-a-file}
 

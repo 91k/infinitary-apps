@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "batch-rebuild-while-waiting",
+      "kind": "improvement",
+      "area": "projects",
+      "title": "Fewer changes are left out of a batch for clashing",
+      "body": "On a project with batched pull requests, Infinitary now tries the next batch at home while your approved changes wait for it. When a waiting change clashes with one ahead of it, or no longer fits the main branch, its crewmate rebuilds it right away, keeping your approval, so it is ready when the batch forms instead of being left out. Batches still start on time; a change still being rebuilt then goes in the next one.",
+      "noPicture": "Nothing on screen changes: fewer changes read as left out in the Batches panel.",
+      "noDocsSite": "No docs site page describes how a batch handles changes that clash.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

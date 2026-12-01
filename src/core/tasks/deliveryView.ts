@@ -12,7 +12,7 @@ import type { TaskDelivery } from "../storage/taskRecords";
  */
 export function deliveryViewOf(
   delivery: TaskDelivery | null | undefined,
-): (TaskDelivery & { reviewCovers?: boolean }) | null {
+): (TaskDelivery & { reviewCovers?: boolean; reviewSameFiles?: boolean }) | null {
   if (!delivery) return null;
   const {
     presentation: _presentation,

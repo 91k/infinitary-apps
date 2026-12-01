@@ -10,9 +10,9 @@ import { reportSummary } from "@shared/feed";
 import { offeringKey } from "@shared/modelSlots";
 import {
   isProviderRefusal,
-  modelRefusalWords,
   refusalWords,
   type TypedFailure,
+  turnRefusalWords,
 } from "@shared/plainProblem";
 import { PROVIDER_CATALOG } from "@shared/providers";
 import type { HandoverFile } from "@shared/work";
@@ -52,7 +52,7 @@ import { sortReport } from "./reportSort";
 import { ReportSorting, relayRecovery } from "./reportSorting";
 import { PENDING_RESPONSES_END, PENDING_RESPONSES_OPENING } from "./reportWakes";
 import { installText, ModelWaitError, NotAcceptedError, OpenedNothingError } from "./taskMoves";
-import { keptReportNote, laneTurnText, type TypedWake } from "./wakes";
+import { batchWakeKind, keptReportNote, laneTurnText, type TypedWake, wakeTakenBy } from "./wakes";
 
 /**
  * The task timeline's line for a turn whose end never arrived, ended once
@@ -255,6 +255,7 @@ export class CrewTurns {
     text: string,
     inboxIds: number[] = [],
     images?: TurnImage[],
+    options: { announce?: boolean } = {},
   ): Promise<void> {
     // A new conversation hears why first, on this turn, even when the row
     // was queued after the message it rides.
@@ -303,6 +304,7 @@ export class CrewTurns {
       const conversation = task.session?.sessionId;
       if (directions && conversation)
         task.directions = handedDirections(conversation, directions, served);
+      this.noteKeptGuidance(task.id, ids, options.announce === true);
       if (images?.length) await task.session?.prompt(served, images, order);
       else if (order) await task.session?.prompt(served, undefined, order);
       else await task.session?.prompt(served);
@@ -365,7 +367,11 @@ export class CrewTurns {
     task.lastTurnContextOverflow = undefined;
     task.lastTurnRefused = undefined;
     task.lastEventAt = this.core.now();
+    task.clientLetGo = undefined;
     task.turnStartedAt = this.core.now();
+    task.wokenBy = batchWakeKind(this.core.options.inbox, inboxIds, (id) =>
+      this.core.options.tasks.turns.steerSender(task.id, id),
+    );
     task.quietLevel = 0;
     task.wallClockEscalated = false;
     this.clearWait(task);
@@ -700,18 +706,16 @@ export class CrewTurns {
     // refusal of the conversation, whose words name a fresh message each
     // time, else a request refused as malformed, read from its words.
     const modelRefused = providerError !== undefined ? task.lastTurnRefused : undefined;
+    const bypassWithheld = providerError !== undefined ? task.lastTurnBypassWithheld : undefined;
     const refusal =
       providerError === undefined
         ? undefined
-        : modelRefused
-          ? modelRefusalWords(modelRefused)
-          : isProviderRefusal(providerError)
-            ? refusalWords(providerError)
-            : undefined;
+        : turnRefusalWords(providerError, { refused: modelRefused, bypassWithheld });
     task.lastTurnError = undefined;
     task.lastTurnCutOff = undefined;
     task.lastTurnContextOverflow = undefined;
     task.lastTurnRefused = undefined;
+    task.lastTurnBypassWithheld = undefined;
     const recoverContext = overflowed && !task.contextRecovered;
     if (!providerError && !paused) task.contextRecovered = undefined;
     if (overflowed && !recoverContext) task.contextSpent = true;
@@ -840,8 +844,8 @@ export class CrewTurns {
     const retrying =
       providerError !== undefined && !signInFailure && !overflowed && inFlight.length > 0;
     const firstFailure = !retrying || outage.failures === 0;
-    const stuck =
-      retrying && !cutOff && released !== undefined && released.refusals >= STUCK_REFUSAL_LIMIT;
+    const stuckAt = bypassWithheld ? 1 : STUCK_REFUSAL_LIMIT;
+    const stuck = retrying && !cutOff && released !== undefined && released.refusals >= stuckAt;
     if (stuck) this.core.options.inbox.holdStuck(task.id);
     // The outage as it stands after this failure, for the feed line.
     const retry =
@@ -904,6 +908,7 @@ export class CrewTurns {
       // A model's refusal is a typed fact whatever backend reported it, so
       // the feed line names the refusal the stuck count read.
       if (modelRefused) typed = { ...typed, refused: modelRefused };
+      if (bypassWithheld) typed = { ...typed, bypassWithheld };
       this.core.options.tasks.turns.recordTurnFailure(task.id, turnError, typed, retry);
     } else if (report) {
       reportEventId = this.core.options.tasks.turns.recordReport(task.id, {
@@ -1066,7 +1071,7 @@ export class CrewTurns {
       // computer is back, and the feed says so once.
       this.core.options.broadcastEvent({
         type: "firstmate_note",
-        text: updatePauseLine(task.title, paused.computer, paused.behind),
+        text: updatePauseLine(task.title, paused.computer, paused.behind, paused.restart),
       });
     } else if (report && isRepairAssessment(this.core.options.tasks.get(task.id)?.shape)) {
       // An independent repair assessment's one report decides the kept
@@ -1097,9 +1102,12 @@ export class CrewTurns {
 
   /**
    * The turn is over, wherever it goes idle: a build whose browser stopped
-   * during it stops now (docs/task-browser.md, "Starting a page again").
+   * during it stops now (docs/task-browser.md, "Starting a page again"),
+   * and a waiting client counts from here (`letGoIdleClients`).
    */
   private turnEnded(taskId: string): void {
+    const task = this.core.tasks.get(taskId);
+    if (task) task.turnEndedAt = this.core.now();
     this.core.options.browsers?.turn?.(taskId, false);
   }
 
@@ -1117,8 +1125,15 @@ export class CrewTurns {
       // waits once the task reopens on its new provider (INF-849).
       void this.core.moves.runMove(task.id, move);
     } else if (this.core.options.tasks.get(task.id)?.shape?.computer_move?.phase === "waiting") {
-      // The safe pause a move to another computer waited for.
-      void this.core.moves.runComputerMove(task.id);
+      // The safe pause a move to another computer waited for. The move
+      // looks first, so no waiting message beats it to this boundary; one
+      // that cannot go yet, such as one waiting for the review its builder
+      // is answering, leaves the next turn to start here (INF-7437).
+      // Delivery waits for the look's answer, so a look that awaits
+      // anything before it claims the pause never loses that race.
+      void this.core.moves.runComputerMove(task.id, () =>
+        this.deliverPendingToTask(task, { announce: true }),
+      );
     } else {
       this.deliverPendingToTask(task, { announce: true });
     }
@@ -1496,17 +1511,13 @@ export class CrewTurns {
     if (rows.length === 0) return;
     const pictures = this.core.facts.rowPictures(task.id, rows);
     if (pictures.blocked) return;
-    if (options.announce && rows.some((row) => !OWN_LANE_KINDS.has(row.facts?.kind ?? ""))) {
-      this.core.options.tasks.note(task.id, QUEUED_GUIDANCE_LINE, {
-        news: false,
-        feed: true,
-        data: { feedLine: true, feedOnce: QUEUED_GUIDANCE_FOLD },
-      });
-    }
+    const announce =
+      options.announce === true && rows.some((row) => !OWN_LANE_KINDS.has(row.facts?.kind ?? ""));
     // Every turn sent into a conversation over the model's context limit
     // fails the same way: what woke the task opens a new conversation and
     // goes there as its first turn.
     if (task.contextSpent) {
+      if (announce) this.noteQueuedGuidance(task.id, true, []);
       void this.recoverContext(task, { sent: options.sent });
       return;
     }
@@ -1517,7 +1528,41 @@ export class CrewTurns {
       backlog ? `${BACKLOG_STEER_LINE}\n\n${text}` : text,
       ids,
       pictures.images,
+      { announce },
     );
+  }
+
+  /**
+   * Kept guidance among lane rows whose words just reached the session:
+   * a turn's prompt as it is sent (`runTurn`) or a steer the session took.
+   * Every path that hands kept guidance to a session comes through one of
+   * those. The record names each row once, so its Activity line stops
+   * reading as waiting (`condenseActivity`), and the quiet watch lets it go;
+   * rows that went back to the lane before that stay waiting.
+   * `announce` says the guidance waited for a turn to end, in the feed too.
+   */
+  noteKeptGuidance(taskId: string, ids: readonly number[], announce = false): void {
+    const delivered = this.core.options.tasks.turns.queuedSteersAmong(taskId, ids);
+    const task = this.core.tasks.get(taskId);
+    if (task && delivered.length > 0)
+      task.queuedSteers = task.queuedSteers.filter((steer) => !delivered.includes(steer.inboxId));
+    this.noteQueuedGuidance(taskId, announce, delivered);
+  }
+
+  private noteQueuedGuidance(
+    taskId: string,
+    announce: boolean,
+    delivered: readonly number[],
+  ): void {
+    if (!announce && delivered.length === 0) return;
+    this.core.options.tasks.note(taskId, QUEUED_GUIDANCE_LINE, {
+      news: false,
+      ...(announce ? { feed: true } : {}),
+      data: {
+        ...(announce ? { feedLine: true, feedOnce: QUEUED_GUIDANCE_FOLD } : {}),
+        ...(delivered.length > 0 ? { delivered: [...delivered] } : {}),
+      },
+    });
   }
 
   /**
@@ -1629,20 +1674,29 @@ export class CrewTurns {
     );
   }
 
+  /**
+   * `observed` usage (`FmEvent` `observed`) had no accounting record: Observe
+   * keeps it with its wake, and no cost limit checks it.
+   */
   recordUsage(
     task: TaskRuntime,
     usage: NonNullable<Extract<FmEvent, { type: "turn_end" }>["usage"]>,
+    observed = false,
   ): void {
     const model = task.session?.modelRef();
     const accountId = this.servingAccount(task);
+    const wokenBy = wakeTakenBy(usage.request, task.wokenBy);
+    if (wokenBy !== undefined) task.wokenBy = undefined;
     this.core.options.recordUsage?.({
       taskId: task.id,
       ...(accountId ? { accountId } : {}),
       ...(model ? { model } : {}),
       usage,
+      ...(wokenBy !== undefined ? { wokenBy } : {}),
+      ...(observed ? { observed } : {}),
     });
     // Each recorded response is where a task meets its cost limit.
-    this.core.costLimits.recorded(task.id);
+    if (!observed) this.core.costLimits.recorded(task.id);
   }
 
   /**
@@ -1663,6 +1717,7 @@ export class CrewTurns {
     task.steersAtCheck = undefined;
     task.waitNamed = undefined;
     task.readsAnsweredAt = undefined;
+    task.requestSince = undefined;
   }
 
   /**

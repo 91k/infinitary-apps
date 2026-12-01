@@ -20,7 +20,12 @@ import { JobManager } from "../jobs/jobManager";
 import { Ticker } from "../orchestrator/ticker";
 import type { MediaProbe, TypefaceProbe } from "../pi/cardImages";
 import { createPiSessionFactory } from "../pi/sessionFactory";
-import { heldAgainst, sensedLeftOf, spentAllowanceHold } from "../quota/spentAllowance";
+import {
+  heldAgainst,
+  sensedLeftOf,
+  sensedRoomOf,
+  spentAllowanceHold,
+} from "../quota/spentAllowance";
 import type { SessionBinding } from "../session/session";
 import { placedLeftovers } from "../tasks/leftoverPrograms";
 import { resolveCommitName } from "../workspace/commitName";
@@ -140,7 +145,12 @@ export function ownAccounts(
             accountId,
             Date.now(),
           );
-          const held = spentAllowanceHold(cutOff, spent, sensedLeftOf(reading, accountId));
+          const held = spentAllowanceHold(
+            cutOff,
+            spent,
+            sensedLeftOf(reading, accountId),
+            sensedRoomOf(reading, accountId),
+          );
           loaded.vault.noteCutOff(accountId, held.cutOff, held.seen);
         })
         .catch((error: unknown) =>
@@ -355,10 +365,14 @@ export async function startConversations(options: {
     host: held,
     ...(browsers ? { browsers } : {}),
     close: async () => {
-      await held.close();
-      // Every browser goes with this computer's run, and every key with it.
+      const closing = held.close();
+      // Every browser goes with this computer's run, and every key with it,
+      // and every job: at once, as a session that does not let go may hold
+      // the close until the stop's limit cuts it. The ticker stops last, as
+      // a frozen Claude client's kill rides its ticks.
       browsers?.closeAll();
       jobs.disposeAll();
+      await closing;
       ticker.stop();
     },
   };

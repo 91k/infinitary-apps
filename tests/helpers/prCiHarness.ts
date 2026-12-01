@@ -49,6 +49,8 @@ export class FakeForge implements Forge {
     title: "fix: ship it",
   };
   states: ForgeCheckState[] = ["success"];
+  /** Whether the project's checks read the review record; absent, as on a host with none. */
+  checksReadRecord?: () => Promise<boolean>;
   names?: string[];
   /** Each check's start and finish as the host gives them, by position. */
   times?: { startedAt?: number; finishedAt?: number }[];

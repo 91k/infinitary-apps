@@ -477,6 +477,14 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     "ios-release.yml:preflight",
     "ios-release.yml:availability",
     "ios-release.yml:external",
+    // Its token alone may write, so it never reaches the fleet (INF-7716's plan, part 4).
+    "ios-release.yml:tag",
+    // The App Store step, its watch and its preflight hold the Apple key and the release settings, as the readiness job does.
+    "app-store.yml:prepare",
+    "app-store.yml:apple",
+    "app-store-watch.yml:watch",
+    "app-store-preflight.yml:tool",
+    "app-store-preflight.yml:contact",
     // Its callers (INF-2441): main.yml, the swept batch and a Linux-only request.
     "linux-startup.yml:runtime-facts",
     // INF-2465: main's wait for the alpha cut, which main.yml alone calls;
@@ -520,8 +528,9 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     "batch-checks.yml:push-regenerated",
     // The docs site's publish, which holds its publishing key (docs/docs-site.md, "Publishing").
     "docs-site-publish.yml:publish",
-    // The Discord announcement, which holds the webhook (docs/alpha.md, "Announcing a stable").
+    // Both announcement jobs hold channel credentials (docs/alpha.md, "Announcing a stable").
     "release-announce.yml:announce",
+    "release-announce.yml:announce-x",
     // An outside contributor's pull request reads what its change reaches
     // on GitHub's machines alone (docs/public-ci.md, "Outside contributors").
     "contributors.yml:paths",
@@ -559,12 +568,14 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
       "agent-memory.yml:agent-memory",
       // The docs site's check builds and browses the site, nothing that needs a desktop.
       "docs-site.yml:build-and-check",
-      // The batch's watch polls its run for about 40 minutes; only this project's own batch reaches it.
-      "batch-checks.yml:watch",
       // INF-7175: a dealt phone check's join of its jobs' part times reads small JSON files with plain Node.
       "phone.yml:part-times",
     ],
     light_gate: ["journeys.yml:replace-older-request"],
+    // The batch's watch polls its run for about 40 minutes, so the project's
+    // home sends it off GitHub's Linux machines (the captain's pick in the
+    // velocity review of 2026-11-30); only this project's own batch reaches it.
+    watch: ["batch-checks.yml:watch"],
     ci: [
       "ci.yml:unit-tests",
       "ci.yml:integration-tests",
@@ -585,6 +596,7 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
       "ci.yml:code-checks",
       "ci.yml:reached-tests",
       "ci.yml:reached-tests-parts",
+      "ci.yml:browser-tests",
       "ci.yml:build",
       // The batch's regeneration of the phone's generated files, which installs as the code checks do.
       "batch-checks.yml:regenerate",

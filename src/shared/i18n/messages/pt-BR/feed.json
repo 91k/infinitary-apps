@@ -4,6 +4,7 @@
   "feedAsksFirst": "pergunta antes",
   "feedBatchBlocked": "{project}: {label} passou nas verificações, e o {place} o retém por uma revisão obrigatória ou outra regra do branch principal. Ele é mesclado assim que essa regra permitir.",
   "feedBatchBlockedHost": "{project}: {label} passou nas verificações, e o host do projeto o retém por uma revisão obrigatória ou outra regra do branch principal. Ele é mesclado assim que essa regra permitir.",
+  "feedBatchCreditMissing": "{project}: “{title}” foi mesclada, e o commit dela não credita mais {people}.",
   "feedBatchFixClosed": "{project}: {label} continua retido porque o reparo que ele esperava foi fechado antes de a correção ser aprovada. A correção de outro reparo, ou Tentar de novo, encerra a retenção.",
   "feedBatchFormedMany": {
     "plural": "count",
@@ -59,6 +60,7 @@
   "feedChecksPassed": "As verificações passaram",
   "feedChecksRunning": "As verificações estão em execução",
   "feedChecksUpdated": "Verificações atualizadas",
+  "feedClaudeBypassWithheld": "uma política do Claude Code desativa o bypass de permissões, então este tripulante não pode executar comandos nem editar arquivos",
   "feedComputerLeft": "{name} saiu.",
   "feedComputerOtherFirstMate": "{name} agora roda trabalho para outro imediato. O trabalho dele em {projects} para quando você o remover {here}.",
   "feedComputerOutOfReach": "{name} está fora de alcance. O que ele fez em {projects} se atualiza {here} quando ele voltar.",
@@ -78,6 +80,7 @@
   "feedFirstMateSet": "Imediato · {text}",
   "feedMerged": "Mesclada",
   "feedMergesOnItsOwn": "mescla por conta própria",
+  "feedModelCreditsRanOut": "este modelo precisa de uso extra, e ele acabou - continua assim que o uso extra tiver espaço de novo ou o plano for renovado",
   "feedMoved": "Passou para um modelo mais forte: continua como {key}",
   "feedMovedOnTier": "Passou para um modelo mais forte: {tier}; continua como {key}",
   "feedNoChecksEnded": "Projeto {name} · volta a exigir verificações: {check} rodou em {change}.",

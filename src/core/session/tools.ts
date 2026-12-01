@@ -6,6 +6,7 @@ import type { CrewResponse } from "@shared/crewResponses";
 import type { CrewSpeed, SpeedSelection } from "@shared/crewSpeed";
 import type { InvokeRequest } from "@shared/ipc";
 import type { SqlViewName } from "@shared/personal/contracts";
+import type { PlanPart } from "@shared/planParts";
 import type { PutOffUntil } from "@shared/putOff";
 import type { RequiredAction, RequiredActionRevisionInput } from "@shared/requiredActions";
 import type { Rigor } from "@shared/rigor";
@@ -101,6 +102,8 @@ export type EmittedCardInput = {
    */
   sinceSeen?: string;
   requiredActions?: RequiredAction[];
+  /** A plan card's parts (docs/task-graph.md, "An approved plan's chain"). */
+  planParts?: PlanPart[];
   /** The saved story's after-merge steps (INF-2796); the host's own, never a tool parameter. */
   afterMerge?: AfterMergeShown[];
   actions: EmittedAction[];
@@ -157,6 +160,12 @@ export type EmittedCardInput = {
    * what that yes covers (`allows`, INF-3170 piece 2).
    */
   allows?: { action: string; covers: string };
+  /**
+   * The standing yes the host offers beside a kept write's send, and the
+   * project direction's words it asks the first mate to keep (`standing`,
+   * docs/forge.md "A yes that still stands").
+   */
+  standing?: { covers: string };
   /**
    * The HTML file in its task's project that a crewmate's browser button
    * opens (`browser_page`, docs/task-browser.md "A page from the project"):

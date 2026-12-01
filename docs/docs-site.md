@@ -43,6 +43,18 @@ A page's pictures are dark and light pairs under `docs-site/public/pictures/`, t
 A page shows both through the `.picture-dark` and `.picture-light` classes in `docs-site/src/styles/infinitary.css`, so each follows the site's theme.
 Retake a picture when the view it shows changes enough to mislead; the reviewing crewmate checks each named page's pictures with its note (`docs/release-notes.md`, "Who writes what").
 
+### Videos
+
+A page's videos are silent H.264 MP4 files under `docs-site/public/videos/`, each with a WebP poster of the same name, in a plain `<video>` with `controls`, `preload="none"` and `playsinline`, so a visitor downloads one only when they press play.
+A video shows the app as it was recorded, so one file serves both themes and every language: a translated page names the English page's file and poster ("The languages check") and words only its `aria-label` in its language.
+The site's security policy plays media only from the site's own files ("Publishing").
+
+`join-your-computer.mp4`, on the iPhone and iPad page, is the pairing video the App Store review notes send reviewers to (`docs/ios.md`, "App Store releases").
+It sets the desktop app, launched through `tests/e2e/launch.ts` with a made-up computer name and one seeded card, beside the phone app in an iOS simulator in dark appearance, on a 1920 by 1080 frame with no words of its own.
+The phone joins through **Paste its link**, because a simulator has no camera, with the link placed on the simulator's own pasteboard, then answers the card, which leaves the computer too.
+The simulator's own recording keeps true presentation times but not decode times, so the phone's frames are set into the video by their presentation times, never by seeking that recording.
+Retake it with the same made-up names when the Devices panel, the phone's welcome or join screens, or how a card reads on either changes enough to mislead.
+
 ## Languages
 
 The site speaks the app's own languages, the folders of its catalog (`src/shared/i18n/messages/`, `docs/i18n.md`), read by `docs-site/languages.ts` and never typed a second time.
@@ -83,7 +95,7 @@ Keyboard is generated in each shipped language (`node scripts/docs-site-keyboard
 ### The languages check
 
 `node scripts/docs-site-languages.ts --check` runs in `pnpm check`.
-It never judges the prose; it refuses a shipped language that lacks a page English has, folders included, or holds one English lacks, a translated page whose `source` is not the English page's current fingerprint, a translated page whose links (its language's segment aside), pictures, code, keys, frontmatter, line for line with nested values included (title and description aside) or headings' levels and ids differ from the English page's, a translated page's link to an English page, however it is written, and a catalog language whose words file is missing, lacks a word the site reads in it (the sidebar's for every language, the Keyboard page's for each shipped one), has a blank one or one the site does not use.
+It never judges the prose; it refuses a shipped language that lacks a page English has, folders included, or holds one English lacks, a translated page whose `source` is not the English page's current fingerprint, a translated page whose links (its language's segment aside), pictures and videos (a video's file and poster), code, keys, frontmatter, line for line with nested values included (title and description aside) or headings' levels and ids differ from the English page's, a translated page's link to an English page, however it is written, and a catalog language whose words file is missing, lacks a word the site reads in it (the sidebar's for every language, the Keyboard page's for each shipped one), has a blank one or one the site does not use.
 `tests/docs-site-languages.test.ts` holds it to the site's own pages.
 
 ### Adding a language
@@ -107,7 +119,7 @@ The build writes plain files to `docs-site/dist/`, search index included.
 ### The check
 
 `docs-site/scripts/check-site.mjs` serves `dist/` on this computer and opens every built page in Chromium through Playwright, in a browser that may reach only that server.
-It opens pages side by side, and fails on a page that does not answer or draws no title, a page that does not name its language, direction, canonical address and alternates or labels its heading links in another language's words ("Languages"), a shipped language's home page whose language menu cuts its name short or whose theme menu cuts any of its choices short, a request to any other host, a cookie, a link between pages or to a heading that leads nowhere, a picture that does not draw, a space drawn after a full-width full stop (。), an unknown address that does not draw the site's own not-found page, search that draws no search box on a shipped language's home page, or finds nothing in English or, from each shipped language's home page, for a word of its Install page's title, finding that language's pages, or whose result count or clear button reads as English's on a translated home page, a sitemap entry whose alternates differ from its page's, a translated What's new that does not show the English notes, marked English, under Starlight's notice in its language and marked so, and a wordmark drawn in anything but the text color at weight 500, or leading anywhere but `getinfinitary.com`'s landing page in the page's language.
+It opens pages side by side, and fails on a page that does not answer or draws no title, a page that does not name its language, direction, canonical address and alternates or labels its heading links in another language's words ("Languages"), a shipped language's home page whose language menu cuts its name short or whose theme menu cuts any of its choices short, a request to any other host, a cookie, a link between pages or to a heading that leads nowhere, a picture that does not draw, a video whose file does not answer as an MP4 or whose poster does not draw, a space drawn after a full-width full stop (。), an unknown address that does not draw the site's own not-found page, search that draws no search box on a shipped language's home page, or finds nothing in English or, from each shipped language's home page, for a word of its Install page's title, finding that language's pages, or whose result count or clear button reads as English's on a translated home page, a sitemap entry whose alternates differ from its page's, a translated What's new that does not show the English notes, marked English, under Starlight's notice in its language and marked so, and a wordmark drawn in anything but the text color at weight 500, or leading anywhere but `getinfinitary.com`'s landing page in the page's language.
 Starlight builds the search box only when the browser next has idle time, and headless Chromium on a busy computer can stop drawing without ever having it, so the check waits for the box while asking the page for animation frames, as a visitor's pointer would.
 Each search opens in a fresh tab, because a tab that walked page after page keeps those pages in its browser's memory, and on a busy computer such a tab sometimes never gets that idle time.
 It also opens the home page with the system asking for dark and then for light, and fails unless the site follows.
@@ -152,7 +164,7 @@ An unknown address answers 404 with the site's own not-found page.
 There is no `workers.dev` copy, no preview address, and no Workers logs, traces or metrics.
 
 The build writes `dist/_headers`, the security headers every answer carries (`securityHeaders` in `docs-site/astro.config.mjs`).
-Its content security policy lets a page run only the site's own script files and the inline scripts the built pages carry, allowed by their hashes, and lets search run its WebAssembly; nothing may load from another host or frame the site.
+Its content security policy lets a page run only the site's own script files and the inline scripts the built pages carry, allowed by their hashes, lets search run its WebAssembly, and plays video only from the site's own files; nothing may load from another host or frame the site.
 Every page, the not-found page included, also says `Cache-Control: no-transform`, so Cloudflare's edge passes it on as built: without it, the zone's Web Analytics adds its script to every page a browser asks for.
 No-transform also stops Cloudflare compressing an answer, so the pages travel uncompressed, as `getinfinitary.com`'s do, while the files under `/_astro/` and `/pagefind/` leave it out and keep their compression.
 The zone's Always Use HTTPS setting moves plain http to https; the Worker runs no code that could, and the preflight stops a publish while the setting is off.

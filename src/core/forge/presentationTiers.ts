@@ -7,11 +7,7 @@ import {
   presentationFormat,
 } from "@shared/presentationDestination";
 import { RISK_DIMENSIONS, RISK_WORDS } from "@shared/risk";
-import {
-  presentationHtmlText as html,
-  presentationMarkdownText as md,
-  presentationRegionMarkers,
-} from "./presentationText";
+import { presentationHtmlText as html, presentationMarkdownText as md } from "./presentationText";
 import { validationCard, validationMarkdown } from "./presentationValidation";
 import { githubAttachmentUrl } from "./providers/github/attachments";
 import { gitlabAttachmentUrl } from "./providers/gitlab/attachments";
@@ -110,9 +106,7 @@ export function tieredPresentationMarkdown(
         .join("\n\n"),
     )
     .join("\n\n");
-  const { start, end } = presentationRegionMarkers(story.taskId);
   return [
-    start,
     `## ${TIERED_STORY_HEADINGS[0]}`,
     story.why.map(md).join("\n\n"),
     `## ${TIERED_STORY_HEADINGS[1]}`,
@@ -141,7 +135,6 @@ export function tieredPresentationMarkdown(
     ),
     actions ? `## Required actions\n\n${actions}` : "",
     fold("Not done", story.unfinished.map(md).join("\n\n")),
-    end,
   ]
     .filter(Boolean)
     .join("\n\n");

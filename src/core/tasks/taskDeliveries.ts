@@ -32,15 +32,17 @@ import {
   type RequiredActionText,
   requiredActionSchema,
 } from "@shared/requiredActions";
-import { type FirstReleaseReport, firstReleaseReportSchema } from "@shared/taskRelease";
 import { shortTaskTitle } from "@shared/taskTitle";
 import { cutText } from "@shared/textCut";
 import {
   type IntegrationAllowance,
   NEVER_SENT_AGAIN,
-  WRITE_ASK_CAP,
+  refuseWaiting,
+  replacesRefusal,
   type WriteAsk,
   type WriteAskOutcome,
+  withWriteAsk,
+  withWriteAskOutcome,
 } from "@shared/writeAsk";
 import { renderFollowupBrief } from "../orchestrator/intentBrief";
 import {
@@ -63,7 +65,7 @@ import type {
   TaskRecord,
 } from "../storage/taskRecords";
 import { decideValidation, recordValidation } from "./liveValidation";
-import { TaskGraph, TaskGraphRefusal } from "./taskGraph";
+import { TaskGraphRefusal } from "./taskGraph";
 import { TaskService } from "./taskService";
 import { type DeliveryObservation, keyOrId, type TaskWriter } from "./taskWriter";
 import { liveWaitCycle } from "./waitCycles";
@@ -101,7 +103,7 @@ export type ChangeEvidenceUpdate = Partial<
 
 /**
  * The delivery records of a task's change: its evidence and presentation,
- * live validation, write asks, a pending settle, releases, and the required
+ * live validation, write asks, a pending settle, and the required
  * actions the captain completes. Reached as `tasks.delivery`.
  */
 export class TaskDeliveries {
@@ -109,64 +111,6 @@ export class TaskDeliveries {
     private readonly writer: TaskWriter,
     private readonly tasks: TaskService,
   ) {}
-
-  /** A verified release report writes all its same-project attributions together, with provenance. */
-  recordFirstRelease(reporterId: string, input: FirstReleaseReport): number {
-    const report = firstReleaseReportSchema.parse(input);
-    const { tasks: refs, corrects, ...release } = report;
-    const at = this.writer.now();
-    let recorded = 0;
-    const run = this.writer.write(() => {
-      const reporter = this.writer.mustGet(reporterId);
-      if (!reporter.repoId) throw new TaskGraphRefusal("Release attribution needs a project.");
-      const targets = [
-        ...new Set(
-          refs.map((ref) => {
-            const target = this.tasks.resolve(ref);
-            if (!target) throw new TaskGraphRefusal(`Unknown release task "${ref}".`);
-            return target.id;
-          }),
-        ),
-      ].map((id) => this.writer.mustGet(id));
-      // Check the entire batch before writing any attribution.
-      for (const target of targets) {
-        if (target.repoId !== reporter.repoId || target.projectId !== reporter.projectId)
-          throw new TaskGraphRefusal("Release tasks must belong to your own project.");
-        // The same merge a release-moment task waits on (`TaskGraph.workMerged`),
-        // so every wait that holds one can be released.
-        if (!TaskGraph.workMerged(target))
-          throw new TaskGraphRefusal(`Release task ${keyOrId(target)} is not merged work.`);
-        if (corrects !== undefined && target.delivery?.firstRelease?.version !== corrects)
-          throw new TaskGraphRefusal(
-            `Release task ${keyOrId(target)} no longer records ${corrects}. Read it before correcting it.`,
-          );
-      }
-      for (const target of targets) {
-        const previous = target.delivery?.firstRelease;
-        if (previous && corrects === undefined) continue;
-        if (JSON.stringify(previous) === JSON.stringify(release)) continue;
-        this.writer.patch(target.id, {
-          delivery: this.writer.mergeDelivery(target, { firstRelease: release }),
-          updatedAt: at,
-        });
-        this.writer.addEvent({
-          taskId: target.id,
-          at,
-          actor: "crewmate",
-          kind: "note",
-          text: `First verified release: ${release.version}`,
-          data: {
-            firstRelease: release,
-            ...(previous ? { previousFirstRelease: previous } : {}),
-            reportedBy: reporter.id,
-          },
-        });
-        recorded += 1;
-      }
-    });
-    run();
-    return recorded;
-  }
 
   recordLiveValidation(
     id: string,
@@ -594,41 +538,26 @@ export class TaskDeliveries {
   }
 
   /**
-   * Keep a write the crewmate asked to send (FI3-1571 piece 4), newest
-   * first, at most `WRITE_ASK_CAP`. Past it the oldest answered ask drops
-   * first, and a waiting one only when no answered one is left (INF-2993
-   * piece 2); it answers the waiting asks it dropped, which their owner
-   * refuses at once. A closed task keeps none.
+   * Keep a write the crewmate asked to send (FI3-1571 piece 4), or a reword
+   * in the place of the waiting write it `replaces` (`withWriteAsk`). A
+   * closed task keeps none.
    */
-  keepWriteAsk(id: string, ask: WriteAsk): WriteAsk[] {
+  keepWriteAsk(id: string, ask: WriteAsk, replaces?: string): void {
     const at = this.writer.now();
-    let dropped: WriteAsk[] = [];
     const run = this.writer.write(() => {
       const record = this.writer.mustGet(id);
       if (TaskService.isClosed(record)) {
         throw new TaskGraphRefusal(`Refused: ${keyOrId(record)} is closed.`);
       }
-      const writeAsks = [
-        ask,
-        ...(record.delivery?.writeAsks ?? []).filter((kept) => kept.id !== ask.id),
-      ];
-      dropped = [];
-      for (const answered of [true, false]) {
-        for (let index = writeAsks.length - 1; index >= 0; index--) {
-          if (writeAsks.length <= WRITE_ASK_CAP) break;
-          const kept = writeAsks[index] as WriteAsk;
-          if ((kept.sentAt !== undefined) !== answered) continue;
-          writeAsks.splice(index, 1);
-          if (!answered) dropped.push(kept);
-        }
-      }
+      const writeAsks = withWriteAsk(record.delivery?.writeAsks ?? [], ask, replaces);
+      // i18n-exempt: served to the crewmate as a tool answer
+      if (!writeAsks) throw new TaskGraphRefusal(`Refused: ${replacesRefusal(replaces ?? "")}`);
       this.writer.patch(id, {
         delivery: this.writer.mergeDelivery(record, { writeAsks }),
         updatedAt: at,
       });
     });
     run();
-    return dropped;
   }
 
   /**
@@ -829,19 +758,31 @@ export class TaskDeliveries {
     return record.delivery?.integrationAllowances ?? [];
   }
 
-  /** What came of a taken write: the host's answer, unknown, or nothing sent. */
+  /** Take and refuse several waiting writes in one write (`refuseWaiting`), nothing sent. */
+  refuseWriteAsks(id: string, refusals: readonly { askId: string; why: string }[]) {
+    let refused: { ask: WriteAsk; why: string }[] = [];
+    this.writer.write(() => {
+      const record = this.writer.store.get(id);
+      if (!record || TaskService.isClosed(record)) return;
+      const at = this.writer.now();
+      const done = refuseWaiting(record.delivery?.writeAsks ?? [], refusals, at);
+      refused = done.refused;
+      if (refused.length === 0) return;
+      const delivery = this.writer.mergeDelivery(record, { writeAsks: done.asks });
+      this.writer.patch(id, { delivery, updatedAt: at });
+    })();
+    return refused;
+  }
+
+  /** What came of a taken write: the host's answer, unknown or nothing sent, and a turn-down (`withWriteAskOutcome`). */
   recordWriteAskOutcome(id: string, askId: string, outcome: WriteAskOutcome): void {
     const at = this.writer.now();
     const run = this.writer.write(() => {
       const record = this.writer.store.get(id);
       const asks = record?.delivery?.writeAsks;
       if (!record || !asks?.some((kept) => kept.id === askId)) return;
-      this.writer.patch(id, {
-        delivery: this.writer.mergeDelivery(record, {
-          writeAsks: asks.map((kept) => (kept.id === askId ? { ...kept, outcome } : kept)),
-        }),
-        updatedAt: at,
-      });
+      const kept = withWriteAskOutcome(record.delivery, asks, askId, outcome, at);
+      this.writer.patch(id, { delivery: this.writer.mergeDelivery(record, kept), updatedAt: at });
     });
     run();
   }

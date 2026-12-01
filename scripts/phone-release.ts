@@ -1,6 +1,7 @@
 /**
  * INF-64 piece 3 / INF-80: versioned TestFlight delivery. Apple reads never mutate account
- * state; the one writer only adds a build Apple confirmed to external testing (INF-1784).
+ * state; the one Apple writer only adds a build Apple confirmed to external testing (INF-1784),
+ * and the one GitHub writer only tags that build's source (INF-7716's plan, part 4).
  */
 import { createPrivateKey, sign } from "node:crypto";
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
@@ -264,6 +265,9 @@ const REVIEW_WORDS: Record<string, string> = {
   IN_BETA_TESTING: "in external testing",
 };
 
+/** The review states in which outside testers have the build, as the external job's summary words them. */
+export const EXTERNAL_TESTERS_HAVE_IT = [REVIEW_WORDS.BETA_APPROVED, REVIEW_WORDS.READY_FOR_BETA_TESTING, REVIEW_WORDS.IN_BETA_TESTING];
+
 function uploadedAt(value: unknown): number {
   const time = typeof value === "string" ? Date.parse(value) : Number.NaN;
   if (Number.isNaN(time)) throw new Error("Apple omitted a build's upload date; which build is newer is not established.");
@@ -333,6 +337,38 @@ export async function shareExternally(read: AppleRead, write: AppleWrite, app: s
   return lines;
 }
 
+/**
+ * Tags the source of a build Apple confirmed as phone-v<version>, so work can wait on
+ * the phone's tags apart from the desktop's v<version> ones. The first build of a
+ * version keeps the tag: a later build from the same commit passes, and one from
+ * another commit fails without moving it.
+ */
+export async function tagRelease(env: Environment, request: typeof fetch = fetch): Promise<string> {
+  const version = releaseVersion(env.PHONE_VERSION ?? "");
+  const source = env.SOURCE_COMMIT ?? "";
+  if (!/^[a-f0-9]{40}$/.test(source)) throw new Error("Missing exact source commit.");
+  const repository = env.GITHUB_REPOSITORY ?? "";
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repository) || !env.GITHUB_TOKEN) throw new Error("Missing GITHUB_REPOSITORY or GITHUB_TOKEN.");
+  const tag = `phone-v${version}`;
+  const call = async (method: string, path: string, body?: unknown) => {
+    const response = await request(`${env.GITHUB_API_URL || "https://api.github.com"}/repos/${repository}/git/${path}`, {
+      method, redirect: "error", signal: AbortSignal.timeout(30_000),
+      headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${env.GITHUB_TOKEN}`, "X-GitHub-Api-Version": "2022-11-28", ...(body ? { "Content-Type": "application/json" } : {}) },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+    return { status: response.status, json: (await response.json().catch(() => null)) as { object?: { sha?: string; type?: string } } | null };
+  };
+  const created = await call("POST", "refs", { ref: `refs/tags/${tag}`, sha: source });
+  if (created.status === 201) return `Tagged ${source} as ${tag}.`;
+  if (created.status !== 422) throw new Error(`Creating ${tag} answered HTTP ${created.status}.`);
+  // GitHub answers 422 both for a tag that exists and for a refused name, so only a read tells them apart.
+  const existing = await call("GET", `ref/tags/${tag}`);
+  if (existing.status !== 200) throw new Error(`Creating ${tag} answered HTTP 422, and reading it answered HTTP ${existing.status}.`);
+  const held = existing.json?.object;
+  if (held?.type === "commit" && held.sha === source) return `${tag} already names ${source}.`;
+  throw new Error(`${tag} already names ${held?.type ?? "an unknown object"} ${held?.sha ?? ""}, not this build's source ${source}. The first build of ${version} keeps the tag; give a new build its own version.`);
+}
+
 async function main() {
   const env = process.env;
   const command = process.argv[2];
@@ -361,6 +397,12 @@ async function main() {
     writeFileSync(path, JSON.stringify({ ...release, app: PHONE.name, bundle: PHONE.bundle, upload: state }, null, 2) + "\n");
     return;
   }
+  if (command === "tag") {
+    const message = await tagRelease(env);
+    console.log(message);
+    if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, `${message}\n`);
+    return;
+  }
   const release = resolveRelease(env);
   const read = appleReader(env);
   if (command === "preflight") {
@@ -380,7 +422,7 @@ async function main() {
     const message = `Infinitary ${release.version} (${release.build_number}): ${lines.join(" ")}`;
     console.log(message);
     if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, `${message}\n`);
-  } else throw new Error("Use resolve, preflight, prepare-key, receipt, status or external.");
+  } else throw new Error("Use resolve, preflight, prepare-key, receipt, status, external or tag.");
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

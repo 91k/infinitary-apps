@@ -152,7 +152,7 @@ export function crewSessions(
   paths: AppPaths,
   open: (spec: SessionSpec) => Promise<ModelSession>,
   specs: CrewmateSpec[] = [],
-  alsoServes: readonly "claude"[] = [],
+  alsoServes: readonly ("claude" | "antigravity")[] = [],
 ): Pick<CrewSupervisorOptions, "sessions" | "bind" | "sessionSpec"> {
   const others = Object.fromEntries(
     alsoServes.map((backend) => [backend, { backend, controlProfile: PI_CONTROL_PROFILE, open }]),
@@ -278,6 +278,8 @@ export type SetupExtras = {
   quotaGateCleared?: (ref: string) => boolean;
   quotaGateRefValid?: (ref: string) => boolean;
   hasRunningJobs?: (taskId: string) => boolean;
+  /** The computers whose followed update is a restart (`Computers.restartingOf`); absent, none. */
+  restartingOf?: CrewSupervisorOptions["restartingOf"];
   oldestRunningJob?: (
     taskId: string,
   ) => { jobId: string; command: string; startedAt: number } | undefined;
@@ -350,7 +352,9 @@ export type SetupExtras = {
   /** An account's binding; absent, every account binds to a Pi runtime. */
   bind?: CrewSupervisorOptions["bind"];
   /** The backends besides Pi the fake crewmate opens for (`crewSessions`). */
-  alsoServes?: readonly "claude"[];
+  alsoServes?: readonly ("claude" | "antigravity")[];
+  /** Opens each crewmate session in place of the fake, as a live probe opens a real client. */
+  open?: (spec: SessionSpec) => Promise<ModelSession>;
   /** Open cards a previous build saved, there before the supervisor starts. */
   savedCards?: Card[];
   /** The computers that run work for this one, as the crew reads them. */
@@ -402,6 +406,12 @@ export function catalogLessRouter(
         note: "no slotted or starter-map model is available; using every listed model",
       }),
       slotsOf: () => [],
+      namedSlots: (named: string) =>
+        models
+          .filter((model) =>
+            named.includes("/") ? `${model.provider}/${model.id}` === named : model.id === named,
+          )
+          .flatMap((model) => slotsFor(model)),
       reasoningChoice: () => undefined,
       nameOf: () => undefined,
     } as unknown as import("@core/routing/modelSlots").ModelSlots,
@@ -449,6 +459,7 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
     branchHead: vi.fn(async () => null as string | null),
     reviewChangedFiles: vi.fn(async () => ["src/meter.ts", "tests/meter.test.ts"]),
     reviewChangeReading: vi.fn(async () => "a".repeat(64)),
+    filesTree: vi.fn(async () => null as string | null),
     changeLines: vi.fn(
       async () => null as import("@core/workspace/workspaceService").ChangeLineCount | null,
     ),
@@ -458,6 +469,7 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
   const sessionSpecs: SessionSpec[] = [];
   const open = vi.fn(async (spec: SessionSpec): Promise<ModelSession> => {
     sessionSpecs.push(spec);
+    if (extras.open) return extras.open(spec);
     if (sessionSpecs.length > 1 && extras.crewmates) {
       return extras.crewmates[sessionSpecs.length - 2] ?? crewmate;
     }
@@ -509,6 +521,8 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
           servedChoice: (taskId: string) => routedChoices.get(taskId),
           // A stand-in router has no levels: every model it routed stays held.
           holdsAtALevel: () => true,
+          // It keeps no routing record, so an account-less start records nothing.
+          recordNamedAccountless: () => {},
           // A move's evaluation, never recorded until it is committed.
           preview: (
             _prompt: string,
@@ -573,9 +587,10 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
           // Automatic compares no computers of its own here; a crewmate's brief reads the list.
           machines: { computers: () => [] } as unknown as CrewMachines,
           // This Mac's routing, for a task that starts here once it no longer runs on Automatic.
-          router: {
-            ...router,
-          } as unknown as import("@core/routing/router").Router,
+          // A real router stays itself: a spread copy would lose its class's methods.
+          router: (extras.realRouter
+            ? router
+            : { ...router }) as unknown as import("@core/routing/router").Router,
         }
       : {}),
     ...(extras.accounts ? { accounts: extras.accounts } : {}),
@@ -607,6 +622,7 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
     ...(extras.quotaGateCleared ? { quotaGateCleared: extras.quotaGateCleared } : {}),
     ...(extras.quotaGateRefValid ? { quotaGateRefValid: extras.quotaGateRefValid } : {}),
     ...(extras.hasRunningJobs ? { hasRunningJobs: extras.hasRunningJobs } : {}),
+    ...(extras.restartingOf ? { restartingOf: extras.restartingOf } : {}),
     ...(extras.oldestRunningJob ? { oldestRunningJob: extras.oldestRunningJob } : {}),
     ...(extras.killJobs ? { killJobs: extras.killJobs } : {}),
     ...(extras.leftovers ? { leftovers: extras.leftovers } : {}),

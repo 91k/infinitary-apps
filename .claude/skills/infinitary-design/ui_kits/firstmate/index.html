@@ -9,8 +9,8 @@
 <style>html,body{margin:0;height:100%;overflow:hidden}#root{position:relative;width:100%;height:100%}</style>
 </head><body>
 <div id="root"></div>
-<!-- Babel’s UMD transform resolves the React import as lowercase react, and RowMenu's ./IconButton.jsx as the bundle's IconButton. -->
-<script>window.react = window.React; window.IconButton = { IconButton: window.InfinitaryDesignSystem_94f559.IconButton };</script>
+<!-- Babel’s UMD transform resolves the React import as lowercase react, and RowMenu's ./IconButton.jsx and VoiceInput's ../core imports as the bundle's. -->
+<script>window.react = window.React; window.IconButton = { IconButton: window.InfinitaryDesignSystem_94f559.IconButton }; window.KeyCap = { KeyCap: window.InfinitaryDesignSystem_94f559.KeyCap };</script>
 <!-- Components the bundle lacks or carries stale, loaded from their sources. -->
 <script type="text/babel" data-plugins="transform-modules-umd" src="../../components/core/GroupedPills.jsx"></script>
 <script type="text/babel" data-plugins="transform-modules-umd" src="../../components/core/StatusDot.jsx"></script>
@@ -18,6 +18,7 @@
 <script type="text/babel" data-plugins="transform-modules-umd" src="../../components/core/ConnectChips.jsx"></script>
 <script type="text/babel" data-plugins="transform-modules-umd" src="../../components/quota/QuotaMicroMeter.jsx"></script>
 <script type="text/babel" data-plugins="transform-modules-umd" src="../../components/quota/SlotBadge.jsx"></script>
+<script type="text/babel" data-plugins="transform-modules-umd" src="../../components/voice/VoiceInput.jsx"></script>
 <script type="text/babel" src="./ProjectsTab.jsx"></script>
 <script type="text/babel" src="./IntelligenceTab.jsx"></script>
 <script type="text/babel" src="./SettingsScreen.jsx"></script>

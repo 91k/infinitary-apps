@@ -123,8 +123,10 @@ export const MIGRATION_71_TABLE =
 export const TASK_REFERENCES_TABLE =
   "CREATE TABLE task_references (task_id TEXT NOT NULL, kind TEXT NOT NULL, ref TEXT NOT NULL, target_id TEXT, actor TEXT, recorded_at INTEGER, PRIMARY KEY (task_id, kind));";
 /** A rule's notes (docs/automation.md, "A rule's notes"), undone: its one table. */
-/** Task tags (docs/task-tags.md; the newest tables), undone: the tags tasks carry, then the projects' own. */
-const REVERSE_TASK_TAGS = "DROP TABLE IF EXISTS task_tags;\nDROP TABLE IF EXISTS project_tags;\n";
+/** The release waits' move to tags (docs/saved-data-compatibility.md, "Release waits moved to tags"; the newest table), undone: its backfill. */
+const REVERSE_RELEASE_WAITS_TO_TAGS = "DROP TABLE IF EXISTS release_wait_backfill;\n";
+/** Task tags (docs/task-tags.md), undone with the newer table: the tags tasks carry, then the projects' own. */
+const REVERSE_TASK_TAGS = `${REVERSE_RELEASE_WAITS_TO_TAGS}DROP TABLE IF EXISTS task_tags;\nDROP TABLE IF EXISTS project_tags;\n`;
 /** INF-6115's one-time thread carries, undone with the newer tables: its one table. */
 const REVERSE_ASK_THREAD_CARRIES = `${REVERSE_TASK_TAGS}DROP TABLE IF EXISTS ask_thread_carries;\n`;
 /** The card drafts migration, undone with the newer table: its two triggers on `cards`, then its table. */
@@ -163,8 +165,19 @@ export const REVERSE_MIGRATION_70 = `${REVERSE_MIGRATION_77}ALTER TABLE cards DR
 export const REVERSE_MIGRATION_69 = "ALTER TABLE cards DROP COLUMN risk_json;\n";
 /** Migration 67's card place, undone: the `cards` column. */
 export const REVERSE_MIGRATION_67 = "ALTER TABLE cards DROP COLUMN place;\n";
-/** Legacy usage reversal removes 83's reasoning count before 66's six columns. */
-export const REVERSE_MIGRATION_66 = `
+/** What each Pi request was (docs/usage.md, "What a request was"), the newest usage ledger columns, undone first. */
+export const REVERSE_USAGE_REQUEST_FACTS = `
+  ALTER TABLE usage_events DROP COLUMN request_kind;
+  ALTER TABLE usage_events DROP COLUMN pause_ms;
+  ALTER TABLE usage_events DROP COLUMN reread;
+  ALTER TABLE usage_events DROP COLUMN assumed_lifetime;
+  ALTER TABLE usage_events DROP COLUMN woken_by;
+  ALTER TABLE usage_events DROP COLUMN measured_counts;
+  ALTER TABLE usage_events DROP COLUMN request_calls;
+  DROP TABLE usage_requests;
+`;
+/** Legacy usage reversal removes the later request columns and 83's reasoning count before 66's six columns. */
+export const REVERSE_MIGRATION_66 = `${REVERSE_USAGE_REQUEST_FACTS}
   ALTER TABLE usage_events DROP COLUMN reasoning;
   ALTER TABLE usage_events DROP COLUMN model_source;
   ALTER TABLE usage_events DROP COLUMN cost_source;

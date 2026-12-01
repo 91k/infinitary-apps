@@ -1113,3 +1113,72 @@ describe("the Tasks panel's tags", () => {
     expect(openTagGroupsOf(null)).toEqual([]);
   });
 });
+
+// INF-7344's approved plan: a started task only someone outside can move
+// lists last in Working under "waiting on others" and leaves its count, and
+// the captain's words "waits on a clock should count. my own put off should
+// not" put their own put-off under "put off by you" and keep a clock wait.
+describe("tasks resting at the end of Working (INF-7344)", () => {
+  type Posture = {
+    state: "active" | "idle";
+    reason: string;
+    maintainers?: boolean;
+    putOff?: "date" | "event" | "word";
+    outside?: string;
+  };
+  const resting = (
+    id: string,
+    key: string,
+    workPosture: Posture,
+    more: Partial<PanelTaskRow> = {},
+  ) => task({ id, key, createdAt: Number(key.slice(4)), ...more, ...({ workPosture } as object) });
+  const tasks = [
+    resting("maint", "FI3-31", { state: "idle", reason: "checks", maintainers: true }),
+    resting("word", "FI3-32", { state: "idle", reason: "captain", putOff: "word" }),
+    resting("caterer", "FI3-33", { state: "idle", reason: "inactive", outside: "the caterer" }),
+    resting("clock", "FI3-34", { state: "idle", reason: "timed-wait", putOff: "date" }),
+    resting("moving", "FI3-35", { state: "active", reason: "checks", maintainers: true }),
+  ];
+  it("lists moving work first, then waiting on others, then put off by you, each with who holds it", () => {
+    const rows = rowsOf(board({ tasks }), noFilter).get("working") ?? [];
+    expect(rows.map((row) => [row.task.key, row.rest ?? null, wordOf(row.task)])).toEqual([
+      ["FI3-34", null, ""],
+      ["FI3-35", null, "checks"],
+      ["FI3-31", "others", "maintainers"],
+      ["FI3-33", "others", "the caterer"],
+      ["FI3-32", "you", "put off"],
+    ]);
+  });
+  it("keeps a tree with a moving part among moving work, and a resting tree's parts under its rest", () => {
+    const parent = resting("parent", "FI3-40", {
+      state: "idle",
+      reason: "checks",
+      maintainers: true,
+    });
+    const moving = resting(
+      "part",
+      "FI3-41",
+      { state: "active", reason: "turn" },
+      { parentId: "parent" },
+    );
+    const still = resting(
+      "still",
+      "FI3-42",
+      { state: "idle", reason: "inactive", outside: "the printer" },
+      { parentId: "parent" },
+    );
+    const mixed = rowsOf(board({ tasks: [parent, moving] }), noFilter).get("working") ?? [];
+    expect(mixed.map((row) => [row.task.key, row.rest ?? null])).toEqual([
+      ["FI3-40", null],
+      ["FI3-41", null],
+    ]);
+    const whole = rowsOf(board({ tasks: [parent, still] }), noFilter).get("working") ?? [];
+    expect(whole.map((row) => [row.task.key, row.depth, row.rest ?? null])).toEqual([
+      ["FI3-40", 0, "others"],
+      ["FI3-42", 1, "others"],
+    ]);
+  });
+  it("leaves resting tasks out of the collapsed list's working count, a clock wait counted", () => {
+    expect(summaryOf(board({ tasks }))).toEqual([{ text: "0 waiting" }, { text: "2 working" }]);
+  });
+});

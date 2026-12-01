@@ -57,11 +57,12 @@ export async function generateCustomApi(
   input: CustomGeneration,
   signal?: AbortSignal,
   onEvent?: (event: AssistantMessageEvent) => void,
+  onSent?: (sent: { reasoning: boolean }) => void,
 ): Promise<AssistantMessage> {
   try {
     assertCustomGeneration(input);
     if (signal?.aborted) throw new CustomApiError("cancelled");
-    return await readCustomApiWithPi(transport, input, signal, onEvent);
+    return await readCustomApiWithPi(transport, input, signal, onEvent, onSent);
   } catch (error) {
     throw error instanceof CustomApiError ? error : new CustomApiError("malformed");
   }

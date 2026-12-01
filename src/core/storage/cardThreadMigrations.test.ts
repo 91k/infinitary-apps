@@ -36,6 +36,8 @@ describe("clearing the answers interim lines kept", () => {
     older.exec("ALTER TABLE cards ADD COLUMN resolved_through TEXT");
     // The current answer lookup reads the original captain text to distinguish /feedback.
     older.exec("ALTER TABLE card_messages ADD COLUMN captain_text TEXT");
+    // The kept copies of a line's pictures, read by today's thread reader.
+    older.exec("ALTER TABLE card_messages ADD COLUMN attachments_json TEXT");
     // Fixture writes use today's card service, which looks up task origins by
     // index even on this database opened before the current schema is installed.
     older.exec(

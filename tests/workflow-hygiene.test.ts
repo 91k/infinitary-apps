@@ -231,8 +231,8 @@ describe("every workflow", () => {
   // pnpm from npm's registry on every job, and all three of its tries timed
   // out on a self-hosted Linux machine. So every job outside the release path
   // takes pnpm from the Actions cache (.github/actions/pnpm), before its first
-  // pnpm command and before setup-node, whose pnpm cache asks pnpm for its
-  // store (docs/testing.md, "pnpm's own download").
+  // pnpm command and before any setup-node step that asks pnpm for its store
+  // (docs/testing.md, "pnpm's own download").
   it("takes pnpm from the Actions cache before any step runs it", () => {
     // Jobs a change here is proven by only when a release runs them, and the
     // Windows trial, whose shell commands the action does not write. The list

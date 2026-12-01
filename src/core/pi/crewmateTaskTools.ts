@@ -193,10 +193,11 @@ export const FILE_FOLLOWUP_TOOL = crewmateTool({
  * A crewmate starts a program its task needs (INF-3022's plan; the captain's
  * Approve and build): the only way a program starts (docs/programs.md,
  * "Starting a program"). The dialect and shapes are the Programs runbook's
- * crew skill, opened on demand, so this says only how to call it.
+ * crew skill, opened on demand; when to start one is said here, the one
+ * text every crewmate it is served to reads (INF-7694 piece 1).
  */
 export const START_PROGRAM_TOOL_DESCRIPTION =
-  "Start a program, a script filing your task's parts as tasks; see the programs skill.";
+  "Start a program, a script filing your task's parts as tasks; see the programs skill. When your goal needs a few parts of work that need nothing from each other, each needing a crewmate of its own - questions to research, options to prototype or measure, areas to check, items to change - start one program for them instead of doing them one after another, then carry on with what they bring back. Unless your brief asks for a program, one part, or parts that each build on the last, stay in your own task.";
 
 export const START_PROGRAM_TOOL = crewmateTool({
   name: START_PROGRAM_TOOL_NAME,
@@ -238,22 +239,6 @@ export const REPORT_TOOL = crewmateTool({
   label: "Report",
   description: REPORT_TOOL_DESCRIPTION,
   parameters: Type.Object({
-    first_release: Type.Optional(
-      Type.Object(
-        {
-          version: Type.String({ minLength: 1 }),
-          url: Type.String(),
-          evidence: Type.String({ minLength: 1 }),
-          tasks: Type.Array(Type.String({ minLength: 1 }), { minItems: 1 }),
-          corrects: Type.Optional(Type.String({ minLength: 1 })),
-        },
-        {
-          additionalProperties: false,
-          description:
-            "After verifying a published release, report each included merged task, internal ones too, with its earliest release, page and evidence of membership and first publication. Collect every key with tasks skip; report each earliest-release group. Arrange missing verification; never infer from merge time or call unknown unshipped. Existing attribution stays unless corrects names the previous version and evidence explains the correction.",
-        },
-      ),
-    ),
     // Plain schemas keep the fixed context small; the host parses each with its owner's schema.
     work_wait: Type.Optional(
       Type.Object(
@@ -262,10 +247,11 @@ export const REPORT_TOOL = crewmateTool({
           end: Type.Optional(Type.String()),
           observation: Type.String(),
           cheapestWay: Type.String(),
+          outside: Type.Optional(Type.Boolean()),
         },
         {
           description:
-            "A work wait: owner, end fact, observation and cheapest way around it. Omit owner/end only when unknown; never poll an unchanged wait.",
+            "A work wait: owner, end fact, observation and cheapest way around it. Omit owner/end only when unknown; never poll an unchanged wait. outside true: the owner is a person outside the captain and crew, or an event they cause; the task then lists as waiting on others.",
         },
       ),
     ),
@@ -326,7 +312,7 @@ export const REPORT_TOOL = crewmateTool({
         { minutes: Type.Number(), waiting_for: Type.String() },
         {
           description:
-            "Your job still runs as your turn ends: minutes until you look again, and what it does. The app wakes you then; to wait for time alone, start a background sleep.",
+            "Minutes until you look again, and what you wait for: a job of yours still running, or time alone. The app wakes you then; never start a background sleep to wait.",
         },
       ),
     ),
@@ -401,7 +387,6 @@ export const REPORT_TOOL = crewmateTool({
                   })),
                 }
               : {}),
-            ...(params.first_release ? { firstRelease: params.first_release } : {}),
             ...(params.validation
               ? {
                   validation: await keepValidationEvidence(

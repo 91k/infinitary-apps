@@ -1,13 +1,13 @@
 import { z } from "zod";
+import { ANTIGRAVITY_PROVIDER_ID, ANTIGRAVITY_SIGN_IN_WARNING } from "./antigravity.ts";
 
 /**
  * The offered provider catalog: Codex, xAI, Claude, Kimi Code, GitHub
  * Copilot and OpenCode Go are subscriptions; OpenRouter connects with an API key. API-key
  * providers are allowed (D-6) with UI emphasis on subscriptions. A supported
- * subscription is one that runs through Pi; Claude is the sole exception
- * (captain, 2026-09-24). Cursor and Antigravity were removed; stored
- * accounts for their ids are ignored on load (`isRetiredProvider`), not
- * deleted. Kimi Code and GitHub
+ * subscription is one that runs through Pi; Claude and Antigravity are the
+ * two exceptions (captain, 2026-09-24 and 2026-11-11). Cursor was removed; stored accounts for its id are
+ * ignored on load (`isRetiredProvider`), not deleted. Kimi Code and GitHub
  * Copilot came back through Pi on 2026-10-19 (INF-560): an account stored
  * under either id before then loads again, and a sign-in that lapsed
  * meanwhile asks to sign in again from the quota rules' own proof.
@@ -84,10 +84,11 @@ export type AuthNotice = z.infer<typeof authNoticeSchema>;
 
 /**
  * Which backend serves a provider's accounts. `pi` is the default; `claude`
- * is the one subscription Pi cannot reach. Each has a Firstmate seat of its
- * own (`src/core/orchestrator/seat.ts`), so either may serve either role.
+ * and `antigravity` are the two subscriptions Pi cannot reach. Pi and Claude
+ * each have a Firstmate seat of their own (`src/core/orchestrator/seat.ts`);
+ * Antigravity serves crewmates only, so far (docs/antigravity-client.md).
  */
-export const backendIdSchema = z.enum(["pi", "claude"]);
+export const backendIdSchema = z.enum(["pi", "claude", "antigravity"]);
 export type BackendId = z.infer<typeof backendIdSchema>;
 
 export type ProviderRole = "firstmate" | "crewmate";
@@ -110,6 +111,22 @@ export type ProviderCatalogEntry = {
    * saying the key is on `site` once the person subscribes.
    */
   keySignIn?: { site: string };
+  /**
+   * What the person reads before the provider's sign-in starts, when its
+   * terms need saying first (Antigravity, INF-3776): a title, its
+   * sentences, two links and the go and not-now buttons, each read when
+   * shown, so they speak the current language. Nothing starts until the go
+   * button.
+   */
+  signInWarning?: SignInWarning;
+};
+
+export type SignInWarning = {
+  title: string;
+  sentences: readonly string[];
+  links: readonly { label: string; url: string }[];
+  go: string;
+  notNow: string;
 };
 
 /** Claude Max: a subscription Pi cannot reach, hence its own backend. */
@@ -184,6 +201,18 @@ export const PROVIDER_CATALOG: ReadonlyArray<ProviderCatalogEntry> = [
     keySignIn: { site: "OpenCode Console" }, // i18n-exempt: a product's own page name
   },
   {
+    // Google's own installed Antigravity program, in its mode for other
+    // apps, on the person's own sign-in (INF-3776, INF-7957): crewmates
+    // only, and the sign-in says what Google's terms and FAQ say before it
+    // starts.
+    id: ANTIGRAVITY_PROVIDER_ID,
+    name: "Antigravity", // i18n-exempt: a product's own name
+    tier: "subscription",
+    backend: "antigravity",
+    roles: ["crewmate"],
+    signInWarning: ANTIGRAVITY_SIGN_IN_WARNING,
+  },
+  {
     id: "openrouter",
     name: "OpenRouter",
     tier: "key",
@@ -206,10 +235,8 @@ export const API_KEY_LABEL = "API key";
  * Providers removed from the catalog. Their credential directories and
  * registry rows stay on disk (nothing is deleted), and every live read
  * skips them so an old sign-in is neither a row nor a routing candidate.
- * `google-antigravity` is the Google AI plan an alpha connected through the
- * installed Antigravity program, removed on 2026-11-12.
  */
-export const RETIRED_PROVIDER_IDS = ["cursor", "google-antigravity"] as const;
+export const RETIRED_PROVIDER_IDS = ["cursor"] as const;
 
 export function isRetiredProvider(id: string): boolean {
   return (RETIRED_PROVIDER_IDS as readonly string[]).includes(id);
@@ -289,6 +316,16 @@ export function providerServesRole(id: string, role: ProviderRole): boolean {
   if (isRetiredProvider(id)) return false;
   const entry = catalogEntry(id);
   return entry ? entry.roles.includes(role) : backendForProvider(id) === "pi";
+}
+
+/**
+ * Whether the provider's backend can build a fenced session for an unsafe
+ * data reader (`SessionSpec.fenced`: reads only, no shell, no file change,
+ * docs/agents-reach.md). Antigravity's program brings its own tools and no
+ * way to take them away, so a reader never routes there.
+ */
+export function providerFencesReaders(id: string): boolean {
+  return backendForProvider(id) !== "antigravity";
 }
 
 /** Providers whose accounts ride Pi's in-process runtime. */

@@ -42,6 +42,29 @@ const personal = project("p-personal", "PER", "personal", {
 });
 
 describe("projectPillsOf", () => {
+  // INF-7344: a task resting on someone outside, or on the captain's own
+  // put-off, leaves the pill's working count; a clock wait keeps counting.
+  it("leaves tasks resting at Working's end out of the working count", () => {
+    const pills = projectPillsOf({
+      projects: [app],
+      tasks: [
+        task("a1", "p-app", {
+          workPosture: { state: "idle", reason: "checks", maintainers: true },
+        }),
+        task("a2", "p-app", { workPosture: { state: "idle", reason: "captain", putOff: "word" } }),
+        task("a3", "p-app", {
+          workPosture: { state: "idle", reason: "inactive", outside: "the caterer" },
+        }),
+        task("a4", "p-app", {
+          workPosture: { state: "idle", reason: "timed-wait", putOff: "date" },
+        }),
+      ],
+    });
+    expect(pills.projects).toEqual([
+      { id: "p-app", key: "INF", name: "infinitary", waiting: 0, working: 1 },
+    ]);
+    expect(pills.working).toBe(1);
+  });
   it("counts each project's waiting and working tasks the way the Tasks summary does", () => {
     const pills = projectPillsOf({
       projects: [app, site],

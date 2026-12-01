@@ -21,7 +21,7 @@ import { sha256OfFile } from "../tasks/handoverFiles";
 import { TaskGraph } from "../tasks/taskGraph";
 import type { TaskService } from "../tasks/taskService";
 import { checkedOutRefFor } from "../workspace/workspaceService";
-import { linkedIssuesSection } from "./buildRows";
+import { folderTagReader, linkedIssuesSection } from "./buildRows";
 import type { CardService } from "./cardService";
 import { otherCheckedOutBranch } from "./checkedOutHead";
 import { type CrewmateProcedureFacts, crewmateProcedureFor } from "./crewSession";
@@ -45,6 +45,7 @@ import {
   renderReviewedPlanSection,
   renderRigorSection,
   UNSAFE_DATA_READER_WORDS,
+  withApprovalWords,
   withoutOriginReadLine,
 } from "./intentBrief";
 import { lostComputer, SourceOutOfReach } from "./lostStarts";
@@ -56,6 +57,11 @@ import {
   sourceFacts,
   taskContributesUpstream,
 } from "./workShape";
+
+// Where `mintBrief` leaves who the answer is for, worded only as the brief
+// enters the inbox (`withAudience`).
+const ANSWER_AUDIENCE = "\u0000answer-audience\u0000";
+const CHANGE_AUDIENCE = "\u0000change-audience\u0000";
 
 /**
  * The tasks whose messages' pictures and files a fresh crewmate's brief
@@ -271,13 +277,16 @@ export class CrewBrief {
     // Whatever the brief was rendered from: a crewmate's follow-up has no
     // intent, and its tools follow the deliverable all the same (FI3-598).
     if (deliverable === "answer") {
-      sections.push([
-        renderAnswerShapeSection(record?.shape?.internal_step === true, record?.shape?.kind),
-      ]);
+      sections.push([ANSWER_AUDIENCE]);
     }
     if (record?.shape?.unsafe_data_reader) {
       sections.push([UNSAFE_DATA_READER_WORDS]);
-      const linked = linkedIssuesSection(this.options.tasks, record);
+      const folder = record.repoId ? this.options.repos.get(record.repoId)?.path : undefined;
+      const linked = await linkedIssuesSection(
+        this.options.tasks,
+        record,
+        folder ? folderTagReader(folder) : undefined,
+      );
       if (linked) sections.push([linked]);
     }
     if (deliverable === "operation") sections.push([renderOperationShapeSection()]);
@@ -297,6 +306,8 @@ export class CrewBrief {
             };
           }),
           record.shape.side_effect_moment,
+          record.shape.side_effect_tag,
+          this.options.tasks.graph.heldTag(record),
         ),
       ]);
     // A typed hand-off (INF-799): the result shape the report must fit, and
@@ -351,8 +362,7 @@ export class CrewBrief {
         }),
       ]);
     }
-    if (deliverable === "change" && record?.shape?.internal_step)
-      sections.push([FLEET_STARTED_CHANGE_WORDS]);
+    if (deliverable === "change") sections.push([CHANGE_AUDIENCE]);
     if (deliverable === "change") {
       if (record?.delivery?.publicationOrigin && record.branch)
         sections.push([
@@ -367,14 +377,22 @@ export class CrewBrief {
         sections.push([CONTRIBUTION_DELIVERY_WORDS]);
       }
       const basis = basisFacts(this.options, this.host.cards, record);
-      if (basis)
+      if (basis) {
+        const builder = record?.shape?.kind !== "review";
+        const facts = await this.withCardFile(taskId, basis);
+        const withWords =
+          builder && record?.intent && facts.carried
+            ? withApprovalWords(base, record.intent.userWords, facts.carried)
+            : base;
         sections.push(
           basisSectionParts(
-            await this.withCardFile(taskId, basis),
+            withWords === base ? facts : { ...facts, carried: undefined },
             "basis",
-            record?.shape?.kind !== "review",
+            builder,
           ),
         );
+        base = withWords;
+      }
       // A review's basis is the builder it reads; the task that builder is
       // built on, such as its plan, may settle a finding (INF-6608).
       const reviewed =
@@ -420,7 +438,8 @@ export class CrewBrief {
         ),
       );
     }
-    // A rule's notes, handed as a file to the crewmate its run started.
+    // A rule's notes: a file for a crewmate its run led to, words fenced as
+    // data for an unsafe data reader, which can read no hand-over file.
     const notes = await this.host.ruleNotesSection?.(taskId);
     if (notes) sections.push([notes]);
     const knowledge = this.host.knowledgeFor(taskId);
@@ -432,6 +451,24 @@ export class CrewBrief {
       sections.push([renderReferenceImport()]);
     }
     return joinParts([[base], ...sections], "\n\n");
+  }
+
+  /**
+   * The brief with who its answer is for worded in: `crewAnswer` is decided
+   * in the same write that hands the brief to the inbox
+   * (`TaskCapture.commitBrief`), after every wait `mintBrief` makes.
+   */
+  withAudience(taskId: string, parts: readonly BriefPart[], crewAnswer: boolean): BriefPart[] {
+    const kind = this.options.tasks.get(taskId)?.shape?.kind;
+    const worded: BriefPart[] = [];
+    for (const part of parts) {
+      if (part === ANSWER_AUDIENCE) worded.push(renderAnswerShapeSection(crewAnswer, kind));
+      else if (part === CHANGE_AUDIENCE && crewAnswer) worded.push(FLEET_STARTED_CHANGE_WORDS);
+      // No words: the separator joined before it goes too.
+      else if (part === CHANGE_AUDIENCE) worded.pop();
+      else worded.push(part);
+    }
+    return worded;
   }
 
   /**

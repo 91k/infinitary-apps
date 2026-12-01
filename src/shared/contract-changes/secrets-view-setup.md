@@ -1,0 +1,2 @@
+The Secrets view (`inf:secrets:view` and every answer that carries it) gains an optional `setup`: `no-keyring` where the computer's secret store has no default keyring yet, `no-store` where nothing serves a secret store.
+An older window reads no `setup` and shows Secrets as it did before; its Add still fails with the home's own words, and its Unlock or check again, where shown, now also makes a missing keyring through the store's own prompt.

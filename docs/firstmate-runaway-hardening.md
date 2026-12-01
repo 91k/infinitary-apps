@@ -59,6 +59,10 @@ Crewmates and the decision models' questions carry no time bound and none of the
 
 The repeated-runaway refusal (point 5 above) reads the error text the seat reports, so both backends' timeout sentences feed it unchanged.
 
+A turn a time bound cut leaves stopped calls in the conversation in the client's own words, such as `[Request interrupted by user]`, which read as the captain's act.
+So the next turn the seat is served opens with the app's own line (`turn-resumed`, `stopped: "time-limit"`, `firstmateTimeLimitCut` in `seat.ts`): which bound cut the turn, that the captain did not stop it, and to check what took effect before repeating a step.
+The row is queued when that turn is served, not at the cut, so it rides the retry or the captain's next message instead of draining as a turn of its own.
+
 ## Close protocol
 
 The turn ends with one plain sentence of about 40 characters saying what took effect, which the captain reads as the reply line beside their message (captain decision fm3000-firstmate-empty-turn-instruction, revised 2026-09-03; shown since INF-772, the captain's Approve and build, `docs/composer.md` "The last turn").

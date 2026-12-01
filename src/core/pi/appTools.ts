@@ -46,7 +46,7 @@ export type AppToolsDelegate = {
    * they were heard, nothing when it cites none, or the refusal.
    */
   heard?: (
-    change: DirectionCitation & { op: string; id?: string },
+    change: DirectionCitation & { op: string; id?: string; text?: string; scope?: string },
   ) => { ok: true; heard?: KnowledgeDirectionHeard } | { ok: false; text: string };
   /** The home's system, for an offer whose words name its settings; a Mac's unless named. */
   platform?: string;
@@ -61,7 +61,12 @@ function heardOf(
   delegate: AppToolsDelegate,
   value: unknown,
 ): { ok: true; heard?: KnowledgeDirectionHeard } | { ok: false; text: string } {
-  const change = (value ?? {}) as DirectionCitation & { op: string; id?: string };
+  const change = (value ?? {}) as DirectionCitation & {
+    op: string;
+    id?: string;
+    text?: string;
+    scope?: string;
+  };
   if (change.from === undefined && change.task === undefined) return { ok: true };
   return delegate.heard
     ? delegate.heard(change)

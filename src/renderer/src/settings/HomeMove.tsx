@@ -1,6 +1,6 @@
 import type { DeviceView } from "@shared/devices";
 import { deviceLabel } from "@shared/devices";
-import type { HomeMoveProgress, HomeMoveReady } from "@shared/homeMove";
+import type { HomeMoveGap, HomeMoveProgress, HomeMoveReady } from "@shared/homeMove";
 import * as m from "@shared/i18n/messages.generated";
 import { useEffect, useState } from "react";
 import { Button } from "../design";
@@ -48,6 +48,63 @@ function countOf(progress: HomeMoveProgress): string | null {
   if (progress.stage === "copying")
     return `${Math.min(100, Math.floor((progress.done / progress.total) * 100))}%`;
   return `${progress.done}/${progress.total}`;
+}
+
+/**
+ * Look for space to free under a Ready list line short of disk space (design
+ * skill `components/devices/DevicesTab`, "Moving your first mate"): one press
+ * asks the first mate for a read-only look on that computer, and the button
+ * stays off for the rest of this list while the status line says so.
+ */
+export function LookForSpace({
+  deviceId,
+  label,
+  gap,
+}: {
+  deviceId: string;
+  /** The computer as its row names it, for the words when the press could not be sent. */
+  label: string;
+  gap: HomeMoveGap;
+}) {
+  const here = useHereAs();
+  const [answer, setAnswer] = useState<{ ok: boolean; text: string } | null>(null);
+  const [asking, setAsking] = useState(false);
+  const line = gap.id === "space" || gap.id === "space-here" ? gap.id : null;
+  if (!gap.offer || !line) return null;
+  const press = () => {
+    setAsking(true);
+    void window.infinitary.devices.homeMove
+      .lookForSpace(deviceId, line)
+      .then(setAnswer)
+      .catch(() => setAnswer({ ok: false, text: m.settingsDevicesMoveCouldNot({ device: label }) }))
+      .finally(() => setAsking(false));
+  };
+  return (
+    <>
+      <div className="fm-devices-aside-actions">
+        <Button
+          variant="secondary"
+          size="sm"
+          // Off, not disabled, so the keyboard keeps its place once the press is told.
+          off={answer?.ok === true}
+          {...(answer?.ok ? { note: here(answer.text) } : {})}
+          pending={asking}
+          onClick={press}
+        >
+          {m.settingsDevicesMoveLookForSpace()}
+        </Button>
+      </div>
+      {answer && (
+        <div
+          className="fm-devices-aside-say"
+          role={answer.ok ? "status" : "alert"}
+          data-tone={answer.ok ? undefined : "warn"}
+        >
+          {here(answer.text)}
+        </div>
+      )}
+    </>
+  );
 }
 
 /**
@@ -144,6 +201,7 @@ export function HomeMoveQuestion({
           {ready.gaps.map((gap) => (
             <li key={gap.id} data-level={gap.level} data-gap={gap.id}>
               {here(gap.text)}
+              <LookForSpace deviceId={device.id} label={label} gap={gap} />
             </li>
           ))}
         </ul>

@@ -1,12 +1,29 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { chmodSync, existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { hostEnv } from "../hostEnv";
 import { shellWord } from "./shellWord";
-import { INSTALL_AS_ROOT, LINGER_OFF_LINE } from "./ubuntuPackage";
+import {
+  INSTALL_AS_ROOT,
+  LINGER_OFF_LINE,
+  STAGE_AS_ROOT,
+  STAGE_DEB_LINE,
+  STAGE_KEPT_LINE,
+  STAGE_READY_LINE,
+  STAGE_RECEIVED_LINE,
+} from "./ubuntuPackage";
 
 /** A real deb archive, with harmless data, for the installer boundary (INF-1571). */
 function packageFile(at: string): string {
@@ -157,4 +174,234 @@ describe("the Ubuntu address install's private copy", () => {
     expect(existsSync(at.staged())).toBe(false);
     expect(existsSync(at.src)).toBe(false);
   });
+});
+
+/**
+ * `STAGE_AS_ROOT` run as root would run it, over a pipe as this computer
+ * writes it: `upTo` says where this computer stops writing and ends the
+ * input. Root's staging folder is recorded by a stand-in `mktemp`, and the
+ * account's cache, with files and an earlier staged folder of its own, is
+ * the test's own.
+ */
+async function stage(
+  upTo: "ready" | "half" | "received" | "install",
+  options: {
+    passwordLine?: boolean;
+    rmFails?: "stage" | "install";
+    aptExit?: number;
+    lingerFails?: boolean;
+  } = {},
+) {
+  const at = scratchDir("infinitary-stage-test-");
+  const bin = join(at, "bin");
+  mkdirSync(bin);
+  const deb = readFileSync(packageFile(at));
+  const sum = createHash("sha256").update(deb).digest("hex");
+  const cache = join(at, "cache");
+  mkdirSync(join(cache, "firstmate-earlier"), { recursive: true });
+  writeFileSync(join(cache, "firstmate-earlier", "infinitary.deb"), "another installer");
+  writeFileSync(join(cache, "notes"), "kept");
+  const file = (name: string) => shellWord(join(at, name));
+  const tool = (name: string, lines: string[]) =>
+    writeFileSync(join(bin, name), ["#!/bin/sh", "set -eu", ...lines, ""].join("\n"), {
+      mode: 0o755,
+    });
+  // Every folder made, root's staging one first, under this test's own folder.
+  tool("mktemp", [
+    `d="$(/usr/bin/mktemp -d ${file("root-XXXXXX")})"`,
+    `printf '%s\\n' "$d" >> ${file("staged")}`,
+    'printf "%s\\n" "$d"',
+  ]);
+  if (process.platform === "darwin")
+    tool("sha256sum", [
+      'if [ "$1" = -c ]; then exec shasum -a 256 -c -s; fi',
+      'exec shasum -a 256 "$@"',
+    ]);
+  tool("apt-get", [
+    'for arg in "$@"; do deb="$arg"; done',
+    `cp "$deb" ${file("installed.deb")}`,
+    `exit ${options.aptExit ?? 0}`,
+  ]);
+  tool("loginctl", [`exit ${options.lingerFails ? 1 : 0}`]);
+  // Either root's staging folder, the first one made, cannot be removed, or
+  // nothing the install's own step made or was given can: its folder, the
+  // second one made, and the deb in the staging folder.
+  if (options.rmFails)
+    tool("rm", [
+      `first="$(/usr/bin/sed -n 1p ${file("staged")})"`,
+      `second="$(/usr/bin/sed -n 2p ${file("staged")})"`,
+      options.rmFails === "stage"
+        ? 'if [ "$2" = "$first" ]; then exit 1; fi'
+        : 'case "$2" in "$second" | "$first/infinitary.deb") exit 1 ;; esac',
+      'exec /bin/rm "$@"',
+    ]);
+  const child = spawn(
+    "/bin/sh",
+    ["-c", STAGE_AS_ROOT, "firstmate", String(deb.length), sum, INSTALL_AS_ROOT],
+    {
+      env: {
+        ...hostEnv(),
+        PATH: `${bin}:/usr/bin:/bin`,
+        HOME: at,
+        XDG_CACHE_HOME: cache,
+        SUDO_USER: "sam",
+      },
+    },
+  );
+  let stdout = "";
+  const lines: string[] = [];
+  let ended = false;
+  const exited = new Promise<number | null>((resolve) =>
+    child.once("close", (code) => {
+      ended = true;
+      resolve(code);
+    }),
+  );
+  // A failed check below still ends the step's input and waits for it to go.
+  onTestFinished(async () => {
+    child.stdin.end();
+    if (!ended) child.kill("SIGKILL");
+    await exited;
+  });
+  /** Waits for root's step to say `line`; it fails once the step ended, or after five seconds, without it. */
+  const said = (line: string) =>
+    new Promise<void>((resolve, reject) => {
+      const until = Date.now() + 5_000;
+      const look = () => {
+        if (stdout.split("\n").includes(line)) resolve();
+        else if (ended) reject(new Error(`The step ended without ${line}.`));
+        else if (Date.now() > until) reject(new Error(`No ${line} within five seconds.`));
+        else setTimeout(look, 10);
+      };
+      look();
+    });
+  child.stdout.on("data", (chunk: Buffer) => {
+    stdout += chunk.toString("utf8");
+  });
+  child.once("error", () => {
+    ended = true;
+  });
+  if (options.passwordLine) child.stdin.write("the password sudo did not read\n");
+  await said(STAGE_READY_LINE);
+  // Root's staging folder is there, and holds nothing yet.
+  const staged = readFileSync(join(at, "staged"), "utf8").trim();
+  lines.push(...readdirSync(staged));
+  if (upTo !== "ready") {
+    child.stdin.write(`${STAGE_DEB_LINE}\n`);
+    child.stdin.write(upTo === "half" ? deb.subarray(0, deb.length / 2) : deb);
+    if (upTo !== "half") {
+      await said(STAGE_RECEIVED_LINE);
+      lines.push(...readdirSync(staged));
+      if (upTo === "install") child.stdin.write("install\n");
+    }
+  }
+  child.stdin.end();
+  const status = await exited;
+  return {
+    status,
+    stdout,
+    deb,
+    /** What root's staging folder held while it waited, as it waited. */
+    held: lines,
+    /** Every folder made there, root's staging one and the install's own, none of them left. */
+    left: () =>
+      readFileSync(join(at, "staged"), "utf8")
+        .trim()
+        .split("\n")
+        .filter((dir) => existsSync(dir)),
+    installed: () => readFileSync(join(at, "installed.deb")),
+    wasInstalled: () => existsSync(join(at, "installed.deb")),
+    cache: () =>
+      readdirSync(cache, { recursive: true, encoding: "utf8" })
+        .sort()
+        .map((name) => {
+          const path = join(cache, name);
+          return statSync(path).isDirectory()
+            ? `${name}/`
+            : `${name}: ${readFileSync(path, "utf8")}`;
+        }),
+  };
+}
+
+const CACHE_BEFORE = [
+  "firstmate-earlier/",
+  "firstmate-earlier/infinitary.deb: another installer",
+  "notes: kept",
+];
+
+// INF-7713: a package sent to a computer that then needs no install is kept
+// only by root's step, which removes it however it ends; the account's own
+// files are never touched.
+describe("root's step that receives the package", () => {
+  it("installs the bytes sent only once told to, and removes its folder", async () => {
+    const ran = await stage("install", { passwordLine: true });
+    expect(ran.status).toBe(0);
+    expect(ran.held).toEqual(["infinitary.deb"]);
+    expect(ran.installed()).toEqual(ran.deb);
+    expect(ran.left()).toEqual([]);
+    expect(ran.cache()).toEqual(CACHE_BEFORE);
+  });
+
+  it.each([
+    ["before anything was sent", "ready", 6],
+    ["part way through the send", "half", 4],
+    ["once it arrived whole", "received", 6],
+  ] as const)("installs nothing and removes its folder when let go %s", async (_, upTo, code) => {
+    const ran = await stage(upTo);
+    expect(ran.status).toBe(code);
+    expect(ran.wasInstalled()).toBe(false);
+    expect(ran.left()).toEqual([]);
+    expect(ran.cache()).toEqual(CACHE_BEFORE);
+  });
+
+  it.each([
+    ["its staging folder once let go", "received", "stage", {}, 6, false, false],
+    [
+      "its staging folder after an install, keeping its exit",
+      "install",
+      "stage",
+      {},
+      0,
+      true,
+      false,
+    ],
+    [
+      "the install's own after an install, keeping its exit",
+      "install",
+      "install",
+      {},
+      0,
+      true,
+      false,
+    ],
+    [
+      "the install's own after an install that could not turn on linger",
+      "install",
+      "install",
+      { lingerFails: true },
+      0,
+      true,
+      true,
+    ],
+    [
+      "the install's own after a failed install, keeping its exit",
+      "install",
+      "install",
+      { aptExit: 100 },
+      100,
+      true,
+      false,
+    ],
+  ] as const)(
+    "says so when it could not remove %s",
+    async (_, upTo, rmFails, more, code, installed, lingerSaid) => {
+      const ran = await stage(upTo, { rmFails, ...more });
+      const said = ran.stdout.split("\n");
+      expect(ran.status).toBe(code);
+      expect(ran.wasInstalled()).toBe(installed);
+      expect(ran.left()).toHaveLength(1);
+      expect(said).toContain(STAGE_KEPT_LINE);
+      expect(said.includes(LINGER_OFF_LINE)).toBe(lingerSaid);
+    },
+  );
 });

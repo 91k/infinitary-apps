@@ -77,6 +77,8 @@
     "other": "Wissen {count}"
   },
   "recordMoreValidation": "Live-Prüfung",
+  "recordMoveKeepsWorking": "Bis dahin arbeitet sie weiter.",
+  "recordMoveMessagesWait": "Nachrichten an sie warten, bis sie dort geöffnet ist.",
   "recordOpenKeptEvidence": "Aufbewahrten Nachweis öffnen",
   "recordPartsClosedFold": {
     "plural": "count",
@@ -143,6 +145,9 @@
   "recordReviewCarried": "Diese Aufgabe übernimmt das Review, das {key} bei {head} bestanden hat: derselbe Commit.",
   "recordReviewCarriedProof": "Diese Aufgabe übernimmt das Review, das {key} bei {head} bestanden hat, und den dort akzeptierten Nachweis: derselbe Commit.",
   "recordReviewPassedIn": "bestanden in {key}",
+  "recordReviewPassedNewer": "bestanden in einer neueren Version",
+  "recordReviewSameFilesCovers": "Es gilt auch für {head}, die angebotene Version: Die Dateien sind gleich.",
+  "recordReviewSameFilesHere": "gleiche Dateien wie diese Version",
   "recordShowCard": "Karte anzeigen",
   "recordShowEarlier": {
     "plural": "count",
@@ -172,5 +177,6 @@
   "recordValidationEvidence": "Nachweis",
   "recordValidationResult": "Ergebnis",
   "recordValidationScenario": "Szenario",
-  "recordValidationSupplementary": "{action} (ergänzend)"
+  "recordValidationSupplementary": "{action} (ergänzend)",
+  "recordWaitingDelivery": "Wartet auf Zustellung: {words}"
 }

@@ -28,8 +28,14 @@ describe("PR CI leaves edited-unit rounds to local proof", () => {
     // INF-2915's plan leaves one pull request job: the startup fixtures leave
     // the pull request and the critical path runs inside the build check;
     // it runs no unit cohort.
-    // INF-5577's review split that job into three side by side.
-    expect(selected("pull_request")).toEqual(["build", "code-checks", "reached-tests"]);
+    // INF-5577's review split that job into three side by side, and
+    // INF-7808's velocity review moved every browser test into a fourth.
+    expect(selected("pull_request")).toEqual([
+      "browser-tests",
+      "build",
+      "code-checks",
+      "reached-tests",
+    ]);
   });
 
   it("selects only the code and build jobs for a request that does not ask for the sweep", () => {
@@ -37,7 +43,7 @@ describe("PR CI leaves edited-unit rounds to local proof", () => {
   });
 
   it.each([
-    ["push", ["reached-tests"]],
+    ["push", ["browser-tests", "reached-tests"]],
     ["workflow_dispatch", []],
   ])("preserves full ordinary cohorts on %s, without repeat jobs", (event, reached) => {
     expect(selected(event)).toEqual(

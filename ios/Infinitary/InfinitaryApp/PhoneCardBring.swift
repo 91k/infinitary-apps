@@ -70,6 +70,14 @@ extension PhoneCardPane {
             }
             Text(PhoneMessages.secretsBringNote()).font(PhoneFont.caption).foregroundStyle(PhoneTheme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+            // A bring that gives kept keys to its program asks this phone's confirmation, in Only this time's words.
+            if let secrets, let keyed = secrets.keyBring(card: card.id) {
+                Text(secrets.allows(keyed) ? PhoneMessages.phoneCardsApprovalAsks(confirmation: ApprovalKey.confirmation)
+                     : PhoneMessages.phoneCardsApprovalTurnOn(computer: session.mac.name))
+                    .font(PhoneFont.caption).foregroundStyle(PhoneTheme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("secret-bring-approval-note")
+            }
         }
         .background {
             PhoneBrowsingKeys(active: bringTakesKeys && !open.isEmpty, keys: [.up, .down, .next, .open, .stop],
@@ -113,7 +121,21 @@ extension PhoneCardPane {
         perform {
             pending = bring.pass
             defer { pending = nil }
-            switch try await bring.bring(picked, home: session) {
+            // A bring that gives kept keys to its program goes with this phone's Face ID-signed Allow, read from the
+            // computer's answer now, so the computer asks nothing of its own; a phone not set up says how, as Only
+            // this time does.
+            var decision: [String: Any]?
+            if let secrets {
+                await secrets.read()
+                if let keyed = secrets.keyBring(card: card.id) {
+                    guard secrets.allows(keyed) else {
+                        side.refused = PhoneMessages.phoneCardsApprovalTurnOn(computer: session.mac.name)
+                        return
+                    }
+                    decision = try await secrets.bringDecision(keyed)
+                }
+            }
+            switch try await bring.bring(picked, decision: decision, home: session) {
             case .brought:
                 bringRing = nil
                 host.chosen = true

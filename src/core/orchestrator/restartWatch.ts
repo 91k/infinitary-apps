@@ -1,3 +1,4 @@
+import { englishOf, type SaidPart, said } from "@shared/i18n/said";
 import type { CrewStatusEntry } from "../pi/crewTools";
 import { RESTART_RESUMED_WORDS } from "../tasks/recordActivity";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
@@ -49,11 +50,18 @@ export class RestartWatch {
     taskId: string,
     outcome: "pending" | "waiting" | "resumed" | "stopped",
     reason?: string,
+    /** The reason's saved fact, when it has one: the note is then worded where it is shown. */
+    reasonSaid?: SaidPart,
   ): void {
     const observation = this.restartObservations.get(taskId);
     if (!observation) return;
-    const text =
-      outcome === "resumed"
+    const fact =
+      reasonSaid && (outcome === "waiting" || outcome === "pending")
+        ? said("restartNotCarriedOn", { reason: reasonSaid })
+        : undefined;
+    const text = fact
+      ? englishOf(fact)
+      : outcome === "resumed"
         ? RESTART_RESUMED_WORDS
         : outcome === "waiting" || outcome === "pending"
           ? `Has not carried on after the app reopened: ${reason}.`
@@ -66,6 +74,7 @@ export class RestartWatch {
       data: {
         journal: true,
         restartOutcome: { reopenedAt: observation.at, outcome, ...(reason ? { reason } : {}) },
+        ...(fact ? { said: fact } : {}),
       },
     });
     if (outcome === "resumed") this.restartObservations.delete(taskId);

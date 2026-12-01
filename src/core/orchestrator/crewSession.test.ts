@@ -41,7 +41,13 @@ import {
 } from "../secrets/commandWords";
 import { answersDir, savedAnswerText } from "../session/answerFiles";
 import { LOCAL_MACHINE_ID, type SessionEvent } from "../session/session";
-import { crewmateContractStamp, crewmateRestartText, crewmateSessionSpec } from "./crewSession";
+import {
+  crewmateContractStamp,
+  crewmateRestartText,
+  crewmateResume,
+  crewmateResumeToken,
+  crewmateSessionSpec,
+} from "./crewSession";
 
 it.each(["pi", "claude"] as const)(
   "a %s session carries the editable body folder to its instructions and tools",
@@ -506,4 +512,25 @@ it("a crewmate's real Pi session on Codex sends its instructions first in the co
     sockets.close();
     await new Promise((resolve) => server.close(resolve));
   }
+});
+
+// INF-3776's approved plan: an Antigravity crewmate reopens its own
+// conversation after a restart, and a record another backend wrote - a
+// Claude conversation's id is also a bare id - never reopens as one.
+it("keeps an Antigravity conversation's resume token apart from a Claude one's", () => {
+  const claudeId = "0f8fad5b-d9cb-469f-a165-70867728950e";
+  const token = crewmateResumeToken({ backend: "antigravity", sessionId: claudeId });
+  expect(token).toBeDefined();
+  expect(crewmateResume(token, "antigravity")).toEqual({
+    backend: "antigravity",
+    sessionId: claudeId,
+  });
+  expect(crewmateResume(token, "claude")).toBeUndefined();
+  expect(crewmateResume(claudeId, "antigravity")).toBeUndefined();
+  expect(
+    crewmateResume(crewmateResumeToken({ backend: "claude", sessionId: claudeId }), "claude"),
+  ).toEqual({
+    backend: "claude",
+    sessionId: claudeId,
+  });
 });

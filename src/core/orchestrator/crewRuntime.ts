@@ -1,3 +1,4 @@
+import type { AttachmentRef } from "@shared/attachments";
 import type { CutOff } from "@shared/authFailure";
 import type { KeptValidationInput } from "@shared/liveValidation";
 import type { InterruptEventData, SteerEventData } from "@shared/provenance";
@@ -60,7 +61,7 @@ export type LaneHold =
   | { kind: "move" }
   | { kind: "hand-over" }
   | { kind: "model"; cause: ModelWaitCause }
-  | { kind: "account" }
+  | { kind: "account"; model?: string }
   | { kind: "update" }
   | { kind: "out-of-reach" };
 
@@ -78,6 +79,8 @@ export type SteerSource = {
   captainWords?: boolean;
   /** Private original input for its task record, never part of public steer data. */
   captainText?: string;
+  /** The kept copies of the pictures it carries, which its timeline event names. */
+  pictures?: readonly AttachmentRef[];
 };
 
 export const SUPERVISOR_STEER: SteerSource = {
@@ -220,6 +223,13 @@ export type TaskRuntime = {
   /** Watchdog signals (P4): any session event counts as activity. */
   lastEventAt: number;
   /**
+   * The idle tick let this conversation's client go (`letGoIdleClients`):
+   * it is not asked again until a turn begins and reattaches it.
+   */
+  clientLetGo?: true;
+  /** When its last turn ended: a turn can settle well after its last event. */
+  turnEndedAt?: number;
+  /**
    * When its model last answered in this runtime: a word or a tool call it
    * streamed, which only an answering provider sends. The still-down wake
    * reads it against `failedAt`, so a lane that has worked since its last
@@ -229,6 +239,11 @@ export type TaskRuntime = {
   /** When a turn of its last failed in this runtime (`turn_failed`). */
   failedAt?: number;
   turnStartedAt: number;
+  /**
+   * The kind of lane message that started the running turn (`wakeKindOf`),
+   * until the turn's first model request records it on the usage ledger.
+   */
+  wokenBy?: string;
   /** 0 = active, 1 = quiet feed line sent, 2 = quiet card raised. */
   quietLevel: 0 | 1 | 2;
   /** When the watchdog last asked the live session whether this quiet turn still works (INF-2332). */
@@ -254,6 +269,23 @@ export type TaskRuntime = {
    */
   unreadSteers: UnreadSteer[];
   /**
+   * Guidance kept on the lane for the turn after this one, by its lane row
+   * and when it was sent, oldest first: what a review's running turn, or a
+   * session that takes guidance only between turns, cannot read until it
+   * ends. A row leaves once a turn delivers it.
+   */
+  queuedSteers: QueuedSteer[];
+  /**
+   * When the turn's newest model request began, while no tool call of it is
+   * open: a quiet turn with no open call waits on the model's reply.
+   */
+  requestSince?: number;
+  /**
+   * The turns in a row an interrupt ended after their quiet check, until
+   * the crewmate is at work again: the next quiet wake names them.
+   */
+  quietStops?: number;
+  /**
    * The standing directions this conversation holds (`crewDirections.ts`,
    * INF-2599): a turn sends them again only when it does not hold the
    * current set. Kept in memory, so a restart of this app sends them once.
@@ -278,6 +310,8 @@ export type TaskRuntime = {
   lastTurnContextOverflow?: true;
   /** `lastTurnError` is the model refusing the conversation, as the backend typed it. */
   lastTurnRefused?: { category?: string };
+  /** `lastTurnError` is a Claude Code policy that turned permission bypass off, as the backend typed it. */
+  lastTurnBypassWithheld?: true;
   /**
    * This conversation is the one fresh conversation a context-limit failure
    * opened (`CrewTurns.recoverContext`), and no turn in it has ended clean
@@ -297,6 +331,8 @@ export type TaskRuntime = {
 
 /** A steer handed into a running turn, by its words' digest and when it was handed over. */
 export type UnreadSteer = { sha: string; since: number; woken?: true };
+
+export type QueuedSteer = { inboxId: number; since: number; woken?: true };
 
 export type RelayWoken = {
   request: string;

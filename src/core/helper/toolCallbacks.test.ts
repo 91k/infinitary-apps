@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { HANDOVER_OUT_DIR_NAME } from "../tasks/handoverFiles";
 import { PlacedTasks } from "./placedTasks";
-import { type TaskAsks, toolCallbacks } from "./toolCallbacks";
+import { integrationsCommand, type TaskAsks, toolCallbacks } from "./toolCallbacks";
 
 const TASK = "task-handing";
 
@@ -64,5 +64,120 @@ describe("toolCallbacks", () => {
     });
     expect(offset).toBe(statement.length);
     expect(createHash("sha256").update(Buffer.concat(received)).digest("hex")).toBe(sha256);
+  });
+
+  // github-read-fields.md: an older home drops fields it does not know and
+  // answers whole, so a read that keeps only some fields goes only to a home
+  // that lists the change.
+  it("sends a read's fields only to a home that keeps them, and refuses it to an older one", async () => {
+    const tasks = new PlacedTasks(scratchDir("infinitary-tool-callbacks-"));
+    const folders = tasks.ensure(TASK);
+    const asked: { channel: string; fields: Record<string, unknown> }[] = [];
+    const asks: TaskAsks = {
+      task: TASK,
+      call: async (channel, fields) => {
+        asked.push({ channel, fields: fields as Record<string, unknown> });
+        return { text: "read" };
+      },
+      withDeadline: (_channel, run, toolSignal) => run(toolSignal ?? new AbortController().signal),
+      log: () => {},
+    };
+    const input = { path: "/repos/octo/meter/issues/11", fields: ["state", "user.login"] };
+    const older = toolCallbacks(asks, folders, { tasks, homeChanges: () => ["card-sound-clips"] });
+    expect(await older.onGithubRead?.(input)).toBe(
+      "Refused: the computer where your first mate lives runs an older Infinitary that would send the whole answer, not only fields. Nothing was read.",
+    );
+    expect(await older.onGithubRead?.({ path: input.path })).toBe("read");
+    expect(asked.map(({ fields }) => fields.input)).toEqual([{ path: input.path }]);
+
+    const newer = toolCallbacks(asks, folders, {
+      tasks,
+      homeChanges: () => ["github-read-fields"],
+    });
+    expect(await newer.onGithubRead?.(input)).toBe("read");
+    const sent = workRequests["inf:work:github-read"].request.parse([
+      { task: TASK, ...asked.at(-1)?.fields },
+    ])[0];
+    expect(sent.input).toEqual(input);
+  });
+
+  // A reword sent to a home that cannot read it would be kept there as a
+  // second write beside the one it rewords.
+  it("sends a reword's replaces home only to a home that lists the change, and refuses it otherwise", async () => {
+    const tasks = new PlacedTasks(scratchDir("infinitary-tool-callbacks-"));
+    const folders = tasks.ensure(TASK);
+    const asked: { channel: string; fields: Record<string, unknown> }[] = [];
+    const asks: TaskAsks = {
+      task: TASK,
+      call: async (channel, fields) => {
+        asked.push({ channel, fields: fields as Record<string, unknown> });
+        return { text: "Kept." };
+      },
+      withDeadline: (_channel, run, toolSignal) => run(toolSignal ?? new AbortController().signal),
+      log: () => {},
+    };
+    const reword = {
+      method: "POST" as const,
+      path: "/repos/octo/meter/issues/147/comments",
+      body: JSON.stringify({ body: "We will not add this." }),
+      replaces: "wa-147",
+    };
+
+    const older = toolCallbacks(asks, folders, { tasks, homeChanges: () => [] });
+    expect(await older.onGithubWrite?.(reword)).toContain("Refused: the home app is too old");
+    expect(asked).toEqual([]);
+
+    const newer = toolCallbacks(asks, folders, {
+      tasks,
+      homeChanges: () => ["github-write-replaces"],
+    });
+    expect(await newer.onGithubWrite?.(reword)).toBe("Kept.");
+    expect(asked.map(({ channel }) => channel)).toEqual(["inf:work:github-write"]);
+    const [request] = workRequests["inf:work:github-write"].request.parse([
+      { task: TASK, ...asked[0]?.fields },
+    ]);
+    expect(request.input).toEqual(reword);
+  });
+});
+
+// docs/integrations.md, "On a computer that runs work": an ask ahead goes to
+// the home only when the home lists the integrations-ask-ahead change.
+describe("asking ahead from a computer that runs work", () => {
+  const rows = [
+    { name: "GitHub", action: "write", input: { method: "POST", path: "/x" }, reason: "r" },
+  ];
+  function asksRecording() {
+    const asked: { channel: string; fields: Record<string, unknown> }[] = [];
+    const asks: TaskAsks = {
+      task: TASK,
+      call: async (channel, fields) => {
+        asked.push({ channel, fields: fields as Record<string, unknown> });
+        return { text: "Kept 1 row on the app's approval card for this task.", data: { rows: [] } };
+      },
+      withDeadline: (_channel, run, toolSignal) => run(toolSignal ?? new AbortController().signal),
+      log: () => {},
+    };
+    return { asked, asks };
+  }
+
+  it("asks the home that lists the change, with the rows as they were given", async () => {
+    const { asked, asks } = asksRecording();
+    const answer = await integrationsCommand(asks, () => ["integrations-ask-ahead"]).ahead?.(rows);
+    expect(answer).toMatchObject({
+      text: "Kept 1 row on the app's approval card for this task.",
+      data: { rows: [] },
+    });
+    expect(asked.map((one) => [one.channel, (one.fields.input as { rows: unknown }).rows])).toEqual(
+      [["inf:work:ask-integrations-ahead", rows]],
+    );
+  });
+
+  it("refuses without asking a home that does not list the change, or whose changes are unknown", async () => {
+    for (const changes of [() => [] as string[], () => null]) {
+      const { asked, asks } = asksRecording();
+      const answer = await integrationsCommand(asks, changes).ahead?.(rows);
+      expect(answer?.refused).toBe("refused");
+      expect(asked).toEqual([]);
+    }
   });
 });

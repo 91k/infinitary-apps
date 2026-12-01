@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "windows-named-journeys",
+      "reason": "A requested Windows check can now run only the journeys it names, on an installer an earlier request kept from the same build files; it changes only how the project is checked, and a batch and a release still build their own installer and run every Windows journey."
+    }
+  ]
+}

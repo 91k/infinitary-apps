@@ -50,6 +50,17 @@ export type DoneCloseInput = {
 /** The words a press of Close as done on the record carries as the captain's. */
 export const CLOSE_AS_DONE_PRESS = "Close as done, pressed on the task's record.";
 
+/** A required action is not crew work even when the captain asks to take it down. */
+export function refuseStepDone(record: TaskRecord): DoneCloseResult | undefined {
+  if (!record.delivery?.captainAction) return undefined;
+  const handle = `${record.key || record.id} "${record.title}"`;
+  return {
+    ok: false,
+    // i18n-exempt: the record’s close control never offers done on a required action
+    text: `Cannot close ${handle} as done: it is a required action. To take it down, use update_task drop with a reason and replaced_by if another task carries its work.`,
+  };
+}
+
 export type DoneCloseResult = { ok: boolean; text: string; refusal?: SettleRefusal };
 
 /** Whether two tasks deliver through the same pull request or pushed branch. */
@@ -126,6 +137,8 @@ export class DoneClose {
       text: `Cannot close ${handle} as done: ${why}`,
     });
     // The real limits.
+    const stepRefusal = refuseStepDone(record);
+    if (stepRefusal) return stepRefusal;
     if (record.kind !== "work") return refuse("it is not crew work.");
     const pending = this.locks.holder(record.id);
     if (pending || record.pendingSettle)

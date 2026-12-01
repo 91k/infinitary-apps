@@ -35,3 +35,8 @@ Focus lands on the first item; the arrows walk the items, `Enter` or `Space` pic
 A press outside closes the panel and does nothing else, so a click beside it never also presses what lies under it.
 `Shift+F10` or the menu key opens it at the middle of the thing focused; a Mac has no such key, so every item keeps its own key.
 In the app this is `PointMenu` (`src/renderer/src/design/core/PointMenu.tsx`), sharing the panel and items with the kebab's (`MenuPanel.tsx`).
+
+**The window's own menu.**
+A right-click on selected words or in a text field, anywhere no view draws a menu of its own, opens the system's native menu, never this panel: Copy over selected words; Cut, Copy, Paste and Select All in a text field, greyed out where the field refuses them; nothing over nothing selected (`docs/keyboard.md`, "Copy with the pointer").
+It is the same native menu the task's Browser tab shows for a right-click its page leaves to the browser.
+A view that draws this panel at the pointer cancels the window's right-click, so two menus never open at once.

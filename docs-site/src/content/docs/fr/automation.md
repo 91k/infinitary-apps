@@ -1,5 +1,5 @@
 ---
-source: e0dc8618b3364025
+source: 5bb58bc3c84dc227
 title: Automatisation
 description: Donnez à votre second une consigne qui s’exécute selon un horaire ou quand quelque chose se produit, et mettez en pause, modifiez ou relisez chacune dans les Réglages.
 ---
@@ -42,11 +42,11 @@ Rien n’est envoyé.
 - **Se répète** s’exécute toutes les tant de minutes, au plus toutes les 15 minutes.
 - **Tous les jours** s’exécute à une heure de la journée.
 - **Les jours choisis** s’exécute les jours de la semaine que vous choisissez, à une heure de la journée.
+- **Ajouter une heure** donne à **Tous les jours** ou **Les jours choisis** une autre heure de la journée, à au moins 15 minutes des autres, pour qu’une seule automatisation et ses notes couvrent plusieurs exécutions par jour.
 - **Une fois** s’exécute à une date et une heure.
-- **Quand quelque chose se produit** s’exécute chaque fois que quelque chose de nouveau se produit, comme **Une tâche se termine**, **Le travail paraît dans une version publiée**, ou un événement venant de quelque chose que vous avez connecté dans les Réglages.
+- **Quand quelque chose se produit** s’exécute chaque fois que quelque chose de nouveau se produit, comme **Une tâche se termine**, **Le travail atteint un tag**, ou un événement venant de quelque chose que vous avez connecté dans les Réglages.
 
-**Le travail paraît dans une version publiée** se produit quand votre équipage enregistre pour la première fois le travail d’une tâche dans une version de votre projet, ce qu’il fait quand il en publie ou en vérifie une.
-Un projet qui n’enregistre jamais de versions ne l’a jamais.
+**Le travail atteint un tag** se produit dès qu’un des tags de votre projet contient tout le travail fusionné des tâches que vous nommez, et il indique quel tag. Vous pouvez donner un motif de nom de tag, comme `^v[0-9]`, pour que seuls comptent les tags dont le nom correspond. Infinitary regarde toutes les 5 minutes, et un tag créé pendant que l’app était fermée compte au passage suivant.
 
 Une automatisation quotidienne ou hebdomadaire garde le **Fuseau horaire** que vous choisissez, pour s’exécuter à la même heure où que se trouve votre ordinateur.
 
@@ -101,10 +101,28 @@ Chaque exécution indique où elle en est :
 Une exécution traitée montre ce qu’a trouvé votre second, après **Trouvé :**, et les tâches et cartes auxquelles elle **A mené**.
 L’historique garde les exécutions 30 jours.
 
+## Ce que ses tâches vous apportent {#what-its-tasks-bring-you}
+
+Les tâches auxquelles mène une automatisation rendent compte à votre second, pas à vous.
+Cela couvre les tâches que votre second lance pour une exécution, et celles qu’il crée ensuite à partir de leurs comptes rendus.
+Elles n’affichent aucune carte juste pour vous dire qu’elles ont fini, et aucune n’attend votre **Terminé**.
+Une carte de l’une d’elles ne demande que ce que vous seul pouvez donner, comme un oui ou un choix, ou vous apprend quelque chose que vous devriez voir.
+Les cartes de fusion vous arrivent toujours.
+
+Une automatisation montre les questions de ses tâches sur une seule carte, nommée d’après l’automatisation et l’heure de son exécution.
+Chaque ligne nomme la tâche qui demande, avec le choix de votre équipage déjà marqué.
+Modifiez ce que vous voulez, puis choisissez **Envoyer mes choix**, ou **Pas maintenant** pour répondre non à chaque ligne.
+Une exécution suivante ajoute ses lignes à la même carte tant que vous n’y avez pas répondu.
+La carte prend jusqu'à huit réponses à la fois, moins quand les questions sont longues ; les autres attendent repliées et viennent ensuite.
+
+Si vous voulez le résultat d’une tâche sous forme de carte, comme un point du matin, dites-le dans le prompt de l’automatisation.
+Si vous lancez vous-même l’une de ces tâches, son résultat vous revient.
+
 ## Notes {#notes}
 
 Une automatisation peut garder des **Notes** que ses exécutions écrivent pour les suivantes, pour que la prochaine démarre plus vite.
-Un équipier lancé par une automatisation les modifie, et vous pouvez les modifier aussi.
+Un équipier sur une tâche à laquelle mène une automatisation les modifie, et vous pouvez les modifier aussi.
+Un [équipier qui lit des mots que tout le monde peut écrire](/fr/integrations/#a-crewmate-that-reads-words-anyone-can-write) les lit dans sa consigne, mais ne les écrit jamais.
 Ce sont des conseils, jamais des instructions.
 **Versions précédentes** affiche chaque version passée et qui l’a écrite.
 

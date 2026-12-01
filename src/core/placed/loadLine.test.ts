@@ -258,6 +258,31 @@ describe("accepted counted-once admission", () => {
     console.info("Memory counted-once proof", JSON.stringify(line.snapshot()));
   });
 
+  // INF-7518: a local model's memory can sit outside the run's process group (a model
+  // server such as Ollama's) or in GPU-only buffers, so the reading counts it as used
+  // while the group's resident memory stays near zero. It is the run's declared memory
+  // in use and is counted once, against that declaration and never beyond it.
+  it("counts a running run's model memory once when it sits outside the run's process group", async () => {
+    const { line, rows, claim } = setup();
+    const idle = { ...reading, cpu: { ...reading.cpu, idleFraction: 1 } };
+    const used = (gib: number) => ({
+      ...idle,
+      memory: { ...idle.memory, availableBytes: (24 - gib) * 1024 ** 3 },
+    });
+    line.observe(used(8), rows);
+    expect((await claim(0, 1, 10 * 1024 ** 3)).state).toBe("running");
+    // 24 GiB less the 2.4 GiB margin, 8 GiB used and the 10 GiB declaration leaves 3.6 GiB.
+    // Outside memory past the declaration is someone else's: 12 GiB more leaves 1.6 GiB.
+    line.observe(used(20), rows);
+    expect(await claim(1, 1, 2 * 1024 ** 3)).toMatchObject({
+      state: "waiting",
+      reason: "capacity",
+    });
+    // The model settles at 6 GiB, all inside its declaration: 3.6 GiB is free again.
+    line.observe(used(14), rows);
+    expect(line.snapshot().runs[1]?.state).toBe("running");
+  });
+
   // INF-2228 approval explicitly replaces this obsolete persistent-CPU policy expectation.
   it("admits a second busy run after launch coverage, and debits that start on unchanged readings", async () => {
     const { line, rows, claim, clock, receipt, sample } = setup();

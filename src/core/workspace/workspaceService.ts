@@ -24,6 +24,7 @@ import {
   inheritWorktreeRemotes,
   isGitRepo,
   REMOTE_TIMEOUT_MS,
+  readFilesTree,
   releaseTaskRemote,
   taskRemoteName,
 } from "./git";
@@ -428,6 +429,11 @@ export class WorkspaceService {
     defaultBranch?: string,
   ): Promise<string | null> {
     return readChangeReading(repoDir, headSha, defaultBranch);
+  }
+
+  /** The commit's git tree id (`readFilesTree`); null when the commit is not here. */
+  async filesTree(repoDir: string, headSha: string): Promise<string | null> {
+    return readFilesTree(repoDir, headSha);
   }
 
   /**
@@ -949,25 +955,6 @@ export class WorkspaceService {
   }
 
   /**
-   * A digest of the tags `origin` holds now, each name with its commit, read
-   * where the project lives without changing the folder (docs/task-record.md,
-   * "A release check"). The folder's own fetches skip tags (`--no-tags`), so
-   * its local tags say nothing of a new one. Throws when origin cannot be read.
-   */
-  async originTags(repoDir: string): Promise<string> {
-    const listed = await git(repoDir, ["ls-remote", "--tags", "--refs", "--", "origin"], {
-      timeoutMs: this.options.fetchTimeoutMs ?? REMOTE_TIMEOUT_MS,
-      env: { GIT_TERMINAL_PROMPT: "0" },
-    });
-    const lines = listed
-      .split("\n")
-      .map((line) => line.trim())
-      .filter(Boolean)
-      .sort();
-    return createHash("sha256").update(lines.join("\n")).digest("hex");
-  }
-
-  /**
    * Whether a project's folder is up to date, read without changing it
    * (INF-549): clean, on `branch`, and at or past `reach` - or, with no
    * `reach` known, at or past origin's `branch` as last fetched.
@@ -999,11 +986,16 @@ export class WorkspaceService {
     branch: string,
     remoteName = "origin",
   ): Promise<void> {
+    await this.oneFetchAtATime(repo, () => this.fetchDefaultBranchOnce(repo, branch, remoteName));
+  }
+
+  /**
+   * Runs `fetch` after every earlier fetch of the same repository settles,
+   * as every fetch the app makes there must (`fetchDefaultBranch`).
+   */
+  async oneFetchAtATime(repo: string, fetch: () => Promise<unknown>): Promise<void> {
     const key = resolve(repo);
-    const prior = this.fetchQueues.get(key) ?? Promise.resolve();
-    const run = prior
-      .catch(() => {})
-      .then(() => this.fetchDefaultBranchOnce(repo, branch, remoteName));
+    const run = (this.fetchQueues.get(key) ?? Promise.resolve()).catch(() => {}).then(fetch);
     this.fetchQueues.set(key, run);
     try {
       await run;

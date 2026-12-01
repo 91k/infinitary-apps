@@ -1,10 +1,13 @@
 import { cardAnswerLines } from "@shared/cardAnswerLines";
-import type { CardAnswer } from "@shared/cards";
+import { type CardAnswer, choiceCarriedRecordSchema } from "@shared/cards";
 import { isRepairAssessment } from "@shared/checkRepair";
 import { gapPermission, type LiveValidation } from "@shared/liveValidation";
 import { renderFinding } from "@shared/rigor";
+import { withoutFirstmateHint } from "../overflow";
+import { BRIEF_CARRIED_LEAD } from "../prompts/choiceCarried";
 import type { TaskEvent } from "../storage/taskEventStore";
 import type { TaskRecord } from "../storage/taskRecords";
+import { carriedLines } from "./captainWakes";
 
 /**
  * One decided fact of a reviewed change, as the record holds it (INF-993,
@@ -30,6 +33,7 @@ export type ReviewHistoryEntry =
       title: string;
       action: string;
       answers: CardAnswer[];
+      carried?: string[];
       /** The key of the task the builder is built on, when the card is that task's. */
       basis?: string;
     }
@@ -65,6 +69,16 @@ export function isCaptainAnswer(event: TaskEvent): boolean {
     typeof action === "string" &&
     !NOT_AN_ANSWER.has(action)
   );
+}
+
+function answerCarried(event: TaskEvent): string[] {
+  const parsed = choiceCarriedRecordSchema.safeParse(event.data?.carried);
+  if (!parsed.success) return [];
+  const sent = parsed.data;
+  return carriedLines({
+    ...sent,
+    ...(sent.files ? { files: withoutFirstmateHint(sent.files) } : {}),
+  });
 }
 
 /**
@@ -130,6 +144,7 @@ export function reviewHistory(
         title: /^card "(.*)": /.exec(event.text)?.[1] ?? titles.get(card) ?? card,
         action,
         answers: (event.data?.answers as CardAnswer[] | undefined) ?? [],
+        carried: answerCarried(event),
       });
     }
     if (event.kind === "steered" && event.data?.via === "thread") {
@@ -186,6 +201,7 @@ function basisAnswers(
         title: /^card "(.*)": /.exec(event.text)?.[1] ?? titles.get(card) ?? card,
         action: event.data?.action as string,
         answers: (event.data?.answers as CardAnswer[] | undefined) ?? [],
+        carried: answerCarried(event),
         basis: key,
       },
     ];
@@ -255,6 +271,9 @@ function historyLine(entry: ReviewHistoryEntry): string {
       return [
         `- The captain chose ${JSON.stringify(entry.action)} on ${entry.basis ? `${entry.basis}'s card, the task this change is built on,` : "card"} ${JSON.stringify(entry.title)} (${entry.card})${entry.answers.length === 0 ? "." : ", answering:"}`,
         ...cardAnswerLines(entry.answers).map((line) => `  ${line}`),
+        ...(entry.carried?.length
+          ? [`  ${BRIEF_CARRIED_LEAD}`, ...entry.carried.map((line) => `  ${line}`)]
+          : []),
       ].join("\n");
     case "reply":
       return `- The captain replied under card ${JSON.stringify(entry.title ?? entry.card)} (${entry.card}): ${JSON.stringify(entry.words)}`;

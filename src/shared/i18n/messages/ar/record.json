@@ -97,6 +97,8 @@
     "other": "المعرفة: {count}"
   },
   "recordMoreValidation": "التحقق المباشر",
+  "recordMoveKeepsWorking": "وتواصل العمل حتى ذلك الحين.",
+  "recordMoveMessagesWait": "تنتظر الرسائل الموجهة إليها حتى تُفتح هناك.",
   "recordOpenKeptEvidence": "فتح الدليل المحفوظ",
   "recordPartsClosedFold": {
     "plural": "count",
@@ -199,6 +201,9 @@
   "recordReviewCarried": "تحمل هذه المهمة المراجعة التي اجتازتها {key} عند {head}: الإيداع نفسه.",
   "recordReviewCarriedProof": "تحمل هذه المهمة المراجعة التي اجتازتها {key} عند {head}، والإثبات المقبول هناك: الإيداع نفسه.",
   "recordReviewPassedIn": "اجتازت في {key}",
+  "recordReviewPassedNewer": "اجتازت في نسخة أحدث",
+  "recordReviewSameFilesCovers": "وتشمل أيضًا {head}، النسخة المعروضة: الملفات نفسها.",
+  "recordReviewSameFilesHere": "الملفات نفسها في هذه النسخة",
   "recordShowCard": "عرض البطاقة",
   "recordShowEarlier": {
     "plural": "count",
@@ -236,5 +241,6 @@
   "recordValidationEvidence": "الدليل",
   "recordValidationResult": "النتيجة",
   "recordValidationScenario": "السيناريو",
-  "recordValidationSupplementary": "{action} (تكميلي)"
+  "recordValidationSupplementary": "{action} (تكميلي)",
+  "recordWaitingDelivery": "بانتظار التسليم: {words}"
 }

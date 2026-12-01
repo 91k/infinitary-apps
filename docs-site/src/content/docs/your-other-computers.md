@@ -86,6 +86,16 @@ Press **+ Running as another user** to make its command.
 
 Removing a computer that runs work brings its unmerged work back first.
 
+**Restart Infinitary** on a computer's row starts Infinitary there again, as quitting and opening it would, with nothing changed there.
+Its crew's work is saved first, for at most a minute, and **Restart later** lets the restart go while it saves.
+A computer you added by its address restarts over your SSH, which works even when Infinitary there is stuck.
+Your first mate can restart one too when you ask.
+
+Your first mate knows which of your computers it reaches with your SSH key: those you added by their address.
+A computer where Infinitary had to let its own key in with a password is not among them.
+On one of them, it uses Settings actions such as updating or restarting first.
+For a step no action covers, such as reading a log there, it starts a task on the computer where it lives, which does that one step over your SSH and leaves everything else there alone.
+
 ## Move a task to another computer
 
 A started task can move to another computer that runs work.
@@ -104,6 +114,7 @@ Each copy adds one line to the task's Activity, naming the file and the computer
 In the menu of a computer that runs work, the three dots on its row, **Move your first mate here** moves your first mate there.
 A list first shows anything that stands in the way.
 Your [Secrets](/secrets/#when-your-first-mate-moves) go along once you confirm on the computer it leaves, and you sign in again there to your subscriptions.
+When the list says a computer lacks the disk space the move needs, **Look for space to free** under that line asks your first mate to look there; its card lists what can go, and nothing is deleted unless you pick it.
 
 ## Keep a copy on another computer
 

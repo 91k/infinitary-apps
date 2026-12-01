@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "plan-fit-check",
+      "kind": "improvement",
+      "area": "cards",
+      "title": "A plan card says how the plan fits what already exists",
+      "body": "Before a plan card goes up, its crewmate now checks the plan against what your project already does, work finished or under way, and your earlier choices, and folds what it found in a closed part named How this fits. When something there needs your decision, such as an ask that is already met or a plan that would undo an earlier choice, the card says so in the open.",
+      "docsSite": ["what-you-can-ask-for"],
+      "noPicture": "This changes what a crewmate writes on a plan card, which no fixed view of the app shows.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

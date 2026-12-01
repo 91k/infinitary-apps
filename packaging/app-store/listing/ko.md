@@ -1,0 +1,45 @@
+# App Store의 Infinitary
+
+승인된 한국어 목록으로, 영어 목록 `en-US.md`와 같은 내용을 전합니다.
+
+## App name
+
+Infinitary
+
+## Subtitle
+
+휴대폰에서 만나는 AI 선원들
+
+## Promotional text
+
+일등항해사의 카드에 답하고, 작업을 시작하고 이끌며, 컴퓨터에서 일하는 선원들의 작업을 어디서나 확인하세요. 먼저 샘플로 체험해 보세요.
+
+## Keywords
+
+AI,에이전트,코딩,어시스턴트,작업,개발자,자동화,원격,선원,데스크톱
+
+## Description
+
+iPhone 및 iPad용 Infinitary는 컴퓨터의 Infinitary와 계속 연결해 줍니다. 컴퓨터에서는 일등항해사와 AI 에이전트 선원들이 내 모델 구독으로 내 프로젝트를 작업합니다.
+
+휴대폰에서 할 수 있는 일:
+- 일등항해사가 보여 주는 카드에 답하기: 선택, 승인할 계획, 병합할 변경.
+- 일등항해사에게 메시지와 사진을 보내고, 작업을 시작, 계속, 조정하거나 멈추기.
+- 모든 작업과 각 선원이 하는 일을 보고, 컴퓨터의 활동을 실시간으로 확인하기.
+- 집과 직장처럼 여러 컴퓨터를 두고 서로 전환하기.
+
+내 작업은 내 것입니다. 내 메시지와 답변은 내 컴퓨터의 키만 신뢰하는 암호화된 연결로 내 컴퓨터에만 전달됩니다. 앱이 닫혀 있을 때도 컴퓨터의 카드를 받을 수 있도록 휴대폰은 Infinitary의 알림 중계 서버에도 등록하며, 중계 서버는 자신이 읽을 수 없는 암호화된 카드만 전달합니다. AI 제공업체에 아무것도 보내지 않고, 계정이 필요 없으며, 광고도 없습니다.
+
+시작하기: getinfinitary.com에서 Mac, Windows 또는 Linux 컴퓨터에 Infinitary를 설치한 다음 설정, 기기, 휴대폰을 열고 이 앱으로 코드를 스캔하세요.
+
+아직 컴퓨터가 없나요? 샘플 둘러보기를 탭해 꾸며 낸 작업으로 앱을 체험해 보세요.
+
+## What's New
+
+iPhone 및 iPad용 Infinitary의 첫 번째 버전입니다.
+
+## URLs
+
+Privacy Policy URL: `https://getinfinitary.com/privacy/`
+Support URL: `https://docs.getinfinitary.com/ko/get-help/`
+Marketing URL: `https://getinfinitary.com/ko/`

@@ -1,5 +1,6 @@
-import { createPrivateKey, generateKeyPairSync, randomUUID, sign } from "node:crypto";
+import { createPrivateKey, randomUUID, sign } from "node:crypto";
 import type { CoreInvokeChannel } from "@shared/ipc";
+import type { SecretBringAnswer, SecretBringInput } from "@shared/secretBring";
 import {
   SECRET_MAC_WORDS,
   type SecretApprovals,
@@ -7,15 +8,15 @@ import {
   secretUseAnswerOf,
 } from "@shared/secrets";
 import { escapeCardText } from "../../core/orchestrator/cardText";
+import { secretAllowLinesHidden } from "../../core/secrets/approvalCard";
 import {
   approvalCode,
+  type DecisionFields,
   decisionMessage,
   type FreshAuthentication,
 } from "../../core/secrets/approvals";
+import { type ApproverKey, makeApproverKey, readApproverKey } from "../../core/secrets/approverKey";
 import type { SecretCustody } from "../../core/secrets/custody";
-
-/** This Mac's approval key as its custody keeps it: never sent anywhere but its public half. */
-type Held = { device: string; privateKey: string; publicKey: string };
 
 /** What this Mac approves with (`nativeApprover`): none on a run that keeps no Secrets. */
 export type MacApproverHost = {
@@ -33,7 +34,7 @@ export type MacApproverOptions = {
   /** The other Mac's name, for the words this Mac says. */
   home: () => string;
   invoke: (channel: CoreInvokeChannel, args: unknown[]) => Promise<unknown>;
-  /** Whether this Mac approves changed, so the window's cards are shown again. */
+  /** Whether this Mac approves, or which waiting brings hand kept keys, changed, so the window's cards are shown again. */
   changed?: () => void;
 };
 
@@ -53,11 +54,13 @@ const ENROLL_CARD = "card-secrets-enroll-";
  * key; a saved decision is the home's to make.
  */
 export class MacApprover {
-  private held: Held | null | undefined;
+  private held: ApproverKey | null | undefined;
   private reading: Promise<void> | null = null;
   private native: MacApproverHost | null | undefined;
   /** Whether the home holds this Mac's key now, as its last read answered. */
   private approves = false;
+  /** The cards of the home's waiting brings that hand kept keys to their program, as its last read answered. */
+  private keyCards = new Set<string>();
 
   constructor(private readonly options: MacApproverOptions) {}
 
@@ -66,7 +69,11 @@ export class MacApprover {
     return this.native ?? undefined;
   }
 
-  /** Read this Mac's standing on the home and offer its key once the captain asked for it. */
+  /**
+   * Read this Mac's standing on the home and offer its key once the captain
+   * asked for it, and read which waiting brings hand kept keys to their
+   * program, in a window with no approver too.
+   */
   refresh(): Promise<void> {
     this.reading ??= this.read().finally(() => {
       this.reading = null;
@@ -75,13 +82,22 @@ export class MacApprover {
   }
 
   private async read(): Promise<void> {
-    if (!this.approver()) return;
     try {
+      if (!this.approver()) {
+        // No approver here, but a key bring's card still says where to approve it.
+        this.bringing(
+          (await this.options.invoke("inf:secrets:approvals", [
+            { device: "unenrolled" },
+          ])) as SecretApprovals,
+        );
+        return;
+      }
       const existing = await this.key(false);
       const device = existing?.device ?? randomUUID();
       const approvals = (await this.options.invoke("inf:secrets:approvals", [
         { device },
       ])) as SecretApprovals;
+      this.bringing(approvals);
       this.standing(!!existing && approvals.device?.key === existing.publicKey);
       if (!approvals.asked || approvals.offered) return;
       if (approvals.device && approvals.device.key === existing?.publicKey) return;
@@ -96,6 +112,14 @@ export class MacApprover {
     }
   }
 
+  private bringing(approvals: SecretApprovals): void {
+    const cards = new Set((approvals.brings ?? []).map((bring) => bring.card));
+    if (cards.size === this.keyCards.size && [...cards].every((card) => this.keyCards.has(card)))
+      return;
+    this.keyCards = cards;
+    this.options.changed?.();
+  }
+
   private standing(approves: boolean): void {
     if (approves === this.approves) return;
     this.approves = approves;
@@ -104,11 +128,13 @@ export class MacApprover {
 
   /**
    * The home's own cards as this Mac's window shows them, as a phone shows
-   * them: a use card offers Allow once and Don't allow while this Mac
-   * approves, and only Don't allow with where to set it up while it does not,
+   * them: a use card offers Only this time and Not now while this Mac
+   * approves, and only Not now with where to set it up while it does not,
    * or where to answer where no approver can exist here;
-   * a lasting allowance stays the home's. Its enrollment card for this Mac
-   * carries the code this Mac computes from its own key.
+   * a lasting allowance stays the home's. A bring that hands kept keys to its
+   * program says, while this Mac does not approve, where to set it up or
+   * where to answer. Its enrollment card for this Mac carries the code this
+   * Mac computes from its own key.
    */
   shown(cards: unknown): unknown {
     if (!Array.isArray(cards)) return cards;
@@ -122,6 +148,14 @@ export class MacApprover {
           ...shown,
           body: `${shown.body}<p>${SECRET_MAC_WORDS.code(approvalCode(held.publicKey))}</p>`,
         };
+      // A key bring's Bring signs here as Only this time does, so while this Mac does not approve its card says where to.
+      if (this.keyCards.has(shown.id))
+        return this.approves
+          ? card
+          : {
+              ...shown,
+              body: `${shown.body}<p>${escapeCardText(this.notApproving(this.options.home()))}</p>`,
+            };
       if (!shown.id.startsWith(USE_CARD) || !Array.isArray(shown.actions)) return card;
       const offered = (shown.actions as ShownAction[]).filter((action) => {
         const answer = typeof action.id === "string" ? secretUseAnswerOf(action.id) : undefined;
@@ -147,11 +181,9 @@ export class MacApprover {
    */
   private noteUnderUse(): string {
     const home = this.options.home();
-    const hidden = this.approves
-      ? '.secret-request .secret-request-allows > [data-secret-allow="lasting"]'
-      : ".secret-request .secret-request-allows";
+    const hidden = secretAllowLinesHidden(this.approves ? "once" : "none");
     const words = this.approves ? SECRET_MAC_WORDS.saveOnHome(home) : this.notApproving(home);
-    return `<style>${hidden} { display:none; } .secret-request-window { max-width:44rem; }</style><p class="secret-request-fine secret-request-window">${escapeCardText(words)}</p>`;
+    return `<style>${hidden} .secret-request-window { max-width:44rem; }</style><p class="inf-muted secret-request-window">${escapeCardText(words)}</p>`;
   }
 
   /** Why this window offers no Allow: where to set it up, or, with no approver here at all, where to answer. */
@@ -169,7 +201,6 @@ export class MacApprover {
     if (!answer || answer === "deny") return undefined;
     const home = this.options.home();
     if (answer !== "allow-once") return { refusal: SECRET_MAC_WORDS.saveOnHome(home) };
-    const request = card.slice(USE_CARD.length);
     if (!this.approver()) return { refusal: SECRET_MAC_WORDS.cannotApprove(home) };
     const held = await this.key(false).catch(() => undefined);
     if (!held) return { refusal: SECRET_MAC_WORDS.notSetUp(home) };
@@ -178,8 +209,12 @@ export class MacApprover {
     ])) as SecretApprovals;
     if (!approvals.device || approvals.device.key !== held.publicKey || !approvals.home)
       return { refusal: SECRET_MAC_WORDS.notSetUp(home) };
-    const waiting = approvals.waiting.find((use) => use.request === request);
+    // A card a later ask revised in place names that ask's use, never the card's first.
+    const waiting =
+      approvals.waiting.find((use) => use.card === card) ??
+      approvals.waiting.find((use) => use.request === card.slice(USE_CARD.length));
     if (!waiting?.nonce) return { refusal: SECRET_MAC_WORDS.gone };
+    const request = waiting.request;
     let confirmed = false;
     try {
       confirmed =
@@ -188,28 +223,14 @@ export class MacApprover {
       // A failed or cancelled confirmation allows nothing.
     }
     if (!confirmed) return { refusal: SECRET_MAC_WORDS.notConfirmed };
-    const signature = sign(
-      "sha256",
-      Buffer.from(
-        decisionMessage({
-          home: approvals.home,
-          device: held.device,
-          generation: approvals.device.generation,
-          request,
-          digest: waiting.digest,
-          nonce: waiting.nonce,
-          expires: waiting.expires,
-        }),
-      ),
-      {
-        key: createPrivateKey({
-          key: Buffer.from(held.privateKey, "base64"),
-          format: "der",
-          type: "pkcs8",
-        }),
-        dsaEncoding: "der",
-      },
-    ).toString("base64");
+    const signature = this.sign(held, {
+      home: approvals.home,
+      generation: approvals.device.generation,
+      request,
+      digest: waiting.digest,
+      nonce: waiting.nonce,
+      expires: waiting.expires,
+    });
     const decision = (await this.options.invoke("inf:secrets:decide", [
       {
         kind: "allow",
@@ -225,35 +246,88 @@ export class MacApprover {
       : {};
   }
 
+  /**
+   * Bring into Secrets in this Mac's window. A bring that hands kept keys to
+   * its program (the home's `brings`) goes with this Mac's signed Allow,
+   * after this Mac's own Touch ID or password, so the home asks nothing of
+   * its own; `answer` is what the window hears instead when this Mac cannot
+   * sign. Every other bring goes to the home as it is.
+   */
+  async bring(
+    input: SecretBringInput,
+  ): Promise<{ input: SecretBringInput } | { answer: SecretBringAnswer }> {
+    const home = this.options.home();
+    const refused = (words: string) => ({ answer: { brought: false, words } });
+    const held = this.approver() ? await this.key(false).catch(() => undefined) : undefined;
+    const approvals = (await this.options.invoke("inf:secrets:approvals", [
+      { device: held?.device ?? "unenrolled" },
+    ])) as SecretApprovals;
+    const waiting = approvals.brings?.find((bring) => bring.pass === input.pass);
+    if (!waiting) return { input };
+    if (!this.approver()) return refused(SECRET_MAC_WORDS.cannotApprove(home));
+    if (
+      !held ||
+      !approvals.device ||
+      approvals.device.key !== held.publicKey ||
+      !approvals.home ||
+      !waiting.nonce
+    )
+      return refused(SECRET_MAC_WORDS.notSetUp(home));
+    let confirmed = false;
+    try {
+      confirmed =
+        (await this.approver()?.authentication.confirm(SECRET_MAC_WORDS.confirmBring(home))) ===
+        true;
+    } catch {
+      // A failed or cancelled confirmation gives no key to the program.
+    }
+    if (!confirmed) return refused(SECRET_MAC_WORDS.notConfirmed);
+    const signature = this.sign(held, {
+      home: approvals.home,
+      generation: approvals.device.generation,
+      request: waiting.request,
+      digest: waiting.digest,
+      nonce: waiting.nonce,
+      expires: waiting.expires,
+    });
+    return {
+      input: {
+        pass: input.pass,
+        picked: input.picked,
+        decision: {
+          device: held.device,
+          generation: approvals.device.generation,
+          nonce: waiting.nonce,
+          signature,
+        },
+      },
+    };
+  }
+
+  /** This Mac's signature over one decision: ECDSA P-256, DER, base64, as the home verifies it. */
+  private sign(held: ApproverKey, fields: Omit<DecisionFields, "device">): string {
+    return sign("sha256", Buffer.from(decisionMessage({ ...fields, device: held.device })), {
+      key: createPrivateKey({
+        key: Buffer.from(held.privateKey, "base64"),
+        format: "der",
+        type: "pkcs8",
+      }),
+      dsaEncoding: "der",
+    }).toString("base64");
+  }
+
   /** This Mac's key: read once from its custody, made and kept there when `create` asks. */
-  private async key(create: boolean): Promise<Held | undefined> {
+  private async key(create: boolean): Promise<ApproverKey | undefined> {
     const custody = this.approver()?.custody;
     if (!custody) return undefined;
     if (this.held === undefined) {
-      const read = await custody.read("root");
-      if (read.kind === "value") {
-        try {
-          this.held = JSON.parse(read.bytes.toString("utf8")) as Held;
-        } finally {
-          read.bytes.fill(0);
-        }
-      } else if (read.kind === "absent") this.held = null;
-      else return undefined;
+      const read = await readApproverKey(custody);
+      if (read === undefined) return undefined;
+      this.held = read;
     }
     if (this.held || !create) return this.held ?? undefined;
-    const pair = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
-    const made: Held = {
-      device: randomUUID(),
-      privateKey: pair.privateKey.export({ format: "der", type: "pkcs8" }).toString("base64"),
-      publicKey: pair.publicKey.export({ format: "der", type: "spki" }).toString("base64"),
-    };
-    const bytes = Buffer.from(JSON.stringify(made));
-    try {
-      if ((await custody.write("root", bytes)) !== "stored") return undefined;
-    } finally {
-      bytes.fill(0);
-    }
-    this.held = made;
+    const made = await makeApproverKey(custody);
+    if (made) this.held = made;
     return made;
   }
 }

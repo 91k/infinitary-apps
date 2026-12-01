@@ -2,6 +2,7 @@ import { CUSTOM_READS_PICTURES, CUSTOM_TOKEN_FAILURE, type CustomApiView } from 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useShellStore } from "../app/store";
 import { Badge, Button, StatusDot } from "../design";
+import { CustomReasoningStatus } from "./CustomReasoningStatus";
 import { CUSTOM_EXCEPTION_WORDS } from "./customApiFailures";
 import "./customApi.css";
 import {
@@ -162,7 +163,14 @@ export function RemoteCustomConnection({
       </div>
       {view.models.map((model) => (
         <div className="fm-custom-lrow" key={model.id} data-custom-model={model.id}>
-          <span className="fm-custom-mono fm-custom-model-id">{model.id}</span>
+          <span className="fm-custom-model-cell">
+            <span className="fm-custom-mono fm-custom-model-id">{model.id}</span>
+            <CustomReasoningStatus
+              way={model.checked ? model.statedReasoning?.discovered : undefined}
+              reasonsOnItsOwn={model.reasonsOnItsOwn}
+              checkedFind={model.checked && model.reasoningChoice === "find"}
+            />
+          </span>
           <span className="fm-custom-status">
             <StatusDot
               tone={model.checked ? (view.enabled && !held ? "ok" : "idle") : "ring"}
@@ -400,7 +408,14 @@ export function CustomApiAccountsSection() {
               const isChosen = chosen?.provider === provider && chosen.id === model.id;
               return (
                 <div className="fm-custom-lrow" key={model.id} data-custom-model={model.id}>
-                  <span className="fm-custom-mono fm-custom-model-id">{model.id}</span>
+                  <span className="fm-custom-model-cell">
+                    <span className="fm-custom-mono fm-custom-model-id">{model.id}</span>
+                    <CustomReasoningStatus
+                      way={model.checked ? model.statedReasoning?.discovered : undefined}
+                      reasonsOnItsOwn={model.reasonsOnItsOwn}
+                      checkedFind={model.checked && model.reasoningChoice === "find"}
+                    />
+                  </span>
                   <span className="fm-custom-status">
                     <StatusDot
                       tone={model.checked ? (running ? "ok" : "idle") : "ring"}

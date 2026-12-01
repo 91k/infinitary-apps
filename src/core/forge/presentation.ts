@@ -18,6 +18,7 @@ import {
 import { tieredPresentationCardBody, tieredPresentationMarkdown } from "./presentationTiers";
 import { githubAttachmentUrl } from "./providers/github/attachments";
 import { gitlabAttachmentName, gitlabAttachmentUrl } from "./providers/gitlab/attachments";
+import { storyLineBounds } from "./storyLines";
 
 export {
   BATCH_STORIES_MARKER,
@@ -184,9 +185,7 @@ function legacyPresentationMarkdown(
         .join("\n\n"),
     )
     .join("\n\n");
-  const { start, end } = presentationRegionMarkers(story.taskId);
   return [
-    start,
     "## Why",
     paragraphs(story.why),
     "## What changed",
@@ -217,7 +216,6 @@ function legacyPresentationMarkdown(
     actions || "None.",
     "### Not done",
     story.unfinished.length ? paragraphs(story.unfinished) : "Nothing remains.",
-    end,
   ]
     .filter(Boolean)
     .join("\n\n");
@@ -308,11 +306,41 @@ function legacyPresentationCardBody(story: ChangePresentation): string {
 /** A host's web editor changes line endings, not the person's words. */
 export const presentationLines = (text: string): string => text.replaceAll("\r\n", "\n");
 
-/** Missing or duplicate boundaries make the whole body the text a person must review. */
+/**
+ * The texts the app itself wrote as a change's story, from its saved
+ * publications (`PresentationPublication.region`): how the app finds its
+ * story among a person's words with no lines of its own in the description.
+ */
+export type WrittenStories = readonly (string | undefined)[];
+
+/**
+ * Where the app's story sits in a description: the exact text it wrote,
+ * found once, then that text's lines found in order (`storyLineBounds`), or
+ * else, for a description published while stories carried hidden lines,
+ * between this task's two lines. A story none of them finds, such as one
+ * that appears twice, makes the whole body the text a person must review.
+ */
 function presentationBounds(
   body: string,
   taskId: string,
+  written: WrittenStories,
 ): { first: number; end: number } | undefined {
+  const once = (text: string, from = 0) => {
+    const at = body.indexOf(text, from);
+    return at >= 0 && body.indexOf(text, at + 1) < 0 ? at : -1;
+  };
+  const regions = written.flatMap((text) => (text ? [presentationLines(text)] : []));
+  for (const region of regions) {
+    const first = once(region);
+    if (first >= 0) return { first, end: first + region.length };
+  }
+  // A person's edit anywhere inside the story leaves most of its lines in
+  // order, so the refusal quotes the story alone and a deliberate republish
+  // replaces it in place.
+  for (const region of regions) {
+    const found = storyLineBounds(body, region);
+    if (found) return found;
+  }
   const { start, end } = presentationRegionMarkers(taskId);
   const first = body.indexOf(start);
   const last = body.indexOf(end);
@@ -326,31 +354,42 @@ function presentationBounds(
   return { first, end: last + end.length };
 }
 
-/** Read the exact review text, including the whole body when its boundaries were edited. */
-export function readPresentationRegion(body: string, taskId: string): string {
+/** Read the exact review text, including the whole body when the story cannot be found. */
+export function readPresentationRegion(
+  body: string,
+  taskId: string,
+  written: WrittenStories,
+): string {
   body = presentationLines(body);
-  const bounds = presentationBounds(body, taskId);
+  const bounds = presentationBounds(body, taskId, written);
   return bounds ? body.slice(bounds.first, bounds.end) : body;
 }
 
-/** Preserve surrounding words and normalize web-editor line endings. */
+/**
+ * Preserve surrounding words and normalize web-editor line endings.
+ * `written` finds the story: text the app wrote, or a story region the
+ * captain reviewed after a person's edit, never a reviewed whole
+ * description: with the story not found, `previous` is the whole
+ * description, and every word of it is kept.
+ */
 export function replacePresentationRegion(
   body: string,
   previous: string,
   next: string,
   taskId: string,
+  written: WrittenStories,
 ): string {
   body = presentationLines(body);
   previous = presentationLines(previous);
   next = presentationLines(next);
-  const bounds = presentationBounds(body, taskId);
-  const old = readPresentationRegion(body, taskId);
+  const bounds = presentationBounds(body, taskId, written);
+  const old = bounds ? body.slice(bounds.first, bounds.end) : body;
   if (old !== previous)
-    throw new Error(`Someone edited the generated story. Show the captain the saved story and this current ${bounds ? "region" : "whole description"} on a card; only after a deliberate republish choice pass this exact text as recovery.replaceRegion.${bounds ? "" : " Its markers are missing or duplicated: republishing keeps all existing text, removes only this story's marker comments and appends a restored generated section."}
+    throw new Error(`Someone edited the generated story. Show the captain the saved story and this current ${bounds ? "region" : "whole description"} on a card; only after a deliberate republish choice pass this exact text as recovery.replaceRegion.${bounds ? "" : " The story can no longer be told from the words around it: republishing keeps all existing text, removes only the hidden story lines an older story carried and appends the story again."}
 ${old}`);
   if (bounds) return body.slice(0, bounds.first) + next + body.slice(bounds.end);
-  // With no unambiguous boundary, no prose is ours to delete. Restore one
-  // marked section while retaining even the old story's unmarked words.
+  // With no story found, no prose is ours to delete: keep every word, even
+  // the old story's, and append the story again.
   const { start, end } = presentationRegionMarkers(taskId);
   const preserved = body.replaceAll(start, "").replaceAll(end, "");
   return [preserved, next].filter(Boolean).join("\n\n");
@@ -362,31 +401,47 @@ ${old}`);
  */
 export class PresentationAroundError extends Error {}
 
-/** The words a project template or a person keeps above and below the story; none without whole markers. */
+/** The words a project template or a person keeps above and below the story; none when the story cannot be found. */
 export function presentationAround(
   body: string,
   taskId: string,
+  written: WrittenStories,
 ): { above: string; below: string } | undefined {
   body = presentationLines(body);
-  const bounds = presentationBounds(body, taskId);
+  const bounds = presentationBounds(body, taskId, written);
   return bounds && { above: body.slice(0, bounds.first), below: body.slice(bounds.end) };
+}
+
+/** Whether `text` is the story alone, found with nothing of a person's around it. */
+export function storyAlone(text: string, taskId: string, written: WrittenStories): boolean {
+  const around = presentationAround(text, taskId, written);
+  return around !== undefined && !around.above.trim() && !around.below.trim();
 }
 
 /**
  * INF-1365: the squash summary when the captain's words pass the saved story - the description's
  * own words around this task's story, never the story itself, whose evidence may be older than
- * the version merging. A description without whole markers is kept as it is.
+ * the version merging. A description whose story cannot be found is kept as it is.
  */
-export function messageWithoutPresentation(body: string, taskId: string): string {
-  const around = presentationAround(body, taskId);
+export function messageWithoutPresentation(
+  body: string,
+  taskId: string,
+  written: WrittenStories,
+): string {
+  const around = presentationAround(body, taskId, written);
   if (!around) return presentationLines(body).trim();
   return [around.above.trim(), around.below.trim()].filter(Boolean).join("\n\n");
 }
 
 /** Whether a description read back keeps the words around the story it was sent with. */
-export function sameAroundPresentation(read: string, sent: string, taskId: string): boolean {
-  const held = presentationAround(read, taskId);
-  const wanted = presentationAround(sent, taskId);
+export function sameAroundPresentation(
+  read: string,
+  sent: string,
+  taskId: string,
+  written: WrittenStories,
+): boolean {
+  const held = presentationAround(read, taskId, written);
+  const wanted = presentationAround(sent, taskId, written);
   return (
     held !== undefined &&
     wanted !== undefined &&
@@ -410,12 +465,13 @@ export function replaceAroundPresentation(
   around: StoryAround,
   taskId: string,
   quickActions: boolean,
+  written: WrittenStories,
 ): string {
   body = presentationLines(body);
-  const bounds = presentationBounds(body, taskId);
+  const bounds = presentationBounds(body, taskId, written);
   if (!bounds)
     throw new PresentationAroundError(
-      "Nothing was sent: the story's markers are missing or duplicated, so the words around it cannot be told from the story. Republish the story first.",
+      "Nothing was sent: the story was edited or is missing, so the words around it cannot be told from the story. Republish the story first.",
     );
   const parts = { above: body.slice(0, bounds.first), below: body.slice(bounds.end) };
   const story = body.slice(bounds.first, bounds.end);

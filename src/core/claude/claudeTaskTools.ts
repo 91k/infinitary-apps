@@ -185,7 +185,8 @@ export function claudeToolOf(bound: BoundTool) {
           : undefined;
       if (!signal) return { content: toolContent(await bound.run(params)) };
       // Only Claude's typed MCP timeout is the give-up backstop. Ordinary
-      // turn cancellation must still let a request receive its real answer.
+      // turn cancellation is not Claude giving up; on a computer that runs
+      // work, the home's stop order ends a waiting request itself.
       const giveUp = new AbortController();
       const abort = () => {
         const reason = signal.reason;

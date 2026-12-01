@@ -1,5 +1,6 @@
 packages:
   - "."
+  - scripts/x-release-text
 # Universal mac builds need both architectures' native prebuilds present so
 # electron-builder can lipo them together (see docs/architecture.md section 10).
 supportedArchitectures:
@@ -34,6 +35,8 @@ allowBuilds:
   # scripts/ensure-bundled-git.ts (our postinstall) fetches them from
   # dugite's own pinned manifest instead (docs/forge.md "The app's own git").
   dugite: false
+  # The X text parser uses the bundled polyfills, not the core-js postinstall.
+  core-js: false
 minimumReleaseAge: 0
 # The @electron/universal, @vitest/runner, vitest, playwright,
 # electron-updater and @earendil-works/pi-coding-agent patches, and the
@@ -106,6 +109,8 @@ patchedDependencies:
 #   eslint, @eslint/config-array and @typescript-eslint/typescript-estree ask
 #   for ^11 themselves, and @electron/universal 3 drops minimatch.
 overrides:
+  # Keep the X parser on the same runtime in tests and its isolated release install.
+  'twitter-text@3.1.0>@babel/runtime': 7.29.15
   onnxruntime-node>adm-zip: 0.6.1
   '@huggingface/transformers>sharp': 0.35.5
   '@electron/universal>minimatch': 11.0.8

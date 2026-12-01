@@ -48,7 +48,7 @@ async function running(fields: Parameters<typeof workComputer>[2] = {}) {
   return { ...h, crewmate, taskId };
 }
 
-function steers(h: Awaited<ReturnType<typeof running>>, taskId: string) {
+function steers(h: Pick<ReturnType<typeof setup>, "tasks">, taskId: string) {
   return h.tasks
     .timeline(taskId)
     .filter((event) => event.kind === "steered")
@@ -311,6 +311,74 @@ describe("a crewmate's steer, as CrewSteer delivers it", () => {
     );
     expect(read()).toContain("count long presses too");
     expect(h.ops.filter((op) => op.includes("were not handed over"))).toEqual([]);
+  });
+
+  // INF-7858: the captain answered a crewmate's card on a task that had not
+  // run yet, at the moment its start had claimed it but its crewmate's
+  // conversation was still opening, and the choice was refused as "starting"
+  // and lost. It waits on the lane like one clicked a moment earlier or later.
+  it("keeps a card choice clicked while its task's crewmate is still opening, for the turn after its brief", async () => {
+    const crewmate = fakeCrewmate();
+    const h = setup(crewmate);
+    const { taskId } = await h.supervisor.intake.commission({
+      title: "Reply on issue #801",
+      intent: intentOf("reply on issue #801 with the words the captain gives"),
+      startAfter: { at: Date.now() - 1 },
+    });
+    const title = "What should the reply on issue #801 say?";
+    const cardId = h.supervisor.cards.emitCrewmateCard(
+      taskId,
+      {
+        id: "reply-801",
+        title,
+        body: '<p>Issue #801 asks why the meter resets.</p><label>Reply text <textarea name="note"></textarea></label>',
+        actions: [
+          { id: "post", label: "Post it", default: true },
+          { id: "hold", label: "Hold it", declines: true },
+        ],
+      },
+      "Reply on issue #801",
+      "Scripted model",
+      undefined,
+      false,
+    );
+    h.supervisor.cards.closeOut({ kind: "crewmate", taskId }, "idle");
+    let opened = () => {};
+    const opening = new Promise<void>((resolve) => {
+      opened = resolve;
+    });
+    h.sessions.open.mockImplementationOnce(async () => {
+      await opening;
+      return crewmate;
+    });
+
+    const started = h.supervisor.starts.dispatchQueuedTask(taskId);
+    await vi.waitFor(() => expect(h.sessions.open).toHaveBeenCalledTimes(1));
+    expect(h.tasks.get(taskId)).toMatchObject({
+      status: "active",
+      activity: "starting",
+      sessionFile: null,
+    });
+    const reply = "It resets at midnight; the fix ships next week.";
+    h.supervisor.cardActions.act(cardId, "post", "chrome", {
+      answers: [{ name: "note", values: [reply], changed: true }],
+    });
+    await vi.waitFor(() => expect(steers(h, taskId)).toEqual(["recorded-queued"]));
+    opened();
+    await started;
+    await tick();
+    expect(crewmate.promptCalls).toHaveLength(1);
+    await endTurn(crewmate, taskId, "Waiting on the captain's words.");
+
+    await vi.waitFor(() => expect(crewmate.promptCalls).toHaveLength(2));
+    expect(crewmate.promptCalls[1]).toContain(`Card "${title}": the user chose "Post it" (post).`);
+    expect(crewmate.promptCalls[1]).toContain(reply);
+    expect(h.inbox.pending(taskId)).toEqual([]);
+    expect(
+      h.events.filter(
+        (event) => event.type === "firstmate_note" && event.text.includes("card choice"),
+      ),
+    ).toEqual([]);
   });
 
   // INF-3075's review of INF-3060: a started task in the backlog takes a

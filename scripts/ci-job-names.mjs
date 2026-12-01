@@ -35,6 +35,8 @@ export const TRIGGERS = Object.freeze([
   "Requested stable rehearsal",
   "Requested TestFlight",
   "Requested TestFlight status",
+  "Requested App Store",
+  "Every four hours",
 ]);
 
 const LEAD = " · ";

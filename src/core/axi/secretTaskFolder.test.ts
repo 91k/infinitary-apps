@@ -28,6 +28,8 @@ it("checks, requests and cancels from the task command's own working folder", as
     custody: disposableCustody(),
     initialize: true,
     environment: () => ({ PATH: dirname(program) }),
+    // A computer that can confirm the person, so an asked use waits for its card.
+    authentication: { available: async () => true, confirm: async () => false },
   });
   await backend.putSecret("example", "Example", Buffer.from("invented"), { discoverable: true });
   const owner = new SecretRequests(backend);

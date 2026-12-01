@@ -354,6 +354,18 @@ describe("the crewmate's fixed context (INF-416 piece J)", () => {
     expect(openChange?.description).not.toContain("feat, fix, chore");
   });
 
+  it("says when to start a program once, on start_program (INF-7694 piece 1)", () => {
+    // The captain's question on INF-7694: a crewmate whose goal needs a few distinct parts of
+    // homework should start a program on its own. Only the tool served where programs run says it.
+    const rule = "When your goal needs a few parts of work that need nothing from each other";
+    const startProgram = CREWMATE_TOOLS.find((tool) => tool.name === "start_program");
+    expect(startProgram?.description).toContain(rule);
+    expect(startProgram?.description).toContain(
+      "Unless your brief asks for a program, one part, or parts that each build on the last, stay in your own task.",
+    );
+    expect(standingText().split(rule).length - 1).toBe(1);
+  });
+
   it("serves the check_change judgment rule once to Pi and Claude", async () => {
     const rule = LEDGER.find(({ home }) => home !== "prompt" && home.tool === "check_change");
     if (!rule) throw new Error("Missing check_change judgment rule in the ledger");

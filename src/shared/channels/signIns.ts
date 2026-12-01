@@ -30,6 +30,8 @@ import {
   integrationIdSchema,
   integrationKindSchema,
   integrationMcpAddSchema,
+  integrationPlaceScopeSchema,
+  integrationPlacesViewSchema,
   integrationSecretNameSchema,
   integrationSecretValueSchema,
   integrationSettingsPatchSchema,
@@ -376,6 +378,27 @@ export const signInChannels = {
     reach: "views",
     request: z.tuple([integrationIdSchema, integrationActionNameSchema, z.boolean()]),
     response: integrationsViewSchema,
+  },
+  // Always allow here's saved places and open tasks' yeses (INF-7339 piece
+  // 2), read apart from the integrations view, and the captain's Remove on
+  // one place, which answers the list without it.
+  "inf:integrations:places": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([]),
+    response: integrationPlacesViewSchema,
+  },
+  "inf:integrations:forget-place": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([
+      integrationIdSchema,
+      integrationActionNameSchema,
+      integrationPlaceScopeSchema,
+    ]),
+    response: integrationPlacesViewSchema,
   },
   "inf:integrations:remove": {
     effect: "change",

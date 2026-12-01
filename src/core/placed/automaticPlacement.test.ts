@@ -355,6 +355,26 @@ describe("AutomaticPlacement's words for a computer out of reach", () => {
       w.dispose();
     }
   });
+
+  // docs/devices.md, "Restarting": a placement names a computer the home restarts as restarting.
+  it("names a computer the home restarts restarting in a waiting start's words", async () => {
+    const w = world(undefined, {
+      devices: () => [macMini],
+      reachOf: () => "out-of-reach",
+      updatingOf: (deviceId) => deviceId === macMini.id,
+      restartingOf: (deviceId) => deviceId === macMini.id,
+      localFacts: async () => ({ ...facts, projectAccess: "unavailable" }),
+    });
+    try {
+      const footer = w.task("footer", "Fix the ledger footer");
+      const waited = await w.start(footer);
+      expect(waited && "wait" in waited ? waited.wait.words : "").toContain(
+        `${HERE.This}: project unavailable. Mac mini: restarting; `,
+      );
+    } finally {
+      w.dispose();
+    }
+  });
 });
 
 /**
@@ -640,7 +660,9 @@ describe("AutomaticPlacement's word on a computer a started task cannot move to"
     ] as const) {
       const w = answering(answer);
       try {
-        expect(await w.placement.moveRefusal(record, ledger, macMini.id, "Mac mini")).toBe(refusal);
+        expect(await w.placement.moveRefusal(record, ledger, macMini.id, "Mac mini")).toEqual(
+          refusal === undefined ? undefined : { text: refusal },
+        );
       } finally {
         w.dispose();
       }
@@ -652,9 +674,9 @@ describe("AutomaticPlacement's word on a computer a started task cannot move to"
   it("refuses a computer that reaches a public project but is not signed in to its forge", async () => {
     const w = answering({ ...mini, projectAccess: "available", signIns: signedInTo() });
     try {
-      expect(await w.placement.moveRefusal(record, ledger, macMini.id, "Mac mini")).toBe(
-        notSignedIn,
-      );
+      expect(await w.placement.moveRefusal(record, ledger, macMini.id, "Mac mini")).toEqual({
+        text: notSignedIn,
+      });
     } finally {
       w.dispose();
     }
@@ -684,7 +706,9 @@ describe("AutomaticPlacement's word on a computer a started task cannot move to"
     ] as const) {
       const w = world(undefined, listed ? { forgeSignIns: () => [...listed] } : {});
       try {
-        expect(await w.placement.moveRefusal(record, ledger, null, HERE.This)).toBe(refusal);
+        expect(await w.placement.moveRefusal(record, ledger, null, HERE.This)).toEqual(
+          refusal === undefined ? undefined : { text: refusal },
+        );
       } finally {
         w.dispose();
       }
@@ -725,8 +749,8 @@ describe("AutomaticPlacement's word on a computer a started task cannot move to"
       const there = answering({ ...mini, signIns: { ...signedInTo(), forges: owner.view() } });
       try {
         return [
-          await home.placement.moveRefusal(record, ledger, null, HERE.This),
-          await there.placement.moveRefusal(record, ledger, macMini.id, "Mac mini"),
+          (await home.placement.moveRefusal(record, ledger, null, HERE.This))?.text,
+          (await there.placement.moveRefusal(record, ledger, macMini.id, "Mac mini"))?.text,
         ];
       } finally {
         home.dispose();
@@ -750,6 +774,36 @@ describe("AutomaticPlacement's word on a computer a started task cannot move to"
     answer = "rejected";
     await owner.checkHealth();
     expect(await read()).toEqual([lapsed(HERE.This), lapsed("Mac mini")]);
+  });
+
+  // INF-7295's plan, the captain's "why do we have tasks that can't be read?":
+  // a computer that stops answering while it is read says so as a fact, so
+  // the home move's Ready list names that computer, never the task.
+  it("says the computer did not answer when its facts ask is lost or its connection is gone, never for a computer on an older version", async () => {
+    const unread = "Infinitary could not read what Mac mini runs.";
+    const asked = (version: { contract: string } | undefined) =>
+      world(undefined, {
+        work: {
+          onWorkDevice: () => () => {},
+          inReach: () => true,
+          version: () => version,
+          ask: () => Promise.reject(new Error("Mac mini is out of reach.")),
+        } as unknown as WorkDevices,
+      });
+    for (const [version, refusal] of [
+      [{ contract: PLACEMENT_FACTS_SINCE }, { text: unread, unanswered: true }],
+      [undefined, { text: unread, unanswered: true }],
+      [{ contract: "1.0.0" }, { text: unread }],
+    ] as const) {
+      const w = asked(version);
+      try {
+        expect(await w.placement.moveRefusal(record, ledger, macMini.id, "Mac mini")).toEqual(
+          refusal,
+        );
+      } finally {
+        w.dispose();
+      }
+    }
   });
 });
 

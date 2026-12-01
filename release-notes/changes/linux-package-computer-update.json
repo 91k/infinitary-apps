@@ -1,0 +1,20 @@
+{
+  "entries": [
+    {
+      "id": "linux-package-computer-update",
+      "kind": "fix",
+      "area": "devices",
+      "picture": {
+        "dark": "linux-package-computer-update-dark.webp",
+        "light": "linux-package-computer-update-light.webp",
+        "alt": "A Linux computer's row in Devices says it keeps no copy of Infinitary to replace and how Match updates it"
+      },
+      "title": "A Linux computer with no copy of its own no longer pauses for an update it cannot take",
+      "body": "A Linux computer that keeps no copy of Infinitary of its own, as on Ubuntu's system package, is no longer paused or updated by itself for an update that cannot go through there, and an older one that does not say how it was installed waits for your click. Its Devices row and card say how Match updates it: over Remote Login for Infinitary's Ubuntu package on Ubuntu 24.04 or 26.04 with an Intel or AMD chip, which may ask its account's password, or otherwise on that computer. An update also stops when it already runs your Mac's version.",
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

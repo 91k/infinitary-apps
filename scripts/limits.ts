@@ -94,6 +94,9 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
       way: "captain chose a short bounded history; current and running-request tokens stay guarded independently",
     },
   },
+  "src/core/antigravity/antigravityUsage.ts": {
+    REPORT_OUTPUT_MAX_BYTES: physical("the read stops and counts as unreadable; the last reading is kept"),
+  },
   "src/core/axi/commandDoor.ts": {
     WATCH_WAIT_CEILING_MS: physical(
       "watch answers what it has with its cursor; the next watch --after reads on",
@@ -270,8 +273,17 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   "src/core/helper/route.ts": {
     SOCKET_PATH_MAX_BYTES: outside("refused (no-socket); the folder is made under /tmp to fit"),
   },
+  // A home built before plan-parts-uncapped reads at most 12 parts; this build declares no count of its own.
+  "src/core/helper/toolCallbacks.ts": {
+    OLDER_HOME_PLAN_PARTS_MAX: outside(
+      "refused in words naming 12 and the older home: declare the rest on a later plan card, or update Infinitary on the home",
+    ),
+  },
   "src/core/hostEnv.ts": {
     SHELL_CAP_ENV: record("the operation goes on; the command prints running: and how to read it"),
+  },
+  "src/core/integrations/insideJob.ts": {
+    JOB_REASON_MAX: physical("a yes with a longer reason is never screened against, so its call raises the ordinary card"),
   },
   "src/core/integrations/readerReach.ts": {
     READER_INTEGRATION_ANSWER_MAX: outside(
@@ -303,7 +315,7 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   },
   "src/core/phonePush.ts": {
     APPLE_PAYLOAD_LIMIT: outside(
-      "a withdrawal names the pushes that fit, still-to-go ones first and the rest in the next; when Infinitary opens, the phone removes notifications for cards no longer on the stage or already seen",
+      "a withdrawal names the pushes that fit, still-to-go ones first and the rest in the next; when Infinitary opens, the phone removes notifications for cards no longer on the stage or already seen; the widget's facts keep their counts and name the rows that fit, and the app's own record names the rest once it opens",
     ),
   },
   "src/core/observe/liveBuffer.ts": {
@@ -325,13 +337,6 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
     READER_ANSWER_MAX: outside(
       "read again at the largest page that fits; refused in words naming per_page, one item or a narrower path",
     ),
-  },
-  // The captain's pick on INF-7198's plan, Part 2: a release check runs "at least daily" while work waits on a release.
-  "src/core/orchestrator/releaseChecks.ts": {
-    RELEASE_CHECK_FLOOR_MS: {
-      rests: "consent",
-      way: "the project's next check starts a day after its last one; a new tag at origin starts one sooner, and a release report from any crewmate ends the wait at once",
-    },
   },
   "src/core/orchestrator/scheduler.ts": {
     MISSED_COUNT_CAP: physical("none in practice: a longer gap reads as 10,000 missed"),
@@ -546,6 +551,9 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   "src/main/host/claudeKeychainTool.ts": {
     MAX_OUTPUT: physical("the read counts as incomplete or untrusted; the next refresh retries"),
   },
+  "src/main/host/linuxSecretCustody.ts": {
+    KEYRING_PROMPT_LIMIT_MS: physical("Unlock cancels the store's prompt and stops waiting on it, and the card offers Set up keyring again, whose next press opens a fresh prompt"),
+  },
   "src/main/host/panelCapture.ts": {
     CAPTURE_STABLE_MAX_POLLS: physical("photographs the last measured box anyway"),
   },
@@ -638,6 +646,9 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
     MCP_RUNS_MAX: physical(
       "Settings' MCP form names the field and holds Connect; a caller's request is refused naming the field and 2048",
     ),
+    PLACE_TEXT_MAX: physical(
+      "Always allow here keeps nothing and says so; Only this time or Allow for this task still runs the call",
+    ),
   },
   "src/shared/ipc.ts": {
     VIEW_FLOOR: record(
@@ -669,6 +680,11 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   "src/shared/personal/mounts.ts": {
     PANEL_MOUNT_WHY_MAX: physical("clipped with an ellipsis at the window; the rest is not sent"),
     PANEL_MOUNTS_MAX: physical("refused runbook panels past it are left out of the answer; the snapshot still lists them"),
+  },
+  // The phone's widget record holds no more (`PhoneGlance.cardLimit` and `taskLimit`, INF-7404's approved plan).
+  "src/shared/phonePush.ts": {
+    GLANCE_CARD_LIMIT: record("the push's open count says how many more wait; the widget says +N more and the app shows them all"),
+    GLANCE_TASK_LIMIT: record("the push's working count says how many work; the app's Tasks shows them all"),
   },
   "src/shared/placement.ts": {
     RESOLVED_TOOL_LIMIT: record("none needed: no resolved set can exceed it"),

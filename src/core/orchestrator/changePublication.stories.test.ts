@@ -26,12 +26,11 @@ import {
   type ForgeChange,
   ForgeError,
   type ForgePull,
-  NO_MISTAKES_ATTESTATION_PREFIX,
-  NO_MISTAKES_SIGNATURE,
   parseApiRequest,
   presentationCommitMessage,
   presentationContentHash,
   presentationMarkdown,
+  presentationRegionMarkers,
 } from "../forge";
 import { stageChangePresentation } from "../pi/changePresentation";
 import type { MergeAuthorization } from "../storage/taskRecords";
@@ -406,43 +405,6 @@ describe("shared story delivery boundaries", () => {
         mode === "story" ? 2 : 1,
       );
       expect(at.tasks.get("ab12cd34")?.delivery?.liveValidation?.reviews).toEqual([]);
-    },
-  );
-
-  // INF-1793, the captain: "it's my intended design to have infinitary's careful rigor be counted
-  // as no-mistakes in those PR enforcements". Since INF-1876 the records decide, not the care's
-  // name: a passed review and accepted live proof at the version write the lines at any care.
-  it.each(["reviewed", "standard"] as const)(
-    "INF-1793: a %s story carries no-mistakes' attestation from the review and live proof at its version",
-    async (rigor) => {
-      const at = await saved();
-      at.tasks.placement.setDevice("ab12cd34", null);
-      at.repos.configure(at.tasks.get("ab12cd34")!.repoId!, { rigor });
-      seedDelivery(at.tasks, "ab12cd34", {
-        reviewVerdict: "pass",
-        reviewSha: original,
-        liveValidation: noSurfaceProof(original),
-      });
-      const title = "fix: explain the publication recovery";
-      at.tasks.delivery.updateChangePresentation("ab12cd34", (current) => ({
-        ...current!,
-        revisions: [...current!.revisions, { ...at.story, revision: 2, title }],
-      }));
-      await at.service.publication.open("ab12cd34", { title, presentation: 2 });
-      const body = at.forge.change?.body ?? "";
-      expect(at.tasks.delivery.changePresentation("ab12cd34")?.published?.revision).toBe(2);
-      expect(body).toContain(NO_MISTAKES_SIGNATURE);
-      const start =
-        body.indexOf(NO_MISTAKES_ATTESTATION_PREFIX) + NO_MISTAKES_ATTESTATION_PREFIX.length;
-      expect(JSON.parse(body.slice(start, body.indexOf(" -->", start)))).toEqual({
-        head_sha: original,
-        steps: [
-          { step: "review", status: "completed" },
-          { step: "test", status: "completed" },
-          { step: "document", status: "completed" },
-        ],
-        producer: "infinitary",
-      });
     },
   );
 
@@ -879,7 +841,8 @@ describe("shared story delivery boundaries", () => {
     expect(opened).toContain("Opened");
     expect(at.forge.calls).toContain("openChange fm/task-ab12cd34 feat: share the story");
     const delivery = at.tasks.get("ab12cd34")?.delivery;
-    expect(body).toContain("infinitary-story:ab12cd34:start");
+    expect(body).toContain("Keep the approved explanation");
+    expect(body).not.toContain("infinitary-story");
     expect(delivery?.prNumber).toBe(at.forge.opened.number);
     expect(delivery?.prNumber).not.toBe(23);
     expect(delivery?.changeLabel).not.toContain("23");
@@ -1158,7 +1121,7 @@ describe("shared story delivery boundaries", () => {
       expect(at.forge.calls.filter((call) => call.startsWith("openChange"))).toEqual([
         `openChange ${named} ${title}`,
       ]);
-      expect(at.forge.change?.body).toContain("<!-- infinitary-story:ab12cd34:start -->");
+      expect(at.forge.change?.body).not.toContain("infinitary-story");
       expect(at.forge.change?.body).toContain("Keep the approved explanation");
       expect(at.tasks.delivery.changePresentation("ab12cd34", named)).toMatchObject({
         branch: named,
@@ -1702,7 +1665,9 @@ describe("shared story delivery boundaries", () => {
         title: "fix: retain the reviewed contributor story",
         whatChanged: ["The reviewed contribution keeps its own story."],
       };
-      const region = presentationMarkdown(story, new Map(), "passed");
+      // A review story comment keeps its hidden first line, by which the app finds it.
+      const { start, end } = presentationRegionMarkers(task.id);
+      const region = [start, presentationMarkdown(story, new Map(), "passed"), end].join("\n\n");
       const publication = {
         ...own.published,
         number: 151,

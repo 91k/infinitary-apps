@@ -82,6 +82,8 @@
     "other": "connaissances : {count}"
   },
   "recordMoreValidation": "validation en direct",
+  "recordMoveKeepsWorking": "D'ici là, elle continue de travailler.",
+  "recordMoveMessagesWait": "Les messages qui lui sont adressés attendent qu'elle soit ouverte là-bas.",
   "recordOpenKeptEvidence": "Ouvrir la preuve conservée",
   "recordPartsClosedFold": {
     "plural": "count",
@@ -157,6 +159,9 @@
   "recordReviewCarried": "Cette tâche reprend la revue que {key} a réussie à {head} : le même commit.",
   "recordReviewCarriedProof": "Cette tâche reprend la revue que {key} a réussie à {head}, et la preuve acceptée là : le même commit.",
   "recordReviewPassedIn": "réussie dans {key}",
+  "recordReviewPassedNewer": "réussie sur une version plus récente",
+  "recordReviewSameFilesCovers": "Elle couvre aussi {head}, la version proposée : les fichiers sont les mêmes.",
+  "recordReviewSameFilesHere": "mêmes fichiers que cette version",
   "recordShowCard": "Afficher la carte",
   "recordShowEarlier": {
     "plural": "count",
@@ -188,5 +193,6 @@
   "recordValidationEvidence": "Preuve",
   "recordValidationResult": "Résultat",
   "recordValidationScenario": "Scénario",
-  "recordValidationSupplementary": "{action} (complémentaire)"
+  "recordValidationSupplementary": "{action} (complémentaire)",
+  "recordWaitingDelivery": "En attente de remise : {words}"
 }

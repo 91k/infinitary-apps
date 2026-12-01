@@ -387,6 +387,13 @@ export function laneText(rows: readonly InboxRow[]): string {
 /** The rows a lane's turn opens with: why its conversation is new, then why its last turn stopped. */
 const LEADING_KINDS: readonly string[] = ["conversation-restart", "turn-resumed"];
 
+/** A lane's rows in the order its turn reads them: the `LEADING_KINDS` first, the rest as they came. */
+export function leadingFirst<Row extends Pick<InboxRow, "facts">>(rows: readonly Row[]): Row[] {
+  const leading = LEADING_KINDS.flatMap((kind) => rows.filter((row) => row.facts?.kind === kind));
+  const rest = rows.filter((row) => !LEADING_KINDS.includes(row.facts?.kind ?? ""));
+  return [...leading, ...rest];
+}
+
 /**
  * A crewmate lane's rows as the turn that serves them: a renewed
  * conversation's reason comes first, so it rides the message that brought
@@ -395,9 +402,7 @@ const LEADING_KINDS: readonly string[] = ["conversation-restart", "turn-resumed"
  * so the crewmate reads a replay as one, never as new work.
  */
 export function laneTurnText(rows: readonly InboxRow[]): string {
-  const leading = LEADING_KINDS.flatMap((kind) => rows.filter((row) => row.facts?.kind === kind));
-  const rest = rows.filter((row) => !LEADING_KINDS.includes(row.facts?.kind ?? ""));
-  return [...leading, ...rest]
+  return leadingFirst(rows)
     .map((row) => {
       const body = renderWake(row);
       return row.cuts > 0 ? `${RESTART_REPLAY_NOTE}\n\n${body}` : body;
@@ -457,6 +462,56 @@ export function rowAttachments(rows: readonly InboxRow[]): AttachmentRef[] {
     return [];
   });
 }
+
+/**
+ * What kind of message woke a run, for the usage ledger's `woken_by`
+ * (docs/usage.md, "What a request was"), from the oldest row of its batch,
+ * the one whose arrival made the lane due: the typed kind under any carrier
+ * that only brings pictures, a kept merge or a response request along, else
+ * the origin its sender stamped, else the actor of the steer that rode it
+ * (`sender`, a crewmate lane's prose), else `guidance`, prose an agent wrote.
+ * The kind only labels the ledger row; nothing routes by it.
+ */
+export function wakeKindOf(
+  row: Pick<WakeEnvelope, "facts" | "origin"> | undefined,
+  sender?: string,
+): string | undefined {
+  if (!row) return undefined;
+  let facts: WakeFacts | string | undefined = row.facts;
+  while (typeof facts === "object" && CARRIER_KINDS.has(facts.kind))
+    facts = (facts as { guidance: string | WakeFacts }).guidance;
+  return typeof facts === "object" ? facts.kind : (row.origin ?? sender ?? "guidance");
+}
+
+/** What woke a batch of lane rows: its oldest row's kind (`wakeKindOf`). */
+export function batchWakeKind(
+  inbox: { get(id: number): Pick<WakeEnvelope, "facts" | "origin"> | undefined },
+  ids: readonly number[],
+  sender?: (id: number) => string | undefined,
+): string | undefined {
+  if (!ids.length) return undefined;
+  const oldest = Math.min(...ids);
+  return wakeKindOf(inbox.get(oldest), sender?.(oldest));
+}
+
+/**
+ * The wake a recorded request takes: a turn's, never a dropped attempt's,
+ * which leaves it to the retry that goes through.
+ */
+export function wakeTakenBy(
+  request: { kind: string; dropped?: boolean } | undefined,
+  wokenBy: string | undefined,
+): string | undefined {
+  return request?.kind === "turn" && !request.dropped ? wokenBy : undefined;
+}
+
+const CARRIER_KINDS: ReadonlySet<string> = new Set([
+  "attachments-kept",
+  "attachments-dropped",
+  "kept-merge-guidance",
+  "response-request",
+  "responses-cancelled",
+]);
 
 export function withAttachmentsDropped(body: WakeBody): TypedWake {
   if (typeof body === "string") return { facts: { kind: "attachments-dropped", guidance: body } };

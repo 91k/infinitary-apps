@@ -1,5 +1,5 @@
 ---
-source: 721907725b3f9d3a
+source: a2c4888f6acf5fd4
 title: Aufgaben und Crewmitglieder
 description: Was eine Aufgabe ist, wie sie vom Backlog bis zu „Fertig“ wandert, wo du sie verfolgst und wie du das Crewmitglied lenkst, das sie bearbeitet.
 ---
@@ -14,6 +14,7 @@ Aufgaben, rechts im Fenster, listet deine Aufgaben danach auf, wo sie stehen:
 
 - **Wartet auf dich**: Eine Karte der Aufgabe braucht deine Entscheidung.
 - **Arbeitet**: Ein Crewmitglied arbeitet gerade daran.
+  Eine Aufgabe, die nur jemand anderes weiterbringen kann, etwa die Maintainer eines anderen Projekts, steht zuletzt unter **wartet auf andere**, und eine, die du bis zu deinem Wort verschoben hast, unter **von dir verschoben**; keine von beiden zählt bei „Arbeitet“ mit.
 - **Eingereiht**: Sie startet von selbst, sobald erledigt ist, worauf sie wartet, zum Beispiel eine andere Aufgabe.
 - **Backlog**: Sie wartet darauf, dass du sie startest.
   Drück in ihrer Zeile auf **Starten**, wenn sie beginnen soll.
@@ -133,6 +134,7 @@ Du kannst einem Crewmitglied auf drei Wegen etwas sagen:
 1. Schreib unter eine seiner Karten und drück auf **Chat**.
 2. Schreib in das Feld am Fuß seines Tabs **Crewmitglied**.
    Ein arbeitendes Crewmitglied nimmt deine Worte während der Arbeit auf; ein freies beginnt von ihnen aus neu.
+   Ein Crewmitglied, das ein unabhängiges Review macht, nimmt sie erst auf, wenn sein aktueller Durchgang endet; bis dahin zeigt sein Tab **Aktivität** sie als noch nicht zugestellt.
 3. Sag es deinem ersten Offizier, im Nachrichtenfeld.
 
 Um den Durchgang eines Crewmitglieds zu stoppen, drück auf seinem Tab Crewmitglied auf **Stoppen**.
@@ -151,6 +153,14 @@ Jedes Projekt hat seine eigene Sorgfalt, in Einstellungen → Projekte.
 Für eine einzelne Aufgabe sag bei deiner Bitte, wie sorgfältig es sein soll, etwa „sei bei dieser besonders sorgfältig“.
 Auf einer Karte zum Zusammenführen hebt **Sorgfältig prüfen** diese Aufgabe auf „Sorgfältig“.
 
+### Wann ein neues Review läuft {#when-a-new-review-runs}
+
+Bei „Sorgfältig“ gelten das unabhängige Review und der Nachweis für die Version, die sie gelesen haben.
+Ein späterer Push behält beides, wenn seine Dateien gleich sind, etwa ein Push, der Commits nur umformuliert, umsortiert oder zusammenfasst.
+Die Angabe **Review** der Aufgabe lautet dann „gleiche Dateien wie diese Version“.
+Ein Push, der die Aufgabe auf den Stand ihres Hauptzweigs bringt, behält das Code-Review, wenn sich die Änderung selbst gleich liest, und der Prüfer beurteilt, ob der Nachweis noch gilt.
+Ein Push, der Dateien ändert, bekommt ein Review der Änderung, und das Crewmitglied führt die Prüfungen, die diese Änderung berührt, erneut aus.
+
 ## Vor dem Zusammenführen fragen {#asking-before-merging}
 
 Jedes Projekt fragt entweder vor dem Zusammenführen oder führt selbst zusammen.
@@ -166,8 +176,8 @@ Sie wartet auf jede Aufgabe, die die Arbeit macht, auch auf Teile, die später d
 
 - Sie startet erst, wenn jede dieser Aufgaben ihre Änderung zusammengeführt hat oder ohne etwas zum Zusammenführen fertig ist.
 - Wird eine davon aufgegeben, tut der Schritt nichts, und dein erster Offizier sagt es dir.
-- Hast du den Schritt erst verlangt, wenn die Arbeit in einem Release ist, wartet er, bis deine Crew ein Release mit der Arbeit festhält; siehe [Automatisierung](/de/automation/#when-it-runs).
-  Solange er wartet, startet Infinitary eine kurze Aufgabe, **Erste Version mit der zusammengeführten Arbeit finden**, bald nachdem ein neuer Tag in deinem Projekt erscheint und mindestens einmal am Tag; sie sucht dieses Release so, wie dein Projekt veröffentlicht, und schließt sich selbst.
+- Hast du den Schritt erst verlangt, wenn die Arbeit in einem Release ist, wartet er, bis eines der Tags deines Projekts die Arbeit enthält; siehe [Automatisierung](/de/automation/#when-it-runs).
+  Infinitary liest die Tags deines Projekts alle 5 Minuten selbst, also startet der Schritt bald, nachdem ein Tag die Arbeit enthält; in einem Projekt, das seine Releases nie mit Tags versieht, gibt es nichts, worauf er warten kann.
 
 Infinitary fügt einer zusammengeführten Änderung keine Worte hinzu, die ein Issue schließen, also schließt sich ein Issue über die eigene Aufgabe dieses Schritts.
 

@@ -126,6 +126,18 @@ describe("the docs site's languages check", () => {
     });
   }
 
+  // Every language shows the English page's recording and poster (docs/docs-site.md, "Videos").
+  it("refuses a page whose video names another file or poster than the English page's", () => {
+    const name = pageWith(/<video\s[^>]*poster="/);
+    expect(problemsOf(site, name)).toEqual([]);
+    for (const attribute of ["src", "poster"]) {
+      const moved = withPage(name, (text) =>
+        text.replace(new RegExp(`(<video\\b[^>]*\\s${attribute}=")[^"]*"`), '$1/videos/elsewhere"'),
+      );
+      expect(problemsOf(moved, name).join("\n")).toContain("its pictures and videos");
+    }
+  });
+
   it("refuses a heading that names no English id", () => {
     const name = pageWith(/^#{2,6} .*\{#[^}]+\}$/m);
     const problems = problemsOf(

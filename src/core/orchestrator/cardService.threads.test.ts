@@ -279,6 +279,20 @@ describe("card threads", () => {
         ),
       ),
     ).toBe(`reply is at most ${CARD_REPLY_MAX_CHARS} characters; say it shorter.`);
+    // A plan's parts are its own planner's declaration, as its required actions are.
+    expect(
+      refusal(
+        cards.contribute(
+          other,
+          {
+            ...words,
+            id,
+            planParts: [{ id: "site", title: "Link it", goal: "Link it.", needs: [] }],
+          },
+          { expectedRevision: revision },
+        ),
+      ),
+    ).toBe("parts belong to the card's own task and author; leave them out of a contribution.");
     expect(cards.get(id)?.title).toBe("The meter reads in watts");
     cards.dispose();
   });

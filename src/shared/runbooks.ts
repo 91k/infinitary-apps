@@ -9,8 +9,14 @@ import { RUNBOOK_WAKES } from "./pullComments";
  */
 export const BATCHED_PULL_REQUESTS_OFFER = "batched-pull-requests";
 
+/**
+ * The move's space line offers Look for space to free only while an enabled
+ * runbook offers a disk look (docs/devices.md, "The Ready list").
+ */
+export const CLEANUP_LOOK_OFFER = "cleanup-look";
+
 /** Every choice a runbook may offer: the host's closed list. */
-export const RUNBOOK_OFFERS = [BATCHED_PULL_REQUESTS_OFFER] as const;
+export const RUNBOOK_OFFERS = [BATCHED_PULL_REQUESTS_OFFER, CLEANUP_LOOK_OFFER] as const;
 export type RunbookOffer = (typeof RUNBOOK_OFFERS)[number];
 
 /** Only closed facts already carried by a task may select prompt guidance. */

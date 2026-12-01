@@ -4,7 +4,7 @@ import { basename, dirname, isAbsolute, join, normalize, sep } from "node:path";
 import { preparedPublicationRemote } from "@shared/contributions";
 import { isCustomApiProvider } from "@shared/customApi";
 import { HERE } from "@shared/deviceNames";
-import { englishOf, said } from "@shared/i18n/said";
+import { englishOf, type SaidPart, said } from "@shared/i18n/said";
 import { offeringKey, parseOfferingKey, type Slot } from "@shared/modelSlots";
 import { AUTOMATIC_COMPUTER, type ComputerMove } from "@shared/placement";
 import { PROVIDER_CATALOG } from "@shared/providers";
@@ -29,7 +29,7 @@ import { TaskService } from "../tasks/taskService";
 import { defaultTaskBranch } from "../workspace/taskBranches";
 import { type MovedFolders, packHomeCopy, packWork, unpackWork } from "../workspace/workMove";
 import type { DependencyInstall } from "../workspace/workspaceService";
-import { ComputerMoveEligibility } from "./computerMoveEligibility";
+import { ANSWER_BOUND, ComputerMoveEligibility } from "./computerMoveEligibility";
 import { briefCarriesPictures } from "./crewBrief";
 import type { MoveAsk, MoveTarget, TaskRuntime } from "./crewRuntime";
 import type { CrewmateSpec } from "./crewSession";
@@ -87,6 +87,15 @@ export type RoutedAgain = {
   passOver: () => void;
 };
 
+/** A destination as `readMoveOptions` reads it: `unanswered` when its refusal is that it did not answer. */
+export type ReadDestination = MoveDestination & { unanswered?: true };
+
+export type ReadMoveOptions =
+  | Extract<MoveOptions, { ok: false }>
+  | (Omit<Extract<MoveOptions, { ok: true }>, "destinations"> & {
+      destinations: ReadDestination[];
+    });
+
 /** What a rerouted conversation opened on: its model, and the account a computer that runs work says it bound. */
 export type OpenedOn = { model?: { provider: string; id: string }; account?: string };
 
@@ -98,7 +107,15 @@ export type RerouteOutcome = "committed" | "stale" | "again";
  * The task says why once and its lane holds (`waitsForModel`); a reopen that
  * meets this is no failure and is tried again when that changes.
  */
-export class ModelWaitError extends Error {}
+export class ModelWaitError extends Error {
+  constructor(
+    message?: string,
+    /** The wait's saved fact, when it has one, for a line that shows it later (docs/i18n.md, "Saved facts"). */
+    readonly said?: SaidPart,
+  ) {
+    super(message);
+  }
+}
 
 /**
  * A conversation opened but was not accepted - it opened on another model
@@ -163,6 +180,8 @@ export type TaskMovesHost = {
   /** A model by its Settings name. */
   modelName(model: { provider: string; id: string }): string;
   beingUpdated(deviceId: string): boolean;
+  /** Something holds the task's lane now (`CrewFacts.laneHeld`), so it takes no new turn. */
+  laneHeld(taskId: string): boolean;
   clearSignInCard(taskId: string): void;
   /** The app is quitting: no move starts now. */
   disposed(): boolean;
@@ -200,6 +219,12 @@ export class TaskMoves {
    * not said yet what they serve.
    */
   private readonly waitCauses = new Map<string, ModelWaitCause>();
+  /** When each waiting move last asked the computer it leaves whether it answers (`sourceSilent`). */
+  private readonly sourceAsked = new Map<string, number>();
+  /** Waiting moves whose ask of the computer they leave is in flight (`sourceSilent`). */
+  private readonly sourceAsking = new Set<string>();
+  /** Waiting moves whose last pack on the computer they leave failed, so it is asked next. */
+  private readonly packFailedThere = new Set<string>();
   /** Tasks whose move to another computer is being carried out now (`runComputerMove`). */
   private readonly computerMoving = new Set<string>();
   /** Tasks whose moved-off or unfinished copy is being removed now (`retireMovedSource`, `undoMovedDestination`). */
@@ -221,6 +246,8 @@ export class TaskMoves {
       modelName: (model) => host.modelName(model),
       beingUpdated: (id) => host.beingUpdated(id),
       waitsOnAwaySource: (record) => this.waitsOnAwaySource(record),
+      isCrossing: (id) => this.computerMoving.has(id),
+      laneHeld: (id) => host.laneHeld(id),
     });
   }
 
@@ -971,6 +998,24 @@ export class TaskMoves {
    * cannot take the task, when it cannot. A refusal is text.
    */
   async moveOptions(taskId: string): Promise<MoveOptions> {
+    const read = await this.readMoveOptions(taskId);
+    if (!read.ok) return read;
+    return {
+      ...read,
+      destinations: read.destinations.map(({ id, name, unavailable }) => ({
+        id,
+        name,
+        ...(unavailable ? { unavailable } : {}),
+      })),
+    };
+  }
+
+  /**
+   * `moveOptions`, each destination marked when its refusal is that it did
+   * not answer, for the home move's Ready list, which names that computer
+   * once instead of each task (docs/devices.md, "The Ready list").
+   */
+  async readMoveOptions(taskId: string): Promise<ReadMoveOptions> {
     const record = this.options.tasks.get(taskId);
     if (!record) return { ok: false, text: `Unknown task "${taskId}".` };
     const refused = this.moveRefusal(record);
@@ -981,13 +1026,14 @@ export class TaskMoves {
     const ids = [RUNS_ON_THIS_MAC, ...(this.options.machines?.computers() ?? [])].filter(
       (id) => id !== from,
     );
-    const destinations: MoveDestination[] = [];
+    const destinations: ReadDestination[] = [];
     for (const id of ids) {
-      const unavailable = await this.eligibility.destinationRefusal(record, id);
+      const refused = await this.eligibility.destinationRefusal(record, id);
       destinations.push({
         id,
         name: this.computerName(id),
-        ...(unavailable ? { unavailable } : {}),
+        ...(refused ? { unavailable: refused.text } : {}),
+        ...(refused?.unanswered ? { unanswered: true } : {}),
       });
     }
     return {
@@ -1028,8 +1074,9 @@ export class TaskMoves {
    * Move a started task to another computer (docs/helper.md, "Moving a
    * started task"): the record's Move to a computer, or move_task. It keeps
    * its key, branch, working copy, files and record. It moves at a safe
-   * pause - its crewmate's turn over and nothing it started still running -
-   * and no new turn starts meanwhile. A refusal is text and changes nothing.
+   * pause - its crewmate's turn over and nothing it started still running.
+   * Its crewmate keeps working until then; the lane is held only once the
+   * work starts crossing (`moveHoldsLane`). A refusal is text and changes nothing.
    */
   async requestComputerMove(
     taskId: string,
@@ -1066,9 +1113,13 @@ export class TaskMoves {
         text: `${handle} cannot move: ${outside} is outside its working copy; keep names files in it.`,
       };
     const unavailable = await this.eligibility.destinationRefusal(record, to);
-    if (unavailable) return { ok: false, text: `${handle} cannot move: ${unavailable}` };
+    if (unavailable) return { ok: false, text: `${handle} cannot move: ${unavailable.text}` };
     const fromName = this.computerName(from);
     const toName = this.computerName(to);
+    // The captain's yes to leaving work behind asks that computer first: one
+    // that is connected but refuses every order is as out of reach as one gone.
+    if (leaveBehind && from !== RUNS_ON_THIS_MAC && !this.eligibility.isAway(from, record.id))
+      await this.options.machines?.answers?.(from);
     // Off a computer out of reach, it continues from what this Mac holds,
     // and only once what stays behind was said and the move leaves it.
     const away = this.eligibility.isAway(from, record.id) ? await this.awayLine(record) : undefined;
@@ -1113,13 +1164,14 @@ export class TaskMoves {
     this.host.broadcastCrewCounts();
     const waiting = this.eligibility.pauseBlockers(record.id);
     void this.runComputerMove(record.id);
+    // The answer comes before the move lands, so it says only that it was asked.
     return {
       ok: true,
       text: waiting.length
-        ? `${handle} moves to ${toName} once ${waiting.join(" and ")}. No new turn starts meanwhile.`
+        ? `Asked to move ${handle} to ${toName}; it has not moved yet and moves once ${waiting.join(" and ")}. Messages to it wait from when its work starts crossing until it is open on ${toName}.`
         : away
-          ? `Moving ${handle} to ${toName} from commit ${away.head.slice(0, 7)}, which ${HERE.this} holds; it keeps its key, cards and branch, and what only ${fromName} holds stays there.`
-          : `Moving ${handle} to ${toName}; it keeps its key, branch, working copy and files.`,
+          ? `Asked to move ${handle} to ${toName} from commit ${away.head.slice(0, 7)}, which ${HERE.this} holds; it has not moved yet, keeps its key, cards and branch, and leaves what only ${fromName} holds there.`
+          : `Asked to move ${handle} to ${toName}; it has not moved yet, and keeps its key, branch, working copy and files.`,
     };
   }
 
@@ -1273,6 +1325,61 @@ export class TaskMoves {
     );
   }
 
+  /**
+   * Whether a waiting move off a computer in reach that answers nothing - it
+   * refuses its roster read, or has caught up for no answer past
+   * `ANSWER_BOUND` - stops here rather than packing there. That computer is
+   * asked again while it refuses, after a pack there failed, and once per
+   * `ANSWER_BOUND` past that bound from the ask. Its notice is said once,
+   * on the move and its timeline, with the choice to move without what only
+   * it holds (`waitsOnAwaySource`), and goes once that computer answers.
+   */
+  private async sourceSilent(move: ComputerMove, taskId: string): Promise<boolean> {
+    if (move.away || move.from === RUNS_ON_THIS_MAC) return false;
+    // A sweep meanwhile waits for the ask in flight rather than packing past it.
+    if (this.sourceAsking.has(taskId)) return true;
+    const machines = this.options.machines;
+    const now = this.host.now();
+    const last = this.sourceAsked.get(taskId);
+    if (
+      machines?.refusingSince?.(move.from) !== undefined ||
+      this.packFailedThere.delete(taskId) ||
+      (now - move.at >= ANSWER_BOUND && (last === undefined || now - last >= ANSWER_BOUND))
+    ) {
+      this.sourceAsked.set(taskId, now);
+      this.sourceAsking.add(taskId);
+      try {
+        await machines?.answers?.(move.from);
+      } finally {
+        this.sourceAsking.delete(taskId);
+      }
+    }
+    const record = this.options.tasks.get(taskId);
+    const current = record?.shape?.computer_move;
+    if (!record || current?.phase !== "waiting" || current.at !== move.at || current.away)
+      return false;
+    if (this.computerMoving.has(taskId)) return false;
+    const fact = said("crewmateMoveSourceSilent", { computer: this.computerName(move.from) });
+    const notice = englishOf(fact);
+    // Out of reach, the move's own footer already says so.
+    const silent =
+      this.eligibility.isAway(move.from, taskId) &&
+      (machines?.refusingSince?.(move.from) !== undefined ||
+        machines?.catchingUpSince?.(move.from, taskId) !== undefined);
+    if (!silent) {
+      if (current.problem === notice)
+        this.options.tasks.placement.setComputerMove(taskId, { ...current, problem: undefined });
+      return false;
+    }
+    if (current.problem !== notice)
+      this.options.tasks.placement.setComputerMove(
+        taskId,
+        { ...current, problem: notice },
+        { text: notice, said: fact, actor: "host" },
+      );
+    return true;
+  }
+
   /** Keep the whole lifetime, not just the task-id exclusion, for the quit to await. */
   private trackComputerMove(operation: Promise<void>): Promise<void> {
     const tracked = operation.finally(() => this.computerMoveOperations.delete(tracked));
@@ -1290,15 +1397,20 @@ export class TaskMoves {
    * brief and where the earlier conversation is, and the old working copy
    * goes. A failure before that commit leaves the task where it was.
    */
-  runComputerMove(taskId: string): Promise<void> {
-    return this.trackComputerMove(this.runComputerMoveOperation(taskId));
+  runComputerMove(taskId: string, stays?: () => void): Promise<void> {
+    return this.trackComputerMove(
+      this.runComputerMoveOperation(taskId).then((started) => {
+        if (!started) stays?.();
+      }),
+    );
   }
 
-  private async runComputerMoveOperation(taskId: string): Promise<void> {
-    if (this.computerMoving.has(taskId) || this.host.disposed()) return;
+  /** Resolves true once the move started carrying the work, false when it stays put for now. */
+  private async runComputerMoveOperation(taskId: string): Promise<boolean> {
+    if (this.computerMoving.has(taskId) || this.host.disposed()) return false;
     const record = this.options.tasks.get(taskId);
     let move = record?.shape?.computer_move;
-    if (!record || move?.phase !== "waiting") return;
+    if (!record || move?.phase !== "waiting") return false;
     if (move.away && !this.eligibility.isAway(move.from, taskId)) {
       const { away: _back, ...whole } = move;
       move = whole;
@@ -1308,10 +1420,15 @@ export class TaskMoves {
       });
     }
     const away = move.away;
-    if (this.eligibility.pauseBlockers(taskId).length) {
+    if ((await this.sourceSilent(move, taskId)) || this.eligibility.pauseBlockers(taskId).length) {
       this.host.broadcastCrewCounts();
-      return;
+      return false;
     }
+    // The ask above waited: a move another call started or changed meanwhile is that call's.
+    const fresh = this.options.tasks.get(taskId)?.shape?.computer_move;
+    if (fresh?.phase !== "waiting" || fresh.at !== move.at) return false;
+    if (this.computerMoving.has(taskId) || this.host.disposed()) return false;
+    this.sourceAsked.delete(taskId);
     this.computerMoving.add(taskId);
     const machines = this.options.machines;
     const attempt = String(this.host.now());
@@ -1339,7 +1456,7 @@ export class TaskMoves {
             problem: `the working copy it left on ${this.computerName(move.to)} could not be removed first: ${errorText(caught)}`,
           });
           this.host.broadcastCrewCounts();
-          return;
+          return true;
         }
       }
       this.options.tasks.placement.setComputerMove(taskId, {
@@ -1387,8 +1504,9 @@ export class TaskMoves {
           ...move,
           problem: `its work could not be packed: ${errorText(caught)}`,
         });
+        this.packFailedThere.add(taskId);
         this.host.broadcastCrewCounts();
-        return;
+        return true;
       }
       const toName = this.computerName(move.to);
       let cwd: string;
@@ -1482,6 +1600,7 @@ export class TaskMoves {
       this.host.deliverLane(taskId);
       await this.retireMovedSource(taskId);
     }
+    return true;
   }
 
   /**

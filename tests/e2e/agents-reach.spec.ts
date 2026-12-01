@@ -183,16 +183,18 @@ const detail = (id: string) =>
 const stored = (id: string) =>
   readSavedData(userDataDir, (db) => new TaskStore(db).get(id)?.delivery ?? null);
 
-async function cardTitled(title: string) {
+async function findCard(field: "id" | "title", value: string) {
   const find = async () =>
     (await launched.page.evaluate(() => window.infinitary.cards.list())).find(
-      (card) => card.title === title,
+      (card) => card[field] === value,
     ) ?? null;
   await expect.poll(find, { timeout: 30_000 }).not.toBeNull();
   const card = await find();
-  if (!card) throw new Error(`the card "${title}" is up`);
+  if (!card) throw new Error(`the card with ${field} "${value}" is not up`);
   return card;
 }
+
+const cardTitled = (title: string) => findCard("title", title);
 
 /** A task's override rows: the timeline notes that carry the captain's override. */
 async function overrideRows(id: string) {
@@ -534,7 +536,7 @@ test("the captain's words pass a soft hold once on the record, a fixed limit ref
 
     const audit = await boardRow((entry) => entry.title === REACH_AUDIT_RULE.name);
     expect(audit.projectId).toBe(project.id);
-    await cardTitled(REACH_AUDIT_CARD_TITLE);
+    const runCard = await findCard("id", `card-run-${saved.id}`);
     // Once: the one-time rule ran, its run was handled and it left the
     // list, so nothing is left to fire; it started one audit.
     await expect
@@ -548,8 +550,19 @@ test("the captain's words pass a soft hold once on the record, a fixed limit ref
       (entry) => entry.title === REACH_AUDIT_RULE.name,
     );
     expect(audits).toHaveLength(1);
-    await showCard(page, REACH_AUDIT_CARD_TITLE);
-    await regionShot(shownCard(page, REACH_AUDIT_CARD_TITLE), out("4-audit-card.png"));
+    await showCard(page, runCard.title);
+    const card = shownCard(page, runCard.title);
+    const auditRow = cardBody(card, runCard.title)
+      .getByRole("listitem")
+      .filter({ hasText: REACH_AUDIT_CARD_TITLE });
+    await expect(auditRow.getByText(REACH_AUDIT_CARD_TITLE, { exact: true })).toBeVisible();
+    await expect(
+      auditRow.getByRole("group", { name: `Your answer for ${audit.key}` }).getByRole("radio", {
+        name: "Review the holds",
+        exact: true,
+      }),
+    ).toBeVisible();
+    await regionShot(card, out("4-audit-card.png"));
   });
 
   await test.step("5. the export counts each override per hold, and every refusal names its hold", async () => {

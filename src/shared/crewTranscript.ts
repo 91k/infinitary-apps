@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { sentPicturesSchema } from "./attachments.ts";
 import * as m from "./i18n/messages.generated.ts";
 import { planItemStateSchema } from "./taskPlan";
 
@@ -121,8 +122,12 @@ export const crewLineSchema = z.discriminatedUnion("kind", [
     from: crewSenderSchema,
     text: z.string(),
     queued: z.boolean(),
+    /** A queued line the task closed before any turn took it: it never reached the crewmate. */
+    undelivered: z.literal(true).optional(),
     /** How the captain sent it: typed here, or replied under a card. */
     via: z.enum(["crewmate-tab", "thread", "other"]).optional(),
+    /** The pictures the captain sent with it, each read with `inf:pictures:sent`. */
+    sent: sentPicturesSchema.optional(),
   }),
   /** The plan it reported with a progress note. */
   z.object({
@@ -203,6 +208,10 @@ export const CREWMATE_WORDS = {
   /** A typed line the crewmate's session does not hold yet. */
   get queued() {
     return m.crewmateQueued();
+  },
+  /** A typed line the task closed before its crewmate's session took it. */
+  get undelivered() {
+    return m.crewmateUndelivered();
   },
   /** The status line's words for each state. */
   get working() {

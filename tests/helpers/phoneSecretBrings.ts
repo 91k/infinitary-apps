@@ -1,4 +1,4 @@
-import { chmodSync, mkdirSync, realpathSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Outbox } from "@core/connection/outbox";
 import type { Core } from "@core/index";
@@ -14,7 +14,9 @@ const TOKEN = {
 const DB = { name: "DB_PASSWORD", value: "av_invented_phone_bring_database" };
 const KEPT_BEFORE = "av_invented_phone_bring_kept_before";
 const READ = { name: "API_KEY", value: "env_invented_phone_bring_read" };
-const MARKERS = [TOKEN.value, DB.value, KEPT_BEFORE, READ.value].flatMap((value) => [
+/** What the stand-in vault prints once it gets the kept unlock key (INF-7282's plan, part 2). */
+const LOGIN = { name: "login", as: "Vault login", value: "vault_invented_phone_bring_login" };
+const MARKERS = [TOKEN.value, DB.value, KEPT_BEFORE, READ.value, LOGIN.value].flatMap((value) => [
   value,
   Buffer.from(value).toString("base64"),
 ]);
@@ -41,15 +43,17 @@ export async function phoneSecretBringCommand(
   return controls[read]();
 }
 
-const ROUTES: Record<string, "bring" | "read" | "state"> = {
+const ROUTES: Record<string, "bring" | "read" | "key" | "state"> = {
   "POST secrets-bring": "bring",
   "POST secrets-bring-read": "read",
+  "POST secrets-bring-key": "key",
   "GET secrets-bring-state": "state",
 };
 const homes = new WeakMap<Core, ReturnType<typeof phoneSecretBringControls>>();
 
 function phoneSecretBringControls(core: Core, task: string, root: string) {
   let framesWithValue = 0;
+  let keyBrings = 0;
   const send = Outbox.prototype.send;
   // Counted where a whole frame is still one string: the socket below sees it in pieces a value could straddle.
   Outbox.prototype.send = function (this: Outbox, text: string, done?: (error?: Error) => void) {
@@ -128,6 +132,43 @@ function phoneSecretBringControls(core: Core, task: string, root: string) {
         ...(await buttons("phone-read")),
       };
     },
+    /**
+     * INF-7282's plan, part 2: a bring whose stand-in vault needs the kept calendar token (`phoneHome`'s
+     * secrets-setup) as its unlock key before it prints the login, so its Bring is approved where it is pressed.
+     * Each call is a new bring; the vault notes each run beside itself.
+     */
+    async key() {
+      keyBrings += 1;
+      mkdirSync(folder, { recursive: true });
+      const project = realpathSync(folder);
+      const vault = join(project, "vault-export");
+      writeFileSync(
+        vault,
+        `#!/bin/sh\necho run >> runs\ntest -n "$VAULT_SESSION" || exit 4\nprintf '{"${LOGIN.name}":"${LOGIN.value}"}'\n`,
+      );
+      chmodSync(vault, 0o755);
+      const id = `phone-key-bring-${keyBrings}`;
+      const started = await brings().bring(
+        {
+          id,
+          reason: "Move the vault login into Secrets",
+          from: {
+            tool: "Test vault",
+            source: { run: [vault], folder: project },
+            reads: "json",
+            secrets: [{ name: LOGIN.name, as: LOGIN.as }],
+            uses: { VAULT_SESSION: "calendar" },
+          },
+        },
+        project,
+      );
+      return {
+        id,
+        state: started.state,
+        title: SECRET_BRING_CARD_WORDS.title(1, "Test vault"),
+        ...(await buttons(id)),
+      };
+    },
     /** How each bring stands, what Secrets keeps (names, places and versions), the open bring cards, and the tap. */
     async state() {
       const view = await core.services.secrets.view();
@@ -135,6 +176,16 @@ function phoneSecretBringControls(core: Core, task: string, root: string) {
       return {
         bring: await status("phone-bring"),
         read: await status("phone-read"),
+        keys: await Promise.all(
+          Array.from({ length: keyBrings }, (_, at) => status(`phone-key-bring-${at + 1}`)),
+        ),
+        vaultRuns: (() => {
+          try {
+            return readFileSync(join(folder, "runs"), "utf8").split("\n").filter(Boolean).length;
+          } catch {
+            return 0;
+          }
+        })(),
         entries: view.entries
           .map(({ label, environment, version }) => ({
             label,

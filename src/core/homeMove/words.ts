@@ -44,6 +44,11 @@ export const HOME_MOVE_WORDS = {
   /** `name` is this computer's own, which stages the move. */
   spaceHere: (name: string, free: number, needs: number) =>
     m.devicesMoveSpaceHere({ computer: name, ...spaceFigures(free, needs) }),
+  /** The destination stopped answering while each started task was read against it. */
+  stoppedAnswering: (name: string) => m.devicesMoveStoppedAnswering({ computer: name }),
+  lookStarted: (name: string) => m.devicesMoveLookStarted({ computer: name }),
+  lookRoom: (name: string) => m.devicesMoveLookRoom({ computer: name }),
+  lookOff: () => m.devicesMoveLookOff(),
   /** `refusal` is the task's own reason it cannot move, which names it. */
   taskStays: (refusal: string) =>
     `${refusal} Let it finish or stop it before moving your first mate.`,
@@ -59,16 +64,22 @@ export const HOME_MOVE_WORDS = {
     `Your Secrets stay on ${HERE.this}, sealed by its own keychain. Add them again on ${name} after the move.`,
   secretsGo: (name: string) =>
     `Your Secrets go along, sealed with ${name}'s own lock. Saved choices and approving devices start empty there, as after a restore.`,
-  /** Secrets sealed for the move once the captain confirms here (docs/devices.md, "Secrets in a move"). */
-  secretsMove: (name: string, own: boolean) =>
+  /**
+   * Secrets sealed for the move once the captain confirms here, and what
+   * goes along of who may approve a use (docs/devices.md, "Secrets in a
+   * move" and "Approving devices in a move").
+   */
+  secretsMove: (name: string, own: boolean, approvers: "devices" | "here") =>
     own
       ? m.settingsDevicesMoveSecretsGoOwn({ device: name })
-      : m.settingsDevicesMoveSecretsGo({ device: name }),
+      : approvers === "here"
+        ? m.settingsDevicesMoveSecretsGoApproversHere({ device: name })
+        : m.settingsDevicesMoveSecretsGoApprovers({ device: name }),
   get secretsRefused() {
     return m.settingsDevicesMoveSecretsRefused();
   },
   /** What this computer's own confirmation dialog says before the Secrets go. */
-  secretsReason: (name: string) => m.secretsMoveReason({ device: name }),
+  secretsReason: (name: string) => m.secretsMoveReasonApprovers({ device: name }),
   startedSecretsStay: (name: string) => m.settingsDevicesMoveStartedSecretsStay({ device: name }),
   movedSecretsStayed: (name: string) => m.settingsDevicesMoveMovedSecretsStayed({ device: name }),
   movedSecretsWent: (name: string) => m.settingsDevicesMoveMovedSecretsWent({ device: name }),

@@ -36,13 +36,17 @@ export const DEVICE_ADDS_BY_ADDRESS = contractChange("device-adds-by-address");
 
 /** A computer the home follows the update of reads updating (`computer-updating.md`). */
 export const COMPUTER_UPDATING = contractChange("computer-updating");
+/** A computer the home follows the restart of reads restarting (`computer-restarting.md`). */
+export const COMPUTER_RESTARTING = contractChange("computer-restarting");
 /** The answers and push of where devices find a home, which an older desktop reads strictly. */
 const ADDRESS_CHANNELS = new Set(["inf:devices:addresses", "inf:devices:address:set"]);
 
 /** A computer that runs work saves its own crew's work before its update (`work-update-saving.md`). */
 export const WORK_UPDATE_SAVING = contractChange("work-update-saving");
+/** A Linux computer on its system package says so, and the device list carries it (`system-package-hello.md`). */
+export const SYSTEM_PACKAGE_HELLO = contractChange("system-package-hello");
 /** A device's fields an older view's strict device list cannot read, by their names in its unread list. */
-const DEVICE_FIELDS = ["updateWork", "updating"];
+const DEVICE_FIELDS = ["updateWork", "updating", "restarting", "systemPackage"];
 
 /** A skipped question's answer marked as a skip (`card-answer-skipped.md`). */
 export const CARD_ANSWER_SKIPPED = contractChange("card-answer-skipped");
@@ -73,25 +77,51 @@ function withoutPlaces(text: unknown, notes: readonly CardNote[]): Record<string
 /** A card button that carries the field's notes, files and pictures (`choice-attachments.md`). */
 const CHOICE_ATTACHMENTS_CHANGE = contractChange(CHOICE_ATTACHMENTS);
 
+/** The pictures a captain's line or choice sent, each read with `inf:pictures:sent` (`sent-pictures.md`). */
+export const SENT_PICTURES = contractChange("sent-pictures");
+
 /** The replies that may hold a past card. */
 const PAST_CARD_CHANNELS = new Set(["inf:cards:show", "inf:cards:past", "inf:cards:show-past"]);
 
+/** A past card's task key for its PAST strip (`past-card-task-key.md`). */
+export const PAST_CARD_TASK_KEY = contractChange("past-card-task-key");
+
 /**
- * A past card for its reader: one whose hello does not list `choice-attachments` reads a past
- * card strictly, so what its closing choice carried is left out and the rest reads as before.
+ * A past card for its reader, which reads it strictly: one whose hello does not list
+ * `choice-attachments` gets it without what its closing choice carried, one that lists it but not
+ * `sent-pictures` gets what was carried without the pictures' `sent`, and one that does not list
+ * `past-card-task-key` gets it without its task key, which such a window reads for itself.
  */
 export function pastCardFor(
   channel: string,
   value: unknown,
   changes: readonly string[] | null | undefined,
 ): unknown {
-  if (listsChange(changes, CHOICE_ATTACHMENTS_CHANGE) || !PAST_CARD_CHANNELS.has(channel)) {
-    return value;
-  }
-  if (!value || typeof value !== "object" || !("carried" in value)) return value;
-  const { carried: _carried, ...rest } = value as Record<string, unknown>;
-  return rest;
+  if (!PAST_CARD_CHANNELS.has(channel) || !value || typeof value !== "object") return value;
+  const readsCarried = listsChange(changes, CHOICE_ATTACHMENTS_CHANGE);
+  const unread = [
+    ...(readsCarried ? [] : ["carried"]),
+    ...(listsChange(changes, PAST_CARD_TASK_KEY) ? [] : ["taskKey"]),
+  ];
+  const record = value as Record<string, unknown>;
+  const carried = record.carried;
+  const dropsSent =
+    readsCarried &&
+    !listsChange(changes, SENT_PICTURES) &&
+    !!carried &&
+    typeof carried === "object" &&
+    "sent" in carried;
+  if (!dropsSent && !unread.some((field) => field in record)) return value;
+  const rest = Object.fromEntries(
+    Object.entries(record).filter(([field]) => !unread.includes(field)),
+  );
+  if (!dropsSent) return rest;
+  const { sent: _sent, ...kept } = carried as Record<string, unknown>;
+  return { ...rest, carried: kept };
 }
+
+/** A merge card's files from its saved story and their rows' origins (`merge-card-files.md`). */
+export const MERGE_CARD_FILES = contractChange("merge-card-files");
 
 /** A crewmate card's declared live reads and views (`card-live-reads.md`). */
 export const CARD_LIVE_READS = contractChange("card-live-reads");
@@ -108,6 +138,7 @@ export function threadLinesFor(
     through?: boolean;
     skipped?: boolean;
     places?: boolean;
+    sent?: boolean;
   },
 ): unknown {
   if (Array.isArray(value)) return value.map((entry) => threadLinesFor(entry, reads));
@@ -124,12 +155,13 @@ export function threadLinesFor(
     ...("answers" in record ? { answers: answers(record.answers) } : {}),
     messages: record.messages.map((message) => {
       if (!message || typeof message !== "object") return message;
-      const { contributor, answersMessage, clarification, notes, through, ...line } =
+      const { contributor, answersMessage, clarification, notes, through, sent, ...line } =
         message as Record<string, unknown>;
       return {
         ...line,
         ...("answers" in line ? { answers: answers(line.answers) } : {}),
         ...(reads.through && through ? { through } : {}),
+        ...(reads.sent && sent ? { sent } : {}),
         ...(reads.sharing ? { contributor, answersMessage, clarification } : {}),
         ...(reads.annotations
           ? notes
@@ -155,8 +187,9 @@ export function threadLinesFor(
  * name; a view keeps its own look and never needs the home's. Where
  * devices find a home is read as strictly, so a Windows home's
  * `addsByAddress` (`device-adds-by-address`) is left out the same way, and
- * so are a device's `updateWork` (`work-update-saving`) and `updating`
- * (`computer-updating`) on the device list.
+ * so are a device's `updateWork` (`work-update-saving`), `updating`
+ * (`computer-updating`), `restarting` (`computer-restarting`) and
+ * `systemPackage` (`system-package-hello`) on the device list.
  */
 export function lookFor(channel: string, value: unknown, unread: readonly string[]): unknown {
   if (unread.length === 0 || !value || typeof value !== "object") return value;
@@ -206,6 +239,8 @@ export type CardReads = {
   ended: boolean;
   annotations: boolean;
   files: boolean;
+  /** Whether the view reads a card file's origin (`MERGE_CARD_FILES`). */
+  fileOrigins: boolean;
   through: boolean;
   skipped: boolean;
   /** Whether the view reads a note's place and page (`card-note-places.md`). */
@@ -214,6 +249,8 @@ export type CardReads = {
   liveReads: boolean;
   /** A card answered by the crewmate that asked (`CARD_ANSWERED_BY_CREWMATE`). */
   answeredByCrewmate: boolean;
+  /** A captain's line's pictures (`SENT_PICTURES`). */
+  sent: boolean;
 };
 
 /**
@@ -236,7 +273,13 @@ export function legacyCardSnapshot(value: unknown, reads: CardReads): unknown {
       ...card,
       ...(reads.updates ? { currentUpdateId, currentUpdateSeen } : {}),
       ...(reads.ended ? { ended } : {}),
-      ...(reads.files && files ? { files } : {}),
+      ...(reads.files && files
+        ? {
+            files: reads.fileOrigins
+              ? files
+              : (files as { origin?: unknown }[]).map(({ origin: _origin, ...file }) => file),
+          }
+        : {}),
       ...(reads.liveReads && live ? { reads: live } : {}),
       ...(reads.liveReads && sql ? { sql } : {}),
       // Such a view draws the card as before, with no reply row: it would put a
@@ -250,7 +293,14 @@ export function legacyCardSnapshot(value: unknown, reads: CardReads): unknown {
 }
 
 function readsEveryCardField(reads: CardReads): boolean {
-  return reads.updates && reads.ended && reads.files && reads.liveReads && reads.answeredByCrewmate;
+  return (
+    reads.updates &&
+    reads.ended &&
+    reads.files &&
+    reads.fileOrigins &&
+    reads.liveReads &&
+    reads.answeredByCrewmate
+  );
 }
 
 /**
@@ -266,6 +316,30 @@ export const THREAD_CHANNELS = new Set([
   "inf:cards:reply",
 ]);
 
+function readsEveryLineField(reads: CardReads, sharedCards: boolean): boolean {
+  return (
+    sharedCards && reads.annotations && reads.through && reads.skipped && reads.places && reads.sent
+  );
+}
+
+/** An answer or push on `channel` with each card line as this view reads it. */
+export function threadAnswerFor(
+  channel: string,
+  value: unknown,
+  reads: CardReads,
+  sharedCards: boolean,
+): unknown {
+  if (!THREAD_CHANNELS.has(channel) || readsEveryLineField(reads, sharedCards)) return value;
+  return threadLinesFor(value, {
+    sharing: sharedCards,
+    annotations: reads.annotations,
+    through: reads.through,
+    skipped: reads.skipped,
+    places: reads.places,
+    sent: reads.sent,
+  });
+}
+
 export function cardPushFor(
   entry: JournalEntry,
   spelling: Spelling,
@@ -278,20 +352,11 @@ export function cardPushFor(
   const text = entry.channel.startsWith("inf:cards")
     ? frameWithoutUnreadActions(spelled, actionReads)
     : spelled;
-  if (
-    (!sharedCards || !reads.annotations || !reads.through || !reads.skipped || !reads.places) &&
-    THREAD_CHANNELS.has(entry.channel)
-  ) {
+  if (!readsEveryLineField(reads, sharedCards) && THREAD_CHANNELS.has(entry.channel)) {
     const frame = JSON.parse(text);
     return JSON.stringify({
       ...frame,
-      payload: threadLinesFor(frame.payload, {
-        sharing: sharedCards,
-        annotations: reads.annotations,
-        through: reads.through,
-        skipped: reads.skipped,
-        places: reads.places,
-      }),
+      payload: threadAnswerFor(entry.channel, frame.payload, reads, sharedCards),
     });
   }
   if (readsEveryCardField(reads) || entry.channel !== "inf:cards") return text;

@@ -205,6 +205,35 @@ jobs:
           CHECK_BUILD: ${{ needs.resolve.outputs.build_number }}
         run: node scripts/phone-release.ts status
 
+  tag:
+    name: Requested TestFlight · Tag the build's source
+    # Work waits on a tag holding it (INF-7716's plan, part 4); phone-v keeps the
+    # phone's tags apart from the desktop's v<version> ones, which scripts/resolve-release.sh lists.
+    # Only a release's own confirmed build is tagged: a status request's source is the
+    # commit it was dispatched from, not the build's.
+    needs: [resolve, availability]
+    if: ${{ !cancelled() && needs.resolve.outputs.mode == 'release' && needs.availability.result == 'success' }}
+    # The one job whose token may write, and only to create this tag.
+    permissions:
+      contents: write
+    # A release's Linux jobs run on GitHub's hosted machines (docs/testing.md, "A release's hosted machines").
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ needs.resolve.outputs.source_commit }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Tag the source commit as phone-v<version>
+        env:
+          PHONE_VERSION: ${{ needs.resolve.outputs.version }}
+          SOURCE_COMMIT: ${{ needs.resolve.outputs.source_commit }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/phone-release.ts tag
+
   external:
     environment: ios-release
     name: ${{ format('{0} · Add the build to external testing', (inputs.check_build && 'Requested TestFlight status' || 'Requested TestFlight')) }}

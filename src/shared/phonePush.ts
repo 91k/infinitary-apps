@@ -70,6 +70,45 @@ export type PhonePushTarget = {
 export const phonePushAnswerSchema = z.strictObject({ kept: z.boolean() });
 export type PhonePushAnswer = z.infer<typeof phonePushAnswerSchema>;
 
+/** The most waiting cards and working tasks a glance names, as the widget's record keeps (`PhoneGlance`). */
+export const GLANCE_CARD_LIMIT = 4;
+export const GLANCE_TASK_LIMIT = 3;
+
+/**
+ * What the computer adds to each sealed card push and withdrawal for the
+ * phone's Home Screen widget (docs/phone-push.md, "What the widget is told"):
+ * what the phone's Home would show of this computer at `at`, in milliseconds by the
+ * computer's clock. The counts are the Filter's All projects totals, `open`
+ * how many cards of the open stack wait, and the rows the first of them; a
+ * push that has no room for every row names fewer, never other counts. A
+ * phone without the change ignores it.
+ */
+export const phonePushGlanceSchema = z.strictObject({
+  at: z.number().int().nonnegative(),
+  waiting: z.number().int().nonnegative(),
+  working: z.number().int().nonnegative(),
+  open: z.number().int().nonnegative(),
+  cards: z
+    .array(
+      z.strictObject({
+        id: z.string(),
+        task: z.string().optional(),
+        /** The card's task key, such as WEB-212. */
+        key: z.string().optional(),
+        title: z.string(),
+        /** What the card asks: a merge, a choice among its buttons, or only to be read. */
+        ask: z.enum(["merge", "decision", "note"]),
+        /** The name of its task's project. */
+        project: z.string().optional(),
+      }),
+    )
+    .max(GLANCE_CARD_LIMIT),
+  tasks: z
+    .array(z.strictObject({ id: z.string(), key: z.string(), title: z.string() }))
+    .max(GLANCE_TASK_LIMIT),
+});
+export type PhonePushGlance = z.infer<typeof phonePushGlanceSchema>;
+
 /**
  * What one sealed push says once the phone opens it: a new card or an
  * answered reply, the card to open on a tap, and the words the Mac's own
@@ -88,6 +127,8 @@ export const phonePushCardSchema = z.strictObject({
    * notification without one is never withdrawn.
    */
   push: z.string().min(1).optional(),
+  /** What the widget shows of this computer as the push goes (`phonePushGlanceSchema`). */
+  glance: phonePushGlanceSchema.optional(),
 });
 export type PhonePushCard = z.infer<typeof phonePushCardSchema>;
 
@@ -103,6 +144,8 @@ export const phonePushWithdrawalSchema = z.strictObject({
   v: z.literal(1),
   kind: z.literal("withdraw"),
   cards: z.array(z.strictObject({ cardId: z.string(), pushes: z.array(z.string().min(1)) })),
+  /** What the widget shows of this computer as the withdrawal goes (`phonePushGlanceSchema`). */
+  glance: phonePushGlanceSchema.optional(),
 });
 export type PhonePushWithdrawal = z.infer<typeof phonePushWithdrawalSchema>;
 

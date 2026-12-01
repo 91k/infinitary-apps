@@ -79,6 +79,11 @@ Memory counts each admitted run once (INF-2165).
 The available-memory reading already lacks a running group's resident memory, so the line adds that measured resident memory back to the headroom and then reserves the larger of the run's declared and resident memory.
 Resident memory comes from the same process-table reading and needs no processor window.
 A run with no measured memory reserves its declaration with nothing added back.
+Memory a run uses outside its own processes' resident memory, such as a local model server running in another process group or GPU-only buffers, is in the reading but not in the group's measurement (INF-7518).
+So the line remembers, when it first sees each run running with a readable process table, the memory counted as used outside every held group, and credits growth in that figure back to running runs, each up to its declaration less its resident memory.
+Runs take that credit newest first, each only from growth since its own start that newer runs did not take, so no growth is credited twice; without a process table there is no credit.
+Growth from programs outside the line can be taken for a run's declared memory, but never beyond the declarations of the runs running.
+This memory starts again at a restart: a restored run's credit counts from its first reading after it.
 This is admission accounting, not a prediction or a promise of physical isolation.
 Runs start in arrival order, with one bounded exception (INF-6381, the captain's 10 minutes).
 While the run first in line does not fit, a later run that fits the measured room beside the running runs may start ahead of it, during the first `PASSING_WINDOW_MS` (10 minutes) after that run became first in line.
@@ -108,6 +113,14 @@ The no-project look follows the bundled `computer-cleanup` skill: measured owner
 Open tasks and CI are named, never offered; unowned programs are never recommended.
 Recorded close outcomes are leads, never proof of current liveness, ownership or memory use.
 The registered soft hold `load-line` passes only through the existing recorded captain override; the command has no bypass flag.
+
+### A look for disk space
+
+A move of the first mate that lacks disk space on either computer offers Look for space to free under its line while Computer cleanup is enabled (`docs/devices.md`, "The Ready list").
+The press is the captain's yes to one read-only look on that computer on their plan's allowance, so the first mate asks nothing first: it starts one no-project look there with the bundled `disk-cleanup` skill, or steers a disk look already open there, with the free, needed and short figures in its brief.
+The look reads names and sizes only, the app's own folders by part and task first, then the home folder from its largest folders down, skipping the places macOS guards and reporting them as not measured.
+It offers finished tasks' leftovers, recommended, and files a tool makes again, never recommended; anything else large with no established owner, the first mate's record, open tasks' files and personal files are named, never offered.
+It deletes only the captain's explicit picks, after reading each owner's status again and checking the folder is the one it measured, and then measures the free space again against the short figure.
 
 ## A whole group's lifetime
 

@@ -10,6 +10,7 @@ import type {
   TaskBrowserFact,
   TaskBrowserHandle,
   TaskBrowserInput,
+  TaskBrowserInputResult,
   TaskBrowserPlaces,
   TaskBrowserRequest,
   TaskBrowserReturn,
@@ -29,6 +30,7 @@ import { offeredSignIn } from "../browser/savedSignInGrants";
 import type {
   BrowserFrameSink,
   BrowserReturned,
+  BrowserSlotFree,
   CrewmateBrowser,
   PageUnanswered,
   ProjectPage,
@@ -95,6 +97,8 @@ export type PlacedBrowsersOptions = {
   onReturned: (taskId: string, returned: BrowserReturned) => void;
   /** Nothing answers at a task's page there: its crewmate's one wake for that outage. */
   onUnanswered?: (taskId: string, unanswered: PageUnanswered) => void;
+  /** Room came free there while a task waited for it: its crewmate's one wake for that. */
+  onSlotFree?: (taskId: string, free: BrowserSlotFree) => void;
   now?: () => number;
   log?: (line: string) => void;
 };
@@ -146,7 +150,7 @@ export class PlacedBrowsers implements PlacedBrowserSink {
   }
 
   heardEvent(
-    _deviceId: string,
+    deviceId: string,
     task: string,
     event: InvokeRequest<"inf:work:browser-event">[0]["event"],
   ): void {
@@ -169,6 +173,11 @@ export class PlacedBrowsers implements PlacedBrowserSink {
           once: event.once,
           ...(event.start ? { start: event.start } : {}),
         });
+        return;
+      case "slot-free":
+        // Room there helps only a task that still runs there.
+        if (this.options.deviceOf(task) !== deviceId) return;
+        this.options.onSlotFree?.(task, { once: event.once });
         return;
       case "sign-in":
         // A retired copy from an older computer: nothing on this Mac keeps one.
@@ -257,11 +266,18 @@ export class PlacedBrowsers implements PlacedBrowserSink {
     });
   }
 
-  captainInput(taskId: string, input: TaskBrowserInput): Promise<TaskBrowserCommandResult> {
-    return this.command(taskId, "inf:task-browser:input", {
+  /** The captain's input there; its answer carries what the page copied there back (`browser-copy-carried`). */
+  async captainInput(taskId: string, input: TaskBrowserInput): Promise<TaskBrowserInputResult> {
+    const answer = (await this.order(taskId, "inf:task-browser:input", {
       input,
       here: this.captainThere(taskId),
-    });
+    })) as TaskBrowserInputResult;
+    if (!answer.ok) return { ok: false, text: answer.text };
+    return {
+      ok: true,
+      ...(answer.copied !== undefined ? { copied: answer.copied } : {}),
+      ...(answer.menu ? { menu: answer.menu } : {}),
+    };
   }
 
   /** What the page there names on screen; a computer not yet updated answers that it cannot say. */
@@ -649,6 +665,16 @@ export class HomeBrowsers {
     return this.there.holds(taskId) ? this.there.fact(taskId) : this.local.fact(taskId);
   }
 
+  /** A task held elsewhere waits there, and that computer forgets it as its conversation closes. */
+  waits(taskId: string): boolean {
+    return !this.there.holds(taskId) && this.local.waits(taskId);
+  }
+
+  /** A task that moved to a computer that runs work forgets its refusal on this Mac. */
+  forgetWait(taskId: string): void {
+    this.local.forgetWait(taskId);
+  }
+
   withCaptain(taskId: string): boolean {
     return this.there.holds(taskId)
       ? this.there.withCaptain(taskId)
@@ -741,7 +767,7 @@ export class HomeBrowsers {
       : this.local.returnControl(taskId, handle, options);
   }
 
-  captainInput(taskId: string, input: TaskBrowserInput): Promise<TaskBrowserCommandResult> {
+  captainInput(taskId: string, input: TaskBrowserInput): Promise<TaskBrowserInputResult> {
     if (this.there.holds(taskId)) return this.there.captainInput(taskId, input);
     this.local.captainAt(taskId, captainHere());
     return this.local.captainInput(taskId, input);

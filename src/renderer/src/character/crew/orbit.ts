@@ -531,6 +531,10 @@ export class CrewOrbit {
     return this.crew.get(id)?.status;
   }
 
+  waitOf(id: string): CrewWait | undefined {
+    return this.crew.get(id)?.wait;
+  }
+
   phaseOf(id: string): CrewPhase | undefined {
     return this.crew.get(id)?.phase;
   }

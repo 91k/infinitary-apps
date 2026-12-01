@@ -131,8 +131,8 @@ export type UpdatedHere = WorkUpdateAnswer & { afterRun?: () => Promise<void> };
 const QUIET_MS = 60_000;
 
 /** A saved unit is not evidence that anything can restart this run. Mac behavior is unchanged. */
-async function canRestart(
-  options: UpdateHereOptions,
+export async function canRestart(
+  options: Pick<UpdateHereOptions, "background">,
   service: ReturnType<typeof readInstalled>["service"],
 ): Promise<boolean> {
   if (!service) return false;
@@ -151,7 +151,7 @@ export async function updateHere(options: UpdateHereOptions): Promise<UpdatedHer
   const { dataDir, grant } = options;
   const installed = readInstalled(dataDir);
   const first = keepsFirst(options, installed);
-  if (options.packageFallback && !installed.app && !first && hostPlatform() === "linux")
+  if (options.packageFallback && runsSystemPackage(options, installed))
     return { restarts: false, needsPackage: true };
   let afterRun: (() => Promise<void>) | undefined;
   if (installed.app || first) {
@@ -200,11 +200,25 @@ type FirstCopy = {
 };
 
 /**
+ * This Linux computer keeps no copy of its own for the update order to
+ * replace: the order answers `needsPackage`, and its hello says
+ * `systemPackage` (`system-package-hello`). Ubuntu's system package is one
+ * such run, and only that one has a package route over Remote Login; an
+ * AppImage started by hand, or another system's package, is updated there.
+ */
+export function runsSystemPackage(
+  options: Pick<UpdateHereOptions, "dataDir" | "background" | "fromSource">,
+  installed: ReturnType<typeof readInstalled> = readInstalled(options.dataDir),
+): boolean {
+  return hostPlatform() === "linux" && !installed.app && !keepsFirst(options, installed);
+}
+
+/**
  * Whether this update keeps the first copy here ("Kept here first"): no copy
  * is kept, a Mac's agent starts this run, and the home is on another Mac.
  */
 function keepsFirst(
-  options: UpdateHereOptions,
+  options: Pick<UpdateHereOptions, "dataDir" | "background" | "fromSource">,
   installed: ReturnType<typeof readInstalled>,
 ): FirstCopy | null {
   const { background } = options;

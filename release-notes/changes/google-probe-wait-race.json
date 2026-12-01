@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "google-probe-wait-race",
+      "reason": "Test-only: the Google tests' sign-in waits for every call of the sign-in probe, so a late Docs or Sheets probe call can no longer take a test's queued 429."
+    }
+  ]
+}

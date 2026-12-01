@@ -1,5 +1,5 @@
 ---
-source: 4958bf57a574cd44
+source: 27ae5f5f25740d50
 title: Segredos
 description: Guarde as senhas e chaves de que sua tripulação precisa, permita cada uso em um cartão e veja o que as usou.
 ---
@@ -22,7 +22,10 @@ No Mac, a linha abaixo da lista diz “Guardados neste computador. Sua tripulaç
 No Linux e no Windows, ela diz que sua tripulação só os usa com a sua aprovação, mas que qualquer programa que você executa pode alcançá-los enquanto o cofre de segredos do seu sistema estiver desbloqueado.
 
 Os segredos ficam no computador onde seu imediato mora.
-Um computador que controla seu imediato de outro lugar não tem uma seção Segredos própria.
+Em um computador que controla seu imediato de outro lugar, **Ajustes** e depois **Segredos** mostra os mesmos segredos.
+Ali você pode adicionar, substituir e esquecer um segredo, encerrar um acesso, revisar ou cancelar um pedido em espera, e exportar ou excluir o **Histórico de uso**.
+**Copiar valor**, **Desbloquear ou verificar de novo**, **Backup e restauração**, **Começar do zero**, remover uma decisão salva e os dispositivos que aprovam ficam no computador onde seu imediato mora.
+Cada mudança que você faz de outro computador aparece em **Atividade**, com o nome desse computador.
 
 ## Guardar um segredo {#keep-a-secret}
 
@@ -35,7 +38,7 @@ Um computador que controla seu imediato de outro lugar não tem uma seção Segr
 O valor fica oculto depois de salvo.
 Só um uso que você permite o recebe, a menos que você mesmo o copie.
 Abra a linha de um segredo para [copiar o valor dele](#copy-a-value), **Substituir** esse valor ou **Esquecer** o segredo.
-Esquecer o remove deste computador, mas não desativa a chave no lugar onde ela foi criada.
+Esquecer o remove do computador onde vive seu imediato, mas não desativa a chave no lugar onde ela foi criada.
 
 ### Quando um tripulante precisa de um que você não guardou {#when-a-crewmate-needs-one-you-have-not-kept}
 
@@ -55,7 +58,7 @@ Digite um segredo só em um campo que o Infinitary desenha, nunca no campo de re
 Quando você mesmo precisar de um valor, por exemplo para colar uma chave em um site, abra a linha do segredo e escolha **Copiar valor**.
 A cada vez, seu computador pede que você confirme que é você: no Mac com Touch ID ou sua senha, no Linux com sua senha, e no Windows com o Windows Hello ou sua senha do Windows.
 
-O valor vai para a área de transferência deste computador, e de nenhum outro.
+O valor vai para a área de transferência do computador onde vive seu imediato, e de nenhum outro.
 No Mac e no Windows, ele não passa para seus outros dispositivos.
 No Linux, uma ferramenta de histórico da área de transferência ainda pode guardá-lo, e a linha avisa isso.
 
@@ -71,26 +74,34 @@ Peça um a ele, e ele traz um cartão, como “Abrir Publicação do site em Seg
 
 ## Permitir um uso {#allow-a-use}
 
-Quando um tripulante quer usar um segredo, o Infinitary mostra um cartão, como “Dar o segredo Publicação do site a “Publicar o site”?”.
+Quando um tripulante quer usar um segredo, o Infinitary mostra um cartão, como “Dar a chave do App Store Connect a python3?”, com a tarefa que pediu acima do título.
 O cartão diz exatamente o que o receberia:
 
 - **Segredo**: cada segredo, e o nome com que o programa o recebe.
 - **Executa**: o comando exato.
-- **Na pasta**: onde ele roda.
-- **O motivo**: o motivo do tripulante, com as próprias palavras.
+- **Motivo do tripulante**: o motivo do tripulante, com as próprias palavras.
 
 **Tudo o que foi verificado** lista o que o Infinitary verificou sobre o programa, e o que não conseguiu verificar.
 Depois escolha:
 
-- **Permitir uma vez** dá o segredo só para esta execução.
-- **Sempre permitir** dá o segredo para esta execução e salva esta execução exata: o mesmo programa, os mesmos arquivos, argumentos e pasta.
+- **Só desta vez** dá o segredo só para esta execução.
+- **Permitir nesta tarefa** dá o segredo para esta execução e deixa o mesmo programa, como o python3, usar o mesmo segredo de novo nessa tarefa, com quaisquer argumentos ou script.
+  Isso vale até a tarefa fechar, o Infinitary reiniciar, você substituir o segredo ou clicar em **Encerrar acesso** na linha do segredo em Ajustes → Segredos.
+  Só aparece no seu computador, e nunca para um segredo configurado para perguntar toda vez.
+- **Sempre permitir** dá o segredo para esta execução e salva esta execução exata, para qualquer tarefa: o mesmo programa, os mesmos arquivos, argumentos e pasta.
+  Uma execução dentro da cópia de trabalho de uma tarefa é salva pelo lugar dela no projeto, então outra tarefa do mesmo projeto pode executá-la sem mudanças.
   Qualquer coisa diferente pergunta de novo.
-- **Não permitir** recusa, e a próxima execução pergunta de novo.
+- **Agora não** recusa, e a próxima execução pergunta de novo.
+
+Uma linha acima dos botões diz até onde vai cada um.
 
 Cada permissão pede que você confirme antes: no Mac com Touch ID ou sua senha, no Linux com sua senha, e no Windows com o Windows Hello ou sua senha do Windows.
 O que recebe um segredo pode guardá-lo.
 Permitir nunca aprova uma ação separada, como implantar ou enviar algo.
 O tripulante fica sabendo quando o programa começa, para seguir trabalhando, e se a execução terminou, nunca o que ela imprimiu.
+Um pedido espera por você enquanto a tarefa dele estiver aberta, então você pode respondê-lo horas depois.
+Se algo que ele usaria mudou nesse meio-tempo, como o programa ou o segredo, o Infinitary não executa nada e o tripulante pergunta de novo.
+Um tripulante que pede de novo o mesmo segredo atualiza o cartão que aguarda em vez de adicionar outro.
 Se o Infinitary fechar enquanto um pedido aguarda ou o programa dele roda, o tripulante fica sabendo como terminou quando o Infinitary abrir de novo.
 
 Enquanto um pedido aguarda, Ajustes → Segredos o mostra no topo, com **Revisar pedido** para abrir o cartão dele.
@@ -112,9 +123,9 @@ Você pode permitir um uso pelo seu iPhone ou iPad quando estiver longe do compu
 3. Escolha **Comparar códigos** e verifique se o código no cartão do seu computador é igual ao dos Ajustes do celular.
 4. Escolha **Confirmar e permitir** no seu computador, que pede que você confirme.
 
-A partir daí, o cartão de um pedido no celular oferece **Permitir uma vez** e **Não permitir**.
+A partir daí, o cartão de um pedido no celular oferece **Só desta vez** e **Agora não**.
 Cada Permitir pede Face ID, Touch ID ou o código do celular.
-Uma decisão que sempre permite uma execução fica salva só no seu computador.
+Uma decisão que sempre permite uma execução, ou que a permite para uma tarefa, só é tomada no seu computador.
 Um Mac que controla seu imediato de outro lugar também pode aprovar usos, configurado do mesmo jeito pela linha dele.
 
 Para parar, desative esse botão, ou escolha **Parar aprovações** em **Dispositivos que aprovam**, dentro de **Acesso, histórico e recuperação**.
@@ -132,6 +143,7 @@ O Infinitary executa o comando ou lê o arquivo por conta própria, e guarda só
 Para um arquivo como um arquivo .env, **Ler** primeiro lista os nomes que ele contém.
 O tripulante recebe nomes, nunca um valor, e a cópia na outra ferramenta continua como está.
 Você pode escolhê-los na janela do Infinitary no computador onde seu imediato mora, ou no cartão do seu iPhone ou iPad.
+Quando o comando precisa de uma chave que o Segredos guarda, como a chave de desbloqueio do seu cofre, **Trazer para Segredos** pede que você confirme onde escolher, como uma permissão: um telefone ou Mac precisa ter **Aprova usos de segredos** ativado antes.
 
 Se a ferramenta está em outro dos seus computadores que executam trabalho, diga o nome desse computador no seu pedido, e um tripulante que trabalha lá traz os segredos dele.
 O cartão continua aparecendo no computador onde seu imediato mora, com uma linha **No computador** que diz o nome do computador onde o comando é executado.
@@ -158,10 +170,23 @@ Ele fica até você excluí-lo, com **Exportar histórico** e **Excluir históri
 Guarde as duas em lugares diferentes: quem tiver as duas pode ler os valores salvos, e não há como redefinir a chave.
 **Restaurar do backup** substitui seus valores guardados e apaga as decisões salvas, as aprovações pelo celular e os acessos temporários.
 
+## Quando seu computador não consegue confirmar que é você {#when-your-computer-cannot-confirm-you}
+
+Alguns computadores não têm como confirmar que é você, como um computador Linux que roda o AppImage.
+Nele, Segredos continua guardando os logins de **Integrações**, mas nenhum novo uso da sua tripulação pode ser permitido.
+Um aviso no topo da seção Segredos diz isso e como mudar, por exemplo instalando o pacote .deb, .rpm ou Arch.
+**Adicionar segredo** e **Trazer de outra ferramenta** ficam desativados, assim como **Aprova usos de segredos** em Ajustes → **Dispositivos**, **Remover** em **Decisões salvas** e **Parar aprovações**.
+Um uso que você salvou com **Sempre permitir** continua rodando.
+Se um celular ou Mac já aprova usos de segredos, a seção diz o nome dele: permita cada uso uma vez a partir dele, e **Adicionar segredo** e **Trazer de outra ferramenta** continuam ativados, enquanto decisões salvas e dispositivos que aprovam só mudam em um computador que consegue confirmar que é você.
+
 ## Quando Segredos não abre {#when-secrets-cannot-open}
 
 Se o cofre de segredos do seu computador estiver bloqueado, Segredos mostra **Armazenamento bloqueado**, com **Desbloquear ou verificar de novo**.
 Os pedidos continuam aguardando até ele abrir.
+
+No Linux, se o armazenamento de segredos ainda não tem chaveiro, Segredos mostra **Sem chaveiro**, com **Configurar chaveiro**: o sistema pede, no próprio computador Linux, a senha do novo chaveiro; escolha sua senha de login para que o chaveiro abra sempre que você entrar.
+Sem nenhum armazenamento de segredos em execução, Segredos mostra **Sem armazenamento de segredos**: instale o GNOME Keyring, ou ative o armazenamento de segredos no KWallet ou no KeePassXC, e pressione **Verificar de novo**.
+Um cartão que pede para você adicionar um segredo mostra o mesmo passo no lugar de **Salvar segredo**.
 
 Se o Infinitary não conseguir mais ler o que guardou, Segredos mostra **Recuperação necessária** e não permite nenhum uso.
 **Opções de recuperação** abre **Backup e restauração**, para restaurar de um backup.
@@ -179,7 +204,8 @@ Quando seu imediato muda para outro computador, seus segredos vão junto.
 Pressione **Mudar agora** e confirme uma vez no computador que ele deixa: no Mac com Touch ID ou sua senha, no Linux com sua senha, e no Windows com o Windows Hello ou sua senha do Windows.
 Eles passam selados para que só o novo computador possa abri-los, e nada é perguntado lá.
 Se o chaveiro desse computador estiver bloqueado quando seu imediato começar lá, um cartão lá pede que você o desbloqueie e toque em **Tentar de novo**.
-As decisões salvas e os dispositivos que aprovam começam vazios no novo computador.
+Seus dispositivos que aprovam vão junto, e um Mac que seu imediato deixa passa a ser um deles.
+As decisões salvas começam vazias no novo computador.
 Se você não confirmar, seu imediato fica onde está.
 Um computador mais antigo, ou que não consegue guardá-los, não recebe nenhum: seus segredos então ficam no computador que seu imediato deixa, e você os adiciona de novo no novo.
 

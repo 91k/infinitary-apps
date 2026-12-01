@@ -6,6 +6,7 @@ import type { GithubReadInput, GithubWriteInput } from "../../forge";
 import { type ApiDialect, apiDialectAt } from "../../forge/api";
 import type { IntegrationActionSpec, IntegrationBinding } from "../binding";
 import { forgeScope } from "../scopes";
+import { GITHUB_RELEASE_EVENTS, lookForReleases, RELEASE_PUBLISHED } from "./githubReleases";
 import { GITHUB_RUN_EVENTS, lookForRuns, type MovedRepositories } from "./githubRuns";
 
 /**
@@ -156,7 +157,7 @@ export function githubIntegration(
   // Data Center) speaks its own REST API.
   const dialect = apiDialectAt(kind, host) ?? kind;
   const api = KIND_API[dialect];
-  // Allow for the rest of this task covers one kind of request to one repository or project.
+  // Allow for this task covers adds and changes in one repository or project; removals and the project itself ask apart.
   const scope = api ? forgeScope(dialect) : undefined;
   const actions =
     api && scope
@@ -181,7 +182,7 @@ export function githubIntegration(
           account: options.signIns.loginOf(host),
           health,
           actions,
-          ...(readForLook ? { events: GITHUB_RUN_EVENTS } : {}),
+          ...(readForLook ? { events: [...GITHUB_RUN_EVENTS, ...GITHUB_RELEASE_EVENTS] } : {}),
         },
       ];
     },
@@ -192,7 +193,10 @@ export function githubIntegration(
             event: string,
             cursor: string | null,
             filter?: Record<string, string>,
-          ) => lookForRuns(readForLook, event, cursor, filter, (options.now ?? Date.now)(), moved),
+          ) =>
+            event === RELEASE_PUBLISHED
+              ? lookForReleases(readForLook, cursor, filter, (options.now ?? Date.now)(), moved)
+              : lookForRuns(readForLook, event, cursor, filter, (options.now ?? Date.now)(), moved),
         }
       : {}),
     ...(options.signIns.present ? { saved: () => options.signIns.present?.(host) ?? false } : {}),

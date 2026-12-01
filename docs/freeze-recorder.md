@@ -12,12 +12,16 @@ A stable build and an ordinary development run never start it.
 
 ## How it notices a freeze
 
-The main thread sends a heartbeat every 10 ms (`HEARTBEAT_MS`) to a watchdog on its own worker thread, each carrying `process.threadCpuUsage()`.
+The main thread sends a heartbeat every 10 ms (`HEARTBEAT_MS`) to a watchdog on its own worker thread, each stamped on the process's monotonic clock (`process.hrtime`), which both threads read alike, and carrying `process.threadCpuUsage()`.
+The main thread also writes each stamp to memory the two threads share, so the watchdog reads how long the main thread has been silent even before it has handled every heartbeat sent.
+The watchdog looks at least every 20 ms (`WATCH_MS`) and again the moment a silence would reach the line, so it notices a stall within a millisecond or two of the line when its own work is not holding it.
 When no heartbeat has come for 50 ms (`FREEZE_THRESHOLD_MS`, INF-2078's plan: the stall a person feels while typing or scrolling), the watchdog asks the main thread once for its call path, through the inspector (`inspector.Session.connectToMainThread()`).
 The watchdog persists an incident start before asking the inspector for names or receiving another heartbeat.
 When the next heartbeat arrives, it completes the same incident with the processor time the main thread spent during it.
-Elapsed heartbeat and watchdog times use the monotonic clock; wall time labels the record only.
-A gap the watchdog's own timer also slept through is the whole computer pausing, such as sleep, and is not recorded.
+A stall's length is the gap between the stamps of the heartbeat before it and the one that ended it, so the watchdog's own work after it notices the stall, such as rewriting the record or reading the system's memory, never counts in it (INF-7493, which found stalls just past the line recorded 8 to 16 ms too long with a record an alpha user's size and, whatever its size, many never recorded).
+A gap the watchdog did not see while it lasted, such as one just past the line or one that fell while the watchdog was busy with its own work, is recorded complete when its ending heartbeat arrives, with no start, no call path and no capture times.
+Elapsed times use the monotonic clock; wall time labels the record only.
+A gap through which the watchdog itself did not run for 50 ms, less the time its own work took, is the whole process or computer pausing, such as for sleep, and is not recorded; the watchdog's own work, such as rewriting a large record, never counts as such a pause.
 
 The main thread answers where it is running, the next time V8 lets the inspector in: busy JavaScript answers within milliseconds, and a long built-in call or a wait on a file or another program answers once it returns.
 The answer is a short script the main thread runs there (`readCallPath` in the watchdog), which asks V8 for the stack's frames through Node's `getCallSites` and reads each one's function, file, line and column, and nothing else.
@@ -44,13 +48,14 @@ It keeps the newest 500 lines (`RECORD_MAX_LINES`) and drops older ones.
 Legacy lines remain readable and unchanged.
 New lines have an `incidentId` and a `status`: `started`, `completed` or `interrupted`.
 The watchdog atomically replaces a start with its completion under the same identity, retaining one snapshot per incident within the existing line bound.
+It keeps each kept line's identity beside it, so a rewrite finds an incident's line without parsing the others.
 At the next recorder start it marks unfinished starts interrupted, recording when it observed the interruption, never inventing an end, duration, processor time or names.
 An interrupted line remains interrupted on later starts.
-A completed line holds when the stall began, its elapsed time between heartbeats (`wallMs`), the main thread's own processor time in it (`cpuMs`) and one captured JavaScript location, innermost first, each frame with its function name, file name, line and column.
+A completed line holds when the stall began, the time between the heartbeat before it and the one that ended it as the main thread stamped them (`wallMs`), the main thread's own processor time in it (`cpuMs`) and one captured JavaScript location, innermost first, each frame with its function name, file name, line and column.
 `captureRequestedAt` records when the watchdog asked for the call path and `capturedAt` when it received it, independently of the ending heartbeat.
 The same started snapshot is updated as capture facts arrive, so interruption retains observed timing without inventing missing measurements.
 Unfinished snapshots retain no frames, as in the incident lifecycle's original contract.
-An old record or a capture never requested or received leaves the corresponding time absent, never inferred.
+An old record, a stall seen only at its end, or a capture never requested or received leaves the corresponding time absent, never inferred.
 Each line also notes what the main thread's last heartbeat before the stall said about the windows and its speed (INF-3896, which found the app running the same work 2 to 12 times slower than a timing run and could not tell why).
 `window` is `focused` when one of the app's windows had focus, `visible` when one was shown and not minimized, `hidden` when all were hidden or minimized, and `none` with no window; the main thread reads it every tenth heartbeat (`WINDOW_READ_BEATS`), and a process with no windows, such as a computer that runs work, leaves it absent.
 `speed` is how long a fixed piece of work, the speed probe (`SPEED_PROBE_ROUNDS`, about 6 microseconds on a Mac's fast core), took the main thread in nanoseconds: `beforeNs` in the heartbeat before the stall, `afterNs` in the heartbeat that ended it, and `fastestNs`, the fastest it ran in this run so far.
@@ -96,6 +101,7 @@ Each stall's line, started or completed, carries `step` when the main thread was
 
 The main thread tells the watchdog each time the running step or the unsettled set changes, as a message apart from the heartbeat, so the tag is what the main thread said just before it stopped.
 Unsettled work says only that the stall fell while it was outstanding, not that it ran then: several steps' work can be outstanding at once.
+A stall seen only at its end carries the step mark as it stood at the heartbeat before it, which names no step running, since a heartbeat runs between steps.
 
 A completed stall's `step` also carries `ran`: every step that ended between the heartbeat before the stall and the one that ended it, added up by name, most time first, each with its runs, its own time (`ms`) and its own processor time (`cpuMs`).
 A step's own time leaves out the steps run inside it, so a board push inside a turn's end counts once, under the board push.
@@ -147,7 +153,7 @@ So the watchdog reads the whole computer's memory on its own thread every 5 seco
 - On Windows, nothing; `system` is absent.
 
 A field the system did not answer is absent, never zero.
-A stall's start carries the reading before it; its completion carries the newest, usually the one read as it began.
+A stall's start carries the reading before it; its completion carries the newest, usually the one read as it began, and a stall seen only at its end carries the newest before it ended.
 The main thread hears each reading and gives the newest to the memory reading, so a memory line has `system` only once the watchdog has read one, never at a run's first reading.
 
 ## The memory reading

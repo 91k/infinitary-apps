@@ -1,13 +1,20 @@
 import type { WorkShape } from "@shared/routingPolicy";
-import type { BuildRowAsk } from "@shared/writeAsk";
+import { type BuildRowAsk, WRITE_ASK_CAP } from "@shared/writeAsk";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { freshDatabase } from "../../../tests/helpers/database";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { seedTask } from "../tasks/seedTask";
 import { resultRefusal } from "../tasks/taskResult";
 import { TaskService } from "../tasks/taskService";
 import { seedProject } from "../workspace/seedProject";
-import { BuildRows, linkedIssuesSection } from "./buildRows";
+import {
+  BUILD_ROW_SOURCE,
+  BuildRows,
+  type BuildRowsHost,
+  linkedIssuesSection,
+  STANDING_ROW_PROVENANCE,
+} from "./buildRows";
 import { DELIVERY_WORDS } from "./deliveryWakes";
 import { writeAnsweredFacts } from "./integrationAsks";
 import { holdsReaderData } from "./readerData";
@@ -22,10 +29,12 @@ import { workShape } from "./workShape";
 // typed result, and the record keeps the issue as a typed link. Each reader's
 // brief lists the project's tasks linked to an issue.
 // INF-6776's approved plan, part 2: that list groups the tasks by issue with
-// each one's closing reason and first release, and the reproduce step's
+// each one's closing reason and merge commit, and the reproduce step's
 // result gains next, the captain's choice after a step that did not reproduce.
 // INF-6845's approved plan, piece 2: a filed row's notice to the first mate
 // names the issue's address the app read open, and nothing else is saved.
+// INF-7712's approved plan, part 3: an offer to start work gets the rule's
+// typed standing answer per kind, filed with no card, up to a card's worth.
 
 const cleanup: (() => void)[] = [];
 afterEach(() => {
@@ -39,7 +48,11 @@ const ROW = {
   why: "The issue's reporter sees -3 kWh on the first reading after midnight in the daily view.",
 };
 
-function fixture() {
+function fixture(
+  standingStart?: BuildRowsHost["standingStart"],
+  roundOf?: BuildRowsHost["roundOf"],
+  keepStandingStart?: BuildRowsHost["keepStandingStart"],
+) {
   const db = freshDatabase();
   cleanup.push(() => db.close());
   const dir = scratchDir("fm-build-rows-");
@@ -59,6 +72,13 @@ function fixture() {
     repoId: "repo-1",
     shape: { kind: "research", deliverable: "answer", unsafe_data_reader: true },
   });
+  seedTask(tasks, {
+    id: "reader-2",
+    title: "Triage the waiting pull requests",
+    status: "idle",
+    repoId: "repo-1",
+    shape: { kind: "research", deliverable: "answer", unsafe_data_reader: true },
+  });
   seedTask(tasks, { id: "builder", title: "Fix the meter", status: "idle", repoId: "repo-1" });
   const readerOpenIssue = vi.fn(async (_taskId: string, issue: number) =>
     issue === 7 ? { url: ISSUE_URL, place: "GitHub" } : { refused: `Issue #${issue} is not open.` },
@@ -68,15 +88,24 @@ function fixture() {
   const notifyOp = vi.fn();
   const rows = new BuildRows(
     { tasks, readerOpenIssue },
-    { present, startNow, notifyOp, now: () => 5000 },
+    {
+      present,
+      startNow,
+      notifyOp,
+      now: () => 5000,
+      ...(standingStart ? { standingStart } : {}),
+      ...(roundOf ? { roundOf } : {}),
+      ...(keepStandingStart ? { keepStandingStart } : {}),
+    },
   );
-  const keep = (input: Partial<Parameters<BuildRows["keep"]>[1]> = {}) =>
-    rows.keep("reader", { ...ROW, issue: 7, startAs: "reproduce", ...input });
-  const kept = () =>
-    (tasks.get("reader")?.delivery?.writeAsks ?? []).filter(
+  const keep = (input: Partial<Parameters<BuildRows["keep"]>[1]> = {}, reader = "reader") =>
+    rows.keep(reader, { ...ROW, issue: 7, startAs: "reproduce", ...input });
+  const kept = (reader = "reader") =>
+    (tasks.get(reader)?.delivery?.writeAsks ?? []).filter(
       (ask): ask is BuildRowAsk => ask.kind === "build",
     );
-  const filed = () => tasks.list().filter((task) => task.id !== "reader" && task.id !== "builder");
+  const filed = () =>
+    tasks.list().filter((task) => !["reader", "reader-2", "builder"].includes(task.id));
   return { tasks, rows, keep, kept, filed, present, startNow, notifyOp, readerOpenIssue };
 }
 
@@ -89,7 +118,7 @@ describe("a reader's Build rows", () => {
     expect(f.kept()).toMatchObject([
       { kind: "build", issue: 7, issueUrl: ISSUE_URL, start: "reproduce", place: "GitHub", ...ROW },
     ]);
-    expect(f.present).toHaveBeenCalledWith("reader", f.kept()[0], []);
+    expect(f.present).toHaveBeenCalledWith("reader", f.kept()[0]);
     expect(f.filed()).toEqual([]);
   });
 
@@ -222,13 +251,145 @@ describe("a reader's Build rows", () => {
   });
 });
 
+describe("a reader's Build rows on its automation's standing answer", () => {
+  it("files a bug with no row on Start it and an idea on File it for later, each kind by its own answer", async () => {
+    const f = fixture((_taskId, kind) => (kind === "reproduce" ? "start" : "later"));
+    const bug = await f.keep();
+    const idea = await f.keep({ title: "Show the reading in watts", startAs: "plan" });
+    const [step, plan] = f.filed();
+    expect(bug).toBe(
+      `Filed as ${step?.key} for issue #7, and its start was asked for, which answered: Started ${step?.key}., on the captain's standing answer for this automation: no card asks about it. Do not file it again.`,
+    );
+    expect(idea).toContain(`Filed as ${plan?.key} for issue #7, kept for later`);
+    expect(f.kept()).toEqual([]);
+    expect(f.present).not.toHaveBeenCalled();
+    expect(f.startNow.mock.calls).toEqual([[step?.key]]);
+    expect(step?.shape).toMatchObject({ kind: "reproduce", issue: { number: 7, url: ISSUE_URL } });
+    expect(plan?.shape).toMatchObject({ kind: "plan", issue: { number: 7, url: ISSUE_URL } });
+    expect(step?.prompt).toContain(STANDING_ROW_PROVENANCE);
+    expect([step?.shape?.kind_source, plan?.shape?.kind_source]).toEqual([
+      BUILD_ROW_SOURCE.standing,
+      BUILD_ROW_SOURCE.standing,
+    ]);
+    expect(step?.prompt).not.toContain(ISSUE_URL);
+    expect(f.notifyOp.mock.calls.map(([wake]) => wake.facts)).toMatchObject([
+      { kind: "build-row-filed", task: { key: step?.key }, start: true, standing: true },
+      { kind: "build-row-filed", task: { key: plan?.key }, start: false, standing: true },
+    ]);
+  });
+
+  it("keeps a row for the captain's card for a kind with no standing answer", async () => {
+    const f = fixture((_taskId, kind) => (kind === "plan" ? "start" : undefined));
+    const answer = await f.keep();
+    expect(answer).toContain("Not filed: kept as Build row");
+    expect(f.kept()).toHaveLength(1);
+    expect(f.filed()).toEqual([]);
+  });
+
+  it("keeps rows for the card again once a reader filed a card's worth on its standing answer", async () => {
+    const f = fixture(() => "later");
+    for (let row = 1; row <= WRITE_ASK_CAP; row += 1)
+      expect(await f.keep({ title: `Negative reading case ${row}` })).toContain("Filed as");
+    const past = await f.keep({ title: "Negative reading case past the cap" });
+    expect(past).toContain("Not filed: kept as Build row");
+    expect(f.filed()).toHaveLength(WRITE_ASK_CAP);
+    expect(f.kept()).toHaveLength(1);
+  });
+
+  it("shares a card's worth across the readers of one round", async () => {
+    const round = () => ["reader", "reader-2"];
+    const f = fixture(() => "later", round);
+    const half = WRITE_ASK_CAP / 2;
+    for (let row = 1; row <= half; row += 1)
+      expect(await f.keep({ title: `First reader case ${row}` })).toContain("Filed as");
+    for (let row = 1; row <= half; row += 1)
+      expect(await f.keep({ title: `Second reader case ${row}` }, "reader-2")).toContain(
+        "Filed as",
+      );
+    expect(await f.keep({ title: "Second reader past the cap" }, "reader-2")).toContain(
+      "Not filed: kept as Build row",
+    );
+    expect(f.filed()).toHaveLength(WRITE_ASK_CAP);
+    expect(f.kept("reader-2")).toHaveLength(1);
+  });
+
+  it("does not count the captain's own filings toward the round's card's worth", async () => {
+    let standing: "later" | undefined;
+    const f = fixture(() => standing);
+    // A reader's words may repeat the standing brief's line; the click still files them.
+    for (let row = 1; row <= WRITE_ASK_CAP; row += 1)
+      await f.keep({ title: `Asked case ${row}`, why: `${ROW.why} ${STANDING_ROW_PROVENANCE}` });
+    for (const ask of f.kept()) await f.rows.answer("reader", ask, "once", "later");
+    expect(f.filed()).toHaveLength(WRITE_ASK_CAP);
+    standing = "later";
+    expect(await f.keep({ title: "Standing case after the captain's filings" })).toContain(
+      "Filed as",
+    );
+  });
+
+  it("says the start was asked for and what it answered, never that the step started", async () => {
+    const f = fixture(() => "start");
+    f.startNow.mockResolvedValueOnce("Not started: the project's plan allowance is used up.");
+    const answer = await f.keep();
+    expect(answer).toContain(
+      "and its start was asked for, which answered: Not started: the project's plan allowance is used up.,",
+    );
+    expect(answer).not.toContain("and started");
+  });
+});
+
+// INF-7712's approved plan, part 3, as the captain reworked it on the merge
+// card: "yes i want to reduce the rigidness here". A row's ticked From now on
+// keeps the captain's pick as the rule's answer for the row's kind, once the
+// row is filed.
+describe("a Build row's From now on", () => {
+  it("keeps a filed row's pick as its rule's answer for the row's kind, and the first mate hears it", async () => {
+    const keepStanding = vi.fn(() => "Outside intake");
+    const f = fixture(undefined, undefined, keepStanding);
+    await f.keep({ startAs: "plan" });
+    const row = f.kept()[0] as BuildRowAsk;
+    await f.rows.answer("reader", row, "once", "later", true);
+    expect(keepStanding).toHaveBeenCalledExactlyOnceWith("reader", "plan", "later");
+    expect(f.notifyOp.mock.calls[0]?.[0].facts).toMatchObject({
+      kind: "build-row-filed",
+      start: false,
+      kept: true,
+    });
+  });
+
+  it("keeps nothing unticked, on Not now or on Don't file", async () => {
+    const keepStanding = vi.fn(() => "Outside intake");
+    const f = fixture(undefined, undefined, keepStanding);
+    await f.keep();
+    await f.keep({ title: "Second row" });
+    await f.keep({ title: "Third row" });
+    const [first, second, third] = f.kept();
+    await f.rows.answer("reader", first as BuildRowAsk, "once", "start");
+    await f.rows.answer("reader", second as BuildRowAsk, "deny", "start", true);
+    await f.rows.answer("reader", third as BuildRowAsk, "once", "skip", true);
+    expect(keepStanding).not.toHaveBeenCalled();
+    expect(f.notifyOp.mock.calls[0]?.[0].facts).not.toHaveProperty("kept");
+  });
+
+  it("tells the first mate nothing was kept when no turned-on rule took the answer", async () => {
+    const f = fixture(undefined, undefined, () => undefined);
+    await f.keep();
+    await f.rows.answer("reader", f.kept()[0] as BuildRowAsk, "once", "later", true);
+    expect(f.notifyOp.mock.calls[0]?.[0].facts).not.toHaveProperty("kept");
+  });
+});
+
 describe("a reader's linked-issue section", () => {
-  it("groups the project's linked tasks by issue with how each closed and its first release, and nothing else", async () => {
+  // INF-7716 Part 3: "Outside intake's issue lines in buildRows.ts give the first tag instead of the first release."
+  it("groups the project's linked tasks by issue with how each closed, its merge commit and first tag, and nothing else", async () => {
     const f = fixture();
-    const release = {
-      version: "0.8.10-alpha.3",
-      url: "https://github.com/octo/meter/releases/tag/v0.8.10-alpha.3",
-      evidence: "The release's source holds the fix's merge, absent from every earlier release.",
+    const mergedSha = "8b1d4e7a2c5f9e0b3d6a1c4f7e2b5d8a0c3f6e9b";
+    const untaggedSha = "3c6f9e2b5d8a1c4f7e0b3d6a9c2f5e8b1d4a7c0f";
+    // The project folder's tags, as `firstTag` reads them: the first merge sits in one, the second in none.
+    const reads: string[] = [];
+    const tagOf = async (commit: string) => {
+      reads.push(commit);
+      return commit === mergedSha ? "v0.8.10-alpha.3" : null;
     };
     const linked = (id: string, number: number, kind: WorkShape["kind"], createdAt: number) =>
       seedTask(f.tasks, {
@@ -247,7 +408,14 @@ describe("a reader's linked-issue section", () => {
     f.tasks.close("step-7", { status: "done", reason: "answered", actor: "captain" });
     linked("fix-7", 7, "implement", 20);
     f.tasks.close("fix-7", { status: "done", reason: "merged", actor: "captain" });
-    f.tasks.delivery.recordFirstRelease("reader", { ...release, tasks: ["fix-7"] });
+    seedDelivery(f.tasks, "fix-7", { mergedSha });
+    // A second change merged in one commit with the fix (INF-7806: one read per commit).
+    linked("docs-7", 7, "implement", 18);
+    f.tasks.close("docs-7", { status: "done", reason: "merged", actor: "captain" });
+    seedDelivery(f.tasks, "docs-7", { mergedSha });
+    linked("fix-11", 11, "implement", 25);
+    f.tasks.close("fix-11", { status: "done", reason: "merged", actor: "captain" });
+    seedDelivery(f.tasks, "fix-11", { mergedSha: untaggedSha });
     linked("plan-9", 9, "plan", 15);
     f.tasks.close("plan-9", { status: "dropped", reason: "superseded", actor: "firstmate" });
     linked("plan-9b", 9, "plan", 30);
@@ -263,17 +431,28 @@ describe("a reader's linked-issue section", () => {
     });
 
     const key = (id: string) => f.tasks.get(id)?.key;
-    const section = linkedIssuesSection(f.tasks, { id: "reader", repoId: "repo-1" }) ?? "";
+    const section =
+      (await linkedIssuesSection(f.tasks, { id: "reader", repoId: "repo-1" }, tagOf)) ?? "";
     expect(section.split("\n").slice(1)).toEqual([
       "#9:",
       `- ${key("plan-9b")}, plan, active`,
       `- ${key("plan-9")}, plan, dropped, closed superseded`,
+      "#11:",
+      `- ${key("fix-11")}, implement, done, closed merged, merged at commit ${untaggedSha}, no tag in the project folder holds it`,
       "#7:",
-      `- ${key("fix-7")}, implement, done, closed merged, first release 0.8.10-alpha.3 (${release.url})`,
+      `- ${key("fix-7")}, implement, done, closed merged, merged at commit ${mergedSha}, first tag v0.8.10-alpha.3`,
+      `- ${key("docs-7")}, implement, done, closed merged, merged at commit ${mergedSha}, first tag v0.8.10-alpha.3`,
       `- ${key("step-7")}, reproduce, done, closed answered, result {"reproduced":true,"version":"0.8.9"}`,
     ]);
+    expect(reads.sort()).toEqual([untaggedSha, mergedSha].sort());
+    // With no folder to read, a line names its merge commit and says nothing of tags.
+    expect(
+      (await linkedIssuesSection(f.tasks, { id: "reader", repoId: "repo-1" }))?.split("\n"),
+    ).toContain(
+      `- ${key("fix-11")}, implement, done, closed merged, merged at commit ${untaggedSha}`,
+    );
     expect(section).not.toContain("Stranger's words");
-    expect(linkedIssuesSection(f.tasks, { id: "reader", repoId: "repo-2" })).toBeUndefined();
+    expect(await linkedIssuesSection(f.tasks, { id: "reader", repoId: "repo-2" })).toBeUndefined();
   });
 });
 

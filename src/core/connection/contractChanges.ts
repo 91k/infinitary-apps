@@ -86,6 +86,11 @@ export const CONTRACT_CHANGES: ContractChanges = readContractChanges(
     : __INF_CONTRACT_CHANGES__,
 );
 
+/** This build's changes but those named, comma-separated; none named leaves the welcome's own list. */
+export function changesWithout(named: string | false | undefined): string[] | undefined {
+  return named ? CONTRACT_CHANGES.names.filter((c) => !named.split(",").includes(c)) : undefined;
+}
+
 /** A change's name that a file in the folder has (`contractChange`). */
 export type ContractChangeName = string & { readonly contractChange: unique symbol };
 

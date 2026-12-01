@@ -4,6 +4,8 @@ import { deviceForgeSignInCardId } from "@shared/deviceSetup";
 import type { CardServiceHost } from "./cardStackTypes";
 import {
   authDecisionCard,
+  CLAUDE_BYPASS_CARD_ID,
+  claudeBypassWithheldCard,
   deviceForgeSignInCard,
   FIRSTMATE_DOWN_CARD_IDS,
   FIRSTMATE_FAILURE_CARD_ID,
@@ -256,6 +258,16 @@ export class HostCardStack {
   ): void {
     if (this.cards.has(id)) return;
     this.put({ ...signInAgainCard(id, signIn, from), createdAt: this.host.now() });
+  }
+
+  /**
+   * The notice that a Claude Code policy turned permission bypass off
+   * (`claudeBypassWithheldCard`): one card, put up again only once it is
+   * gone, so every session that meets the policy shares it.
+   */
+  addClaudeBypassCard(): void {
+    if (this.cards.has(CLAUDE_BYPASS_CARD_ID)) return;
+    this.put({ ...claudeBypassWithheldCard(), createdAt: this.host.now() });
   }
 
   addSystemNoteCard(id: string, title: string, body: string): void {

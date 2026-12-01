@@ -1,5 +1,5 @@
 ---
-source: f2e3bc29a54d982b
+source: 74c66c62beef5b3a
 title: Eine Eingangsrunde
 description: Lass deine Crew die neuen Issues und Pull Requests eines Projekts nach Zeitplan lesen, die Antworten entwerfen und die einfachen unter einer Vorgabe in deinen eigenen Worten posten.
 ---
@@ -38,7 +38,17 @@ Eine Antwort kann ohne Karte hinausgehen, wenn du in deinen eigenen Worten gesag
 Infinitary prüft nur, dass deine Vorgabe noch gilt: Ihr aktueller Wortlaut wurde von dir gehört, und sie ist nicht zurückgezogen.
 Ob eine Antwort eine ist, die deine Worte erlauben, beurteilt dein Crewmitglied.
 Ein Ja, das du schon auf einer Karte für dieselbe Arbeit gegeben hast, lässt eine Antwort auf dieselbe Weise gehen.
+Wenn du dieselbe Art von Antwort schon einmal genehmigt hast, kann ihre Karte auch **Ja, und dauerhaft erlauben** anbieten.
+Diese Taste sendet die Antwort und bittet deinen ersten Offizier, die Worte darunter als Vorgabe für das Projekt zu behalten, damit spätere Antworten, die sie abdecken, ohne Karte rausgehen.
 Siehe [Wer einer Vorgabe folgt](/de/knowledge/#who-follows-a-direction).
+
+## Angebote, Arbeit zu starten, einmal beantworten {#answer-offers-to-start-work-once}
+
+Wenn das Crewmitglied, das liest, Arbeit an einem Issue vorschlägt, etwa einen Fehler nachzustellen oder eine Idee zu planen, fragt dich seine Karte, ob sie starten soll.
+Um einmal für jede Runde zu antworten, wähl in dieser Zeile **Jetzt starten** oder **Für später behalten** und hak **Ab jetzt** an, das die Automatisierung nennt.
+Enthält die Zeile des Lesers auf der Karte der Automatisierung nur Angebote, Arbeit zu starten, lass ihre Antwort auf **Wie gewählt ablegen** und wähl **Meine Wahl senden**.
+Solange die Automatisierung eingeschaltet ist, legt Infinitary diese Arbeit dann ohne Karte an, bis zu 8 pro Runde.
+Um diese Antwort zu ändern oder zu löschen, bitte deinen ersten Offizier darum.
 
 ## Was weiter auf dich wartet {#what-still-waits-for-you}
 

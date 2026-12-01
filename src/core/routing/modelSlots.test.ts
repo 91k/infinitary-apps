@@ -365,6 +365,21 @@ describe("ModelSlots.setSlotMembership - add, remove, and multi-bucket", () => {
   });
 });
 
+// INF-7694 piece 2: a program part's named model is refused at premium without the ask,
+// so its levels are read as R0 reads the name, from the record and not this computer's pool.
+describe("ModelSlots.namedSlots - a model named as the captain names it", () => {
+  it("reads a provider/model key exactly and a bare id on any provider", () => {
+    const { slots } = build([codex]);
+    slots.reconcile();
+    slots.setSlotMembership("openai-codex/gemini-3.6-flash", "low", true);
+    slots.setSlotMembership("openai-codex/gemini-3.6-flash", "premium", true);
+    expect(slots.namedSlots("openai-codex/gemini-3.6-flash").sort()).toEqual(["low", "premium"]);
+    expect(slots.namedSlots("gemini-3.6-flash").sort()).toEqual(["low", "premium"]);
+    expect(slots.namedSlots("xai/gemini-3.6-flash")).toEqual([]);
+    expect(slots.namedSlots("gemini-3.6")).toEqual([]);
+  });
+});
+
 describe("ModelSlots.reset - both grains", () => {
   it("resets one provider without touching a sibling", () => {
     const { slots } = build([codex, grok]);

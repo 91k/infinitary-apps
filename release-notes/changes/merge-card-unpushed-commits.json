@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "merge-card-unpushed-commits",
+      "kind": "fix",
+      "area": "cards",
+      "title": "Merge waits for commits a crewmate has not pushed",
+      "body": "When a crewmate makes more commits after its merge card goes up but does not push them, the card now takes its Merge button off and says the crewmate must push them and show the card again. A merge you already approved, such as one waiting for the crewmate to finish, also waits until those commits are pushed. Before, Merge merged the older version and left the newer commits out. A review of those newer commits now reads as a pass at a newer version, not an earlier one.",
+      "noPicture": "The card shows one line in place of its Merge button, a state the app's picture runs cannot reach without a new scripted crewmate.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

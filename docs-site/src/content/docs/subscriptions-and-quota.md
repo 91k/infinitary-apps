@@ -27,6 +27,14 @@ A Claude account is different.
 It follows the Claude Code sign-in on your computer, so its row shows whoever is signed in there now.
 It has no **Rename**, and if you switch the Claude Code sign-in, the row follows.
 
+## Your Google AI plan through Antigravity
+
+If Google's Antigravity is installed on your computer, **Add account** also offers **Antigravity**, so your crewmates can work on the Gemini models in your Google AI plan.
+Your first mate does not use it.
+Before you sign in, Infinitary shows what Google's terms say: they let another app run Antigravity unchanged, and if Google decides a use breaks its terms, it can suspend your Antigravity access, which you can appeal.
+Antigravity's own Google sign-in signs you in, so Infinitary never sees your password or tokens, and you can connect one Antigravity account.
+Its allowance is read every five minutes while a crewmate works on it, and when you open **Intelligence**.
+
 ## Read your plan's allowance
 
 <img class="picture-dark" src="/pictures/subscriptions-dark.webp" alt="Settings, Intelligence section: two accounts in AI subscriptions, Codex and Claude, each with a session meter and a weekly meter, and one saved reset on the Codex account, then the Add account buttons, the Connection file row and First mate model." width="1048" height="524" />
@@ -120,6 +128,15 @@ If your organization runs its own AI server, choose **Custom API** under **Add a
 Give it a name, the server's address, a key if it needs one, and the models to use.
 **Save** checks each model before your crew can use it.
 You then choose on the **Models** board whether your crew uses these models.
+
+### Reasoning on your own server
+
+When no **Reasoning profile** fits a model, leave **Find when checking** selected to let Save look for a setting the server follows.
+Save keeps a setting only after it observes a change in the model's reasoning and checks the levels the setting offers. It can make up to four extra short discovery requests per model; a paid server may charge for them.
+When Save finds a setting, the model's line says **Follows your reasoning level**, or **Reasoning on at every level** when the server only has a switch.
+Choose **Model's own · nothing sent** to skip discovery. If you choose it or Save finds nothing, Infinitary sends no reasoning setting.
+The **Models** board then shows its reasoning as **Model's own**: the model reasons, or not, as its server decides.
+If **Save** sees the model reason anyway, its line shows **Reasons on its own**.
 
 ### Connections from a file
 

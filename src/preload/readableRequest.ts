@@ -8,6 +8,11 @@ const INTEGRATION_SIGN_IN = {
   prefix: "",
 } as const;
 
+const PROJECT_CHANGE = {
+  fallback: "Could not save this project change. Please try again.",
+  prefix: "",
+} as const;
+
 // Only requests whose caught rejection is shown directly to the captain.
 // Other channels retain their existing error contract.
 export const REQUEST_COPY = {
@@ -34,15 +39,14 @@ export const REQUEST_COPY = {
   },
   "inf:repos:remove": { fallback: "Could not remove this project. Please try again.", prefix: "" },
   "inf:repos:move": { fallback: "Could not move this repository. Please try again.", prefix: "" },
-  "inf:repos:configure": {
-    fallback: "Could not save this project change. Please try again.",
-    prefix: "",
-  },
+  "inf:repos:configure": PROJECT_CHANGE,
   "inf:repos:batch-answer": {
     fallback: "Could not answer this held batch. Please try again.",
     prefix: "Could not answer this held batch: ",
   },
   "inf:repos:setup": { fallback: "Could not add this project. Please try again.", prefix: "" },
+  "inf:projects:rename": PROJECT_CHANGE,
+  "inf:projects:tags": PROJECT_CHANGE,
   "inf:forges:projects-listed": {
     fallback: "Could not read your repos. Please try again.",
     prefix: "",

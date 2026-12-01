@@ -1,0 +1,16 @@
+{
+  "entries": [
+    {
+      "id": "linux-packages-recommend-store",
+      "kind": "improvement",
+      "area": "other",
+      "title": "The Linux packages bring a secret store when your computer has none",
+      "body": "Secrets keeps its keys in your Linux computer's secret store. When you install the .deb or .rpm package with your system's installer on a computer that has no secret store, it now installs GNOME Keyring with Infinitary, unless you have turned off recommended packages. A computer that already has GNOME Keyring, KWallet or KeePassXC's full build from the system's installer gets nothing new. On Arch and Omarchy, the package lists them as optional packages to install.",
+      "noPicture": "This changes what the system's installer adds, not any view in the app.",
+      "noDocsSite": "The docs site's Install page names no package's dependencies, and the system's installer lists GNOME Keyring as it installs it.",
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ]
+}

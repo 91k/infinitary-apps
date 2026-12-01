@@ -95,6 +95,10 @@ export const QUOTA_PROVIDERS = (
     { quotaId: "copilot", label: "Copilot", sensed: true },
     // i18n-exempt: a product's own name
     { quotaId: "opencode-go", label: "OpenCode Go", sensed: true },
+    // Read from the program's own usage report, never with its sign-in
+    // (docs/antigravity-client.md, "The allowance"), so no sensor polls it.
+    // i18n-exempt: a product's own name
+    { quotaId: "antigravity", label: "Antigravity", sensed: false },
   ] as const
 ).map((entry) => ({ ...entry, piId: servedProviderOf(entry.quotaId) }));
 

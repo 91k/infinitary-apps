@@ -70,18 +70,42 @@ export function allowedPersonalPath(path: string): boolean {
  * executable.
  */
 export class PersonalCopy {
+  /** Open conversations by the version folder they read; nothing prunes a folder named here. */
+  private readonly readers = new Map<string, number>();
+
   constructor(private readonly dir: string) {}
 
   /**
    * What a conversation asked to read the personal set reads: the set as the
    * home last sent it, for a home that sends one (`personal-sync`), so this
    * user's own files are never read for its crew; otherwise nothing here.
+   * It reads its version's own folder, never `current`, and `release` once
+   * it ends: a set kept meanwhile leaves that folder in place, so a skill
+   * script that runs from it, or resolves its own real path, keeps the
+   * files it started with (docs/personal-resources.md).
    */
   forHome(
     homeChanges: readonly string[] | null,
-  ): { root: string; held?: PersonalVersion } | undefined {
+  ): { root: string; held?: PersonalVersion; release: () => void } | undefined {
     if (!listsChange(homeChanges, PERSONAL_SYNC)) return undefined;
-    return { root: this.root(), held: this.held() };
+    const name = this.keptName();
+    if (name === undefined) return { root: this.root(), held: this.held(), release: () => {} };
+    this.readers.set(name, (this.readers.get(name) ?? 0) + 1);
+    let released = false;
+    return {
+      root: join(this.dir, name),
+      held: this.held(),
+      release: () => {
+        if (released) return;
+        released = true;
+        const left = (this.readers.get(name) ?? 1) - 1;
+        if (left > 0) this.readers.set(name, left);
+        else {
+          this.readers.delete(name);
+          if (name !== this.keptName()) this.prune();
+        }
+      },
+    };
   }
 
   /** The folder the reader reads for a conversation here: it holds nothing until a set arrives. */
@@ -156,7 +180,7 @@ export class PersonalCopy {
     }
   }
 
-  /** Every version but the one kept now, and anything an interrupted keep left. */
+  /** Every version but the one kept now and those an open conversation reads, and anything an interrupted keep left. */
   prune(keep: string | undefined = this.keptName()): void {
     let names: string[];
     try {
@@ -165,7 +189,9 @@ export class PersonalCopy {
       return;
     }
     for (const name of names) {
-      if (name === "current" || name === keep || name === `${keep}.json`) continue;
+      if (name === "current") continue;
+      const version = name.replace(/\.json$/, "");
+      if (version === keep || this.readers.has(version)) continue;
       rmSync(join(this.dir, name), { recursive: true, force: true });
     }
   }

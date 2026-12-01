@@ -613,3 +613,31 @@ describe("the board's tags", () => {
     expect(keys(tiles, "landed")).toEqual(["FI3-5"]);
   });
 });
+
+// INF-7344's approved plan: on the board, the Working column lists the tasks
+// that rest on someone outside, or on the captain's own put-off, last.
+describe("the Working column's resting tiles (INF-7344)", () => {
+  it("lists moving work first, then waiting on others, then put off by you", () => {
+    const working = (id: string, key: string, workPosture: object) =>
+      task({
+        id,
+        key,
+        status: "active",
+        activity: "idle",
+        createdAt: Number(key.slice(4)),
+        ...({ workPosture } as object),
+      });
+    const tasks = [
+      working("word", "FI3-1", { state: "idle", reason: "captain", putOff: "word" }),
+      working("maint", "FI3-2", { state: "idle", reason: "checks", maintainers: true }),
+      working("turn", "FI3-3", { state: "active", reason: "turn" }),
+      working("clock", "FI3-4", { state: "idle", reason: "timed-wait", putOff: "date" }),
+    ];
+    expect(keys(boardTilesOf(board(tasks), noFilter), "working")).toEqual([
+      "FI3-3",
+      "FI3-4",
+      "FI3-2",
+      "FI3-1",
+    ]);
+  });
+});

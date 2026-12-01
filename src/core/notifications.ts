@@ -220,8 +220,12 @@ const NOT_GIST = new Set([
   "audio",
   "canvas",
 ]);
-/** The app's own lines on a card: its facts strip, its follow-ups and its merge line. */
-const HOST_MARKS = ["data-facts", "data-followups", "data-merge-line"];
+/**
+ * The app's own lines on a card: its facts strip, its follow-ups, its merge
+ * line and a plan card's "When each part and step starts", which opens the
+ * body above the author's words.
+ */
+const HOST_MARKS = ["data-facts", "data-followups", "data-merge-line", "data-inf-plan-parts"];
 /** Elements whose text is one prose block. */
 const BLOCKS = new Set(["p", "li", "blockquote", "dd", "dt", "pre", "figcaption"]);
 const INLINE = new Set([

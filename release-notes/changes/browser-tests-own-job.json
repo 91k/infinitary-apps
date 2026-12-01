@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "browser-tests-own-job",
+      "reason": "CI only: the branch check runs every browser test in its own job beside its other jobs, so a person using the app notices nothing."
+    }
+  ]
+}

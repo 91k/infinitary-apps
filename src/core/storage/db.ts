@@ -14,9 +14,16 @@ import {
 import { addOriginalCaptainText } from "./correctionMigrations";
 import { addCrewResponses } from "./inboxMigrations";
 import { migrateChanges } from "./migrateChanges";
-import { addHousekeepingIndexes, addPluginKind, addTaskPin, MIGRATIONS } from "./migrations";
+import {
+  addHousekeepingIndexes,
+  addPluginKind,
+  addTaskPin,
+  guardStableWriteAsks,
+  MIGRATIONS,
+} from "./migrations";
 import { privateCopy } from "./privateCopy";
 import { createQueryIndexes } from "./queryIndexes";
+import { moveReleaseWaitsToTags } from "./releaseWaitMigration";
 import {
   assertPersistedFormatsSupported,
   recordPersistedFormat,
@@ -63,6 +70,8 @@ export const INTERIM_ANSWERS_VERSION = MIGRATIONS.indexOf(clearInterimAnswers) +
 
 /** The current database format, derived from the embedded migration ledger. */
 export const DATABASE_VERSION = MIGRATIONS.length;
+/** The entry an older build lacks, so it refuses saved write asks it would mishandle. */
+export const STABLE_WRITE_ASKS_VERSION = MIGRATIONS.indexOf(guardStableWriteAsks) + 1;
 
 /** Source captions introduced for new input only, never reconstructed from old text. */
 export const CAPTAIN_TEXT_VERSION = MIGRATIONS.indexOf(addOriginalCaptainText) + 1;
@@ -102,6 +111,9 @@ export const TASK_RECORD_RETIREMENT_VERSION = MIGRATIONS.indexOf(migrateTaskReco
 
 /** The migration that added when a task was pinned (INF-3127 piece 1). */
 export const TASK_PIN_VERSION = MIGRATIONS.indexOf(addTaskPin) + 1;
+
+/** The migration that moved saved release waits, holds and moments to tags (INF-7716 Part 3). */
+export const RELEASE_WAITS_TO_TAGS_VERSION = MIGRATIONS.indexOf(moveReleaseWaitsToTags) + 1;
 
 /** The migration that published the views; every later one re-creates them. */
 const VIEWS_VERSION = MIGRATIONS.indexOf(migratePublishedViews) + 1;

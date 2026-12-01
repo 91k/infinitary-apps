@@ -160,6 +160,7 @@ describe("Infinitary's run that finds its work in Firstmate 3000's folder", () =
     expect(at.asked).toEqual([
       ["bootout", `gui/502/${OWN_LABEL}`],
       ["bootstrap", "gui/502", file],
+      ["print", `gui/502/${OWN_LABEL}`],
       ["bootout", `gui/502/${OLDER_LABEL}`],
     ]);
     expect(existsSync(at.agentFile(OLDER_LABEL))).toBe(false);

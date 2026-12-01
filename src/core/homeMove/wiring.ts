@@ -6,6 +6,7 @@ import { HOME_MOVE_CHANGE, HOME_MOVE_SECRETS_CHANGE } from "@shared/homeMove";
 import { forgeSignInHost } from "@shared/integrations";
 import { catalogEntry } from "@shared/providers";
 import { RUNS_ON_THIS_MAC } from "@shared/repos";
+import { CLEANUP_LOOK_OFFER } from "@shared/runbooks";
 import { defaultClaudeConfigDir } from "../claude/claudeQuota";
 import type { CoreServices } from "../coreServices";
 import { ownComputerName } from "../devices/computerName";
@@ -132,13 +133,14 @@ export function outgoingHomeMove(
               ...(move.problem ? { problem: `${handle} cannot move: ${move.problem}` } : {}),
             }
           : undefined;
-        const options = await services.supervisor.moves.moveOptions(record.id);
+        const options = await services.supervisor.moves.readMoveOptions(record.id);
         // Movable means movable to this computer: its own refusal shows before the click.
+        const destination = options.ok
+          ? options.destinations.find((each) => each.id === to)
+          : undefined;
         const unavailable = options.ok
-          ? (options.destinations.find((each) => each.id === to)?.unavailable ??
-            (options.destinations.some((each) => each.id === to)
-              ? undefined
-              : "that computer cannot take it."))
+          ? (destination?.unavailable ??
+            (destination ? undefined : "that computer cannot take it."))
           : undefined;
         found.push({
           id: record.id,
@@ -149,6 +151,7 @@ export function outgoingHomeMove(
             : {
                 movable: false,
                 refusal: options.ok ? `${handle} cannot move: ${unavailable}` : options.text,
+                ...(destination?.unanswered ? { unanswered: true as const } : {}),
               }),
         });
       }
@@ -195,6 +198,7 @@ export function outgoingHomeMove(
         services.workDevices.inReach(deviceId) &&
         (services.workDevices.version(deviceId)?.changes?.includes(HOME_MOVE_SECRETS_CHANGE) ??
           false),
+      host.secrets?.approver,
     ),
     integrationsSignedIn: () =>
       services.integrations
@@ -220,5 +224,8 @@ export function outgoingHomeMove(
     onStopped: () => onHomeMoved(null),
     emit: (progress) => emit("inf:home-move:progress", progress),
     stagingDir: homeMoveStaging(userData),
+    cleanupOffered: () => services.runbooks.offers().has(CLEANUP_LOOK_OFFER),
+    askLook: (look) =>
+      services.firstmate.notifyOp({ facts: { kind: "move-space-asked", ...look } }, "agent"),
   });
 }

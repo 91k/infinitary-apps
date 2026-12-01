@@ -78,7 +78,7 @@ export type FrameMountSpec = {
   pluginId: string;
   onAnnotation?: (target: FrameAnnotationTarget, box: FrameBox, focusComment: boolean) => void;
   onPointExit?: () => void;
-  /** The selection an Annotate offer was shown for is gone. */
+  /** The selection a Copy and Annotate offer was shown for is gone. */
   onSelectionCleared?: () => void;
   /** The captain pressed inside the frame's annotated document. */
   onPointerDown?: () => void;

@@ -20,6 +20,9 @@ struct PhoneSceneViewport: Equatable {
 
     var centered: CGPoint { clamped(CGPoint(x: home.x - size.width / 2, y: home.y - size.height / 2)) }
 
+    /// Where the scroller goes for `point`, read in `read`: the same place around home, or home centered before any reading.
+    func placing(_ point: CGPoint, readIn read: Self?) -> CGPoint { read.map { preserving(point, from: $0) } ?? centered }
+
     func preserving(_ point: CGPoint, from previous: Self) -> CGPoint {
         guard generation == previous.generation else { return centered }
         let x = point.x + home.x - previous.home.x - (size.width - previous.size.width) / 2

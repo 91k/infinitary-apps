@@ -185,29 +185,25 @@ It carries:
   The committed fixtures predate rigor and the deliverable axis: they score all-quick, all-change, with zero reviews, so every review row is `n/a` there and the graded ones are ungraded until a session with a reviewed change is recorded.
 - **The handoff row** (FI3-391): `approval_handoff_share`, scored on hand-labelled captain choices.
   See "The plan-to-build handoff" below.
-- **The copy row** (roadmap 1.5, the plain-language pass): `plain_language_share`, the hand-scored sample.
-  `tests/fixtures/plain-language/labels.jsonl` carries one row per recorded card that someone has READ against the design skill's vocabulary (`copy/Vocabulary.prompt.md`) - `plain: true` when every sentence would still be understood without its technical names, `false` when one leans on a never-say word - keyed by `cardLabelKey` (sha256 of title and body, truncated to 12) so a label can never drift onto another card, and `tests/interaction-metrics.test.ts` fails when a label names no card or a card has no label.
-  A card the app authors that no recording holds yet is labelled from the end-to-end spec that shows it (git integration PR 1.3): its row names that spec in `from`, the unit test only checks the spec exists, and the spec itself reads the card off the running app and fails unless a row keyed by its exact words says plain (`tests/e2e/forge-signin.spec.ts`, the host's sign-in card).
-  Such rows are never scored - only recorded cards are.
-  A card with no row is unknown and out of the denominator, never a negative; the engine attaches the label at `observeCard`.
-  It is deliberately not a banned-word lint: "the checks failed" needs the word "checks", and the card lint asks for shape by the captain's earlier ruling.
-  The gate scores recordings where the metric has applicable samples, and grades the share `higher`.
-- **The second copy row** (contract 4.58, FI3-542): `clear_copy_share`, the same cards read a second time against the five sentence habits `CARD_AUTHORING` states (one fact per sentence in at most 25 words, one name per thing, the doer named, said literally, three or more actions as a numbered list).
+- **The copy rows' labels**: `tests/fixtures/plain-language/labels.jsonl` carries one row per recorded card that someone has read by hand, keyed by `cardLabelKey` (sha256 of title and body, truncated to 12) so a label can never drift onto another card, and `tests/interaction-metrics.test.ts` fails when a label names no card or a card has no label.
+  A card with no row is unknown and out of every denominator, never a negative; the engine attaches the labels at `observeCard`.
+  A card the app authors that no recording holds yet is labelled from the end-to-end spec that shows it (git integration PR 1.3): its row names that spec in `from` and carries `plain`, read against the design skill's vocabulary (`copy/Vocabulary.prompt.md`) because the app's own words keep it; the unit test only checks the spec exists, and the spec itself reads the card off the running app and fails unless a row keyed by its exact words says plain (`tests/e2e/forge-signin.spec.ts`, the host's sign-in card).
+  Such rows are never scored - only recorded cards are, and the first mate and crew choose their own words, so no row reads a recorded card against the vocabulary.
+- **The sentence-habit row** (contract 4.58, FI3-542): `clear_copy_share`, the recorded cards read against the five sentence habits `CARD_AUTHORING` states (one fact per sentence in at most 25 words, one name per thing, the doer named, said literally, three or more actions as a numbered list).
   The verdict is `clear` on the card's existing row in `tests/fixtures/plain-language/labels.jsonl`, with `clear_note` naming the habit that broke; the file's header states what counts as broken, and `tests/interaction-metrics.test.ts` fails when a recorded card has no `clear` verdict or a broken one has no note.
   A row with no `clear` (a card labelled from an end-to-end spec) is out of the denominator.
   The historical reading predates the habits; the gate now reads the per-recording scores from the committed baseline.
   It is graded `higher`, and it is deliberately not a lint - nothing in the host counts words or looks for a passive.
-- **The third copy row** (FI3-1307): `pr_link_share`, the same cards read a third time for the pull request link rule `CARD_AUTHORING` states.
+- **The pull request link row** (FI3-1307): `pr_link_share`, the same cards read for the pull request link rule `CARD_AUTHORING` states.
   A recorded card whose body names a pull request - by its number or its address - carries `pr_links` on its existing row in `tests/fixtures/plain-language/labels.jsonl`: true when every one is a link that opens its page, false when one is text or a link that opens nothing, with `pr_links_note` naming which.
   A card whose body names none carries no `pr_links` and is out of the denominator; the file's header says what counts.
   The historical reading predates the rule; the gate scores links only on cards that name a pull request.
   It is graded `higher`, and it is deliberately not a lint - nothing in the host reads a number out of a body.
-- **The fourth and fifth copy rows** (INF-2326): `term_explained_share` and `change_effect_share`, the same cards read for the two rules for a card's words `CARD_AUTHORING` states.
-  A recorded card whose open prose uses a term the project coined - a name from its code, or one its people made up for an idea - carries `terms`: true when each is explained in a few plain words at first use or replaced, false when one is not, with `terms_note` naming it.
+- **The change-effect row** (INF-2326): `change_effect_share`, the same cards read for the change-effect rule `CARD_AUTHORING` states.
   A recorded card that offers, plans, proposes or reports a change carries `affects`: true when its title or first few sentences say what people using the project will notice, or that only the build, checks or documents change, with `affects_note` naming the opening.
-  A card without the term or the change carries no verdict for that reading and is out of its denominator; the labels file's header says what counts, and `tests/interaction-metrics.test.ts` fails when a verdict has no note.
+  A card about no change carries no verdict and is out of the denominator; the labels file's header says what counts, and `tests/interaction-metrics.test.ts` fails when a verdict has no note.
   The gate scores each applicable card in the committed recordings; `tests/fixtures/replay/baseline.json` holds the current scores.
-  Both are graded `higher`, and neither is a lint - no word list or term finder reads a body.
+  It is graded `higher`, and it is not a lint.
 - **The sixth and seventh copy rows** (INF-2715): `section_question_share` and `task_verb_share`, the same cards read for the two decision rules `CARD_AUTHORING` states.
   A recorded decision across several sections - findings, proposals or options - carries `sections`: true when each question sits in the section it is about, and a choice among sections right after their comparison, false when they are gathered in one list away from what they ask about, with `sections_note` naming the placement.
   A recorded card that files, queues or starts a task carries `task_words`: true when "file" names only work left in the backlog, work that starts by itself is given its moment, and a decision proposing new tasks lets the captain file or start each, with `task_words_note` naming the words.
@@ -336,7 +332,7 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
   The baseline changes only in a PR that explains every moved number.
   The engine loads through `scripts/moduleRunner.ts`, the Vite module runner `pnpm export:tasks` also uses (core aliases and extensionless imports defeat Node's type stripping), is dev-gated like the corpus export, and matches a current wake to a recorded answer by text, then prefix, then kind+task - an unmatched wake is counted under `fidelity`, never invented.
   `scripts/derive-duplicate-candidates.ts` (`docs/duplicate-deriver.md`) is the tables-only duplicate-card sibling of C2: weak pairs, never writes `duplicate_of`.
-  The plain-language pass (roadmap 1.5, contract v4.0) is measured here too: `plain_language_share` scores the hand-read sample in `tests/fixtures/plain-language/labels.jsonl` (one row per recorded card, keyed by `cardLabelKey`; an unread card is out of the denominator), never a banned-word lint - the vocabulary's one home is the design skill's `copy/Vocabulary.prompt.md`, and `CARD_AUTHORING` carries the same table to every persona.
+  The copy rows score the hand-read sample in `tests/fixtures/plain-language/labels.jsonl` (one row per recorded card, keyed by `cardLabelKey`; an unread card is out of the denominator), never a word lint; the vocabulary's one home is the design skill's `copy/Vocabulary.prompt.md`, which governs the app's own words, and no prompt carries its table to the models.
 
 Choice admission is current-host behavior too: a recorded hidden or closed-task choice refused by `CardChoiceUnavailableError` stays unresolved.
 It counts under `skipped_card_resolutions`, with titles in `details.refused_card_choices`; replay never forces the recorded input through.

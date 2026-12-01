@@ -151,7 +151,7 @@ export function startHomeCrew({
   placed: PlacedSessions;
   takesNoWorkUntilUpdated: HomeDevices["takesNoWorkUntilUpdated"];
   reachOf: HomeDevices["reachOf"];
-  homeDevices: Pick<HomeDevices, "recallUpdateCard" | "updatingOf">;
+  homeDevices: Pick<HomeDevices, "recallUpdateCard" | "updatingOf" | "restartingOf">;
   crewBinder: SessionBinder;
   vault: AccountVault;
   classifier: DecisionKindClassifier;
@@ -215,7 +215,7 @@ export function startHomeCrew({
   const readerWeb = new ReaderWebService({
     tasks,
     projectVisibility: (taskId) => githubGateway.projectVisibility(taskId),
-    presentAsk: (taskId, ask, dropped) => supervisor.integrationAsks.askForge(taskId, ask, dropped),
+    presentAsk: (taskId, ask) => supervisor.integrationAsks.askForge(taskId, ask),
     network: webReadNetwork(host.app.packaged),
     now: ticker.now,
   });
@@ -243,6 +243,7 @@ export function startHomeCrew({
     takesNoWorkUntilUpdated,
     reachOf,
     updatingOf: homeDevices.updatingOf,
+    restartingOf: homeDevices.restartingOf,
     // A task began waiting for an update: its card comes back, even after Not now.
     recallUpdateCard: homeDevices.recallUpdateCard,
     bind: async (accountId, providerId) => {
@@ -280,6 +281,7 @@ export function startHomeCrew({
     // on its account, and the Firstmate hears the cut-off and its end.
     serveability: {
       cutOff: (accountId) => vault.cutOff(accountId),
+      modelHeld: (accountId, model) => vault.modelHolds.held(accountId, model),
       providerName: (accountId) => {
         const providerId = vault.get(accountId)?.providerId;
         return (providerId && catalogEntry(providerId)?.name) || providerId || "the provider";
@@ -428,8 +430,9 @@ export function startHomeCrew({
       emit("inf:cards:thread", thread);
     },
   });
-  githubGateway.presentReaderAsksWith((taskId, ask, dropped) =>
-    supervisor.integrationAsks.askForge(taskId, ask, dropped),
+  githubGateway.presentReaderAsksWith(
+    (taskId, ask) => supervisor.integrationAsks.askForge(taskId, ask),
+    (taskId, askId) => supervisor.integrationAsks.waitsOnCard(taskId, askId),
   );
   return supervisor;
 }

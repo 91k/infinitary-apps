@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
+import { type AttachmentRef, attachmentRefSchema, sentPicturesOf } from "@shared/attachments";
 import { type CardFile, cardFileSchema } from "@shared/cardFiles";
 import { type CardNote, cardNotesSchema } from "@shared/cardNotes";
+import { withPictureSizes } from "@shared/cardPictureSizes";
 import { cardReadsSchema, cardViewsSchema } from "@shared/cardReads";
 import {
   CARD_CAPTURE_VERSION,
@@ -15,6 +17,7 @@ import {
   type CardObservationPayload,
   type CardObservationSource,
   type CardRevisionLinks,
+  type ChoiceCarriedRecord,
   cardAnswersSchema,
   cardContributorSchema,
   cardObservationPayloadSchemas,
@@ -141,6 +144,8 @@ export type CardResolution = {
   action: string;
   resolvedAt: number;
   answers?: CardAnswer[];
+  /** What the captain sent with this closing press. */
+  carried?: ChoiceCarriedRecord;
   /** Exact offer dispatched at the closing interaction, when capture exists. */
   offer?: CardObservationPayload<"offer">;
   /** The choice came from the captain's own command, `infinitary-axi`, not the window. */
@@ -163,11 +168,11 @@ function closingAction(
   rows: readonly ObservationRow[],
   chosenAction: string,
   resolvedAt: number,
-): CardObservation | undefined {
+): Extract<CardObservation, { kind: "action" }> | undefined {
   return rows
     .flatMap((row) => observationOf(row) ?? [])
     .findLast(
-      (entry) =>
+      (entry): entry is Extract<CardObservation, { kind: "action" }> =>
         entry.kind === "action" &&
         entry.payload.closes &&
         entry.payload.actionId === chosenAction &&
@@ -746,11 +751,13 @@ export class CardStore {
     const answers = row.answers_json
       ? cardAnswersSchema.safeParse(JSON.parse(row.answers_json))
       : undefined;
-    const offerId = closingAction(
+    const closing = closingAction(
       prepared(this.db, ACTION_OBSERVATIONS).all(card.id) as ObservationRow[],
       row.chosen_action,
       row.resolved_at,
-    )?.offerId;
+    );
+    const offerId = closing?.offerId;
+    const carried = closing?.actor === "captain" ? closing.payload.carried : undefined;
     const offerRow = offerId
       ? (prepared(this.db, OFFER_OBSERVATION).get(offerId, card.id) as ObservationRow | undefined)
       : undefined;
@@ -759,6 +766,7 @@ export class CardStore {
       card,
       action: row.chosen_action,
       resolvedAt: row.resolved_at,
+      ...(carried ? { carried } : {}),
       ...(offer?.kind === "offer" ? { offer: offer.payload } : {}),
       ...(answers?.success && answers.data.length > 0 ? { answers: answers.data } : {}),
       ...(row.resolved_through === THROUGH_THE_COMMAND ? { through: THROUGH_THE_COMMAND } : {}),
@@ -992,10 +1000,15 @@ export class CardStore {
       by = closing.actor;
       if (closing.payload.answers?.length) answers = closing.payload.answers;
       const sent = closing.payload.carried;
+      const pictures =
+        closing.actor === "captain"
+          ? sentPicturesOf({ kind: "choice", id: closing.seq }, sent?.pictures)
+          : undefined;
       if (sent?.notes?.length || sent?.pictures?.length)
         carried = {
           ...(sent.notes?.length ? { notes: sent.notes } : {}),
           ...(sent.pictures?.length ? { pictures: sent.pictures.map((ref) => ref.name) } : {}),
+          ...(pictures ? { sent: pictures } : {}),
         };
     } else if (closing?.kind === "exit") {
       how = closing.payload.reason;
@@ -1019,7 +1032,7 @@ export class CardStore {
       title: offer?.title ?? card.title,
       meta: offer?.meta ?? card.meta,
       ...((offer?.model ?? card.model) ? { model: offer?.model ?? card.model } : {}),
-      body: offer?.body ?? card.body,
+      body: withPictureSizes(offer?.body ?? card.body, offer ? offer.pictures : card.pictures),
       actions: actions.map(({ effect: _effect, ...action }) => action),
       ...((offer?.width ?? card.width) ? { width: offer?.width ?? card.width } : {}),
       ...(risk ? { risk } : {}),
@@ -1100,6 +1113,8 @@ export class CardStore {
     text: string;
     /** Original captain caption before attachment/settings decoration; unknown on older rows. */
     captainText?: string;
+    /** The kept copies of the pictures a captain's line sent (`keepImages`). */
+    attachments?: AttachmentRef[];
     at?: number;
     revision?: CardRevisionLinks;
     notes?: CardNote[];
@@ -1114,13 +1129,15 @@ export class CardStore {
   }): CardMessage {
     const at = input.at ?? Date.now();
     const original = input.who === "captain" && input.captainText !== undefined;
+    const kept =
+      input.who === "captain" && input.attachments?.length ? input.attachments : undefined;
     // The captain's line his own command sent says so (INF-3898 piece 2).
     const through = input.who === "captain" ? throughNow() : undefined;
     const result = this.db
       .prepare(
         `INSERT INTO card_messages
-          (card_id, who, text, at, revision_json, contributor_json, answers_message, clarification, response_id, notes_json, through${original ? ", captain_text" : ""})
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?${original ? ", ?" : ""})`,
+          (card_id, who, text, at, revision_json, contributor_json, answers_message, clarification, response_id, notes_json, through${original ? ", captain_text" : ""}${kept ? ", attachments_json" : ""})
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?${original ? ", ?" : ""}${kept ? ", ?" : ""})`,
       )
       .run(
         input.cardId,
@@ -1135,9 +1152,11 @@ export class CardStore {
         input.notes?.length ? JSON.stringify(cardNotesSchema.parse(input.notes)) : null,
         through ?? null,
         ...(original ? [input.captainText] : []),
+        ...(kept ? [JSON.stringify(z.array(attachmentRefSchema).parse(kept))] : []),
       );
+    const id = Number(result.lastInsertRowid);
     return {
-      id: Number(result.lastInsertRowid),
+      id,
       cardId: input.cardId,
       who: input.who,
       text: input.text,
@@ -1148,6 +1167,7 @@ export class CardStore {
       ...(input.answersMessage !== undefined ? { answersMessage: input.answersMessage } : {}),
       ...(input.clarification ? { clarification: true as const } : {}),
       ...(through ? { through } : {}),
+      ...(kept ? { sent: sentPicturesOf({ kind: "card-message", id }, kept) } : {}),
     };
   }
 

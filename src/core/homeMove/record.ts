@@ -151,25 +151,47 @@ export function listRecord(
   return [...recordEntries(userData, claudeDir, options)];
 }
 
-/** How many files the record's walk reads before it lets the rest of the turn's work run. */
-const ENTRIES_PER_TURN = 256;
+/**
+ * How long the record's walk works before it lets the rest of the turn's
+ * work run, in milliseconds. Counted in time, not files: a file opened to
+ * tell a database costs about ten times one only measured, so a count of
+ * files held the turn for over 100 ms on a record of opened files.
+ */
+export const WALK_SLICE_MS = 8;
+
+/** How the walk is paced: `sliceMs` is `WALK_SLICE_MS` unless a test stands in a shorter one. */
+export type WalkOptions = { kinds?: boolean; sliceMs?: number };
 
 /**
- * The same walk as `listRecord`, giving the turn back after every few
- * hundred files, so a record of many files never holds up the rest of the
- * process for the whole walk.
+ * The same walk as `listRecord`, handing each file to `each` and giving the
+ * turn back after every `sliceMs` of work, so a record of many files never
+ * holds up the rest of the process, such as the pings that keep a computer
+ * connected, for the whole walk.
  */
+export async function walkRecordInTurns(
+  userData: string,
+  claudeDir: string | null,
+  each: (entry: RecordEntry) => void,
+  { sliceMs = WALK_SLICE_MS, ...options }: WalkOptions = {},
+): Promise<void> {
+  let since = performance.now();
+  for (const entry of recordEntries(userData, claudeDir, options)) {
+    each(entry);
+    if (performance.now() - since >= sliceMs) {
+      await new Promise((resolve) => setImmediate(resolve));
+      since = performance.now();
+    }
+  }
+}
+
+/** Every file of the record, as `listRecord` answers it, read by `walkRecordInTurns`. */
 export async function listRecordInTurns(
   userData: string,
   claudeDir: string | null,
-  options: { kinds?: boolean } = {},
+  options: WalkOptions = {},
 ): Promise<RecordEntry[]> {
   const found: RecordEntry[] = [];
-  for (const entry of recordEntries(userData, claudeDir, options)) {
-    found.push(entry);
-    if (found.length % ENTRIES_PER_TURN === 0)
-      await new Promise((resolve) => setImmediate(resolve));
-  }
+  await walkRecordInTurns(userData, claudeDir, (entry) => found.push(entry), options);
   return found;
 }
 

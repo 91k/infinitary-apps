@@ -86,7 +86,7 @@ Each way out, and how it stands:
 | Way out | Who has it | An ask in the way | Status |
 | --- | --- | --- | --- |
 | A Gmail send or draft, or a Calendar creation or update that notifies guests | Both | Yes until Always allow: the exact call on a card | Closed at Asks you; deliberately open at Always allowed |
-| A Docs or Sheets change, which anyone the file is shared with can read | Both | Yes until Always allow or Allow for the rest of this task: the exact call on a card, the allowance covering one doc or spreadsheet | Closed at Asks you; deliberately open at Always allowed |
+| A Docs or Sheets change, which anyone the file is shared with can read | Both | Yes until Always allow or Allow for this task: the exact call on a card, the allowance covering one doc or spreadsheet | Closed at Asks you; deliberately open at Always allowed |
 | A GitHub write through its integration, on any repository | Both | Yes until Always allow: the integration’s host card | Closed at Asks you; deliberately open at Always allowed |
 | A change on an MCP server, any tool not marked read-only | Both | Yes until Always allow | Closed at Asks you; deliberately open at Always allowed |
 | A read on an MCP server, whose input the server receives | Both | Yes until Always allow | Disclosed here: the captain adds each server, and one that fetches any address the agent names is a way out |

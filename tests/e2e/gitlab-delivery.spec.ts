@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
-import { presentationCommitMessage, presentationRegionMarkers } from "../../src/core/forge";
+import { presentationCommitMessage } from "../../src/core/forge";
 import { MERGE_WRITE_REFUSAL } from "../../src/core/forge/apiWriteGuard";
 import { presentationMarkdownText } from "../../src/core/forge/presentation";
 import { CardStore } from "../../src/core/storage/cardStore";
@@ -254,10 +254,9 @@ for (const host of HOSTS) {
 
       // INF-1965: both hosts carry the same generated story.
       const description = gitlab.descriptions().get(1) ?? "";
-      const { start, end } = presentationRegionMarkers(task.id);
-      expect(description.startsWith(start)).toBe(true);
-      expect(description.endsWith(end)).toBe(true);
-      expect(description).toContain("## Why");
+      // INF-7476: with no hidden lines, the description is the story alone.
+      expect(description.startsWith("## Why")).toBe(true);
+      expect(description).not.toContain("<!--");
       expect(description).toContain(presentationMarkdownText(MOCK_GITHUB_STORY.noPicture ?? ""));
       if (pictures)
         writeFileSync(join(pictures, `${host}-merge-request-description.md`), description);

@@ -1,5 +1,5 @@
 ---
-source: b49e11a26445efba
+source: 1296d75ba324bd9f
 title: Solución de problemas
 description: Problemas comunes en Infinitary, las palabras que muestra la app para cada uno y qué hacer.
 ---
@@ -53,6 +53,7 @@ Otras palabras en una tarea dicen qué la retiene:
 - «Reintentando en su proveedor»: el proveedor falló, y la app vuelve a intentarlo por su cuenta.
 - «Atascada en su proveedor»: el proveedor rechazó la misma petición tres veces, y tu primer oficial está eligiendo qué hacer.
 - «Bloqueada por otra tarea»: empieza cuando esa tarea termine.
+- «Esperando» y algo fuera de la app, como la versión de otro proyecto: una parte de un plan aprobado empieza cuando eso llegue.
 
 ## Las comprobaciones fallaron en una solicitud de incorporación de cambios {#the-checks-failed-on-a-pull-request}
 

@@ -349,6 +349,9 @@ export class FreezeRecorder {
       this.options.onFreeze(line.data);
     });
     worker.on("error", () => this.stop());
+    // The newest heartbeat's stamp, which the watchdog reads without waiting
+    // for the heartbeat's message (./watchdog.ts).
+    const beatClock = new BigInt64Array(new SharedArrayBuffer(8));
     worker.postMessage({
       record: {
         path: this.options.recordPath,
@@ -358,6 +361,7 @@ export class FreezeRecorder {
         passPath: this.options.steps?.recordPath,
         passMaxLines: PASS_RECORD_MAX_LINES,
         childEnv: this.options.childEnv,
+        beatClock,
       },
     });
     // A run's end is always followed by a mark, so it rides with that mark.
@@ -372,15 +376,19 @@ export class FreezeRecorder {
       },
       pass: (pass) => worker.postMessage({ pass }),
     });
-    // Each heartbeat carries the speed probe's time, the main thread's
-    // collections since the last heartbeat and, when it changed, the windows'
-    // state, read every WINDOW_READ_BEATS; the watchdog notes them at a pause.
+    // Each heartbeat carries its stamp on the process's monotonic clock, the
+    // speed probe's time, the main thread's collections since the last
+    // heartbeat and, when it changed, the windows' state, read every
+    // WINDOW_READ_BEATS; the watchdog notes them at a pause. The stamp is
+    // taken first, so a stall's length is the gap between two beats' starts.
     const windowState = this.options.windowState;
     let beats = 0;
     let shown: WindowState | undefined;
     this.collections = new GCProfiler();
     this.collections.start();
     const beat = () => {
+      const at = process.hrtime.bigint();
+      Atomics.store(beatClock, 0, at);
       const probeNs = this.speedProbe();
       const gc = this.collected();
       let window: WindowState | undefined;
@@ -389,6 +397,7 @@ export class FreezeRecorder {
         if (now !== shown) window = shown = now;
       }
       worker.postMessage({
+        at,
         probeNs,
         ...(window ? { window } : {}),
         ...(gc ? { gc } : {}),

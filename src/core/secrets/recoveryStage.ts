@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, open, rm } from "node:fs/promises";
 import { join } from "node:path";
-import { ProtectedAuthority } from "./authority";
+import { type ApprovalDevice, ProtectedAuthority } from "./authority";
 import { type CustodySlot, RootKeys, type SecretCustody } from "./custody";
 import { type JournalSnapshot, UseJournal } from "./journal";
 import type { RecoveryContents } from "./recoveryArchive";
@@ -28,13 +28,16 @@ async function sync(path: string): Promise<void> {
  * This in-memory key holder is staging only, never a live fallback: the stage
  * becomes usable only when native custody atomically selects it. Starting over
  * stages no archive: no values and no imported history, only the local history
- * re-keyed beside a fresh root and empty authority.
+ * re-keyed beside a fresh root and empty authority. `devices` are the
+ * approving devices a move carried (`openApprovers`), the one case whose
+ * authority does not start empty; it never holds a saved decision.
  */
 export async function stageRecovery(
   base: string,
   contents: RecoveryContents | undefined,
   history: JournalSnapshot,
   now: number,
+  devices: ApprovalDevice[] = [],
 ): Promise<StagedRecovery> {
   const generation = randomUUID();
   const parent = join(base, "recovered");
@@ -71,6 +74,11 @@ export async function stageRecovery(
     keys = opened;
     const authority = await ProtectedAuthority.load(dir, keys, staging);
     if (typeof authority === "string") throw new Error("Recovery staging unavailable.");
+    if (
+      devices.length > 0 &&
+      (await authority.save(authority.proposal({ rules: [], devices }).authority)) !== "stored"
+    )
+      throw new Error("Recovery staging unavailable.");
     const vault = new SecretVault(dir, keys, () => now);
     for (const entry of contents?.values ?? []) {
       const bytes = Buffer.from(entry.value, "base64");

@@ -29,7 +29,7 @@ import { createQuotaFetcher } from "../quota/fetchQuota";
 import { createQuotaHttp, type QuotaHttp } from "../quota/http";
 import { claudeAccessOutcome, type ProviderOutcome } from "../quota/outcome";
 import { mergeStaleProviders } from "../quota/quotaService";
-import { lowestLeft } from "../quota/spentAllowance";
+import { creditsLeft, lowestLeft } from "../quota/spentAllowance";
 
 /**
  * A computer that runs work's own sign-ins (docs/helper.md, "Its own
@@ -246,6 +246,8 @@ export async function startComputerAccounts(
       // More left than when the allowance was refused: credits were added.
       const left = lowestLeft(windows);
       if (left !== undefined) vault.noteReading(accountId, left);
+      // More usage credits than when a credits-only model was refused: it serves again.
+      vault.modelHolds.noteCreditsLeft(accountId, creditsLeft(windows));
     },
     now,
   });

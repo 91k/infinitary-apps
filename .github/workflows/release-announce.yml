@@ -1,7 +1,7 @@
 name: release-announce
-run-name: ${{ github.event_name == 'workflow_run' && format('release-announce after release run {0}', github.event.workflow_run.id) || format('release-announce {0} {1}', inputs.mode, inputs.version) }}
+run-name: ${{ github.event_name == 'workflow_run' && format('release-announce after release run {0}', github.event.workflow_run.id) || format('release-announce {0} {1} {2}', inputs.mode, inputs.version, inputs.channel) }}
 
-# Announces each stable release in the project's Discord channel, once
+# Announces each stable release on Discord and X, once per channel
 # (docs/alpha.md, "Announcing a stable"). It follows every release run, as
 # docs-site-publish.yml does, and an alpha or a rehearsal posts nothing.
 # scripts/release-announce.ts makes every check before the post; the claim
@@ -22,6 +22,14 @@ on:
           - normal
           - preview
           - replay
+      channel:
+        description: auto runs both channels except for replay, which defaults to Discord; choose x to replay X only
+        type: choice
+        default: auto
+        options:
+          - auto
+          - discord
+          - x
       version:
         description: The stable version, X.Y.Z
         required: true
@@ -33,14 +41,6 @@ permissions:
   contents: write
   actions: read
 
-# One announcement at a time, never cancelled midway: a cancelled run could
-# stop between Discord's answer and the posted marker. queue: max keeps
-# every waiting run, where GitHub by default keeps one and cancels the rest.
-concurrency:
-  group: release-announce-discord
-  cancel-in-progress: false
-  queue: max
-
 jobs:
   # Its name leads with what started it (scripts/ci-job-names.mjs).
   announce:
@@ -48,10 +48,15 @@ jobs:
     if: >-
       github.repository == 'infinitary-labs/infinitary-apps' &&
       github.ref == 'refs/heads/main' &&
+      inputs.channel != 'x' &&
       github.actor == 'kunchenguid' &&
       (github.event_name != 'workflow_run' ||
         (github.event.workflow_run.conclusion == 'success' &&
           github.event.workflow_run.head_branch == 'main'))
+    concurrency:
+      group: release-announce-discord
+      cancel-in-progress: false
+      queue: max
     # The webhook lives only in this environment, which lets only main's
     # runs read it.
     environment: release-announcement
@@ -82,3 +87,57 @@ jobs:
           [[ -z "$VERSION" ]] || args+=(--version "$VERSION")
           [[ -z "$RELEASE_RUN" ]] || args+=(--release-run "$RELEASE_RUN")
           node scripts/release-announce.ts "${args[@]}"
+
+  announce-x:
+    name: ${{ github.event_name == 'workflow_run' && 'Requested stable' || 'Manual request' }} · Announce the stable on X (Linux)
+    if: >-
+      github.repository == 'infinitary-labs/infinitary-apps' &&
+      github.ref == 'refs/heads/main' &&
+      github.actor == 'kunchenguid' &&
+      (github.event_name != 'workflow_dispatch' ||
+        (inputs.channel != 'discord' && (inputs.mode != 'replay' || inputs.channel == 'x'))) &&
+      (github.event_name != 'workflow_run' ||
+        (github.event.workflow_run.conclusion == 'success' &&
+          github.event.workflow_run.head_branch == 'main'))
+    # Read the current environment grant only when this job starts. Never interrupt
+    # a job between consuming the refresh token and saving its replacement.
+    concurrency:
+      group: release-announce-x
+      cancel-in-progress: false
+      queue: max
+    environment: release-announcement
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - uses: ./.github/actions/pnpm
+      - name: Install the release text parser
+        run: pnpm --dir scripts/x-release-text install --ignore-workspace --prod --frozen-lockfile --ignore-scripts
+      - name: Announce the stable on X
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ inputs.mode || 'normal' }}
+          VERSION: ${{ inputs.version }}
+          RELEASE_RUN: ${{ github.event.workflow_run.id }}
+          X_ANNOUNCE_PREVIEW_DIR: ${{ runner.temp }}/x-announcement-preview
+          INFINITARY_X_CLIENT_ID: ${{ inputs.mode != 'preview' && secrets.INFINITARY_X_CLIENT_ID || '' }}
+          INFINITARY_X_CLIENT_SECRET: ${{ inputs.mode != 'preview' && secrets.INFINITARY_X_CLIENT_SECRET || '' }}
+          INFINITARY_X_REFRESH_TOKEN: ${{ inputs.mode != 'preview' && secrets.INFINITARY_X_REFRESH_TOKEN || '' }}
+          INFINITARY_X_GRANT_WRITER: ${{ inputs.mode != 'preview' && secrets.INFINITARY_X_GRANT_WRITER || '' }}
+        run: |
+          args=(--channel x --mode "$MODE")
+          [[ -z "$VERSION" ]] || args+=(--version "$VERSION")
+          [[ -z "$RELEASE_RUN" ]] || args+=(--release-run "$RELEASE_RUN")
+          node scripts/release-announce.ts "${args[@]}"
+      - name: Keep the X preview
+        if: inputs.mode == 'preview'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: x-announcement-preview
+          path: ${{ runner.temp }}/x-announcement-preview
+          if-no-files-found: error

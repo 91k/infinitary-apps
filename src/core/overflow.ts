@@ -93,17 +93,35 @@ export type MessageFile = {
   sha256: string;
 };
 
+/**
+ * The line under a cut file's pointer in the first mate's copy only: the
+ * first mate has no file reads (docs/architecture.md), and a crewmate it
+ * starts from the message gets the whole file through the hand-over.
+ * This line is the rule's one home in what the first mate is served; the
+ * vocative keeps it harmless when it rides on into a crewmate's brief.
+ * Served to a model, so English.
+ */
+export const CUT_FILE_FIRSTMATE_HINT =
+  "[First mate: only the part above reached you. If the ask needs the rest, start a crewmate from this message; it gets the whole file. Do not ask for the text again.]";
+
+/** A first mate's copy of cut files as a crewmate reads it: the same pointers, without the line. */
+export function withoutFirstmateHint(files: string): string {
+  return files.replaceAll(`\n${CUT_FILE_FIRSTMATE_HINT}`, "");
+}
+
 export function withPastedFiles(
   text: string,
   files: readonly { text: string; name?: string }[] = [],
   kept?: MessageFile[],
+  reader: "firstmate" | "crewmate" = "crewmate",
 ): string {
+  const preview = 2000;
   return [
     text,
     ...files.map((file) => {
       const name = file.name ? safeDisplayName(file.name) : "";
-      const spilled = capWithOverflow(file.text, "pasted-text", {
-        limit: 2000,
+      const capped = capWithOverflow(file.text, "pasted-text", {
+        limit: preview,
         force: true,
         onFile: (path) =>
           kept?.push({
@@ -114,6 +132,11 @@ export function withPastedFiles(
             sha256: createHash("sha256").update(file.text).digest("hex"),
           }),
       });
+      // A short many-line paste is written to a file too, with nothing cut.
+      const spilled =
+        reader === "firstmate" && file.text.length > preview
+          ? `${capped}\n${CUT_FILE_FIRSTMATE_HINT}`
+          : capped;
       return name ? `[attached file: ${name}]\n${spilled}` : spilled;
     }),
   ]

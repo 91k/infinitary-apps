@@ -107,8 +107,56 @@ export type Reasons = Map<string, string[]>;
 // words. Union them with the existing selection, never replace it. A row
 // marked `request` also runs on a task branch's request (requested()).
 const REQUESTED_FALLBACK = "targeted fallback a request runs";
-const FALLBACKS: readonly { paths: readonly string[]; specs: readonly string[]; request?: true }[] = [
-  { paths: ["src/shared/cardLeave.ts", "src/shared/cards.ts", "src/core/orchestrator/cardService.ts", "src/core/orchestrator/hostCardStack.ts", "src/core/orchestrator/cardStackTypes.ts", "src/core/orchestrator/cardEmit.ts", "src/core/orchestrator/cardEvidence.ts", "src/core/orchestrator/cardRelease.ts", "src/core/orchestrator/cardThreads.ts", "src/core/orchestrator/hostCards.ts", "src/core/orchestrator/settleCardFacts.ts", "src/core/orchestrator/crewSupervisor.ts", "src/core/orchestrator/cardActions.ts", "src/core/orchestrator/mergeCardActions.ts", "src/core/orchestrator/cardBrowserClicks.ts", "src/core/orchestrator/cardWriteAsks.ts", "src/core/orchestrator/crewmateCards.ts", "src/renderer/src/design/cards/"], specs: ["card-leave.spec.ts"] },
+// The host's own cards: what it raises, threads and releases, whatever task wrote them.
+const HOST_CARD_PATHS = [
+  "src/shared/cardLeave.ts",
+  "src/shared/cards.ts",
+  "src/core/orchestrator/cardService.ts",
+  "src/core/orchestrator/hostCardStack.ts",
+  "src/core/orchestrator/cardStackTypes.ts",
+  "src/core/orchestrator/cardEmit.ts",
+  "src/core/orchestrator/cardEvidence.ts",
+  "src/core/orchestrator/cardRelease.ts",
+  "src/core/orchestrator/cardThreads.ts",
+  "src/core/orchestrator/hostCards.ts",
+  "src/core/orchestrator/settleCardFacts.ts",
+  "src/core/orchestrator/crewSupervisor.ts",
+  "src/core/orchestrator/cardActions.ts",
+  "src/core/orchestrator/mergeCardActions.ts",
+  "src/core/orchestrator/cardBrowserClicks.ts",
+  "src/core/orchestrator/cardWriteAsks.ts",
+  "src/core/orchestrator/crewmateCards.ts",
+  "src/renderer/src/design/cards/",
+];
+export const FALLBACKS: readonly { paths: readonly string[]; specs: readonly string[]; request?: true }[] = [
+  { paths: HOST_CARD_PATHS, specs: ["card-leave.spec.ts"] },
+  {
+    // These journeys answer a secret's or a joined Mac's card in the running
+    // app, and no import, hook or word reaches them from the cards' core;
+    // INF-7820's weekly audit found them broken in the swept batch.
+    paths: HOST_CARD_PATHS,
+    specs: ["secret-ask.spec.ts", "secret-bring.spec.ts", "devices-work-setup.spec.ts"],
+    request: true,
+  },
+  {
+    // The thread journey reads the last turn, the conversation card and the
+    // prompt only as the app draws them (INF-7820's weekly audit).
+    paths: [
+      "src/renderer/src/app/LastTurn.tsx",
+      "src/renderer/src/app/ConversationCard.tsx",
+      "src/renderer/src/app/HomePrompt.tsx",
+    ],
+    specs: ["card-threads.spec.ts"],
+    request: true,
+  },
+  {
+    // The continued merge republishes a change's story at its repaired
+    // version through these modules, which the journey reaches only through
+    // the running app (INF-7820's weekly audit).
+    paths: ["src/core/orchestrator/changePresentations.ts", "src/core/orchestrator/changePublication.ts"],
+    specs: ["continued-merge.spec.ts"],
+    request: true,
+  },
   {
     paths: [
       "src/renderer/src/cards/",
@@ -906,7 +954,12 @@ export function select({
  * selection", each journey one import further (rule 14), each one that
  * imports an edited helper's changed export (rule 2) when no more than
  * `JOURNEY_SELECTION_CAP` journeys do, and each one a fallback row marked
- * `request` names. The rest of the selection waits for the swept batch.
+ * `request` names. INF-7820's weekly audit added, with the captain's choice
+ * "keep the ones chosen through a keyboard hook or a stand-in", each keyboard
+ * journey (`*-keys.spec.ts`) that reads a hook an edited region draws (rule
+ * 6), since its Tab order moves with the region even when no hook changes,
+ * and each journey that imports a stand-in declaring the edited area (rule
+ * 13). The rest of the selection waits for the swept batch.
  */
 export function requested(reasons: Reasons): Reasons {
   const helperEdit = new RegExp(`^imports (${TESTS}/\\S+), which the change edits$`);
@@ -925,9 +978,13 @@ export function requested(reasons: Reasons): Reasons {
         (helper.startsWith(`${E2E}/scenarios/`) || (helperReaders.get(helper) ?? 0) <= JOURNEY_SELECTION_CAP))
     );
   };
+  const drawnHook = /^reads data-[a-z0-9-]+, which \S+ draws$/;
   return new Map(
     [...reasons].flatMap(([spec, whys]) => {
-      const kept = whys.filter(asks);
+      const keyboard = spec.endsWith("-keys.spec.ts");
+      const kept = whys.filter(
+        (why) => asks(why) || why.startsWith("imports stand-in ") || (keyboard && drawnHook.test(why)),
+      );
       return kept.length ? [[spec, kept] as const] : [];
     }),
   );

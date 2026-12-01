@@ -1,5 +1,5 @@
 ---
-source: afb4278372520891
+source: b8b844ef6b9ec3e0
 title: Worum du bitten kannst
 description: Die Arten von Aufträgen, die dein erster Offizier und deine Crew übernehmen, mit je einem Beispiel und dem, was zurückkommt.
 ---
@@ -36,9 +36,11 @@ Siehe [Karten und Entscheidungen](/de/cards-and-decisions/).
 
 Ein Crewmitglied liest dein Projekt und bringt den Plan als Karte.
 Es fragt nur nach den Entscheidungen, die deine sind, und sagt, was es selbst entschieden hat.
+Bevor die Karte erscheint, prüft es den Plan gegen das, was dein Projekt schon tut, gegen fertige oder laufende Arbeit und gegen deine früheren Entscheidungen, und klappt das Ergebnis in einen Teil namens „Wie das passt“ ein.
 **Freigeben und bauen** startet die Arbeit, und **Speichern und zurückstellen** hebt den Plan für später auf.
 
 Bitte um einen Prototyp oder einen Entwurf, und die Karte enthält eine Vorschau, die du ausprobieren und anpassen kannst, bevor etwas gebaut wird.
+Zum Vergleichen bitte um mehrere Prototypen nebeneinander und nenne für jeden ein Modell, wenn du willst: „Zeig mir zwei Varianten der Anmeldeseite, eine von Claude und eine von Codex.“
 Dein erster Offizier plant auch von sich aus zuerst, wenn ein Auftrag unklar ist oder mehrere Bildschirme berührt.
 
 ## Recherche {#research}

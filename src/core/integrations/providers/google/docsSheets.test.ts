@@ -1,9 +1,13 @@
 import { NOTICE_ACCEPTED } from "@shared/integrations";
 import { fencedSpans } from "@shared/outsideData";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type { StandInDriveFile } from "../../../../../tests/helpers/driveMcpStandIn";
 import { STAND_IN_PROJECT } from "../../../../../tests/helpers/googleStandIn";
-import { type GoogleWorld, googleWorld } from "../../../../../tests/helpers/googleWorld";
+import {
+  type GoogleWorld,
+  googleWorld,
+  probeArrived,
+} from "../../../../../tests/helpers/googleWorld";
 import { allowIntegrationReads } from "../../../../../tests/helpers/integrationApprovals";
 import { GOOGLE_SCOPES } from "./client";
 
@@ -73,11 +77,7 @@ async function signedIn(grant: readonly string[] = GOOGLE_SCOPES): Promise<Googl
   for (const file of [STUDIO, { ...SHOT_LIST }, budget()]) world.google.files.set(file.id, file);
   world.google.knobs.consent.grant = [...grant];
   await world.integrations.signIn("google", NOTICE_ACCEPTED);
-  await vi.waitFor(() =>
-    expect(world.google.calls().map((call) => call.tool)).toEqual(
-      expect.arrayContaining(["list_labels", "list_calendars"]),
-    ),
-  );
+  await probeArrived(world);
   allowIntegrationReads(world.integrations);
   return world;
 }
@@ -235,7 +235,7 @@ describe("Docs on the Google row", () => {
     expect(world.integrations.view().integrations[0]?.client?.mcp).toEqual({
       refused: "service",
       off: ["docs"],
-      link: `https://console.developers.google.com/apis/api/docsmcp.googleapis.com/overview?project=${STAND_IN_PROJECT}`,
+      link: `https://console.cloud.google.com/flows/enableapi?apiid=docsmcp.googleapis.com&project=${STAND_IN_PROJECT}&authuser=ada.park%40gmail.com`,
     });
     expect(fileOf(world, SHOT_LIST.id)?.text).toBe(SHOT_LIST.text);
   });
@@ -397,7 +397,7 @@ describe("Checking Docs and Sheets on the row", () => {
     expect(row()?.client?.mcp).toEqual({
       refused: "service",
       off: ["docs", "sheets"],
-      link: `https://console.cloud.google.com/flows/enableapi?apiid=docsmcp.googleapis.com,sheetsmcp.googleapis.com&project=${STAND_IN_PROJECT}`,
+      link: `https://console.cloud.google.com/flows/enableapi?apiid=docsmcp.googleapis.com,sheetsmcp.googleapis.com&project=${STAND_IN_PROJECT}&authuser=ada.park%40gmail.com`,
     });
 
     world.google.knobs.off.clear();
@@ -474,7 +474,7 @@ describe("Docs and Sheets at Asks you", () => {
       ["append_rows", { id: "1ShEeTbUdGeT", tab: "Costs", rows: [["Van", 140]] }],
     ] as const)
       expect(await call(world, action, input)).toEqual({
-        text: "Not run: Drive, Docs and Sheets were not added to the captain's Google sign-in, so nothing reached Google. The captain chooses Sign in again on the Google row in Settings -> Integrations and leaves the Drive box ticked; Gmail and Calendar keep working meanwhile.",
+        text: "Not run: Drive, Docs and Sheets were not added to the captain's Google sign-in, so nothing reached Google. The captain chooses Sign in again on the Google row in Settings -> Integrations and presses Select all on Google's page; Gmail and Calendar keep working meanwhile.",
         refused: "refused",
       });
     expect(world.tasks.get("task-1")?.delivery?.writeAsks ?? []).toEqual([]);

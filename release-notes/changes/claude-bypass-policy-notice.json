@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "claude-bypass-policy-notice",
+      "kind": "fix",
+      "area": "firstmate",
+      "title": "Your first mate keeps working when a Claude Code policy turns off permission bypass",
+      "body": "When a Claude Code policy on your computer or from your Claude organization turns off permission bypass, your first mate on Claude can still file tasks, start crewmates and show cards. A note now says the policy is the cause and how to get past it, and a Claude crewmate's task stops and tells your first mate instead of failing on every command. Before, your first mate said every call was refused and could not say why.",
+      "picture": {
+        "dark": "claude-bypass-policy-notice-dark.webp",
+        "light": "claude-bypass-policy-notice-light.webp",
+        "alt": "A note titled A Claude Code policy turns off permission bypass, saying the first mate keeps working, Claude crewmates stop, and how to keep Claude."
+      },
+      "noDocsSite": "No docs site page covers Claude Code policies or permission bypass.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

@@ -376,7 +376,7 @@ describe("protected Secrets owner", () => {
   it.each([
     ["its private copy is changed", "copy"],
     ["the secret is replaced", "secret"],
-    ["the rules are saved again", "rules"],
+    ["a rule that meets it is saved", "rules"],
   ] as const)("does not run an approved use when %s after the request", async (_name, change) => {
     const { dir, backend, requests, cwd, receipt, proof } = await toolOwner();
     if (change === "copy") {
@@ -392,7 +392,12 @@ describe("protected Secrets owner", () => {
         Buffer.from(`${TOKEN}-rotated`),
       );
     if (change === "rules") {
-      const proposal = backend.proposeAuthority({ rules: [], devices: [] });
+      // INF-7339's plan, piece 4, the captain's answer: only a saved decision
+      // that meets this run stops it; one for another run leaves it waiting.
+      const proposal = backend.proposeAuthority({
+        rules: [{ id: "ask-deploy", secret: "staging-deploy", effect: "ask" }],
+        devices: [],
+      });
       if (!proposal) throw new Error("no authority");
       const save = await backend.confirmAuthority(
         proposal.digest,

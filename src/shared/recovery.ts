@@ -7,6 +7,12 @@ export const workWaitSchema = z.object({
   end: z.string().trim().min(1).optional(),
   observation: z.string().trim().min(1),
   cheapestWay: z.string().trim().min(1),
+  /**
+   * Its owner is a person outside the captain and crew, or an event such a
+   * person causes (INF-7344's plan): with an owner named, the task lists under
+   * "waiting on others" while this report stands.
+   */
+  outside: z.boolean().optional(),
 });
 export type WorkWait = z.infer<typeof workWaitSchema>;
 

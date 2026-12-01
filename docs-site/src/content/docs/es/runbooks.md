@@ -1,5 +1,5 @@
 ---
-source: 24d50cb6fd4f7420
+source: 58914135720b7fbc
 title: Manuales
 description: La guía escrita que siguen tu primer oficial y tu tripulación para tipos de trabajo, y cómo activarla o desactivarla, leerla y crear o agregar la tuya.
 ---
@@ -37,7 +37,7 @@ Un manual desactivado no guía a nadie, pero se queda en la lista, para que pued
 ## Los manuales incluidos {#the-built-in-runbooks}
 
 La mayoría de los manuales incluidos empiezan activados.
-Cuatro empiezan desactivados hasta que los activas: **Batched pull requests**, **Pull request comments**, **Heartbeat** y **Advanced architecture**.
+Cinco empiezan desactivados hasta que los activas: **Batched pull requests**, **Pull request comments**, **Heartbeat**, **Advanced architecture** y **Formal verification**.
 
 - **Common workflows**: cómo aborda tu primer oficial la planificación, la construcción, las correcciones y la investigación.
 - **Delivery judgment**: cómo juzgan los tripulantes las comprobaciones, las reparaciones y cuándo un cambio está listo para fusionarse, en el trabajo que pasa por una solicitud de incorporación de cambios.
@@ -69,6 +69,9 @@ Cuatro empiezan desactivados hasta que los activas: **Batched pull requests**, *
 - **Feedback**: escribe `/feedback` y unas palabras en cualquier cuadro de mensaje, y un tripulante redacta una incidencia para el creador de Infinitary que tú lees y publicas.
   Lleva datos sobre la app y tu sistema, nunca tus nombres, rutas ni proyectos.
 - **Advanced architecture**: traza un mapa de las partes de un proyecto y de cómo se conectan, y muestra lo que un cambio mueve en ese mapa.
+  Es un experimento.
+- **Formal verification**: cuando un cambio crea o modifica una regla que debe cumplirse en todos los casos, como quién puede hacer qué o en qué orden pueden ocurrir las cosas, un tripulante comprueba esa regla contra el código real de tu proyecto, por defecto en muchos casos generados, o con un modelo pequeño o una demostración cuando encajan, y su tarjeta de fusión nombra la regla, cómo se comprobó y qué quedó sin comprobar.
+  Un cambio sin una regla así solo añade una línea a su informe.
   Es un experimento.
 
 Infinitary no te deja desactivar **Batched pull requests** mientras un proyecto usa solicitudes de incorporación de cambios por lotes, y nombra ese proyecto.

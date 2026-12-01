@@ -6,6 +6,7 @@ import {
   overlayBounds,
   overlayKeyAllowed,
   overlayRunsCommand,
+  overlayShape,
 } from "./cardOverlay";
 
 // Intent: INF-7063's plan - "Draw just the stack: a 560-point card, 24 points
@@ -93,5 +94,33 @@ describe("overlayRunsCommand", () => {
   // Intent: INF-7222's plan, piece 2 - "⌘L, the window's Go to the main message, goes to the box".
   it("runs Go to the main message, which reaches the overlay's message box", () => {
     expect(overlayRunsCommand("focus.main-message")).toBe(true);
+  });
+});
+
+// Intent: INF-7335's approved plan, change 1 - on Windows "the panel takes clicks only on
+// rectangles the page reports (setShape)", so a click beside the card reaches the game.
+describe("overlayShape", () => {
+  const panel = { width: 960, height: 1040 };
+
+  it("gives each drawn box 12 points of air, at the page's zoom", () => {
+    expect(overlayShape([{ x: 352, y: 300, width: 560, height: 400 }], 1, panel)).toEqual([
+      { x: 340, y: 288, width: 584, height: 424 },
+    ]);
+    expect(overlayShape([{ x: 100, y: 100, width: 200, height: 50 }], 1.5, panel)).toEqual([
+      { x: 132, y: 132, width: 336, height: 111 },
+    ]);
+  });
+
+  it("keeps the shape inside the panel", () => {
+    expect(overlayShape([{ x: 0, y: 1000, width: 960, height: 60 }], 1, panel)).toEqual([
+      { x: 0, y: 988, width: 960, height: 52 },
+    ]);
+  });
+
+  it("is one empty box when the page draws nothing, so no click is the panel's", () => {
+    expect(overlayShape([], 1, panel)).toEqual([{ x: 0, y: 0, width: 0, height: 0 }]);
+    expect(overlayShape([{ x: 10, y: 10, width: 0, height: 40 }], 1, panel)).toEqual([
+      { x: 0, y: 0, width: 0, height: 0 },
+    ]);
   });
 });

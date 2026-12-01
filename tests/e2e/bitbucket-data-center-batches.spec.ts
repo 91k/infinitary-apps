@@ -40,9 +40,10 @@ const build = (state: DataCenterStatus["state"]): DataCenterStatus[] => [
  * bitbucket as another forge integration just like github and gitlab,
  * reaching parity as much as possible": batches of the captain's own reach
  * Bitbucket Data Center as they do Bitbucket Cloud. A batch of one is one
- * pull request squashed under the change's title; a batch of several keeps
- * one commit per change, with the server's rebase merge (`rebase-no-ff`)
- * where the repository allows it. A batch whose build failed holds, and Try
+ * pull request under the change's title; every batch keeps one commit per
+ * change, with the server's rebase merge (`rebase-no-ff`) where the
+ * repository allows it (INF-7343's approved plan, the captain's pick "Keep
+ * the batch's commit as written, for every one-change batch"). A batch whose build failed holds, and Try
  * again in Settings, by keys, combines it again on the same pull request.
  * Data Center has no merge queue, so the merge is sent once the new
  * version's build passes.
@@ -59,7 +60,7 @@ const build = (state: DataCenterStatus["state"]): DataCenterStatus[] => [
  * opened, the merges made, main's commits and each task's close. Requires
  * desktop Electron and local git; no real sign-in or shared pull request.
  */
-test("approved changes of a Bitbucket Data Center project merge in batches of the captain's own: one squashed, two rebased as their own commits after Try again by keys", async () => {
+test("approved changes of a Bitbucket Data Center project merge in batches of the captain's own: one rebased, two rebased as their own commits after Try again by keys", async () => {
   test.setTimeout(5 * 60_000);
   const userDataDir = scratchDir("infinitary-data-center-batches-");
   const repoDir = join(userDataDir, "field-notes");
@@ -189,17 +190,18 @@ test("approved changes of a Bitbucket Data Center project merge in batches of th
       .toEqual(pair);
     expect(bitbucket.merges()).toEqual([]);
 
-    // Its build passes: the server squashes it under the change's own title, and its task closes.
+    // Its build passes: the server rebases it under the change's own title, and its task closes.
     bitbucket.setPullRequestStatuses(1, build("SUCCESSFUL"));
     await expect.poll(() => bitbucket.merges().length, { timeout: 30_000 }).toBe(1);
-    expect(bitbucket.merges()[0]).toMatchObject({ id: 1, strategy: "squash" });
+    expect(bitbucket.merges()[0]).toMatchObject({ id: 1, strategy: "rebase-no-ff" });
     expect(bitbucket.merges()[0]?.message.split("\n")[0]).toBe(ownBatchTitle("dates"));
     await expect
       .poll(() => saved("dates")?.closedReason ?? null, { timeout: 30_000 })
       .toBe("merged");
+    // Its receipt names its rebased commit, under the merge commit the rebase ended in.
     expect(saved("dates")?.delivery?.mergeAuthorization).toMatchObject({
       status: "consumed",
-      receipt: { sha: git(["rev-parse", "main"]) },
+      receipt: { sha: git(["rev-parse", "main^2"]) },
     });
 
     // The next batch carries the two that waited: one pull request for both.

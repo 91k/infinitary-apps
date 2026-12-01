@@ -101,22 +101,6 @@ export function PastCardColumn({
   onInteraction?: () => void;
   onPicture?: React.ComponentProps<typeof HtmlCardBody>["onPicture"];
 }) {
-  const [taskKey, setTaskKey] = useState<string | null>(null);
-  const taskId = past.taskId;
-  useEffect(() => {
-    setTaskKey(null);
-    if (!taskId) return;
-    let live = true;
-    window.infinitary.tasks
-      .detail(taskId)
-      .then((detail) => {
-        if (live) setTaskKey(detail.key);
-      })
-      .catch(() => {});
-    return () => {
-      live = false;
-    };
-  }, [taskId]);
   // Read once per entry: the form's draft is the saved answers, not the live store's.
   const form = useMemo(
     () => ({
@@ -131,7 +115,7 @@ export function PastCardColumn({
   // when the card saved the fact it was worded from (`wordedCardText`).
   const { label } = past.ending;
   const ending = label ? { ...past.ending, label: wordedCardText(label, past.body) } : past.ending;
-  const strip = [taskKey, pastCardEndingWords({ ...past, ending }), pastTime(past.ending.at)]
+  const strip = [past.taskKey, pastCardEndingWords({ ...past, ending }), pastTime(past.ending.at)]
     .filter(Boolean)
     .join(" · ");
   const endingCut = useCutWords(strip);

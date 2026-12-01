@@ -167,6 +167,20 @@ struct PhoneSettingsSheet: View {
                     .accessibilityIdentifier("app-version")
                 // INF-4012's direction 1: Infinitary on the computer, its version and update, where it answers them.
                 if session.homeUpdates { PhoneHomeUpdateControls(session: session, row: true).padding(.top, PhoneTheme.space3) }
+                if let privacy = URL(string: PhoneContract.privacyPolicyPage) {
+                    Link(PhoneMessages.phoneSettingsPrivacy(), destination: privacy)
+                        .font(PhoneFont.callout).foregroundStyle(PhoneTheme.accent).frame(minHeight: 44)
+                        .padding(.top, PhoneTheme.space3).accessibilityIdentifier("privacy-policy")
+                        .pressedByKeys { openURL(privacy) }
+                        // The page's only control on a sample or a computer that offers no update, so Return or Space opens
+                        // it from the start through the scene's native keyboard owner: SwiftUI focus set as the page
+                        // appears inside this sheet can fail to land, as it did on the sample's Your computer.
+                        .background {
+                            PhoneBrowsingKeys(active: !session.homeUpdates, returnOpens: true, keys: [.open]) { key in
+                                if key == .open { openURL(privacy) }
+                            }.frame(width: 0, height: 0).accessibilityHidden(true)
+                        }
+                }
             }
         case .appearance:
             if let appearance { theme(appearance) }
@@ -179,7 +193,8 @@ struct PhoneSettingsSheet: View {
                 Text(capability).font(PhoneFont.callout).foregroundStyle(PhoneTheme.secondary)
                 Text(PhoneMessages.phoneSettingsConversationStays()).font(PhoneFont.callout).foregroundStyle(PhoneTheme.secondary)
                 if let secrets, secrets.standing != .unavailable { approvals(secrets) }
-                if let pushes { PhonePushSection(session: session, pushes: pushes).padding(.top, PhoneTheme.space3) }
+                // The sample asks for no notifications (docs/ios.md, "The sample").
+                if !session.isSample, let pushes { PhonePushSection(session: session, pushes: pushes).padding(.top, PhoneTheme.space3) }
             }
         case .projects, .intelligence, .runbooks, .usage, .automation:
             EmptyView()

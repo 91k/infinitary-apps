@@ -17,6 +17,7 @@ import {
   minutes,
   settle,
 } from "../../../tests/helpers/idleLadderHarness";
+import { CLAUDE_BYPASS_WITHHELD_TEXT } from "../claude/claudeAccess";
 import { PI_CONTROL_PROFILE } from "../pi/controlProfile";
 import type { CrewMachines } from "../placed/crewMachines";
 import type { SessionSpec } from "../session/session";
@@ -200,6 +201,34 @@ describe("a crewmate stuck at its provider", () => {
     expect(specs.length).toBe(sessions + 1);
     expect(specs.at(-1)?.resumeToken).toBeUndefined();
     expect(crewmate.promptCalls.at(-1)).toContain("carry on with the handoff");
+  });
+
+  // INF-7967, started by the captain from INF-7962's answer: "Stop a Claude
+  // crewmate's task with that reason". A Claude Code policy that turns
+  // permission bypass off refuses every turn alike until someone changes it.
+  it("stops at the first turn a policy without permission bypass refused, and tells the first mate its words", async () => {
+    const harness = await stopped();
+    const { supervisor, crewmate, taskId, tasks, inbox, ops } = harness;
+    await supervisor.steer.steerCrewmate(taskId, "carry on with the handoff");
+    await settle();
+    const prompts = crewmate.promptCalls.length;
+    await failTurn(crewmate, taskId, CLAUDE_BYPASS_WITHHELD_TEXT, { bypassWithheld: true });
+    expect(inbox.stuck(taskId)).toMatchObject({ refusals: 1 });
+    expect(statusOf(harness)).toBe(AT_PROVIDER_WORDS.stuck);
+    expect(feedOf(harness).at(-1)).toMatch(
+      /^Stuck at its provider: a Claude Code policy turns off permission bypass, so this crewmate cannot run commands or edit files, 1 try in a row since .+ - the app stopped retrying, and your first mate is choosing what to do$/,
+    );
+    expect(stuckWakes(ops)).toHaveLength(1);
+    expect(stuckWakes(ops)[0]).toContain("turns permission bypass off");
+    expect(stuckWakes(ops)[0]).toContain(
+      `update_task task ${tasks.get(taskId)?.key} unstick restart`,
+    );
+    // No second try however long it waits; the guidance is kept.
+    clock.now += minutes(60);
+    await supervisor.watch.sweepInbox(clock.now);
+    await settle();
+    expect(crewmate.promptCalls).toHaveLength(prompts);
+    expect(inbox.allFor(taskId)).toHaveLength(1);
   });
 
   it("keeps the honest retry for the same words without the typed fact, and for one refusal a turn answers after", async () => {

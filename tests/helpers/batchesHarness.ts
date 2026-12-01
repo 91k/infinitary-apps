@@ -18,7 +18,14 @@ import {
 import { openInMemoryDatabase } from "../../src/core/storage/db";
 import { RepoRegistry } from "../../src/core/workspace/repoRegistry";
 import { seedProject } from "../../src/core/workspace/seedProject";
-import type { BatchChange, BatchMember, MergeWay, MergeWays } from "../../src/shared/batches";
+import type {
+  BatchChange,
+  BatchCredit,
+  BatchMember,
+  CreditPerson,
+  MergeWay,
+  MergeWays,
+} from "../../src/shared/batches";
 import type { Said } from "../../src/shared/i18n/said";
 import type { NamingRule } from "../../src/shared/runbooks";
 import { BUNDLED_NAMING } from "./namingRunbook";
@@ -38,9 +45,18 @@ export const MAIN_AT_START = "9d1c7e2a4b6f8091a3c5e7d9f1b3a5c7e9d1f3b5";
 export const EVERY_WAY: MergeWays = { squash: true, rebase: true, merge: true };
 
 export const id = (words: string) => createHash("sha1").update(words).digest("hex");
-export const passed = (name: string): ForgeCheck => ({ name, state: "success" });
-export const failed = (name: string): ForgeCheck => ({ name, state: "failure" });
-export const running = (name: string): ForgeCheck => ({ name, state: "pending" });
+export const passed = (name: string): ForgeCheck => ({
+  name,
+  state: "success",
+});
+export const failed = (name: string): ForgeCheck => ({
+  name,
+  state: "failure",
+});
+export const running = (name: string): ForgeCheck => ({
+  name,
+  state: "pending",
+});
 
 export type StandInPull = {
   number: number;
@@ -104,7 +120,13 @@ function standInHost(ways: MergeWays) {
     checks: new Map<string, ForgeCheck[]>(),
     /** The host's words when it could not list every check, as a partial reading carries them. */
     checksProblem: undefined as string | undefined,
-    merges: [] as { number: number; head: string; way?: MergeWay; title?: string; body?: string }[],
+    merges: [] as {
+      number: number;
+      head: string;
+      way?: MergeWay;
+      title?: string;
+      body?: string;
+    }[],
     notes: [] as { number: number; note: string }[],
     /** The host's own words for refusing the next merges. */
     refusal: undefined as string | undefined,
@@ -170,7 +192,10 @@ function standInHost(ways: MergeWays) {
       } else if (way === "rebase") {
         // A rebase merge writes each commit again, so none keeps the id the batch gave it.
         for (const commit of commits)
-          host.main.push({ sha: id(`rebased ${commit.sha}`), title: commit.title });
+          host.main.push({
+            sha: id(`rebased ${commit.sha}`),
+            title: commit.title,
+          });
         mergedSha = (host.main.at(-1) as Commit).sha;
       } else {
         host.main.push(...commits);
@@ -318,7 +343,9 @@ function standInHost(ways: MergeWays) {
         host.queued.add(number);
         return { queued: true as const };
       }
-      return { sha: host.land(number, way ?? "squash", { title: change.title }) };
+      return {
+        sha: host.land(number, way ?? "squash", { title: change.title }),
+      };
     },
     mergeTaskRefused: async (_number: number, task: string) => host.refusedTasks.has(task),
     inHostQueue: async (number: number) => {
@@ -383,7 +410,11 @@ function standInHost(ways: MergeWays) {
 export function setup(
   ways: MergeWays = EVERY_WAY,
   /** Whether a crewmate is told to rebuild a change that clashes with the open batch, as the app does. */
-  opts: { rebuilding?: boolean } = {},
+  opts: {
+    rebuilding?: boolean;
+    /** Batch branch names after the first two, for a test whose batches open more than twice. */
+    moreBranchNames?: readonly string[];
+  } = {},
 ) {
   const db = openInMemoryDatabase();
   const repos = new RepoRegistry(db, "/fleet");
@@ -418,6 +449,10 @@ export function setup(
   const builtOn = new Map<string, string>();
   /** Versions waiting in line whose branch no longer combines with the open batch's version, as `merge-tree` reads it. */
   const clashingOpen = new Set<string>();
+  /** Who wrote a change's own commits, as git reads its branch (combine.test.ts, `changeCredit`). */
+  const credits = new Map<string, BatchCredit>();
+  /** The credited people a change's landed commit no longer names (combine.test.ts, `missingCredit`). */
+  const lostCredit = new Map<string, CreditPerson[]>();
   /** Whether a push leaves the app and never comes back, as when it stops or the network drops. */
   let pushesStop = false;
   const heard = {
@@ -434,14 +469,25 @@ export function setup(
     combinedOn: [] as (readonly string[] | undefined)[],
     excludedHeads: [] as (readonly string[] | undefined)[],
     landedReads: 0,
+    /** The commit the host said each merge wrote, as the credit check was given it (`missingCredit`). */
+    creditMerged: [] as (string | undefined)[],
     /** Each time the open batch's checks reading changed (`BatchesOptions.checksRead`). */
     checksRead: [] as string[],
     /** Each crewmate told to rebuild on the open batch: its task, version and the batch version. */
-    rebuilds: [] as { taskId: string; head: string; on: string; reason: string }[],
+    rebuilds: [] as {
+      taskId: string;
+      head: string;
+      on: string;
+      reason: string;
+    }[],
     /** Each change tried against the open batch's version. */
     tried: [] as { head: string; batch: string }[],
   };
-  const names = ["infinitary-batch/3fa9c1d2", "infinitary-batch/8be04a67"];
+  const names = [
+    "infinitary-batch/3fa9c1d2",
+    "infinitary-batch/8be04a67",
+    ...(opts.moreBranchNames ?? []),
+  ];
   let clock = 10_000;
   /** Something that happens while the app combines a batch at home. */
   let duringCombine: (() => void) | undefined;
@@ -527,17 +573,28 @@ export function setup(
               continue;
             }
             if (unmerged && carryingBase.has(change.head)) {
-              leftOut.push({ change, reason: LEFT_OUT_WORDS.baseClosed(unmerged) });
+              leftOut.push({
+                change,
+                reason: LEFT_OUT_WORDS.baseClosed(unmerged),
+              });
               continue;
             }
           }
           if (conflicting.has(change.taskId)) {
-            leftOut.push({ change, reason: LEFT_OUT_WORDS.conflict, clash: true });
+            leftOut.push({
+              change,
+              reason: LEFT_OUT_WORDS.conflict,
+              clash: true,
+            });
             continue;
           }
           // As git answers it (combine.outside.test.ts): an outside pull request goes in only as a merge commit.
           if (change.fork !== undefined && input.mergeCommits === false) {
-            leftOut.push({ change, reason: LEFT_OUT_WORDS.outsideNoMergeCommit, alone: true });
+            leftOut.push({
+              change,
+              reason: LEFT_OUT_WORDS.outsideNoMergeCommit,
+              alone: true,
+            });
             continue;
           }
           const ahead = members.find((member) => member.taskId === clashing.get(change.taskId));
@@ -555,7 +612,10 @@ export function setup(
           if (change.fix || change.heldBase) {
             const on = builtOn.get(change.head);
             if (change.heldBase && on !== change.heldBase) {
-              leftOut.push({ change, reason: LEFT_OUT_WORDS.fixBaseLost(change.heldBase) });
+              leftOut.push({
+                change,
+                reason: LEFT_OUT_WORDS.fixBaseLost(change.heldBase),
+              });
               continue;
             }
             if (on && input.held?.includes(on)) change = { ...change, heldBase: on };
@@ -563,10 +623,21 @@ export function setup(
           // The commit's date is the combine's, so each combine writes new commits.
           head = id(`${head} ${change.head} ${input.at}`);
           commits.push({ sha: head, title: change.title });
-          members.push({ ...change, commit: head });
+          const credit = credits.get(change.taskId);
+          members.push({
+            ...change,
+            commit: head,
+            ...(credit ? { credit } : {}),
+          });
         }
         host.carried.set(head, commits);
-        return { base, head, members, leftOut, ...(waiting.length ? { waiting } : {}) };
+        return {
+          base,
+          head,
+          members,
+          leftOut,
+          ...(waiting.length ? { waiting } : {}),
+        };
       },
       push: async (input) => {
         if (pushesStop) throw new Error("the push did not come back");
@@ -574,7 +645,11 @@ export function setup(
         if ((host.branches.get(input.branch) ?? null) !== input.expected)
           throw new Error(`stale info: ${input.branch} is not at ${input.expected}`);
         host.branches.set(input.branch, input.head);
-        heard.pushes.push({ branch: input.branch, head: input.head, expected: input.expected });
+        heard.pushes.push({
+          branch: input.branch,
+          head: input.head,
+          expected: input.expected,
+        });
       },
       // As git answers it (combine.test.ts): the generated commit written again on the
       // batch's version, carrying the batch's commits and then its own.
@@ -597,6 +672,17 @@ export function setup(
           ]),
         );
       },
+      creditLost: async (input) => {
+        heard.creditMerged.push(input.merged);
+        return new Map(
+          input.members.flatMap((member) => {
+            const lost = lostCredit.get(member.taskId);
+            return member.credit && input.landed.get(member.taskId) && lost
+              ? [[member.taskId, lost] as const]
+              : [];
+          }),
+        );
+      },
       branchName: () => names.shift() as string,
     });
   let batches = start();
@@ -617,6 +703,8 @@ export function setup(
     unmergedBases,
     carryingBase,
     builtOn,
+    credits,
+    lostCredit,
     /** Pushes from now on never come back, or come back again. */
     stopPushes(stop: boolean) {
       pushesStop = stop;

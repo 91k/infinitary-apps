@@ -10,7 +10,8 @@
 // - a request to any other host,
 // - a cookie,
 // - a link between pages, or to a heading, that leads nowhere,
-// - a picture that does not draw,
+// - a picture that does not draw, or a video whose file does not answer as a
+//   video or whose poster does not draw,
 // - a space after a full-width full stop (。), which Chinese and Japanese
 //   never put there, though their pages break a line after each sentence,
 // - search that draws no search box, or finds nothing, with the network limited to the site itself,
@@ -59,6 +60,7 @@ const TYPES = {
   ".xml": "application/xml",
   ".png": "image/png",
   ".webp": "image/webp",
+  ".mp4": "video/mp4",
 };
 
 /** How many pages the check opens at once. */
@@ -328,6 +330,24 @@ try {
       images.filter((image) => !image.complete || image.naturalWidth === 0).map((image) => image.getAttribute("src")),
     );
     for (const src of broken) fail(`${path} shows a picture that does not draw: ${src}`);
+    // A video waits for its visitor's press (preload="none"), so its file and poster are asked for here.
+    const videos = await tab.$$eval("main video", (all) =>
+      all.map((video) => ({ src: video.getAttribute("src"), poster: video.getAttribute("poster") })),
+    );
+    for (const video of videos) {
+      const problem = await tab.evaluate(async ({ src, poster }) => {
+        if (!src || !poster) return `it names no file or no poster (${src}, ${poster})`;
+        const answer = await fetch(src, { method: "HEAD" }).catch((error) => String(error));
+        if (typeof answer === "string") return `its file ${src} could not be asked for: ${answer}`;
+        const type = answer.headers.get("content-type") ?? "";
+        if (answer.status !== 200 || !type.startsWith("video/mp4")) return `its file ${src} answered ${answer.status} ${type}`;
+        const picture = new Image();
+        picture.src = poster;
+        const drawn = await picture.decode().then(() => picture.naturalWidth > 0, () => false);
+        return drawn ? undefined : `its poster ${poster} does not draw`;
+      }, video);
+      if (problem) fail(`${path} shows a video that cannot play: ${problem}`);
+    }
     for (const href of await tab.$$eval("a[href]", (as) => as.map((a) => a.getAttribute("href")))) {
       links.push({ from: path, href });
     }

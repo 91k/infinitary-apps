@@ -1,4 +1,5 @@
 import type { DeviceView } from "@shared/devices";
+import type { FmEvent } from "@shared/events";
 import { describe, expect, it } from "vitest";
 import { ComputerOrbits, HOME_COMPUTER } from "./computers";
 import {
@@ -8,6 +9,7 @@ import {
   groupOf,
   groupPlanOf,
 } from "./crewGroups";
+import { applyCrewEvent } from "./crewSignal";
 import { lightFrame, OUT_OF_FOCUS_LIGHT, restedLight } from "./focusLight";
 
 // Grouping the crew animation by project (docs/crew-orbits.md, "Grouping by
@@ -219,6 +221,50 @@ describe("the stage grouped by project", () => {
     expect(clusterOf(model, "shop-studio")).toBe("project:shop");
   });
 
+  // The captain's report (INF-7762): grouped by project, a new crewmate
+  // seemed to start for a split second and vanish, shifting the whole stage.
+  // Its start's change reaches the stage before the board names its project.
+  it.each([
+    {
+      roster: ["web-home", "shop-home"],
+      seat: "project:website",
+      groups: ["project:website", "project:shop"],
+    },
+    { roster: ["web-home"], seat: HOME_COMPUTER, groups: [] },
+  ])(
+    "seats a starting crewmate in its project's group from its start's change, before the board names it ($seat)",
+    ({ roster, seat, groups }) => {
+      const model = stage(roster, null, {
+        ...input(),
+        projectOf: (id) => (id === "web-studio" ? undefined : PROJECT_OF[id]),
+      });
+      model.update(0, true);
+      const start: FmEvent = {
+        type: "task_changed",
+        taskId: "web-studio",
+        key: "WEB-2",
+        kind: "work",
+        status: "active",
+        from: null,
+        activity: "starting",
+        tier: null,
+        reviewOf: null,
+        executionDeviceId: "studio",
+        projectId: "website",
+        closedReason: null,
+        seq: 2,
+      };
+      applyCrewEvent(model, start, 16);
+      for (let now = 16; now < 400; now += 16) {
+        expect(model.update(now).crew.some((c) => c.id === "web-studio")).toBe(true);
+        expect(model.groupOf("web-studio")).toBe(seat);
+        expect(model.clusters().map((c) => c.id)).toEqual(
+          groups.length ? [HOME_COMPUTER, ...groups] : [],
+        );
+      }
+    },
+  );
+
   it("draws one project's crew on the first mate's own ring alone, as a stage of one computer", () => {
     const model = stage(["web-home", "web-studio"]);
     expect(model.multiple).toBe(false);
@@ -314,6 +360,23 @@ describe("the stage grouped by project", () => {
       expect(cues).toContainEqual({ kind: "receive" });
     },
   );
+
+  // The captain's report on INF-7599: after picking a project, crew waiting on
+  // checks or the batch glowed as working until each task next changed.
+  it("keeps each moved crewmate's wait when picking a project moves it to the first mate's ring", () => {
+    const model = stage(["web-home", "web-studio", "shop-home"]);
+    model.setWait("web-home", "checks");
+    model.setWait("web-studio", "batch");
+    const look = (id: string) => {
+      const c = model.update(0, true).crew.find((each) => each.id === id);
+      return { group: c?.computerId, work: c?.work, wait: c?.wait, batch: c?.batch === true };
+    };
+    expect(look("web-home")).toEqual({ group: "project:website", work: 0, wait: 1, batch: false });
+    expect(look("web-studio")).toEqual({ group: "project:website", work: 0, wait: 1, batch: true });
+    model.setGrouping(input("website"));
+    expect(look("web-home")).toEqual({ group: HOME_COMPUTER, work: 0, wait: 1, batch: false });
+    expect(look("web-studio")).toEqual({ group: HOME_COMPUTER, work: 0, wait: 1, batch: true });
+  });
 
   it("goes back to each computer's group when the switch turns off", () => {
     const model = stage(["web-home", "web-studio", "shop-home"]);

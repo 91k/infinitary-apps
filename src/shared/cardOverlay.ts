@@ -2,9 +2,9 @@ import { z } from "zod";
 import { type CommandId, chordAccelerator, type KeyChord } from "./keyboard";
 
 /**
- * The card overlay (docs/card-overlay.md): on a Mac, one system-wide key
- * shows the card stack in a small panel over whatever is in front, such as
- * a full-screen game, and gives the keys back when it goes. It is this
+ * The card overlay (docs/card-overlay.md): on a Mac or a Windows PC, one
+ * system-wide key shows the card stack in a small panel over whatever is in
+ * front, such as a full-screen game, and gives the keys back when it goes. It is this
  * computer's own and off until a person turns it on in Keyboard settings.
  */
 
@@ -28,11 +28,15 @@ export type SavedCardOverlay = z.infer<typeof savedCardOverlaySchema>;
 
 /**
  * Why the overlay's key is not working now: the system would not register
- * it (`taken`), or this computer has no overlay (`unsupported`, every desktop
- * but a Mac's). A key that works has none.
+ * it (`taken`), this computer has no overlay (`unsupported`, every desktop
+ * but a Mac's and a Windows PC's), or it is a Windows PC on Arm (`arm`),
+ * which the overlay leaves out, so the row says so and keeps the switch off.
+ * A key that works has none.
  */
-export const CARD_OVERLAY_PROBLEMS = ["taken", "unsupported"] as const;
+export const CARD_OVERLAY_PROBLEMS = ["taken", "unsupported", "arm"] as const;
 export type CardOverlayProblem = (typeof CARD_OVERLAY_PROBLEMS)[number];
+/** Why a desktop has no overlay at all. */
+export type CardOverlayAbsence = Exclude<CardOverlayProblem, "taken">;
 
 /** The switch and key as saved, and why the key does not work now, if it does not. */
 export const cardOverlaySchema = savedCardOverlaySchema.extend({
@@ -43,8 +47,8 @@ export type CardOverlay = z.infer<typeof cardOverlaySchema>;
 /**
  * A person's change answered: the switch and key as they are now, and why
  * the change was not made, if it was not - the system would not register
- * the key (`taken`), it is one of macOS's own shortcuts (`system`,
- * `isMacOwnKey`), or it may not summon (`not-allowed`, `overlayKeyAllowed`).
+ * the key (`taken`), it is one of the system's own keys (`system`,
+ * `isMacOwnKey`, `isWindowsOwnKey`), or it may not summon (`not-allowed`, `overlayKeyAllowed`).
  */
 export const cardOverlaySetSchema = z.object({
   overlay: cardOverlaySchema,
@@ -86,6 +90,47 @@ export const OVERLAY_WIDTH = 560 + 2 * STAGE_AIR;
 export const OVERLAY_SHARE = 1 / 2;
 
 export type Rect = { x: number; y: number; width: number; height: number };
+
+/** A box the overlay's page draws, in the page's own pixels from its top-left corner. */
+export const overlayBoxSchema = z.strictObject({
+  x: z.number().finite(),
+  y: z.number().finite(),
+  width: z.number().finite().nonnegative(),
+  height: z.number().finite().nonnegative(),
+});
+export type OverlayBox = z.infer<typeof overlayBoxSchema>;
+/** The air a box gets on every side in the shape, in the page's pixels, so a card's shadow and focus ring are drawn. */
+export const OVERLAY_SHAPE_AIR = 12;
+
+/**
+ * The panel's window shape on Windows (docs/card-overlay.md, "On Windows"):
+ * the page's boxes in the window's points, each with `OVERLAY_SHAPE_AIR`
+ * around it, at the page's zoom (`zoom`, the Size setting) and clipped to
+ * the panel (`panel`, its size in points). Windows draws and clicks only
+ * inside the shape, and an empty list would make the whole panel a
+ * rectangle again, so no box at all is one empty box: nothing is drawn and
+ * every click reaches the app behind.
+ */
+export function overlayShape(
+  boxes: readonly OverlayBox[],
+  zoom: number,
+  panel: { width: number; height: number },
+): Rect[] {
+  const shape: Rect[] = [];
+  for (const box of boxes) {
+    if (box.width <= 0 || box.height <= 0) continue;
+    const left = Math.max(0, Math.floor((box.x - OVERLAY_SHAPE_AIR) * zoom));
+    const top = Math.max(0, Math.floor((box.y - OVERLAY_SHAPE_AIR) * zoom));
+    const right = Math.min(panel.width, Math.ceil((box.x + box.width + OVERLAY_SHAPE_AIR) * zoom));
+    const bottom = Math.min(
+      panel.height,
+      Math.ceil((box.y + box.height + OVERLAY_SHAPE_AIR) * zoom),
+    );
+    if (right > left && bottom > top)
+      shape.push({ x: left, y: top, width: right - left, height: bottom - top });
+  }
+  return shape.length > 0 ? shape : [{ x: 0, y: 0, width: 0, height: 0 }];
+}
 
 /**
  * Where the panel goes on a display: the full height of its work area, at

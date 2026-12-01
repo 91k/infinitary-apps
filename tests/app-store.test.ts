@@ -8,15 +8,18 @@ import {
   listingPages,
   pagesLayer,
   phoneCheckLayer,
-  prepareWatchVariable,
   RELEASE_TYPE,
   SAMPLE_PASSES,
   testFlightContactConfig,
-  UNARMED,
   videoLayer,
 } from "../scripts/app-store.ts";
 import { exportedPictures, storePictureSource } from "../scripts/app-store-pictures.ts";
-import { loadYamlFile, workflowString, workflowValue } from "./helpers/releaseWorkflows";
+import {
+  githubScript,
+  loadYamlFile,
+  workflowString,
+  workflowValue,
+} from "./helpers/releaseWorkflows";
 import { scratchDir } from "./helpers/scratchDirs.ts";
 
 // INF-7401's approved plan, piece 3: the App Store listing in all ten languages, pictures from the phone check, review
@@ -562,11 +565,19 @@ describe("the App Store workflows", () => {
   type Step = {
     name?: string;
     uses?: string;
+    id?: string;
     if?: string;
     env?: Record<string, string>;
     with?: Record<string, string>;
   };
-  type Job = { if?: string; environment?: string; permissions?: unknown; steps: Step[] };
+  type Job = {
+    if?: string;
+    needs?: string;
+    environment?: string;
+    permissions?: unknown;
+    outputs?: Record<string, string>;
+    steps: Step[];
+  };
   type Workflow = { env?: Record<string, string>; jobs: Record<string, Job> };
   const jobOf = (workflow: Workflow, id: string) => {
     const job = workflow.jobs[id];
@@ -586,15 +597,17 @@ describe("the App Store workflows", () => {
       holds(each.if, { inputs: { mode, version: "1.0.0", confirm: "1.0.0" } }),
     );
   const APPLE = [
-    "APP_STORE_VARIABLE_TOKEN",
     "COMPANY_APP_STORE_CONNECT_KEY_ID",
     "COMPANY_APP_STORE_CONNECT_ISSUER_ID",
     "COMPANY_APP_STORE_CONNECT_API_KEY",
   ];
   const main = { repository: "infinitary-labs/infinitary-apps", ref: "refs/heads/main" };
-  const armed = { APP_STORE_REVIEW_VERSION: "1.0.0" };
+  const watchInputs = (version?: string) => ({
+    github: main,
+    needs: { "submitted-version": { outputs: version === undefined ? {} : { version } } },
+  });
 
-  // Review finding on INF-7413: the Apple key and the variable token reach only the step that runs the tool with Apple.
+  // Review finding on INF-7413: the Apple key reaches only the step that runs the tool with Apple.
   it.each(["verify", "create-version", "assemble", "submit"])(
     "gives each %s step only the secrets it needs",
     (mode) => {
@@ -639,16 +652,22 @@ describe("the App Store workflows", () => {
   it("runs every job from this project's main alone", () => {
     for (const [name, job] of [
       ...Object.entries(step.jobs),
-      ["watch", jobOf(watch, "watch")] as const,
+      ...Object.entries(watch.jobs),
       ...Object.entries(preflight.jobs),
     ]) {
-      expect(holds(job.if, { github: main, vars: armed }), name).toBe(true);
+      expect(holds(job.if, watchInputs("1.0.0")), name).toBe(true);
       expect(
-        holds(job.if, { github: { ...main, ref: "refs/heads/inf/app-store" }, vars: armed }),
+        holds(job.if, {
+          ...watchInputs("1.0.0"),
+          github: { ...main, ref: "refs/heads/inf/app-store" },
+        }),
         name,
       ).toBe(false);
       expect(
-        holds(job.if, { github: { ...main, repository: "someone/infinitary-apps" }, vars: armed }),
+        holds(job.if, {
+          ...watchInputs("1.0.0"),
+          github: { ...main, repository: "someone/infinitary-apps" },
+        }),
         name,
       ).toBe(false);
     }
@@ -735,72 +754,148 @@ describe("the App Store workflows", () => {
     );
   });
 
-  // An unarmed watch skips the job that holds the release secrets.
+  // INF-8006: the unarmed watch skips the secret-bearing job, not the journal read.
   it("watches only while a version is submitted", () => {
+    const discovery = jobOf(watch, "submitted-version");
     const job = jobOf(watch, "watch");
-    expect(holds(job.if, { github: main, vars: { APP_STORE_REVIEW_VERSION: "" } })).toBe(false);
-    expect(holds(job.if, { github: main, vars: {} })).toBe(false);
-    expect(holds(job.if, { github: main, vars: { APP_STORE_REVIEW_VERSION: UNARMED } })).toBe(
-      false,
-    );
-    expect(holds(job.if, { github: main, vars: armed })).toBe(true);
+    expect(discovery.environment).toBeUndefined();
+    expect(discovery.permissions).toEqual({ issues: "read" });
+    expect(discovery.steps.flatMap(secrets)).toEqual([]);
+    expect(job.needs).toBe("submitted-version");
+    expect(job.environment).toBe("ios-release");
+    expect(holds(job.if, watchInputs())).toBe(false);
+    expect(holds(job.if, watchInputs(""))).toBe(false);
+    expect(holds(job.if, watchInputs("1.0.0"))).toBe(true);
   });
-});
 
-// The proof run on INF-7413 found the shared tool refuses to finish a first submission when the watch's variable is
-// missing: it arms the watch only by changing a variable that exists.
-describe("the watch's variable before the first submission", () => {
-  const repository = "infinitary-labs/infinitary-apps";
-  const github = (answers: Record<string, number>) => {
-    const sent: { method: string; path: string; body?: unknown }[] = [];
-    const request = async (method: "GET" | "POST", path: string, body?: unknown) => {
-      sent.push({ method, path, body });
-      const status = answers[`${method} ${path}`];
-      if (status === undefined) throw new Error(`unexpected ${method} ${path}`);
-      return status;
+  // INF-8006: consume the pipeline's bot-authored v1 issue and event records, including older pages and closed issues.
+  describe("submission journal discovery", () => {
+    const marker = config.journal.recordMarkerPrefix;
+    const bot = { login: "github-actions[bot]", type: "Bot" };
+    const contributor = { login: "contributor", type: "User" };
+    const issue = (number: number, user = bot) => ({
+      number,
+      user,
+      body: `Durable nonsecret recovery record for one captain-approved Infinitary App Review submission.\n\n<!-- ${marker}:v1:${number.toString(16).padStart(64, "0")}:record -->`,
+    });
+    const event = (number: number, id: number, version: string, kind: string, user = bot) => ({
+      id,
+      user,
+      body: [
+        `<!-- ${marker}:v1:${number.toString(16).padStart(64, "0")}:event -->`,
+        "",
+        "```json",
+        JSON.stringify(
+          {
+            schemaVersion: 1,
+            kind,
+            version,
+            build: "51.1",
+            recordedUtc: "2026-12-01T13:00:00.000Z",
+          },
+          null,
+          2,
+        ),
+        "```",
+      ].join("\n"),
+    });
+    const discover = async (
+      issuePages: ReturnType<typeof issue>[][],
+      commentPages: Record<number, ReturnType<typeof event>[][]>,
+    ) => {
+      const discovery = jobOf(watch, "submitted-version");
+      const step = discovery.steps[0];
+      if (!step?.id || !step.with?.script) throw new Error("The discovery job has no journal step");
+      const listForRepo = Symbol("listForRepo");
+      const listComments = Symbol("listComments");
+      const [owner, repo] = config.github.repository.split("/");
+      const outputs: Record<string, string> = {};
+      const execute = githubScript(step.with.script, ["github", "context", "core"]);
+      await execute(
+        {
+          rest: { issues: { listForRepo, listComments } },
+          paginate: {
+            async *iterator(route: symbol, params: { issue_number: number }) {
+              if (route === listForRepo) {
+                expect(params).toMatchObject({ owner, repo, state: "all" });
+                for (const data of issuePages) yield { data };
+              } else if (route === listComments) {
+                expect(params).toMatchObject({ owner, repo });
+                const pages = commentPages[params.issue_number];
+                if (!pages)
+                  throw new Error(
+                    `GitHub refused the comments for issue ${params.issue_number} (403)`,
+                  );
+                for (const data of pages) yield { data };
+              } else throw new Error("Unexpected GitHub route");
+            },
+          },
+        },
+        { repo: { owner, repo } },
+        {
+          info() {},
+          setOutput(name: string, value: string) {
+            outputs[name] = value;
+          },
+        },
+      );
+      return workflowString(discovery.outputs?.version ?? "", {
+        steps: { [step.id]: { outputs } },
+      });
     };
-    return { sent, request };
-  };
 
-  it("creates the variable naming no version when it is missing", async () => {
-    const { sent, request } = github({
-      "GET /repos/infinitary-labs/infinitary-apps/actions/variables/APP_STORE_REVIEW_VERSION": 404,
-      "POST /repos/infinitary-labs/infinitary-apps/actions/variables": 201,
+    it("passes the newest completed version to the protected job", async () => {
+      const selected = await discover(
+        [
+          [issue(219), issue(218)],
+          [issue(216), issue(215)],
+        ],
+        {
+          219: [
+            [
+              event(219, 320, "1.11.0", "submission_completed"),
+              event(219, 321, "1.11.0", "submission_failed"),
+            ],
+          ],
+          218: [[event(218, 319, "1.9.0", "submission_completed")]],
+          216: [
+            [event(216, 315, "1.10.0", "submission_started")],
+            [
+              event(216, 316, "1.10.0", "submission_completed"),
+              event(216, 317, "1.10.0", "prepared"),
+            ],
+          ],
+          215: [[event(215, 312, "1.11.0", "submission_completed")]],
+        },
+      );
+      const job = jobOf(watch, "watch");
+      expect(holds(job.if, watchInputs(selected))).toBe(true);
+      const monitor = job.steps.at(-1);
+      expect(
+        workflowString(monitor?.env?.APP_STORE_REVIEW_VERSION ?? "", watchInputs(selected)),
+      ).toBe("1.10.0");
     });
-    expect(await prepareWatchVariable(request, repository, "APP_STORE_REVIEW_VERSION")).toBe(
-      "created",
-    );
-    expect(sent.at(-1)).toEqual({
-      method: "POST",
-      path: "/repos/infinitary-labs/infinitary-apps/actions/variables",
-      body: { name: "APP_STORE_REVIEW_VERSION", value: "none" },
-    });
-  });
 
-  it("leaves a variable that exists, whatever version it names", async () => {
-    const { sent, request } = github({
-      "GET /repos/infinitary-labs/infinitary-apps/actions/variables/APP_STORE_REVIEW_VERSION": 200,
+    it("stays unarmed when there is only an unfinished submission or a lookalike", async () => {
+      const selected = await discover([[issue(219), issue(218, contributor)]], {
+        219: [
+          [
+            event(219, 320, "1.10.0", "submission_started"),
+            event(219, 321, "1.10.0", "submission_completed", contributor),
+            event(218, 322, "1.10.0", "submission_completed"),
+          ],
+        ],
+        218: [[event(218, 323, "1.11.0", "submission_completed")]],
+      });
+      expect(selected).toBe("");
     });
-    expect(await prepareWatchVariable(request, repository, "APP_STORE_REVIEW_VERSION")).toBe(
-      "kept",
-    );
-    expect(sent.map((each) => each.method)).toEqual(["GET"]);
-  });
 
-  it("stops when the variable cannot be read or created", async () => {
-    const unread = github({
-      "GET /repos/infinitary-labs/infinitary-apps/actions/variables/APP_STORE_REVIEW_VERSION": 403,
+    it("fails rather than arming from incomplete journal reads", async () => {
+      await expect(
+        discover([[issue(219), issue(218)]], {
+          219: [[event(219, 320, "1.10.0", "submission_completed")]],
+        }),
+      ).rejects.toThrow("GitHub refused the comments for issue 218 (403)");
     });
-    await expect(
-      prepareWatchVariable(unread.request, repository, "APP_STORE_REVIEW_VERSION"),
-    ).rejects.toThrow("The APP_STORE_REVIEW_VERSION variable could not be read (403)");
-    expect(unread.sent.map((each) => each.method)).toEqual(["GET"]);
-    const refused = github({
-      "GET /repos/infinitary-labs/infinitary-apps/actions/variables/APP_STORE_REVIEW_VERSION": 404,
-      "POST /repos/infinitary-labs/infinitary-apps/actions/variables": 403,
-    });
-    await expect(
-      prepareWatchVariable(refused.request, repository, "APP_STORE_REVIEW_VERSION"),
-    ).rejects.toThrow("The APP_STORE_REVIEW_VERSION variable could not be created (403)");
   });
 });

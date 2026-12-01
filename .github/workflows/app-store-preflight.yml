@@ -18,7 +18,7 @@ concurrency:
 
 env:
   # The same tool commit app-store.yml pins.
-  APP_REVIEW_SUBMIT_COMMIT: 07d62a87696a272b9a34e543f2d7c1b1ab8d90e5
+  APP_REVIEW_SUBMIT_COMMIT: 658a86613bc3823a27080651e9babe23a1652400
 
 jobs:
   tool:

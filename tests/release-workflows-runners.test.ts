@@ -483,6 +483,8 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     "app-store.yml:prepare",
     "app-store.yml:apple",
     "app-store-watch.yml:watch",
+    // The read-only watch cannot wait on a fleet runner before reaching its hosted job.
+    "app-store-watch.yml:submitted-version",
     "app-store-preflight.yml:tool",
     "app-store-preflight.yml:contact",
     // Its callers (INF-2441): main.yml, the swept batch and a Linux-only request.

@@ -9,7 +9,7 @@ name: App Store
 #   create-version  creates the version and writes its listing, pictures and review notes; never submits. The first
 #                   version skips it: the tool refuses it there, and assemble creates that version with its listing
 #   assemble        attaches the version to a review submission; never submits
-#   submit          submits for review and arms app-store-watch.yml, first creating the watch's variable if it is missing
+#   submit          submits for review and records submission_completed in the journal that arms app-store-watch.yml
 # Every mode first refuses a record that does not go live on approval, then opens or resumes the submission's journal,
 # a public issue the tool keeps.
 
@@ -43,8 +43,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # kunchenguid/app-review-submit, with free apps and listing languages.
-  APP_REVIEW_SUBMIT_COMMIT: 07d62a87696a272b9a34e543f2d7c1b1ab8d90e5
+  # kunchenguid/app-review-submit, with the optional variable handoff.
+  APP_REVIEW_SUBMIT_COMMIT: 658a86613bc3823a27080651e9babe23a1652400
 
 jobs:
   prepare:
@@ -65,11 +65,14 @@ jobs:
       - name: Check out the commit that approved this version's listing record
         env:
           APP_STORE_VERSION: ${{ inputs.version }}
-        run: |
+        run: &approved-listing |
           set -euo pipefail
           record="packaging/app-store/manifests/${APP_STORE_VERSION}.json"
           test -f "$record" || { echo "::error::No approved listing record at $record on main"; exit 1; }
           git checkout --detach "$(git log -1 --format=%H -- "$record")"
+          # An older approved listing can restore the retired credential setting. Keep its other settings and inputs.
+          # The tool requires the tracked checkout to stay clean, so write a separate settings copy.
+          jq 'del(.env.monitorVariableToken)' packaging/app-store/app-review.config.json > "$RUNNER_TEMP/app-review-public.config.json"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24
@@ -95,7 +98,7 @@ jobs:
           persist-credentials: false
       - name: Open the submission's journal
         env:
-          APP_REVIEW_CONFIG: ${{ github.workspace }}/packaging/app-store/app-review.config.json
+          APP_REVIEW_CONFIG: ${{ runner.temp }}/app-review-public.config.json
           GITHUB_TOKEN: ${{ github.token }}
           APP_STORE_VERSION: ${{ inputs.version }}
           APP_STORE_CONFIRM: ${{ inputs.confirm }}
@@ -120,11 +123,7 @@ jobs:
       - name: Check out the commit that approved this version's listing record
         env:
           APP_STORE_VERSION: ${{ inputs.version }}
-        run: |
-          set -euo pipefail
-          record="packaging/app-store/manifests/${APP_STORE_VERSION}.json"
-          test -f "$record" || { echo "::error::No approved listing record at $record on main"; exit 1; }
-          git checkout --detach "$(git log -1 --format=%H -- "$record")"
+        run: *approved-listing
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24
@@ -148,7 +147,7 @@ jobs:
           path: .app-review-submit
           ssh-key: ${{ secrets.APP_REVIEW_SUBMIT_DEPLOY_KEY }}
           persist-credentials: false
-      # Each step gets only what it needs: the Apple key and the variable token reach the tool's Apple step alone.
+      # The Apple key reaches the tool's Apple step alone.
       - name: Gather the evidence
         if: inputs.mode != 'create-version'
         env:
@@ -158,7 +157,7 @@ jobs:
       - name: Check the record, listing, pictures and evidence
         if: inputs.mode == 'verify'
         env:
-          APP_REVIEW_CONFIG: ${{ github.workspace }}/packaging/app-store/app-review.config.json
+          APP_REVIEW_CONFIG: ${{ runner.temp }}/app-review-public.config.json
           APP_STORE_VERSION: ${{ inputs.version }}
           APP_STORE_CONFIRM: ${{ inputs.confirm }}
         run: |
@@ -172,7 +171,6 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           APP_STORE_VERSION: ${{ inputs.version }}
           APP_STORE_CONFIRM: ${{ inputs.confirm }}
-          APP_STORE_VARIABLE_TOKEN: ${{ secrets.APP_STORE_VARIABLE_TOKEN }}
           APP_STORE_CONNECT_KEY_ID: ${{ secrets.COMPANY_APP_STORE_CONNECT_KEY_ID }}
           APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.COMPANY_APP_STORE_CONNECT_ISSUER_ID }}
           APP_STORE_CONNECT_API_KEY: ${{ secrets.COMPANY_APP_STORE_CONNECT_API_KEY }}
@@ -184,12 +182,10 @@ jobs:
           fi
           # The tool needs unwrapped base64, and the release environment may wrap it.
           APP_STORE_CONNECT_API_KEY="$(printf %s "$APP_STORE_CONNECT_API_KEY" | tr -d '[:space:]')"
-          trap 'rm -f -- "$APP_REVIEW_CONFIG"' EXIT
-          env -u GITHUB_TOKEN -u APP_STORE_VARIABLE_TOKEN \
-            node scripts/app-store.ts contact --out "$APP_REVIEW_CONFIG"
-          # The tool arms the watch only by changing a variable that exists.
-          if [ "$MODE" = submit ]; then
-            env -u GITHUB_TOKEN -u APP_STORE_CONNECT_KEY_ID -u APP_STORE_CONNECT_ISSUER_ID -u APP_STORE_CONNECT_API_KEY \
-              node scripts/app-store.ts watch-variable
-          fi
+          # The contact command also comes from the approved commit and starts from its tracked settings.
+          umask 077
+          contact_config="$APP_REVIEW_CONFIG.contact"
+          trap 'rm -f -- "$contact_config" "$APP_REVIEW_CONFIG"' EXIT
+          env -u GITHUB_TOKEN node scripts/app-store.ts contact --out "$contact_config"
+          jq 'del(.env.monitorVariableToken)' "$contact_config" > "$APP_REVIEW_CONFIG"
           node .app-review-submit/app_review_pipeline.js "$MODE"

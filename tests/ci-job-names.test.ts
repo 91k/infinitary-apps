@@ -154,7 +154,7 @@ const SCENARIOS: { file: string; trigger: string; scenario: Scenario }[] = [
         ref: "refs/heads/main",
       },
       // The watch runs only while a submitted version arms it.
-      vars: { APP_STORE_REVIEW_VERSION: "1.0.0" },
+      needs: { "submitted-version": { ...pass, outputs: { version: "1.0.0" } } },
     },
   },
   {
@@ -166,7 +166,7 @@ const SCENARIOS: { file: string; trigger: string; scenario: Scenario }[] = [
         repository: releaseConfig.repository,
         ref: "refs/heads/main",
       },
-      vars: { APP_STORE_REVIEW_VERSION: "1.0.0" },
+      needs: { "submitted-version": { ...pass, outputs: { version: "1.0.0" } } },
     },
   },
   // The App Store step's read-only preflight (app-store-preflight.yml, docs/ios.md "The preflight").
@@ -643,6 +643,7 @@ describe("CI job names (INF-2410 scheme A, trigger first)", () => {
     (_label, { file, trigger, scenario }) => {
       const names = runJobNames(file, scenario);
       expect(names.length).toBeGreaterThan(0);
+      if (file === "app-store-watch.yml") expect(names).toHaveLength(2);
       expect(TRIGGERS).toContain(trigger);
       for (const name of names) {
         for (const level of name.split(" / ")) {

@@ -16,8 +16,7 @@
   "env": {
     "version": "APP_STORE_VERSION",
     "confirm": "APP_STORE_CONFIRM",
-    "evidence": "APP_STORE_EVIDENCE",
-    "monitorVariableToken": "APP_STORE_VARIABLE_TOKEN"
+    "evidence": "APP_STORE_EVIDENCE"
   },
   "manifest": {
     "schemaVersion": 1,

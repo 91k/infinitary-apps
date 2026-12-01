@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "app-store-watch-journal",
+      "reason": "Internal: the release watch reads the submission journal instead of an Actions variable. The app is unchanged."
+    }
+  ]
+}

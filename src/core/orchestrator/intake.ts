@@ -1452,7 +1452,7 @@ export class TaskIntake {
     );
     this.host.cards.retireTaskCards(record.id, replacement ? "superseded" : "dropped");
     for (const child of dropped) this.host.cards.retireTaskCards(child.id, "superseded");
-    // Work another task carries on closed done through it (INF-1825).
+    const droppedStep = replacement && this.options.tasks.get(record.id)?.status === "dropped";
     const other = replacement ? replacement.key || replacement.id : "";
     const parts =
       dropped.length > 0
@@ -1460,13 +1460,17 @@ export class TaskIntake {
         : "";
     this.options.broadcastEvent({
       type: "firstmate_note",
-      text: replacement
-        ? `"${record.title}" (${record.key}) is carried on by ${other}${parts ? `; dropped ${parts}` : ""}.`
-        : `Dropped "${record.title}" (${record.key})${parts ? ` and ${parts}` : ""} - ${input.reason}.`,
+      text:
+        replacement && !droppedStep
+          ? `"${record.title}" (${record.key}) is carried on by ${other}${parts ? `; dropped ${parts}` : ""}.`
+          : `Dropped "${record.title}" (${record.key})${parts ? ` and ${parts}` : ""} - ${input.reason}.`,
     });
     this.host.cards.scheduleBroadcast();
     this.graphChanged();
     const named = dropped.map((child) => child.key || child.id).join(", ");
+    if (droppedStep)
+      // i18n-exempt: update_task result served to the first mate
+      return `Dropped ${handle} as superseded. Any tasks waiting on it now wait on ${other}.${named ? ` Dropped ${named} as superseded.` : ""}`;
     if (replacement)
       return `Closed ${handle} as done: ${other} carries on its work.${named ? ` Dropped ${named} as superseded.` : ""}`;
     return dropped.length > 0

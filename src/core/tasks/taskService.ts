@@ -1548,9 +1548,11 @@ export class TaskService {
         });
         dropped.push(this.writer.mustGet(descendant.id));
       }
-      // Work another task carries on closes done through it (INF-1825):
-      // the drop's word is kept for work nobody carries on.
-      if (replacement) {
+      const action = record.delivery?.captainAction;
+      const unconfirmedAction =
+        action && action.state !== "confirmed" && action.state !== "checked";
+      // A replacement can carry the work, but it cannot confirm the captain’s step.
+      if (replacement && !unconfirmedAction) {
         this.close(id, carriedOnClose(replacement, input.actor));
         return dropped;
       }
@@ -1559,10 +1561,17 @@ export class TaskService {
       const closingSentence = input.actor === "firstmate" ? input.reason.trim() : "";
       this.close(id, {
         status: "dropped",
-        reason: "cancelled",
+        reason: replacement ? "superseded" : "cancelled",
         actor: input.actor,
         text: input.text ?? `dropped - ${input.reason}`,
-        ...(closingSentence ? { data: { closingSentence } } : {}),
+        ...(closingSentence || replacement
+          ? {
+              data: {
+                ...(closingSentence ? { closingSentence } : {}),
+                ...(replacement ? { replacedBy: replacement.id } : {}),
+              },
+            }
+          : {}),
       });
       return dropped;
     });
@@ -1655,7 +1664,7 @@ export class TaskService {
         action.state !== "checked"
       )
         throw new TaskGraphRefusal(
-          "This required action needs your confirmation on its card or a supported Infinitary check.",
+          "A step closes as done only on the captain’s confirmation or a supported Infinitary check. To take it down, use update_task drop with a reason and replaced_by if another task carries its work.",
         );
       const closedPolicies = this.policiesOf(record);
       // A closed task's writes that were never sent can no longer be (FI3-1571):

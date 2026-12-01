@@ -55,6 +55,7 @@ import { FIRSTMATE_CARD_PREFIX, type OwnCardWrite } from "./cardEmit";
 import { ownCardLineWords } from "./cardMutationText";
 import { escapeCardText } from "./cardText";
 import type { DecisionCapture } from "./decisionCapture";
+import { refuseStepDone } from "./doneClose";
 import { premiumCanServe } from "./firstmateModelPick";
 import { type FirstmateTaskToolsHost, firstmateTaskTools } from "./firstmateTaskTools";
 import { readOpenWork } from "./openWork";
@@ -289,6 +290,8 @@ export function buildFirstmateTools(host: FirstmateToolHost) {
       host.asks.attach(taskId, "settle_task", undefined, "tie");
       const record = host.options.tasks.resolve(taskId);
       if (!record) return { text: `Not closed: there is no task "${taskId}".` };
+      const stepRefusal = refuseStepDone(record);
+      if (stepRefusal) return { text: stepRefusal.text };
       // The captain's own words, checked as an override's are: this turn's,
       // or the words on this task the first mate cites (INF-1216). His
       // click on a merge approves that merge, never a close.

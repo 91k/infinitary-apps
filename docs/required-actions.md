@@ -74,8 +74,10 @@ Chat still sends a reply without choosing an action.
 While the thread awaits the first mate's answer, manual confirmation is paused; the action stays outstanding and Not now remains available.
 The first mate uses `emit_card` with the same id, `task_id` and `reply` for help or status; the host writes only the thread line, keeping the app-owned instructions and confirmation controls intact.
 An answer does not complete the action or run the captain's instructions.
-Conversational cancellation uses the existing explicit drop with a reason.
-An explicit drop records cancellation separately and does not complete dependents.
+When the captain asks to take a step card down, or another task does its work, the first mate uses `update_task` with `drop` and a reason.
+With `replaced_by`, the step closes as dropped and superseded, its action is cancelled, its card comes down, and live waits move to the replacement.
+Without a replacement, a drop cancels the step without completing it or releasing its dependents.
+`settle_task` done cannot confirm a required action, even on the captain’s words.
 `update_task correct_required_action` reopens a mistaken confirmation while preserving its history; it does not reverse work already continued.
 Ordinary crewmate continuation tasks remain separate.
 

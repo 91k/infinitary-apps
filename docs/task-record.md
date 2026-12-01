@@ -552,7 +552,8 @@ Never-started work has no crewmate, copy or pull request, so its record closes w
 
 ## Work carried on by another task
 
-Work another task carries on closes done, never dropped (INF-1825): "dropped" is kept for work that was really abandoned.
+Crew work another task carries on closes done, not dropped (INF-1825).
+An unconfirmed required action instead closes dropped and superseded; it is never marked done for the captain (`docs/required-actions.md`).
 The first mate closes work another task carries on with `settle_task` done, why `carried_on`, and `carried_by`, the task carrying it (`DoneClose`); its open parts stay planned, and a part of its own may carry it.
 It is also the close for work another task delivered in its merged pull request while the old task's own pull request closed unmerged (INF-2626), since the merge close reads that closed pull request and cannot close the task.
 The close writes the `replaced-by` link first, so the old task's live waits move to that task before the close clears them (`docs/task-graph.md`, "A wait follows moved work").

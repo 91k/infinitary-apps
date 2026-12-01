@@ -406,6 +406,7 @@
 "cardAskNoticeNothingSeen" = "لم يرَ التطبيق أي بطاقة أو رد من نائب القبطان من أجلها.";
 "cardAskNoticeQuoteLabel" = "رسالتك، %1$@";
 "cardAskNoticeTitle" = "ربما فات نائب القبطان رسالتك";
+"cardAskWaitsForBuild" = "لا تُرسَل إلا بعد أن تختار في صف Build للبلاغ #%1$@، وهو على بطاقة أخرى.";
 "cardAskedAutomation" = "شغّلته أتمتة";
 "cardAskedChoseOn" = "اخترت في «%1$@»";
 "cardAskedFrom" = "من %1$@";
@@ -415,6 +416,8 @@
 "cardAskedYouAsked" = "طلبت";
 "cardAskedYouChose" = "اخترت";
 "cardAskedYouSaid" = "قلت";
+"cardAsksMoreHow" = "تظهر على بطاقة خاصة بها بمجرد أن تجيب على هذه البطاقة. لا يُسقَط أي منها قبل أن تراه.";
+"cardAsksMoreHowHeld" = "تظهر على بطاقة خاصة بها بمجرد أن تجيب على هذه البطاقة، إلا كتابة إلى بلاغ تضع عليه هنا «لا تُدرج»، أو إلى بلاغ له صف Build على هذه البطاقة حين تضغط «ليس الآن»، فلا تُرسَل أبدًا.";
 "cardBodyDrawingsOff" = "هذه البطاقة أكبر من أن تُشغَّل رسومها، لذا أُوقفت. كلماتها وصورها في الأسفل.";
 "cardBodyFailed" = "توجد بطاقات مفتوحة كثيرة فيها رسوم، فلا يمكن رسم هذه البطاقة.";
 "cardBodyFrameTitle" = "نص %1$@";
@@ -452,6 +455,7 @@
 "cardBrowserWord" = "المتصفح";
 "cardBuildRowChoice" = "متى يبدأ";
 "cardBuildRowGoal" = "الهدف";
+"cardBuildRowHoldsLater" = "«لا تُدرج» أو «ليس الآن» يحجز أيضًا الكتابات إلى هذا البلاغ التي تنتظر على بطاقات أخرى.";
 "cardBuildRowIssue" = "البلاغ #%1$@";
 "cardBuildRowLater" = "احتفظ به لاحقًا";
 "cardBuildRowPlan" = "التخطيط أولًا";

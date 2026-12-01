@@ -93,6 +93,14 @@ export const ASK_THREAD_CARRIES = `
     WHERE followed = 1 AND answered_at IS NULL AND delivery != 'unresolved';
 `;
 
+/**
+ * A reword keeps its write ask's id and an approval card's ninth ask waits
+ * unpruned, so an older build would send a reword from a card that shows its
+ * earlier words and prune unanswered asks past eight; its migration history
+ * check refuses the profile instead.
+ */
+export const guardStableWriteAsks = (_db: AppDatabase): void => {};
+
 export const MIGRATIONS: readonly Migration[] = [
   // 1: work substrate - registered repos and tasks (worktree per task).
   `
@@ -1597,6 +1605,9 @@ export const MIGRATIONS: readonly Migration[] = [
   // is the only writer; no published view reads it. Dropping the column
   // reverses it.
   addCardMessagePictures,
+  // Changes nothing; an older build refuses the profile on this entry alone
+  // (docs/saved-data-compatibility.md, "A reword and a full approval card").
+  guardStableWriteAsks,
 ];
 
 /**

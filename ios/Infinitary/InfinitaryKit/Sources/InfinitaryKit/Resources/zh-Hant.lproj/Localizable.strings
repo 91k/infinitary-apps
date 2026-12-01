@@ -406,6 +406,7 @@
 "cardAskNoticeNothingSeen" = "程式沒有看到你的大副為它發出的卡片或回覆。";
 "cardAskNoticeQuoteLabel" = "你的訊息，%1$@";
 "cardAskNoticeTitle" = "你的大副可能漏看了你的訊息";
+"cardAskWaitsForBuild" = "只有在你為議題 #%1$@ 的 Build 列做出選擇後才會送出，該列在另一張卡片上。";
 "cardAskedAutomation" = "由自動化執行";
 "cardAskedChoseOn" = "你在「%1$@」上選擇";
 "cardAskedFrom" = "來自 %1$@";
@@ -415,6 +416,8 @@
 "cardAskedYouAsked" = "你問了";
 "cardAskedYouChose" = "你選了";
 "cardAskedYouSaid" = "你說了";
+"cardAsksMoreHow" = "你回答這張卡片後，它們會出現在一張單獨的卡片上。在你看到之前，不會捨棄任何一個。";
+"cardAsksMoreHowHeld" = "你回答這張卡片後，它們會出現在一張單獨的卡片上；寫給你在這裡標記為不排入的議題的寫入除外，你按暫時不要時，寫給這張卡片上有 Build 列的議題的寫入也除外，它們永遠不會送出。";
 "cardBodyDrawingsOff" = "這張卡片太大，無法執行其中的繪圖，所以繪圖已關閉。它的文字和圖片在下方。";
 "cardBodyFailed" = "開啟的含繪圖卡片太多，無法繪製這張卡片。";
 "cardBodyFrameTitle" = "%1$@ 內文";
@@ -452,6 +455,7 @@
 "cardBrowserWord" = "瀏覽器";
 "cardBuildRowChoice" = "何時開始";
 "cardBuildRowGoal" = "目標";
+"cardBuildRowHoldsLater" = "不排入或暫時不要也會扣下這個議題在其他卡片上等待的寫入。";
 "cardBuildRowIssue" = "議題 #%1$@";
 "cardBuildRowLater" = "留待以後";
 "cardBuildRowPlan" = "先規劃";

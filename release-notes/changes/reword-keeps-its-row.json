@@ -1,0 +1,18 @@
+{
+  "entries": [
+    {
+      "id": "reword-keeps-its-row",
+      "kind": "fix",
+      "area": "cards",
+      "title": "A full approval card no longer drops a waiting row",
+      "body": "When you ask a crewmate to reword a waiting reply, the new wording takes that reply's row instead of pushing the oldest row off the card. An approval card still shows 8 rows; any more wait in a fold under them and come up on their own card once you answer it, except a reply to an issue you mark Don't file, or to an issue whose Build row was on a card you answered Not now, which is never sent. An earlier version of Infinitary no longer opens your saved work once this version has opened it.",
+      "picture": {
+        "dark": "reword-keeps-its-row-dark.webp",
+        "light": "reword-keeps-its-row-light.webp",
+        "alt": "An approval card for writes on GitHub, its eighth row ticked and a fold under the rows saying 1 more call waits"
+      },
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

@@ -457,7 +457,9 @@ export class CardService {
     let observation: string | undefined;
     const shown = ends ? this.snapshot().find((entry) => entry.id === card.id) : undefined;
     let kept: Card | undefined;
-    this.host.cardStore.transaction(() => {
+    // Task writes the choice makes reach task listeners only once the card's
+    // own write commits, never a write it rolls back.
+    this.host.tasks.together(() => {
       // A script-fired action may close a card, but it is not a captain
       // resolution in the next context block or a replayed human click.
       this.host.cardStore.resolve(
@@ -925,6 +927,7 @@ export class CardService {
     cardId: string,
     actor: { kind: "firstmate" } | { kind: "crewmate"; taskId: string },
     reason?: string,
+    within?: () => void,
   ): string {
     const id = cardId.trim();
     if (!id) throw new Error("card_id is required.");
@@ -952,13 +955,16 @@ export class CardService {
     const shown = this.snapshot().find((entry) => entry.id === id);
     let observation: string | undefined;
     let kept: Card | undefined;
-    this.host.cardStore.transaction(() => {
+    this.host.tasks.together(() => {
       this.host.cardStore.resolve(id, why);
       kept = this.ended.end(shown, actor.kind, reason, this.host.now());
       observation = this.evidence.noteExit(card, actor.kind, "tool", {
         reason: "author-withdrawal",
         ...(reason?.trim() ? { note: why } : {}),
       });
+      // What the withdrawal decides beside the card, such as the writes
+      // waiting on its Build rows, commits with it.
+      within?.();
     });
     this.drop(id);
     this.ended.hold(id, kept);
@@ -1141,10 +1147,13 @@ export class CardService {
    * on the stack closes with resolution `duplicate` and one feed line. No
    * card and no setting: the label is data for the duplicate metric.
    */
-  flagDuplicate(input: { cardId: string; duplicateOf: string; note: string }): DuplicateResult {
+  flagDuplicate(
+    input: { cardId: string; duplicateOf: string; note: string },
+    within?: () => void,
+  ): DuplicateResult {
     const open = this.cards.get(input.cardId);
     let observation: string | undefined;
-    const result = this.host.cardStore.transaction(() => {
+    const result = this.host.tasks.together(() => {
       const result = this.host.cardStore.flagDuplicate(input);
       if (result.status === "flagged" && open) {
         this.host.cardStore.resolve(open.id, "duplicate");
@@ -1154,6 +1163,7 @@ export class CardService {
           duplicateOf: input.duplicateOf,
           ...(input.note.trim() ? { note: input.note.trim() } : {}),
         });
+        within?.();
       }
       return result;
     });

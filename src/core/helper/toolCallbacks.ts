@@ -73,6 +73,11 @@ export type ToolCallbackOptions = {
 };
 
 const toolTextSchema = workRequests["inf:work:close-card"].response;
+/** A reword of a waiting write (`github-write-replaces.md`). */
+const GITHUB_WRITE_REPLACES = contractChange("github-write-replaces");
+const PLACED_REPLACES_REFUSAL =
+  // i18n-exempt: served to the crewmate as a tool answer
+  "Refused: the home app is too old to reword a waiting write, so nothing was kept or sent. Update Infinitary on the home computer, or leave the write as it is.";
 const tasksAnswerSchema = workRequests["inf:work:tasks"].response;
 
 /** A read that keeps only some fields of its answer (`github-read-fields.md`). */
@@ -319,6 +324,11 @@ export function toolCallbacks(
     },
     onGithubWrite: (input, signal) => {
       if (input.file !== undefined) return Promise.resolve(PLACED_RELEASE_FILE_REFUSAL);
+      if (
+        input.replaces !== undefined &&
+        !listsChange(options.homeChanges?.() ?? null, GITHUB_WRITE_REPLACES)
+      )
+        return Promise.resolve(PLACED_REPLACES_REFUSAL);
       return ask("inf:work:github-write", { input }, signal);
     },
     // The home opens, checks and merges with its own sign-in, once it has

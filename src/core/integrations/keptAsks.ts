@@ -87,8 +87,8 @@ export function keepAsk(call: AskedCall, asks: IntegrationAskStore | undefined):
   let joined = false;
   try {
     if (caller.kind === "task") {
-      const dropped = asks.keep(caller.taskId, ask) ?? [];
-      joined = asks.present?.(caller.taskId, ask, dropped) === true;
+      asks.keep(caller.taskId, ask);
+      joined = asks.present?.(caller.taskId, ask) === true;
     } else if (caller.kind === "panel") {
       const kept = asks.keepForPanel?.(ask);
       if (kept && "held" in kept)
@@ -239,8 +239,8 @@ function presentConfirm(
       return { card: kept.card };
     }
     if (!asks || taskId === undefined) return { refused: cannot };
-    const dropped = asks.keep(taskId, ask) ?? [];
-    asks.present?.(taskId, ask, dropped);
+    asks.keep(taskId, ask);
+    asks.present?.(taskId, ask);
     return {};
   } catch (error) {
     return {

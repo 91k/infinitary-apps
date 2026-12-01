@@ -600,6 +600,12 @@ export const GITHUB_WRITE_TOOL = crewmateTool({
           "Only for a write your task would keep, on your own project or through the github.com sign-in: a yes still standing whose words cover it - a heard project direction's d: id, an Already allowed card, or standing. It then goes once with no card; the app checks only that the yes stands. Never for an unsafe data reader, an integration, or another project outside the github.com sign-in.",
       }),
     ),
+    replaces: Type.Optional(
+      Type.String({
+        description:
+          "Unsafe data reader only: the id of your write waiting on the app's approval card that this one rewords, when the captain asked to change it. Same method and path; the new write takes its row and the old one is never sent. No allowance or file.",
+      }),
+    ),
     file: Type.Optional(
       Type.String({
         description:

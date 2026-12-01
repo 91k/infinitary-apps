@@ -485,8 +485,8 @@ export function startPlacedHome(options: {
           store: new IntegrationSettingsStore(paths.integrationsDir),
           asks: {
             keep: (taskId, ask) => tasks.delivery.keepWriteAsk(taskId, ask),
-            present: (taskId, ask, dropped): boolean =>
-              supervisor.integrationAsks.askIntegration(taskId, ask, dropped),
+            present: (taskId, ask): boolean =>
+              supervisor.integrationAsks.askIntegration(taskId, ask),
             take: (taskId, askId) => tasks.delivery.takeWriteAsk(taskId, askId),
             record: (taskId, askId, outcome) =>
               tasks.delivery.recordWriteAskOutcome(taskId, askId, outcome),

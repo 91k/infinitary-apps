@@ -30,6 +30,7 @@
   "cardAskNoticeNothingSeen": "アプリはこのメッセージに対する一等航海士のカードも返信も確認できませんでした。",
   "cardAskNoticeQuoteLabel": "あなたのメッセージ、{time}",
   "cardAskNoticeTitle": "一等航海士があなたのメッセージを見落としたかもしれません",
+  "cardAskWaitsForBuild": "別のカードにある Issue #{number} の Build 行を選んだ後にだけ送られます。",
   "cardAskedAutomation": "自動化による実行",
   "cardAskedChoseOn": "「{card}」で選択",
   "cardAskedFrom": "{key} から",
@@ -43,6 +44,12 @@
   "cardAskedYouAsked": "あなたの依頼",
   "cardAskedYouChose": "あなたの選択",
   "cardAskedYouSaid": "あなたの発言",
+  "cardAsksMoreHow": "このカードに答えると、別のカードに表示されます。あなたが見る前に取り下げられるものはありません。",
+  "cardAsksMoreHowHeld": "このカードに答えると、別のカードに表示されます。ただし、ここで 登録しない にした Issue への書き込みと、今はしない を押したときにこのカードに Build 行がある Issue への書き込みは送られません。",
+  "cardAsksMoreWaiting": {
+    "plural": "count",
+    "other": "ほかに {count} 件の呼び出しが待っています"
+  },
   "cardBodyDrawingsOff": "このカードは大きすぎて描画を実行できないため、描画はオフになっています。言葉と画像は下にあります。",
   "cardBodyFailed": "描画のあるカードが多く開いているため、このカードを描画できません。",
   "cardBodyFrameTitle": "{title} の本文",
@@ -80,6 +87,7 @@
   "cardBrowserWord": "ブラウザ",
   "cardBuildRowChoice": "開始のタイミング",
   "cardBuildRowGoal": "目標",
+  "cardBuildRowHoldsLater": "登録しない または 今はしない を選ぶと、他のカードで待っているこの Issue への書き込みも送られなくなります。",
   "cardBuildRowIssue": "Issue #{number}",
   "cardBuildRowLater": "後で行う",
   "cardBuildRowPlan": "まず計画",

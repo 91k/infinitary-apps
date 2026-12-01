@@ -283,6 +283,20 @@
       <string>· %1$ld件のタスク経由</string>
     </dict>
   </dict>
+  <key>cardAsksMoreWaiting</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>ほかに %1$ld 件の呼び出しが待っています</string>
+    </dict>
+  </dict>
   <key>cardCarriedNotes</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

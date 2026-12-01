@@ -1,4 +1,4 @@
-import { WRITE_ASK_CAP, type WriteAsk } from "@shared/writeAsk";
+import type { ForgeWriteAsk, WriteAsk } from "@shared/writeAsk";
 import { describe, expect, it } from "vitest";
 import { rowWrites } from "../../../tests/helpers/rowWrites";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
@@ -161,11 +161,8 @@ describe("a task's Allow for the rest of this task (INF-2993)", () => {
   });
 });
 
-// INF-2993 piece 2: at 1:05:49 AM eight asks waited at once on the run that
-// prompted it, exactly the cap, so a ninth dropped a waiting ask while
-// answered ones stayed. Answered asks drop first now, and the waiting ask
-// the cap still drops comes back for its owner to refuse.
-describe("a task's kept write asks past the cap (INF-2993 piece 2)", () => {
+// INF-7712's approved plan, part 5: "The cap never drops an unanswered ask."
+describe("a task's kept write asks past the cap (INF-7712 part 5)", () => {
   const ask = (id: string, at: number, sentAt?: number): WriteAsk => ({
     id,
     kind: "integration",
@@ -178,27 +175,81 @@ describe("a task's kept write asks past the cap (INF-2993 piece 2)", () => {
     ...(sentAt !== undefined ? { sentAt } : {}),
   });
 
-  it("drops the oldest answered ask before any waiting one, and answers the waiting ones it dropped", () => {
+  it("drops only answered asks, and keeps every waiting one however many wait", () => {
     const { tasks } = setup();
     const kept = [
       ask("answered-1", 1, 2),
       ask("answered-2", 3, 4),
       ...[5, 6, 7, 8, 9, 10].map((at) => ask(`waiting-${at}`, at)),
     ];
-    for (const one of kept) expect(tasks.delivery.keepWriteAsk("t1", one)).toEqual([]);
+    for (const one of kept) tasks.delivery.keepWriteAsk("t1", one);
 
-    expect(tasks.delivery.keepWriteAsk("t1", ask("new-11", 11))).toEqual([]);
-    expect(tasks.delivery.keepWriteAsk("t1", ask("new-12", 12))).toEqual([]);
-    const ids = () => (tasks.get("t1")?.delivery?.writeAsks ?? []).map((one) => one.id);
-    expect(ids()).not.toContain("answered-1");
-    expect(ids()).not.toContain("answered-2");
-    expect(ids()).toHaveLength(WRITE_ASK_CAP);
-
-    // Only waiting asks are left: the oldest of them drops and comes back.
-    expect(tasks.delivery.keepWriteAsk("t1", ask("new-13", 13)).map((one) => one.id)).toEqual([
+    tasks.delivery.keepWriteAsk("t1", ask("new-11", 11));
+    tasks.delivery.keepWriteAsk("t1", ask("new-12", 12));
+    tasks.delivery.keepWriteAsk("t1", ask("new-13", 13));
+    const ids = (tasks.get("t1")?.delivery?.writeAsks ?? []).map((one) => one.id);
+    expect(ids).toEqual([
+      "new-13",
+      "new-12",
+      "new-11",
+      "waiting-10",
+      "waiting-9",
+      "waiting-8",
+      "waiting-7",
+      "waiting-6",
       "waiting-5",
     ]);
-    expect(ids()[0]).toBe("new-13");
-    expect(ids()).toHaveLength(WRITE_ASK_CAP);
+  });
+});
+
+// INF-7712's approved plan, part 5: "When the captain asks to reword a
+// waiting row, the new ask names the row it replaces and takes its place."
+describe("a reword of a waiting write (INF-7712 part 5)", () => {
+  const reply = (id: string, at: number, words: string): ForgeWriteAsk => ({
+    id,
+    kind: "github",
+    host: "github.com",
+    place: "GitHub",
+    via: "project",
+    method: "POST",
+    path: "/repos/octo/meter/issues/147/comments",
+    body: JSON.stringify({ body: words }),
+    card: "write-ask-first",
+    at,
+  });
+
+  it("keeps the old row's id, place, time and card with the next revision, and the old words are gone", () => {
+    const { tasks } = setup();
+    tasks.delivery.keepWriteAsk("t1", reply("first", 1, "Thanks for the report."));
+    tasks.delivery.keepWriteAsk("t1", reply("old-147", 2, "We will add this."));
+    tasks.delivery.keepWriteAsk("t1", reply("last", 3, "Fixed in the next alpha."));
+    const { card: _none, ...fresh } = reply("new-147", 9, "We will not add this.");
+
+    tasks.delivery.keepWriteAsk("t1", fresh, "old-147");
+
+    const asks = tasks.get("t1")?.delivery?.writeAsks ?? [];
+    expect(asks.map((one) => one.id)).toEqual(["last", "old-147", "first"]);
+    expect(asks[1]).toMatchObject({
+      at: 2,
+      card: "write-ask-first",
+      revision: 1,
+      body: JSON.stringify({ body: "We will not add this." }),
+    });
+    tasks.delivery.keepWriteAsk(
+      "t1",
+      reply("newer-147", 10, "We will not add this yet."),
+      "old-147",
+    );
+    expect(tasks.get("t1")?.delivery?.writeAsks?.[1]).toMatchObject({ id: "old-147", revision: 2 });
+  });
+
+  it("refuses to replace a write the captain already answered, and keeps nothing", () => {
+    const { tasks } = setup();
+    tasks.delivery.keepWriteAsk("t1", { ...reply("old-147", 2, "We will add this."), sentAt: 5 });
+
+    expect(() =>
+      tasks.delivery.keepWriteAsk("t1", reply("new-147", 9, "We will not add this."), "old-147"),
+    ).toThrow("ask old-147, which is no write of this task still waiting");
+    expect((tasks.get("t1")?.delivery?.writeAsks ?? []).map((one) => one.id)).toEqual(["old-147"]);
   });
 });

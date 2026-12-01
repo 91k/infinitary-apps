@@ -215,7 +215,7 @@ export function startHomeCrew({
   const readerWeb = new ReaderWebService({
     tasks,
     projectVisibility: (taskId) => githubGateway.projectVisibility(taskId),
-    presentAsk: (taskId, ask, dropped) => supervisor.integrationAsks.askForge(taskId, ask, dropped),
+    presentAsk: (taskId, ask) => supervisor.integrationAsks.askForge(taskId, ask),
     network: webReadNetwork(host.app.packaged),
     now: ticker.now,
   });
@@ -430,8 +430,9 @@ export function startHomeCrew({
       emit("inf:cards:thread", thread);
     },
   });
-  githubGateway.presentReaderAsksWith((taskId, ask, dropped) =>
-    supervisor.integrationAsks.askForge(taskId, ask, dropped),
+  githubGateway.presentReaderAsksWith(
+    (taskId, ask) => supervisor.integrationAsks.askForge(taskId, ask),
+    (taskId, askId) => supervisor.integrationAsks.waitsOnCard(taskId, askId),
   );
   return supervisor;
 }

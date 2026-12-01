@@ -9,7 +9,7 @@ import { createServer, type IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import type { ValidationForgeWrite } from "@shared/liveValidation";
-import type { ForgeWriteAsk, WriteAsk } from "@shared/writeAsk";
+import type { ForgeWriteAsk } from "@shared/writeAsk";
 import { vi } from "vitest";
 import { GitHubForge } from "../../src/core/forge/providers/github/githubForge";
 import type { StandingDirections } from "../../src/core/knowledge/directions";
@@ -644,8 +644,7 @@ export async function fixture(
     return `reading ${readings}`;
   });
   let armOn = 1;
-  const presentReaderAsk =
-    vi.fn<(taskId: string, ask: ForgeWriteAsk, dropped: WriteAsk[]) => void>();
+  const presentReaderAsk = vi.fn<(taskId: string, ask: ForgeWriteAsk) => void>();
   const service = new GithubGatewayService({
     tasks,
     repos: new RepoRegistry(db, join(dir, "fleet")),

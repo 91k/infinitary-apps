@@ -14,6 +14,7 @@ import type {
   WriteAsk,
   WriteAskOutcome,
 } from "@shared/writeAsk";
+import { replaceableAsk, replacesRefusal } from "@shared/writeAsk";
 import {
   API_CALLS_PER_TASK,
   API_RESPONSE_MAX_BYTES,
@@ -118,6 +119,9 @@ const READER_NO_PROJECT_REFUSAL =
 const BUILD_ROW_GITHUB_ONLY =
   // i18n-exempt: served to the crewmate as a tool answer
   "A Build row names an issue of an unsafe data reader's own project on GitHub, read through its own sign-in.";
+const REPLACES_KEPT_REFUSAL =
+  // i18n-exempt: served to the crewmate as a tool answer
+  "Refused: replaces rewords an unsafe data reader's write waiting on its approval card, a JSON request with no allowance or file, so nothing was kept or sent.";
 const READER_VALIDATION_REFUSAL =
   // i18n-exempt: served to the crewmate as a tool answer or write-answered outcome
   "Refused: an unsafe data reader's writes carry no validation effect. Nothing was kept or sent.";
@@ -200,18 +204,22 @@ export class GithubGatewayService {
     },
   ) {}
 
-  private presentReaderAsk?: (taskId: string, ask: ForgeWriteAsk, dropped: WriteAsk[]) => void;
+  private presentReaderAsk?: (taskId: string, ask: ForgeWriteAsk) => void;
 
   /**
    * Who puts an unsafe data reader's kept write on its task's approval card
-   * (`IntegrationAsks.askForge`), with the waiting asks the cap dropped: the
-   * crew, which is built after this gateway.
+   * (`IntegrationAsks.askForge`): the crew, which is built after this gateway.
    */
   presentReaderAsksWith(
-    present: (taskId: string, ask: ForgeWriteAsk, dropped: WriteAsk[]) => void,
+    present: (taskId: string, ask: ForgeWriteAsk) => void,
+    waitsOnCard?: (taskId: string, askId: string) => boolean,
   ): void {
     this.presentReaderAsk = present;
+    this.waitsOnCard = waitsOnCard;
   }
+
+  /** Whether a reader's waiting write is on a card not withdrawn (`IntegrationAsks.waitsOnCard`). */
+  private waitsOnCard?: (taskId: string, askId: string) => boolean;
 
   /** The task is an unsafe data reader (docs/agents-reach.md, "An unsafe data reader"). */
   private isReader(taskId: string): boolean {
@@ -504,6 +512,7 @@ export class GithubGatewayService {
           throw new ForgeError("refused", READER_WRITE_REFUSAL);
         if (reader && input.validationEffect !== undefined)
           throw new ForgeError("refused", READER_VALIDATION_REFUSAL);
+        if (input.replaces !== undefined) this.guardReplaces(taskId, input);
         if (input.file !== undefined) {
           if (input.validationEffect !== undefined)
             throw new ForgeError(
@@ -543,6 +552,7 @@ export class GithubGatewayService {
           return this.keepOrPass(taskId, target, route, keep, input.allowance, {
             body,
             validationEffect: input.validationEffect,
+            replaces: input.replaces,
           });
         const dispatched = await this.dispatchBaseline(taskId, target, route, parsed);
         const response = await this.send(
@@ -919,6 +929,16 @@ export class GithubGatewayService {
   }
 
   /**
+   * A reword (`GithubWriteInput.replaces`) is an unsafe data reader's JSON
+   * write kept for the captain's click; which waiting write it may replace
+   * `keepAsk` checks once the call is built (`replaceableAsk`).
+   */
+  private guardReplaces(taskId: string, input: GithubWriteInput): void {
+    if (input.file !== undefined || input.allowance !== undefined || !this.isReader(taskId))
+      throw new ForgeError("refused", REPLACES_KEPT_REFUSAL);
+  }
+
+  /**
    * A write the task keeps for the captain: kept for their click, or, when
    * the crewmate names a yes for a soft keep, sent once on that yes while it
    * still stands. The ask is kept first and taken before anything is sent,
@@ -932,7 +952,7 @@ export class GithubGatewayService {
     route: ApiRoute,
     keep: KeepReason,
     allowance: string | undefined,
-    call: { body?: string; file?: string; validationEffect?: string },
+    call: { body?: string; file?: string; validationEffect?: string; replaces?: string },
   ): Promise<string> | string {
     if (allowance !== undefined && keep.soft)
       return this.passOnYes(taskId, target, route, allowance, call);
@@ -1024,16 +1044,34 @@ export class GithubGatewayService {
     target: Target,
     route: ApiRoute,
     keep: KeepReason,
-    call: { body?: string; file?: string; validationEffect?: string },
+    call: { body?: string; file?: string; validationEffect?: string; replaces?: string },
   ): string {
     const { why } = keep;
     const ask = this.askOf(target, route, call);
-    const dropped = this.options.tasks.delivery.keepWriteAsk(taskId, ask);
+    if (call.replaces !== undefined) {
+      const old = this.options.tasks
+        .get(taskId)
+        ?.delivery?.writeAsks?.find((one) => one.id === call.replaces);
+      if (
+        !old ||
+        !replaceableAsk(old, ask) ||
+        (this.waitsOnCard && !this.waitsOnCard(taskId, old.id))
+      )
+        throw new ForgeError("refused", `Refused: ${replacesRefusal(call.replaces)}`);
+    }
+    this.options.tasks.delivery.keepWriteAsk(taskId, ask, call.replaces);
+    // A reword keeps the id of the ask it replaced (`withWriteAsk`).
+    const kept: ForgeWriteAsk = call.replaces === undefined ? ask : { ...ask, id: call.replaces };
+    const replaced =
+      call.replaces === undefined
+        ? ""
+        : // i18n-exempt: served to the crewmate as a tool answer
+          ` These words replace its earlier ones in its row, which are never sent.`;
     if (this.isReader(taskId) && this.presentReaderAsk) {
-      this.presentReaderAsk(taskId, ask, dropped);
+      this.presentReaderAsk(taskId, kept);
       return [
         // i18n-exempt: served to the crewmate as a tool answer or write-answered outcome
-        `Not sent: ${why}. Kept as ask ${ask.id}: ${ask.method} ${ask.path} on ${ask.place}.`,
+        `Not sent: ${why}. Kept as ask ${kept.id}: ${ask.method} ${ask.path} on ${ask.place}.${replaced}`,
         // i18n-exempt: served to the crewmate as a tool answer or write-answered outcome
         "The app put it on its own approval card for the captain, joined with this task's other waiting writes. Do not emit a card for it.",
         // i18n-exempt: served to the crewmate as a tool answer or write-answered outcome

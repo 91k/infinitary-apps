@@ -11,21 +11,22 @@ import type { IntegrationAsk } from "@shared/writeAsk";
 import { WHOLE_ACTION } from "../integrations/scopes";
 import { escapeCardText } from "./cardText";
 import { HOST_CARD_PRIORITY } from "./hostCards";
-import { inputLines, withMono } from "./integrationApprovalCard";
+import { inputLines, moreWaitingFold, withMono } from "./integrationApprovalCard";
 
 /**
  * The card for a crewmate's rows asked ahead to one connection (INF-7339
  * piece 3, docs/integrations.md "Asking ahead"; the prototype's job card):
  * the crewmate's reason, then "The job needs" with one ticked line per row
  * saying what its yes would cover, a removal marked, each example request
- * folded, and one quiet line on how far the yes reaches. Not now and Allow
- * for this task are its only buttons: a row asked ahead runs nothing, so
- * nothing here could run once or be kept for every task.
+ * folded, one quiet line on how far the yes reaches, and a fold counting
+ * the rows on cards waiting behind it. Not now and Allow for this task are
+ * its only buttons: a row asked ahead runs nothing, so nothing here could
+ * run once or be kept for every task.
  */
 export function integrationAheadCard(
   listed: readonly IntegrationAsk[],
   task: { id: string; title: string },
-  options: { id?: string; joined?: ReadonlySet<string> } = {},
+  options: { id?: string; joined?: ReadonlySet<string>; more?: number } = {},
 ): Card {
   const text = escapeCardText;
   const first = listed[0];
@@ -67,6 +68,7 @@ export function integrationAheadCard(
       `<dd><ol class="inf-asks" data-inf-ahead>${rows.join("")}</ol></dd>`,
       "</dl>",
       `<p class="inf-grants-note" data-inf-ask-still>${text(AHEAD_CARD_WORDS.note)}</p>`,
+      moreWaitingFold(options.more),
     ].join(""),
     actions: (["deny", "task"] as const).map((choice) => ({
       id: choice,

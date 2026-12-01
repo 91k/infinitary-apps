@@ -483,6 +483,30 @@
       <string>· عبر %1$ld مهمة</string>
     </dict>
   </dict>
+  <key>cardAsksMoreWaiting</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>لا تنتظر استدعاءات أخرى</string>
+      <key>one</key>
+      <string>ينتظر استدعاء واحد آخر</string>
+      <key>two</key>
+      <string>ينتظر استدعاءان آخران</string>
+      <key>few</key>
+      <string>تنتظر %1$ld استدعاءات أخرى</string>
+      <key>many</key>
+      <string>ينتظر %1$ld استدعاءً آخر</string>
+      <key>other</key>
+      <string>ينتظر %1$ld استدعاء آخر</string>
+    </dict>
+  </dict>
   <key>cardCarriedNotes</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

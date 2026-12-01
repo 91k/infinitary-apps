@@ -656,8 +656,8 @@ export class CrewSupervisor {
       steer: (taskId, wake) => this.steer.steerInternal(taskId, wake, SUPERVISOR_STEER),
     });
     this.buildRows = new BuildRows(options, {
-      present: (taskId, ask, dropped) => {
-        this.integrationAsks.askForge(taskId, ask, dropped);
+      present: (taskId, ask) => {
+        this.integrationAsks.askForge(taskId, ask);
       },
       startNow: (key) => this.starts.startQueuedNow(key, { audience: "captain" }),
       notifyOp: (wake, origin, ref) => this.hooks.notifyOp(wake, origin, ref),
@@ -833,6 +833,10 @@ export class CrewSupervisor {
         const edits = taskPolicyEditsSchema.safeParse(changes?.policies);
         if (edits.success) this.policiesChanged(record.id, edits.data);
       }
+      // A stop between a click taking a card's asks and the next card coming
+      // up leaves that card down: it comes up now, and a card up is redrawn.
+      for (const record of this.options.tasks.listLive())
+        this.integrationAsks.showWaiting(record.id, true);
       this.settling.settle.resumePendingSettles();
       this.settling.kept.resumeMergeAuthorizations();
       // A direction revised or retired while the app was closed ends the
@@ -1050,8 +1054,10 @@ export class CrewSupervisor {
     // chosen; the turn's report wake names it (INF-2828). close throws on
     // every refusal, so a returned close withdrew this card.
     const author = actor.kind === "crewmate" ? actor.taskId : undefined;
-    const card = author ? this.cards.get(cardId.trim()) : undefined;
-    const result = this.cards.close(cardId, actor, reason);
+    const id = cardId.trim();
+    const card = author ? this.cards.get(id) : undefined;
+    const close = (within: () => void) => this.cards.close(cardId, actor, reason, within);
+    const { result, withdrawn } = this.integrationAsks.closeUnchosen(author, id, "crewmate", close);
     if (author && card && card.actions.length > 0)
       this.tasks.get(author)?.withdrawnThisTurn.push({
         id: card.id,
@@ -1060,7 +1066,9 @@ export class CrewSupervisor {
     // Withdrawal can leave a message without its answering offer. Re-read
     // coverage through the existing sweep, never a captain acknowledgement.
     this.hooks.asksMoved?.();
-    return result;
+    const withdrew = withdrawn.map(({ ask, why }) => `${ask.id}: ${why}`).join("\n");
+    // i18n-exempt: the close_card answer the crewmate's model reads
+    return withdrew ? `${result}\nAlso withdrawn, nothing sent:\n${withdrew}` : result;
   }
 
   /** Called only from the authenticated connection's fresh hello, not cached device reads. */
@@ -1089,7 +1097,12 @@ export class CrewSupervisor {
 
   flagDuplicate(input: { cardId: string; duplicateOf: string; note: string }): DuplicateResult {
     const card = this.cards.shown(input.cardId);
-    const result = this.cards.flagDuplicate(input);
+    const { result } = this.integrationAsks.closeUnchosen(
+      card?.taskId,
+      input.cardId,
+      "duplicate",
+      (within) => this.cards.flagDuplicate(input, within),
+    );
     // A duplicate closure notifies the live author, as an ordinary read
     // does, but without the ordinary-read acknowledgement (INF-759).
     if (result.status === "flagged" && card)

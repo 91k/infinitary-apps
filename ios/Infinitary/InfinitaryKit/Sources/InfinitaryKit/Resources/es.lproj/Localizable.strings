@@ -406,6 +406,7 @@
 "cardAskNoticeNothingSeen" = "La app no vio ninguna tarjeta ni respuesta de tu primer oficial para él.";
 "cardAskNoticeQuoteLabel" = "Tu mensaje, %1$@";
 "cardAskNoticeTitle" = "Puede que tu primer oficial no haya visto tu mensaje";
+"cardAskWaitsForBuild" = "Solo sale después de que elijas en la fila de Build de la incidencia #%1$@, que está en otra tarjeta.";
 "cardAskedAutomation" = "Ejecutado por una automatización";
 "cardAskedChoseOn" = "Elegiste en «%1$@»";
 "cardAskedFrom" = "De %1$@";
@@ -415,6 +416,8 @@
 "cardAskedYouAsked" = "Preguntaste";
 "cardAskedYouChose" = "Elegiste";
 "cardAskedYouSaid" = "Dijiste";
+"cardAsksMoreHow" = "Aparecen en una tarjeta propia en cuanto respondas esta. Ninguna se descarta antes de que la veas.";
+"cardAsksMoreHowHeld" = "Aparecen en una tarjeta propia en cuanto respondas esta, salvo una escritura a una incidencia que marques aquí como No anotar, o cuya fila de Build está en esta tarjeta cuando pulses Ahora no, que nunca se envía.";
 "cardBodyDrawingsOff" = "Esta tarjeta es demasiado grande para ejecutar sus dibujos, así que están desactivados. Sus palabras e imágenes están abajo.";
 "cardBodyFailed" = "Hay demasiadas tarjetas con dibujos abiertas para dibujar esta.";
 "cardBodyFrameTitle" = "Cuerpo de %1$@";
@@ -452,6 +455,7 @@
 "cardBrowserWord" = "Navegador";
 "cardBuildRowChoice" = "Cuándo empezarla";
 "cardBuildRowGoal" = "Objetivo";
+"cardBuildRowHoldsLater" = "No anotar o Ahora no también retiene las escrituras a esta incidencia que esperan en otras tarjetas.";
 "cardBuildRowIssue" = "Incidencia #%1$@";
 "cardBuildRowLater" = "Guardar para después";
 "cardBuildRowPlan" = "Planificar primero";

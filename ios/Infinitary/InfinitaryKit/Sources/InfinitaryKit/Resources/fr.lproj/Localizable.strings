@@ -406,6 +406,7 @@
 "cardAskNoticeNothingSeen" = "L’app n’a vu aucune carte ni réponse de votre second pour ce message.";
 "cardAskNoticeQuoteLabel" = "Votre message, %1$@";
 "cardAskNoticeTitle" = "Votre second a peut-être manqué votre message";
+"cardAskWaitsForBuild" = "Ne part qu’après votre choix sur la ligne Build du ticket #%1$@, qui est sur une autre carte.";
 "cardAskedAutomation" = "Lancé par une automatisation";
 "cardAskedChoseOn" = "Vous avez choisi sur « %1$@ »";
 "cardAskedFrom" = "De %1$@";
@@ -415,6 +416,8 @@
 "cardAskedYouAsked" = "Vous avez demandé";
 "cardAskedYouChose" = "Vous avez choisi";
 "cardAskedYouSaid" = "Vous avez dit";
+"cardAsksMoreHow" = "Ils apparaissent sur une carte à eux dès que vous répondez à celle-ci. Aucun n’est écarté avant que vous l’ayez vu.";
+"cardAsksMoreHowHeld" = "Ils apparaissent sur une carte à eux dès que vous répondez à celle-ci, sauf une écriture vers un ticket que vous marquez ici Ne pas classer, ou dont la ligne Build est sur cette carte quand vous appuyez sur Pas maintenant, qui n’est jamais envoyée.";
 "cardBodyDrawingsOff" = "Cette carte est trop grande pour exécuter ses dessins, ils sont donc désactivés. Ses mots et ses images figurent ci-dessous.";
 "cardBodyFailed" = "Trop de cartes avec des dessins sont ouvertes pour dessiner celle-ci.";
 "cardBodyFrameTitle" = "Corps de %1$@";
@@ -452,6 +455,7 @@
 "cardBrowserWord" = "Navigateur";
 "cardBuildRowChoice" = "Quand la démarrer";
 "cardBuildRowGoal" = "Objectif";
+"cardBuildRowHoldsLater" = "Ne pas classer ou Pas maintenant retient aussi les écritures vers ce ticket qui attendent sur d’autres cartes.";
 "cardBuildRowIssue" = "Ticket #%1$@";
 "cardBuildRowLater" = "Garder pour plus tard";
 "cardBuildRowPlan" = "Planifier d’abord";

@@ -30,6 +30,7 @@
   "cardAskNoticeNothingSeen": "앱은 이 메시지에 대한 일등항해사의 카드나 답장을 보지 못했어요.",
   "cardAskNoticeQuoteLabel": "보낸 메시지, {time}",
   "cardAskNoticeTitle": "일등항해사가 메시지를 놓쳤을 수 있어요",
+  "cardAskWaitsForBuild": "다른 카드에 있는 이슈 #{number}의 Build 행을 고른 뒤에만 보내집니다.",
   "cardAskedAutomation": "자동화로 실행됨",
   "cardAskedChoseOn": "“{card}”에서 고름",
   "cardAskedFrom": "{key}에서",
@@ -43,6 +44,12 @@
   "cardAskedYouAsked": "내가 요청함",
   "cardAskedYouChose": "내가 고름",
   "cardAskedYouSaid": "내가 말함",
+  "cardAsksMoreHow": "이 카드에 답하면 별도의 카드에 나타납니다. 보기 전에 버려지는 호출은 없습니다.",
+  "cardAsksMoreHowHeld": "이 카드에 답하면 별도의 카드에 나타납니다. 단, 여기서 등록 안 함으로 표시한 이슈나, 나중에를 누를 때 이 카드에 Build 행이 있는 이슈에 대한 쓰기는 보내지지 않습니다.",
+  "cardAsksMoreWaiting": {
+    "plural": "count",
+    "other": "호출 {count}개가 더 기다립니다"
+  },
   "cardBodyDrawingsOff": "이 카드는 너무 커서 그림을 실행할 수 없어 그림을 껐어요. 글과 사진은 아래에 있어요.",
   "cardBodyFailed": "그림이 있는 카드가 너무 많이 열려 있어서 이 카드를 그릴 수 없어요.",
   "cardBodyFrameTitle": "{title} 본문",
@@ -80,6 +87,7 @@
   "cardBrowserWord": "브라우저",
   "cardBuildRowChoice": "시작 시점",
   "cardBuildRowGoal": "목표",
+  "cardBuildRowHoldsLater": "등록 안 함이나 나중에를 고르면 다른 카드에서 기다리는 이 이슈의 쓰기도 보내지지 않습니다.",
   "cardBuildRowIssue": "이슈 #{number}",
   "cardBuildRowLater": "나중에 하기",
   "cardBuildRowPlan": "먼저 계획",

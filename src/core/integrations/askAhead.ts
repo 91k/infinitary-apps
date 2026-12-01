@@ -128,8 +128,8 @@ export async function askAhead(
     request ??= at;
     const ask: IntegrationAsk = { ...asked, at, ahead: { signature: call.signature, request } };
     try {
-      const dropped = asks.keep(taskId, ask) ?? [];
-      asks.present?.(taskId, ask, dropped);
+      asks.keep(taskId, ask);
+      asks.present?.(taskId, ask);
     } catch (error) {
       answered.push({
         ...line,
@@ -146,7 +146,7 @@ export async function askAhead(
   // i18n-exempt: words served to the crew, which stay English
   const text =
     asking > 0
-      ? `Nothing ran. The app put ${asking} ${asking === 1 ? "row" : "rows"} on its approval card for this task. Do not emit another card. You hear once through write-answered which rows the captain allowed; then run those calls with \`${INTEGRATIONS_COMMAND} call\`.`
+      ? `Nothing ran. The app put ${asking} ${asking === 1 ? "row" : "rows"} on its approval card for this task; rows past eight on that card wait on the next one, which comes up once the captain answers it. Do not emit another card. Each card the captain answers sends one write-answered naming each of its rows allowed or refused, and any waiting call of yours that a new allowance ran. Make only the calls inside a row named allowed, with \`${INTEGRATIONS_COMMAND} call\`; never ask again for a refused row; treat a row no write-answered has named yet as still waiting.`
       : "Nothing ran and nothing waits for the captain: each row is answered below.";
   return { text, data: { note: text, rows: answered } };
 }

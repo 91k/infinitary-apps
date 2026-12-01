@@ -30,6 +30,7 @@
   "cardAskNoticeNothingSeen": "应用没有看到你的大副为它发出的卡片或回复。",
   "cardAskNoticeQuoteLabel": "你的消息，{time}",
   "cardAskNoticeTitle": "你的大副可能漏看了你的消息",
+  "cardAskWaitsForBuild": "只有在你为议题 #{number} 的 Build 行做出选择后才会发出，该行在另一张卡片上。",
   "cardAskedAutomation": "由自动化运行",
   "cardAskedChoseOn": "你在“{card}”上选择了",
   "cardAskedFrom": "来自 {key}",
@@ -43,6 +44,12 @@
   "cardAskedYouAsked": "你问了",
   "cardAskedYouChose": "你选择了",
   "cardAskedYouSaid": "你说了",
+  "cardAsksMoreHow": "你回答这张卡片后，它们会出现在一张单独的卡片上。在你看到之前，不会丢弃任何一个。",
+  "cardAsksMoreHowHeld": "你回答这张卡片后，它们会出现在一张单独的卡片上；写给你在这里标记为不放入的议题的写入除外，你按暂不时，写给这张卡片上有 Build 行的议题的写入也除外，它们永远不会发出。",
+  "cardAsksMoreWaiting": {
+    "plural": "count",
+    "other": "还有 {count} 个调用在等待"
+  },
   "cardBodyDrawingsOff": "这张卡片太大，无法运行其中的绘图，所以绘图已关闭。它的文字和图片在下方。",
   "cardBodyFailed": "打开的带绘图卡片太多，无法绘制这张卡片。",
   "cardBodyFrameTitle": "{title} 正文",
@@ -80,6 +87,7 @@
   "cardBrowserWord": "浏览器",
   "cardBuildRowChoice": "何时开始",
   "cardBuildRowGoal": "目标",
+  "cardBuildRowHoldsLater": "不放入或暂不也会扣下这个议题在其他卡片上等待的写入。",
   "cardBuildRowIssue": "议题 #{number}",
   "cardBuildRowLater": "留待以后",
   "cardBuildRowPlan": "先规划",

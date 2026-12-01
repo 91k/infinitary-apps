@@ -168,8 +168,7 @@ export function startHomeIntegrations(options: {
     store: integrationSettings,
     asks: {
       keep: (taskId, ask) => tasks.delivery.keepWriteAsk(taskId, ask),
-      present: (taskId, ask, dropped) =>
-        options.crew().integrationAsks.askIntegration(taskId, ask, dropped),
+      present: (taskId, ask) => options.crew().integrationAsks.askIntegration(taskId, ask),
       keepForFirstmate: (ask) => options.crew().integrationAsks.askIntegrationForFirstmate(ask),
       // One ask per panel and action at a time (docs/integrations.md, "Panels").
       keepForPanel: (ask) => {

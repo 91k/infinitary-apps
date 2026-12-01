@@ -214,7 +214,10 @@ describe("the integrations command on a computer that runs work", () => {
 
     if (!approval) throw new Error("The host approval card is missing");
     model([{ text: "The issue request was refused." }]);
-    home.supervisor.cardActions.act(approval.id, "once");
+    home.supervisor.cardActions.act(approval.id, "once", "chrome", undefined, {
+      id: "gesture-0001",
+      offerId: approval.offerId,
+    });
     await expect
       .poll(() => home.tasks.get("t-reach")?.outcome)
       .toBe("The issue request was refused.");
@@ -222,7 +225,10 @@ describe("the integrations command on a computer that runs work", () => {
     expect(home.tasks.get("t-reach")?.delivery?.writeAsks?.[0]?.outcome).toMatchObject({
       kind: "refused",
     });
-    home.supervisor.cardActions.act(approval.id, "once");
+    home.supervisor.cardActions.act(approval.id, "once", "chrome", undefined, {
+      id: "gesture-0001",
+      offerId: approval.offerId,
+    });
     expect(github.seen.filter((request) => request.method === "POST")).toHaveLength(1);
 
     // Nothing of the sign-in is on that computer, while the answer it read is in its record there.

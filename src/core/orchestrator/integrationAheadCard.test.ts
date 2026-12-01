@@ -164,6 +164,88 @@ describe("rows asked ahead on the task's cards (INF-7339 piece 3)", () => {
     expect(tagged).toEqual(later.map((ask) => ask.id));
   });
 
+  // INF-7712's plan, part 5: a card holds eight rows, and the rest wait in a
+  // fold that counts them and come up on the next card after the answer.
+  it("folds the rows of a later request that cross eight, keeps calls apart, and brings the rest up after one click", async () => {
+    const send = keepsYes();
+    const h = setup(fakeCrewmate(), { sendTakenIntegrationAsk: send });
+    const { taskId } = await h.supervisor.intake.commission({
+      title: TASK.title,
+      intent: intentOf("run the live merge check"),
+    });
+    await tick();
+    const f = askingAhead();
+    const project = (name: string) => `/repos/octo/meter-${name}/issues`;
+    await f.ahead(["a", "b", "c", "d", "e", "f"].map((name) => f.row("POST", project(name))));
+    const first = [...f.kept.values()];
+    await vi.advanceTimersByTimeAsync(60_000);
+    await f.ahead(["g", "h", "i", "j"].map((name) => f.row("POST", project(name))));
+    const second = [...f.kept.values()].filter((ask) => !first.includes(ask));
+    const inArrival = (asks: IntegrationAsk[]) => [...asks].sort((x, y) => x.at - y.at);
+    const rows = inArrival([...first, ...second]);
+    for (const ask of rows) {
+      h.tasks.delivery.keepWriteAsk(taskId, ask);
+      h.supervisor.integrationAsks.askIntegration(taskId, ask);
+    }
+    const call: IntegrationAsk = {
+      ...(rows[0] as IntegrationAsk),
+      id: "ia-call",
+      ahead: undefined,
+      signature: rows[0]?.ahead?.signature,
+      input: JSON.stringify({ method: "POST", path: "/repos/octo/other/issues", body: "{}" }),
+      scope: { key: "changes /repos/octo/other", words: "adds and changes in octo/other" },
+      at: Date.now() + 1,
+    };
+    h.tasks.delivery.keepWriteAsk(taskId, call);
+    expect(h.supervisor.integrationAsks.askIntegration(taskId, call)).toBe(false);
+
+    const cardId = `integration-ask-${rows[0]?.id}`;
+    const card = h.supervisor.cards.get(cardId);
+    const onCard = rows.slice(0, 8);
+    const waiting = rows.slice(8);
+    expect(rowsOn(card?.body ?? "")).toHaveLength(8);
+    for (const ask of onCard) expect(card?.body).toContain(`data-inf-ask-row="${ask.id}"`);
+    for (const ask of waiting) expect(card?.body).not.toContain(`data-inf-ask-row="${ask.id}"`);
+    expect(card?.body).toContain('data-inf-asks-more="2"');
+    expect(card?.body).not.toContain("octo/other");
+    expect(h.supervisor.cards.get("integration-ask-ia-call")?.body).not.toContain("meter-");
+
+    expect(
+      h.supervisor.cardActions.act(
+        cardId,
+        "task",
+        "chrome",
+        {
+          answers: onCard.map((ask, index) => ({
+            name: allowFieldOf(ask.id),
+            values: index === 7 ? [] : ["allow"],
+            changed: index === 7,
+          })),
+        },
+        { id: "gesture-0001", lifecycleId: card?.lifecycleId, offerId: card?.offerId },
+      ),
+    ).toEqual({});
+    await tick();
+    await tick();
+
+    expect(
+      send.mock.calls.map(([, taken, choice]) => `${"ask" in taken && taken.ask.id} ${choice}`),
+    ).toEqual(onCard.slice(0, 7).map((ask) => `${ask.id} task`));
+    const saved = h.tasks.get(taskId)?.delivery?.writeAsks ?? [];
+    expect(saved.find((ask) => ask.id === onCard[7]?.id)?.outcome).toEqual({
+      kind: "refused",
+      why: NOT_ALLOWED_WHY,
+    });
+    const next = h.supervisor.cards.get(`integration-ask-${waiting[0]?.id}`);
+    expect(rowsOn(next?.body ?? "")).toHaveLength(2);
+    for (const ask of waiting) {
+      expect(next?.body).toContain(`data-inf-ask-row="${ask.id}"`);
+      expect(saved.find((kept) => kept.id === ask.id)?.outcome).toBeUndefined();
+    }
+    expect(next?.body).not.toContain("data-inf-asks-more");
+    expect(h.supervisor.cards.get("integration-ask-ia-call")).toBeDefined();
+  });
+
   it("shares one card per connection with later rows but never with a call, and one click keeps the ticked rows' yeses", async () => {
     const send = keepsYes();
     const crewmate = fakeCrewmate();

@@ -406,6 +406,7 @@
 "cardAskNoticeNothingSeen" = "Die App hat dafür keine Karte und keine Antwort deines ersten Offiziers gesehen.";
 "cardAskNoticeQuoteLabel" = "Deine Nachricht, %1$@";
 "cardAskNoticeTitle" = "Dein erster Offizier hat deine Nachricht vielleicht übersehen";
+"cardAskWaitsForBuild" = "Geht erst raus, nachdem du in der Build-Zeile von Issue #%1$@ gewählt hast, die auf einer anderen Karte steht.";
 "cardAskedAutomation" = "Von einer Automatisierung ausgelöst";
 "cardAskedChoseOn" = "Du hast auf „%1$@“ gewählt";
 "cardAskedFrom" = "Von %1$@";
@@ -415,6 +416,8 @@
 "cardAskedYouAsked" = "Du hast gefragt";
 "cardAskedYouChose" = "Du hast gewählt";
 "cardAskedYouSaid" = "Du hast gesagt";
+"cardAsksMoreHow" = "Sie erscheinen auf einer eigenen Karte, sobald du diese beantwortest. Keiner wird verworfen, bevor du ihn siehst.";
+"cardAsksMoreHowHeld" = "Sie erscheinen auf einer eigenen Karte, sobald du diese beantwortest, außer einem Schreibzugriff auf ein Issue, das du hier auf Nicht ablegen setzt oder dessen Build-Zeile auf dieser Karte steht, wenn du Nicht jetzt drückst; der wird nie gesendet.";
 "cardBodyDrawingsOff" = "Diese Karte ist zu groß, um ihre Zeichnungen auszuführen, deshalb sind sie aus. Ihre Wörter und Bilder stehen unten.";
 "cardBodyFailed" = "Es sind zu viele Karten mit Zeichnungen offen, um diese zu zeichnen.";
 "cardBodyFrameTitle" = "Inhalt von %1$@";
@@ -452,6 +455,7 @@
 "cardBrowserWord" = "Browser";
 "cardBuildRowChoice" = "Wann starten";
 "cardBuildRowGoal" = "Ziel";
+"cardBuildRowHoldsLater" = "Nicht ablegen oder Nicht jetzt hält auch die Schreibzugriffe auf dieses Issue zurück, die auf anderen Karten warten.";
 "cardBuildRowIssue" = "Issue #%1$@";
 "cardBuildRowLater" = "Für später behalten";
 "cardBuildRowPlan" = "Zuerst planen";

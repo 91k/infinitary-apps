@@ -63,6 +63,8 @@ let connection: ReturnType<typeof startConnection>;
 let closeDoor: () => void;
 /** Every request the door sent on to the core, by channel. */
 const sent: string[] = [];
+/** The arguments of every card press the door sent on, in order. */
+const pressedWith: unknown[][] = [];
 /**
  * The app's own process as the door sees it: every program it runs stands
  * for one Infinitary started, as a crewmate's shell is. The core runs in
@@ -81,6 +83,7 @@ const stuck = [
   "axi-closing",
   "axi-claude",
   "axi-mark",
+  "axi-version",
 ] as const;
 
 beforeAll(async () => {
@@ -117,6 +120,7 @@ beforeAll(async () => {
       ...core,
       dispatch: (channel, args, actor, viewer) => {
         sent.push(channel);
+        if (channel === "inf:cards:act") pressedWith.push(args as unknown[]);
         return booting.dispatch(channel, args, actor, viewer);
       },
     },
@@ -366,9 +370,12 @@ describe("infinitary-axi", () => {
     expect(wrong.exitCode).toBe(2);
     expect(wrong.stdout).toContain(`Buttons: ${live.actions.map((one) => one.id).join(", ")}`);
 
+    pressedWith.length = 0;
     const pressed = await run(["card", "act", cardId, button.id]);
     expect(pressed.exitCode).toBe(0);
     expect(answer(pressed.stdout)).toMatchObject({ card: cardId, pressed: button.label });
+    // A press naming no version sends no submission, as before the version.
+    expect(pressedWith).toEqual([[cardId, button.id, "chrome", null]]);
     expect(core.services.supervisor.cards.snapshot().map((one) => one.id)).not.toContain(cardId);
     const resolved = core.services.tasks
       .timeline("axi-act")
@@ -516,6 +523,28 @@ describe("infinitary-axi", () => {
     expect((await run(["allowance"])).exitCode).toBe(0);
     const missed = answer((await run(["watch", "--after", before.cursor, "--for", "0"])).stdout);
     expect(missed).toMatchObject({ reloaded: true });
+  });
+
+  it("sends back the version card show printed, never the card's version at the press", async () => {
+    // Review of INF-7732: the press carries the version the captain read, for
+    // the host's offer checks; a stall card has none, so its press goes through.
+    const cardId = "card-stall-axi-version";
+    const live = core.services.supervisor.cards.snapshot().find((one) => one.id === cardId);
+    const button = live?.actions[0];
+    if (!live?.offerId || !button) throw new Error("the stall card has no offer or button");
+    const read = `${live.offerId}/${live.lifecycleId ?? ""}`;
+    expect(answer((await run(["card", "show", cardId])).stdout)).toMatchObject({ version: read });
+
+    pressedWith.length = 0;
+    const malformed = await run(["card", "act", cardId, button.id, "--version", "no-slash"]);
+    expect(malformed.exitCode).toBe(2);
+    expect(pressedWith).toEqual([]);
+
+    const stale = await run(["card", "act", cardId, button.id, "--version", "older-offer/"]);
+    expect(pressedWith).toHaveLength(1);
+    expect(pressedWith[0]?.[4]).toMatchObject({ offerId: "older-offer" });
+    expect(pressedWith[0]?.[4]).not.toHaveProperty("lifecycleId");
+    expect(stale.exitCode).toBe(0);
   });
 
   it("refuses each kind of request it does not reach, sending nothing on", async () => {

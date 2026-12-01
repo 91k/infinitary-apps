@@ -731,6 +731,8 @@ export const workRequests = {
         body: z.string().optional(),
         validationEffect: z.string().optional(),
         allowance: z.string().optional(),
+        // A reword of a waiting write (`github-write-replaces.md`).
+        replaces: z.string().optional(),
       }),
     }),
     response: toolTextSchema,

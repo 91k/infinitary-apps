@@ -13,7 +13,7 @@ import { readerDataAnswer, readerDataLine } from "./readerData";
 /** What Build rows reach of the supervisor beyond its options. */
 export type BuildRowsHost = {
   /** Put the kept row on its task's approval card (`IntegrationAsks.askForge`). */
-  present: (taskId: string, ask: BuildRowAsk, dropped: WriteAsk[]) => void;
+  present: (taskId: string, ask: BuildRowAsk) => void;
   /** The captain's Start on a filed task, as the task record's Start sends it. */
   startNow: (key: string) => Promise<string>;
   /** Queue an operational message for the first mate (`FirstmateHooks.notifyOp`). */
@@ -156,6 +156,27 @@ export function heldForDontFileWhy(issue: number): string {
   return `The captain chose Don't file for issue #${issue}'s Build row on the same card, so the app held back this write to issue #${issue}. Nothing was sent. If the issue still needs a reply, write a new one that fits the captain's choice not to file the work.`;
 }
 
+/** Why a write to an issue waiting on a card behind its Don't file row was held back. */
+export function heldBehindDontFileWhy(issue: number): string {
+  // i18n-exempt: the why the crewmate's model hears
+  return `The captain chose Don't file for issue #${issue}'s Build row, so the app held back this write to issue #${issue}, which waited on a card behind that row. Nothing was sent. If the issue still needs a reply, write a new one that fits the captain's choice not to file the work.`;
+}
+
+export function declinedBuildWhy(issue: number): string {
+  // i18n-exempt: the why the crewmate's model hears
+  return `The captain chose Not now on the card with issue #${issue}'s Build row, so the app held back this write to issue #${issue}, which waited on a card behind that row. Nothing was sent. If the issue still needs a reply, ask again with its Build row.`;
+}
+
+export function duplicateBuildWhy(issue: number): string {
+  // i18n-exempt: the why the crewmate's model hears
+  return `The first mate closed the card with issue #${issue}'s Build row as a duplicate, so the app withdrew this write to issue #${issue}, which waited for the captain's pick on that row. Nothing was sent. If the issue still needs a reply, ask again with its Build row.`;
+}
+
+export function withdrawnBuildWhy(issue: number): string {
+  // i18n-exempt: the why the crewmate's model hears
+  return `You withdrew the card with issue #${issue}'s Build row, so the app withdrew this write to issue #${issue}, which waited for the captain's pick on that row. Nothing was sent. If the issue still needs a reply, ask again with its Build row.`;
+}
+
 // i18n-exempt: tool answers served to the crewmate's model
 const REFUSED = {
   reader: "issue and start_as are for an unsafe data reader's Build rows only. Nothing was filed.",
@@ -218,8 +239,8 @@ export class BuildRows {
       why,
       at: this.host.now(),
     };
-    const dropped = this.options.tasks.delivery.keepWriteAsk(taskId, ask);
-    this.host.present(taskId, ask, dropped);
+    this.options.tasks.delivery.keepWriteAsk(taskId, ask);
+    this.host.present(taskId, ask);
     // i18n-exempt: a tool answer served to the crewmate's model
     return [
       `Not filed: kept as Build row ${ask.id} for issue #${issue}, to start as a ${input.startAs === "reproduce" ? "reproduce step" : "plan"}.`,

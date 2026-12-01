@@ -363,6 +363,24 @@
       <string>· por meio de %1$ld tarefas</string>
     </dict>
   </dict>
+  <key>cardAsksMoreWaiting</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Mais %1$ld chamada espera</string>
+      <key>many</key>
+      <string>Mais %1$ld chamadas esperam</string>
+      <key>other</key>
+      <string>Mais %1$ld chamadas esperam</string>
+    </dict>
+  </dict>
   <key>cardCarriedNotes</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

@@ -14,7 +14,13 @@ import {
 import { addOriginalCaptainText } from "./correctionMigrations";
 import { addCrewResponses } from "./inboxMigrations";
 import { migrateChanges } from "./migrateChanges";
-import { addHousekeepingIndexes, addPluginKind, addTaskPin, MIGRATIONS } from "./migrations";
+import {
+  addHousekeepingIndexes,
+  addPluginKind,
+  addTaskPin,
+  guardStableWriteAsks,
+  MIGRATIONS,
+} from "./migrations";
 import { privateCopy } from "./privateCopy";
 import { createQueryIndexes } from "./queryIndexes";
 import {
@@ -63,6 +69,8 @@ export const INTERIM_ANSWERS_VERSION = MIGRATIONS.indexOf(clearInterimAnswers) +
 
 /** The current database format, derived from the embedded migration ledger. */
 export const DATABASE_VERSION = MIGRATIONS.length;
+/** The entry an older build lacks, so it refuses saved write asks it would mishandle. */
+export const STABLE_WRITE_ASKS_VERSION = MIGRATIONS.indexOf(guardStableWriteAsks) + 1;
 
 /** Source captions introduced for new input only, never reconstructed from old text. */
 export const CAPTAIN_TEXT_VERSION = MIGRATIONS.indexOf(addOriginalCaptainText) + 1;

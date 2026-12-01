@@ -81,6 +81,12 @@ export type GithubWriteInput = {
    * project direction's `d:` id, a card on Already allowed, or `standing`.
    */
   allowance?: string;
+  /**
+   * An unsafe data reader's waiting write this one rewords, the same call
+   * with new words (`replaceableAsk`): the new ask takes its row, and the old
+   * one is never sent.
+   */
+  replaces?: string;
 };
 
 /** A release file the gateway streams. The caller owns the stream until `upload` reads it. */

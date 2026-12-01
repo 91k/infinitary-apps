@@ -89,7 +89,7 @@ describe("a reader's Build rows", () => {
     expect(f.kept()).toMatchObject([
       { kind: "build", issue: 7, issueUrl: ISSUE_URL, start: "reproduce", place: "GitHub", ...ROW },
     ]);
-    expect(f.present).toHaveBeenCalledWith("reader", f.kept()[0], []);
+    expect(f.present).toHaveBeenCalledWith("reader", f.kept()[0]);
     expect(f.filed()).toEqual([]);
   });
 

@@ -1721,6 +1721,15 @@ export class TaskService {
     run();
   }
 
+  /**
+   * Run another store's write with the task writer owning its transaction,
+   * so task writes inside it reach listeners only once the whole of it
+   * commits. Inside a write already open it joins that one.
+   */
+  together<T>(write: () => T): T {
+    return this.writer.write(write)();
+  }
+
   /** Join cross-service writes to the task change seam; publish only after commit. */
   atomic<T>(write: () => T, publish: (value: T) => void): T {
     if (this.writer.depth > 0 || this.writer.db.inTransaction) {

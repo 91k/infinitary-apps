@@ -56,7 +56,7 @@ import {
   type NotePress,
   withoutCarried,
 } from "./cardSubmissionValue";
-import { CardWriteAsks } from "./cardWriteAsks";
+import { CardWriteAsks, type TakenCard } from "./cardWriteAsks";
 import type { CrewCore } from "./crewCore";
 import { SUPERVISOR_STEER } from "./crewRuntime";
 import { standingAuthorization } from "./mergeAuthorization";
@@ -642,20 +642,40 @@ export class CardActions {
     }
     // A crewmate's approval card lists the asks that joined it while it
     // waited (INF-2993 piece 2): a click answers exactly the asks of the
-    // offer it showed, so a click on an older offer is refused and the card
-    // shows its current list.
+    // offer it showed, so a click on an older offer, or a yes that names no
+    // offer, is refused and the card shows its current list. A Not now that
+    // names no offer stands only while it refuses nothing on another card,
+    // since that refusal is disclosed by the offer it never named.
+    if (
+      card.taskId &&
+      card.author === "host" &&
+      effect?.kind === "request_write" &&
+      effect.integration
+    ) {
+      const gesture = submission === undefined ? undefined : gestureSchema.safeParse(submission);
+      if (
+        gesture === undefined
+          ? effect.integration !== "deny" ||
+            this.core.integrationAsks.declineReachesOtherCards(card.taskId, card.id)
+          : !gesture.success || gesture.data.remounted || gesture.data.offerId !== card.offerId
+      ) {
+        this.core.cards.showOpenCard(card.id);
+        throw new CardChoiceUnavailableError("action-changed");
+      }
+    }
+    // The same offer can still draw other asks than now name its card, as
+    // when the app stopped between keeping an ask and drawing it: the click
+    // is refused before it resolves the card, so its saved picks stay, and
+    // the card is drawn again from the asks now naming it.
     if (
       card.taskId &&
       card.author === "host" &&
       effect?.kind === "request_write" &&
       effect.integration &&
-      submission !== undefined
+      !this.core.integrationAsks.drewAsks(card.taskId, card.id, card.body, effect.ask)
     ) {
-      const gesture = gestureSchema.safeParse(submission);
-      if (!gesture.success || gesture.data.remounted || gesture.data.offerId !== card.offerId) {
-        this.core.cards.showOpenCard(card.id);
-        throw new CardChoiceUnavailableError("action-changed");
-      }
+      this.core.integrationAsks.showAsks(card.taskId, card.id);
+      throw new CardChoiceUnavailableError("action-changed");
     }
     // INF-1108: the first mate's held call waits on its card's own row, which
     // this resolution closes, so the click takes it in the same transaction.
@@ -676,6 +696,9 @@ export class CardActions {
           }
         : undefined;
     let takenFirstmateAsk: IntegrationAskTaken | undefined;
+    // A crewmate's approval card: the click takes its rows in the write that
+    // resolves it, so a stop after the click never offers them again.
+    let takenCard: TakenCard | undefined;
     // INF-4446: the captain's yes to a check, kept with their other yeses.
     let checkYes = false;
     // What else the field sent goes on the choice's record, its pictures
@@ -706,6 +729,20 @@ export class CardActions {
             takenFirstmateAsk = this.core.options.tasks.delivery.takeWriteAsk(
               firstmateAsk.rowId,
               firstmateAsk.ask,
+            );
+          if (
+            card.taskId &&
+            source === "chrome" &&
+            card.author === "host" &&
+            effect?.kind === "request_write" &&
+            effect.integration
+          )
+            takenCard = this.writeAsks.takeIntegrationCard(
+              card.id,
+              card.taskId,
+              effect.integration,
+              notAllowedAsks(answers),
+              answers,
             );
           if (validationDecision && card.taskId && card.offerId)
             checkYes = this.core.options.tasks.delivery.decideLiveValidation(card.taskId, {
@@ -896,18 +933,16 @@ export class CardActions {
         if (effect.integration) {
           // Integration asks can only be answered on the app's own card.
           if (card.author !== "host") return {};
-          // The rows the captain unticked; a row the click carries no
-          // reading of (an older card, a key with no frame) stays allowed.
-          const refused = notAllowedAsks(answers);
-          void this.writeAsks.answerIntegrationCard(
-            card.id,
-            taskId,
-            askId,
-            effect.integration,
-            refused,
-            answers,
-            effect.pick,
-          );
+          if (takenCard)
+            void this.writeAsks.answerIntegrationCard(
+              card.id,
+              taskId,
+              askId,
+              effect.integration,
+              takenCard,
+              answers,
+              effect.pick,
+            );
           return {};
         }
         this.writeAsks.answerWriteAsk(card.id, taskId, askId);

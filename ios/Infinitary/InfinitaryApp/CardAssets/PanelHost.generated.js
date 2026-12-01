@@ -16282,6 +16282,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Your first mate may have missed your message`;
   }
+  function cardAskWaitsForBuild(input2) {
+    const number2 = input2.number;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا تُرسَل إلا بعد أن تختار في صف Build للبلاغ #${number2}، وهو على بطاقة أخرى.`;
+      case "de":
+        return `Geht erst raus, nachdem du in der Build-Zeile von Issue #${number2} gewählt hast, die auf einer anderen Karte steht.`;
+      case "es":
+        return `Solo sale después de que elijas en la fila de Build de la incidencia #${number2}, que está en otra tarjeta.`;
+      case "fr":
+        return `Ne part qu’après votre choix sur la ligne Build du ticket #${number2}, qui est sur une autre carte.`;
+      case "ja":
+        return `別のカードにある Issue #${number2} の Build 行を選んだ後にだけ送られます。`;
+      case "ko":
+        return `다른 카드에 있는 이슈 #${number2}의 Build 행을 고른 뒤에만 보내집니다.`;
+      case "pt-BR":
+        return `Só sai depois que você escolher na linha de Build da issue #${number2}, que está em outro cartão.`;
+      case "zh-Hans":
+        return `只有在你为议题 #${number2} 的 Build 行做出选择后才会发出，该行在另一张卡片上。`;
+      case "zh-Hant":
+        return `只有在你為議題 #${number2} 的 Build 列做出選擇後才會送出，該列在另一張卡片上。`;
+      case "en-XA":
+        return `[Ĝöéš öûţ öñļý áƒţéŕ ýöû þîçķ ƒöŕ îššûé #${number2}'š Ɓûîļð ŕöŵ, ŵĥîçĥ îš öñ áñöţĥéŕ çáŕð. ~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Goes out only after you pick for issue #‬${number2}‮'s Build row, which is on another card.‬`;
+    }
+    return `Goes out only after you pick for issue #${number2}'s Build row, which is on another card.`;
+  }
   function cardAskedAutomation() {
     switch (currentLanguage()) {
       case "ar":
@@ -16620,6 +16648,154 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮You said‬`;
     }
     return `You said`;
+  }
+  function cardAsksMoreHow() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تظهر على بطاقة خاصة بها بمجرد أن تجيب على هذه البطاقة. لا يُسقَط أي منها قبل أن تراه.`;
+      case "de":
+        return `Sie erscheinen auf einer eigenen Karte, sobald du diese beantwortest. Keiner wird verworfen, bevor du ihn siehst.`;
+      case "es":
+        return `Aparecen en una tarjeta propia en cuanto respondas esta. Ninguna se descarta antes de que la veas.`;
+      case "fr":
+        return `Ils apparaissent sur une carte à eux dès que vous répondez à celle-ci. Aucun n’est écarté avant que vous l’ayez vu.`;
+      case "ja":
+        return `このカードに答えると、別のカードに表示されます。あなたが見る前に取り下げられるものはありません。`;
+      case "ko":
+        return `이 카드에 답하면 별도의 카드에 나타납니다. 보기 전에 버려지는 호출은 없습니다.`;
+      case "pt-BR":
+        return `Elas aparecem em um cartão próprio assim que você responder a este. Nenhuma é descartada antes de você vê-la.`;
+      case "zh-Hans":
+        return `你回答这张卡片后，它们会出现在一张单独的卡片上。在你看到之前，不会丢弃任何一个。`;
+      case "zh-Hant":
+        return `你回答這張卡片後，它們會出現在一張單獨的卡片上。在你看到之前，不會捨棄任何一個。`;
+      case "en-XA":
+        return `[Ţĥéý çöɱé ûþ öñ á çáŕð öƒ ţĥéîŕ öŵñ öñçé ýöû áñšŵéŕ ţĥîš öñé. Ñöñé îš ðŕöþþéð ƀéƒöŕé ýöû šéé îţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮They come up on a card of their own once you answer this one. None is dropped before you see it.‬`;
+    }
+    return `They come up on a card of their own once you answer this one. None is dropped before you see it.`;
+  }
+  function cardAsksMoreHowHeld() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تظهر على بطاقة خاصة بها بمجرد أن تجيب على هذه البطاقة، إلا كتابة إلى بلاغ تضع عليه هنا «لا تُدرج»، أو إلى بلاغ له صف Build على هذه البطاقة حين تضغط «ليس الآن»، فلا تُرسَل أبدًا.`;
+      case "de":
+        return `Sie erscheinen auf einer eigenen Karte, sobald du diese beantwortest, außer einem Schreibzugriff auf ein Issue, das du hier auf Nicht ablegen setzt oder dessen Build-Zeile auf dieser Karte steht, wenn du Nicht jetzt drückst; der wird nie gesendet.`;
+      case "es":
+        return `Aparecen en una tarjeta propia en cuanto respondas esta, salvo una escritura a una incidencia que marques aquí como No anotar, o cuya fila de Build está en esta tarjeta cuando pulses Ahora no, que nunca se envía.`;
+      case "fr":
+        return `Ils apparaissent sur une carte à eux dès que vous répondez à celle-ci, sauf une écriture vers un ticket que vous marquez ici Ne pas classer, ou dont la ligne Build est sur cette carte quand vous appuyez sur Pas maintenant, qui n’est jamais envoyée.`;
+      case "ja":
+        return `このカードに答えると、別のカードに表示されます。ただし、ここで 登録しない にした Issue への書き込みと、今はしない を押したときにこのカードに Build 行がある Issue への書き込みは送られません。`;
+      case "ko":
+        return `이 카드에 답하면 별도의 카드에 나타납니다. 단, 여기서 등록 안 함으로 표시한 이슈나, 나중에를 누를 때 이 카드에 Build 행이 있는 이슈에 대한 쓰기는 보내지지 않습니다.`;
+      case "pt-BR":
+        return `Elas aparecem em um cartão próprio assim que você responder a este, exceto uma escrita para uma issue que você marcar aqui como Não registrar, ou cuja linha de Build está neste cartão quando você toca em Agora não, que nunca é enviada.`;
+      case "zh-Hans":
+        return `你回答这张卡片后，它们会出现在一张单独的卡片上；写给你在这里标记为不放入的议题的写入除外，你按暂不时，写给这张卡片上有 Build 行的议题的写入也除外，它们永远不会发出。`;
+      case "zh-Hant":
+        return `你回答這張卡片後，它們會出現在一張單獨的卡片上；寫給你在這裡標記為不排入的議題的寫入除外，你按暫時不要時，寫給這張卡片上有 Build 列的議題的寫入也除外，它們永遠不會送出。`;
+      case "en-XA":
+        return `[Ţĥéý çöɱé ûþ öñ á çáŕð öƒ ţĥéîŕ öŵñ öñçé ýöû áñšŵéŕ ţĥîš öñé, éẋçéþţ á ŵŕîţé ţö áñ îššûé ýöû ɱáŕķ Ðöñ'ţ ƒîļé ĥéŕé, öŕ ŵĥöšé Ɓûîļð ŕöŵ ţĥîš çáŕð ĥöļðš ŵĥéñ ýöû þŕéšš Ñöţ ñöŵ, ŵĥîçĥ îš ñéṽéŕ šéñţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮They come up on a card of their own once you answer this one, except a write to an issue you mark Don't file here, or whose Build row this card holds when you press Not now, which is never sent.‬`;
+    }
+    return `They come up on a card of their own once you answer this one, except a write to an issue you mark Don't file here, or whose Build row this card holds when you press Not now, which is never sent.`;
+  }
+  function cardAsksMoreWaiting(input2) {
+    const count = formatNumber(input2.count);
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `لا تنتظر استدعاءات أخرى`;
+          case "one":
+            return `ينتظر استدعاء واحد آخر`;
+          case "two":
+            return `ينتظر استدعاءان آخران`;
+          case "few":
+            return `تنتظر ${count} استدعاءات أخرى`;
+          case "many":
+            return `ينتظر ${count} استدعاءً آخر`;
+          default:
+            return `ينتظر ${count} استدعاء آخر`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} weiterer Aufruf wartet`;
+          default:
+            return `${count} weitere Aufrufe warten`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} llamada más espera`;
+          case "many":
+            return `${count} llamadas más esperan`;
+          default:
+            return `${count} llamadas más esperan`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} autre appel attend`;
+          case "many":
+            return `${count} autres appels attendent`;
+          default:
+            return `${count} autres appels attendent`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `ほかに ${count} 件の呼び出しが待っています`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `호출 ${count}개가 더 기다립니다`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Mais ${count} chamada espera`;
+          case "many":
+            return `Mais ${count} chamadas esperam`;
+          default:
+            return `Mais ${count} chamadas esperam`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `还有 ${count} 个调用在等待`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `還有 ${count} 個呼叫在等待`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[${count} ɱöŕé çáļļ ŵáîţš ~~~~~~]`;
+          default:
+            return `[${count} ɱöŕé çáļļš ŵáîţ ~~~~~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `${count}‮ more call waits‬`;
+          default:
+            return `${count}‮ more calls wait‬`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `${count} more call waits`;
+      default:
+        return `${count} more calls wait`;
+    }
   }
   function cardBodyDrawingsOff() {
     switch (currentLanguage()) {
@@ -17634,6 +17810,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Goal‬`;
     }
     return `Goal`;
+  }
+  function cardBuildRowHoldsLater() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `«لا تُدرج» أو «ليس الآن» يحجز أيضًا الكتابات إلى هذا البلاغ التي تنتظر على بطاقات أخرى.`;
+      case "de":
+        return `Nicht ablegen oder Nicht jetzt hält auch die Schreibzugriffe auf dieses Issue zurück, die auf anderen Karten warten.`;
+      case "es":
+        return `No anotar o Ahora no también retiene las escrituras a esta incidencia que esperan en otras tarjetas.`;
+      case "fr":
+        return `Ne pas classer ou Pas maintenant retient aussi les écritures vers ce ticket qui attendent sur d’autres cartes.`;
+      case "ja":
+        return `登録しない または 今はしない を選ぶと、他のカードで待っているこの Issue への書き込みも送られなくなります。`;
+      case "ko":
+        return `등록 안 함이나 나중에를 고르면 다른 카드에서 기다리는 이 이슈의 쓰기도 보내지지 않습니다.`;
+      case "pt-BR":
+        return `Não registrar ou Agora não também segura as escritas para esta issue que esperam em outros cartões.`;
+      case "zh-Hans":
+        return `不放入或暂不也会扣下这个议题在其他卡片上等待的写入。`;
+      case "zh-Hant":
+        return `不排入或暫時不要也會扣下這個議題在其他卡片上等待的寫入。`;
+      case "en-XA":
+        return `[Ðöñ'ţ ƒîļé öŕ Ñöţ ñöŵ áļšö ĥöļðš ƀáçķ ţĥîš îššûé'š ŵŕîţéš ŵáîţîñĝ öñ öţĥéŕ çáŕðš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Don't file or Not now also holds back this issue's writes waiting on other cards.‬`;
+    }
+    return `Don't file or Not now also holds back this issue's writes waiting on other cards.`;
   }
   function cardBuildRowIssue(input2) {
     const number2 = input2.number;
@@ -125442,6 +125645,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardAskNoticeNothingSeen,
     cardAskNoticeQuoteLabel,
     cardAskNoticeTitle,
+    cardAskWaitsForBuild,
     cardAskedAutomation,
     cardAskedChoseOn,
     cardAskedFrom,
@@ -125452,6 +125656,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardAskedYouAsked,
     cardAskedYouChose,
     cardAskedYouSaid,
+    cardAsksMoreHow,
+    cardAsksMoreHowHeld,
+    cardAsksMoreWaiting,
     cardBodyDrawingsOff,
     cardBodyFailed,
     cardBodyFrameTitle,
@@ -125489,6 +125696,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardBrowserWord,
     cardBuildRowChoice,
     cardBuildRowGoal,
+    cardBuildRowHoldsLater,
     cardBuildRowIssue,
     cardBuildRowLater,
     cardBuildRowPlan,
@@ -129467,6 +129675,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardAskNoticeNothingSeen": [],
     "cardAskNoticeQuoteLabel": ["time"],
     "cardAskNoticeTitle": [],
+    "cardAskWaitsForBuild": ["number"],
     "cardAskedAutomation": [],
     "cardAskedChoseOn": ["card"],
     "cardAskedFrom": ["key"],
@@ -129477,6 +129686,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardAskedYouAsked": [],
     "cardAskedYouChose": [],
     "cardAskedYouSaid": [],
+    "cardAsksMoreHow": [],
+    "cardAsksMoreHowHeld": [],
+    "cardAsksMoreWaiting": ["count"],
     "cardBodyDrawingsOff": [],
     "cardBodyFailed": [],
     "cardBodyFrameTitle": ["title"],
@@ -129514,6 +129726,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardBrowserWord": [],
     "cardBuildRowChoice": [],
     "cardBuildRowGoal": [],
+    "cardBuildRowHoldsLater": [],
     "cardBuildRowIssue": ["number"],
     "cardBuildRowLater": [],
     "cardBuildRowPlan": [],

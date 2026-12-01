@@ -11,15 +11,13 @@ import type {
  * writes the store over its task records; the service only calls it.
  */
 export type IntegrationAskStore = {
-  /** Keep the ask, answering the task's waiting asks the cap dropped for it (`WRITE_ASK_CAP`). */
-  keep: (taskId: string, ask: IntegrationAsk) => readonly WriteAsk[] | void;
+  keep: (taskId: string, ask: IntegrationAsk) => void;
   /**
    * Put the ask on its task's approval card: the card already waiting for
-   * the same connection, or a new one (INF-2993 piece 2), refusing the
-   * waiting asks the cap dropped. It answers whether the ask joined a card
-   * that was already up.
+   * the same connection, or a new one (INF-2993 piece 2). It answers
+   * whether the ask joined a card that was already up.
    */
-  present?: (taskId: string, ask: IntegrationAsk, dropped: readonly WriteAsk[]) => boolean | void;
+  present?: (taskId: string, ask: IntegrationAsk) => boolean | void;
   /**
    * The first mate has no task (INF-1108): the host files the row its card
    * gates (`TaskService.capture.fileHostCardTask`), keeps the ask there and

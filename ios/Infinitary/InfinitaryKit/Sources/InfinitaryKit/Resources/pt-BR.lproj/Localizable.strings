@@ -406,6 +406,7 @@
 "cardAskNoticeNothingSeen" = "O app não viu nenhum cartão nem resposta do seu imediato para ela.";
 "cardAskNoticeQuoteLabel" = "Sua mensagem, %1$@";
 "cardAskNoticeTitle" = "Seu imediato pode ter deixado passar sua mensagem";
+"cardAskWaitsForBuild" = "Só sai depois que você escolher na linha de Build da issue #%1$@, que está em outro cartão.";
 "cardAskedAutomation" = "Executado por uma automação";
 "cardAskedChoseOn" = "Você escolheu em “%1$@”";
 "cardAskedFrom" = "De %1$@";
@@ -415,6 +416,8 @@
 "cardAskedYouAsked" = "Você pediu";
 "cardAskedYouChose" = "Você escolheu";
 "cardAskedYouSaid" = "Você disse";
+"cardAsksMoreHow" = "Elas aparecem em um cartão próprio assim que você responder a este. Nenhuma é descartada antes de você vê-la.";
+"cardAsksMoreHowHeld" = "Elas aparecem em um cartão próprio assim que você responder a este, exceto uma escrita para uma issue que você marcar aqui como Não registrar, ou cuja linha de Build está neste cartão quando você toca em Agora não, que nunca é enviada.";
 "cardBodyDrawingsOff" = "Este cartão é grande demais para executar seus desenhos, então eles estão desligados. As palavras e imagens dele estão abaixo.";
 "cardBodyFailed" = "Há cartões com desenhos demais abertos para desenhar este.";
 "cardBodyFrameTitle" = "Corpo de %1$@";
@@ -452,6 +455,7 @@
 "cardBrowserWord" = "Navegador";
 "cardBuildRowChoice" = "Quando começar";
 "cardBuildRowGoal" = "Objetivo";
+"cardBuildRowHoldsLater" = "Não registrar ou Agora não também segura as escritas para esta issue que esperam em outros cartões.";
 "cardBuildRowIssue" = "Issue #%1$@";
 "cardBuildRowLater" = "Guardar para depois";
 "cardBuildRowPlan" = "Planejar primeiro";

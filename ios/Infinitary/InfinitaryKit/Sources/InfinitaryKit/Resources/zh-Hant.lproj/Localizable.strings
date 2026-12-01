@@ -475,6 +475,10 @@
 "cardBuildRowsLead" = "「%1$@」上的船員會讀取任何人都能寫的內容，所以它提議的每個任務都要等你決定，除非它的自動化已經答覆了這類提議。每個 Build 列顯示其船員將收到的說明。";
 "cardBuildRowsTitle" = "根據 %1$@ 上的議題建立任務嗎？";
 "cardCaptainStepsLead" = "只有你能完成的步驟";
+"cardClaudeBypassBody" = "這台電腦上或你的 Claude 組織設定的一項 Claude Code 政策關閉了權限繞過。Infinitary 允許使用自己的工具，因此你的大副會繼續工作，除非該政策只接受它自己的權限規則。";
+"cardClaudeBypassCrew" = "在此政策下，Claude 船員無法執行指令或編輯檔案，因此它們的任務會停止，你的大副會告訴你是哪幾項。";
+"cardClaudeBypassTitle" = "一項 Claude Code 政策關閉了權限繞過";
+"cardClaudeBypassWays" = "若要繼續使用 Claude，請該政策的管理員允許權限繞過，或至少為你的大副允許 %1$@。否則，請在設定中為你的大副和船員選擇非 Claude 的模型。";
 "cardConsentChanges" = "更改";
 "cardConsentChangesDetail" = "這些設定，每次僅在你於面板中點按或按鍵時更改。它從不刪除任何內容。";
 "cardConsentChangesLine" = "在你點按時可更改設定：%1$@";
@@ -1262,6 +1266,7 @@
 "feedChecksPassed" = "檢查已通過";
 "feedChecksRunning" = "檢查執行中";
 "feedChecksUpdated" = "檢查已更新";
+"feedClaudeBypassWithheld" = "一項 Claude Code 政策關閉了權限繞過，因此這位船員無法執行指令或編輯檔案";
 "feedComputerLeft" = "%1$@ 已退出。";
 "feedComputerOtherFirstMate" = "%2$@ 現在為另一位大副執行工作。你%1$@移除它後，它在 %3$@ 上的工作就會停止。";
 "feedComputerOutOfReach" = "%2$@ 連絡不上。它回來後，它在 %3$@ 上的工作會%1$@補上。";

@@ -60,6 +60,7 @@
   "feedChecksPassed": "Las comprobaciones se superaron",
   "feedChecksRunning": "Comprobaciones: en curso",
   "feedChecksUpdated": "Comprobaciones actualizadas",
+  "feedClaudeBypassWithheld": "una política de Claude Code desactiva la omisión de permisos, así que este tripulante no puede ejecutar comandos ni editar archivos",
   "feedComputerLeft": "{name} salió.",
   "feedComputerOtherFirstMate": "{name} ahora ejecuta trabajo para otro primer oficial. Su trabajo en {projects} se detiene cuando lo quites {here}.",
   "feedComputerOutOfReach": "{name} está fuera de alcance. Su trabajo en {projects} se pone al día {here} cuando vuelva.",

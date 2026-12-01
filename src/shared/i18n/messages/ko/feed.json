@@ -56,6 +56,7 @@
   "feedChecksPassed": "검사 통과",
   "feedChecksRunning": "검사 실행 중",
   "feedChecksUpdated": "검사 업데이트됨",
+  "feedClaudeBypassWithheld": "Claude Code 정책이 권한 우회를 끄고 있어 이 선원은 명령을 실행하거나 파일을 편집할 수 없습니다",
   "feedComputerLeft": "{name} 컴퓨터가 나갔어요.",
   "feedComputerOtherFirstMate": "{name} 컴퓨터는 이제 다른 일등항해사의 작업을 실행해요. {here} 제거하면 {projects}에서 하던 작업이 멈춰요.",
   "feedComputerOutOfReach": "{name} 컴퓨터와 연락이 닿지 않아요. 다시 돌아오면 {projects}에서 하던 작업의 상황이 {here} 업데이트돼요.",

@@ -66,6 +66,7 @@
   "feedChecksPassed": "نجحت الفحوصات",
   "feedChecksRunning": "الفحوصات قيد التشغيل",
   "feedChecksUpdated": "تحديث الفحوصات",
+  "feedClaudeBypassWithheld": "سياسة Claude Code توقف تجاوز الأذونات، لذا لا يستطيع فرد الطاقم هذا تشغيل الأوامر أو تعديل الملفات",
   "feedComputerLeft": "غادر {name}.",
   "feedComputerOtherFirstMate": "يشغّل {name} الآن عملًا لنائب قبطان آخر. يتوقف عمله في {projects} عند إزالته {here}.",
   "feedComputerOutOfReach": "{name} خارج المتناول. يُحدَّث {here} سجل عمله في {projects} عند عودته.",

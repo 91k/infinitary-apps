@@ -60,6 +60,7 @@
   "feedChecksPassed": "Les vérifications ont réussi",
   "feedChecksRunning": "Les vérifications sont en cours",
   "feedChecksUpdated": "Vérifications mises à jour",
+  "feedClaudeBypassWithheld": "une politique Claude Code désactive le contournement des autorisations, donc cet équipier ne peut ni exécuter de commandes ni modifier de fichiers",
   "feedComputerLeft": "{name} est parti.",
   "feedComputerOtherFirstMate": "{name} exécute désormais le travail d’un autre second. Son travail sur {projects} s’arrête quand vous le retirez {here}.",
   "feedComputerOutOfReach": "{name} est hors de portée. L’état de son travail sur {projects} sera mis à jour {here} à son retour.",

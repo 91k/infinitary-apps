@@ -475,6 +475,10 @@
 "cardBuildRowsLead" = "L’équipier de « %1$@ » lit des mots que tout le monde peut écrire : chaque tâche qu’il propose attend donc votre décision, sauf si son automatisation répond déjà à ce type d’offre. Chaque ligne Build montre la consigne que recevrait son équipier.";
 "cardBuildRowsTitle" = "Classer des tâches à partir des tickets %1$@ ?";
 "cardCaptainStepsLead" = "Étapes que vous seul pouvez faire";
+"cardClaudeBypassBody" = "Une politique Claude Code sur cet ordinateur, ou venant de votre organisation Claude, désactive le contournement des autorisations. Infinitary autorise ses propres outils, donc votre second continue de travailler, sauf si la politique n’accepte que ses propres règles d’autorisation.";
+"cardClaudeBypassCrew" = "Sous cette politique, les équipiers Claude ne peuvent ni exécuter de commandes ni modifier de fichiers, donc leurs tâches s’arrêtent et votre second vous indique lesquelles.";
+"cardClaudeBypassTitle" = "Une politique Claude Code désactive le contournement des autorisations";
+"cardClaudeBypassWays" = "Pour garder Claude, demandez à l’administrateur de la politique d’autoriser le contournement des autorisations, ou au moins %1$@ pour votre second. Sinon, choisissez dans les Réglages un modèle autre que Claude pour votre second et l’équipage.";
 "cardConsentChanges" = "Modifie";
 "cardConsentChangesDetail" = "Ces réglages, chacun seulement quand vous cliquez ou appuyez sur une touche dans le panneau. Il ne supprime jamais rien.";
 "cardConsentChangesLine" = "Peut modifier un réglage quand vous cliquez : %1$@";
@@ -1262,6 +1266,7 @@
 "feedChecksPassed" = "Les vérifications ont réussi";
 "feedChecksRunning" = "Les vérifications sont en cours";
 "feedChecksUpdated" = "Vérifications mises à jour";
+"feedClaudeBypassWithheld" = "une politique Claude Code désactive le contournement des autorisations, donc cet équipier ne peut ni exécuter de commandes ni modifier de fichiers";
 "feedComputerLeft" = "%1$@ est parti.";
 "feedComputerOtherFirstMate" = "%2$@ exécute désormais le travail d’un autre second. Son travail sur %3$@ s’arrête quand vous le retirez %1$@.";
 "feedComputerOutOfReach" = "%2$@ est hors de portée. L’état de son travail sur %3$@ sera mis à jour %1$@ à son retour.";

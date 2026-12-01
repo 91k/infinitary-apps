@@ -475,6 +475,10 @@
 "cardBuildRowsLead" = "「%1$@」の担当の乗組員は誰でも書ける文章を読むため、提案するタスクはすべてあなたの判断を待ちます。ただし、その種類の提案に自動化がすでに答えている場合を除きます。各 Build 行には、担当の乗組員が受け取る指示が表示されます。";
 "cardBuildRowsTitle" = "%1$@ の Issue からタスクを登録しますか？";
 "cardCaptainStepsLead" = "あなたにしかできないステップ";
+"cardClaudeBypassBody" = "このコンピューター、または Claude の組織から適用された Claude Code のポリシーが、権限のバイパスをオフにしています。Infinitary は自身のツールを許可しているため、ポリシーが独自の権限ルールしか受け付けない場合を除き、一等航海士は作業を続けます。";
+"cardClaudeBypassCrew" = "このポリシーのもとでは Claude の乗組員はコマンドの実行やファイルの編集ができないため、そのタスクは止まり、一等航海士がどのタスクかをお知らせします。";
+"cardClaudeBypassTitle" = "Claude Code のポリシーが権限のバイパスをオフにしています";
+"cardClaudeBypassWays" = "Claude を使い続けるには、ポリシーの管理者に権限のバイパスを許可してもらうか、少なくとも一等航海士のために %1$@ を許可してもらってください。それが難しい場合は、設定で一等航海士と乗組員に Claude 以外のモデルを選んでください。";
 "cardConsentChanges" = "変更";
 "cardConsentChangesDetail" = "これらの設定は、パネル内でクリックかキーを押したときだけ変更します。何かを削除することはありません。";
 "cardConsentChangesLine" = "クリックしたときに設定を変更できます: %1$@";
@@ -1262,6 +1266,7 @@
 "feedChecksPassed" = "チェックに合格しました";
 "feedChecksRunning" = "チェック実行中";
 "feedChecksUpdated" = "チェックを更新";
+"feedClaudeBypassWithheld" = "Claude Code のポリシーが権限のバイパスをオフにしているため、この乗組員はコマンドの実行やファイルの編集ができません";
 "feedComputerLeft" = "%1$@ が離脱しました。";
 "feedComputerOtherFirstMate" = "%2$@ は現在、別の一等航海士の作業を実行しています。%3$@ での作業は%1$@削除すると停止します。";
 "feedComputerOutOfReach" = "%2$@ と連絡がつきません。戻ってきたら、%3$@ での作業の状況が%1$@更新されます。";

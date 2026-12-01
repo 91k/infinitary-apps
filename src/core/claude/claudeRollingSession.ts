@@ -27,7 +27,7 @@ import {
 } from "../session/session";
 import { claimStagingFolder, type StagingFolder } from "../session/stagingFolders";
 import type { SessionRecordStore } from "../storage/sessionRecordStore";
-import { assertClaudeWorkSettings } from "./claudeAccess";
+import { assertClaudeWorkSettings, CLAUDE_BYPASS_WITHHELD_TEXT } from "./claudeAccess";
 import { ClaudeCallUsage } from "./claudeCallUsage";
 import { resolveClaudeExecutable } from "./claudeCli";
 import { ClaudeClientExit } from "./claudeClientProcess";
@@ -97,7 +97,8 @@ type Connection = {
 /** One prompt's caller, owned by its starting or running turn. */
 type Completion = { resolve: () => void; reject: (error: Error) => void };
 type Steer = { text: string; images?: SessionImage[] };
-type Interrupt = { at: number; cut?: string };
+/** `withheld`: the cut is the client's own mode refusing a crewmate's work (`notePermissionMode`). */
+type Interrupt = { at: number; cut?: string; withheld?: true };
 type Starting = {
   kind: "starting";
   completion: Completion;
@@ -419,13 +420,13 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
     return this.turn.kind === "running" && this.turn.interrupt !== undefined;
   }
 
-  private async interrupt(failure?: string): Promise<void> {
+  private async interrupt(failure?: string, withheld?: true): Promise<void> {
     const turn = this.turn;
     if (turn.kind === "idle") return;
     const previous = turn.kind === "starting" ? turn.stopAsked : turn.interrupt;
-    const interrupt =
+    const interrupt: Interrupt =
       failure !== undefined && previous?.cut === undefined
-        ? { at: this.config.clock.now(), cut: failure }
+        ? { at: this.config.clock.now(), cut: failure, ...(withheld ? { withheld } : {}) }
         : (previous ?? { at: this.config.clock.now() });
     if (turn.kind === "starting") {
       turn.stopAsked = interrupt;
@@ -843,6 +844,7 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
       state?: unknown;
       status?: unknown;
       compact_result?: unknown;
+      permissionMode?: unknown;
       isReplay?: unknown;
       uuid?: unknown;
       event?: { type?: unknown };
@@ -869,6 +871,8 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
         tasks: result.backgroundTasks ?? [],
       });
     }
+    if (record.type === "system" && record.subtype === "init")
+      this.notePermissionMode(record.permissionMode);
     if (record.type === "system" && record.subtype === "init" && typeof record.model === "string") {
       // A session that named no model keeps the one it opened on.
       this.asked ??= record.model;
@@ -911,6 +915,27 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
     if (result.rateLimit) this.deps.onRateLimit?.(this.config.accountId, result.rateLimit);
   }
 
+  /**
+   * The mode the client says it runs in, from its init message. A Claude
+   * Code policy that turns permission bypass off puts the session in another
+   * mode with no word on the client's error output, and from then on every
+   * tool without an allow rule asks for a yes nobody can give
+   * (docs/claude-client.md, "A policy that turns bypass off"). The app's own
+   * tools carry an allow rule (`CLAUDE_TOOL_SERVER_RULE`), so the first mate
+   * goes on; a crewmate's commands and edits do not, so its turn stops with
+   * the reason, and its next prompt starts a client that reads the mode again.
+   * A fenced session only reads, which ask-first mode still allows.
+   */
+  private notePermissionMode(mode: unknown): void {
+    if (typeof mode !== "string" || mode === "bypassPermissions") return;
+    // i18n-exempt: a line of the session's log, never shown.
+    this.note(`the client runs in permission mode ${mode}: a Claude Code policy turned bypass off`);
+    this.deps.onBypassWithheld?.(this.config.accountId);
+    if (this.spec.builtins !== "coding" || this.spec.fenced) return;
+    this.reopen = true;
+    void this.interrupt(CLAUDE_BYPASS_WITHHELD_TEXT, true);
+  }
+
   protected resultFailed(result: ClaudeNormalizeResult, failure: ClaudeTurnFailure): void {
     if (this.turn.kind === "running") this.turn.failed = true;
     // An answer that kept running past the spec's output cap is the cap's
@@ -934,7 +959,12 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
     const turn = this.turn;
     if (turn.kind === "running" && turn.interrupt?.cut !== undefined && !turn.failed) {
       turn.failed = true;
-      this.emit({ type: "turn_failed", taskId: this.taskId, error: turn.interrupt.cut });
+      this.emit({
+        type: "turn_failed",
+        taskId: this.taskId,
+        error: turn.interrupt.cut,
+        ...(turn.interrupt.withheld ? { bypassWithheld: true } : {}),
+      });
     }
     this.closeTurn(result, undefined);
   }
@@ -993,15 +1023,22 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
   /** The client did not answer: stop it and settle the prompt; a continuation ends on stream exit. */
   private abandon(): void {
     const turn = this.turn;
-    const cut =
+    const asked =
       turn.kind === "starting"
-        ? turn.stopAsked?.cut
+        ? turn.stopAsked
         : turn.kind === "running"
-          ? turn.interrupt?.cut
+          ? turn.interrupt
           : undefined;
+    const cut = asked?.cut;
     const prompt = turn.kind === "starting" || (turn.kind === "running" && turn.by === "prompt");
     if (prompt && !(turn.kind === "running" && turn.failed)) {
-      if (cut !== undefined) this.emit({ type: "turn_failed", taskId: this.taskId, error: cut });
+      if (cut !== undefined)
+        this.emit({
+          type: "turn_failed",
+          taskId: this.taskId,
+          error: cut,
+          ...(asked?.withheld ? { bypassWithheld: true } : {}),
+        });
       this.emit({ type: "turn_end", taskId: this.taskId });
       this.emit({ type: "turn_closed" });
     }

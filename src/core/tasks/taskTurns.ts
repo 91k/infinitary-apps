@@ -579,6 +579,7 @@ export class TaskTurns {
           ...(typed?.cutOff ? { cutOff: typed.cutOff } : {}),
           ...(typed?.access ? { access: typed.access } : {}),
           ...(typed?.refused ? { refused: typed.refused } : {}),
+          ...(typed?.bypassWithheld ? { bypassWithheld: true } : {}),
           ...(retry ? { retry, feedOnce: providerOutageFold(retry.since) } : {}),
         },
       });

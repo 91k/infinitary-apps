@@ -475,6 +475,10 @@
 "cardBuildRowsLead" = "The crewmate on “%1$@” reads words anyone can write, so each task it proposes waits for you, unless its automation already answers that kind of offer. Each Build row shows the brief its crewmate would get.";
 "cardBuildRowsTitle" = "File tasks from %1$@ issues?";
 "cardCaptainStepsLead" = "Steps only you can do";
+"cardClaudeBypassBody" = "A Claude Code policy on this computer, or from your Claude organization, turns off permission bypass. Infinitary allows its own tools, so your first mate keeps working unless the policy accepts only its own permission rules.";
+"cardClaudeBypassCrew" = "Claude crewmates cannot run commands or edit files under it, so their tasks stop and your first mate tells you which.";
+"cardClaudeBypassTitle" = "A Claude Code policy turns off permission bypass";
+"cardClaudeBypassWays" = "To keep Claude, ask the policy's administrator to allow permission bypass, or at least %1$@ for your first mate. Otherwise, choose a model that is not Claude for your first mate and crew in Settings.";
 "cardConsentChanges" = "Changes";
 "cardConsentChangesDetail" = "These settings, each only when you click or press a key in the panel. It never deletes anything.";
 "cardConsentChangesLine" = "Can change a setting when you click: %1$@";
@@ -1262,6 +1266,7 @@
 "feedChecksPassed" = "The checks passed";
 "feedChecksRunning" = "The checks running";
 "feedChecksUpdated" = "Checks updated";
+"feedClaudeBypassWithheld" = "a Claude Code policy turns off permission bypass, so this crewmate cannot run commands or edit files";
 "feedComputerLeft" = "%1$@ left.";
 "feedComputerOtherFirstMate" = "%2$@ runs work for another first mate now. Its work on %3$@ stops when you remove it %1$@.";
 "feedComputerOutOfReach" = "%2$@ is out of reach. Its work on %3$@ catches up %1$@ when it is back.";

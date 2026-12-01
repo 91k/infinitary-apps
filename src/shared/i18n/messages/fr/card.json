@@ -130,6 +130,10 @@
     "many": "{items} partent avec votre choix",
     "other": "{items} partent avec votre choix"
   },
+  "cardClaudeBypassBody": "Une politique Claude Code sur cet ordinateur, ou venant de votre organisation Claude, désactive le contournement des autorisations. Infinitary autorise ses propres outils, donc votre second continue de travailler, sauf si la politique n’accepte que ses propres règles d’autorisation.",
+  "cardClaudeBypassCrew": "Sous cette politique, les équipiers Claude ne peuvent ni exécuter de commandes ni modifier de fichiers, donc leurs tâches s’arrêtent et votre second vous indique lesquelles.",
+  "cardClaudeBypassTitle": "Une politique Claude Code désactive le contournement des autorisations",
+  "cardClaudeBypassWays": "Pour garder Claude, demandez à l’administrateur de la politique d’autoriser le contournement des autorisations, ou au moins {rule} pour votre second. Sinon, choisissez dans les Réglages un modèle autre que Claude pour votre second et l’équipage.",
   "cardConsentChanges": "Modifie",
   "cardConsentChangesDetail": "Ces réglages, chacun seulement quand vous cliquez ou appuyez sur une touche dans le panneau. Il ne supprime jamais rien.",
   "cardConsentChangesLine": "Peut modifier un réglage quand vous cliquez : {setting}",

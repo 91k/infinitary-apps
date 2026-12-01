@@ -18435,6 +18435,115 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${items} go with your choice`;
     }
   }
+  function cardClaudeBypassBody() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `سياسة Claude Code على هذا الحاسوب، أو من مؤسستك في Claude، توقف تجاوز الأذونات. يسمح Infinitary بأدواته الخاصة، لذا يواصل نائب القبطان العمل، إلا إذا كانت السياسة لا تقبل إلا قواعد الأذونات الخاصة بها.`;
+      case "de":
+        return `Eine Claude-Code-Richtlinie auf diesem Computer oder aus deiner Claude-Organisation schaltet das Umgehen von Berechtigungen aus. Infinitary erlaubt seine eigenen Werkzeuge, daher arbeitet dein erster Offizier weiter, außer die Richtlinie akzeptiert nur ihre eigenen Berechtigungsregeln.`;
+      case "es":
+        return `Una política de Claude Code en esta computadora, o de tu organización de Claude, desactiva la omisión de permisos. Infinitary permite sus propias herramientas, así que tu primer oficial sigue trabajando, salvo que la política solo acepte sus propias reglas de permisos.`;
+      case "fr":
+        return `Une politique Claude Code sur cet ordinateur, ou venant de votre organisation Claude, désactive le contournement des autorisations. Infinitary autorise ses propres outils, donc votre second continue de travailler, sauf si la politique n’accepte que ses propres règles d’autorisation.`;
+      case "ja":
+        return `このコンピューター、または Claude の組織から適用された Claude Code のポリシーが、権限のバイパスをオフにしています。Infinitary は自身のツールを許可しているため、ポリシーが独自の権限ルールしか受け付けない場合を除き、一等航海士は作業を続けます。`;
+      case "ko":
+        return `이 컴퓨터 또는 Claude 조직에서 적용한 Claude Code 정책이 권한 우회를 끄고 있습니다. Infinitary는 자체 도구를 허용하므로, 정책이 자체 권한 규칙만 받아들이지 않는 한 일등항해사는 계속 작업합니다.`;
+      case "pt-BR":
+        return `Uma política do Claude Code neste computador, ou da sua organização no Claude, desativa o bypass de permissões. O Infinitary permite as próprias ferramentas, então seu imediato continua trabalhando, a menos que a política aceite só as próprias regras de permissão.`;
+      case "zh-Hans":
+        return `这台电脑上或你的 Claude 组织设置的一项 Claude Code 策略关闭了权限绕过。Infinitary 允许使用它自己的工具，因此你的大副会继续工作，除非该策略只接受它自己的权限规则。`;
+      case "zh-Hant":
+        return `這台電腦上或你的 Claude 組織設定的一項 Claude Code 政策關閉了權限繞過。Infinitary 允許使用自己的工具，因此你的大副會繼續工作，除非該政策只接受它自己的權限規則。`;
+      case "en-XA":
+        return `[Å Çļáûðé Çöðé þöļîçý öñ ţĥîš çöɱþûţéŕ, öŕ ƒŕöɱ ýöûŕ Çļáûðé öŕĝáñîžáţîöñ, ţûŕñš öƒƒ þéŕɱîššîöñ ƀýþášš. Îñƒîñîţáŕý áļļöŵš îţš öŵñ ţööļš, šö ýöûŕ ƒîŕšţ ɱáţé ķééþš ŵöŕķîñĝ ûñļéšš ţĥé þöļîçý áççéþţš öñļý îţš öŵñ þéŕɱîššîöñ ŕûļéš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮A Claude Code policy on this computer, or from your Claude organization, turns off permission bypass. Infinitary allows its own tools, so your first mate keeps working unless the policy accepts only its own permission rules.‬`;
+    }
+    return `A Claude Code policy on this computer, or from your Claude organization, turns off permission bypass. Infinitary allows its own tools, so your first mate keeps working unless the policy accepts only its own permission rules.`;
+  }
+  function cardClaudeBypassCrew() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `في ظلها لا يستطيع أفراد الطاقم على Claude تشغيل الأوامر أو تعديل الملفات، لذا تتوقف مهامهم ويخبرك نائب القبطان بها.`;
+      case "de":
+        return `Unter ihr können Claude-Crewmitglieder keine Befehle ausführen und keine Dateien bearbeiten, daher halten ihre Aufgaben an und dein erster Offizier sagt dir, welche.`;
+      case "es":
+        return `Con ella, los tripulantes de Claude no pueden ejecutar comandos ni editar archivos, así que sus tareas se detienen y tu primer oficial te dice cuáles.`;
+      case "fr":
+        return `Sous cette politique, les équipiers Claude ne peuvent ni exécuter de commandes ni modifier de fichiers, donc leurs tâches s’arrêtent et votre second vous indique lesquelles.`;
+      case "ja":
+        return `このポリシーのもとでは Claude の乗組員はコマンドの実行やファイルの編集ができないため、そのタスクは止まり、一等航海士がどのタスクかをお知らせします。`;
+      case "ko":
+        return `이 정책에서는 Claude 선원이 명령을 실행하거나 파일을 편집할 수 없으므로 해당 작업이 멈추고, 일등항해사가 어떤 작업인지 알려 드립니다.`;
+      case "pt-BR":
+        return `Com ela, os tripulantes do Claude não podem executar comandos nem editar arquivos, então as tarefas deles param e seu imediato diz quais são.`;
+      case "zh-Hans":
+        return `在此策略下，Claude 船员无法运行命令或编辑文件，因此它们的任务会停下，你的大副会告诉你是哪些任务。`;
+      case "zh-Hant":
+        return `在此政策下，Claude 船員無法執行指令或編輯檔案，因此它們的任務會停止，你的大副會告訴你是哪幾項。`;
+      case "en-XA":
+        return `[Çļáûðé çŕéŵɱáţéš çáññöţ ŕûñ çöɱɱáñðš öŕ éðîţ ƒîļéš ûñðéŕ îţ, šö ţĥéîŕ ţášķš šţöþ áñð ýöûŕ ƒîŕšţ ɱáţé ţéļļš ýöû ŵĥîçĥ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Claude crewmates cannot run commands or edit files under it, so their tasks stop and your first mate tells you which.‬`;
+    }
+    return `Claude crewmates cannot run commands or edit files under it, so their tasks stop and your first mate tells you which.`;
+  }
+  function cardClaudeBypassTitle() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `سياسة Claude Code توقف تجاوز الأذونات`;
+      case "de":
+        return `Eine Claude-Code-Richtlinie schaltet das Umgehen von Berechtigungen aus`;
+      case "es":
+        return `Una política de Claude Code desactiva la omisión de permisos`;
+      case "fr":
+        return `Une politique Claude Code désactive le contournement des autorisations`;
+      case "ja":
+        return `Claude Code のポリシーが権限のバイパスをオフにしています`;
+      case "ko":
+        return `Claude Code 정책이 권한 우회를 끄고 있습니다`;
+      case "pt-BR":
+        return `Uma política do Claude Code desativa o bypass de permissões`;
+      case "zh-Hans":
+        return `一项 Claude Code 策略关闭了权限绕过`;
+      case "zh-Hant":
+        return `一項 Claude Code 政策關閉了權限繞過`;
+      case "en-XA":
+        return `[Å Çļáûðé Çöðé þöļîçý ţûŕñš öƒƒ þéŕɱîššîöñ ƀýþášš ~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮A Claude Code policy turns off permission bypass‬`;
+    }
+    return `A Claude Code policy turns off permission bypass`;
+  }
+  function cardClaudeBypassWays(input2) {
+    const rule = input2.rule;
+    switch (currentLanguage()) {
+      case "ar":
+        return `للاستمرار مع Claude، اطلب من مسؤول السياسة السماح بتجاوز الأذونات، أو على الأقل السماح بـ ${rule} لنائب القبطان. وإلا فاختر في الإعدادات نموذجًا غير Claude لنائب القبطان والطاقم.`;
+      case "de":
+        return `Um bei Claude zu bleiben, bitte den Administrator der Richtlinie, das Umgehen von Berechtigungen zu erlauben, oder zumindest ${rule} für deinen ersten Offizier. Andernfalls wähle in den Einstellungen für deinen ersten Offizier und die Crew ein Modell, das nicht Claude ist.`;
+      case "es":
+        return `Para seguir con Claude, pide al administrador de la política que permita la omisión de permisos, o al menos ${rule} para tu primer oficial. Si no, elige en Configuración un modelo que no sea Claude para tu primer oficial y la tripulación.`;
+      case "fr":
+        return `Pour garder Claude, demandez à l’administrateur de la politique d’autoriser le contournement des autorisations, ou au moins ${rule} pour votre second. Sinon, choisissez dans les Réglages un modèle autre que Claude pour votre second et l’équipage.`;
+      case "ja":
+        return `Claude を使い続けるには、ポリシーの管理者に権限のバイパスを許可してもらうか、少なくとも一等航海士のために ${rule} を許可してもらってください。それが難しい場合は、設定で一等航海士と乗組員に Claude 以外のモデルを選んでください。`;
+      case "ko":
+        return `Claude를 계속 사용하려면 정책 관리자에게 권한 우회를 허용하거나, 최소한 일등항해사를 위해 ${rule}을(를) 허용해 달라고 요청하세요. 그렇지 않으면 설정에서 일등항해사와 선원에게 Claude가 아닌 모델을 선택하세요.`;
+      case "pt-BR":
+        return `Para continuar com o Claude, peça ao administrador da política que permita o bypass de permissões, ou pelo menos ${rule} para seu imediato. Se não, escolha em Ajustes um modelo que não seja o Claude para seu imediato e a tripulação.`;
+      case "zh-Hans":
+        return `如需继续使用 Claude，请让该策略的管理员允许权限绕过，或至少为你的大副允许 ${rule}。否则，请在设置中为你的大副和船员选择非 Claude 的模型。`;
+      case "zh-Hant":
+        return `若要繼續使用 Claude，請該政策的管理員允許權限繞過，或至少為你的大副允許 ${rule}。否則，請在設定中為你的大副和船員選擇非 Claude 的模型。`;
+      case "en-XA":
+        return `[Ţö ķééþ Çļáûðé, ášķ ţĥé þöļîçý'š áðɱîñîšţŕáţöŕ ţö áļļöŵ þéŕɱîššîöñ ƀýþášš, öŕ áţ ļéášţ ${rule} ƒöŕ ýöûŕ ƒîŕšţ ɱáţé. Öţĥéŕŵîšé, çĥööšé á ɱöðéļ ţĥáţ îš ñöţ Çļáûðé ƒöŕ ýöûŕ ƒîŕšţ ɱáţé áñð çŕéŵ îñ Šéţţîñĝš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮To keep Claude, ask the policy's administrator to allow permission bypass, or at least ‬${rule}‮ for your first mate. Otherwise, choose a model that is not Claude for your first mate and crew in Settings.‬`;
+    }
+    return `To keep Claude, ask the policy's administrator to allow permission bypass, or at least ${rule} for your first mate. Otherwise, choose a model that is not Claude for your first mate and crew in Settings.`;
+  }
   function cardConsentChanges() {
     switch (currentLanguage()) {
       case "ar":
@@ -42907,6 +43016,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Checks updated‬`;
     }
     return `Checks updated`;
+  }
+  function feedClaudeBypassWithheld() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `سياسة Claude Code توقف تجاوز الأذونات، لذا لا يستطيع فرد الطاقم هذا تشغيل الأوامر أو تعديل الملفات`;
+      case "de":
+        return `eine Claude-Code-Richtlinie schaltet das Umgehen von Berechtigungen aus, daher kann dieses Crewmitglied keine Befehle ausführen und keine Dateien bearbeiten`;
+      case "es":
+        return `una política de Claude Code desactiva la omisión de permisos, así que este tripulante no puede ejecutar comandos ni editar archivos`;
+      case "fr":
+        return `une politique Claude Code désactive le contournement des autorisations, donc cet équipier ne peut ni exécuter de commandes ni modifier de fichiers`;
+      case "ja":
+        return `Claude Code のポリシーが権限のバイパスをオフにしているため、この乗組員はコマンドの実行やファイルの編集ができません`;
+      case "ko":
+        return `Claude Code 정책이 권한 우회를 끄고 있어 이 선원은 명령을 실행하거나 파일을 편집할 수 없습니다`;
+      case "pt-BR":
+        return `uma política do Claude Code desativa o bypass de permissões, então este tripulante não pode executar comandos nem editar arquivos`;
+      case "zh-Hans":
+        return `一项 Claude Code 策略关闭了权限绕过，因此这位船员无法运行命令或编辑文件`;
+      case "zh-Hant":
+        return `一項 Claude Code 政策關閉了權限繞過，因此這位船員無法執行指令或編輯檔案`;
+      case "en-XA":
+        return `[á Çļáûðé Çöðé þöļîçý ţûŕñš öƒƒ þéŕɱîššîöñ ƀýþášš, šö ţĥîš çŕéŵɱáţé çáññöţ ŕûñ çöɱɱáñðš öŕ éðîţ ƒîļéš ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮a Claude Code policy turns off permission bypass, so this crewmate cannot run commands or edit files‬`;
+    }
+    return `a Claude Code policy turns off permission bypass, so this crewmate cannot run commands or edit files`;
   }
   function feedComputerLeft(input2) {
     const name = input2.name;
@@ -127237,6 +127373,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardCarriedNotes,
     cardCarriedPictures,
     cardCarriedWithChoice,
+    cardClaudeBypassBody,
+    cardClaudeBypassCrew,
+    cardClaudeBypassTitle,
+    cardClaudeBypassWays,
     cardConsentChanges,
     cardConsentChangesDetail,
     cardConsentChangesLine,
@@ -128055,6 +128195,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     feedChecksPassed,
     feedChecksRunning,
     feedChecksUpdated,
+    feedClaudeBypassWithheld,
     feedComputerLeft,
     feedComputerOtherFirstMate,
     feedComputerOutOfReach,
@@ -131323,6 +131464,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardCarriedNotes": ["count"],
     "cardCarriedPictures": ["count"],
     "cardCarriedWithChoice": ["count", "items"],
+    "cardClaudeBypassBody": [],
+    "cardClaudeBypassCrew": [],
+    "cardClaudeBypassTitle": [],
+    "cardClaudeBypassWays": ["rule"],
     "cardConsentChanges": [],
     "cardConsentChangesDetail": [],
     "cardConsentChangesLine": ["setting"],
@@ -132141,6 +132286,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "feedChecksPassed": [],
     "feedChecksRunning": [],
     "feedChecksUpdated": [],
+    "feedClaudeBypassWithheld": [],
     "feedComputerLeft": ["name"],
     "feedComputerOtherFirstMate": ["here", "name", "projects"],
     "feedComputerOutOfReach": ["here", "name", "projects"],
@@ -150446,6 +150592,13 @@ ${startersHtml()}`;
        * from a backend that reports prose only, and on an older side.
        */
       refused: object({ category: string().optional() }).optional(),
+      /**
+       * A Claude Code policy turned the client's permission bypass off, so a
+       * crewmate's commands and edits would each wait for a yes nobody can
+       * give: the turn stopped before its work (docs/claude-client.md, "A
+       * policy that turns bypass off"). Absent on an older side.
+       */
+      bypassWithheld: literal(true).optional(),
       /**
        * The Firstmate's seat paused on this cut-off: its pause line and card
        * speak for the failure. Absent when the cut-off paused nothing (a

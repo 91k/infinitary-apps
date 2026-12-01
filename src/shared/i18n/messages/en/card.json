@@ -122,6 +122,10 @@
     "one": "{items} goes with your choice",
     "other": "{items} go with your choice"
   },
+  "cardClaudeBypassBody": "A Claude Code policy on this computer, or from your Claude organization, turns off permission bypass. Infinitary allows its own tools, so your first mate keeps working unless the policy accepts only its own permission rules.",
+  "cardClaudeBypassCrew": "Claude crewmates cannot run commands or edit files under it, so their tasks stop and your first mate tells you which.",
+  "cardClaudeBypassTitle": "A Claude Code policy turns off permission bypass",
+  "cardClaudeBypassWays": "To keep Claude, ask the policy's administrator to allow permission bypass, or at least {rule} for your first mate. Otherwise, choose a model that is not Claude for your first mate and crew in Settings.",
   "cardConsentChanges": "Changes",
   "cardConsentChangesDetail": "These settings, each only when you click or press a key in the panel. It never deletes anything.",
   "cardConsentChangesLine": "Can change a setting when you click: {setting}",

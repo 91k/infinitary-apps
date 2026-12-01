@@ -310,6 +310,8 @@ export type TaskRuntime = {
   lastTurnContextOverflow?: true;
   /** `lastTurnError` is the model refusing the conversation, as the backend typed it. */
   lastTurnRefused?: { category?: string };
+  /** `lastTurnError` is a Claude Code policy that turned permission bypass off, as the backend typed it. */
+  lastTurnBypassWithheld?: true;
   /**
    * This conversation is the one fresh conversation a context-limit failure
    * opened (`CrewTurns.recoverContext`), and no turn in it has ended clean

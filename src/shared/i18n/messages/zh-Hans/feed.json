@@ -56,6 +56,7 @@
   "feedChecksPassed": "检查已通过",
   "feedChecksRunning": "检查正在运行",
   "feedChecksUpdated": "检查已更新",
+  "feedClaudeBypassWithheld": "一项 Claude Code 策略关闭了权限绕过，因此这位船员无法运行命令或编辑文件",
   "feedComputerLeft": "{name} 已离开。",
   "feedComputerOtherFirstMate": "{name} 现在为另一位大副运行工作。你{here}移除它后，它在 {projects} 上的工作就会停止。",
   "feedComputerOutOfReach": "{name} 无法联系。它回来后，它在 {projects} 上的工作会{here}补上。",

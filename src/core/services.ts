@@ -608,6 +608,7 @@ export async function createServices(
    * into it.
    */
   const bounds = new BoundsWatcher(ticker);
+  let bypassNoticed = false;
   const sessionFactories: SessionFactories = {
     pi: bounds.factory(
       createPiSessionFactory({
@@ -623,6 +624,13 @@ export async function createServices(
         clock: ticker,
         onRateLimit: (accountId, reading) => recordClaudeRateLimit(accountId, reading),
         onServed: (accountId) => vault.noteAccepted(accountId),
+        // Once a run: every Claude session meets the same policy, and the
+        // captain who put the notice away has read it.
+        onBypassWithheld: () => {
+          if (bypassNoticed) return;
+          bypassNoticed = true;
+          supervisor.cards.hostCards.addClaudeBypassCard();
+        },
         log: (line) => console.warn(`[claude-session] ${line}`),
         accessSettings: async () => accessFlagSettings(await readClaudeAccess()),
         ...claudeReportingDeps(),

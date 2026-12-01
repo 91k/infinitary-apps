@@ -58,6 +58,7 @@
   "feedChecksPassed": "Die Überprüfungen waren erfolgreich",
   "feedChecksRunning": "Die Überprüfungen laufen",
   "feedChecksUpdated": "Überprüfungen aktualisiert",
+  "feedClaudeBypassWithheld": "eine Claude-Code-Richtlinie schaltet das Umgehen von Berechtigungen aus, daher kann dieses Crewmitglied keine Befehle ausführen und keine Dateien bearbeiten",
   "feedComputerLeft": "{name} hat deine Geräte verlassen.",
   "feedComputerOtherFirstMate": "{name} führt jetzt Arbeit für einen anderen ersten Offizier aus. Seine Arbeit an {projects} endet, wenn du ihn {here} entfernst.",
   "feedComputerOutOfReach": "{name} ist außer Reichweite. Der Stand seiner Arbeit an {projects} wird {here} aktualisiert, sobald er wieder da ist.",

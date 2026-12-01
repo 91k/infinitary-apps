@@ -227,6 +227,13 @@ export const fmEventSchema = z.discriminatedUnion("type", [
      */
     refused: z.object({ category: z.string().optional() }).optional(),
     /**
+     * A Claude Code policy turned the client's permission bypass off, so a
+     * crewmate's commands and edits would each wait for a yes nobody can
+     * give: the turn stopped before its work (docs/claude-client.md, "A
+     * policy that turns bypass off"). Absent on an older side.
+     */
+    bypassWithheld: z.literal(true).optional(),
+    /**
      * The Firstmate's seat paused on this cut-off: its pause line and card
      * speak for the failure. Absent when the cut-off paused nothing (a
      * spent allowance with no known reset), which is an ordinary failure.

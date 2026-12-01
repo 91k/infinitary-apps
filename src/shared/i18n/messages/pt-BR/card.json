@@ -130,6 +130,10 @@
     "many": "{items} vão com sua escolha",
     "other": "{items} vão com sua escolha"
   },
+  "cardClaudeBypassBody": "Uma política do Claude Code neste computador, ou da sua organização no Claude, desativa o bypass de permissões. O Infinitary permite as próprias ferramentas, então seu imediato continua trabalhando, a menos que a política aceite só as próprias regras de permissão.",
+  "cardClaudeBypassCrew": "Com ela, os tripulantes do Claude não podem executar comandos nem editar arquivos, então as tarefas deles param e seu imediato diz quais são.",
+  "cardClaudeBypassTitle": "Uma política do Claude Code desativa o bypass de permissões",
+  "cardClaudeBypassWays": "Para continuar com o Claude, peça ao administrador da política que permita o bypass de permissões, ou pelo menos {rule} para seu imediato. Se não, escolha em Ajustes um modelo que não seja o Claude para seu imediato e a tripulação.",
   "cardConsentChanges": "Altera",
   "cardConsentChangesDetail": "Estas configurações, cada uma só quando você clica ou pressiona uma tecla no painel. Ele nunca apaga nada.",
   "cardConsentChangesLine": "Pode alterar uma configuração quando você clica: {setting}",

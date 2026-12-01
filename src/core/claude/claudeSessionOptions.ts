@@ -191,6 +191,17 @@ type ClaudeSessionOptionsInput = {
 };
 
 /**
+ * The allow rule for every tool on the app's own server. Bypass already lets
+ * them run; a Claude Code policy that turns bypass off
+ * (`permissions.disableBypassPermissionsMode`) drops the session to ask-first
+ * mode, where only an allow rule lets a call run without a yes nobody can
+ * give (docs/claude-client.md, "A policy that turns bypass off"). A policy
+ * that accepts only its own rules (`allowManagedPermissionRulesOnly`) still
+ * ignores it.
+ */
+export const CLAUDE_TOOL_SERVER_RULE = `mcp__${CLAUDE_SEAT_TOOL_SERVER}`;
+
+/**
  * The app's in-process server for the spec's tools, served always-load, with
  * the result length the client serves whole when one is given.
  */
@@ -333,6 +344,7 @@ export function claudeSessionOptions(input: ClaudeSessionOptionsInput): Options 
               spec.tools,
               coding ? undefined : CLAUDE_FIRSTMATE_TOOL_RESULT_CHARACTERS,
             ),
+            allowedTools: [CLAUDE_TOOL_SERVER_RULE],
           }
         : {}),
       // Only the app's tool server: nothing of the person's mounts.
@@ -423,6 +435,7 @@ export function claudeSessionOptions(input: ClaudeSessionOptionsInput): Options 
     ...(spec.tools.length > 0
       ? {
           mcpServers: toolServer(spec.tools),
+          allowedTools: [CLAUDE_TOOL_SERVER_RULE],
           permissionMode: "bypassPermissions" as const,
           allowDangerouslySkipPermissions: true,
         }

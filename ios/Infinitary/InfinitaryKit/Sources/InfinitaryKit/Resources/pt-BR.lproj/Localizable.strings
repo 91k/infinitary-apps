@@ -475,6 +475,10 @@
 "cardBuildRowsLead" = "O tripulante de “%1$@” lê textos que qualquer pessoa pode escrever, então cada tarefa que ele propõe espera a sua decisão, a menos que a automação dele já responda a esse tipo de oferta. Cada linha de Build mostra as instruções que o tripulante receberia.";
 "cardBuildRowsTitle" = "Registrar no backlog tarefas a partir de issues do %1$@?";
 "cardCaptainStepsLead" = "Etapas que só você pode fazer";
+"cardClaudeBypassBody" = "Uma política do Claude Code neste computador, ou da sua organização no Claude, desativa o bypass de permissões. O Infinitary permite as próprias ferramentas, então seu imediato continua trabalhando, a menos que a política aceite só as próprias regras de permissão.";
+"cardClaudeBypassCrew" = "Com ela, os tripulantes do Claude não podem executar comandos nem editar arquivos, então as tarefas deles param e seu imediato diz quais são.";
+"cardClaudeBypassTitle" = "Uma política do Claude Code desativa o bypass de permissões";
+"cardClaudeBypassWays" = "Para continuar com o Claude, peça ao administrador da política que permita o bypass de permissões, ou pelo menos %1$@ para seu imediato. Se não, escolha em Ajustes um modelo que não seja o Claude para seu imediato e a tripulação.";
 "cardConsentChanges" = "Altera";
 "cardConsentChangesDetail" = "Estas configurações, cada uma só quando você clica ou pressiona uma tecla no painel. Ele nunca apaga nada.";
 "cardConsentChangesLine" = "Pode alterar uma configuração quando você clica: %1$@";
@@ -1262,6 +1266,7 @@
 "feedChecksPassed" = "As verificações passaram";
 "feedChecksRunning" = "As verificações estão em execução";
 "feedChecksUpdated" = "Verificações atualizadas";
+"feedClaudeBypassWithheld" = "uma política do Claude Code desativa o bypass de permissões, então este tripulante não pode executar comandos nem editar arquivos";
 "feedComputerLeft" = "%1$@ saiu.";
 "feedComputerOtherFirstMate" = "%2$@ agora roda trabalho para outro imediato. O trabalho dele em %3$@ para quando você o remover %1$@.";
 "feedComputerOutOfReach" = "%2$@ está fora de alcance. O que ele fez em %3$@ se atualiza %1$@ quando ele voltar.";

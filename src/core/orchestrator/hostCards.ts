@@ -20,6 +20,7 @@ import { cardWordsMark, englishOf, type Said, said, saidMark } from "@shared/i18
 import { INTEGRATIONS_WORDS } from "@shared/integrations";
 import { SAVED_RESETS_PAGE } from "@shared/quota";
 import type { SignInPlace } from "@shared/signIns";
+import { CLAUDE_SEAT_TOOL_SERVER } from "../storage/sessionReader";
 import type { SeatPauseClass } from "./seat";
 
 /**
@@ -801,6 +802,39 @@ export function signInAgainCard(
       },
     ],
   });
+}
+
+export const CLAUDE_BYPASS_CARD_ID = "card-claude-bypass-withheld";
+
+/** The app's own allow rule, as the notice names it for an administrator (`CLAUDE_TOOL_SERVER_RULE`). */
+const CLAUDE_BYPASS_RULE = `mcp__${CLAUDE_SEAT_TOOL_SERVER}`;
+
+/**
+ * The notice that a Claude Code policy turned permission bypass off
+ * (docs/claude-client.md, "A policy that turns bypass off"): what still
+ * works, what stops, and the two ways out. A note: nothing in the app can
+ * answer for the policy, so it asks for no choice.
+ */
+export function claudeBypassWithheldCard(): HostCard {
+  const marker = "\u0000rule\u0000";
+  const ways = escapeHtml(m.cardClaudeBypassWays({ rule: marker })).replace(
+    marker,
+    `<span class="inf-mono">${CLAUDE_BYPASS_RULE}</span>`,
+  );
+  return hostCard(
+    {
+      id: CLAUDE_BYPASS_CARD_ID,
+      title: m.cardClaudeBypassTitle(),
+      meta: FIRSTMATE_CARD_META,
+      body: [
+        `<p>${escapeHtml(m.cardClaudeBypassBody())}</p>`,
+        `<p>${escapeHtml(m.cardClaudeBypassCrew())}</p>`,
+        `<p>${ways}</p>`,
+      ].join(""),
+      actions: [],
+    },
+    { note: true },
+  );
 }
 
 export function systemNoteCard(id: string, title: string, body: string): HostCard {

@@ -475,6 +475,10 @@
 "cardBuildRowsLead" = "Das Crewmitglied von „%1$@“ liest Texte, die jeder schreiben kann, darum wartet jede Aufgabe, die es vorschlägt, auf dich, außer seine Automatisierung beantwortet diese Art Angebot schon. Jede Build-Zeile zeigt den Auftrag, den sein Crewmitglied bekäme.";
 "cardBuildRowsTitle" = "Aufgaben aus Issues auf %1$@ im Backlog ablegen?";
 "cardCaptainStepsLead" = "Schritte, die nur du erledigen kannst";
+"cardClaudeBypassBody" = "Eine Claude-Code-Richtlinie auf diesem Computer oder aus deiner Claude-Organisation schaltet das Umgehen von Berechtigungen aus. Infinitary erlaubt seine eigenen Werkzeuge, daher arbeitet dein erster Offizier weiter, außer die Richtlinie akzeptiert nur ihre eigenen Berechtigungsregeln.";
+"cardClaudeBypassCrew" = "Unter ihr können Claude-Crewmitglieder keine Befehle ausführen und keine Dateien bearbeiten, daher halten ihre Aufgaben an und dein erster Offizier sagt dir, welche.";
+"cardClaudeBypassTitle" = "Eine Claude-Code-Richtlinie schaltet das Umgehen von Berechtigungen aus";
+"cardClaudeBypassWays" = "Um bei Claude zu bleiben, bitte den Administrator der Richtlinie, das Umgehen von Berechtigungen zu erlauben, oder zumindest %1$@ für deinen ersten Offizier. Andernfalls wähle in den Einstellungen für deinen ersten Offizier und die Crew ein Modell, das nicht Claude ist.";
 "cardConsentChanges" = "Ändert";
 "cardConsentChangesDetail" = "Diese Einstellungen, jede nur, wenn du im Panel klickst oder eine Taste drückst. Es löscht nie etwas.";
 "cardConsentChangesLine" = "Kann eine Einstellung auf deinen Klick ändern: %1$@";
@@ -1262,6 +1266,7 @@
 "feedChecksPassed" = "Die Überprüfungen waren erfolgreich";
 "feedChecksRunning" = "Die Überprüfungen laufen";
 "feedChecksUpdated" = "Überprüfungen aktualisiert";
+"feedClaudeBypassWithheld" = "eine Claude-Code-Richtlinie schaltet das Umgehen von Berechtigungen aus, daher kann dieses Crewmitglied keine Befehle ausführen und keine Dateien bearbeiten";
 "feedComputerLeft" = "%1$@ hat deine Geräte verlassen.";
 "feedComputerOtherFirstMate" = "%2$@ führt jetzt Arbeit für einen anderen ersten Offizier aus. Seine Arbeit an %3$@ endet, wenn du ihn %1$@ entfernst.";
 "feedComputerOutOfReach" = "%2$@ ist außer Reichweite. Der Stand seiner Arbeit an %3$@ wird %1$@ aktualisiert, sobald er wieder da ist.";

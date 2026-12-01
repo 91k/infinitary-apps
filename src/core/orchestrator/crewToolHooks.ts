@@ -842,6 +842,7 @@ export class CrewToolHooks {
         task.lastTurnCutOff = event.cutOff;
         task.lastTurnContextOverflow = event.contextOverflow;
         task.lastTurnRefused = event.refused;
+        task.lastTurnBypassWithheld = event.bypassWithheld;
         break;
       }
       case "tool_start": {

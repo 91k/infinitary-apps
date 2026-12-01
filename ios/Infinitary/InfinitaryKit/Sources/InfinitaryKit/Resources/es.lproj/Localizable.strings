@@ -475,6 +475,10 @@
 "cardBuildRowsLead" = "El tripulante de «%1$@» lee palabras que cualquiera puede escribir, así que cada tarea que propone espera tu decisión, salvo que su automatización ya responda a ese tipo de oferta. Cada fila de Build muestra el encargo que recibiría su tripulante.";
 "cardBuildRowsTitle" = "¿Anotar tareas a partir de incidencias de %1$@?";
 "cardCaptainStepsLead" = "Pasos que solo tú puedes hacer";
+"cardClaudeBypassBody" = "Una política de Claude Code en esta computadora, o de tu organización de Claude, desactiva la omisión de permisos. Infinitary permite sus propias herramientas, así que tu primer oficial sigue trabajando, salvo que la política solo acepte sus propias reglas de permisos.";
+"cardClaudeBypassCrew" = "Con ella, los tripulantes de Claude no pueden ejecutar comandos ni editar archivos, así que sus tareas se detienen y tu primer oficial te dice cuáles.";
+"cardClaudeBypassTitle" = "Una política de Claude Code desactiva la omisión de permisos";
+"cardClaudeBypassWays" = "Para seguir con Claude, pide al administrador de la política que permita la omisión de permisos, o al menos %1$@ para tu primer oficial. Si no, elige en Configuración un modelo que no sea Claude para tu primer oficial y la tripulación.";
 "cardConsentChanges" = "Cambia";
 "cardConsentChangesDetail" = "Estos ajustes, cada uno solo cuando haces clic o pulsas una tecla en el panel. Nunca borra nada.";
 "cardConsentChangesLine" = "Puede cambiar un ajuste cuando haces clic: %1$@";
@@ -1262,6 +1266,7 @@
 "feedChecksPassed" = "Las comprobaciones se superaron";
 "feedChecksRunning" = "Comprobaciones: en curso";
 "feedChecksUpdated" = "Comprobaciones actualizadas";
+"feedClaudeBypassWithheld" = "una política de Claude Code desactiva la omisión de permisos, así que este tripulante no puede ejecutar comandos ni editar archivos";
 "feedComputerLeft" = "%1$@ salió.";
 "feedComputerOtherFirstMate" = "%2$@ ahora ejecuta trabajo para otro primer oficial. Su trabajo en %3$@ se detiene cuando lo quites %1$@.";
 "feedComputerOutOfReach" = "%2$@ está fuera de alcance. Su trabajo en %3$@ se pone al día %1$@ cuando vuelva.";

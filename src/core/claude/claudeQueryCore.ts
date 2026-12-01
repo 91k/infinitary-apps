@@ -82,6 +82,12 @@ export type ClaudeSessionDeps = {
   records?: (dir: string) => SessionRecordStore;
   /** A plan-window reading the client pushed, for the account's quota. */
   onRateLimit?: (accountId: string, reading: ClaudeRateLimit) => void;
+  /**
+   * The client reported a permission mode other than bypass at start: a
+   * Claude Code policy turned bypass off for this account's sessions
+   * (`ClaudeRollingSession.notePermissionMode`).
+   */
+  onBypassWithheld?: (accountId: string) => void;
   /** A turn succeeded on this account: the provider accepted its login. */
   onServed?: (accountId: string) => void;
   /** The client's own stderr, and the session's notes about the client. */

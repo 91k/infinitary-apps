@@ -57,7 +57,7 @@ export async function failTurn(
   crewmate: FakeCrewmate,
   taskId: string,
   error = "upstream 529",
-  typed: { refused?: { category?: string } } = {},
+  typed: { refused?: { category?: string }; bypassWithheld?: true } = {},
 ) {
   crewmate.emit({ type: "turn_failed", taskId, error, ...typed });
   crewmate.emit({ type: "turn_end", taskId });

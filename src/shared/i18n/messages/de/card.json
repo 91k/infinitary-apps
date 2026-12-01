@@ -122,6 +122,10 @@
     "one": "{items} wird mit deiner Wahl gesendet",
     "other": "{items} werden mit deiner Wahl gesendet"
   },
+  "cardClaudeBypassBody": "Eine Claude-Code-Richtlinie auf diesem Computer oder aus deiner Claude-Organisation schaltet das Umgehen von Berechtigungen aus. Infinitary erlaubt seine eigenen Werkzeuge, daher arbeitet dein erster Offizier weiter, außer die Richtlinie akzeptiert nur ihre eigenen Berechtigungsregeln.",
+  "cardClaudeBypassCrew": "Unter ihr können Claude-Crewmitglieder keine Befehle ausführen und keine Dateien bearbeiten, daher halten ihre Aufgaben an und dein erster Offizier sagt dir, welche.",
+  "cardClaudeBypassTitle": "Eine Claude-Code-Richtlinie schaltet das Umgehen von Berechtigungen aus",
+  "cardClaudeBypassWays": "Um bei Claude zu bleiben, bitte den Administrator der Richtlinie, das Umgehen von Berechtigungen zu erlauben, oder zumindest {rule} für deinen ersten Offizier. Andernfalls wähle in den Einstellungen für deinen ersten Offizier und die Crew ein Modell, das nicht Claude ist.",
   "cardConsentChanges": "Ändert",
   "cardConsentChangesDetail": "Diese Einstellungen, jede nur, wenn du im Panel klickst oder eine Taste drückst. Es löscht nie etwas.",
   "cardConsentChangesLine": "Kann eine Einstellung auf deinen Klick ändern: {setting}",

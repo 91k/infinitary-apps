@@ -91,6 +91,8 @@ export type TypedFailure = {
   cutOff?: CutOff;
   access?: ClaudeAccessSource;
   refused?: { category?: string };
+  /** A Claude Code policy turned permission bypass off (docs/claude-client.md, "A policy that turns bypass off"). */
+  bypassWithheld?: true;
 };
 
 const PROVIDER_REFUSED_LINE = "the provider refused the crewmate's request";
@@ -309,6 +311,7 @@ export function plainProblemSaid(
   error: string | undefined,
   typed?: TypedFailure,
 ): string | SaidPart {
+  if (typed?.bypassWithheld) return saidPart("feedClaudeBypassWithheld");
   if (typed?.cutOff?.class === "signed_out" && typed.access)
     return CLAUDE_ACCESS_REFUSED_LINE[typed.access];
   // A model held for usage credits is not the plan running out (docs/quota.md, "A hold on one model").
@@ -341,7 +344,7 @@ const PROVIDER_REFUSAL =
  * `plainProblem`'s words.
  */
 export function crewProblem(error: string | undefined, typed?: TypedFailure): string {
-  if (typed?.refused && !typed.cutOff) return PROVIDER_REFUSED_LINE;
+  if (typed?.refused && !typed.cutOff && !typed.bypassWithheld) return PROVIDER_REFUSED_LINE;
   const line = plainProblem(error, typed);
   if (line === CONVERSATION_FULL_LINE) return CREW_CONVERSATION_FULL_LINE;
   return line === PLAIN_PROBLEM_FALLBACK && !typed?.cutOff && PROVIDER_REFUSAL.test(error ?? "")
@@ -380,6 +383,23 @@ export function modelRefusalWords(refused: { category?: string }): string {
 }
 
 /**
+ * The words a crewmate's failed turn counts toward its lane being stuck
+ * (docs/inbox.md, "Stuck at its provider"), or none for a failure that keeps
+ * the honest retry: a policy that turned permission bypass off, which
+ * refuses every turn alike until someone changes it and so is stuck at once
+ * (docs/claude-client.md, "A policy that turns bypass off"); a model's typed
+ * refusal; or a request refused as malformed.
+ */
+export function turnRefusalWords(
+  error: string,
+  typed: { refused?: { category?: string } | undefined; bypassWithheld?: true | undefined },
+): string | undefined {
+  if (typed.bypassWithheld) return "permission_mode:bypass_withheld";
+  if (typed.refused) return modelRefusalWords(typed.refused);
+  return isProviderRefusal(error) ? refusalWords(error) : undefined;
+}
+
+/**
  * The typed failure a timeline event recorded (`TaskService.turns.recordTurnFailure`),
  * or undefined for a failure recorded as prose.
  */
@@ -387,6 +407,7 @@ export function typedFailureOf(
   data: Record<string, unknown> | null | undefined,
 ): TypedFailure | undefined {
   if (data?.failureSignals !== "typed") return undefined;
+  if (data.bypassWithheld === true) return { bypassWithheld: true };
   const refused = refusedOf(data.refused);
   const cutOff = data.cutOff;
   if (

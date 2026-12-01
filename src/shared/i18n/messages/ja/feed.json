@@ -56,6 +56,7 @@
   "feedChecksPassed": "チェックに合格しました",
   "feedChecksRunning": "チェック実行中",
   "feedChecksUpdated": "チェックを更新",
+  "feedClaudeBypassWithheld": "Claude Code のポリシーが権限のバイパスをオフにしているため、この乗組員はコマンドの実行やファイルの編集ができません",
   "feedComputerLeft": "{name} が離脱しました。",
   "feedComputerOtherFirstMate": "{name} は現在、別の一等航海士の作業を実行しています。{projects} での作業は{here}削除すると停止します。",
   "feedComputerOutOfReach": "{name} と連絡がつきません。戻ってきたら、{projects} での作業の状況が{here}更新されます。",

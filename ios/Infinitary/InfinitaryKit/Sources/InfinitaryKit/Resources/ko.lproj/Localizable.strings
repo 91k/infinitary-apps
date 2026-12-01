@@ -382,6 +382,10 @@
 "batchesPanelNextAloneSentence" = "승인에 따라 일괄 끌어오기 요청 밖에서 따로 병합돼요.";
 "batchesPanelNextAnswer" = "내 답 대기";
 "batchesPanelNextAnswerSentence" = "카드에서 내 답을 기다려요.";
+"batchesPanelNextChecks" = "검사 기다리는 중";
+"batchesPanelNextChecksSentence" = "담당 선원이 검사를 기다리고 있어요.";
+"batchesPanelNextIdle" = "선원 대기";
+"batchesPanelNextIdleSentence" = "담당 선원이 맡고 있지만 지금은 작업하지 않아요.";
 "batchesPanelNextMerge" = "내 병합 대기";
 "batchesPanelNextMergeSentence" = "카드에서 내 병합을 기다려요.";
 "batchesPanelNextNone" = "맡은 사람 없음";

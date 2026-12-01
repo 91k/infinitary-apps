@@ -401,6 +401,10 @@ public enum PhoneMessages {
     public static func `batchesPanelNextAloneSentence`() -> String { PhoneWords.format("batchesPanelNextAloneSentence", []) }
     public static func `batchesPanelNextAnswer`() -> String { PhoneWords.format("batchesPanelNextAnswer", []) }
     public static func `batchesPanelNextAnswerSentence`() -> String { PhoneWords.format("batchesPanelNextAnswerSentence", []) }
+    public static func `batchesPanelNextChecks`() -> String { PhoneWords.format("batchesPanelNextChecks", []) }
+    public static func `batchesPanelNextChecksSentence`() -> String { PhoneWords.format("batchesPanelNextChecksSentence", []) }
+    public static func `batchesPanelNextIdle`() -> String { PhoneWords.format("batchesPanelNextIdle", []) }
+    public static func `batchesPanelNextIdleSentence`() -> String { PhoneWords.format("batchesPanelNextIdleSentence", []) }
     public static func `batchesPanelNextMerge`() -> String { PhoneWords.format("batchesPanelNextMerge", []) }
     public static func `batchesPanelNextMergeSentence`() -> String { PhoneWords.format("batchesPanelNextMergeSentence", []) }
     public static func `batchesPanelNextNone`() -> String { PhoneWords.format("batchesPanelNextNone", []) }
@@ -5772,6 +5776,10 @@ extension PhoneWords {
         "batchesPanelNextAloneSentence": [],
         "batchesPanelNextAnswer": [],
         "batchesPanelNextAnswerSentence": [],
+        "batchesPanelNextChecks": [],
+        "batchesPanelNextChecksSentence": [],
+        "batchesPanelNextIdle": [],
+        "batchesPanelNextIdleSentence": [],
         "batchesPanelNextMerge": [],
         "batchesPanelNextMergeSentence": [],
         "batchesPanelNextNone": [],

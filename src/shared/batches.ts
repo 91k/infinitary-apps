@@ -897,12 +897,14 @@ export function crewHolds(state: BatchHoldState): boolean {
  * captain while its task waits on a merge card (`merge`) or another card of
  * theirs (`answer`); nothing needed while its kept approval carries to a
  * newer version whose checks run (`rejoins`); the crew while its crewmate
- * works (`rebuilding`) or a review of it is open (`review`); nothing needed
- * while it waits on a change ahead (`after`) or merges alone (`alone`); and
- * no one otherwise. A carried approval comes before the crew because an
- * open review never holds its merge. The Batches panel keeps a copy
- * (`leftOutNext` in its `words.ts`), since a panel imports only its own
- * files; a test holds the two equal.
+ * works (`rebuilding`), a review of it is open (`review`) or the app watches
+ * its checks or a run for its crewmate (`checks`); nothing needed while it
+ * waits on a change ahead (`after`) or merges alone (`alone`); its crewmate
+ * while its task is still open with none of these (`idle`); and no one once
+ * its task closed or the board does not list it. A carried approval comes
+ * before the crew because an open review never holds its merge. The Batches
+ * panel keeps a copy (`leftOutNext` in its `words.ts`), since a panel
+ * imports only its own files; a test holds the two equal.
  */
 export type LeftOutNext =
   | "merge"
@@ -910,8 +912,10 @@ export type LeftOutNext =
   | "rejoins"
   | "rebuilding"
   | "review"
+  | "checks"
   | "after"
   | "alone"
+  | "idle"
   | "none";
 
 /** The facts `leftOutNext` reads. */
@@ -927,6 +931,8 @@ export type LeftOutFacts = {
     activity: string | null;
     waitingCardId: string | null;
     waitingCardMerges?: boolean;
+    /** Its row's standing waits hold a `checks` or `run` wait; absent on an older home. */
+    checks?: boolean;
   } | null;
 };
 
@@ -938,8 +944,10 @@ export function leftOutNext(facts: LeftOutFacts): LeftOutNext {
   if (task?.status === "active" && (task.activity === "running" || task.activity === "starting"))
     return "rebuilding";
   if (facts.review) return "review";
+  if (task?.status === "active" && task.checks) return "checks";
   if (facts.ahead) return "after";
   if (facts.alone) return "alone";
+  if (task?.status === "active" || task?.status === "open") return "idle";
   return "none";
 }
 

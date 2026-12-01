@@ -382,6 +382,10 @@
 "batchesPanelNextAloneSentence" = "あなたの承認により、一括プルリクエストに入らず単独でマージされます。";
 "batchesPanelNextAnswer" = "あなたの回答待ち";
 "batchesPanelNextAnswerSentence" = "カードであなたの回答を待っています。";
+"batchesPanelNextChecks" = "チェック待ち";
+"batchesPanelNextChecksSentence" = "担当の乗組員がチェックを待っています。";
+"batchesPanelNextIdle" = "乗組員はアイドル";
+"batchesPanelNextIdleSentence" = "担当の乗組員が受け持っていますが、今は作業していません。";
 "batchesPanelNextMerge" = "あなたのマージ待ち";
 "batchesPanelNextMergeSentence" = "カードであなたのマージを待っています。";
 "batchesPanelNextNone" = "担当なし";

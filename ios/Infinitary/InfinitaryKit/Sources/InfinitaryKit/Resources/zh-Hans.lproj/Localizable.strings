@@ -382,6 +382,10 @@
 "batchesPanelNextAloneSentence" = "你的批准会单独合并它，不进入任何一批改动。";
 "batchesPanelNextAnswer" = "等你回答";
 "batchesPanelNextAnswerSentence" = "在它的卡片上等你回答。";
+"batchesPanelNextChecks" = "等待检查";
+"batchesPanelNextChecksSentence" = "它的船员正在等待它的检查。";
+"batchesPanelNextIdle" = "船员空闲";
+"batchesPanelNextIdleSentence" = "它的船员负责它，但现在没有在处理。";
 "batchesPanelNextMerge" = "等你合并";
 "batchesPanelNextMergeSentence" = "在它的卡片上等你合并。";
 "batchesPanelNextNone" = "无人处理";

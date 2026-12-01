@@ -382,6 +382,10 @@
 "batchesPanelNextAloneSentence" = "Votre approbation la fusionne seule, hors de tout lot.";
 "batchesPanelNextAnswer" = "attend votre réponse";
 "batchesPanelNextAnswerSentence" = "Attend votre réponse sur sa carte.";
+"batchesPanelNextChecks" = "en attente des vérif.";
+"batchesPanelNextChecksSentence" = "Son équipier attend ses vérifications.";
+"batchesPanelNextIdle" = "équipier au repos";
+"batchesPanelNextIdleSentence" = "Son équipier s’en charge, mais n’y travaille pas en ce moment.";
 "batchesPanelNextMerge" = "attend votre fusion";
 "batchesPanelNextMergeSentence" = "Attend votre fusion sur sa carte.";
 "batchesPanelNextNone" = "personne dessus";

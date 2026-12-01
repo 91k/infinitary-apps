@@ -1,5 +1,13 @@
 import type { PanelBatchRepo, PanelBatchTask, PanelProps, PanelTaskRow } from "@infinitary/contracts";
-import { Disclosure, focusWithRing, Row, StatusDot, useMinute } from "@infinitary/ui";
+import {
+  Disclosure,
+  focusWithRing,
+  Row,
+  StatusDot,
+  TaskStatusMark,
+  taskStatusOf,
+  useMinute,
+} from "@infinitary/ui";
 import { type KeyboardEvent as ReactKeyboardEvent, useEffect, useRef, useState } from "react";
 import * as m from "./messages.generated";
 import styles from "./panel.css";
@@ -304,10 +312,8 @@ export default function BatchesPanel({ reads, rail, asks, point, cards, view }: 
               const next = nextOf(entry, rows);
               const short = nextShort(entry, next);
               const said = `${nextSentence(entry, next)} ${leftOutWhy(entry)}`;
-              const card =
-                next === "merge" || next === "answer"
-                  ? rows?.find((task) => task.id === entry.taskId)?.waitingCardId
-                  : null;
+              const task = rows?.find((row) => row.id === entry.taskId);
+              const card = next === "merge" || next === "answer" ? task?.waitingCardId : null;
               return (
                 <li
                   key={entry.taskId}
@@ -320,6 +326,13 @@ export default function BatchesPanel({ reads, rail, asks, point, cards, view }: 
                     title={taskName(entry)}
                     tone={nextTone(next)}
                     toneLabel={short}
+                    // Its task's mark as the Tasks panel draws it; the dot stays only
+                    // for a task the board does not list.
+                    mark={
+                      task ? (
+                        <TaskStatusMark reading={taskStatusOf(task)} nativeTitle={false} />
+                      ) : undefined
+                    }
                     word={m.batchesPanelLeftOut()}
                     trailing={
                       <span

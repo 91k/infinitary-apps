@@ -18,7 +18,7 @@ Step 3 added the five looks that existed only inside the built-in frames, so a p
 
 | Component | What it is |
 |---|---|
-| `Row` | A status dot, a title, one trailing datum in mono; `word`, `depth`, `selected`, an optional click |
+| `Row` | A status dot, a title, one trailing datum in mono; `word`, `depth`, `selected`, an optional click; `mark` puts a task's `TaskStatusMark` in the dot's place, centered on the dot's column |
 | `FeedLine` | An event line: the text, and the kind over its relative age in a 48px mono column |
 | `MicroLabel` | The uppercase tracked label that names a region, with an optional mono count |
 | `Empty` | One quiet line where a list would be |

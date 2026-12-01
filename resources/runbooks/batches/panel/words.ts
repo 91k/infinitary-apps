@@ -256,8 +256,10 @@ export type LeftOutNext =
   | "rejoins"
   | "rebuilding"
   | "review"
+  | "checks"
   | "after"
   | "alone"
+  | "idle"
   | "none";
 
 /** The facts `leftOutNext` reads, as `LeftOutFacts` names them. */
@@ -271,6 +273,7 @@ export type LeftOutFacts = {
     activity: string | null;
     waitingCardId: string | null;
     waitingCardMerges?: boolean;
+    checks?: boolean;
   } | null;
 };
 
@@ -281,14 +284,21 @@ export function leftOutNext(facts: LeftOutFacts): LeftOutNext {
   if (task?.status === "active" && (task.activity === "running" || task.activity === "starting"))
     return "rebuilding";
   if (facts.review) return "review";
+  if (task?.status === "active" && task.checks) return "checks";
   if (facts.ahead) return "after";
   if (facts.alone) return "alone";
+  if (task?.status === "active" || task?.status === "open") return "idle";
   return "none";
 }
 
-/** A left-out change's next step, reading its task's row from the board. */
+/**
+ * A left-out change's next step, reading its task's row from the board: its
+ * status, activity, the card it waits on, and whether the app watches its
+ * checks or a run for its crewmate (a `checks` or `run` wait).
+ */
 export function nextOf(entry: LeftOut, rows: readonly PanelTaskRow[] | null): LeftOutNext {
   const row = rows?.find((task) => task.id === entry.taskId);
+  const checks = row?.waits?.some((wait) => wait.kind === "checks" || wait.kind === "run");
   return leftOutNext({
     rejoins: entry.rejoins,
     review: entry.review !== null,
@@ -300,6 +310,7 @@ export function nextOf(entry: LeftOut, rows: readonly PanelTaskRow[] | null): Le
           activity: row.activity,
           waitingCardId: row.waitingCardId,
           ...(row.waitingCardMerges ? { waitingCardMerges: true } : {}),
+          ...(checks ? { checks: true } : {}),
         }
       : null,
   });
@@ -313,7 +324,8 @@ export function nextLit(next: LeftOutNext): boolean {
 /** A left-out row's dot, by the held batch's rule: warm for you and the crew, a ring for nothing needed, red for no one. */
 export function nextTone(next: LeftOutNext): "busy" | "warn" | "danger" | "ring" {
   if (next === "merge" || next === "answer") return "warn";
-  if (next === "rebuilding" || next === "review") return "busy";
+  if (next === "rebuilding" || next === "review" || next === "checks" || next === "idle")
+    return "busy";
   if (next === "none") return "danger";
   return "ring";
 }
@@ -331,10 +343,14 @@ export function nextShort(entry: LeftOut, next: LeftOutNext): string {
       return m.batchesPanelNextRebuilding();
     case "review":
       return m.batchesPanelNextReview();
+    case "checks":
+      return m.batchesPanelNextChecks();
     case "after":
       return m.batchesPanelNextAfter({ key: entry.aheadKey ?? "" });
     case "alone":
       return m.batchesPanelNextAlone();
+    case "idle":
+      return m.batchesPanelNextIdle();
     case "none":
       return m.batchesPanelNextNone();
   }
@@ -353,10 +369,14 @@ export function nextSentence(entry: LeftOut, next: LeftOutNext): string {
       return m.batchesPanelNextRebuildingSentence();
     case "review":
       return m.batchesPanelNextReviewSentence({ key: entry.review ? taskName(entry.review) : "" });
+    case "checks":
+      return m.batchesPanelNextChecksSentence();
     case "after":
       return m.batchesPanelNextAfterSentence({ key: entry.aheadKey ?? "" });
     case "alone":
       return m.batchesPanelNextAloneSentence();
+    case "idle":
+      return m.batchesPanelNextIdleSentence();
     case "none":
       return m.batchesPanelNextNoneSentence();
   }

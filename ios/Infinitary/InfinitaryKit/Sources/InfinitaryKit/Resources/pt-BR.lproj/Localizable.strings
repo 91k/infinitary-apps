@@ -382,6 +382,10 @@
 "batchesPanelNextAloneSentence" = "Sua aprovação a mescla sozinha, fora de qualquer lote.";
 "batchesPanelNextAnswer" = "aguarda sua resposta";
 "batchesPanelNextAnswerSentence" = "Aguarda sua resposta no cartão.";
+"batchesPanelNextChecks" = "aguardando verificações";
+"batchesPanelNextChecksSentence" = "O tripulante dela está aguardando as verificações.";
+"batchesPanelNextIdle" = "tripulante ocioso";
+"batchesPanelNextIdleSentence" = "O tripulante dela está com ela, mas não está trabalhando nela agora.";
 "batchesPanelNextMerge" = "aguarda sua mesclagem";
 "batchesPanelNextMergeSentence" = "Aguarda sua mesclagem no cartão.";
 "batchesPanelNextNone" = "ninguém cuidando";

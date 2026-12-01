@@ -382,6 +382,10 @@
 "batchesPanelNextAloneSentence" = "Deine Bestätigung führt sie allein zusammen, außerhalb jedes Bündels.";
 "batchesPanelNextAnswer" = "wartet auf deine Antwort";
 "batchesPanelNextAnswerSentence" = "Wartet auf deine Antwort auf seiner Karte.";
+"batchesPanelNextChecks" = "wartet auf Prüfungen";
+"batchesPanelNextChecksSentence" = "Sein Crewmitglied wartet auf ihre Überprüfungen.";
+"batchesPanelNextIdle" = "Crewmitglied frei";
+"batchesPanelNextIdleSentence" = "Sein Crewmitglied ist zuständig, arbeitet aber gerade nicht daran.";
 "batchesPanelNextMerge" = "wartet aufs Zusammenführen";
 "batchesPanelNextMergeSentence" = "Wartet auf seiner Karte darauf, dass du zusammenführst.";
 "batchesPanelNextNone" = "niemand dran";

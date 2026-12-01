@@ -1,5 +1,6 @@
+import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import batchesManifest from "../../resources/runbooks/batches/panel/manifest.json" with {
   type: "json",
 };
@@ -22,7 +23,7 @@ import { resizeWindow } from "./layout";
 import { shownPanelCardBody } from "./panelCards";
 import { heroShot, regionShot, windowShot } from "./pictures";
 import { seedHostedOrigins, seedProject } from "./projectSeed";
-import { recordCard } from "./rails";
+import { nowRow, openGroup, recordCard } from "./rails";
 import { settingsSection } from "./settings";
 import { minimizeForLegacyView, shownCard } from "./stack";
 import { focusOn, pressKey, pressKeyTakingFrame, runFromSearch } from "./windowKeys";
@@ -482,7 +483,12 @@ const LEFT_OUT = {
     reason:
       "its pushed branch is no longer at the approved version, so the batch could not carry what was approved",
   },
-  none: {
+  checks: {
+    title: "feat(chart): draw a legend for each series",
+    reason:
+      "its pushed branch is no longer at the approved version, so the batch could not carry what was approved",
+  },
+  idle: {
     title: "docs(readme): explain the CSV export",
     reason: "it changes nothing on the default branch as it is now",
   },
@@ -491,10 +497,11 @@ type LeftOutChange = keyof typeof LEFT_OUT;
 const LEFT_OUT_HEAD = (n: number) => String(n).repeat(40);
 
 /**
- * A batched project whose saved record leaves out four changes and holds no
+ * A batched project whose saved record leaves out five changes and holds no
  * open batch, each change's task seeded with the fact that names its next
  * step: a merge card up, an open review of it, the captain's approval kept
- * at a newer version whose checks run, and nothing at all.
+ * at a newer version whose checks run, the app watching the runs its idle
+ * crewmate asked for, and an idle crewmate with nothing watched.
  */
 async function launchLeftOut() {
   const userDataDir = scratchDir("infinitary-batch-left-out-");
@@ -518,6 +525,11 @@ async function launchLeftOut() {
   const now = Date.now();
   const keys = {} as Record<LeftOutChange | "reviewer", string>;
   const ids = Object.keys(LEFT_OUT) as LeftOutChange[];
+  const workingCopy = (id: LeftOutChange) => {
+    const dir = join(userDataDir, "worktrees", `t-${id}`);
+    mkdirSync(dir, { recursive: true });
+    return dir;
+  };
   for (const id of ids)
     keys[id] = seedTask(tasks, {
       id: `t-${id}`,
@@ -527,6 +539,9 @@ async function launchLeftOut() {
       branch: `inf/${id}`,
       status: "idle",
       startPolicy: "on-request",
+      // A crewmate that still has its change keeps its working copy; without one the app puts
+      // the task back to open at launch, and an open task's board row carries no watched runs.
+      ...(id === "checks" || id === "idle" ? { worktreeDir: workingCopy(id) } : {}),
     }).key;
   // Its crewmate brought it up to date and put up a new merge card.
   cards.upsert({
@@ -590,6 +605,21 @@ async function launchLeftOut() {
       waiting: { on: "checks", head: LEFT_OUT_HEAD(7), at: now - 5 * 60_000 },
     },
   });
+  // Its approval ended with its rebuild, and the app watches the journey and phone runs its
+  // crewmate asked for on the new version; the next read is past the journey's end.
+  seedDelivery(tasks, "t-checks", {
+    headSha: LEFT_OUT_HEAD(8),
+    runWatches: [
+      {
+        runId: 41,
+        name: "journeys",
+        attempt: 1,
+        since: now - 20 * 60_000,
+        nextAt: now + 60 * 60_000,
+      },
+      { runId: 42, name: "phone", attempt: 1, since: now - 20 * 60_000, nextAt: now + 60 * 60_000 },
+    ],
+  });
   const record: BatchRecord = {
     line: [],
     receipts: [],
@@ -628,18 +658,21 @@ test("each left-out row says its next step and who has it, and one that needs yo
     if ((await panel.getAttribute("data-side-panel-collapsed")) !== null)
       await panel.getByRole("button", { name: `Expand ${batchesManifest.title}` }).click();
     const row = (id: LeftOutChange) => body.locator(`[data-batches-left-out="t-${id}"]`);
-    await expect(row("none")).toBeVisible();
+    await expect(row("idle")).toBeVisible();
     if (evidence) {
       await regionShot(panel, join(evidence, "batches-panel-left-out.png"));
       await heroShot(app, page, { region: panel, name: "batch-left-out-next-step" });
     }
 
-    await test.step("each row ends with its next step, bright where it needs you or no one", async () => {
+    await test.step("each row ends with its next step, bright where it needs you", async () => {
+      // A crewmate that still has its change is named with what it does: waiting on the runs
+      // the app watches for it, or idle with its task open; no one only once its task closed.
       const said: Record<LeftOutChange, [string, string]> = {
         merge: [words.batchesPanelNextMerge(), "merge"],
         review: [words.batchesPanelNextReview(), "review"],
         rejoins: [words.batchesPanelNextRejoins(), "rejoins"],
-        none: [words.batchesPanelNextNone(), "none"],
+        checks: [words.batchesPanelNextChecks(), "checks"],
+        idle: [words.batchesPanelNextIdle(), "idle"],
       };
       for (const id of Object.keys(said) as LeftOutChange[]) {
         const next = row(id).locator("[data-batches-next]");
@@ -647,12 +680,11 @@ test("each left-out row says its next step and who has it, and one that needs yo
         await expect(next).toHaveAttribute("data-batches-next", said[id][1]);
       }
       // Only a step that needs you, or that no one has, asks for attention.
-      for (const id of ["merge", "none"] as const)
-        await expect(row(id).locator("[data-batches-next]")).toHaveAttribute(
-          "data-batches-next-attention",
-          "true",
-        );
-      for (const id of ["review", "rejoins"] as const)
+      await expect(row("merge").locator("[data-batches-next]")).toHaveAttribute(
+        "data-batches-next-attention",
+        "true",
+      );
+      for (const id of ["review", "rejoins", "checks", "idle"] as const)
         await expect(row(id).locator("[data-batches-next]")).toHaveAttribute(
           "data-batches-next-attention",
           "false",
@@ -664,6 +696,35 @@ test("each left-out row says its next step and who has it, and one that needs yo
           name: `${keys.review} · ${words.batchesPanelLeftOut()} · ${words.batchesPanelNextReview()} · ${words.batchesPanelNextReviewSentence({ key: keys.reviewer })} ${words.batchesPanelLeftOutBecause({ reason: LEFT_OUT.review.reason })}`,
         }),
       ).toBeVisible();
+    });
+
+    // The captain's ask that each left-out row's dot be drawn as the Tasks panel draws its task.
+    await test.step("each row leads with its task's mark, as the Tasks panel draws it", async () => {
+      const markOf = (mark: Locator) =>
+        mark.evaluate(
+          (element) =>
+            `${element.getAttribute("data-task-mark")}${element.hasAttribute("data-task-wait") ? `:${element.getAttribute("data-task-wait")}` : ""}`,
+        );
+      await openGroup(page, "backlog");
+      for (const id of Object.keys(LEFT_OUT) as LeftOutChange[]) {
+        const drawn = nowRow(page, keys[id]).locator("[data-task-mark]");
+        await expect(drawn).toBeVisible();
+        const mark = row(id).locator("[data-task-mark]");
+        await expect(mark).toBeVisible();
+        // Batches' mark, then the Tasks panel's, equal once both read the same board.
+        await expect
+          .poll(async () => `${await markOf(mark)} = ${await markOf(drawn)}`)
+          .toMatch(/^(\S+) = \1$/);
+      }
+      // The crewmate waiting on the runs the app watches, and the idle one.
+      await expect(row("checks").locator("[data-task-mark]")).toHaveAttribute(
+        "data-task-wait",
+        "checks",
+      );
+      await expect(row("idle").locator("[data-task-mark]")).toHaveAttribute(
+        "data-task-mark",
+        "idle",
+      );
     });
 
     await test.step("resting on a row, or focus on it, shows its next step and why it was left out", async () => {
@@ -686,10 +747,10 @@ test("each left-out row says its next step and who has it, and one that needs yo
       await pressKey(merge, "Enter");
       await expect(shownCard(page, "Read dates with a time zone")).toBeVisible();
       await expect(recordCard(page)).toHaveCount(0);
-      const none = row("none").locator("button");
-      await focusOn(none);
-      await pressKey(none, "Enter");
-      await expect(recordCard(page)).toHaveAttribute("data-task-record", "t-none");
+      const idle = row("idle").locator("button");
+      await focusOn(idle);
+      await pressKey(idle, "Enter");
+      await expect(recordCard(page)).toHaveAttribute("data-task-record", "t-idle");
     });
 
     await test.step("Show your batches gives each change its next step, then why it was left out", async () => {

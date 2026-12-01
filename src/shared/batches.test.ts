@@ -211,12 +211,13 @@ describe("who has a held batch's next step", () => {
 // plan's order, and the Batches panel keeps an equal copy.
 describe("what happens next to a change left out of its batch", () => {
   const idle = { status: "active", activity: "idle", waitingCardId: null };
+  // A change whose task the board no longer lists: it closed, so nothing owns it.
   const none: LeftOutFacts = {
     rejoins: false,
     review: false,
     ahead: false,
     alone: false,
-    task: idle,
+    task: null,
   };
 
   it("names the captain's card, a carried approval, the crew, a change ahead, a lone merge or no one", () => {
@@ -224,16 +225,36 @@ describe("what happens next to a change left out of its batch", () => {
     // approval carried to a rebuilt version whose checks run.
     const mergeCard = { ...idle, waitingCardId: "card-merge", waitingCardMerges: true };
     expect(leftOutNext({ ...none, task: mergeCard })).toBe("merge");
-    expect(leftOutNext({ ...none, review: true })).toBe("review");
-    expect(leftOutNext({ ...none, rejoins: true })).toBe("rejoins");
+    expect(leftOutNext({ ...none, task: idle, review: true })).toBe("review");
+    expect(leftOutNext({ ...none, task: idle, rejoins: true })).toBe("rejoins");
     expect(leftOutNext({ ...none, task: { ...idle, waitingCardId: "card-ask" } })).toBe("answer");
     expect(leftOutNext({ ...none, task: { ...idle, activity: "running" } })).toBe("rebuilding");
     expect(leftOutNext({ ...none, task: { ...idle, activity: "starting" } })).toBe("rebuilding");
-    expect(leftOutNext({ ...none, ahead: true })).toBe("after");
-    expect(leftOutNext({ ...none, alone: true })).toBe("alone");
+    expect(leftOutNext({ ...none, task: idle, ahead: true })).toBe("after");
+    expect(leftOutNext({ ...none, task: idle, alone: true })).toBe("alone");
     expect(leftOutNext(none)).toBe("none");
     // Before the board lists its task, the entry's own facts still say its next step.
     expect(leftOutNext({ ...none, task: null, review: true })).toBe("review");
+  });
+
+  // Intent: the captain's report of a left-out row reading "no one on it" while its own
+  // crewmate sat idle and the app watched the journey and phone runs on its new version:
+  // a crewmate that still has the change is named with what it does, and no one only once
+  // its task closed.
+  it("names the crewmate while its task is open, and no one only once its task closed", () => {
+    expect(leftOutNext({ ...none, task: { ...idle, checks: true } })).toBe("checks");
+    expect(leftOutNext({ ...none, task: idle })).toBe("idle");
+    expect(leftOutNext({ ...none, task: { ...idle, activity: "interrupted" } })).toBe("idle");
+    expect(leftOutNext({ ...none, task: { ...idle, status: "done", activity: null } })).toBe(
+      "none",
+    );
+    expect(leftOutNext({ ...none, task: { ...idle, status: "dropped", activity: null } })).toBe(
+      "none",
+    );
+    // A watch only counts while its task is underway, as the board lists it.
+    expect(
+      leftOutNext({ ...none, task: { ...idle, status: "done", activity: null, checks: true } }),
+    ).toBe("none");
   });
 
   it("takes the first that holds: the card, a carried approval, the crew, a change ahead, then alone", () => {
@@ -256,7 +277,13 @@ describe("what happens next to a change left out of its batch", () => {
       "rebuilding",
     );
     expect(leftOutNext({ ...every, rejoins: false, task: idle })).toBe("review");
+    const watched = { ...idle, checks: true };
+    expect(leftOutNext({ ...every, rejoins: false, task: watched })).toBe("review");
+    expect(leftOutNext({ ...every, rejoins: false, review: false, task: watched })).toBe("checks");
     expect(leftOutNext({ ...every, rejoins: false, review: false, task: idle })).toBe("after");
+    expect(leftOutNext({ ...every, rejoins: false, review: false, ahead: false, task: idle })).toBe(
+      "alone",
+    );
   });
 
   it("is the same rule in the Batches panel, which keeps its own copy", () => {
@@ -266,6 +293,11 @@ describe("what happens next to a change left out of its batch", () => {
       { ...idle, activity: "running" },
       { ...idle, activity: "starting" },
       { status: "open", activity: null, waitingCardId: null },
+      { status: "done", activity: null, waitingCardId: null },
+      { status: "dropped", activity: null, waitingCardId: null, checks: true },
+      { ...idle, checks: true },
+      { ...idle, activity: "running", checks: true },
+      { ...idle, activity: "interrupted" },
       { ...idle, waitingCardId: "card-ask" },
       { ...idle, waitingCardId: "card-merge", waitingCardMerges: true },
     ];

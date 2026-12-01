@@ -382,6 +382,10 @@
 "batchesPanelNextAloneSentence" = "Your approval merges it on its own, outside any batch.";
 "batchesPanelNextAnswer" = "needs your answer";
 "batchesPanelNextAnswerSentence" = "Waits for your answer on its card.";
+"batchesPanelNextChecks" = "waiting for checks";
+"batchesPanelNextChecksSentence" = "Its crewmate is waiting for its checks.";
+"batchesPanelNextIdle" = "crewmate idle";
+"batchesPanelNextIdleSentence" = "Its crewmate has it but is not working on it now.";
 "batchesPanelNextMerge" = "needs your merge";
 "batchesPanelNextMergeSentence" = "Waits for your merge on its card.";
 "batchesPanelNextNone" = "no one on it";

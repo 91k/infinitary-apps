@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "combine-tests-integration-cohort",
+      "reason": "Test placement only: the two batch-combine test files that drive real git now run in the integration cohort with their measured budget, and the unit-cohort lint fence refuses a unit test that imports the combine's real-git test helper."
+    }
+  ]
+}

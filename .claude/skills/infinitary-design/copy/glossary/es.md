@@ -87,6 +87,7 @@ A count in a message without a plural form sits after a colon ("nuevos: 3", "eli
 | join (the phone joins a computer) | unirse a | "Unirse a tu computadora", "Volver a unirse". |
 | key (an integration's key) | clave | "clave de API" where the provider calls it that. |
 | key (on the keyboard) | tecla | |
+| keyring (a Linux secret store's) | llavero | The store's own container for secrets, as GNOME Keyring names it. |
 | Knowledge (the panel) | Conocimiento | The panel's name: "Abrir Conocimiento". |
 | land, ship (never said) | fusionar | |
 | Leave (a device) | Salir | "{name} salió." |

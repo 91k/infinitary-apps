@@ -1289,6 +1289,8 @@
   "settingsSecretsRowOfferTitle": "Open {secret} in Secrets",
   "settingsSecretsSaving": "Saving…",
   "settingsSecretsStorageLocked": "Storage locked",
+  "settingsSecretsStorageNoKeyring": "No keyring",
+  "settingsSecretsStorageNoStore": "No secret store",
   "settingsSecretsStorageUnavailable": "Storage unavailable",
   "settingsSecretsUnlockAgain": "Unlock or check again",
   "settingsSecretsUnlockBeforeRestore": "Unlock protected storage before restoring.",

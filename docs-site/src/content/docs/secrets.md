@@ -180,6 +180,10 @@ If a phone or Mac already approves secret uses, the section names it: allow each
 If your computer's secret store is locked, Secrets shows **Storage locked**, with **Unlock or check again**.
 Requests keep waiting until it opens.
 
+On Linux, a secret store with no keyring yet shows **No keyring**, with **Set up keyring**: your system asks, on the Linux computer itself, for the new keyring's password; choose your login password so the keyring opens each time you log in.
+With no secret store running, Secrets shows **No secret store**: install GNOME Keyring, or turn on the secret store in KWallet or KeePassXC, then press **Check again**.
+A card asking you to add a secret shows the same step in place of **Save secret**.
+
 If Infinitary can no longer read what it kept, Secrets shows **Recovery needed** and allows no use.
 **Recovery options** opens **Backup and restore**, to restore from a backup.
 **Start over** clears your stored secrets, saved decisions, phone approvals and temporary access, and it cannot be undone.

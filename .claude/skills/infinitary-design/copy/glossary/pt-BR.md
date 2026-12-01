@@ -88,6 +88,7 @@ The plural forms are "one", "many" and "other"; "many" repeats the "other" wordi
 | issue (where the project lives) | issue | As GitHub's Portuguese docs keep it; feminine: "Abrir a issue". |
 | join (the phone joins a computer) | conectar-se a |  |
 | key (an integration's key) | chave | "chave do Linear", "chave de API". |
+| keyring (a Linux secret store's) | chaveiro | The store's own container for secrets, as GNOME Keyring names it. |
 | Knowledge (the panel) | Conhecimento | The panel's name: "Abrir Conhecimento", "o Conhecimento". |
 | land, ship (avoided) | mesclar | |
 | level (a model's slot) | nível | "slot" is never said: "Níveis dos modelos", "seu modelo mais barato com nível". |

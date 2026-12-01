@@ -1,5 +1,5 @@
 ---
-source: 4a15f59bdaf24ab1
+source: 121c4c47432e95b1
 title: Secretos
 description: Guarda las contraseñas y claves que necesita tu tripulación, permite cada uso en una tarjeta y mira qué las usó.
 ---
@@ -180,6 +180,10 @@ Si un teléfono o Mac ya aprueba usos de secretos, la sección lo nombra: permit
 
 Si el almacén de secretos de tu computadora está bloqueado, Secretos muestra **Almacenamiento bloqueado**, con **Desbloquear o volver a revisar**.
 Las peticiones siguen esperando hasta que se abra.
+
+En Linux, si el almacén de secretos aún no tiene llavero, Secretos muestra **Sin llavero**, con **Configurar llavero**: tu sistema te pide, en el propio ordenador Linux, la contraseña del nuevo llavero; elige tu contraseña de inicio de sesión para que el llavero se abra cada vez que inicies sesión.
+Si no hay ningún almacén de secretos en marcha, Secretos muestra **Sin almacén de secretos**: instala GNOME Keyring, o activa el almacén de secretos en KWallet o KeePassXC, y pulsa **Comprobar de nuevo**.
+Una tarjeta que te pide añadir un secreto muestra el mismo paso en lugar de **Guardar secreto**.
 
 Si Infinitary ya no puede leer lo que guardó, Secretos muestra **Se necesita recuperación** y no permite ningún uso.
 **Opciones de recuperación** abre **Copia de seguridad y restauración**, para restaurar desde una copia de seguridad.

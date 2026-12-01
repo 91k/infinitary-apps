@@ -1289,6 +1289,8 @@
   "settingsSecretsRowOfferTitle": "{secret} in Geheimnisse öffnen",
   "settingsSecretsSaving": "Wird gespeichert …",
   "settingsSecretsStorageLocked": "Speicher gesperrt",
+  "settingsSecretsStorageNoKeyring": "Kein Schlüsselbund",
+  "settingsSecretsStorageNoStore": "Kein Geheimnisspeicher",
   "settingsSecretsStorageUnavailable": "Speicher nicht verfügbar",
   "settingsSecretsUnlockAgain": "Entsperren oder erneut prüfen",
   "settingsSecretsUnlockBeforeRestore": "Entsperre den geschützten Speicher vor dem Wiederherstellen.",

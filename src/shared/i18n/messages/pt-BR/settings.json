@@ -1319,6 +1319,8 @@
   "settingsSecretsRowOfferTitle": "Abrir {secret} em Segredos",
   "settingsSecretsSaving": "Salvando…",
   "settingsSecretsStorageLocked": "Armazenamento bloqueado",
+  "settingsSecretsStorageNoKeyring": "Sem chaveiro",
+  "settingsSecretsStorageNoStore": "Sem armazenamento de segredos",
   "settingsSecretsStorageUnavailable": "Armazenamento indisponível",
   "settingsSecretsUnlockAgain": "Desbloquear ou verificar de novo",
   "settingsSecretsUnlockBeforeRestore": "Desbloqueie o armazenamento protegido antes de restaurar.",

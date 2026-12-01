@@ -89,6 +89,7 @@ A no-break space sits between a number and its unit or the percent sign ("1,6 Go
 | join (the phone joins a computer) | rejoindre | "Rejoindre votre ordinateur"; "In reach" is "À portée". |
 | key (an integration's key) | clé | "clé Linear"; also "clé de récupération" for Secrets. |
 | keyboard key / shortcut | touche / raccourci | "Reset All Keys" is "Réinitialiser tous les raccourcis", because it resets shortcuts. |
+| keyring (a Linux secret store's) | trousseau | The store's own container for secrets, as GNOME Keyring names it. |
 | Knowledge (the panel) | Connaissances | The panel's name: "Ouvrir Connaissances". |
 | land, ship (never said) | fusionner | |
 | Leave (a device) | Quitter | |

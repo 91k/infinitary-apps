@@ -1049,6 +1049,19 @@ export class ProtectedSecrets implements SecretsBackend {
     }
   }
 
+  /**
+   * What the store lacks before Secrets can keep anything here, read without
+   * a prompt: only while `status` reads uninitialized or unavailable, so a
+   * store holding the root key is never asked. A caller that just read
+   * `status` passes it, sparing a second native read of the root key.
+   */
+  async setup(state?: SecretsAvailability): ReturnType<NonNullable<SecretCustody["setup"]>> {
+    if (!this.options.custody.setup) return undefined;
+    const now = state ?? (await this.status().catch(() => "unavailable" as const));
+    if (now !== "uninitialized" && now !== "unavailable") return undefined;
+    return this.options.custody.setup().catch(() => undefined);
+  }
+
   /** Ask the system to confirm the person for this exact use; the proof passes `approve` once. */
   async confirmUse(
     request: string,

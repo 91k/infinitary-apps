@@ -66189,6 +66189,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Written by the first mate. Check each address before you sign in.`;
   }
+  function secretsAskCheckAgain() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `التحقق مرة أخرى`;
+      case "de":
+        return `Erneut prüfen`;
+      case "es":
+        return `Comprobar de nuevo`;
+      case "fr":
+        return `Vérifier à nouveau`;
+      case "ja":
+        return `もう一度確認`;
+      case "ko":
+        return `다시 확인`;
+      case "pt-BR":
+        return `Verificar de novo`;
+      case "zh-Hans":
+        return `再次检查`;
+      case "zh-Hant":
+        return `再次檢查`;
+      case "en-XA":
+        return `[Çĥéçķ áĝáîñ ~~~~]`;
+      case "ar-XB":
+        return `‮Check again‬`;
+    }
+    return `Check again`;
+  }
   function secretsAskClosed() {
     switch (currentLanguage()) {
       case "ar":
@@ -66512,6 +66539,114 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Secrets storage is locked‬`;
     }
     return `Secrets storage is locked`;
+  }
+  function secretsAskNoKeyringHow() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يفتح «إعداد سلسلة المفاتيح» نافذة نظامك على حاسوب Linux نفسه. اختر هناك كلمة مرور تسجيل الدخول، لتُفتح سلسلة المفاتيح في كل مرة تسجّل فيها الدخول.`;
+      case "de":
+        return `Schlüsselbund einrichten öffnet die Abfrage deines Systems direkt auf dem Linux-Computer. Wähle dort dein Anmeldepasswort, damit sich der Schlüsselbund bei jeder Anmeldung öffnet.`;
+      case "es":
+        return `Configurar llavero abre el aviso de tu sistema en el propio ordenador Linux. Elige allí tu contraseña de inicio de sesión para que el llavero se abra cada vez que inicies sesión.`;
+      case "fr":
+        return `Configurer le trousseau ouvre l'invite de votre système sur l'ordinateur Linux lui-même. Choisissez-y votre mot de passe de session, pour que le trousseau s'ouvre à chaque connexion.`;
+      case "ja":
+        return `「キーリングを設定」を押すと、Linux コンピュータ本体でシステム自身の確認画面が開きます。そこでログインパスワードを選ぶと、ログインのたびにキーリングが開きます。`;
+      case "ko":
+        return `키링 설정을 누르면 Linux 컴퓨터 자체에서 시스템의 안내 창이 열려요. 거기서 로그인 비밀번호를 고르면 로그인할 때마다 키링이 열려요.`;
+      case "pt-BR":
+        return `Configurar chaveiro abre o aviso do próprio sistema no computador Linux. Escolha ali sua senha de login, para que o chaveiro abra sempre que você entrar.`;
+      case "zh-Hans":
+        return `“设置密钥环”会在这台 Linux 电脑上打开系统自己的提示。请在那里使用你的登录密码，这样每次登录时密钥环都会打开。`;
+      case "zh-Hant":
+        return `「設定金鑰圈」會在這台 Linux 電腦上開啟系統自己的提示。請在那裡使用你的登入密碼，這樣每次登入時金鑰圈都會開啟。`;
+      case "en-XA":
+        return `[Šéţ ûþ ķéýŕîñĝ öþéñš ýöûŕ šýšţéɱ'š öŵñ þŕöɱþţ öñ ţĥé Ļîñûẋ çöɱþûţéŕ îţšéļƒ. Çĥööšé ýöûŕ ļöĝîñ þáššŵöŕð ţĥéŕé, šö ţĥé ķéýŕîñĝ öþéñš éáçĥ ţîɱé ýöû ļöĝ îñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Set up keyring opens your system's own prompt on the Linux computer itself. Choose your login password there, so the keyring opens each time you log in.‬`;
+    }
+    return `Set up keyring opens your system's own prompt on the Linux computer itself. Choose your login password there, so the keyring opens each time you log in.`;
+  }
+  function secretsAskNoKeyringTitle() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا توجد سلسلة مفاتيح في مخزن الأسرار بعد`;
+      case "de":
+        return `Dein Geheimnisspeicher hat noch keinen Schlüsselbund`;
+      case "es":
+        return `Tu almacén de secretos aún no tiene llavero`;
+      case "fr":
+        return `Votre stockage des secrets n'a pas encore de trousseau`;
+      case "ja":
+        return `シークレットの保管場所にまだキーリングがありません`;
+      case "ko":
+        return `비밀 저장소에 아직 키링이 없어요`;
+      case "pt-BR":
+        return `Seu armazenamento de segredos ainda não tem chaveiro`;
+      case "zh-Hans":
+        return `你的机密存储还没有密钥环`;
+      case "zh-Hant":
+        return `你的機密儲存區還沒有金鑰圈`;
+      case "en-XA":
+        return `[Ýöûŕ šéçŕéţ šţöŕé ĥáš ñö ķéýŕîñĝ ýéţ ~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Your secret store has no keyring yet‬`;
+    }
+    return `Your secret store has no keyring yet`;
+  }
+  function secretsAskNoStoreHow() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تحفظ «الأسرار» مفتاحها في مخزن الأسرار في نظامك. ثبّت GNOME Keyring، أو شغّل مخزن الأسرار في KWallet أو KeePassXC، ثم اضغط «التحقق مرة أخرى».`;
+      case "de":
+        return `Geheimnisse bewahrt seinen Schlüssel im Geheimnisspeicher deines Systems auf. Installiere GNOME Keyring oder schalte den Geheimnisspeicher in KWallet oder KeePassXC ein und drücke dann Erneut prüfen.`;
+      case "es":
+        return `Secretos guarda su clave en el almacén de secretos de tu sistema. Instala GNOME Keyring, o activa el almacén de secretos en KWallet o KeePassXC, y pulsa Comprobar de nuevo.`;
+      case "fr":
+        return `Secrets garde sa clé dans le stockage des secrets de votre système. Installez GNOME Keyring, ou activez le stockage des secrets dans KWallet ou KeePassXC, puis appuyez sur Vérifier à nouveau.`;
+      case "ja":
+        return `シークレットは鍵をシステムのシークレット保管場所に置きます。GNOME Keyring をインストールするか、KWallet または KeePassXC でシークレット保管場所をオンにしてから、「もう一度確認」を押してください。`;
+      case "ko":
+        return `비밀 정보는 시스템 비밀 저장소에 키를 보관해요. GNOME Keyring을 설치하거나 KWallet 또는 KeePassXC에서 비밀 저장소를 켠 다음 다시 확인을 누르세요.`;
+      case "pt-BR":
+        return `Segredos guarda a chave no armazenamento de segredos do sistema. Instale o GNOME Keyring, ou ative o armazenamento de segredos no KWallet ou no KeePassXC, e pressione Verificar de novo.`;
+      case "zh-Hans":
+        return `机密把它的密钥存放在系统的机密存储中。请安装 GNOME Keyring，或在 KWallet 或 KeePassXC 中打开机密存储，然后按“再次检查”。`;
+      case "zh-Hant":
+        return `機密把它的金鑰存放在系統的機密儲存區中。請安裝 GNOME Keyring，或在 KWallet 或 KeePassXC 中開啟機密儲存區，然後按「再次檢查」。`;
+      case "en-XA":
+        return `[Šéçŕéţš ķééþš îţš ķéý îñ ýöûŕ šýšţéɱ'š šéçŕéţ šţöŕé. Îñšţáļļ ĜÑÖṀÉ Ķéýŕîñĝ, öŕ ţûŕñ öñ ţĥé šéçŕéţ šţöŕé îñ ĶŴáļļéţ öŕ ĶééÞáššẊÇ, ţĥéñ þŕéšš Çĥéçķ áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Secrets keeps its key in your system's secret store. Install GNOME Keyring, or turn on the secret store in KWallet or KeePassXC, then press Check again.‬`;
+    }
+    return `Secrets keeps its key in your system's secret store. Install GNOME Keyring, or turn on the secret store in KWallet or KeePassXC, then press Check again.`;
+  }
+  function secretsAskNoStoreTitle() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يعمل أي مخزن للأسرار`;
+      case "de":
+        return `Kein Geheimnisspeicher läuft`;
+      case "es":
+        return `No hay ningún almacén de secretos en marcha`;
+      case "fr":
+        return `Aucun stockage des secrets n'est lancé`;
+      case "ja":
+        return `シークレットの保管場所が動いていません`;
+      case "ko":
+        return `실행 중인 비밀 저장소가 없어요`;
+      case "pt-BR":
+        return `Nenhum armazenamento de segredos está em execução`;
+      case "zh-Hans":
+        return `没有正在运行的机密存储`;
+      case "zh-Hant":
+        return `沒有正在執行的機密儲存區`;
+      case "en-XA":
+        return `[Ñö šéçŕéţ šţöŕé îš ŕûññîñĝ ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮No secret store is running‬`;
+    }
+    return `No secret store is running`;
   }
   function secretsAskNotSaved() {
     switch (currentLanguage()) {
@@ -66909,6 +67044,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Save secret`;
   }
+  function secretsAskSetUpKeyring() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إعداد سلسلة المفاتيح`;
+      case "de":
+        return `Schlüsselbund einrichten`;
+      case "es":
+        return `Configurar llavero`;
+      case "fr":
+        return `Configurer le trousseau`;
+      case "ja":
+        return `キーリングを設定`;
+      case "ko":
+        return `키링 설정`;
+      case "pt-BR":
+        return `Configurar chaveiro`;
+      case "zh-Hans":
+        return `设置密钥环`;
+      case "zh-Hant":
+        return `設定金鑰圈`;
+      case "en-XA":
+        return `[Šéţ ûþ ķéýŕîñĝ ~~~~~]`;
+      case "ar-XB":
+        return `‮Set up keyring‬`;
+    }
+    return `Set up keyring`;
+  }
   function secretsAskStale() {
     switch (currentLanguage()) {
       case "ar":
@@ -67016,6 +67178,87 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Secrets storage is still locked‬`;
     }
     return `Secrets storage is still locked`;
+  }
+  function secretsAskStillNoKeyringHow() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `اضغط «إعداد سلسلة المفاتيح» مرة أخرى واختر كلمة مرور في نافذة حاسوب Linux.`;
+      case "de":
+        return `Drücke erneut Schlüsselbund einrichten und wähle in der Abfrage auf dem Linux-Computer ein Passwort.`;
+      case "es":
+        return `Vuelve a pulsar Configurar llavero y elige una contraseña en el aviso del ordenador Linux.`;
+      case "fr":
+        return `Appuyez de nouveau sur Configurer le trousseau et choisissez un mot de passe dans l'invite de l'ordinateur Linux.`;
+      case "ja":
+        return `もう一度「キーリングを設定」を押し、Linux コンピュータの確認画面でパスワードを選んでください。`;
+      case "ko":
+        return `키링 설정을 다시 누르고 Linux 컴퓨터의 안내 창에서 비밀번호를 고르세요.`;
+      case "pt-BR":
+        return `Pressione Configurar chaveiro de novo e escolha uma senha no aviso do computador Linux.`;
+      case "zh-Hans":
+        return `请再次按“设置密钥环”，并在这台 Linux 电脑的提示中选择一个密码。`;
+      case "zh-Hant":
+        return `請再次按「設定金鑰圈」，並在這台 Linux 電腦的提示中選擇一個密碼。`;
+      case "en-XA":
+        return `[Þŕéšš Šéţ ûþ ķéýŕîñĝ áĝáîñ áñð çĥööšé á þáššŵöŕð îñ ţĥé þŕöɱþţ öñ ţĥé Ļîñûẋ çöɱþûţéŕ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Press Set up keyring again and choose a password in the prompt on the Linux computer.‬`;
+    }
+    return `Press Set up keyring again and choose a password in the prompt on the Linux computer.`;
+  }
+  function secretsAskStillNoKeyringTitle() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يزال مخزن الأسرار بلا سلسلة مفاتيح`;
+      case "de":
+        return `Dein Geheimnisspeicher hat immer noch keinen Schlüsselbund`;
+      case "es":
+        return `Tu almacén de secretos sigue sin llavero`;
+      case "fr":
+        return `Votre stockage des secrets n'a toujours pas de trousseau`;
+      case "ja":
+        return `シークレットの保管場所にまだキーリングがありません`;
+      case "ko":
+        return `비밀 저장소에 여전히 키링이 없어요`;
+      case "pt-BR":
+        return `Seu armazenamento de segredos continua sem chaveiro`;
+      case "zh-Hans":
+        return `你的机密存储仍然没有密钥环`;
+      case "zh-Hant":
+        return `你的機密儲存區仍然沒有金鑰圈`;
+      case "en-XA":
+        return `[Ýöûŕ šéçŕéţ šţöŕé šţîļļ ĥáš ñö ķéýŕîñĝ ~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Your secret store still has no keyring‬`;
+    }
+    return `Your secret store still has no keyring`;
+  }
+  function secretsAskStillNoStoreTitle() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يوجد مخزن للأسرار بعد`;
+      case "de":
+        return `Immer noch kein Geheimnisspeicher`;
+      case "es":
+        return `Sigue sin haber almacén de secretos`;
+      case "fr":
+        return `Toujours aucun stockage des secrets`;
+      case "ja":
+        return `まだシークレットの保管場所がありません`;
+      case "ko":
+        return `아직 비밀 저장소가 없어요`;
+      case "pt-BR":
+        return `Ainda sem armazenamento de segredos`;
+      case "zh-Hans":
+        return `仍然没有机密存储`;
+      case "zh-Hant":
+        return `仍然沒有機密儲存區`;
+      case "en-XA":
+        return `[Šţîļļ ñö šéçŕéţ šţöŕé ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Still no secret store‬`;
+    }
+    return `Still no secret store`;
   }
   function secretsAskTitleMany(input2) {
     const count = formatNumber(input2.count);
@@ -101734,6 +101977,60 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Storage locked`;
   }
+  function settingsSecretsStorageNoKeyring() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا توجد سلسلة مفاتيح`;
+      case "de":
+        return `Kein Schlüsselbund`;
+      case "es":
+        return `Sin llavero`;
+      case "fr":
+        return `Aucun trousseau`;
+      case "ja":
+        return `キーリングなし`;
+      case "ko":
+        return `키링 없음`;
+      case "pt-BR":
+        return `Sem chaveiro`;
+      case "zh-Hans":
+        return `没有密钥环`;
+      case "zh-Hant":
+        return `沒有金鑰圈`;
+      case "en-XA":
+        return `[Ñö ķéýŕîñĝ ~~~~]`;
+      case "ar-XB":
+        return `‮No keyring‬`;
+    }
+    return `No keyring`;
+  }
+  function settingsSecretsStorageNoStore() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يوجد مخزن للأسرار`;
+      case "de":
+        return `Kein Geheimnisspeicher`;
+      case "es":
+        return `Sin almacén de secretos`;
+      case "fr":
+        return `Aucun stockage des secrets`;
+      case "ja":
+        return `保管場所なし`;
+      case "ko":
+        return `비밀 저장소 없음`;
+      case "pt-BR":
+        return `Sem armazenamento de segredos`;
+      case "zh-Hans":
+        return `没有机密存储`;
+      case "zh-Hant":
+        return `沒有機密儲存區`;
+      case "en-XA":
+        return `[Ñö šéçŕéţ šţöŕé ~~~~~]`;
+      case "ar-XB":
+        return `‮No secret store‬`;
+    }
+    return `No secret store`;
+  }
   function settingsSecretsStorageUnavailable() {
     switch (currentLanguage()) {
       case "ar":
@@ -128216,6 +128513,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     secretsAskAskedTask,
     secretsAskByCrewmate,
     secretsAskByFirstMate,
+    secretsAskCheckAgain,
     secretsAskClosed,
     secretsAskDontSave,
     secretsAskElsewhere,
@@ -128228,6 +128526,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     secretsAskLockedHow,
     secretsAskLockedHowMac,
     secretsAskLockedTitle,
+    secretsAskNoKeyringHow,
+    secretsAskNoKeyringTitle,
+    secretsAskNoStoreHow,
+    secretsAskNoStoreTitle,
     secretsAskNotSaved,
     secretsAskNoteMany,
     secretsAskNoteOne,
@@ -128240,10 +128542,14 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     secretsAskReplaces,
     secretsAskSaveMany,
     secretsAskSaveOne,
+    secretsAskSetUpKeyring,
     secretsAskStale,
     secretsAskStillLocked,
     secretsAskStillLockedMac,
     secretsAskStillLockedTitle,
+    secretsAskStillNoKeyringHow,
+    secretsAskStillNoKeyringTitle,
+    secretsAskStillNoStoreTitle,
     secretsAskTitleMany,
     secretsAskTitleOne,
     secretsAskTitleTwo,
@@ -129437,6 +129743,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsSecretsRowOfferTitle,
     settingsSecretsSaving,
     settingsSecretsStorageLocked,
+    settingsSecretsStorageNoKeyring,
+    settingsSecretsStorageNoStore,
     settingsSecretsStorageUnavailable,
     settingsSecretsUnlockAgain,
     settingsSecretsUnlockBeforeRestore,
@@ -132280,6 +132588,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "secretsAskAskedTask": ["task"],
     "secretsAskByCrewmate": [],
     "secretsAskByFirstMate": [],
+    "secretsAskCheckAgain": [],
     "secretsAskClosed": [],
     "secretsAskDontSave": [],
     "secretsAskElsewhere": [],
@@ -132292,6 +132601,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "secretsAskLockedHow": [],
     "secretsAskLockedHowMac": [],
     "secretsAskLockedTitle": [],
+    "secretsAskNoKeyringHow": [],
+    "secretsAskNoKeyringTitle": [],
+    "secretsAskNoStoreHow": [],
+    "secretsAskNoStoreTitle": [],
     "secretsAskNotSaved": [],
     "secretsAskNoteMany": [],
     "secretsAskNoteOne": [],
@@ -132304,10 +132617,14 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "secretsAskReplaces": ["version"],
     "secretsAskSaveMany": [],
     "secretsAskSaveOne": [],
+    "secretsAskSetUpKeyring": [],
     "secretsAskStale": [],
     "secretsAskStillLocked": [],
     "secretsAskStillLockedMac": [],
     "secretsAskStillLockedTitle": [],
+    "secretsAskStillNoKeyringHow": [],
+    "secretsAskStillNoKeyringTitle": [],
+    "secretsAskStillNoStoreTitle": [],
     "secretsAskTitleMany": ["count"],
     "secretsAskTitleOne": ["name"],
     "secretsAskTitleTwo": ["first", "second"],
@@ -133501,6 +133818,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsSecretsRowOfferTitle": ["secret"],
     "settingsSecretsSaving": [],
     "settingsSecretsStorageLocked": [],
+    "settingsSecretsStorageNoKeyring": [],
+    "settingsSecretsStorageNoStore": [],
     "settingsSecretsStorageUnavailable": [],
     "settingsSecretsUnlockAgain": [],
     "settingsSecretsUnlockBeforeRestore": [],

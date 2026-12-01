@@ -1319,6 +1319,8 @@
   "settingsSecretsRowOfferTitle": "Ouvrir {secret} dans Secrets",
   "settingsSecretsSaving": "Enregistrement…",
   "settingsSecretsStorageLocked": "Stockage verrouillé",
+  "settingsSecretsStorageNoKeyring": "Aucun trousseau",
+  "settingsSecretsStorageNoStore": "Aucun stockage des secrets",
   "settingsSecretsStorageUnavailable": "Stockage indisponible",
   "settingsSecretsUnlockAgain": "Déverrouiller ou revérifier",
   "settingsSecretsUnlockBeforeRestore": "Déverrouillez le stockage protégé avant de restaurer.",

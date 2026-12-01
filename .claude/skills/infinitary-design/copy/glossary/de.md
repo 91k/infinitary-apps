@@ -97,6 +97,7 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 | issue (where the project lives) | Issue | As GitHub's German pages keep it. |
 | join (the phone joins a computer) | sich mit … verbinden | "Mit {computer} verbinden?", "Erneut verbinden"; reads more naturally than "beitreten". |
 | key (an integration's key) | Schlüssel | "Linear-Schlüssel", "API-Schlüssel". |
+| keyring (a Linux secret store's) | Schlüsselbund | The store's own container for secrets, as GNOME Keyring names it. |
 | Knowledge (panel) | Wissen | "Wissen öffnen" |
 | Leave (a device) | Verlassen | "{name} hat deine Geräte verlassen." |
 | level (premium / high / medium / low) | Stufe | Settings → Models places; "model slots" is Modellstufen, never Slots. |

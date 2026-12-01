@@ -260,6 +260,14 @@ export const secretsViewSchema = z.strictObject({
   /** How this app was installed, which names the way out beside `allows`. */
   install: z.enum(SECRETS_INSTALLS).optional(),
   /**
+   * What this computer's secret store lacks before Secrets can keep anything
+   * (docs/secrets.md, "When the store needs setting up"): `no-keyring` where
+   * the store runs with no default keyring, `no-store` where nothing serves
+   * one. Read without a prompt; only Linux answers it. Absent when nothing
+   * is missing, or from an older home.
+   */
+  setup: z.enum(["no-keyring", "no-store"]).optional(),
+  /**
    * The value Copy value last put on the clipboard, while Infinitary still
    * means to clear it: its secret and when it clears. `concealed` is false
    * where the platform's one write could not tell clipboard history tools to
@@ -1172,6 +1180,25 @@ export const SECRET_ASK_CARD_WORDS = {
         ? m.secretsAskLockedHowMac()
         : m.secretsAskLockedHow(),
   }),
+  /**
+   * The warning and button while the store lacks what a first key needs
+   * (docs/secrets.md, "When the store needs setting up"), on the card and in
+   * Settings: Set up keyring makes a missing keyring through the store's own
+   * prompt; with no store, the words name what to install and Check again
+   * reads it once more. `still` after a press that left it missing.
+   */
+  setup: (setup: "no-keyring" | "no-store", still: boolean) =>
+    setup === "no-keyring"
+      ? {
+          title: still ? m.secretsAskStillNoKeyringTitle() : m.secretsAskNoKeyringTitle(),
+          how: still ? m.secretsAskStillNoKeyringHow() : m.secretsAskNoKeyringHow(),
+          button: m.secretsAskSetUpKeyring(),
+        }
+      : {
+          title: still ? m.secretsAskStillNoStoreTitle() : m.secretsAskNoStoreTitle(),
+          how: m.secretsAskNoStoreHow(),
+          button: m.secretsAskCheckAgain(),
+        },
   /** What to do after an Unlock that left storage locked, on the card and in Settings. */
   stillLocked: (mac: boolean) => (mac ? m.secretsAskStillLockedMac() : m.secretsAskStillLocked()),
   get recovery() {

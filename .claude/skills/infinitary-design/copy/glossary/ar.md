@@ -99,6 +99,7 @@ Numbers reach the messages as digits from the runtime, a unit follows the number
 | issue (where the project lives) | بلاغ | |
 | job (one a computer's scheduler keeps running) | عملية | Plural "عمليات"; kept apart from "مهمة", a task. |
 | key (an integration's key) | مفتاح | Also a keyboard key; the sentence makes it clear. |
+| keyring (a Linux secret store's) | سلسلة المفاتيح | The store's own container for secrets, as GNOME Keyring names it. |
 | knowledge (Knowledge used) | المعرفة | "المعرفة المستخدمة"; a finding is "نتيجة" and a concept "مفهوم". |
 | Knowledge (panel) | المعرفة | "فتح المعرفة" for Open Knowledge. |
 | land, ship (never said) | دمج | |

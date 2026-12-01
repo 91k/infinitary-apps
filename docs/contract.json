@@ -80550,6 +80550,13 @@
               "other"
             ]
           },
+          "setup": {
+            "type": "string",
+            "enum": [
+              "no-keyring",
+              "no-store"
+            ]
+          },
           "copied": {
             "type": "object",
             "properties": {
@@ -81298,6 +81305,13 @@
               "nix",
               "package",
               "other"
+            ]
+          },
+          "setup": {
+            "type": "string",
+            "enum": [
+              "no-keyring",
+              "no-store"
             ]
           },
           "copied": {
@@ -82326,6 +82340,13 @@
               "nix",
               "package",
               "other"
+            ]
+          },
+          "setup": {
+            "type": "string",
+            "enum": [
+              "no-keyring",
+              "no-store"
             ]
           },
           "copied": {

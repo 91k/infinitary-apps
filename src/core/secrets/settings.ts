@@ -333,9 +333,12 @@ export class SecretsSettings {
     const authority = owner.protected.authority();
     const history = owner.protected.history();
     const metadata = await owner.protected.metadata();
+    const availability = await owner.protected.status();
+    // What the store lacks before Secrets can keep anything (`ProtectedSecrets.setup`).
+    const setup = await owner.protected.setup(availability);
     const snapshot: SecretsView = {
       ...empty,
-      availability: await owner.protected.status(),
+      availability,
       home: authority?.home ?? null,
       entries: metadata.map(
         ({
@@ -393,6 +396,7 @@ export class SecretsSettings {
       ...(await this.copyView(owner)),
       allows: await secretAllowsWhere(owner.protected),
       ...(this.options.install ? { install: this.options.install } : {}),
+      ...(setup ? { setup } : {}),
     };
     // Recovery can replace the owner; other changes can invalidate its snapshot
     // while native status or metadata is being read.
@@ -620,11 +624,18 @@ export class SecretsSettings {
         await this.startOver(owner);
         break;
       case "unlock": {
-        const unlocked = this.options.unlock ? await this.options.unlock() : true;
+        // Unlock also makes a missing keyring, through the store's own prompt;
+        // with no store at all, Check again only reads it again.
+        const lacking = await owner.protected.setup();
+        const unlocked =
+          lacking === "no-store" ? false : this.options.unlock ? await this.options.unlock() : true;
         if (owner.protected.availability !== "available") this.owner = undefined;
+        const setup = unlocked ? undefined : await owner.protected.setup();
         this.message = unlocked
           ? null
-          : SECRET_ASK_CARD_WORDS.stillLocked(hostPlatform() === "darwin");
+          : setup
+            ? SECRET_ASK_CARD_WORDS.setup(setup, true).title
+            : SECRET_ASK_CARD_WORDS.stillLocked(hostPlatform() === "darwin");
         break;
       }
       case "review-use": {

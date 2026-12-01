@@ -92,6 +92,7 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | issue (where the project lives) | 議題 | |
 | join (the phone joins a computer) | 加入 |  |
 | key (an integration's key) | 金鑰 | Taiwan's word; 密鑰 reads as mainland. |
+| keyring (a Linux secret store's) | 金鑰圈 | The store's own container for secrets, as GNOME Keyring names it. |
 | Knowledge (the panel) | 知識 | The panel's name. |
 | land, ship (never said) | 合併 | Never 落地 or 上線. |
 | Leave (a device) | 退出 | As in {name} 已退出. |

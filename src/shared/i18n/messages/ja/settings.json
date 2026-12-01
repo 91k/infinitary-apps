@@ -1259,6 +1259,8 @@
   "settingsSecretsRowOfferTitle": "シークレットで {secret} を開く",
   "settingsSecretsSaving": "保存中…",
   "settingsSecretsStorageLocked": "ストレージはロック中",
+  "settingsSecretsStorageNoKeyring": "キーリングなし",
+  "settingsSecretsStorageNoStore": "保管場所なし",
   "settingsSecretsStorageUnavailable": "ストレージを利用できません",
   "settingsSecretsUnlockAgain": "ロック解除または再確認",
   "settingsSecretsUnlockBeforeRestore": "復元する前に、保護されたストレージのロックを解除してください。",

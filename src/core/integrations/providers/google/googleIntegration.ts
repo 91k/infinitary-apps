@@ -114,7 +114,7 @@ const CLIENT_REFUSALS = ["invalid_client", "deleted_client"] as const;
 const NO_SECRETS =
   "Google keeps its sign-in in Secrets, which this computer does not offer. Google is not available here.";
 const SECRETS_LOCKED =
-  "Google waits for Secrets, which is locked or cannot open now. Unlock it in Settings -> Secrets.";
+  "Google waits for Secrets, which is locked, not set up or cannot open now. Unlock or set it up in Settings -> Secrets.";
 const SIGN_IN_AGAIN = "Google is signed out. Sign in again in Settings -> Integrations.";
 /** Drive's actions, and Docs' and Sheets', which Drive's one permission reaches too. */
 const DRIVE_WIDE_ACTIONS = [...DRIVE_ACTIONS, ...DOCS_ACTIONS, ...SHEETS_ACTIONS];

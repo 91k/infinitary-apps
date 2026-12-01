@@ -93,6 +93,7 @@ Counts take a measure word after the number (3 个部分, 2 条消息, 1 张卡�
 | issue (where the project lives) | 议题 | |
 | join (the phone joins a computer) | 连接 |  |
 | key (an integration's key) | 密钥 | Named by its place, such as Linear 密钥, instead of token or secret. |
+| keyring (a Linux secret store's) | 密钥环 | The store's own container for secrets, as GNOME Keyring names it. |
 | Knowledge (the panel) | 知识 | The panel's name. |
 | Leave (a device) | 离开 | |
 | level (a model's level; also "slot") | 级别 | The Models board's Premium / High / Med / Low; "slot" and "slotted model" say the same thing. |

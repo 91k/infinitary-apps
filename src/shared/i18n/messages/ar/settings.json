@@ -1409,6 +1409,8 @@
   "settingsSecretsRowOfferTitle": "فتح {secret} في الأسرار",
   "settingsSecretsSaving": "جارٍ الحفظ…",
   "settingsSecretsStorageLocked": "التخزين مقفل",
+  "settingsSecretsStorageNoKeyring": "لا توجد سلسلة مفاتيح",
+  "settingsSecretsStorageNoStore": "لا يوجد مخزن للأسرار",
   "settingsSecretsStorageUnavailable": "التخزين غير متاح",
   "settingsSecretsUnlockAgain": "فتح القفل أو التحقق مجددًا",
   "settingsSecretsUnlockBeforeRestore": "افتح قفل التخزين المحمي قبل الاستعادة.",

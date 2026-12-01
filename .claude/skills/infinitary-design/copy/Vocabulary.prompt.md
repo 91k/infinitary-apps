@@ -27,7 +27,7 @@ The right column is the whole list of allowed forms; pick the one the sentence n
 | tidy-up | lint; "the lint found something", "the lint refused it" |
 | rebase, conflict | bring up to date; "could not bring it up to date". Neither word is restored |
 | quota, rate limit, window, usage | your plan's allowance; "allowance left", "resets Fri" |
-| token (the credential), OAuth, credential, credential helper, keychain item, keyring, refresh token, on screen | sign-in; "your sign-in", "your GitHub sign-in", "sign in again". "OAuth app" or "token" only one click deeper, where the person must revoke it |
+| token (the credential), OAuth, credential, credential helper, keychain item, keyring (where a sign-in is kept), refresh token, on screen | sign-in; "your sign-in", "your GitHub sign-in", "sign in again". "OAuth app" or "token" only one click deeper, where the person must revoke it. A Linux secret store's own container stays a keyring, as GNOME Keyring names it: "No keyring", "Set up keyring" |
 | remote (a git remote), origin, upstream, on screen | where the project lives; "where it lives", "the project's host". Name the host when known. "remote" in this sense only in text the models read, and one click deeper |
 | CLI, command line tool, tool, gh, binary, search path, PATH | never named; say what could not be done: "something it needed is missing on this computer" |
 | gh (GitHub's own program, where the person chose its sign-in) | GitHub CLI, GitHub's product by its name, only on the Integrations sign-in that uses it: "Use GitHub CLI", "through GitHub CLI", "Sign in to GitHub CLI again, then Check now." The command itself only in mono, one click deeper |

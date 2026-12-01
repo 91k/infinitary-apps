@@ -1253,6 +1253,8 @@
   "settingsSecretsRowOfferTitle": "비밀 정보에서 {secret} 열기",
   "settingsSecretsSaving": "저장 중…",
   "settingsSecretsStorageLocked": "저장소 잠김",
+  "settingsSecretsStorageNoKeyring": "키링 없음",
+  "settingsSecretsStorageNoStore": "비밀 저장소 없음",
   "settingsSecretsStorageUnavailable": "저장소 사용 불가",
   "settingsSecretsUnlockAgain": "잠금 해제 또는 다시 확인",
   "settingsSecretsUnlockBeforeRestore": "복원하기 전에 보호된 저장소를 잠금 해제하세요.",

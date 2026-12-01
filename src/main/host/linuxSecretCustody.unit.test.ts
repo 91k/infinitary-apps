@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { CustodySlot } from "../../core/secrets/custody";
 import {
   createLinuxSecretCustody,
+  KEYRING_PROMPT_LIMIT_MS,
   LibsecretFailure,
   type LibsecretService,
   libsecretFromService,
@@ -29,6 +30,10 @@ function fixture() {
   let collectionLocked = false;
   let collectionExists = true;
   let acceptUnlock = true;
+  let presence: "running" | "startable" | "absent" = "running";
+  // The store's new-keyring prompt: answered with a password, dismissed, or
+  // never answered, as KWallet leaves a cancelled new-wallet prompt.
+  let prompt: "accept" | "dismiss" | "never" = "dismiss";
   const add = (slot: CustodySlot, value = ROOT, store = STORE) => {
     const path = `${COLLECTION}/${items.size + 1}`;
     items.set(path, {
@@ -94,6 +99,20 @@ function fixture() {
       if (item?.locked) throw new LibsecretFailure(true);
       return items.delete(path);
     }),
+    presence: vi.fn(async () => presence),
+    createDefault: vi.fn(async (abort: AbortSignal) => {
+      if (presence === "absent") throw new LibsecretFailure(false);
+      // KWallet's cancelled new-wallet prompt never answers: the call
+      // settles only when Unlock aborts it.
+      if (prompt === "never")
+        await new Promise((_, reject) =>
+          abort.addEventListener("abort", () => reject(new LibsecretFailure(false))),
+        );
+      if (prompt === "accept") {
+        collectionExists = true;
+        collectionLocked = false;
+      }
+    }),
     unlock: vi.fn(async (paths: string[]) => {
       if (!acceptUnlock) return;
       if (paths.includes(COLLECTION)) collectionLocked = false;
@@ -118,6 +137,16 @@ function fixture() {
     },
     rejectUnlock() {
       acceptUnlock = false;
+    },
+    noStore() {
+      presence = "absent";
+      collectionExists = false;
+    },
+    answerPrompt() {
+      prompt = "accept";
+    },
+    neverAnswerPrompt() {
+      prompt = "never";
     },
   };
 }
@@ -338,5 +367,125 @@ describe("noninteractive Linux custody", () => {
     const copy = await f.service.read.mock.results[0]?.value;
     expect(copy?.every((byte: number) => byte === 0)).toBe(true);
     expect(f.items.get(path)?.value).toEqual(Buffer.from(ROOT.toString("base64")));
+  });
+});
+
+// Intent: issue #179, INF-7921's approved plan: on Linux a store with no
+// default keyring, or no store at all, is read before anyone types a value,
+// with no prompt; only the person's Unlock gesture makes the keyring, through
+// the store's own prompt. The fake models the bus facts and the prompt's two
+// answers; the lab run proves the real store.
+describe("a Linux store that lacks what a first key needs", () => {
+  it("reads a store with no default keyring as no-keyring, prompting nothing", async () => {
+    const f = fixture();
+    f.noCollection();
+    expect(await f.custody.setup?.()).toBe("no-keyring");
+    expect(f.service.createDefault).not.toHaveBeenCalled();
+    expect(f.service.unlock).not.toHaveBeenCalled();
+  });
+
+  it("reads a session with no Secret Service as no-store, and Unlock asks for no prompt there", async () => {
+    const f = fixture();
+    f.noStore();
+    expect(await f.custody.setup?.()).toBe("no-store");
+    expect(await f.custody.unlock()).toBe(false);
+    expect(f.service.createDefault).not.toHaveBeenCalled();
+  });
+
+  it("reads an existing keyring as nothing missing, locked or not", async () => {
+    const f = fixture();
+    expect(await f.custody.setup?.()).toBeUndefined();
+    f.lock();
+    expect(await f.custody.setup?.()).toBeUndefined();
+  });
+
+  it("leaves the keyring missing when the person dismisses the store's prompt", async () => {
+    const f = fixture();
+    f.noCollection();
+    expect(await f.custody.unlock()).toBe(false);
+    expect(f.service.createDefault).toHaveBeenCalledTimes(1);
+    expect(await f.custody.setup?.()).toBe("no-keyring");
+    expect(await f.custody.write("root", ROOT)).toBe("unavailable");
+  });
+
+  // Intent: KWallet's cancelled new-wallet prompt never answers, and the
+  // captain's choice that it never blocks a new window: Unlock stops waiting
+  // at the limit and says the keyring is still missing, holds no read
+  // meanwhile, and a press after the limit opens a fresh prompt.
+  it("stops waiting on a prompt the store never answers at the limit, and opens a fresh one after", async () => {
+    vi.useFakeTimers();
+    try {
+      const f = fixture();
+      f.noCollection();
+      f.neverAnswerPrompt();
+      let answered: boolean | undefined;
+      void f.custody.unlock().then((value) => {
+        answered = value;
+      });
+      await vi.advanceTimersByTimeAsync(0);
+      const abort = f.service.createDefault.mock.calls[0]?.[0];
+      expect(abort?.aborted).toBe(false);
+      expect(await f.custody.setup?.()).toBe("no-keyring");
+      expect(await f.custody.read("root")).toEqual({ kind: "absent" });
+      await vi.advanceTimersByTimeAsync(KEYRING_PROMPT_LIMIT_MS - 1);
+      expect(answered).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(abort?.aborted).toBe(true);
+      expect(answered).toBe(false);
+      void f.custody.unlock();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(f.service.createDefault).toHaveBeenCalledTimes(2);
+      expect(f.service.createDefault.mock.calls[1]?.[0].aborted).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  // Intent: review of the keyring step: two presses at once (two cards, or a
+  // card and Settings) open one prompt, and both read the keyring it made.
+  it("shares one prompt between Unlocks pressed while it is open", async () => {
+    const f = fixture();
+    f.noCollection();
+    f.answerPrompt();
+    // The person is still typing the new password when the second press comes.
+    let typed = () => {};
+    const typing = new Promise<void>((resolve) => {
+      typed = resolve;
+    });
+    const answer = f.service.createDefault.getMockImplementation();
+    f.service.createDefault.mockImplementationOnce(async (abort) => {
+      await typing;
+      await answer?.(abort);
+    });
+    const first = f.custody.unlock();
+    await vi.waitFor(() => expect(f.service.createDefault).toHaveBeenCalledTimes(1));
+    const second = f.custody.unlock();
+    // The second press has read the store, still with no keyring.
+    await vi.waitFor(() => expect(f.service.collection).toHaveBeenCalledTimes(2));
+    typed();
+    expect(await Promise.all([first, second])).toEqual([true, true]);
+    expect(f.service.createDefault).toHaveBeenCalledTimes(1);
+  });
+
+  // Intent: review of the keyring step: a store whose root key was kept but
+  // whose rules check was not, with its default keyring gone, reads
+  // no-keyring, and Set up keyring then runs the prompt.
+  it("prompts for a half-written store whose default keyring is gone", async () => {
+    const f = fixture();
+    f.add("root");
+    f.noCollection();
+    expect(await f.custody.setup?.()).toBe("no-keyring");
+    await f.custody.unlock();
+    expect(f.service.createDefault).toHaveBeenCalledTimes(1);
+  });
+
+  it("makes the keyring when the person answers the prompt, and then keeps the first key", async () => {
+    const f = fixture();
+    f.noCollection();
+    f.answerPrompt();
+    expect(await f.custody.unlock()).toBe(true);
+    expect(await f.custody.setup?.()).toBeUndefined();
+    expect(await f.custody.write("root", ROOT)).toBe("stored");
+    expect(await f.custody.read("root")).toEqual({ kind: "value", bytes: ROOT });
   });
 });

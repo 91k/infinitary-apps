@@ -1109,7 +1109,7 @@ describe("Google's sign-in kept in Secrets", () => {
 
     const locked = await search(integrations);
     expect(locked.refused).toBe("refused");
-    expect(locked.text).toContain("Unlock it in Settings -> Secrets");
+    expect(locked.text).toContain("Unlock or set it up in Settings -> Secrets");
     expect(existsSync(join(dir, "secrets", "google", "secrets.json"))).toBe(true);
 
     // The captain unlocks it in Settings -> Secrets.

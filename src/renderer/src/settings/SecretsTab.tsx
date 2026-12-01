@@ -4,6 +4,7 @@ import { needsReference, secretName } from "@shared/secretNames";
 import {
   decisionWords,
   SECRET_APPROVAL_WORDS,
+  SECRET_ASK_CARD_WORDS,
   SECRET_COPY_WORDS,
   SECRET_ROW_ITEM,
   SECRET_STATE_WORDS,
@@ -65,6 +66,12 @@ const PROBLEM: Partial<Record<SecretsView["availability"], string>> = {
   get tampered() {
     return m.settingsSecretsPermissionsRecovery();
   },
+};
+
+/** The badge while the store lacks what a first key needs (docs/secrets.md, "When the store needs setting up"). */
+const SETUP_PROBLEM: Record<NonNullable<SecretsView["setup"]>, () => string> = {
+  "no-keyring": () => m.settingsSecretsStorageNoKeyring(),
+  "no-store": () => m.settingsSecretsStorageNoStore(),
 };
 
 /**
@@ -279,10 +286,14 @@ export function SecretsTab() {
         .includes(query),
     )
     .sort((a, b) => a.label.localeCompare(b.label) || a.ref.localeCompare(b.ref));
-  const canWrite = view?.availability === "available" || view?.availability === "uninitialized";
+  // A store with no keyring, or no store, keeps nothing yet: Add waits for its setup.
+  const setup = view?.setup;
+  const canWrite =
+    (view?.availability === "available" || view?.availability === "uninitialized") && !setup;
   const notEnabled = view?.availability === "not-enabled";
   const recoveryNeeded = view?.availability === "lost" || view?.availability === "tampered";
-  const problem = view ? PROBLEM[view.availability] : undefined;
+  const problem = setup ? SETUP_PROBLEM[setup]() : view ? PROBLEM[view.availability] : undefined;
+  const setupWords = setup ? SECRET_ASK_CARD_WORDS.setup(setup, false) : undefined;
   const entryNote = !canWrite
     ? SECRETS_WORDS.unavailable
     : editing
@@ -349,14 +360,24 @@ export function SecretsTab() {
             </div>
           ) : (
             !canWrite && (
-              <div className="fm-secrets-notice">
-                <p>{m.settingsSecretsUnlockToUse()}</p>
+              <div
+                className="fm-secrets-notice"
+                {...(setup ? { "data-secrets-setup": setup } : {})}
+              >
+                {setupWords ? (
+                  <div className="fm-secrets-setup">
+                    <p className="fm-secrets-setup-title">{setupWords.title}</p>
+                    <p>{setupWords.how}</p>
+                  </div>
+                ) : (
+                  <p>{m.settingsSecretsUnlockToUse()}</p>
+                )}
                 <Button
                   variant="secondary"
                   onClick={() => void act({ kind: "unlock" })}
                   pending={busy}
                 >
-                  {m.settingsSecretsUnlockAgain()}
+                  {setupWords ? setupWords.button : m.settingsSecretsUnlockAgain()}
                 </Button>
                 {view.message && (
                   <p role="status" className="fm-secrets-locked-said">

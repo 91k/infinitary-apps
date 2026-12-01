@@ -1259,6 +1259,8 @@
   "settingsSecretsRowOfferTitle": "在机密中打开 {secret}",
   "settingsSecretsSaving": "正在保存…",
   "settingsSecretsStorageLocked": "存储已锁定",
+  "settingsSecretsStorageNoKeyring": "没有密钥环",
+  "settingsSecretsStorageNoStore": "没有机密存储",
   "settingsSecretsStorageUnavailable": "存储不可用",
   "settingsSecretsUnlockAgain": "解锁或重新检查",
   "settingsSecretsUnlockBeforeRestore": "恢复前请先解锁受保护的存储。",

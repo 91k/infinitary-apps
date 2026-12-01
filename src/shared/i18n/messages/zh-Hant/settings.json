@@ -1259,6 +1259,8 @@
   "settingsSecretsRowOfferTitle": "在機密中開啟 {secret}",
   "settingsSecretsSaving": "儲存中…",
   "settingsSecretsStorageLocked": "儲存空間已鎖定",
+  "settingsSecretsStorageNoKeyring": "沒有金鑰圈",
+  "settingsSecretsStorageNoStore": "沒有機密儲存區",
   "settingsSecretsStorageUnavailable": "無法使用儲存空間",
   "settingsSecretsUnlockAgain": "解鎖或再檢查一次",
   "settingsSecretsUnlockBeforeRestore": "還原前請先解鎖受保護的儲存空間。",

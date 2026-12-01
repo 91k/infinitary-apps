@@ -92,6 +92,7 @@ Particles after a filled value are avoided by word order, or written in the pair
 | issue (where the project lives) | 이슈 | |
 | join (the phone joins a computer) | 연결하다 | Pairs with 나가기 for Leave. |
 | key (an integration's key) | 키 | Named by its place, e.g. "Linear 키" |
+| keyring (a Linux secret store's) | 키링 | The store's own container for secrets, as GNOME Keyring names it. |
 | knowledge (Knowledge used) | 지식 | 사용한 지식; a finding is 발견 and a concept 개념 |
 | Knowledge (panel) | 지식 | "Open Knowledge" is 지식 열기 |
 | land, ship | (not used) | 병합 instead |

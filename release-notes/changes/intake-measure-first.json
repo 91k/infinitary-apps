@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "intake-measure-first",
+      "reason": "Internal: the outside intake method, the contributor guide and the idea form now ask an idea whose case is a number for its author's measurement and have the crew reproduce it on the project's own records before the idea is accepted or built; this changes how the project answers outside issues, not the app."
+    }
+  ]
+}

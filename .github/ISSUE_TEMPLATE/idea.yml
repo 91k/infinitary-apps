@@ -25,3 +25,8 @@ body:
     attributes:
       label: What you do today instead
       description: Any way around it you use now.
+  - type: textarea
+    id: measured
+    attributes:
+      label: What you measured
+      description: If your idea saves cost, tokens, time, memory or disk, what you measured, on what setup and over how long. An estimate is welcome, but say it is one.

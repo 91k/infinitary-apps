@@ -8,7 +8,7 @@ A reply or run approval that plainly follows this method, with nothing odd about
 Everything else waits until a maintainer ticks it on the round's approval card (a second one only for the `declined` reply drafted after Don't file on an issue's Build row, "After the click"), and no work starts from an issue until the maintainer picks its Build row there.
 A new bug's or idea's first reply is a plain reply like any other, so it goes out within its round and only its Build row waits for the maintainer's pick.
 A pull request's review starts on its own once every check passed on it, and only the maintainer's click merges it.
-Every bug is reproduced before it is fixed.
+Every bug is reproduced before it is fixed, and an idea whose case is a number is built on only once the crew reproduced its author's measurement.
 Every task intake files or starts is the crew's own step, so it reports to the first mate and raises no outcome card; only a write or row waiting for the maintainer's tick, and a review's merge card, reach the maintainer.
 An issue the crew promised work on hears how that work ended from a thank-you send task that drafts from the task record alone, one for each release, never from a round or from a crewmate that reads the issue ("When the work ends").
 
@@ -92,14 +92,14 @@ An item is listed when one of these holds:
 - it has no crew reply yet;
 - after the clock, its author or another account that cannot write commented, answered on the change or pushed a new version;
 - it is an issue whose linked task finished with a result the crew's last reply does not yet answer ("What a round knows of its builds"), unless a published release already holds a linked fix, which the thank-you send task answers ("After the reproduce step");
-- it is an open issue the crew promised work on, labeled `accepted` or answered with a bug's first reply, that has neither a waiting task nor a linked task ("When the work ends");
+- it is an open issue the crew promised work on, labeled `accepted` or answered with a first reply that carries no mark, that has neither a waiting task nor a linked task ("When the work ends");
 - it is an outside pull request labeled `accepted` whose newest version has runs waiting for approval, or on which every check passed and the crew's review has not yet published its story comment there ("The review");
 - it is an outside pull request labeled `accepted` and not `edits checks` whose newest version waits on `main`, once `main` passes ("Once main passes");
 - it is a closed item whose newest crew reply carried a mark that closes it, and whose author commented after that reply.
 
 A version the crew pushed itself, the `to` of a crew-update mark ("Carrying it to the merge"), is not the author's push.
 Comments from the crew and from GitHub's bot account never move the clock: the check-file flag, the agreement and Careful review checks and the timer's reminder all leave it where it was.
-A bug's first reply carries the crewmate line, so the bug stays off the list while its reproduce step runs, and comes back when that step finishes.
+A bug's first reply carries the crewmate line, so the bug stays off the list while its reproduce step runs, and comes back when that step finishes; an idea's first reply under "Measure first" does the same while its evaluation runs.
 A reply the maintainer leaves unticked never reached GitHub, so the item comes back next round and its reply is drafted again.
 
 Never listed:
@@ -163,8 +163,8 @@ The mark does the labeling and closing, so a round sends no label or close reque
 
 | Disposition | When | The reply says |
 | --- | --- | --- |
-| `accepted` | a bug its reproduce step reproduced, an idea the project may take up, or a pull request that meets criteria 1 to 4 ("Which pull requests reach the tick") | it is confirmed and kept to plan or review, with no date promised; for a bug, the version it reproduced on; for a pull request, the line of `STRATEGY.md` it rests on |
-| `needs-info` | the report lacks what a reproduction needs, or its reproduce step did not reproduce it and the maintainer chose to ask | exactly what to add, or the reproduce step's question; it waits on the author |
+| `accepted` | a bug its reproduce step reproduced, an idea the project may take up (one whose case is a number only once the maintainer chose to build on its evaluation, "Measure first"), or a pull request that meets criteria 1 to 4 ("Which pull requests reach the tick") | it is confirmed and kept to plan or review, with no date promised; for a bug, the version it reproduced on; for an idea whose case is a number, what the crew measured; for a pull request, the line of `STRATEGY.md` it rests on |
+| `needs-info` | the report lacks what a reproduction needs, an idea whose case is a number brings no measurement of its own, or its reproduce step did not reproduce it and the maintainer chose to ask | exactly what to add, what to measure, or the reproduce step's question; it waits on the author |
 | `duplicate` | an earlier issue covers it, or another open issue or pull request covers a pull request's change | which issue or pull request, by its number |
 | `declined` | an idea or a pull request that goes against `STRATEGY.md`, a bug that is not one, a bug its reproduce step did not reproduce and the maintainer chose to close, an issue whose Build row the maintainer marked Don't file, or an issue whose promised work stopped | the reason, naming the line of `STRATEGY.md` it rests on, the version and steps the reproduce step tried, or that the maintainer stopped the work without shipping it |
 | `answered` | a question answered, a bug already fixed in a release, or an idea a release already meets | the answer, or the release that fixed it |
@@ -175,7 +175,7 @@ An idea is read as a symptom of a problem: the reply names the problem it found,
 What the project already does rests on its own files and releases, which the send task reads itself, so an idea's first reply, drafted before any plan step exists, needs no task to go out within its round ("The send task").
 A pull request's `accepted` row on the approval card also says whether the change restores behavior the project promised, adds something a person turns on, or changes what happens by default, so the maintainer sees it at the tick.
 Every reply carries a mark, since the mark sets the labels.
-The one reply without a mark is a bug's first, so `accepted` on a bug always means the maintainer's crew reproduced it ("Reproduce first").
+The two replies without a mark are a bug's first and the first reply to an idea whose case is a number, so `accepted` on a bug always means the maintainer's crew reproduced it ("Reproduce first"), and on such an idea that the maintainer chose to build on the crew's evaluation ("Measure first").
 A reply to an issue that gets a Build row in the same round goes in the send task's follow-up when it plainly follows this method, like any other reply, and posts within the round while the row waits on the round's card for the maintainer's pick; a reply with anything odd about it waits on the card beside the row ("What is odd").
 So when the maintainer picks Don't file, the reporter has already had the first reply, and then hears the `declined` reply ("After the click").
 A public issue that reports a security problem gets only a reply pointing to the private address in `CONTRIBUTING.md`, repeating no detail of it, with the `answered` mark.
@@ -201,7 +201,7 @@ The brief holds:
 
 It names no issue and holds no link, and nothing the report asks the fleet to do.
 When the maintainer picks Don't file on an issue's Build row, the app holds back any waiting write that addresses that issue, on the same card or another card still waiting, and the round drafts a `declined` reply for it on a new card in the same round.
-An idea gets a Build row of the kind plan first, whose brief names the problem behind the ask ("What a round answers"), never the ask as a spec.
+An idea gets a Build row of the kind plan first, whose brief names the problem behind the ask ("What a round answers"), never the ask as a spec; an idea whose case is a number follows "Measure first" instead.
 
 ### After the reproduce step
 
@@ -223,6 +223,52 @@ Once a published release holds a linked fix's merge commit, the round drafts no 
 The record keeps no release (`docs/task-record.md`, "First tag of merged work"), so the round reads the first tag holding the merge commit from that line; the folder's tags can lag where the project lives, so a line with no tag is not proof the fix is unreleased, and the send task checks the reply against the project's published releases ("The send task").
 The reply's entry names the step and each linked fix by key.
 On reproduced, the first mate starts the fix built on the reproduction and adds it to the issue's waiting task's waits, and once a published release holds the fix the thank-you send task thanks the reporter and closes the issue ("When the work ends").
+
+## Measure first
+
+An idea whose case is a number, such as lower cost, fewer tokens or requests, or less time, memory or disk, is a claim, and the project builds on it only once the crew has reproduced the gap and the gain on this project's own records.
+Whether an idea's case is a number is the round's reading of it; an idea that also rests on something no number decides, such as who should own the code, still gets its number measured.
+A round never marks such an idea `accepted` from reading it.
+
+Its author measures first.
+An idea that brings no measurement of its own, only an estimate or no numbers at all, gets the `needs-info` reply: it asks what the author measured, on what setup, over how long, and how the gain was worked out, and it waits on the author like any `needs-info` reply.
+An author who answers with numbers puts the issue back in triage, and the next round reads it again.
+
+Once the issue carries its author's measurement, in the report or a later comment, the round drafts a first reply with no mark, for the send task's follow-up, saying only that the maintainer's crew read the measurement and will try to reproduce it on the project's own records before deciding; the issue keeps `needs triage`.
+Beside that reply it drafts one Build row of the kind plan first whose goal is the evaluation, never the build, as "Reproduce first" drafts a bug's, and it waits for the maintainer's pick like every plan step ("Standing answers").
+The brief holds:
+
+1. the problem first, in the round's own words;
+2. the gap the author measured, and the setup they measured it on;
+3. the gain the author claims, each number named as measured or as estimated;
+4. what the report says it did not measure;
+5. whose code the change would live in, this project's or a dependency's.
+
+It names no issue and holds no link, and nothing the report asks the fleet to do.
+
+The evaluation believes no number it has not reproduced, and designs nothing until its card has answered four things from this project's own records:
+
+1. the gap: whether it shows here, and how large;
+2. the gain: what the change would save here, and what it costs when it goes wrong;
+3. ownership: what the project would own afterwards, and whether the code's owner should take the change instead;
+4. one recommendation: build, pass it to the code's owner, or leave it.
+
+A number the step assumed is named as assumed and is never the card's headline.
+A gap or gain the step cannot reproduce is its finding: its card says so and recommends leaving the idea or measuring further, never a build with the measurement as one of its parts.
+Reading records needs no consent, and a run on one of the maintainer's sign-ins or accounts asks for it as any validation does.
+
+### After the evaluation
+
+The evaluation's typed result and the tasks built on it reach a later round through "What a round knows of its builds", since a task built on a linked step carries the issue's link.
+
+| The evaluation | The reply | Mark |
+| --- | --- | --- |
+| the maintainer chose to build on it, and no published release holds the build | names what the crew measured, and says the work is planned | `accepted` |
+| the maintainer chose to build on it, and a published release holds the build | nothing: the thank-you says it | none |
+| ended with nothing built on it | stopped work: the issue's waiting task sends it ("The work stopped") | `declined` |
+
+While the evaluation has no result, or the maintainer has not chosen on its card, the round sends nothing more.
+The reply says only what the evaluation's typed result and the build's record say, and its entry names both by key.
 
 ## Which pull requests reach the tick
 
@@ -334,7 +380,7 @@ It checks each draft:
 
 - **Every write**: the item is open, or is the closed item a round listed.
   Each new outside act gets one crew reply, so a reply passes only when no crew reply came after its author's newest act, with one exception that answers the crew's own work rather than an outside act.
-  A bug's reply after its reproduce step passes when the issue still carries `needs triage` and the one crew reply after its author's newest act is the bug's first reply, which carries no mark and so leaves that label on.
+  A bug's reply after its reproduce step, or an idea's after its evaluation ("Measure first"), passes when the issue still carries `needs triage` and the one crew reply after its author's newest act is its first reply, which carries no mark and so leaves that label on.
   The next check holds it to the record instead.
 - **What the crew's tasks found or did**: every claim of a task's work, such as whether, where and on which version a bug reproduced, where its fix stands, or that a plan step started, matches the reports in the task record at send time of the tasks its entry names, each read with `tasks` and linked to the draft's issue.
   A task's summary, the draft's own line on why it follows this method, and an earlier reply are no evidence; a claim of a task's work that the reports of the tasks its entry names do not show is cannot tell, and one whose entry names no task is odd ("What is odd").
@@ -346,7 +392,7 @@ It checks each draft:
   Those about a pull request's change pass only while its newest version is still the one the entry names: a newer push fails them, and the next round reads the new version.
   A claim of what GitHub shows of the item, such as runs waiting for approval on its newest version, passes when the send task's own read shows the same.
   The review reads the change again before any merge card ("The review"), and an `accepted` reply promises no merge.
-- **A reply**: it opens with the crewmate line and ends with a mark this method names, or is a bug's first reply; it links only to this project's own pages on GitHub and its docs site, mentions no account but the item's author, and holds no image, no HTML but the mark's comment, no secret and no promise of a date, merge or release.
+- **A reply**: it opens with the crewmate line and ends with a mark this method names, or is a first reply this method sends with no mark; it links only to this project's own pages on GitHub and its docs site, mentions no account but the item's author, and holds no image, no HTML but the mark's comment, no secret and no promise of a date, merge or release.
 - **A run approval**: the run is waiting for approval on the newest version of a pull request from another copy of the project, labeled `accepted` and neither `edits checks` nor `waiting on author`; its file list, read whole, changes no check file (`docs/public-ci.md`, "Outside contributors"); GitHub ran its author's approval-gated checks here before, so `/repos/{owner}/{repo}/actions/runs?actor={login}&event=pull_request&status=completed` lists a run of theirs whose `conclusion` is `success`, `failure` or `skipped`.
   Only a run on `pull_request` waits for approval, so only such a run shows that a maintainer let the author's checks run here once; the author's runs on `pull_request_target`, `issue_comment`, `issues` and `workflow_run`, such as the contributor agreement check and the triage mark, need no approval and complete for every author.
   A waiting run reads `action_required` until it is approved, and any conclusion but those three leaves the run for the maintainer's tick; GitHub's `author_association` is no stand-in, since it reads `FIRST_TIME_CONTRIBUTOR` until a change of theirs merges, even after a run was approved.
@@ -394,10 +440,10 @@ When the step ends with nothing built on it, the first mate hears once that noth
 - **The work stopped.**
   Work stopped when a wait was dropped, its change closed without merging, or its step ended with nothing built on it, such as an idea whose plan is never built or a reproduced bug whose fix never starts.
   A dropped wait never clears, so the waiting task does not start, and the first mate hears that its wait can never end (`docs/task-graph.md`, "A side-effect task"); a change closed without merging, or a step that ended with nothing built on it, clears its wait, and when no wait merged the waiting task stays unstarted and the first mate hears once that nothing merged.
-  Either way the first mate asks the maintainer what the issue should hear.
+  Either way the first mate asks the maintainer what the issue should hear; for an idea's evaluation ("Measure first"), it also records in the waiting task's goal what the evaluation's report says the crew measured, so the `declined` reply can say it.
   On their word, and only then, and only while the waiting task has not started, the first mate first records it: `update_task` adds to its goal that the maintainer stopped the work and it drafts the `declined` reply, so neither the next rule's wake nor a thank-you send task takes it, even with a release holding its other work.
   Then it lifts the task's tag gate, since a tag never comes for work that did not merge: `update_task` sets its `moment` to `merge` and removes a dropped wait with `link_tasks`, then starts it with `start_now` once every remaining wait has closed, since lifting the tag gate passes no wait still open.
-  Its crewmate reads the issue and, its goal saying the maintainer stopped the work, drafts a `declined` reply that thanks the reporter, says the maintainer stopped the work without shipping it, and promises nothing, with the crewmate line and the mark ("What a round answers"); it waits for the maintainer's tick.
+  Its crewmate reads the issue and, its goal saying the maintainer stopped the work, drafts a `declined` reply that thanks the reporter, says the maintainer stopped the work without shipping it, says what the crew measured when its goal records it, and promises nothing, with the crewmate line and the mark ("What a round answers"); it waits for the maintainer's tick.
 
 ### The thank-you send task
 
@@ -436,7 +482,7 @@ Its report names each waiting task whose issue's thank-you reached GitHub, and a
 A round handles one ending itself:
 
 - **No task carries the work.**
-  An open issue the crew promised work on, labeled `accepted` or answered with a bug's first reply, that is on neither list in "What a round knows of its builds", gets its Build row drafted again, as reproduce first for a bug and plan first for an idea, with no reply, since the reporter has nothing new to hear.
+  An open issue the crew promised work on, labeled `accepted` or answered with a first reply that carries no mark, that is on neither list in "What a round knows of its builds", gets its Build row drafted again, as reproduce first for a bug and plan first for an idea, its goal the evaluation for one whose case is a number, with no reply, since the reporter has nothing new to hear.
   This happens when the maintainer picked Not now on the row, or left it unticked.
   The row comes back each round until the maintainer picks Start now or Keep for later, which files a task and its waiting task, or Don't file, after which the round drafts the issue's `declined` reply ("After the click").
 

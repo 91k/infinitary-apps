@@ -650,6 +650,14 @@ describe("the freeze recorder", () => {
       console.info("Before native wait replies:", JSON.stringify(started));
       child.kill("SIGKILL");
       await ended;
+      // The watchdog rewrites a start as its capture facts arrive, each time
+      // with the system's newest memory reading (docs/freeze-recorder.md,
+      // "The record"), so the start read above can be an earlier snapshot
+      // than the one the process died with, which recovery keeps (INF-7713).
+      const last = readFreezes(recordPath).find((line) => line.incidentId === started.incidentId);
+      const { system: _readingThen, ...observed } = started;
+      expect(last).toMatchObject(observed);
+      console.info("At process death:", JSON.stringify(last));
       // The next version's first start recovers the stall, then summarizes
       // the version that had it, counting it (INF-3044).
       let interrupted: FreezeIncident | undefined;
@@ -668,7 +676,7 @@ describe("the freeze recorder", () => {
       expect(summaries).toMatchObject([
         { version: ENDED, interrupted: 1, stalls: 0, example: { incidentId: started.incidentId } },
       ]);
-      expect(interrupted).toMatchObject({ ...started, status: "interrupted" });
+      expect(interrupted).toMatchObject({ ...last, status: "interrupted" });
       expect(interrupted).toHaveProperty("interruptedAt");
       expect(interrupted).not.toHaveProperty("completedAt");
       expect(interrupted).not.toHaveProperty("wallMs");

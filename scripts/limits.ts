@@ -273,6 +273,9 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   "src/core/hostEnv.ts": {
     SHELL_CAP_ENV: record("the operation goes on; the command prints running: and how to read it"),
   },
+  "src/core/integrations/insideJob.ts": {
+    JOB_REASON_MAX: physical("a yes with a longer reason is never screened against, so its call raises the ordinary card"),
+  },
   "src/core/integrations/readerReach.ts": {
     READER_INTEGRATION_ANSWER_MAX: outside(
       "not served, in words naming the length and asking for fewer items, one item or a narrower query",

@@ -1372,6 +1372,7 @@
 "integrationsAskStillChanges" = "Adicionar ou alterar qualquer coisa nele ainda pede permissão.";
 "integrationsAskStillElse" = "Todo o resto ainda pede permissão.";
 "integrationsAskStillRemovals" = "Excluir qualquer coisa nele ainda pede permissão.";
+"integrationsAskStillScreened" = "Com Triar pedidos de aprovação ativado, um modelo de decisão também pode executar uma adição ou alteração em outro projeto quando ela claramente pertence a um trabalho que você permitiu para esta tarefa.";
 "integrationsAskTask" = "Permitir nesta tarefa";
 "integrationsAskTaskChanges" = "Qualquer adição ou alteração neste projeto";
 "integrationsAskTaskExact" = "O mesmo tipo de solicitação a este endereço";
@@ -3310,6 +3311,11 @@
 "settingsCostLimitDescriptionUnread" = "Uma tarefa e o trabalho abaixo dela param em um ponto seguro e perguntam a você antes de gastar mais.";
 "settingsCostLimitSwitchLabel" = "Perguntar antes que uma tarefa gaste mais";
 "settingsCostLimitTitle" = "Perguntar antes que uma tarefa gaste mais de";
+"settingsDecisionUseInsideJobChoice" = "Só uma solicitação que claramente pertence a esse trabalho roda sem sua resposta, uma vez, e o registro da tarefa a cita. Remoções, configurações de um projeto e tudo o que for incerto continuam perguntando a você. Você pode desligar isso a qualquer momento.";
+"settingsDecisionUseInsideJobCost" = "Para cada solicitação que de outro modo esperaria sua resposta, no máximo uma pergunta curta para cada trabalho que você permitiu a essa tarefa, tudo em até 15 segundos. Se o modelo de decisões escolhido não conseguir responder, um dos seus próprios modelos pode responder no lugar. Com seus próprios modelos respondendo, cada pergunta leva alguns segundos e um pouco da franquia do seu plano.";
+"settingsDecisionUseInsideJobName" = "Triar pedidos de aprovação";
+"settingsDecisionUseInsideJobReads" = "Quando uma solicitação de um tripulante ficaria esperando sua resposta, verifica se ela pertence a um trabalho que você já permitiu para essa tarefa e a deixa rodar uma vez se claramente pertencer. Lê esse trabalho e o projeto e o caminho da nova solicitação.";
+"settingsDecisionUseInsideJobShared" = "As linhas e o motivo de um trabalho que você permitiu para uma tarefa, e o método, o projeto e o caminho da nova solicitação dessa tarefa, vão para o modelo que responde às decisões. O motivo da própria nova solicitação, não.";
 "settingsDecisionUseKindReads" = "Cada tarefa nova roda em um modelo adequado ao trabalho, então tarefas simples gastam menos da franquia do seu plano. Para isso, lê o título e o objetivo da tarefa, suas palavras, o projeto dela e o trabalho relacionado.";
 "settingsDecisionUseSavedResetName" = "Usar uma redefinição salva ou esperar";
 "settingsDecisionUseSavedResetReads" = "Quando há trabalho esperando uma conta do Codex com “Usar redefinições salvas por conta própria” ligado, ele pesa usar uma das redefinições salvas contra esperar a franquia se renovar. Ele lê o plano da conta, quanto resta de cada franquia e quando ela se renova, quantas redefinições salvas a conta tem e qual trabalho espera.";

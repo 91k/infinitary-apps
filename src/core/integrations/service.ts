@@ -48,6 +48,7 @@ import {
   READER_WORDS,
   type ReaderRule,
 } from "./readerReach";
+import { type PlacedCall, placedLine, screenCall, stillHeld } from "./screenCall";
 import {
   type IntegrationListen,
   IntegrationRefusal,
@@ -100,6 +101,9 @@ type Row = {
   settings: IntegrationSettings;
   ref: string;
 };
+
+/** A placed call (`IntegrationsService.insideJob`) with its connection and action as checked again. */
+type Placed = PlacedCall & { row: Row; view: IntegrationView; spec: IntegrationActionSpec };
 
 /** A connection's reference as `referenceConnections` gives it. */
 const CONNECTION_REF = /^c-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -318,23 +322,29 @@ export class IntegrationsService {
     const checked = await this.checked(caller, name, action, input);
     if (!("spec" in checked)) return checked;
     const { row, view, spec, parsed } = checked;
-    if (
-      this.isReader(caller)
-        ? !this.runsForReader(row, spec)
-        : !this.covered(caller, row, spec, parsed)
-    )
-      return keepAsk(
+    const asks = () =>
+      keepAsk(
         {
           ...this.asked(caller, row, view.name, spec, parsed),
           reason: caller.kind === "panel" ? this.panelUse(caller.panel, row)?.why : reason,
         },
         this.options.asks,
       );
-    const { answer } = await this.run(row, view.name, spec.name, parsed, caller);
+    const reader = this.isReader(caller);
+    const runs = reader ? this.runsForReader(row, spec) : this.covered(caller, row, spec, parsed);
+    const placed =
+      runs || reader || caller.kind !== "task"
+        ? undefined
+        : await this.insideJob(caller.taskId, row, view.name, spec, parsed, reason);
+    if (!runs && !placed) return asks();
+    const at = placed ?? { row, view, spec };
+    const { answer, unknown } = await this.run(at.row, at.view.name, at.spec.name, parsed, caller);
+    if (placed && caller.kind === "task")
+      this.options.jobs?.note(caller.taskId, placedLine(placed, answer, unknown));
     if (answer.confirm)
       return keepConfirm(
         {
-          ...this.asked(caller, row, view.name, spec, parsed),
+          ...this.asked(caller, at.row, at.view.name, at.spec, parsed),
           reason: caller.kind === "panel" ? this.panelUse(caller.panel, row)?.why : reason,
         },
         answer.confirm,
@@ -362,6 +372,37 @@ export class IntegrationsService {
       this.yeses.placeAllows(row.ref, spec, input) ||
       (caller.kind === "task" && this.yeses.taskAllows(caller.taskId, row.ref, spec, input))
     );
+  }
+
+  /**
+   * A crewmate's call a decision model placed inside a job (`screenCall`),
+   * once what the captain's click would check (`sendTaken`) holds again.
+   */
+  private async insideJob(
+    taskId: string,
+    row: Row,
+    name: string,
+    spec: IntegrationActionSpec,
+    input: unknown,
+    reason: string | undefined,
+  ): Promise<Placed | undefined> {
+    const jobs = this.options.jobs;
+    if (!jobs) return undefined;
+    const host = { models: jobs.models, asks: this.options.asks, yeses: this.yeses };
+    const placed = await screenCall(host, taskId, row.ref, name, spec, input, reason);
+    const now = this.rows().find((entry) => entry.connection.id === row.connection.id);
+    if (!placed || !now || now.ref !== row.ref || now.settings.paused) return undefined;
+    const nowSpec = now.connection.actions.find((entry) => entry.name === spec.name);
+    if (!nowSpec || now.settings.off?.includes(nowSpec.name) || nowSpec.unavailable)
+      return undefined;
+    if (actionSignature(nowSpec) !== actionSignature(spec)) return undefined;
+    const view = this.viewOf(now);
+    const caller: IntegrationCaller = { kind: "task", taskId };
+    const fits = nowSpec.input.safeParse(input).success && !this.isReader(caller);
+    if (!fits || this.fileRefusal(caller, view.name, nowSpec)) return undefined;
+    return stillHeld(host, taskId, now.ref, nowSpec, placed.yes)
+      ? { ...placed, row: now, view, spec: nowSpec }
+      : undefined;
   }
 
   /** A panel's call is counted toward its reads that keep failing, by where it reached and how it ended. */
@@ -532,7 +573,11 @@ export class IntegrationsService {
       };
     };
     if (choice === "deny")
-      return done({ kind: "refused", why: "The captain chose Not now. Nothing ran." });
+      return done({
+        kind: "refused",
+        why: "The captain chose Not now. Nothing ran.",
+        declined: true,
+      });
     if (ask.ahead && choice !== "task") return done({ kind: "refused", why: AHEAD_WORDS.onlyTask });
     if (ask.confirm && choice !== "once")
       return done({

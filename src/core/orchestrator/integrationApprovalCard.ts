@@ -29,7 +29,7 @@ export const APPROVAL_CARD_META = "Integration approval";
 export function integrationApprovalCard(
   asked: IntegrationAsk | readonly IntegrationAsk[],
   task?: { id: string; title: string },
-  options: { id?: string; joined?: ReadonlySet<string>; more?: number } = {},
+  options: ApprovalCardOptions = {},
 ): Card {
   const listed: readonly IntegrationAsk[] = Array.isArray(asked)
     ? asked
@@ -196,15 +196,45 @@ function scopedAskBody(ask: IntegrationAsk, scope: IntegrationScope): string {
 /**
  * What the task's yes on these scopes leaves asking: removals when every one
  * is an add or change in a project, adds and changes when every one is a
- * removal there, and anything else otherwise.
+ * removal there, and anything else otherwise. A forge's card also says a
+ * decision model may run an add or change elsewhere that belongs to the job
+ * while Screen approval requests is on (`screenedWords`).
  */
 function stillAsks(scopes: readonly (IntegrationScope | undefined)[]): string {
   const words = INTEGRATION_ASK_WORDS;
   const sizes = new Set(scopes.map((scope) => scope?.forge?.size));
-  if (sizes.size === 1 && sizes.has("changes")) return words.stillRemovals;
-  if (sizes.size === 1 && sizes.has("removals")) return words.stillChanges;
-  return words.stillElse;
+  const still =
+    sizes.size === 1 && sizes.has("changes")
+      ? words.stillRemovals
+      : sizes.size === 1 && sizes.has("removals")
+        ? words.stillChanges
+        : words.stillElse;
+  return screenedWords(still, scopes);
 }
+
+/**
+ * A promise that what the yes leaves still asks, qualified on a forge's asks,
+ * the only ones a decision model screens (docs/integrations.md, "Inside a job
+ * you allowed"). The qualification names the switch it depends on, so a card
+ * that waits while the captain turns Screen approval requests on or off stays
+ * true either way.
+ */
+export function screenedWords(
+  still: string,
+  scopes: readonly (IntegrationScope | undefined)[],
+): string {
+  return scopes.some((scope) => scope?.forge)
+    ? `${still} ${INTEGRATION_ASK_WORDS.stillScreened}`
+    : still;
+}
+
+/** What an approval card is drawn with: its id, the asks that joined, and how many wait behind it. */
+export type ApprovalCardOptions = {
+  id?: string;
+  joined?: ReadonlySet<string>;
+  /** How many asks wait on cards behind this one (`moreWaitingFold`). */
+  more?: number;
+};
 
 /**
  * A catalog sentence with one fill, escaped as a whole: the catalog's own
@@ -230,7 +260,7 @@ export function withMono(sentence: (fill: string) => string, value: string): str
 function integrationApprovalsCard(
   listed: readonly IntegrationAsk[],
   task: { id: string; title: string },
-  options: { id?: string; joined?: ReadonlySet<string>; more?: number },
+  options: ApprovalCardOptions,
 ): Card {
   const text = escapeCardText;
   const first = listed[0] as IntegrationAsk;
@@ -302,7 +332,9 @@ function integrationApprovalsCard(
       "</dl>",
       ...(scoped
         ? [
-            `<p class="inf-grants-note" data-inf-ask-still>${text(stillAsks(listed.map((ask) => ask.scope)))}</p>`,
+            `<p class="inf-grants-note" data-inf-ask-still>${text(
+              stillAsks(listed.map((ask) => ask.scope)),
+            )}</p>`,
           ]
         : []),
       `<p class="inf-muted">Calls run oldest first, each once, with your ${place} sign-in.</p>`,

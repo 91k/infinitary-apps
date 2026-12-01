@@ -165,7 +165,7 @@ describe("an unsafe data reader's one approval card", () => {
       ),
     ).toEqual(["comment once", "read once"]);
     const left = h.tasks.get(taskId)?.delivery?.writeAsks?.find((ask) => ask.id === "note");
-    expect(left?.outcome).toEqual({ kind: "refused", why: NOT_ALLOWED_WHY });
+    expect(left?.outcome).toEqual({ kind: "refused", why: NOT_ALLOWED_WHY, declined: true });
     expect(h.supervisor.cards.get("write-ask-comment")).toBeUndefined();
   });
 });
@@ -338,7 +338,7 @@ describe("a reword on a reader's full approval card", () => {
     const outcome = h.tasks
       .get(taskId)
       ?.delivery?.writeAsks?.find((ask) => ask.id === "reply-147")?.outcome;
-    expect(outcome).toEqual({ kind: "refused", why: NOT_ALLOWED_WHY });
+    expect(outcome).toEqual({ kind: "refused", why: NOT_ALLOWED_WHY, declined: true });
   });
 
   // The approved plan: a card shows at most 8 rows, and a reply never goes
@@ -410,7 +410,7 @@ describe("a reword on a reader's full approval card", () => {
     expect(cardOf("reply-154")).toBe(cardId);
     expect(
       h.tasks.get(taskId)?.delivery?.writeAsks?.find((ask) => ask.id === "reply-154")?.outcome,
-    ).toEqual({ kind: "refused", why: NOT_ALLOWED_WHY });
+    ).toEqual({ kind: "refused", why: NOT_ALLOWED_WHY, declined: true });
     expect(rowsOn(h, "write-ask-offer-154")).toEqual(["offer-154"]);
   });
 

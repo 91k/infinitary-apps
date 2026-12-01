@@ -235,6 +235,7 @@ describe("rows asked ahead on the task's cards (INF-7339 piece 3)", () => {
     expect(saved.find((ask) => ask.id === onCard[7]?.id)?.outcome).toEqual({
       kind: "refused",
       why: NOT_ALLOWED_WHY,
+      declined: true,
     });
     const next = h.supervisor.cards.get(`integration-ask-${waiting[0]?.id}`);
     expect(rowsOn(next?.body ?? "")).toHaveLength(2);
@@ -309,7 +310,7 @@ describe("rows asked ahead on the task's cards (INF-7339 piece 3)", () => {
       send.mock.calls.map(([, taken, choice]) => `${"ask" in taken && taken.ask.id} ${choice}`),
     ).toEqual([`${asks[0]?.id} task`, `${asks[1]?.id} task`]);
     const third = h.tasks.get(taskId)?.delivery?.writeAsks?.find((ask) => ask.id === asks[2]?.id);
-    expect(third?.outcome).toEqual({ kind: "refused", why: NOT_ALLOWED_WHY });
+    expect(third?.outcome).toEqual({ kind: "refused", why: NOT_ALLOWED_WHY, declined: true });
     const heard = crewmate.promptCalls.slice(prompts);
     expect(heard).toHaveLength(1);
     expect(heard[0]).toContain(

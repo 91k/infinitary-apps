@@ -299,8 +299,52 @@ export type IntegrationAllowance = {
   /** The action's rule mark when it was chosen (`IntegrationSettingsStore.ruleMarks`). */
   mark: string;
   at: number;
+  /** The approval card the captain said yes on, shared by every row a grouped or asked-ahead card lists. */
   card: string;
+  /** The ask whose row that yes answered; absent on older allowances, whose card named the row. */
+  ask?: string;
+  /**
+   * The crewmate's reason on the card the captain said yes on, which a
+   * decision model reads as the job's reason (INF-7339 piece 6); absent on
+   * older allowances and an ask kept without one.
+   */
+  reason?: string;
 };
+
+/**
+ * A connection and action the captain turned down a crewmate's ask of on a
+ * task (`WriteAskOutcome` `declined`), kept until the task closes: a
+ * decision model never screens that connection and action for the task
+ * (INF-7339 piece 6). One is kept per connection and action, the newest.
+ */
+export type IntegrationDecline = { connection: string; action: string; at: number };
+
+/**
+ * A task's write asks and turn-downs once this outcome is kept on its ask:
+ * only a crewmate's integration ask the captain declined adds a turn-down,
+ * so the turn-down outlasts the ask leaving the capped list (`WRITE_ASK_CAP`).
+ */
+export function withWriteAskOutcome(
+  delivery: { integrationDeclines?: readonly IntegrationDecline[] } | null | undefined,
+  asks: readonly WriteAsk[],
+  askId: string,
+  outcome: WriteAskOutcome,
+  at: number,
+): { writeAsks: WriteAsk[]; integrationDeclines?: IntegrationDecline[] } {
+  const writeAsks = asks.map((kept) => (kept.id === askId ? { ...kept, outcome } : kept));
+  const ask = asks.find((one) => one.id === askId);
+  if (outcome.kind !== "refused" || outcome.declined !== true) return { writeAsks };
+  if (ask?.kind !== "integration" || ask.by !== undefined || ask.connection === undefined)
+    return { writeAsks };
+  const { connection, action } = ask;
+  const integrationDeclines = [
+    ...(delivery?.integrationDeclines ?? []).filter(
+      (one) => one.connection !== connection || one.action !== action,
+    ),
+    { connection, action, at },
+  ];
+  return { writeAsks, integrationDeclines };
+}
 
 /**
  * Whether an allowance covers a task's waiting ask (INF-2993): the same
@@ -334,6 +378,13 @@ export type WriteAskOutcome =
        * Nothing ran yet, so the asker waits for it and never calls again.
        */
       confirming?: string;
+      /**
+       * The captain turned it down: Not now, or a row left unticked. A
+       * crewmate's integration ask turned down this way keeps its task from
+       * having that connection and action screened by a decision model
+       * (`TaskRecord.delivery.integrationDeclines`).
+       */
+      declined?: true;
     }
   /** A Build row's task was filed, and started on Start now. */
   | {

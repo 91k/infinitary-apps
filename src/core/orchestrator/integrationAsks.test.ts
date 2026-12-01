@@ -36,6 +36,7 @@ import { FIRSTMATE_RECIPIENT } from "../storage/inboxStore";
 import { CardChoiceUnavailableError } from "./cardActions";
 import { WRITE_ANSWERED_LEAD } from "./deliveryWakes";
 import type { WriteAskSent } from "./githubGateway";
+import { integrationAheadCard } from "./integrationAheadCard";
 import { integrationApprovalCard } from "./integrationApprovalCard";
 import { renderWake } from "./wakes";
 
@@ -224,7 +225,7 @@ describe("the approval card's Allow for this task (INF-2993, INF-7339)", () => {
       '<dl class="inf-asks-buttons" data-inf-ask-reach><dt>Only this time</dt><dd>This one request</dd><dt>Allow for this task</dt><dd>Any add or change in this project</dd><dt>Always allow</dt><dd>Every use of this action, from any task, until removed in Settings</dd></dl>',
     );
     expect(body).toContain(
-      '<p class="inf-grants-note" data-inf-ask-still>Deleting anything in it still asks.</p>',
+      '<p class="inf-grants-note" data-inf-ask-still>Deleting anything in it still asks. ',
     );
     // The method and the exact call show only once the fold opens.
     expect(body).toMatch(
@@ -492,8 +493,9 @@ describe("a crewmate's asks folded into one waiting card (INF-2993 piece 2)", ()
   // rows, and takes the same choices and the same muted line."
   it("names under its rows what the task's yes leaves asking", () => {
     const task = { id: "task-1", title: "Prove the queue" };
+    // Its first sentence; the next, on what a decision model may run, is owned below.
     const still = (listed: IntegrationAsk[]) =>
-      /<p class="inf-grants-note" data-inf-ask-still>([^<]*)<\/p>/.exec(
+      /<p class="inf-grants-note" data-inf-ask-still>([^.<]*\.)/.exec(
         integrationApprovalCard(listed, task).body ?? "",
       )?.[1];
     expect(still([ask(1), ask(2)])).toBe("Deleting anything in it still asks.");
@@ -515,6 +517,29 @@ describe("a crewmate's asks folded into one waiting card (INF-2993 piece 2)", ()
       },
     };
     expect(still([ask(1), removal])).toBe("Anything else still asks.");
+  });
+
+  // INF-7339 piece 6, review findings scope-of-approval-copy and
+  // pending-card-screening-copy: a forge's card says a decision model may run
+  // an add or change that belongs to the job while Screen approval requests is
+  // on, in words that stay true while the card waits and the switch changes.
+  it("qualifies what still asks on every forge card, naming the switch it depends on", () => {
+    const task = { id: "task-1", title: "Prove the queue" };
+    const still = (card: { body?: string }) =>
+      /<p class="inf-grants-note" data-inf-ask-still>([^<]*)<\/p>/.exec(card.body ?? "")?.[1];
+    const screened =
+      "With Screen approval requests on, a decision model may also run an add or change in another project when it plainly belongs to a job you allowed this task.";
+    expect(still(integrationApprovalCard(ask(1), task))).toBe(
+      `Deleting anything in it still asks. ${screened}`,
+    );
+    expect(still(integrationApprovalCard([ask(1), ask(2)], task))).toBe(
+      `Deleting anything in it still asks. ${screened}`,
+    );
+    expect(
+      still(integrationAheadCard([{ ...ask(1), ahead: { signature: "s", request: 1 } }], task)),
+    ).toBe(
+      `Your yes covers the ticked lines until this task closes. Anything else still asks. ${screened}`,
+    );
   });
 
   it("keeps a ninth waiting ask on a card of its own behind the fold, and brings that card up before the click's writes finish", async () => {

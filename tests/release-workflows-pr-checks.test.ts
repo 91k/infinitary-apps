@@ -229,7 +229,8 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
     );
     // Each job sets up and installs on its own; the code checks job alone
     // runs the typecheck and the lint.
-    expect(setup).toHaveLength(5 * (BRANCH_CHECK.length + 1) + 2);
+    // The browser gate also sets up the hosted cache after it selects an install.
+    expect(setup).toHaveLength(5 * (BRANCH_CHECK.length + 1) + 3);
     gated.push(...setup);
     for (const [id, job] of Object.entries(ci.jobs)) {
       // INF-5493: the later parts alone wait, for the code checks' count of
@@ -398,6 +399,7 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
           workflowValue(step.if, {
             github: { event_name: "push" },
             inputs: {},
+            runner: { environment: "github-hosted" },
             steps: {
               base: { outputs: { batch: held } },
               paths: { outputs: {} },
@@ -566,6 +568,29 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
     ).toHaveLength(1);
   });
 
+  it.each([
+    ["github-hosted", "false", false],
+    ["github-hosted", "true", true],
+    ["self-hosted", "true", false],
+  ])("caches the browser install on %s with browser=%s: %s", (environment, browser, expected) => {
+    // The X parser's new lock exposed a cold-cache failure when the browser install skips.
+    const steps = loadCi().jobs["browser-tests"]?.steps ?? [];
+    const contexts = {
+      steps: { paths: { outputs: { browser } }, base: { outputs: { batch: "" } } },
+      runner: { environment },
+    };
+    const cacheSteps = steps.filter((step) => {
+      const cache = step.with?.cache;
+      return (
+        typeof cache === "string" &&
+        (cache === "pnpm" ||
+          (cache.includes("${{") && workflowValue(cache, contexts) === "pnpm")) &&
+        workflowValue(step.if ?? "true", contexts) === true
+      );
+    });
+    expect(cacheSteps).toHaveLength(expected ? 1 : 0);
+  });
+
   // DOP-66 fix 1: the rebuilt shell PC image owns the pnpm store;
   // hosted runners still need setup-node's cache. DOP-251's plan: a job
   // LINUX_QUEUES sends to a self-hosted queue, such as the Mac mini's Linux
@@ -594,7 +619,8 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
         if (!job.steps?.some((step) => step.run?.startsWith("pnpm install"))) continue;
         const setup = job.steps.find((step) => step.uses?.startsWith("actions/setup-node@"));
         const cache = setup?.with?.cache;
-        // A literal cache belongs to a Mac job, which runs on its own rules.
+        // This scan covers cache expressions on the first Node setup only.
+        // The browser job's separate cache step has its own cases above.
         if (typeof cache !== "string" || !cache.includes("${{")) continue;
         installs.push(`${file}:${id}`);
         const contexts = { vars, runner: { environment }, matrix: { lane: "linux-checks" } };

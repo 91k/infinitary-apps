@@ -457,7 +457,9 @@ A retry would not do it: electron-builder already retries a server error three t
 
 ## pnpm's own download
 
-Every job outside the release path takes pnpm itself from the Actions cache through `.github/actions/pnpm`, before setup-node and before its first pnpm command.
+Jobs outside the release path that use pnpm take it from the Actions cache through `.github/actions/pnpm` before restoring the pnpm store or running a pnpm command.
+The branch browser job sets up plain Node first to read the changed paths.
+It sets up pnpm and, on GitHub-hosted runners, restores the pnpm store only when those paths select a browser install.
 `pnpm/action-setup` installed pnpm from npm's registry on every job, with three tries in about a minute, and twice in a day all three timed out on a fresh self-hosted Linux machine, so the pull request's check and a journeys job failed before any of the project's steps ran.
 The action reads the version from `packageManager` in the checkout's `package.json` and restores that version's npm package under a key naming the version and the system.
 On a miss it downloads the package from the registry through `scripts/fetch-without-credential.sh`, which tries a timeout, a lost connection or a server error again every 30 seconds for up to ten minutes, checks the package's version, and saves it at once, whatever the job does next.

@@ -5,9 +5,11 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { printErrors } from "./github-errors.ts";
+import { announceOnX, type XChannel } from "./x-announcement.ts";
+import { saveXGrant } from "./x-announcement-auth.ts";
 
 /**
- * Announces each stable release in the project's Discord channel, once
+ * Announces each stable release in the project's Discord and X channels, once
  * (docs/alpha.md, "Announcing a stable"). release-announce.yml runs it after
  * every release run and on request. Every check comes before the post, and
  * the first one that fails stops the run with nothing posted.
@@ -21,8 +23,7 @@ import { printErrors } from "./github-errors.ts";
  * error, a lost connection) keeps the claim and is never retried on its own:
  * a person checks the channel, then replays.
  *
- * Plain Node type stripping and node:* only, so the workflow runs it with
- * nothing installed.
+ * Discord runs with plain Node type stripping. X loads the weighted-text parser only in its own job.
  *
  *   node scripts/release-announce.ts --release-run <id>              after a release run
  *   node scripts/release-announce.ts --mode normal --version 0.8.7   the newest stable, by hand
@@ -53,7 +54,7 @@ export type LedgerEntry = {
   id: string;
   title: string;
   body?: string;
-  picture?: { dark?: string };
+  picture?: { dark?: string; alt?: string };
 };
 
 export type Options = {
@@ -66,6 +67,7 @@ export type Options = {
   apiUrl: string;
   token: string;
   webhook?: string;
+  x?: (version: string, publishedAt: string, highlights: readonly LedgerEntry[]) => XChannel;
 };
 
 export type Deps = {
@@ -86,6 +88,8 @@ export type Outcome = {
     | "not_latest"
     | "invalid"
     | "no_webhook"
+    | "signed_out"
+    | "grant_not_saved"
     | "whats_new_not_listed"
     | "preview"
     | "already_announced"
@@ -249,7 +253,7 @@ class GitHub {
       method,
       headers: {
         accept: "application/vnd.github+json",
-        authorization: `Bearer ${this.options.token}`,
+        ...(this.options.token ? { authorization: `Bearer ${this.options.token}` } : {}),
         "x-github-api-version": "2022-11-28",
         ...(body === undefined ? {} : { "content-type": "application/json" }),
       },
@@ -295,6 +299,15 @@ async function whatsNewLists(version: string, deps: Deps): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+async function waitForWhatsNew(version: string, deps: Deps): Promise<boolean> {
+  const deadline = deps.now() + WHATS_NEW_WAIT_MS;
+  while (!(await whatsNewLists(version, deps))) {
+    if (deps.now() >= deadline) return false;
+    await deps.sleep(WHATS_NEW_EVERY_MS);
+  }
+  return true;
 }
 
 async function refExists(github: GitHub, ref: string): Promise<boolean> {
@@ -420,6 +433,15 @@ async function run(options: Options, deps: Deps, github: GitHub): Promise<Outcom
 
   const picked = highlightEntries(pickedHighlights(release.body), deps.loadLedger(version));
   if ("problem" in picked) return { exit: 1, result: "invalid", version, message: `${picked.problem} Nothing posted.` };
+  if (options.x) {
+    if (!release.published_at || !Number.isFinite(Date.parse(release.published_at)))
+      return { exit: 1, result: "invalid", version, message: "The X release card needs a publication date." };
+    return announceOnX(mode, version, options.x(version, release.published_at, picked.entries), deps, {
+      call: (method, path, body) => github.call(method, path, body),
+      exists: (ref) => refExists(github, ref),
+      commit: () => tagCommit(github, version),
+    }, () => whatsNewLists(version, deps), () => waitForWhatsNew(version, deps));
+  }
   const payload = renderMessage(version, picked.entries, options.repository);
   const tooLong = limitProblems(payload);
   if (tooLong.length > 0) return { exit: 1, result: "invalid", version, payload, message: `${tooLong.join(" ")} Nothing posted.` };
@@ -460,17 +482,13 @@ async function run(options: Options, deps: Deps, github: GitHub): Promise<Outcom
         message: `${version} has no claim, so nothing is waiting for a replay; run mode normal. Nothing posted.`,
       };
   } else {
-    const deadline = deps.now() + WHATS_NEW_WAIT_MS;
-    while (!(await whatsNewLists(version, deps))) {
-      if (deps.now() >= deadline)
-        return {
-          exit: 1,
-          result: "whats_new_not_listed",
-          version,
-          message: `What's new did not list ${version} within 30 minutes. Nothing claimed or posted.`,
-        };
-      await deps.sleep(WHATS_NEW_EVERY_MS);
-    }
+    if (!(await waitForWhatsNew(version, deps)))
+      return {
+        exit: 1,
+        result: "whats_new_not_listed",
+        version,
+        message: `What's new did not list ${version} within 30 minutes. Nothing claimed or posted.`,
+      };
     const created = await github.call("POST", "/git/refs", { ref: claim, sha: commit });
     // GitHub answers 422 for an invalid name or a rule too, so only a claim that reads back means "already claimed".
     if (created.status === 422 && (await refExists(github, claim))) {
@@ -563,27 +581,46 @@ function gitLedger(version: string): Map<string, LedgerEntry> {
   }
 }
 
-function parseArgs(argv: readonly string[]): { mode: Mode; version?: string; releaseRun?: string } {
+function parseArgs(argv: readonly string[]): { mode: Mode; version?: string; releaseRun?: string; channel: "discord" | "x" } {
   const value = (flag: string) => {
     const at = argv.indexOf(flag);
     return at >= 0 ? argv[at + 1] : undefined;
   };
   const mode = (value("--mode") ?? "normal") as Mode;
   if (!["normal", "preview", "replay"].includes(mode)) throw new Error(`Unknown mode ${mode}.`);
-  return { mode, version: value("--version") || undefined, releaseRun: value("--release-run") || undefined };
+  const channel = value("--channel") ?? "discord";
+  if (channel !== "discord" && channel !== "x") throw new Error(`Unknown channel ${channel}.`);
+  return { mode, channel, version: value("--version") || undefined, releaseRun: value("--release-run") || undefined };
 }
 
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   const token = process.env.GH_TOKEN ?? process.env.GITHUB_TOKEN ?? "";
   const source = JSON.parse(readFileSync(join(ROOT, "packaging/release-source.json"), "utf8")) as { repository: string };
+  const repository = process.env.GITHUB_REPOSITORY || source.repository;
+  const x = args.channel === "x" ? await import("./x-announcement-draft.ts") : undefined;
+  const channelName = x ? "X" : "Discord";
   const outcome = await announce(
     {
       ...args,
-      repository: process.env.GITHUB_REPOSITORY || source.repository,
+      repository,
       apiUrl: process.env.GITHUB_API_URL || "https://api.github.com",
       token,
-      webhook: process.env.INFINITARY_DISCORD_RELEASE_WEBHOOK_URL,
+      ...(x ? { x: (version, publishedAt, highlights) => ({
+        draft: () => x.buildXDraft(ROOT, version, publishedAt, highlights, whatsNewPage(version), process.env.X_ANNOUNCE_CHROME || "google-chrome"),
+        preview: (draft) => {
+          x.writeXPreview(process.env.X_ANNOUNCE_PREVIEW_DIR || "x-announcement-preview", draft);
+          const report = `${draft.text}\n\nWeight: ${draft.weight}/280\n`;
+          console.log(report);
+          if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\n\`\`\`text\n${report}\`\`\`\n`);
+        },
+        credentials: () => {
+          const { INFINITARY_X_CLIENT_ID: id, INFINITARY_X_CLIENT_SECRET: secret,
+            INFINITARY_X_REFRESH_TOKEN: refresh, INFINITARY_X_GRANT_WRITER: writer } = process.env;
+          return id && secret && refresh && writer ? { id, secret, refresh, writer } : null;
+        },
+        saveGrant: (writer, refresh) => saveXGrant(repository, writer, refresh),
+      }) } : { webhook: process.env.INFINITARY_DISCORD_RELEASE_WEBHOOK_URL }),
     },
     {
       fetch: (url, init) => fetch(url, init),
@@ -595,11 +632,11 @@ async function main(): Promise<void> {
   );
   if (outcome.payload && outcome.result !== "posted") console.log(JSON.stringify(outcome.payload, null, 2));
   if (outcome.exit === 0) console.log(outcome.message);
-  else printErrors([outcome.message], { title: `Discord announcement: ${outcome.result}` });
+  else printErrors([outcome.message], { title: `${channelName} announcement: ${outcome.result}` });
   if (process.env.GITHUB_STEP_SUMMARY)
     appendFileSync(
       process.env.GITHUB_STEP_SUMMARY,
-      `## Discord announcement: ${outcome.result}\n\n${outcome.message}\n${
+      `## ${channelName} announcement: ${outcome.result}\n\n${outcome.message}\n${
         outcome.payload ? `\n\`\`\`json\n${JSON.stringify(outcome.payload, null, 2)}\n\`\`\`\n` : ""
       }`,
     );

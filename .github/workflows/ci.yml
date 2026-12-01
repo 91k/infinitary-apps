@@ -302,22 +302,24 @@ jobs:
         uses: ./.github/actions/change-base
         with:
           from: ${{ github.event_name == 'pull_request' && 'HEAD^1' || 'origin/main' }}
-      - uses: ./.github/actions/pnpm
-        if: ${{ steps.base.outputs.batch == '' }}
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         if: ${{ steps.base.outputs.batch == '' }}
         with:
           node-version: 24
-          cache: ${{ runner.environment == 'github-hosted' && 'pnpm' || '' }}
-      # browser=true when one changed path is the renderer or its browser
-      # tests (INF-2915's plan). Plain Node, no install, before anything
-      # else is set up, so a change that does not touch them frees the
-      # machine within about a minute. Skipped, it says nothing, so every
-      # later step skips too.
+      # Plain Node can select browser paths before pnpm or its store is set up.
+      # A skipped paths step returns no selection, so the install is skipped too.
       - name: Changed paths
         id: paths
         if: ${{ steps.base.outputs.batch == '' }}
         run: node scripts/pr-paths.ts --base "$CHANGE_BASE"
+      - uses: ./.github/actions/pnpm
+        if: ${{ steps.paths.outputs.browser == 'true' }}
+      # A skipped install never creates the store that setup-node would save.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        if: ${{ steps.paths.outputs.browser == 'true' && runner.environment == 'github-hosted' }}
+        with:
+          node-version: 24
+          cache: pnpm
       - uses: ./.github/actions/node-headers
         if: ${{ steps.paths.outputs.browser == 'true' }}
       - uses: ./.github/actions/electron-download

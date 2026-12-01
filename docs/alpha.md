@@ -659,7 +659,7 @@ Read the named job's log on a failure wake; a release run outcome is not a pull 
    It keeps the picks, as the stable's source release names them: `node scripts/release-notes.ts manifest --version <X.Y.Z> --highlights <picks> --write`.
    Pinning a promoted stable without `--highlights` is refused.
 5. **Confirm the announcement.**
-   After the release run ends, the crewmate reads the `release-announce` run that followed it and reports its result ("Announcing a stable").
+   After the release run ends, the crewmate reads the `release-announce` run that followed it and reports both the Discord and X results ("Announcing a stable").
    If no announcement run started within 10 minutes of the release run's end, it dispatches one: `gh workflow run release-announce.yml --ref main -f mode=normal -f version=<X.Y.Z>`; the claim keeps a second run from posting again.
    An `ambiguous` result is reported, never replayed by the crewmate on its own.
 
@@ -669,20 +669,21 @@ It may leave `highlights` empty to keep the alpha reviews' ranks.
 
 ## Announcing a stable
 
-Each stable posts one message to the project's Discord channel, and an alpha or a rehearsal posts nothing (`.github/workflows/release-announce.yml`, `scripts/release-announce.ts`).
-The message shows the stable's three picked highlights, lead first, each with its title and the first sentence of its note, the lead's dark hero picture, and links to the version's own What's new page (`/whats-new/0-8-7/` for 0.8.7) and to the download page.
+Each stable posts once to the project's Discord channel and once to X as @getinfinitary; an alpha or a rehearsal posts nothing (`.github/workflows/release-announce.yml`, `scripts/release-announce.ts`).
+The Discord message shows the stable's three picked highlights, lead first, each with its title and the first sentence of its note, the lead's dark hero picture, and links to the version's own What's new page (`/whats-new/0-8-7/` for 0.8.7) and to the download page.
 It mentions nobody: `allowed_mentions` is empty.
 
 The workflow follows every release run's end, as the docs site's publish does, and runs only in this project, on main, for the operator, after a successful release run on main.
-Its one job runs on a machine GitHub hosts, in the `release-announcement` environment, limited to main, which holds the webhook as `INFINITARY_DISCORD_RELEASE_WEBHOOK_URL`.
-Runs queue one at a time and are never cancelled midway.
-Every check comes before the post, and the first that fails stops the run with nothing posted:
+The two independent jobs run on machines GitHub hosts, in the `release-announcement` environment, limited to main.
+Runs queue one at a time per channel and are never cancelled midway.
+The Discord job uses the environment webhook `INFINITARY_DISCORD_RELEASE_WEBHOOK_URL`.
+The Discord job follows these checks and steps; the first failed check stops that job without a post:
 
 1. The release run counts only when its latest jobs include one named `Requested stable · …`; otherwise the run ends green as `not_stable`.
 2. The version is the latest release's tag, exactly `vX.Y.Z`, not a draft or prerelease, published between the release run's start and end.
 3. The highlights are the `Highlights picked, lead first:` line of the stable's record, which the release run writes; each pick's words and the lead's picture come from `release-notes/changes/` at the stable's tag, and the picture is linked as the public file at that tag.
 4. The message must fit Discord's limits.
-5. A missing webhook stops the run red as `no_webhook` before anything is claimed.
+5. A missing Discord webhook stops the Discord job red as `no_webhook` before anything is claimed.
 6. It waits up to 30 minutes for the docs site to serve the version's own page (`https://docs.getinfinitary.com/whats-new/0-8-7/` for 0.8.7), reading past any cache, and otherwise stops red as `whats_new_not_listed`.
 7. It claims the version by creating `refs/announcements/discord/v<version>` at the tag's commit.
    GitHub creates a ref only once, so only the run that created it may post.
@@ -708,6 +709,38 @@ Requests, from main:
   A version with no claim is refused, and one already posted ends as `already_announced`.
 
 If a post succeeded but its marker could not be written, the run says so with the message id and keeps the claim, so nothing posts it again; create the marker by hand with the same name.
+
+### X
+
+The X job uses the same stable, highlight and What's new checks as Discord, but has its own claim `refs/announcements/x/v<version>` and posted marker `refs/announcements/x-posted/v<version>`.
+The first line and the first image both show every merged change since the previous stable, counted as the files added under `release-notes/changes/`, exclusions included.
+The post lists the picked highlight titles, lead first, and links the version's full notes.
+To fit X's 280 weight limit, it drops the link's lead-in, then shortens the first line, then drops titles from the end without dropping their pictures.
+The card uses the project fonts in a 1600 × 900 PNG, followed by the available dark hero pictures at the stable's tag, in pick order, each with its note's alt text.
+
+To connect, configure the X app for confidential OAuth 2.0 user context, with callback `http://127.0.0.1:8765/callback` and scopes `tweet.read tweet.write users.read media.write offline.access`.
+Keep the client ID and secret and the GitHub token in the `release-announcement` environment as `INFINITARY_X_CLIENT_ID`, `INFINITARY_X_CLIENT_SECRET` and `INFINITARY_X_GRANT_WRITER`.
+Limit the fine-grained writer token to this repository and Environments read and write; grant no other optional permissions.
+GitHub does not scope this permission to one secret or one environment: it can also delete environment secrets and create, edit or delete environment variables in this repository.
+The helper and workflow use it only to replace the X refresh token in `release-announcement`.
+Provide those same values in the helper's environment and run `node scripts/x-connect.ts` from a trusted checkout, not while an X announcement job is running.
+Open the consent URL on that computer and approve as @getinfinitary.
+The helper uses PKCE, checks the X account, and saves `INFINITARY_X_REFRESH_TOKEN` through `gh secret set` from standard input without printing the token or posting to X.
+
+After What's new is live, the X job refreshes the single-use OAuth grant and saves the replacement token before claiming, uploading media, attaching alt text or posting.
+`signed_out` or `grant_not_saved` stops the job without a post: use the connect helper again before retrying.
+An upload or metadata failure or a definite post refusal stops red as `refused`.
+A normal run releases its claim on refusal; a replay keeps the original claim because the first attempt is still unresolved.
+A post rate limit waits and retries once if the wait fits within 15 minutes; otherwise it stops as `refused` without retrying.
+A timeout, server error or missing post id keeps the claim and stops red as `ambiguous`.
+A confirmed post writes the id and the SHA-256 of the text and ordered media payload to an annotated tag and points the posted marker at it.
+If the post was confirmed but the marker was not, inspect the marker and the actual X post; repair the marker by hand rather than posting again.
+
+Use the same workflow commands with `-f channel=x` to run X only.
+X `preview` reads no X secrets, prints the text and its weight, and produces the release card, heroes and `post.json` in the `x-announcement-preview` artifact.
+X `normal` announces the newest stable only, once, and X `replay` requires an existing X claim without a posted marker.
+Only replay after checking that @getinfinitary does not already show the post.
+Without a channel, `normal` and `preview` run both jobs, and `replay` runs Discord only.
 
 ## Activating the channels
 

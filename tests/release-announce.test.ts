@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -15,6 +16,11 @@ import {
   type WebhookMessage,
   WHATS_NEW_URL,
 } from "../scripts/release-announce.ts";
+
+import { X_API } from "../scripts/x-announcement-auth.ts";
+import { fitXText, type XDraft } from "../scripts/x-announcement-draft.ts";
+import { connectX } from "../scripts/x-connect.ts";
+import { loadYamlFile, type WorkflowStep, workflowValue } from "./helpers/releaseWorkflows";
 
 /**
  * The Discord announcement of each stable (docs/alpha.md, "Announcing a
@@ -224,5 +230,357 @@ describe("one post per version", () => {
     const next = await announce(options({ version: "0.8.7" }), deps);
     expect(next).toMatchObject({ exit: 0, result: "posted" });
     expect(posts).toHaveLength(2);
+  });
+});
+
+// INF-8001, approved every-change count and one X post; the notes come from stable release tags.
+describe("the X draft", () => {
+  it("shortens the 0.8.8 headline before dropping its three long highlight titles", () => {
+    const ids = [
+      "tradeoff-chart-on-any-card",
+      "computer-updating-not-out-of-reach",
+      "reworked-merge-card-return",
+    ];
+    const titles = ids.map((id) => LEDGER.get(id)!.title);
+    const draft = fitXText(
+      "0.8.8",
+      { previous: "0.8.7", total: 41 },
+      titles,
+      "https://docs.getinfinitary.com/whats-new/0-8-8/",
+    );
+    expect(draft).toEqual({
+      text: [
+        "Infinitary 0.8.8: 41 changes since 0.8.7.",
+        titles.map((title) => `– ${title}`).join("\n"),
+        "https://docs.getinfinitary.com/whats-new/0-8-8/",
+      ].join("\n\n"),
+      weight: 267,
+    });
+  });
+  it("uses X URL and joined-emoji weights without treating settings.json as a link", () => {
+    const draft = fitXText(
+      "0.8.8",
+      { previous: "0.8.7", total: 41 },
+      ["Open settings.json with 👩‍💻"],
+      "https://docs.getinfinitary.com/whats-new/0-8-8/",
+    );
+    // The approved release post labels its link “Full release notes” when it fits.
+    expect(draft.text.split("\n").at(-1)).toBe(
+      "Full release notes: https://docs.getinfinitary.com/whats-new/0-8-8/",
+    );
+    expect(draft.weight).toBe(131);
+  });
+});
+
+type XNetworkOptions = { save?: boolean; postStatus?: number; metadata?: unknown };
+function xNetwork(settings: XNetworkOptions = {}) {
+  const { deps, refs } = network(created);
+  const traffic: string[] = [];
+  const postBodies: unknown[] = [];
+  const metadataBodies: unknown[] = [];
+  const markerBodies: unknown[] = [];
+  const baseFetch = deps.fetch;
+  deps.fetch = async (url, init) => {
+    if (url.startsWith(WHATS_NEW_URL)) traffic.push("listing");
+    if (url === `${X_API}/2/oauth2/token`) {
+      traffic.push("refresh");
+      return Response.json({
+        access_token: "disposable-access",
+        refresh_token: "replacement-grant",
+      });
+    }
+    if (url === `${X_API}/2/media/upload`) {
+      traffic.push("upload");
+      return Response.json({ data: { id: "1895000000000000000" } }, { status: 201 });
+    }
+    if (url === `${X_API}/2/media/metadata`) {
+      traffic.push("metadata");
+      metadataBodies.push(JSON.parse(String(init?.body)));
+      return Response.json(settings.metadata ?? { data: { id: "1895000000000000000" } });
+    }
+    if (url === `${X_API}/2/tweets`) {
+      traffic.push("post");
+      postBodies.push(JSON.parse(String(init?.body)));
+      return settings.postStatus && settings.postStatus >= 400
+        ? Response.json({ title: "Request failed" }, { status: settings.postStatus })
+        : Response.json({ data: { id: "1442250000000000000" } }, { status: 201 });
+    }
+    if (url.endsWith("/git/tags") && init?.method === "POST")
+      markerBodies.push(JSON.parse(String(init.body)));
+    return baseFetch(url, init);
+  };
+  let preview: XDraft | undefined;
+  const opts = (mode: Options["mode"] = "normal") =>
+    options({
+      webhook: undefined,
+      version: "0.8.7",
+      mode,
+      x: (version, _, highlights) => ({
+        draft: () => {
+          const lead = highlights[0]!.picture!;
+          const text = fitXText(
+            version,
+            { previous: "0.8.6", total: 34 },
+            highlights.map(({ title }) => title),
+            `${WHATS_NEW_URL}0-8-7/`,
+          );
+          return {
+            ...text,
+            pictures: [
+              {
+                mime: "image/webp",
+                name: lead.dark!,
+                alt: lead.alt!,
+                bytes: readFileSync(
+                  join(import.meta.dirname, "..", "release-notes/pictures", lead.dark!),
+                ),
+              },
+            ],
+          };
+        },
+        credentials: () => {
+          traffic.push("read credentials");
+          return {
+            id: "disposable-client",
+            secret: "disposable-secret",
+            refresh: "used-grant",
+            writer: "disposable-writer",
+          };
+        },
+        saveGrant: (writer, value) => {
+          traffic.push(`save ${value} with ${writer}`);
+          return settings.save ?? true;
+        },
+        preview: (draft) => {
+          preview = draft;
+        },
+      }),
+    });
+  return {
+    deps,
+    refs,
+    opts,
+    traffic,
+    postBodies,
+    metadataBodies,
+    markerBodies,
+    preview: () => preview,
+  };
+}
+
+// INF-8001, approved token rotation and per-channel claim. The X media and
+// grant boundaries are disposable; release verification uses the existing real 0.8.7 record.
+describe("the X announcement", () => {
+  it("persists the new grant before media or post, sets alt text, and records a separate posted marker", async () => {
+    const { deps, refs, opts, traffic, postBodies, metadataBodies, markerBodies } = xNetwork();
+    const outcome = await announce(opts(), deps);
+    expect(outcome).toMatchObject({ result: "posted", messageId: "1442250000000000000" });
+    expect(traffic).toEqual([
+      "read credentials",
+      "listing",
+      "refresh",
+      "save replacement-grant with disposable-writer",
+      "upload",
+      "metadata",
+      "post",
+    ]);
+    expect(metadataBodies).toEqual([
+      {
+        id: "1895000000000000000",
+        metadata: { alt_text: { text: LEDGER.get("feedback-command")!.picture!.alt } },
+      },
+    ]);
+    expect(postBodies).toEqual([
+      {
+        text: expect.stringContaining("https://docs.getinfinitary.com/whats-new/0-8-7/"),
+        media: { media_ids: ["1895000000000000000"] },
+      },
+    ]);
+    expect(markerBodies).toEqual([
+      expect.objectContaining({
+        message: expect.stringMatching(
+          /^X post 1442250000000000000\nPayload sha256 [a-f0-9]{64}\n$/,
+        ),
+      }),
+    ]);
+    expect([...refs.keys()]).toEqual([
+      "refs/announcements/x/v0.8.7",
+      "refs/announcements/x-posted/v0.8.7",
+    ]);
+    expect((await announce(opts(), deps)).result).toBe("already_announced");
+    expect(postBodies).toHaveLength(1);
+  });
+
+  it("does not claim or send media or a post if the grant write fails", async () => {
+    const { deps, refs, opts, traffic } = xNetwork({ save: false });
+    expect((await announce(opts(), deps)).result).toBe("grant_not_saved");
+    expect(traffic).toEqual([
+      "read credentials",
+      "listing",
+      "refresh",
+      "save replacement-grant with disposable-writer",
+    ]);
+    expect(refs.size).toBe(0);
+  });
+
+  it.each([
+    { data: { id: "1895000000000000000" }, errors: [{ title: "Invalid Request" }] },
+    { data: { id: "1895000000000000001" } },
+  ])(
+    "refuses publication when a 200 does not confirm the uploaded media's alt text: %j",
+    async (metadata) => {
+      const { deps, refs, opts, postBodies, traffic } = xNetwork({ metadata });
+      expect((await announce(opts(), deps)).result).toBe("refused");
+      expect(traffic).toContain("metadata");
+      expect(postBodies).toEqual([]);
+      expect(refs.size).toBe(0);
+    },
+  );
+
+  it("keeps the claim after an ambiguous answer and only sends again on explicit replay", async () => {
+    const settings = { postStatus: 503 };
+    const { deps, refs, opts, postBodies } = xNetwork(settings);
+    expect((await announce(opts(), deps)).result).toBe("ambiguous");
+    expect([...refs.keys()]).toEqual(["refs/announcements/x/v0.8.7"]);
+    expect((await announce(opts(), deps)).result).toBe("ambiguous");
+    expect(postBodies).toHaveLength(1);
+    settings.postStatus = 201;
+    expect((await announce(opts("replay"), deps)).result).toBe("posted");
+    expect(postBodies).toHaveLength(2);
+  });
+
+  // Review decision: a failed replay says nothing about the original attempt.
+  it("keeps normal posting blocked when a replay is refused", async () => {
+    const settings = { postStatus: 503 };
+    const { deps, refs, opts, postBodies } = xNetwork(settings);
+    expect((await announce(opts(), deps)).result).toBe("ambiguous");
+    settings.postStatus = 403;
+    expect(await announce(opts("replay"), deps)).toMatchObject({
+      result: "refused",
+      message: expect.stringContaining("Check @getinfinitary first"),
+    });
+    expect([...refs.keys()]).toEqual(["refs/announcements/x/v0.8.7"]);
+    settings.postStatus = 201;
+    expect((await announce(opts(), deps)).result).toBe("ambiguous");
+    expect(postBodies).toHaveLength(2);
+  });
+
+  it("previews without reading X credentials or writing a claim", async () => {
+    const { deps, refs, opts, traffic, preview } = xNetwork();
+    expect((await announce(opts("preview"), deps)).result).toBe("preview");
+    expect(preview()?.text).toContain("https://docs.getinfinitary.com/whats-new/0-8-7/");
+    expect(traffic).toEqual(["listing"]);
+    expect(refs.size).toBe(0);
+  });
+});
+
+// INF-8001, approved loopback safeguard and verified account before storing the refresh token.
+it.each(["getinfinitary", "another-account"])(
+  "checks PKCE state and the X account before saving (%s)",
+  async (username) => {
+    let consentUrl!: (url: string) => void;
+    const consent = new Promise<string>((resolve) => {
+      consentUrl = resolve;
+    });
+    const seen: string[] = [];
+    let verifier = "";
+    const flow = connectX(
+      { id: "disposable-client", secret: "disposable-secret" },
+      {
+        showConsent: consentUrl,
+        http: async (url, init) => {
+          seen.push(new URL(url).pathname);
+          if (url === `${X_API}/2/oauth2/token`) {
+            const form = new URLSearchParams(String(init?.body));
+            verifier = form.get("code_verifier") ?? "";
+            return Response.json({
+              access_token: "disposable-access",
+              refresh_token: "disposable-refresh",
+            });
+          }
+          return Response.json({ data: { username } });
+        },
+        save: (refresh) => {
+          seen.push(`save ${refresh}`);
+          return true;
+        },
+      },
+      0,
+    ).then(
+      () => "connected",
+      () => "refused",
+    );
+    const authorize = new URL(await consent);
+    const callback = new URL(authorize.searchParams.get("redirect_uri")!);
+    callback.search = "code=disposable-code&state=wrong-state";
+    expect((await fetch(callback)).status).toBe(400);
+    expect(seen).toEqual([]);
+    callback.searchParams.set("state", authorize.searchParams.get("state")!);
+    const response = await fetch(callback);
+    expect(createHash("sha256").update(verifier).digest("base64url")).toBe(
+      authorize.searchParams.get("code_challenge"),
+    );
+    const rightAccount = username === "getinfinitary";
+    expect(await flow).toBe(rightAccount ? "connected" : "refused");
+    expect(response.status).toBe(rightAccount ? 200 : 502);
+    expect(seen).toEqual([
+      "/2/oauth2/token",
+      "/2/users/me",
+      ...(rightAccount ? ["save disposable-refresh"] : []),
+    ]);
+  },
+);
+
+// INF-8001: automatic stables use both channels; replay and preview stay isolated.
+describe("the announcement workflow", () => {
+  const workflow = loadYamlFile(".github/workflows/release-announce.yml") as {
+    on: { workflow_dispatch: { inputs: { channel: { default: string } } } };
+    jobs: Record<string, { if: string; steps: WorkflowStep[] }>;
+  };
+  const trigger = (eventName: string, ref = "refs/heads/main", conclusion = "success") => ({
+    event_name: eventName,
+    repository: REPOSITORY,
+    actor: "kunchenguid",
+    ref,
+    event:
+      eventName === "workflow_run" ? { workflow_run: { head_branch: "main", conclusion } } : {},
+  });
+  const selected = (github: ReturnType<typeof trigger>, inputs: Record<string, string>) =>
+    Object.entries(workflow.jobs)
+      .filter(([, job]) => workflowValue(job.if, { github, inputs }) === true)
+      .map(([name]) => name);
+  const defaultChannel = workflow.on.workflow_dispatch.inputs.channel.default;
+  it("selects both jobs after a successful main release and neither after a failure or from another ref", () => {
+    expect(selected(trigger("workflow_run"), {})).toEqual(["announce", "announce-x"]);
+    expect(selected(trigger("workflow_run", "refs/heads/main", "failure"), {})).toEqual([]);
+    expect(selected(trigger("workflow_run", "refs/heads/other"), {})).toEqual([]);
+  });
+  it.each([
+    ["x", "announce-x"],
+    [defaultChannel, "announce"],
+  ])("routes replay for %s to %s only", (channel, job) => {
+    expect(
+      selected(trigger("workflow_dispatch"), { channel, mode: "replay", version: "0.8.13" }),
+    ).toEqual([job]);
+  });
+  it("runs X preview with all four X credential values withheld", () => {
+    const github = trigger("workflow_dispatch");
+    const inputs = { channel: "x", mode: "preview", version: "0.8.13" };
+    expect(selected(github, inputs)).toEqual(["announce-x"]);
+    const jobs = workflow.jobs["announce-x"]?.steps ?? [];
+    const step = jobs.find((candidate) => candidate.env?.MODE);
+    const expressions = Object.entries(step?.env ?? {}).filter(([name]) =>
+      name.startsWith("INFINITARY_X_"),
+    );
+    expect(expressions.map(([name]) => name).sort()).toEqual([
+      "INFINITARY_X_CLIENT_ID",
+      "INFINITARY_X_CLIENT_SECRET",
+      "INFINITARY_X_GRANT_WRITER",
+      "INFINITARY_X_REFRESH_TOKEN",
+    ]);
+    const secrets = Object.fromEntries(expressions.map(([name]) => [name, "disposable-secret"]));
+    expect(
+      expressions.map(([, value]) => workflowValue(value, { github, inputs, secrets })),
+    ).toEqual(["", "", "", ""]);
   });
 });

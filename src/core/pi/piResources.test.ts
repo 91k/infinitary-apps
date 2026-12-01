@@ -833,5 +833,9 @@ it("keeps the full authoring and handoff sources word for word", () => {
   // INF-7784 (the captain's "Start fixing the plan-card rule") keeps a part only some answers build out of the careful list
   // and asks its careful review in its own question, which the first mate's filing reads too.
   // INF-7341 part 4 (the captain's "Build it now, as a fourth part") has a planner name a part's outside event, and approval words change it.
-  expect(hash(HANDOFF)).toBe("239f96da8fa64e4cb87917788bd2a7b78a555c858924a988d13339e5afb07824");
+  // INF-7851's approved plan (the captain's "Approve and build") has a planner check its plan's fit before the card goes up
+  // and fold it under How this fits, with a finding the captain must decide on in the open.
+  // Its search reaches closed tasks by several of the ask's words, after the plan fit evaluation's live run missed merged work;
+  // How this fits is the first folded part, closed, labeled "How this fits" in English, and names only the closest tasks, as that plan specifies.
+  expect(hash(HANDOFF)).toBe("fae8f6a9f8e01df6b7ee17672fc0992073df14342f2a62db3e58ad185cbdc078");
 });

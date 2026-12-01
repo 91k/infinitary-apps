@@ -1,5 +1,5 @@
 ---
-source: 3d8b9c2dd886b2fa
+source: b8b844ef6b9ec3e0
 title: Ce que vous pouvez demander
 description: Les types de demandes que prennent en charge votre second et votre équipage, avec un exemple de chacune et ce qui vous revient.
 ---
@@ -36,6 +36,7 @@ Voir [Cartes et décisions](/fr/cards-and-decisions/).
 
 Un équipier lit votre projet et apporte le plan sur une carte.
 Il ne pose que les questions qu’il vous revient de trancher, et dit ce qu’il a décidé lui-même.
+Avant que la carte n’apparaisse, il confronte le plan à ce que fait déjà votre projet, au travail terminé ou en cours et à vos choix précédents, et replie ce qu’il a trouvé dans une partie nommée « Comment cela s’intègre ».
 **Approuver et construire** lance le travail, et **Garder pour plus tard** conserve le plan pour la suite.
 
 Demandez un prototype ou une maquette, et la carte contient un aperçu que vous pouvez essayer et ajuster avant que rien ne soit construit.

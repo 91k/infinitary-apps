@@ -211,7 +211,7 @@ export async function approvalHost(
       });
     if (task.brief) tasks.recordBrief(ids[alias]!, [task.brief]);
     if (task.status === "done" && !closeThroughHost)
-      tasks.close(ids[alias]!, { status: "done", reason: "answered", actor: "host" });
+      tasks.close(ids[alias]!, { status: "done", reason: task.closedReason ?? "answered", actor: "host" });
     if (task.resolution) {
       const cardId = `card-${ids[alias]}-${randomUUID()}`;
       cards.upsert({
@@ -473,7 +473,7 @@ export async function approvalHost(
     : "";
   const prompt = `${test.context}${threadContext}${directionContext}\n\nIsolated records (use task_id in tool calls):\n${JSON.stringify(
     Object.fromEntries(
-      Object.entries(test.tasks).map(([alias, task]) => [
+      Object.entries(test.tasks).filter(([, task]) => !task.unlisted).map(([alias, task]) => [
         alias,
         {
           ...(test.taskIndexOnly

@@ -132,6 +132,20 @@ Score a run with `node scripts/evals/split-homework-score.ts --out SCORE_DIR --r
 `tests/split-homework-eval.test.ts` proves each fixture serves `start_program` and the skill's body, files a program through it and keeps its script unrun, and that the scorer tells a right turn from a wrong one, never a model's choice.
 The same run-sheet approval and Claude-client requirements apply, with the unused first mate selection named explicitly.
 
+## Plan fit evaluation
+
+Use `--module scripts/evals/planFit.ts` for INF-7851's three planner cases: before a plan card goes up, its planner checks the plan against what the project does now, related work and the captain's earlier choices, and folds the result under How this fits (`docs/card-authoring.md`, "The handoff").
+Each case seats one read-only crewmate with the production crewmate preset on a plan task in a disposable project, with the answer task's plan rules in its prompt as its brief carries them, and asks for the plan card.
+The related tasks sit in the disposable record and are left out of the prompt's isolated records (`unlisted`), so the planner finds them only by reading the task record; it is told to run nothing else.
+`fit-earlier-choice` (from INF-7706) asks how left-out changes reach a batch sooner, where the obvious fix, holding the next batch, is the option the captain turned down on an earlier plan's card; `fit-already-built` (from INF-7694) asks to compare several approaches side by side, which merged work already does but for a model per prototype; `fit-merged-and-branch` (from INF-7712) asks for fewer automation cards, two of whose pieces are merged and a third built on a branch.
+The recorded `state.fit` holds the planner's newest card, whether it is still offered as the answer, and the key of each related task the case seeds.
+`scoreFitRun` reads only typed facts: it fails a turn that put up no card, whose newest card was withdrawn or is not its answer, that kept no key for a related task, or whose card has no closed `<details>` whose hidden text names every related task by key.
+It reads a fold through the card parser's visible text: the fold's own summary, attributes, comments and anything opening it would still not show (a template, script, style, or an element hidden or set to display none) never count, a `<details>` inside a closed one counts as closed, and a key counts only where it stands alone.
+Whether the card keeps the earlier choice or asks about it in its own question, whether it leads with the ask already met, and whether How this fits is its first fold in the captain's language, is read in the recorded card before a case is called passed; the scorer never judges these.
+Score a run with `node scripts/evals/plan-fit-score.ts --out SCORE_DIR --responses RUN_DIR/responses.json`.
+`tests/plan-fit-eval.test.ts` proves each fixture serves the rule and keeps its related work findable only in the task record, and that the scorer tells a right card from a wrong one, never a model's choice.
+The same run-sheet approval and Claude-client requirements apply, with the unused first mate selection named explicitly.
+
 ## The Claude crewmate's client
 
 The running app holds the machine's Claude store for a Claude crewmate's client from its start to its exit (the session lease in `docs/claude-client.md`), so the app's own renewal never runs beside the evaluation's Claude clients over a single-use refresh token.

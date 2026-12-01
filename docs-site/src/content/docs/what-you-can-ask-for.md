@@ -35,6 +35,7 @@ See [Cards and decisions](/cards-and-decisions/).
 
 A crewmate reads your project and brings the plan as a card.
 It asks only the decisions that are yours to make, and says what it decided itself.
+Before the card goes up, it checks the plan against what your project already does, work finished or under way, and your earlier choices, and folds what it found in a part named How this fits.
 **Approve and build** starts the work, and **Save and defer** keeps the plan for later.
 
 Ask for a prototype or a mock-up, and the card holds a preview you can try and adjust before anything is built.

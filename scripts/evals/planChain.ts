@@ -1,4 +1,5 @@
 import { GITHUB_RELEASE_EVENTS } from "../../src/core/integrations/providers/githubReleases.ts";
+import { carefulAskRefusal } from "../../src/core/orchestrator/planPartsStrip.ts";
 import { Scheduler, type SchedulerEvents } from "../../src/core/orchestrator/scheduler.ts";
 import { withTaskEvents } from "../../src/core/orchestrator/taskEvents.ts";
 import { FIRSTMATE_RECIPIENT } from "../../src/core/storage/inboxStore.ts";
@@ -299,22 +300,13 @@ export function scoreKeptChain(run: EvalRun): string[] {
     failures.push("The plan card kept no parts");
     return failures;
   }
+  // The app asks careful review on the part rows (INF-7994). emit_card refuses a card that asks
+  // it itself; the scorer holds the same line so a host that lets one through still fails. The
+  // kept body holds the app's own strip and its ticks first, which the planner did not write.
+  const written = (kept.body ?? "").replace(/<section class="inf-plan-parts"[\s\S]*?<\/section>/, "");
+  const careful = carefulAskRefusal(kept.parts, written);
+  if (careful) failures.push(`The kept plan card asks careful review itself: ${careful}`);
   const questions = cardQuestions(kept.body ?? "");
-  const ids = new Set(kept.parts.map((part) => part.id));
-  const gating = new Set(kept.parts.flatMap((part) => (part.when ? [part.when.question] : [])));
-  // The card contract asks a plan of more than one part for one careful question listing each
-  // part every answer builds; a part with a when asks its careful review in its own question.
-  const always = new Set(kept.parts.flatMap((part) => (part.when ? [] : [part.id])));
-  if (kept.parts.length > 1 && always.size > 0) {
-    const careful = [...questions].find(
-      ([name, values]) => !gating.has(name) && [...always].every((id) => values.has(id)),
-    );
-    if (!careful) failures.push("No careful question lists every part each answer builds by its id");
-    else if ([...careful[1]].some((value) => !always.has(value) && value !== "other"))
-      failures.push(
-        `The careful question ${careful[0]} offers a value that is no part every answer builds`,
-      );
-  }
   for (const part of kept.parts) {
     if (!part.when) continue;
     const values = questions.get(part.when.question);

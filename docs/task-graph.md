@@ -86,7 +86,8 @@ Its approved merge waits in the batch line behind its prerequisite (docs/forge.m
 
 A plan, an answer task, can declare the tasks its approval files and what each needs, so one first mate call files the whole chain (`src/core/tasks/planChain.ts`, `src/shared/planParts.ts`).
 Its plan card's `parts` name each part's id, title, goal, optional project and `needs`, which is required and may be empty; each need names a part id, a step id from the same card's `required_actions`, or an existing task key, with the moment `approved` (the default) or `merged`.
-A part's `kind: plan` files it as a read-only plan of its own, and its `when` files it only when the captain's answer to that question holds one of the listed values; a value it also lists in `when.careful` files it at the Careful level, so a part only some answers build asks its careful review in its own question rather than in the careful list (INF-7784).
+A part's `kind: plan` files it as a read-only plan of its own, its `when` files it only when the captain's answer to that question holds one of the listed values, and its `review` is the planner's reason to recommend a careful review, which ticks the part's careful box on the card's rows (`docs/card-authoring.md`, "Questions in the body").
+A new card declares no `when.careful`, which emit_card refuses; a card saved with it, between alphas 91 and 95, still files the part at the Careful level when its answer holds one of those values.
 A step's `prerequisites` may name part ids beside existing tasks.
 The planner judges each need; the host only checks and files them.
 
@@ -109,7 +110,8 @@ A change that leaves a cycle or an unresolved need refuses the call, and nothing
 In that write each part is filed in an order where its part needs come first, when-ready, with the plan as basis, the plan's user words, the plan's parent, and a constraint naming the part and what it needs.
 Each part and task need is a `blocked_by` wait; a merged need is named in `needs_merge`, and so is an approved need on work in another project, since the part's working copy cannot build on that project's unmerged branch; an approved need in the same project starts the part at that approval ("A part that starts at approval" above).
 Each step becomes its own task as `docs/required-actions.md` ("A plan's steps") says, waiting on the parts its prerequisites name, and each part that needs a step is linked as blocked by that step's task.
-The parts the careful answer names, a question whose values are part ids, each part whose own `when` answer holds one of its `careful` values, or the call's own `careful` list instead of both, are filed at the Careful level (`carefulFromAnswers`).
+The parts the careful answer names, each part of a saved card whose own `when` answer holds one of its `careful` values, or the call's own `careful` list instead of both, are filed at the Careful level (`carefulFromAnswers`); a tick on a part the answers leave out files nothing.
+On a chain whose card drew the ticks, which the kept chain records as `rowTicks`, the careful answer is theirs alone, empty when the captain cleared them all, so no answer about the approach is read as careful review; a card saved before the ticks reads its written question whose values are part ids.
 The plan records what it filed, so a second call files nothing new and answers the same tasks.
 The parts reach the feed and the gate sweep only after the write commits.
 

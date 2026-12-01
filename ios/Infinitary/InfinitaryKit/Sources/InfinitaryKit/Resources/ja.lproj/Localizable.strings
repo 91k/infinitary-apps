@@ -2807,12 +2807,14 @@
 "planNeedTaskApproved" = "%1$@「%2$@」のマージが承認される";
 "planNeedTaskDone" = "%1$@「%2$@」が完了する";
 "planNeedTaskMerged" = "%1$@「%2$@」がマージされる";
+"planPartCareful" = "パート%1$@を慎重なレビュー付きで作る";
 "planPartOnlyIf" = "「%1$@」を選んだ場合のみ";
 "planPartPlansFirst" = "先に計画を立て、作成する前に確認します";
 "planPartStartsAfter" = "%1$@と開始します";
 "planPartStartsAfterAll" = "次のすべてが済むと開始します：";
 "planPartStartsAfterAllButOne" = "次のすべてが済み、マージが承認されたもののうち 1 つを除いてマージされると開始します：";
 "planPartStartsAtApproval" = "この計画を承認すると開始します";
+"planPartsCareful" = "慎重なレビュー";
 "planPartsLead" = "各パートとステップの開始タイミング";
 "planStepAsksAfter" = "%1$@と確認します";
 "planStepAsksAfterAll" = "次のすべてが済むと確認します：";

@@ -14,6 +14,7 @@ import { TaskService } from "../tasks/taskService";
 import type { CardService } from "./cardService";
 import type { CrewSupervisorOptions, FirstmateHooks } from "./crewSupervisorOptions";
 import type { TaskIntake } from "./intake";
+import { carefulAskRefusal } from "./planPartsStrip";
 import { planUnfiledWake } from "./startWakes";
 
 export { keepPlanSteps } from "../tasks/planSteps";
@@ -46,16 +47,18 @@ export type PlanEventCheck = { eventRefusal?(event: PlanEvent): string | undefin
 /**
  * Refuses a plan card whose declaration start_plan could not file, before the
  * card goes up: parts on a task that is no answer, a chain with a cycle or
- * an unresolved reference, or a part waiting for an outside event Automation
- * cannot watch. A step's part prerequisites wait in the chain; the rest name
- * existing tasks, checked as any required action's are.
+ * an unresolved reference, a part waiting for an outside event Automation
+ * cannot watch, or careful review asked in the card's own words where the
+ * app asks it on each part's row (`carefulAskRefusal`). A step's part
+ * prerequisites wait in the chain; the rest name existing tasks, checked as
+ * any required action's are.
  */
 
 export function checkPlanDeclaration(
   { tasks, repos }: PlanStartHost["options"],
   taskId: string,
   isAnswer: boolean,
-  input: { planParts?: PlanPart[]; requiredActions?: RequiredAction[] },
+  input: { body?: string; planParts?: PlanPart[]; requiredActions?: RequiredAction[] },
   events?: PlanEventCheck,
 ): void {
   if (input.planParts === undefined) {
@@ -69,6 +72,8 @@ export function checkPlanDeclaration(
       "shape",
       "parts on a task that is not an answer",
     );
+  const careful = carefulAskRefusal(input.planParts, input.body ?? "");
+  if (careful) throw new CardRefusedError(`Card refused: ${careful}`, "shape", careful);
   const steps = input.requiredActions ?? [];
   const split = splitPlanDeclaration(input.planParts, steps);
   const refusal = planChainRefusal(

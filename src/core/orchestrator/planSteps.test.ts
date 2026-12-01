@@ -8,7 +8,6 @@
  */
 import { inLanguage } from "@shared/i18n/current";
 import { wordSaidMarks } from "@shared/i18n/said";
-import type { RequiredAction } from "@shared/requiredActions";
 import { describe, expect, it, vi } from "vitest";
 import {
   fakeCrewmate,
@@ -20,6 +19,7 @@ import {
 } from "../../../tests/helpers/crewHarness";
 import { freshDatabase } from "../../../tests/helpers/database";
 import { firstmateSeat } from "../../../tests/helpers/firstmateTools";
+import { GOOGLE_REQUEST, plannerWithPlanCard } from "../../../tests/helpers/planCards";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { EMIT_CARD_TOOL } from "../pi/cardTool";
@@ -38,63 +38,6 @@ import { renderWake, type WakeFacts } from "./wakes";
 
 fakeCrewTimersEachTest();
 
-/** INF-7139's part 2, the captain's own request to Google, as its plan would declare it. */
-const GOOGLE_REQUEST: RequiredAction = {
-  id: "google-request",
-  target: "Google Cloud",
-  title: "Ask Google to verify the app's sign-in",
-  consequence: "Until Google answers, the Gemini sign-in cannot start.",
-  instructions: ["Open the Google Cloud console.", "Submit the verification request."],
-  criterion: "Google shows the request as submitted.",
-  prerequisites: [],
-  completion: { kind: "manual", label: "I submitted it" },
-};
-
-/** A read-only planner whose plan card is up, declaring what `first` names. */
-async function plannerWithPlanCard(
-  first: Record<string, unknown> = { required_actions: [GOOGLE_REQUEST] },
-  /** What the home sets up before the plan card goes up, such as Automation; it may name what the card declares. */
-  prepare?: (h: ReturnType<typeof setup>) => Record<string, unknown> | undefined,
-) {
-  const crewmate = fakeCrewmate();
-  const h = setup(crewmate, {
-    classifier: {
-      classify: async () =>
-        ({ kind: "research", source: "classifier:test", version: "kc1" }) as const,
-    },
-  });
-  const declared = prepare?.(h) ?? first;
-  const { taskId } = await h.supervisor.intake.commission({
-    title: "Plan the Gemini sign-in",
-    intent: {
-      ...intentOf("plan a Google sign-in for Gemini plans"),
-      constraints: [{ kind: "read-only" }],
-    },
-  });
-  await tick();
-  const emitCard = bindTool(EMIT_CARD_TOOL, h.specs.at(-1) as CrewmateSpec);
-  const planCard = (fields: Record<string, unknown>) =>
-    emitCard.run({
-      id: "gemini-plan",
-      title: "Build the Gemini sign-in in three parts",
-      body: "<p>Part 1 adds the guard. Part 2 is your request to Google. Part 3 adds the sign-in once Google answers.</p>",
-      actions: [
-        { id: "abandon", label: "Abandon" },
-        { id: "defer", label: "Save and defer" },
-        { id: "build", label: "Approve and build", default: true },
-      ],
-      ...fields,
-    } as never);
-  await planCard(declared);
-  crewmate.emit({ type: "turn_end", taskId });
-  crewmate.finishPrompt();
-  await tick();
-  const plan = h.cardStore.listOpen().find((card) => card.taskId === taskId);
-  if (!plan) throw new Error("the plan card is not up");
-  const steps = () => h.tasks.list().filter((row) => row.delivery?.captainAction);
-  return { ...h, crewmate, taskId, plan, steps, planCard };
-}
-
 /** The step tasks one start_plan call answered. */
 function stepsOf(started: StartedPlan | { refused: string }) {
   if ("refused" in started) throw new Error(started.refused);
@@ -107,7 +50,15 @@ const lines = (body: string) =>
     (hit[1] ?? "").replaceAll("&quot;", '"'),
   );
 /** The app's strip of when each part and step starts, at the start of a plan card's body. */
-const strip = (body: string) => body.slice(0, body.indexOf("</section>"));
+const section = (body: string) => body.slice(0, body.indexOf("</section>"));
+/** That strip's start lines: its careful ticks and their prompt, which one test owns, left out. */
+const strip = (body: string) =>
+  section(body)
+    .replace(/<span id="inf-plan-careful-prompt"[^>]*>[^<]*<\/span>/, "")
+    .replace(
+      /<label class="inf-plan-careful">[\s\S]*?<\/label>(<p class="inf-plan-careful-why">[^<]*<\/p>)?/g,
+      "",
+    );
 
 describe("a plan's steps for the captain", () => {
   const endFirstmateTurn = (h: Awaited<ReturnType<typeof plannerWithPlanCard>>) =>
@@ -535,46 +486,6 @@ describe("an approved plan's chain", () => {
     expect(
       h2.tasks.policiesOf(h2.tasks.get(byTitle(h2, GUARD.title)?.id ?? ""))?.rigor.value,
     ).not.toBe("reviewed");
-  });
-
-  // INF-7784: a part only some answers build asks its careful review in its own question,
-  // so the careful list never offers a part the captain's answer may leave out.
-  it("files a part at Careful when its own question's answer holds one of its careful values", async () => {
-    const PHONE = {
-      id: "phone",
-      title: "Show the chain on the phone",
-      goal: "The phone draws the chain.",
-      when: {
-        question: "build-phone",
-        values: ["build", "build-careful"],
-        careful: ["build-careful"],
-      },
-      needs: [{ on: "guard" }],
-    };
-    const h = await plannerWithPlanCard({ parts: [GUARD, PHONE], required_actions: [] });
-    h.supervisor.cardActions.act(h.plan.id, "build", "chrome", {
-      answers: [
-        { name: "build-phone", values: ["build-careful"], changed: true },
-        { name: "careful", values: ["guard"], changed: true },
-      ],
-    });
-    await tick();
-    const started = h.supervisor.startPlan(h.taskId);
-    if ("refused" in started) throw new Error(started.refused);
-    expect(started.careful).toEqual(["guard", "phone"]);
-    expect(h.tasks.policiesOf(h.tasks.get(byTitle(h, PHONE.title)?.id ?? ""))?.rigor.value).toBe(
-      "reviewed",
-    );
-
-    const h2 = await plannerWithPlanCard({ parts: [GUARD, PHONE], required_actions: [] });
-    h2.supervisor.cardActions.act(h2.plan.id, "build", "chrome", {
-      answers: [{ name: "build-phone", values: ["build"], changed: true }],
-    });
-    await tick();
-    const plain = h2.supervisor.startPlan(h2.taskId);
-    if ("refused" in plain) throw new Error(plain.refused);
-    expect(plain.filed.map((entry) => entry.id)).toEqual(["guard", "phone"]);
-    expect(plain.careful).toEqual([]);
   });
 
   // The captain's choice on the plan chain's review: a part needing approved work in another

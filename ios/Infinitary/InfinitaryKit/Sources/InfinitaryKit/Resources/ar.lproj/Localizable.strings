@@ -2807,12 +2807,14 @@
 "planNeedTaskApproved" = "الموافقة على دمج %1$@ «%2$@»";
 "planNeedTaskDone" = "اكتمال %1$@ «%2$@»";
 "planNeedTaskMerged" = "دمج %1$@ «%2$@»";
+"planPartCareful" = "بناء الجزء %1$@ مع مراجعة متأنية";
 "planPartOnlyIf" = "فقط إذا اخترت «%1$@»";
 "planPartPlansFirst" = "يضع خطة أولًا، ويسألك قبل أن يبني";
 "planPartStartsAfter" = "يبدأ بعد %1$@";
 "planPartStartsAfterAll" = "يبدأ بعد اكتمال كل ما يلي:";
 "planPartStartsAfterAllButOne" = "يبدأ بعد اكتمال كل ما يلي، وبعد دمج كل ما وُوفق على دمجه عدا واحدًا:";
 "planPartStartsAtApproval" = "يبدأ عندما توافق على هذه الخطة";
+"planPartsCareful" = "مراجعة متأنية";
 "planPartsLead" = "متى يبدأ كل جزء وكل خطوة";
 "planStepAsksAfter" = "يسألك بعد %1$@";
 "planStepAsksAfterAll" = "يسألك بعد اكتمال كل ما يلي:";

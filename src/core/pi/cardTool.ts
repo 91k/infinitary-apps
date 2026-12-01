@@ -664,14 +664,13 @@ export function cardReadsOf(
 }
 
 /**
- * docs/task-graph.md, "An approved plan's chain". The careful-question sentence
- * is a ceiling (docs/principles.md, "Build the agent's reach, never its
- * verdicts"): it repeats the card contract's rule for plan cards because, in
- * the plan-chain evaluation, planners that read the rule only in the card
- * contract left the question off every two-part card. It stays until the
- * planner cases of that evaluation pass without it.
+ * docs/task-graph.md, "An approved plan's chain". The careful-tick sentence
+ * repeats the card contract's rule for plan cards because, in the plan-chain
+ * evaluation, planners that read a plan-card rule only in the card contract
+ * missed it on every two-part card; emit_card refuses a careful question
+ * written in the body all the same (`carefulAskRefusal`).
  */
-const PLAN_PARTS_DESCRIPTION = `Only on an answer task's plan card: the tasks its approval files, each {id (kebab-case), title (at most ${TASK_TITLE_MAX} characters), goal, repo? (project name, the plan's own when absent), kind? (plan: a read-only plan of its own), when? {question, values, careful?}: filed only when the captain's answer holds one of values, and at Careful when it holds one of careful, needs: [{on: a part id, step id or task key, moment: approved (default) or merged}], [] when none, waits_for?: {integration, event, filter?, why: a few words read after Waiting for, such as the runtime library's 1.8.0 release}: an outside event as an Automation rule names it, such as another project's release, which the part also waits for}. A step's prerequisites may name part ids. With two or more parts, the card's body also asks the careful question: one optional checkbox per part with no when, its value the part's id, in a fieldset marked data-inf-options-only; a part with a when asks its careful review in its own question. The first mate's one start_plan files them all.`;
+const PLAN_PARTS_DESCRIPTION = `Only on an answer task's plan card: the tasks its approval files, each {id (kebab-case), title (at most ${TASK_TITLE_MAX} characters), goal, repo? (project name, the plan's own when absent), kind? (plan: a read-only plan of its own), when? {question, values}: filed only when the captain's answer holds one, review? (why you recommend a careful review of it), needs: [{on: a part id, step id or task key, moment: approved (default) or merged}], [] when none, waits_for?: {integration, event, filter?, why: a few words read after Waiting for, such as the runtime library's 1.8.0 release}: an outside event as an Automation rule names it, such as another project's release, which the part also waits for}. A step's prerequisites may name part ids. With two or more parts, the app draws a careful review tick on each part's row, ticked for a part with a review; the body asks no careful question. The first mate's one start_plan files them all.`;
 
 const crewmateCardParams = Type.Object({
   ...sharedCardParams,

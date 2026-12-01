@@ -57800,6 +57800,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `${key} “${title}” merges`;
   }
+  function planPartCareful(input2) {
+    const part = input2.part;
+    switch (currentLanguage()) {
+      case "ar":
+        return `بناء الجزء ${part} مع مراجعة متأنية`;
+      case "de":
+        return `Teil ${part} mit sorgfältigem Review bauen`;
+      case "es":
+        return `Construir la parte ${part} con una revisión cuidadosa`;
+      case "fr":
+        return `Construire la partie ${part} avec une revue minutieuse`;
+      case "ja":
+        return `パート${part}を慎重なレビュー付きで作る`;
+      case "ko":
+        return `${part}번 부분을 신중한 검토를 거쳐 만들기`;
+      case "pt-BR":
+        return `Construir a parte ${part} com uma revisão cuidadosa`;
+      case "zh-Hans":
+        return `以仔细审查构建第 ${part} 部分`;
+      case "zh-Hant":
+        return `以謹慎審查建置第 ${part} 部分`;
+      case "en-XA":
+        return `[Ɓûîļð þáŕţ ${part} ŵîţĥ á çáŕéƒûļ ŕéṽîéŵ ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Build part ‬${part}‮ with a careful review‬`;
+    }
+    return `Build part ${part} with a careful review`;
+  }
   function planPartOnlyIf(input2) {
     const choice = input2.choice;
     switch (currentLanguage()) {
@@ -57963,6 +57991,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Starts when you approve this plan‬`;
     }
     return `Starts when you approve this plan`;
+  }
+  function planPartsCareful() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `مراجعة متأنية`;
+      case "de":
+        return `Sorgfältiges Review`;
+      case "es":
+        return `Revisión cuidadosa`;
+      case "fr":
+        return `Revue minutieuse`;
+      case "ja":
+        return `慎重なレビュー`;
+      case "ko":
+        return `신중한 검토`;
+      case "pt-BR":
+        return `Revisão cuidadosa`;
+      case "zh-Hans":
+        return `仔细审查`;
+      case "zh-Hant":
+        return `謹慎審查`;
+      case "en-XA":
+        return `[Çáŕéƒûļ ŕéṽîéŵ ~~~~~]`;
+      case "ar-XB":
+        return `‮Careful review‬`;
+    }
+    return `Careful review`;
   }
   function planPartsLead() {
     switch (currentLanguage()) {
@@ -130161,12 +130216,14 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     planNeedTaskApproved,
     planNeedTaskDone,
     planNeedTaskMerged,
+    planPartCareful,
     planPartOnlyIf,
     planPartPlansFirst,
     planPartStartsAfter,
     planPartStartsAfterAll,
     planPartStartsAfterAllButOne,
     planPartStartsAtApproval,
+    planPartsCareful,
     planPartsLead,
     planStepAsksAfter,
     planStepAsksAfterAll,
@@ -134298,12 +134355,14 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "planNeedTaskApproved": ["key", "title"],
     "planNeedTaskDone": ["key", "title"],
     "planNeedTaskMerged": ["key", "title"],
+    "planPartCareful": ["part"],
     "planPartOnlyIf": ["choice"],
     "planPartPlansFirst": [],
     "planPartStartsAfter": ["need"],
     "planPartStartsAfterAll": [],
     "planPartStartsAfterAllButOne": [],
     "planPartStartsAtApproval": [],
+    "planPartsCareful": [],
     "planPartsLead": [],
     "planStepAsksAfter": ["need"],
     "planStepAsksAfterAll": [],

@@ -2930,12 +2930,14 @@ public enum PhoneMessages {
     public static func `planNeedTaskApproved`(`key`: String, `title`: String) -> String { PhoneWords.format("planNeedTaskApproved", [`key`, `title`]) }
     public static func `planNeedTaskDone`(`key`: String, `title`: String) -> String { PhoneWords.format("planNeedTaskDone", [`key`, `title`]) }
     public static func `planNeedTaskMerged`(`key`: String, `title`: String) -> String { PhoneWords.format("planNeedTaskMerged", [`key`, `title`]) }
+    public static func `planPartCareful`(`part`: String) -> String { PhoneWords.format("planPartCareful", [`part`]) }
     public static func `planPartOnlyIf`(`choice`: String) -> String { PhoneWords.format("planPartOnlyIf", [`choice`]) }
     public static func `planPartPlansFirst`() -> String { PhoneWords.format("planPartPlansFirst", []) }
     public static func `planPartStartsAfter`(`need`: String) -> String { PhoneWords.format("planPartStartsAfter", [`need`]) }
     public static func `planPartStartsAfterAll`() -> String { PhoneWords.format("planPartStartsAfterAll", []) }
     public static func `planPartStartsAfterAllButOne`() -> String { PhoneWords.format("planPartStartsAfterAllButOne", []) }
     public static func `planPartStartsAtApproval`() -> String { PhoneWords.format("planPartStartsAtApproval", []) }
+    public static func `planPartsCareful`() -> String { PhoneWords.format("planPartsCareful", []) }
     public static func `planPartsLead`() -> String { PhoneWords.format("planPartsLead", []) }
     public static func `planStepAsksAfter`(`need`: String) -> String { PhoneWords.format("planStepAsksAfter", [`need`]) }
     public static func `planStepAsksAfterAll`() -> String { PhoneWords.format("planStepAsksAfterAll", []) }
@@ -8264,12 +8266,14 @@ extension PhoneWords {
         "planNeedTaskApproved": ["key", "title"],
         "planNeedTaskDone": ["key", "title"],
         "planNeedTaskMerged": ["key", "title"],
+        "planPartCareful": ["part"],
         "planPartOnlyIf": ["choice"],
         "planPartPlansFirst": [],
         "planPartStartsAfter": ["need"],
         "planPartStartsAfterAll": [],
         "planPartStartsAfterAllButOne": [],
         "planPartStartsAtApproval": [],
+        "planPartsCareful": [],
         "planPartsLead": [],
         "planStepAsksAfter": ["need"],
         "planStepAsksAfterAll": [],

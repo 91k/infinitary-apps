@@ -66,12 +66,7 @@ import { keepHarbourCardFiles } from "./phoneCardFiles";
 import { phoneCardReadControls } from "./phoneCardReads";
 import { carriedHeard, raiseCarriedCard, showCarriedPast } from "./phoneCarried";
 import { awayTraffic, closeCatchUpBoard, openCatchUpBoard } from "./phoneCatchUp";
-import {
-  clearPhoneCards,
-  raiseDefaultCard,
-  raiseGoogleQuestionCard,
-  raiseReaderCard,
-} from "./phoneCrewCards";
+import { CREW_CARD_FIXTURES, clearPhoneCards, raiseGoogleQuestionCard } from "./phoneCrewCards";
 import { phoneGoogleControls, startPhoneGoogle } from "./phoneGoogle";
 import type {
   PhoneCaretOutcome,
@@ -1860,7 +1855,9 @@ export async function startPhoneHome(
           result = await driftCard();
           break;
         case "POST reader-card":
-          result = await raiseReaderCard(core);
+        case "POST default-card":
+        case "POST plan-careful-card":
+          result = await CREW_CARD_FIXTURES[command ?? ""]?.(core);
           break;
         // INF-6865: a long decision, card 2 of 3, which the crewmate revises in place while the captain reads it.
         case "POST revised-scroll-card":
@@ -2159,10 +2156,6 @@ export async function startPhoneHome(
           result = { title, questions };
           break;
         }
-        // INF-4425: a decision with one required question and one the captain may skip, its Default marked.
-        case "POST default-card":
-          result = await raiseDefaultCard(core);
-          break;
         case "POST google-question-card": {
           await clearPhoneCards(core);
           result = raiseGoogleQuestionCard(core);

@@ -5,7 +5,12 @@ import type { RequiredAction } from "@shared/requiredActions";
 import { effectiveTaskPolicies } from "@shared/taskPolicies";
 import { parseDocument } from "htmlparser2";
 import type { TaskRecord } from "../storage/taskRecords";
-import { needWaitsForMerge, partRepoId } from "../tasks/planChain";
+import {
+  CAREFUL_TICKS_NAME,
+  drawsCarefulTicks,
+  needWaitsForMerge,
+  partRepoId,
+} from "../tasks/planChain";
 import { TaskGraph } from "../tasks/taskGraph";
 import { escapeCardText } from "./cardText";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
@@ -24,6 +29,16 @@ import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
  * waits on is done (`captainActionReady`). Each line is a saved fact
  * (`saidMark`), so the Mac and the phone word it in their own language. A
  * card that declares no parts gets no strip: the empty string.
+ *
+ * On a card of two or more parts each part's row also carries its careful
+ * review tick, one checkbox named `careful` whose value is the part's id, so
+ * careful review is asked apart from every question's options and beside
+ * the condition that builds the part (INF-7994, the captain's "careful
+ * review vs not is an orthogonal choice"). A part whose planner gave a
+ * `review` reason arrives ticked and marked recommended, its reason under
+ * it. The ticks form one question whose prompt is the hidden group label;
+ * `carefulFromAnswers` reads its answer, and a tick on a part the answers
+ * leave out files nothing.
  */
 export function planPartsStrip(
   { tasks, repos }: Pick<CrewSupervisorOptions, "tasks" | "repos">,
@@ -97,6 +112,7 @@ export function planPartsStrip(
         ? line(one(needs[0] as SaidPart))
         : `${line(all)}<ul>${needs.map((need) => `<li>${saidMark(need as Said)}</li>`).join("")}</ul>`;
 
+  const ticks = drawsCarefulTicks(parts);
   const partRows = parts.map((part, at) => {
     const batched = policiesOf(part)?.delivery.value === "queue-pr";
     const approvals: Approval[] = [];
@@ -146,7 +162,8 @@ export function planPartsStrip(
         )
       : "";
     const plans = part.kind === "plan" ? line(said("planPartPlansFirst")) : "";
-    return row(part.id, String(at + 1), part.title, `${starts}${onlyIf}${plans}`);
+    const careful = ticks ? carefulTick(part, String(at + 1)) : "";
+    return row(part.id, String(at + 1), part.title, `${starts}${onlyIf}${plans}${careful}`);
   });
 
   const stepRows = [...steps.values()].map((step) => {
@@ -170,11 +187,73 @@ export function planPartsStrip(
       ),
     );
   });
-  return `<section class="inf-plan-parts" data-inf-plan-parts>${saidMark(said("planPartsLead"), "div", 'class="inf-plan-parts-k"')}<ol>${[...partRows, ...stepRows].join("")}</ol></section>`;
+  const rows = `<ol>${[...partRows, ...stepRows].join("")}</ol>`;
+  const shown = ticks
+    ? // i18n-exempt: element attributes; the words inside come from the catalog
+      `${saidMark(said("planPartsCareful"), "span", `id="${CAREFUL_PROMPT_ID}" hidden`)}<div role="group" aria-labelledby="${CAREFUL_PROMPT_ID}">${rows}</div>`
+    : rows;
+  return `<section class="inf-plan-parts" data-inf-plan-parts>${saidMark(said("planPartsLead"), "div", 'class="inf-plan-parts-k"')}${shown}</section>`;
+}
+
+/** The hidden words the ticks' group is labelled by: the question's prompt. */
+const CAREFUL_PROMPT_ID = "inf-plan-careful-prompt";
+
+function carefulTick(part: PlanPart, number: string): string {
+  const recommended = part.review ? " checked data-inf-recommended" : "";
+  const why = part.review
+    ? `<p class="inf-plan-careful-why">${escapeCardText(part.review)}</p>`
+    : "";
+  return `<label class="inf-plan-careful"><input type="checkbox" name="${CAREFUL_TICKS_NAME}" value="${escapeCardText(part.id)}"${recommended}> ${saidMark(said("planPartCareful", { part: number }))}</label>${why}`;
 }
 
 function row(id: string, number: string, title: string, lines: string): string {
   return `<li data-inf-plan-part="${escapeCardText(id)}"><span class="inf-plan-part-n">${number}</span><div><strong>${escapeCardText(title)}</strong>${lines}</div></li>`;
+}
+
+/**
+ * Why a plan card's own words ask careful review where the app now asks it
+ * itself (INF-7994): a part declaring `when.careful`, which offers careful
+ * review as one more option of its question, or on a card of two or more
+ * parts, a part whose `when` names the ticks' answer, a body control named
+ * as the app's ticks, or a checkbox question, not one a part's `when` names,
+ * whose options are part ids. Undefined when none.
+ */
+export function carefulAskRefusal(parts: readonly PlanPart[], body: string): string | undefined {
+  const offered = parts.find((part) => part.when?.careful?.length);
+  if (offered)
+    // i18n-exempt: a refusal served to the model that declares the chain, never shown to a person
+    return `part ${offered.id} declares when.careful, which offers careful review as an option of its question. Careful review is never an option of another question: drop when.careful and the careful option, and give the part a review reason if you recommend a careful review of it. The app draws a careful review tick on each part's row.`;
+  if (!drawsCarefulTicks(parts)) return undefined;
+  const gate = parts.find((part) => part.when?.question === CAREFUL_TICKS_NAME);
+  if (gate)
+    // i18n-exempt: a refusal served to the model that declares the chain, never shown to a person
+    return `part ${gate.id}'s when names ${CAREFUL_TICKS_NAME}, the answer of the app's careful review ticks, so a careful review tick would decide whether the part is built. Name the question that chooses the approach instead.`;
+  const ids = new Set(parts.map((part) => part.id));
+  const gating = new Set(parts.flatMap((part) => (part.when ? [part.when.question] : [])));
+  const boxes = new Map<string, string[]>();
+  const walk = (nodes: DomNode[]): void => {
+    for (const node of nodes as LabelNode[]) {
+      if (!ELEMENT_TYPES.has(node.type)) continue;
+      const attrs = node.attribs ?? {};
+      const tag = node.name?.toLowerCase() ?? "";
+      if (["input", "select", "textarea"].includes(tag) && attrs.name === CAREFUL_TICKS_NAME)
+        boxes.set(CAREFUL_TICKS_NAME, [""]);
+      if (tag === "input" && attrs.type?.toLowerCase() === "checkbox" && attrs.name)
+        if (!("data-inf-write-in" in attrs))
+          boxes.set(attrs.name, [...(boxes.get(attrs.name) ?? []), attrs.value ?? "on"]);
+      walk(node.children ?? []);
+    }
+  };
+  walk(parseDocument(body, { decodeEntities: true }).children as unknown as DomNode[]);
+  const list = [...boxes].find(
+    ([name, values]) =>
+      name === CAREFUL_TICKS_NAME ||
+      (!gating.has(name) && values.length > 0 && values.every((value) => ids.has(value))),
+  );
+  return list
+    ? // i18n-exempt: a refusal served to the model that declares the chain, never shown to a person
+      `the body asks careful review in its own question ${list[0]}. On a card of two or more parts the app draws a careful review tick on each part's row: drop that question, and give each part you recommend a careful review of a review reason.`
+    : undefined;
 }
 
 /** Work a part may start at the approval of, keyed by kind and id. */

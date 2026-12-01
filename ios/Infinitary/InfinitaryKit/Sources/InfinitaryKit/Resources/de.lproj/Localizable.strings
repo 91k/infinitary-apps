@@ -2807,12 +2807,14 @@
 "planNeedTaskApproved" = "%1$@ „%2$@“ zum Zusammenführen freigegeben ist";
 "planNeedTaskDone" = "%1$@ „%2$@“ fertig ist";
 "planNeedTaskMerged" = "%1$@ „%2$@“ zusammengeführt ist";
+"planPartCareful" = "Teil %1$@ mit sorgfältigem Review bauen";
 "planPartOnlyIf" = "Nur wenn du „%1$@“ wählst";
 "planPartPlansFirst" = "Plant zuerst und fragt dich, bevor er baut";
 "planPartStartsAfter" = "Startet, sobald %1$@";
 "planPartStartsAfterAll" = "Startet, sobald all das erledigt ist:";
 "planPartStartsAfterAllButOne" = "Startet, sobald all das erledigt ist und alle zum Zusammenführen freigegebenen bis auf einen zusammengeführt sind:";
 "planPartStartsAtApproval" = "Startet, sobald du diesen Plan freigibst";
+"planPartsCareful" = "Sorgfältiges Review";
 "planPartsLead" = "Wann jeder Teil und Schritt startet";
 "planStepAsksAfter" = "Fragt dich, sobald %1$@";
 "planStepAsksAfterAll" = "Fragt dich, sobald all das erledigt ist:";

@@ -183,7 +183,14 @@ export function splitPlanDeclaration(
     if (onParts.length) stepNeeds[action.id] = onParts;
     return { ...action, prerequisites: action.prerequisites.filter((ref) => !partIds.has(ref)) };
   });
-  return { actions: kept, chain: { parts: [...parts], stepNeeds } };
+  const chain: PlanChain = { parts: [...parts], stepNeeds };
+  if (drawsCarefulTicks(parts)) chain.rowTicks = true;
+  return { actions: kept, chain };
+}
+
+/** Whether a plan card's strip draws a careful review tick on each part's row: on two or more parts. */
+export function drawsCarefulTicks(parts: readonly PlanPart[]): boolean {
+  return parts.length > 1;
 }
 
 /** The plan's parts a step waits on; the tasks it names stay on the action's prerequisites. */
@@ -328,26 +335,37 @@ export function partsInOrder(parts: readonly PlanPart[]): PlanPart[] {
   return ordered;
 }
 
+/** The answer name of the careful review ticks the app draws on a plan card's part rows. */
+export const CAREFUL_TICKS_NAME = "careful";
+
 /**
- * The careful-review answer: the first of the captain's answers whose every
- * value is one of the plan's part ids, as the plan card's careful question
- * names them, and each part whose own `when` answer holds one of its
- * `careful` values. A question a part's `when` names is never read as the
- * careful list, even when its values are part ids. None ticked means none.
+ * The careful-review answer. On a chain whose card drew the app's ticks on
+ * its part rows (`rowTicks`) it is their answer alone, empty when the
+ * captain cleared every tick, so no technical answer is ever read as careful
+ * review (INF-7994). A chain kept before the ticks, or of one part, reads,
+ * as it was answered, the first answer whose every value is one of the
+ * plan's part ids, never a question a part's `when` names. Each part of a saved card whose own `when` answer holds one
+ * of its `careful` values is added; a new card declares none. None ticked
+ * means none.
  */
 export function carefulFromAnswers(
-  parts: readonly PlanPart[],
+  { parts, rowTicks }: Pick<PlanChain, "parts" | "rowTicks">,
   answers: readonly CardAnswer[],
 ): string[] {
   const ids = new Set(parts.map((part) => part.id));
   const gating = new Set(parts.flatMap((part) => (part.when ? [part.when.question] : [])));
+  const ticks = rowTicks
+    ? (answers.find((answer) => answer.name === CAREFUL_TICKS_NAME)?.values ?? [])
+    : undefined;
   const listed =
+    ticks ??
     answers.find(
       (answer) =>
         !gating.has(answer.name) &&
         answer.values.length > 0 &&
         answer.values.every((value) => ids.has(value)),
-    )?.values ?? [];
+    )?.values ??
+    [];
   const ownAnswer = parts.filter((part) => {
     const careful = part.when?.careful;
     if (!careful?.length) return false;
@@ -440,9 +458,7 @@ export function startPlan(
   );
   if (refusal) return { refused: refusal };
   const partIds = new Set(resolved.parts.map((part) => part.id));
-  const careful = input.careful
-    ? [...input.careful]
-    : carefulFromAnswers(chain.parts, input.answers);
+  const careful = input.careful ? [...input.careful] : carefulFromAnswers(chain, input.answers);
   const unknownCareful = careful.find((id) => !chain.parts.some((part) => part.id === id));
   if (unknownCareful)
     // i18n-exempt: served only to the model that declared or files the chain

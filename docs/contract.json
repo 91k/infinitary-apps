@@ -95193,6 +95193,11 @@
                             ]
                           }
                         },
+                        "review": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 300
+                        },
                         "waits_for": {
                           "type": "object",
                           "properties": {

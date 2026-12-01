@@ -2807,12 +2807,14 @@
 "planNeedTaskApproved" = "%1$@ «%2$@» se apruebe para fusionar";
 "planNeedTaskDone" = "%1$@ «%2$@» esté terminada";
 "planNeedTaskMerged" = "%1$@ «%2$@» se fusione";
+"planPartCareful" = "Construir la parte %1$@ con una revisión cuidadosa";
 "planPartOnlyIf" = "Solo si eliges «%1$@»";
 "planPartPlansFirst" = "Primero planifica y te pregunta antes de construir";
 "planPartStartsAfter" = "Empieza cuando %1$@";
 "planPartStartsAfterAll" = "Empieza cuando ocurra todo esto:";
 "planPartStartsAfterAllButOne" = "Empieza cuando ocurra todo esto y se hayan fusionado todas las aprobadas para fusionar menos una:";
 "planPartStartsAtApproval" = "Empieza cuando apruebes este plan";
+"planPartsCareful" = "Revisión cuidadosa";
 "planPartsLead" = "Cuándo empieza cada parte y cada paso";
 "planStepAsksAfter" = "Te pregunta cuando %1$@";
 "planStepAsksAfterAll" = "Te pregunta cuando ocurra todo esto:";

@@ -31,6 +31,16 @@ The composition root binds an implementation per kind (`ForgeBindings`); a kind 
 GitHub, GitLab and Bitbucket are bound; they are the kinds with change requests (`hasChangeRequests`, `src/shared/forge.ts`), which the merge path, the kept merge approval and the settle words read instead of naming GitHub.
 Bitbucket is Bitbucket Cloud at bitbucket.org ("Bitbucket sign-in and projects" and "Bitbucket pull requests" below), and Bitbucket Data Center 8.19 or newer at any other address ("Bitbucket Data Center" below).
 
+## Commit identity on a connection
+
+Under Settings → Integrations, each GitHub or GitLab connection on a work computer offers **Commit identity**.
+**Use Git’s settings** preserves the working copy’s current identity behavior; a project without a remote also keeps that behavior.
+Saving a name and email there sets both author and committer for new commits in fresh crewmate sessions on that connection, without writing repository or global Git settings.
+The session uses the host on its branch’s saved remote, even when the project folder’s origin changes.
+An unreadable explicit identity stops session startup instead of substituting another name; replace it or explicitly choose Git’s settings in the connection.
+Signing out or switching accounts on the same host removes the saved identity; renewing the same account keeps it.
+The choice changes neither authentication nor existing commits, running shells, batch credit or merge commits made by the host.
+
 ## Contributing through an owned fork
 
 On GitHub, GitLab, Bitbucket Cloud and Bitbucket Data Center, `ProjectContributions` reads the sign-in's project access and the host's fork relationship through `Forge.contributions` for pull-request delivery, never to prepare a local-only change.

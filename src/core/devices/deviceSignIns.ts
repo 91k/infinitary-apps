@@ -6,6 +6,7 @@ import { type ComputerReach, type DeviceView, deviceRunsWork, reachFrom } from "
 import type { FmEvent } from "@shared/events";
 import { hostOfAddress } from "@shared/forge";
 import {
+  type CommitIdentity,
   type ForgeBrowserSignIn,
   type ForgeCliSignInResult,
   type ForgeKeySignIn,
@@ -821,6 +822,23 @@ export class DeviceSignIns {
   /** Whether that computer takes the orders of `computer-account-settings.md`. */
   takesAccountSettings(deviceId: string): boolean {
     return listsChange(this.options.work.version(deviceId)?.changes, COMPUTER_ACCOUNT_SETTINGS);
+  }
+
+  async setCommitIdentity(
+    deviceId: string,
+    host: string,
+    identity: CommitIdentity | null,
+  ): Promise<void> {
+    this.computer(deviceId);
+    if (
+      !listsChange(
+        this.options.work.version(deviceId)?.changes,
+        contractChange("forge-commit-identity"),
+      )
+    )
+      throw new Error(`${this.who(deviceId)} needs an update before it can set a commit identity.`);
+    await this.options.work.ask(deviceId, "inf:sign-ins:commit-identity", [host, identity]);
+    await this.refresh(deviceId);
   }
 
   /** Signs that computer out where a project lives; its sign-in there is deleted. */

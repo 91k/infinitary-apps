@@ -605,6 +605,7 @@ describe("ipc contract", () => {
       "inf:feed:recent",
       "inf:forges:cancel",
       "inf:forges:changes",
+      "inf:forges:commit-identity",
       "inf:forges:list",
       "inf:forges:projects",
       "inf:forges:projects-listed",

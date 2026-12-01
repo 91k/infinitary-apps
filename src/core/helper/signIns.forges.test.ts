@@ -51,6 +51,7 @@ describe("a computer that runs work signs in to its own subscriptions from its h
           name: "GitHub",
           login: "octo-mini",
           state: "ok",
+          commitIdentity: null,
           since: expect.any(Number),
         },
       ]);
@@ -132,6 +133,7 @@ describe("a computer that runs work signs in to its own subscriptions from its h
           name: "GitHub",
           login: "octo-mini",
           state: "ok",
+          commitIdentity: null,
           since: expect.any(Number),
           way: "cli",
         },

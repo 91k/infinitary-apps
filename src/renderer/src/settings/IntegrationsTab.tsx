@@ -51,6 +51,7 @@ import {
   RETURN_PASTE_WORDS,
   type ViewMac,
 } from "../devices/viewWords";
+import { CommitIdentity } from "./CommitIdentity";
 import "./integrations.css";
 import { appReadExecutor } from "../plugins/reads/appExecutor";
 import { DeviceForgeRows } from "./DeviceForgeRows";
@@ -525,6 +526,11 @@ export function IntegrationsTab() {
         )}
         {connected.map((integration) => {
           const client = integration.kind === "google" ? googleState : undefined;
+          const forge =
+            (integration.host || integration.kind === "github") &&
+            forges.signIns.find(
+              (row) => row.host === (integration.host ?? INTEGRATIONS_SIGN_IN_HOST),
+            );
           return (
             <div key={integration.id}>
               <IntegrationRow
@@ -581,6 +587,12 @@ export function IntegrationsTab() {
                 onPause={(paused) => configure(integration.id, { paused })}
                 onRemove={() => change(() => window.infinitary.integrations.remove(integration.id))}
               />
+              {forge && (
+                <CommitIdentity
+                  key={`${forge.host}:${forge.since}:${JSON.stringify(forge.commitIdentity)}`}
+                  connection={forge}
+                />
+              )}
               {integration.renamed && (
                 <p className="fm-integrations-renamed" data-integration-renamed={integration.id}>
                   {integrationRenameWords(integration.renamed)}

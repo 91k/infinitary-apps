@@ -94,6 +94,19 @@ describe("the store", () => {
     expect(existsSync(join(root, "github.com"))).toBe(false);
   });
 
+  it("keeps attribution across renewal but not across accounts on the same connection address", () => {
+    const { store } = harness(scripted({}));
+    const host = "github.com";
+    const record = { token: "stub", scopes: [], createdAt: 5, login: "octo" };
+    const identity = { name: "Project Example", email: "project@example.invalid" };
+    store.write(host, record);
+    store.setCommitIdentity(host, identity);
+    store.write(host, { ...record, token: "renewed-stub" });
+    expect(store.commitIdentity(host)).toEqual(identity);
+    store.write(host, { ...record, login: "another-account" });
+    expect(store.commitIdentity(host)).toBeNull();
+  });
+
   it("refuses anything that is not a host name, so no path escapes the store", () => {
     const { store } = harness(scripted({}));
     expect(() => store.dirFor("../accounts")).toThrow();
@@ -121,7 +134,15 @@ describe("signing in", () => {
     const view = await pushedWhere(pushed, (next) => next.signIns.length === 1);
     expect(view.flow).toBeNull();
     expect(view.signIns).toEqual([
-      { host: "github.com", name: "GitHub", login: "octo", state: "ok", projects: 2, since: 1_000 },
+      {
+        host: "github.com",
+        name: "GitHub",
+        login: "octo",
+        state: "ok",
+        commitIdentity: null,
+        projects: 2,
+        since: 1_000,
+      },
     ]);
     expect(store.read("github.com")).toMatchObject({ token: "gho_new", login: "octo" });
     expect(changes).toEqual([{ host: "github.com", name: "GitHub", from: "none", to: "ok" }]);
@@ -870,6 +891,7 @@ describe("a key sign-in to a host on the person's own server", () => {
         login: "mona",
         state: "ok",
         projects: 1,
+        commitIdentity: null,
         since: 5_000,
         server: { kind: "github", name: "GitHub Enterprise" },
       },
@@ -1095,6 +1117,7 @@ describe("a sign-in through GitHub CLI", () => {
         login: "octo",
         state: "ok",
         projects: 1,
+        commitIdentity: null,
         since: 10_000,
         way: "cli",
       },

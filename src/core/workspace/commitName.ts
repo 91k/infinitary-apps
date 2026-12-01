@@ -1,5 +1,7 @@
+import { forgeOf } from "@shared/forge";
+import { isForgeHostName } from "@shared/forges";
 import type { TaskShell } from "../session/session";
-import { APP_GIT_EMAIL, APP_GIT_NAME, git } from "./git";
+import { APP_GIT_EMAIL, APP_GIT_NAME, configValues, git } from "./git";
 
 export type CommitName = { name: string; email: string };
 
@@ -36,6 +38,27 @@ export async function resolveCommitName(cwd: string): Promise<CommitName> {
   // "Name <email> 1764000000 -0800"
   const [, name, email] = /^(.+?) <([^<>]+)> \d+ [+-]\d{4}$/.exec(ident) ?? [];
   return name && email ? { name, email } : CREW_FALLBACK_COMMIT_NAME;
+}
+
+export async function sessionCommitName(
+  cwd: string,
+  identity: (host: string) => CommitName | null,
+): Promise<CommitName> {
+  // A task keeps its remote when the project moves. Read the configured address,
+  // not a transport rewrite, which can point even a hosted project at a local mirror.
+  const origin = (await configValues(cwd, [], "remote.origin.url"))[0];
+  const branch = await git(cwd, ["branch", "--show-current"]).catch((error: unknown) => {
+    if (!origin && (error as { code?: number }).code === 128) return "";
+    throw error;
+  });
+  const remote = branch && (await configValues(cwd, [], `branch.${branch}.remote`))[0];
+  const url =
+    remote && remote !== "origin"
+      ? (await configValues(cwd, [], `remote.${remote}.url`))[0]
+      : origin;
+  if (remote && remote !== "." && !url) throw new Error("The task's saved remote has no address.");
+  const host = forgeOf(url).host;
+  return (host && isForgeHostName(host) ? identity(host) : null) ?? resolveCommitName(cwd);
 }
 
 /**

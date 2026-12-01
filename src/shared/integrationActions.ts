@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { ActionLine } from "./actions";
 import { isServerIntegration, SERVER_INTEGRATION_KINDS } from "./forgeKinds";
-import { FORGE_HOST_NAME } from "./forges";
+import { commitIdentitySchema, FORGE_HOST_NAME, type ForgesView } from "./forges";
 import { inLanguage } from "./i18n/current.ts";
 import { SOURCE_LANGUAGE } from "./i18n/languages.ts";
 import * as m from "./i18n/messages.generated.ts";
@@ -262,5 +262,27 @@ export const integrationLines = {
       })),
     }),
     done: (v) => `Changed approval for ${v.id}'s ${v.action}`,
+  },
+  "forge-commit-identity": {
+    area: "projects",
+    tier: "own-words",
+    change: "inf:forges:commit-identity",
+    current: "inf:forges:list",
+    value: z.strictObject({
+      host: z.string().min(1).max(253),
+      identity: commitIdentitySchema.nullable(),
+      deviceId: z.string().min(1).max(64).optional(),
+    }),
+    // i18n-exempt: instructions served to the first mate.
+    line: "Set a GitHub or GitLab connection's commit name and email for fresh task sessions on the named computer, or null to use Git's settings. Never infer either field from a sign-in.",
+    toRequest: (v) => (v.deviceId ? [v.host, v.identity, v.deviceId] : [v.host, v.identity]),
+    readValue: (c) => ({
+      hosts:
+        (c as ForgesView)?.signIns
+          ?.filter((row) => row.commitIdentity !== undefined)
+          .map((row) => row.host) ?? [],
+    }),
+    trailOf: (args) => ({ host: args[0] }),
+    done: (v) => `${m.settingsForgeCommitIdentity()}: ${v.host}`,
   },
 } as const satisfies Record<string, ActionLine>;

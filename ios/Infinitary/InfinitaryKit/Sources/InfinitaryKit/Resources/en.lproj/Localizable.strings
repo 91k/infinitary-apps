@@ -4099,6 +4099,11 @@
 "settingsForgeCancel" = "Cancel";
 "settingsForgeChecking" = "Checking...";
 "settingsForgeCodeExpired" = "The code expired.";
+"settingsForgeCommitDefault" = "Use Git’s settings";
+"settingsForgeCommitEmail" = "Email";
+"settingsForgeCommitIdentity" = "Commit identity";
+"settingsForgeCommitSaveFailed" = "Could not save the commit identity.";
+"settingsForgeCommitUnreadable" = "Cannot read saved identity";
 "settingsForgeConnecting" = "Connecting...";
 "settingsForgeDeviceRole" = "clones and pushes its own work";
 "settingsForgeEnterCode" = "Enter this code on %1$@:";

@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { hostOfAddress, type KnownForgeHost } from "@shared/forge";
 import {
+  type CommitIdentity,
   type ForgeBrowserSignIn,
   type ForgeCliSignInResult,
   type ForgeKeySignIn,
@@ -92,6 +93,7 @@ export type HeldForges = {
   signInWithCli: (host: string) => Promise<ForgeCliSignInResult>;
   /** Stops the flow running here, if any; its end goes to its `step` as cancelled. */
   cancel: () => void;
+  setCommitIdentity: (host: string, identity: CommitIdentity | null) => void;
   /** Forgets a host's sign-in here: its folder is deleted. */
   signOut: (host: string) => void;
   /** Reads every sign-in's health now, renewing one that is ending. */
@@ -267,6 +269,7 @@ export function startComputerForges(options: ComputerForgesOptions): HeldForges 
     // address; the service refuses one that is not GitHub's.
     signInWithCli: (host) => signIns.signInWithCli(`https://${host}`),
     cancel: () => signIns.cancel(),
+    setCommitIdentity: (host, identity) => signIns.setCommitIdentity(host, identity),
     signOut: (host) => {
       if (!signIns.nameOf(host)) throw new Error(`This computer offers no sign-in to ${host}.`);
       signIns.signOut(host);

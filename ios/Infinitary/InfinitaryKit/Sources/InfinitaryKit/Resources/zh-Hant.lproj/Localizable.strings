@@ -4099,6 +4099,11 @@
 "settingsForgeCancel" = "取消";
 "settingsForgeChecking" = "正在檢查…";
 "settingsForgeCodeExpired" = "代碼已過期。";
+"settingsForgeCommitDefault" = "使用 Git 設定";
+"settingsForgeCommitEmail" = "電子郵件";
+"settingsForgeCommitIdentity" = "提交身分";
+"settingsForgeCommitSaveFailed" = "無法儲存提交身分。";
+"settingsForgeCommitUnreadable" = "無法讀取已儲存的身分";
 "settingsForgeConnecting" = "正在連線…";
 "settingsForgeDeviceRole" = "複製並推送自己的工作";
 "settingsForgeEnterCode" = "在 %1$@ 上輸入這組代碼：";

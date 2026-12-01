@@ -18,6 +18,8 @@ import {
   kindByName,
 } from "@shared/forge";
 import {
+  type CommitIdentity,
+  commitIdentitySchema,
   type ForgeBrowserSignIn,
   type ForgeCliSignInResult,
   type ForgeKeySignIn,
@@ -193,6 +195,28 @@ export class ForgeSignInStore {
     }
   }
 
+  commitIdentity(host: string): CommitIdentity | null {
+    try {
+      return commitIdentitySchema.parse(
+        JSON.parse(readFileSync(join(this.dirFor(host), "commit-identity.json"), "utf8")),
+      );
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+      throw new Error(`Cannot read the commit identity for ${host}.`);
+    }
+  }
+
+  setCommitIdentity(host: string, identity: CommitIdentity | null): void {
+    const file = join(this.dirFor(host), "commit-identity.json");
+    if (identity === null) rmSync(file, { force: true });
+    else {
+      const value = commitIdentitySchema.parse(identity);
+      const temp = `${file}.${process.pid}.tmp`;
+      writeFileSync(temp, JSON.stringify(value), { mode: 0o600 });
+      renameSync(temp, file);
+    }
+  }
+
   /** Whether a sign-in file is here for a host, readable or not, without reading what it holds. */
   present(host: string): boolean {
     return filePresent(join(this.dirFor(host), SIGN_IN_FILE));
@@ -227,6 +251,11 @@ export class ForgeSignInStore {
     const kept = record.way === "cli" ? rest : record;
     // One line: the git helper reads the token field with a line tool.
     writeFileSync(temp, `${JSON.stringify(kept)}\n`, { mode: 0o600 });
+    // A host can sign in as another account without first signing out. Its new
+    // connection starts on Git's settings, not the former account's identity.
+    const previous = this.read(host);
+    if (!previous || previous === "unreadable" || previous.login !== record.login)
+      this.setCommitIdentity(host, null);
     renameSync(temp, file);
   }
 
@@ -422,6 +451,26 @@ export class ForgeSignIns {
     }
   }
 
+  commitIdentity(host: string): CommitIdentity | null {
+    return this.options.store.commitIdentity(host);
+  }
+
+  setCommitIdentity(host: string, identity: CommitIdentity | null): void {
+    const kind = kindByName(host) ?? this.knownHosts().find((item) => item.host === host)?.kind;
+    if ((kind !== "github" && kind !== "gitlab") || !this.isSignedIn(host))
+      throw new Error(`No GitHub or GitLab connection for ${host}.`);
+    this.options.store.setCommitIdentity(host, identity);
+    this.pushView();
+  }
+
+  private identityView(host: string) {
+    try {
+      return this.commitIdentity(host);
+    } catch {
+      return "unreadable" as const;
+    }
+  }
+
   view(): ForgesView {
     const signIns = this.signedInHosts().map((host) => {
       const record = this.options.store.read(host);
@@ -431,6 +480,11 @@ export class ForgeSignIns {
         name: this.provider(host)?.name ?? host,
         login: health?.login ?? (record && record !== "unreadable" ? record.login : null),
         state: record === "unreadable" ? ("unknown" as const) : (health?.state ?? "unknown"),
+        ...(record &&
+        record !== "unreadable" &&
+        ["github", "gitlab"].includes(record.kind ?? kindByName(host) ?? "github")
+          ? { commitIdentity: this.identityView(host) }
+          : {}),
         projects: this.options.projectsOn(host),
         since: record && record !== "unreadable" ? record.createdAt : 0,
         ...(record && record !== "unreadable" && record.applicationId

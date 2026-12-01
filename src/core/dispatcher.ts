@@ -1323,6 +1323,12 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
 
     "inf:forges:changes": () => services.forgeChanges(),
 
+    "inf:forges:commit-identity": async (host, identity, deviceId) => {
+      if (deviceId) await services.deviceSignIns.setCommitIdentity(deviceId, host, identity);
+      else services.forges.setCommitIdentity(host, identity);
+      return services.forges.view();
+    },
+
     "inf:forges:sign-out": async (host, deviceId) => {
       // A computer that runs work's own sign-in there, for its clones and pushes.
       if (deviceId) await services.deviceSignIns.signOutForge(deviceId, host);

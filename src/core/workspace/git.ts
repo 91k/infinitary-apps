@@ -246,7 +246,7 @@ async function unsetConfig(repo: string, args: string[]): Promise<void> {
   });
 }
 
-async function configValues(repo: string, scope: string[], key: string): Promise<string[]> {
+export async function configValues(repo: string, scope: string[], key: string): Promise<string[]> {
   const data = await git(repo, ["config", ...scope, "--null", "--get-all", key], {
     trim: false,
   }).catch((error: unknown) => {

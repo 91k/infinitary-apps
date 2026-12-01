@@ -63,6 +63,10 @@ Votre connexion reste sur cet ordinateur.
 Si une connexion cesse de fonctionner, une carte vous demande de vous reconnecter.
 Le travail qui en a besoin attend que vous le fassiez.
 
+Dans **Réglages → Intégrations**, ouvrez **Identité des commits** sur une connexion GitHub ou GitLab pour choisir le nom et l’adresse e-mail des nouveaux commits des tâches.
+Choisissez **Utiliser les réglages de Git** pour conserver le comportement par défaut.
+Votre connexion et les commits précédents ne changent pas.
+
 ## Plusieurs dépôts dans un même projet {#several-repositories-in-one-project}
 
 Un projet commence avec un seul dépôt et peut en contenir d’autres.

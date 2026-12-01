@@ -160,7 +160,7 @@ jobs:
   batch:
     needs: regenerate
     if: ${{ needs.regenerate.outputs.changed == 'false' }}
-    name: ${{ format('{0} · Read the batch', inputs.trigger) }}
+    name: ${{ format('{0} · Read the batch for Mac allocation recovery', inputs.trigger) }}
     runs-on: ubuntu-24.04
     outputs:
       tree: ${{ steps.read.outputs.tree }}
@@ -201,6 +201,52 @@ jobs:
       fleet_tests: true
       mac_runner: ${{ fromJSON(vars.MAC_QUEUES || '{}').release_split || '' }}
       confirm: true
+
+  read-mac-retry:
+    needs: sweep
+    # An unplaced job is abandoned in needs, cancelled in the jobs API.
+    if: ${{ !cancelled() && needs.sweep.result != 'success' && needs.sweep.result != 'skipped' }}
+    name: ${{ format('{0} · Read hosted Mac allocation cancellations', inputs.trigger) }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+    outputs:
+      lanes: ${{ steps.read.outputs.lanes }}
+      replaced: ${{ steps.read.outputs.replaced }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ inputs.head }}
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/batch-mac-retry.mjs
+            scripts/batch-pull.mjs
+            scripts/batch-stop.mjs
+            scripts/unplaced-jobs.mjs
+          sparse-checkout-cone-mode: false
+      - id: read
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b
+        with:
+          script: |
+            const {pathToFileURL} = require('node:url');
+            const {planMacRetry} = await import(pathToFileURL(`${process.env.GITHUB_WORKSPACE}/scripts/batch-mac-retry.mjs`).href);
+            await planMacRetry({github, context, core, attempt: Number(process.env.GITHUB_RUN_ATTEMPT)});
+
+  mac-retry:
+    needs: read-mac-retry
+    if: ${{ needs.read-mac-retry.outputs.lanes != '' && needs.read-mac-retry.outputs.lanes != '[]' }}
+    name: ${{ format('{0} · Hosted Mac allocation retry', inputs.trigger) }}
+    uses: ./.github/workflows/verify.yml
+    with:
+      trigger: ${{ inputs.trigger }}
+      ref: ${{ inputs.head }}
+      profile: stable
+      all_journeys: true
+      hosted: true
+      mac_runner: ${{ fromJSON(vars.MAC_QUEUES || '{}').release_split || '' }}
+      batch_retry_lanes: ${{ needs.read-mac-retry.outputs.lanes }}
 
   # The critical path (INF-2507; docs/testing.md, "The critical path") on the
   # batch's version, in a job of its own, so the batch's check runs it
@@ -412,8 +458,8 @@ jobs:
   # of those jobs' logs named no test file; its output `grouped` is `passed`
   # when every test group's confirm that ran passed, and `failed` otherwise.
   failures:
-    needs: [sweep, critical-path, startup]
-    if: ${{ !cancelled() && (needs.sweep.result == 'failure' || needs.critical-path.result == 'failure' || needs.startup.result == 'failure') }}
+    needs: [sweep, critical-path, startup, read-mac-retry, mac-retry]
+    if: ${{ !cancelled() && (needs.mac-retry.result == 'success' || needs.sweep.result == 'failure' || needs.critical-path.result == 'failure' || needs.startup.result == 'failure') }}
     name: ${{ format('{0} · Read the failures', inputs.trigger) }}
     runs-on: ubuntu-24.04
     outputs:
@@ -432,11 +478,13 @@ jobs:
           sparse-checkout-cone-mode: false
       - id: read
         uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b
+        env:
+          REPLACED: ${{ needs.mac-retry.result == 'success' && needs.read-mac-retry.outputs.replaced || '[]' }}
         with:
           script: |
             const {pathToFileURL} = require('node:url');
             const {failures} = await import(pathToFileURL(`${process.env.GITHUB_WORKSPACE}/scripts/batch-failures.mjs`).href);
-            await failures({github, context, core});
+            await failures({github, context, core, replaced: JSON.parse(process.env.REPLACED || '[]')});
 
   # The later confirm: each failed test file three rounds on the batch's
   # version, for the failed jobs no test group's confirm took, on Linux when
@@ -481,11 +529,21 @@ jobs:
   # Windows installer check and the release notes check must pass whenever
   # they ran: the confirm reruns test files, never an installer or a note.
   passed:
-    needs: [batch, sweep, critical-path, startup, notes, failures, confirm-later, windows-paths, windows]
-    if: ${{ !cancelled() && needs.notes.result == 'success' && needs.windows-paths.result == 'success' && (needs.windows.result == 'success' || needs.windows.result == 'skipped') && (needs.sweep.result == 'success' && needs.critical-path.result == 'success' && needs.startup.result == 'success' || needs.failures.outputs.grouped == 'passed' && (needs.failures.outputs.left == 'nothing' || needs.confirm-later.result == 'success')) }}
+    needs: [batch, sweep, critical-path, startup, notes, failures, confirm-later, windows-paths, windows, mac-retry]
+    if: ${{ !cancelled() && (needs.mac-retry.result == 'skipped' || needs.mac-retry.result == 'success') && needs.notes.result == 'success' && needs.windows-paths.result == 'success' && (needs.windows.result == 'success' || needs.windows.result == 'skipped') && (needs.sweep.result == 'success' && needs.critical-path.result == 'success' && needs.startup.result == 'success' || needs.failures.outputs.grouped == 'passed' && (needs.failures.outputs.left == 'nothing' || needs.confirm-later.result == 'success')) }}
     name: ${{ format('{0} · Batch passed (tree {1}; base {2})', inputs.trigger, needs.batch.outputs.tree, needs.batch.outputs.base) }}
     runs-on: ubuntu-24.04
     steps:
       - env:
           TREE: ${{ needs.batch.outputs.tree }}
         run: echo "The batch checks passed on tree $TREE."
+
+  mac-retry-proof:
+    needs: [passed, mac-retry, read-mac-retry]
+    if: ${{ !cancelled() && needs.passed.result == 'success' && needs.mac-retry.result == 'success' }}
+    name: ${{ format('{0} · Hosted Mac allocation recovered {1}', inputs.trigger, needs.read-mac-retry.outputs.replaced) }}
+    runs-on: ubuntu-24.04
+    steps:
+      - env:
+          REPLACED: ${{ needs.read-mac-retry.outputs.replaced }}
+        run: echo "The batch passed after replacing cancelled hosted Mac checks $REPLACED."

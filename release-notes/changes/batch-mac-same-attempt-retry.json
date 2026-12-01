@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "batch-mac-same-attempt-retry",
+      "reason": "Internal: the project's GitHub merge batch retries a hosted Mac allocation refusal in the same attempt and recognizes only a verified replacement in the batch verdict. Other checks still block the batch as before."
+    }
+  ]
+}

@@ -96,6 +96,10 @@ on:
         required: false
         type: boolean
         default: false
+      batch_retry_lanes:
+        description: JSON array of hosted Mac lanes the batch is retrying after allocation refusal
+        type: string
+        default: ''
   workflow_dispatch:
     inputs:
       full_system:
@@ -285,7 +289,7 @@ jobs:
   # (main.yml's call) and a Mac-only request leave it out of the run.
   linux-e2e:
     needs: request
-    if: ${{ !inputs.installer_only && !inputs.installer_reuse && !inputs.mac_only && inputs.part != 'checks' }}
+    if: ${{ !inputs.batch_retry_lanes && !inputs.installer_only && !inputs.installer_reuse && !inputs.mac_only && inputs.part != 'checks' }}
     name: ${{ format('{0} · Linux journeys', inputs.trigger || 'Manual request') }}
     uses: ./.github/workflows/source-journeys.yml
     with:
@@ -357,7 +361,7 @@ jobs:
         # The parallel journeys are four jobs when the mac and parallel lanes
         # run on GitHub's Macs, whose labels start macos-: the same label the
         # runs-on below gives those lanes.
-        lane: ${{ fromJSON(format(inputs.part == 'journeys' && '[{0},"desktop-1","desktop-2"]' || inputs.mac_only && '["mac",{0},"desktop-1","desktop-2"]' || inputs.linux_only && '["linux-checks"]' || '["linux-checks","mac",{0},"desktop-1","desktop-2"]', startsWith(inputs.native_runner || fromJSON(vars.MAC_QUEUES || '{}').native || inputs.mac_runner || fromJSON(vars.MAC_QUEUES || '{}').split || fromJSON(vars.MAC_QUEUES || '{}').journeys || fromJSON(vars.MAC_QUEUES || '{}').check || vars.MAC_RUNNER || 'macos-15', 'macos-') && '"parallel-1","parallel-2","parallel-3","parallel-4"' || '"parallel"')) }}
+        lane: ${{ fromJSON(inputs.batch_retry_lanes || format(inputs.part == 'journeys' && '[{0},"desktop-1","desktop-2"]' || inputs.mac_only && '["mac",{0},"desktop-1","desktop-2"]' || inputs.linux_only && '["linux-checks"]' || '["linux-checks","mac",{0},"desktop-1","desktop-2"]', startsWith(inputs.native_runner || fromJSON(vars.MAC_QUEUES || '{}').native || inputs.mac_runner || fromJSON(vars.MAC_QUEUES || '{}').split || fromJSON(vars.MAC_QUEUES || '{}').journeys || fromJSON(vars.MAC_QUEUES || '{}').check || vars.MAC_RUNNER || 'macos-15', 'macos-') && '"parallel-1","parallel-2","parallel-3","parallel-4"' || '"parallel"')) }}
     # Every Mac lane asks for the split kind, a size each Mac place can
     # take, so the lanes run side by side; until MAC_QUEUES names it, the
     # journeys kind's size, then the full check's old kind (docs/testing.md,
@@ -837,7 +841,7 @@ jobs:
   # linux-checks.
   linux-tests:
     needs: request
-    if: ${{ !inputs.installer_only && !inputs.installer_reuse && !inputs.mac_only && inputs.part != 'journeys' }}
+    if: ${{ !inputs.batch_retry_lanes && !inputs.installer_only && !inputs.installer_reuse && !inputs.mac_only && inputs.part != 'journeys' }}
     # Each group's own, for a merge batch's or an alpha cut's stop, as the lanes above.
     concurrency:
       group: ${{ format('batch-stop-{0}-{1}-verify-tests-{2}-{3}', github.run_id, github.run_attempt, matrix.tests, matrix.shard) }}

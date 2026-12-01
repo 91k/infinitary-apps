@@ -507,6 +507,8 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     // hosted on Linux (INF-3012's direction A), beside each Linux test group
     // (INF-4382) and for the other failed jobs once the checks ended.
     "batch-checks.yml:batch",
+    "batch-checks.yml:read-mac-retry",
+    "batch-checks.yml:mac-retry-proof",
     "batch-checks.yml:failures",
     "batch-checks.yml:confirm-later",
     "batch-checks.yml:passed",
@@ -1039,6 +1041,7 @@ describe("a release's hosted machines", () => {
       // full check (INF-2430's plan, piece 3), on a batch pull request
       // (INF-3759's plan, piece 2).
       "batch-checks.yml:critical-path",
+      "batch-checks.yml:mac-retry",
       "batch-checks.yml:sweep",
       // An outside contributor's pull request (docs/public-ci.md, "Outside
       // contributors"): the swept batch's full check, its edited journeys'

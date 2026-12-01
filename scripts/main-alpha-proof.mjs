@@ -2,7 +2,7 @@
  * source. This grants no substitute for release-specific package/update gates.
  * The caller reads the run and its latest job executions from GitHub, not artifacts.
  */
-import { BATCH_PULL_CHECKS, isBatchPullRun, isConfirmJob } from "./batch-pull.mjs";
+import { batchMacReplacements, BATCH_PULL_CHECKS, isBatchPullRun, isConfirmJob } from "./batch-pull.mjs";
 import { legacyJobName } from "./ci-job-names.mjs";
 
 // Main runs no phone check (INF-2492), so every job of the run is the
@@ -196,9 +196,11 @@ const passedOn = (jobs, tree) => jobs.some((job) => green(job) &&
 function verifyBatchPullEvidence(run, named, tree) {
   const confirms = named.filter((job) => isConfirmJob(job.name));
   const confirmed = run.conclusion !== "success" && confirms.length > 0 && confirms.every(green);
-  if (run.conclusion !== "success" && !confirmed)
+  const replaced = batchMacReplacements(named, run.run_attempt);
+  const retried = replaced.size > 0;
+  if (run.conclusion !== "success" && !confirmed && !retried)
     throw new Error("A covered main push needs a successful batch run.");
-  let jobs = under(named, BATCH_PULL_CHECKS);
+  let jobs = under(named.map((job) => replaced.has(job.id) ? { ...job, conclusion: "success" } : job), BATCH_PULL_CHECKS);
   if (!passedOn(jobs, tree))
     throw new Error("The batch run swept other files than the alpha source.");
   // The confirm ran every failed job's failed files again and passed.

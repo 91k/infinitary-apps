@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "batch-mac-allocation-classifier-test",
+      "reason": "Internal: the CI classifier test uses GitHub's recorded job cancellations to distinguish hosted Mac allocation failure from cancellation by a newer batch version. No workflow or app behavior changes."
+    }
+  ]
+}

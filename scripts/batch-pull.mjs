@@ -64,6 +64,23 @@ export function batchPullTree(jobs) {
   return null;
 }
 
+/** Original Mac checks the current attempt's verdict names and a passing retry replaced. */
+export function batchMacReplacements(jobs, attempt) {
+  const current = jobs.filter((job) => job.run_attempt === attempt);
+  const passed = (job) => job.status === "completed" && job.conclusion === "success";
+  const verdict = current.find((job) => passed(job) && job.name.startsWith(BATCH_PULL_CHECKS) &&
+    PASSED_JOB.test(job.name.slice(BATCH_PULL_CHECKS.length)));
+  if (!verdict) return new Set();
+  const proof = current.find((job) => passed(job) && job.name.startsWith(`${BATCH_PULL_CHECKS}Merge batch · Hosted Mac allocation recovered `));
+  const ids = / recovered \[([0-9]+(?:,[0-9]+)*)\]$/.exec(proof?.name ?? "")?.[1].split(",") ?? [];
+  const sweep = `${BATCH_PULL_CHECKS}Merge batch · Desktop checks / Merge batch · `;
+  const retry = `${BATCH_PULL_CHECKS}Merge batch · Hosted Mac allocation retry / Merge batch · `;
+  const replaced = current.filter((job) => job.status === "completed" &&
+    job.conclusion === "cancelled" && job.name.startsWith(sweep) && ids.includes(String(job.id)) &&
+    current.some((other) => passed(other) && other.name === `${retry}${job.name.slice(sweep.length)}`));
+  return replaced.length === ids.length ? new Set(replaced.map((job) => job.id)) : new Set();
+}
+
 // Where the workflows and the actions they run live. A pull request's run
 // reads them from the pull request's own version, so a batch that changes one
 // its run reads chose its own check.

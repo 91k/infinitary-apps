@@ -852,13 +852,24 @@ A file the repair's computer cannot run, such as a journey where journeys run on
 The batch's version is its branch's, `infinitary-batch/<id>`, which any clone fetches: one commit per change on the `main` version its last job names.
 A fix built on that version runs its branch's own check, which finds that version, skips every other step and passes in about a minute ("A pushed branch"), and the fix requests no journeys of its own: once it joins, the batch's rebuild runs every check and every journey on it with the held changes beside it, its release notes included ("The swept batch").
 The rebuild carries only the held changes, less any sent back, and the approved fix; changes approved during the hold go up in the next batch (`docs/forge.md`, "A held batch").
-A batch whose only failed checks are jobs GitHub never placed on a runner reruns them itself once its run ends, before the run's third attempt and while its pull request is open at that version ("A job GitHub never placed"), so its repair finds those checks running again.
+The batch can recover an unplaced hosted Mac lane in the same attempt.
+The post-run fallback for allocation-only failures still applies to runs that did not recover ("A job GitHub never placed").
 
 ## A job GitHub never placed
 
 GitHub's own Macs run a batch's native tests and parallel journeys (the `native` kind, "Each Mac job's kind and size"), and when GitHub finds no Mac for one of them it cancels the job itself after a wait of up to about forty minutes.
 Such a job ends with no runner and no step, and its check carries GitHub's own annotation, `The job was not acquired by Runner of type hosted even after multiple attempts`.
-No test ran in it, so no confirm has a test file to run again, yet the app reads its cancelled check as failed and holds the batch at once, waking its repair as for any failed check (`docs/forge.md`, "A held batch").
+The jobs API says `cancelled`, but the workflow's dependency result can be `abandoned`.
+The batch reads that dependency under `!cancelled()` and verifies the original job's runner, steps, hosted Mac label and annotation in the current attempt.
+Once the desktop sweep ends, the batch retries only the native and parallel Mac lanes that GitHub never placed, once, at the same source and on the same queue.
+Failed code checks or a failed group confirm prevent a retry; the later confirm waits for the retry.
+A cancellation without the allocation annotation never qualifies.
+After a passing retry and a successful batch verdict, a separate check names the exact original check IDs the retry replaces.
+A failed or missing retry still blocks.
+GitHub keeps the cancelled check and can still label the overall workflow failed even when the retry passed.
+Infinitary waits for the verdict instead of holding on an eligible allocation cancellation in the active batch attempt.
+After that attempt ends, it clears only the exact verified cancellation named by a successful verdict and backed by its own successful retry in that attempt.
+Every unrelated failure still blocks.
 `unplaced-jobs.yml` starts when a batch pull request's run of `batch-pull-request.yml` ends without passing, and reads the attempt that ended (`scripts/unplaced-jobs.mjs`).
 When every job of that attempt that neither passed nor skipped is one GitHub never placed, it asks GitHub to rerun the run's failed jobs: those jobs on the same queue, and the jobs after them that skipped, such as the confirms and the last job, while every job that passed keeps its result.
 The rerun is a new attempt of the same run, so the app reads the checks running again and ends the hold by its own reading, as after a repair's rerun, and the batch merges once the new attempt passes.
@@ -1866,7 +1877,7 @@ A dry run asks for the ordinary kinds, so a rehearsal never takes a release's pl
 The batch checks' sweep, the alpha's full check, hands `release_split` the same way.
 The `native` kind is the one kind whose queue is GitHub's, `macos-15`, free in a public project: its five jobs take GitHub's five Macs for about half an hour each and leave the project's Macs to the desktop journeys (INF-6330's plan, option D).
 Those lanes read it before `verify.yml`'s `mac_runner` input, so a batch and a release send them there too, while the desktop lanes keep the input's queue; a request's own `native_runner` input comes first, to measure another runner, such as `macos-15-intel`, before a switch.
-A batch's job there that GitHub cancels because no Mac took it runs again on the same queue once the batch's run ends, when no other job of that run failed, before the run's third attempt and while its pull request is open at that version ("A job GitHub never placed").
+A batch retries an eligible hosted Mac allocation cancellation on the same queue, once in the same attempt ("A job GitHub never placed").
 Removing `native` from `MAC_QUEUES` sends them back to `split` in one parallel journeys job.
 The full Mac check's lanes ask for `split`, then the `journeys` kind, whose queue already takes journeys-sized jobs, then `check`, then the old label, so until `MAC_QUEUES` names `split` they run where journeys run.
 The placement service starts `release_build` before `release_sign`, so a publishing release's signed installer build starts first; on the Mac mini the build's place and the signing job's cores do not fit together, so signing waits until the build job, with its installed check, ends; until `MAC_QUEUES` names it, the build asks for its `build` kind, as in a dry run.

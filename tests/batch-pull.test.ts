@@ -91,6 +91,7 @@ const passedRun: Scenario = {
     "confirm-later": { result: "skipped" },
     "windows-paths": { result: "success", outputs: { windows: "false" } },
     windows: { result: "skipped" },
+    "mac-retry": { result: "skipped" },
   },
 };
 const FAILED_JOB =
@@ -117,6 +118,7 @@ const confirmedRun: Scenario = {
     "confirm-later": { result: "skipped" },
     "windows-paths": { result: "success", outputs: { windows: "false" } },
     windows: { result: "skipped" },
+    "mac-retry": { result: "skipped" },
   },
 };
 const groupConfirmOf = (job: string) =>
@@ -393,7 +395,11 @@ describe("batch-checks.yml", () => {
     );
     for (const id of ["sweep", "critical-path", "startup"])
       expect(checks.jobs[id]!.needs, id).toBe("batch");
-    expect(checks.jobs.failures!.needs).toEqual(["sweep", "critical-path", "startup"]);
+    const readsFailures = new Set(checks.jobs.failures?.needs);
+    expect(readsFailures.has("mac-retry")).toBe(true);
+    expect(readsFailures.has("sweep")).toBe(true);
+    expect(readsFailures.has("critical-path")).toBe(true);
+    expect(readsFailures.has("startup")).toBe(true);
     const later = (left: string) =>
       workflowValue(String(checks.jobs["confirm-later"]!.if), {
         needs: { failures: { outputs: { left } } },
@@ -1230,6 +1236,7 @@ describe("the batch's verdict and the alpha's proof, as they stood with the firs
       // A batch that touches no Windows-relevant file, so its Windows check skips.
       "windows-paths": { result: "success", outputs: { windows: "false" } },
       windows: { result: "skipped" },
+      "mac-retry": { result: "skipped" },
     };
     const scenario = (): Scenario => ({
       github: pullRequest(rehearsal.branch),

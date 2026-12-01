@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
+import { planMacRetry } from "../scripts/batch-mac-retry.mjs";
 import { judge, NEVER_PLACED, neverPlaced } from "../scripts/unplaced-jobs.mjs";
 import { githubScript, loadYamlFile, root, workflowValue } from "./helpers/releaseWorkflows";
 
@@ -308,12 +309,43 @@ describe("a batch run's jobs GitHub never placed on a runner", () => {
     expect(summary).toContain("The run has run again since (attempt 2, completed)");
   });
 
-  it("counts a job as never placed only by GitHub's own record of it", () => {
-    const unplaced = batch91.jobs.find((each) => each.id === UNPLACED_91) as Job;
-    const words = batch91.annotations[String(UNPLACED_91)] ?? [];
+  it("plans a retry only for the hosted Mac GitHub could not place (INF-8061, fix 3)", async () => {
+    async function plan(recording: Fixture) {
+      const { github } = gitHub(recording);
+      const outputs = new Map<string, unknown>();
+      await planMacRetry({
+        github,
+        context: { repo: project, runId: recording.run.id },
+        attempt: recording.run.run_attempt,
+        core: { ...core(), setOutput: (name, value) => outputs.set(name, JSON.parse(value)) },
+      });
+      return Object.fromEntries(outputs);
+    }
+    await expect(plan(batch91)).resolves.toEqual({
+      lanes: ["parallel-4"],
+      replaced: [139100151348],
+    });
+    await expect(plan(batch105)).resolves.toEqual({ lanes: [], replaced: [] });
+  });
+
+  it("distinguishes allocation failure from cancellation before the same Mac lane ran (INF-8061, fix 3)", () => {
+    const probe = JSON.parse(
+      readFileSync(
+        new URL("./fixtures/unplaced-jobs/mac-placement-probe.json", import.meta.url),
+        "utf8",
+      ),
+    ) as { job: Job; messages: string[] }[];
+    expect(
+      probe.filter(({ job, messages }) => neverPlaced(job, messages)).map(({ job }) => job.id),
+    ).toEqual([142901711626]);
+
+    const unplaced = batch91.jobs.find((each) => each.id === UNPLACED_91);
+    const superseded = batch105.jobs.find((each) => each.id === 139601554008);
+    if (!unplaced || !superseded) throw new Error("The recordings must include both Mac jobs");
+    const words = batch91.annotations[String(unplaced.id)] ?? [];
     expect(words.some((message) => message.startsWith(NEVER_PLACED))).toBe(true);
     expect(neverPlaced(unplaced, words)).toBe(true);
-    // Another job that ran, or the same job with a runner, a step or other words, is not.
+    expect(neverPlaced(superseded, batch105.annotations[String(superseded.id)] ?? [])).toBe(false);
     expect(
       neverPlaced(
         { ...unplaced, runner_id: 1000043336, runner_name: "GitHub Actions 1000043336" },
@@ -321,11 +353,6 @@ describe("a batch run's jobs GitHub never placed on a runner", () => {
       ),
     ).toBe(false);
     expect(neverPlaced({ ...unplaced, steps: [{ name: "Set up job" }] }, words)).toBe(false);
-    expect(
-      neverPlaced(unplaced, [
-        "Canceling since a higher priority waiting request for batch-refs/pull/105/merge exists",
-      ]),
-    ).toBe(false);
     expect(neverPlaced({ ...unplaced, status: "queued" }, words)).toBe(false);
   });
 });

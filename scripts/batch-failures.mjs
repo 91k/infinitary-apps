@@ -110,6 +110,7 @@ export async function readFailedJobs(github, repo, run, only = () => true) {
 // no file here, so no confirm ran at all (batch #135).
 const CONFIRMED_CHECKS = [
   "Merge batch · Desktop checks / ",
+  "Merge batch · Hosted Mac allocation retry / ",
   "Merge batch · Critical-path journey / ",
   "Merge batch · Linux startup / ",
 ].map((check) => `${BATCH_PULL_CHECKS}${check}`);
@@ -196,8 +197,10 @@ export async function groupFailure({ github, context, core, group }) {
  * spaces) for the later confirm, both empty when nothing more runs, and
  * `grouped` (groupConfirms').
  */
-export async function failures({ github, context, core }) {
-  const failed = await readFailedJobs(github, context.repo, context.runId, isConfirmedCheckJob);
+export async function failures({ github, context, core, replaced = [] }) {
+  const failed = await readFailedJobs(github, context.repo, context.runId, (job) =>
+    isConfirmedCheckJob(job) && !replaced.includes(job.id),
+  );
   const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun, {
     ...context.repo,
     run_id: context.runId,
@@ -205,7 +208,7 @@ export async function failures({ github, context, core }) {
     per_page: 100,
   });
   const { confirmed, grouped } = groupConfirms(failed, jobs);
-  const plan = laterPlan(failed, confirmed);
+  const plan = replaced.length && !failed.length ? { left: "nothing" } : laterPlan(failed, confirmed);
   core.notice(
     plan.left === "confirm"
       ? say(plan)

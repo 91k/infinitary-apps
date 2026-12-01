@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "docs-one-outside-intake-rule",
+      "reason": "Documents the existing outside intake schedule without changing app behavior."
+    }
+  ]
+}

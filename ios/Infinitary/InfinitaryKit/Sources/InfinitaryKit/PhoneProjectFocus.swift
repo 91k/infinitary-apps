@@ -140,6 +140,11 @@ extension ReadOnlySession {
     /// The project the phone is focused on now (`PhoneProjectFocus.held`), or nil for All projects.
     public var projectFocus: String? { PhoneProjectFocus.held(savedProjectFocus, board: board) }
 
+    /// The project the conversation's reads ask for (docs/project-focus.md): the focus that holds, once the board is
+    /// read. Before then the saved focus may name a project that lost its pill, and as Home holds nothing back until
+    /// the board is read, the conversation shows every project too.
+    public var conversationFocus: String? { board == nil ? nil : projectFocus }
+
     /// The projects the Filter sheet offers; none before the board is read.
     public var projectPills: PhoneProjectFocus.Pills {
         board.map(PhoneProjectFocus.pills) ?? PhoneProjectFocus.Pills(projects: [], waiting: 0, working: 0)

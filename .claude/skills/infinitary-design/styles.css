@@ -165,3 +165,10 @@
 [data-side-panel][data-side-panel-collapsed] {
   flex-shrink: 0;
 }
+
+/* The message box's hint takes the theme's placeholder token, never the
+   browser's grey (the app's design/styles.css). */
+[data-voice-input-field]::placeholder {
+  text-align: center;
+  color: var(--fg-3);
+}

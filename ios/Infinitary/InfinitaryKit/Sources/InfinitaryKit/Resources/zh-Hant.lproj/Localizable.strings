@@ -3175,7 +3175,7 @@
 "settingsAppearanceThemeOwnRemoveNamed" = "移除 %1$@";
 "settingsAppearanceThemeYours" = "你的";
 "settingsAppearanceWash" = "視窗底色";
-"settingsAppearanceWashDescription" = "主題顏色覆蓋模糊背景的程度。預設為 0%%。";
+"settingsAppearanceWashDescription" = "主題顏色覆蓋模糊背景的程度。預設為 40%%。";
 "settingsAppearanceWashValue" = "%1$@%% 不透明度";
 "settingsAutomationAddTime" = "新增時間";
 "settingsAutomationBack" = "返回";

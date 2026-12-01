@@ -1,5 +1,5 @@
 ---
-source: f4faaf50fedf3046
+source: f07505723c04a6f8
 title: Réglages
 description: Ce que contient chaque section des Réglages, avec Général et Apparence expliqués ici et un lien pour le reste.
 ---
@@ -70,7 +70,7 @@ Sur l’ordinateur où vit votre second, ils se trouvent sous **Sites connectés
   Il est désactivé par défaut et apparaît tant que vous avez au moins deux projets.
   La recherche de commandes et votre second peuvent aussi le basculer.
 - **Voile de la fenêtre**, sur un Mac, règle la part de la couleur du thème qui recouvre l’arrière-plan flouté.
-  0 % est la valeur par défaut.
+  40 % est la valeur par défaut, qui garde le texte lisible sur un bureau clair.
 - **Thème** est **Sombre**, **Clair** ou l’un de treize thèmes sous le nom que leur a donné leur auteur, comme **Dracula**, **Catppuccin Mocha** ou **Rosé Pine Dawn**.
   Votre choix recolore aussitôt la fenêtre, ses cartes et ses panneaux, et les touches fléchées passent d’un choix à l’autre.
   Pour avoir votre propre thème, décrivez-le à votre second, par exemple « un vieux terminal vert » : il l’enregistre sous **Les vôtres** et l’applique aussitôt, et Infinitary garde chaque couleur facile à lire.

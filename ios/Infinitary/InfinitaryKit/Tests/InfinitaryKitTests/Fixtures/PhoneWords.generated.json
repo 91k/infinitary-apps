@@ -2381,7 +2381,7 @@
   {"said":{"m":"settingsAppearanceThemeOwnRemoveNamed","a":{"name":"‹name›"}},"words":"Remove ‹name›"},
   {"said":{"m":"settingsAppearanceThemeYours"},"words":"Yours"},
   {"said":{"m":"settingsAppearanceWash"},"words":"Window wash"},
-  {"said":{"m":"settingsAppearanceWashDescription"},"words":"How much of the theme color covers the blurred background. 0% is the default."},
+  {"said":{"m":"settingsAppearanceWashDescription"},"words":"How much of the theme color covers the blurred background. 40% is the default."},
   {"said":{"m":"settingsAppearanceWashValue","a":{"percent":"‹percent›"}},"words":"‹percent›% opacity"},
   {"said":{"m":"settingsAutomationAddTime"},"words":"Add a time"},
   {"said":{"m":"settingsAutomationBack"},"words":"Back"},

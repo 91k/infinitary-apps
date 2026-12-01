@@ -3175,7 +3175,7 @@
 "settingsAppearanceThemeOwnRemoveNamed" = "%1$@ を削除";
 "settingsAppearanceThemeYours" = "あなたのテーマ";
 "settingsAppearanceWash" = "ウインドウの色合い";
-"settingsAppearanceWashDescription" = "ぼかした背景をテーマの色がどれだけ覆うかを設定します。標準は0%%です。";
+"settingsAppearanceWashDescription" = "ぼかした背景をテーマの色がどれだけ覆うかを設定します。標準は40%%です。";
 "settingsAppearanceWashValue" = "不透明度%1$@%%";
 "settingsAutomationAddTime" = "時刻を追加";
 "settingsAutomationBack" = "戻る";

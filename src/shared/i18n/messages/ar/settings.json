@@ -85,7 +85,7 @@
   "settingsAppearanceThemeOwnRemoveNamed": "إزالة {name}",
   "settingsAppearanceThemeYours": "سماتك",
   "settingsAppearanceWash": "تلوين النافذة",
-  "settingsAppearanceWashDescription": "مقدار ما يغطيه لون السمة من الخلفية المموّهة. القيمة الافتراضية 0%.",
+  "settingsAppearanceWashDescription": "مقدار ما يغطيه لون السمة من الخلفية المموّهة. القيمة الافتراضية 40%.",
   "settingsAppearanceWashValue": "عتامة {percent}%",
   "settingsAutomationAddTime": "إضافة وقت",
   "settingsAutomationBack": "رجوع",

@@ -79,7 +79,7 @@
   "settingsAppearanceThemeOwnRemoveNamed": "Supprimer {name}",
   "settingsAppearanceThemeYours": "Les vôtres",
   "settingsAppearanceWash": "Voile de la fenêtre",
-  "settingsAppearanceWashDescription": "La part de la couleur du thème qui couvre l’arrière-plan flou. 0 % est la valeur par défaut.",
+  "settingsAppearanceWashDescription": "La part de la couleur du thème qui couvre l’arrière-plan flou. 40 % est la valeur par défaut.",
   "settingsAppearanceWashValue": "{percent} % d’opacité",
   "settingsAutomationAddTime": "Ajouter une heure",
   "settingsAutomationBack": "Retour",

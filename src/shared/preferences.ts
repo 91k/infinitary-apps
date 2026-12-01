@@ -197,7 +197,9 @@ export function foldAmbientPause(look: Appearance): Appearance {
 export const DEFAULT_APPEARANCE: Appearance = {
   theme: "dark",
   size: 100,
-  washStrength: 0,
+  // 0% let a bright desktop wash out the Dark theme's quiet text
+  // (docs/translucent-window.md).
+  washStrength: 40,
   showCrewModelNames: true,
 };
 

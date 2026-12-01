@@ -182,7 +182,8 @@ export type VoiceInputProps = {
   keybindHint?: string | readonly string[];
   /**
    * The gated state (docs/first-launch.md): nothing can be typed or
-   * submitted, the pill dims, and the hint says why. Hold-to-talk is the
+   * submitted, and the hint says why. The pill keeps full opacity: it may sit
+   * over a bright desktop, where a faded hint could not be read. Hold-to-talk is the
    * host's to ignore in the same state.
    */
   disabled?: boolean;
@@ -482,9 +483,8 @@ export function VoiceInput({
         : focus
           ? "var(--focus-ring)"
           : "var(--shadow-1)",
-    opacity: disabled ? 0.45 : 1,
     transition:
-      "border-color var(--dur-med) var(--ease-out),box-shadow var(--dur-med) var(--ease-out),opacity var(--dur-slow) var(--ease-out)",
+      "border-color var(--dur-med) var(--ease-out),box-shadow var(--dur-med) var(--ease-out)",
     ...style,
   };
 

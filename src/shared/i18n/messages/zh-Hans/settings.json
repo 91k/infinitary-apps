@@ -75,7 +75,7 @@
   "settingsAppearanceThemeOwnRemoveNamed": "移除 {name}",
   "settingsAppearanceThemeYours": "你的",
   "settingsAppearanceWash": "窗口底色",
-  "settingsAppearanceWashDescription": "主题颜色覆盖模糊背景的程度。默认为 0%。",
+  "settingsAppearanceWashDescription": "主题颜色覆盖模糊背景的程度。默认为 40%。",
   "settingsAppearanceWashValue": "{percent}% 不透明度",
   "settingsAutomationAddTime": "添加时间",
   "settingsAutomationBack": "返回",

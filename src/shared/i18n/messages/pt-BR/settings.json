@@ -79,7 +79,7 @@
   "settingsAppearanceThemeOwnRemoveNamed": "Remover {name}",
   "settingsAppearanceThemeYours": "Seus",
   "settingsAppearanceWash": "Véu da janela",
-  "settingsAppearanceWashDescription": "Quanto da cor do tema cobre o fundo desfocado. 0% é o padrão.",
+  "settingsAppearanceWashDescription": "Quanto da cor do tema cobre o fundo desfocado. 40% é o padrão.",
   "settingsAppearanceWashValue": "{percent}% de opacidade",
   "settingsAutomationAddTime": "Adicionar horário",
   "settingsAutomationBack": "Voltar",

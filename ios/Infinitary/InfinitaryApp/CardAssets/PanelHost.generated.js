@@ -70658,29 +70658,29 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function settingsAppearanceWashDescription() {
     switch (currentLanguage()) {
       case "ar":
-        return `مقدار ما يغطيه لون السمة من الخلفية المموّهة. القيمة الافتراضية 0%.`;
+        return `مقدار ما يغطيه لون السمة من الخلفية المموّهة. القيمة الافتراضية 40%.`;
       case "de":
-        return `Wie stark die Designfarbe den unscharfen Hintergrund überdeckt. 0 % ist der Standard.`;
+        return `Wie stark die Designfarbe den unscharfen Hintergrund überdeckt. 40 % ist der Standard.`;
       case "es":
-        return `Cuánto del color del tema cubre el fondo desenfocado. 0 % es el valor predeterminado.`;
+        return `Cuánto del color del tema cubre el fondo desenfocado. 40 % es el valor predeterminado.`;
       case "fr":
-        return `La part de la couleur du thème qui couvre l’arrière-plan flou. 0 % est la valeur par défaut.`;
+        return `La part de la couleur du thème qui couvre l’arrière-plan flou. 40 % est la valeur par défaut.`;
       case "ja":
-        return `ぼかした背景をテーマの色がどれだけ覆うかを設定します。標準は0%です。`;
+        return `ぼかした背景をテーマの色がどれだけ覆うかを設定します。標準は40%です。`;
       case "ko":
-        return `흐린 배경 위에 테마 색을 얼마나 덮을지 정해요. 기본값은 0%예요.`;
+        return `흐린 배경 위에 테마 색을 얼마나 덮을지 정해요. 기본값은 40%예요.`;
       case "pt-BR":
-        return `Quanto da cor do tema cobre o fundo desfocado. 0% é o padrão.`;
+        return `Quanto da cor do tema cobre o fundo desfocado. 40% é o padrão.`;
       case "zh-Hans":
-        return `主题颜色覆盖模糊背景的程度。默认为 0%。`;
+        return `主题颜色覆盖模糊背景的程度。默认为 40%。`;
       case "zh-Hant":
-        return `主題顏色覆蓋模糊背景的程度。預設為 0%。`;
+        return `主題顏色覆蓋模糊背景的程度。預設為 40%。`;
       case "en-XA":
-        return `[Ĥöŵ ɱûçĥ öƒ ţĥé ţĥéɱé çöļöŕ çöṽéŕš ţĥé ƀļûŕŕéð ƀáçķĝŕöûñð. 0% îš ţĥé ðéƒáûļţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Ĥöŵ ɱûçĥ öƒ ţĥé ţĥéɱé çöļöŕ çöṽéŕš ţĥé ƀļûŕŕéð ƀáçķĝŕöûñð. 40% îš ţĥé ðéƒáûļţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮How much of the theme color covers the blurred background. 0% is the default.‬`;
+        return `‮How much of the theme color covers the blurred background. 40% is the default.‬`;
     }
-    return `How much of the theme color covers the blurred background. 0% is the default.`;
+    return `How much of the theme color covers the blurred background. 40% is the default.`;
   }
   function settingsAppearanceWashValue(input2) {
     const percent = input2.percent;

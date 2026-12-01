@@ -1,5 +1,5 @@
 ---
-source: f4faaf50fedf3046
+source: f07505723c04a6f8
 title: Ajustes
 description: O que cada seção dos Ajustes contém, com Geral e Aparência explicadas aqui e um link para as demais.
 ---
@@ -70,7 +70,7 @@ No computador em que seu imediato vive, eles ficam em **Sites com login** em **S
   Vem desligado e aparece enquanto você tiver dois projetos ou mais.
   A busca de comandos e o seu imediato também podem alterá-lo.
 - **Véu da janela**, no Mac, define quanto da cor do tema cobre o fundo desfocado.
-  0% é o padrão.
+  40% é o padrão, o que mantém o texto legível sobre uma área de trabalho clara.
 - **Tema** é **Escuro**, **Claro** ou um de treze temas com o nome que o autor deu, como **Dracula**, **Catppuccin Mocha** ou **Rosé Pine Dawn**.
   A escolha muda na hora as cores da janela, dos cartões e dos painéis, e as setas do teclado passam de uma opção para outra.
   Para ter um tema seu, descreva-o ao seu imediato, como "um terminal verde antigo": ele salva o tema em **Seus** e o aplica na hora, e o Infinitary mantém todas as cores fáceis de ler.

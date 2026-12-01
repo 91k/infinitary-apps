@@ -69,7 +69,7 @@ On the computer where your first mate lives, they are under **Signed-in sites** 
   It is off by default, and shows while you have two projects or more.
   Command search and your first mate can switch it too.
 - **Window wash**, on a Mac, sets how much of the theme color covers the blurred background.
-  0% is the default.
+  40% is the default, which keeps words readable over a bright desktop.
 - **Theme** is **Dark**, **Light**, or one of thirteen themes under their makers' names, such as **Dracula**, **Catppuccin Mocha** or **Rosé Pine Dawn**.
   A pick recolors the window, its cards and its panels at once, and the arrow keys move between the choices.
   To make a theme of your own, describe it to your first mate, such as "an old green terminal": it saves the theme under **Yours** and puts it on at once, and Infinitary keeps every color easy to read.

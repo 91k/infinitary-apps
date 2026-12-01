@@ -20,6 +20,7 @@ import {
   HOST_INVOKE_CHANNELS,
   invokeContract,
 } from "./ipc";
+import { DEFAULT_APPEARANCE } from "./preferences";
 import { remoteLoginWords } from "./remoteLogin";
 import { secretActionSchema } from "./secrets";
 
@@ -209,7 +210,7 @@ describe("action permissions and channel parity", () => {
   });
   it("projects the current default wash when a saved appearance predates that field", () => {
     expect(ACTIONS["window-wash"].readValue({ theme: "dark", showCrewModelNames: true })).toEqual({
-      strength: 0,
+      strength: DEFAULT_APPEARANCE.washStrength,
     });
   });
   it("reads an appearance saved before the size control as 100%, and changes size alone", () => {

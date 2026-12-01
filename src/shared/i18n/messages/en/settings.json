@@ -77,7 +77,7 @@
   "settingsAppearanceThemeOwnRemoveNamed": "Remove {name}",
   "settingsAppearanceThemeYours": "Yours",
   "settingsAppearanceWash": "Window wash",
-  "settingsAppearanceWashDescription": "How much of the theme color covers the blurred background. 0% is the default.",
+  "settingsAppearanceWashDescription": "How much of the theme color covers the blurred background. 40% is the default.",
   "settingsAppearanceWashValue": "{percent}% opacity",
   "settingsAutomationAddTime": "Add a time",
   "settingsAutomationBack": "Back",

@@ -7,6 +7,7 @@ import { expect, test } from "@playwright/test";
 import { PRODUCTION_CSP } from "../../src/shared/csp";
 import { parsePairingLink } from "../../src/shared/devices";
 import { type LaunchedApp, launchApp } from "./launch";
+import { expectOpaqueVoid } from "./opaqueVoid";
 
 let launched: LaunchedApp;
 
@@ -40,6 +41,12 @@ test("carries the exact section 4 CSP and enforces it against injected scripts",
     return executed;
   });
   expect(inlineExecuted).toBe(false);
+});
+
+// Intent: the 40% default wash tints only a shown Mac window's material; a
+// hidden window and every other platform keep painting the opaque void.
+test("paints the opaque void under the 40% default wash in a window not marked translucent", async () => {
+  await expectOpaqueVoid(launched.page);
 });
 
 test("keeps node globals out of the page and exposes a tamper-proof bridge", async () => {

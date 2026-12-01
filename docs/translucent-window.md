@@ -2,7 +2,7 @@
 
 The main window is see-through on macOS (captain's build from the prototype `crew-translucent-window-prototype`, 2026-09-27): the desktop shows through the whole window, blurred and tinted.
 All shown macOS windows use the native under-window material.
-The tint defaults to 0 percent opacity, adjustable from 0 to 100 percent in Settings → Appearance.
+The tint defaults to 40 percent opacity, adjustable from 0 to 100 percent in Settings → Appearance.
 Every other desktop keeps the opaque void, so its Settings has no Window wash row (`docs/architecture.md`, "Desktop platform facts").
 No island surfaces; hairlines at 1.5x, halo at 1.2x, no vignette, no text halo.
 
@@ -13,13 +13,15 @@ No island surfaces; hairlines at 1.5x, halo at 1.2x, no vignette, no text halo.
   The material samples behind the window; the window is not marked `transparent`.
   The native blur is system-drawn, not CSS blur.
   The captain compared a disposable shown material.
-  The wash defaults to 0%.
+  The wash defaults to 40%: at 0% a bright desktop showed through the Dark material as mid-grey, where quiet text and the message box's hint could not be read.
+  40% was chosen from a stand-in color for that grey, not a reading of the material itself; the message box's hint takes `--fg-3`, never the browser's own placeholder grey.
 - **The renderer draws the tint, once.**
   The preload reads the material from its argv (`src/shared/windowMaterial.ts`, passed as `additionalArguments`) and marks `<html data-window-material>` before the first paint; on a translucent window `design/styles.css` paints `--material-tint` (the void color) at the chosen wash opacity.
-  The default is 0%; the slider spans 0–100% opacity: dark #05070d, light #eef1f7, or a color theme's own background (`docs/themes.md`).
+  The default is 40%; the slider spans 0–100% opacity: dark #05070d, light #eef1f7, or a color theme's own background (`docs/themes.md`).
   One-time conversion maps the old 78%-ceiling settings to actual opacity; old full/default wash becomes 20% on that conversion.
   A subsequent one-time migration moves saved 20% to 0%, leaves other opacities alone, and records completion even when no wash is saved.
-  Later choices of 20% are preserved.
+  A third one-time move (`wash-default-forty-v1`, after that one) moves saved 0% to the 40% default, deliberate choices of 0% included, leaves other opacities alone, and records completion even when no wash is saved.
+  Later choices of 20% or 0% are preserved.
   The app root is clear.
   Nothing else paints a window-sized surface.
 - **No new blur layers.**
@@ -29,7 +31,7 @@ No island surfaces; hairlines at 1.5x, halo at 1.2x, no vignette, no text halo.
 ## What moved with it
 
 - `--line-1` is 0.20 in dark and 0.18 in light, so hairlines read over the material.
-- `--fg-3` is `#7a86a0` in dark and `#6c7891` in light: dim text (times, keys, group labels) was at 3.6:1 on the opaque void and would fall under 3:1 on every desktop; lifted one step it clears 3:1 at the tint's floor and 5.5:1 on the void.
+- `--fg-3` is `#7a86a0` in dark and `#6c7891` in light: dim text (times, keys, group labels) was at 3.6:1 on the opaque void and would fall under 3:1 on every desktop; lifted one step it reads 5.5:1 on the void.
 - `--halo-boost` (1.2) is read by the character like `--wire-boost`, and lifts the ambient glow and the composited halo.
 - The captain's theme is also the window's: `src/main/app.ts` writes `nativeTheme.themeSource` from the shell preferences and follows every write, so a dark material never sits under light tokens or the reverse.
 
@@ -61,7 +63,7 @@ Reduce transparency answers with today's opaque Settings, as do hidden windows a
 
 ## Evidence and tests
 
-`src/main/windowMaterial.test.ts` pins the option choice and `src/shared/windowMaterial.test.ts` the argv handshake; the guardrail specs (`phase0-guardrails`, `phase1-shell`) keep pinning the opaque void, which is what a hidden window paints.
-`appearance.spec.ts` covers the Settings control and its persistence, and `window-wash.spec.ts` the old wash's one-time conversion through a relaunch; `settingsStore.test.ts` covers the conversion itself.
+`src/main/windowMaterial.test.ts` pins the option choice and `src/shared/windowMaterial.test.ts` the argv handshake; `tests/e2e/opaqueVoid.ts` checks that a window not marked translucent paints the opaque `--bg-0` under the 40% default wash: `phase0-guardrails` reads it in the hidden Mac window and on Linux, and `tests/windows/installed-windows.spec.ts` in the installed app's shown Windows window.
+`appearance.spec.ts` covers the Settings control and its persistence, and `window-wash.spec.ts` the move of saved 0% to the 40% default through a relaunch; `settingsStore.test.ts` covers the conversion itself.
 The translucent material itself runs only in a shown window, which the windowless e2e never opens: verify it by hand in a scratch run of the built app, capturing both themes when Screen Recording access is available.
 The reduce-transparency fallback has no automated test either: Playwright cannot emulate that media feature, so check it by hand in System Settings.

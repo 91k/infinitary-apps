@@ -75,7 +75,7 @@
   "settingsAppearanceThemeOwnRemoveNamed": "{name} 삭제",
   "settingsAppearanceThemeYours": "내 테마",
   "settingsAppearanceWash": "창 색조",
-  "settingsAppearanceWashDescription": "흐린 배경 위에 테마 색을 얼마나 덮을지 정해요. 기본값은 0%예요.",
+  "settingsAppearanceWashDescription": "흐린 배경 위에 테마 색을 얼마나 덮을지 정해요. 기본값은 40%예요.",
   "settingsAppearanceWashValue": "불투명도 {percent}%",
   "settingsAutomationAddTime": "시간 추가",
   "settingsAutomationBack": "뒤로",

@@ -3175,7 +3175,7 @@
 "settingsAppearanceThemeOwnRemoveNamed" = "إزالة %1$@";
 "settingsAppearanceThemeYours" = "سماتك";
 "settingsAppearanceWash" = "تلوين النافذة";
-"settingsAppearanceWashDescription" = "مقدار ما يغطيه لون السمة من الخلفية المموّهة. القيمة الافتراضية 0%%.";
+"settingsAppearanceWashDescription" = "مقدار ما يغطيه لون السمة من الخلفية المموّهة. القيمة الافتراضية 40%%.";
 "settingsAppearanceWashValue" = "عتامة %1$@%%";
 "settingsAutomationAddTime" = "إضافة وقت";
 "settingsAutomationBack" = "رجوع";

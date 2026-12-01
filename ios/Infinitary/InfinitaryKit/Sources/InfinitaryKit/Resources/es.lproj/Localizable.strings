@@ -3175,7 +3175,7 @@
 "settingsAppearanceThemeOwnRemoveNamed" = "Quitar %1$@";
 "settingsAppearanceThemeYours" = "Tuyos";
 "settingsAppearanceWash" = "Velo de la ventana";
-"settingsAppearanceWashDescription" = "Cuánto del color del tema cubre el fondo desenfocado. 0 %% es el valor predeterminado.";
+"settingsAppearanceWashDescription" = "Cuánto del color del tema cubre el fondo desenfocado. 40 %% es el valor predeterminado.";
 "settingsAppearanceWashValue" = "%1$@ %% de opacidad";
 "settingsAutomationAddTime" = "Añadir una hora";
 "settingsAutomationBack" = "Atrás";

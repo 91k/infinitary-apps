@@ -1,5 +1,5 @@
 ---
-source: 75bebd4c6bb16a9e
+source: 439edc08b24b7b0a
 title: Premier lancement
 description: Ce qu’Infinitary affiche la première fois que vous l’ouvrez, comment choisir où vit votre second, comment connecter un abonnement et comment ajouter votre premier projet.
 ---
@@ -26,15 +26,15 @@ Suivent trois choix, chacun disant ce qu’il fait :
 - **Un autre ordinateur** : votre second tourne sur un autre ordinateur, et vous le contrôlez depuis celui-ci.
 - **Un qui tourne déjà** : vous vous connectez à un second qui tourne déjà sur un autre ordinateur, et vous le pilotez d’ici.
 
-<img class="picture-dark" src="/pictures/first-launch-dark.webp" alt="Le premier lancement : le second au milieu de la fenêtre, les mots de bienvenue, la question de l’endroit où il doit vivre, et les trois choix Cet ordinateur, Un autre ordinateur et Un qui tourne déjà au-dessus de la zone de message grisée." width="1233" height="694" />
-<img class="picture-light" src="/pictures/first-launch-light.webp" alt="Le premier lancement : le second au milieu de la fenêtre, les mots de bienvenue, la question de l’endroit où il doit vivre, et les trois choix Cet ordinateur, Un autre ordinateur et Un qui tourne déjà au-dessus de la zone de message grisée." width="1233" height="694" />
+<img class="picture-dark" src="/pictures/first-launch-dark.webp" alt="Le premier lancement : le second au milieu de la fenêtre, les mots de bienvenue, la question de l’endroit où il doit vivre, et les trois choix Cet ordinateur, Un autre ordinateur et Un qui tourne déjà au-dessus de la zone de message." width="995" height="560" />
+<img class="picture-light" src="/pictures/first-launch-light.webp" alt="Le premier lancement : le second au milieu de la fenêtre, les mots de bienvenue, la question de l’endroit où il doit vivre, et les trois choix Cet ordinateur, Un autre ordinateur et Un qui tourne déjà au-dessus de la zone de message." width="995" height="560" />
 
 Appuyez sur un choix pour l’ouvrir.
 Au clavier, Tab atteint chaque choix, les flèches passent de l’un à l’autre, et Entrée ou Espace en ouvre un.
 **‹ Où je vis**, au-dessus d’un choix ouvert, vous ramène aux trois.
 Sous les choix, votre second indique que vous pourrez le déplacer sur un autre ordinateur plus tard, dans Réglages → Appareils.
 
-La zone de message en bas est grisée et indique « Connectez d’abord un abonnement ».
+La zone de message en bas n’accepte pas encore de saisie et indique « Connectez d’abord un abonnement ».
 Rien d’autre ne fonctionne tant qu’aucun abonnement ne peut répondre à votre second.
 
 ## Connecter un abonnement {#connect-a-subscription}

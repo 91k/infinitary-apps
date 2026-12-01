@@ -192,7 +192,7 @@ const THEME_TILES=[
 
 function SettingsScreen({theme,onTheme}){
   const [tab,setTab]=React.useState("general");
-  const [wash,setWash]=React.useState(0);
+  const [wash,setWash]=React.useState(40);
   const [modelNames,setModelNames]=React.useState(true);
   const [dictation,setDictation]=React.useState(true);
   const [dictationKey,setDictationKey]=React.useState("right ⌥");
@@ -258,7 +258,7 @@ function SettingsScreen({theme,onTheme}){
             <Switch checked={modelNames} onChange={setModelNames}/>
           </div>
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"14px 18px",background:"var(--bg-1)",border:"1px solid var(--line-1)",borderRadius:"var(--radius-m)"}}>
-            <div><div style={{fontSize:"var(--text-base)",color:"var(--fg-1)",fontWeight:500}}>Window wash</div><div style={{fontSize:"var(--text-sm)",color:"var(--fg-3)"}}>How much of the theme color covers the blurred background. 0% is the default.</div></div>
+            <div><div style={{fontSize:"var(--text-base)",color:"var(--fg-1)",fontWeight:500}}>Window wash</div><div style={{fontSize:"var(--text-sm)",color:"var(--fg-3)"}}>How much of the theme color covers the blurred background. 40% is the default.</div></div>
             <label><input aria-label="Window wash" type="range" min={0} max={100} value={wash} onChange={e=>setWash(Number(e.target.value))}/><span style={{fontFamily:"var(--font-mono)"}}>{wash}%</span></label>
           </div>
           <div style={{padding:"14px 18px",background:"var(--bg-1)",border:"1px solid var(--line-1)",borderRadius:"var(--radius-m)"}}>

@@ -312,7 +312,7 @@ function withMeasured<T extends object>(value: T, message: unknown): T {
 
 /**
  * The cache lifetime a request is measured against when the model's catalog
- * lists none (the ChatGPT sign-in's models list none): five minutes, the
+ * lists none and the app measured none (`retentionLifetimeMs`): five minutes, the
  * shortest default lifetime the providers document. A re-read judged against
  * it is only possible (`assumedLifetime`) until the real lifetime is known.
  */

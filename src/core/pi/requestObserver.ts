@@ -40,14 +40,28 @@ export function sentRetention(
   return getProviderEnvValue("PI_CACHE_RETENTION", options?.env) === "long" ? "long" : "short";
 }
 
-/** The model's listed cache lifetime for a retention; `off` when the request asks for none. */
+/**
+ * How long the ChatGPT sign-in keeps a conversation's cached prefix, which
+ * its models' catalog leaves out. Measured on a Pro plan with GPT-6.2 Sol:
+ * a prefix read back after four or six minutes always hit, one of two missed
+ * at eight, all hit from twelve to thirty, one of two at forty-five and at
+ * sixty, and none at ninety or later. Five minutes is the span the cache was
+ * always there for, so a pause past it is judged by the counts. The
+ * sign-in refuses `prompt_cache_retention` and `prompt_cache_options` and
+ * Pi's Codex driver sends neither, so short and long retention keep the same
+ * cache; only `none`, which sends no cache key, keeps none.
+ */
+export const CHATGPT_SIGN_IN_CACHE_LIFETIME_MS = 5 * 60_000;
+
+/** The model's cache lifetime for a retention; `off` when the request asks for none. */
 export function retentionLifetimeMs(
-  model: Pick<Model<string>, "promptCache">,
+  model: Pick<Model<string>, "promptCache" | "provider">,
   retention: CacheRetention,
 ): number | "off" | undefined {
   if (retention === "none") return "off";
   const seconds = model.promptCache?.[retention];
-  return seconds === undefined ? undefined : seconds * 1000;
+  if (seconds !== undefined) return seconds * 1000;
+  return model.provider === "openai-codex" ? CHATGPT_SIGN_IN_CACHE_LIFETIME_MS : undefined;
 }
 
 const KEPT_REQUESTS = 32;

@@ -84,7 +84,8 @@ const usageRequestSchema = z.union([
        */
       reread: z.boolean().optional(),
       /**
-       * The model lists no cache lifetime, so the re-read was judged against
+       * Neither the model's catalog nor the app's own measurement gives a cache
+       * lifetime, so the re-read was judged against
        * an assumed five minutes (`UNLISTED_CACHE_LIFETIME_MS`): a possible re-read.
        */
       assumedLifetime: z.literal(true).optional(),

@@ -151,6 +151,14 @@ The same facade sends every Codex request's instructions as the first message of
 GPT-6.2 never answers the `instructions` field from its prompt cache, so a long instruction text there is paid for in full on every request, while the input's leading items are reused like the rest of the conversation.
 Pi's OpenAI Responses driver sends a system prompt the same way, and the one fixed line keeps a conversation's requests alike, so its WebSocket still sends only what is new.
 
+## The Codex prompt cache
+
+Pi's catalog lists no cache lifetime for the ChatGPT sign-in's models, so the app keeps the one it measured on the sign-in (`CHATGPT_SIGN_IN_CACHE_LIFETIME_MS` in `src/core/pi/requestObserver.ts`): five minutes, the span a conversation's cached prefix was always still there.
+Past it the cache usually lasts about half an hour and is gone by ninety minutes; the usage ledger judges a pause past five minutes by the cached-token count the reply reports.
+The sign-in keeps the cache under one key per conversation (Pi sends the session id as `prompt_cache_key`) and refuses `prompt_cache_retention` and `prompt_cache_options`, so Pi's long retention cannot lengthen it; every reply already names a 24-hour retention it does not keep to.
+A summary asks for retention `none`, and Pi then sends no cache key at all.
+OpenAI's Codex rate card prices cached input at a twentieth of fresh input and cache writes at nothing; the sign-in's allowance meter is a whole weekly percent, too coarse to show what one request takes.
+
 ## The news
 
 - **An arrival:** one feed line when a listed model appears that this install never saw - a tracked family's new generation, or a starter row.

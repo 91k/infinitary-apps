@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
   type AssistantMessage,
   type Context,
@@ -13,7 +15,7 @@ import { customApiStream } from "./customApiStream";
 import type { CustomApiTransport } from "./customApiTransport";
 import { setCustomCacheRetention } from "./customCompaction";
 import { type PiSessionShared, piSessionEvents, REQUEST_END_ENTRY } from "./piEvents";
-import { observeRequests } from "./requestObserver";
+import { observeRequests, retentionLifetimeMs } from "./requestObserver";
 import { holdingRecoverableAttempt, rewriteTimedOutTurn } from "./session";
 import type { ModelRuntime } from "./types";
 import { rememberReportedCounts, type UsageCount } from "./usagePresence";
@@ -776,5 +778,31 @@ describe("the requests a session's runtime sent", () => {
       expect(rows).toEqual([{ input: 102_000, output: 3_800, kind: "summary" }]);
       expect(calls).toEqual([{ kind: "summary", records: 2, input: 102_000, output: 3_800 }]);
     });
+  });
+});
+
+/**
+ * The ChatGPT sign-in's catalog lists no cache lifetime. Its cache was
+ * measured on the sign-in itself (part 3 of the plan behind the captain's
+ * ask that long crewmate sessions pay again to re-read their conversation):
+ * a re-read there is judged against what was measured, not an assumption.
+ */
+describe("the ChatGPT sign-in's cache lifetime", () => {
+  const catalog: Model<string>[] = JSON.parse(
+    readFileSync(join(__dirname, "fixtures", "pidevOpenAiCodexCatalog.json"), "utf8"),
+  );
+  const sol = catalog.find((entry) => entry.id === "gpt-6.2-sol");
+
+  it("is five minutes whatever retention Pi asks for, and none for a summary", () => {
+    if (!sol) throw new Error("the catalog fixture lost gpt-6.2-sol");
+    expect(sol.promptCache).toBeUndefined();
+    expect(retentionLifetimeMs(sol, "short")).toBe(300_000);
+    expect(retentionLifetimeMs(sol, "long")).toBe(300_000);
+    expect(retentionLifetimeMs(sol, "none")).toBe("off");
+  });
+
+  it("is still unlisted for another provider whose catalog lists none", () => {
+    if (!sol) throw new Error("the catalog fixture lost gpt-6.2-sol");
+    expect(retentionLifetimeMs({ ...sol, provider: "openai" }, "short")).toBeUndefined();
   });
 });

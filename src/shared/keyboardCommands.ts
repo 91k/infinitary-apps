@@ -1380,6 +1380,30 @@ export const KEYBOARD_COMMANDS = {
     risk: "edit",
     keys: [{ key: "y", ctrl: true }],
   },
+  "message.scroll-card-down": {
+    get label() {
+      return m.commandMessageScrollCardDown();
+    },
+    get searchWords() {
+      return searchWords(m.commandMessageScrollCardDownWords());
+    },
+    scope: "message-field",
+    repeat: true,
+    risk: "view",
+    keys: [{ key: "PageDown" }],
+  },
+  "message.scroll-card-up": {
+    get label() {
+      return m.commandMessageScrollCardUp();
+    },
+    get searchWords() {
+      return searchWords(m.commandMessageScrollCardUpWords());
+    },
+    scope: "message-field",
+    repeat: true,
+    risk: "view",
+    keys: [{ key: "PageUp" }],
+  },
   "message.recall": {
     get label() {
       return m.commandMessageRecall();

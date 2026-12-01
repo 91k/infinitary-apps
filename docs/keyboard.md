@@ -152,6 +152,8 @@ Every reader takes the installed map ("The installed map"), never the catalog's 
 | `message.delete-word-before` | message field | ⌃W |
 | `message.put-back-deleted` | message field | ⌃Y |
 | `message.recall` | main message | ↑ and ⌃P |
+| `message.scroll-card-down` | message field | Page Down |
+| `message.scroll-card-up` | message field | Page Up |
 
 What each message command does is `docs/composer.md` ("Keys", "Shell keys").
 
@@ -511,6 +513,11 @@ The shown card is one of the window's parts, and inside it a person reads its bo
 
 - F6 lands on the card whole, ringed; while it holds focus the reading keys scroll its body (`readingScrollTop`): ↑ and ↓ a line, Page Up, Page Down and Space (⇧Space back) a screen, Home and End to the ends.
   Tab goes on into the card from there.
+- Page Up and Page Down from the main message or a card’s reply scroll the shown card, past card, conversation or task record a screen at a time.
+  They leave the thread, the draft, the caret and focus alone, even at the top or bottom.
+  With no eligible card shown, including when a panel owns its own page, the keys keep their usual job in the field.
+  Keyboard settings can change both keys.
+  On a Mac, Emacs’s ⌃V presses Page Down into the field, so it scrolls the card while Page Down is still bound to Scroll the card down.
 - Go to the card's body, Go to the card's buttons and Go to the card's reply (⇧⌘L) go to the card's own places (`toShownPart`), each found inside the `StageEntry` that names the entry; a prepared, leaving or not-yet-ready entry is inert and takes none.
 - A button pressed with Enter or Space is the click itself: it reads the body's answers fresh, a default with a question unanswered puts focus on that question inside the body instead of sending, a default sent with every answer given leaves focus in the window's own page, the shared minus preserves picked answers without a close question, and a choice carries the offer the card showed (`docs/card-evidence.md`, "What a click carries"). ⌘1 presses the default and ⌘2 through ⌘4 the other footer choices from right to left, through that same click, and the button shows the key (`cards.choice-1` and the three after it).
   They work from inside the card's one field too, which Tab reaches after the body's last control and before the buttons, so its words go with the choice; Enter there sends them as a reply instead.
@@ -739,7 +746,7 @@ A key held with ⌥ alone works anywhere, as Emacs's ⌥X does; it no longer typ
 On a Ctrl system an anywhere shortcut holds Ctrl or Alt instead, and the keys it keeps for itself are its own (`CTRL_SYSTEM_KEYS`): Ctrl+Q and Ctrl+W, Alt+F4, the editing keys with Ctrl+Y and Ctrl+Shift+V, the input method's Ctrl+Space, Ctrl+Shift+U and Ctrl+., a terminal's Ctrl+Alt+T, and Ctrl+Alt with a function key; every chord that holds the Super key belongs to the desktop.
 Ctrl+X and Ctrl+V cut and paste only in a text field, so, like a Mac text field's Control keys, they may work when not typing or be a second key; Ctrl+C copies text selected anywhere and keeps its job.
 
-Recall's ↑ and the size keys' catalog keys stay what they are; the rules judge only what a person records and what a preset adds.
+Recall's ↑, the card scroll commands' Page Up and Page Down, and the size keys' catalog keys stay what they are; the rules judge only what a person records and what a preset adds.
 
 ### Clashes
 

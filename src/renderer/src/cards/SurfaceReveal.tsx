@@ -102,16 +102,21 @@ export function StageEntry({
 function scrollBodyByKey(event: React.KeyboardEvent<HTMLDivElement>): void {
   if (event.target !== event.currentTarget) return;
   if (event.metaKey || event.ctrlKey || event.altKey) return;
-  const body = event.currentTarget.querySelector<HTMLElement>("[data-card-body]");
-  if (!body) return;
-  const top = readingScrollTop(event.key, event.shiftKey, {
+  if (scrollCardBody(event.currentTarget, event.key, event.shiftKey)) event.preventDefault();
+}
+
+/** Reports whether the host body took the key, including at a scroll boundary. */
+export function scrollCardBody(entry: HTMLElement, key: string, shift = false): boolean {
+  const body = entry.querySelector<HTMLElement>("[data-card-body]");
+  if (!body) return false;
+  const top = readingScrollTop(key, shift, {
     top: body.scrollTop,
     height: body.clientHeight,
     scrollHeight: body.scrollHeight,
   });
-  if (top === null) return;
-  event.preventDefault();
+  if (top === null) return false;
   body.scrollTo({ top });
+  return true;
 }
 
 /** A working row already present in a boot thread is static. Later mounts,

@@ -22,6 +22,7 @@ import { VoiceInput } from "../design";
 import { thisDesktop } from "../design/core/desktop";
 import { useInstalledKeymap } from "../design/core/installedKeys";
 import { ComposerNotice } from "./ComposerNotice";
+import { scrollShownCard } from "./cardStage";
 import { mainInputHeld, recordingIntoMain } from "./composer";
 import { DiagnosticsNotice } from "./DiagnosticsNotice";
 import { focusTakenElsewhere } from "./focusRecovery";
@@ -325,6 +326,7 @@ export const HomePrompt = memo(function HomePrompt() {
           onCaretChange={setInputCaret}
           files={fileIntake}
           onRecall={recallLastSent}
+          onScrollCard={scrollShownCard}
           replacing={replacing}
           onChange={(e) => setInputText(e.target.value)}
           onKeystroke={keystroke}

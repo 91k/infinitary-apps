@@ -31,7 +31,7 @@ import { ExpandPartContext } from "../../cards/expandPart";
 import { usePastCard } from "../../cards/PastCard";
 import type { ExpandRequest } from "../../cards/PrototypeBody";
 import { setDemoSounding, stopAnyCardSound } from "../../cards/playingSound";
-import { StageEntry } from "../../cards/SurfaceReveal";
+import { StageEntry, scrollCardBody } from "../../cards/SurfaceReveal";
 import {
   markStage,
   type PreparedDrawing,
@@ -986,11 +986,21 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
     view?.crewColumn === true ||
     (view?.replyable === true &&
       (view.collapsed || view.home === "beside" || view.chatFirst === true));
+  const scrollBody = (id: string, dir: 1 | -1) => {
+    const entry = shellRef.current?.querySelector<HTMLElement>(
+      `:scope > [data-stage-entry="shown"][data-stage-entry-id="${CSS.escape(id)}"]`,
+    );
+    return entry && !entry.inert ? scrollCardBody(entry, dir === 1 ? "PageDown" : "PageUp") : false;
+  };
   lentStage.current =
     card && cardId
       ? {
           shownId: cardId,
           page,
+          // A selected incoming entry may be non-inert while the outgoing drawing is still visible.
+          ...(stage.revealed && !card.panelCard && !card.browserTaskId && !card.crewmateTaskId
+            ? { scroll: (dir: 1 | -1) => scrollBody(cardId, dir) }
+            : {}),
           showNew,
           close: putAside,
           maximized,

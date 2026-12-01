@@ -864,6 +864,10 @@
 "commandMessageDeleteWordBefore" = "刪除游標前的字詞";
 "commandMessagePutBackDeleted" = "復原上次刪除的內容";
 "commandMessageRecall" = "叫回上一則送出的訊息";
+"commandMessageScrollCardDown" = "向下捲動卡片";
+"commandMessageScrollCardDownWords" = "向下翻頁，下一頁";
+"commandMessageScrollCardUp" = "向上捲動卡片";
+"commandMessageScrollCardUpWords" = "向上翻頁，上一頁";
 "commandMessageTakeBack" = "撤回你的上一則訊息";
 "commandMessageTakeBackWords" = "撤回, 復原, 取消傳送, 訊息";
 "commandMoveDown" = "向下移動";

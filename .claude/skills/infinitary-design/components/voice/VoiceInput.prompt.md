@@ -87,6 +87,8 @@ Cmd+Enter (Ctrl+Enter) always sends.
 Inside an open ``` code block - an odd number of fence lines before the caret; `~~~` and a mid-line ``` do not count - Enter adds a line.
 An Enter that confirms an input-method candidate (Japanese, Chinese, Korean) neither sends nor adds a line.
 Up or Ctrl+P in an empty input (no words, no chips) brings back the last message sent, words and chips, in memory only; with anything in the input, either moves the caret.
+On desktop, Page Up and Page Down from the main message or a card’s reply scroll the shown card body one screen, keeping the draft, caret and focus; if no eligible card is shown, the field keeps its native keys.
+Keyboard settings can change these keys.
 Shell keys work beside the Mac's own: Ctrl+U removes to the line's start, Ctrl+K to its end, Ctrl+W the word before the caret, and Ctrl+Y types back what they removed.
 The Mac's other Control keys (Ctrl+A, Ctrl+E and the rest) and every Cmd and Option key keep their usual meaning.
 Tab is never captured.

@@ -864,6 +864,10 @@
 "commandMessageDeleteWordBefore" = "カーソルの前の単語を削除";
 "commandMessagePutBackDeleted" = "最後に削除したものを元に戻す";
 "commandMessageRecall" = "最後に送ったメッセージを呼び戻す";
+"commandMessageScrollCardDown" = "カードを下にスクロール";
+"commandMessageScrollCardDownWords" = "ページダウン、次の画面";
+"commandMessageScrollCardUp" = "カードを上にスクロール";
+"commandMessageScrollCardUpWords" = "ページアップ、前の画面";
 "commandMessageTakeBack" = "最後のメッセージを取り消す";
 "commandMessageTakeBackWords" = "取り消し, 元に戻す, 送信取消, メッセージ";
 "commandMoveDown" = "下へ移動";

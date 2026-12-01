@@ -303,6 +303,7 @@ export function ReplyRow({
   inThread,
   lead,
   collect,
+  onScrollCard,
 }: {
   cardId: string;
   placeholder?: string;
@@ -314,6 +315,7 @@ export function ReplyRow({
   /** What sits between the hairline and the field: a collapsed thread's latest line. */
   lead?: ReactNode;
   collect?: CollectAnswers;
+  onScrollCard?: (dir: 1 | -1) => boolean;
 }) {
   const pastes = useShellStore((s) => s.replyPastes[cardId] ?? NO_REPLY_PASTES);
   const attachPaste = useShellStore((s) => s.attachReplyPaste);
@@ -517,6 +519,7 @@ export function ReplyRow({
             aria-label={m.cardThreadReplyField()}
             aria-keyshortcuts={replyKeys["aria-keyshortcuts"]}
             messageField="reply"
+            onScrollCard={onScrollCard}
             placeholder={placeholder}
             value={draft}
             // Held, not disabled, while the reply sends: a disabled field

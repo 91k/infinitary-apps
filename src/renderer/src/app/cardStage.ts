@@ -1,5 +1,9 @@
+import { isCardOverlayPage } from "../overlay/overlayPage";
+import { shownEntry } from "./stack";
+import { useShellStore } from "./store";
+
 /**
- * The shown card's own paging, close and size, lent by the card layer while
+ * The shown card's paging, scrolling, close and size, lent by the card layer while
  * it is up (docs/keyboard.md), so a window command pages with the arrows' own
  * slide, puts away through the shared corner and maximizes as
  * the size control does. The layer says which entry it shows, and a command
@@ -10,6 +14,8 @@ export type CardStage = {
   shownId: string;
   /** The pager's arrows: 1 is the next card, -1 the previous. */
   page: (dir: 1 | -1) => void;
+  /** Pages the body without moving focus; absent for a page owned by another surface. */
+  scroll?: (dir: 1 | -1) => boolean;
   /** "N new": shows the next new card besides the shown one, with a jump's crossfade. */
   showNew: () => void;
   /**
@@ -42,4 +48,14 @@ export function lendCardStage(read: () => CardStage | null): () => void {
 
 export function cardStage(): CardStage | null {
   return lent?.() ?? null;
+}
+
+/** Keep the field's native key when the current drawing cannot take it. */
+export function scrollShownCard(dir: 1 | -1): boolean {
+  if (isCardOverlayPage()) return false;
+  const shell = useShellStore.getState();
+  if (shell.view !== "home") return false;
+  const stage = cardStage();
+  if (!stage?.scroll || stage.shownId !== shownEntry(shell)?.id) return false;
+  return stage.scroll(dir);
 }

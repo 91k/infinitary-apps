@@ -15,6 +15,7 @@ import { TaskBrowserView } from "../../cards/TaskBrowserView";
 import { CARD_MAX_HEIGHT, cardFloor } from "../../design/cards/ResponseCard";
 import { useCardKind } from "../../plugins/host";
 import { ConversationCard } from "../ConversationCard";
+import { scrollShownCard } from "../cardStage";
 import type { StackEntry } from "../stack";
 import { useShellStore } from "../store";
 import { BrowserRequestColumn, BrowserRequestLine } from "./BrowserRequestColumn";
@@ -317,6 +318,7 @@ export function EntrySurface({
             ) : replyable && !beside ? (
               <ReplyRow
                 cardId={id}
+                onScrollCard={scrollShownCard}
                 lead={
                   view.collapsed && !inPlace ? (
                     <ThreadCue
@@ -369,7 +371,7 @@ export function EntrySurface({
               borderInlineStart: "1px solid var(--line-2)",
             }}
           >
-            <ReplyRow cardId={id} inThread collect={collect} />
+            <ReplyRow cardId={id} inThread collect={collect} onScrollCard={scrollShownCard} />
             <div data-card-choices-slot="" ref={setChoicesSlot} />
           </div>
         )}

@@ -51,6 +51,7 @@
     "src/renderer/src/cards/cardFileWords.ts",
     "src/renderer/src/plugins/reads/executor.ts",
     "src/renderer/src/cards/cardGeometry.ts",
+    "src/renderer/src/cards/cardKeys.ts",
     // The focus grace is pure too; frame journeys wait out synthetic gestures with its frame count.
     "src/renderer/src/plugins/frames/gestureFocusFrames.ts",
     "src/renderer/src/cards/threadGeometry.ts",

@@ -222,6 +222,7 @@ export type VoiceInputProps = {
   onCaretChange?: (caret: number) => void;
   /** Up in an empty field: bring back the last message sent. */
   onRecall?: () => void;
+  onScrollCard?: ((dir: 1 | -1) => boolean) | undefined;
   /**
    * The draft replaces the newest message (docs/composer.md "Recall and a
    * failed send"): a quiet line above the field says so, and the foot row
@@ -390,6 +391,7 @@ export function VoiceInput({
   onRemovePaste,
   onCaretChange,
   onRecall,
+  onScrollCard,
   replacing = false,
   files,
 }: VoiceInputProps) {
@@ -601,6 +603,7 @@ export function VoiceInput({
           onSend={onSubmit}
           onKeystroke={onKeystroke}
           onRecall={hasChips ? undefined : onRecall}
+          onScrollCard={onScrollCard}
           onPaste={onPaste}
           onAttach={onAttach}
           onPictureTooBig={onPictureTooBig}

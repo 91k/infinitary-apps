@@ -864,6 +864,10 @@
 "commandMessageDeleteWordBefore" = "Supprimer le mot avant le curseur";
 "commandMessagePutBackDeleted" = "Rétablir le dernier texte supprimé";
 "commandMessageRecall" = "Rappeler le dernier message envoyé";
+"commandMessageScrollCardDown" = "Faire défiler la carte vers le bas";
+"commandMessageScrollCardDownWords" = "page suivante, écran suivant";
+"commandMessageScrollCardUp" = "Faire défiler la carte vers le haut";
+"commandMessageScrollCardUpWords" = "page précédente, écran précédent";
 "commandMessageTakeBack" = "Annuler votre dernier message";
 "commandMessageTakeBackWords" = "annuler, défaire, retirer, message";
 "commandMoveDown" = "Descendre";

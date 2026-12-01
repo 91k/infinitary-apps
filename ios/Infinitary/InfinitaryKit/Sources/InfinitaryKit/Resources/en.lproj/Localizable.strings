@@ -864,6 +864,10 @@
 "commandMessageDeleteWordBefore" = "Delete the word before the cursor";
 "commandMessagePutBackDeleted" = "Put back what was last deleted";
 "commandMessageRecall" = "Bring back the last message sent";
+"commandMessageScrollCardDown" = "Scroll the card down";
+"commandMessageScrollCardDownWords" = "page down, next screen";
+"commandMessageScrollCardUp" = "Scroll the card up";
+"commandMessageScrollCardUpWords" = "page up, previous screen";
 "commandMessageTakeBack" = "Revert your last message";
 "commandMessageTakeBackWords" = "revert, undo, take back, unsend, retract, message";
 "commandMoveDown" = "Move down";

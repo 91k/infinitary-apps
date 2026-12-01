@@ -44,6 +44,9 @@ Up or Ctrl+P in an empty field - no words, no chips, not recording - calls `reca
 A held key brings the message back once and then moves the caret.
 Cmd+L, wherever focus is in the window, puts focus back in the main message with its words, chips and caret as they were; it is a window command (`docs/keyboard.md`, "Who runs a window command").
 A card's reply has no recall, so Up and Ctrl+P there are the platform's.
+Page Up and Page Down scroll the shown card body a screen from either field without changing the draft, caret or focus.
+With no eligible body, `ComposerField` leaves the key to the platform; the thread and panel-owned pages never take it from the field.
+Keyboard settings can change the message-field commands’ keys (`docs/keyboard.md`, "Cards and frames").
 Tab is never captured.
 There is no setting for the Enter key (the captain chose none).
 

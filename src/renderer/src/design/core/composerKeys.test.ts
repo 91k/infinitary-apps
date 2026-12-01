@@ -1,4 +1,5 @@
 import type { KeyPress } from "@shared/keyboard";
+import { presetKeymap, resolveBindings } from "@shared/keymap";
 import { describe, expect, it } from "vitest";
 import {
   type EnterKeys,
@@ -262,5 +263,36 @@ describe("joinKill", () => {
     expect(joinKill("gamma", "beta ", "kill-word-before", true)).toBe("beta gamma");
     expect(joinKill("first", "\n", "kill-line-after", true)).toBe("first\n");
     expect(joinKill("second", "\n", "kill-line-before", true)).toBe("\nsecond");
+  });
+});
+
+describe("messageKey: page the shown card (INF-7877 part 1)", () => {
+  const down: KeyPress = { ...control("PageDown", "PageDown"), ctrl: false };
+  const up: KeyPress = { ...down, key: "PageUp", code: "PageUp" };
+
+  it("keeps both repeating page defaults in the installed map for either field", () => {
+    for (const system of ["mac", "ctrl"] as const) {
+      for (const preset of ["legacy", "vim", "emacs", "vscode", "tmux"] as const) {
+        const bindings = resolveBindings(presetKeymap(preset), [], system);
+        for (const field of FIELDS) {
+          expect(messageKey({ ...down, repeat: true }, field, bindings)).toBe("scroll-card-down");
+          expect(messageKey({ ...up, repeat: true }, field, bindings)).toBe("scroll-card-up");
+          expect(messageKey({ ...down, composing: true }, field, bindings)).toBeUndefined();
+        }
+      }
+    }
+  });
+
+  it("uses a recorded shortcut in place of the page key in both fields", () => {
+    const saved = presetKeymap("legacy");
+    saved.keys["message.scroll-card-down"] = [{ key: "F8" }];
+    const bindings = resolveBindings(saved);
+    for (const field of FIELDS) {
+      expect(messageKey({ ...down, key: "F8", code: "F8" }, field, bindings)).toBe(
+        "scroll-card-down",
+      );
+      expect(messageKey(down, field, bindings)).toBeUndefined();
+      expect(messageKey(up, field, bindings)).toBe("scroll-card-up");
+    }
   });
 });

@@ -915,6 +915,10 @@ public enum PhoneMessages {
     public static func `commandMessageDeleteWordBefore`() -> String { PhoneWords.format("commandMessageDeleteWordBefore", []) }
     public static func `commandMessagePutBackDeleted`() -> String { PhoneWords.format("commandMessagePutBackDeleted", []) }
     public static func `commandMessageRecall`() -> String { PhoneWords.format("commandMessageRecall", []) }
+    public static func `commandMessageScrollCardDown`() -> String { PhoneWords.format("commandMessageScrollCardDown", []) }
+    public static func `commandMessageScrollCardDownWords`() -> String { PhoneWords.format("commandMessageScrollCardDownWords", []) }
+    public static func `commandMessageScrollCardUp`() -> String { PhoneWords.format("commandMessageScrollCardUp", []) }
+    public static func `commandMessageScrollCardUpWords`() -> String { PhoneWords.format("commandMessageScrollCardUpWords", []) }
     public static func `commandMessageTakeBack`() -> String { PhoneWords.format("commandMessageTakeBack", []) }
     public static func `commandMessageTakeBackWords`() -> String { PhoneWords.format("commandMessageTakeBackWords", []) }
     public static func `commandMoveDown`() -> String { PhoneWords.format("commandMoveDown", []) }
@@ -6290,6 +6294,10 @@ extension PhoneWords {
         "commandMessageDeleteWordBefore": [],
         "commandMessagePutBackDeleted": [],
         "commandMessageRecall": [],
+        "commandMessageScrollCardDown": [],
+        "commandMessageScrollCardDownWords": [],
+        "commandMessageScrollCardUp": [],
+        "commandMessageScrollCardUpWords": [],
         "commandMessageTakeBack": [],
         "commandMessageTakeBackWords": [],
         "commandMoveDown": [],

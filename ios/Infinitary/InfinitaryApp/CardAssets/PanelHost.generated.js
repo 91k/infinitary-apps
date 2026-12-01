@@ -31215,6 +31215,114 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Bring back the last message sent`;
   }
+  function commandMessageScrollCardDown() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تمرير البطاقة لأسفل`;
+      case "de":
+        return `Karte nach unten scrollen`;
+      case "es":
+        return `Desplazar la tarjeta hacia abajo`;
+      case "fr":
+        return `Faire défiler la carte vers le bas`;
+      case "ja":
+        return `カードを下にスクロール`;
+      case "ko":
+        return `카드를 아래로 스크롤`;
+      case "pt-BR":
+        return `Rolar o cartão para baixo`;
+      case "zh-Hans":
+        return `向下滚动卡片`;
+      case "zh-Hant":
+        return `向下捲動卡片`;
+      case "en-XA":
+        return `[Šçŕöļļ ţĥé çáŕð ðöŵñ ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Scroll the card down‬`;
+    }
+    return `Scroll the card down`;
+  }
+  function commandMessageScrollCardDownWords() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `صفحة لأسفل, الشاشة التالية`;
+      case "de":
+        return `Bild ab, nächste Seite`;
+      case "es":
+        return `avance de página, pantalla siguiente`;
+      case "fr":
+        return `page suivante, écran suivant`;
+      case "ja":
+        return `ページダウン、次の画面`;
+      case "ko":
+        return `페이지 아래로, 다음 화면`;
+      case "pt-BR":
+        return `página abaixo, próxima tela`;
+      case "zh-Hans":
+        return `向下翻页，下一屏`;
+      case "zh-Hant":
+        return `向下翻頁，下一頁`;
+      case "en-XA":
+        return `[þáĝé ðöŵñ, ñéẋţ šçŕééñ ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮page down, next screen‬`;
+    }
+    return `page down, next screen`;
+  }
+  function commandMessageScrollCardUp() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تمرير البطاقة لأعلى`;
+      case "de":
+        return `Karte nach oben scrollen`;
+      case "es":
+        return `Desplazar la tarjeta hacia arriba`;
+      case "fr":
+        return `Faire défiler la carte vers le haut`;
+      case "ja":
+        return `カードを上にスクロール`;
+      case "ko":
+        return `카드를 위로 스크롤`;
+      case "pt-BR":
+        return `Rolar o cartão para cima`;
+      case "zh-Hans":
+        return `向上滚动卡片`;
+      case "zh-Hant":
+        return `向上捲動卡片`;
+      case "en-XA":
+        return `[Šçŕöļļ ţĥé çáŕð ûþ ~~~~~~]`;
+      case "ar-XB":
+        return `‮Scroll the card up‬`;
+    }
+    return `Scroll the card up`;
+  }
+  function commandMessageScrollCardUpWords() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `صفحة لأعلى, الشاشة السابقة`;
+      case "de":
+        return `Bild auf, vorherige Seite`;
+      case "es":
+        return `retroceso de página, pantalla anterior`;
+      case "fr":
+        return `page précédente, écran précédent`;
+      case "ja":
+        return `ページアップ、前の画面`;
+      case "ko":
+        return `페이지 위로, 이전 화면`;
+      case "pt-BR":
+        return `página acima, tela anterior`;
+      case "zh-Hans":
+        return `向上翻页，上一屏`;
+      case "zh-Hant":
+        return `向上翻頁，上一頁`;
+      case "en-XA":
+        return `[þáĝé ûþ, þŕéṽîöûš šçŕééñ ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮page up, previous screen‬`;
+    }
+    return `page up, previous screen`;
+  }
   function commandMessageTakeBack() {
     switch (currentLanguage()) {
       case "ar":
@@ -130337,6 +130445,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     commandMessageDeleteWordBefore,
     commandMessagePutBackDeleted,
     commandMessageRecall,
+    commandMessageScrollCardDown,
+    commandMessageScrollCardDownWords,
+    commandMessageScrollCardUp,
+    commandMessageScrollCardUpWords,
     commandMessageTakeBack,
     commandMessageTakeBackWords,
     commandMoveDown,
@@ -134511,6 +134623,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "commandMessageDeleteWordBefore": [],
     "commandMessagePutBackDeleted": [],
     "commandMessageRecall": [],
+    "commandMessageScrollCardDown": [],
+    "commandMessageScrollCardDownWords": [],
+    "commandMessageScrollCardUp": [],
+    "commandMessageScrollCardUpWords": [],
     "commandMessageTakeBack": [],
     "commandMessageTakeBackWords": [],
     "commandMoveDown": [],
@@ -139151,6 +139267,30 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       repeat: true,
       risk: "edit",
       keys: [{ key: "y", ctrl: true }]
+    },
+    "message.scroll-card-down": {
+      get label() {
+        return commandMessageScrollCardDown();
+      },
+      get searchWords() {
+        return searchWords(commandMessageScrollCardDownWords());
+      },
+      scope: "message-field",
+      repeat: true,
+      risk: "view",
+      keys: [{ key: "PageDown" }]
+    },
+    "message.scroll-card-up": {
+      get label() {
+        return commandMessageScrollCardUp();
+      },
+      get searchWords() {
+        return searchWords(commandMessageScrollCardUpWords());
+      },
+      scope: "message-field",
+      repeat: true,
+      risk: "view",
+      keys: [{ key: "PageUp" }]
     },
     "message.recall": {
       get label() {

@@ -1235,6 +1235,18 @@ Every mode but create-version needs fresh evidence, which `node scripts/app-stor
 - **listing-pages**: every page each listing names answers.
 - **pairing-video**: the help site's iPhone and iPad page embeds the video the review notes send reviewers to, `docs-site/public/videos/join-your-computer.mp4` (`docs/docs-site.md`, "Videos").
 
+### The preflight
+
+`.github/workflows/app-store-preflight.yml` proves from main, before a submission needs them, two reads the step can rely on: the shared tool's checkout with a deploy key, and the review contact TestFlight already holds.
+It is dispatched from main with no inputs, and each dispatch asks the captain first, since both of its jobs run in the `ios-release` environment with its secrets.
+It writes nothing to Apple, opens no journal and grants each job only `contents: read`, which `tests/app-store.test.ts` holds:
+
+- **tool** checks out `kunchenguid/app-review-submit` at the commit `app-store.yml` pins with `APP_REVIEW_SUBMIT_DEPLOY_KEY`, a read-only deploy key of the tool's repository kept as the environment's secret, and no token.
+  It then checks that the checkout is at the pin, came over SSH and kept no credential in its git settings.
+  Without the key it stops first and names it, since the checkout would otherwise try the built-in token, which cannot read the tool.
+- **contact** reads the review contact of TestFlight's Test Information (`contactFirstName`, `contactLastName`, `contactPhone` and `contactEmail`), which Apple required before Beta App Review took a build, with the team key and one GET of those four fields alone (`node scripts/app-store.ts contact`).
+  It writes them into a copy of the tool's settings in the runner's temporary folder, which nothing uploads, and its log names the fields, never their values; a missing field stops it, named.
+
 ### The watch
 
 `.github/workflows/app-store-watch.yml` runs every four hours and on request, in the same environment, and asks the tool to read Apple's review of the version `APP_STORE_REVIEW_VERSION` names, with GET requests only.

@@ -13,6 +13,7 @@ import {
   REVIEW_CONTACT,
   runConfig,
   SAMPLE_PASSES,
+  testFlightContactConfig,
   UNARMED,
   videoLayer,
 } from "../scripts/app-store.ts";
@@ -116,6 +117,43 @@ describe("the App Store settings", () => {
     });
     expect(() => runConfig(config, { ...env, APP_STORE_REVIEW_PHONE: " " })).toThrow(
       `Add ${REVIEW_CONTACT.contactPhone} to the ios-release environment's secrets`,
+    );
+  });
+
+  // INF-8022: the App Store preflight proves from main that the step can take the review contact from TestFlight's Test
+  // Information, which Apple required before Beta App Review took a build, with one GET and no value in the public log.
+  it("take the review contact from TestFlight's Test Information with one GET of its four fields", async () => {
+    const asked: string[] = [];
+    // Apple's answer to a list of beta app review details narrowed to the contact's fields.
+    const apple = (attributes: Record<string, string>) => async (path: string) => {
+      asked.push(path);
+      return { data: [{ type: "betaAppReviewDetails", id: config.app.appId, attributes }] };
+    };
+    const contact = {
+      contactFirstName: "Ada",
+      contactLastName: "Lovelace",
+      contactPhone: "+1 555 0100",
+      contactEmail: "review@example.invalid",
+    };
+    expect((await testFlightContactConfig(config, apple(contact))).reviewDetails).toEqual({
+      ...config.reviewDetails,
+      ...contact,
+    });
+    expect(asked).toEqual([
+      `/v1/betaAppReviewDetails?filter[app]=${config.app.appId}&fields[betaAppReviewDetails]=contactFirstName,contactLastName,contactPhone,contactEmail`,
+    ]);
+    const refusal = await testFlightContactConfig(
+      config,
+      apple({ contactFirstName: "Ada", contactLastName: "Lovelace", contactPhone: " " }),
+    ).then(
+      () => "read",
+      (error: Error) => error.message,
+    );
+    expect(refusal).toBe(
+      `TestFlight's Test Information for app ${config.app.appId} has no contactPhone, contactEmail: Apple's reviewers reach this contact, so fill it in App Store Connect.`,
+    );
+    await expect(testFlightContactConfig(config, async () => ({ data: [] }))).rejects.toThrow(
+      `App Store Connect answered 0 sets of TestFlight review details for app ${config.app.appId}, not one`,
     );
   });
 
@@ -522,7 +560,7 @@ describe("the App Store workflows", () => {
     env?: Record<string, string>;
     with?: Record<string, string>;
   };
-  type Job = { if?: string; environment?: string; steps: Step[] };
+  type Job = { if?: string; environment?: string; permissions?: unknown; steps: Step[] };
   type Workflow = { env?: Record<string, string>; jobs: Record<string, Job> };
   const jobOf = (workflow: Workflow, id: string) => {
     const job = workflow.jobs[id];
@@ -531,6 +569,7 @@ describe("the App Store workflows", () => {
   };
   const step = loadYamlFile(".github/workflows/app-store.yml") as Workflow;
   const watch = loadYamlFile(".github/workflows/app-store-watch.yml") as Workflow;
+  const preflight = loadYamlFile(".github/workflows/app-store-preflight.yml") as Workflow;
   // A missing condition runs on success.
   const holds = (expression: string | undefined, contexts: Record<string, unknown>) =>
     workflowValue(expression ?? "true", contexts) === true;
@@ -596,6 +635,7 @@ describe("the App Store workflows", () => {
     for (const [name, job] of [
       ...Object.entries(step.jobs),
       ["watch", jobOf(watch, "watch")] as const,
+      ...Object.entries(preflight.jobs),
     ]) {
       expect(holds(job.if, { github: main, vars: armed }), name).toBe(true);
       expect(
@@ -609,18 +649,61 @@ describe("the App Store workflows", () => {
     }
   });
 
-  // Both workflows run the shared tool at the one commit app-store.yml pins, each read in its own workflow.
+  // The step, its watch and its preflight check out the shared tool at the one commit app-store.yml pins, each read in its
+  // own workflow, so the preflight proves the checkout the step makes.
   it("runs the shared tool at one pinned commit", () => {
     const pin = step.env?.APP_REVIEW_SUBMIT_COMMIT;
     expect(pin).toMatch(/^[0-9a-f]{40}$/);
-    const refs = [step, watch].flatMap((workflow) =>
+    const refs = [step, watch, preflight].flatMap((workflow) =>
       Object.values(workflow.jobs).flatMap((job) =>
         job.steps
           .filter((each) => each.with?.repository === "kunchenguid/app-review-submit")
           .map((each) => workflowString(each.with?.ref ?? "", { env: workflow.env ?? {} })),
       ),
     );
-    expect(refs).toEqual([pin, pin, pin]);
+    expect(refs).toEqual([pin, pin, pin, pin]);
+  });
+
+  // INF-8022: the preflight proves the step's reads from main before a submission. Its jobs hold the release environment's
+  // secrets with a read-only grant: the deploy key reaches the tool's checkout alone and the team key the contact read
+  // alone, and no job holds a token that may write.
+  it("proves the step's reads with a read-only grant, each secret in the one step that uses it", () => {
+    const held = (job: string) =>
+      Object.fromEntries(
+        jobOf(preflight, job)
+          .steps.map((each) => [each.name ?? each.uses, secrets(each)] as const)
+          .filter(([, names]) => names.length),
+      );
+    expect(held("tool")).toEqual({
+      "Check the release environment holds the deploy key": ["APP_REVIEW_SUBMIT_DEPLOY_KEY"],
+      "actions/checkout@11d5960a326750d5838078e36cf38b85af677262": ["APP_REVIEW_SUBMIT_DEPLOY_KEY"],
+    });
+    expect(held("contact")).toEqual({
+      "Write a settings copy with TestFlight's review contact": [
+        "COMPANY_APP_STORE_CONNECT_KEY_ID",
+        "COMPANY_APP_STORE_CONNECT_ISSUER_ID",
+        "COMPANY_APP_STORE_CONNECT_API_KEY",
+      ],
+    });
+    for (const [name, job] of Object.entries(preflight.jobs)) {
+      expect(job.environment, name).toBe("ios-release");
+      expect(job.permissions, name).toEqual({ contents: "read" });
+    }
+    const checkout = jobOf(preflight, "tool").steps.find(
+      (each) => each.with?.repository === "kunchenguid/app-review-submit",
+    );
+    expect(checkout?.with).toMatchObject({ "persist-credentials": false });
+    expect(checkout?.with?.token).toBeUndefined();
+    // GitHub reads a secret the environment lacks as empty; the check sees only whether the key is there.
+    const present = jobOf(preflight, "tool").steps[0]?.env?.DEPLOY_KEY_SET ?? "";
+    expect(
+      workflowString(present, {
+        secrets: { APP_REVIEW_SUBMIT_DEPLOY_KEY: "-----BEGIN OPENSSH PRIVATE KEY-----" },
+      }),
+    ).toBe("true");
+    expect(workflowString(present, { secrets: { APP_REVIEW_SUBMIT_DEPLOY_KEY: "" } })).toBe(
+      "false",
+    );
   });
 
   // An unarmed watch skips the job that holds the release secrets.

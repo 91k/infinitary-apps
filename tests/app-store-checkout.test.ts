@@ -8,7 +8,12 @@ import { scratchDir } from "./helpers/scratchDirs.ts";
 // INF-7401's approved plan, piece 3: the App Store step sends only a version whose listing record merged to main, from
 // the commit that approved it (docs/ios.md, "App Store releases"). This runs each job's own checkout script with real git.
 
-type Workflow = { jobs: Record<string, { steps: { name?: string; run?: string }[] }> };
+type Workflow = {
+  jobs: Record<
+    string,
+    { steps: { name?: string; run?: string; with?: Record<string, unknown> }[] }
+  >;
+};
 const workflow = loadYamlFile(".github/workflows/app-store.yml") as Workflow;
 // Fixture commits and the workflow's own checkout read no global or system git settings, so this computer's signing or
 // hooks never run.
@@ -113,5 +118,76 @@ describe("the App Store step's run with Apple", () => {
       status: 1,
       calls: ["scripts/app-store.ts watch-variable"],
     });
+  });
+});
+
+// INF-8022: the App Store preflight's tool job is the proof that the deploy key checks out the pinned tool, so its own
+// scripts must refuse a missing key, a checkout off the pin, one fetched over HTTPS and one that kept a credential.
+// This runs them on a real git checkout laid out as actions/checkout leaves it.
+describe("the App Store preflight's tool checkout", () => {
+  const steps =
+    (loadYamlFile(".github/workflows/app-store-preflight.yml") as Workflow).jobs.tool?.steps ?? [];
+  const present = steps.find(
+    (each) => each.name === "Check the release environment holds the deploy key",
+  );
+  const checked = steps.find(
+    (each) =>
+      each.name === "Check the tool is at the pin, fetched over SSH, with no credential kept",
+  );
+  const run = (script: string | undefined, cwd: string, env: Record<string, string>) =>
+    spawnSync("bash", ["--noprofile", "--norc", "-eo", "pipefail", "-c", script ?? ""], {
+      cwd,
+      encoding: "utf8",
+      env: { ...gitEnv, ...env },
+    });
+
+  it("stops by name when the release environment has no deploy key", () => {
+    const work = scratchDir("app-store-preflight-key-");
+    expect(run(present?.run, work, { DEPLOY_KEY_SET: "true" }).status).toBe(0);
+    const missing = run(present?.run, work, { DEPLOY_KEY_SET: "false" });
+    expect(missing.status).toBe(1);
+    expect(missing.stdout).toContain("::error::Add APP_REVIEW_SUBMIT_DEPLOY_KEY");
+  });
+
+  it("refuses a tool checkout off the pin, over HTTPS or keeping a credential", () => {
+    const work = scratchDir("app-store-preflight-tool-");
+    const tool = join(work, ".app-review-submit");
+    mkdirSync(tool);
+    const git = (...args: string[]) =>
+      execFileSync("git", ["-c", "user.name=Test", "-c", "user.email=test@example.com", ...args], {
+        cwd: tool,
+        env: gitEnv,
+        encoding: "utf8",
+      }).trim();
+    git("init", "-q", "-b", "main");
+    git("commit", "-q", "--allow-empty", "-m", "tool");
+    git("remote", "add", "origin", "git@github.com:kunchenguid/app-review-submit.git");
+    const head = git("rev-parse", "HEAD");
+    const check = (pin = head) => run(checked?.run, work, { APP_REVIEW_SUBMIT_COMMIT: pin });
+
+    const passed = check();
+    expect(passed.status).toBe(0);
+    expect(passed.stdout).toContain(
+      `Checked out kunchenguid/app-review-submit at ${head} over SSH with the deploy key`,
+    );
+    const offPin = check("0".repeat(40));
+    expect(offPin.status).toBe(1);
+    expect(offPin.stdout).toContain(`::error::The tool checked out at ${head}`);
+    git("remote", "set-url", "origin", "https://github.com/kunchenguid/app-review-submit");
+    const https = check();
+    expect(https.status).toBe(1);
+    expect(https.stdout).toContain("not over SSH with the deploy key");
+    git("remote", "set-url", "origin", "git@github.com:kunchenguid/app-review-submit.git");
+    for (const [key, value] of [
+      ["core.sshCommand", "ssh -i /tmp/key"],
+      ["http.https://github.com/.extraheader", "AUTHORIZATION: basic eA=="],
+    ] as const) {
+      git("config", "--local", key, value);
+      const kept = check();
+      expect(kept.status, key).toBe(1);
+      expect(kept.stdout, key).toContain("::error::The tool's checkout kept a credential");
+      git("config", "--local", "--unset", key);
+    }
+    expect(check().status).toBe(0);
   });
 });

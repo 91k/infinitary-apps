@@ -3129,6 +3129,7 @@
 "settingsAppearanceWash" = "Véu da janela";
 "settingsAppearanceWashDescription" = "Quanto da cor do tema cobre o fundo desfocado. 0%% é o padrão.";
 "settingsAppearanceWashValue" = "%1$@%% de opacidade";
+"settingsAutomationAddTime" = "Adicionar horário";
 "settingsAutomationBack" = "Voltar";
 "settingsAutomationBroughtNote" = "Vem com o manual Heartbeat. Para alterá-la ou removê-la, desative o manual em Ajustes, Manuais.";
 "settingsAutomationCancelCleared" = "A conversa do seu imediato foi apagada antes que ele lesse isto.";
@@ -3244,6 +3245,7 @@
 "settingsAutomationPrompt" = "Diga ao seu imediato";
 "settingsAutomationPromptAsSent" = "Pedido como foi enviado";
 "settingsAutomationPromptPlaceholder" = "Revise minhas tarefas abertas e sugira as prioridades desta semana.";
+"settingsAutomationRemoveTime" = "Remover %1$@";
 "settingsAutomationRemovedProject" = "Um projeto removido";
 "settingsAutomationRepeatsAtMost" = "As repetições rodam no máximo a cada %1$@ minutos.";
 "settingsAutomationResume" = "Retomar";
@@ -3267,13 +3269,17 @@
 "settingsAutomationThu" = "Qui";
 "settingsAutomationThursday" = "Quinta-feira";
 "settingsAutomationTimeOfDay" = "Horário do dia";
+"settingsAutomationTimeTwice" = "Informe cada horário só uma vez.";
 "settingsAutomationTimeZone" = "Fuso horário";
+"settingsAutomationTimesApart" = "Deixe pelo menos %1$@ minutos entre um horário e o seguinte.";
 "settingsAutomationTitle" = "Automação";
 "settingsAutomationTue" = "Ter";
 "settingsAutomationTuesday" = "Terça-feira";
 "settingsAutomationTurnOn" = "Ativar";
 "settingsAutomationTurnOnLabel" = "Ativar esta automação";
 "settingsAutomationTurnOnQuestion" = "Ativar esta automação?";
+"settingsAutomationUpdateForTimes" = "Esta automação roda várias vezes ao dia, o que esta versão do app não consegue mostrar. Atualize o app para alterá-la.";
+"settingsAutomationUpdateHomeForTimes" = "Atualize o Infinitary no computador onde seu imediato mora antes de dar a uma automação vários horários por dia.";
 "settingsAutomationVersion" = "versão %1$@";
 "settingsAutomationWed" = "Qua";
 "settingsAutomationWednesday" = "Quarta-feira";

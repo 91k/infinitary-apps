@@ -66,6 +66,7 @@ import { copyStream, type FarBuild } from "../devices/farBuilds";
 import { createKeyIdentity } from "../devices/identity";
 import type { CoreActor } from "../dispatcher";
 import { listenAddresses, listenOn } from "./addresses";
+import { automationFor } from "./automationCompatibility";
 import {
   CARD_ANSWER_SKIPPED,
   CARD_ANSWERED_BY_CREWMATE,
@@ -993,7 +994,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
           channel,
           channel.startsWith("inf:cards")
             ? withoutUnreadActions(answered, client.actionReads)
-            : answered,
+            : automationFor(channel, answered, client.changes),
           client.unreadLook,
         );
         const value = decisionsFor(

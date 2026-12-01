@@ -69228,6 +69228,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `${percent}% opacity`;
   }
+  function settingsAutomationAddTime() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إضافة وقت`;
+      case "de":
+        return `Uhrzeit hinzufügen`;
+      case "es":
+        return `Añadir una hora`;
+      case "fr":
+        return `Ajouter une heure`;
+      case "ja":
+        return `時刻を追加`;
+      case "ko":
+        return `시간 추가`;
+      case "pt-BR":
+        return `Adicionar horário`;
+      case "zh-Hans":
+        return `添加时间`;
+      case "zh-Hant":
+        return `新增時間`;
+      case "en-XA":
+        return `[Åðð á ţîɱé ~~~~]`;
+      case "ar-XB":
+        return `‮Add a time‬`;
+    }
+    return `Add a time`;
+  }
   function settingsAutomationBack() {
     switch (currentLanguage()) {
       case "ar":
@@ -72362,6 +72389,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Review my open tasks and suggest this week's priorities.`;
   }
+  function settingsAutomationRemoveTime(input2) {
+    const time2 = input2.time;
+    switch (currentLanguage()) {
+      case "ar":
+        return `إزالة ${time2}`;
+      case "de":
+        return `${time2} entfernen`;
+      case "es":
+        return `Quitar ${time2}`;
+      case "fr":
+        return `Retirer ${time2}`;
+      case "ja":
+        return `${time2} を削除`;
+      case "ko":
+        return `${time2} 삭제`;
+      case "pt-BR":
+        return `Remover ${time2}`;
+      case "zh-Hans":
+        return `移除 ${time2}`;
+      case "zh-Hant":
+        return `移除 ${time2}`;
+      case "en-XA":
+        return `[Ŕéɱöṽé ${time2} ~~~]`;
+      case "ar-XB":
+        return `‮Remove ‬${time2}`;
+    }
+    return `Remove ${time2}`;
+  }
   function settingsAutomationRemovedProject() {
     switch (currentLanguage()) {
       case "ar":
@@ -73273,6 +73328,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Time of day`;
   }
+  function settingsAutomationTimeTwice() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `اذكر كل وقت مرة واحدة فقط.`;
+      case "de":
+        return `Jede Uhrzeit nur einmal angeben.`;
+      case "es":
+        return `Indica cada hora solo una vez.`;
+      case "fr":
+        return `Indiquez chaque heure une seule fois.`;
+      case "ja":
+        return `同じ時刻は一度だけ指定してください。`;
+      case "ko":
+        return `같은 시간은 한 번만 넣어 주세요.`;
+      case "pt-BR":
+        return `Informe cada horário só uma vez.`;
+      case "zh-Hans":
+        return `每个时间只能填写一次。`;
+      case "zh-Hant":
+        return `每個時間只能填寫一次。`;
+      case "en-XA":
+        return `[Ĝîṽé éáçĥ ţîɱé öñļý öñçé. ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Give each time only once.‬`;
+    }
+    return `Give each time only once.`;
+  }
   function settingsAutomationTimeZone() {
     switch (currentLanguage()) {
       case "ar":
@@ -73299,6 +73381,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Time zone‬`;
     }
     return `Time zone`;
+  }
+  function settingsAutomationTimesApart(input2) {
+    const minutes = input2.minutes;
+    switch (currentLanguage()) {
+      case "ar":
+        return `اترك ${minutes} دقيقة على الأقل بين كل وقت والذي يليه.`;
+      case "de":
+        return `Zwischen zwei Uhrzeiten liegen mindestens ${minutes} Minuten.`;
+      case "es":
+        return `Deja al menos ${minutes} minutos entre una hora y la siguiente.`;
+      case "fr":
+        return `Laissez au moins ${minutes} minutes entre deux heures.`;
+      case "ja":
+        return `各時刻は次の時刻から${minutes}分以上あけてください。`;
+      case "ko":
+        return `각 시간은 다음 시간과 ${minutes}분 이상 떨어뜨려 주세요.`;
+      case "pt-BR":
+        return `Deixe pelo menos ${minutes} minutos entre um horário e o seguinte.`;
+      case "zh-Hans":
+        return `每个时间与下一个时间至少相隔 ${minutes} 分钟。`;
+      case "zh-Hant":
+        return `每個時間與下一個時間至少相隔 ${minutes} 分鐘。`;
+      case "en-XA":
+        return `[Ķééþ éáçĥ ţîɱé áţ ļéášţ ${minutes} ɱîñûţéš ƒŕöɱ ţĥé ñéẋţ. ~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Keep each time at least ‬${minutes}‮ minutes from the next.‬`;
+    }
+    return `Keep each time at least ${minutes} minutes from the next.`;
   }
   function settingsAutomationTitle() {
     switch (currentLanguage()) {
@@ -73461,6 +73571,60 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Turn on this automation?‬`;
     }
     return `Turn on this automation?`;
+  }
+  function settingsAutomationUpdateForTimes() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعمل هذه الأتمتة عدة مرات في اليوم، وهذا ما لا يستطيع هذا الإصدار من التطبيق عرضه. حدّث التطبيق لتغييرها.`;
+      case "de":
+        return `Diese Automatisierung läuft mehrmals am Tag, was diese Version der App nicht anzeigen kann. Aktualisiere die App, um sie zu ändern.`;
+      case "es":
+        return `Esta automatización se ejecuta varias veces al día, algo que esta versión de la app no puede mostrar. Actualiza la app para cambiarla.`;
+      case "fr":
+        return `Cette automatisation s’exécute plusieurs fois par jour, ce que cette version de l’app ne peut pas afficher. Mettez l’app à jour pour la modifier.`;
+      case "ja":
+        return `この自動化は1日に複数回実行されますが、このバージョンのアプリでは表示できません。変更するにはアプリをアップデートしてください。`;
+      case "ko":
+        return `이 자동화는 하루에 여러 번 실행되며, 이 버전의 앱에서는 표시할 수 없습니다. 변경하려면 앱을 업데이트하세요.`;
+      case "pt-BR":
+        return `Esta automação roda várias vezes ao dia, o que esta versão do app não consegue mostrar. Atualize o app para alterá-la.`;
+      case "zh-Hans":
+        return `此自动化每天运行多次，此版本的应用无法显示。请更新应用后再更改它。`;
+      case "zh-Hant":
+        return `此自動化每天執行多次，此版本的應用程式無法顯示。請更新應用程式後再變更它。`;
+      case "en-XA":
+        return `[Ţĥîš áûţöɱáţîöñ ŕûñš áţ šéṽéŕáļ ţîɱéš á ðáý, ŵĥîçĥ ţĥîš ṽéŕšîöñ öƒ ţĥé áþþ çáññöţ šĥöŵ. Ûþðáţé ţĥé áþþ ţö çĥáñĝé îţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This automation runs at several times a day, which this version of the app cannot show. Update the app to change it.‬`;
+    }
+    return `This automation runs at several times a day, which this version of the app cannot show. Update the app to change it.`;
+  }
+  function settingsAutomationUpdateHomeForTimes() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `حدّث Infinitary على الحاسوب الذي يقيم عليه نائب القبطان قبل أن تعطي أتمتةً عدة أوقات في اليوم.`;
+      case "de":
+        return `Aktualisiere Infinitary auf dem Computer, auf dem dein erster Offizier lebt, bevor du einer Automatisierung mehrere Uhrzeiten am Tag gibst.`;
+      case "es":
+        return `Actualiza Infinitary en la computadora donde vive tu primer oficial antes de dar a una automatización varias horas al día.`;
+      case "fr":
+        return `Mettez Infinitary à jour sur l’ordinateur où vit votre second avant de donner plusieurs heures par jour à une automatisation.`;
+      case "ja":
+        return `自動化に1日複数の時刻を設定する前に、一等航海士がいるコンピューターのInfinitaryをアップデートしてください。`;
+      case "ko":
+        return `자동화에 하루 여러 시간을 지정하기 전에 일등항해사가 있는 컴퓨터의 Infinitary를 업데이트하세요.`;
+      case "pt-BR":
+        return `Atualize o Infinitary no computador onde seu imediato mora antes de dar a uma automação vários horários por dia.`;
+      case "zh-Hans":
+        return `在为自动化设置每天多个时间之前，请先更新你的大副所在的电脑上的 Infinitary。`;
+      case "zh-Hant":
+        return `在為自動化設定每天多個時間之前，請先更新你的大副所在的電腦上的 Infinitary。`;
+      case "en-XA":
+        return `[Ûþðáţé Îñƒîñîţáŕý öñ ţĥé çöɱþûţéŕ ŵĥéŕé ýöûŕ ƒîŕšţ ɱáţé ļîṽéš ƀéƒöŕé ĝîṽîñĝ áñ áûţöɱáţîöñ šéṽéŕáļ ţîɱéš á ðáý. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Update Infinitary on the computer where your first mate lives before giving an automation several times a day.‬`;
+    }
+    return `Update Infinitary on the computer where your first mate lives before giving an automation several times a day.`;
   }
   function settingsAutomationVersion(input2) {
     const version2 = input2.version;
@@ -127562,6 +127726,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsAppearanceWash,
     settingsAppearanceWashDescription,
     settingsAppearanceWashValue,
+    settingsAutomationAddTime,
     settingsAutomationBack,
     settingsAutomationBroughtNote,
     settingsAutomationCancelCleared,
@@ -127677,6 +127842,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsAutomationPrompt,
     settingsAutomationPromptAsSent,
     settingsAutomationPromptPlaceholder,
+    settingsAutomationRemoveTime,
     settingsAutomationRemovedProject,
     settingsAutomationRepeatsAtMost,
     settingsAutomationResume,
@@ -127703,13 +127869,17 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsAutomationThu,
     settingsAutomationThursday,
     settingsAutomationTimeOfDay,
+    settingsAutomationTimeTwice,
     settingsAutomationTimeZone,
+    settingsAutomationTimesApart,
     settingsAutomationTitle,
     settingsAutomationTue,
     settingsAutomationTuesday,
     settingsAutomationTurnOn,
     settingsAutomationTurnOnLabel,
     settingsAutomationTurnOnQuestion,
+    settingsAutomationUpdateForTimes,
+    settingsAutomationUpdateHomeForTimes,
     settingsAutomationVersion,
     settingsAutomationWed,
     settingsAutomationWednesday,
@@ -131598,6 +131768,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsAppearanceWash": [],
     "settingsAppearanceWashDescription": [],
     "settingsAppearanceWashValue": ["percent"],
+    "settingsAutomationAddTime": [],
     "settingsAutomationBack": [],
     "settingsAutomationBroughtNote": [],
     "settingsAutomationCancelCleared": [],
@@ -131713,6 +131884,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsAutomationPrompt": [],
     "settingsAutomationPromptAsSent": [],
     "settingsAutomationPromptPlaceholder": [],
+    "settingsAutomationRemoveTime": ["time"],
     "settingsAutomationRemovedProject": [],
     "settingsAutomationRepeatsAtMost": ["minutes"],
     "settingsAutomationResume": [],
@@ -131739,13 +131911,17 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsAutomationThu": [],
     "settingsAutomationThursday": [],
     "settingsAutomationTimeOfDay": [],
+    "settingsAutomationTimeTwice": [],
     "settingsAutomationTimeZone": [],
+    "settingsAutomationTimesApart": ["minutes"],
     "settingsAutomationTitle": [],
     "settingsAutomationTue": [],
     "settingsAutomationTuesday": [],
     "settingsAutomationTurnOn": [],
     "settingsAutomationTurnOnLabel": [],
     "settingsAutomationTurnOnQuestion": [],
+    "settingsAutomationUpdateForTimes": [],
+    "settingsAutomationUpdateHomeForTimes": [],
     "settingsAutomationVersion": ["version"],
     "settingsAutomationWed": [],
     "settingsAutomationWednesday": [],

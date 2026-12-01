@@ -3129,6 +3129,7 @@
 "settingsAppearanceWash" = "Window wash";
 "settingsAppearanceWashDescription" = "How much of the theme color covers the blurred background. 0%% is the default.";
 "settingsAppearanceWashValue" = "%1$@%% opacity";
+"settingsAutomationAddTime" = "Add a time";
 "settingsAutomationBack" = "Back";
 "settingsAutomationBroughtNote" = "Comes with the Heartbeat runbook. To change or remove it, turn the runbook off in Settings, Runbooks.";
 "settingsAutomationCancelCleared" = "Your first mate's conversation was cleared before it read this.";
@@ -3244,6 +3245,7 @@
 "settingsAutomationPrompt" = "Tell your first mate";
 "settingsAutomationPromptAsSent" = "Prompt as sent";
 "settingsAutomationPromptPlaceholder" = "Review my open tasks and suggest this week's priorities.";
+"settingsAutomationRemoveTime" = "Remove %1$@";
 "settingsAutomationRemovedProject" = "A removed project";
 "settingsAutomationRepeatsAtMost" = "Repeats run at most every %1$@ minutes.";
 "settingsAutomationResume" = "Resume";
@@ -3267,13 +3269,17 @@
 "settingsAutomationThu" = "Thu";
 "settingsAutomationThursday" = "Thursday";
 "settingsAutomationTimeOfDay" = "Time of day";
+"settingsAutomationTimeTwice" = "Give each time only once.";
 "settingsAutomationTimeZone" = "Time zone";
+"settingsAutomationTimesApart" = "Keep each time at least %1$@ minutes from the next.";
 "settingsAutomationTitle" = "Automation";
 "settingsAutomationTue" = "Tue";
 "settingsAutomationTuesday" = "Tuesday";
 "settingsAutomationTurnOn" = "Turn on";
 "settingsAutomationTurnOnLabel" = "Turn on this automation";
 "settingsAutomationTurnOnQuestion" = "Turn on this automation?";
+"settingsAutomationUpdateForTimes" = "This automation runs at several times a day, which this version of the app cannot show. Update the app to change it.";
+"settingsAutomationUpdateHomeForTimes" = "Update Infinitary on the computer where your first mate lives before giving an automation several times a day.";
 "settingsAutomationVersion" = "version %1$@";
 "settingsAutomationWed" = "Wed";
 "settingsAutomationWednesday" = "Wednesday";

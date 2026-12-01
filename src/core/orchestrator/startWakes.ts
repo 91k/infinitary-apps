@@ -402,7 +402,7 @@ export const START_WORDS: KindWords<StartFacts> = {
   "nothing-merged": (facts) => {
     const waits = facts.waits.map((wait) => `${wait.key} "${wait.title}" (${wait.closed})`);
     // i18n-exempt: a wake served to the first mate's model
-    return `[fm-op] queued side-effect task ${facts.task.id} ${facts.task.key} "${facts.task.title}" stays unstarted: every task it waits on closed with nothing merged (${waits.join(", ")}), so nothing has shipped for its outside action to tell.`;
+    return `[fm-op] queued side-effect task ${facts.task.id} ${facts.task.key} "${facts.task.title}" stays unstarted: every task it waits on closed with nothing merged (${waits.join(", ")}), so nothing has shipped for its outside action to tell. Read its goal before asking the captain: it may already record their word on what the outside item hears.`;
   },
   "plan-unfiled": (facts) => {
     const declared = [

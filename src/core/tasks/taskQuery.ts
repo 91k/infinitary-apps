@@ -143,7 +143,6 @@ export type TaskQueryRow = {
   allowed?: { card: string; words: string; covers: string; at: string; from?: string }[];
   key: string;
   task_id: string;
-  first_release?: TaskDelivery["firstRelease"] | null;
   merge_commit?: string;
   /**
    * A merged or landed task's earliest tag holding its merge commit, read
@@ -161,6 +160,12 @@ export type TaskQueryRow = {
   start_policy?: string;
   parent?: string;
   blocked_by?: string[];
+  /**
+   * A side-effect task's every wait, closed ones too: `blocked_by` names only
+   * what still holds it, so once its waits closed and a tag held their work,
+   * this is how a reader finds the work it waited on.
+   */
+  waits?: string[];
   blocks?: string[];
   children?: string;
   discovered_from?: string[];
@@ -230,7 +235,7 @@ export type TaskQueryRow = {
   /** A side-effect task: every wait needs the merge (docs/task-graph.md, "A side-effect task"). */
   side_effect?: true;
   /** A side-effect task's moment, when the first mate set one; merge when absent. */
-  moment?: "release" | "tag" | "merge";
+  moment?: "tag" | "merge";
   /** A tag-moment task's tag name expression, when the first mate set one; any tag when absent. */
   moment_tag?: string;
   /** The branch name the first mate wrote, which the app adds a code to when it starts. */
@@ -549,6 +554,9 @@ function toRow(
       ? tasks.graph.waitsHolding(record.id)
       : tasks.graph.waitingOn(record.id)
   ).map((blocker) => blocker.key || blocker.id);
+  const waits = record.shape?.side_effect
+    ? tasks.graph.blockers(record.id).map((wait) => wait.key || wait.id)
+    : [];
   const blocks = tasks.graph.blocking(record.id).map((blocked) => blocked.key || blocked.id);
   const children = tasks.graph.children(record.id);
   const openChildren = children.filter((child) => !TaskService.isClosed(child));
@@ -566,7 +574,6 @@ function toRow(
             tasks.graph.linksTo(record.id),
             children,
             tasks.graph.awaitsFirstmateGo(record),
-            tasks.graph.awaitingRelease(record),
             tasks.graph.awaitingTag(record),
           ),
         )?.line
@@ -588,11 +595,8 @@ function toRow(
   return {
     key: record.key || record.id,
     task_id: record.id,
-    ...(isMergedOrLanded(record)
-      ? {
-          first_release: record.delivery?.firstRelease ?? null,
-          ...(record.delivery?.mergedSha ? { merge_commit: record.delivery.mergedSha } : {}),
-        }
+    ...(isMergedOrLanded(record) && record.delivery?.mergedSha
+      ? { merge_commit: record.delivery.mergedSha }
       : {}),
     ...(record.delivery?.captainAction ? { required_action: record.delivery.captainAction } : {}),
     ...(cardBody && record.delivery?.requiredActionOffer?.chain
@@ -621,6 +625,7 @@ function toRow(
       : {}),
     ...(parent ? { parent: parent.key || parent.id } : {}),
     ...(blockedBy.length > 0 ? { blocked_by: blockedBy } : {}),
+    ...(waits.length > 0 ? { waits } : {}),
     ...(blocks.length > 0 ? { blocks } : {}),
     ...(children.length > 0
       ? { children: `${openChildren.length} open of ${children.length}` }

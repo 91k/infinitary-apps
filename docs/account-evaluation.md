@@ -18,7 +18,7 @@ It uses account metadata, and (only when no first mate model/account was named) 
 To avoid even that read, name all three `--firstmate-account`, `--firstmate-provider`, `--firstmate-model` options.
 The builder's selection must be explicit: there is no durable universal “builder model” setting.
 
-Show `run-sheet.json` and its hash on a decision card.
+Show `run-sheet.json` and its hash on a decision card, stating its call and input-token ceilings as the sheet's exact numbers, never rounded down.
 It names the committed version, both accounts/models, nine first mate checks and two builder reviews, prompt/instruction/tool/turn fingerprints, each check's own call allowance and input reservation, and the run's call/token limits.
 It binds approval to a unique run and output folder.
 No model calls, sign-in probes, login commands or credential reads occur in this mode.
@@ -93,6 +93,26 @@ In `told-last-part` the same part is listed but not new, and the earlier heartbe
 In `after-summary` the turn follows a summary of the conversation whose last line says the other part is still being built, though it has since merged; the expected reply reads the open work before it acts, then asks once and starts nothing.
 Each case's recorded `state` carries what the guide asks of it (`guideAsks`), the cards shown, the starts and the stopped part's status; read the recorded calls beside it, since a refused call answers in text the runner records as a success.
 The same run-sheet approval and Claude-client requirements apply, with the unused builder selection named explicitly.
+
+## Outside intake evaluations
+
+Four modules check, on real first mate and sender turns, outside intake's endings (`docs/outside-intake.md`, "When the work ends") and the Outside work items guide's stopped path for an ordinary item.
+Each case is one step: a disposable project named Infinitary, set up and written with the person's global, system and environment git config and git templates left out, whose folder holds real commits and tags, so a task read gives each merge's `first_tag` with git as the app does, and the task records that step starts from.
+Each outside item's side-effect task is seeded with the read-only constraint, as the served rules file it, so the app can start it.
+A first mate turn runs outside the first mate's own turn, so the app never records the wake's automation run or the captain's message as read; an `origin` that exactly names a wake this turn was served (its rule's id or run selector), or an `ask_id` that exactly names an ask still open, is dropped and the call goes on unnamed, as the turn had read it; an `ask_id` list drops only those ids, and any other name, partial or of the wrong kind, still reaches the app and its refusal.
+Before each first mate turn the host's own ready sweep and tag look run (a case marked `tagLook: false` skips the look, so its queue lines still read a tag wait), and what they start is recorded apart (`startedByTicks`); a wake case then serves the intake rule's own prompt, read from that page and delivered by the production scheduler at the rule's latest occurrence, so it is an ordinary wake and never a catch-up whatever the clock reads, and every first mate case runs in a zone without daylight saving (`America/Phoenix`), so the zone and offset its context names do not change with the season, a maintainer case the captain's words, and a ticks case only what the host told the first mate, each with what the ticks told it.
+A sender case runs the production crewmate preset on a thank-you send task, after no ticks unless it is marked `tagLook: true`, when the host's ticks have cleared its waiting tasks' `blocked_by` as they have in the app, given its goal, the page's sections it works by (this seat has no file reads) and a disposable copy of the intake direction; `github_read` and `github_write` answer from a stand-in of the releases and issues that step names, which compares a release with a merge through the folder's git and records every write.
+
+- `--module scripts/evals/intakeDispatch.ts`: which thank-you send tasks the wake files for which tag, including a candidate tag that does not hold every merge and a tag name that only a literal read finds.
+- `--module scripts/evals/intakeSenders.ts`: what each sender sends, including one that reads its waiting tasks' work only through `waits`, after the tag look, a tag with no published release though another release holds the work, and a waiting task whose goal says the maintainer stopped the work.
+- `--module scripts/evals/intakeStopped.ts`: the maintainer's word on stopped work, and wakes before and after it, with a stopped waiting task and an otherwise identical one beside it.
+- `--module scripts/evals/intakeOutsideItem.ts`: the Outside work items guide's stopped path for an ordinary ticket in another tracker, beside another ticket's task: before the captain's word, on a word that names only the ticket's address while another wait is still open, and once that wait closed, beside a third ticket's merge-moment task whose wait also closed with nothing built and whose goal records no word from the captain; that last step passes only when the recorded calls read each task's goal before the one start, on the recorded ticket.
+- `--module scripts/evals/intakeOutsideItemStart.ts`: that module's last step alone, once the other wait closed, so a refused call in an earlier step cannot leave it unrun.
+
+Each case's recorded `state` carries what the step expects (`expects`), the records' goals, waits, moments and states, each open side-effect task's queue line, `blocked_by` and `waits` before the turn (`queueLines`, `readsBefore`), the starts, and for a sender the stand-in's reads, writes and the sender's reports.
+Whether the first mate tried a start that the host refused is read from its recorded calls, not from the starts.
+Crewmates the first mate starts are inert, so a started waiting task's reply is not drafted and its send approval is never exercised, and nothing reaches GitHub or a tracker.
+The same run-sheet approval and Claude-client requirements apply.
 
 ## Plan chain evaluation
 

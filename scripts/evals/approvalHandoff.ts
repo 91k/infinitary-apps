@@ -76,6 +76,8 @@ export type ApprovalCase = {
   taskIndexOnly?: boolean;
   /** Register a disposable project its tasks belong to, as a person's plans do, without commits. */
   project?: boolean;
+  /** The disposable project's name, when its served words name the project; "meter" when absent. */
+  projectName?: string;
   /** More disposable projects by name beside it, for parts filed in another project. */
   projects?: string[];
   firstmateThread?: { title: string; body: string; reply: string };

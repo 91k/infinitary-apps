@@ -88,8 +88,8 @@ export type TaskToolsDelegate = {
     needsMerge?: string[];
     /** Whether it is a side-effect task, every wait needing the merge, before it starts. */
     sideEffect?: boolean;
-    /** A side-effect task's moment, release, tag or merge, before it starts. */
-    moment?: "release" | "tag" | "merge";
+    /** A side-effect task's moment, tag or merge, before it starts. */
+    moment?: "tag" | "merge";
     /** A tag-moment task's tag name expression, before it starts; empty clears it. */
     momentTag?: string;
     /** Whether the work is the first mate's own, not the captain's ask (INF-1467). */
@@ -270,13 +270,13 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
       side_effect: Type.Optional(
         Type.Boolean({
           description:
-            "True when its only job is an outside action that waits on work, such as closing a work item: each blocked_by, added later too, holds until merged, never at approval, and its brief says how each closed. A wait on an answer moves to the work whose basis names it. When every wait closes with nothing merged it stays unstarted and you hear once: link the work that ships it, drop it, or start_now on the captain's word.",
+            "True when its only job is an outside action that waits on work, such as closing a work item: each blocked_by, added later too, holds until merged, never at approval, and its brief says how each closed. A wait on an answer moves to the work whose basis names it. When every wait closes with nothing merged it stays unstarted and you hear once: link the work that ships it, drop it, or start_now on the captain's word, which its goal may already record; ask only when it does not.",
         }),
       ),
       moment: Type.Optional(
-        stringEnum(["release", "tag", "merge"], {
+        stringEnum(["tag", "merge"], {
           description:
-            "A side_effect task's moment, from how the project ships: release keeps it unstarted until each merge its blocked_by shipped, a parent's merged parts included, has a recorded first release; tag until one of the project's tags, matching moment_tag when given, holds every such merge; merge, the default, starts it once each closed done.",
+            "A side_effect task's moment, from how the project ships: tag keeps it unstarted until one of the project's tags, matching moment_tag when given, holds each merge its blocked_by shipped, a parent's merged parts included; merge, the default, starts it once each closed done.",
         }),
       ),
       moment_tag: Type.Optional(
@@ -423,7 +423,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
         Type.Boolean({ description: "As create_task's side_effect, before start." }),
       ),
       moment: Type.Optional(
-        stringEnum(["release", "tag", "merge"], {
+        stringEnum(["tag", "merge"], {
           description: "As create_task's moment, before start.",
         }),
       ),
@@ -1353,7 +1353,7 @@ export const TASKS_QUERY_TOOL = crewmateTool({
     skip: Type.Optional(
       Type.Integer({
         minimum: 0,
-        description: "Skip this many task-list rows; collect all keys before recording releases.",
+        description: "Skip this many task-list rows.",
       }),
     ),
     // A list's More line names `next` with its value, so it needs no description.

@@ -25,6 +25,7 @@ import { migrateAlwaysRoute } from "./migrateAlwaysRoute";
 import { migrateChanges } from "./migrateChanges";
 import { migrateGpt6Slots, migrateModelSlots } from "./migrateModelSlots";
 import { migrateOngoingWork } from "./migrateOngoingWork";
+import { moveReleaseWaitsToTags } from "./releaseWaitMigration";
 import { retireKeepOpen } from "./retireKeepOpen";
 import {
   migrateCapGates,
@@ -1650,6 +1651,9 @@ export const MIGRATIONS: readonly Migration[] = [
   // on a Build row as before. `ScheduleStore` is the only writer; no
   // published view reads it. Dropping the column reverses it.
   (db) => addColumn(db, "schedules", "standing_starts", "TEXT"),
+  // Release waits move to tags once (docs/saved-data-compatibility.md,
+  // "Release waits moved to tags"); its own comment says what and how to undo it.
+  moveReleaseWaitsToTags,
 ];
 
 /**

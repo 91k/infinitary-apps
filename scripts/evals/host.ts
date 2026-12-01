@@ -126,7 +126,7 @@ export async function approvalHost(
     : isolatedWorkspace(paths);
   const project =
     committed || test.project
-      ? (await repos.setup({ kind: "init", name: "meter" })).repo
+      ? (await repos.setup({ kind: "init", name: test.projectName ?? "meter" })).repo
     : undefined;
   if (project) aliases[project.id] = "PROJECT";
   for (const name of test.projects ?? []) {
@@ -760,6 +760,8 @@ export async function approvalHost(
     usage: new UsageStore(db),
     inbox,
     firstmate: host.firstmate,
+    /** The disposable project registry, for a module that writes history in its project's folder. */
+    repos,
     close,
   };
 }

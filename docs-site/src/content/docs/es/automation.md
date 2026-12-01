@@ -1,5 +1,5 @@
 ---
-source: f220caed83de3d3f
+source: 5bb58bc3c84dc227
 title: Automatización
 description: Dale a tu primer oficial una indicación que se ejecuta según un horario o cuando pasa algo, y pausa, cambia o vuelve a leer cualquiera de ellas en Configuración.
 ---
@@ -44,10 +44,7 @@ No se envía nada.
 - **Los días elegidos** se ejecuta los días de la semana que elijas, a una hora del día.
 - **Añadir una hora** da a **Todos los días** o **Los días elegidos** otra hora del día, al menos 15 minutos separada de las demás, para que una sola automatización y sus notas cubran varias ejecuciones al día.
 - **Una vez** se ejecuta en una fecha y hora.
-- **Cuando pasa algo** se ejecuta cada vez que pasa algo nuevo, como **Una tarea se cierra**, **El trabajo sale en una versión publicada**, o un evento de algo que conectaste en Configuración.
-
-**El trabajo sale en una versión publicada** ocurre cuando tu tripulación registra por primera vez el trabajo de una tarea en una versión de tu proyecto, lo que hace cuando publica o comprueba una.
-Un proyecto que nunca registra versiones nunca lo tiene.
+- **Cuando pasa algo** se ejecuta cada vez que pasa algo nuevo, como **Una tarea se cierra**, **El trabajo llega a un tag**, o un evento de algo que conectaste en Configuración.
 
 **El trabajo llega a un tag** ocurre cuando uno de los tags de tu proyecto contiene todo el trabajo fusionado de las tareas que nombras, y dice qué tag es. Puedes dar un patrón de nombre de tag, como `^v[0-9]`, para que solo cuenten los tags cuyo nombre coincide. Infinitary mira cada 5 minutos, y un tag creado mientras la app estaba cerrada cuenta en la siguiente revisión.
 

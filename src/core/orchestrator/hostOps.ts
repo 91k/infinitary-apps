@@ -148,6 +148,9 @@ export class HostOps {
       case "turn-on-event-screen":
         this.eventScreen?.(effect.arg);
         return {};
+      case "answer-run-card":
+        // Answered in `CardActions`, which holds the clicked card's offer.
+        return {};
       case "confirm-required-action": {
         const [id] = (effect.arg ?? "").split(":");
         if (id && this.core.options.tasks.get(id)?.status === "open")

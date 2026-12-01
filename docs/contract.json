@@ -19964,7 +19964,8 @@
                               "secrets-decision",
                               "secrets-keep",
                               "turn-on-event-screen",
-                              "secrets-bring"
+                              "secrets-bring",
+                              "answer-run-card"
                             ]
                           },
                           "arg": {
@@ -21469,7 +21470,8 @@
                                 "secrets-decision",
                                 "secrets-keep",
                                 "turn-on-event-screen",
-                                "secrets-bring"
+                                "secrets-bring",
+                                "answer-run-card"
                               ]
                             },
                             "arg": {
@@ -93993,7 +93995,8 @@
                                     "secrets-decision",
                                     "secrets-keep",
                                     "turn-on-event-screen",
-                                    "secrets-bring"
+                                    "secrets-bring",
+                                    "answer-run-card"
                                   ]
                                 },
                                 "arg": {
@@ -111596,7 +111599,8 @@
                               "secrets-decision",
                               "secrets-keep",
                               "turn-on-event-screen",
-                              "secrets-bring"
+                              "secrets-bring",
+                              "answer-run-card"
                             ]
                           },
                           "arg": {

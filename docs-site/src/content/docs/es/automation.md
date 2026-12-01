@@ -1,5 +1,5 @@
 ---
-source: 120fa7ad45742205
+source: f220caed83de3d3f
 title: Automatización
 description: Dale a tu primer oficial una indicación que se ejecuta según un horario o cuando pasa algo, y pausa, cambia o vuelve a leer cualquiera de ellas en Configuración.
 ---
@@ -111,6 +111,12 @@ Eso incluye las tareas que tu primer oficial inicia para una ejecución y las qu
 No muestran ninguna tarjeta solo para decirte que terminaron, y ninguna espera tu **Hecho**.
 Una tarjeta de una de ellas solo pide lo que solo tú puedes dar, como un sí o una elección, o te cuenta algo que deberías ver.
 Las tarjetas de fusión te siguen llegando.
+
+Una automatización muestra las preguntas de sus tareas en una sola tarjeta, con el nombre de la automatización y la hora de su ejecución.
+Cada fila nombra la tarea que pregunta, con la opción de tu tripulación ya marcada.
+Cambia la que quieras y elige **Enviar mis opciones**, o **Ahora no** para responder que no a cada fila.
+Una ejecución posterior añade sus filas a la misma tarjeta mientras no la hayas respondido.
+La tarjeta acepta hasta ocho respuestas a la vez, menos cuando las preguntas son largas; el resto espera plegado y aparece después.
 
 Si quieres el resultado de una tarea como tarjeta, como un resumen de la mañana, dilo en el prompt de la automatización.
 Si inicias tú mismo una de estas tareas, su resultado vuelve a ti.

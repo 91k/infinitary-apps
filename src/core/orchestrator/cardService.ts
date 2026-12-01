@@ -59,6 +59,7 @@ import { PutOffs } from "./putOffs";
 import type { WakeCard } from "./reportWakes";
 import { requiredActionCard, requiredActionProvenance } from "./requiredActionCard";
 import { asksAbout, openReviewQuestions, reviewedTaskOf } from "./reviewCard";
+import { isRunCard, RunCards } from "./runCards";
 import { type MergeBehind, settleCardFacts } from "./settleCardFacts";
 import { type OpenMergeAction, openMergeActionIn } from "./settleHost";
 import { withMergeLine } from "./settleWords";
@@ -113,6 +114,8 @@ export class CardService {
   private readonly cards = new Map<string, Card>();
   /** Cards ended while the captain had seen them, which only the views' stack draws (INF-3071). */
   readonly ended: EndedCards;
+  /** Each automation rule's one card, listing the crew's asks its runs led to (docs/automation.md, "A run's card"). */
+  readonly runs: RunCards;
   /** What the stage holds back on each open card (`CardStage`). */
   private readonly stage = new CardStage();
   /** A held merge card's recheck is queued for after the current record change. */
@@ -164,6 +167,18 @@ export class CardService {
         this.put({ ...card, priority: this.topPriority(card.priority) }),
     });
     this.ended = new EndedCards(host.cardStore, this);
+    this.runs = new RunCards({
+      cards: () => this.cards.values(),
+      shown: (id) => this.shown(id),
+      get: (id) => this.cards.get(id),
+      task: (id) => host.tasks.get(id),
+      runOf: (taskId) => host.tasks.capture.automationRunKept(taskId),
+      validationCard: (task, cardId) =>
+        task.delivery?.liveValidation?.permissions.some((item) => item.decision?.card === cardId) ??
+        false,
+      put: (card, options) => this.put(card, options),
+      takeDown: (id, reason) => this.takeDown(id, reason),
+    });
     const stack: CardStack = {
       cards: this.cards,
       stage: this.stage,
@@ -1394,7 +1409,10 @@ export class CardService {
   }
 
   /** Publish a newly reopened card before asking either the local or paired view to focus it. */
-  showOpenCard(cardId: string): void {
+  showOpenCard(shown: string): void {
+    // A card a run card lists is shown as it, the run cards brought in step first.
+    this.runCardRows();
+    const cardId = this.runs.showing(shown) ?? shown;
     this.setMinimized(cardId, false);
     this.broadcastSnapshot();
     this.host.broadcastEvent({ type: "open_card_shown", cardId });
@@ -1524,6 +1542,8 @@ export class CardService {
       return;
     }
     if (card.author !== "host" || cardWord(card) !== "decision") return;
+    // A run card's rows are each on its own task, whose gate counts it.
+    if (isRunCard(card.id)) return;
     if (this.host.tasks.capture.openCardTaskFor(card.id)) return;
     this.host.tasks.capture.fileHostCardTask({
       id: randomUUID().slice(0, 8),
@@ -1685,6 +1705,19 @@ export class CardService {
     clearTimeout(this.broadcastTimer);
     this.broadcastTimer = undefined;
     this.broadcastSnapshot();
+  }
+
+  /**
+   * The cards the views draw only on a run card: the run cards brought in
+   * step with the stack first, so a card is hidden only while one shows it.
+   */
+  runCardRows(): ReadonlySet<string> {
+    return this.runs.reconcile();
+  }
+
+  /** The card the views draw in this one's place, as the stack last drew it: a read, redrawing nothing. */
+  shownAs(cardId: string): string {
+    return this.runs.showing(cardId) ?? cardId;
   }
 
   private broadcastSnapshot(): void {

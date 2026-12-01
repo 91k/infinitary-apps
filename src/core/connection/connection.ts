@@ -117,17 +117,7 @@ const REMOVAL_NOTICE_CHANGE = contractChange(REMOVAL_NOTICE);
 const LOCAL_DOOR_NAME = "Infinitary local door";
 
 import { Outbox } from "./outbox";
-import {
-  type ActionReads,
-  readsAutoSavedResets,
-  readsEventScreenOffer,
-  readsKeepGoing,
-  readsSavedReset,
-  readsSecretBring,
-  readsSecretKeep,
-  readsTaskAllow,
-  withoutUnreadActions,
-} from "./taskAllow";
+import { type ActionReads, actionReadsFor, withoutUnreadActions } from "./taskAllow";
 import {
   COMPUTER_READINGS_LIVE,
   EVERY_VIEW_ASKS,
@@ -781,15 +771,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
       };
       client.sharedCards =
         hello.system === "ios" || readsSharedCards(hello.protocolVersion, hello.changes);
-      client.actionReads = {
-        taskAllow: readsTaskAllow(hello.protocolVersion, hello.changes),
-        keepGoing: readsKeepGoing(hello.protocolVersion, hello.changes, hello.system),
-        secretKeep: readsSecretKeep(hello.changes),
-        eventScreen: readsEventScreenOffer(hello.changes, hello.system),
-        secretBring: readsSecretBring(hello.changes),
-        savedReset: readsSavedReset(hello.changes),
-        autoSavedResets: readsAutoSavedResets(hello.changes),
-      };
+      client.actionReads = actionReadsFor(hello);
       client.streamed = unnumberedFor(hello, STREAMED_EVENTS_LIVE);
       client.readings = unnumberedFor(hello, COMPUTER_READINGS_LIVE);
       client.drafts = listsChange(hello.changes, CARD_DRAFTS_CHANGE) ? "live" : "none";
@@ -1065,6 +1047,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
           secretBring: false,
           savedReset: false,
           autoSavedResets: false,
+          runCard: false,
         },
         streamed: "none",
         readings: "none",

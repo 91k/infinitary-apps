@@ -44,7 +44,6 @@ import { escapeCardText } from "../orchestrator/cardText";
 import { hostPlatform } from "../platform";
 import { answersForUse, withoutKept } from "./answersForUse";
 import {
-  brokerCheckedFacts,
   checkedFacts,
   type SecretAsk,
   type SecretIdentities,
@@ -69,6 +68,7 @@ import {
 } from "./fromAWindow";
 import type { HistoryItem } from "./journal";
 import type { ProtectedSecrets, ProtectedSecretsOptions, RecoveryRestore } from "./protected";
+import { receiptView } from "./receiptView";
 import type { RecoveryFiles } from "./recoveryArchive";
 import { newReference } from "./references";
 import { type RemovalQuestion, removeRule, stopDevice, withoutRemoval } from "./removalQuestion";
@@ -386,7 +386,6 @@ export class SecretsSettings {
     };
     if (!owner) return empty;
     const authority = owner.protected.authority();
-    const history = owner.protected.history();
     const metadata = await owner.protected.metadata();
     const availability = await owner.protected.status();
     // What the store lacks before Secrets can keep anything (`ProtectedSecrets.setup`).
@@ -396,6 +395,8 @@ export class SecretsSettings {
       allows === "elsewhere" && (!fromAnotherWindow() || askingViewLists(SIGNED_SECRET_REMOVALS))
         ? this.removalMac(authority?.devices)?.label
         : undefined;
+    const history = owner.protected.history();
+    const historyByRequest = new Map(history.map((item) => [item.request, item]));
     const snapshot: SecretsView = {
       ...empty,
       availability,
@@ -431,7 +432,9 @@ export class SecretsSettings {
               }),
         }),
       ),
-      uses: owner.requests.receipts().map((receipt) => this.receiptView(owner, receipt)),
+      uses: owner.requests
+        .receipts()
+        .map((receipt) => receiptView(owner, receipt, historyByRequest)),
       rules: withoutKept(authority?.rules ?? [], metadata),
       history,
       historyBytes: await owner.protected.storageUse(),
@@ -590,33 +593,6 @@ export class SecretsSettings {
     };
   }
 
-  private receiptView(owner: Owner, receipt: UseReceipt): SecretsView["uses"][number] {
-    const script = owner.protected.describe(receipt.request);
-    const broker = owner.protected.describeBrokered(receipt.request);
-    const historical = owner.protected.history().find((item) => item.request === receipt.request);
-    return {
-      ...receipt,
-      reason: script?.reason ?? broker?.reason ?? historical?.reason ?? "",
-      recipient: script?.facts.executable.path ?? broker?.facts.label ?? historical?.program ?? "",
-      facts: script
-        ? checkedFacts(script.facts, script.secrets, script.computer?.label)
-        : broker
-          ? brokerCheckedFacts(broker.facts, broker.secrets)
-          : [],
-      // The record the use prepared, never a later lookup that could describe a replacement.
-      secrets: (script?.secrets ?? broker?.secrets ?? []).map(
-        ({ ref, label, version, environment }) => ({
-          ref,
-          label,
-          version,
-          environment: environment ?? "",
-        }),
-      ),
-      shortReadEligible: broker?.shortReadEligible ?? false,
-      expires: owner.requests.pending(receipt.request)?.expires ?? null,
-    };
-  }
-
   /**
    * Only secure Settings entry invokes this; the value is not stored in cards, receipts or history.
    * Every entry saved here joins the one catalog every crewmate's command lists; listing grants no use.
@@ -769,7 +745,7 @@ export class SecretsSettings {
         // feed line from another window reads it.
         const refs =
           receipt && fromAnotherWindow()
-            ? this.receiptView(owner, receipt).secrets.map((secret) => secret.ref)
+            ? receiptView(owner, receipt).secrets.map((secret) => secret.ref)
             : [];
         const cancelled = await owner.requests.cancel(action.request);
         if (receipt?.state === "waiting" && cancelled?.state === "cancelled")
@@ -1080,7 +1056,7 @@ export class SecretsSettings {
       ? owner.requests.receipts().flatMap((receipt) => {
           const pending = owner.requests.pending(receipt.request);
           if (!pending) return [];
-          const use = this.receiptView(owner, receipt);
+          const use = receiptView(owner, receipt);
           const identities = withUse(saved, use.secrets);
           const challenge = enrolled
             ? owner.protected.challenge(receipt.request, pending.digest, pending.expires)
@@ -1304,7 +1280,7 @@ export class SecretsSettings {
     const saved = await savedIdentities(owner);
     const pending = owner.requests.pending(request);
     if (!pending) return;
-    const use = this.receiptView(owner, { request, state: "waiting" });
+    const use = receiptView(owner, { request, state: "waiting" });
     const ask = this.ask(owner, request);
     const words = SECRET_APPROVAL_CARD_WORDS;
     const identities = withUse(saved, use.secrets);

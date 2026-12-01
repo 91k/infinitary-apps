@@ -51,7 +51,7 @@ export function automationRuleOf(
     revision: record.revision,
     // An event rule has no next time: it runs when its event arrives.
     nextFire: record.state === "enabled" && record.spec.kind !== "event" ? record.nextFire : null,
-    lastFired: scheduler.history(record.id)[0]?.firedAt ?? null,
+    lastFired: scheduler.lastFiredAt(record.id) ?? null,
     captainRequested: record.captainRequested === true,
     ...(listened ? { when: automationEventWords(listened.label, listened.name) } : {}),
     ...(stopped ? { stopped } : {}),

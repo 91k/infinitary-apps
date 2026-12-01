@@ -595,6 +595,7 @@ Each line carries a check chained to the line before it, so a forged or edited l
 Consumption is written before the recipient starts; a journal that cannot be written refuses the launch.
 At the next start, a use consumed with no recorded end is `unknown`, because its effect may have happened, and a use still waiting is `invalidated`.
 The app opens Secrets once as it starts (`SecretsSettings.resumeUses`), as the Settings page does, which reads custody without any dialog; the uses that opening ended (`UseJournal.cutOff`) are told to their tasks then, each once, rather than at the task's next Secrets read.
+A Settings refresh reads the journal history once and uses that snapshot to supply details for restored receipts.
 Where custody is locked at start, they are told when it next opens.
 The same intent ID then answers its earlier receipt instead of running again, so a restart never replays a use.
 Private folders a previous process left are removed at start.

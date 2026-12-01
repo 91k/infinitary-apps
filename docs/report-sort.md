@@ -442,6 +442,7 @@ Begun work is always in one of three states, and a part in none of them stands s
    A card of the task's, or of a parent above it, that the captain put off with a Not until choice counts too (`putOffsOnTasks`, `PutOffs.onTasks`): the host raises the same card again at its moment, so no wake or card about the work comes before then.
    A put-off is not a stop: work put off is still a reason other work is begun, and the task a close put-off waits for is read as begun through it, as a `blocks` link's is.
 3. Stopped by the captain (`TaskStarts.stoppedByCaptain`): the newest line that stopped or started it is the captain's own move to the backlog or to on-request, or the first mate's record that the captain asked for the wait (`captain_stop` on `update_task`, or on `create_task` when the captain chose to file the work for later, `TaskStarts.declareCaptainStop`); a started task's line counts only from its current stay in the backlog, and a later line that sets its start policy, whoever wrote it, ends the stop.
+   The stop and its time both seek the newest qualifying line in the stop-line index, not the full timeline.
    A part under a parent the captain stopped is stopped too.
    A part they stopped that is left as its parent's last open part asks them once whether to start it ("The last part the captain stopped", below).
 

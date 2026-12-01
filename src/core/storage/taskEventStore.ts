@@ -155,6 +155,14 @@ export function timelineEventIdentity(
 export const ORIGIN_EVENT = `(kind = 'ask' OR (kind = 'note'
   AND CASE WHEN json_valid(data_json) THEN json_type(data_json, '$.origin') END = 'object'))`;
 
+// i18n-exempt: SQL, never shown to a person
+export const STOP_LINE = `kind IN ('note', 'status') AND CASE WHEN json_valid(data_json) THEN
+  json_type(data_json, '$.backlog') IS NOT NULL
+  OR json_type(data_json, '$.startPolicy') IS NOT NULL
+  OR json_type(data_json, '$.changes.startPolicy') IS NOT NULL
+  OR json_type(data_json, '$.captainStop') IS NOT NULL
+END`;
+
 export class TaskEventStore {
   private identities: boolean | undefined;
   constructor(private readonly db: AppDatabase) {}
@@ -595,14 +603,9 @@ export class TaskEventStore {
   latestStopLine(taskId: string): TaskEvent | undefined {
     const row = prepared(
       this.db,
-      `SELECT * FROM task_events WHERE task_id = ? AND kind IN ('note', 'status')
-       AND CASE WHEN json_valid(data_json) THEN
-         json_type(data_json, '$.backlog') IS NOT NULL
-         OR json_type(data_json, '$.startPolicy') IS NOT NULL
-         OR json_type(data_json, '$.changes.startPolicy') IS NOT NULL
-         OR json_type(data_json, '$.captainStop') IS NOT NULL
-       END
-       ORDER BY at DESC, id DESC LIMIT 1`,
+      // Without the hint, SQLite can prefer the full timeline index on a record without statistics.
+      `SELECT * FROM task_events INDEXED BY task_events_stop_line
+       WHERE task_id = ? AND ${STOP_LINE} ORDER BY at DESC, id DESC LIMIT 1`,
     ).get(taskId) as Row | undefined;
     return row ? fromRow(row) : undefined;
   }

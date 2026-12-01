@@ -1,7 +1,7 @@
 import type { AppDatabase } from "./db";
 import { UNFILED_CHAIN, UNRESOLVED_SEND } from "./taskDeliveryStore";
 import { COMPACTION_CANDIDATE } from "./taskEventCompaction";
-import { ORIGIN_EVENT } from "./taskEventStore";
+import { ORIGIN_EVENT, STOP_LINE } from "./taskEventStore";
 import { EVERY_STATUS, MISSING_INVARIANTS } from "./taskInvariants";
 
 /**
@@ -101,6 +101,10 @@ export function createQueryIndexes(db: AppDatabase): void {
       AND CASE WHEN json_valid(data_json) THEN json_type(data_json, '$.restartOutcome') END = 'object';
     CREATE INDEX IF NOT EXISTS task_events_origin ON task_events (task_id, at, id)
       WHERE ${ORIGIN_EVENT};
+    CREATE INDEX IF NOT EXISTS task_events_stop_line ON task_events (task_id, at DESC, id DESC)
+      WHERE ${STOP_LINE};
+    CREATE INDEX IF NOT EXISTS schedule_runs_last_fire
+      ON schedule_runs (schedule_id, id DESC, fired_at);
     CREATE INDEX IF NOT EXISTS task_events_leftovers ON task_events (
       json_extract(data_json, '$.leftoversComputerId'), at, id
     ) WHERE kind = 'note'

@@ -28,6 +28,7 @@ import {
 } from "../storage/scheduleStore";
 import { isTimeZone, localTimeZone, nextZonedFire, wallAt, zonedInstant } from "./calendar";
 import { HEARTBEAT_LINE, HEARTBEAT_MINUTES, type HeartbeatBeat } from "./heartbeat";
+import { type RunView, runView } from "./scheduleRunView";
 import type { Ticker } from "./ticker";
 import type { TypedWake, WakeFacts } from "./wakes";
 
@@ -123,11 +124,6 @@ export type SchedulerEvents = {
     connection: string,
     task?: string,
   ): Promise<EventLook>;
-};
-
-/** A run as the history shows it: where its delivery stands now. */
-export type RunView = RecordedRun & {
-  state: "waiting" | "retrying" | "handled" | "cancelled" | "screened" | "sent";
 };
 
 export type SchedulerOptions = {
@@ -1494,21 +1490,17 @@ export class Scheduler {
     return dates;
   }
 
+  lastFiredAt(id: string): number | undefined {
+    return this.options.store.lastFiredAt(id);
+  }
+
   /**
    * A rule's runs, newest first, each with where its delivery stands now: a
    * waiting one whose message is being tried again is `retrying`.
    */
   history(id: string): RunView[] {
     const inbox = this.options.inbox;
-    return this.options.store.runs(id).map((run) => {
-      if (run.delivery === null) return { ...run, state: "sent" };
-      if (run.delivery !== "waiting") return { ...run, state: run.delivery };
-      const row = inbox && run.inboxId !== null ? inbox.get(run.inboxId) : undefined;
-      const retrying =
-        row !== undefined &&
-        (row.failures > 0 || row.cuts > 0 || (row.deliveredAt === null && row.attempts > 0));
-      return { ...run, state: retrying ? "retrying" : "waiting" };
-    });
+    return this.options.store.runs(id).map((run) => runView(run, inbox));
   }
 
   /**

@@ -7,6 +7,7 @@ import {
 } from "@shared/automation";
 import { HEARTBEAT_RULE_ID } from "@shared/heartbeat";
 import type { AppDatabase } from "./db";
+import { prepared } from "./statements";
 
 /**
  * Persistent cron prompts (R3): each row is a schedule whose fires wake the
@@ -556,6 +557,16 @@ export class ScheduleStore {
     const row = this.db.prepare("SELECT fired_at FROM schedule_runs WHERE id = ?").get(id) as
       | { fired_at: number }
       | undefined;
+    return row?.fired_at;
+  }
+
+  lastFiredAt(scheduleId: string): number | undefined {
+    // Match the history's insertion order, not the clock's greatest timestamp.
+    const row = prepared(
+      this.db,
+      // i18n-exempt: SQL, never shown to a person
+      "SELECT fired_at FROM schedule_runs WHERE schedule_id = ? ORDER BY id DESC LIMIT 1",
+    ).get(scheduleId) as { fired_at: number } | undefined;
     return row?.fired_at;
   }
 

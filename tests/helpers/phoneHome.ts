@@ -18,7 +18,7 @@ import { httpSecretBroker } from "@core/secrets/httpBroker";
 import { forkChildProcess } from "@core/sql/forkChildProcess";
 import { seedTask } from "@core/tasks/seedTask";
 import { AFTER_MERGE_LEAD } from "@shared/afterMerge";
-import { cardFileId, cardFileStoredName } from "@shared/cardFiles";
+import { fileSizeWords } from "@shared/attachments";
 import { CARD_LEAVE } from "@shared/cardLeave";
 import type { CardNote } from "@shared/cardNotes";
 import { cardLogUrl } from "@shared/cardPictures";
@@ -62,6 +62,7 @@ import { budgetTimer, type DeadlineTimer, keepControlConnection } from "./budget
 import { claimedPort } from "./claimedPort";
 import { disposableCustody } from "./disposableCustody";
 import { standInDnsSd } from "./dnsSdStandIn";
+import { keepHarbourCardFiles } from "./phoneCardFiles";
 import { phoneCardReadControls } from "./phoneCardReads";
 import { carriedHeard, raiseCarriedCard, showCarriedPast } from "./phoneCarried";
 import { awayTraffic, closeCatchUpBoard, openCatchUpBoard } from "./phoneCatchUp";
@@ -154,6 +155,7 @@ export async function startPhoneHome(
     start(name?: string): Promise<void>;
     stop(): Promise<void>;
     damageRecord?(): Promise<void>;
+    cardFileCopies?(): Promise<{ copies: string[]; sha256: Record<string, string> }>;
     appearance?(theme: "dark" | "light"): Promise<PhoneDisplayReport>;
     display?(appearance: "light" | "dark", large: boolean): Promise<PhoneDisplayReport>;
     keyboardBeforeLaunch?(): Promise<{ generation: number }>;
@@ -376,6 +378,7 @@ export async function startPhoneHome(
   let cardHold:
     | {
         channel: string;
+        from: number;
         entered: ReturnType<typeof cardBarrier>;
         released: ReturnType<typeof cardBarrier>;
       }
@@ -665,7 +668,7 @@ export async function startPhoneHome(
           args[0] === latePicture.name
         )
           latePicture.asked.resolve();
-        if (cardHold && channel === cardHold.channel) {
+        if (cardHold?.channel === channel && !(Number((args as unknown[])[2]) < cardHold.from)) {
           const held = cardHold;
           held.entered.resolve();
           await held.released.promise;
@@ -1370,15 +1373,8 @@ export async function startPhoneHome(
           });
           const cards = core.services.supervisor.cards;
           const answerText = "The review stays beside the launch checklist.";
-          // INF-4427: two files the crewmate kept for the captain, which the phone counts and leaves to a computer.
-          const files = [
-            { name: "harbour-launch-window.pdf", bytes: 184_320 },
-            { name: "tide-table.csv", bytes: 6_144 },
-          ].map(({ name, bytes }) => {
-            const sha256 = createHash("sha256").update(name).digest("hex");
-            const id = cardFileId(answer.id, sha256);
-            return { id, name, bytes, sha256, path: `/kept/${cardFileStoredName(id)}` };
-          });
+          // INF-7850 part 2: five files the crewmate kept for the captain, which the phone folds and opens.
+          const files = keepHarbourCardFiles(paths, answer.id);
           const id = cards.emitCrewmateCard(
             answer.id,
             {
@@ -1398,6 +1394,8 @@ export async function startPhoneHome(
             title: "The harbour launch window is ready",
             answerText,
             hideLabel: CARD_LEAVE.record.label,
+            files: files.map(({ name, bytes }) => ({ name, size: fileSizeWords(bytes) })),
+            sha256: files.map((file) => file.sha256),
           };
           break;
         }
@@ -2477,13 +2475,12 @@ export async function startPhoneHome(
         }
         // INF-499 #9: hold the real request before dispatch so a competing input has an observable window.
         // INF-2553: any change channel may be held (a card choice by default), so the phone's prediction shows
-        // while its request is still out.
+        // while its request is still out. A card file's hold may start `from` an offset, its third argument.
         case "POST hold-card-action": {
           const said = await controlBody(request);
-          const { channel = "inf:cards:act" } = (said ? JSON.parse(said) : {}) as {
-            channel?: string;
-          };
-          cardHold = { channel, entered: cardBarrier(), released: cardBarrier() };
+          const asked = (said ? JSON.parse(said) : {}) as { channel?: string; from?: number };
+          const { channel = "inf:cards:act", from = 0 } = asked;
+          cardHold = { channel, from, entered: cardBarrier(), released: cardBarrier() };
           result = { ok: true };
           break;
         }
@@ -2864,6 +2861,9 @@ export async function startPhoneHome(
             throw new Error("Only the owned simulator can change its theme");
           result = await controls.appearance(command === "appearance-dark" ? "dark" : "light");
           observations.push({ check: "appearance", result });
+          break;
+        case "POST card-file-copies":
+          result = await controls?.cardFileCopies?.();
           break;
         case "POST damage-record":
           if (!controls?.damageRecord)

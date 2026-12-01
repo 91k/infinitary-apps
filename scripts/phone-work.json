@@ -316,5 +316,15 @@
       "reads": 130,
       "launches": 1
     }
+  },
+  "cards-files": {
+    "iphone": {
+      "reads": 294,
+      "launches": 2
+    },
+    "ipad": {
+      "reads": 303,
+      "launches": 2
+    }
   }
 }

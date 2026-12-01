@@ -27,8 +27,13 @@ import { scratchDir } from "./helpers/scratchDirs";
 // Preserve the original release-contract budget; discovery keeps its explicit budget.
 vi.setConfig({ testTimeout: 10_000 });
 
-/** The branch check's three jobs, in ci.yml's order. */
-const BRANCH_CHECK = ["code-checks", "reached-tests", "build"];
+/**
+ * The branch check's jobs, in ci.yml's order: the three of INF-5577's review
+ * and the browser tests beside them (INF-7808's velocity review, the
+ * captain's pick "Run every browser test in its own job, beside the branch
+ * check's other jobs").
+ */
+const BRANCH_CHECK = ["code-checks", "reached-tests", "browser-tests", "build"];
 
 /**
  * INF-5493: the job that runs the parts past the first of a wide change's
@@ -113,8 +118,8 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
     expect(headroom[0]?.["continue-on-error"]).toBeFalsy();
     // INF-2915's plan: the paths step decides the build, the browser tests
     // and the critical path (scripts/pr-paths.ts).
-    // The tests job reads its browser verdict and the build job its build
-    // verdict, each from its own run of the step.
+    // The browser tests job reads its browser verdict and the build job its
+    // build verdict, each from its own run of the step.
     const pathSteps = gate.filter((step) => step.id === "paths");
     expect(pathSteps.map((step) => step.run)).toEqual(
       Array(2).fill('node scripts/pr-paths.ts --base "$CHANGE_BASE"'),
@@ -164,12 +169,15 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
       expect(gate.indexOf(tools ?? {})).toBeGreaterThan(-1);
     }
     // INF-2505, gated by INF-2915's plan: the browser project in the build
-    // check, after installing the Chromium it draws in, which a later part's
-    // browser files draw in too.
+    // check, after installing the Chromium it draws in, which the browser
+    // files the tests a change reaches and its later parts run draw in too.
     const chromium = gate.filter((step) => step.uses === "./.github/actions/browser-chromium");
     const browser = gate.find((step) => step.run === "pnpm test --project browser");
-    expect(chromium).toHaveLength(2);
-    expect(browser).toBeDefined();
+    expect(chromium).toHaveLength(3);
+    expect(ci.jobs["browser-tests"]?.steps).toContain(browser);
+    expect(ci.jobs["browser-tests"]?.steps.indexOf(chromium[2] ?? {})).toBeLessThan(
+      ci.jobs["browser-tests"]?.steps.indexOf(browser ?? {}) ?? -1,
+    );
     // INF-2915's plan: the build skips on a light version, and the critical
     // path runs inside the build check on the app it built.
     // The adherence lint runs on a request, as in main's check, never on a
@@ -250,7 +258,9 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
       );
       const fullSweep = id === "unit-tests" || id === "integration-tests" || id === "probe-tests";
       // A request reaches no change's tests; its sweep runs them all.
-      const runs = fullSweep ? !change : id === PARTS || id !== "reached-tests" || change;
+      const runs = fullSweep
+        ? !change
+        : id === PARTS || !["reached-tests", "browser-tests"].includes(id) || change;
       expect(eligible.evaluate().coerceString(), id).toBe(String(runs));
       // A no-op success would not solve the problem: keep the real gate and
       // fail on any gate step's failure, without step-level skips beyond the
@@ -307,7 +317,9 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
                 phoneFlag?.run,
                 install,
               ]
-            : [paths?.run, install],
+            : id === "reached-tests"
+              ? [install]
+              : [paths?.run, install],
       );
     const checks = machines
       .flatMap(({ runs }) => runs.slice(runs.indexOf(install) + 1))
@@ -329,12 +341,12 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
           : ["pnpm lint:adherence"]),
       ].toSorted(),
     );
-    // The browser project runs once: in a change's gate, and in a requested
-    // sweep's unit-tests, whose gate runs none.
+    // The browser project runs once: in a change's browser tests job, and in
+    // a requested sweep's unit-tests, whose gate runs none.
     const browserRuns = machines.flatMap(({ id, runs }) =>
       runs.filter((run) => /^pnpm test .*--project browser\b/.test(run)).map(() => id),
     );
-    expect(browserRuns).toEqual([change ? "reached-tests" : "unit-tests"]);
+    expect(browserRuns).toEqual([change ? "browser-tests" : "unit-tests"]);
     // Each job says what started it and what it checks (scripts/ci-job-names.mjs).
     const trigger = { pull_request: "Pull request", push: "Branch push" }[eventName];
     expect(
@@ -344,6 +356,7 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
         ? [
             ["code-checks", `${trigger} · Code checks (Linux)`],
             ["reached-tests", `${trigger} · Tests a change reaches (Linux)`],
+            ["browser-tests", `${trigger} · Browser tests (Linux)`],
             ["build", `${trigger} · Build and critical path (Linux)`],
           ]
         : [

@@ -7,14 +7,15 @@ name: ci
 # - code checks: the release notes, the phone contract flag, typecheck and
 #   the lint;
 # - the tests a change reaches: the edited unit and integration tests and
-#   the unit, integration and browser tests that read a changed file, and
-#   every browser test when a version touches the renderer or its browser
-#   tests;
+#   the unit, integration and browser tests that read a changed file;
 # - the build and the one critical-path journey (INF-2507).
+# Beside them a fourth job runs every browser test when a version touches
+# the renderer or its browser tests (INF-7808's velocity review), and stops
+# after its paths step otherwise.
 # Before the split these were one job's steps (INF-2915's plan, the captain's
-# direction B); the check runs the same steps, so the longest of the three
+# direction B); the check runs the same steps, so the longest of the jobs
 # sets its time instead of their sum. A change whose tests hold more measured
-# time than one part takes runs the parts past the first in a fourth job, one
+# time than one part takes runs the parts past the first in one more job, one
 # machine per part, once the code checks have counted them (INF-5493).
 # A version whose every path is a test, docs, the docs site, a release note or
 # the phone app
@@ -98,7 +99,7 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# The branch check's three jobs run on every pushed task branch and pull
+# The branch check's four jobs run on every pushed task branch and pull
 # request, including release notes, and each stops after its base step on a
 # branch built on a batch's version. A request runs the code checks and the
 # build; one that names branch_check runs the branch check as a push of its
@@ -110,7 +111,7 @@ concurrency:
 # minutes (docs/test-cohorts.md, "Budgets"), and these steps take about two.
 jobs:
   # Each job's name leads with what started it (scripts/ci-job-names.mjs).
-  # Each of the three skips a batch pull request: the exact pull requests
+  # Each of the four skips a batch pull request: the exact pull requests
   # whose checks batch-pull-request.yml starts, a batch branch of this
   # repository itself into the default branch, which the swept batch checks
   # whole. Each starts on its own, with no `needs`, so none waits for another;
@@ -241,14 +242,6 @@ jobs:
         with:
           node-version: 24
           cache: ${{ runner.environment == 'github-hosted' && 'pnpm' || '' }}
-      # What this version runs beyond its code checks (INF-2915's plan):
-      # browser=true, every browser test, when one changed path is the
-      # renderer or its browser tests. Plain Node, no install. Skipped, it
-      # says nothing, so the browser tests skip too.
-      - name: Changed paths
-        id: paths
-        if: ${{ steps.base.outputs.batch == '' }}
-        run: node scripts/pr-paths.ts --base "$CHANGE_BASE"
       - uses: ./.github/actions/node-headers
         if: ${{ steps.base.outputs.batch == '' }}
       - uses: ./.github/actions/electron-download
@@ -258,10 +251,9 @@ jobs:
         # Scope Node headers to this install, never to Electron rebuilds.
         env:
           NPM_PACKAGE_CONFIG_NODE_GYP_NODEDIR: ${{ env.INFINITARY_NODE_HEADERS }}
-      # Chromium, about 15 seconds, for the browser step, for a browser test
-      # the next step runs and for an integration file it runs that starts
-      # one, such as tests/run-temp-root.test.ts (the integration groups
-      # install it too).
+      # Chromium, about 15 seconds, for a browser test the next step runs
+      # and for an integration file it runs that starts one, such as
+      # tests/run-temp-root.test.ts (the integration groups install it too).
       - uses: ./.github/actions/browser-chromium
         if: ${{ steps.base.outputs.batch == '' }}
       - uses: ./.github/actions/linux-test-tools
@@ -272,7 +264,7 @@ jobs:
       # Mac rounds did not see fails the pull request, not the merge batch or
       # main's full check (INF-2478, INF-2999; INF-3690's gap 3 for edited
       # files, whose three rounds stay local). A probe, an unedited
-      # Mac-listed reader, or a browser file when the browser step runs every
+      # Mac-listed reader, or a browser file when browser-tests runs every
       # one, is listed with the run that owns it, and a selected file that
       # did not run fails it. A selection wider than 100 files runs as
       # several Vitest runs one after another, each with fresh workers, so an
@@ -283,11 +275,60 @@ jobs:
         if: ${{ steps.base.outputs.batch == '' }}
         run: node scripts/unit-repeats.ts --reach --base "$CHANGE_BASE" --part 1 --run
         timeout-minutes: 30
-      # The browser layer (docs/testing.md, "The browser layer"): every
-      # browser file, about three minutes, when the version touches the
-      # renderer or its browser tests; otherwise the step before runs the
-      # browser files that read a changed file. A requested sweep runs them
-      # in unit-tests, and the swept batch on every approved change.
+
+  # The browser layer (docs/testing.md, "The browser layer"): every browser
+  # file, about three minutes, when the version touches the renderer or its
+  # browser tests; otherwise reached-tests runs the browser files that read a
+  # changed file. It starts beside the other jobs on every change, so the
+  # browser tests no longer wait for the tests a change reaches on one
+  # machine (INF-7808's velocity review, the captain's pick "Run every
+  # browser test in its own job, beside the branch check's other jobs"); a
+  # change that does not touch them stops it after its paths step. A
+  # requested sweep runs them in unit-tests, and the swept batch on every
+  # approved change.
+  browser-tests:
+    if: ${{ (github.event_name != 'workflow_dispatch' || inputs.branch_check) && !(github.event_name == 'pull_request' && startsWith(github.head_ref, 'infinitary-batch/') && github.event.pull_request.head.repo.full_name == github.repository && github.base_ref == github.event.repository.default_branch) }}
+    name: ${{ github.event_name == 'pull_request' && 'Pull request · Browser tests (Linux)' || github.event_name == 'push' && 'Branch push · Browser tests (Linux)' || 'Manual request · Browser tests (Linux)' }}
+    # An outside contributor's pull request takes hosted Ubuntu before any variable.
+    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-24.04' || fromJSON(vars.LINUX_QUEUES || '{}').typecheck || vars.LINUX_RUNNER || 'ubuntu-24.04' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          # As the code checks fetch, for the paths step.
+          fetch-depth: ${{ (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' && !inputs.branch_check) && 2 || 0 }}
+      # The code checks' step, which says why.
+      - name: Find the change's base
+        id: base
+        uses: ./.github/actions/change-base
+        with:
+          from: ${{ github.event_name == 'pull_request' && 'HEAD^1' || 'origin/main' }}
+      - uses: ./.github/actions/pnpm
+        if: ${{ steps.base.outputs.batch == '' }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        if: ${{ steps.base.outputs.batch == '' }}
+        with:
+          node-version: 24
+          cache: ${{ runner.environment == 'github-hosted' && 'pnpm' || '' }}
+      # browser=true when one changed path is the renderer or its browser
+      # tests (INF-2915's plan). Plain Node, no install, before anything
+      # else is set up, so a change that does not touch them frees the
+      # machine within about a minute. Skipped, it says nothing, so every
+      # later step skips too.
+      - name: Changed paths
+        id: paths
+        if: ${{ steps.base.outputs.batch == '' }}
+        run: node scripts/pr-paths.ts --base "$CHANGE_BASE"
+      - uses: ./.github/actions/node-headers
+        if: ${{ steps.paths.outputs.browser == 'true' }}
+      - uses: ./.github/actions/electron-download
+        if: ${{ steps.paths.outputs.browser == 'true' }}
+      - run: pnpm install --frozen-lockfile
+        if: ${{ steps.paths.outputs.browser == 'true' }}
+        # Scope Node headers to this install, never to Electron rebuilds.
+        env:
+          NPM_PACKAGE_CONFIG_NODE_GYP_NODEDIR: ${{ env.INFINITARY_NODE_HEADERS }}
+      - uses: ./.github/actions/browser-chromium
+        if: ${{ steps.paths.outputs.browser == 'true' }}
       - name: Browser tests
         if: ${{ steps.paths.outputs.browser == 'true' }}
         run: pnpm test --project browser

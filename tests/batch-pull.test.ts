@@ -174,10 +174,11 @@ describe("batch-pull-request.yml", () => {
   // whose changes each ran that check already, runs the batch's checks alone.
   it("leaves the change's own check to each change's pushed branch", () => {
     const ci = workflow("ci.yml");
-    // The change's check is three jobs side by side (INF-5577's review),
-    // which start or skip together.
+    // The change's check is jobs side by side (INF-5577's review, with the
+    // browser tests of INF-7808's velocity review), which start or skip
+    // together.
     const change = (github: Record<string, unknown>) => {
-      const starts = ["code-checks", "reached-tests", "build"].map((id) =>
+      const starts = ["code-checks", "reached-tests", "browser-tests", "build"].map((id) =>
         workflowValue(String(ci.jobs[id]?.if), { github, inputs: {} }),
       );
       expect(new Set(starts).size, JSON.stringify(github)).toBe(1);

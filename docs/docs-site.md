@@ -15,6 +15,13 @@ The sidebar in `docs-site/astro.config.mjs` lists each page by hand, so it shows
 A new page adds its file and its sidebar entry together.
 The sidebar has three groups: Start, Using Infinitary and Reference.
 
+### Link previews and crawlers
+
+Every page names a 1200 × 630 JPEG and its alt text in the Open Graph and X metadata.
+The site serves copies of the landing page's localized artwork from `public/share/`, with descriptions in `words/`, so a share client needs only the docs host.
+When the landing page's artwork changes, copy the new images and their matching descriptions together rather than linking to the landing page's fingerprinted assets.
+`public/robots.txt` names the sitemap index and adds no crawler rules; Cloudflare can add its own content-signal block beside that line.
+
 ### Generated pages
 
 Two pages are written from the app's own data, so neither tells a person something the app does not do.
@@ -69,7 +76,7 @@ The language menu and the theme menu show each name whole in every language, nev
 
 ### Words
 
-`docs-site/words/<tag>.json` holds the site's own words in each language: the sidebar's group names and its home link for every catalog language, and the Keyboard page's own sentences for each shipped one.
+`docs-site/words/<tag>.json` holds the site's own words in each language: the sidebar's group names and its home link for every catalog language, and the share image alt text and the Keyboard page's own sentences for each shipped one.
 Starlight brings its menus', search's and notices' words for most languages; `docs-site/src/content/i18n/` adds them for the ones it lacks (`zh-Hans`, `zh-Hant`) and the words it leaves in English for a language, such as a heading link's label in Arabic and Japanese.
 The search window's own words (its result count, clear button and the rest, Starlight's `pagefind.*` words) come from that folder too: Starlight brings none, and Pagefind's search window does not pick its own by the page's language, so a shipped language adds them there.
 Text in Chinese, Japanese, Korean and Arabic takes the visitor's own typeface for its script from the design skill's `tokens/typography.css`, imported in Starlight's lowest layer so only its custom properties reach the site, with tracking at zero; no font file is added and nothing loads from another host.
@@ -95,7 +102,7 @@ Keyboard is generated in each shipped language (`node scripts/docs-site-keyboard
 ### The languages check
 
 `node scripts/docs-site-languages.ts --check` runs in `pnpm check`.
-It never judges the prose; it refuses a shipped language that lacks a page English has, folders included, or holds one English lacks, a translated page whose `source` is not the English page's current fingerprint, a translated page whose links (its language's segment aside), pictures and videos (a video's file and poster), code, keys, frontmatter, line for line with nested values included (title and description aside) or headings' levels and ids differ from the English page's, a translated page's link to an English page, however it is written, and a catalog language whose words file is missing, lacks a word the site reads in it (the sidebar's for every language, the Keyboard page's for each shipped one), has a blank one or one the site does not use.
+It never judges the prose; it refuses a shipped language that lacks a page English has, folders included, or holds one English lacks, a translated page whose `source` is not the English page's current fingerprint, a translated page whose links (its language's segment aside), pictures and videos (a video's file and poster), code, keys, frontmatter, line for line with nested values included (title and description aside) or headings' levels and ids differ from the English page's, a translated page's link to an English page, however it is written, and a catalog language whose words file is missing, lacks a word the site reads in it (the sidebar's for every language, and the share image and Keyboard words for each shipped one), has a blank one or one the site does not use.
 `tests/docs-site-languages.test.ts` holds it to the site's own pages.
 
 ### Adding a language
@@ -103,6 +110,7 @@ It never judges the prose; it refuses a shipped language that lacks a page Engli
 Add `docs-site/src/content/docs/<tag in lowercase>/` with every hand-written page translated and stamped, the language's words in `docs-site/words/<tag>.json`, and run `node scripts/docs-site-keyboard.ts` for its Keyboard page.
 The redirect for it goes away, its menu entry, alternates and search appear, and the site and live checks open its pages, with no other change.
 Its pages' wordmark leads to `getinfinitary.com/<tag in lowercase>/`, so the landing page adds the language first ("The look").
+Copy the landing page's share JPEG into `docs-site/public/share/<tag in lowercase>.jpg` and its alt text into `words/<tag>.json`.
 Its file under `docs-site/src/content/i18n/` holds its search window's words, and the words Starlight brings none for.
 
 ## Build and check
@@ -227,6 +235,7 @@ node docs-site/scripts/check-live.mjs --origin https://docs.getinfinitary.com
 ```
 
 It fails unless the home page and an inner page, in English and in each shipped language, answer 200 over https as the site's own pages, each catalog language not shipped yet moves its home and inner addresses to the same English page on the same site, an unknown address answers 404 with the site's own not-found page, plain http moves to https, every answer carries the security headers, no-transform and no cookie, each of those three pages arrives exactly as `dist/` holds it when asked for as a browser asks, and the browser check (`check-site.mjs --origin`) passes at that address, so no page asks another host for anything.
+The browser check also reads each page's share metadata, loads the localized JPEGs, and follows the sitemap directive in the served `robots.txt`.
 A publish that adds the address, the first one or one after the site was withdrawn, gets its DNS record a few seconds after the upload ends, and a resolver asked before then keeps its "no such name" for the zone's negative time, 30 minutes for `getinfinitary.com`.
 So before the live check's first lookup, the run waits up to ten minutes until none of the zone's own name servers still says the address is missing (`docs-site/scripts/wait-for-address.mjs`), asking each of their addresses directly and never the machine's own resolver; an address that already answers passes at once.
 Right after such a publish, run `node docs-site/scripts/wait-for-address.mjs` before the live check on your own computer too.

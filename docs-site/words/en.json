@@ -20,5 +20,6 @@
   "keyboard.column.mac": "Mac",
   "keyboard.column.linux": "Linux and Windows",
   "keyboard.notTyping": "when not typing",
-  "keyboard.separator": ", "
+  "keyboard.separator": ", ",
+  "share.imageAlt": "“Your own AI studio” beside Infinitary's first mate, a glowing cube with two eyes"
 }

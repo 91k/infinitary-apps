@@ -9,6 +9,7 @@ import {
   pagesFolder,
   SITE_ORIGIN,
   SCOPE_WORD_KEYS,
+  SHARE_IMAGE_ALT,
   SIDEBAR_WORDS,
   SOURCE_LANGUAGE,
   segmentOf,
@@ -201,7 +202,12 @@ export type SiteLanguages = {
 };
 
 /** Every word the site reads from a words file. */
-const KNOWN_WORDS = new Set<string>([...SIDEBAR_WORDS, ...KEYBOARD_WORDS, ...Object.values(SCOPE_WORD_KEYS)]);
+const KNOWN_WORDS = new Set<string>([
+  ...SIDEBAR_WORDS,
+  SHARE_IMAGE_ALT,
+  ...KEYBOARD_WORDS,
+  ...Object.values(SCOPE_WORD_KEYS),
+]);
 
 export function languageProblems(site: SiteLanguages): string[] {
   const problems: string[] = [];

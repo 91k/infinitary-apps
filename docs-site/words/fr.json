@@ -23,5 +23,6 @@
   "keyboard.separator": ", ",
   "keyboard.scope.window": "Partout dans la fenêtre",
   "keyboard.scope.message-field": "Dans le message principal et la réponse d’une carte",
-  "keyboard.scope.main-message": "Dans le message principal"
+  "keyboard.scope.main-message": "Dans le message principal",
+  "share.imageAlt": "« Votre propre studio d’IA » à côté du second d’Infinitary, un cube lumineux aux deux yeux"
 }

@@ -23,5 +23,6 @@
   "keyboard.separator": "、",
   "keyboard.scope.window": "在視窗的任何地方",
   "keyboard.scope.message-field": "在主要訊息和卡片的回覆中",
-  "keyboard.scope.main-message": "在主要訊息中"
+  "keyboard.scope.main-message": "在主要訊息中",
+  "share.imageAlt": "「你專屬的 AI 工作室」，旁邊是 Infinitary 的大副：一個有兩隻眼睛的發光立方體"
 }

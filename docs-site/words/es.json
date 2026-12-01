@@ -23,5 +23,6 @@
   "keyboard.separator": ", ",
   "keyboard.scope.window": "En cualquier lugar de la ventana",
   "keyboard.scope.message-field": "En el mensaje principal y en la respuesta de una tarjeta",
-  "keyboard.scope.main-message": "En el mensaje principal"
+  "keyboard.scope.main-message": "En el mensaje principal",
+  "share.imageAlt": "«Tu propio estudio de IA» junto al primer oficial de Infinitary, un cubo luminoso con dos ojos"
 }

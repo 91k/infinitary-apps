@@ -23,5 +23,6 @@
   "keyboard.separator": "、",
   "keyboard.scope.window": "ウインドウ内のどこでも",
   "keyboard.scope.message-field": "メインのメッセージ欄とカードの返信欄",
-  "keyboard.scope.main-message": "メインのメッセージ欄"
+  "keyboard.scope.main-message": "メインのメッセージ欄",
+  "share.imageAlt": "「あなただけの AI スタジオ」の文字と、Infinitary の一等航海士である、2 つの目を持つ光る立方体"
 }

@@ -23,5 +23,6 @@
   "keyboard.separator": ", ",
   "keyboard.scope.window": "überall im Fenster",
   "keyboard.scope.message-field": "in der Hauptnachricht und in der Antwort einer Karte",
-  "keyboard.scope.main-message": "in der Hauptnachricht"
+  "keyboard.scope.main-message": "in der Hauptnachricht",
+  "share.imageAlt": "„Dein eigenes KI-Studio“ neben dem ersten Offizier von Infinitary, einem leuchtenden Würfel mit zwei Augen"
 }

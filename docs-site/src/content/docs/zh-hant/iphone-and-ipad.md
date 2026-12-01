@@ -1,5 +1,5 @@
 ---
-source: 4cc308fed970e13d
+source: 4912d179a1caf0db
 title: iPhone 和 iPad
 description: 申請 iPhone 和 iPad 版 Infinitary 的私人 TestFlight 邀請，然後加入你的電腦來讀卡片、傳訊息。
 ---
@@ -23,6 +23,10 @@ iPhone 和 iPad 版 Infinitary 目前在私人 TestFlight 中。
    它會用三種方式歡迎你加入：**掃描條碼**、**貼上它的連結** 和 **用位址加入**。
 3. 選擇 **掃描條碼**，把相機對準電腦上的條碼。
 4. 確認電腦的名稱，然後按 **加入** 和那個名稱。
+
+<video src="/videos/join-your-computer.mp4" poster="/videos/join-your-computer.webp" width="1920" height="1080" controls preload="none" playsinline aria-label="示範：電腦在設定的裝置裡顯示一個條碼；手機貼上它的連結並加入；在手機上回答的卡片隨後也會從電腦上消失。"></video>
+
+示範中，手機用 **貼上它的連結** 加入，然後回答一張來自電腦的卡片。
 
 這個條碼只能用一次，效期十分鐘。
 如果不允許使用相機，就改為貼上連結。

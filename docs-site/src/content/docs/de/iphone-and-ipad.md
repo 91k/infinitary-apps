@@ -1,5 +1,5 @@
 ---
-source: 4cc308fed970e13d
+source: 4912d179a1caf0db
 title: iPhone und iPad
 description: Fordere eine private TestFlight-Einladung für Infinitary auf iPhone und iPad an und verbinde dich dann mit deinem Computer, um Karten zu lesen und Nachrichten zu senden.
 ---
@@ -23,6 +23,10 @@ Infinitary für iPhone und iPad ist in einem privaten TestFlight.
    Es begrüßt dich mit drei Wegen hinein: **Code scannen**, **Link einfügen** und **Über die Adresse verbinden**.
 3. Wähl **Code scannen** und richte deine Kamera auf den Code auf deinem Computer.
 4. Prüf den Namen des Computers und drück dann auf **Mit {Name} verbinden**, mit dem Namen deines Computers.
+
+<video src="/videos/join-your-computer.mp4" poster="/videos/join-your-computer.webp" width="1920" height="1080" controls preload="none" playsinline aria-label="Eine Demo: Der Computer zeigt unter Einstellungen, Geräte einen Code; das Telefon fügt seinen Link ein und verbindet sich; eine auf dem Telefon beantwortete Karte verschwindet dann auch vom Computer."></video>
+
+Die Demo zeigt ein Telefon, das sich mit **Link einfügen** verbindet und dann eine Karte vom Computer beantwortet.
 
 Der Code funktioniert einmal, zehn Minuten lang.
 Wenn die Kamera nicht erlaubt ist, füg stattdessen den Link ein.

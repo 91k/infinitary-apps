@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "iphone-page-pairing-video",
+      "reason": "Documentation only: the help site's iPhone and iPad page shows a demo of a phone joining a computer, which the App Store review notes point reviewers to; the app itself does not change."
+    }
+  ]
+}

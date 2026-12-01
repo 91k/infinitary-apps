@@ -23,6 +23,10 @@ Infinitary for iPhone and iPad is in private TestFlight.
 3. Choose **Scan the code** and point your camera at the code on your computer.
 4. Check the computer's name, then press **Join** and that name.
 
+<video src="/videos/join-your-computer.mp4" poster="/videos/join-your-computer.webp" width="1920" height="1080" controls preload="none" playsinline aria-label="A demo: the computer shows a code in Settings, Devices; the phone pastes its link and joins; a card answered on the phone then leaves the computer too."></video>
+
+The demo shows a phone joining with **Paste its link**, then answering a card from the computer.
+
 The code works once, for ten minutes.
 If the camera is not allowed, paste the link instead.
 **Join by its address** takes the address you use with SSH for your computer, such as `you@studio.local`, when Remote Login is on there.

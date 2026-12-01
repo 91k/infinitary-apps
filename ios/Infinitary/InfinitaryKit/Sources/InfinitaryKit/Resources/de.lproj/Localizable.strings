@@ -3168,6 +3168,10 @@
 "secretsWindowForgot" = "%1$@ hat %2$@ in Geheimnisse vergessen.";
 "secretsWindowHistory" = "%1$@ hat den Nutzungsverlauf von Geheimnisse gelöscht.";
 "secretsWindowReplaced" = "%1$@ hat %2$@ in Geheimnisse ersetzt.";
+"sentFilePasted" = "Eingefügter Text";
+"sentPictureGone" = "Die gespeicherte Kopie ist nicht mehr da";
+"sentPictureUnnamed" = "Bild";
+"sentPicturesViewerTitle" = "Von dir gesendete Bilder";
 "settingsAddProjectAdd" = "Hinzufügen";
 "settingsAddProjectAddFolder" = "Ordner hinzufügen";
 "settingsAddProjectAdded" = "%1$@ hinzugefügt.";

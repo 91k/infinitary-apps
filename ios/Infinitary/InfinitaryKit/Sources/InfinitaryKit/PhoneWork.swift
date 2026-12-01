@@ -12,6 +12,9 @@ public struct PhoneLastTurn: Decodable, Sendable {
     public internal(set) var sentAt: Double? = nil
     /// The captain took the message back.
     public internal(set) var takenBack: Bool? = nil
+    /// With `files`: what the captain typed, without the previews `you` holds for the first mate (`sent-files`).
+    public internal(set) var words: String? = nil
+    public internal(set) var files: [PhoneSentFile]? = nil
     public struct Reply: Decodable, Sendable {
         public let text: String
         public let problem: Bool?
@@ -28,7 +31,9 @@ public struct PhoneLastTurn: Decodable, Sendable {
 
     /// This newest round as the older one, once a newer message is sent.
     public var round: PhoneLastRound {
-        PhoneLastRound(you: you, reply: reply, askId: askId, sentAt: sentAt, takenBack: takenBack)
+        var round = PhoneLastRound(you: you, reply: reply, askId: askId, sentAt: sentAt, takenBack: takenBack)
+        round.words = words; round.files = files
+        return round
     }
 }
 
@@ -39,6 +44,8 @@ public struct PhoneLastRound: Decodable, Sendable {
     public internal(set) var askId: String? = nil
     public internal(set) var sentAt: Double? = nil
     public internal(set) var takenBack: Bool? = nil
+    public internal(set) var words: String? = nil
+    public internal(set) var files: [PhoneSentFile]? = nil
     public init(you: String, reply: PhoneLastTurn.Reply?, askId: String? = nil, sentAt: Double? = nil, takenBack: Bool? = nil) {
         self.you = you; self.reply = reply; self.askId = askId; self.sentAt = sentAt; self.takenBack = takenBack
     }
@@ -527,8 +534,19 @@ public struct PhoneCrew: Decodable, Sendable {
         public let target: String?
         public let reading: String?
         public let result: Result?
+        /// What the captain sent beside their words (`sent-pictures`, `sent-files`): the pictures, read one by one, and
+        /// the text files by name and size, with `typed` their words alone, which the line shows in place of `text`.
+        public var sent: PhoneJSON? = nil
+        public var files: [PhoneSentFile]? = nil
+        public var typed: String? = nil
         public var words: String {
-            text ?? title ?? reading ?? (kind == "compacted" ? PhoneMessages.phoneWorkPlaceCompacted() : kind == "stopped" ? PhoneMessages.phoneWorkPlaceStopped() : kind)
+            if let typed, files?.isEmpty == false { return typed }
+            return text ?? title ?? reading ?? (kind == "compacted" ? PhoneMessages.phoneWorkPlaceCompacted() : kind == "stopped" ? PhoneMessages.phoneWorkPlaceStopped() : kind)
+        }
+        public var sentPictures: PhoneSentPictures? { sent.flatMap(PhoneSentPictures.init) }
+
+        private enum CodingKeys: String, CodingKey {
+            case id, kind, text, title, summary, from, name, target, reading, result, sent, files, typed = "words"
         }
         public struct Result: Decodable, Sendable {
             public let ref: String

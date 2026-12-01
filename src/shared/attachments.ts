@@ -259,3 +259,81 @@ export function sentPicturesOf(
     pictures: refs.map(({ id, name, mimeType, bytes }) => ({ id, name, mimeType, bytes })),
   };
 }
+
+/**
+ * One text file the captain sent with a line, pasted or dropped (docs/composer.md,
+ * "Files you sent"), as a view reads it: its name and size, never where its copy
+ * lives or the preview the first mate read of it.
+ */
+export const sentFileSchema = z.object({
+  name: z.string().max(120),
+  bytes: z.number().int().nonnegative(),
+  /** Text pasted into the message box with no file name, which a view calls pasted text. */
+  pasted: z.literal(true).optional(),
+});
+export type SentFile = z.infer<typeof sentFileSchema>;
+
+/** The text files one line sent, in order. */
+export const sentFilesSchema = z.array(sentFileSchema).min(1);
+
+/**
+ * What a captain's card line carries beside `sent`: the text files it sent,
+ * pasted or dropped, by name and size, and, on a line that sent pictures or
+ * files, their own words alone, which a view that draws `sent` and `files`
+ * shows in place of the line's `text`; `text` keeps what the author read,
+ * the picture line and each file's preview included.
+ */
+export const sentLineFields = {
+  files: sentFilesSchema.optional(),
+  words: z.string().optional(),
+};
+
+/**
+ * A line's words with the names of the text files and pictures it sent, for
+ * a reader that draws no row, such as an older view or a one-line title:
+ * never a file's preview, and never blank for a line that sent only files.
+ * The picture line reads as the one `CardActions.reply` writes.
+ */
+export function wordsWithFiles(
+  words: string,
+  files: readonly { name: string }[],
+  pictures: readonly { name: string }[] = [],
+): string {
+  if (!files.length) return words;
+  const names = [
+    `[attached ${files.map((file) => file.name).join(", ")}]`,
+    ...(pictures.length ? [`[attached ${attachmentWords(pictures)}]`] : []),
+  ].join("\n");
+  return words ? `${words}\n${names}` : names;
+}
+
+/**
+ * A thread line's text as the captain is shown it: a line that sent text
+ * files keeps its reader's preview in `text`, so a reader that draws no file
+ * row shows their words and the names of the files and pictures instead.
+ */
+export function shownLineText(line: {
+  text: string;
+  words?: string | undefined;
+  files?: readonly { name: string }[] | undefined;
+  sent?: { pictures: readonly { name: string }[] } | undefined;
+}): string {
+  return line.files?.length && line.words !== undefined
+    ? wordsWithFiles(line.words, line.files, line.sent?.pictures)
+    : line.text;
+}
+
+/** The name a pasted text's kept copy takes when it came with none (`withPastedFiles`). */
+export const PASTED_TEXT_NAME = "pasted-text.txt";
+
+/**
+ * The view of a line's text files, or undefined when it sent none: each by
+ * name, size and whether it was pasted, never where its copy lives or its
+ * digest. Every record that keeps a line's files keeps this alone.
+ */
+export function sentFilesOf(
+  files: readonly { name: string; bytes: number; pasted?: true | undefined }[] | undefined,
+): SentFile[] | undefined {
+  if (!files?.length) return undefined;
+  return files.map(({ name, bytes, pasted }) => ({ name, bytes, ...(pasted ? { pasted } : {}) }));
+}

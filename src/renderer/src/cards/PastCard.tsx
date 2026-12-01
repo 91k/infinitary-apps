@@ -20,6 +20,7 @@ import { MessageList } from "./CardThread";
 import { pastReadingPlaceId, useCardReadingPlace } from "./cardReadingPlace";
 import { footerGroups } from "./footerGroups";
 import { HtmlCardBody } from "./PrototypeBody";
+import { SentFileRow, SentPictureRow } from "./SentRows";
 import { KeyedText } from "./TaskKey";
 
 /** A past card read once when its entry comes to the front; null while it loads. */
@@ -201,8 +202,9 @@ export function PastCardColumn({
         </>
       }
       // What the card's field sent with the choice under the buttons (INF-924): its words in one
-      // quiet line, its notes as a sent reply draws them and its pictures by name
-      // (`choice-attachments`); nothing when it sent nothing.
+      // quiet line, its notes as a sent reply draws them, its pictures small, or by name
+      // when the home kept no link to them, and its text files as rows (`choice-attachments`);
+      // nothing when it sent nothing.
       footer={
         sentWords !== undefined || carried ? (
           <div data-past-card-sent="" style={{ minWidth: 0 }}>
@@ -235,7 +237,9 @@ export function PastCardColumn({
                 <span>{note.comment || m.cardThreadNoComment()}</span>
               </div>
             ))}
-            {carried?.pictures?.length ? (
+            {carried?.sent ? (
+              <SentPictureRow sent={carried.sent} />
+            ) : carried?.pictures?.length ? (
               <p
                 data-past-card-pictures=""
                 style={{
@@ -251,6 +255,7 @@ export function PastCardColumn({
                 })}
               </p>
             ) : null}
+            {carried?.files?.length ? <SentFileRow files={carried.files} /> : null}
           </div>
         ) : undefined
       }

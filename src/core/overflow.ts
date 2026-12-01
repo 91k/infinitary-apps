@@ -2,7 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { safeDisplayName } from "@shared/attachments";
+import { PASTED_TEXT_NAME, safeDisplayName } from "@shared/attachments";
 import { cutText, cutTextEnd } from "@shared/textCut";
 
 /**
@@ -91,6 +91,11 @@ export type MessageFile = {
   path: string;
   bytes: number;
   sha256: string;
+  /**
+   * It came with no name, pasted into the message box, so `name` is the
+   * app's; absent from a file saved before, which a view shows by its name.
+   */
+  pasted?: true;
 };
 
 /**
@@ -126,10 +131,11 @@ export function withPastedFiles(
         onFile: (path) =>
           kept?.push({
             kind: "text",
-            name: name || "pasted-text.txt",
+            name: name || PASTED_TEXT_NAME,
             path,
             bytes: Buffer.byteLength(file.text),
             sha256: createHash("sha256").update(file.text).digest("hex"),
+            ...(name ? {} : { pasted: true as const }),
           }),
       });
       // A short many-line paste is written to a file too, with nothing cut.

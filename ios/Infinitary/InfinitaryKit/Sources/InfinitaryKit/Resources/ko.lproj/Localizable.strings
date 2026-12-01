@@ -3168,6 +3168,10 @@
 "secretsWindowForgot" = "%1$@에서 비밀 정보의 %2$@을(를) 지웠습니다.";
 "secretsWindowHistory" = "%1$@에서 비밀 정보 사용 기록을 삭제했습니다.";
 "secretsWindowReplaced" = "%1$@에서 비밀 정보의 %2$@을(를) 교체했습니다.";
+"sentFilePasted" = "붙여 넣은 텍스트";
+"sentPictureGone" = "저장된 사본이 없습니다";
+"sentPictureUnnamed" = "사진";
+"sentPicturesViewerTitle" = "보낸 사진";
 "settingsAddProjectAdd" = "추가";
 "settingsAddProjectAddFolder" = "폴더 추가";
 "settingsAddProjectAdded" = "%1$@을(를) 추가했어요.";

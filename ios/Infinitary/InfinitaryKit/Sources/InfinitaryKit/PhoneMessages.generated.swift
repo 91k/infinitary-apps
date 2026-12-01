@@ -3319,6 +3319,10 @@ public enum PhoneMessages {
     public static func `secretsWindowForgot`(`computer`: String, `secret`: String) -> String { PhoneWords.format("secretsWindowForgot", [`computer`, `secret`]) }
     public static func `secretsWindowHistory`(`computer`: String) -> String { PhoneWords.format("secretsWindowHistory", [`computer`]) }
     public static func `secretsWindowReplaced`(`computer`: String, `secret`: String) -> String { PhoneWords.format("secretsWindowReplaced", [`computer`, `secret`]) }
+    public static func `sentFilePasted`() -> String { PhoneWords.format("sentFilePasted", []) }
+    public static func `sentPictureGone`() -> String { PhoneWords.format("sentPictureGone", []) }
+    public static func `sentPictureUnnamed`() -> String { PhoneWords.format("sentPictureUnnamed", []) }
+    public static func `sentPicturesViewerTitle`() -> String { PhoneWords.format("sentPicturesViewerTitle", []) }
     public static func `settingsAccountsCount`(`count`: Int) -> String { PhoneWords.format("settingsAccountsCount", [`count`]) }
     public static func `settingsAccountsWaiting`(`accounts`: String, `count`: Int) -> String { PhoneWords.format("settingsAccountsWaiting", [`accounts`, `count`]) }
     public static func `settingsAddProjectAdd`() -> String { PhoneWords.format("settingsAddProjectAdd", []) }
@@ -8671,6 +8675,10 @@ extension PhoneWords {
         "secretsWindowForgot": ["computer", "secret"],
         "secretsWindowHistory": ["computer"],
         "secretsWindowReplaced": ["computer", "secret"],
+        "sentFilePasted": [],
+        "sentPictureGone": [],
+        "sentPictureUnnamed": [],
+        "sentPicturesViewerTitle": [],
         "settingsAccountsCount": ["count"],
         "settingsAccountsWaiting": ["accounts", "count"],
         "settingsAddProjectAdd": [],

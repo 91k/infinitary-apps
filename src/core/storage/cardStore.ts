@@ -1,5 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { type AttachmentRef, attachmentRefSchema, sentPicturesOf } from "@shared/attachments";
+import {
+  type AttachmentRef,
+  attachmentRefSchema,
+  sentFilesOf,
+  sentPicturesOf,
+} from "@shared/attachments";
 import { type CardFile, cardFileSchema } from "@shared/cardFiles";
 import { type CardNote, cardNotesSchema } from "@shared/cardNotes";
 import { withPictureSizes } from "@shared/cardPictureSizes";
@@ -47,7 +52,8 @@ import type { TaskCardRow } from "@shared/tasks";
 import { THROUGH_THE_COMMAND, type Through } from "@shared/through";
 import { z } from "zod";
 import { throughNow } from "../askedFromTheCommand";
-import { MESSAGE_COLUMNS, type MessageRow, messageOf } from "./cardThreadRows";
+import type { MessageFile } from "../overflow";
+import { MESSAGE_COLUMNS, type MessageRow, messageOf, withWords } from "./cardThreadRows";
 import type { AppDatabase } from "./db";
 import { prepared } from "./statements";
 
@@ -1004,11 +1010,12 @@ export class CardStore {
         closing.actor === "captain"
           ? sentPicturesOf({ kind: "choice", id: closing.seq }, sent?.pictures)
           : undefined;
-      if (sent?.notes?.length || sent?.pictures?.length)
+      if (sent?.notes?.length || sent?.pictures?.length || sent?.sentFiles?.length)
         carried = {
           ...(sent.notes?.length ? { notes: sent.notes } : {}),
           ...(sent.pictures?.length ? { pictures: sent.pictures.map((ref) => ref.name) } : {}),
           ...(pictures ? { sent: pictures } : {}),
+          ...(sent.sentFiles?.length ? { files: sent.sentFiles } : {}),
         };
     } else if (closing?.kind === "exit") {
       how = closing.payload.reason;
@@ -1115,6 +1122,8 @@ export class CardStore {
     captainText?: string;
     /** The kept copies of the pictures a captain's line sent (`keepImages`). */
     attachments?: AttachmentRef[];
+    /** The text files a captain's line sent, kept as its message keeps them (`MessageFile`). */
+    files?: MessageFile[];
     at?: number;
     revision?: CardRevisionLinks;
     notes?: CardNote[];
@@ -1131,13 +1140,14 @@ export class CardStore {
     const original = input.who === "captain" && input.captainText !== undefined;
     const kept =
       input.who === "captain" && input.attachments?.length ? input.attachments : undefined;
+    const files = input.who === "captain" && input.files?.length ? input.files : undefined;
     // The captain's line his own command sent says so (INF-3898 piece 2).
     const through = input.who === "captain" ? throughNow() : undefined;
     const result = this.db
       .prepare(
         `INSERT INTO card_messages
-          (card_id, who, text, at, revision_json, contributor_json, answers_message, clarification, response_id, notes_json, through${original ? ", captain_text" : ""}${kept ? ", attachments_json" : ""})
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?${original ? ", ?" : ""}${kept ? ", ?" : ""})`,
+          (card_id, who, text, at, revision_json, contributor_json, answers_message, clarification, response_id, notes_json, through${original ? ", captain_text" : ""}${kept ? ", attachments_json" : ""}${files ? ", files_json" : ""})
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?${original ? ", ?" : ""}${kept ? ", ?" : ""}${files ? ", ?" : ""})`,
       )
       .run(
         input.cardId,
@@ -1153,9 +1163,10 @@ export class CardStore {
         through ?? null,
         ...(original ? [input.captainText] : []),
         ...(kept ? [JSON.stringify(z.array(attachmentRefSchema).parse(kept))] : []),
+        ...(files ? [JSON.stringify(sentFilesOf(files))] : []),
       );
     const id = Number(result.lastInsertRowid);
-    return {
+    const message: CardMessage = {
       id,
       cardId: input.cardId,
       who: input.who,
@@ -1169,6 +1180,7 @@ export class CardStore {
       ...(through ? { through } : {}),
       ...(kept ? { sent: sentPicturesOf({ kind: "card-message", id }, kept) } : {}),
     };
+    return withWords(message, original ? input.captainText : undefined, files);
   }
 
   /** The first line that answered a captain message, sought by its index. */

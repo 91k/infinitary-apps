@@ -3168,6 +3168,10 @@
 "secretsWindowForgot" = "%1$@ がシークレットの %2$@ を削除しました。";
 "secretsWindowHistory" = "%1$@ がシークレットの使用履歴を削除しました。";
 "secretsWindowReplaced" = "%1$@ がシークレットの %2$@ を置き換えました。";
+"sentFilePasted" = "貼り付けたテキスト";
+"sentPictureGone" = "保存したコピーがありません";
+"sentPictureUnnamed" = "画像";
+"sentPicturesViewerTitle" = "送信した画像";
 "settingsAddProjectAdd" = "追加";
 "settingsAddProjectAddFolder" = "フォルダを追加";
 "settingsAddProjectAdded" = "%1$@ を追加しました。";

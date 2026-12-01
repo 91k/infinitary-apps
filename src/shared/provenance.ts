@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { attachmentRefSchema } from "./attachments";
+import { attachmentRefSchema, sentFileSchema } from "./attachments";
 import { SERVED_ORIGINS } from "./servedFrame";
 import { taskEventActorSchema } from "./tasks";
 
@@ -176,6 +176,18 @@ export const steerEventDataSchema = z.object({
    * (`taskDetail`), which reads them through `inf:pictures:sent`.
    */
   pictures: z.array(attachmentRefSchema).optional(),
+  /**
+   * The text files the captain sent with it, pasted or dropped, by name and
+   * size (docs/composer.md, "Files you sent"): the Crewmate tab draws each
+   * as a row beside their words (`words`) in place of its preview.
+   */
+  files: z.array(sentFileSchema).optional(),
+  /**
+   * With `files`, the captain's own words, redacted as the text is: the
+   * Crewmate tab shows them beside the rows even when redaction rewrote the
+   * text so far that `words` no longer spans them.
+   */
+  typed: z.string().optional(),
 });
 export type SteerEventData = z.infer<typeof steerEventDataSchema>;
 

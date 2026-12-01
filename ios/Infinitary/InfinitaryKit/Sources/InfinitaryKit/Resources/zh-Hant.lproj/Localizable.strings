@@ -3168,6 +3168,10 @@
 "secretsWindowForgot" = "%1$@ 在機密中忘記了 %2$@。";
 "secretsWindowHistory" = "%1$@ 刪除了機密的使用歷史紀錄。";
 "secretsWindowReplaced" = "%1$@ 在機密中取代了 %2$@。";
+"sentFilePasted" = "貼上的文字";
+"sentPictureGone" = "已儲存的副本不見了";
+"sentPictureUnnamed" = "圖片";
+"sentPicturesViewerTitle" = "你傳送的圖片";
 "settingsAddProjectAdd" = "加入";
 "settingsAddProjectAddFolder" = "加入資料夾";
 "settingsAddProjectAdded" = "已加入 %1$@。";

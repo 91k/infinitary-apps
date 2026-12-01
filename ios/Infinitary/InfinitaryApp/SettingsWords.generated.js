@@ -18135,66 +18135,6 @@ ${events}` : prompt;
     const off = usable.length - on;
     return off > 0 ? `${on} on · ${off} off` : `${on} on`;
   }
-  const REPLY_EMOTES = ["nod", "salute", "tick", "tuck", "aww"];
-  const FIRSTMATE_EMOTES = [
-    "greet",
-    "celebrate",
-    "ponder",
-    "confused",
-    "fidget",
-    ...REPLY_EMOTES
-  ];
-  const EMOTE_WORDS_MAX = 40;
-  function emoteWords(raw) {
-    const text = (raw ?? "").replace(/\s+/gu, " ").replace(new RegExp("\\p{Cc}", "gu"), "").replace(/ {2,}/g, " ").trim();
-    if (!text) return { kind: "none" };
-    const length = [...text].length;
-    return length > EMOTE_WORDS_MAX ? { kind: "too-long", length } : { kind: "words", text };
-  }
-  const THROUGH_THE_COMMAND = "command";
-  const throughSchema = literal(THROUGH_THE_COMMAND);
-  const lastTurnEligibilitySchema = _enum(["completed", "queued"]);
-  const lastTurnReplySchema = object({
-    text: string(),
-    /** The turn failed or paused: the line says what went wrong, in plain words. */
-    problem: boolean().optional(),
-    /** Typed, never inferred from the words. Absent is unknown, and the line stays. */
-    eligibility: lastTurnEligibilitySchema.optional(),
-    /**
-     * The captain took the message back before any turn read it, so nothing
-     * answered it (docs/task-capture.md, "Taking back a message"). The window
-     * words the line from this in its own language when it shows it; `text`
-     * keeps the same catalog words in English for a reader that words nothing
-     * itself (docs/i18n.md, "Saved facts").
-     */
-    withdrawn: literal(true).optional(),
-    /**
-     * The Firstmate's closing words as it wrote them, line breaks kept, when
-     * they differ from the one-line `text`: the conversation shows them
-     * (docs/composer.md "The conversation"). Absent, it shows `text`.
-     */
-    words: string().optional()
-  });
-  const lastRoundSchema = object({
-    /** The captain's words; empty for a message that was only pictures. */
-    you: string(),
-    /** The Firstmate's reply line, or null while none has been given. */
-    reply: lastTurnReplySchema.nullable(),
-    /** The message came from the captain's own command, `infinitary-axi`, not the window. */
-    through: throughSchema.optional(),
-    /** The message's id, which a take back names; absent from an older core. */
-    askId: string().optional(),
-    /**
-     * When the core accepted the message, in ms since the epoch: the take-back
-     * window runs from it (`TAKE_BACK_WINDOW_MS`). Absent from an older core.
-     */
-    sentAt: number().optional(),
-    /** The captain took the message back (docs/task-capture.md, "Taking back a message"). */
-    takenBack: literal(true).optional()
-  });
-  lastRoundSchema.extend({
-    previous: lastRoundSchema.nullable().optional()
-  });
   const IMAGE_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
   strictObject({
     id: string().min(1).max(64),
@@ -18263,6 +18203,87 @@ ${events}` : prompt;
     object({ state: literal("gone") }),
     object({ state: literal("changed") })
   ]);
+  const sentFileSchema = object({
+    name: string().max(120),
+    bytes: number().int().nonnegative(),
+    /** Text pasted into the message box with no file name, which a view calls pasted text. */
+    pasted: literal(true).optional()
+  });
+  const sentFilesSchema = array(sentFileSchema).min(1);
+  const sentLineFields = {
+    files: sentFilesSchema.optional(),
+    words: string().optional()
+  };
+  const REPLY_EMOTES = ["nod", "salute", "tick", "tuck", "aww"];
+  const FIRSTMATE_EMOTES = [
+    "greet",
+    "celebrate",
+    "ponder",
+    "confused",
+    "fidget",
+    ...REPLY_EMOTES
+  ];
+  const EMOTE_WORDS_MAX = 40;
+  function emoteWords(raw) {
+    const text = (raw ?? "").replace(/\s+/gu, " ").replace(new RegExp("\\p{Cc}", "gu"), "").replace(/ {2,}/g, " ").trim();
+    if (!text) return { kind: "none" };
+    const length = [...text].length;
+    return length > EMOTE_WORDS_MAX ? { kind: "too-long", length } : { kind: "words", text };
+  }
+  const THROUGH_THE_COMMAND = "command";
+  const throughSchema = literal(THROUGH_THE_COMMAND);
+  const lastTurnEligibilitySchema = _enum(["completed", "queued"]);
+  const lastTurnReplySchema = object({
+    text: string(),
+    /** The turn failed or paused: the line says what went wrong, in plain words. */
+    problem: boolean().optional(),
+    /** Typed, never inferred from the words. Absent is unknown, and the line stays. */
+    eligibility: lastTurnEligibilitySchema.optional(),
+    /**
+     * The captain took the message back before any turn read it, so nothing
+     * answered it (docs/task-capture.md, "Taking back a message"). The window
+     * words the line from this in its own language when it shows it; `text`
+     * keeps the same catalog words in English for a reader that words nothing
+     * itself (docs/i18n.md, "Saved facts").
+     */
+    withdrawn: literal(true).optional(),
+    /**
+     * The Firstmate's closing words as it wrote them, line breaks kept, when
+     * they differ from the one-line `text`: the conversation shows them
+     * (docs/composer.md "The conversation"). Absent, it shows `text`.
+     */
+    words: string().optional()
+  });
+  const lastRoundSchema = object({
+    /** The captain's words; empty for a message that was only pictures. */
+    you: string(),
+    /**
+     * The text files the message sent, by name and size (docs/composer.md,
+     * "Files you sent"), with `words`. Absent from an older core.
+     */
+    files: sentFilesSchema.optional(),
+    /**
+     * With `files`: what the captain typed, without the previews `you` holds
+     * for the Firstmate's reading. A view shows these words and the files.
+     */
+    words: string().optional(),
+    /** The Firstmate's reply line, or null while none has been given. */
+    reply: lastTurnReplySchema.nullable(),
+    /** The message came from the captain's own command, `infinitary-axi`, not the window. */
+    through: throughSchema.optional(),
+    /** The message's id, which a take back names; absent from an older core. */
+    askId: string().optional(),
+    /**
+     * When the core accepted the message, in ms since the epoch: the take-back
+     * window runs from it (`TAKE_BACK_WINDOW_MS`). Absent from an older core.
+     */
+    sentAt: number().optional(),
+    /** The captain took the message back (docs/task-capture.md, "Taking back a message"). */
+    takenBack: literal(true).optional()
+  });
+  lastRoundSchema.extend({
+    previous: lastRoundSchema.nullable().optional()
+  });
   const remoteLoginAddressSchema = string().trim().min(1).max(255).regex(
     /^(?:(?:[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}@)?[A-Za-z0-9_[][A-Za-z0-9_.:%[\]-]{0,190}|ssh:\/\/(?:[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}@)?(?:[A-Za-z0-9_][A-Za-z0-9_.-]{0,190}|\[[A-Za-z0-9:.%]{2,64}\]):[1-9][0-9]{0,4})$/
   );
@@ -18958,7 +18979,13 @@ ${events}` : prompt;
       /** The message's id, which a take back names (src/shared/lastTurn.ts). Absent from an older core. */
       askId: string().optional(),
       /** When the core accepted the message, in ms since the epoch. Absent from an older core. */
-      sentAt: number().optional()
+      sentAt: number().optional(),
+      /**
+       * The text files it sent and the captain's own words, as the last turn
+       * reads them back (`LastTurn`'s `files` and `words`); `text` names the
+       * files for a view that draws no row. Absent from an older core.
+       */
+      ...sentLineFields
     }),
     /**
      * The Firstmate's reply line to the captain's last message, sent as the

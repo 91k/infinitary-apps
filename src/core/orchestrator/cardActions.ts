@@ -267,20 +267,19 @@ export class CardActions {
         notes,
         captainText: typed,
         ...(kept ? { attachments: kept } : {}),
+        ...(messageFiles.length ? { files: messageFiles } : {}),
         ...(feedback ? { owesNoAnswer: true as const } : {}),
       },
     );
     if (toFirstmate) {
-      const delivery: [messageFiles?: MessageFile[], receipt?: string] = notes?.length
-        ? [
-            messageFiles.length ? messageFiles : undefined,
-            [typed, ...noteTexts(notes)].filter(Boolean).join("\n"),
-          ]
-        : messageFiles.length
-          ? [messageFiles]
-          : [];
-      // The message keeps the line it was typed as (INF-6115 piece 3).
-      const [pasted, receipt] = delivery;
+      // The message keeps the line it was typed as (INF-6115 piece 3), and
+      // its receipt the captain's own words whenever the text the first mate
+      // reads carries notes or a cut file's preview.
+      const pasted = messageFiles.length ? messageFiles : undefined;
+      const receipt =
+        notes?.length || pasted
+          ? [typed, ...noteTexts(notes ?? [])].filter(Boolean).join("\n")
+          : undefined;
       this.core
         .hooks()
         .converseAboutCard?.(
@@ -327,6 +326,8 @@ export class CardActions {
           cardId: id,
           images: hasImages ? images : undefined,
           attachments: kept,
+          // The Crewmate tab draws each file as a row beside their words, never its preview.
+          ...(messageFiles.length ? { files: messageFiles, typedLength: typed.length } : {}),
         })
         .catch((caught: unknown) => {
           const message = caught instanceof Error ? caught.message : String(caught);

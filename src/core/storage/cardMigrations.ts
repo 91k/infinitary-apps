@@ -1,8 +1,10 @@
+import { sentFilesOf } from "@shared/attachments";
 import { LEGACY_CLOSE_CONTROL_IDS } from "@shared/cardLeave";
 import type { CardAction } from "@shared/cards";
 import { migrateLegacyActions } from "@shared/legacyCardActions";
 import { addColumn } from "./addColumn";
 import type { AppDatabase } from "./db";
+import { askFiles } from "./sentFiles";
 import { askPictures } from "./sentPictureRead";
 
 /**
@@ -254,5 +256,80 @@ export function addCardMessagePictures(db: AppDatabase): void {
   for (const row of rows) {
     const refs = askPictures(row.images_json);
     if (refs.length) link.run(JSON.stringify(refs), row.typed_line, row.typed_card_id);
+  }
+}
+
+/**
+ * Files you sent (docs/composer.md, "Files you sent"): a line typed under a
+ * card keeps its text files' names and sizes, never where their copies live,
+ * so its thread draws a row for each in place of the preview its author read. An older line typed
+ * under the first mate's own card takes them from the message that names it,
+ * as its pictures do; an older reply to a crewmate keeps none.
+ */
+export function addCardMessageFiles(db: AppDatabase): void {
+  addColumn(db, "card_messages", "files_json", "TEXT");
+  const rows = db
+    .prepare(
+      // i18n-exempt: SQL, never shown to a person
+      `SELECT typed_card_id, typed_line, images_json FROM captain_asks
+        WHERE typed_card_id IS NOT NULL AND typed_line IS NOT NULL AND images_json IS NOT NULL`,
+    )
+    .all() as { typed_card_id: string; typed_line: number; images_json: string }[];
+  const link = db.prepare(
+    // i18n-exempt: SQL, never shown to a person
+    `UPDATE card_messages SET files_json = ?
+      WHERE id = ? AND card_id = ? AND who = 'captain' AND files_json IS NULL`,
+  );
+  for (const row of rows) {
+    const files = sentFilesOf(askFiles(row.images_json));
+    if (files) link.run(JSON.stringify(files), row.typed_line, row.typed_card_id);
+  }
+  addAskFileReceipts(db);
+}
+
+/**
+ * A message that sent text files before the receipt was kept gets one from
+ * the words the captain typed, so every reader of its text (Edited, Ask
+ * again, the notice, a task's excerpt) shows their words and the files'
+ * names, never the preview the first mate read. A message whose words were
+ * never kept takes an empty receipt, which shows the files' names alone.
+ */
+function addAskFileReceipts(db: AppDatabase): void {
+  const rows = db
+    .prepare(
+      // i18n-exempt: SQL, never shown to a person
+      `SELECT a.id, a.images_json, a.delivery_facts,
+         COALESCE(a.captain_text, (SELECT m.captain_text FROM card_messages AS m
+           WHERE m.id = a.typed_line AND m.card_id = a.typed_card_id AND m.who = 'captain')) AS typed
+       FROM captain_asks AS a WHERE a.images_json IS NOT NULL`,
+    )
+    .all() as {
+    id: string;
+    images_json: string;
+    delivery_facts: string | null;
+    typed: string | null;
+  }[];
+  const keep = db.prepare(
+    // i18n-exempt: SQL, never shown to a person
+    "UPDATE captain_asks SET delivery_facts = ? WHERE id = ?",
+  );
+  for (const row of rows) {
+    if (!askFiles(row.images_json).length) continue;
+    const facts = savedFacts(row.delivery_facts);
+    if (facts === null || typeof facts.receipt === "string") continue;
+    keep.run(JSON.stringify({ entries: [], ...facts, receipt: row.typed ?? "" }), row.id);
+  }
+}
+
+/** The saved facts as written, or null when they do not read as an object. */
+function savedFacts(json: string | null): Record<string, unknown> | null {
+  if (!json) return {};
+  try {
+    const parsed: unknown = JSON.parse(json);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : null;
+  } catch {
+    return null;
   }
 }

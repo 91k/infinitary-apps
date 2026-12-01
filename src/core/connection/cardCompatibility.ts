@@ -1,3 +1,4 @@
+import { type SentFile, type SentPictures, shownLineText } from "@shared/attachments";
 import { withoutSkipped } from "@shared/cardAnswerLines";
 import { CARD_DRAFTS } from "@shared/cardDrafts";
 import { type CardNote, markNumbers, noteText, noteTexts } from "@shared/cardNotes";
@@ -80,6 +81,9 @@ const CHOICE_ATTACHMENTS_CHANGE = contractChange(CHOICE_ATTACHMENTS);
 /** The pictures a captain's line or choice sent, each read with `inf:pictures:sent` (`sent-pictures.md`). */
 export const SENT_PICTURES = contractChange("sent-pictures");
 
+/** A captain's line's text files and their words apart from them (`sent-files.md`). */
+export const SENT_FILES = contractChange("sent-files");
+
 /** The replies that may hold a past card. */
 const PAST_CARD_CHANNELS = new Set(["inf:cards:show", "inf:cards:past", "inf:cards:show-past"]);
 
@@ -89,7 +93,8 @@ export const PAST_CARD_TASK_KEY = contractChange("past-card-task-key");
 /**
  * A past card for its reader, which reads it strictly: one whose hello does not list
  * `choice-attachments` gets it without what its closing choice carried, one that lists it but not
- * `sent-pictures` gets what was carried without the pictures' `sent`, and one that does not list
+ * `sent-pictures` gets what was carried without the pictures' `sent`, one that does not list
+ * `sent-files` gets it without its text files' `files`, and one that does not list
  * `past-card-task-key` gets it without its task key, which such a window reads for itself.
  */
 export function pastCardFor(
@@ -104,20 +109,25 @@ export function pastCardFor(
     ...(listsChange(changes, PAST_CARD_TASK_KEY) ? [] : ["taskKey"]),
   ];
   const record = value as Record<string, unknown>;
-  const carried = record.carried;
-  const dropsSent =
-    readsCarried &&
-    !listsChange(changes, SENT_PICTURES) &&
-    !!carried &&
-    typeof carried === "object" &&
-    "sent" in carried;
-  if (!dropsSent && !unread.some((field) => field in record)) return value;
+  const carried =
+    readsCarried && record.carried && typeof record.carried === "object"
+      ? (record.carried as Record<string, unknown>)
+      : undefined;
+  const carriedUnread = [
+    ...(listsChange(changes, SENT_PICTURES) ? [] : ["sent"]),
+    ...(listsChange(changes, SENT_FILES) ? [] : ["files"]),
+  ].filter((field) => carried && field in carried);
+  if (!carriedUnread.length && !unread.some((field) => field in record)) return value;
   const rest = Object.fromEntries(
     Object.entries(record).filter(([field]) => !unread.includes(field)),
   );
-  if (!dropsSent) return rest;
-  const { sent: _sent, ...kept } = carried as Record<string, unknown>;
-  return { ...rest, carried: kept };
+  if (!carried || !carriedUnread.length) return rest;
+  return {
+    ...rest,
+    carried: Object.fromEntries(
+      Object.entries(carried).filter(([field]) => !carriedUnread.includes(field)),
+    ),
+  };
 }
 
 /** A merge card's files from its saved story and their rows' origins (`merge-card-files.md`). */
@@ -139,6 +149,7 @@ export function threadLinesFor(
     skipped?: boolean;
     places?: boolean;
     sent?: boolean;
+    sentFiles?: boolean;
   },
 ): unknown {
   if (Array.isArray(value)) return value.map((entry) => threadLinesFor(entry, reads));
@@ -155,13 +166,37 @@ export function threadLinesFor(
     ...("answers" in record ? { answers: answers(record.answers) } : {}),
     messages: record.messages.map((message) => {
       if (!message || typeof message !== "object") return message;
-      const { contributor, answersMessage, clarification, notes, through, sent, ...line } =
-        message as Record<string, unknown>;
+      const {
+        contributor,
+        answersMessage,
+        clarification,
+        notes,
+        through,
+        sent,
+        files,
+        words,
+        ...line
+      } = message as Record<string, unknown>;
+      // A reader without the file rows reads the captain's words and the files' names, never the preview.
+      if (
+        !reads.sentFiles &&
+        Array.isArray(files) &&
+        typeof words === "string" &&
+        typeof line.text === "string"
+      )
+        line.text = shownLineText({
+          text: line.text,
+          words,
+          files: files as SentFile[],
+          sent: sent as SentPictures | undefined,
+        });
       return {
         ...line,
         ...("answers" in line ? { answers: answers(line.answers) } : {}),
         ...(reads.through && through ? { through } : {}),
         ...(reads.sent && sent ? { sent } : {}),
+        ...(reads.sentFiles && files ? { files } : {}),
+        ...(reads.sentFiles && words !== undefined ? { words } : {}),
         ...(reads.sharing ? { contributor, answersMessage, clarification } : {}),
         ...(reads.annotations
           ? notes
@@ -251,6 +286,8 @@ export type CardReads = {
   answeredByCrewmate: boolean;
   /** A captain's line's pictures (`SENT_PICTURES`). */
   sent: boolean;
+  /** A captain's line's text files and their own words (`SENT_FILES`). */
+  sentFiles?: boolean;
 };
 
 /**
@@ -318,7 +355,13 @@ export const THREAD_CHANNELS = new Set([
 
 function readsEveryLineField(reads: CardReads, sharedCards: boolean): boolean {
   return (
-    sharedCards && reads.annotations && reads.through && reads.skipped && reads.places && reads.sent
+    sharedCards &&
+    reads.annotations &&
+    reads.through &&
+    reads.skipped &&
+    reads.places &&
+    reads.sent &&
+    reads.sentFiles === true
   );
 }
 
@@ -337,6 +380,7 @@ export function threadAnswerFor(
     skipped: reads.skipped,
     places: reads.places,
     sent: reads.sent,
+    sentFiles: reads.sentFiles === true,
   });
 }
 

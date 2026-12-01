@@ -25,6 +25,7 @@ import {
   cardPushFor,
   legacyCardSnapshot,
   pastCardFor,
+  SENT_FILES,
   SENT_PICTURES,
   threadLinesFor,
 } from "./cardCompatibility";
@@ -486,5 +487,91 @@ describe("merge card file origins", () => {
     expect(() => cardFileSchema.omit({ origin: true }).parse(older?.files[0])).not.toThrow();
     expect(older?.files[0]).not.toHaveProperty("origin");
     expect(legacyCardSnapshot([card], { ...reads, fileOrigins: true })).toEqual([card]);
+  });
+});
+
+// INF-7521's approved plan, part 2 (`sent-files.md`): a captain's line that
+// sent a text file carries it by name and size and their words apart from its
+// preview, which an older desktop's strict decoder cannot read, so a view that
+// does not list the change gets the line as it was, its preview in its text.
+describe("sent files compatibility", () => {
+  const value = thread();
+  const message = value.messages[0];
+  if (!message) throw new Error("missing reply");
+  const withFile = cardThreadSchema.parse({
+    ...value,
+    messages: [
+      {
+        ...message,
+        text: "Here is the log\n\n2026-11-29 12:00:07 vite: transformed module",
+        words: "Here is the log",
+        files: [{ name: "pasted-text.txt", bytes: 4712, pasted: true }],
+      },
+    ],
+  });
+  const strictLine = cardMessageSchema.omit({ files: true, words: true }).strict();
+  const lineReads = {
+    sharing: true,
+    annotations: true,
+    through: true,
+    skipped: true,
+    places: true,
+    sent: true,
+  };
+
+  it("gives a view without the change a line's words and file names, never the preview", () => {
+    const older = threadLinesFor(withFile, { ...lineReads, sentFiles: false }) as typeof withFile;
+    expect(strictLine.parse(older.messages[0])).toEqual(older.messages[0]);
+    expect(older.messages[0]?.text).toBe("Here is the log\n[attached pasted-text.txt]");
+    expect(threadLinesFor(withFile, { ...lineReads, sentFiles: true })).toEqual(withFile);
+  });
+
+  it("does the same to a pushed thread", () => {
+    const channel = "inf:cards:thread";
+    const entry = {
+      seq: 1,
+      channel,
+      frame: JSON.stringify({ t: "push", seq: 1, channel, payload: withFile }),
+    };
+    const reads = {
+      updates: true,
+      ended: true,
+      annotations: true,
+      files: true,
+      through: true,
+      skipped: true,
+      places: true,
+      liveReads: true,
+      answeredByCrewmate: true,
+      sent: true,
+      fileOrigins: true,
+    };
+    const pushed = (sentFiles: boolean) =>
+      JSON.parse(cardPushFor(entry, OWN_SPELLING, { ...reads, sentFiles })).payload;
+    expect(pushed(false).messages[0]).not.toHaveProperty("files");
+    expect(pushed(false).messages[0]).not.toHaveProperty("words");
+    expect(pushed(true)).toEqual(withFile);
+  });
+
+  it("leaves a past card's carried files out for a view without the change", () => {
+    const past = pastCardSchema.parse({
+      id: "log-card",
+      author: "crewmate",
+      title: "Which step is slow",
+      meta: "now",
+      body: "<p>Paste the log.</p>",
+      actions: [],
+      ending: { how: "chose", at: 2, actionId: "look", label: "Look into it", by: "captain" },
+      answers: [],
+      carried: { files: [{ name: "pasted-text.txt", bytes: 4712, pasted: true }] },
+      messages: [],
+    });
+    const olderPast = pastCardSchema.extend({
+      carried: pastCardSchema.shape.carried.unwrap().omit({ files: true }).strict().optional(),
+    });
+    const older = pastCardFor("inf:cards:past", past, [CHOICE_ATTACHMENTS, SENT_PICTURES]);
+    expect(olderPast.parse(older)).toEqual({ ...past, carried: {} });
+    const reads = [CHOICE_ATTACHMENTS, SENT_PICTURES, SENT_FILES];
+    expect(pastCardFor("inf:cards:past", past, reads)).toEqual(past);
   });
 });

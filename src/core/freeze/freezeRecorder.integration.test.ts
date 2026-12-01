@@ -159,9 +159,10 @@ function fillRecord(recordPath: string, started = 0): void {
 
 /** Busy work on the main thread, the way a long synchronous database walk is. */
 function walkEveryRow(ms: number): number {
-  const until = Date.now() + ms;
+  // Use PassSteps' clock so whole wall-clock milliseconds cannot shorten the hold it measures.
+  const until = performance.now() + ms;
   let sum = 0;
-  while (Date.now() < until) sum += Math.sqrt(sum + 1);
+  while (performance.now() < until) sum += Math.sqrt(sum + 1);
   return sum;
 }
 
@@ -327,8 +328,6 @@ describe("the freeze recorder", () => {
         for (let each = 0; each < 3; each += 1)
           steps.run("message:listTasks", () => walkEveryRow(5), { tally: true });
         steps.run("turn-end", () => {
-          // Twice the line: the walk ends on Date.now's whole milliseconds,
-          // so a walk of exactly the line can time a little under it.
           walkEveryRow(FREEZE_THRESHOLD_MS * 2);
           steps.run("board-push", () => walkEveryRow(FREEZE_THRESHOLD_MS * 8));
         });
@@ -700,8 +699,6 @@ describe("the freeze recorder", () => {
   // size, were never recorded.
   it("records every gap just past the line at its real length, with a full record", async () => {
     const stamps = watchHeartbeatStamps();
-    // A walk ends on Date.now's whole milliseconds, so each holds at least
-    // a millisecond less than asked, still past the line.
     for (const ms of [FREEZE_THRESHOLD_MS + 3, FREEZE_THRESHOLD_MS + 6, FREEZE_THRESHOLD_MS + 9]) {
       recorder?.stop();
       stamps.length = 0;

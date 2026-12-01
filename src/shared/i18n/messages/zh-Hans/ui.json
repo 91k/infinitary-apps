@@ -114,6 +114,11 @@
     "other": "排在最前 · 空闲 {processors} 个处理器和 {memory} GB"
   },
   "uiTaskResourceRunUnavailable": "无法获取 {computer} 上的运行状态",
+  "uiTaskResourceRunWaited": {
+    "plural": "minutes",
+    "other": "已等待 {minutes} 分钟"
+  },
+  "uiTaskResourceRunWaitedUnderMinute": "已等待不到 1 分钟",
   "uiTaskResourceUse": "占用",
   "uiVoiceAbandon": "放弃",
   "uiVoiceAccept": "接受",

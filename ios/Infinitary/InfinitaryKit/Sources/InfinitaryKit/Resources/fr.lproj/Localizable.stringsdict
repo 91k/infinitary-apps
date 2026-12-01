@@ -3423,6 +3423,24 @@
       <string>premier dans la file · %2$ld processeurs et %1$@ Go libres</string>
     </dict>
   </dict>
+  <key>uiTaskResourceRunWaited</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@minutes@</string>
+    <key>minutes</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>attend depuis %1$ld minute</string>
+      <key>many</key>
+      <string>attend depuis %1$ld minutes</string>
+      <key>other</key>
+      <string>attend depuis %1$ld minutes</string>
+    </dict>
+  </dict>
   <key>updateSourceAvailable</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

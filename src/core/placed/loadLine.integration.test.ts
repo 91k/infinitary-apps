@@ -107,7 +107,12 @@ function run(
 describe("the declared heavy-run line through its native command", () => {
   it("starts a lone group on a busy CPU, queues another, and keeps running through pressure", async () => {
     const dir = scratchDir("infinitary-load-command-");
-    const line = new LoadLine({ stateFile: join(dir, "load.json"), now: stillClock });
+    // A still wall clock: these answers are compared whole, and a run's age is not their subject.
+    const line = new LoadLine({
+      stateFile: join(dir, "load.json"),
+      now: stillClock,
+      wallClock: stillClock,
+    });
     lines.push(line);
     // INF-1685 direction A: replay the recorded fully busy CPU state from placementCpu.ts.
     line.observe({ ...reading, cpu: { ...reading.cpu, idleFraction: 0 } }, null);
@@ -250,9 +255,11 @@ describe("the declared heavy-run line through its native command", () => {
       let slow = false;
       let interruptProcess = false;
       let interrupted = false;
+      // A still wall clock: these answers are compared whole, and a run's age is not their subject.
       const line = new LoadLine({
         stateFile: join(dir, "load.json"),
         now: stillClock,
+        wallClock: stillClock,
         processes: async () => {
           if (slow) {
             slow = false;
@@ -581,6 +588,76 @@ describe("the declared heavy-run line through its native command", () => {
       await expect.poll(d.output).toContain("started");
       // B's room changed while it waited; its crewmate was shown the wait once.
       expect(b.errors().match(/state: waiting/g)).toHaveLength(1);
+    } finally {
+      for (const each of started) each.child.stdin.end();
+      channel.close();
+      await Promise.all(started.map((each) => each.ended));
+    }
+  });
+
+  // INF-7916 part 1: the waiting wrapper says how long its run has waited, counted on
+  // the line's own clock, again at each five minutes, without repeating the whole answer.
+  it("tells a waiting crewmate how many minutes its run has waited, every five minutes", async () => {
+    const dir = scratchDir("infinitary-load-waited-");
+    const wall = { now: Date.parse("2026-11-30T05:59:00Z") };
+    const line = new LoadLine({
+      stateFile: join(dir, "load.json"),
+      now: stillClock,
+      wallClock: () => wall.now,
+    });
+    lines.push(line);
+    // The recorded reading gives 6.16 processors: A takes 4, so B's 4 waits.
+    line.observe(reading, null);
+    const channel = await AxiChannel.open({
+      spawner: forkChildProcess(entry),
+      binDir: bin,
+      version: "9.9.9-test",
+      keysDir: join(dir, "keys"),
+    });
+    channels.push(channel);
+    const program = `console.log('started');process.stdin.resume();process.stdin.on('end',()=>{})`;
+    // Claims answered for B, so the test knows its wrapper asked again.
+    let asked = 0;
+    const counted = (task: string) => {
+      const load = line.forTask(task);
+      return {
+        ...load,
+        claim: (input: Parameters<typeof load.claim>[0]) => {
+          if (task === "B") asked++;
+          return load.claim(input);
+        },
+      };
+    };
+    const start = (task: string) =>
+      run(channel.grant(task, { load: counted(task) }), dir, [process.execPath, "-e", program], {
+        processors: "4",
+        memoryMiB: "64",
+      });
+    const started: ReturnType<typeof run>[] = [];
+    try {
+      const a = start("A");
+      started.push(a);
+      await expect.poll(a.output).toContain("started");
+      const b = start("B");
+      started.push(b);
+      await expect.poll(b.errors).toContain("waitedMinutes: 0\n");
+      wall.now += 5 * 60_000 + 30_000;
+      await expect.poll(b.errors).toMatch(/\nwaitedMinutes: 5\n/);
+      // Within the same five minutes nothing more is printed.
+      wall.now += 3 * 60_000;
+      const told = b.errors();
+      const before = asked;
+      await expect.poll(() => asked).toBeGreaterThan(before + 1);
+      expect(b.errors()).toBe(told);
+      wall.now += 76 * 60_000 - 8 * 60_000 - 30_000;
+      await expect.poll(b.errors).toMatch(/\nwaitedMinutes: 76\n/);
+      expect(b.errors().slice(0, told.length)).toBe(told);
+      expect(told).not.toContain("waitedMinutes: 8");
+      expect(b.errors().match(/state: waiting/g)).toHaveLength(1);
+      expect(b.output()).toBe("");
+      a.child.stdin.end();
+      expect(await a.ended).toBe(0);
+      await expect.poll(b.output).toContain("started");
     } finally {
       for (const each of started) each.child.stdin.end();
       channel.close();

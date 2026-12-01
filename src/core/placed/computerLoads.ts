@@ -1,7 +1,9 @@
 import {
   type ComputerLoadReading,
   LOAD_ORDER,
+  type LoadRun,
   type LoadSnapshot,
+  loadRunsKey,
   loadSnapshotSchema,
 } from "@shared/load";
 import { RESOURCE_MAX_AGE_MS, RESOURCE_READ_TIMEOUT_MS } from "@shared/resources";
@@ -90,6 +92,14 @@ export class ComputerLoads {
     };
   }
 
+  /** A task's run waiting in that computer's line, from a fresh reading only; its age is the owner's. */
+  waitingRun(taskId: string, computerId: string | null): LoadRun | undefined {
+    const reading = this.read(computerId);
+    return reading?.status === "fresh"
+      ? reading.runs.find((run) => run.taskId === taskId && run.state === "waiting")
+      : undefined;
+  }
+
   hasTask(taskId: string, computerId: string | null): boolean {
     if (computerId === null) {
       const tasks = this.localTasks ?? new Set(this.options.local.taskIds());
@@ -149,7 +159,11 @@ export class ComputerLoads {
       const known = this.now() - at <= RESOURCE_READ_TIMEOUT_MS;
       this.held.set(computerId, { snapshot, at, known });
       this.projection?.delete(computerId);
-      if (before?.known !== known || JSON.stringify(before.snapshot) !== JSON.stringify(snapshot))
+      // A run's age moves on every reading; only runs that moved change the presentation.
+      if (
+        before?.known !== known ||
+        loadRunsKey(before.snapshot.runs) !== loadRunsKey(snapshot.runs)
+      )
         this.options.changed?.();
     } catch {
       if (this.stopped || generation !== (this.generations.get(computerId) ?? 0)) return;

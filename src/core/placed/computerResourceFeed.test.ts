@@ -102,6 +102,11 @@ describe("what a task change re-sends", () => {
       worked();
       expect(sent).toHaveLength(started + 1);
       expect(sent.at(-1)?.computers[0]?.load?.runs).toEqual([waiting]);
+
+      // A run's age moves on every reading (INF-7916): an older wait is not a run that moved.
+      runs = [{ ...waiting, ageMs: 76 * 60_000 }];
+      for (let write = 0; write < 10; write++) worked();
+      expect(sent).toHaveLength(started + 1);
     } finally {
       feed.dispose();
       vi.useRealTimers();

@@ -5056,6 +5056,7 @@
 "uiTaskFactsTask" = "المهمة";
 "uiTaskResourceRun" = "التشغيل";
 "uiTaskResourceRunUnavailable" = "حالة التشغيل غير متاحة على %1$@";
+"uiTaskResourceRunWaitedUnderMinute" = "ينتظر منذ أقل من دقيقة";
 "uiTaskResourceUse" = "الاستهلاك";
 "uiVoiceAbandon" = "التخلي";
 "uiVoiceAccept" = "قبول";

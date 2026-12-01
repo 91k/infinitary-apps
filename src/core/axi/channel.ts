@@ -715,6 +715,10 @@ export class AxiChannel {
           state: run.state,
           ...(run.id ? { hold: run.id } : {}),
           ahead: run.ahead,
+          // Whole minutes, so the wrapper can tell a new minute from a new reading.
+          ...(run.state === "waiting" && "ageMs" in run && run.ageMs !== undefined
+            ? { waitedMinutes: Math.floor(run.ageMs / 60_000) }
+            : {}),
           ...(run.reason ? { reason: run.reason, note: loadWaitWords() } : {}),
           ...("free" in run && run.free
             ? {

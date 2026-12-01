@@ -129,6 +129,11 @@ export type CrewStatusEntry = {
    * its next turn, `inside github_read 13h 46m; 1 steer unread 12h`.
    */
   waiting?: string;
+  /**
+   * Its heavy run waiting in a computer's line: where, how long and how many
+   * runs wait ahead of it, `waiting 1h 16m in this computer's heavy-run line, 2 ahead`.
+   */
+  line?: string;
   /** How long ago its crewmate last reported (INF-1244): `1h 26m ago`. */
   reported?: string;
   /**
@@ -175,6 +180,8 @@ export type CrewStatusEntry = {
     calls?: { tool: string; since: number; step?: string }[];
     steersUnread?: number;
     steersSince?: number;
+    /** When its waiting heavy run joined its computer's line, on this computer's clock. */
+    line?: { since: number; computer: string; ahead: number };
   };
 };
 

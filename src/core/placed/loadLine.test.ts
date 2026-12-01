@@ -1,5 +1,5 @@
-import { readFileSync, renameSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { chmodSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { formatNumber } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import { type LoadRun, loadRunWords } from "@shared/load";
@@ -7,6 +7,7 @@ import { RESOURCE_MAX_AGE_MS, type ResourceObservation } from "@shared/resources
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { deferred } from "../../../tests/helpers/deferred";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { ComputerLoads } from "./computerLoads";
 import {
   JOURNAL_FILE,
   JOURNAL_MAX_BYTES,
@@ -128,6 +129,8 @@ describe("queued identity checks", () => {
       stateFile,
       processes: async () => rows,
       groupExists: () => true,
+      // A still wall clock: these answers are compared whole, and a run's age is not their subject.
+      wallClock: () => 0,
     });
     lines.push(line);
     const input = { pid: rowAt(identities, 0).pid, demand: { cpu: 4, memoryBytes: 1024 ** 3 } };
@@ -160,6 +163,8 @@ describe("queued identity checks", () => {
       stateFile: join(scratchDir("identity-refusal-"), "holds.json"),
       processes: async () => rows,
       groupExists: () => true,
+      // A still wall clock: these answers are compared whole, and a run's age is not their subject.
+      wallClock: () => 0,
     });
     lines.push(line);
     const input = { pid: rowAt(identities, 0).pid, demand: { cpu: 4, memoryBytes: 1024 ** 3 } };
@@ -1011,5 +1016,137 @@ describe("reservations that nothing uses", () => {
         }),
       );
     });
+  });
+});
+
+// INF-7916 part 1 (INF-7904's step 4a): a waiting run says how long it has waited,
+// counted on the computer that owns the line from the join time it saved.
+describe("how long a run has waited", () => {
+  const minute = 60_000;
+  // A wall-clock reading from the field: 9:59 PM on Nov 29, 2026, Pacific time.
+  const joinedAt = Date.parse("2026-11-30T05:59:00Z");
+  function waiting(stateFile: string, wall: { now: number }) {
+    const line = new LoadLine({
+      stateFile,
+      processes: async () => identities,
+      groupExists: () => true,
+      wallClock: () => wall.now,
+    });
+    lines.push(line);
+    return line;
+  }
+  const input = { pid: rowAt(identities, 0).pid, demand: { cpu: 4, memoryBytes: 1024 ** 3 } };
+
+  it("says a run that waited 76 minutes waited 76 minutes", async () => {
+    const wall = { now: joinedAt };
+    const line = waiting(join(scratchDir("waited-"), "holds.json"), wall);
+    // No reading has come, so the run waits.
+    const run = await held(line.forTask("INF-7904").claim(input));
+    expect(run).toMatchObject({ state: "waiting", ageMs: 0 });
+    wall.now = joinedAt + 76 * minute + 30_000;
+    const later = line.snapshot().runs[0];
+    if (!later) throw new Error("The waiting run left the line");
+    expect(later.ageMs).toBe(76 * minute + 30_000);
+    expect(loadRunWords(later, "Mac mini")).toBe(
+      "Waiting in line to run on Mac mini · waited 76 minutes · readings unavailable · 4 processors · 1.00 GB declared",
+    );
+    expect(loadRunWords({ ...later, ageMs: 59_999 }, "Mac mini")).toContain(
+      "waited under a minute",
+    );
+  });
+
+  it("reaches the home with the owner's age, whatever the home's own clock reads", async () => {
+    const wall = { now: joinedAt };
+    const owner = waiting(join(scratchDir("waited-owner-"), "holds.json"), wall);
+    await owner.forTask("INF-7904").claim(input);
+    wall.now = joinedAt + 76 * minute;
+    // The home's clock reads only 3 minutes after the join: a home-clock count would say 3.
+    vi.useFakeTimers({ now: joinedAt + 3 * minute });
+    const home = new ComputerLoads({
+      local: { snapshot: () => ({ runs: [] }), taskIds: () => [], reconsider: () => {} },
+      overrides: () => [],
+      work: {
+        ask: async () => owner.snapshot(),
+        inReach: () => true,
+        takesCurrentWork: () => true,
+        onWorkDevice: () => () => {},
+      },
+    });
+    try {
+      await home.refresh("mini");
+      const run = home.waitingRun("INF-7904", "mini");
+      expect(run?.ageMs).toBe(76 * minute);
+      expect(home.waitingRun("INF-7904", null)).toBeUndefined();
+    } finally {
+      home.dispose();
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps the join time it saved across a restart", async () => {
+    const stateFile = join(scratchDir("waited-restart-"), "holds.json");
+    const wall = { now: joinedAt };
+    const first = waiting(stateFile, wall);
+    await first.forTask("INF-7904").claim(input);
+    expect(JSON.parse(readFileSync(stateFile, "utf8"))[0].joined).toBe(joinedAt);
+    first.dispose();
+    wall.now = joinedAt + 76 * minute;
+    const restarted = waiting(stateFile, wall);
+    expect(restarted.snapshot().runs[0]?.ageMs).toBe(76 * minute);
+    // Its next claim keeps the run's place and its wait.
+    expect(await restarted.forTask("INF-7904").claim(input)).toMatchObject({
+      state: "waiting",
+      ageMs: 76 * minute,
+    });
+  });
+
+  it("gives a hold saved before join times the first time it is read, saved once", async () => {
+    const stateFile = join(scratchDir("waited-legacy-"), "holds.json");
+    const wall = { now: joinedAt };
+    const first = waiting(stateFile, wall);
+    await first.forTask("INF-7904").claim(input);
+    first.dispose();
+    // The shape older code saved: no join time.
+    const legacy = JSON.parse(readFileSync(stateFile, "utf8"));
+    delete legacy[0].joined;
+    writeFileSync(stateFile, JSON.stringify(legacy));
+    const readAt = joinedAt + 20 * minute;
+    wall.now = readAt;
+    const upgraded = waiting(stateFile, wall);
+    expect(upgraded.snapshot().runs[0]?.ageMs).toBe(0);
+    expect(JSON.parse(readFileSync(stateFile, "utf8"))[0].joined).toBe(readAt);
+    upgraded.dispose();
+    wall.now = readAt + 5 * minute;
+    const again = waiting(stateFile, wall);
+    expect(again.snapshot().runs[0]?.ageMs).toBe(5 * minute);
+    expect(JSON.parse(readFileSync(stateFile, "utf8"))[0].joined).toBe(readAt);
+  });
+
+  it("still shows restored holds when their join time cannot be saved, and saves it with the next change", async () => {
+    const stateFile = join(scratchDir("waited-unwritable-"), "holds.json");
+    const wall = { now: joinedAt };
+    const first = waiting(stateFile, wall);
+    await first.forTask("INF-7904").claim(input);
+    first.dispose();
+    const legacy = JSON.parse(readFileSync(stateFile, "utf8"));
+    delete legacy[0].joined;
+    writeFileSync(stateFile, JSON.stringify(legacy));
+    const readAt = joinedAt + 20 * minute;
+    wall.now = readAt;
+    chmodSync(dirname(stateFile), 0o500);
+    let restored: LoadLine;
+    try {
+      restored = waiting(stateFile, wall);
+      expect(restored.snapshot().runs.map((run) => [run.taskId, run.state, run.ageMs])).toEqual([
+        ["INF-7904", "waiting", 0],
+      ]);
+      expect(JSON.parse(readFileSync(stateFile, "utf8"))[0].joined).toBeUndefined();
+    } finally {
+      chmodSync(dirname(stateFile), 0o700);
+    }
+    wall.now = readAt + 5 * minute;
+    await restored.forTask("INF-7905").claim({ ...input, pid: rowAt(identities, 1).pid });
+    expect(JSON.parse(readFileSync(stateFile, "utf8"))[0].joined).toBe(readAt);
+    expect(restored.snapshot().runs[0]?.ageMs).toBe(5 * minute);
   });
 });

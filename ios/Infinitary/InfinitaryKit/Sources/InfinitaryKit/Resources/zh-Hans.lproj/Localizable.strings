@@ -5056,6 +5056,7 @@
 "uiTaskFactsTask" = "任务";
 "uiTaskResourceRun" = "运行";
 "uiTaskResourceRunUnavailable" = "无法获取 %1$@ 上的运行状态";
+"uiTaskResourceRunWaitedUnderMinute" = "已等待不到 1 分钟";
 "uiTaskResourceUse" = "占用";
 "uiVoiceAbandon" = "放弃";
 "uiVoiceAccept" = "接受";

@@ -139,6 +139,16 @@
     "other": "الأول في الدور · المتاح: {processors} معالج و{memory} غيغابايت"
   },
   "uiTaskResourceRunUnavailable": "حالة التشغيل غير متاحة على {computer}",
+  "uiTaskResourceRunWaited": {
+    "plural": "minutes",
+    "zero": "ينتظر منذ {minutes} دقيقة",
+    "one": "ينتظر منذ دقيقة واحدة",
+    "two": "ينتظر منذ دقيقتين",
+    "few": "ينتظر منذ {minutes} دقائق",
+    "many": "ينتظر منذ {minutes} دقيقة",
+    "other": "ينتظر منذ {minutes} دقيقة"
+  },
+  "uiTaskResourceRunWaitedUnderMinute": "ينتظر منذ أقل من دقيقة",
   "uiTaskResourceUse": "الاستهلاك",
   "uiVoiceAbandon": "التخلي",
   "uiVoiceAccept": "قبول",

@@ -119,6 +119,12 @@
     "other": "als Nächster an der Reihe · {processors} Prozessoren und {memory} GB frei"
   },
   "uiTaskResourceRunUnavailable": "Laufstatus auf {computer} nicht verfügbar",
+  "uiTaskResourceRunWaited": {
+    "plural": "minutes",
+    "one": "wartet seit {minutes} Minute",
+    "other": "wartet seit {minutes} Minuten"
+  },
+  "uiTaskResourceRunWaitedUnderMinute": "wartet seit weniger als einer Minute",
   "uiTaskResourceUse": "Auslastung",
   "uiVoiceAbandon": "Verwerfen",
   "uiVoiceAccept": "Übernehmen",

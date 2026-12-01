@@ -6,6 +6,7 @@ import type { ClaudeAccessSource } from "@shared/claudeAccess";
 import type { ComputerReach } from "@shared/devices";
 import type { FmEvent } from "@shared/events";
 import type { IntegrationApprovalChoice } from "@shared/integrations";
+import type { LoadRun } from "@shared/load";
 import type { RepoView } from "@shared/repos";
 import type { ServedWakeOrigin } from "@shared/servedFrame";
 import type {
@@ -416,6 +417,11 @@ export type CrewSupervisorOptions = {
   quotaGateRefValid?: (ref: string) => boolean;
   /** A task's running background jobs count as liveness (R2 + P4). */
   hasRunningJobs?: (taskId: string) => boolean;
+  /**
+   * The task's first run waiting in its computer's heavy-run line, from a
+   * fresh reading of that line (docs/heavy-runs.md). Absent means none is told.
+   */
+  lineRun?: (taskId: string) => LoadRun | undefined;
   /**
    * A task's longest-running background job (the job registry's), for the
    * bound on jobs as proof of life (docs/report-sort.md). Absent means a

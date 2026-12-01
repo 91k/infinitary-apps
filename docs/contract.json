@@ -8824,6 +8824,11 @@
                               "cpu",
                               "memoryBytes"
                             ]
+                          },
+                          "ageMs": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
                           }
                         },
                         "required": [
@@ -125361,6 +125366,11 @@
                               "cpu",
                               "memoryBytes"
                             ]
+                          },
+                          "ageMs": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
                           }
                         },
                         "required": [
@@ -140428,6 +140438,11 @@
                       "cpu",
                       "memoryBytes"
                     ]
+                  },
+                  "ageMs": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
                   }
                 },
                 "required": [

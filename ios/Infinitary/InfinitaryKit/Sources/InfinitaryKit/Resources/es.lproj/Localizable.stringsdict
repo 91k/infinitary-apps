@@ -3423,6 +3423,24 @@
       <string>primero en la fila · %2$ld procesadores y %1$@ GB libres</string>
     </dict>
   </dict>
+  <key>uiTaskResourceRunWaited</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@minutes@</string>
+    <key>minutes</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>lleva %1$ld minuto esperando</string>
+      <key>many</key>
+      <string>lleva %1$ld minutos esperando</string>
+      <key>other</key>
+      <string>lleva %1$ld minutos esperando</string>
+    </dict>
+  </dict>
   <key>updateSourceAvailable</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

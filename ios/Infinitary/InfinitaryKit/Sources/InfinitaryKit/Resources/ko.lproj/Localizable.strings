@@ -5058,6 +5058,7 @@
 "uiTaskFactsTask" = "작업";
 "uiTaskResourceRun" = "실행";
 "uiTaskResourceRunUnavailable" = "%1$@에서 실행 상태를 알 수 없음";
+"uiTaskResourceRunWaitedUnderMinute" = "대기 1분 미만";
 "uiTaskResourceUse" = "사용";
 "uiVoiceAbandon" = "버리기";
 "uiVoiceAccept" = "수락";

@@ -58,6 +58,8 @@ export function isStandingNotice(row: InboxRow): boolean {
  */
 export const SERVABLE_BOUND_MS = 15 * 60_000;
 
+const LINE_ANCHOR_SLACK_MS = 60_000;
+
 /**
  * The crew's facts (docs/report-sort.md, docs/inbox.md): each task's crew
  * status for the first mate, the crew counts the window shows, and the
@@ -68,6 +70,12 @@ export class CrewFacts {
   private readonly ciFact = Symbol("crew check summary");
   /** The lane rows whose pictures were already said to be unavailable. */
   private blockedPictureRows = new Set<number>();
+  /**
+   * When each task's waiting run joined its line, on this computer's clock: kept
+   * while each new estimate lands within LINE_ANCHOR_SLACK_MS of it, so the context
+   * row does not move with the jitter of each reading (INF-1712).
+   */
+  private readonly lineSince = new Map<string, { hold: string; since: number }>();
 
   constructor(private readonly core: CrewCore) {}
 
@@ -426,6 +434,7 @@ export class CrewFacts {
         ? this.core.ladder.stalledFact(record, now, stalledSince)
         : undefined;
       const timing = this.timingFacts(record);
+      const line = this.lineWait(record, computer ?? HERE.this, now);
       const refused = record.delivery?.cardRefusal;
       const ci = this.core.options.tasks.projectedFact(record, this.ciFact, () =>
         ciFactOf(record.delivery, this.core.now()),
@@ -470,10 +479,12 @@ export class CrewFacts {
         ...(thread ? { thread } : {}),
         ...(stalled ? { stalled } : {}),
         ...timing.words,
-        ...(Object.keys(timing.times).length > 0 || stalledSince
+        ...(line ? { line: line.words } : {}),
+        ...(Object.keys(timing.times).length > 0 || stalledSince || line?.times
           ? {
               times: {
                 ...timing.times,
+                ...(line?.times ? { line: line.times } : {}),
                 ...(stalledSince
                   ? { stalledSince: stalledSince.since, stalledWakes: stalledSince.wakes }
                   : {}),
@@ -565,6 +576,40 @@ export class CrewFacts {
         : {}),
     };
     return { words, times };
+  }
+
+  /**
+   * The task's run waiting in a heavy-run line, from a fresh reading of its
+   * computer's line: where, for how long and how many runs wait ahead. The age
+   * is the line's own, read on the computer that owns it.
+   */
+  private lineWait(
+    record: TaskRecord,
+    computer: string,
+    now: number,
+  ):
+    | { words: string; times?: NonNullable<NonNullable<CrewStatusEntry["times"]>["line"]> }
+    | undefined {
+    const run = record.status === "active" ? this.core.options.lineRun?.(record.id) : undefined;
+    if (!run || run.ageMs === undefined) {
+      this.lineSince.delete(record.id);
+      return undefined;
+    }
+    // i18n-exempt: served to the first mate, which reads English
+    const words = `waiting ${formatDurationShort(run.ageMs)} in ${computer}'s heavy-run line, ${run.ahead} ahead`;
+    const estimate = now - run.ageMs;
+    // The age is the owning computer's; this computer's clock only places it in time.
+    // A reading lags by up to its freshness window, so the anchor holds still while a
+    // new estimate lands within LINE_ANCHOR_SLACK_MS of it; a farther one replaces it.
+    const kept = this.lineSince.get(record.id);
+    const since =
+      kept?.hold === run.id && Math.abs(kept.since - estimate) <= LINE_ANCHOR_SLACK_MS
+        ? kept.since
+        : estimate;
+    this.lineSince.set(record.id, { hold: run.id, since });
+    // An age the schema accepts can still place the anchor outside the dates a clock can name.
+    if (Number.isNaN(new Date(since).getTime())) return { words };
+    return { words, times: { since, computer, ahead: run.ahead } };
   }
 
   /**

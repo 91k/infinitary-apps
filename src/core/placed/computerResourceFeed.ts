@@ -1,4 +1,4 @@
-import type { ComputerLoadReading } from "@shared/load";
+import { type ComputerLoadReading, loadRunsKey } from "@shared/load";
 import {
   type ComputerResourcesView,
   RESOURCE_DEMAND_LEASE_MS,
@@ -193,9 +193,13 @@ export class ComputerResourceFeed {
   }
 }
 
-/** What a task change can move in a push: the computers and their declared runs, never a reading's age. */
+/** What a task change can move in a push: the computers and their declared runs, never a reading's or a run's age. */
 function workKey(view: ComputerResourcesView): string {
   return JSON.stringify(
-    view.computers.map(({ computerId, label, load }) => [computerId, label, load ?? null]),
+    view.computers.map(({ computerId, label, load }) => [
+      computerId,
+      label,
+      load ? [load.status, loadRunsKey(load.runs)] : null,
+    ]),
   );
 }

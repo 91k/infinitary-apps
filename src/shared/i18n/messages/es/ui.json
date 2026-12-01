@@ -124,6 +124,13 @@
     "other": "primero en la fila · {processors} procesadores y {memory} GB libres"
   },
   "uiTaskResourceRunUnavailable": "Estado de ejecución no disponible en {computer}",
+  "uiTaskResourceRunWaited": {
+    "plural": "minutes",
+    "one": "lleva {minutes} minuto esperando",
+    "many": "lleva {minutes} minutos esperando",
+    "other": "lleva {minutes} minutos esperando"
+  },
+  "uiTaskResourceRunWaitedUnderMinute": "lleva menos de un minuto esperando",
   "uiTaskResourceUse": "Uso",
   "uiVoiceAbandon": "Abandonar",
   "uiVoiceAccept": "Aceptar",

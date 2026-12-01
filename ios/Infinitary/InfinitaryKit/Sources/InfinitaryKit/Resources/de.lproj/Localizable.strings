@@ -5056,6 +5056,7 @@
 "uiTaskFactsTask" = "Aufgabe";
 "uiTaskResourceRun" = "Lauf";
 "uiTaskResourceRunUnavailable" = "Laufstatus auf %1$@ nicht verfügbar";
+"uiTaskResourceRunWaitedUnderMinute" = "wartet seit weniger als einer Minute";
 "uiTaskResourceUse" = "Auslastung";
 "uiVoiceAbandon" = "Verwerfen";
 "uiVoiceAccept" = "Übernehmen";

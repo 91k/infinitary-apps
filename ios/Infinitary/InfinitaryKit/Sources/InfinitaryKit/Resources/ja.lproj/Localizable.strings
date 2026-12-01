@@ -5056,6 +5056,7 @@
 "uiTaskFactsTask" = "タスク";
 "uiTaskResourceRun" = "実行";
 "uiTaskResourceRunUnavailable" = "%1$@ の実行状況を取得できません";
+"uiTaskResourceRunWaitedUnderMinute" = "待機 1 分未満";
 "uiTaskResourceUse" = "使用";
 "uiVoiceAbandon" = "破棄";
 "uiVoiceAccept" = "確定";

@@ -4563,6 +4563,30 @@
       <string>الأول في الدور · المتاح: %2$ld معالج و%1$@ غيغابايت</string>
     </dict>
   </dict>
+  <key>uiTaskResourceRunWaited</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@minutes@</string>
+    <key>minutes</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>ينتظر منذ %1$ld دقيقة</string>
+      <key>one</key>
+      <string>ينتظر منذ دقيقة واحدة</string>
+      <key>two</key>
+      <string>ينتظر منذ دقيقتين</string>
+      <key>few</key>
+      <string>ينتظر منذ %1$ld دقائق</string>
+      <key>many</key>
+      <string>ينتظر منذ %1$ld دقيقة</string>
+      <key>other</key>
+      <string>ينتظر منذ %1$ld دقيقة</string>
+    </dict>
+  </dict>
   <key>updateSourceAvailable</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

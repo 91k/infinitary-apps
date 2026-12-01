@@ -114,6 +114,11 @@
     "other": "次に実行 · 空き {processors} プロセッサ・{memory} GB"
   },
   "uiTaskResourceRunUnavailable": "{computer} の実行状況を取得できません",
+  "uiTaskResourceRunWaited": {
+    "plural": "minutes",
+    "other": "{minutes} 分待機中"
+  },
+  "uiTaskResourceRunWaitedUnderMinute": "待機 1 分未満",
   "uiTaskResourceUse": "使用",
   "uiVoiceAbandon": "破棄",
   "uiVoiceAccept": "確定",

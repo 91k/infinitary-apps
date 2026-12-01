@@ -126046,6 +126046,127 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Run status unavailable on ${computer}`;
   }
+  function uiTaskResourceRunWaited(input2) {
+    const minutes = formatNumber(input2.minutes);
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.minutes)) {
+          case "zero":
+            return `ينتظر منذ ${minutes} دقيقة`;
+          case "one":
+            return `ينتظر منذ دقيقة واحدة`;
+          case "two":
+            return `ينتظر منذ دقيقتين`;
+          case "few":
+            return `ينتظر منذ ${minutes} دقائق`;
+          case "many":
+            return `ينتظر منذ ${minutes} دقيقة`;
+          default:
+            return `ينتظر منذ ${minutes} دقيقة`;
+        }
+      case "de":
+        switch (pluralCategory(input2.minutes)) {
+          case "one":
+            return `wartet seit ${minutes} Minute`;
+          default:
+            return `wartet seit ${minutes} Minuten`;
+        }
+      case "es":
+        switch (pluralCategory(input2.minutes)) {
+          case "one":
+            return `lleva ${minutes} minuto esperando`;
+          case "many":
+            return `lleva ${minutes} minutos esperando`;
+          default:
+            return `lleva ${minutes} minutos esperando`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.minutes)) {
+          case "one":
+            return `attend depuis ${minutes} minute`;
+          case "many":
+            return `attend depuis ${minutes} minutes`;
+          default:
+            return `attend depuis ${minutes} minutes`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.minutes)) {
+          default:
+            return `${minutes} 分待機中`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.minutes)) {
+          default:
+            return `${minutes}분째 대기 중`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.minutes)) {
+          case "one":
+            return `esperando há ${minutes} minuto`;
+          case "many":
+            return `esperando há ${minutes} minutos`;
+          default:
+            return `esperando há ${minutes} minutos`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.minutes)) {
+          default:
+            return `已等待 ${minutes} 分钟`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.minutes)) {
+          default:
+            return `已等待 ${minutes} 分鐘`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.minutes, "en")) {
+          case "one":
+            return `[ŵáîţéð ${minutes} ɱîñûţé ~~~~~]`;
+          default:
+            return `[ŵáîţéð ${minutes} ɱîñûţéš ~~~~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.minutes, "en")) {
+          case "one":
+            return `‮waited ‬${minutes}‮ minute‬`;
+          default:
+            return `‮waited ‬${minutes}‮ minutes‬`;
+        }
+    }
+    switch (pluralCategory(input2.minutes)) {
+      case "one":
+        return `waited ${minutes} minute`;
+      default:
+        return `waited ${minutes} minutes`;
+    }
+  }
+  function uiTaskResourceRunWaitedUnderMinute() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `ينتظر منذ أقل من دقيقة`;
+      case "de":
+        return `wartet seit weniger als einer Minute`;
+      case "es":
+        return `lleva menos de un minuto esperando`;
+      case "fr":
+        return `attend depuis moins d’une minute`;
+      case "ja":
+        return `待機 1 分未満`;
+      case "ko":
+        return `대기 1분 미만`;
+      case "pt-BR":
+        return `esperando há menos de um minuto`;
+      case "zh-Hans":
+        return `已等待不到 1 分钟`;
+      case "zh-Hant":
+        return `已等待不到 1 分鐘`;
+      case "en-XA":
+        return `[ŵáîţéð ûñðéŕ á ɱîñûţé ~~~~~~~]`;
+      case "ar-XB":
+        return `‮waited under a minute‬`;
+    }
+    return `waited under a minute`;
+  }
   function uiTaskResourceUse() {
     switch (currentLanguage()) {
       case "ar":
@@ -133101,6 +133222,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     uiTaskResourceRun,
     uiTaskResourceRunFree,
     uiTaskResourceRunUnavailable,
+    uiTaskResourceRunWaited,
+    uiTaskResourceRunWaitedUnderMinute,
     uiTaskResourceUse,
     uiVoiceAbandon,
     uiVoiceAccept,
@@ -137260,6 +137383,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "uiTaskResourceRun": [],
     "uiTaskResourceRunFree": ["memory", "processors"],
     "uiTaskResourceRunUnavailable": ["computer"],
+    "uiTaskResourceRunWaited": ["minutes"],
+    "uiTaskResourceRunWaitedUnderMinute": [],
     "uiTaskResourceUse": [],
     "uiVoiceAbandon": [],
     "uiVoiceAccept": [],
@@ -146542,7 +146667,12 @@ ${FRAME_KEYBOARD_SCRIPT}
     free: object({
       cpu: number().finite().nonnegative(),
       memoryBytes: number().int().nonnegative().max(Number.MAX_SAFE_INTEGER)
-    }).optional()
+    }).optional(),
+    /**
+     * Milliseconds since the run joined the line, read on the computer that owns
+     * the line from its own saved join time, so no two computers' clocks are compared.
+     */
+    ageMs: number().int().nonnegative().optional()
   });
   const loadSnapshotSchema = object({ runs: array(loadRunSchema) });
   const computerLoadReadingSchema = loadSnapshotSchema.extend({

@@ -90,6 +90,7 @@ A part's `kind: plan` files it as a read-only plan of its own, its `when` files 
 A new card declares no `when.careful`, which emit_card refuses; a card saved with it, between alphas 91 and 95, still files the part at the Careful level when its answer holds one of those values.
 A step's `prerequisites` may name part ids beside existing tasks.
 The planner judges each need; the host only checks and files them.
+The planner also judges how many parts a plan has, and the host counts none; a computer that runs work sends a plan card of more than 12 parts only to a home that lists `plan-parts-uncapped`, since an older home reads at most 12, and otherwise refuses it in words that say to declare the rest on a later plan card.
 
 When the card goes up the host checks the declaration and refuses the card with the reason when it finds a part or step declared twice, a need that resolves to nothing, a need on the plan or one of its ancestors, a project that is not one here, a step prerequisite that names neither a part nor a task, or a cycle through parts and steps; nothing is kept (`planChainRefusal`).
 `parts` on a task that ships a change is refused too.

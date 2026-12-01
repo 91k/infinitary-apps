@@ -375,6 +375,28 @@ describe("an approved plan's chain", () => {
     expect(h.tasks.list()).toHaveLength(before + 4);
   });
 
+  it("files a plan of more than twelve parts, each waiting on the part before it", async () => {
+    const parts = Array.from({ length: 30 }, (_, index) => ({
+      id: `piece-${index + 1}`,
+      title: `Build piece ${index + 1}`,
+      goal: `Build piece ${index + 1} of the Gemini sign-in.`,
+      needs: index ? [{ on: `piece-${index}` }] : [],
+    }));
+    const h = await plannerWithPlanCard({ parts });
+    const shown = strip(h.plan.body);
+    for (const part of parts) expect(shown).toContain(`<strong>${part.title}</strong>`);
+    const before = h.tasks.list().length;
+    h.supervisor.cardActions.act(h.plan.id, "build");
+    await tick();
+
+    const started = h.supervisor.startPlan(h.taskId);
+    if ("refused" in started) throw new Error(started.refused);
+    expect(started.filed.map((entry) => entry.id)).toEqual(parts.map((part) => part.id));
+    expect(h.tasks.list()).toHaveLength(before + parts.length);
+    expect(blockersOf(h, "Build piece 1")).toEqual([]);
+    expect(blockersOf(h, "Build piece 30")).toEqual(["Build piece 29"]);
+  });
+
   // The approved plan's picture of done: approving with "drop part 2" files only parts 1 and 3
   // and the step, in one write, with no wait on part 2 left behind.
   it("drops a part by the approval's words and hands its needs on, leaving no wait on it", async () => {

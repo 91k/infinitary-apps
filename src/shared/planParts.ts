@@ -77,7 +77,12 @@ export const planPartSchema = z.object({
 });
 export type PlanPart = z.infer<typeof planPartSchema>;
 
-export const planPartsSchema = z.array(planPartSchema).max(12);
+/**
+ * No fact bounds how many parts a plan files: its planner judges the plan's
+ * size and the captain approves it on the plan card (docs/agents-reach.md,
+ * "The limits ledger").
+ */
+export const planPartsSchema = z.array(planPartSchema);
 
 /**
  * The first mate's reading of words sent with the approval, applied to the

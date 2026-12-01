@@ -273,6 +273,12 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   "src/core/helper/route.ts": {
     SOCKET_PATH_MAX_BYTES: outside("refused (no-socket); the folder is made under /tmp to fit"),
   },
+  // A home built before plan-parts-uncapped reads at most 12 parts; this build declares no count of its own.
+  "src/core/helper/toolCallbacks.ts": {
+    OLDER_HOME_PLAN_PARTS_MAX: outside(
+      "refused in words naming 12 and the older home: declare the rest on a later plan card, or update Infinitary on the home",
+    ),
+  },
   "src/core/hostEnv.ts": {
     SHELL_CAP_ENV: record("the operation goes on; the command prints running: and how to read it"),
   },

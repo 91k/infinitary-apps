@@ -86,6 +86,11 @@ const GITHUB_READ_FIELDS = contractChange("github-read-fields");
 /** A story's files for its merge card (`merge-card-files.md`). */
 const MERGE_CARD_FILES = contractChange("merge-card-files");
 
+/** A plan card's parts past an older home's count (`plan-parts-uncapped.md`). */
+const PLAN_PARTS_UNCAPPED = contractChange("plan-parts-uncapped");
+/** What a home without `plan-parts-uncapped` reads of one plan card: its strict schema refuses more. */
+const OLDER_HOME_PLAN_PARTS_MAX = 12;
+
 /**
  * An older home's strict story schema refuses a story with files whole, so
  * such a story is refused here, before anything is sent.
@@ -162,6 +167,14 @@ export function toolCallbacks(
           ) {
             throw new Error(
               `Card sound refused: ${HOME.the} runs an older Infinitary that cannot play a card's sound clips; say it in words until it is updated.`,
+            );
+          }
+          if (
+            (card.planParts?.length ?? 0) > OLDER_HOME_PLAN_PARTS_MAX &&
+            !listsChange(options.homeChanges?.() ?? null, PLAN_PARTS_UNCAPPED)
+          ) {
+            throw new Error(
+              `Card refused: ${HOME.the} runs an older Infinitary that files at most ${OLDER_HOME_PLAN_PARTS_MAX} parts of one plan, and this card declares ${card.planParts?.length}. Declare at most ${OLDER_HOME_PLAN_PARTS_MAX} parts here and the rest on a later plan card, or wait until it is updated.`,
             );
           }
           await sendCardSounds(media, card.body, signal);

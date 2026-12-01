@@ -300,23 +300,28 @@ export class SecretsSettings {
   private receiptChanged(receipt: UseReceipt): void {
     this.usesElsewhere.handoffs.wake(receipt.request);
     if (receipt.state !== "waiting" && receipt.state !== "executing") {
-      const group = `use-${receipt.request}`;
-      for (const [id, offer] of this.offers) if (offer.group === group) this.offers.delete(id);
-      const card = this.useCards.ended(receipt.request);
-      if (card) {
-        this.options.withdraw(
-          card,
-          receipt.state === "invalidated"
-            ? SECRET_APPROVAL_CARD_WORDS.changed
-            : "This Secrets request is no longer waiting.",
-        );
-      }
+      this.withdrawUseCard(receipt);
       this.appServices.ending.get(receipt.request)?.(receipt);
       for (const task of this.requesters.ended(receipt.request)) {
         this.options.settled?.(task, { ...receipt, state: receipt.state });
       }
     }
     this.options.changed();
+  }
+
+  private withdrawUseCard(receipt: UseReceipt): void {
+    const group = `use-${receipt.request}`;
+    for (const [id, offer] of this.offers) if (offer.group === group) this.offers.delete(id);
+    if (!this.useCards.has(receipt.request)) return;
+    const card = this.useCards.ended(receipt.request);
+    if (card) {
+      this.options.withdraw(
+        card,
+        receipt.state === "invalidated"
+          ? SECRET_APPROVAL_CARD_WORDS.changed
+          : "This Secrets request is no longer waiting.",
+      );
+    }
   }
 
   private track(owner: Owner, receipt: UseReceipt, task: string): void {
@@ -1210,7 +1215,10 @@ export class SecretsSettings {
       nonce: input.nonce,
       signature: input.signature,
     };
-    const receipt = await owner.requests.approve(input.request, decision, "started");
+    // The remote approval does not go through the window's card action.
+    const receipt = await owner.requests.approve(input.request, decision, "started", (started) =>
+      this.withdrawUseCard(started),
+    );
     return { state: receipt?.state ?? "unavailable" };
   }
 

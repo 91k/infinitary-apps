@@ -531,16 +531,18 @@ export class SecretRequests {
     request: string,
     proof: unknown,
     until: "ended" | "started" | "launched" = "ended",
+    onStarted?: (receipt: UseReceipt) => void,
   ): Promise<UseReceipt | undefined> {
     return this.paused
       ? Promise.resolve(this.status(request))
-      : this.track(this.approveNow(request, proof, until));
+      : this.track(this.approveNow(request, proof, until, onStarted));
   }
 
   private async approveNow(
     request: string,
     proof: unknown,
     until: "ended" | "started" | "launched",
+    onStarted?: (receipt: UseReceipt) => void,
   ): Promise<UseReceipt | undefined> {
     const kept = this.requests.get(request);
     if (!kept?.prepared || this.view(kept).state !== "waiting")
@@ -563,6 +565,14 @@ export class SecretRequests {
         launched = resolve;
       });
       const started = this.start(kept, launched);
+      const receipt = this.view(kept);
+      if (onStarted && receipt.state === "executing") {
+        try {
+          onStarted(receipt);
+        } catch {
+          /* Observers cannot alter the effect's outcome. */
+        }
+      }
       if (until === "ended") await started;
       if (until === "launched") await Promise.race([began, started]);
     }

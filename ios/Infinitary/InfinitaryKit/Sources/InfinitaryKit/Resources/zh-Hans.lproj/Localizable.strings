@@ -4267,7 +4267,7 @@
 "settingsSecretsCopyUnavailable" = "机密无法复制此值。没有复制任何内容。";
 "settingsSecretsCopyUnknown" = "机密无法确定值是否已到达剪贴板。请复制其他内容来替换剪贴板上的内容。";
 "settingsSecretsCopyValue" = "复制值";
-"settingsSecretsCrewElsewhere" = "这台电脑无法确认是你本人，所以请从 %1$@ 逐次允许船员的每次使用。已保存的决定和批准设备只能在能确认你本人的地方更改。";
+"settingsSecretsCrewElsewhere" = "这台电脑无法确认是你本人，所以请从 %1$@ 逐次允许船员的每次使用。";
 "settingsSecretsCrewOffAppImage" = "请改用 .deb（Ubuntu、Debian）、.rpm（Fedora）或 Arch 安装包安装 Infinitary，而不是 AppImage：它们都会安装这项确认。";
 "settingsSecretsCrewOffBody" = "它无法确认是你本人，而允许使用需要这项确认。你用“始终允许”保存的使用仍会运行，你在这里保存的内容会保留，集成中的登录也照常可用。";
 "settingsSecretsCrewOffNix" = "请把 Infinitary 安装在 NixOS 系统配置中，而不是用户配置文件中：这样会安装这项确认。";
@@ -4312,6 +4312,10 @@
 "settingsSecretsRecoveryNeeded" = "需要恢复";
 "settingsSecretsRecoveryNeededThere" = "Infinitary 无法再读取保存在 %1$@ 上的密钥和已保存的决定，因此不允许任何使用。请从备份恢复，或以空列表重新开始。";
 "settingsSecretsRefresh" = "刷新";
+"settingsSecretsRemovalExpired" = "移除请求已过期。请重新打开问题。";
+"settingsSecretsRemovalMacBusy" = "移除未开始。请先回答 %1$@ 上机密中打开的问题，再重试。";
+"settingsSecretsRemovalOnMac" = "请在 %1$@ 上打开设置 → 机密，确认移除。";
+"settingsSecretsRemovalStartsHere" = "在此处的对应行发起移除，再到 %1$@ 上的“设置 → 机密”确认。";
 "settingsSecretsRestoreNote" = "恢复会替换已存储的值，并清除已保存的决定、手机批准和临时访问权限。历史记录会保留，但它永远不会允许任何使用。";
 "settingsSecretsRowOfferSays" = "在其所在行点按“复制值”，你的大副所在的电脑确认是你本人后，会把值放到那台电脑的剪贴板上，并在 %1$@ 秒后清除。你在那里做的事仍由你自己决定。";
 "settingsSecretsRowOfferTitle" = "在机密中打开 %1$@";

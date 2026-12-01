@@ -108,6 +108,7 @@ import { PlacedWorkScores } from "./routing/placedWork";
 import { servedSlots } from "./routing/router";
 import { Runbooks } from "./runbooks/runbooks";
 import type { SecretBroker } from "./secrets/brokers";
+import { SIGNED_SECRET_REMOVALS } from "./secrets/fromAWindow";
 import type { SecretsSettings } from "./secrets/settings";
 import { hostSecretsInstall, startSecrets } from "./secrets/wiring";
 import { readSelfSource, readSelfSourceIdentity, resolveSelfSourceDir } from "./selfSource/resolve";
@@ -1086,8 +1087,12 @@ export async function createServices(
     emit,
     ...(sourceComputer ? { homeName: sourceComputer } : {}),
     computerName: (device) => devices.list().find((one) => one.id === device)?.name,
+    approvingMac: (id) =>
+      workDevices.viewSupports(id, SIGNED_SECRET_REMOVALS) &&
+      devices.list().some((device) => device.id === id && device.system === "macos"),
     note: (line) => broadcastEvent({ type: "firstmate_note", ...saidLine(line), tone: "info" }),
   });
+  workDevices.onViewDevice(() => emit("inf:secrets:changed", {}));
   integrationSecrets = secrets;
   for (const broker of integrationBrokers.splice(0)) secrets.registerBroker(broker);
   // A Google sign-in an earlier version kept in its own file, and the keys an

@@ -17,6 +17,8 @@ import type { ContractChangeName } from "../connection/contractChanges";
  * (`viewBackend.ts`) names it with `contractChange`, which refuses a name no
  * file has when the app starts.
  */
+export const SIGNED_SECRET_REMOVALS = "signed-secret-removals" as ContractChangeName;
+
 export const SECRETS_FROM_A_VIEW = "secrets-from-a-view" as ContractChangeName;
 
 /** The window this request came from: a paired view's device id, or "" for this computer's own window. */
@@ -33,9 +35,7 @@ export function fromAnotherWindow(): boolean {
  * What only the first mate's own window does (INF-7970's approved plan, part
  * 1): Unlock shows the system's dialog on that computer's screen, Copy value
  * writes that computer's clipboard, backup, restore and Start over replace the
- * whole store under its own confirmation, and removing a saved decision,
- * stopping a device's approvals and a phone's switch change who may approve,
- * which signed changes from an approving Mac window are to bring elsewhere.
+ * whole store under its own confirmation, and a phone's switch can add authority.
  */
 export const ONLY_IN_ITS_OWN_WINDOW: ReadonlySet<SecretAction["kind"]> = new Set<
   SecretAction["kind"]
@@ -46,8 +46,6 @@ export const ONLY_IN_ITS_OWN_WINDOW: ReadonlySet<SecretAction["kind"]> = new Set
   "backup-recovery",
   "restore-recovery",
   "start-over",
-  "save-rules",
-  "forget-device",
   "ask-phone",
   "cancel-phone",
 ]);

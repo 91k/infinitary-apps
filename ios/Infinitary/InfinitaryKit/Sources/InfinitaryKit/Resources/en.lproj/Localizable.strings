@@ -4267,7 +4267,7 @@
 "settingsSecretsCopyUnavailable" = "Secrets could not copy this value. Nothing was copied.";
 "settingsSecretsCopyUnknown" = "Secrets could not tell whether the value reached the clipboard. Copy something else to replace whatever is there.";
 "settingsSecretsCopyValue" = "Copy value";
-"settingsSecretsCrewElsewhere" = "This computer cannot confirm it is you, so allow each crewmate's use once from %1$@. Saved decisions and approving devices change only where it can confirm you.";
+"settingsSecretsCrewElsewhere" = "This computer cannot confirm it is you, so allow each crewmate's use once from %1$@.";
 "settingsSecretsCrewOffAppImage" = "Install Infinitary from the .deb (Ubuntu, Debian), .rpm (Fedora) or Arch package instead of the AppImage: each installs that confirmation.";
 "settingsSecretsCrewOffBody" = "It cannot confirm it is you, which allowing a use needs. Uses you saved with Always allow still run, what you keep here stays, and your sign-ins in Integrations keep working.";
 "settingsSecretsCrewOffNix" = "Install Infinitary in your NixOS system configuration instead of a user profile: that installs the confirmation.";
@@ -4312,6 +4312,10 @@
 "settingsSecretsRecoveryNeeded" = "Recovery needed";
 "settingsSecretsRecoveryNeededThere" = "Infinitary can no longer read the secrets and saved decisions kept on %1$@, so no use is allowed. Restore them from a backup, or start over with an empty list.";
 "settingsSecretsRefresh" = "Refresh";
+"settingsSecretsRemovalExpired" = "This removal expired. Open the question again.";
+"settingsSecretsRemovalMacBusy" = "This removal did not start. Finish the open Secrets question on %1$@, then try again.";
+"settingsSecretsRemovalOnMac" = "Open Settings → Secrets on %1$@ to confirm this removal.";
+"settingsSecretsRemovalStartsHere" = "Start a removal from its row here, then confirm it in Settings → Secrets on %1$@.";
 "settingsSecretsRestoreNote" = "Restoring replaces stored values and clears saved decisions, phone approvals and temporary access. History stays, and it never allows a use.";
 "settingsSecretsRowOfferSays" = "Copy value on its row puts the value on the clipboard of the computer where your first mate lives, once that computer confirms it is you, and clears it %1$@ seconds later. What you do there stays yours.";
 "settingsSecretsRowOfferTitle" = "Open %1$@ in Secrets";

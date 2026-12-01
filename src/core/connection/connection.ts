@@ -113,12 +113,9 @@ import { type OpenLocalDoor, openLocalDoor } from "./localDoor";
 const CATCH_UP_SHOWN_CHANGE = contractChange(CATCH_UP_SHOWN);
 /** A device hears its removal as a frame and closes itself (`removal-notice.md`). */
 const REMOVAL_NOTICE_CHANGE = contractChange(REMOVAL_NOTICE);
-/**
- * Settings -> Secrets from a window on another computer (`secrets-from-a-view.md`): asked only by
- * a computer's window that lists the change. A phone approves uses through its own requests and
- * manages none, so it is refused these as an older window is.
- */
+// Older views cannot read Secrets; phones approve uses without opening its Settings page.
 const SECRETS_FROM_A_VIEW = contractChange("secrets-from-a-view");
+const SIGNED_SECRET_REMOVALS = contractChange("signed-secret-removals");
 const SECRETS_PAGE: ReadonlySet<CoreInvokeChannel> = new Set<CoreInvokeChannel>([
   "inf:secrets:shown",
   "inf:secrets:view",
@@ -887,8 +884,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
         );
       client.welcomed = true;
       if (client.catchUp && !client.catchUp.waiting) settleCatchUp(client);
-      // A client of the local door is no device: pairing hears nothing of it.
-      if (client.local) return;
+      if (client.local) return; // The local door is not a paired device.
       if (hello.system || hello.chip || hello.automaticStartup)
         devices.noteSystem?.(client.device.id, {
           ...(hello.system ? { system: hello.system } : {}),
@@ -1124,8 +1120,11 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
             other.welcomed &&
             other.role === "view",
         );
-        if (client.welcomed && client.role === "view" && !client.local && !stillViewing)
-          tellView({ deviceId: client.device.id, contact: "gone" });
+        if (client.welcomed && client.role === "view" && !client.local) {
+          if (!stillViewing) tellView({ deviceId: client.device.id, contact: "gone" });
+          else if (listsChange(client.changes, SIGNED_SECRET_REMOVALS))
+            events.emit("inf:secrets:changed", {});
+        }
         // What it said of its version holds while any connection of it does.
         if (client.welcomed && client.role === "work" && !client.nameOnly) {
           const newest = [...clients]
@@ -1727,6 +1726,10 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
       workListeners.add(listener);
       return () => workListeners.delete(listener);
     },
+    viewSupports: (device, change) =>
+      windowAsked
+        .sendTo(run?.clients, [device, "", null, change])
+        .some(({ access, local, phone }) => access === "full" && !local && !phone),
     onViewDevice: (listener) => {
       viewListeners.add(listener);
       return () => viewListeners.delete(listener);

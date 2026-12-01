@@ -4267,7 +4267,7 @@
 "settingsSecretsCopyUnavailable" = "Secrets n’a pas pu copier cette valeur. Rien n’a été copié.";
 "settingsSecretsCopyUnknown" = "Secrets n’a pas pu savoir si la valeur est arrivée dans le presse-papiers. Copiez autre chose pour remplacer ce qui s’y trouve.";
 "settingsSecretsCopyValue" = "Copier la valeur";
-"settingsSecretsCrewElsewhere" = "Cet ordinateur ne peut pas confirmer que c’est vous : autorisez donc chaque utilisation d’un équipier une fois depuis %1$@. Les décisions enregistrées et les appareils qui approuvent ne changent que là où il peut confirmer que c’est vous.";
+"settingsSecretsCrewElsewhere" = "Cet ordinateur ne peut pas confirmer que c’est vous : autorisez donc chaque utilisation d’un équipier une fois depuis %1$@.";
 "settingsSecretsCrewOffAppImage" = "Installez Infinitary depuis le paquet .deb (Ubuntu, Debian), .rpm (Fedora) ou Arch plutôt que l’AppImage : chacun installe cette confirmation.";
 "settingsSecretsCrewOffBody" = "Il ne peut pas confirmer que c’est vous, ce qu’exige l’autorisation d’une utilisation. Les utilisations enregistrées avec Toujours autoriser s’exécutent toujours, ce que vous conservez ici reste, et vos connexions dans Intégrations continuent de fonctionner.";
 "settingsSecretsCrewOffNix" = "Installez Infinitary dans la configuration système de NixOS plutôt que dans un profil utilisateur : cela installe la confirmation.";
@@ -4312,6 +4312,10 @@
 "settingsSecretsRecoveryNeeded" = "Récupération nécessaire";
 "settingsSecretsRecoveryNeededThere" = "Infinitary ne peut plus lire les secrets et les décisions enregistrées conservés sur %1$@, aucune utilisation n’est donc autorisée. Restaurez-les depuis une sauvegarde ou recommencez avec une liste vide.";
 "settingsSecretsRefresh" = "Actualiser";
+"settingsSecretsRemovalExpired" = "Le délai de retrait a expiré. Ouvrez de nouveau la question.";
+"settingsSecretsRemovalMacBusy" = "Le retrait n’a pas commencé. Répondez à la question ouverte dans Secrets sur %1$@, puis réessayez.";
+"settingsSecretsRemovalOnMac" = "Ouvrez Réglages → Secrets sur %1$@ pour confirmer le retrait.";
+"settingsSecretsRemovalStartsHere" = "Démarrez le retrait depuis sa ligne ici, puis confirmez-le dans Réglages → Secrets sur %1$@.";
 "settingsSecretsRestoreNote" = "La restauration remplace les valeurs stockées et efface les décisions enregistrées, les approbations par téléphone et les accès temporaires. L’historique reste, et il n’autorise jamais une utilisation.";
 "settingsSecretsRowOfferSays" = "Copier la valeur, sur sa ligne, met la valeur dans le presse-papiers de l’ordinateur où vit votre second dès que cet ordinateur confirme que c’est vous, et l’efface %1$@ secondes plus tard. Ce que vous y faites reste à vous.";
 "settingsSecretsRowOfferTitle" = "Ouvrir %1$@ dans Secrets";

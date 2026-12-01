@@ -1,5 +1,5 @@
 ---
-source: 27ae5f5f25740d50
+source: 7bed19a6e08209ab
 title: Secrets
 description: Gardez les mots de passe et les clés dont votre équipage a besoin, autorisez chaque utilisation sur une carte et voyez ce qui les a utilisés.
 ---
@@ -24,8 +24,9 @@ Sous Linux et Windows, elle indique que votre équipage ne les utilise qu’avec
 Les secrets restent sur l’ordinateur où vit votre second.
 Sur un ordinateur qui contrôle votre second depuis ailleurs, **Réglages**, puis **Secrets** affiche les mêmes secrets.
 Vous pouvez y ajouter, remplacer et oublier un secret, mettre fin à un accès, examiner ou annuler une demande en attente, et exporter ou supprimer l’**Historique d’utilisation**.
-**Copier la valeur**, **Déverrouiller ou revérifier**, **Sauvegarde et restauration**, **Tout recommencer**, retirer une décision enregistrée et les appareils qui approuvent restent sur l’ordinateur où vit votre second.
-Chaque changement fait depuis un autre ordinateur apparaît dans **Activité**, avec le nom de cet ordinateur.
+**Copier la valeur**, **Déverrouiller ou revérifier**, **Sauvegarde et restauration**, **Tout recommencer** et configurer les appareils qui approuvent restent sur l’ordinateur où vit votre second.
+Dans une fenêtre liée d’un Mac déjà configuré pour approuver, vous pouvez retirer une décision enregistrée ou arrêter les approbations d’un appareil avec Touch ID ou le mot de passe de ce Mac.
+Les changements de secrets, d’accès ou d’historique apparaissent dans **Activité**, avec le nom de l’ordinateur.
 
 ## Garder un secret {#keep-a-secret}
 
@@ -177,7 +178,9 @@ Là, Secrets garde toujours les connexions d’**Intégrations**, mais aucune no
 Un avis en haut de la section Secrets le dit, et comment changer cela, par exemple en installant le paquet .deb, .rpm ou Arch.
 **Ajouter un secret** et **Importer d’un autre outil** sont désactivés, tout comme **Approuve l’utilisation des secrets** dans Réglages → **Appareils**, **Retirer** dans **Décisions enregistrées** et **Arrêter les approbations**.
 Une utilisation que vous avez enregistrée avec **Toujours autoriser** s’exécute toujours.
-Si un téléphone ou un Mac approuve déjà l’utilisation des secrets, la section le nomme : autorisez chaque utilisation une fois depuis celui-ci, et **Ajouter un secret** et **Importer d’un autre outil** restent activés, tandis que les décisions enregistrées et les appareils qui approuvent ne changent que sur un ordinateur qui peut confirmer que c’est vous.
+Si un téléphone ou un Mac approuve déjà l’utilisation des secrets, la section le nomme : autorisez chaque utilisation une fois depuis celui-ci, et **Ajouter un secret** et **Importer d’un autre outil** restent activés.
+Si une fenêtre liée d’un Mac peut déjà approuver, Retirer et Arrêter les approbations sont de nouveau disponibles dans les réglages Secrets du second.
+Répondez à la question, puis ouvrez Secrets sur le Mac nommé et confirmez avec son Touch ID ou son mot de passe.
 
 ## Quand Secrets ne peut pas s’ouvrir {#when-secrets-cannot-open}
 

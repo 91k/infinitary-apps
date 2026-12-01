@@ -1,5 +1,5 @@
 ---
-source: 27ae5f5f25740d50
+source: 7bed19a6e08209ab
 title: Geheimnisse
 description: Bewahre die Passwörter und Schlüssel auf, die deine Crew braucht, erlaube jede Nutzung auf einer Karte und sieh, was sie genutzt hat.
 ---
@@ -24,8 +24,9 @@ Unter Linux und Windows steht dort, dass deine Crew sie nur mit deiner Freigabe 
 Geheimnisse bleiben auf dem Computer, auf dem dein erster Offizier lebt.
 Auf einem Computer, der deinen ersten Offizier von woanders aus steuert, zeigen **Einstellungen**, dann **Geheimnisse** dieselben Geheimnisse.
 Dort kannst du ein Geheimnis hinzufügen, ersetzen und vergessen, Zugriff beenden, eine wartende Anfrage prüfen oder abbrechen und den **Nutzungsverlauf** exportieren oder löschen.
-**Wert kopieren**, **Entsperren oder erneut prüfen**, **Sichern und Wiederherstellen**, **Neu beginnen**, das Entfernen einer gespeicherten Entscheidung und freigebende Geräte bleiben auf dem Computer, auf dem dein erster Offizier lebt.
-Jede Änderung, die du von einem anderen Computer aus machst, erscheint in **Aktivität** mit dem Namen dieses Computers.
+**Wert kopieren**, **Entsperren oder erneut prüfen**, **Sichern und Wiederherstellen**, **Neu beginnen** und das Einrichten freigebender Geräte bleiben auf dem Computer, auf dem dein erster Offizier lebt.
+In einem verknüpften Mac-Fenster, das bereits Freigaben erteilt, kannst du mit Touch ID oder dem Passwort dieses Macs eine gespeicherte Entscheidung entfernen oder die Freigaben eines Geräts beenden.
+Änderungen an Geheimnissen, Zugriff und Nutzungsverlauf erscheinen in **Aktivität** mit dem Namen des Computers.
 
 ## Ein Geheimnis aufbewahren {#keep-a-secret}
 
@@ -177,7 +178,9 @@ Dort bewahrt Geheimnisse weiter die Anmeldungen in **Integrationen** auf, aber k
 Ein Hinweis oben im Bereich Geheimnisse sagt das und wie du es änderst, etwa indem du das .deb-, .rpm- oder Arch-Paket installierst.
 **Geheimnis hinzufügen** und **Aus einem anderen Werkzeug übernehmen** sind aus, ebenso **Gibt Geheimnisse frei** in Einstellungen → **Geräte**, **entfernen** in **Gespeicherte Entscheidungen** und **Freigaben beenden**.
 Eine Nutzung, die du mit **Immer erlauben** gespeichert hast, läuft weiter.
-Wenn ein Telefon oder Mac schon Geheimnisse freigibt, nennt der Bereich es: Erlaube jede Nutzung einmal von dort, und **Geheimnis hinzufügen** und **Aus einem anderen Werkzeug übernehmen** bleiben an, während sich gespeicherte Entscheidungen und freigebende Geräte nur auf einem Computer ändern, der dich bestätigen kann.
+Wenn ein Telefon oder Mac schon Geheimnisse freigibt, nennt der Bereich es: Erlaube jede Nutzung einmal von dort, und **Geheimnis hinzufügen** und **Aus einem anderen Werkzeug übernehmen** bleiben an.
+Wenn ein verknüpftes Mac-Fenster Freigaben erteilen kann, sind Entfernen und Freigaben beenden in den Geheimniseinstellungen des ersten Offiziers wieder verfügbar.
+Beantworte dort die Frage und öffne dann Geheimnisse auf dem genannten Mac, um mit dessen Touch ID oder Passwort zu bestätigen.
 
 ## Wenn Geheimnisse sich nicht öffnen lassen {#when-secrets-cannot-open}
 

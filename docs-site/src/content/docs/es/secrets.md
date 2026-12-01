@@ -1,5 +1,5 @@
 ---
-source: 27ae5f5f25740d50
+source: 7bed19a6e08209ab
 title: Secretos
 description: Guarda las contraseñas y claves que necesita tu tripulación, permite cada uso en una tarjeta y mira qué las usó.
 ---
@@ -24,8 +24,9 @@ En Linux y Windows, dice que tu tripulación solo los usa con tu aprobación, pe
 Los secretos se quedan en la computadora donde vive tu primer oficial.
 En una computadora que controla a tu primer oficial desde otro lugar, **Configuración** y luego **Secretos** muestra los mismos secretos.
 Ahí puedes agregar, reemplazar y olvidar un secreto, terminar un acceso, revisar o cancelar una petición en espera, y exportar o eliminar el **Historial de uso**.
-**Copiar valor**, **Desbloquear o volver a revisar**, **Copia de seguridad y restauración**, **Empezar de nuevo**, quitar una decisión guardada y los dispositivos que aprueban se quedan en la computadora donde vive tu primer oficial.
-Cada cambio que haces desde otra computadora aparece en **Actividad**, con el nombre de esa computadora.
+**Copiar valor**, **Desbloquear o volver a revisar**, **Copia de seguridad y restauración**, **Empezar de nuevo** y configurar dispositivos que aprueban se quedan en la computadora donde vive tu primer oficial.
+Una ventana enlazada de una Mac ya configurada para aprobar te permite quitar una decisión guardada o detener las aprobaciones de un dispositivo con Touch ID o la contraseña de esa Mac.
+Los cambios en secretos, accesos e historial de uso aparecen en **Actividad** con el nombre de la computadora.
 
 ## Guardar un secreto {#keep-a-secret}
 
@@ -177,7 +178,9 @@ Allí, Secretos sigue guardando los inicios de sesión de **Integraciones**, per
 Un aviso arriba de la sección Secretos lo dice, y cómo cambiarlo, por ejemplo instalando el paquete .deb, .rpm o Arch.
 **Agregar secreto** y **Traer de otra herramienta** quedan desactivados, y también **Aprueba usos de secretos** en Configuración → **Dispositivos**, **Quitar** en **Decisiones guardadas** y **Dejar de aprobar**.
 Un uso que guardaste con **Permitir siempre** sigue ejecutándose.
-Si un teléfono o Mac ya aprueba usos de secretos, la sección lo nombra: permite cada uso una vez desde allí, y **Agregar secreto** y **Traer de otra herramienta** siguen activados, mientras que las decisiones guardadas y los dispositivos que aprueban solo cambian en una computadora que puede confirmar que eres tú.
+Si un teléfono o Mac ya aprueba usos de secretos, la sección lo nombra: permite cada uso una vez desde allí, y **Agregar secreto** y **Traer de otra herramienta** siguen activados.
+Si una ventana enlazada de Mac ya puede aprobar, Quitar y Dejar de aprobar vuelven a estar disponibles en Secretos del primer oficial.
+Responde la pregunta allí y abre Secretos en la Mac indicada para confirmar con su Touch ID o contraseña.
 
 ## Cuando Secretos no puede abrirse {#when-secrets-cannot-open}
 

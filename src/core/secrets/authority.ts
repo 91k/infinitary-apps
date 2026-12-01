@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, realpath, rename, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
+import { RemoteApprovals, type RemoteDecision } from "./approvals";
 import {
   type CustodyRead,
   canonical,
@@ -42,8 +43,8 @@ export type ApprovalDevice = {
   publicKey: string;
   /**
    * The paired device whose request offered this key, so Settings -> Devices
-   * shows the switch on that device's row. A name, never authority: absent on
-   * a key enrolled before the home recorded it.
+   * shows its switch and signed removals require that authenticated caller.
+   * Pairing alone grants nothing without the enrolled key; older keys omit it.
    */
   paired?: string;
 };
@@ -158,6 +159,38 @@ export class ProtectedAuthority {
       devices: next.devices,
     };
     return { authority, digest: sha256(canonical(authority)) };
+  }
+
+  /** The challenge is held by its Settings question, separately from use approvals. */
+  removal(
+    next: Pick<Authority, "rules" | "devices">,
+    paired: string,
+    expires: number,
+    now: () => number,
+  ) {
+    const current = this.current;
+    if (!paired || !current.devices.some((device) => device.paired === paired)) return undefined;
+    if (
+      next.rules.length + next.devices.length !==
+        current.rules.length + current.devices.length - 1 ||
+      !isSubsequence(current.rules, next.rules) ||
+      !isSubsequence(current.devices, next.devices)
+    )
+      return undefined;
+    const { authority, digest } = this.proposal(structuredClone(next));
+    const request = `authority:${randomUUID()}`;
+    const remote = new RemoteApprovals(now);
+    const challenge = remote.challenge(request, digest, expires);
+    if (!challenge) return undefined;
+    return {
+      authority,
+      challenge: { ...challenge, request, home: current.home, digest },
+      consume: (proof: RemoteDecision | undefined) => {
+        if (this.current !== current) return false;
+        const devices = this.current.devices.filter((device) => device.paired === paired);
+        return !!remote.consume(proof, { home: current.home, request, digest, devices });
+      },
+    };
   }
 
   /** Save a revision the caller has already checked fresh authentication for. */
@@ -302,4 +335,13 @@ async function readStored(path: string): Promise<Stored | undefined> {
   } catch {
     return undefined;
   }
+}
+
+/** Unchanged members must keep their order and multiplicity as well as their fields. */
+function isSubsequence<T>(current: readonly T[], next: readonly T[]): boolean {
+  let at = 0;
+  for (const member of current) {
+    if (at < next.length && canonical(member) === canonical(next[at])) at += 1;
+  }
+  return at === next.length;
 }

@@ -102983,29 +102983,29 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     const devices = input2.devices;
     switch (currentLanguage()) {
       case "ar":
-        return `لا يستطيع هذا الحاسوب التأكد من أنك أنت، لذا اسمح بكل استخدام لفرد الطاقم مرة واحدة من ${devices}. لا تتغير القرارات المحفوظة والأجهزة الموافِقة إلا حيث يمكن التأكد من أنك أنت.`;
+        return `لا يستطيع هذا الحاسوب التأكد من أنك أنت، لذا اسمح بكل استخدام لفرد الطاقم مرة واحدة من ${devices}.`;
       case "de":
-        return `Dieser Computer kann nicht bestätigen, dass du es bist, darum erlaube jede Nutzung eines Crewmitglieds einmal von ${devices} aus. Gespeicherte Entscheidungen und freigebende Geräte ändern sich nur dort, wo er dich bestätigen kann.`;
+        return `Dieser Computer kann nicht bestätigen, dass du es bist, darum erlaube jede Nutzung eines Crewmitglieds einmal von ${devices} aus.`;
       case "es":
-        return `Esta computadora no puede confirmar que eres tú, así que permite cada uso de un tripulante una vez desde ${devices}. Las decisiones guardadas y los dispositivos que aprueban solo cambian donde puede confirmar que eres tú.`;
+        return `Esta computadora no puede confirmar que eres tú, así que permite cada uso de un tripulante una vez desde ${devices}.`;
       case "fr":
-        return `Cet ordinateur ne peut pas confirmer que c’est vous : autorisez donc chaque utilisation d’un équipier une fois depuis ${devices}. Les décisions enregistrées et les appareils qui approuvent ne changent que là où il peut confirmer que c’est vous.`;
+        return `Cet ordinateur ne peut pas confirmer que c’est vous : autorisez donc chaque utilisation d’un équipier une fois depuis ${devices}.`;
       case "ja":
-        return `このコンピュータではご本人の確認ができないため、乗組員の使用はそれぞれ${devices}から1回ずつ許可してください。保存された判断と承認するデバイスは、ご本人を確認できる場所でのみ変更できます。`;
+        return `このコンピュータではご本人の確認ができないため、乗組員の使用はそれぞれ${devices}から1回ずつ許可してください。`;
       case "ko":
-        return `이 컴퓨터는 본인인지 확인할 수 없으니, 선원의 사용은 각각 ${devices}에서 한 번씩 허용하세요. 저장한 결정과 승인하는 기기는 본인을 확인할 수 있는 곳에서만 바뀌어요.`;
+        return `이 컴퓨터는 본인인지 확인할 수 없으니, 선원의 사용은 각각 ${devices}에서 한 번씩 허용하세요.`;
       case "pt-BR":
-        return `Este computador não consegue confirmar que é você, então permita cada uso de um tripulante uma vez a partir de ${devices}. Decisões salvas e dispositivos que aprovam só mudam onde ele consegue confirmar que é você.`;
+        return `Este computador não consegue confirmar que é você, então permita cada uso de um tripulante uma vez a partir de ${devices}.`;
       case "zh-Hans":
-        return `这台电脑无法确认是你本人，所以请从 ${devices} 逐次允许船员的每次使用。已保存的决定和批准设备只能在能确认你本人的地方更改。`;
+        return `这台电脑无法确认是你本人，所以请从 ${devices} 逐次允许船员的每次使用。`;
       case "zh-Hant":
-        return `這台電腦無法確認是你本人，所以請從 ${devices} 逐次允許船員的每次使用。保存的決定和核准裝置只能在能確認你本人的地方變更。`;
+        return `這台電腦無法確認是你本人，所以請從 ${devices} 逐次允許船員的每次使用。`;
       case "en-XA":
-        return `[Ţĥîš çöɱþûţéŕ çáññöţ çöñƒîŕɱ îţ îš ýöû, šö áļļöŵ éáçĥ çŕéŵɱáţé'š ûšé öñçé ƒŕöɱ ${devices}. Šáṽéð ðéçîšîöñš áñð áþþŕöṽîñĝ ðéṽîçéš çĥáñĝé öñļý ŵĥéŕé îţ çáñ çöñƒîŕɱ ýöû. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Ţĥîš çöɱþûţéŕ çáññöţ çöñƒîŕɱ îţ îš ýöû, šö áļļöŵ éáçĥ çŕéŵɱáţé'š ûšé öñçé ƒŕöɱ ${devices}. ~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮This computer cannot confirm it is you, so allow each crewmate's use once from ‬${devices}‮. Saved decisions and approving devices change only where it can confirm you.‬`;
+        return `‮This computer cannot confirm it is you, so allow each crewmate's use once from ‬${devices}‮.‬`;
     }
-    return `This computer cannot confirm it is you, so allow each crewmate's use once from ${devices}. Saved decisions and approving devices change only where it can confirm you.`;
+    return `This computer cannot confirm it is you, so allow each crewmate's use once from ${devices}.`;
   }
   function settingsSecretsCrewOffAppImage() {
     switch (currentLanguage()) {
@@ -104202,6 +104202,117 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Refresh‬`;
     }
     return `Refresh`;
+  }
+  function settingsSecretsRemovalExpired() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `انتهت مهلة الإزالة. افتح السؤال مجددًا.`;
+      case "de":
+        return `Die Frist zum Entfernen ist abgelaufen. Öffne die Frage erneut.`;
+      case "es":
+        return `La eliminación caducó. Vuelve a abrir la pregunta.`;
+      case "fr":
+        return `Le délai de retrait a expiré. Ouvrez de nouveau la question.`;
+      case "ja":
+        return `削除の有効期限が切れました。質問を開き直してください。`;
+      case "ko":
+        return `제거 요청이 만료되었습니다. 질문을 다시 여세요.`;
+      case "pt-BR":
+        return `A remoção expirou. Abra a pergunta novamente.`;
+      case "zh-Hans":
+        return `移除请求已过期。请重新打开问题。`;
+      case "zh-Hant":
+        return `移除要求已逾期。請重新開啟問題。`;
+      case "en-XA":
+        return `[Ţĥîš ŕéɱöṽáļ éẋþîŕéð. Öþéñ ţĥé ǫûéšţîöñ áĝáîñ. ~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This removal expired. Open the question again.‬`;
+    }
+    return `This removal expired. Open the question again.`;
+  }
+  function settingsSecretsRemovalMacBusy(input2) {
+    const mac = input2.mac;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم تبدأ الإزالة. أجب عن السؤال المفتوح في الأسرار على ${mac}، ثم حاول مجددًا.`;
+      case "de":
+        return `Das Entfernen wurde nicht gestartet. Beantworte zuerst die offene Frage in Geheimnisse auf ${mac}.`;
+      case "es":
+        return `La eliminación no comenzó. Responde la pregunta abierta en Secretos en ${mac} y vuelve a intentarlo.`;
+      case "fr":
+        return `Le retrait n’a pas commencé. Répondez à la question ouverte dans Secrets sur ${mac}, puis réessayez.`;
+      case "ja":
+        return `削除は開始されませんでした。${mac} のシークレットで開いている質問に答えてから、もう一度試してください。`;
+      case "ko":
+        return `제거가 시작되지 않았어요. ${mac}에서 열린 비밀 정보 질문에 답한 뒤 다시 시도하세요.`;
+      case "pt-BR":
+        return `A remoção não começou. Responda à pergunta aberta em Segredos em ${mac} e tente novamente.`;
+      case "zh-Hans":
+        return `移除未开始。请先回答 ${mac} 上机密中打开的问题，再重试。`;
+      case "zh-Hant":
+        return `移除未開始。請先回答 ${mac} 上機密中開啟的問題，再試一次。`;
+      case "en-XA":
+        return `[Ţĥîš ŕéɱöṽáļ ðîð ñöţ šţáŕţ. Ƒîñîšĥ ţĥé öþéñ Šéçŕéţš ǫûéšţîöñ öñ ${mac}, ţĥéñ ţŕý áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This removal did not start. Finish the open Secrets question on ‬${mac}‮, then try again.‬`;
+    }
+    return `This removal did not start. Finish the open Secrets question on ${mac}, then try again.`;
+  }
+  function settingsSecretsRemovalOnMac(input2) {
+    const mac = input2.mac;
+    switch (currentLanguage()) {
+      case "ar":
+        return `افتح الإعدادات ← الأسرار على ${mac} لتأكيد الإزالة.`;
+      case "de":
+        return `Öffne Einstellungen → Geheimnisse auf ${mac}, um das Entfernen zu bestätigen.`;
+      case "es":
+        return `Abre Configuración → Secretos en ${mac} para confirmar la eliminación.`;
+      case "fr":
+        return `Ouvrez Réglages → Secrets sur ${mac} pour confirmer le retrait.`;
+      case "ja":
+        return `${mac} の設定 → シークレットを開いて、削除を確認してください。`;
+      case "ko":
+        return `제거를 확인하려면 ${mac}에서 설정 → 비밀 정보를 여세요.`;
+      case "pt-BR":
+        return `Abra Ajustes → Segredos em ${mac} para confirmar a remoção.`;
+      case "zh-Hans":
+        return `请在 ${mac} 上打开设置 → 机密，确认移除。`;
+      case "zh-Hant":
+        return `請在 ${mac} 上開啟設定 → 機密，確認移除。`;
+      case "en-XA":
+        return `[Öþéñ Šéţţîñĝš → Šéçŕéţš öñ ${mac} ţö çöñƒîŕɱ ţĥîš ŕéɱöṽáļ. ~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Open Settings → Secrets on ‬${mac}‮ to confirm this removal.‬`;
+    }
+    return `Open Settings → Secrets on ${mac} to confirm this removal.`;
+  }
+  function settingsSecretsRemovalStartsHere(input2) {
+    const mac = input2.mac;
+    switch (currentLanguage()) {
+      case "ar":
+        return `ابدأ الإزالة من صفّها هنا، ثم أكّدها في الإعدادات ← الأسرار على ${mac}.`;
+      case "de":
+        return `Starte das Entfernen hier in der Zeile und bestätige es auf ${mac} unter Einstellungen → Geheimnisse.`;
+      case "es":
+        return `Inicia la eliminación desde su fila aquí y confírmala en Ajustes → Secretos en ${mac}.`;
+      case "fr":
+        return `Démarrez le retrait depuis sa ligne ici, puis confirmez-le dans Réglages → Secrets sur ${mac}.`;
+      case "ja":
+        return `ここで対象の行から削除を開始し、${mac} の「設定」→「シークレット」で確認してください。`;
+      case "ko":
+        return `여기에서 해당 행의 제거를 시작한 뒤 ${mac}의 설정 → 비밀 정보에서 확인하세요.`;
+      case "pt-BR":
+        return `Inicie a remoção pela linha correspondente aqui e confirme em Ajustes → Segredos no ${mac}.`;
+      case "zh-Hans":
+        return `在此处的对应行发起移除，再到 ${mac} 上的“设置 → 机密”确认。`;
+      case "zh-Hant":
+        return `在此處的對應列發起移除，再到 ${mac} 上的「設定 → 機密」確認。`;
+      case "en-XA":
+        return `[Šţáŕţ á ŕéɱöṽáļ ƒŕöɱ îţš ŕöŵ ĥéŕé, ţĥéñ çöñƒîŕɱ îţ îñ Šéţţîñĝš → Šéçŕéţš öñ ${mac}. ~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Start a removal from its row here, then confirm it in Settings → Secrets on ‬${mac}‮.‬`;
+    }
+    return `Start a removal from its row here, then confirm it in Settings → Secrets on ${mac}.`;
   }
   function settingsSecretsRestoreNote() {
     switch (currentLanguage()) {
@@ -132256,6 +132367,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsSecretsRecoveryNeeded,
     settingsSecretsRecoveryNeededThere,
     settingsSecretsRefresh,
+    settingsSecretsRemovalExpired,
+    settingsSecretsRemovalMacBusy,
+    settingsSecretsRemovalOnMac,
+    settingsSecretsRemovalStartsHere,
     settingsSecretsRestoreNote,
     settingsSecretsRowOfferSays,
     settingsSecretsRowOfferTitle,
@@ -136417,6 +136532,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsSecretsRecoveryNeeded": [],
     "settingsSecretsRecoveryNeededThere": ["mac"],
     "settingsSecretsRefresh": [],
+    "settingsSecretsRemovalExpired": [],
+    "settingsSecretsRemovalMacBusy": ["mac"],
+    "settingsSecretsRemovalOnMac": ["mac"],
+    "settingsSecretsRemovalStartsHere": ["mac"],
     "settingsSecretsRestoreNote": [],
     "settingsSecretsRowOfferSays": ["seconds"],
     "settingsSecretsRowOfferTitle": ["secret"],

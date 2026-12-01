@@ -4267,7 +4267,7 @@
 "settingsSecretsCopyUnavailable" = "Segredos não conseguiu copiar este valor. Nada foi copiado.";
 "settingsSecretsCopyUnknown" = "Segredos não conseguiu saber se o valor chegou à área de transferência. Copie outra coisa para substituir o que estiver lá.";
 "settingsSecretsCopyValue" = "Copiar valor";
-"settingsSecretsCrewElsewhere" = "Este computador não consegue confirmar que é você, então permita cada uso de um tripulante uma vez a partir de %1$@. Decisões salvas e dispositivos que aprovam só mudam onde ele consegue confirmar que é você.";
+"settingsSecretsCrewElsewhere" = "Este computador não consegue confirmar que é você, então permita cada uso de um tripulante uma vez a partir de %1$@.";
 "settingsSecretsCrewOffAppImage" = "Instale o Infinitary pelo pacote .deb (Ubuntu, Debian), .rpm (Fedora) ou do Arch em vez do AppImage: cada um instala essa confirmação.";
 "settingsSecretsCrewOffBody" = "Ele não consegue confirmar que é você, e permitir um uso precisa disso. Usos que você salvou com Sempre permitir continuam rodando, o que você guarda aqui continua, e seus logins em Integrações continuam funcionando.";
 "settingsSecretsCrewOffNix" = "Instale o Infinitary na configuração do sistema do NixOS em vez de um perfil de usuário: isso instala a confirmação.";
@@ -4312,6 +4312,10 @@
 "settingsSecretsRecoveryNeeded" = "Recuperação necessária";
 "settingsSecretsRecoveryNeededThere" = "O Infinitary não consegue mais ler os segredos e as decisões salvas guardados em %1$@, então nenhum uso é permitido. Restaure-os de um backup ou recomece com uma lista vazia.";
 "settingsSecretsRefresh" = "Atualizar";
+"settingsSecretsRemovalExpired" = "A remoção expirou. Abra a pergunta novamente.";
+"settingsSecretsRemovalMacBusy" = "A remoção não começou. Responda à pergunta aberta em Segredos em %1$@ e tente novamente.";
+"settingsSecretsRemovalOnMac" = "Abra Ajustes → Segredos em %1$@ para confirmar a remoção.";
+"settingsSecretsRemovalStartsHere" = "Inicie a remoção pela linha correspondente aqui e confirme em Ajustes → Segredos no %1$@.";
 "settingsSecretsRestoreNote" = "Restaurar substitui os valores guardados e apaga as decisões salvas, as aprovações pelo celular e os acessos temporários. O histórico continua, e ele nunca permite um uso.";
 "settingsSecretsRowOfferSays" = "Copiar valor, na linha dele, coloca o valor na área de transferência do computador onde vive seu imediato assim que esse computador confirma que é você, e o limpa %1$@ segundos depois. O que você faz lá continua sendo só seu.";
 "settingsSecretsRowOfferTitle" = "Abrir %1$@ em Segredos";

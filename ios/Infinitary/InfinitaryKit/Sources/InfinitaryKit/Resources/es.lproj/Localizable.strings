@@ -4267,7 +4267,7 @@
 "settingsSecretsCopyUnavailable" = "Secretos no pudo copiar este valor. No se copió nada.";
 "settingsSecretsCopyUnknown" = "Secretos no pudo saber si el valor llegó al portapapeles. Copia otra cosa para reemplazar lo que haya allí.";
 "settingsSecretsCopyValue" = "Copiar valor";
-"settingsSecretsCrewElsewhere" = "Esta computadora no puede confirmar que eres tú, así que permite cada uso de un tripulante una vez desde %1$@. Las decisiones guardadas y los dispositivos que aprueban solo cambian donde puede confirmar que eres tú.";
+"settingsSecretsCrewElsewhere" = "Esta computadora no puede confirmar que eres tú, así que permite cada uso de un tripulante una vez desde %1$@.";
 "settingsSecretsCrewOffAppImage" = "Instala Infinitary desde el paquete .deb (Ubuntu, Debian), .rpm (Fedora) o de Arch en lugar de la AppImage: cada uno instala esa confirmación.";
 "settingsSecretsCrewOffBody" = "No puede confirmar que eres tú, y permitir un uso lo necesita. Los usos que guardaste con Permitir siempre siguen ejecutándose, lo que guardes aquí se queda, y tus inicios de sesión en Integraciones siguen funcionando.";
 "settingsSecretsCrewOffNix" = "Instala Infinitary en la configuración del sistema de NixOS en lugar de un perfil de usuario: así se instala la confirmación.";
@@ -4312,6 +4312,10 @@
 "settingsSecretsRecoveryNeeded" = "Se necesita recuperación";
 "settingsSecretsRecoveryNeededThere" = "Infinitary ya no puede leer los secretos y las decisiones guardadas en %1$@, así que no se permite ningún uso. Restáuralos desde una copia de seguridad o empieza de nuevo con una lista vacía.";
 "settingsSecretsRefresh" = "Actualizar";
+"settingsSecretsRemovalExpired" = "La eliminación caducó. Vuelve a abrir la pregunta.";
+"settingsSecretsRemovalMacBusy" = "La eliminación no comenzó. Responde la pregunta abierta en Secretos en %1$@ y vuelve a intentarlo.";
+"settingsSecretsRemovalOnMac" = "Abre Configuración → Secretos en %1$@ para confirmar la eliminación.";
+"settingsSecretsRemovalStartsHere" = "Inicia la eliminación desde su fila aquí y confírmala en Ajustes → Secretos en %1$@.";
 "settingsSecretsRestoreNote" = "Restaurar reemplaza los valores guardados y borra las decisiones guardadas, las aprobaciones desde el teléfono y los accesos temporales. El historial se conserva y nunca permite un uso.";
 "settingsSecretsRowOfferSays" = "Copiar valor en su fila pone el valor en el portapapeles de la computadora donde vive tu primer oficial cuando esa computadora confirma que eres tú, y lo borra %1$@ segundos después. Lo que hagas allí es solo tuyo.";
 "settingsSecretsRowOfferTitle" = "Abrir %1$@ en Secretos";

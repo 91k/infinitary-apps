@@ -288,6 +288,8 @@ export type RunningDeviceVersion = { deviceId: string; role: DeviceRole; version
 export type HomeConnection = {
   /** Live hello facts, including views and incompatible work computers; never a cached installation. */
   runningVersions(): RunningDeviceVersion[];
+  /** Whether a reachable window can send changes and lists this feature in its hello. */
+  viewSupports?(device: string, change: string): boolean;
   /** Where it listens now, as address:port; empty while nothing is paired. The local door is not among them. */
   listening(): string[];
   /** Where the local door listens now, as `127.0.0.1:port`, or null while it is not open. */

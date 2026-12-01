@@ -4267,7 +4267,7 @@
 "settingsSecretsCopyUnavailable" = "シークレットはこの値をコピーできませんでした。何もコピーされていません。";
 "settingsSecretsCopyUnknown" = "シークレットは値がクリップボードに届いたかどうかを確認できませんでした。別のものをコピーして、そこにあるものを置き換えてください。";
 "settingsSecretsCopyValue" = "値をコピー";
-"settingsSecretsCrewElsewhere" = "このコンピュータではご本人の確認ができないため、乗組員の使用はそれぞれ%1$@から1回ずつ許可してください。保存された判断と承認するデバイスは、ご本人を確認できる場所でのみ変更できます。";
+"settingsSecretsCrewElsewhere" = "このコンピュータではご本人の確認ができないため、乗組員の使用はそれぞれ%1$@から1回ずつ許可してください。";
 "settingsSecretsCrewOffAppImage" = "AppImageではなく、.deb（Ubuntu、Debian）、.rpm（Fedora）またはArchのパッケージからInfinitaryを入れてください。どれもこの確認を入れます。";
 "settingsSecretsCrewOffBody" = "このコンピュータはご本人の確認ができず、使用の許可にはその確認が必要です。「常に許可」で保存した使用は引き続き実行され、ここに保管したものは残り、連携のサインインも引き続き使えます。";
 "settingsSecretsCrewOffNix" = "ユーザープロファイルではなく、NixOSのシステム設定にInfinitaryを入れてください。そうすると確認が入ります。";
@@ -4312,6 +4312,10 @@
 "settingsSecretsRecoveryNeeded" = "復元が必要です";
 "settingsSecretsRecoveryNeededThere" = "Infinitary は %1$@ に保管されたシークレットと保存済みの判断を読み取れなくなったため、使用は許可されません。バックアップから復元するか、空のリストからやり直してください。";
 "settingsSecretsRefresh" = "更新";
+"settingsSecretsRemovalExpired" = "削除の有効期限が切れました。質問を開き直してください。";
+"settingsSecretsRemovalMacBusy" = "削除は開始されませんでした。%1$@ のシークレットで開いている質問に答えてから、もう一度試してください。";
+"settingsSecretsRemovalOnMac" = "%1$@ の設定 → シークレットを開いて、削除を確認してください。";
+"settingsSecretsRemovalStartsHere" = "ここで対象の行から削除を開始し、%1$@ の「設定」→「シークレット」で確認してください。";
 "settingsSecretsRestoreNote" = "復元すると、保存された値が置き換えられ、保存済みの判断、スマートフォンでの承認、一時的なアクセスが消去されます。履歴は残りますが、履歴によって使用が許可されることはありません。";
 "settingsSecretsRowOfferSays" = "行の「値をコピー」は、一等航海士がいるコンピュータがあなた本人であることを確認すると値をそのコンピュータのクリップボードに置き、%1$@ 秒後に消去します。そこでの操作はあなただけのものです。";
 "settingsSecretsRowOfferTitle" = "シークレットで %1$@ を開く";

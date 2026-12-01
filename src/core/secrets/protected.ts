@@ -7,6 +7,7 @@ import {
   LocalApprovals,
   type LocalProof,
   RemoteApprovals,
+  type RemoteDecision,
 } from "./approvals";
 import { type Authority, type Evaluation, ProtectedAuthority } from "./authority";
 import type { SourceOutput } from "./bringOutput";
@@ -18,7 +19,7 @@ import {
 } from "./brokers";
 import { type MoveSeal, type StandbyFiles, takeoverStart } from "./carriedApprovers";
 import { type CustodyRefusal, canonical, RootKeys, type SecretCustody, sha256 } from "./custody";
-import { type HistoryItem, type JournalEntry, type JournalSnapshot, UseJournal } from "./journal";
+import { type HistoryItem, type JournalEntry, UseJournal } from "./journal";
 import { ReadAccess, type ReadPermission, SHORT_READ_SECONDS, SHORT_READ_USES } from "./readAccess";
 import {
   elsewhereOperation,
@@ -41,7 +42,7 @@ import {
   type SecretHome,
   secretHistoryFiles,
 } from "./recoveryHome";
-import { type StagedRecovery, stageRecovery } from "./recoveryStage";
+import { openRecoveryHistory, type StagedRecovery, stageRecovery } from "./recoveryStage";
 import {
   type ElsewhereCheck,
   type ElsewhereUse,
@@ -1124,22 +1125,37 @@ export class ProtectedSecrets implements SecretsBackend {
     return this.ready?.local.confirm("authority", digest, expires, reason);
   }
 
-  /** Save rules and approval devices: only with a fresh local proof for this exact revision. */
-  async saveAuthority(
-    authority: Authority,
-    proof: unknown,
-  ): Promise<"stored" | "refused" | "invalid" | "locked" | "unavailable"> {
+  proposeAuthorityRemoval(
+    next: Pick<Authority, "rules" | "devices">,
+    paired: string,
+    expires: number,
+  ) {
+    const removal = this.ready?.authority.removal(next, paired, expires, this.now);
+    if (!removal) return undefined;
+    return {
+      challenge: removal.challenge,
+      save: async (proof: RemoteDecision | undefined) =>
+        (await this.writeAuthority(removal.authority, () => removal.consume(proof))) === "stored",
+    };
+  }
+
+  async saveAuthority(authority: Authority, proof: unknown) {
+    return this.writeAuthority(authority, ({ local }) =>
+      local.consume(proof, "authority", sha256(canonical(authority))),
+    );
+  }
+
+  private async writeAuthority(authority: Authority, authorize: (ready: Ready) => boolean) {
     return this.change(async () => {
       const ready = this.ready;
       if (!ready || !(await this.custodyCurrent())) return "unavailable";
-      if (!ready.local.consume(proof, "authority", sha256(canonical(authority)))) return "refused";
+      if (!authorize(ready)) return "refused";
       try {
         const saved = await ready.authority.save(authority);
         if (saved === "stored") this.endReadAccess();
         return saved;
       } catch (error) {
-        // The native head may have moved. No old rule or prepared use remains
-        // authority until reopening reconciles the pending record.
+        // The native head may have moved; reopening must reconcile the pending record.
         this.retired = true;
         this.endReadAccess();
         this.taskUses.end();
@@ -1700,7 +1716,9 @@ export class ProtectedSecrets implements SecretsBackend {
       this.materialEpoch += 1;
       this.endReadAccess();
       this.taskUses.end();
-      const history = await this.recoveryHistory();
+      const history = this.ready
+        ? await this.ready.journal.snapshot()
+        : await openRecoveryHistory(this.options.dir, this.options.custody, this.now);
       if (typeof history === "string") return history;
       stage = await stageRecovery(this.options.dir, contents, history, this.now(), devices);
       const result = await stage.commit(this.options.custody, expected);
@@ -1720,24 +1738,6 @@ export class ProtectedSecrets implements SecretsBackend {
       }
       this.recovering = false;
       resume?.();
-    }
-  }
-
-  /** Authority may be damaged while the root still authenticates the local journal. */
-  private async recoveryHistory(): Promise<JournalSnapshot | "locked" | "unavailable"> {
-    if (this.ready) return this.ready.journal.snapshot();
-    const home = await openSecretHome(this.options.dir, this.options.custody);
-    if (typeof home === "string") return home === "lost" ? { entries: [], recovered: [] } : home;
-    const keys = await RootKeys.open(home.custody, {
-      initialize: false,
-      hasRecords: await hasSecretHomeRecords(this.options.dir),
-    });
-    if (typeof keys === "string")
-      return keys === "lost" || keys === "uninitialized" ? { entries: [], recovered: [] } : keys;
-    try {
-      return await (await UseJournal.open(home.dir, keys, this.now)).snapshot();
-    } finally {
-      keys.destroy();
     }
   }
 

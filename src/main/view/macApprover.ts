@@ -3,8 +3,10 @@ import type { CoreInvokeChannel } from "@shared/ipc";
 import type { SecretBringAnswer, SecretBringInput } from "@shared/secretBring";
 import {
   SECRET_MAC_WORDS,
+  type SecretAction,
   type SecretApprovals,
   type SecretDecision,
+  type SecretsView,
   secretUseAnswerOf,
 } from "@shared/secrets";
 import { escapeCardText } from "../../core/orchestrator/cardText";
@@ -302,6 +304,54 @@ export class MacApprover {
         },
       },
     };
+  }
+
+  async canSignRemoval(view: SecretsView, paired: string): Promise<boolean> {
+    const native = this.approver();
+    if (!native || view.availability !== "available") return false;
+    const held = await this.key(false).catch(() => undefined);
+    if (
+      !held ||
+      !view.devices.some(({ device, paired: from }) => device === held.device && from === paired)
+    )
+      return false;
+    return this.approves && (await native.authentication.available().catch(() => false));
+  }
+
+  async answerRemoval(
+    input: Extract<SecretAction, { kind: "answer" }>,
+  ): Promise<SecretsView | undefined> {
+    const view = (await this.options.invoke("inf:secrets:view", [])) as SecretsView;
+    const question = view.question;
+    if (!question?.removal || question.confirm.pass !== input.pass) return undefined;
+    const native = this.approver();
+    const held = native ? await this.key(false).catch(() => undefined) : undefined;
+    const device = view.devices.find(({ device }) => device === held?.device);
+    const { home, digest, nonce, expires, request } = question.removal;
+    if (!held || !native || !device || view.home !== home)
+      return { ...view, message: this.notApproving(this.options.home()) };
+    const reason =
+      question.about.kind === "rule"
+        ? [question.title, question.lines[0]].filter(Boolean).join("\n")
+        : question.title;
+    const confirmed = await native.authentication.confirm(reason).catch(() => false);
+    // An unsigned answer closes this removal question without saving. The home
+    // owns the resulting status so a simultaneous refresh cannot erase it.
+    if (!confirmed) return undefined;
+    const fields = { home, digest, nonce, expires, request, generation: device.generation };
+    return (await this.options.invoke("inf:secrets:action", [
+      {
+        kind: "answer",
+        pass: input.pass,
+        proof: {
+          kind: "remote",
+          device: held.device,
+          generation: device.generation,
+          nonce,
+          signature: this.sign(held, fields),
+        },
+      },
+    ])) as SecretsView;
   }
 
   /** This Mac's signature over one decision: ECDSA P-256, DER, base64, as the home verifies it. */

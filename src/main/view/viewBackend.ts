@@ -48,6 +48,7 @@ import { panelSettingsNow } from "@shared/panelSettings";
 import { personalSnapshotSchema } from "@shared/personal/manifest";
 import { type ShellPreferences, shellPreferencesSchema } from "@shared/preferences";
 import type { SecretBringInput } from "@shared/secretBring";
+import { type SecretsView, secretActionSchema } from "@shared/secrets";
 import { HOME_GOODBYE_LIVE } from "@shared/standby";
 import { answerKeyReminders, answerWindowAsk, type WindowKeyReminders } from "@shared/windowAnswer";
 import { WINDOW_ASK_LIVE, WINDOW_ONLY_CHANNELS } from "@shared/windowAsks";
@@ -74,6 +75,7 @@ const HOME_RESET = contractChange("home-reset");
 const PAIRED_PROJECT_EDITS = contractChange("paired-project-edits");
 /** Settings -> Secrets from a view (`secrets-from-a-view.md`). */
 const SECRETS_FROM_A_VIEW = contractChange("secrets-from-a-view");
+const SIGNED_SECRET_REMOVALS = contractChange("signed-secret-removals");
 /** Settings -> Secrets' requests, which a first mate there answers from here only with `secrets-from-a-view`. */
 const SECRETS_PAGE: ReadonlySet<CoreInvokeChannel> = new Set<CoreInvokeChannel>([
   "inf:secrets:shown",
@@ -386,6 +388,7 @@ export class ViewBackend {
       changed: () => {
         if (this.cardsHeard !== undefined)
           options.broadcast("inf:cards", this.approver.shown(this.cardsHeard));
+        options.broadcast("inf:secrets:changed", {});
       },
     });
     this.browsers = new BrowserWatches(
@@ -738,7 +741,27 @@ export class ViewBackend {
         pressInputFor(channel, forwarded, homeChanges),
         homeChanges,
       );
-      return namedHere(channel, await this.link.invoke(channel, args), name) as InvokeResponse<C>;
+      const signedRemovals = listsChange(homeChanges, SIGNED_SECRET_REMOVALS);
+      let answer: unknown;
+      if (signedRemovals && channel === "inf:secrets:action") {
+        const input = secretActionSchema.parse(args[0]);
+        if (input.kind === "answer" && !input.proof)
+          answer = await this.approver.answerRemoval(input);
+      }
+      answer ??= await this.link.invoke(channel, args);
+      if (
+        signedRemovals &&
+        (channel === "inf:secrets:action" ||
+          channel === "inf:secrets:view" ||
+          channel === "inf:secrets:entry")
+      ) {
+        const view = answer as SecretsView;
+        answer = {
+          ...view,
+          signedRemovalsHere: await this.approver.canSignRemoval(view, this.record.grant.deviceId),
+        };
+      }
+      return namedHere(channel, answer, name) as InvokeResponse<C>;
     } catch (caught) {
       throw namedHereError(caught, name);
     }

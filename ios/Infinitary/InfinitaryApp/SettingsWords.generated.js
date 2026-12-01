@@ -15587,6 +15587,17 @@ ${events}` : prompt;
      */
     restarting: literal(true).optional(),
     /**
+     * The update order over its connection may meet a Linux system package
+     * with no copy of its own to replace (docs/devices.md, "Updating";
+     * `system-package-hello`). `true`: its work said so, so only the package
+     * route over Remote Login updates it, on Ubuntu, with the password of its
+     * account there. `"maybe"`: its Linux work is older than that hello and
+     * could run either, so nothing updates it before a click. Said while its
+     * work is connected over a joined connection. A view that does not list
+     * `system-package-hello` is sent the list without it.
+     */
+    systemPackage: union([literal(true), literal("maybe")]).optional(),
+    /**
      * Out of reach, and this Mac's address changed since it was last in
      * reach: it still looks for this Mac where it found it then, until it
      * hears where this Mac is now (docs/devices.md, "Finding the home again").
@@ -18344,6 +18355,8 @@ ${events}` : prompt;
       stage: _enum(["updating", "done", "refused"]),
       text: string(),
       tone: _enum(["info", "warn"]),
+      /** The line as a saved fact, worded in each reader's language (docs/i18n.md, "Saved facts"); `text` is its English. */
+      said: saidSchema.optional(),
       /**
        * How far Firstmate has gone there (docs/devices.md, "Downloading over
        * the connection"): its download's count, this computer's send's, or

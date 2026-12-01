@@ -384,11 +384,15 @@ Ubuntu 24.04 and 26.04 added by address run from Infinitary's Ubuntu package, no
 The owner turns on that computer's SSH server, then types the address and, when the package is missing or another version, that account's password once.
 The look also reads whether the account may install software (`sudo -n true`) and the installed `infinitary` version.
 An account that may not is refused as `cannot-install`, unless the package already matches this computer's version, in which case no password is asked.
-This computer gets the deb for its own version from the tap, checks it, and sends it (`RemoteLoginUbuntu`, `src/core/devices/remoteLoginUbuntu.ts`).
-Root copies the received deb from the account's cache into a root-owned directory under `/tmp`, checks that copy against the SHA-256, and gives only that copy to `apt-get`.
-Only after verification does root allow apt's unprivileged reader into the directory; unverified contents stay private even if the received path points at a root-only file.
-The directory and package allow apt's unprivileged reader to read, but only root may change them, so replacing the account's received file cannot change what apt installs.
-Root removes its private directory on exit, including a failed copy, check or install; a successful install also removes the received deb.
+This computer gets the deb for its own version from the tap, checks it, and sends it to root there in one session that also installs it (`RemoteLoginUbuntu`, `src/core/devices/remoteLoginUbuntu.ts`; `STAGE_AS_ROOT`).
+That session gives sudo the password first, when one is needed, and sends the deb only once sudo let root's step run and the computer still needs it, so no byte of it is ever read as a password; sudo asking again, known by the app's own prompt in any language, ends the session with nothing sent.
+The send and the install each have the time limit.
+Root receives the deb into a directory of its own under `/tmp`, checks it against the SHA-256, and installs it only when this computer says the install is still needed; the account's own files, its cache included, are never read, written or deleted.
+A deb whose install does not go ahead, because the computer already runs this computer's version, is never installed: root's step ends and removes its directory as it exits, and the update's end does not wait for it; a removal root's step could not confirm is logged.
+Root then copies the deb into a second root-owned directory, checks that copy, and gives only that copy to `apt-get`.
+Only after verification does root allow apt's unprivileged reader into the directory; unverified contents stay private.
+The directory and package allow apt's unprivileged reader to read, but only root may change them.
+Root removes both directories on exit, including a failed send, check or install; a file or directory it could not remove is said on its own line and never changes the install's outcome, and a session lost after root made its directory is logged as an unconfirmed removal.
 `apt-get` brings git, Xvfb and the libraries, and the package's install script loads the AppArmor profile, so Ubuntu's limit and the sandbox both stay on.
 The same step turns on linger for that account, so its work keeps running after that user logs out.
 Where systemd does not run, as in a container or WSL without it, linger fails and the install still stands: the step says so on a line of its own (`LINGER_OFF_LINE`), and the add or update goes on.
@@ -562,10 +566,14 @@ While Settings -> Devices is open, its row follows those steps as it follows a c
 It is tried once per gap while this Mac runs, never again for a reconnect on the same versions, and never while one is under way.
 Every computer this Mac can update with nothing asked of the captain is updated this way (`deviceUpdatesItself`, `src/shared/deviceUpdateNudge.ts`), whether over the connection or over Remote Login with the captain's own SSH key.
 It never takes a joined Ubuntu package worker's package route (below, "Updating"): that route is the captain's click alone.
+So a joined Linux computer whose hello says it keeps no copy of its own (`systemPackage`), and an older joined Linux computer whose hello predates saying so either way (`systemPackage: "maybe"`), are never updated by itself: each gets the card at once, with nothing saved or asked there.
+A Linux computer added by its address is updated by itself over Remote Login as before.
 The card below asks the captain instead when this Mac cannot do it alone:
 
+- **A joined Linux computer that waits for a click.**
+  Its hello says it keeps no copy of its own, or predates saying so either way, so its card goes up at once, with nothing saved there.
 - **A password.**
-  The update asked one there, as an Ubuntu computer's package install does.
+  The update asked one there, as an Ubuntu computer's package install may when its account cannot install without one.
 - **It did not go through.**
   The update was refused or failed, and its card carries what it said.
 - **Not this Mac's to do.**
@@ -580,12 +588,15 @@ The version that did not start on that computer is never sent there again, by it
 The app raises one Attention card per computer that runs work, is connected on an older Infinitary than this Mac's and was not updated by itself (above; words in `src/shared/deviceUpdateNudge.ts`; design skill `components/devices/UpdateNudge`).
 A computer on a newer Infinitary, or out of reach, gets none; one that goes out of reach takes its card down without memory.
 The card is "Update Infinitary on Mac mini": both versions, what the gap costs only while it costs something (no new work, or "still takes work"), and how Update it reaches that computer.
+For a computer that keeps no copy of its own, it says that Devices updates Infinitary's Ubuntu package over Remote Login where that package runs on Ubuntu 24.04 or 26.04 with an Intel or AMD chip, which may ask for the password of its account there, and that otherwise Infinitary is updated there; for an older Linux computer that does not say, it names both the connection and that package route; for a Linux computer added by its address, it adds that installing Ubuntu's package may ask for the password of its account there.
+Those sentences, and the package refusal's lines, are saved facts each reader words in its own language (`docs/i18n.md`, "Saved facts"), on this card and on the first mate's offer for the same computer (`packageRouteSaid`).
 Its button is Update it, which opens Settings -> Devices with the update running (the `update` arrival), or Make the command for one too old to update from here.
 It is raised once per gap, with one feed line, and a reconnect that says the same raises nothing.
 Its answers carry the gap in their action ids (`update@<this>><that>`, `not-now@...`), so Not now and Update it hold across restarts for that gap only; this Mac or that computer changing version raises it again.
 A legacy dismissed resolution names no gap and preserves its saved hold for the known gap.
 The current minus only puts the card aside, without recording Not now or a terminal resolution.
-A refused update (`device_update`, stage `refused`) raises the card once more with the refusal in its body, and so does an update by itself that did not go through, with what refused it.
+A refused update raises the card once more with the refusal in its body, and so does an update by itself that did not go through, with what refused it: each refusal hands its lines over whole, once per attempt (`ComputersOptions.refused`), and replaces the last one, while the feed says each line (`device_update`, stage `refused`).
+A later refusal replaces the last one whole, so the card says only the newest.
 It comes down by itself, with one feed line, when that computer runs this Mac's version, and while an update by itself is under way.
 The first mate's offer to update the same computer answers that the card is standing instead of making a second.
 
@@ -623,11 +634,11 @@ A turn running there is cut off, as when that computer restarts (`docs/helper.md
 For a joined Linux computer not added by its address, Match in the desktop Devices list can fall back to installing its Ubuntu package over Remote Login.
 For a package update, this Mac verifies the address, then checks that the Linux account has the named worker's grant for this Mac and an installed Ubuntu package before it asks for administrator approval or installs anything.
 The address stays bound to the worker for future package updates, but does not change how the computer connects or add it again.
-Match tries the normal connection route before trying a package update, and computers too old to take the update order keep the update command.
+Match tries the normal connection route before trying a package update for a worker whose hello does not say it keeps no copy, goes straight to the package route for one that says so, and computers too old to take the update order keep the update command.
 When the connection cannot update an installed Linux copy, Match tries the saved address or a candidate from the worker’s current local or private connection before asking for one.
 It still verifies the Remote Login host and the worker’s grant, and shows any questions inside that worker’s row.
 When that address is refused - unreachable, or another account, worker or package there - the worker's address form opens prefilled with it and says why, so it can be corrected.
-An installer or restart there that ran past its time limit may already have updated it, so that warning stays as it is, with no form to try again, whether the address was tried on its own or typed, confirmed and answered with a password in the form.
+An installer or restart there that ran past its time limit, or whose connection was lost once it was told to install or, after a package went in, to start again, may already have updated it, so that warning stays as it is, with no form to try again, whether the address was tried on its own or typed, confirmed and answered with a password in the form.
 The worker's questions and address form are its own: another update's or an add's questions, field and refusal stay in their own place, and a reply or Cancel reaches only the flow that asked it.
 That fallback asks the worker without getting the AppImage for that system first, since the worker may need the package instead; any copy it asks for is got when it asks.
 The package route refuses a worker already running a kept AppImage, even if an Ubuntu package is also installed.
@@ -1245,12 +1256,20 @@ One that takes no work is still connected, so it reads "seen just now" and "no n
 `inf:devices:update` (`Computers.update`) brings a computer that runs work to this Mac's version, the app by itself as that computer connects (above, "Updating by itself") or the captain's own click on Match in Devices or on the first mate's card:
 
 - **Added by its address**: over Remote Login, as above ("Adding a computer by its address", "Updating").
-- **Joined Ubuntu package worker**: try the connection first, then use verified Remote Login if the worker needs a package update.
-  Only the captain's click takes that second route (`packageFallback`, from Match in Devices or the card's Update it, which opens Devices).
-  The app's update by itself tries the connection alone.
-  A worker that comes back on its old version from that update's order without being sent a copy may need a package, so that update is refused as soon as it is back, never after the whole return wait, and the worker gets the card.
+- **Joined Linux worker**: three routes, by what its hello says, and only the captain's click takes the package route over verified Remote Login (`packageFallback`, from Match in Devices or the card's Update it, which opens Devices).
+  - *Keeps no copy of its own* (`systemPackage`, contract change `system-package-hello`, the fact its update order answers `needsPackage` from): it is never sent that order and never updated by itself.
+    A click with `packageFallback` goes to the package route at once; any other update is refused at once, before its crew's work is saved, with "Mac mini keeps no copy of Infinitary for this connection to replace." and "If it runs Infinitary's Ubuntu package on Ubuntu 24.04 or 26.04 with an Intel or AMD chip, update it over Remote Login in Devices on the computer where your first mate lives.
+    Remote Login may ask for the password of its account there.
+    Otherwise, update Infinitary on that computer."
+    No kept copy is not proof of that package: an AppImage started by hand or another system's package keeps none too, and the package route refuses all but that package on Ubuntu 24.04 and 26.04 with an x64 chip and no kept AppImage (`RemoteLogin.update`).
+    Its Devices row says so after its version (`DeviceView.systemPackage`), as its card does.
+  - *Too old to say* (`systemPackage: "maybe"`): it is never updated by itself, and its row and card name both routes.
+    A click tries the connection first, saving its work, and with `packageFallback` takes the package route once the worker answers `needsPackage`; without it, that answer is refused with the same two lines.
+  - *Says it keeps one*: updated by itself over the connection like any other computer; a click tries the connection first, then the package route if the worker needs a package update.
+
+  A worker that comes back on its old version from the update order without being sent a copy may need a package, so that update is refused, or goes to the package route on a click, as soon as it is back, never after the whole return wait.
   A reconnect before the order is sent, such as a network drop, does not count.
-  Its Update it tries the connection again before it offers the package route.
+  Every update over the connection reads the worker's version again right after its work is saved, after this Mac's release is looked up for a Mac that downloads it, and after its copy is prepared; the package route a click takes, which counts it as on this Mac's version only once it runs this Mac's release (its hello names this Mac's app version and it is not a run from source), reads it before its work is saved, again after, before its package is sent, before it is installed and before its work restarts there, and before it says a refusal or asks a question until its installer or restart starts there, whose own answer is said as a warning while the update still ends as one on this Mac's version, with no address form and no password asked again; a save whose connection dropped, or whose older connection answered with an error, ends without asking again or refusing once the computer runs this Mac's version; and any late answer from an older connection gives way to a newer one already on this Mac's version; so a worker brought to this Mac's version meanwhile is neither saved again, sent a package or an order, refused, asked nor restarted, while a warning about an install that already ran there is still said.
   Devices can try a saved address or an eligible direct peer before asking for one, without changing the pairing.
   The worker stays selected while its update sends a request or needs an answer, including an update started from a card.
 - **Any other computer that takes the update order** (`takesUpdate`, a contract from `WORK_UPDATE_SINCE` on, whatever its major): over the connection, below.
@@ -1285,12 +1304,12 @@ Any other refusal stays until the captain's next action.
 Every route of `Computers.update` - over Remote Login, over the connection and Match's source build - saves the computer's crew's work before anything there stops, and carries it on after (`Computers.saveWork`, `pauseTasks` and `resumeTasks`, `CrewUpdates.pauseForUpdate` and `resumeAfterUpdate`):
 
 - **When it saves.**
-  Once the update goes ahead there, past every refusal and the password question, and before anything there stops: over the connection after the checks that refuse it, over Remote Login once nothing refused it here (`RemoteLogin.update`'s `pause`), for a joined Ubuntu package worker after the password question and before the package is sent and installed, and for Match's source build before the source order.
+  Once the update goes ahead there, past every refusal and the password question, and before anything there stops: over the connection after the checks that refuse it, the refusal of a computer on its system package included, over Remote Login once nothing refused it here (`RemoteLogin.update`'s `pause`), for a joined Ubuntu package worker after the password question and before the package is sent and installed, and for Match's source build before the source order.
 - **Who saves.**
   A computer in reach whose hello lists `work-update-saving` saves its own crew's work, as this Mac's own update saves its work (`docs/alpha.md`, "Saving work before an update"; `saveThereFor`, `src/core/devices/saveThere.ts`; `docs/helper.md`, "Saving its work before an update").
   That computer holds new turns, lets each running call finish, records each stopped turn, and decides when it is saved: it answers once every stopped turn's end is written there and here, so the update has no time limit of its own to cut a turn.
   Meanwhile this Mac keeps answering the crew's tool calls from there, and holds only new work (below, "While it is updated").
-  A drop while it saves is waited out for `UPDATE_RETURN_MS`, then the same save is asked again, which joins the one that went on there; a computer that does not come back by then refuses the update as out of reach on every route, and it is carried on as below.
+  A drop while it saves is waited out for `UPDATE_RETURN_MS`, then the same save is asked again, which joins the one that went on there, unless, on an update over the connection or the package route a click takes, the connection that came back already runs this Mac's version, which ends the save; a computer that does not come back by then, or a save that failed, refuses the update as out of reach on every route unless the computer already runs this Mac's version on those two routes, and it is carried on as below.
   A connection that refuses the ask at once while it closes still reads in reach until its close is heard, so the save asks again after a short pause (`ASK_AGAIN_MS`), never at once.
   A computer without the change has its running turns stopped from here, and the update waits for those turns to end there at most `QUIT_SETTLE_MS`.
 - **What saving does here.**
@@ -1345,8 +1364,9 @@ Linux keeps its current delivery path, and a Mac a command added downloads over 
 
 ### Updating over the connection
 
-1. "Updating Infinitary on Mac mini.": the home asks the update order, `fm:firstmate:update` (`updateOrders`, `src/shared/workUpdate.ts`), of a connected computer whatever its version (`ask` with `anyVersion`).
+1. "Updating Infinitary on Mac mini.", and once its crew's work is saved, the home asks the update order, `fm:firstmate:update` (`updateOrders`, `src/shared/workUpdate.ts`), of a connected computer whatever its version (`ask` with `anyVersion`).
    The order takes no arguments and answers `{ restarts }`, and its name and shape never change across majors, so a home on any later major can still ask it.
+   A computer already back on this Mac's version once its work is saved, such as one updated by hand there meanwhile, is not asked: the feed says "Mac mini runs this computer's version of Infinitary now." at once.
 2. A computer that keeps a copy of Infinitary - another Mac added by a command - gets this Mac's at `/firstmate` with its own key and no code (below, "Getting Infinitary by its own key"), unpacks it beside its own and keeps it in its place; another user on this Mac runs this Mac's own app, so it gets nothing.
    Another Mac that joined by pasting its link runs its own installed app, so its first update keeps this Mac's copy the same way and its background starts that copy from then on (`docs/helper.md`, "Updated by its home").
    This Mac counts what it sends that computer as it goes (`onAppSent`), and the row and one feed line rewritten in place say "Sending Infinitary to Mac mini… 42.3 MB sent", as for a Mac reached by its address (above, "How far the copy has gone").
@@ -1751,7 +1771,7 @@ Asked to connect a Mac, or to remove one, the first mate calls `app_change`, and
 | `device-invite { how: "another-user" }` | "Run work as another user on this computer": "Its work then runs as that user, with sign-ins of its own, and cannot control your first mate.", "That user, like every user on this computer, can read files in your home folder, outside private folders such as Desktop and Documents." and "Make the user in System Settings first. Then make the command here, and run it once as that user." | Make the command, beside Not now |
 | `device-invite { name?, how: "address" }`, with no address | "Add your Mac mini by its address" (or "Add a computer by its address"): "I set it up from this computer over SSH, with your own SSH key, and keep it updated." and "Open the form here, then type its address or pick it from the computers on this network." | Open the form, beside Not now |
 | `device-invite { how: "address", address }` | "Add the computer at sam@mini.local": "Your first mate stays on this computer, and the computer at sam@mini.local runs work for it. Once it is added, I can move your first mate there instead.", "I set it up over SSH, with your own SSH key. Nothing needs to be open on it.", for an address with no account name "This address names no account, so I sign in with your user name on this computer. If your account there has another name, tell me first.", and "Only your click can add a computer, so I ask first." | Add it, beside Not now |
-| `device-update { deviceId }` | "Update Infinitary on Mac mini", for a Mac added by its address: "It downloads this computer's version of Infinitary, or this computer sends its own copy, with a count. Remote Login uses your own SSH key." and "Its running work stops for a moment and goes on after."; for another computer in reach on another version "I send this computer's Infinitary to it over your network, and it starts again." (another user on this Mac: "I start it again on this computer's own Infinitary.") with the same second line; for a Mac to match this computer's code, the source card's own title and words, with no line saying its work stops only for a moment, and Match it | Update it, beside Not now |
+| `device-update { deviceId }` | "Update Infinitary on Mac mini", for a Mac added by its address: "It downloads this computer's version of Infinitary, or this computer sends its own copy, with a count. Remote Login uses your own SSH key." and "Its running work stops for a moment and goes on after."; for a Linux computer added by its address "Update it gets this computer's version of Infinitary there over Remote Login, with your own SSH key, and starts it again." and "On Ubuntu, installing its package may ask for the password of its account there." with the same last line; for another computer in reach on another version "I send this computer's Infinitary to it over your network, and it starts again." (another user on this Mac: "I start it again on this computer's own Infinitary.") with the same second line, except a joined Linux computer that keeps no copy of its own, whose first line is the package sentence its own update card says ("It keeps no copy of Infinitary for this connection to replace. If it runs Infinitary's Ubuntu package on Ubuntu 24.04 or 26.04 with an Intel or AMD chip, Devices updates that package over Remote Login. Remote Login may ask for the password of its account there. Otherwise, update Infinitary on that computer."), and one too old to say whether it keeps one, whose first line names the network copy first ("Its older Infinitary does not say how it was installed. If it keeps a copy of its own, Devices replaces that copy over this connection." and the same package and password sentences); for a Mac to match this computer's code, the source card's own title and words, with no line saying its work stops only for a moment, and Match it | Update it, beside Not now |
 | `device-update { deviceId }`, too old to update from here | "Update Infinitary on Mac mini": "Its version of Infinitary is too old to update from here, so it needs a new command." and "Make the command here, then run it once in Terminal on Mac mini." (or "as Builder") | Make the command, beside Not now |
 | `device-remove { deviceId }` | "Remove MacBook Air?", named from the list itself: "It is cut off at once." and "To come back, it needs a new link. Only your click can remove a computer."; for a computer that runs work "Its task on website stops, and its unmerged work comes here first." and "Then I remove what I set up there, with its sign-ins. Only your click can remove it." | a danger Remove Mac mini, beside Keep it |
 | `device-change-address { deviceId }`, for a computer added by its address | "Change the address of Mac mini?": "Open Mac mini in Settings → Devices and type the address it answers at now." and that this computer keeps the new address only if the same computer answers | Open Mac mini, beside Not now |

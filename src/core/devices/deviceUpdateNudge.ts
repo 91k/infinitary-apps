@@ -13,6 +13,7 @@ import {
   appUpdateGap,
   DEVICE_UPDATE_ACTIONS,
   type DeviceUpdateNudgeFacts,
+  type DeviceUpdateRefusalLine,
   deviceUpdateActionId,
   deviceUpdateActions,
   deviceUpdateBody,
@@ -99,7 +100,7 @@ export class DeviceUpdateNudge {
   /** The gap each computer's card was last raised for this run. */
   private readonly gaps = new Map<string, string>();
   /** What a refused update said, until the next one starts. */
-  private readonly refusals = new Map<string, string[]>();
+  private readonly refusals = new Map<string, DeviceUpdateRefusalLine[]>();
   /** The gap each computer was updated by itself for this run: once per gap. */
   private readonly tried = new Map<string, string>();
   /** Computers being updated by themselves now: their answer decides the card. */
@@ -207,6 +208,7 @@ export class DeviceUpdateNudge {
       other,
       homeApp: this.options.homeApp(),
       system: device.system,
+      systemPackage: device.systemPackage,
       refusal: this.refusals.get(deviceId),
     };
     const gap = deviceUpdateGap(facts);
@@ -228,6 +230,7 @@ export class DeviceUpdateNudge {
       other.takesWork,
       other.updateBy,
       facts.system,
+      facts.systemPackage,
       facts.refusal ?? [],
     ]);
     if (!forced && (this.raised.get(deviceId) === signature || this.remembered(id, gap, deviceId)))
@@ -273,7 +276,7 @@ export class DeviceUpdateNudge {
       deviceId,
       device: deviceLabel(device),
       commit,
-      refusal: this.refusals.get(deviceId),
+      refusal: this.refusals.get(deviceId)?.map((line) => line.text),
       allowed,
     };
     const gap = sourceMatchGap(facts);
@@ -298,12 +301,15 @@ export class DeviceUpdateNudge {
       });
   }
 
-  /** An update's step: a refusal puts the card up again once, with what it said. */
+  /** An update starting there clears what the last one's refusal said. */
   updateSaid(event: Extract<FmEvent, { type: "device_update" }>): void {
-    if (event.stage === "refused") {
-      this.refusals.set(event.deviceId, [...(this.refusals.get(event.deviceId) ?? []), event.text]);
-      this.refresh(event.deviceId, true);
-    } else if (event.stage === "updating") this.refusals.delete(event.deviceId);
+    if (event.stage === "updating") this.refusals.delete(event.deviceId);
+  }
+
+  /** An update's refusal, whole: it replaces the last one and puts the card up again once. */
+  refusedWith(deviceId: string, lines: readonly DeviceUpdateRefusalLine[]): void {
+    this.refusals.set(deviceId, [...lines]);
+    this.refresh(deviceId, true);
   }
 
   /** The device list changed: a computer taken off it takes its card with it. */
@@ -328,8 +334,12 @@ export class DeviceUpdateNudge {
     this.options.cards.withdraw(deviceUpdateCardId(deviceId), "it is being updated by itself");
     const settled = (refusal?: readonly string[]) => {
       this.updating.delete(deviceId);
-      // An update over the connection said its refusal as it went (`updateSaid`).
-      if (refusal && !this.refusals.has(deviceId)) this.refusals.set(deviceId, [...refusal]);
+      // An update over the connection handed its refusal over as it went (`refusedWith`).
+      if (refusal && !this.refusals.has(deviceId))
+        this.refusals.set(
+          deviceId,
+          refusal.map((text) => ({ text })),
+        );
       this.refresh(deviceId, refusal !== undefined);
     };
     this.options.update(deviceId).then(

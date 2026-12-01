@@ -38232,6 +38232,196 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Its SSH server, or Remote Login on a Mac, must be on.`;
   }
+  function devicesPackageByAddress() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `على Ubuntu، قد يطلب تثبيت حزمته كلمة مرور حسابه هناك.`;
+      case "de":
+        return `Unter Ubuntu kann das Installieren seines Pakets nach dem Passwort seines Kontos dort fragen.`;
+      case "es":
+        return `En Ubuntu, instalar su paquete puede pedir la contraseña de su cuenta allí.`;
+      case "fr":
+        return `Sous Ubuntu, l’installation de son paquet peut demander le mot de passe de son compte là-bas.`;
+      case "ja":
+        return `Ubuntu では、パッケージのインストール時にそのコンピューターのアカウントのパスワードを求められることがあります。`;
+      case "ko":
+        return `Ubuntu에서는 패키지를 설치할 때 그 컴퓨터 계정의 암호를 물어볼 수 있어요.`;
+      case "pt-BR":
+        return `No Ubuntu, instalar o pacote dele pode pedir a senha da conta dele lá.`;
+      case "zh-Hans":
+        return `在 Ubuntu 上，安装它的软件包时可能会要求输入它那边账户的密码。`;
+      case "zh-Hant":
+        return `在 Ubuntu 上，安裝它的套件時可能會要求輸入它那邊帳號的密碼。`;
+      case "en-XA":
+        return `[Öñ Ûƀûñţû, îñšţáļļîñĝ îţš þáçķáĝé ɱáý ášķ ƒöŕ ţĥé þáššŵöŕð öƒ îţš áççöûñţ ţĥéŕé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮On Ubuntu, installing its package may ask for the password of its account there.‬`;
+    }
+    return `On Ubuntu, installing its package may ask for the password of its account there.`;
+  }
+  function devicesPackageMaybeCard() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يذكر إصداره الأقدم من Infinitary كيف ثُبّت. إذا كان يحتفظ بنسخة خاصة به، فتستبدل الأجهزة تلك النسخة عبر هذا الاتصال. إذا كان يشغّل حزمة Ubuntu من Infinitary على Ubuntu 24.04 أو 26.04 بشريحة Intel أو AMD، فتحدّث الأجهزة تلك الحزمة عبر «تسجيل الدخول عن بُعد» بدلًا من ذلك. قد يطلب «تسجيل الدخول عن بُعد» كلمة مرور حسابه هناك. وإلا، فحدّث Infinitary على ذلك الحاسوب.`;
+      case "de":
+        return `Sein älteres Infinitary sagt nicht, wie es installiert wurde. Wenn er eine eigene Kopie hat, ersetzt Geräte diese Kopie über diese Verbindung. Wenn er das Ubuntu-Paket von Infinitary unter Ubuntu 24.04 oder 26.04 mit einem Intel- oder AMD-Chip nutzt, aktualisiert Geräte stattdessen dieses Paket über „Entfernte Anmeldung“. Dabei kann nach dem Passwort seines Kontos dort gefragt werden. Sonst aktualisiere Infinitary auf diesem Computer.`;
+      case "es":
+        return `Su Infinitary anterior no dice cómo se instaló. Si guarda una copia propia, Dispositivos reemplaza esa copia por esta conexión. Si usa el paquete de Ubuntu de Infinitary en Ubuntu 24.04 o 26.04 con un chip Intel o AMD, Dispositivos actualiza ese paquete por Sesión remota en su lugar. Sesión remota puede pedir la contraseña de su cuenta allí. Si no, actualiza Infinitary en esa computadora.`;
+      case "fr":
+        return `Son ancien Infinitary ne dit pas comment il a été installé. S’il garde une copie à lui, Appareils remplace cette copie par cette connexion. S’il utilise le paquet Ubuntu d’Infinitary sous Ubuntu 24.04 ou 26.04 avec une puce Intel ou AMD, Appareils met plutôt à jour ce paquet par Session à distance. Session à distance peut demander le mot de passe de son compte là-bas. Sinon, mettez à jour Infinitary sur cet ordinateur.`;
+      case "ja":
+        return `古い Infinitary のため、インストール方法がわかりません。独自のコピーがある場合は、「デバイス」がこの接続でそのコピーを置き換えます。Intel または AMD チップの Ubuntu 24.04 または 26.04 で Infinitary の Ubuntu パッケージを使っている場合は、代わりに「リモートログイン」経由でそのパッケージをアップデートします。「リモートログイン」では、そのコンピューターのアカウントのパスワードを求められることがあります。それ以外の場合は、そのコンピューターで Infinitary をアップデートしてください。`;
+      case "ko":
+        return `이전 Infinitary라서 어떻게 설치됐는지 알 수 없어요. 자체 사본이 있다면 기기에서 이 연결로 그 사본을 바꿔요. Intel 또는 AMD 칩의 Ubuntu 24.04 또는 26.04에서 Infinitary의 Ubuntu 패키지를 쓰고 있다면, 기기에서 대신 원격 로그인으로 그 패키지를 업데이트해요. 원격 로그인은 그 컴퓨터 계정의 암호를 물어볼 수 있어요. 그렇지 않다면 그 컴퓨터에서 Infinitary를 업데이트하세요.`;
+      case "pt-BR":
+        return `O Infinitary antigo dele não diz como foi instalado. Se ele guarda uma cópia própria, Dispositivos substitui essa cópia por esta conexão. Se ele usa o pacote do Ubuntu do Infinitary no Ubuntu 24.04 ou 26.04 com um chip Intel ou AMD, Dispositivos atualiza esse pacote por Login Remoto em vez disso. O Login Remoto pode pedir a senha da conta dele lá. Se não, atualize o Infinitary nesse computador.`;
+      case "zh-Hans":
+        return `它的旧版 Infinitary 不会说明自己是如何安装的。如果它保留着自己的副本，“设备”会通过这个连接替换这个副本。如果它在使用 Intel 或 AMD 芯片的 Ubuntu 24.04 或 26.04 上运行 Infinitary 的 Ubuntu 软件包，“设备”会改为通过“远程登录”更新这个软件包。“远程登录”可能会要求输入它那边账户的密码。否则，请在那台电脑上更新 Infinitary。`;
+      case "zh-Hant":
+        return `它的舊版 Infinitary 不會說明自己是如何安裝的。如果它保留著自己的副本，「裝置」會透過這個連線取代這個副本。如果它在使用 Intel 或 AMD 晶片的 Ubuntu 24.04 或 26.04 上執行 Infinitary 的 Ubuntu 套件，「裝置」會改為透過「遠端登入」更新這個套件。「遠端登入」可能會要求輸入它那邊帳號的密碼。否則，請在那台電腦上更新 Infinitary。`;
+      case "en-XA":
+        return `[Îţš öļðéŕ Îñƒîñîţáŕý ðöéš ñöţ šáý ĥöŵ îţ ŵáš îñšţáļļéð. Îƒ îţ ķééþš á çöþý öƒ îţš öŵñ, Ðéṽîçéš ŕéþļáçéš ţĥáţ çöþý öṽéŕ ţĥîš çöññéçţîöñ. Îƒ îţ ŕûñš Îñƒîñîţáŕý'š Ûƀûñţû þáçķáĝé öñ Ûƀûñţû 24.04 öŕ 26.04 ŵîţĥ áñ Îñţéļ öŕ ÅṀÐ çĥîþ, Ðéṽîçéš ûþðáţéš ţĥáţ þáçķáĝé öṽéŕ Ŕéɱöţé Ļöĝîñ îñšţéáð. Ŕéɱöţé Ļöĝîñ ɱáý ášķ ƒöŕ ţĥé þáššŵöŕð öƒ îţš áççöûñţ ţĥéŕé. Öţĥéŕŵîšé, ûþðáţé Îñƒîñîţáŕý öñ ţĥáţ çöɱþûţéŕ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Its older Infinitary does not say how it was installed. If it keeps a copy of its own, Devices replaces that copy over this connection. If it runs Infinitary's Ubuntu package on Ubuntu 24.04 or 26.04 with an Intel or AMD chip, Devices updates that package over Remote Login instead. Remote Login may ask for the password of its account there. Otherwise, update Infinitary on that computer.‬`;
+    }
+    return `Its older Infinitary does not say how it was installed. If it keeps a copy of its own, Devices replaces that copy over this connection. If it runs Infinitary's Ubuntu package on Ubuntu 24.04 or 26.04 with an Intel or AMD chip, Devices updates that package over Remote Login instead. Remote Login may ask for the password of its account there. Otherwise, update Infinitary on that computer.`;
+  }
+  function devicesPackageMaybeMatch() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يذكر إصداره الأقدم من Infinitary كيف ثُبّت. إذا كان يحتفظ بنسخة خاصة به، فتستبدل «مطابقة» تلك النسخة عبر هذا الاتصال. إذا كان يشغّل حزمة Ubuntu من Infinitary على Ubuntu 24.04 أو 26.04 بشريحة Intel أو AMD، فتحدّث «مطابقة» تلك الحزمة عبر «تسجيل الدخول عن بُعد» بدلًا من ذلك. قد يطلب «تسجيل الدخول عن بُعد» كلمة مرور حسابه هناك. وإلا، فحدّث Infinitary على ذلك الحاسوب.`;
+      case "de":
+        return `Sein älteres Infinitary sagt nicht, wie es installiert wurde. Wenn er eine eigene Kopie hat, ersetzt Angleichen diese Kopie über diese Verbindung. Wenn er das Ubuntu-Paket von Infinitary unter Ubuntu 24.04 oder 26.04 mit einem Intel- oder AMD-Chip nutzt, aktualisiert Angleichen stattdessen dieses Paket über „Entfernte Anmeldung“. Dabei kann nach dem Passwort seines Kontos dort gefragt werden. Sonst aktualisiere Infinitary auf diesem Computer.`;
+      case "es":
+        return `Su Infinitary anterior no dice cómo se instaló. Si guarda una copia propia, Igualar reemplaza esa copia por esta conexión. Si usa el paquete de Ubuntu de Infinitary en Ubuntu 24.04 o 26.04 con un chip Intel o AMD, Igualar actualiza ese paquete por Sesión remota en su lugar. Sesión remota puede pedir la contraseña de su cuenta allí. Si no, actualiza Infinitary en esa computadora.`;
+      case "fr":
+        return `Son ancien Infinitary ne dit pas comment il a été installé. S’il garde une copie à lui, Aligner remplace cette copie par cette connexion. S’il utilise le paquet Ubuntu d’Infinitary sous Ubuntu 24.04 ou 26.04 avec une puce Intel ou AMD, Aligner met plutôt à jour ce paquet par Session à distance. Session à distance peut demander le mot de passe de son compte là-bas. Sinon, mettez à jour Infinitary sur cet ordinateur.`;
+      case "ja":
+        return `古い Infinitary のため、インストール方法がわかりません。独自のコピーがある場合は、「合わせる」がこの接続でそのコピーを置き換えます。Intel または AMD チップの Ubuntu 24.04 または 26.04 で Infinitary の Ubuntu パッケージを使っている場合は、代わりに「リモートログイン」経由でそのパッケージをアップデートします。「リモートログイン」では、そのコンピューターのアカウントのパスワードを求められることがあります。それ以外の場合は、そのコンピューターで Infinitary をアップデートしてください。`;
+      case "ko":
+        return `이전 Infinitary라서 어떻게 설치됐는지 알 수 없어요. 자체 사본이 있다면 맞추기가 이 연결로 그 사본을 바꿔요. Intel 또는 AMD 칩의 Ubuntu 24.04 또는 26.04에서 Infinitary의 Ubuntu 패키지를 쓰고 있다면, 맞추기가 대신 원격 로그인으로 그 패키지를 업데이트해요. 원격 로그인은 그 컴퓨터 계정의 암호를 물어볼 수 있어요. 그렇지 않다면 그 컴퓨터에서 Infinitary를 업데이트하세요.`;
+      case "pt-BR":
+        return `O Infinitary antigo dele não diz como foi instalado. Se ele guarda uma cópia própria, Igualar substitui essa cópia por esta conexão. Se ele usa o pacote do Ubuntu do Infinitary no Ubuntu 24.04 ou 26.04 com um chip Intel ou AMD, Igualar atualiza esse pacote por Login Remoto em vez disso. O Login Remoto pode pedir a senha da conta dele lá. Se não, atualize o Infinitary nesse computador.`;
+      case "zh-Hans":
+        return `它的旧版 Infinitary 不会说明自己是如何安装的。如果它保留着自己的副本，“对齐”会通过这个连接替换这个副本。如果它在使用 Intel 或 AMD 芯片的 Ubuntu 24.04 或 26.04 上运行 Infinitary 的 Ubuntu 软件包，“对齐”会改为通过“远程登录”更新这个软件包。“远程登录”可能会要求输入它那边账户的密码。否则，请在那台电脑上更新 Infinitary。`;
+      case "zh-Hant":
+        return `它的舊版 Infinitary 不會說明自己是如何安裝的。如果它保留著自己的副本，「對齊」會透過這個連線取代這個副本。如果它在使用 Intel 或 AMD 晶片的 Ubuntu 24.04 或 26.04 上執行 Infinitary 的 Ubuntu 套件，「對齊」會改為透過「遠端登入」更新這個套件。「遠端登入」可能會要求輸入它那邊帳號的密碼。否則，請在那台電腦上更新 Infinitary。`;
+      case "en-XA":
+        return `[Îţš öļðéŕ Îñƒîñîţáŕý ðöéš ñöţ šáý ĥöŵ îţ ŵáš îñšţáļļéð. Îƒ îţ ķééþš á çöþý öƒ îţš öŵñ, Ṁáţçĥ ŕéþļáçéš ţĥáţ çöþý öṽéŕ ţĥîš çöññéçţîöñ. Îƒ îţ ŕûñš Îñƒîñîţáŕý'š Ûƀûñţû þáçķáĝé öñ Ûƀûñţû 24.04 öŕ 26.04 ŵîţĥ áñ Îñţéļ öŕ ÅṀÐ çĥîþ, Ṁáţçĥ ûþðáţéš ţĥáţ þáçķáĝé öṽéŕ Ŕéɱöţé Ļöĝîñ îñšţéáð. Ŕéɱöţé Ļöĝîñ ɱáý ášķ ƒöŕ ţĥé þáššŵöŕð öƒ îţš áççöûñţ ţĥéŕé. Öţĥéŕŵîšé, ûþðáţé Îñƒîñîţáŕý öñ ţĥáţ çöɱþûţéŕ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Its older Infinitary does not say how it was installed. If it keeps a copy of its own, Match replaces that copy over this connection. If it runs Infinitary's Ubuntu package on Ubuntu 24.04 or 26.04 with an Intel or AMD chip, Match updates that package over Remote Login instead. Remote Login may ask for the password of its account there. Otherwise, update Infinitary on that computer.‬`;
+    }
+    return `Its older Infinitary does not say how it was installed. If it keeps a copy of its own, Match replaces that copy over this connection. If it runs Infinitary's Ubuntu package on Ubuntu 24.04 or 26.04 with an Intel or AMD chip, Match updates that package over Remote Login instead. Remote Login may ask for the password of its account there. Otherwise, update Infinitary on that computer.`;
+  }
+  function devicesPackageOnly(input2) {
+    const device = input2.device;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يحتفظ ${device} بأي نسخة من Infinitary يمكن لهذا الاتصال أن يستبدلها.`;
+      case "de":
+        return `${device} hat keine eigene Kopie von Infinitary, die diese Verbindung ersetzen kann.`;
+      case "es":
+        return `${device} no guarda ninguna copia de Infinitary que esta conexión pueda reemplazar.`;
+      case "fr":
+        return `${device} ne garde aucune copie d’Infinitary que cette connexion puisse remplacer.`;
+      case "ja":
+        return `${device} には、この接続で置き換えられる Infinitary のコピーがありません。`;
+      case "ko":
+        return `${device}에는 이 연결로 바꿀 수 있는 Infinitary 사본이 없어요.`;
+      case "pt-BR":
+        return `${device} não guarda nenhuma cópia do Infinitary que esta conexão possa substituir.`;
+      case "zh-Hans":
+        return `${device} 上没有可供这个连接替换的 Infinitary 副本。`;
+      case "zh-Hant":
+        return `${device} 上沒有可供這個連線取代的 Infinitary 副本。`;
+      case "en-XA":
+        return `[${device} ķééþš ñö çöþý öƒ Îñƒîñîţáŕý ƒöŕ ţĥîš çöññéçţîöñ ţö ŕéþļáçé. ~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${device}‮ keeps no copy of Infinitary for this connection to replace.‬`;
+    }
+    return `${device} keeps no copy of Infinitary for this connection to replace.`;
+  }
+  function devicesPackageOnlyCard() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يحتفظ بأي نسخة من Infinitary يمكن لهذا الاتصال أن يستبدلها. إذا كان يشغّل حزمة Ubuntu من Infinitary على Ubuntu 24.04 أو 26.04 بشريحة Intel أو AMD، فتحدّث الأجهزة تلك الحزمة عبر «تسجيل الدخول عن بُعد». قد يطلب «تسجيل الدخول عن بُعد» كلمة مرور حسابه هناك. وإلا، فحدّث Infinitary على ذلك الحاسوب.`;
+      case "de":
+        return `Er hat keine eigene Kopie von Infinitary, die diese Verbindung ersetzen kann. Wenn er das Ubuntu-Paket von Infinitary unter Ubuntu 24.04 oder 26.04 mit einem Intel- oder AMD-Chip nutzt, aktualisiert Geräte dieses Paket über „Entfernte Anmeldung“. Dabei kann nach dem Passwort seines Kontos dort gefragt werden. Sonst aktualisiere Infinitary auf diesem Computer.`;
+      case "es":
+        return `No guarda ninguna copia de Infinitary que esta conexión pueda reemplazar. Si usa el paquete de Ubuntu de Infinitary en Ubuntu 24.04 o 26.04 con un chip Intel o AMD, Dispositivos actualiza ese paquete por Sesión remota. Sesión remota puede pedir la contraseña de su cuenta allí. Si no, actualiza Infinitary en esa computadora.`;
+      case "fr":
+        return `Il ne garde aucune copie d’Infinitary que cette connexion puisse remplacer. S’il utilise le paquet Ubuntu d’Infinitary sous Ubuntu 24.04 ou 26.04 avec une puce Intel ou AMD, Appareils met à jour ce paquet par Session à distance. Session à distance peut demander le mot de passe de son compte là-bas. Sinon, mettez à jour Infinitary sur cet ordinateur.`;
+      case "ja":
+        return `この接続で置き換えられる Infinitary のコピーがありません。Intel または AMD チップの Ubuntu 24.04 または 26.04 で Infinitary の Ubuntu パッケージを使っている場合は、「デバイス」が「リモートログイン」経由でそのパッケージをアップデートします。「リモートログイン」では、そのコンピューターのアカウントのパスワードを求められることがあります。それ以外の場合は、そのコンピューターで Infinitary をアップデートしてください。`;
+      case "ko":
+        return `이 연결로 바꿀 수 있는 Infinitary 사본이 없어요. Intel 또는 AMD 칩의 Ubuntu 24.04 또는 26.04에서 Infinitary의 Ubuntu 패키지를 쓰고 있다면, 기기에서 원격 로그인으로 그 패키지를 업데이트해요. 원격 로그인은 그 컴퓨터 계정의 암호를 물어볼 수 있어요. 그렇지 않다면 그 컴퓨터에서 Infinitary를 업데이트하세요.`;
+      case "pt-BR":
+        return `Ele não guarda nenhuma cópia do Infinitary que esta conexão possa substituir. Se ele usa o pacote do Ubuntu do Infinitary no Ubuntu 24.04 ou 26.04 com um chip Intel ou AMD, Dispositivos atualiza esse pacote por Login Remoto. O Login Remoto pode pedir a senha da conta dele lá. Se não, atualize o Infinitary nesse computador.`;
+      case "zh-Hans":
+        return `它上面没有可供这个连接替换的 Infinitary 副本。如果它在使用 Intel 或 AMD 芯片的 Ubuntu 24.04 或 26.04 上运行 Infinitary 的 Ubuntu 软件包，“设备”会通过“远程登录”更新这个软件包。“远程登录”可能会要求输入它那边账户的密码。否则，请在那台电脑上更新 Infinitary。`;
+      case "zh-Hant":
+        return `它上面沒有可供這個連線取代的 Infinitary 副本。如果它在使用 Intel 或 AMD 晶片的 Ubuntu 24.04 或 26.04 上執行 Infinitary 的 Ubuntu 套件，「裝置」會透過「遠端登入」更新這個套件。「遠端登入」可能會要求輸入它那邊帳號的密碼。否則，請在那台電腦上更新 Infinitary。`;
+      case "en-XA":
+        return `[Îţ ķééþš ñö çöþý öƒ Îñƒîñîţáŕý ƒöŕ ţĥîš çöññéçţîöñ ţö ŕéþļáçé. Îƒ îţ ŕûñš Îñƒîñîţáŕý'š Ûƀûñţû þáçķáĝé öñ Ûƀûñţû 24.04 öŕ 26.04 ŵîţĥ áñ Îñţéļ öŕ ÅṀÐ çĥîþ, Ðéṽîçéš ûþðáţéš ţĥáţ þáçķáĝé öṽéŕ Ŕéɱöţé Ļöĝîñ. Ŕéɱöţé Ļöĝîñ ɱáý ášķ ƒöŕ ţĥé þáššŵöŕð öƒ îţš áççöûñţ ţĥéŕé. Öţĥéŕŵîšé, ûþðáţé Îñƒîñîţáŕý öñ ţĥáţ çöɱþûţéŕ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮It keeps no copy of Infinitary for this connection to replace. If it runs Infinitary's Ubuntu package on Ubuntu 24.04 or 26.04 with an Intel or AMD chip, Devices updates that package over Remote Login. Remote Login may ask for the password of its account there. Otherwise, update Infinitary on that computer.‬`;
+    }
+    return `It keeps no copy of Infinitary for this connection to replace. If it runs Infinitary's Ubuntu package on Ubuntu 24.04 or 26.04 with an Intel or AMD chip, Devices updates that package over Remote Login. Remote Login may ask for the password of its account there. Otherwise, update Infinitary on that computer.`;
+  }
+  function devicesPackageOnlyMatch() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يحتفظ بأي نسخة من Infinitary يمكن لهذا الاتصال أن يستبدلها. إذا كان يشغّل حزمة Ubuntu من Infinitary على Ubuntu 24.04 أو 26.04 بشريحة Intel أو AMD، فتحدّث «مطابقة» تلك الحزمة عبر «تسجيل الدخول عن بُعد». قد يطلب «تسجيل الدخول عن بُعد» كلمة مرور حسابه هناك. وإلا، فحدّث Infinitary على ذلك الحاسوب.`;
+      case "de":
+        return `Er hat keine eigene Kopie von Infinitary, die diese Verbindung ersetzen kann. Wenn er das Ubuntu-Paket von Infinitary unter Ubuntu 24.04 oder 26.04 mit einem Intel- oder AMD-Chip nutzt, aktualisiert Angleichen dieses Paket über „Entfernte Anmeldung“. Dabei kann nach dem Passwort seines Kontos dort gefragt werden. Sonst aktualisiere Infinitary auf diesem Computer.`;
+      case "es":
+        return `No guarda ninguna copia de Infinitary que esta conexión pueda reemplazar. Si usa el paquete de Ubuntu de Infinitary en Ubuntu 24.04 o 26.04 con un chip Intel o AMD, Igualar actualiza ese paquete por Sesión remota. Sesión remota puede pedir la contraseña de su cuenta allí. Si no, actualiza Infinitary en esa computadora.`;
+      case "fr":
+        return `Il ne garde aucune copie d’Infinitary que cette connexion puisse remplacer. S’il utilise le paquet Ubuntu d’Infinitary sous Ubuntu 24.04 ou 26.04 avec une puce Intel ou AMD, Aligner met à jour ce paquet par Session à distance. Session à distance peut demander le mot de passe de son compte là-bas. Sinon, mettez à jour Infinitary sur cet ordinateur.`;
+      case "ja":
+        return `この接続で置き換えられる Infinitary のコピーがありません。Intel または AMD チップの Ubuntu 24.04 または 26.04 で Infinitary の Ubuntu パッケージを使っている場合は、「合わせる」が「リモートログイン」経由でそのパッケージをアップデートします。「リモートログイン」では、そのコンピューターのアカウントのパスワードを求められることがあります。それ以外の場合は、そのコンピューターで Infinitary をアップデートしてください。`;
+      case "ko":
+        return `이 연결로 바꿀 수 있는 Infinitary 사본이 없어요. Intel 또는 AMD 칩의 Ubuntu 24.04 또는 26.04에서 Infinitary의 Ubuntu 패키지를 쓰고 있다면, 맞추기가 원격 로그인으로 그 패키지를 업데이트해요. 원격 로그인은 그 컴퓨터 계정의 암호를 물어볼 수 있어요. 그렇지 않다면 그 컴퓨터에서 Infinitary를 업데이트하세요.`;
+      case "pt-BR":
+        return `Ele não guarda nenhuma cópia do Infinitary que esta conexão possa substituir. Se ele usa o pacote do Ubuntu do Infinitary no Ubuntu 24.04 ou 26.04 com um chip Intel ou AMD, Igualar atualiza esse pacote por Login Remoto. O Login Remoto pode pedir a senha da conta dele lá. Se não, atualize o Infinitary nesse computador.`;
+      case "zh-Hans":
+        return `它上面没有可供这个连接替换的 Infinitary 副本。如果它在使用 Intel 或 AMD 芯片的 Ubuntu 24.04 或 26.04 上运行 Infinitary 的 Ubuntu 软件包，“对齐”会通过“远程登录”更新这个软件包。“远程登录”可能会要求输入它那边账户的密码。否则，请在那台电脑上更新 Infinitary。`;
+      case "zh-Hant":
+        return `它上面沒有可供這個連線取代的 Infinitary 副本。如果它在使用 Intel 或 AMD 晶片的 Ubuntu 24.04 或 26.04 上執行 Infinitary 的 Ubuntu 套件，「對齊」會透過「遠端登入」更新這個套件。「遠端登入」可能會要求輸入它那邊帳號的密碼。否則，請在那台電腦上更新 Infinitary。`;
+      case "en-XA":
+        return `[Îţ ķééþš ñö çöþý öƒ Îñƒîñîţáŕý ƒöŕ ţĥîš çöññéçţîöñ ţö ŕéþļáçé. Îƒ îţ ŕûñš Îñƒîñîţáŕý'š Ûƀûñţû þáçķáĝé öñ Ûƀûñţû 24.04 öŕ 26.04 ŵîţĥ áñ Îñţéļ öŕ ÅṀÐ çĥîþ, Ṁáţçĥ ûþðáţéš ţĥáţ þáçķáĝé öṽéŕ Ŕéɱöţé Ļöĝîñ. Ŕéɱöţé Ļöĝîñ ɱáý ášķ ƒöŕ ţĥé þáššŵöŕð öƒ îţš áççöûñţ ţĥéŕé. Öţĥéŕŵîšé, ûþðáţé Îñƒîñîţáŕý öñ ţĥáţ çöɱþûţéŕ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮It keeps no copy of Infinitary for this connection to replace. If it runs Infinitary's Ubuntu package on Ubuntu 24.04 or 26.04 with an Intel or AMD chip, Match updates that package over Remote Login. Remote Login may ask for the password of its account there. Otherwise, update Infinitary on that computer.‬`;
+    }
+    return `It keeps no copy of Infinitary for this connection to replace. If it runs Infinitary's Ubuntu package on Ubuntu 24.04 or 26.04 with an Intel or AMD chip, Match updates that package over Remote Login. Remote Login may ask for the password of its account there. Otherwise, update Infinitary on that computer.`;
+  }
+  function devicesPackageOnlyUpdate() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إذا كان يشغّل حزمة Ubuntu من Infinitary على Ubuntu 24.04 أو 26.04 بشريحة Intel أو AMD، فحدّثه عبر «تسجيل الدخول عن بُعد» من الأجهزة على الحاسوب الذي يقيم عليه نائب القبطان. قد يطلب «تسجيل الدخول عن بُعد» كلمة مرور حسابه هناك. وإلا، فحدّث Infinitary على ذلك الحاسوب.`;
+      case "de":
+        return `Wenn er das Ubuntu-Paket von Infinitary unter Ubuntu 24.04 oder 26.04 mit einem Intel- oder AMD-Chip nutzt, aktualisiere ihn über „Entfernte Anmeldung“ unter Geräte auf dem Computer, auf dem dein erster Offizier lebt. Dabei kann nach dem Passwort seines Kontos dort gefragt werden. Sonst aktualisiere Infinitary auf diesem Computer.`;
+      case "es":
+        return `Si usa el paquete de Ubuntu de Infinitary en Ubuntu 24.04 o 26.04 con un chip Intel o AMD, actualízala por Sesión remota en Dispositivos, en la computadora donde vive tu primer oficial. Sesión remota puede pedir la contraseña de su cuenta allí. Si no, actualiza Infinitary en esa computadora.`;
+      case "fr":
+        return `S’il utilise le paquet Ubuntu d’Infinitary sous Ubuntu 24.04 ou 26.04 avec une puce Intel ou AMD, mettez-le à jour par Session à distance dans Appareils, sur l’ordinateur où vit votre second. Session à distance peut demander le mot de passe de son compte là-bas. Sinon, mettez à jour Infinitary sur cet ordinateur.`;
+      case "ja":
+        return `Intel または AMD チップの Ubuntu 24.04 または 26.04 で Infinitary の Ubuntu パッケージを使っている場合は、一等航海士がいるコンピューターの「デバイス」から「リモートログイン」経由でアップデートしてください。「リモートログイン」では、そのコンピューターのアカウントのパスワードを求められることがあります。それ以外の場合は、そのコンピューターで Infinitary をアップデートしてください。`;
+      case "ko":
+        return `Intel 또는 AMD 칩의 Ubuntu 24.04 또는 26.04에서 Infinitary의 Ubuntu 패키지를 쓰고 있다면, 일등항해사가 있는 컴퓨터의 기기에서 원격 로그인으로 업데이트하세요. 원격 로그인은 그 컴퓨터 계정의 암호를 물어볼 수 있어요. 그렇지 않다면 그 컴퓨터에서 Infinitary를 업데이트하세요.`;
+      case "pt-BR":
+        return `Se ele usa o pacote do Ubuntu do Infinitary no Ubuntu 24.04 ou 26.04 com um chip Intel ou AMD, atualize-o por Login Remoto em Dispositivos, no computador onde seu imediato mora. O Login Remoto pode pedir a senha da conta dele lá. Se não, atualize o Infinitary nesse computador.`;
+      case "zh-Hans":
+        return `如果它在使用 Intel 或 AMD 芯片的 Ubuntu 24.04 或 26.04 上运行 Infinitary 的 Ubuntu 软件包，请在你的大副所在电脑的“设备”中通过“远程登录”更新它。“远程登录”可能会要求输入它那边账户的密码。否则，请在那台电脑上更新 Infinitary。`;
+      case "zh-Hant":
+        return `如果它在使用 Intel 或 AMD 晶片的 Ubuntu 24.04 或 26.04 上執行 Infinitary 的 Ubuntu 套件，請在你的大副所在電腦的「裝置」中透過「遠端登入」更新它。「遠端登入」可能會要求輸入它那邊帳號的密碼。否則，請在那台電腦上更新 Infinitary。`;
+      case "en-XA":
+        return `[Îƒ îţ ŕûñš Îñƒîñîţáŕý'š Ûƀûñţû þáçķáĝé öñ Ûƀûñţû 24.04 öŕ 26.04 ŵîţĥ áñ Îñţéļ öŕ ÅṀÐ çĥîþ, ûþðáţé îţ öṽéŕ Ŕéɱöţé Ļöĝîñ îñ Ðéṽîçéš öñ ţĥé çöɱþûţéŕ ŵĥéŕé ýöûŕ ƒîŕšţ ɱáţé ļîṽéš. Ŕéɱöţé Ļöĝîñ ɱáý ášķ ƒöŕ ţĥé þáššŵöŕð öƒ îţš áççöûñţ ţĥéŕé. Öţĥéŕŵîšé, ûþðáţé Îñƒîñîţáŕý öñ ţĥáţ çöɱþûţéŕ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮If it runs Infinitary's Ubuntu package on Ubuntu 24.04 or 26.04 with an Intel or AMD chip, update it over Remote Login in Devices on the computer where your first mate lives. Remote Login may ask for the password of its account there. Otherwise, update Infinitary on that computer.‬`;
+    }
+    return `If it runs Infinitary's Ubuntu package on Ubuntu 24.04 or 26.04 with an Intel or AMD chip, update it over Remote Login in Devices on the computer where your first mate lives. Remote Login may ask for the password of its account there. Otherwise, update Infinitary on that computer.`;
+  }
   function devicesReachAskAgain() {
     switch (currentLanguage()) {
       case "ar":
@@ -127101,6 +127291,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     devicesNearbyPortPlaceholder,
     devicesNearbyRemoteLoginOn,
     devicesNearbySshOn,
+    devicesPackageByAddress,
+    devicesPackageMaybeCard,
+    devicesPackageMaybeMatch,
+    devicesPackageOnly,
+    devicesPackageOnlyCard,
+    devicesPackageOnlyMatch,
+    devicesPackageOnlyUpdate,
     devicesReachAskAgain,
     devicesReachCheck,
     devicesReachCheckNoKey,
@@ -131158,6 +131355,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "devicesNearbyPortPlaceholder": [],
     "devicesNearbyRemoteLoginOn": [],
     "devicesNearbySshOn": [],
+    "devicesPackageByAddress": [],
+    "devicesPackageMaybeCard": [],
+    "devicesPackageMaybeMatch": [],
+    "devicesPackageOnly": ["device"],
+    "devicesPackageOnlyCard": [],
+    "devicesPackageOnlyMatch": [],
+    "devicesPackageOnlyUpdate": [],
     "devicesReachAskAgain": [],
     "devicesReachCheck": [],
     "devicesReachCheckNoKey": ["port"],
@@ -146418,6 +146622,17 @@ ${startersHtml()}`;
      */
     restarting: literal(true).optional(),
     /**
+     * The update order over its connection may meet a Linux system package
+     * with no copy of its own to replace (docs/devices.md, "Updating";
+     * `system-package-hello`). `true`: its work said so, so only the package
+     * route over Remote Login updates it, on Ubuntu, with the password of its
+     * account there. `"maybe"`: its Linux work is older than that hello and
+     * could run either, so nothing updates it before a click. Said while its
+     * work is connected over a joined connection. A view that does not list
+     * `system-package-hello` is sent the list without it.
+     */
+    systemPackage: union([literal(true), literal("maybe")]).optional(),
+    /**
      * Out of reach, and this Mac's address changed since it was last in
      * reach: it still looks for this Mac where it found it then, until it
      * hears where this Mac is now (docs/devices.md, "Finding the home again").
@@ -149763,6 +149978,8 @@ ${startersHtml()}`;
       stage: _enum(["updating", "done", "refused"]),
       text: string(),
       tone: _enum(["info", "warn"]),
+      /** The line as a saved fact, worded in each reader's language (docs/i18n.md, "Saved facts"); `text` is its English. */
+      said: saidSchema.optional(),
       /**
        * How far Firstmate has gone there (docs/devices.md, "Downloading over
        * the connection"): its download's count, this computer's send's, or
@@ -151588,6 +151805,12 @@ ${startersHtml()}`;
          */
         failedUpdate: literal(true).optional(),
         /**
+         * A Linux computer that runs work keeping no copy of its own for the
+         * update order to replace, such as Ubuntu's system package
+         * (`system-package-hello`; docs/devices.md, "Updating"). Absent from any other.
+         */
+        systemPackage: literal(true).optional(),
+        /**
          * The build it runs (`source-builds`; docs/devices.md, "Matching the
          * home's build"): a release's commit, or that it runs from source
          * (`source: true`) with the commit it names. Absent from a device too
@@ -153201,8 +153424,9 @@ ${startersHtml()}`;
         );
       case "device_joined":
         return { kind: "info", text: deviceJoinedLine(event) };
-      case "device_setup":
       case "device_update":
+        return { kind: event.tone, text: event.text, ...event.said ? { said: event.said } : {} };
+      case "device_setup":
       case "device_connection":
         return { kind: event.tone, text: event.text };
       case "device_left":

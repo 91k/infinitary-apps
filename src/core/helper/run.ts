@@ -55,7 +55,7 @@ import { defaultClaudeConfigDir } from "../claude/claudeQuota";
 import { offeredAddresses } from "../connection/addresses";
 import { computerName } from "../devices/computerName";
 import { dialHome } from "../devices/dial";
-import { HomeLink, type HomeLinkState } from "../devices/homeLink";
+import { HomeLink, type HomeLinkOptions, type HomeLinkState } from "../devices/homeLink";
 import { JoinedHome } from "../devices/joinedHome";
 import { FileReach, protectedPlaces } from "../files/fileReach";
 import type { MoveDeps } from "../folderMove/move";
@@ -100,6 +100,7 @@ import {
   canRestart,
   type DownloadedHere,
   downloadHere,
+  runsSystemPackage,
   type UpdatedHere,
   updateHere,
 } from "./update";
@@ -198,6 +199,8 @@ export type StartHelperOptions = {
    * test stands in a computer from before one (`HomeLinkOptions.changes`).
    */
   changes?: readonly string[];
+  /** What its hello says it is; this computer's own system and chip unless a test stands in another (`HomeLinkOptions.system`). */
+  system?: HomeLinkOptions["system"];
   /** The version of Firstmate it runs, which its hello tells the home; unsaid when absent. */
   appVersion?: string;
   /** Which build it runs (`buildIdentityOf`, ./sourceBuild.ts), which its hello tells the home; unsaid when absent. */
@@ -289,6 +292,12 @@ export type StartHelperOptions = {
    * the run stops part way, which lets the copy go.
    */
   update?: (grant: DeviceGrant, signal: AbortSignal) => Promise<UpdatedHere>;
+  /**
+   * This Linux computer keeps no copy of its own for an update to replace,
+   * as on Ubuntu's system package, which its hello tells the home
+   * (`system-package-hello.md`); read from the work folder unless a test says.
+   */
+  systemPackage?: boolean;
   /**
    * The program a download here checks its publisher with (`downloadHere`):
    * this Mac's own codesign unless a development run or a test stands in
@@ -886,11 +895,19 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     ...(automaticStartup ? { automaticStartup } : {}),
     ...(options.protocolVersion ? { protocolVersion: options.protocolVersion } : {}),
     ...(options.changes ? { changes: options.changes } : {}),
+    ...(options.system ? { system: options.system } : {}),
     ...(options.appVersion ? { appVersion: options.appVersion } : {}),
     ...(options.build ? { build: options.build } : {}),
     // A copy an update brought that did not reach the home, which this one
     // went back from, said until the home has heard it.
     failedUpdate: () => readWentBack(dataDir),
+    systemPackage: () =>
+      options.systemPackage ??
+      runsSystemPackage({
+        dataDir,
+        background: options.background ?? null,
+        ...(options.sourceRun ? { fromSource: true } : {}),
+      }),
     // A home that reaches this computer through its own SSH connection is
     // dialed at the route its connection keeps now, never at the grant's
     // address; with no route the dial fails, and the link keeps trying.

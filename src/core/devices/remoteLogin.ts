@@ -67,7 +67,7 @@ import {
   readDownloadCount,
   UPDATE_STARTING,
 } from "./remoteDownload";
-import { afterLogoutLines, RemoteLoginUbuntu } from "./remoteLoginUbuntu";
+import { afterLogoutLines, type BeforeUpdateSteps, RemoteLoginUbuntu } from "./remoteLoginUbuntu";
 import { runSsh, SSH_FAILED, SSH_OPTIONS, SshMaster, type SshProgram, type SshResult } from "./ssh";
 import { type PasswordMethod, passwordMethods, placeOwnKey } from "./sshPassword";
 import { sshRefusal } from "./sshRefusal";
@@ -564,7 +564,7 @@ export class RemoteLogin {
    */
   async update(
     deviceId: string,
-    options: RemoteLoginUpdateOptions & { pause?: SaveBeforeUpdate } = {},
+    options: RemoteLoginUpdateOptions & BeforeUpdateSteps = {},
   ): Promise<DeviceView | RemoteLoginPasswordQuestion | RemoteLoginConfirmQuestion> {
     const device = this.device(deviceId);
     const oneTime = !device.remoteLogin && options.address !== undefined;
@@ -572,13 +572,19 @@ export class RemoteLogin {
     if (!address) throw new Error(`${deviceLabel(device)} could not be reached at that address.`);
     return this.once(deviceId, deviceLabel(device), () =>
       this.holding(deviceId, async () => {
-        const step = this.stepper(address, "update", device);
+        // A joined computer brought to this Mac's version meanwhile is told
+        // no refusal or question its update no longer needs.
+        const stillNeeded = oneTime ? options.stillNeeded : undefined;
+        const step = this.stepper(address, "update", device, false, stillNeeded);
         if (!this.builds.canSendAny()) return step.refuse("cannot-send");
         if (oneTime) {
           // A join link does not grant Remote Login. Ask for a verified host
           // before signing in, and check the joined folder before installing.
           const gated = await this.confirmHost(address, options.confirm);
-          if ("asks" in gated) return gated;
+          if ("asks" in gated) {
+            stillNeeded?.();
+            return gated;
+          }
           if ("refusal" in gated) return step.refuse(gated.refusal, reachOf(gated.reach));
           const look = await this.look(address, "");
           if ("refusal" in look) return step.refuse(look.refusal, reachOf(look.reach));
@@ -603,8 +609,8 @@ export class RemoteLogin {
             address,
             true,
           );
-          if (!("asks" in outcome))
-            this.options.pairing.rememberPackageUpdateAddress(deviceId, address);
+          if ("asks" in outcome) stillNeeded?.();
+          else this.options.pairing.rememberPackageUpdateAddress(deviceId, address);
           return outcome;
         }
         const changed = await this.changedKey(address);
@@ -1523,7 +1529,23 @@ export class RemoteLogin {
    * Says each step of one operation in the feed, and its refusal as two warn
    * lines; `quiet` says nothing there, for a join that writes no feed line.
    */
-  private stepper(address: string, doing: RemoteLoginDoing, device?: DeviceView, quiet = false) {
+  /**
+   * One operation's steps in the feed. `stillNeeded` runs before a refusal
+   * or a stop is said, to let an update go that nothing there needs any
+   * more, until its installer or restart starts there (`installing`): what
+   * either answers is said whatever the computer runs now.
+   */
+  private stepper(
+    address: string,
+    doing: RemoteLoginDoing,
+    device?: DeviceView,
+    quiet = false,
+    stillNeeded?: () => void,
+  ) {
+    let installing = false;
+    const unneeded = () => {
+      if (!installing) stillNeeded?.();
+    };
     const emit = (
       stage: RemoteLoginStage,
       text: string,
@@ -1563,7 +1585,11 @@ export class RemoteLogin {
       caution: (said: readonly string[], extra: { name?: string; deviceId?: string } = {}) => {
         for (const line of said) emit("done", line, "warn", extra);
       },
+      installing: () => {
+        installing = true;
+      },
       packageAddressRefused: (): never => {
+        unneeded();
         const said = remoteLoginWords.packageAddressRefused(device ? deviceLabel(device) : address);
         for (const line of said) emit("refused", line, "warn");
         throw new RemoteLoginRefusedError("failed", said);
@@ -1574,14 +1600,17 @@ export class RemoteLogin {
         throw new RemoteLoginRefusedError("failed", said, said.join("\n"), true);
       },
       stopped: (name: string, why: NonNullable<SshResult["stopped"]>): never => {
+        unneeded();
         const said = remoteLoginWords.stopped(name, doing, why);
         for (const line of said) emit("refused", line, "warn", { name });
         throw new RemoteLoginRefusedError("failed", said);
       },
       warn: (refusal: RemoteLoginRefusal) => {
+        unneeded();
         for (const line of lines(refusal, {})) emit("refused", line, "warn");
       },
       refuse: (refusal: RemoteLoginRefusal, at: At = {}): never => {
+        unneeded();
         const said = lines(refusal, at);
         for (const line of said) emit("refused", line, "warn", at.name ? { name: at.name } : {});
         throw new RemoteLoginRefusedError(refusal, said, undefined, false, at.reach);

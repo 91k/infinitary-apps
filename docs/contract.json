@@ -127,6 +127,10 @@
                   "type": "boolean",
                   "const": true
                 },
+                "systemPackage": {
+                  "type": "boolean",
+                  "const": true
+                },
                 "build": {
                   "type": "object",
                   "properties": {
@@ -8703,6 +8707,18 @@
               "type": "boolean",
               "const": true
             },
+            "systemPackage": {
+              "anyOf": [
+                {
+                  "type": "boolean",
+                  "const": true
+                },
+                {
+                  "type": "string",
+                  "const": "maybe"
+                }
+              ]
+            },
             "addressChanged": {
               "type": "boolean"
             },
@@ -9214,6 +9230,18 @@
               "restarting": {
                 "type": "boolean",
                 "const": true
+              },
+              "systemPackage": {
+                "anyOf": [
+                  {
+                    "type": "boolean",
+                    "const": true
+                  },
+                  {
+                    "type": "string",
+                    "const": "maybe"
+                  }
+                ]
               },
               "addressChanged": {
                 "type": "boolean"
@@ -10196,6 +10224,18 @@
               "restarting": {
                 "type": "boolean",
                 "const": true
+              },
+              "systemPackage": {
+                "anyOf": [
+                  {
+                    "type": "boolean",
+                    "const": true
+                  },
+                  {
+                    "type": "string",
+                    "const": "maybe"
+                  }
+                ]
               },
               "addressChanged": {
                 "type": "boolean"
@@ -11428,6 +11468,18 @@
             "type": "boolean",
             "const": true
           },
+          "systemPackage": {
+            "anyOf": [
+              {
+                "type": "boolean",
+                "const": true
+              },
+              {
+                "type": "string",
+                "const": "maybe"
+              }
+            ]
+          },
           "addressChanged": {
             "type": "boolean"
           },
@@ -11904,6 +11956,18 @@
             "type": "boolean",
             "const": true
           },
+          "systemPackage": {
+            "anyOf": [
+              {
+                "type": "boolean",
+                "const": true
+              },
+              {
+                "type": "string",
+                "const": "maybe"
+              }
+            ]
+          },
           "addressChanged": {
             "type": "boolean"
           },
@@ -12338,6 +12402,18 @@
           "restarting": {
             "type": "boolean",
             "const": true
+          },
+          "systemPackage": {
+            "anyOf": [
+              {
+                "type": "boolean",
+                "const": true
+              },
+              {
+                "type": "string",
+                "const": "maybe"
+              }
+            ]
           },
           "addressChanged": {
             "type": "boolean"
@@ -13125,6 +13201,18 @@
               "restarting": {
                 "type": "boolean",
                 "const": true
+              },
+              "systemPackage": {
+                "anyOf": [
+                  {
+                    "type": "boolean",
+                    "const": true
+                  },
+                  {
+                    "type": "string",
+                    "const": "maybe"
+                  }
+                ]
               },
               "addressChanged": {
                 "type": "boolean"
@@ -104623,6 +104711,90 @@
                                     "warn"
                                   ]
                                 },
+                                "said": {
+                                  "type": "object",
+                                  "properties": {
+                                    "m": {
+                                      "type": "string"
+                                    },
+                                    "a": {
+                                      "type": "object",
+                                      "propertyNames": {
+                                        "type": "string"
+                                      },
+                                      "additionalProperties": {
+                                        "anyOf": [
+                                          {
+                                            "anyOf": [
+                                              {
+                                                "type": "string"
+                                              },
+                                              {
+                                                "type": "number"
+                                              },
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "time": {
+                                                    "type": "number"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "time"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "m": {
+                                                "type": "string"
+                                              },
+                                              "a": {
+                                                "type": "object",
+                                                "propertyNames": {
+                                                  "type": "string"
+                                                },
+                                                "additionalProperties": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "string"
+                                                    },
+                                                    {
+                                                      "type": "number"
+                                                    },
+                                                    {
+                                                      "type": "object",
+                                                      "properties": {
+                                                        "time": {
+                                                          "type": "number"
+                                                        }
+                                                      },
+                                                      "required": [
+                                                        "time"
+                                                      ],
+                                                      "additionalProperties": false
+                                                    }
+                                                  ]
+                                                }
+                                              }
+                                            },
+                                            "required": [
+                                              "m"
+                                            ],
+                                            "additionalProperties": false
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "m"
+                                  ],
+                                  "additionalProperties": false
+                                },
                                 "copy": {
                                   "type": "object",
                                   "properties": {
@@ -110122,6 +110294,86 @@
                 "enum": [
                   "info",
                   "warn"
+                ]
+              },
+              "said": {
+                "type": "object",
+                "properties": {
+                  "m": {
+                    "type": "string"
+                  },
+                  "a": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "anyOf": [
+                        {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "time": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "time"
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "m": {
+                              "type": "string"
+                            },
+                            "a": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "time": {
+                                        "type": "number"
+                                      }
+                                    },
+                                    "required": [
+                                      "time"
+                                    ]
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "m"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "m"
                 ]
               },
               "copy": {
@@ -122828,6 +123080,18 @@
             "restarting": {
               "type": "boolean",
               "const": true
+            },
+            "systemPackage": {
+              "anyOf": [
+                {
+                  "type": "boolean",
+                  "const": true
+                },
+                {
+                  "type": "string",
+                  "const": "maybe"
+                }
+              ]
             },
             "addressChanged": {
               "type": "boolean"

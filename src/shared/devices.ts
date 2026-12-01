@@ -721,6 +721,17 @@ export const deviceViewSchema = z.strictObject({
    */
   restarting: z.literal(true).optional(),
   /**
+   * The update order over its connection may meet a Linux system package
+   * with no copy of its own to replace (docs/devices.md, "Updating";
+   * `system-package-hello`). `true`: its work said so, so only the package
+   * route over Remote Login updates it, on Ubuntu, with the password of its
+   * account there. `"maybe"`: its Linux work is older than that hello and
+   * could run either, so nothing updates it before a click. Said while its
+   * work is connected over a joined connection. A view that does not list
+   * `system-package-hello` is sent the list without it.
+   */
+  systemPackage: z.union([z.literal(true), z.literal("maybe")]).optional(),
+  /**
    * Out of reach, and this Mac's address changed since it was last in
    * reach: it still looks for this Mac where it found it then, until it
    * hears where this Mac is now (docs/devices.md, "Finding the home again").
@@ -1418,9 +1429,14 @@ export const deviceWords = {
   /**
    * What Settings -> Devices says of a computer on another version of
    * Firstmate (design skill `components/devices/DevicesTab`, "Another
-   * version"): which version it has, and whether it still takes work.
+   * version"): which version it has, whether it still takes work, and for
+   * one that may run its system package, the routes Match's update order takes.
    */
-  otherVersion(other: DeviceOtherVersion, itself = false): string {
+  otherVersion(
+    other: DeviceOtherVersion,
+    itself = false,
+    systemPackage?: DeviceView["systemPackage"],
+  ): string {
     if (other.source) {
       const has = m.devicesSourceOtherBuild({ commit: shortCommit(other.source.commit) });
       return other.takesWork ? has : `${has} ${m.devicesSourceNoWorkUntilMatched()}`;
@@ -1435,7 +1451,12 @@ export const deviceWords = {
             : `Has another version of Infinitary than ${HERE.this}.`;
     const said = other.takesWork ? has : `${has} It takes no new work until it is updated.`;
     // One no home can update is updated by an install there.
-    return itself ? `${said} Install the newer Infinitary on that computer.` : said;
+    if (itself) return `${said} Install the newer Infinitary on that computer.`;
+    // Match on one too old for the update order makes the command to run
+    // there instead, whatever installed it: the routes below are the order's.
+    if (other.updateBy !== "connection") return said;
+    if (systemPackage === true) return `${said} ${m.devicesPackageOnlyMatch()}`;
+    return systemPackage === "maybe" ? `${said} ${m.devicesPackageMaybeMatch()}` : said;
   },
 
   /**

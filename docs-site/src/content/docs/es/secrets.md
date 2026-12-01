@@ -1,5 +1,5 @@
 ---
-source: 121c4c47432e95b1
+source: 27ae5f5f25740d50
 title: Secretos
 description: Guarda las contraseñas y claves que necesita tu tripulación, permite cada uso en una tarjeta y mira qué las usó.
 ---
@@ -22,7 +22,10 @@ En una Mac, la línea debajo de la lista dice «Se guardan en esta computadora. 
 En Linux y Windows, dice que tu tripulación solo los usa con tu aprobación, pero que cualquier programa que ejecutes puede alcanzarlos mientras el almacén de secretos de tu sistema esté desbloqueado.
 
 Los secretos se quedan en la computadora donde vive tu primer oficial.
-Una computadora que controla a tu primer oficial desde otro lugar no tiene una sección Secretos propia.
+En una computadora que controla a tu primer oficial desde otro lugar, **Configuración** y luego **Secretos** muestra los mismos secretos.
+Ahí puedes agregar, reemplazar y olvidar un secreto, terminar un acceso, revisar o cancelar una petición en espera, y exportar o eliminar el **Historial de uso**.
+**Copiar valor**, **Desbloquear o volver a revisar**, **Copia de seguridad y restauración**, **Empezar de nuevo**, quitar una decisión guardada y los dispositivos que aprueban se quedan en la computadora donde vive tu primer oficial.
+Cada cambio que haces desde otra computadora aparece en **Actividad**, con el nombre de esa computadora.
 
 ## Guardar un secreto {#keep-a-secret}
 
@@ -35,7 +38,7 @@ Una computadora que controla a tu primer oficial desde otro lugar no tiene una s
 El valor se queda oculto después de guardarlo.
 Solo lo recibe un uso que permitas, salvo que lo copies tú mismo.
 Abre la fila de un secreto para [copiar su valor](#copy-a-value), **Reemplazarlo** u **Olvidarlo**.
-Olvidar lo quita de esta computadora, pero no desactiva la clave donde se creó.
+Olvidar lo quita de la computadora donde vive tu primer oficial, pero no desactiva la clave donde se creó.
 
 ### Cuando un tripulante necesita uno que no has guardado {#when-a-crewmate-needs-one-you-have-not-kept}
 
@@ -55,7 +58,7 @@ Escribe un secreto solo en un campo que dibuje Infinitary, nunca en el campo de 
 Cuando necesitas tú mismo un valor, por ejemplo para pegar una clave en un sitio web, abre la fila del secreto y elige **Copiar valor**.
 Cada vez, tu computadora te pide confirmar que eres tú: en una Mac con Touch ID o tu contraseña, en Linux con tu contraseña, y en Windows con Windows Hello o tu contraseña de Windows.
 
-El valor va al portapapeles de esta computadora, y a ningún otro.
+El valor va al portapapeles de la computadora donde vive tu primer oficial, y a ningún otro.
 En una Mac y en Windows, no viaja a tus otros dispositivos.
 En Linux, una herramienta de historial del portapapeles podría conservarlo de todos modos, y la fila lo dice.
 

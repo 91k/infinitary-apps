@@ -637,11 +637,16 @@ describe("ipc contract", () => {
       "inf:retention:delete-outside",
       "inf:retention:purge",
       "inf:retention:scope",
+      "inf:secrets:action",
       "inf:secrets:approvals",
       "inf:secrets:bring",
       "inf:secrets:decide",
       "inf:secrets:enroll",
+      "inf:secrets:entry",
+      "inf:secrets:history",
       "inf:secrets:keep",
+      "inf:secrets:shown",
+      "inf:secrets:view",
       "inf:settings:appearance:get",
       "inf:settings:cost-limit:get",
       "inf:settings:cost-limit:set",
@@ -793,7 +798,7 @@ describe("ipc contract", () => {
     const views = new Set<string>(VIEW_INVOKE_CHANNELS);
     expect(stays.length).toBeGreaterThan(0);
     for (const channel of stays) expect(views.has(channel), channel).toBe(false);
-    for (const prefix of ["inf:voice:status", "inf:secrets:view"])
+    for (const prefix of ["inf:voice:status", "inf:secrets:rehearse"])
       expect(stays.filter((channel) => channel === prefix)).toEqual([prefix]);
     for (const channel of [
       "inf:browser:watch",
@@ -818,18 +823,25 @@ describe("ipc contract", () => {
   });
 
   // INF-1109's accepted Secrets boundary (docs/secrets.md, "Remote decisions"): a view asks only
-  // the Secrets requests every paired view asks, whatever started its first mate.
-  it("keeps Secrets on the first mate's computer", () => {
+  // the Secrets requests every paired view asks, whatever started its first mate. INF-7970's
+  // approved plan, part 1, adds Settings -> Secrets ("From a window on another computer"); a use's
+  // rehearsal stays on the first mate's computer.
+  it("keeps a Secrets use's rehearsal on the first mate's computer", () => {
     const secrets = CORE_INVOKE_CHANNELS.filter((channel) => channel.startsWith("inf:secrets:"));
     const home = secrets.filter((channel) => invokeContract[channel].reach === "home");
     expect(home.length).toBeGreaterThan(0);
     for (const channel of home) expect(isViewInvokeChannel(channel), channel).toBe(false);
     expect(secrets.filter((one) => invokeContract[one].reach === "views").sort()).toEqual([
+      "inf:secrets:action",
       "inf:secrets:approvals",
       "inf:secrets:bring",
       "inf:secrets:decide",
       "inf:secrets:enroll",
+      "inf:secrets:entry",
+      "inf:secrets:history",
       "inf:secrets:keep",
+      "inf:secrets:shown",
+      "inf:secrets:view",
     ]);
   });
 });

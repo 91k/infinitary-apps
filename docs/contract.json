@@ -80220,7 +80220,7 @@
     },
     "inf:secrets:shown": {
       "effect": "read",
-      "reach": "home",
+      "reach": "views",
       "request": {
         "type": "array",
         "items": false,
@@ -80243,7 +80243,7 @@
     },
     "inf:secrets:view": {
       "effect": "read",
-      "reach": "home",
+      "reach": "views",
       "request": {
         "type": "array",
         "items": false,
@@ -80953,7 +80953,7 @@
     },
     "inf:secrets:entry": {
       "effect": "change",
-      "reach": "home",
+      "reach": "views",
       "request": {
         "type": "array",
         "prefixItems": [
@@ -81710,7 +81710,7 @@
     },
     "inf:secrets:action": {
       "effect": "change",
-      "reach": "home",
+      "reach": "views",
       "request": {
         "type": "array",
         "prefixItems": [
@@ -82842,7 +82842,7 @@
     },
     "inf:secrets:history": {
       "effect": "read",
-      "reach": "home",
+      "reach": "views",
       "request": {
         "type": "array",
         "items": false,

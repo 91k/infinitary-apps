@@ -81,7 +81,7 @@ It follows the phone door's pattern (`docs/devices.md`, "A phone that joins by i
   Every local client shares one id, `local` (`LOCAL_CLIENT`), and any number may be connected at once with the same key.
   It is no device: it is on no list, is never heard coming or going (`onViewDevice`), never says its system or version, is never told a version is waiting, and has nothing to `leave`.
   It is this computer's own build, so it changes things whatever contract either side says (`access: "full"`).
-  It is a view, sent every push, and asks as the captain himself (`{ kind: "captain" }`, no `view`), the actor the window always had: every core request, what stays on the home (`reach: "home"`, Secrets included) too, but a computer's work, which is refused as asked only by a computer that runs work.
+  It is a view, sent every push, and asks as the captain himself (`{ kind: "captain" }`, no `view`), the actor the window always had: every core request, what stays on the home (`reach: "home"`, a Secrets use's rehearsal included) too, but a computer's work, which is refused as asked only by a computer that runs work.
   Pages it would open open on the home (`docs/view.md`, "Pages it would open").
 
 ## The handshake and the numbering
@@ -185,9 +185,9 @@ The shell attaches the connection only once its window opened, so a computer or 
 A computer that runs work asks its work requests again after a drop under the same call id, which its home answers from what it kept; a view never asks again.
 
 Every core channel of the contract (`src/shared/ipc.ts`, with its groups of channels in `src/shared/channels/`) declares its `reach`, and the type of the contract refuses one that does not.
-A view of any first mate, with its window or started by a command, asks everything but what stays with that first mate's computer (`reach: "home"`): Secrets but the three a remote decision needs, and what is only ever that computer's own (look, dictation, voice model, Observe, release notes, Dock and update), with what only the window on that computer may ask of a first mate a command started (`docs/run.md`, "The window opened beside it").
+A view of any first mate, with its window or started by a command, asks everything but what stays with that first mate's computer (`reach: "home"`): a Secrets use's rehearsal, and what is only ever that computer's own (look, dictation, voice model, Observe, release notes, Dock and update), with what only the window on that computer may ask of a first mate a command started (`docs/run.md`, "The window opened beside it").
 The captain's panels, their files and data, and the SQL they read reach every view (`panels-in-every-window`, `docs/view.md`, "Panels in every window"), and so does the panel library their files import, for a phone (`panels-on-the-phone`, `docs/view.md`, "Panels on the phone").
-Its computers and phones, the addresses they find it at, and its Knowledge reach a view (`devices-from-a-view`, `docs/devices.md`, "Settings -> Devices").
+Its computers and phones, the addresses they find it at, and its Knowledge reach a view (`devices-from-a-view`, `docs/devices.md`, "Settings -> Devices"), and so does Settings → Secrets for a computer's window that lists `secrets-from-a-view`, never a phone, whose controller checks which window asked (`docs/secrets.md`, "From a window on another computer").
 A page the first mate would open in a browser for a view's request goes to its views as the push `inf:app:open-page`, and a first mate started by a command, with nobody at its computer, sends every such page that way.
 A sign-in whose browser returns to the first mate's own loopback address goes as `inf:app:sign-in-page` instead, and the view passes the return back with `inf:integrations:sign-in-return` (`docs/view.md`, "A sign-in that returns to the first mate's computer").
 `src/shared/ipc.test.ts` pins the list, so widening it is deliberate.

@@ -32,12 +32,13 @@ import { heldMerges } from "@shared/mergeHeld";
 import { SECRET_BRING_CARD_WORDS } from "@shared/secretBring";
 import { SECRET_ASK_CARD_WORDS } from "@shared/secrets";
 import { ACTION_VALUE_MAX_BYTES } from "../../shared/plugins/bridge";
-import { askedFromAView } from "../askedFromAView";
+import { askedFromAView, askingViewLists } from "../askedFromAView";
 import { THROUGH_THE_COMMAND, throughNow } from "../askedFromTheCommand";
 import { keepImages } from "../attachments";
 import type { BrowserReturned, BrowserSlotFree, PageUnanswered } from "../browser/taskBrowsers";
 import type { IntegrationAskTaken } from "../integrations";
 import { type MessageFile, withPastedFiles } from "../overflow";
+import { SECRETS_FROM_A_VIEW } from "../secrets/fromAWindow";
 import { checklistApprovesNothing, StaleValidationDecisionError } from "../tasks/liveValidation";
 import { TaskService } from "../tasks/taskService";
 import { carriedText, type WakeChoice } from "./captainWakes";
@@ -454,7 +455,13 @@ export class CardActions {
       throw new Error(SECRET_BRING_CARD_WORDS.fine);
     // An act Settings shows only on the first mate's own computer (docs/view.md): a paired
     // window's click, an older one's included, leaves the card up for the captain there.
-    if (chosen.effect?.kind === "open" && chosen.effect.fromHome && askedFromAView())
+    // Secrets opens in a window that has its page (`secrets-from-a-view.md`).
+    if (
+      chosen.effect?.kind === "open" &&
+      chosen.effect.fromHome &&
+      askedFromAView() &&
+      !(chosen.effect.section === "secrets" && askingViewLists(SECRETS_FROM_A_VIEW))
+    )
       throw new Error(m.viewFromHomeOnlyThere());
     // A frame value belongs only to a frame reply, never a host effect; a
     // footer click's value is only ever its answers.

@@ -143,8 +143,14 @@ export function browserWaitsForUpdate(thisMac: ThisMac | null): thisMac is ViewM
  */
 export function doneThereWords(mac: ViewMac, action: Pick<CardAction, "effect">): string | null {
   // An act Settings shows only on the first mate's own computer: moving it,
-  // keeping a copy, keeping one of two, its Secrets (docs/view.md).
-  if (action.effect?.kind === "open" && action.effect.fromHome) return fromHomeWords(mac);
+  // keeping a copy, keeping one of two (docs/view.md). Its Secrets open here
+  // once the first mate there answers them from a view.
+  if (
+    action.effect?.kind === "open" &&
+    action.effect.fromHome &&
+    !(action.effect.section === "secrets" && !mac.secretsNeedUpdateThere)
+  )
+    return fromHomeWords(mac);
   if (
     action.effect?.kind === "open" &&
     action.effect.target === "devices" &&

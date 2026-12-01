@@ -21,7 +21,10 @@ On a Mac, the line under the list reads "Kept on this computer. Your crew uses t
 On Linux and Windows, it says your crew uses them only with your approval, but any program you run can reach them while your system's secret store is unlocked.
 
 Secrets stay on the computer where your first mate lives.
-A computer that controls your first mate from elsewhere has no Secrets section of its own.
+On a computer that controls your first mate from elsewhere, **Settings**, then **Secrets** shows the same secrets.
+There you can add, replace and forget a secret, end access, review or cancel a waiting request, and export or delete **Use history**.
+**Copy value**, **Unlock or check again**, **Backup and restore**, **Start over**, removing a saved decision and approving devices stay on the computer where your first mate lives.
+Each change you make from another computer shows in **Activity**, naming that computer.
 
 ## Keep a secret
 
@@ -34,7 +37,7 @@ A computer that controls your first mate from elsewhere has no Secrets section o
 The value stays hidden after saving.
 Only a use you allow receives it, unless you copy it yourself.
 Open a secret's row to [copy its value](#copy-a-value), **Replace** it or **Forget** it.
-Forget removes it from this computer, but it does not turn the key off where it was made.
+Forget removes it from the computer where your first mate lives, but it does not turn the key off where it was made.
 
 ### When a crewmate needs one you have not kept
 
@@ -54,7 +57,7 @@ Type a secret only into a field Infinitary draws, never into a card's reply fiel
 When you need a value yourself, such as to paste a key into a website, open the secret's row and choose **Copy value**.
 Each time, your computer asks you to confirm it is you: on a Mac with Touch ID or your password, on Linux with your password, and on Windows with Windows Hello or your Windows password.
 
-The value goes onto this computer's clipboard, and no other.
+The value goes onto the clipboard of the computer where your first mate lives, and no other.
 On a Mac and on Windows, it does not travel to your other devices.
 On Linux, a clipboard history tool may still keep it, and the row says so.
 

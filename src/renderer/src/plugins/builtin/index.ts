@@ -132,8 +132,7 @@ export function recordTemplate(taskId: string, knowledge = false): FrameTemplate
 
 export const builtinBindings: PluginBindings = {
   settingsSections: {
-    // A view shows every section but those that are only the first mate's
-    // computer's own: its Secrets (docs/view.md, "Settings on a view").
+    // A view shows every section but Observe (docs/view.md, "Settings on a view").
     general: { Component: GeneralTab, onAView: true },
     // On a Mac that controls another, its own look (docs/view.md).
     appearance: { Component: AppearanceTab, onAView: true, onAnOlderFirstMate: true },
@@ -148,8 +147,10 @@ export const builtinBindings: PluginBindings = {
     // On a Mac that controls another, the same rules, which run there (docs/automation.md).
     automation: { Component: AutomationTab, onAView: true, onAnOlderFirstMate: true },
     integrations: { Component: IntegrationsTab, onAView: true },
+    // On a Mac that controls another, that computer's Secrets (docs/secrets.md).
     secrets: {
       Component: SecretsTab,
+      onAView: true,
       // A build without protected storage offers no tab: nothing to open and not use.
       enabled: () =>
         window.infinitary.secrets

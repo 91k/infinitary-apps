@@ -1,5 +1,5 @@
 ---
-source: 121c4c47432e95b1
+source: 27ae5f5f25740d50
 title: Secrets
 description: Gardez les mots de passe et les clés dont votre équipage a besoin, autorisez chaque utilisation sur une carte et voyez ce qui les a utilisés.
 ---
@@ -22,7 +22,10 @@ Sur un Mac, la ligne sous la liste indique « Conservés sur cet ordinateur. Vo
 Sous Linux et Windows, elle indique que votre équipage ne les utilise qu’avec votre approbation, mais que tout programme que vous exécutez peut y accéder tant que le stockage de secrets de votre système est déverrouillé.
 
 Les secrets restent sur l’ordinateur où vit votre second.
-Un ordinateur qui contrôle votre second depuis ailleurs n’a pas de section Secrets à lui.
+Sur un ordinateur qui contrôle votre second depuis ailleurs, **Réglages**, puis **Secrets** affiche les mêmes secrets.
+Vous pouvez y ajouter, remplacer et oublier un secret, mettre fin à un accès, examiner ou annuler une demande en attente, et exporter ou supprimer l’**Historique d’utilisation**.
+**Copier la valeur**, **Déverrouiller ou revérifier**, **Sauvegarde et restauration**, **Tout recommencer**, retirer une décision enregistrée et les appareils qui approuvent restent sur l’ordinateur où vit votre second.
+Chaque changement fait depuis un autre ordinateur apparaît dans **Activité**, avec le nom de cet ordinateur.
 
 ## Garder un secret {#keep-a-secret}
 
@@ -35,7 +38,7 @@ Un ordinateur qui contrôle votre second depuis ailleurs n’a pas de section Se
 La valeur reste masquée après l’enregistrement.
 Seule une utilisation que vous autorisez la reçoit, sauf si vous la copiez vous-même.
 Ouvrez la ligne d’un secret pour [copier sa valeur](#copy-a-value), la **Remplacer** ou l’**Oublier**.
-Oublier le retire de cet ordinateur, mais ne désactive pas la clé là où elle a été créée.
+Oublier le retire de l’ordinateur où vit votre second, mais ne désactive pas la clé là où elle a été créée.
 
 ### Quand un équipier en a besoin d’un que vous n’avez pas gardé {#when-a-crewmate-needs-one-you-have-not-kept}
 
@@ -55,7 +58,7 @@ Ne tapez un secret que dans un champ dessiné par Infinitary, jamais dans le cha
 Quand vous avez vous-même besoin d’une valeur, par exemple pour coller une clé dans un site web, ouvrez la ligne du secret et choisissez **Copier la valeur**.
 Chaque fois, votre ordinateur vous demande de confirmer que c’est vous : sur un Mac avec Touch ID ou votre mot de passe, sous Linux avec votre mot de passe, et sous Windows avec Windows Hello ou votre mot de passe Windows.
 
-La valeur va dans le presse-papiers de cet ordinateur, et d’aucun autre.
+La valeur va dans le presse-papiers de l’ordinateur où vit votre second, et d’aucun autre.
 Sur un Mac et sous Windows, elle ne part pas vers vos autres appareils.
 Sous Linux, un outil d’historique du presse-papiers peut tout de même la garder, et la ligne le dit.
 

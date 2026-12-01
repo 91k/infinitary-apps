@@ -1,5 +1,5 @@
 ---
-source: 121c4c47432e95b1
+source: 27ae5f5f25740d50
 title: Segredos
 description: Guarde as senhas e chaves de que sua tripulação precisa, permita cada uso em um cartão e veja o que as usou.
 ---
@@ -22,7 +22,10 @@ No Mac, a linha abaixo da lista diz “Guardados neste computador. Sua tripulaç
 No Linux e no Windows, ela diz que sua tripulação só os usa com a sua aprovação, mas que qualquer programa que você executa pode alcançá-los enquanto o cofre de segredos do seu sistema estiver desbloqueado.
 
 Os segredos ficam no computador onde seu imediato mora.
-Um computador que controla seu imediato de outro lugar não tem uma seção Segredos própria.
+Em um computador que controla seu imediato de outro lugar, **Ajustes** e depois **Segredos** mostra os mesmos segredos.
+Ali você pode adicionar, substituir e esquecer um segredo, encerrar um acesso, revisar ou cancelar um pedido em espera, e exportar ou excluir o **Histórico de uso**.
+**Copiar valor**, **Desbloquear ou verificar de novo**, **Backup e restauração**, **Começar do zero**, remover uma decisão salva e os dispositivos que aprovam ficam no computador onde seu imediato mora.
+Cada mudança que você faz de outro computador aparece em **Atividade**, com o nome desse computador.
 
 ## Guardar um segredo {#keep-a-secret}
 
@@ -35,7 +38,7 @@ Um computador que controla seu imediato de outro lugar não tem uma seção Segr
 O valor fica oculto depois de salvo.
 Só um uso que você permite o recebe, a menos que você mesmo o copie.
 Abra a linha de um segredo para [copiar o valor dele](#copy-a-value), **Substituir** esse valor ou **Esquecer** o segredo.
-Esquecer o remove deste computador, mas não desativa a chave no lugar onde ela foi criada.
+Esquecer o remove do computador onde vive seu imediato, mas não desativa a chave no lugar onde ela foi criada.
 
 ### Quando um tripulante precisa de um que você não guardou {#when-a-crewmate-needs-one-you-have-not-kept}
 
@@ -55,7 +58,7 @@ Digite um segredo só em um campo que o Infinitary desenha, nunca no campo de re
 Quando você mesmo precisar de um valor, por exemplo para colar uma chave em um site, abra a linha do segredo e escolha **Copiar valor**.
 A cada vez, seu computador pede que você confirme que é você: no Mac com Touch ID ou sua senha, no Linux com sua senha, e no Windows com o Windows Hello ou sua senha do Windows.
 
-O valor vai para a área de transferência deste computador, e de nenhum outro.
+O valor vai para a área de transferência do computador onde vive seu imediato, e de nenhum outro.
 No Mac e no Windows, ele não passa para seus outros dispositivos.
 No Linux, uma ferramenta de histórico da área de transferência ainda pode guardá-lo, e a linha avisa isso.
 

@@ -112,6 +112,19 @@ import { type OpenLocalDoor, openLocalDoor } from "./localDoor";
 const CATCH_UP_SHOWN_CHANGE = contractChange(CATCH_UP_SHOWN);
 /** A device hears its removal as a frame and closes itself (`removal-notice.md`). */
 const REMOVAL_NOTICE_CHANGE = contractChange(REMOVAL_NOTICE);
+/**
+ * Settings -> Secrets from a window on another computer (`secrets-from-a-view.md`): asked only by
+ * a computer's window that lists the change. A phone approves uses through its own requests and
+ * manages none, so it is refused these as an older window is.
+ */
+const SECRETS_FROM_A_VIEW = contractChange("secrets-from-a-view");
+const SECRETS_PAGE: ReadonlySet<CoreInvokeChannel> = new Set<CoreInvokeChannel>([
+  "inf:secrets:shown",
+  "inf:secrets:view",
+  "inf:secrets:entry",
+  "inf:secrets:action",
+  "inf:secrets:history",
+]);
 
 /** The name on the local door's own certificate. */
 const LOCAL_DOOR_NAME = "Infinitary local door";
@@ -173,11 +186,18 @@ function askerOf(
   channel: CoreInvokeChannel,
   changes: readonly string[] | undefined,
   version: string,
+  phone: boolean,
 ): CoreActor | null {
   // A client of the local door asks as the window on this computer always
   // has: everything but the work requests, as the captain himself.
   if (role === "view" && device === LOCAL_DEVICE)
     return isWorkInvokeChannel(channel) ? null : { kind: "captain" };
+  if (
+    role === "view" &&
+    SECRETS_PAGE.has(channel) &&
+    (phone || !listsChange(changes, SECRETS_FROM_A_VIEW))
+  )
+    return null;
   if (role === "view")
     return isViewInvokeChannel(channel)
       ? {
@@ -915,7 +935,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
       }
       const channel = frame.channel as CoreInvokeChannel;
       const actor = client.role
-        ? askerOf(client.device, client.role, channel, client.changes, client.speaks)
+        ? askerOf(client.device, client.role, channel, client.changes, client.speaks, client.phone)
         : null;
       if (!actor) {
         reply({

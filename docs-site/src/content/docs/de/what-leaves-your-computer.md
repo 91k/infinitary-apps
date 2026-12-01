@@ -1,5 +1,5 @@
 ---
-source: b36cddf31c037a39
+source: 1230ce77da2ae376
 title: Was deinen Computer verlässt
 description: Was Infinitary sendet, wohin es geht und der eine Schalter, der überhaupt etwas an uns sendet.
 ---
@@ -118,6 +118,7 @@ Siehe [Hilfe bekommen](/de/get-help/#send-feedback-from-the-app).
 
 ## Geheimnisse {#secrets}
 
-Werte, die du in Einstellungen → **Geheimnisse** aufbewahrst, bleiben auf deinem Computer.
+Werte, die du in Einstellungen → **Geheimnisse** aufbewahrst, bleiben auf dem Computer, auf dem dein erster Offizier lebt.
+Ein Wert, den du auf einem deiner anderen Computer in **Geheimnisse** eingibst, geht einmal dorthin, verschlüsselt über deine eigene Verbindung, und der Computer, auf dem du ihn eingegeben hast, behält keine Kopie.
 Jeder Wert geht direkt in die Geheimnisse: Infinitary zeigt ihn nie wieder, und weder der erste Offizier noch die Crew bekommt ihn.
 Siehe [Geheimnisse](/de/secrets/).

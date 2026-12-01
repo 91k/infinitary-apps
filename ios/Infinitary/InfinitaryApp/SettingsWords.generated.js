@@ -16252,6 +16252,12 @@ ${events}` : prompt;
        */
       devicesNeedUpdateThere: literal(true).optional(),
       /**
+       * The first mate there does not answer Settings -> Secrets from a view
+       * (the `secrets-from-a-view` contract change), so Secrets says to update
+       * Infinitary there (docs/view.md, "Settings on a view").
+       */
+      secretsNeedUpdateThere: literal(true).optional(),
+      /**
        * This Mac keeps a copy of the first mate's record and the first mate
        * is out of reach: Take over, with what it is based on (docs/devices.md,
        * "Taking over"). Absent while that Mac is in reach, or this Mac keeps

@@ -103,6 +103,30 @@ describe("FirstmateAgent", () => {
     await tick();
   });
 
+  // INF-7970's approved plan, part 1: Settings -> Secrets opens in a window on another computer,
+  // so a window that has that page (`secrets-from-a-view`) opens a Secrets card where it was pressed.
+  it("opens a Secrets card in a paired window that has the Secrets page", async () => {
+    const { agent, session, specs, supervisor } = setup();
+    agent.bindAppDispatch(async () => true as never);
+    await agent.converse("open my use history in Secrets");
+    const tool = specs[0]?.tools.find((entry) => entry.name === "app_change");
+    const area = SECRETS_AREAS[2];
+    await tool?.run({ action: "secrets-page", value: { page: area.value }, evidence: "asked" });
+    const card = supervisor.cards
+      .snapshot()
+      .find((shown) => shown.title === `Open ${area.label} in Secrets`) as Card;
+    const open = card.actions.find((action) => action.default);
+    expect(
+      asAView(() => supervisor.cardActions.act(card.id, open?.id ?? "").effect, {
+        view: "air",
+        changes: ["secrets-from-a-view"],
+      }),
+    ).toMatchObject({ kind: "open", section: "secrets", item: area.value });
+    session.emitTurnEnd("Offered.");
+    session.resolveNextPrompt();
+    await tick();
+  });
+
   it("hands adding a computer that runs work by a command, and removing one, to Settings -> Devices", async () => {
     const { agent, session, specs, supervisor } = setup();
     const devices = [

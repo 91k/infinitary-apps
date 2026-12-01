@@ -18,7 +18,7 @@ describe("Settings column", () => {
     expect(style.boxSizing).toBe("border-box");
   });
 
-  it("offers a computer that controls another every section but Secrets and Observe", () => {
+  it("offers a computer that controls another every section but Observe", () => {
     const remove = registerBuiltinPlugin(pluginHost);
     try {
       const sections = orderSettingsSections(pluginHost.settingsSections.list());
@@ -47,6 +47,7 @@ describe("Settings column", () => {
         "usage",
         "automation",
         "integrations",
+        "secrets", // INF-7970's approved plan, part 1: Secrets at the same bar as there.
         "devices",
       ]);
     } finally {

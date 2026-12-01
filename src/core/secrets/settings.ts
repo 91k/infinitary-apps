@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { type Card, FIRSTMATE_CARD_META } from "@shared/cards";
+import { HOME } from "@shared/deviceNames";
+import * as m from "@shared/i18n/messages.generated";
 import { secretName as nameOf } from "@shared/secretNames";
 import {
   decisionWords,
@@ -59,6 +61,12 @@ import type { ApprovalDevice, Rule } from "./authority";
 import type { BrokeredUse, SecretBroker } from "./brokers";
 import type { SecretClipboard } from "./clipboard";
 import { SecretUsesElsewhere } from "./elsewhere";
+import {
+  askingWindow,
+  fromAnotherWindow,
+  ONLY_IN_ITS_OWN_WINDOW,
+  type SecretChangeElsewhere,
+} from "./fromAWindow";
 import type { HistoryItem } from "./journal";
 import type { ProtectedSecrets, ProtectedSecretsOptions, RecoveryRestore } from "./protected";
 import type { RecoveryFiles } from "./recoveryArchive";
@@ -116,6 +124,13 @@ export type SecretsSettingsOptions = {
   /** Whether an asking task is still open: a closed task's ask keeps nothing. */
   taskOpen?: (task: string) => boolean;
   keyBrings?: (nonce: ChallengeNonce) => SecretApprovals["brings"];
+  /**
+   * A change a window on another computer made, which the feed names with
+   * that computer (docs/secrets.md, "From a window on another computer").
+   */
+  changedElsewhere?: (change: SecretChangeElsewhere) => void;
+  /** This computer's name, which a refusal sent to another window names; absent, its role. */
+  homeName?: string;
   now?: ProtectedSecretsOptions["now"];
 };
 type Owner = { protected: ProtectedSecrets; requests: SecretRequests };
@@ -130,6 +145,8 @@ type Offer = {
   place: "card" | "settings" | "keep";
   kind?: SecretUseAnswer;
   ask?: string;
+  /** A Settings question's window (`askingWindow`): only that window spends its passes. */
+  window?: string;
 };
 type Question = NonNullable<SecretsView["question"]>;
 
@@ -153,13 +170,13 @@ export class SecretsSettings {
   /** Each card choice still running, by its card's group. */
   private readonly deciding = new Map<string, Promise<void>>();
   private readonly now: () => number;
-  private message: string | null = null;
+  /** Each window's status line, by `askingWindow`: a line said to one window never shows in another. */
+  private readonly said = new Map<string, string>();
   /** The value Copy value last put on the clipboard, while its clearing is still to come. */
   private copied: { ref: string; clears: number; timer: ReturnType<typeof setTimeout> } | null =
     null;
-  private offeredCard: string | null = null;
-  /** The one question waiting on its row in Settings, with the passes that answer it. */
-  private question: (Question & { group: string }) | null = null;
+  /** Each window's one question waiting on its row in Settings, with the passes that answer it. */
+  private readonly questions = new Map<string, Question & { group: string }>();
   private choosingRecovery = false;
   /** Uses whose approval card is up: a phone draws its own Allow and Deny on that card. */
   private readonly useCards = new UseCards();
@@ -217,6 +234,47 @@ export class SecretsSettings {
     });
   }
 
+  /**
+   * The status line of the window this request came from. Work no window
+   * asked for, such as a use's card, says it to this computer's own window.
+   */
+  private get message(): string | null {
+    return this.said.get(askingWindow()) ?? null;
+  }
+
+  private set message(line: string | null) {
+    if (line === null) this.said.delete(askingWindow());
+    else this.said.set(askingWindow(), line);
+  }
+
+  /** The question open in the window this request came from. */
+  private get question(): (Question & { group: string }) | null {
+    return this.questions.get(askingWindow()) ?? null;
+  }
+
+  private set question(question: (Question & { group: string }) | null) {
+    if (question === null) this.questions.delete(askingWindow());
+    else this.questions.set(askingWindow(), question);
+  }
+
+  /**
+   * A change made from a window on another computer, for its feed line; nothing from this
+   * computer's own. `secret` names it, and runs only for a line: this computer's own window
+   * reads no names for one.
+   */
+  private async changedHere(
+    kind: "added" | "replaced" | "forgot" | "ended" | "cancelled" | "history",
+    secret?: () => string | Promise<string>,
+  ): Promise<void> {
+    if (!fromAnotherWindow() || !this.options.changedElsewhere) return;
+    const window = askingWindow();
+    this.options.changedElsewhere(
+      kind === "history" || !secret
+        ? { kind: "history", window }
+        : { kind, secret: await secret(), window },
+    );
+  }
+
   async ready(initialize = false): Promise<Owner | undefined> {
     if (!this.options.open) return undefined;
     if (this.opening) await this.opening;
@@ -260,7 +318,6 @@ export class SecretsSettings {
             ? SECRET_APPROVAL_CARD_WORDS.changed
             : "This Secrets request is no longer waiting.",
         );
-        if (this.offeredCard === card) this.offeredCard = null;
       }
       this.appServices.ending.get(receipt.request)?.(receipt);
       for (const task of this.requesters.ended(receipt.request)) {
@@ -317,7 +374,8 @@ export class SecretsSettings {
     const empty: SecretsView = {
       availability: this.options.open ? "unavailable" : "not-enabled",
       home: null,
-      offeredCard: this.offeredCard,
+      // Only the reply to the Review request that brought a card forward names it (`action`).
+      offeredCard: null,
       question: this.questionView(),
       entries: [],
       uses: [],
@@ -410,7 +468,8 @@ export class SecretsSettings {
     const confirms = await owner.protected.canConfirm();
     return {
       copy: confirms ? "ready" : "no-confirmation",
-      ...(this.copied
+      // What this computer's clipboard holds is this computer's own window's to see.
+      ...(this.copied && !fromAnotherWindow()
         ? {
             copied: {
               ref: this.copied.ref,
@@ -552,9 +611,13 @@ export class SecretsSettings {
     const value = Buffer.from(input.value);
     let saved: SecretsView["saved"];
     try {
-      const owner = await this.ready(true);
+      // Setting storage up asks this computer's own system, so only its own window starts it.
+      const elsewhere = fromAnotherWindow();
+      const owner = await this.ready(!elsewhere);
       const replacing = input.expectedVersion !== 0 || input.expectedRevision !== null;
-      if (!owner) this.message = SECRETS_WORDS.disabled;
+      if (elsewhere && owner?.protected.availability === "uninitialized")
+        this.message = this.onlyThere();
+      else if (!owner) this.message = SECRETS_WORDS.disabled;
       // A new secret the crew could never use is not kept (docs/secrets.md,
       // "On a computer that cannot confirm you"); replacing one still is.
       else if (!replacing && (await secretAllowsWhere(owner.protected)) === "nowhere")
@@ -584,6 +647,16 @@ export class SecretsSettings {
         if (written) {
           this.message = SECRETS_WORDS.saved;
           saved = { ref: written.ref, version: written.version };
+          // Named among the list read before the write, with this write's own name and place.
+          await this.changedHere(replacing ? "replaced" : "added", () =>
+            nameOf(
+              identitiesOf([
+                ...metadata.filter((entry) => entry.ref !== written.ref),
+                { ref: written.ref, label: input.label, environment: input.environment },
+              ]),
+              written.ref,
+            ),
+          );
         } else {
           const current = (await owner.protected.metadata()).find((entry) => entry.ref === ref);
           this.message =
@@ -609,8 +682,13 @@ export class SecretsSettings {
       await this.decide(action.pass, "settings");
       return this.view();
     }
+    if (fromAnotherWindow() && ONLY_IN_ITS_OWN_WINDOW.has(action.kind)) {
+      this.message = this.onlyThere();
+      return this.view();
+    }
     this.message = null;
-    this.offeredCard = null;
+    /** The card this action brought forward, for its own reply only: another window never follows it. */
+    let offered: string | null = null;
     // Starting another Secrets action drops a question still open, and changes nothing.
     this.dropQuestion();
     const owner = await this.ready();
@@ -647,21 +725,43 @@ export class SecretsSettings {
           card?.actions.length &&
           card.actions.every(({ id: pass }) => this.offers.get(pass)?.group === group)
         ) {
-          this.offeredCard = id;
+          offered = id;
         } else if (!this.deciding.has(group)) {
           await this.offerUse(owner, action.request);
+          if (owner.requests.pending(action.request)) offered = this.useCards.card(action.request);
         }
         break;
       }
-      case "cancel-use":
-        await owner.requests.cancel(action.request);
+      case "cancel-use": {
+        const receipt = owner.requests.status(action.request);
+        // Read before cancelling: a cancelled use no longer describes what it prepared. Only a
+        // feed line from another window reads it.
+        const refs =
+          receipt && fromAnotherWindow()
+            ? this.receiptView(owner, receipt).secrets.map((secret) => secret.ref)
+            : [];
+        const cancelled = await owner.requests.cancel(action.request);
+        if (receipt?.state === "waiting" && cancelled?.state === "cancelled")
+          await this.changedHere("cancelled", () => this.namesOf(owner, refs));
         break;
-      case "end-read":
+      }
+      case "end-read": {
+        const read = owner.protected.readPermissions().find((one) => one.id === action.id);
         owner.protected.endReadAccess(action.id);
+        if (read) await this.changedHere("ended", () => this.namesOf(owner, read.secrets));
         break;
-      case "end-allowance":
-        owner.protected.endTaskAllowance({ id: action.id });
+      }
+      case "end-allowance": {
+        const kept = owner.protected.taskAllowances().find((one) => one.id === action.id);
+        if (owner.protected.endTaskAllowance({ id: action.id }) && kept)
+          await this.changedHere("ended", () =>
+            this.namesOf(
+              owner,
+              kept.secrets.map((secret) => secret.ref),
+            ),
+          );
         break;
+      }
       case "forget": {
         const entries = await owner.protected.metadata();
         // An app sign-in is forgotten by signing out where it was made, never here; a service's
@@ -673,12 +773,14 @@ export class SecretsSettings {
               (one.consumer !== undefined &&
                 this.appServices.namedFor(one.consumer)?.includes(one.ref) === false)),
         );
+        // A window on another computer names the first mate's, where the secret is kept.
+        const there = fromAnotherWindow() ? (this.options.homeName ?? HOME.the) : undefined;
         if (entry)
           this.askInPlace(
             `forget-${entry.ref}`,
             { kind: "forget", ref: entry.ref },
             SECRET_QUESTION_WORDS.forgetTitle(nameOf(identitiesOf(entries), entry.ref)),
-            SECRET_QUESTION_WORDS.forgetLines,
+            SECRET_QUESTION_WORDS.forgetLines(there),
             {
               confirm: {
                 label: SECRET_QUESTION_WORDS.forget,
@@ -688,9 +790,15 @@ export class SecretsSettings {
                     entry.version,
                     entry.revision,
                   );
-                  this.message = forgotten
-                    ? SECRET_QUESTION_WORDS.forgotten
-                    : SECRET_QUESTION_WORDS.notForgotten;
+                  this.message = !forgotten
+                    ? SECRET_QUESTION_WORDS.notForgotten
+                    : there
+                      ? SECRET_QUESTION_WORDS.forgottenOn(there)
+                      : SECRET_QUESTION_WORDS.forgotten;
+                  if (forgotten)
+                    await this.changedHere("forgot", () =>
+                      nameOf(identitiesOf(entries), entry.ref),
+                    );
                 },
               },
               keep: SECRET_QUESTION_WORDS.keepSecret,
@@ -751,6 +859,7 @@ export class SecretsSettings {
               label: SECRET_QUESTION_WORDS.deleteHistory,
               run: async () => {
                 const result = await owner.protected.clearHistory();
+                if (result === "cleared") await this.changedHere("history");
                 this.message =
                   result === "cleared"
                     ? SECRET_QUESTION_WORDS.historyDeleted
@@ -777,7 +886,8 @@ export class SecretsSettings {
       }
     }
     this.options.changed();
-    return this.view();
+    const view = await this.view();
+    return offered ? { ...view, offeredCard: offered } : view;
   }
 
   private async recoveryAction(
@@ -904,14 +1014,24 @@ export class SecretsSettings {
     }
   }
 
+  /** What another window hears of an act only this computer's own window does. */
+  private onlyThere(): string {
+    return m.settingsSecretsOnlyThere({ mac: this.options.homeName ?? HOME.the });
+  }
+
+  /** The names Settings shows for these secrets, as one list for a feed line. */
+  private async namesOf(owner: Owner, refs: readonly string[]): Promise<string> {
+    const identities = await savedIdentities(owner);
+    return refs.map((ref) => nameOf(identities, ref)).join(", ");
+  }
+
   /** A restore or start-over replaced the home: earlier offers no longer apply, and the next read reopens. */
   private homeReplaced(): void {
     const groups = new Set(
       [...this.offers.values()].filter((offer) => offer.place === "card").map((o) => o.group),
     );
     this.offers.clear();
-    this.offeredCard = null;
-    this.question = null;
+    this.questions.clear();
     this.owner = undefined;
     for (const group of groups) {
       if (group.startsWith("ask-")) continue;
@@ -1317,12 +1437,12 @@ export class SecretsSettings {
         place: "card",
         ...(action.kind ? { kind: action.kind } : {}),
       });
-    this.offeredCard = card ?? `card-secrets-${group}`;
+    const id = card ?? `card-secrets-${group}`;
     // A use a task asked for is its crewmate's to talk over: a reply under
     // the card reaches it, and the head names its task.
     const asker = taskId ? this.options.taskTitle?.(taskId) : undefined;
     this.options.raise({
-      id: this.offeredCard,
+      id,
       title,
       body,
       meta: asker ?? FIRSTMATE_CARD_META,
@@ -1342,8 +1462,8 @@ export class SecretsSettings {
   /**
    * A question Settings asks on the row it is about (Forget, Remove, Stop
    * approvals, Delete history), never on a card. The host still makes a
-   * one-time pass for each answer, and only this computer's own window, which
-   * reads the view, can spend one through the `answer` action. Keep has focus
+   * one-time pass for each answer, and only the window that asked, which reads
+   * its own question in the view, can spend one through the `answer` action. Keep has focus
    * on the page, so Enter never confirms.
    */
   private askInPlace(
@@ -1354,13 +1474,21 @@ export class SecretsSettings {
     answers: { confirm: { label: string; run: () => Promise<void> }; keep: string },
   ): void {
     this.dropQuestion();
-    for (const [id, offer] of this.offers) if (offer.group === group) this.offers.delete(id);
+    // Each window asks its own: the same row's question in another window keeps its passes.
+    const window = askingWindow();
+    const scoped = window ? `${group}@${window}` : group;
+    for (const [id, offer] of this.offers) if (offer.group === scoped) this.offers.delete(id);
     const confirm = randomUUID();
     const keep = randomUUID();
-    this.offers.set(confirm, { group, run: answers.confirm.run, place: "settings" });
-    this.offers.set(keep, { group, run: async () => {}, place: "settings" });
+    this.offers.set(confirm, {
+      group: scoped,
+      run: answers.confirm.run,
+      place: "settings",
+      window,
+    });
+    this.offers.set(keep, { group: scoped, run: async () => {}, place: "settings", window });
     this.question = {
-      group,
+      group: scoped,
       about,
       title,
       lines: [...lines],
@@ -1384,6 +1512,8 @@ export class SecretsSettings {
   async decide(id: string, place: Offer["place"] = "card"): Promise<void> {
     const offer = this.offers.get(id);
     if (!offer || offer.place !== place) return;
+    // A question asked in one window never answers from another.
+    if (offer.window !== undefined && offer.window !== askingWindow()) return;
     // An Allow pressed in a window on another computer needs that computer's
     // own key and confirmation (`inf:secrets:decide`), never this computer's:
     // the pass stays unspent and the use keeps waiting.
@@ -1392,7 +1522,6 @@ export class SecretsSettings {
       if (sibling.group === offer.group) this.offers.delete(key);
     if (this.question?.group === offer.group) this.question = null;
     this.message = null;
-    this.offeredCard = null;
     const running = offer.run().catch(() => {
       this.message = SECRETS_WORDS.unavailable;
     });

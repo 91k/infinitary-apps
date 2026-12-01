@@ -1,0 +1,5 @@
+`inf:secrets:shown`, `inf:secrets:view`, `inf:secrets:entry`, `inf:secrets:action` and `inf:secrets:history` now have `reach` `views`, answered only to a computer's window whose hello lists this change, never to a phone or a window without it, so a computer that controls this first mate opens Settings → Secrets: it lists and adds secrets, replaces and forgets them, ends access, reviews and cancels a waiting request, and reads and deletes the use history.
+The home answers each from a view at the same bar as from its own window, keeps the question on a row and the status line for the window that asked, and refuses from a view what only its own window does: Unlock, Copy value, backup and restore, Start over, removing a saved decision, stopping a device's approvals and a phone's approvals switch.
+Each change a view makes adds a feed line naming that computer.
+A phone's own Secrets channels, such as `inf:secrets:approvals`, are answered as before.
+A home without this change refuses all five from a view, and a computer that controls it shows Secrets with a line saying to update Infinitary there, and sends none of them.

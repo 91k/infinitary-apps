@@ -691,6 +691,65 @@ describe("the first mate's Settings actions, driven through the whole core", () 
     }
   });
 
+  // INF-7970's plan, part 1 (docs/secrets.md, "From a window on another computer"): End access
+  // pressed in a window on another computer writes one feed line, the one Secrets writes naming
+  // that computer, and keeps the operation on the record; the same press on the first mate's own
+  // window keeps the Activity line it has.
+  it("writes no second feed line, but keeps the operation, for a read the captain ends in a window on another computer", async () => {
+    const real = await core.dispatch("inf:secrets:view", []);
+    const read = {
+      id: "read-1",
+      key: "k1",
+      label: "the deploy token",
+      destination: "INF-12",
+      secrets: ["deploy"],
+      expires: Date.now() + 600_000,
+      remaining: 1,
+    };
+    let reads = [read];
+    const view = vi
+      .spyOn(core.services.secrets, "view")
+      .mockImplementation(async () => ({ ...real, reads }) as SecretsView);
+    const action = vi.spyOn(core.services.secrets, "action").mockImplementation(async () => {
+      reads = [];
+      return { ...real, reads } as SecretsView;
+    });
+    const operations = () =>
+      core.services.tasks
+        .list()
+        .filter((task) => task.kind === "operation" && task.title.includes("the deploy token"))
+        .length;
+    const lines: string[] = [];
+    const detach = core.events.subscribe((channel, payload) => {
+      const event = payload as FmEvent;
+      if (
+        channel === "inf:event" &&
+        event.type === "personalized" &&
+        event.text.includes("the deploy token")
+      )
+        lines.push(event.text);
+    });
+    try {
+      const before = operations();
+      await core.dispatch("inf:secrets:action", [{ kind: "end-read", id: "read-1" }], {
+        kind: "captain",
+        view: "air",
+      });
+      expect(operations()).toBe(before + 1);
+      expect(lines).toEqual([]);
+      reads = [read];
+      await core.dispatch("inf:secrets:action", [{ kind: "end-read", id: "read-1" }], {
+        kind: "captain",
+      });
+      expect(operations()).toBe(before + 2);
+      expect(lines).toHaveLength(1);
+    } finally {
+      detach();
+      view.mockRestore();
+      action.mockRestore();
+    }
+  });
+
   it("keeps a computer waiting to be removed, and asks a Mac to set up its work again", async () => {
     let removal: DeviceView["removal"] = "when-back";
     const list = vi

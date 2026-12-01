@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "app-store-record-0-25-0",
+      "reason": "Release work: the approved App Store listing record binds the first phone version; it does not change the app."
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { accessSync, constants, lstatSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { hostEnv } from "@core/hostEnv";
 import { findOnPath } from "@core/userBin";
@@ -26,6 +26,9 @@ const XVFB_START_MS = 10_000;
 
 const AUTH_FILE = "display.auth";
 
+/** Where Xvfb makes its socket file, a path built into it. */
+const X_SOCKET_DIR = "/tmp/.X11-unix";
+
 export type OwnDisplay = { display: string; stop: () => void };
 
 /**
@@ -45,6 +48,8 @@ export async function startOwnDisplay(options: {
   /** The work folder, which keeps the display's key. */
   dataDir: string;
   xvfb?: string;
+  /** The folder whose state chooses Xvfb's listeners; Xvfb itself always uses its own. */
+  socketDir?: string;
 }): Promise<OwnDisplay | null> {
   const { env } = options;
   if (options.platform !== "linux" || options.chromiumPlatform === "wayland") return null;
@@ -73,6 +78,7 @@ export async function startOwnDisplay(options: {
         auth,
         "-nolisten",
         "tcp",
+        ...(socketFileFits(options.socketDir ?? X_SOCKET_DIR) ? [] : ["-nolisten", "unix"]),
         "-screen",
         "0",
         "1920x1080x24",
@@ -113,6 +119,26 @@ export async function startOwnDisplay(options: {
   env.DISPLAY = display;
   env.XAUTHORITY = auth;
   return { display, stop };
+}
+
+/**
+ * Whether Xvfb can make its socket file in `dir`. On Linux an X server
+ * listens twice: on that file, and on an abstract socket of the same name,
+ * which X clients - Chromium's among them - try first. Given `-displayfd`,
+ * Xvfb refuses every display where either fails, and the file fails where
+ * the folder is a link (its library reads it with lstat) or one this user
+ * may not write: WSLg, on by default in WSL 2, keeps its own read-only
+ * mount there, so Xvfb listens on the abstract socket alone. A missing
+ * folder Xvfb makes itself.
+ */
+function socketFileFits(dir: string): boolean {
+  try {
+    if (!lstatSync(dir).isDirectory()) return false;
+    accessSync(dir, constants.W_OK);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === "ENOENT";
+  }
 }
 
 /**

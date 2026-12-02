@@ -334,6 +334,9 @@ So the work mode on Linux draws on a display of its own, as Orca's windowless mo
   The main entry awaits it before the work mode loads (`prepareWorkMode`, `src/main/work.ts`), for each command that lives past Chromium's start (`join`, `run`, `update`, `remove`, `connect`); `version` and `status` end before Chromium draws anything and need none.
 - **Xvfb, with a key of its own.**
   It starts Xvfb on a display number Xvfb chooses (`-displayfd`), with no network listener, and a fresh MIT-MAGIC-COOKIE-1 in `display.auth`, which only this user may read and which `XAUTHORITY` names; Xvfb with no key lets any user on the computer look at what it draws, and a task's browser there may hold a sign-in.
+- **Where Xvfb cannot make its socket file.**
+  An X server on Linux listens on a file in `/tmp/.X11-unix` and on an abstract socket of the same name, which X clients, Chromium's among them, try first; given `-displayfd`, Xvfb refuses every display where either fails.
+  On WSL 2 with WSLg, which Windows turns on by default, that folder is WSLg's own read-only mount, so where it is a link or a folder this user may not write, Xvfb listens on the abstract socket alone (`-nolisten unix`), behind the same key; anywhere else it keeps both.
 - **Gone when the work mode is.**
   Xvfb runs under a small keeper in a session of its own, which ends it once the work mode's end of its input closes, so the display outlives every window Chromium closes on the way out, and Ctrl-C in a terminal reaches the work mode alone; under systemd the stop reaches the run first and the keeper after it (above).
 - **Its own over the person's.**

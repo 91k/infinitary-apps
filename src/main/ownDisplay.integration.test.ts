@@ -1,0 +1,110 @@
+import { chmodSync, existsSync, mkdirSync, readFileSync, symlinkSync } from "node:fs";
+import { connect } from "node:net";
+import { join } from "node:path";
+import { findOnPath } from "@core/userBin";
+import { afterEach, describe, expect, it } from "vitest";
+import { scratchDir } from "../../tests/helpers/scratchDirs";
+import { type OwnDisplay, startOwnDisplay } from "./ownDisplay";
+
+// Intent: INF-8182 - on WSL 2 with WSLg, Windows' default, /tmp/.X11-unix is WSLg's own read-only
+// mount, where Xvfb cannot make its socket file; the work mode's own display never started there,
+// so a joined WSL computer never ran its work or reached its home.
+
+/** The key an X authority entry holds: its fourth length-prefixed field, after address, number and name. */
+function keyIn(file: string): Buffer {
+  const entry = readFileSync(file);
+  const fields: Buffer[] = [];
+  for (let at = 2; at < entry.length; at += 2 + entry.readUInt16BE(at)) {
+    fields.push(entry.subarray(at + 2, at + 2 + entry.readUInt16BE(at)));
+  }
+  return fields[3] ?? Buffer.alloc(0);
+}
+
+/**
+ * Opens an X connection to `display` through Linux's abstract socket, as Chromium's X library
+ * tries first, and answers the server's first byte: 1 accepted, 0 refused.
+ */
+function xAnswer(display: string, key?: Buffer): Promise<number> {
+  const name = key ? Buffer.from("MIT-MAGIC-COOKIE-1") : Buffer.alloc(0);
+  const data = key ?? Buffer.alloc(0);
+  const padded = (field: Buffer) =>
+    Buffer.concat([field, Buffer.alloc((4 - (field.length % 4)) % 4)]);
+  const setup = Buffer.alloc(12);
+  setup.write("l", 0);
+  setup.writeUInt16LE(11, 2);
+  setup.writeUInt16LE(name.length, 6);
+  setup.writeUInt16LE(data.length, 8);
+  return new Promise((resolve, reject) => {
+    const socket = connect({ path: `\0/tmp/.X11-unix/X${display.slice(1)}` });
+    socket.once("error", reject);
+    socket.once("close", () =>
+      reject(new Error(`display ${display} closed the connection unanswered`)),
+    );
+    socket.once("data", (answer) => {
+      resolve(answer[0] ?? -1);
+      socket.destroy();
+    });
+    socket.write(Buffer.concat([setup, padded(name), padded(data)]));
+  });
+}
+
+describe.runIf(process.platform === "linux")("the work mode's own display on Linux", () => {
+  const xvfb = findOnPath("Xvfb", process.env);
+  let started: OwnDisplay | null = null;
+  afterEach(() => {
+    started?.stop();
+    started = null;
+  });
+
+  async function start(socketDir?: string) {
+    expect(xvfb, "Xvfb on this Linux computer's search path").toBeDefined();
+    const env: NodeJS.ProcessEnv = {};
+    const dataDir = join(scratchDir("inf-own-display-"), "work");
+    started = await startOwnDisplay({
+      platform: "linux",
+      env,
+      chromiumPlatform: "x11",
+      dataDir,
+      xvfb,
+      ...(socketDir ? { socketDir } : {}),
+    });
+    expect(started?.display).toMatch(/^:\d+$/);
+    expect(env.DISPLAY).toBe(started?.display);
+    expect(env.XAUTHORITY).toBe(join(dataDir, "display.auth"));
+    return { display: started?.display ?? "", auth: env.XAUTHORITY ?? "" };
+  }
+
+  /** Starts the display with `socketDir` as Xvfb's socket folder, and reaches it as an X client would. */
+  async function reachedOnAbstractSocketAlone(socketDir: string) {
+    const { display, auth } = await start(socketDir);
+    expect(existsSync(`/tmp/.X11-unix/X${display.slice(1)}`)).toBe(false);
+    // The refused connection goes first. An X server resets when its last accepted client leaves,
+    // and the reset drops every connection it has taken but not yet answered, so a connection
+    // opened right after the accepted one closes can be cut off with no answer.
+    expect(await xAnswer(display)).toBe(0);
+    expect(await xAnswer(display, keyIn(auth))).toBe(1);
+  }
+
+  // Root writes any folder that is not on a read-only mount, which a test cannot make.
+  it.skipIf(process.getuid?.() === 0)(
+    "starts on the abstract socket alone where its socket folder is one this user may not write, as WSLg's read-only mount is",
+    async () => {
+      const dir = join(scratchDir("inf-x-socket-"), ".X11-unix");
+      mkdirSync(dir);
+      chmodSync(dir, 0o555);
+      await reachedOnAbstractSocketAlone(dir);
+    },
+  );
+
+  it("starts on the abstract socket alone where its socket folder is a link, as WSLg's was before its mount", async () => {
+    const dir = join(scratchDir("inf-x-socket-"), ".X11-unix");
+    mkdirSync(dir);
+    symlinkSync(dir, `${dir}-link`);
+    await reachedOnAbstractSocketAlone(`${dir}-link`);
+  });
+
+  it("keeps its socket file where the socket folder takes one", async () => {
+    const { display } = await start();
+    expect(existsSync(`/tmp/.X11-unix/X${display.slice(1)}`)).toBe(true);
+  });
+});

@@ -1,4 +1,6 @@
+import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
 import type { FmEvent } from "@shared/events";
+import type { AntigravityHome } from "../antigravity/antigravityHome";
 import type { Batches } from "../batches/batches";
 import type { CoreServices } from "../coreServices";
 import type { startCorrections } from "../decisions/startCorrections";
@@ -72,7 +74,7 @@ export function startHomeFirstmate({
   auth,
   flagship,
   quota,
-  pressAllowance,
+  antigravity,
   vault,
   setKeepGoingOnCredits,
   redeemSavedReset,
@@ -126,8 +128,8 @@ export function startHomeFirstmate({
   auth: Pick<PiAuthService, "modelRuntime">;
   flagship: Flagship;
   quota: Pick<QuotaService, "refresh" | "latestModels">;
-  /** Reads the allowances read only on the person's press, such as Antigravity's (docs/quota.md). */
-  pressAllowance: () => Promise<unknown>;
+  /** Its allowance, read only on the person's press (docs/quota.md), and its seat's withheld words. */
+  antigravity: Pick<AntigravityHome, "press" | "withholdFromSeat">;
   vault: Pick<AccountVault, "get" | "codexSignedIn">;
   /** Late-bound: the credits cards are built after the first mate. */
   setKeepGoingOnCredits: CoreServices["setKeepGoingOnCredits"];
@@ -200,7 +202,7 @@ export function startHomeFirstmate({
       ),
     modelRuntime: auth.modelRuntime,
     flagship,
-    recheckAllowance: () => pressAllowance().then(() => quota.refresh("demand")),
+    recheckAllowance: () => antigravity.press().then(() => quota.refresh("demand")),
     // A run-out card's button names a computer's account by its key (`accountKey`).
     keepGoingOnCredits: (arg) => {
       const there = vault.get(arg) ? undefined : parseAccountKey(arg);
@@ -286,5 +288,11 @@ export function startHomeFirstmate({
     changeProject: (action, value, actor) => projectChanges.request(action, value, actor),
   });
   askToConfirmDirections({ knowledge, inbox, notify: (wake) => firstmate.notifyOp(wake, "agent") });
+  // Antigravity keeps the first mate's conversation in its own history,
+  // which deleting words from outside cannot reach.
+  integrations.withholdFromFirstmateWhile(
+    () => firstmate.modelRef()?.provider === ANTIGRAVITY_PROVIDER_ID,
+  );
+  antigravity.withholdFromSeat(integrations);
   return firstmate;
 }

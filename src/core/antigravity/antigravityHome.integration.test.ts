@@ -209,7 +209,11 @@ describe("a restored Antigravity account on this computer", () => {
       tools: [],
       recordDir: agy.recordDir,
     });
-    const factory = home.sessions("9.9.9-test", { refresh: async () => undefined });
+    const factory = home.sessions(
+      "9.9.9-test",
+      { refresh: async () => undefined },
+      { firstmateAntigravityDir: join(agy.cwd, "seat") },
+    );
     const resumed = {
       ...spec,
       shape:
@@ -261,7 +265,12 @@ describe("a new Antigravity account on this computer", () => {
       turns: [[{ say: "Tidied the notes." }]],
     });
     const home = new AntigravityHome({ launch: agy.launch, home: agy.person });
-    const session = await home.sessions("9.9.9-test", { refresh: async () => undefined }).open(
+    const factory = home.sessions(
+      "9.9.9-test",
+      { refresh: async () => undefined },
+      { firstmateAntigravityDir: join(agy.cwd, "seat") },
+    );
+    const session = await factory.open(
       codingSpec({
         binding,
         cwd: agy.cwd,

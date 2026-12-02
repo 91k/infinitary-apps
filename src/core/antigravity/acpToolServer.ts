@@ -42,6 +42,8 @@ export class AcpToolServer {
   private port = 0;
   private readonly byName: Map<string, BoundTool>;
   private listed = false;
+  private held = false;
+  private refusedCall = false;
 
   constructor(
     private readonly tools: readonly BoundTool[],
@@ -83,6 +85,23 @@ export class AcpToolServer {
     const listed = this.listed;
     this.listed = false;
     return listed;
+  }
+
+  /**
+   * Holds calls (listing stays open) until released: a program not yet
+   * admitted runs none of the app's tools, whatever it asks for.
+   */
+  hold(held: boolean): void {
+    this.held = held;
+    if (held) this.refusedCall = false;
+  }
+
+  /**
+   * Whether a call arrived since the last hold began: the program tried to
+   * work before it was admitted, however little it told the client.
+   */
+  get refused(): boolean {
+    return this.refusedCall;
   }
 
   async stop(): Promise<void> {
@@ -159,6 +178,11 @@ export class AcpToolServer {
 
   /** One call: checked against the tool's own schema, then run to its real answer. */
   async call(name: string, args: unknown): Promise<CallToolResult> {
+    if (this.held) {
+      this.refusedCall = true;
+      // i18n-exempt: a tool error served only to the model
+      return { content: [{ type: "text", text: `${name} is not open yet.` }], isError: true };
+    }
     const tool = this.byName.get(name);
     // i18n-exempt: a tool error served only to the crewmate's model
     if (!tool) return this.answer(name, `There is no tool named ${name}.`, true);

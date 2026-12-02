@@ -1781,12 +1781,22 @@ jobs:
       # every check passed before this job started. This job's own copy is
       # checked against the linux job's SHA256SUMS before anything renders or
       # publishes it; a damaged copy is fetched once more, and a second fails
-      # the job naming each file (.github/actions/linux-packages).
-      - name: Fetch the Linux packages
+      # the job naming each file (.github/actions/linux-packages). A fetch
+      # gets ten minutes and a slow or failed one is tried once more from the
+      # start, as a check job's is (linux-packages.yml).
+      - id: packages
+        name: Fetch the Linux packages
+        timeout-minutes: 10
+        continue-on-error: true
         uses: ./.release-tooling/.github/actions/linux-packages
-        with:
+        with: &upload-packages
           sums: ${{ needs.linux.outputs.sums }}
           path: ${{ runner.temp }}/linux-packages
+      - name: Fetch the Linux packages again
+        if: steps.packages.outcome == 'failure'
+        timeout-minutes: 10
+        uses: ./.release-tooling/.github/actions/linux-packages
+        with: *upload-packages
 
       # The release's Windows installer, the one the windows job built and its
       # fresh Windows 11 check installed and ran (docs/windows.md): checked
@@ -2442,12 +2452,20 @@ jobs:
           path: ${{ runner.temp }}/handoff-download
           merge-multiple: true
 
-      - name: Fetch the Linux packages
+      - id: packages
+        name: Fetch the Linux packages
         if: ${{ needs.resolve.outputs.dry_run == 'true' }}
+        timeout-minutes: 10
+        continue-on-error: true
         uses: ./.release-tooling/.github/actions/linux-packages
-        with:
+        with: &rehearsal-packages
           sums: ${{ needs.linux.outputs.sums }}
           path: ${{ runner.temp }}/linux-packages
+      - name: Fetch the Linux packages again
+        if: ${{ needs.resolve.outputs.dry_run == 'true' && steps.packages.outcome == 'failure' }}
+        timeout-minutes: 10
+        uses: ./.release-tooling/.github/actions/linux-packages
+        with: *rehearsal-packages
 
       - name: Fetch the Windows installer
         if: ${{ needs.resolve.outputs.dry_run == 'true' }}

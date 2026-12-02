@@ -43,6 +43,14 @@
 # the archive, as an EC2 mirror can, still has one in another cloud; and the
 # image's own archive last. HTTPS mirrors are left out, as a clean image has
 # no certificates to check them; apt checks every list's signature either way.
+# apt moves on to the next mirror only when one fails, so each download also
+# drops a mirror that answers slowly (scripts/apt-next-mirror.sh).
+#
+# The Ubuntu check installs the package once in its own container and once in
+# a throwaway container for each other secret store case, each downloading
+# the same lists and packages. So every one of its containers keeps apt's
+# lists, packages and mirror list in one folder of the runner's, mounted at
+# UBUNTU_APT, and a case downloads only what an earlier one did not.
 # Environment: IMAGE, NIXPKGS, VERSION (the version the app must report),
 # DISPLAY.
 set -euo pipefail
@@ -69,6 +77,10 @@ one() {
 mkdir -p "$EVIDENCE"
 DEB="$(one '*.deb')"
 UBUNTU_MIRRORS=http://azure.archive.ubuntu.com/ubuntu/
+SHARED_APT=()
+if [[ "$SYSTEM" == ubuntu ]]; then
+  SHARED_APT=(-v "$(mktemp -d):/var/cache/infinitary-apt" -e UBUNTU_APT=/var/cache/infinitary-apt)
+fi
 if [[ -f /etc/apt/apt-mirrors.txt ]]; then
   UBUNTU_MIRRORS="$(awk '$1 ~ /^http:\/\// { print $1 }' /etc/apt/apt-mirrors.txt | xargs) $UBUNTU_MIRRORS"
 fi
@@ -144,7 +156,7 @@ judge_store_case() {
 
 store_case() {
   local package="$1" case="$2"
-  docker run --rm -e "UBUNTU_MIRRORS=$UBUNTU_MIRRORS" -v "$WORKSPACE:$WORKSPACE:ro" -v "$PACKAGES:$PACKAGES:ro" "$IMAGE" \
+  docker run --rm -e "UBUNTU_MIRRORS=$UBUNTU_MIRRORS" "${SHARED_APT[@]}" -v "$WORKSPACE:$WORKSPACE:ro" -v "$PACKAGES:$PACKAGES:ro" "$IMAGE" \
     "$WORKSPACE/scripts/linux-store-case.sh" "$package" "$case" | tee "$EVIDENCE/store-$case.txt"
 }
 
@@ -160,7 +172,7 @@ journey_in_box() {
 start_box() {
   sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 >/dev/null 2>&1 || true
   docker run -d --name "$NAME" --privileged --network host --ipc host -e "UBUNTU_MIRRORS=$UBUNTU_MIRRORS" \
-    -v /tmp/.X11-unix:/tmp/.X11-unix \
+    "${SHARED_APT[@]}" -v /tmp/.X11-unix:/tmp/.X11-unix \
     -v "$WORKSPACE:$WORKSPACE" -v "$PACKAGES:$PACKAGES:ro" -v "$EVIDENCE:$EVIDENCE" \
     -v "$NODE_DIR:$NODE_DIR:ro" \
     "$IMAGE" sleep infinity >/dev/null

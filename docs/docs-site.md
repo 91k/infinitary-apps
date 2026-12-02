@@ -80,7 +80,7 @@ The language menu and the theme menu show each name whole in every language, nev
 `docs-site/words/<tag>.json` holds the site's own words in each language: the sidebar's group names and its home link for every catalog language, and the share image alt text and the Keyboard page's own sentences for each shipped one.
 Starlight brings its menus', search's and notices' words for most languages; `docs-site/src/content/i18n/` adds them for the ones it lacks (`zh-Hans`, `zh-Hant`) and the words it leaves in English for a language, such as a heading link's label in Arabic and Japanese.
 The search window's own words (its result count, clear button and the rest, Starlight's `pagefind.*` words) come from that folder too: Starlight brings none, and Pagefind's search window does not pick its own by the page's language, so a shipped language adds them there.
-Text in Chinese, Japanese, Korean and Arabic takes the visitor's own typeface for its script from the design skill's `tokens/typography.css`, imported in Starlight's lowest layer so only its custom properties reach the site, with tracking at zero; no font file is added and nothing loads from another host.
+Text in Chinese, Japanese, Korean, Arabic and Russian takes the visitor's own typeface for its script from the design skill's `tokens/typography.css`, imported in Starlight's lowest layer so only its custom properties reach the site, with tracking at zero except in Russian; no font file is added and nothing loads from another host.
 
 ### Translated pages
 

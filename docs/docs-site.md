@@ -20,7 +20,7 @@ The sidebar has three groups: Start, Using Infinitary and Reference.
 Every page names a 1200 × 630 JPEG and its alt text in the Open Graph and X metadata.
 The site serves copies of the landing page's localized artwork from `public/share/`, with descriptions in `words/`, so a share client needs only the docs host.
 When the landing page's artwork changes, copy the new images and their matching descriptions together rather than linking to the landing page's fingerprinted assets.
-`public/robots.txt` names the sitemap index and adds no crawler rules; Cloudflare can add its own content-signal block beside that line.
+`public/robots.txt` names the sitemap index and adds no crawler rules; Cloudflare adds its comment-only content-signal block only when a site serves no `robots.txt` of its own (or when managed robots.txt is turned on, which also adds AI-crawler `Disallow` rules).
 
 ### Generated pages
 

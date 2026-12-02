@@ -1,5 +1,5 @@
 ---
-source: a8ceb0826cd4b7a4
+source: e7bdc56a596a1f24
 title: Manuales
 description: La guía escrita que siguen tu primer oficial y tu tripulación para tipos de trabajo, y cómo activarla o desactivarla, leerla y crear o agregar la tuya.
 ---
@@ -102,6 +102,8 @@ Un manual también puede añadir su propia sección a las tarjetas de fusión.
 Guarda en su propia carpeta un esquema de lo que da el tripulante y una plantilla para la tarjeta y otra para la pull request.
 Pídele uno a tu primer oficial, por ejemplo: "Crea un manual que añada una sección Lector de pantalla a las tarjetas de fusión, con cada página leída en voz alta."
 La siguiente tarjeta de fusión muestra la sección, sin actualizar Infinitary.
+Un manual puede volver a dibujar de la misma forma la tabla Live validation de la tarjeta de fusión, por ejemplo: "Crea un manual que muestre Live validation como una línea por escenario."
+Infinitary la rellena con su propio registro de lo que se comprobó en vivo, así que el tripulante nunca la escribe.
 
 ## Hacer tuyo un manual incluido {#make-a-built-in-runbook-yours}
 

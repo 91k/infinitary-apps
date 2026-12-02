@@ -135,6 +135,8 @@ The reader checks every file when it reads the runbook (`readCardSections`, `src
 A crew section may ask every story it is served to for a section (`asks`, each a section id or a list of ids any one of which answers it).
 The host records what a task's conversation was served as `servedSectionAsks`, as it does `servedWakes`; a story without an asked section is refused at prepare only for such a task, so one opened before the switch is never refused, and an ask none of whose ids a runbook that is on declares at prepare is skipped, since no story could answer it, and a conversation on a computer whose app predates sections (`story-sections`) is recorded with none, since its `prepare_change` could not give one.
 The home looks a section up by id among the runbooks that are on for the task's project, first in runbook order, and reads its files then, so an edit to a personal runbook fills the next story and a copy turned on fills it in the built-in's place.
+A section may say `from`, naming one of the host's records, in place of data the crewmate gives: today only `live-validation`, and its id must be the record's (`docs/forge.md`, "A section").
+The app's own Live validation section is such files (`resources/card-sections/live-validation/`), so a runbook redraws Live validation by declaring the id `live-validation` with `from: "live-validation"` and its own schema and templates, which the host fills from the validation record each time it draws the card and the pull request.
 
 ## Typed crew reach
 

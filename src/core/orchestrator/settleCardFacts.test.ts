@@ -19,9 +19,15 @@ import * as m from "@shared/i18n/messages.generated";
 import { wordSaidBody } from "@shared/i18n/said";
 import { BATCH_CHECK_WORDS, REVIEW_WORDS, RUN_WATCH_WORDS } from "@shared/vocabulary";
 import { describe, expect, it } from "vitest";
-import { screenReaderLookup } from "../../../tests/helpers/cardSectionRunbook";
+import {
+  SHORT_VALIDATION_MANIFEST,
+  SHORT_VALIDATION_SECTION,
+  screenReaderLookup,
+  writeShortValidationRunbook,
+} from "../../../tests/helpers/cardSectionRunbook";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import type { WorkflowJobLine } from "../forge";
+import { readCardSections } from "../runbooks/cardSections";
 import { openInMemoryDatabase } from "../storage/db";
 import { seedTask } from "../tasks/seedTask";
 import { TaskService } from "../tasks/taskService";
@@ -577,14 +583,14 @@ describe("a merge card's section state", () => {
       pictures: [],
       assets: [],
     }) as ChangePresentation;
-  const strip = (saved: ChangePresentation) => {
+  const strip = (saved: ChangePresentation, runbooks?: CrewSupervisorOptions["runbooks"]) => {
     const db = openInMemoryDatabase();
     const tasks = new TaskService({ db, strict: true, now: () => 0 });
     seedTask(tasks, { id: "t1", title: "Name the sign in button", status: "completed" });
     seedDelivery(tasks, "t1", { mode: "local-only", headSha: HEAD });
     tasks.delivery.updateChangePresentation("t1", () => ({ revisions: [saved], receipts: [] }));
     const facts = new SettleFacts(
-      { tasks, repos: { get: () => undefined } } as unknown as CrewSupervisorOptions,
+      { tasks, repos: { get: () => undefined }, runbooks } as unknown as CrewSupervisorOptions,
       { now: () => 0, taskDelivery: () => "local-only", reviewOpen: () => false },
     );
     return facts.strip("t1") ?? "";
@@ -603,6 +609,59 @@ describe("a merge card's section state", () => {
     expect(inLanguage("de", () => wordSaidBody(state).body)).toContain(">2 Seiten<");
     // A language the runbook does not word falls back to its English.
     expect(inLanguage("fr", () => wordSaidBody(state).body)).toContain(">2 pages<");
+  });
+
+  it("counts the record for a runbook that redraws Live validation with a foot (the captain's choice on the review)", () => {
+    const counted = {
+      ...SHORT_VALIDATION_MANIFEST,
+      cardSections: [
+        {
+          ...SHORT_VALIDATION_SECTION,
+          foot: { label: "footLabel", value: "footRows", count: "rows" },
+        },
+      ],
+    };
+    const root = writeShortValidationRunbook({
+      "runbook.json": JSON.stringify(counted),
+      "messages/en.json": JSON.stringify({
+        footLabel: "Live",
+        footRows: { plural: "count", one: "{count} scenario", other: "{count} scenarios" },
+      }),
+    });
+    const [redrawn] = readCardSections(root, counted);
+    const runbooks = {
+      cardSection: (id: string) => (id === "live-validation" ? redrawn : undefined),
+    } as unknown as CrewSupervisorOptions["runbooks"];
+    const validated = {
+      ...story(HEAD, []),
+      liveValidation: {
+        label: "Demonstrated for this version",
+        reason: "Every required scenario passed live on this version.",
+        revision: 1,
+        rows: [
+          {
+            id: "sign-in",
+            action: "Sign in with a screen reader on",
+            result: "Passed live",
+            reason: "The reader said Sign in, button.",
+            evidence: [],
+          },
+          {
+            id: "settings",
+            action: "Open settings with a screen reader on",
+            result: "Passed live",
+            reason: "The reader named every row.",
+            evidence: [],
+          },
+        ],
+      },
+    } as ChangePresentation;
+    const state = section(strip(validated, runbooks)) ?? "";
+    expect(state).toContain('data-section="live-validation"');
+    expect(inLanguage("en", () => wordSaidBody(state).body)).toContain(">Live<");
+    expect(inLanguage("en", () => wordSaidBody(state).body)).toContain(">2 scenarios<");
+    // The app's own Live validation declares no foot.
+    expect(section(strip(validated))).toBeUndefined();
   });
 
   it("shows nothing for the crewmate's own section, or a story written for another version", () => {

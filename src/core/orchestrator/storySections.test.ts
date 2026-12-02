@@ -1,7 +1,13 @@
+import type { StagedCardSection } from "@shared/cardSections";
 import { describe, expect, it } from "vitest";
-import { screenReaderLookup } from "../../../tests/helpers/cardSectionRunbook";
+import {
+  SHORT_VALIDATION_MANIFEST,
+  screenReaderLookup,
+  writeShortValidationRunbook,
+} from "../../../tests/helpers/cardSectionRunbook";
 import { pickFrom, seededRandom } from "../../../tests/helpers/seededRandom";
-import { filledSections, unansweredAsk } from "./storySections";
+import { readCardSections } from "../runbooks/cardSections";
+import { filledSections, type RankedCardSection, unansweredAsk } from "./storySections";
 
 /**
  * INF-8259's approved plan: a merge card section is a title, a place and a
@@ -185,6 +191,78 @@ describe("a section a runbook asks for", () => {
     expect(unansweredAsk([], [["contrast"]], lookup)).toBeUndefined();
     expect(unansweredAsk([], [["contrast", "screen-reader"]], lookup)).toContain(
       "the card section id contrast or Screen reader (id screen-reader,",
+    );
+  });
+});
+
+/**
+ * INF-8259's approved plan, part 2: the Live validation section's data comes
+ * from the host's validation record, never the crewmate. The rule, in one
+ * sentence: no story the home saves carries a section with the id of a host
+ * record, whatever sections the crewmate gives and whichever runbook
+ * replaces that record's drawing. A property test over generated section
+ * lists with a fixed seed, with a person's replacement of the Live
+ * validation section on (tests/helpers/cardSectionRunbook.ts).
+ */
+describe("a section the host draws from its record", () => {
+  const [replacement] = readCardSections(writeShortValidationRunbook(), SHORT_VALIDATION_MANIFEST);
+  const screenReader = screenReaderLookup();
+  const lookup = (id: string): RankedCardSection | undefined =>
+    id === "live-validation" && replacement ? { ...replacement, rank: 1 } : screenReader(id);
+  const CLAIMS = [
+    { label: "Validated live", rows: [], approvals: [] },
+    {
+      label: "Demonstrated for this version",
+      rows: [{ action: "Sign in", result: "Passed live" }],
+      approvals: [],
+    },
+    { label: "Not run yet", rows: [{ action: "Sign out", result: "Not run" }], approvals: [] },
+  ];
+
+  it("is never saved from a story's data, whatever else the story gives", () => {
+    const next = seededRandom(SEED + 3);
+    let refused = 0;
+    for (let index = 0; index < CASES; index++) {
+      const given = Array.from({ length: 1 + Math.floor(next() * 4) }, (): StagedCardSection => {
+        const roll = next();
+        if (roll < 0.3) return { id: "live-validation", data: pickFrom(next, CLAIMS) };
+        if (roll < 0.65)
+          return {
+            id: "screen-reader",
+            data: { pages: [{ page: pickFrom(next, PAGES), result: "passed" }] },
+          };
+        return {
+          title: "Load test",
+          place: pickFrom(next, ["checked", "how-it-was-checked"] as const),
+          card: "<p>Held 200 requests a second.</p>",
+          text: ["Held 200 requests a second."],
+        };
+      });
+      const context = `case ${index} (seed ${SEED + 3}): ${JSON.stringify(given)}`;
+      const claims = given.some((section) => "id" in section && section.id === "live-validation");
+      if (claims) {
+        refused++;
+        expect(() => filledSections(given, lookup), context).toThrow(
+          "Refused: the card section live-validation is drawn by the app from its own live-validation record, never from a story's data. Leave it out of sections. The story was not saved.",
+        );
+        continue;
+      }
+      const saved = filledSections(given, lookup);
+      expect(
+        saved.map((section) => section.id),
+        context,
+      ).not.toContain("live-validation");
+      expect(saved, context).toHaveLength(given.length);
+    }
+    // The generated cases reach both sides of the rule.
+    expect(refused).toBeGreaterThan(0);
+    expect(refused).toBeLessThan(CASES);
+  });
+
+  it("leaves it out of what an ask asks a story for", () => {
+    expect(unansweredAsk([], [["live-validation"]], lookup)).toBeUndefined();
+    expect(unansweredAsk([], [["live-validation", "screen-reader"]], lookup)).toContain(
+      "asks every story for the card section Screen reader (id screen-reader,",
     );
   });
 });

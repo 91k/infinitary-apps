@@ -51,6 +51,7 @@ import {
   reviewSameFilesWords,
 } from "@shared/vocabulary";
 import { changeLineBatchBases } from "../batches/line";
+import { recordSections } from "../forge/recordSections";
 import type { EmittedCardInput } from "../session/tools";
 import { currentReceipt, mergingClose } from "../storage/changeProjection";
 import type { RunWatch, TaskDelivery, TaskRecord } from "../storage/taskRecords";
@@ -538,10 +539,14 @@ export class SettleFacts {
     // something (docs/card-authoring.md, "The fact strip"): its runbook's
     // words in each language, saved with the story, so whoever draws the
     // strip words it in its own language and a reader that does not shows
-    // the English.
+    // the English. A section the host draws from its record, such as a
+    // runbook's Live validation, counts the record as its card draws it.
     const story = this.options.tasks.delivery.changePresentation(taskId)?.revisions.at(-1);
     if (story && (offered === undefined || story.head === offered)) {
-      for (const section of story.cardSections ?? []) {
+      const records = recordSections(story, (id) =>
+        this.options.runbooks?.cardSection(id, record.repoId ?? undefined),
+      );
+      for (const section of [...records, ...(story.cardSections ?? [])]) {
         if (!section.foot) continue;
         state(
           "section",

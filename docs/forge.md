@@ -1888,7 +1888,8 @@ When a live validation record exists, the author supplies `validationRows`: one 
 Preparation fills the recorded order, results and live counts from `liveValidationSummary`, never from those public words, and refuses missing, repeated or unknown scenario ids.
 The open Live validation table starts Checked on both the merge card and the Markdown description, after any section ordered before it ("A section"), with Scenario, Result and Evidence columns; live is part of Result.
 Checked facts cover only checks and review outside those scenarios.
-A merge card's Evidence cell opens the retained pictures in the picture viewer, and names each retained transcript by one line, its name and size, that opens it in the log reader over the card (`validationCard`, `src/core/forge/presentationValidation.ts`; `docs/card-authoring.md`, "Proof logs"): a transcript's text never rides the card.
+The table is the app's default Live validation section ("A section"), and a runbook may redraw it.
+A merge card's Evidence cell opens the retained pictures in the picture viewer, and names each retained transcript by one line, its name and size, that opens it in the log reader over the card (`resources/card-sections/live-validation/`; `docs/card-authoring.md`, "Proof logs"): a transcript's text never rides the card.
 The public description contains only the author's evidence sentence and uploads none of those files.
 Preparing a story and completing its merge card both measure the card as the window will receive it (`cardSizeRefusal`, `docs/card-authoring.md`, "The size check"), and a card past the window's limit is refused to the author with its size, the limit and each part's size, before anything is saved or shown.
 Awaiting live validation and No running surface show their line without a table; no-surface includes the reviewer's reason.
@@ -1940,12 +1941,25 @@ A crewmate that wants a drawing in the pull request adds a picture of it as a vi
 A story may carry up to eight `sections` (`src/shared/cardSections.ts`), each a title, a place on the card and a body, so a runbook or the crewmate shapes the merge card without the app knowing what the section says.
 A section a runbook declares (`docs/runbooks.md`, "Card sections") is given as its id and data; the crewmate's own is given as a title, a place, an optional order, a body file read as the free-form part is, and one to twenty lines for the pull request; the home draws its title above its body on the card and in bold above its lines in the pull request, or as the heading at the `heading` place.
 The places are `why`, `what-changed`, `before-after` and `checked`, under the story's own headings, `how-it-was-checked`, inside that fold, and `heading`, under a heading of its own after Checked.
-At each place a section's `order` sorts it against the app's own content: under Checked, Live validation is 20 and the checked facts 30; inside How it was checked the crewmate's lines are 50; elsewhere the app's words are 50; a section without an order comes after them, and the app's content comes first on a tie (`CARD_SECTION_APP_ORDER`, `src/core/forge/presentationSections.ts`).
+At each place a section's `order` sorts it against the app's own content: under Checked, the checked facts are 30; inside How it was checked the crewmate's lines are 50; elsewhere the app's words are 50; a section without an order comes after them, and the app's content comes first on a tie (`CARD_SECTION_APP_ORDER`, `src/core/forge/presentationSections.ts`).
 The home fills a declared section once, when it saves the story (`filledSections`, `src/core/orchestrator/storySections.ts`): it checks the data against the runbook's JSON Schema, refusing data that does not match with the path and the schema file named, draws the card template with each value escaped as HTML and the pull request template with each value escaped as Markdown, and refuses card markup a merge card cannot hold, as it does the free-form part.
 The saved story keeps each filled section in `cardSections`, apart from the draft's `sections`, with its card markup, its pull request Markdown and its data, so a later runbook edit or switch never changes a story already saved; the pull request carries the Markdown on every host, and a section's pictures, like the part's, are never uploaded.
 A declared section may add a state to the merge card's foot (`docs/card-authoring.md`, "The fact strip"), its words saved in each language its runbook gives.
 A task served a crew section that asks for a section has a story without it refused at prepare, naming the section and its schema file; a task never served the ask is never refused (`docs/runbooks.md`, "Card sections").
 A computer whose home predates sections (`story-sections`) refuses such a story before sending it, as it does a story's files.
+
+A section may be drawn from one of the host's records in place of the crewmate's data (`from`, a closed list, `CARD_SECTION_RECORDS`): today only `live-validation`, the validation record.
+The app's own sections for its records are files, `resources/card-sections/`, in the same format a runbook uses, its manifest listing them under `cardSections`; every bundle reads them from a generated copy (`src/core/forge/appCardSections.generated.json`, written by `node scripts/generate-card-sections.ts`, whose drift `pnpm check` refuses).
+Live validation is one of them: under Checked at order 20, its schema naming the data the host gives (`live-validation/schema.json`) and its templates drawing the line, the Scenario, Result and Evidence table and the approvals fold.
+A record's section is drawn each time the home draws the merge card or the pull request (`recordSections`, `src/core/forge/recordSections.ts`), never saved in `cardSections`, because the card joins the record's kept files when it is drawn; a saved story keeps only the record's summary, `liveValidation`, so a story saved before these files draws the same words.
+The home draws it first among the sections at its order, so a section with the same number follows it.
+The pull request's data carries no kept files and no approvals, so no template can publish them.
+A runbook that is on replaces a record's section by declaring the record's id with `from` naming the record; that id belongs to the record, so a manifest declaring it without `from`, or `from` under another id, is invalid.
+The replacement draws at its own title, place and order; when its schema refuses the record's data, or its card holds a question, field or button other than the log reader's, or fails the card shape check, the app's own section draws instead, so the record is always shown.
+Then the answer of prepare_change, or of show_merge_card when it prepares the story or saves it again with proof accepted since, names the replacement and why, for the crewmate to report to the first mate; the story is still saved.
+A replacement may declare a foot, counted in the record's card data and drawn on the fact strip like any section's (`docs/card-authoring.md`, "The host's settle facts"); the app's own Live validation declares none.
+A story that gives a record's id in its `sections` is refused at prepare, and an ask naming a record's id asks only for its other ids.
+The Careful hold and the review attestation read the record itself, never the drawing.
 
 ### Files on a merge card
 

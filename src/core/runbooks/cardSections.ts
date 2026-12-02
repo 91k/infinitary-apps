@@ -60,29 +60,67 @@ export type CardSectionDefinition = {
   messages: Readonly<Record<string, Readonly<Record<string, Message>>>>;
 };
 
-function textFile(root: string, file: string, what: string): string {
-  const path = runbookPath(root, file);
-  if (!existsSync(path) || !lstatSync(path).isFile() || lstatSync(path).isSymbolicLink())
-    throw new Error(`${what} ${file} is not a file in the runbook's folder.`);
-  return readFileSync(path, "utf8");
+/**
+ * Where a set of section files is read from: a runbook's folder on disk, or
+ * the app's default sections, which every bundle carries as a generated copy
+ * of `resources/card-sections` (`src/core/forge/appCardSections.generated.json`).
+ */
+type SectionFiles = {
+  /** A file's text by its path inside the folder. */
+  text(file: string, what: string): string;
+  /** The `messages` folder's file names, or undefined when there is none. */
+  messageNames(): string[] | undefined;
+};
+
+function folderFiles(root: string): SectionFiles {
+  return {
+    text(file, what) {
+      const path = runbookPath(root, file);
+      if (!existsSync(path) || !lstatSync(path).isFile() || lstatSync(path).isSymbolicLink())
+        throw new Error(`${what} ${file} is not a file in the runbook's folder.`);
+      return readFileSync(path, "utf8");
+    },
+    messageNames() {
+      const dir = join(root, "messages");
+      if (!existsSync(dir)) return undefined;
+      if (!lstatSync(dir).isDirectory()) throw new Error("A runbook's messages must be a folder.");
+      return readdirSync(dir).sort();
+    },
+  };
 }
 
-function template(root: string, file: string, what: string): SectionTemplate {
+function keptFiles(files: Readonly<Record<string, string>>): SectionFiles {
+  return {
+    text(file, what) {
+      const text = files[file];
+      if (text === undefined) throw new Error(`${what} ${file} is not one of the app's files.`);
+      return text;
+    },
+    messageNames() {
+      const names = Object.keys(files)
+        .filter((file) => file.startsWith("messages/"))
+        .map((file) => file.slice("messages/".length))
+        .sort();
+      return names.length ? names : undefined;
+    },
+  };
+}
+
+function template(files: SectionFiles, file: string, what: string): SectionTemplate {
   try {
     // An editor's final newline is not part of the template: a partial draws inside a line.
-    return parseSectionTemplate(textFile(root, file, what).replace(/\r?\n$/, ""));
+    return parseSectionTemplate(files.text(file, what).replace(/\r?\n$/, ""));
   } catch (error) {
     throw new Error(`${what} ${file}: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
 
 /** A runbook's foot words, one file per language in its `messages` folder. */
-function readMessages(root: string): Record<string, Record<string, Message>> {
-  const dir = join(root, "messages");
-  if (!existsSync(dir)) return {};
-  if (!lstatSync(dir).isDirectory()) throw new Error("A runbook's messages must be a folder.");
+function readMessages(files: SectionFiles): Record<string, Record<string, Message>> {
+  const names = files.messageNames();
+  if (!names) return {};
   const messages: Record<string, Record<string, Message>> = {};
-  for (const name of readdirSync(dir).sort()) {
+  for (const name of names) {
     const tag = basename(name, ".json");
     if (extname(name) !== ".json" || !WORD_LANGUAGES.includes(tag))
       throw new Error(
@@ -90,7 +128,8 @@ function readMessages(root: string): Record<string, Record<string, Message>> {
       );
     let parsed: unknown;
     try {
-      parsed = JSON.parse(readFileSync(join(dir, name), "utf8"));
+      // i18n-exempt: names the file in a runbook author's file problem
+      parsed = JSON.parse(files.text(`messages/${name}`, "A runbook's words"));
     } catch {
       throw new Error(`messages/${name} is not JSON.`);
     }
@@ -120,17 +159,32 @@ export function readCardSections(
   root: string,
   manifest: Pick<RunbookManifest, "cardSections">,
 ): CardSectionDefinition[] {
+  return readSections(folderFiles(root), manifest);
+}
+
+/** The same read over files held in memory, by their paths inside the folder: the app's default sections. */
+export function readKeptCardSections(
+  files: Readonly<Record<string, string>>,
+  manifest: Pick<RunbookManifest, "cardSections">,
+): CardSectionDefinition[] {
+  return readSections(keptFiles(files), manifest);
+}
+
+function readSections(
+  files: SectionFiles,
+  manifest: Pick<RunbookManifest, "cardSections">,
+): CardSectionDefinition[] {
   const declarations = manifest.cardSections ?? [];
   if (new Set(declarations.map((section) => section.id)).size !== declarations.length)
     throw new Error("Each card section a runbook declares needs its own id.");
-  const messages = declarations.some((section) => section.foot) ? readMessages(root) : {};
+  const messages = declarations.some((section) => section.foot) ? readMessages(files) : {};
   return declarations.map((declaration) => {
     // i18n-exempt: names the section in a runbook author's file problem
     const where = `The card section ${declaration.id}`;
     let schema: ZodType;
     try {
       // i18n-exempt: names the file in a runbook author's file problem
-      const raw: unknown = JSON.parse(textFile(root, declaration.schema, `${where}'s schema`));
+      const raw: unknown = JSON.parse(files.text(declaration.schema, `${where}'s schema`));
       schema = z.fromJSONSchema(raw as Parameters<typeof z.fromJSONSchema>[0]);
     } catch (error) {
       throw new Error(
@@ -138,18 +192,22 @@ export function readCardSections(
       );
     }
     // i18n-exempt: names the file in a runbook author's file problem
-    const card = template(root, declaration.card, `${where}'s card template`);
+    const card = template(files, declaration.card, `${where}'s card template`);
     // i18n-exempt: names the file in a runbook author's file problem
-    const pullRequest = template(root, declaration.pullRequest, `${where}'s pull request template`);
+    const pullRequest = template(
+      files,
+      declaration.pullRequest,
+      `${where}'s pull request template`,
+    );
     const rest = declaration.foot?.rest
       ? // i18n-exempt: names the file in a runbook author's file problem
-        template(root, declaration.foot.rest, `${where}'s foot rest template`)
+        template(files, declaration.foot.rest, `${where}'s foot rest template`)
       : undefined;
     const partials = new Map(
       Object.entries(declaration.partials ?? {}).map(([name, file]) => [
         name,
         // i18n-exempt: names the file in a runbook author's file problem
-        template(root, file, `${where}'s partial`),
+        template(files, file, `${where}'s partial`),
       ]),
     );
     try {
@@ -226,6 +284,38 @@ function worded(message: Message, tag: string, count: number): string {
 }
 
 /**
+ * A section's state on the merge card's foot, counting the list its
+ * declaration names in the data; undefined when it declares none or the
+ * data holds no such list.
+ */
+function sectionFoot(
+  definition: CardSectionDefinition,
+  data: unknown,
+  context: Record<string, unknown>,
+): SavedCardSection["foot"] {
+  const { declaration, partials } = definition;
+  const list = declaration.foot ? lookupList(data, declaration.foot.count) : undefined;
+  if (!declaration.foot || !list) return undefined;
+  const count = list.length;
+  const english = definition.messages.en ?? {};
+  const words = (name: string) =>
+    Object.fromEntries(
+      Object.entries(definition.messages).flatMap(([tag, messages]) => {
+        const message = messages[name] ?? english[name];
+        return message === undefined ? [] : [[tag, worded(message, tag, count)]];
+      }),
+    );
+  const rest = definition.rest
+    ? fillSectionTemplate(definition.rest, context, (text) => text, partials).trim()
+    : "";
+  return {
+    label: words(declaration.foot.label),
+    value: words(declaration.foot.value),
+    ...(rest ? { rest: rest.slice(0, 2000) } : {}),
+  };
+}
+
+/**
  * A declared section filled with its data, as the saved story keeps it.
  * The caller has checked the data (`sectionDataRefusal`); the card HTML
  * still gets a free-form part's checks where it is saved.
@@ -243,27 +333,7 @@ export function fillCardSection(
     presentationMarkdownText,
     partials,
   ).trim();
-  const list = declaration.foot ? lookupList(data, declaration.foot.count) : undefined;
-  let foot: SavedCardSection["foot"];
-  if (declaration.foot && list) {
-    const count = list.length;
-    const english = definition.messages.en ?? {};
-    const words = (name: string) =>
-      Object.fromEntries(
-        Object.entries(definition.messages).flatMap(([tag, messages]) => {
-          const message = messages[name] ?? english[name];
-          return message === undefined ? [] : [[tag, worded(message, tag, count)]];
-        }),
-      );
-    const rest = definition.rest
-      ? fillSectionTemplate(definition.rest, context, (text) => text, partials).trim()
-      : "";
-    foot = {
-      label: words(declaration.foot.label),
-      value: words(declaration.foot.value),
-      ...(rest ? { rest: rest.slice(0, 2000) } : {}),
-    };
-  }
+  const foot = sectionFoot(definition, data, context);
   return savedCardSectionSchema.parse({
     id: declaration.id,
     title: declaration.title,
@@ -274,6 +344,32 @@ export function fillCardSection(
     markdown,
     ...(foot ? { foot } : {}),
   });
+}
+
+/**
+ * A section drawn from a host record (`from`), filled each time the host
+ * draws the card or the pull request: each output from its own data, since
+ * the record shows the card more than it publishes, and its foot from the
+ * card's. Nothing is trimmed or bounded: the card's size check measures the
+ * whole card.
+ */
+export function fillRecordSection(
+  definition: CardSectionDefinition,
+  data: { card: Record<string, unknown>; markdown: Record<string, unknown> },
+): { card: string; markdown: string; foot?: SavedCardSection["foot"] } {
+  const { declaration, partials } = definition;
+  const card = { ...data.card, title: declaration.title };
+  const foot = sectionFoot(definition, data.card, card);
+  return {
+    card: fillSectionTemplate(definition.card, card, presentationHtmlText, partials),
+    markdown: fillSectionTemplate(
+      definition.pullRequest,
+      { ...data.markdown, title: declaration.title },
+      presentationMarkdownText,
+      partials,
+    ),
+    ...(foot ? { foot } : {}),
+  };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

@@ -1,5 +1,5 @@
 ---
-source: a8ceb0826cd4b7a4
+source: e7bdc56a596a1f24
 title: Procédures
 description: Les consignes écrites que suivent votre second et votre équipage pour certains types de travail, et comment les activer ou les désactiver, les lire, créer les vôtres ou en ajouter.
 ---
@@ -102,6 +102,8 @@ Une procédure peut aussi ajouter sa propre section aux cartes de fusion.
 Elle garde dans son propre dossier un schéma de ce que donne le membre d’équipage, et un modèle pour la carte et un autre pour la pull request.
 Demandez-en une à votre second, par exemple : « Crée une procédure qui ajoute une section Lecteur d’écran aux cartes de fusion, listant chaque page lue à voix haute. »
 La carte de fusion suivante affiche la section, sans mise à jour d’Infinitary.
+Une procédure peut redessiner de la même façon le tableau Live validation de la carte de fusion, par exemple : « Crée une procédure qui affiche Live validation en une ligne par scénario. »
+Infinitary le remplit à partir de son propre relevé de ce qui a été vérifié en direct, si bien que le membre d’équipage ne l’écrit jamais.
 
 ## Faire d’une procédure intégrée la vôtre {#make-a-built-in-runbook-yours}
 

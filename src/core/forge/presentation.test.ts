@@ -5,7 +5,12 @@ import { RISK_DIMENSIONS, type RiskDeclaration } from "@shared/risk";
 import { DomUtils, parseDocument } from "htmlparser2";
 import { describe, expect, it } from "vitest";
 import { DEMO_POSTER, DEMO_RECORDING } from "../../../tests/e2e/demoFixtures";
+import {
+  SHORT_VALIDATION_SECTION,
+  writeShortValidationRunbook,
+} from "../../../tests/helpers/cardSectionRunbook";
 import { BUNDLED_NAMING } from "../../../tests/helpers/namingRunbook";
+import { readCardSections } from "../runbooks/cardSections";
 import {
   messageWithoutPresentation,
   PresentationAroundError,
@@ -429,6 +434,47 @@ describe("version-two stories read in two tiers", () => {
     expect(body).toContain(`![Sample recording 1](${receipt.get(video)})`);
     expect(body).toContain("- [x] \\/merge:");
     expect(body).not.toMatch(/^\/merge/m);
+  });
+  // INF-8259's approved plan, part 2: a runbook replaces the app's Live
+  // validation section by declaring its id, at the place it names.
+  it("draws a runbook's Live validation section at its own place in place of the app's", () => {
+    const selected: HostedStory = {
+      ...tiered(),
+      liveValidation: {
+        label: "Demonstrated for this version",
+        reason: "Every required scenario passed live on this version.",
+        revision: 1,
+        live: 1,
+        total: 1,
+        rows: [
+          {
+            id: "players",
+            action: "Play both recordings to their end",
+            result: "Passed live",
+            reason: "Both players stayed whole to the last frame.",
+            evidence: [],
+          },
+        ],
+      },
+    };
+    const [section] = readCardSections(writeShortValidationRunbook(), {
+      cardSections: [{ ...SHORT_VALIDATION_SECTION, place: "heading" }],
+    });
+    const records = () => section;
+    const card = presentationCardBody(selected, undefined, records);
+    const body = presentationMarkdown(selected, urls, "passed", records);
+    expect(presentationCardBody(selected)).toContain("<section data-live-validation>");
+    expect(card).not.toContain("data-live-validation");
+    expect(card).toContain(
+      "<h3>Scenarios run live</h3>\n<section data-short-validation><p><strong>Scenarios run live</strong> · Demonstrated for this version</p><ul><li>Play both recordings to their end: Passed live</li></ul>",
+    );
+    expect(card.indexOf("<h3>Scenarios run live</h3>")).toBeGreaterThan(
+      card.indexOf("<summary>How it was checked</summary>"),
+    );
+    expect(body).not.toContain("**Live validation:**");
+    expect(body).toContain(
+      "## Scenarios run live\n\n**Scenarios run live** · Demonstrated for this version\n\n- Play both recordings to their end: Passed live",
+    );
   });
 });
 

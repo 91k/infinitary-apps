@@ -62,6 +62,7 @@ import {
   sameAttachmentDestination,
   storyAlone,
 } from "../forge";
+import { type RecordSectionLookup, recordFallbackWords } from "../forge/recordSections";
 import { restoreKeptCopy } from "../pi/cardImages";
 import type { StagedChangePresentation } from "../pi/changePresentation";
 import { noteStep } from "../session/requestLimit";
@@ -146,7 +147,7 @@ async function storyDestination(target: PresentationTarget): Promise<Presentatio
 /**
  * The story as its merge card shows it: each validation row names the kept
  * proof the record holds for it. Each log is named on the card, never read
- * into it: the log reader opens its kept file (`validationCard`).
+ * into it: the log reader opens its kept file (the section's evidence partial).
  */
 function withKeptEvidence(
   story: ChangePresentation,
@@ -199,7 +200,8 @@ export class ChangePresentations {
       /**
        * The card section a runbook that is on declares under an id for the
        * task's project (`Runbooks.cardSection`), read when a story is
-       * saved; absent, no declared section can be given.
+       * saved, and at each draw for a host record's section; absent, no
+       * declared section can be given and the app's own draws each record.
        */
       cardSection?: (taskId: string, id: string) => RankedCardSection | undefined;
       /**
@@ -360,6 +362,7 @@ export class ChangePresentations {
               story.views.some((view) => view.map !== undefined)
                 ? await this.options.mapPart?.()
                 : undefined,
+              this.records(taskId),
             ),
             STORY_SHRINK,
           );
@@ -654,6 +657,7 @@ export class ChangePresentations {
               ]),
             ),
             existing ? checks : "pending",
+            this.records(taskId),
           ),
         ),
       existing,
@@ -663,7 +667,10 @@ export class ChangePresentations {
     // Uploading may have taken time. No write until code, destination and all retained files still match.
     await this.validateCurrent(story, forge, branch, remoteOnly);
     const region =
-      kept?.region ?? attested(presentationMarkdown(story, urls, existing ? checks : "pending"));
+      kept?.region ??
+      attested(
+        presentationMarkdown(story, urls, existing ? checks : "pending", this.records(taskId)),
+      );
     const fresh = await forge.changeFor(branch);
     if (existing?.number !== fresh?.number)
       throw new Error(`The ${words.change} changed during publication. Read it again.`);
@@ -882,6 +889,7 @@ export class ChangePresentations {
           cardStory.views.some((view) => view.map !== undefined)
             ? await this.options.mapPart?.()
             : undefined,
+          this.records(taskId),
         );
         // Measured as the window will receive it (INF-3887): a merge card too
         // large to open goes back to its crewmate, never to the captain.
@@ -1085,8 +1093,21 @@ export class ChangePresentations {
         throw new Error("A batch needs a host that keeps a description.");
       await this.validatePrepared(story, forge, true);
       const urls = await this.uploadAssets(story, branch, forge, story.destination);
-      return { story, region: presentationMarkdown(story, urls, "pending") };
+      return { story, region: presentationMarkdown(story, urls, "pending", this.records(taskId)) };
     });
+  }
+
+  /** prepare_change's words when a saved revision's record falls back (`recordFallbackWords`). */
+  async recordFallbackWords(taskId: string, revision: number): Promise<string | undefined> {
+    const branch = await this.options.branch?.(taskId);
+    const saved = this.options.tasks.delivery.changePresentation(taskId, branch)?.revisions;
+    const story = saved?.find((entry) => entry.revision === revision);
+    return story && recordFallbackWords(story, this.records(taskId));
+  }
+
+  /** The runbooks' sections for the host's records, read at each draw (`RecordSectionLookup`). */
+  private records(taskId: string): RecordSectionLookup {
+    return (id) => this.options.cardSection?.(taskId, id);
   }
 
   private currentValidation(taskId: string, story: ChangePresentation) {

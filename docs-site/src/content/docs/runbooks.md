@@ -101,6 +101,8 @@ A runbook can also add its own section to merge cards.
 It keeps a schema for what the crewmate gives, and a template each for the card and the pull request, in its own folder.
 Ask your first mate for one, such as "Make a runbook that adds a Screen reader section to merge cards, listing each page read aloud."
 The next merge card shows the section, with no update to Infinitary.
+A runbook can redraw the merge card's Live validation table the same way, such as "Make a runbook that shows Live validation as one line per scenario."
+Infinitary fills it from its own record of what was checked live, so the crewmate never writes it.
 
 ## Make a built-in runbook yours
 

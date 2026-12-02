@@ -1,0 +1,15 @@
+{
+  "cardSections": [
+    {
+      "id": "live-validation",
+      "title": "Live validation",
+      "place": "checked",
+      "order": 20,
+      "from": "live-validation",
+      "schema": "live-validation/schema.json",
+      "card": "live-validation/card.html",
+      "pullRequest": "live-validation/pull-request.md",
+      "partials": { "evidence": "live-validation/evidence.card.html" }
+    }
+  ]
+}

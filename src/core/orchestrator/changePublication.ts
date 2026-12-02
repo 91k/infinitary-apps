@@ -85,14 +85,15 @@ export class ChangePublication {
 
   /**
    * prepare_change's work, typed for show_merge_card: the revision saved, or
-   * only the words when nothing was saved. `reuseSame` answers the newest
+   * only the words when nothing was saved, with why a runbook's section
+   * for a host record falls back (`recordFallbackWords`). `reuseSame` answers the newest
    * revision for the same words at the same version instead of adding one.
    */
   async prepareStory(
     taskId: string,
     staged: StagedChangePresentation,
     how: { reuseSame?: boolean } = {},
-  ): Promise<{ revision?: number; said: string }> {
+  ): Promise<{ revision?: number; said: string; fallback?: string }> {
     const said = (text: string) => ({ said: text });
     try {
       const fork = this.options.tasks.get(taskId)?.delivery?.checkTarget;
@@ -104,9 +105,11 @@ export class ChangePublication {
       if (local) {
         if (!this.options.presentations) return said("Saved change stories are unavailable.");
         const revision = await this.options.presentations.prepare(taskId, staged, local, how);
+        const fallback = await this.options.presentations.recordFallbackWords(taskId, revision);
         return {
           revision,
-          said: `Prepared presentation ${revision} for ${staged.head}. Nothing was uploaded and no card was shown. This work merges locally: pass presentation: ${revision} to emit_card; no open_change or host sign-in is needed.`,
+          ...(fallback ? { fallback } : {}),
+          said: `Prepared presentation ${revision} for ${staged.head}. Nothing was uploaded and no card was shown. This work merges locally: pass presentation: ${revision} to emit_card; no open_change or host sign-in is needed.${fallback ? ` ${fallback}` : ""}`,
         };
       }
       // A story is prepared for the task's own project; a change opened in
@@ -164,9 +167,11 @@ export class ChangePublication {
         const destination = this.options.tasks.delivery
           .changePresentation(taskId, branch)
           ?.revisions.find((saved) => saved.revision === revision)?.destination;
+        const fallback = await this.options.presentations.recordFallbackWords(taskId, revision);
         return {
           revision,
-          said: `Prepared presentation ${revision} for ${staged.head}. ${destination ? `${storyAudience(destination)} ` : ""}No file was uploaded and no card was shown. Pass presentation: ${revision} to open_change after review and pushing; pass the same current published revision to emit_card after checks pass.`,
+          ...(fallback ? { fallback } : {}),
+          said: `Prepared presentation ${revision} for ${staged.head}. ${destination ? `${storyAudience(destination)} ` : ""}No file was uploaded and no card was shown. Pass presentation: ${revision} to open_change after review and pushing; pass the same current published revision to emit_card after checks pass.${fallback ? ` ${fallback}` : ""}`,
         };
       } catch (caught) {
         if (isSignInForgeFailure(caught))

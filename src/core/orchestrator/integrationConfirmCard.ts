@@ -29,7 +29,9 @@ const DENY_ONCE = "DENY_ONCE";
  * The card for a place's own question about one call (docs/integrations.md,
  * "Google"): Google stopped a call Infinitary let run, to ask the captain
  * first. Its title names the service that asks (Gmail, Google Calendar,
- * Google Drive, Google Docs, Google Sheets) and the action; its body shows Google's words and question line as sent.
+ * Google Drive, Google Docs, Google Sheets) and the action, or, for a read
+ * the action needs first (`step`), that read as a step of the action, with
+ * a line saying the click answers only it; its body shows Google's words and question line as sent.
  * Each of Google's choices is a footer button with Google's own label, and
  * a click sends that one value once; nothing is picked before it. Don't
  * allow is the declining choice and Allow once the default, with the Always
@@ -47,6 +49,7 @@ export function integrationConfirmCard(
   // A question kept before the card named its asker names the place.
   const asker = ask.confirm.asker ?? ask.place;
   const action = ask.label ?? ask.action;
+  const step = ask.confirm.step;
   const panel = !task && ask.by === "panel" ? ask.panel : undefined;
   const choices = ask.confirm.options;
   const declines = choices.some((choice) => choice.value === DENY_ONCE);
@@ -87,7 +90,9 @@ export function integrationConfirmCard(
     ...(task ? { taskId: task.id } : {}),
     author: "host",
     priority: HOST_CARD_PRIORITY,
-    title: m.integrationsConfirmTitle({ asker, action }),
+    title: step
+      ? m.integrationsConfirmStepTitle({ asker, step, action })
+      : m.integrationsConfirmTitle({ asker, action }),
     // Google's words name no asker of ours, so a panel's card names the panel.
     meta: task ? task.title : panel ? panel.title : APPROVAL_CARD_META,
     ...(task
@@ -98,6 +103,7 @@ export function integrationConfirmCard(
     body: [
       `<p style="white-space:pre-wrap">${placeMarkdown(ask.confirm.message)}</p>`,
       ask.confirm.question ? `<p><strong>${text(ask.confirm.question)}</strong></p>` : "",
+      step ? `<p>${text(m.integrationsConfirmStepLine({ asker, step, action }))}</p>` : "",
       always ? `<p class="inf-muted">${text(m.integrationsConfirmKeeps({ asker }))}</p>` : "",
       writeAskStrip(ask),
     ].join(""),

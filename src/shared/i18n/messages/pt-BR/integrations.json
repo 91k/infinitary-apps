@@ -38,6 +38,8 @@
   "integrationsClientFileNotTaken": "{name} não aceita arquivo de cliente nesta versão do Infinitary.",
   "integrationsConfirmKeeps": "Uma escolha “sempre” é guardada pelo {asker}, não pelo Infinitary.",
   "integrationsConfirmNotNow": "Agora não",
+  "integrationsConfirmStepLine": "Esta pergunta é sobre {step}, uma leitura de que “{action}” precisa. Seu clique responde a ela, depois “{action}” continua, e o {asker} pode perguntar de novo antes da próxima etapa.",
+  "integrationsConfirmStepTitle": "{asker} pergunta antes de {step}, uma etapa de “{action}”",
   "integrationsConfirmTitle": "{asker} pergunta antes de “{action}”",
   "integrationsConnectOfferBody": "Depois, seu imediato e sua tripulação podem acessar {name} com o seu login. Cada ação, inclusive as leituras, pergunta a você em um cartão até você escolher “Sempre permitida”.",
   "integrationsConnectOfferButton": "Abrir Integrações",

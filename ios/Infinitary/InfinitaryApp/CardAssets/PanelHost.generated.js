@@ -51786,6 +51786,66 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Not now`;
   }
+  function integrationsConfirmStepLine(input2) {
+    const action = input2.action;
+    const asker = input2.asker;
+    const step = input2.step;
+    switch (currentLanguage()) {
+      case "ar":
+        return `هذا السؤال عن ${step}، وهي قراءة يحتاجها «${action}». نقرتك تجيب عنه، ثم يكمل «${action}»، وقد يسأل ${asker} مرة أخرى قبل خطوته التالية.`;
+      case "de":
+        return `Diese Frage betrifft ${step}, einen Lesezugriff, den „${action}“ braucht. Dein Klick beantwortet sie, dann geht „${action}“ weiter, und ${asker} fragt vor dem nächsten Schritt vielleicht noch einmal.`;
+      case "es":
+        return `Esta pregunta es sobre ${step}, una lectura que «${action}» necesita. Tu clic la responde; después «${action}» continúa, y ${asker} puede volver a preguntar antes de su siguiente paso.`;
+      case "fr":
+        return `Cette question porte sur ${step}, une lecture dont « ${action} » a besoin. Votre clic y répond, puis « ${action} » continue, et ${asker} peut redemander avant son étape suivante.`;
+      case "ja":
+        return `この確認は「${action}」に必要な読み取り ${step} についてです。クリックで回答すると「${action}」が続行し、次の手順の前に ${asker} がもう一度確認することがあります。`;
+      case "ko":
+        return `이 질문은 “${action}”에 필요한 읽기인 ${step}에 관한 거예요. 클릭하면 답이 전달되고 “${action}”이 이어지며, 다음 단계 전에 ${asker}에서 다시 물어볼 수 있어요.`;
+      case "pt-BR":
+        return `Esta pergunta é sobre ${step}, uma leitura de que “${action}” precisa. Seu clique responde a ela, depois “${action}” continua, e o ${asker} pode perguntar de novo antes da próxima etapa.`;
+      case "zh-Hans":
+        return `这个问题是关于 ${step} 的，这是“${action}”需要的一次读取。你的点击会回答它，然后“${action}”继续进行，${asker} 可能会在下一步前再次询问。`;
+      case "zh-Hant":
+        return `這個問題是關於 ${step} 的，這是「${action}」需要的一次讀取。你的點擊會回答它，然後「${action}」繼續進行，${asker} 可能會在下一步前再次詢問。`;
+      case "en-XA":
+        return `[Ţĥîš ǫûéšţîöñ îš áƀöûţ ${step}, á ŕéáð ţĥáţ “${action}” ñééðš. Ýöûŕ çļîçķ áñšŵéŕš îţ, ţĥéñ “${action}” ĝöéš öñ, áñð ${asker} ɱáý ášķ áĝáîñ ƀéƒöŕé îţš ñéẋţ šţéþ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This question is about ‬${step}‮, a read that “‬${action}‮” needs. Your click answers it, then “‬${action}‮” goes on, and ‬${asker}‮ may ask again before its next step.‬`;
+    }
+    return `This question is about ${step}, a read that “${action}” needs. Your click answers it, then “${action}” goes on, and ${asker} may ask again before its next step.`;
+  }
+  function integrationsConfirmStepTitle(input2) {
+    const action = input2.action;
+    const asker = input2.asker;
+    const step = input2.step;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يسأل ${asker} قبل ${step}، وهي خطوة من «${action}»`;
+      case "de":
+        return `${asker} fragt vor ${step} nach, einem Schritt von „${action}“`;
+      case "es":
+        return `${asker} pregunta antes de ${step}, un paso de «${action}»`;
+      case "fr":
+        return `${asker} demande avant ${step}, une étape de « ${action} »`;
+      case "ja":
+        return `${asker} が ${step}（「${action}」の一手順）の前に確認しています`;
+      case "ko":
+        return `${asker}에서 ${step} 전에 확인을 요청해요(“${action}”의 한 단계)`;
+      case "pt-BR":
+        return `${asker} pergunta antes de ${step}, uma etapa de “${action}”`;
+      case "zh-Hans":
+        return `${asker} 在 ${step}（“${action}”的一个步骤）前询问你`;
+      case "zh-Hant":
+        return `${asker} 在 ${step}（「${action}」的一個步驟）前詢問你`;
+      case "en-XA":
+        return `[${asker} ášķš ƀéƒöŕé ${step}, á šţéþ öƒ “${action}” ~~~~~~~~~]`;
+      case "ar-XB":
+        return `${asker}‮ asks before ‬${step}‮, a step of “‬${action}‮”‬`;
+    }
+    return `${asker} asks before ${step}, a step of “${action}”`;
+  }
   function integrationsConfirmTitle(input2) {
     const action = input2.action;
     const asker = input2.asker;
@@ -134872,6 +134932,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     integrationsClientFileNotTaken,
     integrationsConfirmKeeps,
     integrationsConfirmNotNow,
+    integrationsConfirmStepLine,
+    integrationsConfirmStepTitle,
     integrationsConfirmTitle,
     integrationsConnectOfferBody,
     integrationsConnectOfferButton,
@@ -139180,6 +139242,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "integrationsClientFileNotTaken": ["name"],
     "integrationsConfirmKeeps": ["asker"],
     "integrationsConfirmNotNow": [],
+    "integrationsConfirmStepLine": ["action", "asker", "step"],
+    "integrationsConfirmStepTitle": ["action", "asker", "step"],
     "integrationsConfirmTitle": ["action", "asker"],
     "integrationsConnectOfferBody": ["name"],
     "integrationsConnectOfferButton": [],

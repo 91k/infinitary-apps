@@ -38,6 +38,8 @@
   "integrationsClientFileNotTaken": "{name} nimmt in dieser Version von Infinitary keine Client-Datei an.",
   "integrationsConfirmKeeps": "Eine Immer-Auswahl speichert {asker}, nicht Infinitary.",
   "integrationsConfirmNotNow": "Nicht jetzt",
+  "integrationsConfirmStepLine": "Diese Frage betrifft {step}, einen Lesezugriff, den „{action}“ braucht. Dein Klick beantwortet sie, dann geht „{action}“ weiter, und {asker} fragt vor dem nächsten Schritt vielleicht noch einmal.",
+  "integrationsConfirmStepTitle": "{asker} fragt vor {step} nach, einem Schritt von „{action}“",
   "integrationsConfirmTitle": "{asker} fragt vor „{action}“ nach",
   "integrationsConnectOfferBody": "Dein erster Offizier und deine Crew erreichen {name} dann mit deiner Anmeldung. Jede seiner Aktionen, auch Leseaktionen, fragt dich auf einer Karte, bis du „Immer erlaubt“ wählst.",
   "integrationsConnectOfferButton": "Integrationen öffnen",

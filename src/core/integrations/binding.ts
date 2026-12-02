@@ -204,7 +204,11 @@ export type IntegrationAnswer = {
  * A place's question for the person about one call: its words, its question
  * line, its choices, and the state to answer it with. `asker` is the
  * service within the place that asks, such as Gmail within Google, which
- * the card names as the one asking.
+ * the card names as the one asking. `step` names the call asked about when
+ * it only reads, as a step of an action that changes or sends something,
+ * such as Gmail's get_message before a reply's send. `ran` is words for the
+ * crew naming what the action already changed before the place asked,
+ * which the crew hears with every outcome of the question.
  */
 export type IntegrationConfirm = {
   message: string;
@@ -212,6 +216,8 @@ export type IntegrationConfirm = {
   options: { value: string; label: string }[];
   state: string;
   asker?: string;
+  step?: string;
+  ran?: string;
 };
 
 /** The captain's pick for a place's question, with the state the question came with. */

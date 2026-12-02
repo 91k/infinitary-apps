@@ -1562,6 +1562,8 @@
 "integrationsClientFileNotTaken" = "%1$@ takes no client file in this version of Infinitary.";
 "integrationsConfirmKeeps" = "An Always choice is kept by %1$@, not by Infinitary.";
 "integrationsConfirmNotNow" = "Not now";
+"integrationsConfirmStepLine" = "This question is about %3$@, a read that “%1$@” needs. Your click answers it, then “%1$@” goes on, and %2$@ may ask again before its next step.";
+"integrationsConfirmStepTitle" = "%2$@ asks before %3$@, a step of “%1$@”";
 "integrationsConfirmTitle" = "%2$@ asks before “%1$@”";
 "integrationsConnectOfferBody" = "Your first mate and your crew can then reach %1$@ with your sign-in. Each of its actions, reads included, asks you on a card until you choose Always allow.";
 "integrationsConnectOfferButton" = "Open Integrations";

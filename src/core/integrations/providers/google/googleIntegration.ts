@@ -37,12 +37,14 @@ import {
   lookForMail,
   runGmailAction,
 } from "./gmail";
+import { GoogleKeptCalls } from "./keptCalls";
 import {
   GoogleAsksToConfirm,
   type GoogleHeard,
   type GoogleService,
   GoogleToolRefused,
   googleMcp,
+  googleRun,
 } from "./mcp";
 import { MovedGoogleKeys } from "./movedKeys";
 import { runSheetsAction, SHEETS_ACTIONS } from "./sheets";
@@ -568,8 +570,11 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
     },
   };
 
+  const kept = new GoogleKeptCalls(options.now);
+
   /** Let go of both MCP connections and what they were refused: the sign-in they spoke for is gone. */
   const letGo = async () => {
+    kept.clear();
     stopFollowUps();
     refusals.clear();
     agentRefused = undefined;
@@ -671,12 +676,26 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
     return { refused: "service", ...named, link: googleMcpEnablePage(turnOn, project, account) };
   };
 
-  /** Google's question or refusal, as an answer the service carries. */
-  const answered = async (run: () => Promise<IntegrationAnswer>): Promise<IntegrationAnswer> => {
+  /**
+   * Google's question or refusal, as an answer the service carries. A
+   * question about a read inside an action that changes or sends something
+   * names that read as its `step`, so its card does not read as the change.
+   */
+  const answered = async (
+    action: string,
+    run: () => Promise<IntegrationAnswer>,
+  ): Promise<IntegrationAnswer> => {
     try {
       return await run();
     } catch (error) {
-      if (error instanceof GoogleAsksToConfirm) return { text: "", confirm: error.confirm };
+      if (error instanceof GoogleAsksToConfirm) {
+        const { call, ...confirm } = error.confirm;
+        const effect = [...GMAIL_ACTIONS, ...CALENDAR_ACTIONS, ...DRIVE_WIDE_ACTIONS].find(
+          (spec) => spec.name === action,
+        )?.effect;
+        const step = effect !== undefined && effect !== "reads" && !call.change;
+        return { text: "", confirm: { ...confirm, ...(step ? { step: call.tool } : {}) } };
+      }
       if (error instanceof GoogleToolRefused) return { text: error.message, refused: "refused" };
       throw error;
     }
@@ -988,24 +1007,23 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
     call: async (_id, action, input, _caller, confirmed) => {
       const record = store.read();
       if (!record) throw new Error(SIGN_IN_AGAIN);
-      if (DRIVE_WIDE_ACTIONS.some((spec) => spec.name === action)) {
-        // A kept ask the captain clicks can outlive the sign-in it was asked under.
-        if (!hasDrive(record)) return { text: WITHOUT_DRIVE, refused: "refused" };
+      // A kept ask the captain clicks can outlive the sign-in it was asked under.
+      if (DRIVE_WIDE_ACTIONS.some((spec) => spec.name === action) && !hasDrive(record))
+        return { text: WITHOUT_DRIVE, refused: "refused" };
+      return answered(action, () => {
+        // One run across every service the action calls, so a retry after Google's
+        // question takes the answers of the calls that finished before it, wherever they went.
+        const run = googleRun(kept, confirmed);
         if (DOCS_ACTIONS.some((spec) => spec.name === action))
-          return answered(() =>
-            runDocsAction(drive.tools(confirmed), docs.tools(confirmed), action, input),
-          );
+          return runDocsAction(drive.tools(run), docs.tools(run), action, input);
         if (SHEETS_ACTIONS.some((spec) => spec.name === action))
-          return answered(() =>
-            runSheetsAction(drive.tools(confirmed), sheets.tools(confirmed), action, input),
-          );
-        return answered(() => runDriveAction(drive.tools(confirmed), action, input));
-      }
-      return answered(() =>
-        CALENDAR_ACTIONS.some((spec) => spec.name === action)
-          ? runCalendarAction(calendar.tools(confirmed), record.account, action, input)
-          : runGmailAction(gmail.tools(confirmed), action, input, gmailFiles),
-      );
+          return runSheetsAction(drive.tools(run), sheets.tools(run), action, input);
+        if (DRIVE_ACTIONS.some((spec) => spec.name === action))
+          return runDriveAction(drive.tools(run), action, input);
+        return CALENDAR_ACTIONS.some((spec) => spec.name === action)
+          ? runCalendarAction(calendar.tools(run), record.account, action, input)
+          : runGmailAction(gmail.tools(run), action, input, gmailFiles);
+      });
     },
     look: async (_id, event, cursor, filter) => {
       const record = store.read();

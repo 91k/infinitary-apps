@@ -38,6 +38,8 @@
   "integrationsClientFileNotTaken": "此版本的 Infinitary 中，{name} 不接受用戶端檔案。",
   "integrationsConfirmKeeps": "「一律」類選擇由 {asker} 保存，而不是 Infinitary。",
   "integrationsConfirmNotNow": "暫時不要",
+  "integrationsConfirmStepLine": "這個問題是關於 {step} 的，這是「{action}」需要的一次讀取。你的點擊會回答它，然後「{action}」繼續進行，{asker} 可能會在下一步前再次詢問。",
+  "integrationsConfirmStepTitle": "{asker} 在 {step}（「{action}」的一個步驟）前詢問你",
   "integrationsConfirmTitle": "{asker} 在「{action}」前詢問你",
   "integrationsConnectOfferBody": "之後，你的大副和船員可以用你的登入存取 {name}。它的每個動作，包括讀取，都會在卡片上詢問你，直到你選擇「一律允許」。",
   "integrationsConnectOfferButton": "開啟整合",

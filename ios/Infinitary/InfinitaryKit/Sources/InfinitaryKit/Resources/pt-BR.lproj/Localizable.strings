@@ -1562,6 +1562,8 @@
 "integrationsClientFileNotTaken" = "%1$@ não aceita arquivo de cliente nesta versão do Infinitary.";
 "integrationsConfirmKeeps" = "Uma escolha “sempre” é guardada pelo %1$@, não pelo Infinitary.";
 "integrationsConfirmNotNow" = "Agora não";
+"integrationsConfirmStepLine" = "Esta pergunta é sobre %3$@, uma leitura de que “%1$@” precisa. Seu clique responde a ela, depois “%1$@” continua, e o %2$@ pode perguntar de novo antes da próxima etapa.";
+"integrationsConfirmStepTitle" = "%2$@ pergunta antes de %3$@, uma etapa de “%1$@”";
 "integrationsConfirmTitle" = "%2$@ pergunta antes de “%1$@”";
 "integrationsConnectOfferBody" = "Depois, seu imediato e sua tripulação podem acessar %1$@ com o seu login. Cada ação, inclusive as leituras, pergunta a você em um cartão até você escolher “Sempre permitida”.";
 "integrationsConnectOfferButton" = "Abrir Integrações";

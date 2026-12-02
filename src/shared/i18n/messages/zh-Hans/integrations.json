@@ -38,6 +38,8 @@
   "integrationsClientFileNotTaken": "此版本的 Infinitary 中，{name} 不接受客户端文件。",
   "integrationsConfirmKeeps": "“始终”类选择由 {asker} 保存，而不是 Infinitary。",
   "integrationsConfirmNotNow": "暂不",
+  "integrationsConfirmStepLine": "这个问题是关于 {step} 的，这是“{action}”需要的一次读取。你的点击会回答它，然后“{action}”继续进行，{asker} 可能会在下一步前再次询问。",
+  "integrationsConfirmStepTitle": "{asker} 在 {step}（“{action}”的一个步骤）前询问你",
   "integrationsConfirmTitle": "{asker} 在“{action}”前询问你",
   "integrationsConnectOfferBody": "之后，你的大副和船员可以用你的登录访问 {name}。它的每个操作，包括读取，都会在卡片上询问你，直到你选择“始终允许”。",
   "integrationsConnectOfferButton": "打开集成",

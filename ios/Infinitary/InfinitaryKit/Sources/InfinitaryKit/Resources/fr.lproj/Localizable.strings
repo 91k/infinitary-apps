@@ -1562,6 +1562,8 @@
 "integrationsClientFileNotTaken" = "%1$@ n’accepte pas de fichier de client dans cette version d’Infinitary.";
 "integrationsConfirmKeeps" = "Un choix « toujours » est gardé par %1$@, pas par Infinitary.";
 "integrationsConfirmNotNow" = "Pas maintenant";
+"integrationsConfirmStepLine" = "Cette question porte sur %3$@, une lecture dont « %1$@ » a besoin. Votre clic y répond, puis « %1$@ » continue, et %2$@ peut redemander avant son étape suivante.";
+"integrationsConfirmStepTitle" = "%2$@ demande avant %3$@, une étape de « %1$@ »";
 "integrationsConfirmTitle" = "%2$@ demande avant « %1$@ »";
 "integrationsConnectOfferBody" = "Votre second et votre équipage pourront alors accéder à %1$@ avec votre connexion. Chacune de ses actions, y compris les lectures, vous demande sur une carte, jusqu’à ce que vous choisissiez « Toujours autorisée ».";
 "integrationsConnectOfferButton" = "Ouvrir Intégrations";

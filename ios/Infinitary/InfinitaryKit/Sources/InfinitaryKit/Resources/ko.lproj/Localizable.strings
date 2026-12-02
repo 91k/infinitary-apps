@@ -1562,6 +1562,8 @@
 "integrationsClientFileNotTaken" = "이 버전의 Infinitary에서는 %1$@이(가) 클라이언트 파일을 받지 않습니다.";
 "integrationsConfirmKeeps" = "‘항상’ 선택은 Infinitary가 아니라 %1$@에서 보관해요.";
 "integrationsConfirmNotNow" = "나중에";
+"integrationsConfirmStepLine" = "이 질문은 “%1$@”에 필요한 읽기인 %3$@에 관한 거예요. 클릭하면 답이 전달되고 “%1$@”이 이어지며, 다음 단계 전에 %2$@에서 다시 물어볼 수 있어요.";
+"integrationsConfirmStepTitle" = "%2$@에서 %3$@ 전에 확인을 요청해요(“%1$@”의 한 단계)";
 "integrationsConfirmTitle" = "%2$@에서 “%1$@” 전에 확인을 요청해요";
 "integrationsConnectOfferBody" = "그 뒤 일등항해사와 선원들이 내 로그인으로 %1$@에 접근할 수 있어요. 읽기를 포함해 모든 동작은 “항상 허용”을 고를 때까지 카드로 물어봐요.";
 "integrationsConnectOfferButton" = "연동 열기";

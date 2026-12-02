@@ -1562,6 +1562,8 @@
 "integrationsClientFileNotTaken" = "此版本的 Infinitary 中，%1$@ 不接受用戶端檔案。";
 "integrationsConfirmKeeps" = "「一律」類選擇由 %1$@ 保存，而不是 Infinitary。";
 "integrationsConfirmNotNow" = "暫時不要";
+"integrationsConfirmStepLine" = "這個問題是關於 %3$@ 的，這是「%1$@」需要的一次讀取。你的點擊會回答它，然後「%1$@」繼續進行，%2$@ 可能會在下一步前再次詢問。";
+"integrationsConfirmStepTitle" = "%2$@ 在 %3$@（「%1$@」的一個步驟）前詢問你";
 "integrationsConfirmTitle" = "%2$@ 在「%1$@」前詢問你";
 "integrationsConnectOfferBody" = "之後，你的大副和船員可以用你的登入存取 %1$@。它的每個動作，包括讀取，都會在卡片上詢問你，直到你選擇「一律允許」。";
 "integrationsConnectOfferButton" = "開啟整合";

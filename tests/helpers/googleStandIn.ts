@@ -321,15 +321,26 @@ export async function startGoogleStandIn() {
           files,
           granted: () => context.authInfo?.scopes ?? [],
           owner: () => knobs.account,
+          asks: { knobs, answers },
         }),
       { legacy: "reject" },
     ),
     docs: createMcpHandler(
-      (context) => docsMcpServer({ files, granted: () => context.authInfo?.scopes ?? [] }),
+      (context) =>
+        docsMcpServer({
+          files,
+          granted: () => context.authInfo?.scopes ?? [],
+          asks: { knobs, answers },
+        }),
       { legacy: "reject" },
     ),
     sheets: createMcpHandler(
-      (context) => sheetsMcpServer({ files, granted: () => context.authInfo?.scopes ?? [] }),
+      (context) =>
+        sheetsMcpServer({
+          files,
+          granted: () => context.authInfo?.scopes ?? [],
+          asks: { knobs, answers },
+        }),
       { legacy: "reject" },
     ),
   };

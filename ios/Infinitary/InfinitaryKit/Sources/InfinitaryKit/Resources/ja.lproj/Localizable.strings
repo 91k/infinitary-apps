@@ -1562,6 +1562,8 @@
 "integrationsClientFileNotTaken" = "このバージョンの Infinitary では、%1$@ はクライアント ファイルを受け付けません。";
 "integrationsConfirmKeeps" = "「常に」の選択は Infinitary ではなく %1$@ が保持します。";
 "integrationsConfirmNotNow" = "今はしない";
+"integrationsConfirmStepLine" = "この確認は「%1$@」に必要な読み取り %3$@ についてです。クリックで回答すると「%1$@」が続行し、次の手順の前に %2$@ がもう一度確認することがあります。";
+"integrationsConfirmStepTitle" = "%2$@ が %3$@（「%1$@」の一手順）の前に確認しています";
 "integrationsConfirmTitle" = "%2$@ が「%1$@」の前に確認しています";
 "integrationsConnectOfferBody" = "その後、一等航海士と乗組員はあなたのサインインで %1$@ を利用できます。読み取りも含め、どの操作も「常に許可」を選ぶまでカードで確認します。";
 "integrationsConnectOfferButton" = "連携を開く";

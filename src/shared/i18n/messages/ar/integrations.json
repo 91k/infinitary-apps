@@ -38,6 +38,8 @@
   "integrationsClientFileNotTaken": "لا يقبل {name} ملف عميل في هذا الإصدار من Infinitary.",
   "integrationsConfirmKeeps": "يحتفظ {asker} بأي خيار «دائمًا»، لا Infinitary.",
   "integrationsConfirmNotNow": "ليس الآن",
+  "integrationsConfirmStepLine": "هذا السؤال عن {step}، وهي قراءة يحتاجها «{action}». نقرتك تجيب عنه، ثم يكمل «{action}»، وقد يسأل {asker} مرة أخرى قبل خطوته التالية.",
+  "integrationsConfirmStepTitle": "يسأل {asker} قبل {step}، وهي خطوة من «{action}»",
   "integrationsConfirmTitle": "يسأل {asker} قبل «{action}»",
   "integrationsConnectOfferBody": "بعدها يستطيع نائب القبطان والطاقم الوصول إلى {name} بتسجيل دخولك. كل إجراء من إجراءاته، بما في ذلك إجراءات القراءة، يسألك في بطاقة حتى تختار «مسموح دائمًا».",
   "integrationsConnectOfferButton": "فتح التكاملات",

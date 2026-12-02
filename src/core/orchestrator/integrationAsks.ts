@@ -8,7 +8,7 @@ import {
   WRITE_ASK_CAP,
   type WriteAsk,
 } from "@shared/writeAsk";
-import type { IntegrationAskTaken } from "../integrations";
+import { type IntegrationAskTaken, withRan } from "../integrations";
 import { TaskService } from "../tasks/taskService";
 import {
   addressesRowIssue,
@@ -540,14 +540,14 @@ export class IntegrationAsks {
       .then(tell, (caught: unknown) => {
         const why = caught instanceof Error ? caught.message : String(caught);
         const ask = "ask" in taken ? taken.ask : undefined;
-        if (ask)
-          this.options.tasks.delivery.recordWriteAskOutcome(rowId, askId, { kind: "unknown", why });
+        const unknown = ask ? withRan(ask, { kind: "unknown", why }) : undefined;
+        if (unknown) this.options.tasks.delivery.recordWriteAskOutcome(rowId, askId, unknown);
         tell({
           ok: false,
           ...(ask ? { ask } : {}),
           call: ask?.kind === "integration" ? ask.action : "",
           place: ask?.place ?? "",
-          outcome: ask ? { kind: "unknown", why } : { kind: "refused", why },
+          outcome: unknown ?? { kind: "refused", why },
         });
       })
       .catch((caught: unknown) => {

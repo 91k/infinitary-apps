@@ -1669,6 +1669,8 @@
   {"said":{"m":"integrationsClientFileNotTaken","a":{"name":"‹name›"}},"words":"‹name› takes no client file in this version of Infinitary."},
   {"said":{"m":"integrationsConfirmKeeps","a":{"asker":"‹asker›"}},"words":"An Always choice is kept by ‹asker›, not by Infinitary."},
   {"said":{"m":"integrationsConfirmNotNow"},"words":"Not now"},
+  {"said":{"m":"integrationsConfirmStepLine","a":{"action":"‹action›","asker":"‹asker›","step":"‹step›"}},"words":"This question is about ‹step›, a read that “‹action›” needs. Your click answers it, then “‹action›” goes on, and ‹asker› may ask again before its next step."},
+  {"said":{"m":"integrationsConfirmStepTitle","a":{"action":"‹action›","asker":"‹asker›","step":"‹step›"}},"words":"‹asker› asks before ‹step›, a step of “‹action›”"},
   {"said":{"m":"integrationsConfirmTitle","a":{"action":"‹action›","asker":"‹asker›"}},"words":"‹asker› asks before “‹action›”"},
   {"said":{"m":"integrationsConnectOfferBody","a":{"name":"‹name›"}},"words":"Your first mate and your crew can then reach ‹name› with your sign-in. Each of its actions, reads included, asks you on a card until you choose Always allow."},
   {"said":{"m":"integrationsConnectOfferButton"},"words":"Open Integrations"},

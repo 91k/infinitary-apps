@@ -40,7 +40,7 @@ import {
 import { checkGrant, commandRevision, reconcileRows, replaceCommand } from "./connectionRows";
 import { eventShown, eventView } from "./eventViews";
 import { undeletableWords } from "./firstmateWithheld";
-import { type AskedCall, confirmAgain, keepAsk, keepConfirm } from "./keptAsks";
+import { type AskedCall, confirmAgain, keepAsk, keepConfirm, withRan } from "./keptAsks";
 import { FIRSTMATE_READER } from "./outsideReads";
 import {
   READER_INTEGRATION_ANSWER_MAX,
@@ -572,7 +572,8 @@ export class IntegrationsService {
       return { ok: false, call: "", place: "", outcome: { kind: "refused", why } };
     }
     const ask = taken.ask;
-    const done = (outcome: WriteAskOutcome, answer?: string): IntegrationAskSent => {
+    const done = (outcome: WriteAskOutcome, answer?: string, told = false): IntegrationAskSent => {
+      if (!told) outcome = withRan(ask, outcome);
       asks?.record(taskId, ask.id, outcome);
       return {
         ok: outcome.kind === "ran" || outcome.kind === "allowed",
@@ -693,10 +694,12 @@ export class IntegrationsService {
     );
     if (answer.confirm) {
       const now = (this.options.now ?? Date.now)();
-      const sent = done({
-        kind: "refused",
-        ...confirmAgain(this.options.asks, taskId, ask, answer.confirm, now),
-      });
+      // confirmAgain's words name what ran, for the answered ask and the new one alike.
+      const sent = done(
+        { kind: "refused", ...confirmAgain(this.options.asks, taskId, ask, answer.confirm, now) },
+        undefined,
+        true,
+      );
       return allowance ? { ...sent, allowance } : sent;
     }
     const sent = unknown

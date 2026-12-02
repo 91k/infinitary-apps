@@ -1562,6 +1562,8 @@
 "integrationsClientFileNotTaken" = "此版本的 Infinitary 中，%1$@ 不接受客户端文件。";
 "integrationsConfirmKeeps" = "“始终”类选择由 %1$@ 保存，而不是 Infinitary。";
 "integrationsConfirmNotNow" = "暂不";
+"integrationsConfirmStepLine" = "这个问题是关于 %3$@ 的，这是“%1$@”需要的一次读取。你的点击会回答它，然后“%1$@”继续进行，%2$@ 可能会在下一步前再次询问。";
+"integrationsConfirmStepTitle" = "%2$@ 在 %3$@（“%1$@”的一个步骤）前询问你";
 "integrationsConfirmTitle" = "%2$@ 在“%1$@”前询问你";
 "integrationsConnectOfferBody" = "之后，你的大副和船员可以用你的登录访问 %1$@。它的每个操作，包括读取，都会在卡片上询问你，直到你选择“始终允许”。";
 "integrationsConnectOfferButton" = "打开集成";

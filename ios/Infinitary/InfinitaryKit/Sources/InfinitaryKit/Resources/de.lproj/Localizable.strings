@@ -1562,6 +1562,8 @@
 "integrationsClientFileNotTaken" = "%1$@ nimmt in dieser Version von Infinitary keine Client-Datei an.";
 "integrationsConfirmKeeps" = "Eine Immer-Auswahl speichert %1$@, nicht Infinitary.";
 "integrationsConfirmNotNow" = "Nicht jetzt";
+"integrationsConfirmStepLine" = "Diese Frage betrifft %3$@, einen Lesezugriff, den „%1$@“ braucht. Dein Klick beantwortet sie, dann geht „%1$@“ weiter, und %2$@ fragt vor dem nächsten Schritt vielleicht noch einmal.";
+"integrationsConfirmStepTitle" = "%2$@ fragt vor %3$@ nach, einem Schritt von „%1$@“";
 "integrationsConfirmTitle" = "%2$@ fragt vor „%1$@“ nach";
 "integrationsConnectOfferBody" = "Dein erster Offizier und deine Crew erreichen %1$@ dann mit deiner Anmeldung. Jede seiner Aktionen, auch Leseaktionen, fragt dich auf einer Karte, bis du „Immer erlaubt“ wählst.";
 "integrationsConnectOfferButton" = "Integrationen öffnen";

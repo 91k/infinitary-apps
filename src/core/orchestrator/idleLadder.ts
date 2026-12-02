@@ -500,7 +500,9 @@ export class IdleLadder {
    * record each of its turns about the task leaves; or a task built on it
    * (its basis) or under it (its parent) created or started since, open or
    * closed alike, so a successor that already merged or was dropped still
-   * stands as the act it was (INF-976). An act before the request answers
+   * stands as the act it was (INF-976); or a task it waits on (a `blocks`
+   * link, as a report's waits_on records one) started since (INF-8303's
+   * finding 2). An act before the request answers
    * no later one. What the act was is never judged, only that one took
    * effect.
    */

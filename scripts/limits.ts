@@ -817,6 +817,9 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
     RENAMED_FROM_LIMIT: physical(
       "names past the 32 oldest are left out of the reading; the task's own branch, its first name, stays in it",
     ),
+    UNPUSHED_LIMIT: physical(
+      "commits past the newest 50 are left out of the reading; the tip and the count that holds Merge stay in it",
+    ),
   },
   "src/shared/workUpdate.ts": {
     // The same bound as the update's own password field (`src/shared/remoteLogin.ts`).

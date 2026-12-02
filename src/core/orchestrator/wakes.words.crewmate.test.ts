@@ -469,6 +469,19 @@ const CASES: WordsCases<CrewmateOtherWakeKind> = {
         'The captain wrote under your cards "Guardrails ready" (card-a) and "Split plan" (card-b) and you have not answered: answer in each card\'s thread with reply, naming its card_id, or pass your answer as the reply of its emit_card revision under the same id, naming their message in answers_message.',
     },
     {
+      name: "a thread naming a merge card",
+      wake: {
+        facts: {
+          kind: "idle-nudge",
+          thread: true,
+          waiting: [{ id: "card-m", title: "Edit commands in place" }],
+          merge: true,
+        },
+      },
+      words:
+        "The captain wrote under your card \"Edit commands in place\" (card-m) and you have not answered: answer in that card's thread with reply, naming its card_id, or pass your answer as the reply of that card's emit_card revision under the same id, naming their message in answers_message. On your merge card, when their words change the work, do not answer before the revised version is ready: post one line with reply and interim true saying what you are doing, then answer with the revised card once the checks on the version you pushed pass. The app keeps the card from them until then.",
+    },
+    {
       name: "a thread naming none",
       wake: { facts: { kind: "idle-nudge", thread: true } },
       words:

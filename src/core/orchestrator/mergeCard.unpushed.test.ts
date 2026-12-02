@@ -2,10 +2,12 @@
  * A merge card whose task branch holds commits that were never pushed
  * (INF-7438's reproduction): a direct-pr task's card offers pull request #7
  * at version A, the captain replies under it, the crewmate commits six more
- * commits (version B) and pushes nothing, a review passes B, and the card
- * comes back. Its Merge would merge A and leave B's commits out, so the
- * click is refused with a line saying the crewmate must push, and the
- * strip calls B's review a pass at a newer version, never an earlier one.
+ * commits (version B) and pushes nothing, and a review passes B. The card,
+ * opened while its crewmate works on it, offers no Merge: a merge would
+ * merge A and leave B's commits out, so the click is refused with a line
+ * saying the crewmate must push, and the strip calls B's review a pass at a
+ * newer version, never an earlier one. While B is unpushed the card stays
+ * away from the captain (INF-8206, "keeps an answered card away").
  *
  * Real git: a project folder whose origin (named as GitHub's) is a bare
  * repository here, so the push of A is a real push and B is really
@@ -33,8 +35,10 @@ import {
 } from "../../../tests/helpers/crewHarness";
 import { gitRepo, KeptForge } from "../../../tests/helpers/crewHarnessGit";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import type { TaskRecord } from "../storage/taskRecords";
 import { type ChangeDelivery, createChangeDelivery } from "./changeDelivery";
 import { CHECK_REFRESH_MS } from "./checkWatch";
+import { JOB_BOUND_MS } from "./idleLadder";
 
 vi.mock("../utilityQos", async (importOriginal) =>
   (await import("../../../tests/helpers/unclampedQos")).unclampedQos(importOriginal),
@@ -189,8 +193,9 @@ describe("a merge card while its task branch holds unpushed commits (INF-7438)",
     await tick();
     expect(h.tasks.get(taskId)?.delivery).toMatchObject({ reviewSha: B, headSha: A });
 
-    // The card is back without its Merge, saying the commits are not pushed,
-    // and its strip and the first mate's status line call B's pass a newer one.
+    // Opened half way, the card offers no Merge and says the commits are not
+    // pushed, and its strip and the first mate's status line call B's pass a
+    // newer one.
     const back = h.cards().find((entry) => entry.id === shown.id);
     const body = text(back?.body ?? "");
     expect(merges(back)).toEqual([]);
@@ -221,7 +226,8 @@ describe("a merge card while its task branch holds unpushed commits (INF-7438)",
     expect(told).toContain("Push them");
 
     // Once the crewmate pushes, the next read of the change clears the
-    // reading and the card no longer holds Merge for unpushed commits.
+    // reading, and the card, held until the crewmate shows it again at the
+    // pushed version, no longer holds Merge for unpushed commits.
     git("push", "--quiet", "origin", branch);
     forge.headSha = B;
     // An earlier pass may still be reading, so each try polls again.
@@ -230,9 +236,66 @@ describe("a merge card while its task branch holds unpushed commits (INF-7438)",
       expect(h.tasks.get(taskId)?.delivery?.headSha).toBe(B);
     });
     await vi.waitFor(() => expect(h.tasks.get(taskId)?.delivery?.unpushed).toBeUndefined());
+    await tick();
     const pushedCard = h.cards().find((entry) => entry.id === shown.id) as Card;
     expect(h.supervisor.cardActions.merges.mergeBehind(pushedCard)?.why).not.toBe("unpushed");
     expect(text(pushedCard.body)).not.toContain(m.mergeHeldUnpushed());
+    project.dispose();
+  });
+
+  // INF-8100's record (INF-8206): the captain asked for a change under the
+  // merge card; the crewmate committed it, pushed nothing, answered in the
+  // thread and ended its turn, and the card came back still at version A.
+  it("keeps an answered card away while its revision is committed but unpushed, until its bound", async () => {
+    const { crewmate, h, project, taskId, worktree, git, shown } = await shownAtA();
+    h.supervisor.cardActions.replyFromView(
+      shown.id,
+      "Why not put Edit command in the three-dot menu?",
+      undefined,
+      null,
+    );
+    await tick();
+    writeFileSync(join(worktree, "menu.ts"), "export const editInMenu = true;\n");
+    git("add", "menu.ts");
+    git("commit", "--quiet", "-m", "fix: move Edit command into the menu");
+    const B = git("rev-parse", "HEAD");
+    await h.specs[0]?.onReply?.({
+      cardId: shown.id,
+      text: "I moved Edit command into the menu; it is committed but not pushed yet.",
+      answersMessage: askedOn(h.supervisor, shown.id),
+    });
+    await tick();
+    await endTurn(crewmate, taskId, "Moved Edit command into the menu.");
+    await tick();
+    await vi.waitFor(() => expect(h.tasks.get(taskId)?.delivery?.unpushed?.head).toBe(B));
+    h.supervisor.cards.recheckHeld();
+    await tick();
+    expect(h.supervisor.cards.get(shown.id)?.awaiting).toBe("close-out");
+    const returned = () =>
+      h.tasks
+        .timeline(taskId)
+        .filter(
+          (event) => event.kind === "card_raised" && event.ref === shown.id && event.data?.returned,
+        );
+    expect(returned()).toEqual([]);
+
+    // A crewmate that never pushes cannot keep the card away for good: past
+    // the background-job bound from the captain's reply, it returns.
+    // The app steers the crewmate to push (INF-7438); its turn ends with
+    // nothing pushed, and the read after it finds B still unpushed.
+    await endTurn(crewmate, taskId);
+    await vi.waitFor(() =>
+      expect(h.supervisor.watch.afterTurnReadOwed(h.tasks.get(taskId) as TaskRecord)).toBe(false),
+    );
+    expect(h.tasks.get(taskId)?.delivery?.unpushed?.head).toBe(B);
+    h.supervisor.cards.recheckHeld();
+    await tick();
+    expect(h.supervisor.cards.get(shown.id)?.awaiting).toBe("close-out");
+    vi.setSystemTime(Date.now() + JOB_BOUND_MS);
+    h.supervisor.cards.recheckHeld();
+    await tick();
+    expect(h.supervisor.cards.get(shown.id)?.awaiting).toBeUndefined();
+    expect(returned().map((event) => event.data?.heldFor)).toEqual(["tip"]);
     project.dispose();
   });
 

@@ -579,6 +579,43 @@ describe("a reworked merge card's return (INF-6241)", () => {
     );
   });
 
+  // INF-8206: on INF-8100 the idle nudge told the crewmate to answer in the
+  // thread while its local tests ran, and the answer returned the card at
+  // its old version. With an interim line posted and the rework still going,
+  // nobody nudges; once nothing is in flight, the nudge carries the
+  // merge-card rule.
+  it("never nudges for a thread answer while the merge card's rework is in flight", async () => {
+    const at = await shown();
+    at.supervisor.cardActions.replyToCard(at.cardId, "why not put it in the three-dot menu?");
+    await tick();
+    at.specs[0]?.onReply?.({ cardId: at.cardId, text: "Moving it into the menu.", interim: true });
+    await tick();
+    at.runJob(true);
+    await endTurn(at.crewmate, at.taskId);
+    await tick();
+    const nudged = () =>
+      at.crewmate.promptCalls.filter((line) => line.startsWith("The captain wrote under your"));
+    /** Fifteen minutes of the idle ladder's passes. */
+    const idleFor = async () => {
+      for (let minute = 0; minute < 15; minute++) {
+        await at.minute();
+        at.supervisor.watch.reconcileIdle(Date.now());
+        await tick();
+      }
+    };
+    await idleFor();
+    expect(nudged()).toEqual([]);
+    expect(at.held()).toBe(false);
+
+    at.runJob(false);
+    await idleFor();
+    expect(nudged()).toHaveLength(1);
+    expect(nudged()[0]).toContain(`(${at.cardId})`);
+    expect(nudged()[0]).toContain(
+      "On your merge card, when their words change the work, do not answer before the revised version is ready",
+    );
+  });
+
   // INF-6342's record: the captain replied under the merge card and put it
   // aside; the crewmate posted an interim line, pushed and started a run,
   // then answered naming the reply. While those checks ran, the card came

@@ -82,7 +82,7 @@ import { RepositoryMoves } from "./repositoryMoves";
 import { RestartWatch } from "./restartWatch";
 import { storeFilesTree } from "./reviewCarry";
 import { Reviews } from "./reviews";
-import { reworkHold } from "./reworkHold";
+import { ownMergeThread, reworkHold } from "./reworkHold";
 import { RuleNotes, type RuleNotesRules } from "./ruleNotes";
 import { type MergeBehind, SettleFacts, storyNoteMergeReceipt } from "./settleCardFacts";
 import { createSettleOwners, type SettleOwners } from "./settleOwners";
@@ -382,6 +382,7 @@ export class CrewSupervisor {
       holdsUntilMerge: (card) => this.holdsUntilMerge(card),
       reworkHold: (card) =>
         reworkHold(card, {
+          now: this.now,
           tasks: options.tasks,
           cardStore: options.cardStore,
           readOwed: (record) => !this.holdReadable || this.watch.afterTurnReadOwed(record),
@@ -757,6 +758,7 @@ export class CrewSupervisor {
       openCards: () => this.cards.values(),
       answerNoteForTask: (taskId) => this.cards.answerNoteForTask(taskId),
       threadsAwaitingAuthor: (taskId) => this.cards.threadsAwaitingAuthor(taskId),
+      ownMergeCard: (cardId) => ownMergeThread(this.cards.get(cardId), options.cardStore),
       bypassesSupervision: (taskId) => this.bypassesSupervision(taskId),
       notifyOp: (wake, origin, taskId) => this.hooks.notifyOp(wake, origin, taskId),
       premiumCanServe: () => this.facts.premiumCanServe(),

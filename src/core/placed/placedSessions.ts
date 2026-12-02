@@ -17,7 +17,7 @@ import {
   type WorkOrderResponse,
   workOrders,
 } from "@shared/work";
-import type { CheckedOut } from "@shared/workCopies";
+import type { CheckedOut, Unpushed } from "@shared/workCopies";
 import { DeviceOutOfReachError, type WorkDeviceContact } from "../connection/connection";
 import {
   ComputerBehindError,
@@ -637,6 +637,10 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
 
   checkedOut(taskId: string): Promise<CheckedOut | null> {
     return this.copies.checkoutThere(taskId);
+  }
+
+  unpushed(taskId: string, pushed: string): Promise<Unpushed | undefined | null> {
+    return this.copies.unpushedThere(taskId, pushed);
   }
 
   signInsOf(machine: string): Promise<ComputerSignIns | null> {

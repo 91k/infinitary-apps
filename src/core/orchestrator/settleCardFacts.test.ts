@@ -7,6 +7,7 @@ import {
   checksSpanOf,
   checksSpanWords,
 } from "@shared/checksSpan";
+import * as m from "@shared/i18n/messages.generated";
 import { BATCH_CHECK_WORDS, REVIEW_WORDS, RUN_WATCH_WORDS } from "@shared/vocabulary";
 import { describe, expect, it } from "vitest";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
@@ -17,7 +18,13 @@ import { TaskService } from "../tasks/taskService";
 import { CHECK_VERDICT_WORDS } from "./checkVerdicts";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
 import { RUN_WATCH_TICK_MS, type RunReading, RunWatcher } from "./runWatch";
-import { emittedSettleFacts, SettleFacts, settleCardFacts } from "./settleCardFacts";
+import {
+  emittedSettleFacts,
+  heldLine,
+  type MergeBehind,
+  SettleFacts,
+  settleCardFacts,
+} from "./settleCardFacts";
 
 /**
  * INF-3220: a merge card's Checks state read passed while the crewmate held
@@ -483,5 +490,38 @@ describe("a Review finding card's strip", () => {
     const refreshed = settleCardFacts(shown, read).body;
     expect(factsOf(refreshed)).toEqual(["project", "change", "lines"]);
     expect(refreshed).toBe(`${finding.body}${read.facts("reference")}`);
+  });
+});
+
+// Intent: the captain's pick on INF-8206's review, "Keep the held card's line current; test
+// what you see": a merge card held for unpushed commits kept saying they must be pushed after
+// the push landed, while it waited to be shown again at the pushed version.
+describe("a held merge card's line", () => {
+  const merge = {
+    id: "merge",
+    label: "Merge",
+    effect: { kind: "merge" as const, after: "close" as const },
+  };
+  const why = "<p>Edit command moves into the three-dot menu.</p>";
+  const held = {
+    id: "merge-edit-in-menu",
+    title: "Edit command sits in the three-dot menu",
+    body: `${heldLine("unpushed", [merge])}${why}`,
+    actions: [{ id: "not-now", label: "Not now", declines: true as const }],
+  } as Card;
+  const settled = (behind: MergeBehind | null, card: Card = held) =>
+    settleCardFacts(card, {
+      facts: () => undefined,
+      othersOpen: () => false,
+      behind: () => behind,
+    });
+
+  it("says a newer version was pushed once the push lands, keeping the Merge it holds", () => {
+    const card = settled({ why: "pushed", shown: EARLIER, current: HEAD });
+    expect(card.body).toContain(m.mergeHeldPushed());
+    expect(card.body).not.toContain(m.mergeHeldUnpushed());
+    expect(card.body).toContain(why);
+    expect(card.actions).toEqual(held.actions);
+    expect(settled(null, card).actions).toEqual([merge, ...held.actions]);
   });
 });

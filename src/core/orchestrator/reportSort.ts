@@ -173,6 +173,13 @@ export type Witnesses = {
    */
   threadAwaitingAuthor: boolean;
   /**
+   * Every card waiting on its author's answer is a merge card of the task's
+   * own change whose author posted an interim line since the captain wrote
+   * (INF-8206): its answer is the revised card, which the app holds until
+   * the revised version is ready, so work in flight outranks the thread.
+   */
+  threadReworking?: boolean;
+  /**
    * A card with actions is open on the task (`cardWord` === "decision"),
    * whoever wrote it, or the task's captain gate names an open card, or its
    * crewmate's last report declared a wait on the captain (FI3-435) and a
@@ -611,6 +618,27 @@ export function sortReport(facts: ReportSortFacts): ReportSortResult {
   };
 }
 
+/** Every card waiting on its author is its task's own merge card with an interim line posted. */
+export function reworking(
+  waiting: readonly { id: string }[],
+  ownMergeCard: ((cardId: string) => { interim: boolean } | undefined) | undefined,
+): boolean {
+  return waiting.length > 0 && waiting.every((card) => ownMergeCard?.(card.id)?.interim === true);
+}
+
+/**
+ * Rework on a merge card the captain replied under is still going: a job
+ * runs, checks are watched, a review is open or a check-back is declared.
+ */
+function reworkInFlight(witnesses: Witnesses): boolean {
+  return (
+    witnesses.jobsRunning ||
+    witnesses.checksWatched ||
+    witnesses.reviewOpen === true ||
+    witnesses.timedWait
+  );
+}
+
 /** Moving on its own: nobody needs to act for its next turn to start. */
 function stillMoving(witnesses: Witnesses): boolean {
   return (
@@ -630,7 +658,10 @@ function stillMoving(witnesses: Witnesses): boolean {
  *
  *  - `thread`: the captain wrote last under one of its cards and nothing
  *    deliverable will answer him - nobody's turn, and the nudge says reply.
- *    Before the card check, as row 0 outranks row 1 in the sort.
+ *    Before the card check, as row 0 outranks row 1 in the sort. Not while
+ *    the only such cards are its own merge cards under rework with an
+ *    interim line posted and that rework is in flight (INF-8206): the
+ *    answer is the revised card, so the turn falls to the rows below.
  *  - `asked`: its crewmate's request that the Firstmate act still stands
  *    unanswered (FI3-714) - the Firstmate's turn, whatever card is up or
  *    whatever still moves, as row 0a outranks them in the sort; after an
@@ -659,7 +690,8 @@ export function idleTurn(witnesses: Witnesses): IdleTurn {
     witnesses.threadAwaitingAuthor &&
     !witnesses.deliverable &&
     !witnesses.accountHeld &&
-    !witnesses.outOfReach
+    !witnesses.outOfReach &&
+    !(witnesses.threadReworking && reworkInFlight(witnesses))
   ) {
     return "thread";
   }

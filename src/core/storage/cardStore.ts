@@ -1627,6 +1627,25 @@ export class CardStore {
     );
   }
 
+  /**
+   * Whether the card's author posted an interim line since the captain's
+   * newest message (`ReplyInput.interim`): the reply still waits, and the
+   * author said it is at work on it.
+   */
+  interimSinceCaptain(cardId: string): boolean {
+    return (
+      this.db
+        // i18n-exempt: SQL, never shown to a person
+        .prepare(`SELECT 1 FROM card_observations o
+      WHERE o.card_id = ? AND o.kind = 'message_ref'
+        AND json_extract(o.payload_json, '$.interim') = 1
+        AND o.message_id > COALESCE((SELECT MAX(m.id) FROM card_messages m
+          WHERE m.card_id = ? AND m.who = 'captain'), 0)
+      LIMIT 1`)
+        .get(cardId, cardId) !== undefined
+    );
+  }
+
   /** A final author answer since the last release, including an unchanged-offer answer. */
   unreleasedAnswer(cardId: string, lifecycleId: string): boolean {
     return (

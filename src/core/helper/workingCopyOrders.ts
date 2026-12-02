@@ -60,8 +60,8 @@ export async function workingCopyOrder<H extends CopyingConversation>(
       return copies.revision(task, headSha, builtOn, batchBases);
     }
     case "inf:working-copy:status": {
-      const [{ task }] = request as WorkOrderRequest<"inf:working-copy:status">;
-      return copies.status(task);
+      const [{ task, pushed }] = request as WorkOrderRequest<"inf:working-copy:status">;
+      return copies.status(task, pushed);
     }
     case "inf:working-copy:read": {
       const [{ task, ref, offset }] = request as WorkOrderRequest<"inf:working-copy:read">;

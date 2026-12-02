@@ -192,6 +192,13 @@ export function settleCardFacts(card: Card, read: SettleFactsReading): Card {
       body: card.body.replace(HELD_LINE, ""),
       actions: [...back.filter((action) => !ids.has(action.id)), ...card.actions],
     };
+  } else if (line && holdsMerge(behind)) {
+    // The line follows its reason while it holds (INF-8206's review): a
+    // card held for unpushed commits says a newer version was pushed once
+    // the push lands, never that the commits still need pushing.
+    const why = behind.why === "story" ? "pushed" : behind.why;
+    const body = card.body.replace(HELD_LINE, () => heldLine(why, heldMerges(card.body) ?? []));
+    if (body !== card.body) card = { ...card, body };
   } else if (holdsMerge(behind) && card.actions.some(merges)) {
     const taken = card.actions.filter(merges);
     card = {

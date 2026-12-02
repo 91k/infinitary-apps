@@ -280,6 +280,7 @@ export type SetupExtras = {
   hasRunningJobs?: (taskId: string) => boolean;
   /** The task's run waiting in its computer's heavy-run line; absent, none. */
   lineRun?: CrewSupervisorOptions["lineRun"];
+  moveChangedLine?: CrewSupervisorOptions["moveChangedLine"];
   /** The computers whose followed update is a restart (`Computers.restartingOf`); absent, none. */
   restartingOf?: CrewSupervisorOptions["restartingOf"];
   oldestRunningJob?: (
@@ -624,6 +625,7 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
     ...(extras.quotaGateCleared ? { quotaGateCleared: extras.quotaGateCleared } : {}),
     ...(extras.quotaGateRefValid ? { quotaGateRefValid: extras.quotaGateRefValid } : {}),
     ...(extras.hasRunningJobs ? { hasRunningJobs: extras.hasRunningJobs } : {}),
+    ...(extras.moveChangedLine ? { moveChangedLine: extras.moveChangedLine } : {}),
     ...(extras.restartingOf ? { restartingOf: extras.restartingOf } : {}),
     ...(extras.oldestRunningJob ? { oldestRunningJob: extras.oldestRunningJob } : {}),
     ...(extras.lineRun ? { lineRun: extras.lineRun } : {}),

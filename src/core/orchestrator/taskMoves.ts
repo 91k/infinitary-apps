@@ -35,6 +35,7 @@ import type { MoveAsk, MoveTarget, TaskRuntime } from "./crewRuntime";
 import type { CrewmateSpec } from "./crewSession";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
 import { describeStatus } from "./settleService";
+import { SourceConfirmations } from "./sourceConfirmations";
 import type { TaskPlacement } from "./taskPlacement";
 
 /** The timeline line for a dependency install: a commission's (WI-7), or a moved task's where it runs now. */
@@ -227,6 +228,7 @@ export class TaskMoves {
   private readonly packFailedThere = new Set<string>();
   /** Tasks whose move to another computer is being carried out now (`runComputerMove`). */
   private readonly computerMoving = new Set<string>();
+  private readonly confirmations: SourceConfirmations;
   /** Tasks whose moved-off or unfinished copy is being removed now (`retireMovedSource`, `undoMovedDestination`). */
   private readonly clearingMoves = new Set<string>();
   /** In-flight moves, including reopening and source/destination cleanup, until their writes end. */
@@ -249,6 +251,8 @@ export class TaskMoves {
       isCrossing: (id) => this.computerMoving.has(id),
       laneHeld: (id) => host.laneHeld(id),
     });
+    const look = (id: string) => void this.runComputerMove(id).catch(warnMove);
+    this.confirmations = new SourceConfirmations(options, host, look, this.eligibility);
   }
 
   isMoving(taskId: string): boolean {
@@ -1141,18 +1145,23 @@ export class TaskMoves {
       : `Unknown task "${taskId}".`;
     if (again) return { ok: false, text: again };
     const who = by === "captain" ? "the captain" : "the first mate";
+    const at = this.host.now();
+    // A computer out of reach cannot answer; its move leaves it as it is.
+    const answers = Boolean(this.options.moveChangedLine) && !away;
     this.options.tasks.placement.setComputerMove(
       record.id,
       {
         from,
         to,
         by,
-        at: this.host.now(),
+        at,
         phase: "waiting",
+        ...(answers ? { unconfirmed: true as const } : {}),
         ...(kept.length ? { keep: kept } : {}),
         ...(away
           ? { away: { head: away.head, ...(away.at !== undefined ? { at: away.at } : {}) } }
           : {}),
+        ...(away && SourceConfirmations.mayList(now, from) ? { listed: true as const } : {}),
       },
       {
         text: away
@@ -1162,8 +1171,9 @@ export class TaskMoves {
       },
     );
     this.host.broadcastCrewCounts();
+    if (!(await this.confirmations.move(record.id, from, at)))
+      return { ok: true, text: SourceConfirmations.unconfirmedMove(handle, toName, fromName) };
     const waiting = this.eligibility.pauseBlockers(record.id);
-    void this.runComputerMove(record.id);
     // The answer comes before the move lands, so it says only that it was asked.
     return {
       ok: true,
@@ -1207,7 +1217,10 @@ export class TaskMoves {
     );
   }
 
-  cancelComputerMove(taskId: string, by: "captain" | "firstmate"): { ok: boolean; text: string } {
+  async cancelComputerMove(
+    taskId: string,
+    by: "captain" | "firstmate",
+  ): Promise<{ ok: boolean; text: string }> {
     const record = this.options.tasks.get(taskId) ?? this.options.tasks.resolve(taskId);
     if (!record) return { ok: false, text: `Unknown task "${taskId}".` };
     const handle = `${record.key || record.id} "${record.title}"`;
@@ -1219,14 +1232,10 @@ export class TaskMoves {
         ok: false,
         text: `${handle} is already moving to ${this.computerName(move.to)}, so the move can no longer be cancelled.`,
       };
-    const who = by === "captain" ? "the captain" : "the first mate";
-    this.options.tasks.placement.setComputerMove(record.id, null, {
-      text: `${who} cancelled its move to ${this.computerName(move.to)}; it stays on ${this.computerName(move.from)}`,
-      actor: by,
-    });
-    this.host.broadcastCrewCounts();
-    this.host.deliverLane(record.id);
-    return { ok: true, text: `${handle} stays on ${this.computerName(move.from)}.` };
+    return {
+      ok: true,
+      text: await this.confirmations.cancelMove(record.id, handle, move, by),
+    };
   }
 
   /**
@@ -1274,6 +1283,7 @@ export class TaskMoves {
    */
   async driveComputerMoves(): Promise<void> {
     for (const record of this.options.tasks.listActive()) {
+      this.confirmations.resume(record);
       const move = record.shape?.computer_move;
       if (!move || this.computerMoving.has(record.id)) continue;
       if (move.phase === "waiting") void this.runComputerMove(record.id).catch(warnMove);
@@ -1412,12 +1422,16 @@ export class TaskMoves {
     let move = record?.shape?.computer_move;
     if (!record || move?.phase !== "waiting") return false;
     if (move.away && !this.eligibility.isAway(move.from, taskId)) {
-      const { away: _back, ...whole } = move;
-      move = whole;
-      this.options.tasks.placement.setComputerMove(taskId, whole, {
+      // Back in reach, it no longer leaves that computer as it is, so its line confirms it first.
+      const { away: _back, listed: _was, ...whole } = move;
+      move = this.options.moveChangedLine ? { ...whole, unconfirmed: true } : whole;
+      this.options.tasks.placement.setComputerMove(taskId, move, {
         text: `${this.computerName(whole.from)} is back before it moved, so it moves with everything it holds there`,
         actor: "host",
       });
+      if (move.unconfirmed && !(await this.confirmations.move(taskId, move.from, move.at)))
+        return false;
+      move = whole;
     }
     const away = move.away;
     if ((await this.sourceSilent(move, taskId)) || this.eligibility.pauseBlockers(taskId).length) {
@@ -1426,7 +1440,7 @@ export class TaskMoves {
     }
     // The ask above waited: a move another call started or changed meanwhile is that call's.
     const fresh = this.options.tasks.get(taskId)?.shape?.computer_move;
-    if (fresh?.phase !== "waiting" || fresh.at !== move.at) return false;
+    if (fresh?.phase !== "waiting" || fresh.at !== move.at || fresh.unconfirmed) return false;
     if (this.computerMoving.has(taskId) || this.host.disposed()) return false;
     this.sourceAsked.delete(taskId);
     this.computerMoving.add(taskId);

@@ -1,8 +1,8 @@
 /**
- * A started task's moves as `TaskMoves` drives them (docs/helper.md,
- * "Moving a started task"): a Move from a sign-in card, and a started task
- * moved to another computer at a safe pause with its key, branch, working
- * copy and record kept.
+ * A started task's moves to another computer as `TaskMoves` drives them
+ * (docs/helper.md, "Moving a started task"): at a safe pause, with its key,
+ * branch, working copy and record kept. A Move from a sign-in card is
+ * taskMoves.test.ts's.
  * Each case drives a real CrewSupervisor through the crew harness
  * (tests/helpers/crewHarness.ts) and reads what it answers, the cards and the record.
  * The moves to another computer drive real git.
@@ -14,7 +14,6 @@ import type { Card } from "@shared/cards";
 import { HERE } from "@shared/deviceNames";
 import * as m from "@shared/i18n/messages.generated";
 import type { AwayCopy } from "@shared/placement";
-import { CLAUDE_PROVIDER_ID, COPILOT_PROVIDER_ID } from "@shared/providers";
 import { computerMoveLine, leftBehindLine } from "@shared/recordBar";
 import { RUNS_ON_THIS_MAC } from "@shared/repos";
 import type { TaskBrowserFact } from "@shared/taskBrowser";
@@ -26,7 +25,6 @@ import {
   intentOf,
   reboot,
   setup,
-  tick,
   typedReview,
 } from "../../../tests/helpers/crewHarness";
 import { deferred } from "../../../tests/helpers/deferred";
@@ -54,121 +52,6 @@ vi.mock("../utilityQos", async (importOriginal) =>
 );
 
 fakeCrewTimersEachTest();
-
-describe("CrewSupervisor", () => {
-  // INF-849: a card left up after the task moved does nothing again.
-  it("refuses a second Move from a card whose task already left that provider", async () => {
-    const copilot = { provider: COPILOT_PROVIDER_ID, id: "gpt-5.1" };
-    const crewmate = fakeCrewmate({ model: copilot });
-    const { supervisor, tasks } = setup(crewmate, {
-      routedModel: copilot,
-      movePick: () => ({ provider: "openai-codex", id: "gpt-6.1-sol" }),
-    });
-    const { taskId } = await supervisor.intake.commission({ title: "t", intent: intentOf("work") });
-    await vi.waitFor(() => expect(crewmate.promptCalls).toHaveLength(1));
-    crewmate.finishPrompt();
-    await tick();
-    expect(await supervisor.moves.requestMove(taskId, { by: "captain", from: "xai" })).toEqual({
-      ok: false,
-      text: `${tasks.get(taskId)?.key} "t" already moved off Grok.`,
-    });
-  });
-
-  // INF-849, the captain: "it's better if we can show "Move to <model>"" - a
-  // click moves to the model its card named, or does not move.
-  it("refuses a Move whose card named a model the app would no longer pick", async () => {
-    const copilot = { provider: COPILOT_PROVIDER_ID, id: "gpt-5.1" };
-    const crewmate = fakeCrewmate({ model: copilot });
-    const { supervisor, tasks } = setup(crewmate, {
-      routedModel: copilot,
-      movePick: () => ({ provider: "openai-codex", id: "gpt-6.1-sol" }),
-      modelName: (model) => (model.id === "gpt-6.1-sol" ? "GPT-6.1 Sol" : model.id),
-    });
-    const { taskId } = await supervisor.intake.commission({ title: "t", intent: intentOf("work") });
-    await vi.waitFor(() => expect(crewmate.promptCalls).toHaveLength(1));
-    crewmate.finishPrompt();
-    await tick();
-    expect(
-      await supervisor.moves.requestMove(taskId, {
-        by: "captain",
-        from: COPILOT_PROVIDER_ID,
-        offered: "xai/grok-5",
-      }),
-    ).toEqual({
-      ok: false,
-      text: `${tasks.get(taskId)?.key} "t" did not move: the app would now pick GPT-6.1 Sol, not the model its card offered.`,
-    });
-    expect(tasks.get(taskId)?.model).toBe(`${COPILOT_PROVIDER_ID}/gpt-5.1`);
-  });
-
-  // INF-849: "A turn is never cut short" - a move asked for mid-turn waits
-  // for the turn to end; from a Claude conversation, which Pi cannot reopen,
-  // the crewmate starts a new conversation told it moved.
-  it("moves a crewmate mid-turn once its turn ends, and tells a new conversation it moved", async () => {
-    const claude = { provider: CLAUDE_PROVIDER_ID, id: "claude-fable-5" };
-    const codex = { provider: "openai-codex", id: "gpt-6.1-sol" };
-    const crewmate = fakeCrewmate({
-      model: claude,
-      sessionId: "0f3a2c1e-5b6d-4e7f-8a9b-0c1d2e3f4a5b",
-      resume: { backend: "claude", sessionId: "0f3a2c1e-5b6d-4e7f-8a9b-0c1d2e3f4a5b" },
-    });
-    const moved = fakeCrewmate({
-      model: codex,
-      sessionId: "s-moved",
-      resume: { backend: "pi", sessionFile: "/tmp/s-moved.jsonl" },
-    });
-    const { supervisor, tasks, specs, sessionSpecs } = setup(crewmate, {
-      routedModel: claude,
-      crewmates: [moved],
-      movePick: (shape) =>
-        shape.override_model_id === "openai-codex/gpt-6.1-sol" ? codex : undefined,
-    });
-    const { taskId } = await supervisor.intake.commission({ title: "t", intent: intentOf("work") });
-    await vi.waitFor(() => expect(crewmate.promptCalls).toHaveLength(1));
-    const asked = await supervisor.moves.requestMove(taskId, {
-      by: "firstmate",
-      model: "openai-codex/gpt-6.1-sol",
-    });
-    expect(asked.ok).toBe(true);
-    expect(asked.text).toContain("once its crewmate's turn ends");
-    expect(specs).toHaveLength(1);
-    expect(crewmate.aborts).toEqual([]);
-    crewmate.finishPrompt();
-    await vi.waitFor(() => expect(specs).toHaveLength(2));
-    // The next message reaches the new conversation after what it is told first.
-    await supervisor.steer.steerCrewmate(taskId, "carry on");
-    await vi.waitFor(() => expect(moved.promptCalls.length).toBeGreaterThan(0));
-    expect(moved.promptCalls[0]).toContain("carry on");
-    expect(specs.at(-1)).toMatchObject({ model: codex });
-    const shape = sessionSpecs.at(-1)?.shape;
-    expect(shape?.turns === "rolling" && shape.record.resume).toBe(undefined);
-    expect(moved.promptCalls[0]).toContain(
-      "your task moved to Codex, which cannot reopen a conversation another provider held",
-    );
-    // INF-1288: moving creates a second association, not a rewritten history.
-    expect(tasks.archive.sessions(taskId)).toMatchObject([
-      {
-        conversation: crewmate.sessionId,
-        provider: claude.provider,
-        model: claude.id,
-        began: "start",
-        current: false,
-      },
-      {
-        conversation: moved.sessionId,
-        provider: codex.provider,
-        model: codex.id,
-        began: "move",
-        current: true,
-      },
-    ]);
-    expect(tasks.get(taskId)?.model).toBe("openai-codex/gpt-6.1-sol");
-    expect(tasks.timeline(taskId).map((event) => [event.actor, event.text])).toContainEqual([
-      "firstmate",
-      "the first mate moved it from Claude to gpt-6.1-sol on Codex",
-    ]);
-  });
-});
 
 /**
  * INF-1713, the captain: "this task is only about moving a task from one
@@ -242,6 +125,10 @@ describe("a started task moves to another computer (INF-1713, real git)", {
       retire?: () => Promise<void>;
       browser?: { current: TaskBrowserFact | undefined; withCaptain?: boolean };
       crewmates?: FakeCrewmate[];
+      /** Whether a command the task started still runs, as the home's job list and lines read it. */
+      jobs?: { running: boolean };
+      /** The home telling a computer's line its moving list changed. */
+      moveChangedLine?: CrewSupervisorOptions["moveChangedLine"];
     } = {},
   ) {
     const crewmate = fakeCrewmate();
@@ -375,6 +262,8 @@ describe("a started task moves to another computer (INF-1713, real git)", {
       realWorkspace: true,
       machines,
       ...(options.crewmates ? { crewmates: options.crewmates } : {}),
+      ...(options.jobs ? { hasRunningJobs: () => options.jobs?.running === true } : {}),
+      ...(options.moveChangedLine ? { moveChangedLine: options.moveChangedLine } : {}),
       ...(browser
         ? {
             browsers: {
@@ -550,10 +439,44 @@ describe("a started task moves to another computer (INF-1713, real git)", {
     await h.supervisor.disposeAll();
   });
 
+  it("moves before a job's exit reaches an idle crewmate, which hears it on the new computer", async () => {
+    // The captain's approved plan for long heavy-run line waits, part 3: a heavy run
+    // the line refused for the move ends its command, and that exit must not wake
+    // the crewmate to run it again on the computer it leaves.
+    const jobs = { running: true };
+    const h = await startedHere({ jobs });
+    expect((await h.supervisor.moves.requestComputerMove(h.taskId, MINI, "captain")).ok).toBe(true);
+    h.crewmate.finishPrompt();
+    await vi.waitFor(
+      () => expect(h.supervisor.sessions.conversationBusy(h.taskId)).toBe(false),
+      REAL_GIT_WAIT,
+    );
+    expect(h.tasks.get(h.taskId)?.shape?.computer_move?.phase).toBe("waiting");
+    jobs.running = false;
+    h.supervisor.watch.deliverJobResult(h.taskId, {
+      facts: {
+        kind: "job-exit",
+        to: "crewmate",
+        jobId: "j1",
+        command: "infinitary-load-axi run --processors 6 --memory-mib 10240 -- pnpm test",
+        exitCode: 1,
+        durationMs: 2000,
+      },
+    });
+    await vi.waitFor(() => {
+      expect(h.tasks.get(h.taskId)?.deviceId).toBe(MINI);
+      expect(h.tasks.get(h.taskId)?.shape?.computer_move).toBeUndefined();
+    }, REAL_GIT_WAIT);
+    await vi.waitFor(() => expect(h.boot.promptCalls).toHaveLength(1), REAL_GIT_WAIT);
+    expect(h.boot.promptCalls[0]).toContain("infinitary-load-axi run");
+    expect(h.crewmate.promptCalls).toHaveLength(1);
+    await h.supervisor.disposeAll();
+  });
+
   it("cancels a move that has not started crossing, and the task carries on where it is", async () => {
     const h = await startedHere();
     expect((await h.supervisor.moves.requestComputerMove(h.taskId, MINI, "captain")).ok).toBe(true);
-    expect(h.supervisor.moves.cancelComputerMove(h.taskId, "captain")).toEqual({
+    expect(await h.supervisor.moves.cancelComputerMove(h.taskId, "captain")).toEqual({
       ok: true,
       text: `${h.tasks.get(h.taskId)?.key} "Fix the meter" stays on ${HERE.this}.`,
     });
@@ -568,6 +491,187 @@ describe("a started task moves to another computer (INF-1713, real git)", {
     expect(h.crewmate.promptCalls.at(-1)).toContain("Check the header too.");
     expect(h.moveIn).not.toHaveBeenCalled();
     expect(h.tasks.get(h.taskId)).toMatchObject({ deviceId: null, worktreeDir: h.cwd });
+    await h.supervisor.disposeAll();
+  });
+
+  // The captain's approved plan for long heavy-run line waits, part 3: the line the task
+  // leaves hears of the move and of its cancel at once, not at its next load round.
+  it("tells the line the task leaves at once when its move is asked and when it is cancelled", async () => {
+    const moveChangedLine = vi.fn((_computerId: string) => ({
+      confirmed: Promise.resolve(true),
+      applied: Promise.resolve(),
+    }));
+    const h = await startedHere({ moveChangedLine });
+    expect((await h.supervisor.moves.requestComputerMove(h.taskId, MINI, "captain")).ok).toBe(true);
+    expect(moveChangedLine.mock.calls).toEqual([[RUNS_ON_THIS_MAC]]);
+    expect((await h.supervisor.moves.cancelComputerMove(h.taskId, "captain")).ok).toBe(true);
+    expect(moveChangedLine.mock.calls).toEqual([[RUNS_ON_THIS_MAC], [RUNS_ON_THIS_MAC]]);
+    // Confirmed at once, the cancel keeps nothing waiting on the task.
+    expect(h.tasks.get(h.taskId)?.shape?.move_cancel).toBeUndefined();
+    expect(
+      h.supervisor.moves.computerMoveFacts(h.tasks.get(h.taskId) as TaskRecord).computerMove,
+    ).toBeUndefined();
+    h.crewmate.finishPrompt();
+    await h.supervisor.disposeAll();
+  });
+
+  // The captain's choice on the review of this part: a move or its cancel counts only
+  // once the line it leaves confirmed it; until then the answer says so, the move does
+  // not look for its pause, and what waits for the crewmate stays.
+  it("holds a move its source line has not answered yet on every look, and moves once that line answers", async () => {
+    const confirmed = deferred<boolean>();
+    const applied = deferred<void>();
+    const moveChangedLine = vi.fn((_computerId: string) => ({
+      confirmed: confirmed.promise,
+      applied: applied.promise,
+    }));
+    const h = await startedHere({ moveChangedLine });
+    const record = () => h.tasks.get(h.taskId) as TaskRecord;
+    const handle = `${record().key} "Fix the meter"`;
+    const asked = h.supervisor.moves.requestComputerMove(h.taskId, MINI, "captain");
+    // Before the line's first reply: the record already holds the move back.
+    await vi.waitFor(() => expect(moveChangedLine).toHaveBeenCalled());
+    expect(record().shape?.computer_move).toMatchObject({ phase: "waiting", unconfirmed: true });
+    h.crewmate.finishPrompt();
+    await vi.waitFor(
+      () => expect(h.supervisor.sessions.conversationBusy(h.taskId)).toBe(false),
+      REAL_GIT_WAIT,
+    );
+    await h.supervisor.moves.driveComputerMoves();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(h.moveIn).not.toHaveBeenCalled();
+    const view = h.supervisor.moves.computerMoveFacts(record()).computerMove;
+    expect(view?.waitingFor).toEqual([`${HERE.this} confirms the move`]);
+    confirmed.resolve(false);
+    expect(await asked).toEqual({
+      ok: true,
+      text: `Asked to move ${handle} to Kun's Mac mini; ${HERE.this} has not confirmed it yet, so it has not moved and its heavy runs there keep their places until ${HERE.this} answers.`,
+    });
+    expect(h.moveIn).not.toHaveBeenCalled();
+    applied.resolve();
+    await vi.waitFor(() => expect(record().deviceId).toBe(MINI), REAL_GIT_WAIT);
+    await h.supervisor.disposeAll();
+  });
+
+  it("asks the line again after a restart for a move it never confirmed, and moves only once it answers", async () => {
+    const unanswered = vi.fn((_computerId: string) => ({
+      confirmed: Promise.resolve(false),
+      applied: new Promise<void>(() => {}),
+    }));
+    const h = await startedHere({ moveChangedLine: unanswered });
+    expect((await h.supervisor.moves.requestComputerMove(h.taskId, MINI, "captain")).ok).toBe(true);
+    h.crewmate.finishPrompt();
+    await h.supervisor.disposeAll();
+
+    const applied = deferred<void>();
+    const moveChangedLine = vi.fn((_computerId: string) => ({
+      confirmed: Promise.resolve(false),
+      applied: applied.promise,
+    }));
+    const { fresh } = relaunched(h, { moveChangedLine });
+    await fresh.moves.driveComputerMoves();
+    expect(moveChangedLine.mock.calls).toEqual([[RUNS_ON_THIS_MAC]]);
+    await fresh.moves.driveComputerMoves();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(moveChangedLine).toHaveBeenCalledTimes(1);
+    expect(h.moveIn).not.toHaveBeenCalled();
+    expect(h.tasks.get(h.taskId)?.shape?.computer_move).toMatchObject({ unconfirmed: true });
+    applied.resolve();
+    await vi.waitFor(() => expect(h.tasks.get(h.taskId)?.deviceId).toBe(MINI), REAL_GIT_WAIT);
+    await fresh.disposeAll();
+  });
+
+  it("holds what waits for the crewmate while the line it stays on has not confirmed the cancel", async () => {
+    const cancelApplied = deferred<void>();
+    const moveChangedLine = vi.fn((_computerId: string) =>
+      moveChangedLine.mock.calls.length === 1
+        ? { confirmed: Promise.resolve(true), applied: Promise.resolve() }
+        : { confirmed: Promise.resolve(false), applied: cancelApplied.promise },
+    );
+    const h = await startedHere({ moveChangedLine });
+    const record = () => h.tasks.get(h.taskId) as TaskRecord;
+    const handle = `${record().key} "Fix the meter"`;
+    expect((await h.supervisor.moves.requestComputerMove(h.taskId, MINI, "captain")).ok).toBe(true);
+    expect(await h.supervisor.moves.cancelComputerMove(h.taskId, "captain")).toEqual({
+      ok: true,
+      text: `Asked to cancel ${handle}'s move; ${HERE.this} has not confirmed the cancel yet, so its heavy runs there are refused and messages to it wait until ${HERE.this} answers.`,
+    });
+    const said = () =>
+      h.tasks
+        .timeline(h.taskId)
+        .map((event) => (event.data as { said?: { m: string } } | undefined)?.said?.m);
+    expect(said()).toContain("crewmateMoveCancelAsked");
+    expect(said()).not.toContain("crewmateMoveCancelled");
+    const view = h.supervisor.moves.computerMoveFacts(record()).computerMove;
+    expect(view).toEqual({
+      from: HERE.this,
+      to: "Kun's Mac mini",
+      state: "waiting",
+      waitingFor: [],
+      cancelling: true,
+      messages: "wait",
+    });
+    expect(view && computerMoveLine(view)).toBe(m.recordMoveCancelling({ computer: HERE.this }));
+    h.crewmate.finishPrompt();
+    await vi.waitFor(
+      () => expect(h.supervisor.sessions.conversationBusy(h.taskId)).toBe(false),
+      REAL_GIT_WAIT,
+    );
+    expect(await h.supervisor.steer.steerCrewmate(h.taskId, "Check the header too.")).toBe(
+      "recorded-held",
+    );
+    await h.supervisor.watch.sweepGates(Date.now());
+    expect(h.crewmate.promptCalls).toHaveLength(1);
+    cancelApplied.resolve();
+    await vi.waitFor(() => expect(h.crewmate.promptCalls).toHaveLength(2));
+    expect(h.crewmate.promptCalls[1]).toContain("Check the header too.");
+    expect(record().shape?.move_cancel).toBeUndefined();
+    expect(said()).toContain("crewmateMoveCancelConfirmed");
+    expect(h.supervisor.moves.computerMoveFacts(record()).computerMove).toBeUndefined();
+    expect(h.moveIn).not.toHaveBeenCalled();
+    await h.supervisor.disposeAll();
+  });
+
+  it("lets a cancel's late answer settle nothing once the move is asked again", async () => {
+    const cancelConfirmed = deferred<boolean>();
+    const cancelApplied = deferred<void>();
+    const againApplied = deferred<void>();
+    const answers = [
+      { confirmed: Promise.resolve(true), applied: Promise.resolve() },
+      { confirmed: cancelConfirmed.promise, applied: cancelApplied.promise },
+      { confirmed: Promise.resolve(false), applied: againApplied.promise },
+    ];
+    const moveChangedLine = vi.fn(
+      (_computerId: string) =>
+        answers[moveChangedLine.mock.calls.length - 1] as (typeof answers)[0],
+    );
+    const h = await startedHere({ moveChangedLine });
+    const record = () => h.tasks.get(h.taskId) as TaskRecord;
+    expect((await h.supervisor.moves.requestComputerMove(h.taskId, MINI, "captain")).ok).toBe(true);
+    const cancelled = h.supervisor.moves.cancelComputerMove(h.taskId, "captain");
+    await vi.waitFor(() => expect(moveChangedLine).toHaveBeenCalledTimes(2));
+    expect((await h.supervisor.moves.requestComputerMove(h.taskId, MINI, "captain")).ok).toBe(true);
+    expect(record().shape?.move_cancel).toBeUndefined();
+    // The cancel's own first reply comes only now, after the move was asked again.
+    cancelConfirmed.resolve(true);
+    expect(await cancelled).toEqual({
+      ok: true,
+      text: `${record().key} "Fix the meter"'s move was asked for again before ${HERE.this} confirmed the cancel, so that move stands.`,
+    });
+    const lane = vi.spyOn(h.supervisor.watch, "deliverLane");
+    h.crewmate.finishPrompt();
+    await vi.waitFor(
+      () => expect(h.supervisor.sessions.conversationBusy(h.taskId)).toBe(false),
+      REAL_GIT_WAIT,
+    );
+    // The reply that carries the move asked again answers the cancel's order too.
+    cancelApplied.resolve();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(lane).not.toHaveBeenCalled();
+    expect(record().shape?.computer_move).toMatchObject({ phase: "waiting", unconfirmed: true });
+    expect(h.moveIn).not.toHaveBeenCalled();
+    againApplied.resolve();
+    await vi.waitFor(() => expect(record().deviceId).toBe(MINI), REAL_GIT_WAIT);
     await h.supervisor.disposeAll();
   });
 
@@ -597,7 +701,10 @@ describe("a started task moves to another computer (INF-1713, real git)", {
   });
 
   /** The next launch: a new supervisor over the same record, inbox and computers. */
-  function relaunched(h: Awaited<ReturnType<typeof startedHere>>) {
+  function relaunched(
+    h: Awaited<ReturnType<typeof startedHere>>,
+    extra: Partial<CrewSupervisorOptions> = {},
+  ) {
     const reopened = fakeCrewmate();
     const fresh = reboot(
       h,
@@ -605,6 +712,7 @@ describe("a started task moves to another computer (INF-1713, real git)", {
       {
         workspace: h.realWorkspace as RealWorkspaceService,
         machines: h.machines,
+        ...extra,
       },
     );
     fresh.setFirstmateHooks({ notifyOp: vi.fn(), retryConverse: vi.fn() });
@@ -661,8 +769,8 @@ describe("a started task moves to another computer (INF-1713, real git)", {
    * The task on the Mac mini, with what this Mac brought home of its branch
    * and work only the Mac mini holds since: a later commit and an edit.
    */
-  async function onMiniWithWorkThere() {
-    const h = await startedHere();
+  async function onMiniWithWorkThere(options: Parameters<typeof startedHere>[0] = {}) {
+    const h = await startedHere(options);
     expect((await h.supervisor.moves.requestComputerMove(h.taskId, MINI, "captain")).ok).toBe(true);
     h.crewmate.finishPrompt();
     await vi.waitFor(() => {
@@ -870,6 +978,132 @@ describe("a started task moves to another computer (INF-1713, real git)", {
     expect(h.tasks.timeline(h.taskId).map((event) => event.text)).toContain(
       "Kun's Mac mini is back before it moved, so it moves with everything it holds there",
     );
+    await h.supervisor.disposeAll();
+  });
+
+  it("asks the computer that came back before a move without it crosses with everything", async () => {
+    // Review of this part at 8dc408b: leaving a computer out of reach as it
+    // is needs no answer, but once it is back the move takes its runs too.
+    const applied = deferred<void>();
+    const moveChangedLine = vi.fn((_computerId: string) =>
+      moveChangedLine.mock.calls.length === 1
+        ? { confirmed: Promise.resolve(true), applied: Promise.resolve() }
+        : { confirmed: Promise.resolve(false), applied: applied.promise },
+    );
+    const h = await onMiniWithWorkThere({ moveChangedLine });
+    const record = () => h.tasks.get(h.taskId) as TaskRecord;
+    h.tasks.placement.setComputerMove(h.taskId, {
+      from: MINI,
+      to: AIR,
+      by: "captain",
+      at: Date.now(),
+      phase: "waiting",
+      away: { head: h.held, at: h.broughtAt },
+    });
+    // Leaving the Mac mini as it is, the move is on no list the Mac mini reads.
+    expect(h.tasks.movingOffComputer(MINI)).toEqual([]);
+    await h.supervisor.moves.driveComputerMoves();
+    await vi.waitFor(() =>
+      expect(moveChangedLine.mock.calls).toEqual([[RUNS_ON_THIS_MAC], [MINI]]),
+    );
+    expect(h.tasks.movingOffComputer(MINI)).toEqual([h.taskId]);
+    expect(record().shape?.computer_move).toMatchObject({ phase: "waiting", unconfirmed: true });
+    expect(record().shape?.computer_move?.away).toBeUndefined();
+    await h.supervisor.moves.driveComputerMoves();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(h.moveOut).not.toHaveBeenCalled();
+    applied.resolve();
+    await vi.waitFor(() => expect(record().deviceId).toBe(AIR), REAL_GIT_WAIT);
+    expect(h.moveOut).toHaveBeenCalledTimes(1);
+    await h.supervisor.disposeAll();
+  });
+
+  it("keeps a cancel pending through a disconnect of the computer the move would leave", async () => {
+    // Review of this part at c9c6818: the Mac mini may already hold the move, so its
+    // cancel counts only once the Mac mini confirms it, even after it went out of reach.
+    const applied = deferred<void>();
+    const answers = [
+      { confirmed: Promise.resolve(true), applied: Promise.resolve() },
+      { confirmed: Promise.resolve(false), applied: new Promise<void>(() => {}) },
+      { confirmed: Promise.resolve(false), applied: applied.promise },
+    ];
+    const moveChangedLine = vi.fn(
+      (_computerId: string) =>
+        answers[moveChangedLine.mock.calls.length - 1] as (typeof answers)[0],
+    );
+    const h = await onMiniWithWorkThere({ moveChangedLine });
+    const record = () => h.tasks.get(h.taskId) as TaskRecord;
+    const handle = `${record().key} "Fix the meter"`;
+    expect((await h.supervisor.moves.requestComputerMove(h.taskId, AIR, "captain")).ok).toBe(true);
+    h.reach.mini = false;
+    expect(await h.supervisor.moves.cancelComputerMove(h.taskId, "captain")).toEqual({
+      ok: true,
+      text: `Asked to cancel ${handle}'s move; Kun's Mac mini has not confirmed the cancel yet, so its heavy runs there are refused and messages to it wait until Kun's Mac mini answers.`,
+    });
+    expect(record().shape?.move_cancel).toMatchObject({ from: MINI, to: AIR });
+    const lane = vi.spyOn(h.supervisor.watch, "deliverLane");
+    h.reach.mini = true;
+    applied.resolve();
+    await vi.waitFor(() => expect(lane).toHaveBeenCalledWith(h.taskId));
+    expect(record().shape?.move_cancel).toBeUndefined();
+    expect(h.moveOut).not.toHaveBeenCalled();
+    await h.supervisor.disposeAll();
+  });
+
+  it("keeps a cancel pending when a move leaving that computer as it is replaced one it may still list", async () => {
+    // Review of this part at 909a452: a leave-behind move that replaces a move or
+    // cancel the Mac mini may still list keeps its cancel waiting for the Mac mini.
+    const applied = deferred<void>();
+    // This Mac confirms the move onto the Mac mini, and the Mac mini the move's
+    // first order; every later one only once the Mac mini is back.
+    const toMini = () => moveChangedLine.mock.calls.filter(([computer]) => computer === MINI);
+    const moveChangedLine = vi.fn((computerId: string) =>
+      computerId !== MINI || toMini().length === 1
+        ? { confirmed: Promise.resolve(true), applied: Promise.resolve() }
+        : { confirmed: Promise.resolve(false), applied: applied.promise },
+    );
+    const h = await onMiniWithWorkThere({ moveChangedLine });
+    const record = () => h.tasks.get(h.taskId) as TaskRecord;
+    const handle = `${record().key} "Fix the meter"`;
+    const pending = `Asked to cancel ${handle}'s move; Kun's Mac mini has not confirmed the cancel yet, so its heavy runs there are refused and messages to it wait until Kun's Mac mini answers.`;
+    // Mid-turn, the ordinary move does not cross before it is replaced.
+    expect(await h.supervisor.steer.steerCrewmate(h.taskId, "Check the header too.")).toBe(
+      "mid-turn",
+    );
+    await vi.waitFor(() => expect(h.boot.promptCalls).toHaveLength(1), REAL_GIT_WAIT);
+    expect((await h.supervisor.moves.requestComputerMove(h.taskId, AIR, "captain")).ok).toBe(true);
+    h.reach.mini = false;
+    // The MacBook Air takes the request but is not ready when a leave-behind move would cross,
+    // so each is still waiting when it is cancelled.
+    const ready = h.machines.ready;
+    h.machines.ready = (id: string, taskId: string) =>
+      id === AIR && h.tasks.get(taskId)?.shape?.computer_move?.away ? false : ready(id, taskId);
+    const leaveBehind = () =>
+      h.supervisor.moves.requestComputerMove(h.taskId, AIR, "captain", [], true);
+    // Replacing the move the Mac mini confirmed.
+    expect((await leaveBehind()).ok).toBe(true);
+    expect(record().shape?.computer_move).toMatchObject({ listed: true, away: { head: h.held } });
+    expect(await h.supervisor.moves.cancelComputerMove(h.taskId, "captain")).toEqual({
+      ok: true,
+      text: pending,
+    });
+    // Replacing that cancel, which the Mac mini has not confirmed.
+    expect((await leaveBehind()).ok).toBe(true);
+    expect(record().shape?.computer_move?.listed).toBe(true);
+    expect(record().shape?.move_cancel).toBeUndefined();
+    expect(await h.supervisor.moves.cancelComputerMove(h.taskId, "captain")).toEqual({
+      ok: true,
+      text: pending,
+    });
+    expect(record().shape?.move_cancel).toMatchObject({ from: MINI, to: AIR });
+    const lane = vi.spyOn(h.supervisor.watch, "deliverLane");
+    h.reach.mini = true;
+    applied.resolve();
+    await vi.waitFor(() => expect(lane).toHaveBeenCalledWith(h.taskId));
+    expect(record().shape?.move_cancel).toBeUndefined();
+    // The move and both cancels, and nothing for either leave-behind move.
+    expect(toMini()).toHaveLength(3);
+    expect(h.moveOut).not.toHaveBeenCalled();
     await h.supervisor.disposeAll();
   });
 

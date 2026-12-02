@@ -16425,7 +16425,12 @@ ${events}` : prompt;
   const LOAD_ORDER = "inf:computer:load";
   ({
     [LOAD_ORDER]: {
-      request: tuple([object({ overrides: array(string().min(1)) })])
+      request: tuple([
+        object({
+          overrides: array(string().min(1)),
+          moving: array(string().min(1)).optional()
+        })
+      ])
     }
   });
   const stopLabelSchema = string().trim().min(1).max(120);
@@ -17928,7 +17933,14 @@ ${events}` : prompt;
     preparing: literal(true).optional(),
     keep: array(string().min(1).max(4096)).max(256).optional(),
     away: object({ head: string().min(1), at: number().optional() }).optional(),
-    problem: string().optional()
+    problem: string().optional(),
+    unconfirmed: literal(true).optional(),
+    listed: literal(true).optional()
+  });
+  object({
+    from: string().min(1),
+    to: string().min(1),
+    at: number()
   });
   object({ sha: string().min(1), at: number() });
   object({

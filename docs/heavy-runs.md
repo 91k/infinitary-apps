@@ -182,6 +182,29 @@ This project's local virtual Macs borrow a virtual place through `borrow-virtual
 Their phone and journey gates reuse `BORROWED_PLACE` and do not ask this load line; the virtual Mac appears here only as measured load.
 Programs that never declare a run stay visible through measured resource use; the app does not pretend to contain them.
 
+## A task that moves
+
+While a task's move to another computer waits for its safe pause ([Running work for another Mac](helper.md), "A safe pause"), the line on the computer it leaves takes that task's waiting runs out and refuses its claims.
+Nothing has started in a waiting run, so nothing is stopped: the hold leaves at the line's next pass, and the journal records the release and why.
+Once that computer's line has the move, the wrapper's next claim, within its two-second cadence, is refused before any program starts, and the wrapper ends saying that nothing ran and that the crewmate should end its turn and run the command again once the task continues on the other computer.
+A run the line has saved as running but whose wrapper has not yet been told it may start leaves the same way, since its program has not started either.
+A run whose wrapper was told to start, including one restored as running after a restart, keeps its place, and the move still waits for it to finish.
+A claim while the process table is unreadable is refused too, also when the move arrives during that read, since a moving task's claim is never granted whatever the table says.
+Cancelling the move lets the task's claims in again.
+The home's own line reads the task's move from its record; a computer that runs work reads the home's list of tasks moving off it from the `moving` field of the `inf:computer:load` order, beside the overrides.
+The home sends that order at once when a move is asked for or cancelled, beside any round already on its way, rather than at its next two-second round.
+That computer's claims follow the new list from when its line answers the order.
+A move or a cancel counts only once that line answered an order carrying it (`ComputerLoads.confirm`, `SourceConfirmations`), so a computer that is slow or does not answer never looks as if it had the change.
+Until then the answer to the move or the cancel says that computer has not confirmed it yet, and the task's record keeps it unconfirmed, so a restart asks that line again.
+A move is written unconfirmed before anything reads it, and it does not look for its safe pause before that answer, at a turn's end, a command's exit or the shared tick alike; its footer says it moves once that computer confirms it.
+So a run the line granted just before it had the move is read as running, and the move waits for it.
+A cancel keeps the task's messages waiting until that answer; its footer and its timeline say the cancel is asked, not done, and the timeline adds that computer's confirmation once it comes; then what waited reaches the crewmate, so a run it starts on hearing it is not refused.
+An answer settles only the move or cancel it was asked for: a cancel's late answer after the move was asked again brings nothing, the cancel's own answer says the move asked again stands, and that move waits for its own answer.
+The two-second rounds keep carrying the change until that computer answers.
+A move off a computer out of reach does not wait for an answer, since it leaves that computer as it is ([Running work for another Mac](helper.md)); if that computer is back before the move crosses, the move takes everything there and waits for that computer's answer first.
+Such a move is on no list that computer reads, so its cancel counts at once, unless it replaced a move or an unconfirmed cancel that computer may still list (`ComputerMove.listed`); any other move's cancel waits for that computer's answer even while it is out of reach, since it may already have the move, and counts once that computer is back and answers.
+A computer without that field ignores it, and a move off it waits for its waiting runs as before.
+
 ## On Windows
 
 Windows has no process groups, so the app makes a named Windows job object stand in for each one (`WindowsJobs` in `src/core/placed/windowsProcesses.ts`).
@@ -225,7 +248,7 @@ The row adds no control or task status.
 Living declarations count as background work for the existing task witness, even after the requesting shell exits; a remote declaration must still have fresh contact.
 
 The optional load facts ride the existing computer-resource view and its two-second feed.
-The authenticated `inf:computer:load` order carries only already-recorded overrides and returns line facts, never process identities or commands.
+The authenticated `inf:computer:load` order carries only already-recorded overrides and the tasks moving off that computer ("A task that moves"), and returns line facts, never process identities or commands.
 The home reads standing overrides through `TaskService.passingOverridesForComputer`, seeking only non-null permission overrides and joining their execution computer and evidence head by task id, without composing task records.
 Closed tasks remain eligible because a declared process group can survive its task closing; `overridePasses` retains the recorded hold and version scope.
 Every computer that takes work runs the home's contract major, so the home asks each one for its load and grants it the load capability.

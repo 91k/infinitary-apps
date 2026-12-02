@@ -53,7 +53,7 @@ export type SecretsJourney = {
    * value"): what it holds now, never the person's clipboard. `writes` counts
    * every write and `clears` every clear the controller asked for.
    */
-  clipboard: { held: string | null; writes: number; clears: number };
+  clipboard: { held: string | null; writes: number; clears: number; refuseWrite?: boolean };
   recovery: { archive: string; key: string; cancel: boolean };
   httpBroker: typeof httpSecretBroker;
   readProbe?: { deliveries: number; credentialMatched: boolean };
@@ -164,7 +164,12 @@ export async function secretsEntry(
             },
             clipboard: {
               concealed: true,
-              write: async value => { fixture.clipboard.writes += 1; fixture.clipboard.held = value.toString('utf8'); return true; },
+              write: async value => {
+                fixture.clipboard.writes += 1;
+                if (fixture.clipboard.refuseWrite) return false;
+                fixture.clipboard.held = value.toString('utf8');
+                return true;
+              },
               clear: async () => { fixture.clipboard.clears += 1; fixture.clipboard.held = null; }
             },
             ...(standbyLock ? { standbyLock } : {}),

@@ -172,7 +172,7 @@ The window on the computer where the first mate lives is a view of it too, over 
 It reads the door's address, pin and key from the door's folder at each dial, as any local client does, so it needs no pairing and is no row in Settings -> Devices.
 
 - **What stays the same.**
-  It asks as the captain himself, as before, so it keeps every request and act a view is refused, Secrets' Unlock, Copy value and recovery above all (`docs/secrets.md`, "From a window on another computer"): it stays the trusted surface, with no enrollment.
+  It asks as the captain himself, as before, so it keeps every request and act a view is refused, Secrets' Unlock, unsigned Copy value and recovery above all (`docs/secrets.md`, "From a window on another computer"): it stays the trusted surface, with no enrollment.
   Its look, keys, voice, frames and files are this computer's own and never cross; pages it would open open here.
   Its panels are asked of the first mate as every window asks ("Panels in every window" below).
   The first mate still runs in the same process, Quit is unchanged, and journeys start the app as before.
@@ -501,7 +501,8 @@ A project's folder is typed as its path on that computer, since a folder picker 
 Their keyboard commands work there (`src/renderer/src/app/commandRefusals.ts`).
 The Name of a project of several repositories and a project's Tags box change the project there too; a first mate's computer without that change (`paired-project-edits.md`) is not sent them, and the press says to update Infinitary there.
 Secrets is that computer's Secrets, at the same bar as there: its list, Add secret, Replace, Forget, End access, waiting requests and Use history, with Forget's and Delete history's questions asked in this window only (`docs/secrets.md`, "From a window on another computer").
-Unlock, Copy value, Backup and restore, Start over and a phone's Approves secret uses are off here, each with a line naming that computer; Export history saves on this Mac.
+Unlock, Backup and restore, Start over and a phone's Approves secret uses are off here, each with a line naming that computer; Export history saves on this Mac.
+Copy value stays off unless this window is an enrolled Mac with Touch ID and its home supports signed copy.
 Remove on a saved decision and Stop approvals work in an enrolled Mac window after its own Touch ID or password (docs/secrets.md, "Signed removals").
 A first mate's computer without that change shows the Secrets tab with one line saying to update Infinitary there (`secretsNeedUpdateThere`).
 A first mate's card for an act Settings shows only on that computer (moving the first mate, keeping a copy, keeping one of two first mates) sends nothing from here: the card stays up and says to choose it on that computer (`fromHomeWords`).

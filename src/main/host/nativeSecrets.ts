@@ -1,4 +1,5 @@
 import type { HostCapabilities } from "@core/host";
+import { hostPlatform } from "@core/platform";
 import type { BuildFlavor } from "@shared/userDataFolders";
 import type { FreshAuthentication } from "../../core/secrets/approvals";
 import type { SecretCustody } from "../../core/secrets/custody";
@@ -94,7 +95,11 @@ export function nativeStandbyLock(input: {
 }
 
 /** What a Mac approves with: its own custody for its key and its own fresh confirmation. */
-export type NativeApprover = { custody: SecretCustody; authentication: FreshAuthentication };
+export type NativeApprover = {
+  custody: SecretCustody;
+  authentication: FreshAuthentication;
+  touchId?: FreshAuthentication;
+};
 
 /**
  * This Mac's approver, made when its window becomes a view of another
@@ -109,12 +114,26 @@ export function nativeApprover(input: {
   const api = loadDarwinCustodyApi(accountKeychainPath());
   const authentication = createDarwinFreshAuthentication();
   if (!api || !authentication) return undefined;
+  const touchId = createDarwinFreshAuthentication({ touchIdOnly: true });
   return {
+    ...(touchId ? { touchId } : {}),
     custody: createDarwinSecretCustody(api, {
       service: SECRET_APPROVER_NAMES[input.choice.flavor],
     }),
     authentication,
   };
+}
+
+/** A disposable app brings its own custody and confirmation, including for its paired Mac. */
+export function nativeApproverForView(override: HostSecrets | undefined, choice: UserDataChoice) {
+  const authentication = override?.authentication;
+  if (authentication)
+    return {
+      custody: override.approver ?? override.custody,
+      authentication,
+      touchId: authentication,
+    };
+  return nativeApprover({ platform: hostPlatform(), choice });
 }
 
 export type DarwinSecretsHost = {

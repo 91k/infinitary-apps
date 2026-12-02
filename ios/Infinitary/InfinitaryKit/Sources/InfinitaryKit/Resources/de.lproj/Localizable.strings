@@ -4288,11 +4288,16 @@
 "settingsSecretsCopiedOn" = "Von dir kopiert am %1$@";
 "settingsSecretsCopiedUntil" = "Kopiert. Um %1$@ wird er aus der Zwischenablage entfernt.";
 "settingsSecretsCopiedUntilVisible" = "Kopiert. Um %1$@ wird er aus der Zwischenablage entfernt. Ein Verlaufswerkzeug der Zwischenablage kann ihn trotzdem behalten.";
+"settingsSecretsCopyAuthorized" = "Autorisiert";
+"settingsSecretsCopyAuthorizedDate" = "Kopie am %1$@ autorisiert";
+"settingsSecretsCopyAuthorizedOn" = "Kopie auf %1$@ autorisiert";
 "settingsSecretsCopyCannotConfirm" = "Dieser Computer kann gerade nicht bestätigen, dass du es bist, und daher keinen Wert kopieren.";
 "settingsSecretsCopyChanged" = "Dieses Geheimnis hat sich geändert, nachdem seine Zeile geöffnet wurde. Nichts wurde kopiert.";
 "settingsSecretsCopyCleared" = "Der kopierte Wert ist nicht mehr in der Zwischenablage.";
 "settingsSecretsCopyReason" = "%1$@ in die Zwischenablage dieses Computers kopieren.";
 "settingsSecretsCopyRefused" = "Es wurde keine Bestätigung angenommen. Nichts wurde kopiert.";
+"settingsSecretsCopyRequestedDate" = "Kopie am %1$@ angefragt";
+"settingsSecretsCopyRequestedOn" = "Kopie auf %1$@ angefragt";
 "settingsSecretsCopyUnavailable" = "Geheimnisse konnte diesen Wert nicht kopieren. Nichts wurde kopiert.";
 "settingsSecretsCopyUnknown" = "Geheimnisse konnte nicht feststellen, ob der Wert in der Zwischenablage angekommen ist. Kopiere etwas anderes, um zu ersetzen, was dort liegt.";
 "settingsSecretsCopyValue" = "Wert kopieren";

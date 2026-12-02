@@ -162,7 +162,7 @@ Each value is a record under the selected Secrets home's `values/` directory, se
 The existing home is `<userData>/secrets`; a recovered home is `<userData>/secrets/recovered/<generation>`, selected only by its native custody item.
 Each record's metadata carries a check under a separate derived key, so a relabelled or re-versioned file is left out rather than shown or repaired.
 Adding or replacing a value writes a private temporary file, syncs it, renames it over the old record and syncs the folder, and raises the version.
-There is no reveal: the owner opens a value only to deliver it to an approved recipient, or to the home computer's clipboard on the person's Copy value ("Copying a value").
+There is no reveal: the owner opens a value only to deliver it to an approved recipient, or for the person's Copy value ("Copying a value").
 The protected owner serializes replacements and compares both the displayed version and an opaque revision derived from the exact sealed record before writing.
 The Settings form and a Forget offer carry that revision, so removing and re-adding the same reference cannot make an old form or offer apply to its replacement.
 The revision is derived when metadata is read, without changing existing records' authenticated encoding.
@@ -243,17 +243,17 @@ Remove only proposes a change, and native confirmation covers the exact proposed
 
 ### Copying a value
 
-Copy value on a secret's row puts its value on the home computer's clipboard, and only that computer's: it is the one way a person reads a saved value back.
+Copy value on a secret's row puts its value on the clipboard of the computer where the person confirms the copy: it is the one way a person reads a saved value back.
 It covers the person's own secrets and a server's key; a sign-in's hidden entry ("App sign-ins") offers none, and the owner refuses one.
-Each press asks the computer's own confirmation (Touch ID or the password on a Mac, Windows Hello or its password, polkit on Linux); on a Mac and a Windows PC its dialog names the secret, while polkit shows only its installed policy's message.
+At the first mate's computer, each press asks that computer's own confirmation (Touch ID or the password on a Mac, Windows Hello or its password, polkit on Linux); on a Mac and a Windows PC its dialog names the secret, while polkit shows only its installed policy's message.
 A copy never rides an earlier confirmation, a saved decision or a phone approval.
 Where this computer cannot confirm, the button is off with a line saying why (the view's `copy` `no-confirmation`).
 The owner (`ProtectedSecrets.copyValue`) checks the row's version and revision before and after the confirmation, journals the copy as requested, approved and consumed before it opens the value, and refuses when the journal cannot be written.
-It hands the opened value to the host's writer and zero-fills it after; no answer, view or saved file holds it.
+For a home copy, it hands the opened value to the host's writer and zero-fills it afterward; no answer, view or saved file holds it.
 A writer that throws ends the use `unknown`, since the clipboard may have changed, and one that writes nothing ends it `unavailable`.
 The row then says until when it stays (the view's `copied`), with Clear now; the controller clears it after `SECRET_COPY_SECONDS` (90), on Clear now and when the app quits, and only while the clipboard still holds this copy, so something the person copied since stays.
 A second copy replaces the first and starts the time again; a copy that fails to write leaves the first one's clear in place.
-The row's status says Copied by you and when, and the history lists the copy as Copied by you, with no program or reason.
+For a home copy, the row's status says Copied by you and when, and the history lists the copy as Copied by you, with no program or reason.
 
 The host's writer (`HostCapabilities.secrets.clipboard`, `src/core/secrets/clipboard.ts`) is composed in `src/main/host/electronHost.ts`, for a run on the person's own data folder only.
 On macOS (`darwinSecretClipboard.ts`) it writes through NSPasteboard for this Mac alone (`NSPasteboardContentsCurrentHostOnly`), so Universal Clipboard never carries it, with the nspasteboard.org Concealed and Transient markers that clipboard history tools skip; the clear compares the pasteboard's change count.
@@ -261,6 +261,15 @@ On Windows (`windowsSecretClipboard.ts`) it writes through user32 with the forma
 On Linux (`linuxSecretClipboard.ts`) it writes through Electron's clipboard, which carries no such marker, so the row says a clipboard history tool may keep it, and a tool that shares the clipboard with other devices may carry it there; the clear compares a keyed digest of the clipboard's text.
 A value that is not UTF-8 text writes nothing on any of them.
 What the person pastes it into can keep it; the clipboard's time limits only how long it waits there.
+
+In a paired Mac window set up to approve, each copy needs that Mac's own Touch ID, without password or watch fallback.
+The home makes a single-use challenge for the shown version and revision, verifies it against the current key enrolled for that pairing, and journals the copy before opening the value.
+Only the signed request's reply carries the value, over the paired connection to the requesting Mac's main process; there is no renderer or command reply with the value.
+That Mac uses its concealed, current-host-only writer, not the home clipboard, and owns the 90-second clear and Clear now.
+The row records when the copy was authorized.
+Use history says Copy authorized on and names the Mac that signed the copy.
+The journal's completion records the home preparing the reply, not confirmation that the value reached the Mac's clipboard.
+A paired window without Touch ID, enrollment, or a home that supports signed copy cannot copy there.
 
 ### Asking in place
 
@@ -284,7 +293,7 @@ Settings → Secrets opens in every window that controls the first mate, at the 
 `inf:secrets:shown`, `inf:secrets:view`, `inf:secrets:entry`, `inf:secrets:action` and `inf:secrets:history` reach views (the contract change `secrets-from-a-view`), and `SecretsSettings` checks which window asked through the connection's `askingView`, never a value the window sends.
 The connection answers those five only to a computer's window that lists the change: a phone keeps its own approval requests and is refused them, as an older window is.
 The window hears `inf:secrets:changed` as the first mate's computer does, and reads the page again each time its link comes back, since a change made while the link was down sends nothing.
-The controller refuses, from another window, what only the first mate's own window does (`ONLY_IN_ITS_OWN_WINDOW`): Unlock, which shows that computer's system dialog; Copy value and Clear now, which use that computer's clipboard; Backup, Restore and Start over; and a phone's Approves secret uses, which can add authority.
+The controller refuses, from another window, what only the first mate's own window does (`ONLY_IN_ITS_OWN_WINDOW`): Unlock, which shows that computer's system dialog; unsigned Copy value and Clear now, which otherwise use that computer's clipboard; Backup, Restore and Start over; and a phone's Approves secret uses, which can add authority.
 Each answers with one status line naming the first mate's computer and changes nothing, and the window's page shows those buttons off with the same line.
 Add secret from another window never sets storage up: setting it up asks that computer's own system, so it answers with the same line until Secrets is set up there.
 Typed values cross only inside the request, as on the first mate's computer, and nothing logs them.
@@ -642,7 +651,7 @@ A paired view reaches this through three channels, each answered in `SecretsSett
   A signed Allow that moves the use to executing closes its approval card on every view without waiting for the program to finish.
 
 A computer that controls a first mate asks these three, `inf:secrets:bring` with the picked rows and any signed decision ("Bringing secrets from another tool"), `inf:secrets:keep`, which carries the values typed on an ask's card with its one-time pass ("Asking to keep a secret"), and Settings → Secrets' own requests ("From a window on another computer"); a use's rehearsal stays on the home (`docs/view.md`, "What the window asks").
-Unlock, Copy value, recovery, Start over and enrolling new approvers stay on the home.
+Unlock, recovery, Start over and enrolling new approvers stay on the home.
 
 ### Signed removals
 

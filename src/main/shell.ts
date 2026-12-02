@@ -174,6 +174,7 @@ export type ShellOptions = {
   returnHost?: string;
   /** This Mac's approver of Secrets uses, made when it becomes a view (`ViewBackendOptions.approver`). */
   approver?: ViewBackendOptions["approver"];
+  secretClipboard?: ViewBackendOptions["secretClipboard"];
   /** What this computer confirms Take over with where the approver is not it (`ViewBackendOptions.takeOverAuthentication`). */
   takeOverAuthentication?: ViewBackendOptions["takeOverAuthentication"];
   /** How a view hears its home's announcement (`ViewBackendOptions.find`). */
@@ -1051,6 +1052,7 @@ export class Shell {
       ...(this.options.openPage ? { openPage: this.options.openPage } : {}),
       ...(this.options.returnHost ? { returnHost: this.options.returnHost } : {}),
       ...(this.options.approver ? { approver: this.options.approver } : {}),
+      ...(this.options.secretClipboard ? { secretClipboard: this.options.secretClipboard } : {}),
       ...(this.options.takeOverAuthentication
         ? { takeOverAuthentication: this.options.takeOverAuthentication }
         : {}),

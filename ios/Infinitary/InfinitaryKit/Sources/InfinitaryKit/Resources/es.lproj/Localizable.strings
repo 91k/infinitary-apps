@@ -4288,11 +4288,16 @@
 "settingsSecretsCopiedOn" = "Copiado por ti el %1$@";
 "settingsSecretsCopiedUntil" = "Copiado. Sale del portapapeles a las %1$@.";
 "settingsSecretsCopiedUntilVisible" = "Copiado. Sale del portapapeles a las %1$@. Una herramienta de historial del portapapeles podría conservarlo.";
+"settingsSecretsCopyAuthorized" = "Autorizada";
+"settingsSecretsCopyAuthorizedDate" = "Copia autorizada el %1$@";
+"settingsSecretsCopyAuthorizedOn" = "Copia autorizada en %1$@";
 "settingsSecretsCopyCannotConfirm" = "Esta computadora no puede confirmar que eres tú en este momento, así que no puede copiar un valor.";
 "settingsSecretsCopyChanged" = "Este secreto cambió después de abrir su fila. No se copió nada.";
 "settingsSecretsCopyCleared" = "El valor copiado ya no está en el portapapeles.";
 "settingsSecretsCopyReason" = "Copiar %1$@ al portapapeles de esta computadora.";
 "settingsSecretsCopyRefused" = "No se aceptó ninguna confirmación. No se copió nada.";
+"settingsSecretsCopyRequestedDate" = "Copia solicitada el %1$@";
+"settingsSecretsCopyRequestedOn" = "Copia solicitada en %1$@";
 "settingsSecretsCopyUnavailable" = "Secretos no pudo copiar este valor. No se copió nada.";
 "settingsSecretsCopyUnknown" = "Secretos no pudo saber si el valor llegó al portapapeles. Copia otra cosa para reemplazar lo que haya allí.";
 "settingsSecretsCopyValue" = "Copiar valor";

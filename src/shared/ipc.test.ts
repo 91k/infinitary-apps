@@ -28,6 +28,21 @@ import {
   WORK_INVOKE_CHANNELS,
 } from "./ipc";
 
+// INF-7970: Settings Secrets and signed copy use the paired transport; rehearsal stays home.
+const pairedSecretsChannels = [
+  "inf:secrets:action",
+  "inf:secrets:approvals",
+  "inf:secrets:bring",
+  "inf:secrets:decide",
+  "inf:secrets:enroll",
+  "inf:secrets:entry",
+  "inf:secrets:history",
+  "inf:secrets:keep",
+  "inf:secrets:paired-copy",
+  "inf:secrets:shown",
+  "inf:secrets:view",
+];
+
 describe("ipc contract", () => {
   // INF-2022: adding exact-update acknowledgements must not change the existing two-argument request.
   it("keeps legacy sighting arguments unchanged while adding a separate exact-update request", () => {
@@ -637,16 +652,7 @@ describe("ipc contract", () => {
       "inf:retention:delete-outside",
       "inf:retention:purge",
       "inf:retention:scope",
-      "inf:secrets:action",
-      "inf:secrets:approvals",
-      "inf:secrets:bring",
-      "inf:secrets:decide",
-      "inf:secrets:enroll",
-      "inf:secrets:entry",
-      "inf:secrets:history",
-      "inf:secrets:keep",
-      "inf:secrets:shown",
-      "inf:secrets:view",
+      ...pairedSecretsChannels,
       "inf:settings:appearance:get",
       "inf:settings:cost-limit:get",
       "inf:settings:cost-limit:set",
@@ -832,16 +838,7 @@ describe("ipc contract", () => {
     expect(home.length).toBeGreaterThan(0);
     for (const channel of home) expect(isViewInvokeChannel(channel), channel).toBe(false);
     expect(secrets.filter((one) => invokeContract[one].reach === "views").sort()).toEqual([
-      "inf:secrets:action",
-      "inf:secrets:approvals",
-      "inf:secrets:bring",
-      "inf:secrets:decide",
-      "inf:secrets:enroll",
-      "inf:secrets:entry",
-      "inf:secrets:history",
-      "inf:secrets:keep",
-      "inf:secrets:shown",
-      "inf:secrets:view",
+      ...pairedSecretsChannels,
     ]);
   });
 });

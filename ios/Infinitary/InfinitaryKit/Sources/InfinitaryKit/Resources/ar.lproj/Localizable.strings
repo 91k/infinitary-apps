@@ -4288,11 +4288,16 @@
 "settingsSecretsCopiedOn" = "نسختها أنت في %1$@";
 "settingsSecretsCopiedUntil" = "تم النسخ. تغادر الحافظة عند %1$@.";
 "settingsSecretsCopiedUntilVisible" = "تم النسخ. تغادر الحافظة عند %1$@. قد تحتفظ بها أداة سجل الحافظة رغم ذلك.";
+"settingsSecretsCopyAuthorized" = "مصرّح به";
+"settingsSecretsCopyAuthorizedDate" = "صُرّح بالنسخ في %1$@";
+"settingsSecretsCopyAuthorizedOn" = "صُرّح بالنسخ على %1$@";
 "settingsSecretsCopyCannotConfirm" = "لا يستطيع هذا الحاسوب التأكد من أنك أنت الآن، لذا لا يمكنه نسخ قيمة.";
 "settingsSecretsCopyChanged" = "تغيّر هذا السر بعد فتح صفه. لم يُنسخ شيء.";
 "settingsSecretsCopyCleared" = "لم تعد القيمة المنسوخة في الحافظة.";
 "settingsSecretsCopyReason" = "نسخ %1$@ إلى حافظة هذا الحاسوب.";
 "settingsSecretsCopyRefused" = "لم يُقبل أي تأكيد. لم يُنسخ شيء.";
+"settingsSecretsCopyRequestedDate" = "طُلب النسخ في %1$@";
+"settingsSecretsCopyRequestedOn" = "طُلب النسخ على %1$@";
 "settingsSecretsCopyUnavailable" = "تعذّر على الأسرار نسخ هذه القيمة. لم يُنسخ شيء.";
 "settingsSecretsCopyUnknown" = "لم تتمكن الأسرار من معرفة ما إذا كانت القيمة قد وصلت إلى الحافظة. انسخ شيئًا آخر ليحل محل ما فيها.";
 "settingsSecretsCopyValue" = "نسخ القيمة";

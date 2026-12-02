@@ -4288,11 +4288,16 @@
 "settingsSecretsCopiedOn" = "Copied by you on %1$@";
 "settingsSecretsCopiedUntil" = "Copied. It leaves the clipboard at %1$@.";
 "settingsSecretsCopiedUntilVisible" = "Copied. It leaves the clipboard at %1$@. A clipboard history tool may still keep it.";
+"settingsSecretsCopyAuthorized" = "Authorized";
+"settingsSecretsCopyAuthorizedDate" = "Copy authorized on %1$@";
+"settingsSecretsCopyAuthorizedOn" = "Copy authorized on %1$@";
 "settingsSecretsCopyCannotConfirm" = "This computer cannot confirm it is you right now, so it cannot copy a value.";
 "settingsSecretsCopyChanged" = "This secret changed after its row opened. Nothing was copied.";
 "settingsSecretsCopyCleared" = "The copied value is off the clipboard.";
 "settingsSecretsCopyReason" = "Copy %1$@ to this computer's clipboard.";
 "settingsSecretsCopyRefused" = "No confirmation was accepted. Nothing was copied.";
+"settingsSecretsCopyRequestedDate" = "Copy requested on %1$@";
+"settingsSecretsCopyRequestedOn" = "Copy requested on %1$@";
 "settingsSecretsCopyUnavailable" = "Secrets could not copy this value. Nothing was copied.";
 "settingsSecretsCopyUnknown" = "Secrets could not tell whether the value reached the clipboard. Copy something else to replace whatever is there.";
 "settingsSecretsCopyValue" = "Copy value";

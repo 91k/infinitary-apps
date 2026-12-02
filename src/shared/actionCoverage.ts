@@ -55,6 +55,10 @@ export const ACTION_EXCEPTIONS: Partial<Record<CoreInvokeChannel, ActionExceptio
     "consent",
     "A phone's signed decision on one exact use, or its refusal; never a first mate operation",
   ],
+  "inf:secrets:paired-copy": [
+    "credential",
+    "The enrolled Mac requests and signs one exact clipboard copy after its own Touch ID; no agent or renderer receives the value",
+  ],
   "inf:secrets:keep": [
     "credential",
     "The captain's typed values on an ask card the app drew, sent with its one-time pass; never a first mate operation or an agent-authored form",

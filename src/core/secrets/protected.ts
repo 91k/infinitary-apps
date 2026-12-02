@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
+import type { PairedCopyAnswer, PairedCopyInput } from "@shared/secrets";
 import { secretAllowsWhere } from "./approvalCard";
 import {
   type FreshAuthentication,
@@ -62,6 +63,7 @@ import {
   type UseState,
   validInjection,
 } from "./requests";
+import { SecretCopies } from "./secretCopies";
 import { type TaskUse, type TaskUseSecret, TaskUses } from "./taskUses";
 import { type SecretMetadataInput, SecretVault, type VaultEntry } from "./vault";
 
@@ -160,13 +162,6 @@ export type RecoveryRestore =
   | "locked"
   | "unavailable"
   | "unknown";
-/**
- * A Copy value's outcome (docs/secrets.md, "Copying a value"), never the
- * value: `refused` when the system confirmed no one, `changed` when the
- * secret is not the record the row showed, `unknown` when the writer failed
- * after the copy was journaled.
- */
-export type SecretCopy = "copied" | "refused" | "changed" | "unavailable" | "unknown";
 /** What a move asks of the owner on the old home (docs/devices.md, "Secrets in a move"). */
 export type MoveOwner = Pick<
   ProtectedSecrets,
@@ -207,6 +202,7 @@ export class ProtectedSecrets implements SecretsBackend {
   private readonly brokered = new Map<string, KeptBroker>();
   private readonly brokerResults = new Map<string, unknown>();
   private readonly readAccess: ReadAccess;
+  private readonly copies: SecretCopies;
   private readonly taskUses: TaskUses;
   private readEpoch = 0;
   private materialEpoch = 0;
@@ -229,6 +225,12 @@ export class ProtectedSecrets implements SecretsBackend {
   ) {
     this.now = options.now ?? Date.now;
     this.readAccess = new ReadAccess(this.now);
+    this.copies = new SecretCopies(ready, {
+      now: this.now,
+      authentication: options.authentication,
+      current: () => this.custodyCurrent(),
+      change: (work) => this.change(work),
+    });
     this.taskUses = new TaskUses(this.now);
     this.brokers = new Map();
     for (const broker of options.brokers ?? []) this.registerBroker(broker);
@@ -1375,83 +1377,17 @@ export class ProtectedSecrets implements SecretsBackend {
     }
   }
 
-  /**
-   * Copy value (docs/secrets.md, "Copying a value"): the captain's own read of
-   * one value, handed to the host's clipboard writer in this process. Every
-   * copy asks the system to confirm the person again, with `reason` naming the
-   * secret, and nothing an earlier confirmation covered is reused. The copy is
-   * journaled before the value moves, so a journal that cannot be written
-   * refuses it. Only a secret the person gave copies, never a sign-in the app
-   * keeps for one of its own services. No answer holds the value.
-   */
-  async copyValue(
+  copyValue(
     ref: string,
     shown: { version: number; revision: string },
     reason: (label: string) => string,
     write: (value: Buffer) => Promise<boolean>,
-  ): Promise<SecretCopy> {
-    return this.change(async () => {
-      const ready = this.ready;
-      if (!ready || !(await this.custodyCurrent())) return "unavailable";
-      const same = (entry: VaultEntry | undefined): entry is VaultEntry =>
-        entry?.version === shown.version && entry.revision === shown.revision;
-      const entry = await ready.vault.entry(ref);
-      if (!same(entry)) return "changed";
-      if (!entry.discoverable && !entry.forProgram) return "unavailable";
-      let confirmed = false;
-      try {
-        confirmed = (await this.options.authentication?.confirm(reason(entry.label))) === true;
-      } catch {
-        // Failed or cancelled native confirmation authorizes no copy.
-      }
-      if (!confirmed) return "refused";
-      if (!(await this.custodyCurrent())) return "unavailable";
-      if (!same(await ready.vault.entry(ref))) return "changed";
-      const request = randomUUID();
-      try {
-        await ready.journal.append({
-          kind: "requested",
-          request,
-          intent: `copy:${request}`,
-          inputDigest: sha256(canonical({ copy: ref, revision: shown.revision })),
-          digest: sha256(canonical({ request, copy: ref, revision: shown.revision })),
-          secrets: [ref],
-          program: "",
-          reason: "",
-          rule: "ask",
-          copied: true,
-        });
-        await ready.journal.append({ kind: "approved", request, method: "local" });
-        await ready.journal.append({ kind: "consumed", request });
-      } catch {
-        return "unavailable";
-      }
-      const end = (state: "unavailable" | "unknown") =>
-        ready.journal.append({ kind: "ended", request, state }).catch(() => undefined);
-      const opened = await ready.vault.open(ref).catch(() => undefined);
-      try {
-        if (opened?.entry.revision !== shown.revision) {
-          await end("unavailable");
-          return "changed";
-        }
-        let written: boolean;
-        try {
-          written = await write(opened.value);
-        } catch {
-          // The writer may have replaced the clipboard before it failed.
-          await end("unknown");
-          return "unknown";
-        }
-        if (!written) {
-          await end("unavailable");
-          return "unavailable";
-        }
-        await ready.journal.append({ kind: "completed", request }).catch(() => undefined);
-        return "copied";
-      } finally {
-        opened?.value.fill(0);
-      }
-    });
+  ) {
+    return this.copies.copyValue(ref, shown, reason, write);
+  }
+
+  pairedCopy(paired: string, input: PairedCopyInput): Promise<PairedCopyAnswer> {
+    return this.copies.pairedCopy(paired, input);
   }
 
   /**

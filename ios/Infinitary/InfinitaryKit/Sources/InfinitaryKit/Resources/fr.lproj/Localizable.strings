@@ -4288,11 +4288,16 @@
 "settingsSecretsCopiedOn" = "Copiée par vous le %1$@";
 "settingsSecretsCopiedUntil" = "Copiée. Elle quitte le presse-papiers à %1$@.";
 "settingsSecretsCopiedUntilVisible" = "Copiée. Elle quitte le presse-papiers à %1$@. Un outil d’historique du presse-papiers peut tout de même la garder.";
+"settingsSecretsCopyAuthorized" = "Autorisée";
+"settingsSecretsCopyAuthorizedDate" = "Copie autorisée le %1$@";
+"settingsSecretsCopyAuthorizedOn" = "Copie autorisée sur %1$@";
 "settingsSecretsCopyCannotConfirm" = "Cet ordinateur ne peut pas confirmer que c’est vous pour le moment, il ne peut donc pas copier de valeur.";
 "settingsSecretsCopyChanged" = "Ce secret a changé après l’ouverture de sa ligne. Rien n’a été copié.";
 "settingsSecretsCopyCleared" = "La valeur copiée n’est plus dans le presse-papiers.";
 "settingsSecretsCopyReason" = "Copier %1$@ dans le presse-papiers de cet ordinateur.";
 "settingsSecretsCopyRefused" = "Aucune confirmation n’a été acceptée. Rien n’a été copié.";
+"settingsSecretsCopyRequestedDate" = "Copie demandée le %1$@";
+"settingsSecretsCopyRequestedOn" = "Copie demandée sur %1$@";
 "settingsSecretsCopyUnavailable" = "Secrets n’a pas pu copier cette valeur. Rien n’a été copié.";
 "settingsSecretsCopyUnknown" = "Secrets n’a pas pu savoir si la valeur est arrivée dans le presse-papiers. Copiez autre chose pour remplacer ce qui s’y trouve.";
 "settingsSecretsCopyValue" = "Copier la valeur";

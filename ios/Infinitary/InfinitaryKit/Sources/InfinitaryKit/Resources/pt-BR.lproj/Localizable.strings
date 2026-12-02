@@ -4288,11 +4288,16 @@
 "settingsSecretsCopiedOn" = "Copiado por você em %1$@";
 "settingsSecretsCopiedUntil" = "Copiado. Ele sai da área de transferência às %1$@.";
 "settingsSecretsCopiedUntilVisible" = "Copiado. Ele sai da área de transferência às %1$@. Uma ferramenta de histórico da área de transferência ainda pode guardá-lo.";
+"settingsSecretsCopyAuthorized" = "Autorizada";
+"settingsSecretsCopyAuthorizedDate" = "Cópia autorizada em %1$@";
+"settingsSecretsCopyAuthorizedOn" = "Cópia autorizada em %1$@";
 "settingsSecretsCopyCannotConfirm" = "Este computador não consegue confirmar que é você agora, então não pode copiar um valor.";
 "settingsSecretsCopyChanged" = "Este segredo mudou depois que a linha foi aberta. Nada foi copiado.";
 "settingsSecretsCopyCleared" = "O valor copiado saiu da área de transferência.";
 "settingsSecretsCopyReason" = "Copiar %1$@ para a área de transferência deste computador.";
 "settingsSecretsCopyRefused" = "Nenhuma confirmação foi aceita. Nada foi copiado.";
+"settingsSecretsCopyRequestedDate" = "Cópia solicitada em %1$@";
+"settingsSecretsCopyRequestedOn" = "Cópia solicitada em %1$@";
 "settingsSecretsCopyUnavailable" = "Segredos não conseguiu copiar este valor. Nada foi copiado.";
 "settingsSecretsCopyUnknown" = "Segredos não conseguiu saber se o valor chegou à área de transferência. Copie outra coisa para substituir o que estiver lá.";
 "settingsSecretsCopyValue" = "Copiar valor";

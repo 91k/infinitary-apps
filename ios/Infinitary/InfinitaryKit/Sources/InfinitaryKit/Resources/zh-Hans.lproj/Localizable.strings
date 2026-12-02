@@ -4288,11 +4288,16 @@
 "settingsSecretsCopiedOn" = "你于 %1$@ 复制";
 "settingsSecretsCopiedUntil" = "已复制。它会在 %1$@ 离开剪贴板。";
 "settingsSecretsCopiedUntilVisible" = "已复制。它会在 %1$@ 离开剪贴板。剪贴板历史工具仍可能保留它。";
+"settingsSecretsCopyAuthorized" = "已授权";
+"settingsSecretsCopyAuthorizedDate" = "于 %1$@ 授权复制";
+"settingsSecretsCopyAuthorizedOn" = "在 %1$@ 上授权复制";
 "settingsSecretsCopyCannotConfirm" = "这台电脑现在无法确认是你本人，所以无法复制值。";
 "settingsSecretsCopyChanged" = "这项机密在打开其所在行后发生了变化。没有复制任何内容。";
 "settingsSecretsCopyCleared" = "复制的值已离开剪贴板。";
 "settingsSecretsCopyReason" = "将 %1$@ 复制到这台电脑的剪贴板。";
 "settingsSecretsCopyRefused" = "未接受任何确认。没有复制任何内容。";
+"settingsSecretsCopyRequestedDate" = "于 %1$@ 请求复制";
+"settingsSecretsCopyRequestedOn" = "在 %1$@ 上请求复制";
 "settingsSecretsCopyUnavailable" = "机密无法复制此值。没有复制任何内容。";
 "settingsSecretsCopyUnknown" = "机密无法确定值是否已到达剪贴板。请复制其他内容来替换剪贴板上的内容。";
 "settingsSecretsCopyValue" = "复制值";

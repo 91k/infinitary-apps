@@ -1,5 +1,5 @@
 ---
-source: 7bed19a6e08209ab
+source: d1606a057a235d76
 title: Segredos
 description: Guarde as senhas e chaves de que sua tripulação precisa, permita cada uso em um cartão e veja o que as usou.
 ---
@@ -24,7 +24,8 @@ No Linux e no Windows, ela diz que sua tripulação só os usa com a sua aprova�
 Os segredos ficam no computador onde seu imediato mora.
 Em um computador que controla seu imediato de outro lugar, **Ajustes** e depois **Segredos** mostra os mesmos segredos.
 Ali você pode adicionar, substituir e esquecer um segredo, encerrar um acesso, revisar ou cancelar um pedido em espera, e exportar ou excluir o **Histórico de uso**.
-**Copiar valor**, **Desbloquear ou verificar de novo**, **Backup e restauração**, **Começar do zero** e configurar dispositivos que aprovam ficam no computador onde seu imediato mora.
+**Desbloquear ou verificar de novo**, **Backup e restauração**, **Começar do zero** e configurar dispositivos que aprovam ficam no computador onde seu imediato mora.
+**Copiar valor** também funciona em uma janela vinculada de um Mac configurado para aprovar, após a confirmação com o Touch ID desse Mac.
 Em uma janela vinculada de um Mac já configurado para aprovar, você pode remover uma decisão salva ou parar as aprovações de um dispositivo usando o Touch ID ou a senha desse Mac.
 Mudanças nos segredos, acessos e histórico de uso aparecem em **Atividade** com o nome do computador.
 
@@ -57,9 +58,10 @@ Digite um segredo só em um campo que o Infinitary desenha, nunca no campo de re
 ## Copiar um valor {#copy-a-value}
 
 Quando você mesmo precisar de um valor, por exemplo para colar uma chave em um site, abra a linha do segredo e escolha **Copiar valor**.
-A cada vez, seu computador pede que você confirme que é você: no Mac com Touch ID ou sua senha, no Linux com sua senha, e no Windows com o Windows Hello ou sua senha do Windows.
+No computador do imediato, o macOS aceita Touch ID ou sua senha, o Linux pede sua senha e o Windows aceita Windows Hello ou sua senha do Windows.
+Em uma janela vinculada de um Mac configurado para aprovar, é necessário usar o Touch ID desse Mac; uma senha não confirma essa cópia.
 
-O valor vai para a área de transferência do computador onde vive seu imediato, e de nenhum outro.
+O valor vai apenas para a área de transferência do computador em que você confirmou a cópia.
 No Mac e no Windows, ele não passa para seus outros dispositivos.
 No Linux, uma ferramenta de histórico da área de transferência ainda pode guardá-lo, e a linha avisa isso.
 
@@ -67,7 +69,7 @@ A linha então diz “Copiado. Ele sai da área de transferência às” e um ho
 O Infinitary tira o valor de lá nesse horário, ou quando você escolhe **Limpar agora**, ou quando você encerra o Infinitary.
 Se você copiou outra coisa nesse meio-tempo, ele não mexe na sua área de transferência.
 
-A linha do segredo passa a dizer **Copiado por você** e quando, e o [Histórico de uso](#use-history-and-backups) lista a cópia do mesmo jeito.
+No computador do imediato, a linha do segredo e o [Histórico de uso](#use-history-and-backups) mostram **Copiado por você**. Em um Mac vinculado, a linha mostra quando você autorizou a cópia, e o histórico identifica o Mac que a autorizou, sem confirmar se o valor chegou à área de transferência dele.
 Onde seu computador não consegue confirmar que é você, o botão fica desativado e a linha diz por quê.
 
 Seu imediato nunca copia um valor.

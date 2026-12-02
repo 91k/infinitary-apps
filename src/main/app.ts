@@ -83,7 +83,12 @@ import {
   startAtLoginFor,
 } from "./host/electronHost";
 import { createElectronKeychainFile, readElectronKeychainStatus } from "./host/electronKeychain";
-import { nativeApprover, nativeSecrets, nativeStandbyLock } from "./host/nativeSecrets";
+import {
+  nativeApprover,
+  nativeApproverForView,
+  nativeSecrets,
+  nativeStandbyLock,
+} from "./host/nativeSecrets";
 import { openWindowStandIn } from "./host/openWindowStandIn";
 import { broadcast, registerIpc } from "./ipc";
 import { followWindowCommands, moveCommands, shellCommands } from "./keyboard";
@@ -1461,17 +1466,8 @@ export async function startApp(
           if (isAllowedOpenExternalUrl(url)) await host.openExternal(url);
         },
         ...(standInReturnHost ? { returnHost: standInReturnHost } : {}),
-        // A Mac viewing another computer may approve its Secrets uses with its
-        // own key and Touch ID (docs/secrets.md, "Remote decisions"). A start
-        // that brings its own Secrets custody and confirmation, as a check's
-        // does, approves with those, and with its own approval custody where
-        // it brings one, the one a move from here made its key in.
-        approver: () => {
-          const own = capabilities.secrets;
-          return own?.authentication
-            ? { custody: own.approver ?? own.custody, authentication: own.authentication }
-            : nativeApprover({ platform: hostPlatform(), choice: userDataChoice });
-        },
+        approver: () => nativeApproverForView(capabilities.secrets, userDataChoice),
+        ...(host.secrets?.clipboard ? { secretClipboard: host.secrets.clipboard } : {}),
         // A Windows PC that keeps a copy confirms Take over with its own
         // Windows Hello or Windows password, as its Secrets confirm a use; it
         // approves no other computer's Secrets uses (docs/devices.md, "Taking over").

@@ -19,6 +19,8 @@ import type { ContractChangeName } from "../connection/contractChanges";
  */
 export const SIGNED_SECRET_REMOVALS = "signed-secret-removals" as ContractChangeName;
 
+export const PAIRED_SECRET_COPY = "paired-secret-copy" as ContractChangeName;
+
 export const SECRETS_FROM_A_VIEW = "secrets-from-a-view" as ContractChangeName;
 
 /** The window this request came from: a paired view's device id, or "" for this computer's own window. */

@@ -4469,11 +4469,16 @@ public enum PhoneMessages {
     public static func `settingsSecretsCopiedOn`(`when`: String) -> String { PhoneWords.format("settingsSecretsCopiedOn", [`when`]) }
     public static func `settingsSecretsCopiedUntil`(`time`: String) -> String { PhoneWords.format("settingsSecretsCopiedUntil", [`time`]) }
     public static func `settingsSecretsCopiedUntilVisible`(`time`: String) -> String { PhoneWords.format("settingsSecretsCopiedUntilVisible", [`time`]) }
+    public static func `settingsSecretsCopyAuthorized`() -> String { PhoneWords.format("settingsSecretsCopyAuthorized", []) }
+    public static func `settingsSecretsCopyAuthorizedDate`(`when`: String) -> String { PhoneWords.format("settingsSecretsCopyAuthorizedDate", [`when`]) }
+    public static func `settingsSecretsCopyAuthorizedOn`(`computer`: String) -> String { PhoneWords.format("settingsSecretsCopyAuthorizedOn", [`computer`]) }
     public static func `settingsSecretsCopyCannotConfirm`() -> String { PhoneWords.format("settingsSecretsCopyCannotConfirm", []) }
     public static func `settingsSecretsCopyChanged`() -> String { PhoneWords.format("settingsSecretsCopyChanged", []) }
     public static func `settingsSecretsCopyCleared`() -> String { PhoneWords.format("settingsSecretsCopyCleared", []) }
     public static func `settingsSecretsCopyReason`(`name`: String) -> String { PhoneWords.format("settingsSecretsCopyReason", [`name`]) }
     public static func `settingsSecretsCopyRefused`() -> String { PhoneWords.format("settingsSecretsCopyRefused", []) }
+    public static func `settingsSecretsCopyRequestedDate`(`when`: String) -> String { PhoneWords.format("settingsSecretsCopyRequestedDate", [`when`]) }
+    public static func `settingsSecretsCopyRequestedOn`(`computer`: String) -> String { PhoneWords.format("settingsSecretsCopyRequestedOn", [`computer`]) }
     public static func `settingsSecretsCopyUnavailable`() -> String { PhoneWords.format("settingsSecretsCopyUnavailable", []) }
     public static func `settingsSecretsCopyUnknown`() -> String { PhoneWords.format("settingsSecretsCopyUnknown", []) }
     public static func `settingsSecretsCopyValue`() -> String { PhoneWords.format("settingsSecretsCopyValue", []) }
@@ -9860,11 +9865,16 @@ extension PhoneWords {
         "settingsSecretsCopiedOn": ["when"],
         "settingsSecretsCopiedUntil": ["time"],
         "settingsSecretsCopiedUntilVisible": ["time"],
+        "settingsSecretsCopyAuthorized": [],
+        "settingsSecretsCopyAuthorizedDate": ["when"],
+        "settingsSecretsCopyAuthorizedOn": ["computer"],
         "settingsSecretsCopyCannotConfirm": [],
         "settingsSecretsCopyChanged": [],
         "settingsSecretsCopyCleared": [],
         "settingsSecretsCopyReason": ["name"],
         "settingsSecretsCopyRefused": [],
+        "settingsSecretsCopyRequestedDate": ["when"],
+        "settingsSecretsCopyRequestedOn": ["computer"],
         "settingsSecretsCopyUnavailable": [],
         "settingsSecretsCopyUnknown": [],
         "settingsSecretsCopyValue": [],

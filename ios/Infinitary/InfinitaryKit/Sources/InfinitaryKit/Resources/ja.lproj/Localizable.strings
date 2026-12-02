@@ -4288,11 +4288,16 @@
 "settingsSecretsCopiedOn" = "%1$@ にあなたがコピー";
 "settingsSecretsCopiedUntil" = "コピーしました。%1$@ にクリップボードから消えます。";
 "settingsSecretsCopiedUntilVisible" = "コピーしました。%1$@ にクリップボードから消えます。クリップボード履歴ツールには残る場合があります。";
+"settingsSecretsCopyAuthorized" = "承認済み";
+"settingsSecretsCopyAuthorizedDate" = "%1$@ にコピーを承認";
+"settingsSecretsCopyAuthorizedOn" = "%1$@ でコピーを承認";
 "settingsSecretsCopyCannotConfirm" = "このコンピュータは今あなた本人であることを確認できないため、値をコピーできません。";
 "settingsSecretsCopyChanged" = "行を開いた後にこのシークレットが変更されました。何もコピーされていません。";
 "settingsSecretsCopyCleared" = "コピーした値はクリップボードから消えました。";
 "settingsSecretsCopyReason" = "%1$@ をこのコンピュータのクリップボードにコピーします。";
 "settingsSecretsCopyRefused" = "確認が受け付けられませんでした。何もコピーされていません。";
+"settingsSecretsCopyRequestedDate" = "%1$@ にコピーをリクエスト";
+"settingsSecretsCopyRequestedOn" = "%1$@ でコピーをリクエスト";
 "settingsSecretsCopyUnavailable" = "シークレットはこの値をコピーできませんでした。何もコピーされていません。";
 "settingsSecretsCopyUnknown" = "シークレットは値がクリップボードに届いたかどうかを確認できませんでした。別のものをコピーして、そこにあるものを置き換えてください。";
 "settingsSecretsCopyValue" = "値をコピー";

@@ -85,6 +85,12 @@ It follows the phone door's pattern (`docs/devices.md`, "A phone that joins by i
   It is a view, sent every push, and asks as the captain himself (`{ kind: "captain" }`, no `view`), the actor the window always had: every core request, what stays on the home (`reach: "home"`, a Secrets use's rehearsal included) too, but a computer's work, which is refused as asked only by a computer that runs work.
   Pages it would open open on the home (`docs/view.md`, "Pages it would open").
 
+## Copying a secret to a paired Mac
+
+`paired-secret-copy` sends a one-time challenge and returns the value only in the result to the requesting paired desktop main process after it signs and the home journals the copy.
+It is not a push, a renderer IPC channel, a local-door request, a phone request or a command surface.
+The requesting Mac writes the item to its own concealed clipboard and keeps only its clear time and secret reference in the window state (`docs/secrets.md`, "Copying a value").
+
 ## The handshake and the numbering
 
 A device's first frame is `hello`, carrying the contract version it speaks (`PROTOCOL_VERSION`), the version of Infinitary it runs (`appVersion`: a computer's work from `WORK_UPDATE_SINCE` on, the app open on another computer and the phone since `copy-versions`; `docs/devices.md`, "Each copy's version"), when it was connected before its cursor, for a `mac` what this connection is (`as`: `view` from its window, `work` from its work mode), for a view the oldest home major it can still change things on (`viewFloor`, its build's `VIEW_FLOOR`; `docs/contract.md`, "The version rule"), what the device is (`system` and `chip`, from protocol 2.15; `docs/devices.md`, "The shape"), which the home keeps beside its kind (`PairedDevices.noteSystem`), the spellings of channel names it reads (`spellings`, from protocol 8.2; below, "Two spellings"), the name of each contract change it has (`changes`, `docs/contract.md`, "Changes by name"), for a computer that runs work that went back from a copy an update brought, `failedUpdate` (`docs/helper.md`, "A copy that does not start"), and for a Linux computer that runs work from its system package with no copy of its own, `systemPackage` (`docs/devices.md`, "Updating").

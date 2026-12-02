@@ -245,6 +245,7 @@ export const WORK_INVOKE_CHANNELS = CORE_INVOKE_CHANNELS.filter(isWorkInvokeChan
 export const PROGRAM_ONLY_CHANNELS: ReadonlySet<CoreInvokeChannel> = new Set<CoreInvokeChannel>([
   "inf:devices:link-at",
   "inf:app:reset-prepare",
+  "inf:secrets:paired-copy",
   "inf:home-reset:start",
 ]);
 

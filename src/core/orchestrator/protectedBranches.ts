@@ -35,7 +35,12 @@ export function taskWriteGuard(
     guardApiWrite(kind, route, body, defaultBranch, extra);
 }
 
-type NamedRepo = { origin?: string | null; workingBranch?: string | null };
+type NamedRepo = {
+  origin?: string | null;
+  workingBranch?: string | null;
+  /** The registry's host, already resolved with the known hosts. */
+  host?: { kind: string } | null;
+};
 
 /** Working branches of registered projects the route names, protected as the default branch is. */
 export function routeWorkingBranches(
@@ -57,8 +62,10 @@ export function routeWorkingBranches(
       }
       // A GitLab route can name the project by number. That number is not the
       // origin path, and this guard does not read the project, so every
-      // registered GitLab working branch is protected on that write.
-      return gitlabProjectNumber(path) && parsed.kind === "gitlab" ? [branch] : [];
+      // registered GitLab working branch is protected on that write. The kind
+      // comes from the saved host: forgeOf without the known hosts reads
+      // GitLab on a company's own server as plain Git.
+      return gitlabProjectNumber(path) && repo.host?.kind === "gitlab" ? [branch] : [];
     });
     return [...new Set(names)];
   };

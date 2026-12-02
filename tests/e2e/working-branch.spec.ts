@@ -60,15 +60,29 @@ test("a project's working branch is saved by keys and a space is refused", async
     await expect(field).toHaveValue("");
     expect(await saved()).toBeNull();
 
-    const changesLabel = row.locator("[data-project-group-label]").filter({ hasText: "Changes" });
+    const label = (name: string) =>
+      page.locator("[data-project-group-label]").filter({ hasText: name });
+    // The row, not the field: the padded crop has to end on a whole row.
+    const policyRow = (title: string) =>
+      row
+        .getByText(title, { exact: true })
+        .locator("xpath=ancestor::div[contains(@style,'border-top')][1]");
+    const repositories = label("Repositories");
     const save = row.getByRole("button", { name: "Save" }).first();
     if (test.info().repeatEachIndex === 0 && process.env.INFINITARY_TASK_EVIDENCE_DIR) {
       await heroShot(app, page, {
-        region: field,
-        anchors: [save, changesLabel],
+        region: policyRow("Working branch"),
+        anchors: [
+          repositories,
+          label("Changes"),
+          policyRow("Where changes go"),
+          policyRow("Require pull request checks"),
+          policyRow("Ask before merging"),
+          policyRow("Rigor"),
+        ],
         name: "working-branch",
         ready: async () => {
-          await changesLabel.scrollIntoViewIfNeeded();
+          await repositories.scrollIntoViewIfNeeded();
         },
       });
     }

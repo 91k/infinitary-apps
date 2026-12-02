@@ -49,8 +49,16 @@ describe("routeWorkingBranches", () => {
     const protect = routeWorkingBranches(
       {
         list: () => [
-          { origin: "https://gitlab.com/examples/meter.git", workingBranch: "staging" },
-          { origin: "https://github.com/examples/meter.git", workingBranch: "release" },
+          {
+            origin: "https://git.company.example/examples/meter.git",
+            host: { kind: "gitlab", name: "git.company.example" },
+            workingBranch: "staging",
+          },
+          {
+            origin: "https://github.com/examples/meter.git",
+            host: { kind: "github", name: "github.com" },
+            workingBranch: "release",
+          },
         ],
       },
       "/projects/123/repository/branches/staging",

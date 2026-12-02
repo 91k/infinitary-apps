@@ -373,6 +373,13 @@ An older build reads a `version: 2` map as keys it could not read, as with the n
 Since the tmux preset the `version: 2` map may name `tmux` as its preset and carry an optional `prefix` chord, tmux's prefix once a person changed it; the version stays at 2, and a map without them reads as before.
 A build with presets but without tmux reads a map that holds either the same way as above: as keys it could not read, unchanged until a change there saves over it.
 
+## Computer cleanup on a profile from before it started off
+
+Computer cleanup starts off on a fresh install (`docs/runbooks.md`, "Built-ins"), so a profile that saved no switch for it reads it as off.
+A profile updated from a version before that gets `computer-cleanup: true` added to its `runbooks` settings row by the `computerCleanupStaysOn` migration (`src/core/storage/computerCleanupMigration.ts`), or a row holding only that when it had none, so it stays on; a saved `true` or `false` and every other switch are kept, and a row that is not a JSON object is left as it is.
+A new profile's fresh database skips it.
+An older build reads the row as before, but refuses the profile on its migration history ("Before services start"); removing that entry, or the row it added, undoes it.
+
 ## Grouping the crew animation by project
 
 Grouping the crew animation by project (`docs/crew-orbits.md`, "Grouping by project") is the `crew-grouping` settings row, written only while it is on, so a profile with nothing chosen needs no migration and an older build ignores the row and groups by computer.

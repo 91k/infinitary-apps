@@ -109,6 +109,7 @@ It tells only once that computer's own list names the run, which it does only af
 No pressure change kills, pauses, slows or moves a running program.
 With Computer cleanup enabled, on either notice the first mate offers a read-only cleanup look on the reporting computer before spending the captain’s plan’s allowance, and starts it only on yes.
 The runbook owns that procedure, not the pressure wake: disabling it withdraws the offer guidance and the skill for new looks, without cancelling running conversations or suppressing the pressure facts.
+It starts off on a fresh install (`docs/runbooks.md`, "Built-ins"), so there a warning still writes its Activity line and wakes the first mate with the same facts, and the first mate has no cleanup look to offer.
 It offers at most one card per warning ID and reuses an open offer or look there; after an answer, a new offer needs a new warning ID, and a warning's end takes down an offer nobody answered.
 The no-project look follows the bundled `computer-cleanup` skill: measured ownership, one card of finished-task leftovers and unowned programs with stopping costs, and only explicit picks stopped after identity checks.
 Open tasks and CI are named, never offered; unowned programs are never recommended.

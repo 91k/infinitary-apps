@@ -1,5 +1,5 @@
 ---
-source: b8b844ef6b9ec3e0
+source: 16b2c5123e362abc
 title: Ce que vous pouvez demander
 description: Les types de demandes que prennent en charge votre second et votre équipage, avec un exemple de chacune et ce qui vous revient.
 ---
@@ -90,7 +90,8 @@ Il joue d’abord au jeu, puis apporte une note avec une image et un bouton **Ou
 
 « Mon ordinateur est lent. Peux-tu vérifier ce que les tâches terminées ont laissé en marche ? »
 
-Quand un ordinateur signale qu’il est surchargé, votre second propose cet examen sur une carte.
+Quand un ordinateur signale qu’il est surchargé, votre second propose cet examen sur une carte tant que la procédure **Nettoyage de l’ordinateur** est activée.
+Elle est désactivée au départ sur une nouvelle installation, et vous pouvez l’activer dans [Procédures](/fr/runbooks/).
 L’examen ne fait que lire.
 Il liste ce que chaque tâche terminée a laissé en marche, ainsi que les autres programmes avec ce que coûterait leur arrêt.
 Il n’arrête que ceux que vous choisissez, et il utilise l’allocation de votre forfait.

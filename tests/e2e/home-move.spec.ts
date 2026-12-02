@@ -314,7 +314,8 @@ const windowEnded = (opened: LaunchedApp) =>
  * reads 5 GB free, short of what the move writes. The captain opens the
  * Ready list, reaches Look for space to free under the space line by keys
  * and presses it; the first mate hears the press, and with Computer cleanup
- * off the line offers nothing.
+ * off the line offers nothing. Computer cleanup starts off on a new install
+ * (docs/runbooks.md, "Built-ins"), so the journey turns it on first.
  *
  * Promised result: the press says the first mate is starting a look there,
  * turns the button off, and the first mate's next request carries the
@@ -370,6 +371,7 @@ test("a computer short of space for the move offers Look for space to free, whic
   };
 
   await test.step("the space line offers Look for space to free, a Tab stop before Not now", async () => {
+    await pro.page.evaluate(() => window.infinitary.settings.setRunbook("computer-cleanup", true));
     await openDevices(pro.page);
     await openReady();
     await expect(look).toBeVisible();

@@ -1,5 +1,5 @@
 ---
-source: b8b844ef6b9ec3e0
+source: 16b2c5123e362abc
 title: O que você pode pedir
 description: Os tipos de pedido que seu imediato e sua tripulação assumem, com um exemplo de cada e o que volta para você.
 ---
@@ -90,7 +90,8 @@ Ele joga o jogo primeiro e depois traz uma nota com uma imagem e um botão **Abr
 
 “Meu computador está lento. Você pode ver o que as tarefas concluídas deixaram rodando?”
 
-Quando um computador avisa que está sobrecarregado, seu imediato oferece essa análise em um cartão.
+Quando um computador avisa que está sobrecarregado, seu imediato oferece essa análise em um cartão enquanto o manual **Computer cleanup** estiver ativado.
+Ele começa desativado em uma instalação nova, e você pode ativá-lo em [Manuais](/pt-br/runbooks/).
 A análise só lê.
 Ela lista o que cada tarefa concluída deixou rodando, e outros programas com o custo de pará-los.
 Ela só para os que você escolher, e usa a franquia do seu plano.

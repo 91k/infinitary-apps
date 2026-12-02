@@ -1,5 +1,5 @@
 ---
-source: b8b844ef6b9ec3e0
+source: 16b2c5123e362abc
 title: Worum du bitten kannst
 description: Die Arten von Aufträgen, die dein erster Offizier und deine Crew übernehmen, mit je einem Beispiel und dem, was zurückkommt.
 ---
@@ -90,7 +90,8 @@ Es spielt das Spiel zuerst selbst und bringt dann eine Notiz mit einem Bild und 
 
 „Mein Computer ist langsam. Kannst du nachsehen, was fertige Aufgaben noch laufen lassen?“
 
-Wenn ein Computer warnt, dass er überlastet ist, bietet dein erster Offizier diesen Blick auf einer Karte an.
+Wenn ein Computer warnt, dass er überlastet ist, bietet dein erster Offizier diesen Blick auf einer Karte an, solange der Leitfaden **Computer aufräumen** eingeschaltet ist.
+Bei einer neuen Installation ist er anfangs aus, und du kannst ihn unter [Leitfäden](/de/runbooks/) einschalten.
 Der Blick liest nur.
 Er listet auf, was jede fertige Aufgabe noch laufen lässt, und andere Programme, mit dem, was ihr Beenden kosten würde.
 Er stoppt nur die, die du auswählst, und er verbraucht das Kontingent deines Tarifs.

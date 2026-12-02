@@ -12,7 +12,7 @@ The host does not decide which subject an ask belongs to.
 
 `Runbooks` in `src/core/runbooks/runbooks.ts` reads the app bundle's `resources/runbooks` root through the existing self-source location, the installer's committed runbook folders and the personal workspace's `runbooks/` folders.
 `SettingsStore` owns the saved on/off map; an absent entry is on, so an update's new built-ins start on, unless the manifest declares `startsOff`.
-A runbook that ships as an experiment declares it, and stays off on a fresh install and after the update that brings it until its switch turns it on; turning it on saves the entry like any other switch.
+A runbook that ships as an experiment, or one a new person need not meet while setting up, declares it, and stays off on a fresh install and after the update that brings it until its switch turns it on; turning it on saves the entry like any other switch.
 Settings → Runbooks sits immediately after Intelligence and shares its visibility rules.
 Built in lists the bundled runbooks; Yours lists installed and personal ones, including an unreadable folder with its reason and no switch.
 Each valid row has its manifest's name and description, a keyboard-operable switch and save feedback.
@@ -185,6 +185,8 @@ Heartbeat starts off (`startsOff`) and is one switch for the whole app.
 Its manifest's `wakes` names `heartbeat` (`HEARTBEAT_WAKE`, `src/shared/heartbeat.ts`), and the host asks only whether an enabled runbook names it: while one does, the host keeps the heartbeat rule in Automation, and once none does it removes it (`docs/automation.md`, "The heartbeat").
 Its first-mate guide holds every judgment about a beat: what to do with each row marked new, the one heartbeat card, and the Found line that ends each beat, with no tool call when no row is new.
 Computer cleanup supplies the first mate’s ask-first procedure and the `computer-cleanup` skill for a look on a computer short on memory or whose heavy-run line a finished task's run blocks, after the captain agrees to use their plan’s allowance.
+It starts off (`startsOff`), so a person setting up a fresh install meets no cleanup offer.
+The update that started it off saved it on for each profile that already existed and had saved no switch for it, so a person who had it keeps it, and one who turned it off keeps it off (`computerCleanupStaysOn`, `src/core/storage/computerCleanupMigration.ts`).
 The skill owns measurement, the leftovers card and stopping only the captain’s picks; the runbook’s `guide.md` owns the first mate’s response to pressure and line-blocked notices, including one offer per memory warning ID and when to offer again (`docs/heavy-runs.md`).
 Its manifest's `offers` also names `cleanup-look`, so the sheet that moves the first mate offers Look for space to free under a line short of disk space only while it is on; the guide owns the response to that press, a look with no card first, and the `disk-cleanup` skill owns the disk look itself, names and sizes only, and deleting only the captain’s picks (`docs/heavy-runs.md`, "A look for disk space").
 Disabling it removes both guides through the existing instruction-refresh and new-session doors; pressure facts and the unconditional no-kill instruction remain, and already running conversations keep what they received.

@@ -1,5 +1,5 @@
 ---
-source: b8b844ef6b9ec3e0
+source: 16b2c5123e362abc
 title: Lo que puedes pedir
 description: Los tipos de pedidos que asumen tu primer oficial y tu tripulación, con un ejemplo de cada uno y lo que vuelve.
 ---
@@ -90,7 +90,8 @@ Primero juega al juego, y luego trae una nota con una imagen y un botón **Abrir
 
 «Mi computadora va lenta. ¿Puedes revisar qué dejaron en marcha las tareas terminadas?»
 
-Cuando una computadora avisa que está sobrecargada, tu primer oficial ofrece esta revisión en una tarjeta.
+Cuando una computadora avisa que está sobrecargada, tu primer oficial ofrece esta revisión en una tarjeta mientras el manual **Computer cleanup** esté activado.
+Empieza desactivado en una instalación nueva, y puedes activarlo en [Manuales](/es/runbooks/).
 La revisión solo lee.
 Enumera lo que cada tarea terminada dejó en marcha, y otros programas con lo que costaría detenerlos.
 Solo detiene los que eliges, y usa la asignación de tu plan.

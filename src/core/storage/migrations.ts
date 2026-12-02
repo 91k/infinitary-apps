@@ -13,6 +13,7 @@ import {
   migrateOneMergeEffect,
   restoreCloseControls,
 } from "./cardMigrations";
+import { computerCleanupStaysOn } from "./computerCleanupMigration";
 import { addOriginalCaptainText } from "./correctionMigrations";
 import type { AppDatabase } from "./db";
 import {
@@ -1661,6 +1662,7 @@ export const MIGRATIONS: readonly Migration[] = [
   // writers; no published view reads either. Dropping the column and the
   // added `receipt` keys reverses it.
   addCardMessageFiles,
+  computerCleanupStaysOn,
 ];
 
 /**

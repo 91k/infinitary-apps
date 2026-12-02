@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { DEMO_POSTER, DEMO_RECORDING } from "../../../tests/e2e/demoFixtures";
 import { BUNDLED_NAMING } from "../../../tests/helpers/namingRunbook";
 import {
+  messageWithoutPresentation,
   PresentationAroundError,
   presentationCardBody,
   presentationCommitMessage,
@@ -14,6 +15,7 @@ import {
   presentationRegionMarkers,
   readPresentationRegion,
   replaceAroundPresentation,
+  replacePresentationRegion,
 } from "./presentation";
 
 // INF-155's live reading disproved video widths in GitHub's two-column tables.
@@ -159,7 +161,8 @@ describe("the layout GitHub can actually display", () => {
     selected.projectText =
       "Closes #24\n\nBREAKING CHANGE: update the work computer.\nOlder computers cannot prepare this story.\n\nOther project text.";
     const body = presentationMarkdown(selected, urls, "passed");
-    expect(body).toContain("<!-- infinitary-story:");
+    // INF-7476: the story carries no hidden lines naming the app.
+    expect(body).not.toContain("<!--");
     expect(body).toContain("### Risk");
     const message = presentationCommitMessage(selected, BUNDLED_NAMING);
     expect(message).toBe(
@@ -433,8 +436,8 @@ describe("version-two stories read in two tiers", () => {
 // published story and leave the story itself unchanged.
 describe("the words around a published story", () => {
   const task = "ab12cd34";
-  const { start, end } = presentationRegionMarkers(task);
-  const region = `${start}\n## Why\n\nThe story the captain approved.\n${end}`;
+  const region = "## Why\n\nThe story the captain approved.";
+  const written = [region];
   const obsolete =
     "This first publication advances the published protocol to 9.0.0. One Linux integration failure remains open and is tracked separately.";
   const corrected =
@@ -443,70 +446,181 @@ describe("the words around a published story", () => {
   const body = `${obsolete}\n\n${footer}\n\n${region}\n\nA person's closing note.`;
 
   it("replaces one exact passage in place and keeps the story byte for byte", () => {
-    const above = replaceAroundPresentation(body, { from: obsolete, to: corrected }, task, false);
+    const above = replaceAroundPresentation(
+      body,
+      { from: obsolete, to: corrected },
+      task,
+      false,
+      written,
+    );
     expect(above).toBe(`${corrected}\n\n${footer}\n\n${region}\n\nA person's closing note.`);
-    expect(readPresentationRegion(above, task)).toBe(region);
+    expect(readPresentationRegion(above, task, written)).toBe(region);
     const below = replaceAroundPresentation(
       body,
       { from: "A person's closing note.", to: "Closes #24" },
       task,
       false,
+      written,
     );
     expect(below).toBe(`${obsolete}\n\n${footer}\n\n${region}\n\nCloses #24`);
     // The new words are text: a replacement pattern is never expanded.
     expect(
-      replaceAroundPresentation(body, { from: "9.0.0", to: "$& and $1" }, task, false),
+      replaceAroundPresentation(body, { from: "9.0.0", to: "$& and $1" }, task, false, written),
     ).toContain("protocol to $& and $1.");
   });
 
   it("sends nothing for a passage someone changed since it was read, and quotes what is there now", () => {
     const edited = body.replace(obsolete, "The captain's own sentence.");
     expect(() =>
-      replaceAroundPresentation(edited, { from: obsolete, to: corrected }, task, false),
+      replaceAroundPresentation(edited, { from: obsolete, to: corrected }, task, false, written),
     ).toThrow(PresentationAroundError);
     expect(() =>
-      replaceAroundPresentation(edited, { from: obsolete, to: corrected }, task, false),
+      replaceAroundPresentation(edited, { from: obsolete, to: corrected }, task, false, written),
     ).toThrow(/no longer hold around\.from exactly[\s\S]*The captain's own sentence\./);
   });
 
   it("refuses a passage that names more than one place, and never reaches into the story", () => {
     const twice = `${footer}\n\n${region}\n\n${footer}`;
-    expect(() => replaceAroundPresentation(twice, { from: footer, to: "" }, task, false)).toThrow(
-      /appears 2 times/,
-    );
+    expect(() =>
+      replaceAroundPresentation(twice, { from: footer, to: "" }, task, false, written),
+    ).toThrow(/appears 2 times/);
     expect(() =>
       replaceAroundPresentation(
         body,
         { from: "The story the captain approved.", to: "" },
         task,
         false,
+        written,
       ),
     ).toThrow(/no longer hold around\.from/);
   });
 
   it("adds words with an empty passage only when nothing surrounds the story", () => {
-    expect(replaceAroundPresentation(region, { from: "", to: footer }, task, false)).toBe(
+    expect(replaceAroundPresentation(region, { from: "", to: footer }, task, false, written)).toBe(
       `${footer}\n\n${region}`,
     );
-    expect(() => replaceAroundPresentation(body, { from: "", to: footer }, task, false)).toThrow(
-      /Name the passage you change/,
-    );
+    expect(() =>
+      replaceAroundPresentation(body, { from: "", to: footer }, task, false, written),
+    ).toThrow(/Name the passage you change/);
     expect(() =>
       replaceAroundPresentation(
-        `${obsolete}\n\n${start}`,
+        `${obsolete}\n\nThe story, edited by a person.`,
         { from: obsolete, to: corrected },
         task,
         false,
+        written,
       ),
-    ).toThrow(/markers are missing or duplicated/);
+    ).toThrow(/the story was edited or is missing/);
   });
 
   // INF-290 F2: GitLab runs a line that starts with a quick action; only the captain's click merges.
   it("never starts a line of the new words with a quick action on GitLab", () => {
     const to = `${corrected}\n/merge\n  /close`;
-    const gitlab = replaceAroundPresentation(body, { from: obsolete, to }, task, true);
+    const gitlab = replaceAroundPresentation(body, { from: obsolete, to }, task, true, written);
     expect(gitlab.split("\n").filter((line) => line.trimStart().startsWith("/"))).toEqual([]);
     expect(gitlab).toContain(`${corrected}\n\\/merge\n  \\/close`);
-    expect(replaceAroundPresentation(body, { from: obsolete, to }, task, false)).toContain(to);
+    expect(replaceAroundPresentation(body, { from: obsolete, to }, task, false, written)).toContain(
+      to,
+    );
+  });
+});
+
+// INF-7476, the user: "My pull requests need to read as plain, clean work".
+// The story carries no hidden lines, so the app finds it by the exact text it wrote,
+// and failing that by that text's lines in order.
+describe("finding the story by the text the app wrote", () => {
+  const task = "ab12cd34";
+  const written = "## Why\n\nThe story the captain approved.\n\n## What changed\n\n- One line.";
+  const next = "## Why\n\nThe story at the pushed version.";
+  const body = `Closes #24\n\n${written}\n\nA person's closing note.`;
+
+  it("replaces only the story and keeps a person's words above and below it", () => {
+    expect(replacePresentationRegion(body, written, next, task, [written])).toBe(
+      `Closes #24\n\n${next}\n\nA person's closing note.`,
+    );
+    expect(messageWithoutPresentation(body, task, [written])).toBe(
+      "Closes #24\n\nA person's closing note.",
+    );
+  });
+
+  it("finds a story whose line endings a host's web editor changed", () => {
+    const crlf = body.replaceAll("\n", "\r\n");
+    expect(readPresentationRegion(crlf, task, [written])).toBe(written);
+    expect(replacePresentationRegion(crlf, written, next, task, [written])).toBe(
+      `Closes #24\n\n${next}\n\nA person's closing note.`,
+    );
+  });
+
+  // INF-7479 review, the captain's choice: "Find the story line by line, so any edit keeps it found".
+  it("refuses when a person edited the story's last line, and a deliberate republish replaces it in place", () => {
+    const edited = body.replace("One line.", "One line, reworded by a person.");
+    const shown = written.replace("One line.", "One line, reworded by a person.");
+    expect(() => replacePresentationRegion(edited, written, next, task, [written])).toThrow(
+      /Someone edited the generated story[\s\S]*current region[\s\S]*reworded by a person/,
+    );
+    expect(readPresentationRegion(edited, task, [written])).toBe(shown);
+    // The captain's republish passes the region it was shown.
+    expect(replacePresentationRegion(edited, shown, next, task, [written])).toBe(
+      `Closes #24\n\n${next}\n\nA person's closing note.`,
+    );
+  });
+
+  it("keeps a person's footer out of the story when they edited its first line", () => {
+    const footed = `${written}\n\nBREAKING CHANGE: the old reader is gone.`;
+    const edited = footed.replace("## Why", "## Why, as a person put it");
+    expect(readPresentationRegion(edited, task, [written])).toBe(
+      written.replace("## Why", "## Why, as a person put it"),
+    );
+    expect(messageWithoutPresentation(edited, task, [written])).toBe(
+      "BREAKING CHANGE: the old reader is gone.",
+    );
+  });
+
+  it("leaves a line a person wrote in place of the story's last line outside the story", () => {
+    const edited = body.replace("- One line.", "Reviewed by the release team");
+    expect(readPresentationRegion(edited, task, [written])).toBe(
+      written.replace("\n\n- One line.", ""),
+    );
+  });
+
+  it("still finds a story published with hidden lines, and its rewrite drops them", () => {
+    const { start, end } = presentationRegionMarkers(task);
+    const old = `${start}\n\n${written}\n\n${end}`;
+    const marked = `Closes #24\n\n${old}\n\nA person's closing note.`;
+    const rewritten = replacePresentationRegion(marked, old, next, task, [old]);
+    expect(rewritten).toBe(`Closes #24\n\n${next}\n\nA person's closing note.`);
+    expect(rewritten).not.toContain("infinitary-story");
+    // An edit inside an older story is still told from the words around it by its lines.
+    const edited = marked.replace("One line.", "One line, reworded.");
+    expect(readPresentationRegion(edited, task, [old])).toBe(
+      old.replace("One line.", "One line, reworded."),
+    );
+  });
+
+  it("finds a story a person edited in the middle by its lines in order", () => {
+    const long = [
+      "## Why",
+      "The pull request and its merge card should tell the same story, so a reader who opens either one sees the same evidence for the same version.",
+      "## What changed",
+      "- A middle sentence.",
+      "## Checked",
+      "- [x] Publication: the selected story and its evidence agree, and the description was read back after it was written.",
+    ].join("\n\n");
+    const around = `Closes #24\n\n${long}\n\nA person's closing note.`;
+    const edited = around.replace("A middle sentence.", "A middle sentence, reworded.");
+    const shown = long.replace("A middle sentence.", "A middle sentence, reworded.");
+    expect(() => replacePresentationRegion(edited, long, next, task, [long])).toThrow(
+      /Show the captain the saved story and this current region[\s\S]*reworded/,
+    );
+    expect(readPresentationRegion(edited, task, [long])).toBe(shown);
+    // The captain's republish of the region it was shown replaces it in place.
+    expect(replacePresentationRegion(edited, shown, next, task, [long])).toBe(
+      `Closes #24\n\n${next}\n\nA person's closing note.`,
+    );
+  });
+
+  it("does not take a story that appears twice for the app's own", () => {
+    const twice = `${written}\n\n${written}`;
+    expect(readPresentationRegion(twice, task, [written])).toBe(twice);
   });
 });

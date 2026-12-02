@@ -111,8 +111,8 @@ export class ReaderWebService {
     private readonly options: {
       tasks: TaskService;
       projectVisibility: (taskId: string) => Promise<Visibility>;
-      /** Put a kept address on the reader's approval card, with the waiting asks the cap dropped. */
-      presentAsk?: (taskId: string, ask: WebReadAsk, dropped: WriteAsk[]) => void;
+      /** Put a kept address on the reader's approval card. */
+      presentAsk?: (taskId: string, ask: WebReadAsk) => void;
       network: WebReadNetwork;
       now: () => number;
     },
@@ -244,8 +244,8 @@ export class ReaderWebService {
       place: url.host,
       at: this.options.now(),
     };
-    const dropped = this.options.tasks.delivery.keepWriteAsk(taskId, ask);
-    this.options.presentAsk?.(taskId, ask, dropped);
+    this.options.tasks.delivery.keepWriteAsk(taskId, ask);
+    this.options.presentAsk?.(taskId, ask);
     return [
       // i18n-exempt: served to the crewmate as a tool answer
       `Not opened: this task holds ${held}, so a web address its brief does not name waits for the captain: an address can carry what you read to whoever runs its site. Kept as ask ${ask.id}: GET ${url.href}.`,

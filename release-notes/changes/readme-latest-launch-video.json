@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "readme-latest-launch-video",
+      "reason": "Documentation only: updates the README video; the app itself does not change."
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 ---
-source: f1e95aa2b9433f4a
+source: 06ba66629c286e00
 title: Abos und Kontingent
 description: Wie du deine KI-Abos hinzufügst, das Kontingent deines Tarifs ablesen kannst und was deine Crew tut, wenn es aufgebraucht ist.
 ---
@@ -28,6 +28,14 @@ Ein Claude-Konto ist anders.
 Es folgt der Claude-Code-Anmeldung auf deinem Computer, daher zeigt seine Zeile, wer dort gerade angemeldet ist.
 Es hat kein **Umbenennen**, und wenn du die Claude-Code-Anmeldung wechselst, folgt die Zeile.
 
+## Dein Google-AI-Tarif über Antigravity {#your-google-ai-plan-through-antigravity}
+
+Wenn Googles Antigravity auf deinem Computer installiert ist, bietet **Konto hinzufügen** auch **Antigravity** an, damit deine Crewmitglieder mit den Gemini-Modellen deines Google-AI-Tarifs arbeiten können.
+Dein erster Offizier nutzt es nicht.
+Bevor du dich anmeldest, zeigt Infinitary, was Googles Bedingungen sagen: Sie erlauben einer anderen App, Antigravity unverändert auszuführen, und wenn Google entscheidet, dass eine Nutzung gegen die Bedingungen verstößt, kann es deinen Zugang zu Antigravity sperren, wogegen du Einspruch einlegen kannst.
+Antigravitys eigene Google-Anmeldung meldet dich an, sodass Infinitary dein Passwort oder deine Tokens nie sieht, und du kannst ein Antigravity-Konto verbinden.
+Sein Kontingent wird alle fünf Minuten gelesen, solange ein Crewmitglied damit arbeitet, und wenn du **Intelligenz** öffnest.
+
 ## Das Kontingent deines Tarifs ablesen {#read-your-plans-allowance}
 
 <img class="picture-dark" src="/pictures/subscriptions-dark.webp" alt="Einstellungen, Bereich Intelligenz: zwei Konten in KI-Abos, Codex und Claude, jedes mit einer Sitzungsanzeige und einer Wochenanzeige, und ein gespeicherter Reset beim Codex-Konto, darunter die Schaltflächen „Konto hinzufügen“, die Zeile Verbindungsdatei und Modell des ersten Offiziers." width="1048" height="524" />
@@ -47,6 +55,17 @@ Halt den Zeiger auf eine Anzeige, um zu sehen, wann sie zurückgesetzt wird.
 **Aktualisieren** oben in der Liste liest jedes Kontingent erneut.
 Infinitary liest kein Kontingent für OpenRouter oder eine eigene API, und die Zeile sagt das.
 Amazon Bedrock wird nach Nutzung über dein AWS-Konto abgerechnet; seine Zeile zeigt die Schätzung dieses Monats aus der Arbeit, die Infinitary erfasst hat.
+
+## Amazon Bedrock über deine Organisation {#amazon-bedrock-through-your-organization}
+
+Wenn du Amazon Bedrock hinzufügst, fragt Infinitary, wohin seine Anfragen gehen sollen: **Direkt an AWS** oder **Die Adresse meiner Organisation**.
+Gib die Adresse deiner Organisation ein, und Infinitary zeigt ihren Host und das Netzwerk, in dem sie liegt: dieser Computer, das Netzwerk deiner Organisation oder das öffentliche Internet.
+Drück **Anfragen dorthin senden**, um sie freizugeben.
+Anfragen gehen dann nur an diese Adresse, nur solange ihr Name noch auf dieses Netzwerk zeigt, und nur, wenn dein Computer ihrem Zertifikat vertraut.
+Amazon-Bedrock-Anfragen, auch die direkt an AWS, laufen nicht mehr über einen Proxy, der in der Umgebung deines Computers eingestellt ist.
+Wenn die Adresse deiner Organisation Anfragen selbst signiert, wähl **Ohne Schlüssel: Die Adresse meiner Organisation signiert Anfragen** statt eines Profils oder Schlüssels.
+Wenn Claude Code auf deinem Computer schon Amazon Bedrock nutzt, beginnt die Anmeldung mit dessen Adresse, Region und Profil und sagt, woher sie stammen.
+Die Zeile des Kontos sagt dann, über welche Adresse seine Anfragen **gesendet** werden.
 
 ## Wählen, welches Konto was tut {#choose-which-account-does-what}
 
@@ -110,6 +129,15 @@ Betreibt deine Organisation einen eigenen KI-Server, wähl unter **Konto hinzuf�
 Gib ihr einen Namen, die Adresse des Servers, einen Schlüssel, falls er einen braucht, und die Modelle, die genutzt werden sollen.
 **Speichern** prüft jedes Modell, bevor deine Crew es nutzen kann.
 Danach wählst du auf der **Modelltafel**, ob deine Crew diese Modelle nutzt.
+
+### Denkaufwand auf deinem eigenen Server {#reasoning-on-your-own-server}
+
+Passt kein **Denkaufwand-Profil**, lass **Beim Prüfen ermitteln** ausgewählt, damit Speichern eine vom Server beachtete Einstellung sucht.
+Speichern übernimmt eine Einstellung erst, wenn es eine Änderung im Denken beobachtet und die angebotenen Stufen geprüft hat. Dabei kann es je Modell bis zu vier kurze Suchanfragen senden, die ein kostenpflichtiger Server berechnen kann.
+Bei einem Treffer steht in der Modellzeile **Folgt deiner Denkaufwand-Stufe** oder **Denkt auf jeder Stufe**, wenn der Server nur einen Schalter anbietet.
+Mit **Modellstandard · nichts gesendet** überspringst du die Suche. Bei dieser Wahl oder ohne Treffer sendet Infinitary keine Einstellung.
+Die **Modelltafel** zeigt seinen Denkaufwand dann als **Modellstandard**: Ob und wie viel das Modell denkt, entscheidet sein Server.
+Sieht **Speichern** das Modell trotzdem denken, zeigt seine Zeile **Denkt von sich aus**.
 
 ### Verbindungen aus einer Datei {#connections-from-a-file}
 

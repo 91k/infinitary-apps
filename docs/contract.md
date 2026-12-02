@@ -178,7 +178,7 @@ A view's `inf:cards:minimize` changes saved stack visibility without resolving a
 The optional fourth boolean argument of `inf:cards:reply`, an older view's send-time decision that an ordinary card leaves the stack, is read no more (INF-770).
 Every replied-under card stays, and the home keeps the hold in the existing awaiting and reply-stamp fields; waiting stamped cards keep their place until answered.
 
-A card's files for the captain (`docs/card-authoring.md`, "Files for the captain") ride the card as references in its optional `files` (added before major 16 as `card-files`), and travel only by the `inf:cards:file` view read, a piece of 1 MB at a time, when the captain clicks Save.
+A card's files for the captain (`docs/card-authoring.md`, "Files for the captain") ride the card as references in its optional `files` (added before major 16 as `card-files`), and travel only by the `inf:cards:file` view read, a piece of 1 MB at a time, when the captain clicks Save on the desktop or Open on the phone.
 A preview's project fonts (`docs/card-authoring.md`, "Fonts by reference") travel by the `inf:cards:typeface` view read, which answers the home's own copy of a font by its minted name, and by the `inf:work:typeface` work request, which carries a kept font home before the card that names it.
 A card's data files (`docs/card-authoring.md`, "Data by reference"; added before major 16 as `card-data`) travel by the `inf:cards:data` view read, which answers the home's own copy of one as text by its minted name, and as a card's media by the `inf:work:media` work request before the card that names them.
 
@@ -256,6 +256,10 @@ Where devices find this computer (`inf:devices:addresses`) may carry its optiona
 `inf:devices:update` takes an optional password and may answer the same password question Add returns.
 A home listing `joined-ubuntu-update` also accepts an optional Remote Login address and confirmation line for a joined Ubuntu package worker and may answer with the host confirmation question.
 A view that sends `packageFallback` opts into trying the Ubuntu package route when a connection update cannot replace the installed program.
+A home listing `package-install-order` also accepts `connection: true`, which a view sends only to such a home: for a computer that takes the package install order it answers the password question with `connection: true` before anything there is saved, and the password sent back goes to that computer over its connection, not over Remote Login.
+The `package-address` question may then carry `line`, the line that updates the package there by hand, with `lineUbuntu` when it guesses the Ubuntu package, and a device on the list `packageOrder`, `packageLine` and `packageLineUbuntu`; a view whose hello lacks the change is answered and pushed both without them.
+The home asks such a computer the package install order, `inf:package:install` (`packageOrders`, `src/shared/workUpdate.ts`), with the password, the deb's size and its SHA-256, as a `secret` ask: the frame is made only at its turn to be written, goes to the socket whole without waiting in the outbox, and its bytes are zeroed once written or dropped.
+It answers `restarts`, `wrong`, `refused: "cannot-install"`, `failed` with `fetch`, `mismatch` or `install`, or `updating`, and a computer runs it only when its own run is from the Ubuntu package.
 It and `inf:devices:change-address` answer a Remote Login refusal as typed data, `{ refused, lines }`.
 A device on the list may carry `connectedAt`, when the connection the row calls connected began, and Settings -> Devices clears a "could not reach" line once that time is newer than the line.
 `inf:devices:shown` answers only `shown`, and only this Mac's own window asks it.
@@ -285,6 +289,7 @@ The home sends `secrets` on the same terms as `integrations`, and its transport 
 A placed card carries the optional `riskDeclaration`, `browserHandoff.signIn`, an action's `declines`, `asking`, `designOnly`, `continues`, `answering` and `request_write` effects, and a placed `check_change` the optional `pull`, `absentChecks` and `skipRules` declarations of a merge review.
 `PlacedToolFieldCoverage` (`src/core/session/tools.ts`) fails the build when a crewmate-declared top-level field of a card, of one of its actions or of its `browserHandoff`, `check_change`, knowledge read or knowledge record has no place in its work request; host-resolved card fields (`attachment`, `risk`) and the first mate's `taskId` and `reviewTaskId` are left out.
 A placed crewmate's `inf:work:read-workflow` may leave out `jobId` for the run's short read, which saves the home's run watch (`docs/forge.md`, "The run watch").
+A placed crewmate's `inf:work:github-write` may name an `allowance`, the captain's yes the write rests on, which the home checks (`docs/forge.md`, "A write that asks"); an older home drops the field and keeps the write for the captain's click.
 
 The read-only `inf:working-copy:revision` order reads a task's committed revision.
 `inf:working-copy:prepare` takes an optional exact `base`, whose `headSha` its answer must acknowledge, so a computer that ignores the base never starts a review at another commit.
@@ -310,7 +315,10 @@ Each account a computer's sign-ins serve may carry `accountList`, the ids a Code
 
 ### Resources
 
-The read-only `inf:computer:resources` order in `resourceOrders` answers bounded, numbered CPU and memory observations or an explicit unknown (`docs/helper.md`, "Resource observations").
+The read-only `inf:computer:resources` order in `resourceOrders` answers bounded, numbered resource observations or an explicit unknown (`docs/helper.md`, "Resource observations").
+The home may include a receipt of qualifying disk volumes from the same sampler epoch after the warning observer receives them.
+A sampled observation may carry disk space and bounded growth facts for each work volume, without absolute file paths, device numbers or process identifiers.
+A missing disk block means unknown.
 A Mac's memory reading may carry inactive memory, speculative memory and macOS pressure, and a reading without them counts free, purgeable and file-backed bytes as free (`docs/routing.md`).
 A fresh reading may carry `memoryUsedBytes`, installed memory the home counts as used, by the one figure in `docs/routing.md`.
 The `computers.resources` panel read, the `inf:computers:resources` request and its push share these live observations (`docs/helper.md`, "Shared live readings").

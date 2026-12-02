@@ -89,6 +89,10 @@
   font-size: var(--text-sm);
   color: var(--fg-1);
 }
+.fm-card-md pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .fm-card-md a {
   color: var(--accent);
   text-decoration: underline;
@@ -160,4 +164,11 @@
 /* Collapsed headers keep their height; expanded siblings take the space left. */
 [data-side-panel][data-side-panel-collapsed] {
   flex-shrink: 0;
+}
+
+/* The message box's hint takes the theme's placeholder token, never the
+   browser's grey (the app's design/styles.css). */
+[data-voice-input-field]::placeholder {
+  text-align: center;
+  color: var(--fg-3);
 }

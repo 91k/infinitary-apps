@@ -7,6 +7,7 @@ import {
   type AutomationList,
   type AutomationRule,
   automationSpecSchema,
+  automationStandingStartsSchema,
   scheduleDetailsWords,
 } from "./automation";
 import { automationValue } from "./automationActionValue";
@@ -29,6 +30,7 @@ import {
   LINK_SAY,
   userDisplayName,
 } from "./devices";
+import { offerParts, packageRouteSaid } from "./deviceUpdateNudge";
 import { type DictationKey, type DictationSettings, dictationKeySchema } from "./dictation";
 import { FONT_SLOTS, type FontChoices, type FontSlot, fontFamilySchema } from "./fonts";
 import { hostOfAddress, kindByName } from "./forge";
@@ -210,6 +212,8 @@ export type HandoverOffer = {
    * `saidMark`), so each view words it in its own language.
    */
   said?: { title: Said; paragraphs: Said[]; label: Said; decline: Said };
+  /** Paragraphs keeping catalog facts beside legacy English (`saidMark`); `paragraphs` in English. */
+  parts?: readonly (readonly (string | Said)[])[];
   /**
    * What the section does on arrival (`openEffectSchema`): a phone's link,
    * or the exact place it opens (`section`, and the `item` it shows), and
@@ -721,7 +725,7 @@ const actionLines = {
     change: null,
     current: "inf:devices:list",
     value: z.strictObject({ deviceId: z.string().min(1) }),
-    line: `Update Infinitary on a computer that runs work when the captain asks: app_change offers them one card whose button brings it to ${HERE.this}'s version - over Remote Login for a ${COMPUTER.one} added by its address, otherwise over the network - or, for one too old to update from here, makes the command to run there once. Its running work stops for a moment and goes on after. When this computer runs Infinitary from its code, otherVersion names a source commit instead: that card has a Mac get this computer's committed code, build it and start from it, asks once for each computer and then matches it by itself, keeps that computer's running work paused through the whole download, install and build, which takes minutes, and refuses a computer that is not a Mac. A computer in reach on another version says so as otherVersion in app_state; the app updates an older one by itself as it connects, and raises the same card itself when it cannot, so offering it then finds that card standing. Name it by its id from app_state.`,
+    line: `Update Infinitary on a computer that runs work when the captain asks: app_change offers them one card whose button brings it to ${HERE.this}'s version - over Remote Login for a ${COMPUTER.one} added by its address, where an Ubuntu install may ask the password of its account there; over the network for any other, except a joined Linux ${COMPUTER.one} that keeps no copy of its own or is too old to say whether it does: one that keeps a copy is still updated over the network, one running Infinitary's Ubuntu package on Ubuntu 24.04 or 26.04 with an Intel or AMD chip has that package updated over Remote Login, which may ask the password of its account there, and any other is updated there - or, for one too old to update from here, makes the command to run there once. Its running work stops for a moment and goes on after. When this computer runs Infinitary from its code, otherVersion names a source commit instead: that card has a Mac get this computer's committed code, build it and start from it, asks once for each computer and then matches it by itself, keeps that computer's running work paused through the whole download, install and build, which takes minutes, and refuses a computer that is not a Mac. A computer in reach on another version says so as otherVersion in app_state; the app updates an older one by itself as it connects, except a joined Linux ${COMPUTER.one} that keeps no copy of its own or is too old to say, and raises the same card itself when it does not, so offering it then finds that card standing. Name it by its id from app_state.`,
     toRequest: () => [],
     readValue: (c) => ({
       devices: (c as DeviceView[]).map(
@@ -729,7 +733,8 @@ const actionLines = {
           id,
           kind,
           name,
-          // Whether it was added by its address, never the login there (INF-5350).
+          // Whether it was added by its address; the address itself reaches the first mate only
+          // in its per-turn computer_versions facts, for a brief that acts there over SSH (INF-7554).
           ...(remoteLogin ? { byAddress: true } : {}),
           ...(deviceRunsWork(kind) ? { inReach: Boolean(inReach || otherVersion) } : {}),
           ...(otherVersion ? { otherVersion } : {}),
@@ -768,23 +773,28 @@ const actionLines = {
           decline: m.devicesAppCardNotNow(),
           arrival: { update: device.id },
         };
+      // The same package route as the app's own card, kept as its fact (`packageRouteSaid`).
+      const other = device.otherVersion;
+      const route = packageRouteSaid({ ...device, updateBy: other?.updateBy });
       if (device.remoteLogin)
         return {
           cardId,
           title,
-          paragraphs: [
+          ...offerParts([
             device.onThisMac
-              ? remoteLoginWords.updateLocalCopyOffer()
-              : device.system === "linux"
-                ? `I copy ${HERE.this}'s Infinitary there over Remote Login, with your own SSH key, and start it again.`
-                : remoteLoginWords.updateDownloadOffer(),
-            stops,
-          ],
+              ? [remoteLoginWords.updateLocalCopyOffer()]
+              : device.system === "linux" && route
+                ? [
+                    `I copy ${HERE.this}'s Infinitary there over Remote Login, with your own SSH key, and start it again.`,
+                    route,
+                  ]
+                : [remoteLoginWords.updateDownloadOffer()],
+            [stops],
+          ]),
           label: "Update it",
           decline: "Not now",
           arrival: { update: device.id },
         };
-      const other = device.otherVersion;
       if (!other) {
         if (device.inReach)
           throw new Error(`${label} already runs ${HERE.this}'s version of Infinitary.`);
@@ -810,14 +820,17 @@ const actionLines = {
       return {
         cardId,
         title,
-        paragraphs: [
-          hereAsUser
-            ? `I start it again on ${HERE.this}'s own Infinitary.`
-            : other.downloads
-              ? remoteLoginWords.updateConnectionDownloadOffer()
-              : `I send ${HERE.this}'s Infinitary to it over your network, and it starts again.`,
-          stops,
-        ],
+        ...offerParts([
+          [
+            hereAsUser
+              ? `I start it again on ${HERE.this}'s own Infinitary.`
+              : (route ??
+                (other.downloads
+                  ? remoteLoginWords.updateConnectionDownloadOffer()
+                  : `I send ${HERE.this}'s Infinitary to it over your network, and it starts again.`)),
+          ],
+          [stops],
+        ]),
         label: "Update it",
         decline: "Not now",
         arrival: { update: device.id },
@@ -1474,7 +1487,7 @@ const actionLines = {
     change: "inf:repos:batch-answer",
     current: "inf:repos:list",
     value: z.strictObject({ repoId: z.string().min(1), answer: batchAnswerSchema }),
-    line: "Try a project's held batch of the captain's approved changes again on your own judgment, with every change waiting in line; or send changes back from it, each by its taskId with the captain's reason, only on their own words. head is the held version.",
+    line: "Try a project's held batch of the captain's approved changes again on your own judgment, with its approved fix and nothing else from the line; or send changes back from it, each by its taskId with the captain's reason, only on their own words. head is the held version.",
     toRequest: (v) => [v.repoId, v.answer],
     readValue: (c) => ({
       held: (c as RepoView[])
@@ -1571,7 +1584,7 @@ const actionLines = {
   // Settings → Automation's own changes (docs/automation.md, "One owner").
   // The words are the Scheduler's, and the trail is the dispatcher's.
   "automation-edit": {
-    fields: ["id", "name", "spec", "prompt", "projectId", "enable", "reconnect"],
+    fields: ["id", "name", "spec", "prompt", "projectId", "standingStarts", "enable", "reconnect"],
     area: "automation",
     tier: "asked",
     change: "inf:automation:save",
@@ -1582,10 +1595,11 @@ const actionLines = {
       spec: automationSpecSchema.optional(),
       prompt: z.string().trim().min(1).optional(),
       projectId: z.string().min(1).nullable().optional(),
+      standingStarts: automationStandingStartsSchema.optional(),
       enable: z.boolean().optional(),
       reconnect: z.literal(true).optional(),
     }),
-    line: `Edit one automation by id when asked: its name, spec, prompt or projectId (null takes it off); what you leave out stays. enable true turns a draft or a paused one on. reconnect true has an event rule that waits (stopped) listen to what its integration's id is connected to now. ${scheduleDetailsWords()} Its current value is the app's record of each rule: lastFired is when it last ran (null if never), and failing says since when an event rule's every look has failed; app_state read automation.history with its id lists its recent runs.`,
+    line: `Edit one automation by id when asked: its name, spec, prompt or projectId (null takes it off); what you leave out stays. standingStarts is the captain's standing answer to offers to start work that readers of its runs propose, by kind: reproduce or plan, each "start" (file and start the step) or "later" (file it to wait on request), with no Build row; it replaces the answers the rule had, a kind left out asks again, and {} clears them. enable true turns a draft or a paused one on. reconnect true has an event rule that waits (stopped) listen to what its integration's id is connected to now. ${scheduleDetailsWords()} Its current value is the app's record of each rule: lastFired is when it last ran (null if never), and failing says since when an event rule's every look has failed; app_state read automation.history with its id lists its recent runs.`,
     toRequest: (v, current) => {
       const rule = automationRule(current, v.id);
       const projectId =
@@ -1597,6 +1611,7 @@ const actionLines = {
           spec: v.spec ?? rule.spec,
           prompt: (v.prompt as string | undefined) ?? rule.prompt,
           ...(projectId ? { projectId } : {}),
+          ...(v.standingStarts ? { standingStarts: v.standingStarts } : {}),
           ...(v.enable === true ? { enable: true } : {}),
           ...(v.reconnect === true ? { reconnect: true } : {}),
         },

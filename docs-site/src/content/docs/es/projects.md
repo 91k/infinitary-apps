@@ -1,5 +1,5 @@
 ---
-source: c51b6ca36743cf77
+source: 53724ddadd9eadf2
 title: Proyectos
 description: Cómo agregar un proyecto a Infinitary, reunir varios repositorios en uno, darle etiquetas, centrar la ventana en uno, elegir cómo se fusionan sus cambios y quitarlo.
 ---
@@ -144,6 +144,11 @@ Cierra el resumen y la luz vuelve.
 Presiona la **×** junto a la píldora (**Mostrar todos los proyectos**), o elige **Todos los proyectos** en la fila, para volver a ver todo.
 Infinitary recuerda tu centro cuando lo reinicias.
 
+En tu iPhone o iPad, toca **Filtro** a la derecha de la barra superior para centrar el teléfono en un proyecto.
+El teléfono guarda su propio enfoque para cada computadora, aparte del de tu computadora.
+Mientras está activo, una fila bajo la barra superior nombra el proyecto; toca su **×** para volver a ver todos los proyectos.
+Como en tu computadora, las tarjetas de otros proyectos esperan fuera de **Inicio** hasta que eliges su proyecto o **Todos los proyectos**; toca la notificación de una tarjeta para verla de todos modos.
+
 ## Cómo llegan los cambios a tu proyecto {#how-changes-reach-your-project}
 
 Abre un proyecto en **Configuración → Proyectos** para elegir cómo se fusiona su trabajo terminado.
@@ -164,6 +169,8 @@ Está activado para un proyecto nuevo, así que el trabajo terminado espera tu p
 Desactívalo, y el trabajo que supera las comprobaciones puede fusionarse sin preguntarte.
 
 **Cuidado** define con qué minuciosidad se comprueba el trabajo: **Rápido**, **Predeterminado** o **Cuidadoso**.
+La descripción de una solicitud de incorporación de cambios contiene la historia del cambio sin líneas ocultas.
+En GitHub, un cambio **Cuidadoso** la termina con un registro de revisión solo cuando las comprobaciones del proyecto leen uno.
 
 **Indicar la ayuda de IA** está activado en un proyecto cuyos cambios pasan por solicitudes de incorporación de cambios.
 Cuando un tripulante revisa la solicitud de incorporación de cambios de otra persona, el comentario que publica empieza con una línea que dice que lo escribió un tripulante de Infinitary.

@@ -1,0 +1,13 @@
+{
+  "entries": [
+    {
+      "id": "phone-new-count-stops",
+      "kind": "fix",
+      "area": "devices",
+      "title": "N new on your iPhone and iPad stops once it has shown each new card",
+      "body": "Pressing N new beside the cards on Home now shows each new card once and then goes away. Before, when your computer had not taken the phone's word that a card was read, the button went round the same cards without end and its count never fell. Your phone now tells your computer again once it is back in reach, and a card you skipped past before it finished drawing stays new, so N new comes back to it once before it goes away.",
+      "noPicture": "This changes when the existing N new count goes away and which cards count as read, not how any view looks.",
+      "provenance": { "origin": "change" }
+    }
+  ]
+}

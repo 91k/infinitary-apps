@@ -188,7 +188,36 @@ function typedText(event: React.KeyboardEvent): string | undefined {
 
 const MOUSE_BUTTONS = ["left", "middle", "right"] as const;
 
+/**
+ * The button a move holds down, from the pointer's held buttons: a move with
+ * one held is a drag, which selects words and moves sliders on the page.
+ */
+function heldButton(buttons: number): Extract<TaskBrowserInput, { kind: "pointer" }>["button"] {
+  if (buttons & 1) return "left";
+  if (buttons & 2) return "right";
+  if (buttons & 4) return "middle";
+  return "none";
+}
+
 type KeyInput = Extract<TaskBrowserInput, { kind: "key" }>;
+
+/** The editing keys as the page gets them when they came from the right-click menu rather than the key. */
+const COPY_KEY: Omit<KeyInput, "type"> = {
+  kind: "key",
+  key: "c",
+  code: "KeyC",
+  keyCode: 67,
+  modifiers: 4,
+  command: "copy",
+};
+const SELECT_ALL_KEY: Omit<KeyInput, "type"> = {
+  kind: "key",
+  key: "a",
+  code: "KeyA",
+  keyCode: 65,
+  modifiers: 4,
+  command: "selectAll",
+};
 
 /** The paste key as the page gets it when the paste came from the menu rather than the key. */
 const PASTE_KEY: Omit<KeyInput, "type"> = {
@@ -199,6 +228,25 @@ const PASTE_KEY: Omit<KeyInput, "type"> = {
   modifiers: 4,
   command: "paste",
 };
+
+/**
+ * One input to the page, and what its answer asks of this window: the words
+ * the page copied on its own computer, when that is not this one, go on this
+ * computer's clipboard, and a right click the page left to the browser opens
+ * the window's own Copy, Paste and Select all (docs/task-browser.md, "Copy").
+ * Paste comes back as the window's own paste, which carries the words.
+ */
+async function sendInput(taskId: string, input: TaskBrowserInput): Promise<void> {
+  const answer = await window.infinitary.browser.input(taskId, input).catch(() => null);
+  if (!answer?.ok) return;
+  if (answer.copied) await navigator.clipboard.writeText(answer.copied).catch(() => undefined);
+  if (!answer.menu) return;
+  const pick = await window.infinitary.app.browserMenu().catch(() => null);
+  const key = pick === "copy" ? COPY_KEY : pick === "select-all" ? SELECT_ALL_KEY : null;
+  if (!key) return;
+  await sendInput(taskId, { ...key, type: "down" });
+  await sendInput(taskId, { ...key, type: "up" });
+}
 
 /**
  * The captain's own input on the page while he has control: the pointer,
@@ -215,7 +263,7 @@ function useCaptainInput(taskId: string, enabled: boolean) {
 
   const send = useCallback(
     (input: TaskBrowserInput) => {
-      void window.infinitary.browser.input(taskId, input).catch(() => undefined);
+      void sendInput(taskId, input);
     },
     [taskId],
   );
@@ -296,7 +344,7 @@ function useCaptainInput(taskId: string, enabled: boolean) {
       kind: "pointer",
       type,
       ...point,
-      button: type === "move" ? "none" : (MOUSE_BUTTONS[event.button] ?? "left"),
+      button: type === "move" ? heldButton(event.buttons) : (MOUSE_BUTTONS[event.button] ?? "left"),
       clickCount: type === "move" ? 0 : Math.min(3, Math.max(1, event.detail)),
       modifiers: modifiersOf(event),
     };

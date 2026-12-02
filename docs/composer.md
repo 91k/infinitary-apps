@@ -3,6 +3,7 @@
 The task prompt at the foot of the home stage: how it takes more than one line, makes room for itself, holds long pastes, meets voice, and never loses a draft.
 The last turn, the captain's message and the first mate's reply above it, is part of the same dock (below, "The last turn").
 A card's one field uses the same field (below, "The card reply row").
+The card overlay's message box is this same message, lent to the overlay as it opens and handed back as it goes (`docs/card-overlay.md`, "The message box").
 The captain's decisions are the board review of 2026-09-28 (scout `fm3000-multiline-input-s1`): key model A, the stage lifts by half the growth with the shell kept clear, a long paste becomes a chip, and Up brings back the last message.
 How it looks is the design skill's `components/voice/VoiceInput.prompt.md`; this page is how it behaves and where that lives.
 
@@ -124,7 +125,7 @@ A round is one thing the captain did and what came back: a message and the reply
 
 - **What shows.**
   The newest round sits nearest the input and the older round above it at 50% opacity.
-  The captain's words sit on the right in a soft grey bubble (`--fg-1` mixed at 8%, corners 11, 11, 4 and 11 px, padding 2 px by 10 px), `--text-sm` in `--fg-1` on a 22 px row, at most 75% of the width; a message that was only pictures reads "A picture".
+  The captain's words sit on the right in a soft grey bubble (`--fg-1` mixed at 8%, corners 11, 11, 4 and 11 px, padding 2 px by 10 px), `--text-sm` in `--fg-1` on a 22 px row, at most 75% of the width; a message that was only pictures reads "A picture", and one that sent only files names its first file (the conversation shows such a message as its rows alone, "Pictures you sent").
   The first mate's reply sits 2 px below on the left, plain `--text-sm` in `--fg-1` on a 20 px row, after the first mate's mark, the app's 14 px hexagon in `--accent`, 8 px before the words, at most 80% of the width.
   Newest ordinary words rest at 75% `--fg-2` mixed with 25% `--fg-3`, and the newest bubble rests at 4% `--fg-1` over transparent (INF-1968, the captain’s C selection).
   Hovering a round or focusing its button lights only that round's words, never its sibling's.
@@ -249,7 +250,10 @@ A round is one thing the captain did and what came back: a message and the reply
   File previews are transport context, not typed input; even four previews can accompany a full typed draft.
   Recall restores file chips; a failed send preserves them.
 - The first mate has no file reads: it carries the preview and pointer verbatim into `user_words` and tells the crewmate to read the whole file.
-  Records display that text plainly.
+  When characters were cut, the first mate's copy carries one more line under the pointer (`CUT_FILE_FIRSTMATE_HINT` in `src/core/overflow.ts`): only the part above reached it, so when the ask needs the rest it starts a crewmate from the message and never asks for the text again.
+  That line is the rule's one home in what the first mate is served.
+  The first mate's copy is a message from the main box, a reply on a card the first mate answers, and the files any choice carries to the first mate, including a choice on a crewmate's card that the app carries out or that closes an answer task; a crewmate's copy has no line, since a crewmate opens the file.
+  Records display that text plainly, the line included.
 
 ## Files
 
@@ -300,6 +304,36 @@ The task prompt and a card's reply row (both layouts) take files through the sam
   Local preparation shares nothing.
   Send shares the typed words (paths included), previews and pictures with the selected model; a crewmate that later reads a file may share its contents.
 
+## Pictures you sent
+
+Each picture the captain sends stays linked to the record that sent it, so a view can draw it again later without ever learning where its copy lives.
+A record owns one kept copy per send: a message to the first mate (`captain_asks.images_json`), a line typed under a card (`card_messages.attachments_json`, captain lines only), a card choice whose field sent pictures (its `action` observation's `carried.pictures`) and a line typed in a task's Crewmate tab (its `steered` event's `pictures`).
+A reply typed under a card keeps its pictures once, before its line is written, on both routes: the first mate's message and a crewmate's steer name that same copy.
+
+A view sees each picture as `SentPicture` (`src/shared/attachments.ts`: id, name, type and size), grouped with its owner on `sent`: a card thread's captain line, a past card's carried choice, a conversation round and a Crewmate tab line.
+No view shape names a file; task detail drops a steer event's `pictures` before answering.
+
+`inf:pictures:sent` (`window.infinitary.conversation.sentPicture(owner, number)`) reads one picture by its owner (`ask`, `card-message`, `choice` or `steer`, with that record's id) and its number from 1, in the order it was sent.
+The core finds the record, checks the copy against its recorded digest, size and type (`loadImages`) and answers `ready` with the bytes, `gone` when the copy is missing, or `changed` when it no longer matches; a record that sent no such picture is refused.
+
+Every place the captain's words show draws the pictures under them the same way (`SentRows.tsx`): the conversation, a card's thread, a past card's carried choice and the Crewmate tab on the Mac, and the conversation, a card's thread, a past card and a task's Crewmate lines on the phone (`PhoneSentRows.swift`).
+Each picture is a thumbnail about 60px tall at the small radius, read once its row comes into view; it is a button, so Tab reaches it, and Enter or a press opens it in the picture viewer titled "Pictures you sent", where the arrows page through the line's pictures and Esc closes it and returns to the thumbnail.
+A picture that finishes reading while the viewer is open joins its pages in the order sent, and the viewer stays on the picture it shows.
+A picture whose copy reads `gone` or `changed` draws a dashed tile with its name and "Its saved copy is gone", never an error; a read that failed leaves the thumbnail unread, read again the next time its row comes into view, and on the phone also when the computer comes back in reach.
+The Mac keeps the pictures it has read for the window's life, up to about 48 MB, dropping the least recently shown first; a row out of view lets its pictures go, unless its viewer is open, and draws them again from those reads when it comes back.
+The phone keeps each row's pictures fitted within the tile only, and reads the full pictures while their viewer is open, the pressed one first; until one is read, or if its read fails, its page shows the thumbnail, and one the computer says is gone says so under it there and draws gone in the row once the viewer closes.
+The line's own words show without the line the record keeps to name its pictures (`[attached 2 pictures]`), and a line that sent only pictures shows "A picture" where one line has room, such as the strip; the conversation shows such a message as its rows alone, on the Mac and the phone.
+A past card whose home kept no link to its pictures (`carried.sent` absent) names them as before.
+
+## Files you sent
+
+A text file the captain sends, pasted or dropped, shows under their words as a row with its name and size, never its text: "Pasted text" for a long paste, the file's own name for a dropped file, even one named like a paste.
+The first mate and the crewmate still read the preview, the pointer to the kept copy and, for the first mate, the hint to hand the whole file to a crewmate (`withPastedFiles`); none of that is shown to the captain.
+The record that sent it keeps each file by name and size: a message's ask row beside its pictures (`captain_asks.images_json`), a card line's `card_messages.files_json` (name, size and `pasted` alone, never where the copy lives), a card choice's `carried.sentFiles` and a steer's `files`.
+A view reads them as `SentFile` (`src/shared/attachments.ts`: name, size and `pasted`) on `files`, with the captain's typed words apart on `words`: a card thread's captain line, a past card's carried choice and its conversation round, a message's round, its live `user_turn` and the strip's last turn, and a Crewmate tab line, whose steer keeps their words apart (`typed`), redacted as its text is, so they show however much redaction rewrote the text.
+A view that draws no row reads the line's text (`you` on a round): their words, then the files by name on one line (`wordsWithFiles`, `[attached pasted-text.txt]`), never the preview and never blank.
+A home lists `sent-files` before a view gets `files` and `words` on a thread line or `files` on a past card; an older view gets the line's words and the files' names as its text (`shownLineText`), as a task's record shows the line.
+
 ## Voice
 
 Settings → General has one **Dictation** row: the key button, then the switch.
@@ -313,11 +347,11 @@ Another key pressed with one of them before then is that key's shortcut, and it 
 Another key pressed once a hold has started talking drops what the hold recorded, then does its own work; Escape drops it as it always does.
 A key the window takes before the page, such as ⌘L or a size key, never reaches the page, and Chromium then holds back every key's release until the next key goes down, so the window tells the page that it took a key, never which (`inf:keyboard:taken`), and the press ends there.
 The window losing focus ends a press too, so a right ⌘+Tab to another app records nothing.
-Off disables the picker but keeps its key, leaves key events alone, and changes the hint to "type a task for a crewmate".
+Off disables the picker but keeps its key, leaves key events alone, and changes the hint to "message your first mate".
 The core persists both choices across launches.
 Off discards capture and pending transcription, hides voice notices, and denies microphone access in the main process.
 The downloaded model stays; an already-running download finishes quietly. macOS retains any permission previously given.
-A computer with no graphics card its speech library can run on has no dictation: the hint reads "type a task for a crewmate" and the key does nothing, as on a Mac without WebGPU (`docs/architecture.md` section 8, "Where speech runs").
+A computer with no graphics card its speech library can run on has no dictation: the hint reads "message your first mate" and the key does nothing, as on a Mac without WebGPU (`docs/architecture.md` section 8, "Where speech runs").
 
 Microphone access is a line under the input, never a card (design skill `components/voice/VoiceInput.prompt.md`, "Under the pill").
 Each hold reads macOS's answer without asking (`inf:voice:mic-access`, `systemPreferences.getMediaAccessStatus`) before the microphone opens.

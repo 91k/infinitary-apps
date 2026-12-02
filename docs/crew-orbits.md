@@ -109,7 +109,7 @@ Remote clusters receive a rush level of zero: their crew keep their pace and sho
 
 **The warps stay at home too.**
 A remote cluster's orbit never takes a warp: its crew keep their own group and pace while the home crew ride ("The warps" below).
-Nor does a supernova's kick reach a remote cluster ("The supernova" below).
+Nor does a supernova's kick reach a remote cluster ("The supernova" below), nor a meteor's light ("The meteors" below).
 
 **Placement arrives with the row.**
 The core creates a placed task's row with its computer in the same write (`CreateTaskInput.deviceId`), so the row's first `task_changed` already carries `executionDeviceId` and the crewmate spawns on its own cluster.
@@ -137,6 +137,32 @@ All clusters and their controls hide with the character frame under cards.
 `computers.test.ts` holds single-computer frame equivalence, local capacities, identity, same-Mac grouping, frozen uncertainty, paging, reviews, directed lifecycle effects, and the stage's rules: the wings' seats and the scene's reach, a seat's glide, the rush boundary, the remote spark's path and trip, the fall home's and a packet's trip, the unit cue, and a late placement.
 `tests/e2e/computer-clusters.spec.ts` drives actual saved placement through boot, keyboard inspection and record opening, minimum-width fitting and overflow paging, with every remote crewmate clear of the home crew and, at the minimum width, inside the window.
 `src/renderer/src/character/crew/computers.test.ts` holds the single-computer boundary: one computer draws the stage it drew before, with no names or paging.
+
+## Grouping by project
+
+Settings → Appearance's **Group crew animation by project** switch (the captain's INF-6955 plan, off by default) seats the crew by project instead of by computer, whichever computer runs each crewmate.
+It is one saved choice of the computer where the first mate lives, in its own settings row (`crew-grouping`, kept only while it is on), so every window and the phone follow it; a computer that controls the first mate from elsewhere keeps its own look and its own switch.
+The row shows while the project pill does (two projects or more, `docs/project-focus.md`) and stays while the switch is on.
+Command search's Group crew animation by project or by computer (`crew-grouping.toggle`, no default key) and the first mate's `crew-grouping` appearance action turn it too.
+
+The rule is `groupPlanOf` and `groupOf` in `character/crew/crewGroups.ts`, pure so the phone replays its own readings; `ComputerOrbits.setGrouping` hands it to the stage:
+
+- A crewmate whose computer is away (out of reach, updating, connecting or removed) stays in that computer's frozen group, as above.
+- The built-in projects, Scratch and the app's own workspace (`builtInProject`: no repository, or a `personal` one), always sit with the first mate (the captain: "the default built-in projects should always stay with first mate").
+- So does the middle project: the only project of the person's own with crew outside an away computer's frozen group, else the window's focused project, else none (the captain's written-in answer).
+- A starting crewmate takes its project's group from its first frame: its start's change (`task_changed`'s `projectId`) names its project ahead of the board, which is pushed after it, and the stage prefers the change's word (`ComputerOrbits.setProject`).
+- A crewmate whose project nothing names yet, as when an older core's change carries no project and its spawn arrives before its board row, keeps its computer's group until the row arrives; the others keep theirs.
+- A crewmate the board has named a project for keeps the group it sits in, a project group or the first mate's ring, when the board stops naming it, as when a closing task's row goes before its fall home starts, so it falls home from there (`ComputerOrbits.groupOf`); one the board has never named still follows its computer's group, so a late placement moves it.
+- Every other crewmate sits in its project's group, `project:` and the project's id, named for the project and seated in the board's order.
+- The first mate's ring, which now holds crew from every computer, is named for the middle project while that project's crew sit there, and has no name otherwise (the captain's choice; `ComputerOrbits.computers`, `labeled`).
+
+A group is a cluster as above: the same wings, seats, half-size formation, paging, names, sparks and falls home, and a program whose parts run on two computers draws once in its project's group.
+A spark still flies from the first mate; the page controls and their commands in command search read Previous projects and Next projects.
+A project group whose last crewmate is leaving stays on the stage until its fall home lands, so its cue reaches the first mate (`ComputerOrbits.computers`).
+With one group of the person's own and nothing away, everyone sits on the first mate's ring and the stage is the single-computer one.
+Until the board names any project, as before the first board or with an older home, the stage stays grouped by computer.
+While a crewmate's summary is open, the light falls on its computer's crew across every group (the captain's answer: "Its computer's crew, across every group"; `restedLight` with the stage's `computerOf`), in place of its project's.
+`crewGroups.test.ts` holds the rule and the stage: one project across two computers in one group, an away computer's frozen group, a starting crewmate seated in its project's group from its start's change, a crewmate whose project is not named yet and its late placement, one the board stops naming as it closes in a project group or on the first mate's ring, a stage of one group, a program drawn once, a leaving group's fall home, switching off, and the rest light.
 
 ## Visible seats
 
@@ -302,6 +328,7 @@ A decision card does not cool a worker while evidenced work continues.
 Host jobs remain active past their two-hour inspection bound; that bound remains a supervision rule, not proof of exit.
 An account cut-off or quota gate pauses queued delivery.
 A question with no continuing work and a dependency with no continuation are idle.
+So is a task only someone outside can move - a contribution once its checks finished, a put-off until an event from something connected, an owner its crewmate declared outside - and a put-off until the captain's word; a put-off until a time is an idle timed wait, and one until another task's close or an event the app tells of a task is a dependency.
 Paused/unknown postures stay cool; the Tasks dot's tooltip carries the reason.
 
 A background wait is working with a look of its own (captain's INF-676 direction A and INF-1777 plan): waiting on its checks (posture active, reason `checks`: a watched pull request's checks or a hand-started run), or on local work it left running (reason `job`: a host job, a heavy run on a computer, or the Claude client's background list).
@@ -565,6 +592,18 @@ Reduced motion plays no supernova.
 The near crew canvas publishes the supernova it draws as `data-crew-supernova`.
 
 `crew/supernova.test.ts` covers the kick: no crewmate moves before the front reaches it or after its swing settles, the front reaches every orbit, and a cut supernova lets go; on the phone, `PhoneSupernovaTests` replays the desktop's own readings and holds the same promises for its scene.
+
+## The meteors
+
+Captain's ask: "a few variants of a meteor shower fidget animation to the pool of first mate fidget animations. it should look visually pleasing and inspire a sense of awe"; the approved plan lights only the crewmates circling the first mate.
+The character publishes the meteor fidget it plays to `crew/meteors.ts`'s shared `crewMeteors` every frame (which one, its start in stage time, the first mate's radius, its ember and where it last drew the storm's 16 points) and that it stopped; the orbit reads the frame each frame (`CrewOrbit.update(now, settled, rush, warp, supernova, meteors)`), and the crew's far canvas paints the sky under every crewmate, the storm's nearest streaks going on the near canvas.
+A meteor passing a rider lights it by the captain's crew light, 0.6; nothing moves a crewmate, and the light is applied in screen space after the crewmate is seated.
+The storm's points falling home light the riders they pass too, from where the first mate last drew them.
+A meteor fidget cut short by attention holds its sky where it stopped and fades it over a warp's release, 0.6 s.
+Reduced motion plays no meteor fidget.
+The near crew canvas publishes the meteor fidget it draws as `data-crew-meteors`.
+
+`crew/meteors.test.ts` covers the light: each fidget lights some riders and not others, moves none, leaves each as it was, lets go when cut short and never reaches a remote cluster; `meteors.test.ts` covers the first mate's part; on the phone, `PhoneMeteorsTests` replays the desktop's own readings and holds the same promises for its scene.
 
 
 ## Fixed stars

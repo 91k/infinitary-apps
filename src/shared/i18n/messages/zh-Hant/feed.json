@@ -4,6 +4,7 @@
   "feedAsksFirst": "先問過你",
   "feedBatchBlocked": "{project}：{label} 已通過檢查，但 {place} 因必要的審查或主分支的其他規則擋下它。等這條規則放行後，它就會合併。",
   "feedBatchBlockedHost": "{project}：{label} 已通過檢查，但專案的主機因必要的審查或主分支的其他規則擋下它。等這條規則放行後，它就會合併。",
+  "feedBatchCreditMissing": "{project}：「{title}」已合併，但它的提交不再署名 {people}。",
   "feedBatchFixClosed": "{project}：它等待的修復在修正核准前就關閉了，所以 {label} 仍暫緩。另一個修復的修正，或「再試一次」，會解除暫緩。",
   "feedBatchFormedMany": {
     "plural": "count",
@@ -55,6 +56,7 @@
   "feedChecksPassed": "檢查已通過",
   "feedChecksRunning": "檢查執行中",
   "feedChecksUpdated": "檢查已更新",
+  "feedClaudeBypassWithheld": "一項 Claude Code 政策關閉了權限繞過，因此這位船員無法執行指令或編輯檔案",
   "feedComputerLeft": "{name} 已退出。",
   "feedComputerOtherFirstMate": "{name} 現在為另一位大副執行工作。你{here}移除它後，它在 {projects} 上的工作就會停止。",
   "feedComputerOutOfReach": "{name} 連絡不上。它回來後，它在 {projects} 上的工作會{here}補上。",
@@ -66,6 +68,8 @@
   "feedDeliveryLocal": "本機合併",
   "feedDeliveryPull": "pull request",
   "feedDiscarded": "已捨棄",
+  "feedDiskFilling": "磁碟空間正在耗盡 · {computer}",
+  "feedDiskLow": "磁碟空間不足 · {computer}",
   "feedDropped": "已放棄：{sentence}",
   "feedFailed": "失敗：{problem}",
   "feedFinished": "已完成",
@@ -74,6 +78,7 @@
   "feedFirstMateSet": "大副 · {text}",
   "feedMerged": "已合併",
   "feedMergesOnItsOwn": "自行合併",
+  "feedModelCreditsRanOut": "這個模型需要額外用量，而它已用完 - 額外用量重新有餘裕或方案重置後會繼續",
   "feedMoved": "已改用更強的模型：由 {key} 接續",
   "feedMovedOnTier": "已改用更強的模型：{tier}；由 {key} 接續",
   "feedNoChecksEnded": "專案 {name} · 重新要求 pull request 檢查：{check} 在 {change} 上執行了。",
@@ -127,5 +132,8 @@
   "feedUndelivered": "訊息未送達：{why}",
   "feedUnsafeDataReaderReported": "不安全資料讀取者已回報；內容在它的紀錄裡。",
   "feedUpdated": "已更新：{text}",
+  "feedWriteNotSentOnWords": "依照你的話「{words}」，未將 {call} 傳送到 {place}：{why}",
+  "feedWriteSentOnWords": "依照你的話「{words}」，已不經卡片將 {call} 傳送到 {place} 一次：回應 {status}。",
+  "feedWriteUnknownOnWords": "依照你的話「{words}」，已不經卡片將 {call} 傳送到 {place} 一次；結果不明，且不會再次傳送。",
   "feedYouChose": "你選了「{choice}」"
 }

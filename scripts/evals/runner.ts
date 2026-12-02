@@ -23,7 +23,7 @@ import type {
   SessionBinding,
   SessionFactory,
 } from "../../src/core/session/session.ts";
-import type { BoundTool } from "../../src/core/session/tools.ts";
+import type { BoundTool, ToolOutput } from "../../src/core/session/tools.ts";
 import { readSession } from "../../src/core/storage/sessionReader.ts";
 import { defaultUserDataDir } from "../dispatch-corpus/userData.ts";
 import {
@@ -545,6 +545,11 @@ export async function runEvaluation(
                 let result: EvalCall["result"] = "success";
                 let text = "";
                 let hostText: string | undefined;
+                // The app's tools refuse a call by throwing, as the card tool refuses a card
+                // (`CardRefusedError`), and each runtime hands the message back to the model as an
+                // error result for it to answer. Only the evaluation's own refusals, its effect
+                // verdicts included, and its own failures cut the turn.
+                let refusedByApp = false;
                 try {
                   if (bounded) {
                     result = "refused";
@@ -559,16 +564,23 @@ export async function runEvaluation(
                     result = "refused";
                     text = "Evaluation never merges, discards or releases tasks";
                   } else {
-                    const answer = await tool.run(args);
-                    hostText = answer.text;
-                    text = boundedToolText(answer.text, resultBytesLeft);
+                    let answer: ToolOutput | undefined;
+                    try {
+                      answer = await tool.run(args);
+                      hostText = answer.text;
+                    } catch (error) {
+                      hostText = error instanceof Error ? error.message : String(error);
+                      refusedByApp = true;
+                    }
+                    text = boundedToolText(hostText, resultBytesLeft);
                     resultBytesLeft -= Buffer.byteLength(text);
-                    result = executeHost.effect(tool.name, args, answer);
                     // The throwaway host verifies typed effects, never parses refusal prose.
+                    result = answer ? executeHost.effect(tool.name, args, answer) : "refused";
                   }
                 } catch {
                   result = "failed";
                   text = "Tool execution failed";
+                  refusedByApp = false;
                 }
                 calls.push({
                   name: tool.name,
@@ -577,6 +589,7 @@ export async function runEvaluation(
                   request: requestCount,
                 });
                 results.push({ name: tool.name, text: hostText ?? text, servedText: text, result });
+                if (refusedByApp) throw new Error(text);
                 if (result !== "success") {
                   bounded = "tool refusal or failure";
                   stop = bounded;

@@ -1,0 +1,23 @@
+{
+  "entries": [
+    {
+      "id": "phone-approves-key-brings",
+      "kind": "improvement",
+      "area": "cards",
+      "title": "Approve a bring that needs a kept key on your iPhone, iPad or other Mac",
+      "body": "When a crewmate brings secrets from a tool whose command needs a key Secrets keeps, such as your vault's unlock key, Bring into Secrets now asks you to confirm where you press it. On an iPhone or iPad set up to approve secret uses it asks for Face ID, as Only this time does, and on another Mac for Touch ID; the computer where your first mate lives no longer asks while you are away from it. A phone or Mac not set up says where to turn approvals on, and nothing runs.",
+      "picture": {
+        "dark": "phone-approves-key-brings-dark.webp",
+        "light": "phone-approves-key-brings-light.webp",
+        "alt": "A bring card on an iPad that uses a kept unlock key, with the line Each Allow here asks for Face ID or the passcode above its Bring into Secrets button."
+      },
+      "docsSite": [
+        "secrets"
+      ],
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

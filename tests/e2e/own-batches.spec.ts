@@ -5,7 +5,7 @@ import { BATCH_DESCRIPTION_WORDS } from "../../src/core/batches/description";
 import {
   BATCH_STORIES_MARKER,
   presentationBodyLimit,
-  presentationRegionMarkers,
+  presentationMarkdownText,
 } from "../../src/core/forge/presentation";
 import { BATCH_SENT_BACK_WORDS } from "../../src/core/orchestrator/deliveryWakes";
 import { COVERED_BATCH_STEP } from "../../src/core/orchestrator/mergeAuthorization";
@@ -62,7 +62,10 @@ const FAILED = [
  * piece 1: a change sent back keeps its approval while its crewmate reads
  * why and the checks to run before showing it again; its repair, declared
  * changed work, comes back on a merge card whose Batch check says how often
- * it was sent back and why, and merges once approved.
+ * it was sent back and why, and merges once approved. INF-7343's approved
+ * plan, the captain's pick "Keep the batch's commit as written, for every
+ * one-change batch": a batch of one merges by rebase, not squash, so the
+ * host keeps the commit the app wrote and its author.
  *
  * Real git supplies five crewmates' commits and the app's own combine and
  * push; a disposable GitHub serves a project on batched pull requests,
@@ -210,12 +213,12 @@ test("approved changes of a batched project merge in batches of the captain's ow
     expect(github.pulls()).toHaveLength(1);
     expect(github.merges()).toEqual([]);
 
-    // Its checks pass: it merges as that change's pull request does today, and its task closes.
+    // Its checks pass: it merges keeping the commit the batch wrote, and its task closes.
     github.setPullChecks(100, PASSED);
     await expect
       .poll(() => github.merges(), { timeout: 30_000 })
       .toEqual([
-        expect.objectContaining({ number: 100, method: "squash", title: ownBatchTitle("dates") }),
+        expect.objectContaining({ number: 100, method: "rebase", title: ownBatchTitle("dates") }),
       ]);
     await expect
       .poll(() => saved("dates")?.closedReason ?? null, { timeout: 30_000 })
@@ -285,9 +288,12 @@ test("approved changes of a batched project merge in batches of the captain's ow
     const third = github.pulls()[2];
     await expect.poll(() => github.comments(102).length, { timeout: 30_000 }).toBe(1);
     const told = github.comments(102)[0]?.body ?? "";
+    // Each story sits under its change's title; INF-7476: neither carries hidden story lines.
     const storiesOf = (change: Change) =>
-      [third?.body ?? "", told].join("\n").split(presentationRegionMarkers(idOf(change)).start)
-        .length - 1;
+      [third?.body ?? "", told]
+        .join("\n")
+        .split(`\n# ${presentationMarkdownText(ownBatchTitle(change))}\n`).length - 1;
+    expect([third?.body, told].join("\n")).not.toContain("infinitary-story");
     expect(Array.from(third?.body ?? "").length).toBeLessThanOrEqual(
       presentationBodyLimit("github.com"),
     );
@@ -406,7 +412,7 @@ test("approved changes of a batched project merge in batches of the captain's ow
     github.setPullChecks(102, PASSED);
     await expect
       .poll(() => github.merges()[2], { timeout: 30_000 })
-      .toMatchObject({ number: 102, method: "squash", title: ownBatchTitle("grid") });
+      .toMatchObject({ number: 102, method: "rebase", title: ownBatchTitle("grid") });
     await expect
       .poll(() => saved("grid")?.closedReason ?? null, { timeout: 30_000 })
       .toBe("merged");

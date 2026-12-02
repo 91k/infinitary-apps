@@ -18,7 +18,10 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | address (a server's) | 位址 | Taiwan's word for a network address, as in 伺服器位址. |
 | address (of a computer) | 位址 | A computer's SSH address; a browser page's address is 網址. |
 | agent plugins | 代理程式外掛 | Only the plugins turned on in the person's coding agent; a panel stays 面板, never 外掛. |
+| AI-powered agent (what Google's Gmail and Calendar servers serve) | AI 代理程式 | The same 代理程式 as agent plugins. |
+| Allow for this task (secrets approval button) | 在此任務中允許 | Lets the same program use the secret again within one task. |
 | allowance left | 剩餘 {percent}% | The meter's own short form. |
+| Always allow (secrets approval button) | 一律允許 | Saves one exact run for any task. |
 | Always use | 一律使用 | The setting that sends all crew work to one model; quoted as「一律使用」in sentences. |
 | Appearance | 外觀 | Standard. |
 | Approves secret uses (switch) | 核准使用機密 | The computer's Settings → Devices should show the same words. |
@@ -27,9 +30,12 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | backlog | 待辦清單 | Standard. |
 | batch (your approved changes, combined) | 批次 | As in 批次檢查 and 批次 pull request. |
 | batched pull request | 批次 pull request | Taiwan writes 批次, not 批量. |
+| borderless (a game's display mode) | 無邊框 | As games name it in their display settings. |
 | branch | 分支 | Standard. |
 | bring up to date | 更新到最新 | Avoids 重定基底 (rebase) and does not lean on 衝突 alone; 衝突 appears only where English says "conflicts". |
 | built in place | 就地建置 | Taiwan writes 建置 for build, not 構建. |
+| Calendar, Drive, Docs, Sheets (Google's products) | 日曆、雲端硬碟、文件、試算表 | Google's own Taiwan names; Gmail stays Gmail. |
+| call (one request an integration action sends) | 呼叫 | 「停止了這次呼叫」. |
 | captain | 船長 | The usual title a crew uses for a ship's captain; also the welcome's form of address. |
 | card | 卡片 | Counter 張. |
 | certificate | 憑證 | Taiwan's word; 證書 reads as mainland in this sense. |
@@ -56,9 +62,11 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | Done / Got it | 完成 / 知道了 | The note's two buttons. |
 | drop (a task) | 放棄 | Kept apart from 捨棄 so both words stay distinct. |
 | Dynamic routing | 動態分配 | Plain words for sending work to a level and then to the model with the most allowance left. |
+| End access (on a secret's row) | 結束存取 | Ends what Allow for this task allowed. |
 | escalation (never said) | 更強的模型 | Never 升級處理. |
 | estimate / estimated (cost) | 估計 | As in 估計美元. |
 | evidence / source | 證據 / 來源 | A finding's support and what it cites. |
+| exclusive full screen (a game's display mode) | 獨佔全螢幕 | As games name it in their display settings. |
 | extra usage (Claude's credits past the allowance) | 額外用量 | |
 | feed / activity | 動態 | The Activity label. |
 | feedback (/feedback, to Infinitary's maker) | 意見回饋 | 「傳送意見回饋」; the card's button is 「送出意見回饋」. |
@@ -74,14 +82,17 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | header (an extra request header) | 標頭 | Microsoft Taiwan's word. |
 | held (a batch that stopped) | 暫緩 | 暫停 stays for what a person pauses. |
 | hold (on a task) | 暫緩 | 暫緩結束 for a hold ending. |
+| holds an override passes (named on a task's Activity) | asking first: 先問過你; the open decisions: 未決的決定; the waits: 對其他工作的等待; the open parts: 未完成的部分; the checks: 檢查; the delivery proof: 交付證明; the saved story: 已儲存的變更說明; the heavy-run line: 繁重執行的排隊; the cost limit: 費用上限; a retired hold: 已停用的項目 | Joined as one list in the reader's language on the line. |
 | How to get it (an ask for a secret) | 取得方法 | The heading over the steps a crewmate lays out for making or finding a secret. |
 | Infinitary | Infinitary | Never translated. |
 | inspector | 檢閱器 | The Knowledge pane that reads one entry, as Apple's Taiwan apps say. |
+| intake round (a docs site guide) | 受理輪次 | A scheduled task that reads new issues and pull requests and drafts replies; 受理 as an office takes in what arrives. |
 | Integrations | 整合 | Standard. |
 | Intelligence (Settings tab) | 智慧等級 | 智慧 is Taiwan's word for intelligence; 等級 says it is a level, not reasoning. |
 | issue (where the project lives) | 議題 | |
 | join (the phone joins a computer) | 加入 |  |
 | key (an integration's key) | 金鑰 | Taiwan's word; 密鑰 reads as mainland. |
+| keyring (a Linux secret store's) | 金鑰圈 | The store's own container for secrets, as GNOME Keyring names it. |
 | Knowledge (the panel) | 知識 | The panel's name. |
 | land, ship (never said) | 合併 | Never 落地 or 上線. |
 | Leave (a device) | 退出 | As in {name} 已退出. |
@@ -90,7 +101,9 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | live validation | 實際驗證 | Trying the change for real; kept apart from the checks. |
 | local merge | 本機合併 | Taiwan writes 本機, not 本地. |
 | log (a check's kept output) | 日誌 | Distinct from the record, 紀錄. |
+| maintainers (of another project, who review a contribution) | 維護者 | |
 | mark (a place marked on a picture or a page) | 標記 | 「標記 {mark}」, 「帶標記的圖片」. |
+| MCP service (one turned on in a Google Cloud project) | MCP 服務 | 「Gmail 的 MCP 服務」; on and off are 開啟 and 關閉. |
 | median (Usage, Cost per task) | 中位數 | The middle task of a week's finished tasks; never "average". |
 | merge | 合併 | GitHub-adjacent Taiwan docs and Microsoft Taiwan both say 合併. |
 | merge queue (the host's own) | 合併佇列 | |
@@ -101,6 +114,7 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | Not now | 暫時不要 | The decline button. |
 | note (a comment pointed at part of a card) | 筆記 | The queued comment, counter 則: 「送出 2 則筆記」. |
 | offline, disconnected (never said) | 連絡不上 | Never 離線. |
+| Only this time (secrets approval button) | 僅此一次 | Gives the secret to one run. |
 | out of reach | 連絡不上 | Avoids 離線 (offline) and 斷線 (disconnected). |
 | panel | 面板 | Counter 個. |
 | part (of a task) | 部分 | 各個部分 for its parts. |
@@ -122,6 +136,8 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | pull request | pull request | Kept in English as GitHub shows it in Taiwan; Microsoft's 提取要求 is avoided as unfamiliar. |
 | purge (task data) | 清除 | Settings → General's button and its confirm; distinct from 移除 for a device. |
 | push | 推送 | Standard. |
+| put off (a card, until a time, an event or your word) | 已延後 | |
+| put off by you (sub-line under Working) | 你已延後 | |
 | queued | 排入佇列 | Taiwan writes 佇列 for a queue; 队列 is mainland. |
 | Quick answer (a card's mark) | 快速回答 | The chip on a quick answer's card. |
 | quota, rate limit (never said) | 方案額度 | Never 配額. |
@@ -168,6 +184,7 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | story (a change's) | 變更說明 | |
 | subscription | 訂閱方案 | Used on the first-run screen. |
 | tab | 分頁 | Taiwan writes 分頁, not 標籤頁. |
+| tag (a name a project gives one commit, such as v1.2.0) | 標籤 | Git's word in GitHub's Traditional Chinese; the sentence names a pattern or the work it holds, which keeps it apart from a task's tag. |
 | tag (a project's name for a kind of task) | 標籤 | The catalog's word, as in 新增標籤 and 依標籤; Taiwan's everyday word for a label. A tab stays 分頁. Counter 個. |
 | take over (another computer's first mate) | 接手 | The Devices button and its confirm say the same. |
 | task | 任務 | Counter 項, as in 另一項任務. |
@@ -187,7 +204,9 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | unsafe data reader | 不安全資料讀取者 | A crewmate that reads words anyone can write. |
 | Usage | 用量 | Standard. |
 | usage record (on the Usage page) | 紀錄 | Counter 筆, as in 12 筆紀錄. |
+| Use this client for an AI-powered agent (Google Cloud's checkbox) | 「Use this client for an AI-powered agent」 | Google's console shows its own translation, which the app cannot check, so the label stays English in quotes. |
 | user (another user account on this computer) | 使用者 | "as {user}" is 以 {user} 身分, as in 以另一位使用者身分執行. |
+| waiting on others (sub-line under Working) | 等待他人 | |
 | where the project lives | 專案所在處 | Used for the host in general; a named host follows 在, as in 在 GitHub 合併. |
 | working copy | 工作副本 | Not 工作樹 (worktree). |
 | workspace (the personal workspace) | 工作區 | Taiwan's software word; 工作空間 is avoided. |

@@ -4,6 +4,7 @@
   "feedAsksFirst": "demande d’abord",
   "feedBatchBlocked": "{project} : {label} a réussi ses vérifications, et {place} le retient pour une revue requise ou une autre règle de la branche principale. Il sera fusionné dès que cette règle le laissera passer.",
   "feedBatchBlockedHost": "{project} : {label} a réussi ses vérifications, et l’hébergeur du projet le retient pour une revue requise ou une autre règle de la branche principale. Il sera fusionné dès que cette règle le laissera passer.",
+  "feedBatchCreditMissing": "{project} : « {title} » a été fusionnée, et son commit ne crédite plus {people}.",
   "feedBatchFixClosed": "{project} : {label} reste retenu, car la réparation qu’il attendait a été fermée avant l’approbation de son correctif. Le correctif d’une autre réparation, ou Réessayer, met fin à la retenue.",
   "feedBatchFormedMany": {
     "plural": "count",
@@ -59,6 +60,7 @@
   "feedChecksPassed": "Les vérifications ont réussi",
   "feedChecksRunning": "Les vérifications sont en cours",
   "feedChecksUpdated": "Vérifications mises à jour",
+  "feedClaudeBypassWithheld": "une politique Claude Code désactive le contournement des autorisations, donc cet équipier ne peut ni exécuter de commandes ni modifier de fichiers",
   "feedComputerLeft": "{name} est parti.",
   "feedComputerOtherFirstMate": "{name} exécute désormais le travail d’un autre second. Son travail sur {projects} s’arrête quand vous le retirez {here}.",
   "feedComputerOutOfReach": "{name} est hors de portée. L’état de son travail sur {projects} sera mis à jour {here} à son retour.",
@@ -70,6 +72,8 @@
   "feedDeliveryLocal": "fusion locale",
   "feedDeliveryPull": "demande de tirage",
   "feedDiscarded": "Abandonnée",
+  "feedDiskFilling": "Le disque se remplit · {computer}",
+  "feedDiskLow": "Peu d’espace disque · {computer}",
   "feedDropped": "Écartée : {sentence}",
   "feedFailed": "Échec : {problem}",
   "feedFinished": "Terminée",
@@ -78,6 +82,7 @@
   "feedFirstMateSet": "Second · {text}",
   "feedMerged": "Fusionnée",
   "feedMergesOnItsOwn": "fusionne seul",
+  "feedModelCreditsRanOut": "ce modèle a besoin d’utilisation supplémentaire, et elle est épuisée - le travail reprend dès que l’utilisation supplémentaire a de nouveau de la marge ou que le forfait se réinitialise",
   "feedMoved": "Passée à un modèle plus puissant : se poursuit en {key}",
   "feedMovedOnTier": "Passée à un modèle plus puissant : {tier} ; se poursuit en {key}",
   "feedNoChecksEnded": "Projet {name} · exige de nouveau les vérifications : {check} s’est exécutée sur {change}.",
@@ -137,5 +142,8 @@
   "feedUndelivered": "Message non remis : {why}",
   "feedUnsafeDataReaderReported": "Le lecteur de données non sûres a fait son rapport ; ses mots sont sur sa fiche.",
   "feedUpdated": "Mise à jour : {text}",
+  "feedWriteNotSentOnWords": "Requête {call} non envoyée à {place} sur vos mots « {words} » : {why}",
+  "feedWriteSentOnWords": "Requête {call} envoyée une fois à {place} sans carte, sur vos mots « {words} » : réponse {status}.",
+  "feedWriteUnknownOnWords": "Requête {call} envoyée une fois à {place} sans carte, sur vos mots « {words} » ; on ne sait pas ce qu’il en est, et elle ne sera jamais renvoyée.",
   "feedYouChose": "Vous avez choisi « {choice} »"
 }

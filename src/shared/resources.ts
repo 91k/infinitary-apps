@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { diskObservationSchema, diskReceiptSchema, diskResourcesSchema } from "./diskResources";
 import { keptJobOrders } from "./keptJobs";
 import { leftBehindOrders } from "./leftoverPrograms";
 import { computerLoadReadingSchema, loadOrders } from "./load";
@@ -10,6 +11,7 @@ export const RESOURCE_MAX_SAMPLE_MS = 5_000;
 export const RESOURCE_MAX_AGE_MS = 10_000;
 export const RESOURCE_READ_TIMEOUT_MS = 5_000;
 export const RESOURCE_OBSERVATIONS_SINCE = "6.3.0";
+export const DISK_ORDER = "inf:computer:disk";
 export const RESOURCE_ORDER = "inf:computer:resources";
 
 const bytes = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
@@ -68,6 +70,7 @@ const sampledResourceObservationSchema = z.object({
   memory: resourceMemorySchema,
   /** Absent on older computers. Process identifiers never cross the connection. */
   processes: processResourcesSchema.optional(),
+  disk: diskResourcesSchema.optional(),
 });
 export const resourceObservationSchema = z.discriminatedUnion("status", [
   sampledResourceObservationSchema,
@@ -130,9 +133,14 @@ export const resourceOrders = {
   ...loadOrders,
   ...leftBehindOrders,
   ...keptJobOrders,
+  [DISK_ORDER]: {
+    effect: "read",
+    request: z.union([z.tuple([]), z.tuple([diskReceiptSchema])]),
+    response: diskObservationSchema.nullable(),
+  },
   [RESOURCE_ORDER]: {
     effect: "read",
-    request: z.tuple([]),
+    request: z.union([z.tuple([]), z.tuple([diskReceiptSchema])]),
     response: resourceObservationSchema,
   },
 } as const;

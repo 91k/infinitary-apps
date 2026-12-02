@@ -126,7 +126,12 @@ async function boundedText(response: Response): Promise<string | undefined> {
     if (done) break;
     size += value.byteLength;
     if (size > KEPT_ANSWER_MAX_BYTES) {
-      await reader.cancel();
+      // This reads a clone, and cancelling one copy of a cloned body settles
+      // only once the other copy is read to its end or cancelled too. That
+      // copy is the answer this store has yet to hand back, so awaiting the
+      // cancel would wait forever; a failure it settles with is that
+      // answer's, which its own reader meets.
+      reader.cancel().catch(() => undefined);
       return undefined;
     }
     chunks.push(value);

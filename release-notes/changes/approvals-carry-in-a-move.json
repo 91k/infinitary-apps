@@ -1,0 +1,22 @@
+{
+  "entries": [
+    {
+      "id": "approvals-carry-in-a-move",
+      "kind": "feature",
+      "area": "devices",
+      "title": "Approving devices go along when your first mate moves",
+      "body": "When your first mate moves to another computer, the phones that approve your Secrets uses go along with your Secrets, so you do not set each one up again. The Mac it leaves becomes one of them, and approves from its window of the new computer. It is the same one confirmation at Move now, and saved choices still start empty there. A move to a computer that already keeps a copy of your Secrets still starts with no approving devices.",
+      "picture": {
+        "dark": "approvals-carry-in-a-move-dark.webp",
+        "light": "approvals-carry-in-a-move-light.webp",
+        "alt": "Approving devices on the new computer lists the phone and the MacBook Pro the first mate moved from"
+      },
+      "docsSite": [
+        "secrets"
+      ],
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ]
+}

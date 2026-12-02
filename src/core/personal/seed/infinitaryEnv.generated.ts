@@ -275,10 +275,7 @@ declare module "@infinitary/contracts" {
      * state. Absent while it is not pinned, and on an older home.
      */
     pinnedAt?: number;
-    /**
-     * Its parts: how many, how many are closed, and the closed ones' ids in the order they closed,
-     * oldest first (absent on an older home).
-     */
+    /** Its parts: how many, how many are closed, and the closed ones' ids in the order they closed, oldest first (absent on an older home). */
     children: { total: number; closed: number; closedIds?: string[] };
     /** Reachable shown ready decision, null on hidden/working/closed tasks. */
     waitingCardId: string | null;
@@ -319,6 +316,8 @@ declare module "@infinitary/contracts" {
       noNewWork?: true;
       /** Its computer is being updated: the row reads updating, never out of reach. */
       updating?: true;
+      /** That update is a restart: the row reads restarting instead. */
+      restarting?: true;
       catchingUpSince?: number;
     };
     assignee: string | null;
@@ -574,7 +573,17 @@ declare module "@infinitary/contracts" {
       passed: boolean;
       checkingFix: PanelBatchTask | null; // the declared fix its checks run with before approval
     } | null;
-    leftOut: (PanelBatchTask & { reason: string; aheadKey: string | null })[];
+    /** The changes left out: why, the change ahead each clashes with, and what says its next step. */
+    leftOut: (PanelBatchTask & {
+      reason: string;
+      aheadKey: string | null;
+      /** The open review, or repair assessment, of its task. */
+      review: PanelBatchTask | null;
+      /** Its kept approval covers a newer version, which goes in line once its checks pass. */
+      rejoins: boolean;
+      /** An outside pull request its kept approval merges alone. */
+      alone: boolean;
+    })[];
     /** The batches that ended in the last day, oldest first. */
     finished: {
       number: number;
@@ -1431,6 +1440,7 @@ declare module "@infinitary/contracts" {
     | "card-size"
     | "copy-stop"
     | "cost-limit"
+    | "crew-grouping"
     | "crew-model-names"
     | "crew-reasoning"
     | "crew-slots"

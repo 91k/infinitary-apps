@@ -348,6 +348,9 @@ export type Busy = "link" | "remove" | "carry" | null;
  */
 export type CarryAsk = { row: string; from: string; to?: string };
 
+/** A line that updates a package by hand, kept with whether it guesses Infinitary's Ubuntu package. */
+export type PackageLineShown = { line: string; ubuntu?: true };
+
 export type DevicesTabViewProps = {
   devices: DeviceView[];
   /** What each computer that runs work last said of its sign-ins. */
@@ -381,6 +384,11 @@ export type DevicesTabViewProps = {
   workerAddressDraft?: string;
   workerPortDraft?: string;
   workerAddressRefusal?: readonly string[] | null;
+  /**
+   * The line that updates its package there by hand, which the home named
+   * with its address question, and whether it guesses the Ubuntu package.
+   */
+  workerLine?: PackageLineShown | null;
   onWorkerAddressDraft?: (address: string) => void;
   onWorkerPortDraft?: (port: string) => void;
   /** Ends the selected worker's update flow alone, never an add's questions. */
@@ -447,6 +455,11 @@ export type DevicesTabViewProps = {
    * where it cannot be asked.
    */
   onUpdateLater?: (deviceId: string) => void;
+  /**
+   * Restart Infinitary on a computer that runs work (docs/devices.md,
+   * "Restarting"); absent where it cannot be asked.
+   */
+  onRestart?: (deviceId: string) => void;
   onAskChangeAddress: (deviceId: string | null) => void;
   onChangeAddress: (deviceId: string, address: string) => void;
   /** Copy a link or a command from the ways section: makes one, copies it, opens the panel. */

@@ -1,5 +1,5 @@
 ---
-source: f1e95aa2b9433f4a
+source: 06ba66629c286e00
 title: Abonnements et allocation
 description: Comment ajouter vos abonnements d’IA, voir ce qui reste de l’allocation de votre forfait, et ce que fait votre équipage quand elle est épuisée.
 ---
@@ -28,6 +28,14 @@ Un compte Claude est différent.
 Il suit la connexion de Claude Code sur votre ordinateur, donc sa ligne affiche la personne qui y est connectée en ce moment.
 Il n’a pas de **Renommer**, et si vous changez la connexion de Claude Code, la ligne suit.
 
+## Votre forfait Google AI via Antigravity {#your-google-ai-plan-through-antigravity}
+
+Si Antigravity de Google est installé sur votre ordinateur, **Ajouter un compte** propose aussi **Antigravity**, pour que vos équipiers travaillent avec les modèles Gemini de votre forfait Google AI.
+Votre second ne l’utilise pas.
+Avant la connexion, Infinitary affiche ce que disent les conditions de Google : elles permettent à une autre app d’exécuter Antigravity sans modification, et si Google estime qu’un usage enfreint ses conditions, il peut suspendre votre accès à Antigravity, ce dont vous pouvez faire appel.
+La connexion Google propre à Antigravity vous connecte, donc Infinitary ne voit jamais votre mot de passe ni vos jetons, et vous pouvez connecter un seul compte Antigravity.
+Son allocation est lue toutes les cinq minutes pendant qu’un équipier y travaille, et quand vous ouvrez **Intelligence**.
+
 ## Lire l’allocation de votre forfait {#read-your-plans-allowance}
 
 <img class="picture-dark" src="/pictures/subscriptions-dark.webp" alt="Réglages, section Intelligence : deux comptes dans Abonnements d’IA, Codex et Claude, chacun avec une jauge de session et une jauge hebdomadaire, et une réinitialisation enregistrée sur le compte Codex, puis les boutons Ajouter un compte, la ligne Fichier de connexions et Modèle du second." width="1048" height="524" />
@@ -47,6 +55,17 @@ Laissez le pointeur sur une jauge pour voir quand elle se réinitialise.
 **Actualiser**, en haut de la liste, relit chaque allocation.
 Infinitary ne lit pas d’allocation pour OpenRouter ni pour une API personnalisée, et la ligne le dit.
 Amazon Bedrock est facturé à l’usage sur votre compte AWS ; sa ligne affiche l’estimation de ce mois-ci d’après le travail qu’Infinitary a enregistré.
+
+## Amazon Bedrock via votre organisation {#amazon-bedrock-through-your-organization}
+
+Quand vous ajoutez Amazon Bedrock, Infinitary demande où ses requêtes doivent aller : **Directement à AWS** ou **L’adresse de mon organisation**.
+Saisissez l’adresse de votre organisation, et Infinitary affiche son hôte et le réseau où elle se trouve : cet ordinateur, le réseau de votre organisation ou l’internet public.
+Appuyez sur **Envoyer les requêtes là-bas** pour l’approuver.
+Les requêtes vont alors uniquement à cette adresse, seulement tant que son nom pointe vers ce réseau, et seulement si votre ordinateur fait confiance à son certificat.
+Les requêtes Amazon Bedrock, y compris celles envoyées directement à AWS, ne passent plus par un proxy défini dans l'environnement de votre ordinateur.
+Si l’adresse de votre organisation signe elle-même les requêtes, choisissez **Sans clé : l’adresse de mon organisation signe les requêtes** au lieu d’un profil ou d’une clé.
+Quand Claude Code utilise déjà Amazon Bedrock sur votre ordinateur, la connexion commence avec son adresse, sa région et son profil déjà remplis, et indique d’où ils viennent.
+La ligne du compte indique alors par quelle adresse ses requêtes sont **envoyées**.
 
 ## Choisir quel compte fait quoi {#choose-which-account-does-what}
 
@@ -110,6 +129,15 @@ Si votre organisation fait tourner son propre serveur d’IA, choisissez **API p
 Donnez-lui un nom, l’adresse du serveur, une clé si elle en demande une, et les modèles à utiliser.
 **Enregistrer** vérifie chaque modèle avant que votre équipage puisse l’utiliser.
 Vous choisissez ensuite sur le tableau **Modèles** si votre équipage utilise ces modèles.
+
+### Le raisonnement sur votre propre serveur {#reasoning-on-your-own-server}
+
+Si aucun **Profil de raisonnement** ne convient, laissez **Détecter lors de la vérification** sélectionné pour rechercher un réglage que le serveur respecte.
+L’enregistrement ne garde un réglage qu’après avoir observé un changement dans le raisonnement et vérifié les niveaux proposés. Il peut envoyer jusqu’à quatre courtes requêtes de détection par modèle, que le serveur peut facturer.
+S’il trouve un réglage, la ligne indique **Suit votre niveau de raisonnement** ou **Raisonnement actif à tous les niveaux** si le serveur n’a qu’un interrupteur.
+Choisissez **Celui du modèle · rien n’est envoyé** pour ignorer la détection. Avec ce choix ou si rien n’est trouvé, Infinitary n’envoie aucun réglage.
+Le tableau **Modèles** affiche alors son raisonnement comme **Celui du modèle** : le modèle raisonne, ou non, selon son serveur.
+Si **Enregistrer** voit le modèle raisonner malgré tout, sa ligne affiche **Raisonne de lui-même**.
 
 ### Connexions depuis un fichier {#connections-from-a-file}
 

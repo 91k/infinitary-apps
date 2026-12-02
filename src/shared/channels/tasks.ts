@@ -17,6 +17,7 @@ import {
   TASK_BROWSER_ASK_ANSWERS,
   taskBrowserCommandResultSchema,
   taskBrowserHandleSchema,
+  taskBrowserInputResultSchema,
   taskBrowserInputSchema,
   taskBrowserPlacesSchema,
   taskBrowserReturnSchema,
@@ -181,6 +182,19 @@ export const taskChannels = {
     request: z.tuple([z.boolean()]),
     response: okSchema,
   },
+  // A window in a program of its own says whether someone is at its
+  // computer (docs/phone-push.md, "When the computer sends"), from its own
+  // program's reading of the lock, the display, the screen saver, the
+  // keyboard and mouse, and the captain acting on a phone. The first mate
+  // keeps each connection's latest word until that connection drops, and
+  // holds a card's push to a phone while one says someone is there.
+  "inf:window:someone-here": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.boolean()]),
+    response: okSchema,
+  },
   // The captain's own input to a task's page while he has control
   // (docs/task-browser.md, "Taking control"): the pointer and keys of the
   // window he sits at, on whichever computer; the core refuses it unless he
@@ -190,7 +204,7 @@ export const taskChannels = {
     surface: "core",
     reach: "views",
     request: z.tuple([z.string().min(1).max(64), taskBrowserInputSchema]),
-    response: taskBrowserCommandResultSchema,
+    response: taskBrowserInputResultSchema,
   },
   // What the outline of a task's page names on screen now, each by role, name and
   // box (docs/task-browser.md, "Pointing at a page"; `card-note-places.md`): read once

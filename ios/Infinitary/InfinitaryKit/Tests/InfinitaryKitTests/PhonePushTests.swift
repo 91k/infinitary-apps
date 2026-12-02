@@ -21,6 +21,19 @@ struct PhonePushTests {
         let secondKey: String
         let second: Push
         let secondWithdrawal: Withdrawal
+        let glanced: Push
+        let glancedWithdrawal: Push
+    }
+
+    /// INF-7419: the board and cards the computer read the `glanced` pushes' facts from (src/core/phoneGlance.test.ts).
+    private struct Focus: Decodable { let board: PhoneBoard; let cards: [PhoneCard] }
+
+    /// What the app writes to the widget's record for `focus` as of `at`, in seconds, which the push slot must match.
+    private func written(at: Double) throws -> PhoneGlance {
+        let url = try #require(Bundle.module.url(forResource: "PhoneProjectFocus.generated", withExtension: "json", subdirectory: "Fixtures"))
+        let focus = try JSONDecoder().decode(Focus.self, from: Data(contentsOf: url))
+        return PhoneGlance.of(computer: .init(pin: studio.pin, name: studio.name), board: focus.board, stack: focus.cards,
+                              at: Date(timeIntervalSince1970: at), colors: nil)
     }
 
     private func sealed() throws -> Sealed {
@@ -117,6 +130,8 @@ struct PhonePushTests {
         var letters: [[String: String]] = []
         var letterAnswers: [Int?] = []
         var waits: [TimeInterval] = []
+        /// INF-7419: each widget record a withdrawal handed on.
+        var glances: [PhoneGlance] = []
 
         func pushes(_ environment: PhonePushEnvironment = .production) -> PhonePushes {
             let posted: @Sendable (URL, Data) async -> Int? = { [weak self] url, body in
@@ -148,7 +163,8 @@ struct PhonePushTests {
                 askedPerson: { self.askedPerson }, noteAskedPerson: { self.askedPerson = true },
                 delivered: { self.delivered }, remove: { self.removed += $0 },
                 now: { self.now },
-                wait: { [weak self] seconds in await MainActor.run { self?.waits.append(seconds) } }), environment: environment)
+                wait: { [weak self] seconds in await MainActor.run { self?.waits.append(seconds) } },
+                glance: { self.glances.append($0) }), environment: environment)
         }
 
         func hand(_ registration: PhonePushRegistration?) async throws -> Bool {
@@ -421,6 +437,20 @@ struct PhonePushTests {
     private let office = (pin: "c2VwYXJhdGUtb2ZmaWNlLXBpbg", name: "Work computer")
     private let studio = (pin: "c2VwYXJhdGUtc3R1ZGlvLXBpbg", name: "Personal server")
 
+    /// INF-7419, piece 3 of INF-7404's approved plan: a card push carries the widget's facts of its computer, which the
+    /// notification part writes as the push slot; they read as the app's own slot would for the same board.
+    @Test func opensTheWidgetsFactsOfTheComputerThatSealedIt() throws {
+        let fixture = try sealed()
+        let held = PhonePushHeld(key: fixture.key, computers: [PhonePushComputer(pin: studio.pin, name: studio.name, key: fixture.key)])
+        let notice = try #require(PhonePushSeal.notice(relayed(fixture.glanced.sealed), held: held))
+        #expect(notice.cardID == "card-5")
+        #expect(notice.glance == (try written(at: 1_793_984_400)))
+        // An older computer's push carries none.
+        #expect(try #require(PhonePushSeal.notice(relayed(fixture.card.sealed), held: held)).glance == nil)
+        // A record from before a key per computer names no computer, and the widget shows no facts of none.
+        #expect(try #require(PhonePushSeal.notice(relayed(fixture.glanced.sealed), key: fixture.key)).glance == nil)
+    }
+
     /// The notification part tries each kept computer's key: the one that opens a push names its computer, shown as
     /// the subtitle only while the phone keeps more than one.
     @Test func opensEachComputersPushUnderItsOwnKeyAndNamesIt() throws {
@@ -534,6 +564,23 @@ struct PhonePushTests {
         outside.removed = []
         await pushes.clear(stage: [], seen: { _ in false }, computer: office.pin)
         #expect(outside.removed == ["n3"])
+    }
+
+    /// INF-7419: a withdrawal arrives in the app, which hands its widget's facts on for the push slot, named for the
+    /// computer whose key opened it; one from an older computer hands none.
+    @MainActor @Test func aWithdrawalHandsOnTheWidgetsFactsOfItsComputer() async throws {
+        let fixture = try sealed()
+        let outside = Outside()
+        outside.held = PhonePushHeld(key: fixture.key, token: token, environment: .production, grant: grant(expiring: 20),
+                                     computers: [PhonePushComputer(pin: studio.pin, name: studio.name, key: fixture.key),
+                                                 PhonePushComputer(pin: office.pin, name: office.name, key: fixture.secondKey)])
+        outside.delivered = [("n1", "card-99", "Lr7aWk2dN9xP", studio.pin)]
+        let pushes = outside.pushes()
+        #expect(await pushes.withdrawArrived(silent(fixture.withdrawal.sealed)))
+        #expect(outside.glances.isEmpty)
+        #expect(await pushes.withdrawArrived(silent(fixture.glancedWithdrawal.sealed)))
+        #expect(outside.removed == ["n1"])
+        #expect(outside.glances == [try written(at: 1_793_984_460)])
     }
 
     /// A withdrawal opens under the key of the computer that sealed it and removes only that computer's notifications

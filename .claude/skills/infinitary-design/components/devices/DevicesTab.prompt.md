@@ -73,9 +73,9 @@ Turning it off before the card is confirmed takes the card down; turning it off 
 The switch takes Tab and answers Space, like every switch.
 On the phone, its Settings shows the same switch under Secrets approvals; it only turns on there, and while on it says to turn it off in Settings → Devices on the computer.
 On a Mac, Infinitary's window shows this computer's own cards: the code card adds one line, "This Mac shows the code 1234 5678.", for the comparison.
-A use card there is cut down as a phone's is: while that Mac approves, it offers "Allow once", the primary, and "Don't allow", a ghost; a lasting allowance stays this computer's, so the card leaves out the line explaining it and adds one line in its own fine print: "Save a decision on MacBook Pro.
+A use card there is cut down as a phone's is: while that Mac approves, it offers "Only this time", the primary, and "Not now", a ghost; a lasting allowance stays this computer's, so the card leaves out the line explaining it and adds one line in its own fine print: "Save a decision on MacBook Pro.
 This Mac can allow one use at a time."
-While it does not approve, the card offers only "Don't allow", leaves out the lines explaining each allow, and adds one line in its fine print naming where to set it up: "This Mac does not approve Secrets uses.
+While it does not approve, the card offers only "Not now", leaves out the lines explaining each allow, and adds one line in its fine print naming where to set it up: "This Mac does not approve Secrets uses.
 To set it up, turn on Approves secret uses on its row in Settings, Devices, then confirm it on MacBook Pro."
 A window that can keep no approval key, as on Linux, names where to answer instead: "This computer cannot approve Secrets uses.
 Allow this use on MacBook Pro, or on a phone or Mac set up to approve them."
@@ -257,7 +257,16 @@ It opens an aside under the row, the Ready list: the question "Move your first m
 This computer then controls it and keeps running work, and your other devices follow on their own.").
 While that computer is checked the aside says "Checking Mac mini…".
 Then one line per gap, a plain list at `--text-sm`: a gap that keeps the move from starting in `--warn`, a note about what differs after it in `--fg-2`; with none, "Nothing stands in the way.".
+A line saying a computer lacks the disk space the move needs carries, while the Computer cleanup runbook is on, a small secondary "Look for space to free" under its words, a Tab stop pressed with Enter or Space.
+Its press asks the first mate for a read-only look on that computer; a `role="status"` line under it then reads "Your first mate is starting a look on Mac mini.
+Its card will list what can go.", and the button stays a Tab stop but off (`aria-disabled`) for the rest of that list.
+When space was freed meanwhile the line reads "Mac mini has room for the move now." instead; a press that could not be told says why in `--warn`, and the button stays on.
 The actions are a primary "Move now", disabled while any gap blocks, and a ghost "Not now", focused so Enter never moves.
+Where the Secrets go along, their note says so before the click ("Your Secrets go along, sealed with Mac mini's own lock, once you confirm on this computer at Move now."), adding where Mac mini takes the approving devices too "Your approving devices go along, and this computer becomes one.
+Saved choices start empty there.", and Move now asks this computer's own Touch ID, password or polkit prompt once, naming Mac mini, before anything crosses; nothing is asked on Mac mini.
+Where they cannot, the note says why they stay (an older Infinitary there, no keychain there, Secrets not open here, or no way to confirm you here).
+A refused confirmation starts no move: the aside stays as it was and says "You did not confirm on this computer, so your first mate stays here.
+Press Move now to try again." in `--warn` above the actions.
 Once moving, the aside says each step as one `role="status"` line and offers a ghost "Cancel the move" until the first mate stops for the last copy.
 The first line, "Moving your first mate to Mac mini.", stands from the moment the move is accepted, so Move now never shows again while nothing has crossed yet; later lines say each step ("Copying your first mate's record to Mac mini.", with a mono count when it counts).
 A move that fails or is cancelled says why in the same line, with "Not now" to close the aside.
@@ -265,6 +274,9 @@ When Mac mini is out of reach for three minutes after the first mate stopped for
 It never starts anything by itself: it turns the actions into a confirmation in `--warn`, "If Mac mini comes back, it may run your first mate too.
 Your devices stay with this computer and refuse Mac mini.", over a primary "Start it here", and a ghost "Keep waiting" that is focused, so Enter never starts it.
 Start it here starts the first mate on this computer again with its record as it was, and the step line says so.
+When the Secrets are kept here and do not go along, the first and last step lines say so ("Moving your first mate to Mac mini.
+Your Secrets could not be sealed for Mac mini, so they stay on this computer."); when they went, the last line says they went along, sealed so only Mac mini can open them.
+On the new home, values its keychain was locked or busy to take wait under one card, "Your Secrets wait for this computer's keychain", whose Try again takes them once it is unlocked.
 Nothing moves the first mate by itself; only this click does.
 
 **Keeping a copy** (INF-4207 piece 7).
@@ -286,6 +298,7 @@ Update it there."
 The actions are a ghost "Stop keeping a copy", which deletes the copy there once it is in reach, and a ghost "Close", focused so Enter never stops it.
 Taking over is not offered here; this list only says how ready each computer is.
 A secrets gap that waits on the captain carries a small secondary "Keep Secrets there" beside its line: the click asks that computer to confirm the person on it, the line then reads "Confirm on Mac mini itself, as it asks you there, to keep your Secrets on it.", and once they confirmed it moves to the lines that only note.
+A line short of disk space carries the same "Look for space to free" as the Ready list's.
 A sign-ins gap carries one small secondary "Sign in to Claude there" per missing provider or project host, which opens Subscriptions or Integrations with that computer's sign-in already started.
 
 **Taking over** (INF-4207 piece 8).
@@ -321,13 +334,29 @@ While it still takes work its dot stays `ok`, and its status is its tasks or "id
 One that takes no new work adds "It takes no new work until it is updated." and the strip turns `--warn`; its dot is `warn`, and its status "no new work" in `--warn`.
 The strip's button is a small secondary "Match", older or newer, since it brings that computer to whatever this computer runs; its accessible name is "Match Mac mini to this computer".
 When this computer runs Infinitary from its code, the strip reads "Runs another build than this computer, which runs its code at commit 1a2b3c4.", and Match has that Mac get the committed code, build it and start from it, the row following each step: "Mac mini is getting this computer's code.", "Mac mini is installing what this computer's code needs.", "Mac mini is building this computer's code."
-On Match from the row or the card, try the connection update first, then the saved address or current connection’s candidate if the worker needs a package update.
-The app's update by itself tries only the connection, and raises the card as soon as the worker comes back unchanged from that update without being sent a copy.
+Match from the row or the card takes one of three routes for a joined Linux worker, by what its work says.
+One whose work says it runs Infinitary's Ubuntu package and takes its install order over the connection reads "It runs Infinitary's Ubuntu package.
+Match asks for the password of its account there, then installs the new package over this connection, with no Remote Login."
+Its Match asks the password in the inset under its row, with the words of Remote Login's update password question, before anything there is paused; a wrong password is said above an empty field.
+A worker that takes no install order and that Remote Login does not reach shows, in its address inset, the line that updates its package by hand in mono, with a small secondary "Copy line" that reads "Copied" for a moment.
+Over the line it reads "This line updates it there by hand:" when its work names its package kind, such as an rpm, whose line it is; an older worker that names no kind gets Infinitary's Ubuntu package's line as a guess, under "If it runs Infinitary's Ubuntu package, this line updates it there by hand:".
+One whose work says it keeps no copy of its own skips the connection update and goes to the package route at once, over the saved address or the current connection’s candidate; its strip adds "It keeps no copy of Infinitary for this connection to replace.
+If it runs Infinitary's Ubuntu package on Ubuntu 24.04 or 26.04 with an Intel or AMD chip, Match updates that package over Remote Login.
+Remote Login may ask for the password of its account there.
+Otherwise, update Infinitary on that computer."
+An older one that does not say tries the connection update first, then that package route if no copy of its own changed; its strip adds "Its older Infinitary does not say how it was installed.
+If it keeps a copy of its own, Match replaces that copy over this connection.
+If it runs Infinitary's Ubuntu package on Ubuntu 24.04 or 26.04 with an Intel or AMD chip, Match updates that package over Remote Login instead.
+Remote Login may ask for the password of its account there.
+Otherwise, update Infinitary on that computer."
+Any other joined Linux worker tries the connection update first, then that package route if it needs a package update.
+The app never updates either of the first two by itself: their card goes up at once, with nothing paused there.
+A strip whose Match makes the command adds neither sentence: the command is its route.
 Show any address, confirmation or approval question in an inset directly under that worker’s row.
 Keep that worker selected while the request is in progress or has an unanswered question, including when Match came from a card.
 Answering the last question or canceling the update question releases selection.
 Adding a computer is still an aside under the Add controls.
-The app updates it by itself as it connects, and raises a card for it when it cannot (`UpdateNudge.prompt.md`), so the row is not the only place it is said.
+The app updates it by itself as it connects, except those two joined Linux workers, and raises a card for it when it does not (`UpdateNudge.prompt.md`), so the row is not the only place it is said.
 It brings the computer to this computer's version (`AddAMac.prompt.md`, "Updating any other computer"): over Remote Login for a computer added by its address, or for a joined Ubuntu package worker using a verified update address after the person's own Match, and otherwise over your network.
 A computer whose version of Infinitary is too old to update from here makes the command for it instead: the command panel for another computer, or for running as another user, which run there once finds this computer again on this computer's version.
 Out of reach, a row says nothing of its version: this computer cannot tell it.
@@ -349,6 +378,11 @@ One that cannot says so in `--warn` with what to do there ("Its app cannot updat
 It updates only from its own window there, so update it there."), and one that tried says "Its app could not update to Infinitary 0.8.4 by itself.
 Update app tries again."
 While it gets the version, waits or failed, that strip's button is Update app (secondary, small, named "Update the app on Mac mini" for a screen reader), which has it get the version at once and start again as soon as no words are left unsent there, even with its window in front.
+
+**Restart Infinitary** (secondary, small, named "Restart Infinitary on Mac mini" for a screen reader, reached with Tab) sits in its own line under the row's facts, on a computer that runs work while a route reaches it and nothing settles it: no update, move, removal or restart under way.
+It starts Infinitary there again with nothing changed there, and asks nothing first, since nothing is lost: its crew's work is saved before it, for at most a minute.
+Restarting, the summary reads "Restarting Infinitary on Mac mini…", the map's label reads Restarting, and the save's strip below reads as an update's with Restart later (named "Restart Mac mini later") in place of Update later.
+A restart that cannot go says why in its two lines where any other refusal on Devices stands ("Infinitary on Mac mini is too old to restart from here." and "Update it instead: updating starts it again.").
 
 **Updating** starts with the summary "Updating Infinitary on Mac mini…", with no version line, no status and no Match or Remove until it is done (`AddAMac.prompt.md`).
 Before anything there stops, a computer that saves its own crew's work says so in a strip at the top of the row's notices once its save says what it waits for: "Saving work on Mac mini.

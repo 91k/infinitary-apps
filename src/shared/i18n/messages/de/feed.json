@@ -4,6 +4,7 @@
   "feedAsksFirst": "fragt vorher",
   "feedBatchBlocked": "{project}: {label} hat seine Überprüfungen bestanden, und {place} hält ihn für ein erforderliches Review oder eine andere Regel des Hauptbranchs zurück. Er wird zusammengeführt, sobald diese Regel ihn durchlässt.",
   "feedBatchBlockedHost": "{project}: {label} hat seine Überprüfungen bestanden, und der Host des Projekts hält ihn für ein erforderliches Review oder eine andere Regel des Hauptbranchs zurück. Er wird zusammengeführt, sobald diese Regel ihn durchlässt.",
+  "feedBatchCreditMissing": "{project}: „{title}“ wurde zusammengeführt, und sein Commit nennt {people} nicht mehr.",
   "feedBatchFixClosed": "{project}: {label} bleibt angehalten, weil die Reparatur, auf die es wartete, geschlossen wurde, bevor ihre Korrektur bestätigt war. Die Korrektur einer anderen Reparatur oder „Erneut versuchen“ beendet das Anhalten.",
   "feedBatchFormedMany": {
     "plural": "count",
@@ -57,6 +58,7 @@
   "feedChecksPassed": "Die Überprüfungen waren erfolgreich",
   "feedChecksRunning": "Die Überprüfungen laufen",
   "feedChecksUpdated": "Überprüfungen aktualisiert",
+  "feedClaudeBypassWithheld": "eine Claude-Code-Richtlinie schaltet das Umgehen von Berechtigungen aus, daher kann dieses Crewmitglied keine Befehle ausführen und keine Dateien bearbeiten",
   "feedComputerLeft": "{name} hat deine Geräte verlassen.",
   "feedComputerOtherFirstMate": "{name} führt jetzt Arbeit für einen anderen ersten Offizier aus. Seine Arbeit an {projects} endet, wenn du ihn {here} entfernst.",
   "feedComputerOutOfReach": "{name} ist außer Reichweite. Der Stand seiner Arbeit an {projects} wird {here} aktualisiert, sobald er wieder da ist.",
@@ -68,6 +70,8 @@
   "feedDeliveryLocal": "lokal zusammengeführt",
   "feedDeliveryPull": "Pull Request",
   "feedDiscarded": "Verworfen",
+  "feedDiskFilling": "Datenträger füllt sich · {computer}",
+  "feedDiskLow": "Wenig freier Speicherplatz · {computer}",
   "feedDropped": "Aufgegeben: {sentence}",
   "feedFailed": "Fehlgeschlagen: {problem}",
   "feedFinished": "Abgeschlossen",
@@ -76,6 +80,7 @@
   "feedFirstMateSet": "Erster Offizier · {text}",
   "feedMerged": "Zusammengeführt",
   "feedMergesOnItsOwn": "führt selbst zusammen",
+  "feedModelCreditsRanOut": "dieses Modell braucht zusätzliche Nutzung, und die ist aufgebraucht - es geht weiter, sobald die zusätzliche Nutzung wieder Raum hat oder der Tarif zurückgesetzt wird",
   "feedMoved": "Zu einem stärkeren Modell gewechselt: geht weiter als {key}",
   "feedMovedOnTier": "Zu einem stärkeren Modell gewechselt: {tier}; geht weiter als {key}",
   "feedNoChecksEnded": "Projekt {name} · verlangt wieder Überprüfungen für Pull Requests: {check} lief auf {change}.",
@@ -132,5 +137,8 @@
   "feedUndelivered": "Nachricht nicht zugestellt: {why}",
   "feedUnsafeDataReaderReported": "Der Leser unsicherer Daten hat berichtet; seine Worte stehen in seinem Protokoll.",
   "feedUpdated": "Aktualisiert: {text}",
+  "feedWriteNotSentOnWords": "{call} wurde auf deine Worte „{words}“ hin nicht an {place} gesendet: {why}",
+  "feedWriteSentOnWords": "{call} einmal ohne Karte an {place} gesendet, auf deine Worte „{words}“ hin: Die Antwort war {status}.",
+  "feedWriteUnknownOnWords": "{call} einmal ohne Karte an {place} gesendet, auf deine Worte „{words}“ hin – was daraus wurde, ist unbekannt, und es wird nie erneut gesendet.",
   "feedYouChose": "Du hast „{choice}“ gewählt"
 }

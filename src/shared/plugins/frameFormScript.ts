@@ -563,6 +563,7 @@ ${FRAME_TAG_SCRIPT}
       var touch = function (event) {
         var target = event.target;
         if (form.filling || form.locked || !target || !target.name || !kindOf(target)) return;
+        keepDefaults(target);
         form.touched[target.name] = true;
       };
       document.addEventListener("input", touch, true);

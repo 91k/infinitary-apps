@@ -28,10 +28,10 @@ import { REPO_ROOT } from "./moduleRunner.ts";
  *   fingerprint of the English page it was written from, and that English
  *   page has not changed since;
  * - each translated page keeps the English page's links (its language's
- *   address segment aside), pictures, code, keys and frontmatter fields, and
- *   its headings keep their levels and the English page's ids, its links to
- *   the site's pages lead to its own language's, and its frontmatter keeps
- *   every value but its title and description;
+ *   address segment aside), pictures and videos, code, keys and frontmatter
+ *   fields, and its headings keep their levels and the English page's ids,
+ *   its links to the site's pages lead to its own language's, and its
+ *   frontmatter keeps every value but its title and description;
  * - every catalog language's words file has each word the site reads in it.
  *
  *   node scripts/docs-site-languages.ts --check          fails on any of these
@@ -150,6 +150,10 @@ export function structureOf(text: string, name: string, segment?: string): Struc
     pictures: sorted([
       ...[...prose.matchAll(/<img\s[^>]*src="([^"]*)"/g)].map((match) => match[1] ?? ""),
       ...[...prose.matchAll(/!\[[^\]]*\]\(([^)\s]+)\)/g)].map((match) => match[1] ?? ""),
+      // A video's file and poster keep their attribute names, so a swapped pair differs too.
+      ...[...prose.matchAll(/<video\s[^>]*>/g)].flatMap(([tag]) =>
+        [...tag.matchAll(/\s(src|poster)="([^"]*)"/g)].map((match) => `${match[1]} ${match[2]}`),
+      ),
     ]),
     code: sorted([
       ...fences,
@@ -164,7 +168,7 @@ function structureProblems(english: Structure, translated: Structure): string[] 
   const parts: { key: keyof Structure; name: string }[] = [
     { key: "fields", name: "frontmatter (each line, title and description aside)" },
     { key: "links", name: "links" },
-    { key: "pictures", name: "pictures" },
+    { key: "pictures", name: "pictures and videos" },
     { key: "code", name: "code" },
     { key: "keys", name: "keys" },
     { key: "headings", name: "headings (level and id, in order)" },

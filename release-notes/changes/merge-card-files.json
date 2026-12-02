@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "merge-card-files",
+      "kind": "feature",
+      "area": "cards",
+      "title": "Save a change's own files from its merge card",
+      "body": "A merge card can now offer the files a change brings, such as a document it edits or a picture made from it, each with Save. A file in the change comes from the version you are asked to merge, and is taken again when a later version is pushed. A file made from an earlier version says so. Nothing is uploaded where your project lives, and nothing reaches your computer until you press Save.",
+      "picture": {
+        "dark": "merge-card-files-dark.webp",
+        "light": "merge-card-files-light.webp",
+        "alt": "A merge card's file rows: meter-guide.md in the change, chart.csv made from this version and chart-first.csv made from an earlier version, each with Save"
+      },
+      "docsSite": ["cards-and-decisions"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

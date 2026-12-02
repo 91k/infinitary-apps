@@ -149,6 +149,17 @@ describe("SharingSectionView", () => {
     }
   });
 
+  // The App Store listing's piece of its approved plan: Settings links the
+  // privacy policy, whatever the switches say.
+  it("offers the privacy policy beside the switches, with Diagnostics on or off", () => {
+    for (const view of [OFF, ON, null]) {
+      const html = render(view, null);
+      expect(html).toMatch(
+        new RegExp(`data-sharing-privacy[^>]*><button[^>]*>${m.settingsSharingPrivacyPolicy()}<`),
+      );
+    }
+  });
+
   it("the viewer shows the install ID, every record in full, and every event and field that can leave", () => {
     const html = render({ ...ON, termsPublished: true }, PREVIEW, true);
     expect(html).toContain("data-sharing-viewer");

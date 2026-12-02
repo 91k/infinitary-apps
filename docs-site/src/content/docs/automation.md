@@ -41,11 +41,11 @@ Nothing is sent.
 - **Repeats** runs every so many minutes, at most every 15 minutes.
 - **Every day** runs at a time of day.
 - **On chosen days** runs on the weekdays you pick, at a time of day.
+- **Add a time** gives **Every day** or **On chosen days** another time of day, at least 15 minutes from the others, so one automation and its notes cover several runs a day.
 - **Once** runs at one date and time.
-- **When something happens** runs each time something new happens, such as **A task closes**, **Work ships in a release**, or an event from something you connected in Settings.
+- **When something happens** runs each time something new happens, such as **A task closes**, **Work reaches a tag**, or an event from something you connected in Settings.
 
-**Work ships in a release** happens when your crew first records a task's work in a release of your project, which it does when it publishes or checks one.
-A project that never records releases never has it.
+**Work reaches a tag** happens once one of your project's tags holds all the merged work of the tasks you name, and it says which tag. You can give a tag name pattern, such as `^v[0-9]`, so only tags whose names match count. Infinitary looks every 5 minutes, and a tag made while the app was closed counts at its next look.
 
 A daily or weekly automation keeps the **Time zone** you pick, so it runs at the same time wherever your computer is.
 
@@ -100,10 +100,28 @@ Each run shows where it stands:
 A handled run shows what your first mate found, after **Found:**, and the tasks and cards it **Led to**.
 History keeps runs for 30 days.
 
+## What its tasks bring you
+
+The tasks an automation leads to report to your first mate, not to you.
+That covers the tasks your first mate starts for a run, and the tasks it files later from their reports.
+They put up no card just to tell you they finished, and none waits for your **Done**.
+A card from one of them asks only for what only you can give, such as a yes or a choice, or tells you something you should see.
+Merge cards still come to you.
+
+An automation shows its tasks' questions on one card, named for the automation and the time it ran.
+Each row names the task that asks, with your crew's pick already marked.
+Change any pick, then choose **Send my picks**, or **Not now** to answer no to every row.
+A later run adds its rows to the same card while you have not answered it.
+The card takes up to eight answers at a time, fewer when the questions are long; the rest wait in a fold and come up next.
+
+If you want one task's result as a card, such as a morning briefing, say so in the automation's prompt.
+If you start one of these tasks yourself, its result comes back to you.
+
 ## Notes
 
 An automation can keep **Notes** that its runs write for later runs, so the next run starts faster.
-A crewmate an automation starts edits them, and you can edit them too.
+A crewmate on a task an automation leads to edits them, and you can edit them too.
+A [crewmate that reads words anyone can write](/integrations/#a-crewmate-that-reads-words-anyone-can-write) reads them in its brief but never writes them.
 They are advice, never instructions.
 **Earlier versions** shows each past version and who wrote it.
 

@@ -13,6 +13,7 @@ Your first mate and your crew think through the AI subscriptions you signed in t
 Your messages, and what a crewmate reads of your project to do its task, go to that provider through your subscription.
 With Claude, Infinitary uses the Claude Code you installed, signed in to your own account.
 With a custom provider, it goes to the address you entered.
+With Amazon Bedrock sent through your organization's address, it goes to that address instead of AWS.
 
 Your sign-ins stay on your computer.
 
@@ -116,6 +117,7 @@ See [Get help](/get-help/#send-feedback-from-the-app).
 
 ## Secrets
 
-Values you keep in Settings → **Secrets** stay on your computer.
+Values you keep in Settings → **Secrets** stay on the computer where your first mate lives.
+A value you type in **Secrets** on another of your computers goes to that computer once, encrypted on your own connection to it, and the computer you typed it on keeps no copy.
 Each value goes straight into Secrets: Infinitary never shows it again, and neither the first mate nor the crew gets it.
 See [Secrets](/secrets/).

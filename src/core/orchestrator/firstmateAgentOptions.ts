@@ -5,6 +5,7 @@ import type { FmEvent, FmUsage } from "@shared/events";
 import type { ForgeSignInState } from "@shared/forges";
 import type { ModelsCatalogView, QuotaSnapshotView, Slot } from "@shared/quota";
 import type { CorrectionCaseRequest } from "../decisions/correctionCases";
+import type { StepRunner } from "../freeze/passSteps";
 import type { IntegrationsService } from "../integrations";
 import type { KnowledgeService } from "../knowledge/knowledgeService";
 import type { AppPaths } from "../paths";
@@ -22,20 +23,18 @@ import type { InboxStore } from "../storage/inboxStore";
 import type { SettingsStore } from "../storage/settingsStore";
 import type { TaskService } from "../tasks/taskService";
 import type { RepoRegistry } from "../workspace/repoRegistry";
+import type { RunningComputerVersion } from "./computerFacts";
 import type { CrewSupervisor } from "./crewSupervisor";
 import type { Flagship } from "./flagship";
 import type { LocalOrchestratorSeat } from "./localOrchestrator";
 
-export type RunningComputerVersion = {
-  id: string;
-  name: string;
-  role: string;
-  connected: boolean;
-  version: string | null;
-};
-
 export type FirstmateAgentOptions = {
   paths: AppPaths;
+  /**
+   * Runs each turn's end as a named step for the freeze recorder
+   * (docs/freeze-recorder.md, "Work outside the pass"); absent, it only runs.
+   */
+  step?: StepRunner;
   /** Live running app versions; null means not known, never the available update. */
   computerVersions?: () => RunningComputerVersion[];
   /** The home's system (`host.app.platform`), whose settings an offered card names; a Mac's unless named. */
@@ -176,6 +175,10 @@ export type FirstmateAgentOptions = {
     accountId?: string;
     model?: { provider: string; id: string };
     usage: FmUsage;
+    /** The kind of message that woke the run, on its first turn request (`wakeKindOf`). */
+    wokenBy?: string;
+    /** A request no accounting reader had a record for, kept for Observe alone (`FmEvent` `observed`). */
+    observed?: true;
   }) => void;
   /**
    * The supervision outcome store's query side (design B): powers the

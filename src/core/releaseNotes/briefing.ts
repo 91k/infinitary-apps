@@ -1,5 +1,5 @@
 import { said, saidMark } from "../../shared/i18n/said";
-import { STAR_PAGE_URL, versionName } from "../../shared/releaseTracking";
+import { STAR_PAGE_URL, versionName, X_HANDLE, X_PAGE_URL } from "../../shared/releaseTracking";
 import { isAlphaVersion, isStableVersion, parseSemver } from "../../shared/semver";
 import {
   ENTRY_KINDS,
@@ -221,6 +221,16 @@ function starAskPanel(): string {
   return `<div class="inf-panel" data-star-ask="" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-3);margin-bottom:var(--space-3)"><div style="flex:1 1 18rem;min-width:0">${saidMark(said("starAskLabel"), "h6", 'style="margin:0 0 var(--space-1)"')}${saidMark(said("starAskWords"), "p", 'style="margin:0"')}</div><a href="${STAR_PAGE_URL}" style="display:inline-flex;align-items:center;gap:8px;flex:none;color:var(--fg-1);font-weight:500;line-height:1;text-decoration:none;border:1px solid var(--line-2);border-radius:var(--radius-m);padding:9px 16px">${STAR_GLYPH}${saidMark(said("starAskButton"))}</a></div>`;
 }
 
+/**
+ * The line that closes a note listing changes, as the captain chose it on
+ * INF-7353: only the account's handle is a link. A saved fact's run holds
+ * words only, never a link inside them, so each language splits its sentence
+ * into the words before the handle and after it, spaces included.
+ */
+function followLine(): string {
+  return `<p>${saidMark(said("followOnXLead"))}<a href="${X_PAGE_URL}">${X_HANDLE}</a>${saidMark(said("followOnXTail"))}</p>`;
+}
+
 /** What the note covers, in one line: the prototype's deck. */
 function deck(input: NoteInput): string {
   const { from, to, mode, selection } = input;
@@ -309,6 +319,7 @@ export function renderNote(input: NoteInput): NoteText {
         : "Incomplete history · available offline"
     }</p>`,
     `<p>${READ_AGAIN}</p>`,
+    followLine(),
   );
   return { title: `What’s new in ${versionName(to)}`, body: parts.join("") };
 }

@@ -14,7 +14,7 @@ describe("a change linked to an outside issue", () => {
     await at.service.publish(TASK, 1, at.forge, BRANCH, at.draft.title, "pending");
     const body = at.change?.body ?? "";
     // The crewmate's projectText, then the story: nothing of the app's own between them.
-    expect(body.startsWith(`Closes #24\n\n<!-- `)).toBe(true);
+    expect(body.startsWith("Closes #24\n\n## Why\n")).toBe(true);
     expect(body).not.toContain("#7");
   });
 });

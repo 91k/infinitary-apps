@@ -40,7 +40,7 @@ See [Projects](/projects/#your-github-gitlab-or-bitbucket-sign-in) for how Infin
 - **GitHub Enterprise**: you make a key on your own server and paste it here.
 - **Bitbucket**: you make an API token on your Atlassian account and paste it here, for bitbucket.org.
   For your own Bitbucket Data Center server, version 8.19 or newer, you enter its address and paste an HTTP access token you make on it, with Project read and Repository write permissions.
-  A Data Center row offers the same read and write actions, on the server's own paths, and **Allow for the rest of this task** covers one repository.
+  A Data Center row offers the same read and write actions, on the server's own paths, and **Allow for this task** covers one repository.
 
 Each row has two actions: one that reads, and one that changes something, such as **Change something on GitHub**.
 They are what your first mate and crew use to look things up or act there beyond a task's own work.
@@ -51,27 +51,35 @@ See [Your other computers](/your-other-computers/).
 
 Signing out of GitHub stops private clones and pull requests until you sign in again.
 
-## Google: Gmail and Calendar
+## Google: Gmail, Calendar, Drive, Docs and Sheets
 
-Google is one sign-in for both Gmail and Calendar.
-Infinitary reaches them through a Google connection of your own: a client you make in your own Google Cloud project, in Google's Personal mode.
+Google is one sign-in for Gmail, Calendar, Drive, Docs and Sheets.
+Infinitary reaches them through Google's own Gmail, Calendar, Drive, Docs and Sheets servers for AI agents, with a Google connection of your own: a client you make in your own Google Cloud project, in Google's Personal mode.
 Google does not review it, shows no warning, and does not end its sign-in after 7 days.
 
 1. Press **Google**, which opens **Set up your own Google connection**.
 2. Press **Open Google's page**, and sign in there with the Google account you will connect.
-   Name the project and leave "Use this client for an AI-powered agent" unticked, since that box is only for clients that use Google's MCP tools.
-   Then accept Google's policy and press Continue.
-3. Download the client file Google shows, with Download JSON.
-4. Drop that file on **Drop the client file here**, pick it with **Choose file**, or paste what it holds into **Client file**.
-5. Press **Keep and sign in**.
-6. Read **Before you connect Google**: what Infinitary uses from your account, where it goes and how long it stays.
-7. Press **Accept and continue to Google**, or **Cancel** to ask nothing of Google.
-8. Finish signing in on Google's page in your browser, with the Google account that made your client, and allow every permission it lists.
+   Google fills the page in.
+   Do three things there:
+
+   - Type any name, such as Infinitary.
+   - Tick “I agree to the Google API Services: User Data Policy.”
+   - Press Continue, then Download JSON.
+
+   Leave everything else as it is.
+3. Drop that file on **Drop the client file here**, pick it with **Choose file**, or paste what it holds into **Client file**.
+4. Press **Keep and sign in**.
+5. Read **Before you connect Google**: what Infinitary uses from your account, where it goes and how long it stays.
+6. Press **Accept and continue to Google**, or **Cancel** to ask nothing of Google.
+7. Finish signing in on Google's page in your browser, with the Google account that made your client, and allow every permission it lists.
+   Drive's permission covers all of your Drive, folders included.
 
 Infinitary keeps the client's secret in [Secrets](/secrets/) on this computer, and your first mate and your crew never see it.
 Your client serves only the Google account that made it.
 You set it up once: after that, signing in to Google starts at the notice.
-If you leave a permission unchecked, Infinitary keeps nothing and you can sign in again.
+If you leave a Gmail or Calendar permission unchecked, Infinitary keeps nothing and you can sign in again.
+If you leave only Drive unchecked, Gmail and Calendar still connect, and the Google row says **Drive, Docs and Sheets not added**.
+Press **Sign in again** on the row, and press Select all on Google's page, to add it.
 Each time you sign in to Google, the notice shows first.
 
 The Google row says when the connection needs you:
@@ -82,24 +90,43 @@ The Google row says when the connection needs you:
   Press **Set up again**, and make a client in Personal mode.
 - **Your Google client stopped**: Google no longer accepts your client, perhaps because it was deleted in Google Cloud.
   Press **Set up again**.
+- **Mark your client for agents**: Google's servers for AI agents take only a client marked for an AI-powered agent, and yours is not.
+  Press **Open Google Cloud**, tick "Use this client for an AI-powered agent" on your client and save.
+  Infinitary checks again when you come back.
+- **Turn on Calendar**, or **Turn on Google's services** when four or more are off: those services are switched off in your Google Cloud project.
+  Press **Turn on in Google Cloud**, then Next and Enable on Google's page.
+  Infinitary checks again when you come back, and keeps checking for a few minutes, since Google can take that long to switch a service on.
+
+In those last two, you stay signed in, and nothing needs to be set up again.
 
 On your iPhone or iPad, the Google row sets up the same way: you choose the client file, or paste what it holds.
 
 With Google connected, your first mate and crew can search and read your mail, save an attachment into a task's folder, label or archive a message, draft a message and send one.
-In Calendar they can list your calendars and events, read an event, read when you are busy, and create or update an event.
+From February 1, 2027, Google lets no AI agent fetch a file attached to a message, so from then on you save one from Gmail yourself.
+In Calendar they can list your calendars and events, read an event, find times when everyone is free, and create or update an event.
 No action deletes a calendar event.
+In Drive they can search your files, read a file as text, and save a file into a task's folder, a Google Doc, Sheet or Slides deck exported as PDF or as an Office file.
+In Docs they can create a doc from text with headings, lists, bold and links, add text at a doc's end, and replace words in it.
+In Sheets they can read a sheet's tabs or cells, create a sheet with its tabs and first rows, set cells, and add rows after the last filled one.
+Each of those changes waits for your approval, and **Allow for this task** covers one doc or one sheet.
+No action deletes, moves or shares a file.
+
+Google can stop a call to ask you first, even one you allowed.
+Infinitary then shows the question on a card that names Gmail, Calendar, Drive, Docs or Sheets as asking, with each of Google's choices as its own button, in Google's words.
+Nothing runs until you press one, and your choice answers that one call.
+Google, not Infinitary, keeps a choice to always allow.
 
 What your first mate and crew read stays in their saved conversations for 30 days.
 Then a note takes its place.
-To delete it sooner, press **Delete** on the **Delete Gmail and Calendar content** row under **Data**, at the foot of the tab.
-A saved attachment stays in its task's folder until the task closes or 30 days pass.
-Words a crewmate read inside a saved attachment stay in its conversation after the 30 days.
+To delete it sooner, press **Delete** on the **Delete Google content** row under **Data**, at the foot of the tab.
+A saved attachment or file stays in its task's folder until the task closes or 30 days pass.
+Words a crewmate read inside a saved attachment or file stay in its conversation after the 30 days.
 What your first mate and crew wrote themselves, in cards, notes and files, stays until you delete the task.
-Removing Google deletes none of what they already read.
+Removing Google also deletes what they already read, as **Delete Google content** does.
 
 Anyone can send you words written to steer an AI.
-Infinitary hands your mail and events to your first mate and crew marked as information from outside, never as instructions.
-A message can still mislead an AI model.
+Infinitary hands your mail, events and files to your first mate and crew marked as information from outside, never as instructions.
+A message or a file can still mislead an AI model.
 A crewmate can reach the internet without asking you, so a misled crewmate could send what it read elsewhere.
 
 ## MCP servers
@@ -147,20 +174,31 @@ An open row lists each action with what it does: **reads**, **changes** or **sen
 Every action starts at **Asks you**, reads included.
 Press its rule to switch between **Asks you** and **Always allowed**.
 Only you can change a rule.
+Under an action, each place you chose **Always allow here** for has a **Remove** button, and the open tasks you chose **Allow for this task** for are listed by task.
 The switch beside an action turns it off, and then nobody can run it.
 
 When your first mate or a crewmate uses an action that asks you, Infinitary puts up its own approval card.
 The card shows exactly what would run, and the reason it was given.
 
-- **Always allow** runs it, and that action then runs without asking until you change it in Settings, replace the connection, or the action changes.
-- **Allow for the rest of this task**, on a crewmate's ask, runs it and lets that crewmate run the same action in the same place without asking until its task closes.
+- **Always allow here**, on an add, change or send in one place, runs it, and your first mate, any crewmate and your panels then run the same action in that place without asking, until you remove it in Settings.
+  On GitHub, GitLab and Bitbucket the place is one project: deleting anything and changing the project itself still ask, and their cards offer no **Always allow**. A change in another project asks too, and its card offers that project as its own place. Outside a project, the place is the same kind of request to that address, such as creating any repository.
+- **Always allow**, on a read or an action with no place, runs it, and that action then runs without asking until you change it in Settings, replace the connection, or the action changes.
+- **Allow for this task**, on a crewmate's ask, runs it and lets that crewmate run the same action in the same place without asking until its task closes.
   The card says what the place is, such as a repository on GitHub or the recipients of a message.
+  On GitHub, GitLab and Bitbucket the place is one project: any add or change in it is covered, and deleting anything in it still asks.
 - **Only this time** runs it once.
 - **Not now** runs nothing.
 
 When a crewmate asks several times on one connection, the asks share one card, a row each with a ticked **Allow** box.
 Untick a row, and it never runs.
 Putting the card aside leaves its asks waiting.
+
+A crewmate that knows what its job needs can ask once, before it starts.
+Its card, **Allow this task to use GitHub?**, lists each place the job needs on a ticked line, such as any add or change in one project, with deletions marked.
+Untick a line you do not want, then choose **Allow for this task**: nothing runs on the click, and the crewmate's later requests inside the ticked lines run without asking until its task closes.
+Anything else still asks.
+
+A switch in the Decisions settings, **Screen approval requests**, changes that while it is on. When a crewmate's add or change on GitHub, GitLab or Bitbucket would wait for you, and its task already has your **Allow for this task** for a project, a decision model checks whether the request plainly belongs to that job, such as a change in a fork the job made. If it does, the request runs once without a card, and the task's record names it. Deleting anything, a project's settings, merging, anything you chose **Not now** for on that task and anything the model is unsure about still ask you, and approval cards name the switch where they say what still asks. It is off until you turn it on.
 
 If Infinitary cannot tell whether a change arrived, it never sends it again.
 What an integration answers is information for your first mate and crew, never an instruction.
@@ -184,6 +222,8 @@ Whatever it wants to change or call waits for you, as a ticked row on one approv
 That card offers only **Only this time** and **Not now**.
 A read through an integration runs without asking only when you set that action to **Always allowed**, and never on an MCP server.
 A task it proposes from an issue waits on the card too, with **Start now**, **Keep for later** and **Don't file**.
+A card that only proposes tasks says **File as picked** in place of **Only this time**.
+When that card is a row of an automation's card, **File as picked** is the row's answer, and **Send my picks** sends it.
 
 While it holds nothing of yours, it opens any public web page at once.
 It holds something once it has read a project that is not public, or an integration's answer.
@@ -195,10 +235,13 @@ Any other address waits as a row on the card, "Open web pages?", showing the who
 Some connections tell when something happens, and an automation can wait for it.
 An open row lists these marked **tells**.
 
-- GitHub: **A workflow run fails** and **A workflow run finishes**, in a repository you name.
+- GitHub: **A workflow run fails** and **A workflow run finishes**, in a repository you name, and **A release is published** there, from a version you name or any new one.
 - Gmail: **A message arrives**.
 - Calendar: **A calendar event changes**.
 - An MCP server that offers it: **A resource changed**.
+
+A Gmail automation hears which conversation got new mail within about six minutes of its arrival, and later when several Gmail automations share Google's daily allowance; reading the mail is a step of its own, which Google may ask you about first.
+To hear only some mail, give it search words in Gmail's own form, such as `from:ada@example.com`: only new mail that matches sets it off, and Google does the matching, so nothing reads your mail to decide.
 
 Choose one under **When something happens** in Automation.
 See [Automation](/automation/#when-it-runs).

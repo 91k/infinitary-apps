@@ -49,6 +49,7 @@ const HOME: RefusalState = {
   thisMac: null,
   devicesShown: true,
   secretsShown: true,
+  secretsCrewOff: false,
   pendingCardActions: {},
   lastTurn: { you: "Is it done?", reply: { text: "Not yet." } },
 };
@@ -158,6 +159,17 @@ describe("why a window command cannot run now", () => {
     );
   });
 
+  // INF-7715's plan, the captain's pick "turn off the crew's part and say why":
+  // the keyboard's Move from another tool stays off with the button's reason.
+  it("refuses Move from another tool where this computer cannot confirm the person", () => {
+    expect(commandRefusal("secrets.move", { ...HOME, secretsCrewOff: true }, CLEAR)).toBe(
+      "Off until this computer can confirm it is you",
+    );
+    expect(commandRefusal("secrets.move", HOME, CLEAR)).not.toBe(
+      "Off until this computer can confirm it is you",
+    );
+  });
+
   it("refuses Try again where Devices is not offered", () => {
     expect(commandRefusal("devices.try-again", HOME, CLEAR)).toBeNull();
     expect(commandRefusal("devices.try-again", { ...HOME, devicesShown: false }, CLEAR)).toBe(
@@ -228,6 +240,23 @@ describe("why a window command cannot run now", () => {
     const lone = { ...HOME, cards: [card("a")] };
     expect(commandRefusal("cards.previous", lone, CLEAR)).toBe(m.refuseThisIsTheOnlyCard());
     expect(commandRefusal("cards.next", lone, CLEAR)).toBe(m.refuseThisIsTheOnlyCard());
+  });
+
+  // INF-6955's approved plan: the crew's page commands say projects while
+  // the crew animation is grouped by project.
+  it("names projects, not computers, in the crew page refusals while grouped by project", () => {
+    const bare = { ...HOME, cards: [] };
+    const one = { ...CLEAR, computers: { page: 0, pages: 1 } };
+    expect(commandRefusal("computers.previous", bare, one)).toBe(
+      m.refuseTheseAreTheFirstComputers(),
+    );
+    const grouped = { ...CLEAR, computers: { page: 0, pages: 1, byProject: true } };
+    expect(commandRefusal("computers.previous", bare, grouped)).toBe(
+      m.refuseTheseAreTheFirstProjects(),
+    );
+    expect(commandRefusal("computers.next", bare, grouped)).toBe(m.refuseTheseAreTheLastProjects());
+    expect(commandRefusal("computers.previous", HOME, one)).toBe(m.refuseACardCoversTheComputers());
+    expect(commandRefusal("computers.next", HOME, grouped)).toBe(m.refuseACardCoversTheProjects());
   });
 
   it("shows the next new card only while one besides the shown card is new", () => {

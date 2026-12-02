@@ -26,8 +26,8 @@ const ATTRIBUTING_TOOLS = new Set([
 // "EVERY TURN is about a task"), not on each of the sixteen tools that carry it.
 const ASK_ID = Type.Optional(Type.String());
 
-// emit_card alone may name several messages: one answer can answer a
-// question and its correction, and each message then counts it (INF-6769).
+// emit_card may name several messages: one answer can answer a question
+// and its correction, and each message then counts it (INF-6769).
 // i18n-exempt: a tool description served to the first mate
 const ANSWER_ASK_IDS = Type.Optional(
   Type.Union([Type.String(), Type.Array(Type.String(), { minItems: 1 })], {
@@ -36,8 +36,19 @@ const ANSWER_ASK_IDS = Type.Optional(
   }),
 );
 
-// The tool whose ask_id may list several messages.
+// The answering tool, whose ask_id may list several messages.
 const ANSWERING_TOOL = "emit_card";
+
+// Work started or filed may name several messages too: one task can be the
+// work for a question and its correction, and a message left without it
+// counts as having no work running and is forced to a second answer (INF-7157).
+// i18n-exempt: a tool description served to the first mate
+const WORK_ASK_IDS = Type.Optional(
+  Type.Union([Type.String(), Type.Array(Type.String(), { minItems: 1 })], {
+    description:
+      "The open_asks id this work answers, or a list of every one it answers, such as a question and its correction.",
+  }),
+);
 
 // i18n-exempt: served to the first mate as a refusal, never shown to a person
 const UNREAD = "ask_id must name a message this turn has read.";
@@ -53,11 +64,17 @@ const ORIGIN = Type.Optional(
   }),
 );
 
-/** Names each read run by id and the name it ran under, so the retry can copy one. */
-function severalRunsRefusal(runs: ReturnType<AskCapture["severalRuns"]>): string {
-  const named = runs.map((run) => (run.name ? `${run.ruleId} ("${run.name}")` : run.ruleId));
+/** Names each read run once, by a name `origin` accepts for it and the name it ran under, so the retry can copy one. */
+function severalRunsRefusal(runs: ReturnType<AskCapture["runNames"]>): string {
+  const named = runs.map(({ id, run }) => (run.name ? `${id} ("${run.name}")` : id));
   // i18n-exempt: a refusal served to the first mate, never shown to a person
   return `This turn read several automation runs: name the one this work answers with origin, one of ${named.join(", ")}, or name the captain's message with ask_id.`;
+}
+
+/** Names each source read beside an automation's run by a name `origin` accepts. */
+function unnamedRunRefusal(names: string[]): string {
+  // i18n-exempt: a refusal served to the first mate, never shown to a person
+  return `This turn read several sources, an automation's run among them: name the one this work answers with origin, one of ${names.join(", ")}, or name the captain's message with ask_id.`;
 }
 
 // spawn_crewmate's points at create_task's, as its title does, so the rule is said once.
@@ -74,7 +91,11 @@ type AttributedTool<Tool> =
           Name,
           TObject<
             Params["properties"] & {
-              ask_id: Name extends typeof ANSWERING_TOOL ? typeof ANSWER_ASK_IDS : typeof ASK_ID;
+              ask_id: Name extends typeof ANSWERING_TOOL
+                ? typeof ANSWER_ASK_IDS
+                : Name extends "spawn_crewmate" | "create_task"
+                  ? typeof WORK_ASK_IDS
+                  : typeof ASK_ID;
             } & (Name extends "spawn_crewmate" | "create_task"
                 ? { origin: typeof ORIGIN }
                 : unknown)
@@ -99,7 +120,12 @@ export function withAskAttribution<Tool extends BoundTool>(
     ...tool.parameters,
     properties: {
       ...tool.parameters.properties,
-      ask_id: tool.name === ANSWERING_TOOL ? ANSWER_ASK_IDS : ASK_ID,
+      ask_id:
+        tool.name === ANSWERING_TOOL
+          ? ANSWER_ASK_IDS
+          : FILING_TOOLS.has(tool.name)
+            ? WORK_ASK_IDS
+            : ASK_ID,
       ...(FILING_TOOLS.has(tool.name)
         ? { origin: tool.name === "create_task" ? ORIGIN : ORIGIN_AS_CREATE_TASK }
         : {}),
@@ -114,7 +140,7 @@ export function withAskAttribution<Tool extends BoundTool>(
       const filing = FILING_TOOLS.has(tool.name);
       const { origin, ...input } = rest;
       const named = filing ? origin : undefined;
-      const list = Array.isArray(given) && tool.name === ANSWERING_TOOL;
+      const list = Array.isArray(given) && (tool.name === ANSWERING_TOOL || filing);
       if (
         given !== undefined &&
         typeof given !== "string" &&
@@ -132,7 +158,9 @@ export function withAskAttribution<Tool extends BoundTool>(
       const declares = declaredIds.length > 0;
       if (named === undefined || named === "") {
         const runs = filing && !askId ? capture.severalRuns() : [];
-        if (runs.length > 0) throw new Error(severalRunsRefusal(runs));
+        if (runs.length > 0) throw new Error(severalRunsRefusal(capture.runNames()));
+        const sources = filing && !askId ? capture.unnamedRunSources() : [];
+        if (sources.length > 0) throw new Error(unnamedRunRefusal(sources));
         return capture.withAsk(
           askId,
           () => tool.run(filing ? input : rest, signal),
@@ -142,6 +170,8 @@ export function withAskAttribution<Tool extends BoundTool>(
         );
       }
       const answered = typeof named === "string" ? capture.readOrigin(named) : undefined;
+      const runs = answered || !filing ? [] : capture.severalRuns();
+      if (runs.length > 0) throw new Error(severalRunsRefusal(capture.runNames()));
       if (!answered)
         throw new Error(
           "origin must name an automation run, card choice or crewmate report this turn has read.",

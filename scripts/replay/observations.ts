@@ -26,11 +26,9 @@ import {
   overrideHoldsFrom,
   parseClearLabels,
   parseEffectLabels,
-  parsePlainLabels,
   parsePrLinkLabels,
   parseSectionLabels,
   parseTaskWordLabels,
-  parseTermLabels,
   type ReviewEvent,
   reviewEventFrom,
 } from "../interaction-metrics.ts";
@@ -39,50 +37,45 @@ import type { JsonRecord } from "./recording.ts";
 
 /** The replay's cards as the metrics read them, with the hand labels read once per report. */
 export class CardObserver {
-  private plainLabelMap: Map<string, boolean> | null = null;
   private clearLabelMap: Map<string, boolean> | null = null;
   private prLinkLabelMap: Map<string, boolean> | null = null;
-  private termLabelMap: Map<string, boolean> | null = null;
   private effectLabelMap: Map<string, boolean> | null = null;
   private sectionLabelMap: Map<string, boolean> | null = null;
   private taskWordLabelMap: Map<string, boolean> | null = null;
 
   /** The hand labels, read once per engine; an unreadable file is a loud failure, never an empty sample. */
-  private plainLabels(): Map<string, boolean> {
-    if (this.plainLabelMap) return this.plainLabelMap;
+  private readLabels(): void {
+    if (this.clearLabelMap) return;
     const file = this.labelsFile;
     const text = file ? readFileSync(file, "utf8") : null;
-    this.plainLabelMap = text === null ? new Map() : parsePlainLabels(text);
     this.clearLabelMap = text === null ? new Map() : parseClearLabels(text);
     this.prLinkLabelMap = text === null ? new Map() : parsePrLinkLabels(text);
-    this.termLabelMap = text === null ? new Map() : parseTermLabels(text);
     this.effectLabelMap = text === null ? new Map() : parseEffectLabels(text);
     this.sectionLabelMap = text === null ? new Map() : parseSectionLabels(text);
     this.taskWordLabelMap = text === null ? new Map() : parseTaskWordLabels(text);
-    return this.plainLabelMap;
   }
 
-  /** The sentence-habit labels: the second reading filed in the same rows. */
+  /** The sentence-habit labels, filed in each recorded card's row. */
   private clearLabels(): Map<string, boolean> {
-    this.plainLabels();
+    this.readLabels();
     return this.clearLabelMap ?? new Map();
   }
 
-  /** The pull request link labels: the third reading, on the rows whose body names one. */
+  /** The pull request link labels, on the rows whose body names one. */
   private prLinkLabels(): Map<string, boolean> {
-    this.plainLabels();
+    this.readLabels();
     return this.prLinkLabelMap ?? new Map();
   }
 
-  /** The project-term and change-effect labels: the fourth and fifth readings. */
-  private wordLabels(): { terms: Map<string, boolean>; affects: Map<string, boolean> } {
-    this.plainLabels();
-    return { terms: this.termLabelMap ?? new Map(), affects: this.effectLabelMap ?? new Map() };
+  /** The change-effect labels. */
+  private effectLabels(): Map<string, boolean> {
+    this.readLabels();
+    return this.effectLabelMap ?? new Map();
   }
 
-  /** The section-question and task-verb labels: the sixth and seventh readings (INF-2715). */
+  /** The section-question and task-verb labels (INF-2715). */
   private decisionLabels(): { sections: Map<string, boolean>; taskWords: Map<string, boolean> } {
-    this.plainLabels();
+    this.readLabels();
     return {
       sections: this.sectionLabelMap ?? new Map(),
       taskWords: this.taskWordLabelMap ?? new Map(),
@@ -126,15 +119,12 @@ export class CardObserver {
               ? "dismissed"
               : "acted",
       duplicateOf: stringColumn(row, "duplicate_of"),
-      // The hand-scored plain-language label, keyed by the card's own words.
-      plain: this.plainLabels().get(cardLabelKey({ title, body })) ?? null,
-      // The hand-scored sentence-habit label, filed in the same row.
+      // The hand-scored sentence-habit label, keyed by the card's own words.
       clear: this.clearLabels().get(cardLabelKey({ title, body })) ?? null,
       // The hand-scored pull request link label, filed in the same row.
       prLinks: this.prLinkLabels().get(cardLabelKey({ title, body })) ?? null,
-      // The hand-scored project-term and change-effect labels, filed in the same row.
-      terms: this.wordLabels().terms.get(cardLabelKey({ title, body })) ?? null,
-      affects: this.wordLabels().affects.get(cardLabelKey({ title, body })) ?? null,
+      // The hand-scored change-effect label, filed in the same row.
+      affects: this.effectLabels().get(cardLabelKey({ title, body })) ?? null,
       // The hand-scored section-question and task-verb labels, filed in the same row.
       sections: this.decisionLabels().sections.get(cardLabelKey({ title, body })) ?? null,
       taskWords: this.decisionLabels().taskWords.get(cardLabelKey({ title, body })) ?? null,

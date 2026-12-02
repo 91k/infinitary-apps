@@ -63,7 +63,7 @@ enum PhoneCrewPainter {
     static func drawMarks(_ frame: PhoneSceneMotion.Frame, selection: String?, bracketed: (task: String, computer: String)?,
                           in context: inout ScenePen, palette: CharacterPainter.Palette) {
         guard selection != nil || bracketed != nil else { return }
-        let glyphs = frame.glyphs.map { (id: $0.task.id, task: $0.task.id, computer: PhoneSceneRoster.computerID($0.task), point: $0.point, reach: $0.size / 2 + 4) }
+        let glyphs = frame.glyphs.map { (id: $0.task.id, task: $0.task.id, computer: $0.group, point: $0.point, reach: $0.size / 2 + 4) }
         let marks = frame.marks.map { (id: $0.id, task: $0.task.id, computer: $0.computerID, point: $0.point, reach: CharacterCatalog.shared.program["rootMarkPx"]! + 4) }
         for target in glyphs + marks {
             let square = CGRect(x: target.point.x - 22, y: target.point.y - 22, width: 44, height: 44)
@@ -135,7 +135,7 @@ enum PhoneCrewPainter {
         let work = glyph.unknown ? 0 : glyph.work
         // A background wait banks to idle strength; its wires stay ember only for local work, ice cyan for checks (INF-1777).
         let waits = CharacterCatalog.shared.wait, wait = glyph.unknown ? 0 : glyph.wait
-        // A supernova's flash and kick light it toward white, as the desktop's flash does.
+        // A supernova's flash and kick or a passing meteor light it toward white, as the desktop's flash does.
         let color = palette.acc.mix(palette.hot, max(work, wait * glyph.job)).mix(CharacterPainter.RGB(255, 246, 230), min(1, glyph.flash * 0.5))
         let beacon = CharacterCatalog.shared.captain
         let working = 0.55 + 0.45 * work, banked = working + (waits["strength"]! - working) * wait

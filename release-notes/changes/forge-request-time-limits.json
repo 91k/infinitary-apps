@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "forge-request-time-limits",
+      "kind": "fix",
+      "title": "A stalled answer from where a project lives no longer holds up a crewmate",
+      "body": "When GitHub, GitLab or Bitbucket starts an answer and never finishes it, the request now ends at its usual time limit and the crewmate hears that it can try again. Before, such a request could wait for hours, until the app restarted.",
+      "area": "crewmates",
+      "noPicture": "Nothing on screen changes: a stalled request ends at its time limit instead of waiting.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

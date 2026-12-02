@@ -1,5 +1,6 @@
 import type React from "react";
 import { useState } from "react";
+import { useRestLabelWith } from "../core/restLabel";
 import { StatusDot, type StatusDotTone } from "../core/StatusDot";
 
 export type RowProps = {
@@ -24,6 +25,12 @@ export type RowProps = {
   onFocus?: React.FocusEventHandler<HTMLButtonElement>;
   /** What a screen reader says for the whole row, when the title alone is not enough. */
   ariaLabel?: string;
+  /**
+   * A fact the row only hints at, shown in the app's label while the pointer
+   * or the keyboard rests on it (docs/keyboard.md, "Facts shown on rest");
+   * `ariaLabel` carries the same words for assistive technology.
+   */
+  rest?: string;
   style?: React.CSSProperties;
 };
 
@@ -49,9 +56,11 @@ export function Row({
   onKeyDown,
   onFocus,
   ariaLabel,
+  rest,
   style,
 }: RowProps) {
   const [hover, setHover] = useState(false);
+  const label = useRestLabelWith<HTMLButtonElement>(rest, { fact: true }, { onKeyDown, onFocus });
   const interactive = onClick !== undefined;
   const background = selected
     ? "var(--accent-dim)"
@@ -115,8 +124,7 @@ export function Row({
       type="button"
       onClick={onClick}
       tabIndex={tabIndex}
-      onKeyDown={onKeyDown}
-      onFocus={onFocus}
+      {...label}
       aria-label={ariaLabel}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}

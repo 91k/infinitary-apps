@@ -1,5 +1,5 @@
 ---
-source: 6359195aeec7c814
+source: a9506feb69afa985
 title: Cartes et décisions
 description: Comment votre second et votre équipage vous apportent réponses et décisions sous forme de cartes, et comment y répondre.
 ---
@@ -52,7 +52,8 @@ Cliquer dans la carte n’envoie jamais rien à lui seul.
 
 ## Le champ de réponse et le fil {#the-reply-field-and-the-thread}
 
-Chaque carte a, sous son corps, un champ qui indique « quelque chose à ajouter ? », sauf la carte de bienvenue et les cartes affichées pendant que votre second est arrêté.
+Chaque carte a, sous son corps, un champ qui indique « quelque chose à ajouter ? », sauf la carte de bienvenue.
+Une réponse sous une carte affichée pendant que votre second est arrêté attend son retour, et la carte reste affichée jusqu’à ce que votre second y réponde.
 
 - Tapez-y et appuyez sur **Discuter** pour envoyer une réponse sans choisir.
 - Tapez-y et appuyez sur un choix pour envoyer vos mots avec ce choix.
@@ -75,6 +76,9 @@ Pour dire de quelle partie d’une carte parlent vos mots, désignez-la.
 3. Tapez un commentaire, ou laissez-le vide, et appuyez sur **Garder**.
 
 Vous pouvez aussi sélectionner des mots dans la carte et appuyer sur **Annoter**, juste en dessous.
+Juste à côté, **Copier** copie les mots sélectionnés en entier, comme ⌘C (Ctrl+C sous Linux et Windows).
+Un clic droit sur des mots sélectionnés dans la fenêtre principale d’Infinitary ouvre un menu avec **Copier** ; dans un champ de texte, il propose aussi **Couper**, **Coller** et **Tout sélectionner**.
+Une page web dans l’onglet Navigateur d’une tâche, une image ouverte et le graphe des connaissances gardent leur propre clic droit.
 
 Chaque note attend dans le fil, marquée **Non envoyée**, avec **Modifier** et **Retirer**.
 **Désigner** se désactive après chaque note : appuyez de nouveau dessus pour la partie suivante.
@@ -121,6 +125,14 @@ La recherche parcourt toute la carte : son titre, son corps, ses sections repli
 Une section repliée s’ouvre quand le résultat s’y trouve.
 Elle marche de la même façon dans une carte passée, dans [toute la conversation](/fr/the-first-mate/#the-whole-conversation) et sur la carte d’une tâche, sauf sur son onglet Navigateur.
 
+## Liens dans une carte {#links-in-a-card}
+
+Une adresse web dans une carte s’ouvre dans votre navigateur par défaut quand vous cliquez dessus, la touchez ou appuyez sur Entrée.
+Cela vaut aussi pour une adresse qu’un membre d’équipage a écrite en texte simple, comme une étape qui dit d’ouvrir une page de connexion, sur votre ordinateur et sur votre iPhone ou iPad.
+Cela concerne les adresses qui commencent par https://, et les adresses http:// de votre propre ordinateur.
+Une longue adresse passe à la ligne dans la carte.
+Une adresse dans le fil d’une carte, dans vos réponses comme dans celles de l’équipage, s’ouvre de la même façon.
+
 ## Cartes de fusion {#merge-cards}
 
 Quand un changement est prêt, son équipier apporte une carte de fusion.
@@ -130,6 +142,7 @@ Elle raconte le récit du changement : pourquoi, ce qui a changé et ce qui a �
 Chaque écran que touche le changement montre son aspect avant et son aspect après, côte à côte.
 Un nouvel écran ne montre que Après.
 Cliquez sur une image pour l’agrandir, et pour [désigner un endroit dessus](#pointing-at-a-picture).
+Dans la grande vue, les touches fléchées ou les flèches sur ses côtés parcourent toutes les images de la carte : l’Avant et l’Après d’un écran ne sont qu’à une touche l’un de l’autre.
 Un enregistrement de démo a un bouton de lecture.
 
 **Le dessin du risque.**
@@ -137,6 +150,11 @@ En haut à droite de la carte, un petit dessin évalue le changement sur sept po
 Chacun est faible, moyen ou élevé, et la forme s’étire vers les plus élevés.
 Laissez le pointeur sur un point pour lire la raison de l’équipier.
 Il n’y a pas de note globale.
+
+**Fichiers à enregistrer.**
+Un changement peut apporter des fichiers à conserver, comme un document qu’il modifie ou une image créée à partir de lui.
+Chacun a une ligne avec **Enregistrer**, et rien n’arrive sur votre ordinateur avant que vous appuyiez dessus.
+Un fichier de la modification vient de la version proposée, et la ligne indique quand un fichier a été créé à partir d’une version précédente.
 
 **Les boutons.**
 **Fusionner la demande de tirage** la fusionne, **Revoir minutieusement** demande d’abord une revue indépendante, et **Abandonner** écarte le travail.
@@ -146,11 +164,16 @@ Voir [Votre première tâche](/fr/your-first-task/) pour ce que fait chaque bout
 
 Parfois, un changement demande après sa fusion quelque chose que vous seul pouvez faire, comme mettre à jour une app sur un autre ordinateur.
 La carte de fusion le liste alors en haut, sous « Après la fusion, vous devez… », avec ce qui se passe si vous attendez.
+Un plan peut aussi demander une telle étape, comme un achat ou une demande en votre nom.
+Sa carte la liste en haut, sous « Étapes que vous seul pouvez faire », et une fois le plan approuvé, les parties qui en ont besoin l’attendent.
+En dessous, un plan en plusieurs parties affiche « Quand chaque partie et chaque étape démarre » : quand chaque partie démarre, par exemple quand vous approuvez le plan ou quand une partie précédente est fusionnée, et quand la carte de chaque étape vous sollicite.
+La carte d’une étape n’arrive qu’une fois que l’équipage a fini le travail dont elle a besoin.
 
-Après la fusion, chacune de ces actions revient sous forme de carte à part.
+Après la fusion du changement ou l’approbation du plan, chacune de ces actions revient sous forme de carte à part.
 Faites ce qu’elle dit, puis appuyez sur son bouton pour confirmer.
 Si cela n’a pas marché, collez ce que vous avez vu dans son champ et choisissez **Ça n’a pas marché**, et votre second organise une correction.
 **Pas maintenant** la laisse sous En attente de vous dans Tâches.
+**Refuser** indique que vous ne le ferez pas : la carte se ferme, l’étape est abandonnée, et votre second reçoit votre refus avec ce que vous avez écrit.
 
 ## Cartes passées {#past-cards}
 

@@ -1,0 +1,20 @@
+{
+  "entries": [
+    {
+      "id": "package-update-over-connection",
+      "kind": "fix",
+      "area": "devices",
+      "picture": {
+        "dark": "package-update-over-connection-dark.webp",
+        "light": "package-update-over-connection-light.webp",
+        "alt": "A Linux computer's row in Devices asks for the password of its account there to update its Ubuntu package over this connection"
+      },
+      "title": "A Linux computer on Infinitary's Ubuntu package updates over its connection, with no Remote Login",
+      "body": "A Linux computer that runs Infinitary's Ubuntu package, such as Ubuntu under WSL on a Windows PC, no longer stays on its old version when no SSH server reaches it. Match in Devices, or Update it on its card, asks for the password of its account there, then sends and installs the new package over the connection it already has. The password is used once and kept nowhere. An older computer that Remote Login cannot reach shows the one line that updates it there, with Copy.",
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

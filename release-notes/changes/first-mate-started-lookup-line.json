@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "first-mate-started-lookup-line",
+      "kind": "improvement",
+      "area": "firstmate",
+      "title": "Your first mate says what it started when it looks something up",
+      "body": "When you ask something your first mate has to find out, and it starts a crewmate to look it up, it now tells you what it started without first saying it has not checked. When it answers without looking anything up, it still tells you plainly that it has not checked.",
+      "noPicture": "Nothing on screen changes: the change is in how the first mate words its line after starting a lookup.",
+      "noDocsSite": "The first mate page says a question it cannot answer itself goes to a crewmate, which stays true; it does not describe the line's wording.",
+      "provenance": { "origin": "change" }
+    }
+  ]
+}

@@ -8,8 +8,9 @@ import {
 } from "@shared/cards";
 import type { SqlViewName } from "@shared/personal/contracts";
 import { PANEL_READ_NAMES } from "@shared/personal/manifest";
+import type { PlanPart } from "@shared/planParts";
 import type { PutOffUntil } from "@shared/putOff";
-import { type RequiredAction, requiredActionsSchema } from "@shared/requiredActions";
+import { declaredRequiredActionsSchema, type RequiredAction } from "@shared/requiredActions";
 import {
   RISK_DIMENSIONS,
   RISK_WHY_MAX,
@@ -18,6 +19,7 @@ import {
 } from "@shared/risk";
 import { isPublishedView, SQL_VIEWS } from "@shared/sql";
 import { TASK_BROWSER_REQUEST_MAX } from "@shared/taskBrowser";
+import { TASK_TITLE_MAX } from "@shared/taskTitle";
 import { cutText } from "@shared/textCut";
 import { type Static, type TSchema, Type } from "typebox";
 import { browserCommand } from "../browser/commandWords";
@@ -44,8 +46,9 @@ import {
   type ToolOutput,
   zodParameter,
 } from "../session/tools";
+import { parsePlanParts } from "../tasks/planChain";
 import { MAX_CARD_BODY_LENGTH, readCardBodyFile } from "./cardBodyFile";
-import { type CardFileRoot, keepCardFiles } from "./cardFiles";
+import { type CardFileRoot, cardFileRoot, keepCardFiles } from "./cardFiles";
 import { type CardPictureRoot, cardPictureRoot, verifyCardImages } from "./cardImages";
 
 /**
@@ -283,6 +286,8 @@ export type EmittedCard = {
   validationDecision?: { request: string; action: string; gaps?: string[] };
   /** The ordinary action whose click the app keeps as the captain's yes, and what it covers (`allows`). */
   allows?: { action: string; covers: string };
+  /** The standing yes a kept write's card offers beside its send, and the direction's words (`standing`). */
+  standing?: { covers: string };
   /**
    * The crewmate's risk assessment of its change (`risk`, only on its
    * merge card; docs/card-authoring.md "The risk chart"): the host
@@ -290,6 +295,8 @@ export type EmittedCard = {
    */
   riskDeclaration?: RiskDeclaration;
   requiredActions?: RequiredAction[];
+  /** A plan card's parts and what each needs (`parts`; docs/task-graph.md, "An approved plan's chain"). */
+  planParts?: PlanPart[];
   /** Declared: this card still asks a question and is not the ready plan. */
   asking?: boolean;
   /** Declared: this offer is design-only. Not inferred from its sentences. */
@@ -479,12 +486,12 @@ function crewActionParam<Effect extends TSchema>(effect: Effect) {
  * tool's own description (`CARD_PARAMS`).
  */
 const REQUIRED_ACTIONS_DESCRIPTION =
-  "Required on merge cards, [] when none. Display-only obligations: id (stable kebab-case), optional sharedId (explicitly shared outstanding action), target, title (imperative), consequence, instructions (list), criterion, prerequisites (task IDs), completion (manual with label, or device-version with deviceId and minVersion). Merge never performs them; only the captain can. The first mate may declare immediately required actions on a non-merge card.";
+  "Required on merge cards, [] when none. Display-only obligations: id (stable kebab-case), optional sharedId (explicitly shared outstanding action), target, title (imperative), consequence, instructions (list), criterion, prerequisites (task IDs), completion (manual with label, or device-version with deviceId and minVersion). Merge never performs them; only the captain can. A plan card declares its steps only the captain can give the same way, which wait for approval, not a merge. The first mate may declare immediately required actions on a non-merge card.";
 
 const sharedCardParams = {
   required_actions: Type.Optional(
     // The description names every field and the host parses each entry
-    // (`requiredActionsSchema`), so the served schema stays open rather than
+    // (`declaredRequiredActionsSchema`), so the served schema stays open rather than
     // repeating that shape.
     Type.Unsafe<RequiredAction[]>({
       type: "array",
@@ -565,6 +572,7 @@ type EmitCardParams = Omit<Static<typeof crewmateCardParams>, "actions" | "risk"
   browser_button?: string;
   validation_request?: { request: string; action: string; gaps?: string[] };
   allows?: { action: string; covers: string };
+  standing?: { covers: string };
   browser_handoff?: { site: string; reason: string; after: string; saved_failed?: boolean };
   browser_sign_in?: boolean;
   browser_page?: string;
@@ -576,6 +584,16 @@ type EmitCardParams = Omit<Static<typeof crewmateCardParams>, "actions" | "risk"
  */
 export const ALLOWS_PARAM =
   "Mark the yes action of a consent ask: action names an ordinary action with no effect, covers says what a yes allows, as the card asks it. The captain's own click on it is recorded and served as already allowed to later turns of this task, its reviewer, a stronger-model retry and a takeover of its work, so none asks again.";
+
+/**
+ * The standing yes beside a kept write's send (docs/forge.md, "A yes that
+ * still stands"): a top-level parameter, so a Claude crewmate reads it
+ * whole. When to offer it is the crewmate's judgment; the host checks only
+ * that the card sends one kept write where the project lives.
+ */
+export const STANDING_PARAM =
+  // i18n-exempt: a tool description served to a crewmate
+  "Only on a card asking to send one write kept by github_write on your project, with at most one other action: the host adds another button, Yes, and make it standing, beside its send. Offer it when the task record, the rule's notes or your Already allowed list show the captain approved this same kind of write before. covers is the standing direction in the captain's voice, naming the kind of write and where, such as: Post replies to reporters on this project's issues. That click sends this write and asks the first mate to keep covers as a project direction heard from this card, so later writes it covers go with no card, naming it as github_write allowance.";
 
 /**
  * The summary of what changed since the captain's last merge card
@@ -607,6 +625,8 @@ export const CARD_FILES_PARAM = [
   "Files for the captain to open, edit, attach or send: absolute or working-copy-relative paths, at most 1 GB each.",
   "The app keeps copies; the captain's Save moves each to Downloads.",
   "Never give a path instead, least of all one on another computer or in temporary or evidence folders. A revision passes files again; the list replaces the card's.",
+  // i18n-exempt: a parameter description served only to the crewmate's model
+  "A merge card's files go in its story's files instead.",
 ].join(" ");
 
 function cardReadsRefusal(what: string): CardRefusedError {
@@ -643,6 +663,15 @@ export function cardReadsOf(
   };
 }
 
+/**
+ * docs/task-graph.md, "An approved plan's chain". The careful-tick sentence
+ * repeats the card contract's rule for plan cards because, in the plan-chain
+ * evaluation, planners that read a plan-card rule only in the card contract
+ * missed it on every two-part card; emit_card refuses a careful question
+ * written in the body all the same (`carefulAskRefusal`).
+ */
+const PLAN_PARTS_DESCRIPTION = `Only on an answer task's plan card: the tasks its approval files, each {id (kebab-case), title (at most ${TASK_TITLE_MAX} characters), goal, repo? (project name, the plan's own when absent), kind? (plan: a read-only plan of its own), when? {question, values}: filed only when the captain's answer holds one, review? (why you recommend a careful review of it), needs: [{on: a part id, step id or task key, moment: approved (default) or merged}], [] when none, waits_for?: {integration, event, filter?, why: a few words read after Waiting for, such as the runtime library's 1.8.0 release}: an outside event as an Automation rule names it, such as another project's release, which the part also waits for}. A step's prerequisites may name part ids. With two or more parts, the app draws a careful review tick on each part's row, ticked for a part with a review; the body asks no careful question. The first mate's one start_plan files them all.`;
+
 const crewmateCardParams = Type.Object({
   ...sharedCardParams,
   files: Type.Optional(Type.Array(Type.String(), { description: CARD_FILES_PARAM })),
@@ -661,6 +690,15 @@ const crewmateCardParams = Type.Object({
     }),
   ),
   since_seen: Type.Optional(Type.String({ description: SINCE_SEEN_PARAM })),
+  parts: Type.Optional(
+    // The host parses each entry (`parsePlanParts`) and names a bad one, so the
+    // served schema stays open rather than repeating the description's shape.
+    Type.Unsafe<unknown[]>({
+      type: "array",
+      items: { type: "object", additionalProperties: true },
+      description: PLAN_PARTS_DESCRIPTION,
+    }),
+  ),
   actions: Type.Optional(
     Type.Array(
       crewActionParam(
@@ -696,6 +734,7 @@ const crewmateCardParams = Type.Object({
   allows: Type.Optional(
     Type.Object({ action: Type.String(), covers: Type.String() }, { description: ALLOWS_PARAM }),
   ),
+  standing: Type.Optional(Type.Object({ covers: Type.String() }, { description: STANDING_PARAM })),
   body_file: Type.Optional(
     Type.String({
       description:
@@ -876,11 +915,15 @@ function savedStoryRefusedFields(params: EmitCardParams, note = false): string[]
         "design_only",
         "continues",
       ] as const
-    ).filter((field) => {
-      const value = params[field];
-      if (field === "body" || field === "body_file") return value !== undefined;
-      return Array.isArray(value) ? value.length > 0 : Boolean(value);
-    }),
+    )
+      .filter((field) => {
+        const value = params[field];
+        if (field === "body" || field === "body_file") return value !== undefined;
+        return Array.isArray(value) ? value.length > 0 : Boolean(value);
+      })
+      // The story's own files ride its merge card (`STORY_FILES_RULE`).
+      // i18n-exempt: a refusal served only to the crewmate's model
+      .map((field) => (field === "files" ? "files (name them in the story's files)" : field)),
   ];
 }
 
@@ -898,7 +941,7 @@ function savedStoryCopies(params: EmitCardParams): {
       facts: {
         ...(params.risk !== undefined ? { riskDeclaration: riskDeclarationOf(params.risk) } : {}),
         ...(params.required_actions !== undefined
-          ? { requiredActions: requiredActionsSchema.parse(params.required_actions) }
+          ? { requiredActions: declaredRequiredActionsSchema.parse(params.required_actions) }
           : {}),
       },
       names: [
@@ -1073,6 +1116,10 @@ async function emitCard(
   const { body, pictures } = await verifyCardImages(sourceBody, options.pictures);
   // Files for the captain are kept where the crewmate runs; the card holds their references.
   const files = firstmate ? [] : await keepCardFiles(params.files ?? [], options.files);
+  const planParts =
+    firstmate || params.parts === undefined ? undefined : parsePlanParts(params.parts);
+  if (planParts && !Array.isArray(planParts))
+    throw new CardRefusedError(`Card refused: ${planParts.refused}`, "shape", planParts.refused);
   const card: DeclaredCard = {
     title: params.title,
     body,
@@ -1091,6 +1138,7 @@ async function emitCard(
       : {}),
     ...(params.validation_request ? { validationDecision: params.validation_request } : {}),
     ...(params.allows ? { allows: params.allows } : {}),
+    ...(!firstmate && params.standing ? { standing: params.standing } : {}),
     ...(!firstmate && params.since_seen?.trim() ? { sinceSeen: params.since_seen.trim() } : {}),
     ...(options.browserButton && params.browser_handoff !== undefined
       ? {
@@ -1108,8 +1156,9 @@ async function emitCard(
       : {}),
     ...(riskDeclaration ? { riskDeclaration } : {}),
     ...(params.required_actions !== undefined
-      ? { requiredActions: requiredActionsSchema.parse(params.required_actions) }
+      ? { requiredActions: declaredRequiredActionsSchema.parse(params.required_actions) }
       : {}),
+    ...(planParts ? { planParts } : {}),
     ...(params.asking ? { asking: true } : {}),
     ...(params.design_only ? { designOnly: true } : {}),
     ...(params.continues ? { continues: true } : {}),
@@ -1156,15 +1205,7 @@ function crewmateEmitCard(
   browserButton: boolean,
 ): (params: EmitCardParams, signal?: AbortSignal) => Promise<ToolOutput> {
   const pictures = cardPictureRoot(delegate);
-  const files =
-    delegate.picturesDir && delegate.cwd && delegate.taskId
-      ? {
-          worktree: delegate.cwd,
-          dir: delegate.picturesDir,
-          taskId: delegate.taskId,
-          protectedPlaces: delegate.protectedPlaces ?? [],
-        }
-      : undefined;
+  const files = cardFileRoot(delegate);
   return async (params, signal) => {
     try {
       return {

@@ -103,7 +103,12 @@ afterEach(async () => {
  * its dial past every wait for the home to read out of reach.
  */
 async function home(
-  options: { speaks?: Spelling; changes?: readonly string[]; startedByCommand?: boolean } = {},
+  options: {
+    speaks?: Spelling;
+    changes?: readonly string[];
+    startedByCommand?: boolean;
+    removalGraceMs?: number;
+  } = {},
 ) {
   const core = standInCore();
   const left: DeviceView[] = [];
@@ -128,6 +133,7 @@ async function home(
       ...(options.speaks ? { speaks: options.speaks } : {}),
       ...(options.changes ? { changes: options.changes } : {}),
       ...(options.startedByCommand ? { startedByCommand: true } : {}),
+      ...(options.removalGraceMs ? { removalGraceMs: options.removalGraceMs } : {}),
     });
     await connection.settled();
   };
@@ -171,6 +177,9 @@ async function home(
   };
 }
 
+const channelsOf = (frames: Record<string, unknown>[], t: string) =>
+  frames.filter((frame) => frame.t === t).map((frame) => frame.channel);
+
 /** A link from a grant that keeps every state it reports and every push it hears. */
 function follow(
   grant: DeviceGrant,
@@ -207,10 +216,11 @@ function follow(
   /** How many pushes had been handled each time a replay ended. */
   const replayed: number[] = [];
   const sockets: WebSocket[] = [];
-  const wire: { sent: Record<string, unknown>[]; heard: Record<string, unknown>[] } = {
-    sent: [],
-    heard: [],
-  };
+  const wire: {
+    sent: Record<string, unknown>[];
+    heard: Record<string, unknown>[];
+    heardInParts: Record<string, unknown>[];
+  } = { sent: [], heard: [], heardInParts: [] };
   /** The frames it heard, a long one joined from its parts (`frame-parts`). */
   const heardParts = new FramePartsReader();
   const link = new HomeLink({
@@ -225,8 +235,12 @@ function follow(
         return send(data, ...rest);
       }) as typeof socket.send;
       socket.on("message", (raw) => {
+        const before = heardParts.joined;
         const text = heardParts.read(raw as Buffer);
-        if (text !== undefined) wire.heard.push(JSON.parse(text));
+        if (text === undefined) return;
+        const frame = JSON.parse(text);
+        wire.heard.push(frame);
+        if (heardParts.joined > before) wire.heardInParts.push(frame);
       });
       return socket;
     },
@@ -268,8 +282,6 @@ function follow(
     sockets,
     wire,
     until,
-    /** How many frames came in parts. */
-    joined: () => heardParts.joined,
   };
 }
 
@@ -406,6 +418,7 @@ describe("the device's side of the connection", () => {
 
   // docs/connection.md: current peers read frame parts without a named addition;
   // a view from before major 15 that never listed the addition still receives one whole frame.
+  // A growing contract list can split the welcome without changing either push.
   it("reads a long push the home sends in parts as one push, and one sent whole as before", async () => {
     const at = await home();
     const grant = await at.join();
@@ -428,7 +441,7 @@ describe("the device's side of the connection", () => {
     at.events.emit("inf:cards", [card]);
     await air.until(() => air.pushes.length === 1);
     expect(air.pushes[0]).toEqual({ channel: "inf:cards", payload: [card] });
-    expect(air.joined()).toBe(1);
+    expect(channelsOf(air.wire.heardInParts, "push")).toEqual(["inf:cards"]);
     air.link.close();
 
     // Empty names alone do not make a current-major peer older.
@@ -438,7 +451,7 @@ describe("the device's side of the connection", () => {
     at.events.emit("inf:cards", [card]);
     await older.until(() => older.pushes.length === 1);
     expect(older.pushes[0]).toEqual({ channel: "inf:cards", payload: [card] });
-    expect(older.joined()).toBe(0);
+    expect(channelsOf(older.wire.heardInParts, "push")).toEqual([]);
   });
 
   // A home on major 15 that does not name `every-view-asks` still says a command started it, and a view reads on.
@@ -581,6 +594,20 @@ describe("the device's side of the connection", () => {
     );
   });
 
+  // docs/connection.md, "Closing": this device lists every change its build knows, `removal-notice` too, so
+  // it reads its removal from the home's frame and never waits for the close the home sends a grace later.
+  it("hears its removal from the home's word, without the close that follows it", async () => {
+    const at = await home({ removalGraceMs: 60_000 });
+    // Another Mac keeps the home listening once this one is gone.
+    await at.join("Mac mini");
+    const grant = await at.join();
+    const air = follow(grant);
+    air.link.start();
+    await air.until(() => air.link.state().contact === "in-reach");
+    at.pairing.remove(grant.deviceId);
+    await air.until(() => air.link.state().removed);
+  });
+
   it("learns it was removed while it was away from the home refusing it twice", async () => {
     const at = await home();
     // Another Mac keeps the home listening once this one is gone.
@@ -605,6 +632,19 @@ describe("the device's side of the connection", () => {
     await expect(air.link.leave()).resolves.toBe(true);
     expect(at.pairing.list()).toEqual([]);
     expect(at.left.map((device) => device.name)).toEqual(["MacBook Air"]);
+    expect(air.link.state().removed).toBe(false);
+  });
+
+  // docs/connection.md, "Closing": a Leave the home heard reads the same way.
+  it("hears the home take it off its list from the home's word, without the close that follows it", async () => {
+    const at = await home({ removalGraceMs: 60_000 });
+    await at.join("Mac mini");
+    const grant = await at.join();
+    const air = follow(grant);
+    air.link.start();
+    await air.until(() => air.link.state().contact === "in-reach");
+    await expect(air.link.leave(4_000)).resolves.toBe(true);
+    expect(at.pairing.list().map((device) => device.name)).toEqual(["Mac mini"]);
     expect(air.link.state().removed).toBe(false);
   });
 
@@ -996,9 +1036,6 @@ describe("a computer that runs work, on its side of the connection", () => {
  * device stand in Infinitary's side with `speaks`.
  */
 describe("a home and a device on two sides of the Infinitary rename", () => {
-  const channelsOf = (frames: Record<string, unknown>[], t: string) =>
-    frames.filter((frame) => frame.t === t).map((frame) => frame.channel);
-
   it("reads a Firstmate 3000 home's pushes and orders as its own, and the update order keeps its one name", async () => {
     // A home that writes Firstmate 3000's names and reads both, as the bridge does.
     const at = await home({ speaks: "fm" });

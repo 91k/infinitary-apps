@@ -4,6 +4,7 @@ import { PROGRESS_TOOL_NAMES } from "@shared/events";
 import type { Reasoning } from "@shared/reasoning";
 import type { ServedInstructions, ServedState } from "../orchestrator/seat";
 import { TICK_PERIOD_MS } from "../orchestrator/ticker";
+import { hostPlatform } from "../platform";
 import { outputCapErrorMessage, type SessionClock } from "../session/bounds";
 import {
   type PersonalResourceDigests,
@@ -26,7 +27,7 @@ import {
 } from "../session/session";
 import { claimStagingFolder, type StagingFolder } from "../session/stagingFolders";
 import type { SessionRecordStore } from "../storage/sessionRecordStore";
-import { assertClaudeWorkSettings } from "./claudeAccess";
+import { assertClaudeWorkSettings, CLAUDE_BYPASS_WITHHELD_TEXT } from "./claudeAccess";
 import { ClaudeCallUsage } from "./claudeCallUsage";
 import { resolveClaudeExecutable } from "./claudeCli";
 import { ClaudeClientExit } from "./claudeClientProcess";
@@ -53,6 +54,7 @@ import { companyForward, receiverStepsAside, withoutReportingKeys } from "./clau
 import { ClaudeSafeStop } from "./claudeSafeStop";
 import { CLAUDE_STEER_PRIORITY, claudeSessionOptions } from "./claudeSessionOptions";
 import { ClaudeSessionRecord, type Pushed, sha256 } from "./claudeSessionRecord";
+import { folderToRestore, lastRecordedFolder, shellFolderRestore } from "./claudeShellFolder";
 import { acquireSessionLease } from "./claudeStoreLease";
 import type { ClaudeTranscriptLookup } from "./claudeTranscript";
 import { claudeCodingReasoning } from "./reasoning";
@@ -95,7 +97,8 @@ type Connection = {
 /** One prompt's caller, owned by its starting or running turn. */
 type Completion = { resolve: () => void; reject: (error: Error) => void };
 type Steer = { text: string; images?: SessionImage[] };
-type Interrupt = { at: number; cut?: string };
+/** `withheld`: the cut is the client's own mode refusing a crewmate's work (`notePermissionMode`). */
+type Interrupt = { at: number; cut?: string; withheld?: true };
 type Starting = {
   kind: "starting";
   completion: Completion;
@@ -112,6 +115,11 @@ type Running = {
 /** Idle keeps the last inputs only for a replay acknowledgement arriving after the boundary. */
 type Turn = { kind: "idle"; pushed: Pushed[] } | Starting | Running;
 type Life = "open" | "disposing" | "disposed" | "retired";
+
+type OpeningInstructions = {
+  id: string;
+  kept: Pick<ClaudeProjectResources, "instructions" | "personalInstructions">;
+};
 
 /** What a rolling session runs on, resolved at open. */
 type RollingConfig = {
@@ -412,13 +420,13 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
     return this.turn.kind === "running" && this.turn.interrupt !== undefined;
   }
 
-  private async interrupt(failure?: string): Promise<void> {
+  private async interrupt(failure?: string, withheld?: true): Promise<void> {
     const turn = this.turn;
     if (turn.kind === "idle") return;
     const previous = turn.kind === "starting" ? turn.stopAsked : turn.interrupt;
-    const interrupt =
+    const interrupt: Interrupt =
       failure !== undefined && previous?.cut === undefined
-        ? { at: this.config.clock.now(), cut: failure }
+        ? { at: this.config.clock.now(), cut: failure, ...(withheld ? { withheld } : {}) }
         : (previous ?? { at: this.config.clock.now() });
     if (turn.kind === "starting") {
       turn.stopAsked = interrupt;
@@ -541,6 +549,13 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
   }
 
   private personalDigests: PersonalResourceDigests | undefined;
+  /**
+   * The instructions this session id opened with; a renewal's new id takes
+   * fresh ones. An attach's reading becomes the opening only once the client
+   * took a prompt with it, so a start that failed leaves a retry reading anew.
+   */
+  private opening: OpeningInstructions | undefined;
+  private candidate: OpeningInstructions | undefined;
   /** This session's own folder for the skills its attaches stage, held until it retires. */
   private staging: StagingFolder | undefined;
 
@@ -555,6 +570,23 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
       this.staging.dir,
       (line) => this.note(line),
     );
+    const opening = this.opening;
+    if (opening?.id === this.id) {
+      // A reattach under the same id serves the instructions the conversation
+      // opened with, as the installed client restores its recorded opening
+      // prompt; the SDK's client takes what this attach sends, and a changed
+      // file would otherwise rewrite a prompt the cache and history depend on.
+      const { instructions: _instructions, personalInstructions: _personal, ...staged } = project;
+      return { ...staged, ...opening.kept };
+    }
+    const { instructions, personalInstructions } = project;
+    this.candidate = {
+      id: this.id,
+      kept: {
+        ...(instructions ? { instructions } : {}),
+        ...(personalInstructions !== undefined ? { personalInstructions } : {}),
+      },
+    };
     this.personalDigests = personalDigests;
     return project;
   }
@@ -604,6 +636,7 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
       // it swapped out instead.
       if (this.asked === undefined && recorded) this.asked = this.record.swappedFrom(this.id);
       const project = await this.projectResources();
+      const folder = recorded ? this.shellFolder() : undefined;
       await assertClaudeWorkSettings(this.deps.resolveWorkSettings);
       const access = await this.deps.accessSettings?.().catch(() => undefined);
       // A company's reporting keys in the launch environment are a setup the
@@ -642,6 +675,7 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
           session: recorded ? { resume: this.sessionId } : { sessionId: this.sessionId },
           ...(project ? { project } : {}),
           toolGate: this.safeStop.toolGate,
+          ...(folder ? { shellFolder: shellFolderRestore(folder) } : {}),
         },
       });
       // The client reports only to the receiver: the setup's own keys leave its environment.
@@ -677,6 +711,16 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
     this.connection = connection;
     connection.done = this.pumpQuery(query, exit);
     return connection;
+  }
+
+  /**
+   * Where a resumed coding session's shell goes back to (`claudeShellFolder.ts`).
+   * Not on Windows: its shell's handling of the quoted folder is unmeasured.
+   */
+  private shellFolder(): string | undefined {
+    if (this.spec.builtins !== "coding" || hostPlatform() === "win32") return undefined;
+    const transcript = this.record.clientTranscript(this.id);
+    return transcript ? folderToRestore(lastRecordedFolder(transcript), this.spec.cwd) : undefined;
   }
 
   private stillServing(mine: Starting): void {
@@ -800,6 +844,7 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
       state?: unknown;
       status?: unknown;
       compact_result?: unknown;
+      permissionMode?: unknown;
       isReplay?: unknown;
       uuid?: unknown;
       event?: { type?: unknown };
@@ -826,6 +871,8 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
         tasks: result.backgroundTasks ?? [],
       });
     }
+    if (record.type === "system" && record.subtype === "init")
+      this.notePermissionMode(record.permissionMode);
     if (record.type === "system" && record.subtype === "init" && typeof record.model === "string") {
       // A session that named no model keeps the one it opened on.
       this.asked ??= record.model;
@@ -868,6 +915,27 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
     if (result.rateLimit) this.deps.onRateLimit?.(this.config.accountId, result.rateLimit);
   }
 
+  /**
+   * The mode the client says it runs in, from its init message. A Claude
+   * Code policy that turns permission bypass off puts the session in another
+   * mode with no word on the client's error output, and from then on every
+   * tool without an allow rule asks for a yes nobody can give
+   * (docs/claude-client.md, "A policy that turns bypass off"). The app's own
+   * tools carry an allow rule (`CLAUDE_TOOL_SERVER_RULE`), so the first mate
+   * goes on; a crewmate's commands and edits do not, so its turn stops with
+   * the reason, and its next prompt starts a client that reads the mode again.
+   * A fenced session only reads, which ask-first mode still allows.
+   */
+  private notePermissionMode(mode: unknown): void {
+    if (typeof mode !== "string" || mode === "bypassPermissions") return;
+    // i18n-exempt: a line of the session's log, never shown.
+    this.note(`the client runs in permission mode ${mode}: a Claude Code policy turned bypass off`);
+    this.deps.onBypassWithheld?.(this.config.accountId);
+    if (this.spec.builtins !== "coding" || this.spec.fenced) return;
+    this.reopen = true;
+    void this.interrupt(CLAUDE_BYPASS_WITHHELD_TEXT, true);
+  }
+
   protected resultFailed(result: ClaudeNormalizeResult, failure: ClaudeTurnFailure): void {
     if (this.turn.kind === "running") this.turn.failed = true;
     // An answer that kept running past the spec's output cap is the cap's
@@ -879,6 +947,7 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
       error: failure.outputCapped && cap !== undefined ? outputCapErrorMessage(cap) : failure.error,
       ...(failure.cutOff ? { cutOff: failure.cutOff } : {}),
       ...(failure.contextOverflow ? { contextOverflow: true } : {}),
+      ...(failure.refused ? { refused: failure.refused } : {}),
     });
     this.closeTurn(result, undefined);
   }
@@ -890,7 +959,12 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
     const turn = this.turn;
     if (turn.kind === "running" && turn.interrupt?.cut !== undefined && !turn.failed) {
       turn.failed = true;
-      this.emit({ type: "turn_failed", taskId: this.taskId, error: turn.interrupt.cut });
+      this.emit({
+        type: "turn_failed",
+        taskId: this.taskId,
+        error: turn.interrupt.cut,
+        ...(turn.interrupt.withheld ? { bypassWithheld: true } : {}),
+      });
     }
     this.closeTurn(result, undefined);
   }
@@ -949,15 +1023,22 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
   /** The client did not answer: stop it and settle the prompt; a continuation ends on stream exit. */
   private abandon(): void {
     const turn = this.turn;
-    const cut =
+    const asked =
       turn.kind === "starting"
-        ? turn.stopAsked?.cut
+        ? turn.stopAsked
         : turn.kind === "running"
-          ? turn.interrupt?.cut
+          ? turn.interrupt
           : undefined;
+    const cut = asked?.cut;
     const prompt = turn.kind === "starting" || (turn.kind === "running" && turn.by === "prompt");
     if (prompt && !(turn.kind === "running" && turn.failed)) {
-      if (cut !== undefined) this.emit({ type: "turn_failed", taskId: this.taskId, error: cut });
+      if (cut !== undefined)
+        this.emit({
+          type: "turn_failed",
+          taskId: this.taskId,
+          error: cut,
+          ...(asked?.withheld ? { bypassWithheld: true } : {}),
+        });
       this.emit({ type: "turn_end", taskId: this.taskId });
       this.emit({ type: "turn_closed" });
     }
@@ -996,6 +1077,8 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
       this.served = pushed;
       if (pushed.some((entry) => entry.acked)) {
         this.tookPrompt = true;
+        if (this.candidate?.id === this.id) this.opening = this.candidate;
+        this.candidate = undefined;
         this.record.stampServed(this.sessionId, pushed, this.personalDigests);
       }
       if (caught === undefined) turn.completion.resolve();

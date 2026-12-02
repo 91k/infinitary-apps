@@ -12,6 +12,7 @@ import {
   type AskGrants,
   endAsks,
   layOut,
+  type PageClipboard,
   type ProtocolPage,
   pageSend,
   pageStorage,
@@ -74,7 +75,7 @@ export type ChromePageInput = {
   open: HostBrowserOpen;
   viewport: HostBrowserViewport;
   cookies: HostBrowserCookies;
-  clipboardText: () => string;
+  clipboard: PageClipboard;
   /** What the page's browser was let use (docs/task-browser.md, "A site's asks"). */
   grants: AskGrants;
   /** Bring the page's own window forward, or put it back in the Dock. */
@@ -135,7 +136,8 @@ export async function driveChromePage(input: ChromePageInput): Promise<ChromePag
     onRefused: open.onRefused,
     grants: input.grants,
     alive: () => !closed,
-    clipboardText: input.clipboardText,
+    url: () => url,
+    clipboard: input.clipboard,
   };
   const send = pageSend(shared);
   // A frame Chrome could not prepare stays held: its preparation is what
@@ -604,6 +606,7 @@ export async function driveChromePage(input: ChromePageInput): Promise<ChromePag
       watchAgain();
     },
     revokeAsks: () => input.grants.revoke(),
+    allowCopies: () => input.grants.holdWrites(),
     showWindow: input.showWindow,
     close: () => {
       if (closed) return;

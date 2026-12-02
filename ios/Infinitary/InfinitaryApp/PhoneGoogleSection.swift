@@ -14,6 +14,8 @@ struct PhoneGoogleSection: View {
     @Bindable var google: PhoneGoogle
     @State private var address = ""
     @State private var confirmingSignOut = false
+    @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var scenePhase
 
     private var mac: String { session.mac.name }
     /// The setup and Google's notice share one sheet, so a kept file swaps one for the other.
@@ -43,6 +45,13 @@ struct PhoneGoogleSection: View {
             }
         }
         .accessibilityElement(children: .contain).accessibilityIdentifier("google-section")
+        // Back from Google Cloud, the computer checks Google again (docs/ios.md, "Google in Settings").
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active, google.returning { Task { await google.returned() } }
+        }
+        .onChange(of: google.cleared) { _, said in
+            if let said { AccessibilityNotification.Announcement(said).post() }
+        }
         .sheet(item: sheet) { shown in
             switch shown {
             case .setup: PhoneGoogleSetup(google: google, computer: mac)
@@ -61,18 +70,30 @@ struct PhoneGoogleSection: View {
                 .accessibilityIdentifier("google-account")
             if let state = google.clientState {
                 Text(state.words).font(PhoneFont.callout)
-                    .foregroundStyle(state.tone == .danger ? PhoneTheme.danger : PhoneTheme.warning)
+                    .foregroundStyle(state.tone == .danger ? PhoneTheme.danger
+                                     : state.tone == .warning ? PhoneTheme.warning : PhoneTheme.secondary)
                     .accessibilityIdentifier("google-client-state")
-                Text(state.detail).font(PhoneFont.callout).foregroundStyle(PhoneTheme.secondary)
+                Text(google.waitingDetail() ?? state.detail).font(PhoneFont.callout).foregroundStyle(PhoneTheme.secondary)
                     .accessibilityIdentifier("google-client-detail")
             } else if row.health == "needs_reauth" {
                 Text(PhoneMessages.phoneGoogleSignInAgainNeeded()).font(PhoneFont.callout).foregroundStyle(PhoneTheme.warning)
             }
+            if let cleared = google.cleared, google.clientState?.next.link == nil {
+                Text(cleared).font(PhoneFont.callout).foregroundStyle(PhoneTheme.secondary)
+                    .accessibilityIdentifier("google-client-cleared")
+            }
             PhoneChoiceRow {
                 if let state = google.clientState {
-                    Button(state.nextWords) { address = ""; google.beginSetup() }
-                    .buttonStyle(PhoneChoiceStyle(.primary))
-                    .disabled(google.busy || !session.canChange || !google.homeTakesReturn)
+                    Button(google.checking ? PhoneMessages.integrationsGoogleChecking() : state.nextWords) {
+                        address = ""
+                        switch state.next {
+                        case .open(let link), .turnOn(let link): google.pressedGoogleCloud(); openURL(link)
+                        case .setUpAgain: google.beginSetup()
+                        case .signInAgain: google.begin()
+                        }
+                    }
+                    .buttonStyle(PhoneChoiceStyle(state.tone == .quiet ? .secondary : .primary))
+                    .disabled(google.checking || (state.next.link == nil && (google.busy || !session.canChange || !google.homeTakesReturn)))
                     .accessibilityIdentifier("google-client-next")
                 } else if row.health == "needs_reauth" { signIn(PhoneMessages.phoneGoogleSignInAgain()) }
                 Button(PhoneMessages.phoneGoogleSignOut()) { confirmingSignOut = true }
@@ -179,6 +200,15 @@ private struct PhoneGoogleSetup: View {
                     }
                     Text(PhoneMessages.integrationsGoogleSetupLead()).font(PhoneFont.callout).foregroundStyle(PhoneTheme.secondary)
                     step(1, PhoneMessages.integrationsGoogleSetupStepPage())
+                    VStack(alignment: .leading, spacing: PhoneTheme.space2) {
+                        ForEach([PhoneMessages.integrationsGoogleSetupStepName(), PhoneMessages.integrationsGoogleSetupStepPolicy(),
+                                 PhoneMessages.integrationsGoogleSetupStepContinue()], id: \.self) { line in
+                            Text("• " + line)
+                        }
+                        Text(PhoneMessages.integrationsGoogleSetupStepLeave())
+                    }
+                    .font(PhoneFont.callout).foregroundStyle(PhoneTheme.text).padding(.leading, PhoneTheme.space4)
+                    .accessibilityIdentifier("google-setup-page-steps")
                     PhoneChoiceRow {
                         Button(PhoneMessages.integrationsGoogleSetupOpenPage()) {
                             if let url = URL(string: PhoneGoogleWords.setupPage) { openURL(url) }

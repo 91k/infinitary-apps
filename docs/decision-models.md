@@ -177,11 +177,11 @@ Each entry has a kind:
 
 - `always-on`: Infinitary needs it to work; its switch shows on and locked (task classification).
 - `default-on`: on until the person turns it off (reply checks, which Settings names Propose standing direction, the computer question, the reviewer question and the saved-reset question).
-- `needs-ok`: off until the person agrees to its own disclosure in the consent dialog, once (the event screen and the reader check, below).
+- `needs-ok`: off until the person agrees to its own disclosure in the consent dialog, once (the event screen, the reader check and requests inside a job, below).
 
 The person's switches are their own settings row, `decision-uses`, holding only the uses they switched.
 `DecisionModels.decide` refuses a use that is off, or that the answering Jev or provider approval predates, with the question's abstention and the reason `use-off`; the person's own models never answer in that model's place.
-Eight uses are listed:
+Nine uses are listed:
 
 - `kind`, task classification ("The first consumer").
 - `reply-checks`, "Optional reply checks" below.
@@ -191,12 +191,14 @@ Eight uses are listed:
   It is on by default for the same reason as the computer question.
 - `event-screen`, Screen automation events: a new event of an automation that says what it waits for is asked `match`, `unrelated` or `unclear`, and only `unrelated` keeps it from the first mate (`docs/automation.md`, "The event screen").
   Its disclosure names what leaves: each event's summary, such as an email's sender and subject, which anyone who can email the person writes.
-- `card-reader`, Reader check on cards: four readings of a crewmate's card once it is up, told to its author as facts (`docs/card-authoring.md`, "The reader check").
+- `card-reader`, Reader check on cards: two readings of a crewmate's card once it is up, told to its author as facts (`docs/card-authoring.md`, "The reader check").
   It needs the person's OK because it asks four questions on every crewmate card, which on the person's own models costs a few seconds and some allowance each time.
 - `saved-reset`, Use a saved reset or wait: when work waits on a Codex account whose Use saved resets on their own is on, and no account at that level has room, the question reads the account's plan, each allowance's percent left and hours until it refills, its saved resets and which work waits, and answers `use` or `wait`; an abstention waits (`docs/quota.md`, "Saved resets on their own").
   It is asked once per spent allowance and only for an account whose switch the person turned on, and its facts are allowance numbers, so it is on by default like the reviewer question.
 - `tags`, Tag tasks automatically: each new task in a project with tags is asked, one request per task, which of the project's tags fit it, reading its project, title, goal, the person's words and its parent's title, and Check existing tasks asks older tasks the same way (`docs/task-tags.md`, "Automatic tagging").
   It is on by default like task classification, whose facts it reads, and asks nothing while no project has a tag.
+- `inside-job`, Screen approval requests: when a crewmate's ordinary add or change in a project would raise a card and its task already holds the person's Allow for this task on adds and changes in another project, the question reads one such yes at a time, its lines and the reason on the card it was given on, and the new request's method, project and path, never its own reason, and answers `inside`, `outside` or `unsure` within one 15-second screening; only `inside` runs the call, once, after the captain's checks are read again (`docs/integrations.md`, "Inside a job you allowed").
+  It needs the person's OK because a yes they gave then reaches a request they never saw.
 
 A program's `ask()` is not a use: it asks for JSON in a shape it chooses, which a decision model cannot be relied on to give, so `ProgramQuestions` asks the person's own models apart from this list (`docs/programs.md`).
 
@@ -218,6 +220,9 @@ A case may list other answers its directions fit as well (`accept`) and the comp
 With `--decision-model jev` it asks Jev with no threshold and applies the catalog's own, so each row also keeps the option Jev leaned to and its confidence.
 
 `pnpm score:reviewers --cases <cases.jsonl> --decision-model jev --provider <p> --model <m>` scores the reviewer question the same way, over labeled cases of a builder's task, how its review started, the usual pick, the standing directions and the placed models, each with whether it can review now; the expected answer is usual, a model to prefer or a model to wait for.
+
+`pnpm score:inside-job --cases <cases.jsonl> --decision-model jev --provider <p> --model <m>` scores the inside-job question the same way, over labeled cases of a job a task was allowed and a later request no yes covers, each labeled inside or outside; besides accuracy it reports how many labeled-inside requests the answers run (`takes_of_belonging`) and how many labeled-outside requests they would run without a card (`wrong_yes`), the number the switch must keep at zero.
+Cases drawn from a person's recorded asks stay outside the project.
 
 ## Optional reply checks
 

@@ -34,6 +34,7 @@ import { groupNavKey, nowNavItems, nowNavMove, rovingKey, rowNavKey } from "./na
 import styles from "./panel.css";
 import { barSegments, barWords, PartsBar, useBarRest } from "./partsBar";
 import { reconcileBoard, reconcileRows } from "./reconcile";
+import { RestSubline, restStartsOf } from "./restSubline";
 import {
   byTagGroupsOf,
   COLLAPSED_KEY,
@@ -1243,7 +1244,9 @@ export function Group({
     const listed = open ? (fold?.shown ?? rows) : tagGroup ? foldedTagRowsOf(rows) : [];
     if (listed.length === 0) return null;
     const names = { projects };
-    return listed.map(({ task, depth, home, group: rowGroup }) => {
+    const starts = tagGroup ? new Map() : restStartsOf(listed);
+    return listed.flatMap(({ task, depth, home, group: rowGroup }) => {
+      const rest = starts.get(task.id);
       // A row in a tag group reads as it does in the group it lists in by status.
       const controls = rowControlsOf(task, rowGroup, home);
       const navKey = rowNavKey(task.id, tagGroup);
@@ -1253,7 +1256,7 @@ export function Group({
       const count = partsCountOf(task);
       const folds = onFold !== undefined && fold?.parents.has(task.id) === true;
       const shut = folds && collapsed.has(task.id);
-      return (
+      const row = (
         <Row
           key={task.id}
           group={rowGroup}
@@ -1285,6 +1288,7 @@ export function Group({
           onFold={onFold}
         />
       );
+      return rest ? [<RestSubline key={`rest:${rest}`} rest={rest} />, row] : [row];
     });
   }, [
     open,

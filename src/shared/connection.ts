@@ -302,6 +302,15 @@ export const REPLACED_PUSH_CHANNEL = "inf:replaced";
  */
 export const CATCH_UP_SHOWN = "catch-up-shown";
 
+/**
+ * The contract change by which a device hears its removal as a frame
+ * (docs/devices.md, "Remove"): a device that lists it is sent `unpaired`
+ * when its pairing goes and closes the connection itself, since a phone's
+ * socket can lose the `unpaired` close when its own send is still going as
+ * the close arrives. A device that lists nothing hears only the close.
+ */
+export const REMOVAL_NOTICE = "removal-notice";
+
 /** A place in the numbered pushes: the journal's run and the last push seen. */
 export const connectionCursorSchema = z.strictObject({
   epoch: z.string().min(1).max(64),
@@ -372,7 +381,8 @@ const resultFrameSchemas = [
 /**
  * What a device sends: one hello first, then any number of requests, and
  * `leave` when its person leaves this home: the home takes the device off
- * its list and closes it as `unpaired` (docs/devices.md, "Leave"). A
+ * its list and closes it as `unpaired`, telling it first when it lists
+ * `removal-notice` (docs/devices.md, "Leave"). A
  * computer that runs work also answers what the home asks it, with one
  * `result` per request id (src/shared/work.ts). A phone whose home lists
  * `CATCH_UP_SHOWN` sends one `shown` once its catch-up shows.
@@ -397,6 +407,19 @@ export const clientFrameSchema = z.union([
        * sent. Said until the home has heard it.
        */
       failedUpdate: z.literal(true).optional(),
+      /**
+       * A Linux computer that runs work keeping no copy of its own for the
+       * update order to replace, such as Ubuntu's system package
+       * (`system-package-hello`; docs/devices.md, "Updating"). Absent from any other.
+       */
+      systemPackage: z.literal(true).optional(),
+      /**
+       * Which system package it runs from, read from that package's
+       * `resources/package-type` (`package-install-order`; docs/devices.md,
+       * "Updating a package over the connection"). Said only beside
+       * `systemPackage`; absent from any other.
+       */
+      packageKind: z.enum(["deb", "rpm", "arch", "nix"]).optional(),
       /**
        * The build it runs (`source-builds`; docs/devices.md, "Matching the
        * home's build"): a release's commit, or that it runs from source
@@ -549,6 +572,13 @@ export const homeFrameSchema = z.union([
     t: z.literal("parts"),
     bytes: z.number().int().positive().max(CONNECTION_MAX_FRAME_BYTES),
   }),
+  /**
+   * To a device whose hello listed `removal-notice`, once its pairing went:
+   * the last frame it is sent, in place of any not yet begun. It closes the
+   * connection itself; the home closes it as `unpaired` a second after the
+   * device answered for this frame, if it has not.
+   */
+  z.object({ t: z.literal("unpaired") }),
   ...resultFrameSchemas,
   invokeFrameSchema,
 ]);

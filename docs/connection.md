@@ -4,6 +4,7 @@ How a paired device, and the window on the home itself, reach the home's core: t
 The home is the Mac that holds the record (`docs/architecture.md` §9).
 The connection is the core's adapter for its clients: it sits on the two seams, `core.dispatch` in and `core.events` out (§17), and names no channel (`src/core/connection/connection.ts`).
 Its options, pairing seam and returned handle are defined in `src/core/connection/connectionTypes.ts` and exported by `connection.ts`.
+The internal state of each client and listening run is defined in `src/core/connection/connectionState.ts`.
 The window on the home is one of them, through the local door below (`docs/view.md`, "The window on the first mate's own computer").
 The envelope around the contract's own requests and pushes is `src/shared/connection.ts`, which every client parses; both are published as JSON Schema in `docs/contract.json` with the version rule (`docs/contract.md`).
 How a device pairs, and the keys both sides prove themselves with, is `docs/devices.md`.
@@ -49,7 +50,7 @@ Every refusal happens on the upgrade, before the device can send a frame:
 
 The pairing seam is `any()`, `subscribe(listener)`, `identity()` (the home's TLS key and certificate), `admit(request)` (the paired device the upgrade request's TLS socket proves to be, or null), `holds(deviceId)` and `claim(body, request)` (a device using its link at `/pair`).
 Pairing decides how a device proves itself; the connection never reads a secret from an address.
-A change to what is paired reaches the connection before the change returns: every connected device whose `holds` no longer answers true is closed in that same call (`unpaired`), and a frame from a device no longer held is dropped and the device closed.
+A change to what is paired reaches the connection before the change returns: every connected device whose `holds` no longer answers true is closed in that same call (`unpaired`), or, when its hello lists `removal-notice`, told so in that call and closed once it closes itself or the grace passes ("Closing"), and a frame from a device no longer held is dropped and the device closed.
 
 Beside `/connection` and `/pair`, the listener answers two plain requests from a computer that runs work, admitted by the same seam: `/firstmate`, this app (`docs/devices.md`, "Getting Infinitary by its own key"), and `/infinitary-source`, the committed tree of the commit a home run from source runs (`FETCH_SOURCE_PATH`, `docs/devices.md`, "Matching the home's build").
 
@@ -81,12 +82,12 @@ It follows the phone door's pattern (`docs/devices.md`, "A phone that joins by i
   Every local client shares one id, `local` (`LOCAL_CLIENT`), and any number may be connected at once with the same key.
   It is no device: it is on no list, is never heard coming or going (`onViewDevice`), never says its system or version, is never told a version is waiting, and has nothing to `leave`.
   It is this computer's own build, so it changes things whatever contract either side says (`access: "full"`).
-  It is a view, sent every push, and asks as the captain himself (`{ kind: "captain" }`, no `view`), the actor the window always had: every core request, what stays on the home (`reach: "home"`, Secrets included) too, but a computer's work, which is refused as asked only by a computer that runs work.
+  It is a view, sent every push, and asks as the captain himself (`{ kind: "captain" }`, no `view`), the actor the window always had: every core request, what stays on the home (`reach: "home"`, a Secrets use's rehearsal included) too, but a computer's work, which is refused as asked only by a computer that runs work.
   Pages it would open open on the home (`docs/view.md`, "Pages it would open").
 
 ## The handshake and the numbering
 
-A device's first frame is `hello`, carrying the contract version it speaks (`PROTOCOL_VERSION`), the version of Infinitary it runs (`appVersion`: a computer's work from `WORK_UPDATE_SINCE` on, the app open on another computer and the phone since `copy-versions`; `docs/devices.md`, "Each copy's version"), when it was connected before its cursor, for a `mac` what this connection is (`as`: `view` from its window, `work` from its work mode), for a view the oldest home major it can still change things on (`viewFloor`, its build's `VIEW_FLOOR`; `docs/contract.md`, "The version rule"), what the device is (`system` and `chip`, from protocol 2.15; `docs/devices.md`, "The shape"), which the home keeps beside its kind (`PairedDevices.noteSystem`), the spellings of channel names it reads (`spellings`, from protocol 8.2; below, "Two spellings"), the name of each contract change it has (`changes`, `docs/contract.md`, "Changes by name"), and for a computer that runs work that went back from a copy an update brought, `failedUpdate` (`docs/helper.md`, "A copy that does not start").
+A device's first frame is `hello`, carrying the contract version it speaks (`PROTOCOL_VERSION`), the version of Infinitary it runs (`appVersion`: a computer's work from `WORK_UPDATE_SINCE` on, the app open on another computer and the phone since `copy-versions`; `docs/devices.md`, "Each copy's version"), when it was connected before its cursor, for a `mac` what this connection is (`as`: `view` from its window, `work` from its work mode), for a view the oldest home major it can still change things on (`viewFloor`, its build's `VIEW_FLOOR`; `docs/contract.md`, "The version rule"), what the device is (`system` and `chip`, from protocol 2.15; `docs/devices.md`, "The shape"), which the home keeps beside its kind (`PairedDevices.noteSystem`), the spellings of channel names it reads (`spellings`, from protocol 8.2; below, "Two spellings"), the name of each contract change it has (`changes`, `docs/contract.md`, "Changes by name"), for a computer that runs work that went back from a copy an update brought, `failedUpdate` (`docs/helper.md`, "A copy that does not start"), and for a Linux computer that runs work from its system package with no copy of its own, `systemPackage` (`docs/devices.md`, "Updating").
 A system or chip this version has no word for is a later major's, so its hello is closed as `protocol`; a device on a system the record has no word for leaves the field out.
 Absent, a connection is what its kind is, and a `mac`'s is its work; a hello whose `as` its kind may not be is closed as `protocol`.
 The home answers `welcome` with its own contract version, its journal's `epoch` and newest `seq`, what the version rule lets the device ask (`access`, below), its own `name` when it can read it (`computerName`, `src/core/devices/computerName.ts`; a view says the Mac it controls by it), the spellings of channel names it reads (`spellings`), the name of each contract change it has (`changes`), and how the device catches up:
@@ -174,7 +175,7 @@ An empty argument before a given one still goes as null, so a request that can h
 - A device whose `access` is `read` is answered its reads and sent every push; a channel whose `effect` is `change` is refused, until the device is updated, and does not reach the core.
   The one exception is `READ_ONLY_ASKS` (`src/shared/contractFeatures.ts`): a view's `inf:converse` with a single non-blank string, the captain's plain words, is forwarded as above, which a home on major 16 or later does by its version and an older home announces by listing `messages-while-reading` (`docs/view.md`, "Read only").
   So are a view's `inf:home-update:install` and `inf:home-update:later` with no arguments, the home's own update (`home-update`, `docs/view.md` "Updating the first mate's computer").
-- A device may send `leave` instead of a request: the home takes it off the list, as Remove does, and closes it as `unpaired` (`docs/devices.md`, "Leave").
+- A device may send `leave` instead of a request: the home takes it off the list, as Remove does, and closes it as `unpaired`, telling it first when its hello lists `removal-notice` ("Closing"; `docs/devices.md`, "Leave").
 
 The home asks a computer that runs work the same way, with `invoke` and one `result` per `id` (`HomeConnection.ask`): only a connected `work` device whose welcome said it takes work, and only the orders in `src/shared/work.ts`, `src/shared/workBrowsers.ts`, `src/shared/signIns.ts` and `src/shared/resources.ts`.
 In the core it reaches them through `WorkDevices` (`src/core/placed/workDevices.ts`), to which the shell attaches the connection once it starts it and from which it takes it back before it closes it.
@@ -185,9 +186,10 @@ The shell attaches the connection only once its window opened, so a computer or 
 A computer that runs work asks its work requests again after a drop under the same call id, which its home answers from what it kept; a view never asks again.
 
 Every core channel of the contract (`src/shared/ipc.ts`, with its groups of channels in `src/shared/channels/`) declares its `reach`, and the type of the contract refuses one that does not.
-A view of any first mate, with its window or started by a command, asks everything but what stays with that first mate's computer (`reach: "home"`): Secrets but the three a remote decision needs, and what is only ever that computer's own (look, dictation, voice model, Observe, release notes, Dock and update), with what only the window on that computer may ask of a first mate a command started (`docs/run.md`, "The window opened beside it").
+A view of any first mate, with its window or started by a command, asks everything but what stays with that first mate's computer (`reach: "home"`): a Secrets use's rehearsal, and what is only ever that computer's own (look, dictation, voice model, Observe, release notes, Dock and update), with what only the window on that computer may ask of a first mate a command started (`docs/run.md`, "The window opened beside it").
 The captain's panels, their files and data, and the SQL they read reach every view (`panels-in-every-window`, `docs/view.md`, "Panels in every window"), and so does the panel library their files import, for a phone (`panels-on-the-phone`, `docs/view.md`, "Panels on the phone").
-Its computers and phones, the addresses they find it at, and its Knowledge reach a view (`devices-from-a-view`, `docs/devices.md`, "Settings -> Devices").
+Its computers and phones, the addresses they find it at, and its Knowledge reach a view (`devices-from-a-view`, `docs/devices.md`, "Settings -> Devices"), and so does Settings → Secrets for a computer's window that lists `secrets-from-a-view`, never a phone, whose controller checks which window asked (`docs/secrets.md`, "From a window on another computer").
+An approving Mac window and home that both list `signed-secret-removals` exchange a short-lived authority challenge and signed answer through those Settings requests; only a removal can be saved.
 A page the first mate would open in a browser for a view's request goes to its views as the push `inf:app:open-page`, and a first mate started by a command, with nobody at its computer, sends every such page that way.
 A sign-in whose browser returns to the first mate's own loopback address goes as `inf:app:sign-in-page` instead, and the view passes the return back with `inf:integrations:sign-in-return` (`docs/view.md`, "A sign-in that returns to the first mate's computer").
 `src/shared/ipc.test.ts` pins the list, so widening it is deliberate.
@@ -203,7 +205,7 @@ A view older than major 16 whose hello does not list the change is sent no `live
 What is happening in a turn now is live too (`streamed-events-live`): a streamed piece of a reply or its thinking (`assistant_delta`, `thinking_delta`), and a tool's start or an end that reports no usage (`tool_start`, `tool_end`), go on `inf:event` as `live` frames (`isStreamedEvent`, `src/shared/events.ts`).
 They take no place in the journal, so a stream of them never pushes a dropped device's place out of what is kept, and a short gap still replays.
 A view reads each again whole on its next event (the crewmate transcript and what it is writing now), so a replay that skips the ones it missed leaves it current at the next one.
-A tool's end that reports usage stays numbered, since the usage reads follow it.
+A tool's end that reports usage, or requests Observe alone records (`observed`), stays numbered, since the usage reads follow it.
 A phone is sent none of them, since it never reads them.
 A view older than major 16 whose hello does not list the change is sent each as a `push` under the newest number already sent, which moves its cursor nowhere, so it reads them as before; a major that breaks views removes that.
 
@@ -224,6 +226,13 @@ A device whose hello does not list the change is sent none; the phone lists it (
 | 4401 | `unpaired` | The device's pairing went - Remove, or the device's own `leave` - or the last one did |
 | 4408 | `behind` | More than 32 MiB waits to be sent to it; it comes back with its cursor |
 | 1001 | `closing` | The home is quitting |
+
+A device whose hello lists `removal-notice` (`REMOVAL_NOTICE`, `src/shared/connection.ts`) hears `unpaired` as a frame, `{"t":"unpaired"}`, before any close.
+The outbox writes it right after the frame it is writing, which still ends whole, drops every frame not yet begun, and writes nothing after it.
+The device closes the connection itself on reading it; the home closes it as `unpaired` once the device answered for the frame and one second more passed (`removalGraceMs`), if it has not.
+A phone's socket loses a close that arrives while one of its own sends is still going, such as a read answering the frame before the removal, and reads that as a lost connection; a frame ahead of the close it always reads.
+A computer's link to its home (`src/core/devices/homeLink.ts`) lists every change its build knows, this one too, so it reads the frame as it reads the `unpaired` close: it closes the connection, and that close, however it ends, reads as `unpaired`, a removal or a Leave the home heard.
+Waiting for the home's close instead would read the removal a second late, or as a lost home when the home cuts the connection as it stops listening.
 
 Stopping a listening run stops accepting connections and forwarding pushes at once, then waits for every device socket to close before resolving.
 The close handshakes run concurrently, with one two-second grace for the whole run; any sockets still open at its end are terminated.
@@ -273,6 +282,8 @@ The kernel's send buffer and anything between the home and the device read eager
 An order the home asks a computer that runs work waits its turn outside the outbox until nothing waits in it (`Outbox.whenClear`), in the order asked, and only then is checked against `behind` and sent.
 Each order that carries a piece of a file - a source file, a seeded workspace, an artifact - carries up to 4 MiB of it, about 5.6 MB as text, and many tasks may each send one at once.
 Only one order waits in the outbox, so what waits never passes one order and the window, which stay under the limit together.
+An order may still be larger than half the limit, up to a whole frame: the personal set travels whole in one order (`docs/personal-resources.md`), about 42 MiB of text for a set of 31 MiB.
+So `behind` counts the order waiting in the outbox (`Outbox.waitingOrder`) for at most the half the window leaves it; the home holds that order whole either way, and an answer or push sent behind it is counted in full.
 A computer that stops reading is cut by the heartbeat.
 
 ## Where a device dials

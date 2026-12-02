@@ -1,0 +1,11 @@
+{
+  "name": "@infinitary/x-release-text",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "twitter-text": "3.1.0"
+  },
+  "devDependencies": {
+    "@types/twitter-text": "3.1.10"
+  }
+}

@@ -5,7 +5,7 @@ A program is a task whose steps a script decides: a crewmate writes plain JavaSc
 ## Intended use
 
 Compose loops, parallel fan-outs, retries and typed answers when a script can decide the steps, as one task the host runs.
-The shapes a crewmate is served are the workflow, the loop, the audit, deep research and the migration; for "use a workflow", a loop toward a stop condition, an audit, deep research and a migration of each item, the first mate spawns one crewmate nudged to use `start_program`, and the crewmate writes and starts the program, when-ready with no parent.
+The shapes a crewmate is served are the workflow, the loop, the audit, deep research, the migration and the gather; a crewmate starts one on its own when its goal needs a few parts that need nothing from each other, each needing a crewmate of its own (`start_program`'s description); for "use a workflow", a loop toward a stop condition, an audit, deep research and a migration of each item, the first mate spawns one crewmate nudged to use `start_program`, and the crewmate writes and starts the program, when-ready with no parent.
 A program is the agent's reach, not a sequence runner: the host learns no workflow's name, runs what the crewmate wrote, and checks only typed facts.
 
 ## When to use it, and when not
@@ -23,21 +23,22 @@ Task relation semantics (parent, `blocks`, basis, `branch_from`, typed results) 
 Filing checks: `programRefusal` and `callDigest` in [`../src/core/program/programScript.ts`](../src/core/program/programScript.ts), and `programShape` in [`../src/core/program/programRunner.ts`](../src/core/program/programRunner.ts).
 `ask()`: `askJson` and `parseAnswer` in [`../src/core/program/programAsk.ts`](../src/core/program/programAsk.ts), over `ProgramQuestions.answerJson` in [`../src/core/program/programQuestions.ts`](../src/core/program/programQuestions.ts), which asks the person's own models and never a decision model.
 The process: [`../src/core/program/programProcess.ts`](../src/core/program/programProcess.ts) (an Electron utility process from [`../src/main/host/programProcess.ts`](../src/main/host/programProcess.ts) in the app, a plain fork in tests), with messages in [`../src/core/program/programProtocol.ts`](../src/core/program/programProtocol.ts).
-The fact on the task: `shape.program` (`{script, args?, bound}`) in [`../src/shared/routingPolicy.ts`](../src/shared/routingPolicy.ts); the start is `start_program`, answered by `CrewmatePrograms` in [`../src/core/orchestrator/crewmatePrograms.ts`](../src/core/orchestrator/crewmatePrograms.ts); the rule's one home is the Programs runbook's crew skill, [`../resources/runbooks/programs/skills/programs/SKILL.md`](../resources/runbooks/programs/skills/programs/SKILL.md), and where the first mate sends the ask is its guide.
+The fact on the task: `shape.program` (`{script, args?, bound}`) in [`../src/shared/routingPolicy.ts`](../src/shared/routingPolicy.ts); the start is `start_program`, answered by `CrewmatePrograms` in [`../src/core/orchestrator/crewmatePrograms.ts`](../src/core/orchestrator/crewmatePrograms.ts); when a crewmate starts one on its own is the standing rule in `start_program`'s description in [`../src/core/pi/crewmateTaskTools.ts`](../src/core/pi/crewmateTaskTools.ts); the dialect, the shapes and the bound have their one home in the Programs runbook's crew skill, [`../resources/runbooks/programs/skills/programs/SKILL.md`](../resources/runbooks/programs/skills/programs/SKILL.md), read on demand; and where the first mate sends the ask is its guide.
 
 ## Operations and lifecycle
 
 The dialect, in Infinitary's own names (a Claude workflow script is not promised to run unchanged):
 
-- `task(prompt, {label, schema, from, after, intelligence})` files one part and resolves to its checked result, its report text, or `null` when the part was dropped.
-- `intelligence` chooses a slot per part; omission keeps ordinary routing, and premium needs the captain's `premium_ask` on the program.
+- `task(prompt, {label, schema, from, after, intelligence, model})` files one part and resolves to its checked result, its report text, or `null` when the part was dropped.
+- `intelligence` chooses a slot per part; with neither it nor `model`, ordinary routing chooses, and premium needs the captain's `premium_ask` on the program.
+- `model` names the captain's model for a part instead, routed as `override_model_id` (R0); never beside `intelligence`, and a model placed at premium needs the program's `premium_ask`, checked when the part is filed, before Automatic chooses a computer and at every session open that may make a new conversation.
 - `from` names the earlier part whose last commit the part starts at (its `branch_from`); `after` names parts it builds on, each a `blocks` link.
 - `ask(prompt, schema)` is one tool-less typed read; `log(text)` and `phase(name)` write the program's timeline; `args` is the JSON it was filed with.
 
 A program is open on the graph like any task, found on the task of the crewmate that started it, which waits on it until it closes, start and merge alike, and starts by its start policy; the ready sweep runs it (`dispatchQueuedTask`), and running a program that already runs does nothing.
 It counts as started when the runner first runs it (`TaskService.starts.markProgramStarted`), never by `startedAt`.
 A part is a child task filed when-ready as an internal step, local-only, with no pull request or merge card; its report that carries the awaited answer closes it done with no wake (report-sort row 2b, `program-part`).
-The task record is the journal: each part's `program_part` (call number, digest, label), each ask's answer and each log line's number.
+The task record is the journal: each part's `program_part` (call number, digest, label, and any level or model), each ask's answer and each log line's number.
 After a quit the script replays from the top, and a call whose digest matches an unconsumed recorded one takes the recorded answer instead of running again.
 The script's realm has no require, files, network or timers, and `Date.now()`, argument-less `new Date()` and `Math.random()` throw, so a replay makes the same calls.
 When the script returns, unawaited parts are dropped and the returned value, checked against the program's own `result_schema` when declared, is its result; the program closes done.

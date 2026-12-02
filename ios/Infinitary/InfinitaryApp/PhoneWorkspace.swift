@@ -7,6 +7,8 @@ extension EnvironmentValues {
     @Entry var phoneOpenSettings: @MainActor (PhoneSettingsPlace) -> Void = { _ in }
     /// Opens Settings at Your computer, which the same window supplies; with none, nothing opens.
     @Entry var phoneOpenComputer: @MainActor () -> Void = {}
+    /// Leaves the sample for the first screen, which the same window supplies; with none, nothing happens.
+    @Entry var phoneLeaveSample: @MainActor () -> Void = {}
 }
 
 /// Only the entry actually on screen points a message at its card or task.
@@ -46,11 +48,16 @@ extension EnvironmentValues {
     var replyFocused = false
     /// INF-1208's direction C: the message box holds the keyboard's focus.
     var composerFocused = false
+    /// INF-7417: the widget's message box asked for the message box, ready to type.
+    var focusComposer = false
     /// INF-1208's direction C: a panel's own text field holds the keyboard's focus on a foldable's pages.
     var panelFieldFocused = false
     /// INF-1208's direction C: a text box in a panel's own card on Home holds the keyboard's focus, which places a
     /// foldable's pages as the message box does.
     var panelCardTyping = false
+    /// The shown card's bring rows take Tab, the arrows, Space and Return (`PhoneCardBring.swift`), so the open Duo's
+    /// panel button steps aside for them.
+    var bringRowsTakeKeys = false
     /// INF-3468, the captain: "hide pager and everything below the card (the main chat input etc) to make more space.
     /// they come back when the keyboard gets collapsed". On every device, upright or on its side, while a text box in the
     /// shown card holds the keyboard, the pager and the message box with its last turn step aside for the card, a
@@ -69,14 +76,19 @@ extension EnvironmentValues {
         guard let lastTouch else { return false }
         return lastTouch.pencil && Date().timeIntervalSince(lastTouch.at) < 1
     }
+    /// INF-2820 piece 2: the project the phone is focused on, which every message and card reply says to the first
+    /// mate as a window's focus does; nil at All projects, which says nothing.
+    var projectFocus: String?
     var fields: [String: String] {
-        if let taskID { return ["taskId": taskID] }
-        guard cardsVisible else { return [:] }
+        var fields: [String: String] = projectFocus.map { ["focusedProjectId": $0] } ?? [:]
+        if let taskID { fields["taskId"] = taskID; return fields }
+        guard cardsVisible else { return fields }
         switch card {
-        case .current(let id): return ["visibleCardId": id]
-        case .past(let id): return ["pastCardId": id]
-        case nil: return [:]
+        case .current(let id): fields["visibleCardId"] = id
+        case .past(let id): fields["pastCardId"] = id
+        case nil: break
         }
+        return fields
     }
 }
 
@@ -131,6 +143,8 @@ struct PhoneWorkspace<Tasks: View, Composer: View>: View {
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.phoneOpenSettings) private var openSettings
     @Environment(\.phoneOpenComputer) private var openComputer
+    @Environment(\.phoneGlanceOpening) private var glanceOpening
+    @Environment(\.phoneLeaveSample) private var leaveSample
     @State private var selection = PhoneTab.home
     /// INF-1590: whether the bar and the tab controller show the wide layout, which a rotation reaches once its
     /// animation has ended, and whether one into the wide layout already shows Home (see `PhoneResizeWatch`).
@@ -222,7 +236,7 @@ struct PhoneWorkspace<Tasks: View, Composer: View>: View {
     private var takesPanelKeys: Bool {
         offersPanelToggle && scenePhase == .active && messageContext.taskID == nil
             && !messageContext.composerFocused && !messageContext.replyFocused
-            && !messageContext.panelFieldFocused && !messageContext.panelCardTyping
+            && !messageContext.panelFieldFocused && !messageContext.panelCardTyping && !messageContext.bringRowsTakeKeys
     }
     private func togglePanels() {
         panelKeySelected = false
@@ -323,6 +337,7 @@ struct PhoneWorkspace<Tasks: View, Composer: View>: View {
         // The first reading is the layout the workspace opens in, so the bar starts there.
         .onChange(of: paged, initial: true) { old, paged in if old == paged { wideBar = paged } else { settle(paged) } }
         .onChange(of: shown == .home, initial: true) { _, visible in messageContext.cardsVisible = visible }
+        .onChange(of: session.projectFocus, initial: true) { _, focus in messageContext.projectFocus = focus; panels.focus = focus }
         // The message box is Home's alone, so a keyboard typing into it closes with the tab it leaves.
         .onChange(of: shown) { _, tab in if tab != .home { dismissPhoneKeyboard() } }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { note in
@@ -343,6 +358,16 @@ struct PhoneWorkspace<Tasks: View, Composer: View>: View {
         .onChange(of: messageContext.pointTask) { _, point in
             guard point != nil, tasks != nil else { return }
             if paged { rail = .tasks; restoreCard() } else { selection = .tasks }
+        }
+        // INF-7417: a widget's tap on a working task, its message box or anywhere else.
+        .onChange(of: glanceOpening, initial: true) { _, opening in
+            guard let opening else { return }
+            opening.taken()
+            switch opening.place {
+            case .task(let id): messageContext.pointTask = .init(id: id, record: true)
+            case .message: selection = .home; messageContext.focusComposer = true
+            case .home: selection = .home
+            }
         }
         // INF-4794: a card push's tap opens its card on Home, as the pill's tap does.
         .onChange(of: session.pushOpens) { _, _ in selection = .home }
@@ -424,7 +449,13 @@ struct PhoneWorkspace<Tasks: View, Composer: View>: View {
     /// drawn, pressable or read. The reach line sits under the bar on every tab.
     private func tab(_ tab: PhoneTab, @ViewBuilder content: () -> some View) -> some View {
         content()
-            .safeAreaInset(edge: .top, spacing: 0) { reachLine(tab) }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                VStack(spacing: 0) {
+                    reachLine(tab)
+                    // INF-2820 piece 2: the focused project's row, under the reach line, across the sidebar and the stage.
+                    PhoneFocusRow(session: session).background(tab == .home ? .clear : PhoneTheme.background)
+                }
+            }
             // INF-1208's direction C: the tab controller asks the shown tab about the bar, so each tab asks for one row.
             .phoneOneRowBar()
             .toolbar(.hidden, for: .tabBar)
@@ -497,8 +528,18 @@ struct PhoneWorkspace<Tasks: View, Composer: View>: View {
     /// INF-2820 piece 1: a press on the line opens Settings at Your computer, so leaving, forgetting or taking over stays
     /// one press away while it shows. It takes a tap rather than becoming a Button, which would fold its words into one
     /// label; Command-I reaches the same page from a keyboard.
+    /// The sample says so on the same line, on every tab, with Leave the sample beside it, so leaving is one press.
     @ViewBuilder private func reachLine(_ tab: PhoneTab) -> some View {
-        if session.reach != "in-reach" {
+        if session.isSample {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: PhoneTheme.space3) { sampleWords; leaveSampleButton }
+                VStack(spacing: 0) { sampleWords; leaveSampleButton }
+            }
+            .padding(.horizontal, PhoneTheme.space4).padding(.bottom, PhoneTheme.space2)
+            .frame(maxWidth: .infinity)
+            .background(tab == .home ? .clear : PhoneTheme.background)
+            .accessibilityElement(children: .contain).accessibilityIdentifier("sample-line")
+        } else if session.reach != "in-reach" {
             PhoneReach(session: session, oneLine: true)
                 .padding(.horizontal, PhoneTheme.space4).padding(.bottom, PhoneTheme.space2)
                 .frame(maxWidth: .infinity)
@@ -507,6 +548,19 @@ struct PhoneWorkspace<Tasks: View, Composer: View>: View {
                 .background(tab == .home ? .clear : PhoneTheme.background)
                 .accessibilityElement(children: .contain).accessibilityIdentifier("reach-line")
         }
+    }
+
+    private var sampleWords: some View {
+        Text(PhoneMessages.phoneSampleBand()).font(PhoneFont.micro).foregroundStyle(PhoneTheme.secondary)
+            .multilineTextAlignment(.center)
+    }
+
+    private var leaveSampleButton: some View {
+        // Plain words in the accent, as the reach line's own size, so the line stays one line under the bar.
+        Button(PhoneMessages.phoneSampleLeave()) { leaveSample() }
+            .buttonStyle(.plain).font(PhoneFont.micro).foregroundStyle(PhoneTheme.accent)
+            .frame(minHeight: 44).contentShape(Rectangle()).fixedSize()
+            .accessibilityIdentifier("leave-sample")
     }
 
     /// INF-589 item 6, placed by item 16: the pill sits at the top of what it is over, under the bar and beside the sidebar.
@@ -536,7 +590,8 @@ struct PhoneWorkspace<Tasks: View, Composer: View>: View {
     }
 
     private var activity: some View {
-        PhoneActivity(lines: session.activity, board: session.board,
+        PhoneActivity(lines: PhoneProjectFocus.lines(session.activity, key: PhoneProjectFocus.key(session.projectFocus, board: session.board)),
+                      board: session.board,
                       openTask: tasks == nil ? nil : { messageContext.openTask = $0 })
     }
 

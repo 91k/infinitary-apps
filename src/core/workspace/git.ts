@@ -1,5 +1,9 @@
+import { spawn } from "node:child_process";
+import { createWriteStream } from "node:fs";
 import { appendFile, open, readFile, realpath, rename, rm, stat } from "node:fs/promises";
+import { pipeline } from "node:stream/promises";
 import { cutText } from "@shared/textCut";
+import { RENAMED_FROM_LIMIT } from "@shared/workCopies";
 import { bundledGit, gitHelperResetParameters, hostEnv } from "../hostEnv";
 import { atUtilityQos } from "../utilityQos";
 import { runGitProcess } from "./gitProcess";
@@ -319,6 +323,38 @@ async function runGit(
   return options.trim === false ? stdout : stdout.trim();
 }
 
+/**
+ * Writes one blob's bytes into `to`, a new file at 0600, streamed rather than
+ * read into memory as `git()` reads its output: a merge card's file may be
+ * up to 1 GB (docs/forge.md, "Files on a merge card").
+ */
+export async function writeGitBlob(repoDir: string, object: string, to: string): Promise<void> {
+  const app = bundledGit();
+  const command = atUtilityQos(app?.binary ?? "git", ["-C", repoDir, "cat-file", "blob", object]);
+  const child = spawn(command.file, command.args, {
+    env: { ...hostEnv(), ...app?.env },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  const stderr: Buffer[] = [];
+  child.stderr.on("data", (chunk: Buffer) => stderr.push(chunk));
+  const exited = new Promise<number | null>((resolve, reject) => {
+    child.once("error", reject);
+    child.once("close", resolve);
+  });
+  try {
+    await pipeline(child.stdout, createWriteStream(to, { flags: "wx", mode: 0o600 }));
+  } catch (caught) {
+    child.kill("SIGTERM");
+    await exited.catch(() => {});
+    throw caught;
+  }
+  const code = await exited;
+  if (code !== 0)
+    throw Object.assign(new Error(`git cat-file blob ${object} failed`), {
+      stderr: Buffer.concat(stderr).toString("utf8"),
+    });
+}
+
 /** A git failure's first meaningful line, for a timeline-sized reason. */
 export function gitFailure(caught: unknown): string {
   const failure = caught as { stderr?: string; message?: string };
@@ -357,10 +393,44 @@ export async function checkoutOf(
   };
 }
 
+/**
+ * The names a branch had before, oldest first, as its own log records each
+ * `git branch -m` (INF-7081): the log moves with the branch, so a branch
+ * renamed twice names both. Empty where it was never renamed, where the
+ * repository keeps no log of its branches, or where the folder cannot say.
+ */
+export async function renamedFrom(cwd: string, branch: string): Promise<string[]> {
+  const log = await git(cwd, [
+    "log",
+    "--walk-reflogs",
+    // i18n-exempt: git's own words for a rename in a branch's log, never shown to a person
+    "--grep-reflog=^Branch: renamed ",
+    "--format=%gs",
+    `refs/heads/${branch}`,
+    "--",
+  ]).catch(() => "");
+  const names = log
+    .split("\n")
+    .map((line) => /^Branch: renamed refs\/heads\/(\S+) to refs\/heads\/\S+$/.exec(line)?.[1])
+    .filter((name): name is string => name !== undefined && name.length <= 255)
+    .reverse();
+  return [...new Set(names)].slice(0, RENAMED_FROM_LIMIT);
+}
+
 export async function isGitRepo(dir: string): Promise<boolean> {
   try {
     return (await git(dir, ["rev-parse", "--is-inside-work-tree"])) === "true";
   } catch {
     return false;
   }
+}
+
+/**
+ * The git tree id of a commit (INF-7520): the same id for two commits means
+ * the same files, whatever their messages or history. Null when the commit
+ * is not here. Spawned through `git()`, which uses hostEnv.
+ */
+export async function readFilesTree(repoDir: string, headSha: string): Promise<string | null> {
+  const tree = await git(repoDir, ["rev-parse", "--verify", `${headSha}^{tree}`]).catch(() => "");
+  return tree || null;
 }

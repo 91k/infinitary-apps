@@ -60,6 +60,7 @@
   "uiPictureViewerShownAtOwnSize": "Shown at its own size",
   "uiPictureViewerStop": "Stop",
   "uiPictureViewerThumb": "Picture {number}: {alt}",
+  "uiPictureViewerThumbWhere": "Picture {number}, {where}: {alt}",
   "uiPictureViewerUnplayable": "This recording could not be played.",
   "uiQuotaLow": "low",
   "uiQuotaMeterNameLeft": "{label} {percent}% left",
@@ -118,6 +119,12 @@
     "other": "first in line · {processors} processors and {memory} GB free"
   },
   "uiTaskResourceRunUnavailable": "Run status unavailable on {computer}",
+  "uiTaskResourceRunWaited": {
+    "plural": "minutes",
+    "one": "waited {minutes} minute",
+    "other": "waited {minutes} minutes"
+  },
+  "uiTaskResourceRunWaitedUnderMinute": "waited under a minute",
   "uiTaskResourceUse": "Use",
   "uiVoiceAbandon": "Abandon",
   "uiVoiceAccept": "Accept",

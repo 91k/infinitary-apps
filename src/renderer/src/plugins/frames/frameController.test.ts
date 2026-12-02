@@ -458,32 +458,43 @@ describe("FrameController", () => {
     expect(lax.subscriptionCount).toBe(0);
   });
 
-  it("holds a frame to the subscription cap", () => {
+  // INF-7827: each observe.sessions subscription polls on an interval. Left
+  // running, the cap's subscriptions beat in the shared unit worker and land
+  // timers on a later file's fake clock, so disposal must release every one.
+  it("holds a frame to the subscription cap and releases every subscription on dispose", () => {
+    vi.useFakeTimers();
     const { controller, posted } = harness();
-    for (let sub = 1; sub <= FRAME_MAX_SUBSCRIPTIONS; sub++) {
+    try {
+      for (let sub = 1; sub <= FRAME_MAX_SUBSCRIPTIONS; sub++) {
+        controller.receive({
+          fm: 2,
+          type: "request",
+          id: sub,
+          verb: "subscribe",
+          sub,
+          read: "observe.sessions",
+        });
+      }
+      expect(controller.subscriptionCount).toBe(FRAME_MAX_SUBSCRIPTIONS);
       controller.receive({
         fm: 2,
         type: "request",
-        id: sub,
+        id: 99,
         verb: "subscribe",
-        sub,
+        sub: 99,
         read: "observe.sessions",
       });
+      expect(posted.at(-1)).toMatchObject({
+        id: 99,
+        ok: false,
+        error: { code: "too_many_subscriptions" },
+      });
+      controller.dispose();
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      controller.dispose();
+      vi.useRealTimers();
     }
-    expect(controller.subscriptionCount).toBe(FRAME_MAX_SUBSCRIPTIONS);
-    controller.receive({
-      fm: 2,
-      type: "request",
-      id: 99,
-      verb: "subscribe",
-      sub: 99,
-      read: "observe.sessions",
-    });
-    expect(posted.at(-1)).toMatchObject({
-      id: 99,
-      ok: false,
-      error: { code: "too_many_subscriptions" },
-    });
   });
 
   it("routes a declared action with a bounded value, refusing the rest", async () => {
@@ -1130,6 +1141,27 @@ describe('a card body\'s keyboard (docs/keyboard.md, "Cards and frames")', () =>
     posted.length = 0;
     born(controller, "doc-2");
     expect(posted).toContainEqual({ fm: 2, type: "keys", pictures: true, escape: true });
+  });
+
+  // INF-7046's review: a recorded key inside an address the card links stays part of the address.
+  it("tells a card's document to link addresses before it names the task keys and references", () => {
+    const { controller, posted } = harness({
+      onImage: vi.fn(),
+      addresses: true,
+      taskKeys: ["INF-12"],
+      entryRefs: [{ id: "f-1", label: "A finding", tone: "ok" }],
+    });
+    born(controller);
+    const types = posted.map((message) => message.type);
+    expect(posted).toContainEqual({
+      fm: 2,
+      type: "keys",
+      pictures: true,
+      escape: false,
+      addresses: true,
+    });
+    expect(types.indexOf("keys")).toBeLessThan(types.indexOf("tasks"));
+    expect(types.indexOf("keys")).toBeLessThan(types.indexOf("entries"));
   });
 
   it("tells a mount that opens no pictures and hears no Escape nothing, so its pictures stay out of Tab", () => {

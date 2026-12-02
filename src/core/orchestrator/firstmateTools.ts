@@ -55,6 +55,7 @@ import { FIRSTMATE_CARD_PREFIX, type OwnCardWrite } from "./cardEmit";
 import { ownCardLineWords } from "./cardMutationText";
 import { escapeCardText } from "./cardText";
 import type { DecisionCapture } from "./decisionCapture";
+import { refuseStepDone } from "./doneClose";
 import { premiumCanServe } from "./firstmateModelPick";
 import { type FirstmateTaskToolsHost, firstmateTaskTools } from "./firstmateTaskTools";
 import { readOpenWork } from "./openWork";
@@ -233,7 +234,7 @@ export function buildFirstmateTools(host: FirstmateToolHost) {
     interruptCrewmate: async (taskId, mode, closingSentence) => {
       // About the task even when refused; its work once it takes effect.
       host.asks.attach(taskId, "interrupt_crewmate", undefined, "tie");
-      await supervisor.sessions.interruptCrewmate(
+      const done = await supervisor.sessions.interruptCrewmate(
         taskId,
         mode,
         {
@@ -251,6 +252,7 @@ export function buildFirstmateTools(host: FirstmateToolHost) {
         tool: "interrupt_crewmate",
         ref: taskId,
       });
+      return done;
     },
     crewStatus: (taskId) => supervisor.facts.crewStatus(taskId),
     moveTask: async (taskId, computer, keep, leaveBehind) => {
@@ -288,6 +290,8 @@ export function buildFirstmateTools(host: FirstmateToolHost) {
       host.asks.attach(taskId, "settle_task", undefined, "tie");
       const record = host.options.tasks.resolve(taskId);
       if (!record) return { text: `Not closed: there is no task "${taskId}".` };
+      const stepRefusal = refuseStepDone(record);
+      if (stepRefusal) return { text: stepRefusal.text };
       // The captain's own words, checked as an override's are: this turn's,
       // or the words on this task the first mate cites (INF-1216). His
       // click on a merge approves that merge, never a close.
@@ -301,6 +305,13 @@ export function buildFirstmateTools(host: FirstmateToolHost) {
         if (said.mergeClick)
           return {
             text: "Not closed: the words cited are the captain's click on a merge, which approves that merge and asks no close. Cite their words that ask the close, or close without captain_words.",
+          };
+        // A direction's words pass only the holds its override names, never
+        // every hold a close's own words pass (INF-7021).
+        if (said.direction)
+          return {
+            // i18n-exempt: a refusal served to the first mate, never shown to a person
+            text: `Not closed: the standing words are the captain's direction d:${said.direction.id}, which passes only the holds its override names and asks no close. Cite their own words that ask the close, or close without captain_words.`,
           };
         captainWords = said.words;
       }
@@ -758,7 +769,18 @@ export function buildFirstmateTools(host: FirstmateToolHost) {
           // Catalog words keep their facts, so each view words the card in its own language.
           body: offer.said
             ? `${cardWordsMark([offer.said.title, offer.said.label, offer.said.decline])}${offer.said.paragraphs.map((fact) => saidMark(fact, "p")).join("\n")}`
-            : offer.paragraphs.map((text) => `<p>${escapeCardText(text)}</p>`).join("\n"),
+            : offer.parts
+              ? offer.parts
+                  .map((words) =>
+                    words
+                      .map((word) =>
+                        typeof word === "string" ? escapeCardText(word) : saidMark(word),
+                      )
+                      .join(" "),
+                  )
+                  .map((text) => `<p>${text}</p>`)
+                  .join("\n")
+              : offer.paragraphs.map((text) => `<p>${escapeCardText(text)}</p>`).join("\n"),
           actions: [
             {
               id: "open",

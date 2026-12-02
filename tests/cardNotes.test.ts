@@ -107,7 +107,7 @@ describe("card annotations (captain-approved desktop plan)", () => {
       pointedAtLines([note, { ...note, kind: "paragraph", span: undefined, comment: "" }]),
     ).toEqual([
       "Pointed at:",
-      `- text ${JSON.stringify(ANNOTATION_RANGE)} (characters ${note.span?.start}–${note.span?.end}), body line 1: ${ANNOTATION_COMMENT}`,
+      `- text ${JSON.stringify(ANNOTATION_RANGE)} (characters ${note.span?.start}–${note.span?.end}), body line 1, the captain wrote: ${JSON.stringify(ANNOTATION_COMMENT)}`,
       `- paragraph ${JSON.stringify(ANNOTATION_RANGE)}, body line 1: No comment`,
     ]);
     expect(cardNotesSchema.parse([note])[0]).toEqual(note);
@@ -207,10 +207,10 @@ describe("a note's place in a picture (accepted Point at plan)", () => {
     const drawing = `- drawing ${JSON.stringify(ANNOTATION_DRAWING_CAPTION)}`;
     expect(pointedAtLines(notes)).toEqual([
       "Pointed at:",
-      `${drawing}, mark 1, box 450,25 280×70 in the 750×120 picture, body line 4: Say which card`,
-      `- text ${JSON.stringify(ANNOTATION_RANGE)} (characters ${rangeNote().span?.start}–${rangeNote().span?.end}), body line 1: ${ANNOTATION_COMMENT}`,
+      `${drawing}, mark 1, box 450,25 280×70 in the 750×120 picture, body line 4, the captain wrote: "Say which card"`,
+      `- text ${JSON.stringify(ANNOTATION_RANGE)} (characters ${rangeNote().span?.start}–${rangeNote().span?.end}), body line 1, the captain wrote: ${JSON.stringify(ANNOTATION_COMMENT)}`,
       `${drawing}, mark 2, spot at 375,60 in the 750×120 picture, picture 2 of its part, body line 4: No comment`,
-      `${drawing}, mark 3, a line drawn within 40,71 112×3 in the 750×120 picture, body line 4: Name the check`,
+      `${drawing}, mark 3, a line drawn within 40,71 112×3 in the 750×120 picture, body line 4, the captain wrote: "Name the check"`,
       MARKED_PICTURES_LINE,
     ]);
     // Notes with no place promise no marked picture.
@@ -258,9 +258,9 @@ describe("a note on a running page (accepted Point at plan)", () => {
     const said = "This should say what happens next";
     expect(pointedAtLines(notes)).toEqual([
       "Pointed at:",
-      `${page}, mark 1, box 40,132 47×18 in the 1280×800 picture, on text "Name": ${said}`,
-      `${page}, mark 2, spot at 1252,28 in the 1280×800 picture, on button: ${said}`,
-      `${page}, mark 3, box 700,500 200×120 in the 1280×800 picture: ${said}`,
+      `${page}, mark 1, box 40,132 47×18 in the 1280×800 picture, on text "Name", the captain wrote: ${JSON.stringify(said)}`,
+      `${page}, mark 2, spot at 1252,28 in the 1280×800 picture, on button, the captain wrote: ${JSON.stringify(said)}`,
+      `${page}, mark 3, box 700,500 200×120 in the 1280×800 picture, the captain wrote: ${JSON.stringify(said)}`,
       MARKED_PICTURES_LINE,
     ]);
     expect(noteTexts(notes)[0]).toBe(

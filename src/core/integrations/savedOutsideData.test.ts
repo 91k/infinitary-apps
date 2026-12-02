@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { NOTICE_ACCEPTED } from "@shared/integrations";
+import { GOOGLE_DATA_KEPT, NOTICE_ACCEPTED } from "@shared/integrations";
 import { fencedSpans } from "@shared/outsideData";
 import { outsideDataDeletedNote } from "@shared/savedOutsideData";
 import { afterEach, describe, expect, it } from "vitest";
@@ -35,6 +35,7 @@ import {
   OutsideReads,
   SavedOutsideData,
 } from ".";
+import { GMAIL_MESSAGE_EVENT } from "./providers/google/gmail";
 import type { OutsideDue, PlacedOutsideVisit } from "./savedOutsideData";
 
 /**
@@ -52,7 +53,7 @@ import type { OutsideDue, PlacedOutsideVisit } from "./savedOutsideData";
  */
 
 const DAY = 24 * 60 * 60 * 1000;
-const NOTE = outsideDataDeletedNote("Gmail and Calendar content");
+const NOTE = outsideDataDeletedNote(GOOGLE_DATA_KEPT.what);
 const LENA = {
   from: "Lena Ortiz <lena@ortiz-studio.com>",
   subject: "Invoice 2214 for the October shoot",
@@ -87,6 +88,8 @@ async function world() {
     sessionFile: SESSION,
   });
   const clock = { now: Date.UTC(2026, 8, 20, 16, 5) };
+  // Google's clock is the app's, so mail arrives at the time the test moved to.
+  google.knobs.now = () => clock.now;
   const reads = new OutsideReads(paths.integrationsDir);
   const setup = googleSetup({
     packaged: false,
@@ -99,6 +102,9 @@ async function world() {
   if (!setup) throw new Error("a run that names a client has a Google setup");
   const integrationSecrets = integrationKeys();
   let integrations: IntegrationsService | undefined;
+  // The captain's delete a removed row starts, wired once it exists as the app wires it.
+  let deleteNow: (() => Promise<unknown>) | undefined;
+  let deleting: Promise<unknown> | undefined;
   integrations = new IntegrationsService({
     bindings: [
       googleIntegration({
@@ -124,6 +130,10 @@ async function world() {
         writeFileSync(join(folder, file), bytes, { mode: 0o600 });
         return { file, path: join(folder, file) };
       },
+    },
+    deleteOutside: () => {
+      deleting = deleteNow?.();
+      return deleting ?? Promise.resolve();
     },
     now: () => clock.now,
   });
@@ -189,6 +199,7 @@ async function world() {
     now: () => clock.now,
     log: () => {},
   });
+  deleteNow = () => saved.deleteNow();
 
   const crewSaves = async (taskId: string, bytes: Buffer) => {
     const id = google.deliver({
@@ -273,6 +284,8 @@ async function world() {
     busy,
     released,
     saved,
+    /** The delete a removed row started, if one did. */
+    deleting: () => deleting,
     placed,
     crewSaves,
     crewReads,
@@ -427,18 +440,25 @@ describe("words from outside in saved conversations", () => {
       cancel: async () => true,
     }).find((tool) => tool.name === "schedule_prompt");
     await rule?.run({ on_event: "google/message_received", prompt: "Tell me: {{events}}" });
+    // The scheduler ticks each minute and a rule looks once every `every` ticks.
     const tick = async () => {
-      w.clock.now += 60_000;
-      w.scheduler.tick(w.clock.now);
-      await w.scheduler.settled();
+      for (let minute = 0; minute < GMAIL_MESSAGE_EVENT.every; minute += 1) {
+        w.clock.now += 60_000;
+        w.scheduler.tick(w.clock.now);
+        await w.scheduler.settled();
+      }
     };
     await tick();
-    w.google.deliver(LENA);
+    const lena = w.google.deliver(LENA);
+    // A look counts mail a minute old, which Gmail's search holds.
+    await tick();
     await tick();
     const [saved] = w.store.list();
     if (!saved) throw new Error("No saved rule");
     const [run] = w.scheduler.history(saved.id);
-    expect(run?.events?.[0]?.summary).toContain(LENA.subject);
+    // The rule hears which conversation got mail, in words fenced as Google's.
+    const told = `New mail in Gmail conversation ${w.google.mail.get(lena)?.threadId}`;
+    expect(run?.events?.[0]?.summary).toContain(told);
     // A run the first mate handled keeps its closing words, which may quote the event.
     const [earlier] = w.store.waiting(saved.id);
     if (!earlier) throw new Error("No waiting run");
@@ -450,7 +470,7 @@ describe("words from outside in saved conversations", () => {
       found: `New mail: ${run?.events?.[0]?.summary}`,
     });
     const [delivered] = w.inbox.allFor(FIRSTMATE_RECIPIENT);
-    expect(delivered && renderWake(delivered)).toContain(LENA.subject);
+    expect(delivered && renderWake(delivered)).toContain(told);
 
     const seat = (await w.service.call({ kind: "firstmate" }, "Google", "read_message", { id }))
       .text;
@@ -471,15 +491,31 @@ describe("words from outside in saved conversations", () => {
     const [after] = w.scheduler.history(saved.id);
     expect(after?.events?.[0]).toMatchObject({ id: run?.events?.[0]?.id });
     expect(after?.events?.[0]?.summary).toBe(NOTE);
-    expect(after?.prompt).not.toContain(LENA.subject);
+    expect(after?.prompt).not.toContain(told);
     expect(after?.found).toBe(`New mail: ${NOTE}`);
     expect(w.store.carried(saved.id)).toEqual(new Set([run?.events?.[0]?.id]));
     // Its message, still waiting for the first mate's next turn, carries the note too.
     const [waiting] = w.inbox.allFor(FIRSTMATE_RECIPIENT);
     if (!waiting) throw new Error("The rule's delivery is not waiting");
     expect(renderWake(waiting)).toContain(NOTE);
-    expect(renderWake(waiting)).not.toContain(LENA.subject);
+    expect(renderWake(waiting)).not.toContain(told);
     expect(w.reads.due(w.clock.now)).toEqual([]);
+  });
+
+  // INF-7012's approved plan, piece 1: "Removing the row deletes the kept
+  // Google content (clause 2(d))".
+  it("go when the captain removes Google, as the captain's delete does", async () => {
+    const w = await world();
+    const path = await w.crewSaves("task-1", randomBytes(1_024));
+    w.append(w.piFile, w.piTurn("call-1", await w.crewReads("task-1")));
+    expect(w.deleting()).toBeUndefined();
+
+    await w.service.remove("google");
+    expect(await w.deleting()).toEqual({ conversations: 1, waiting: 0 });
+    const text = readFileSync(w.piFile, "utf8");
+    expect(text).toContain(NOTE);
+    expect(text).not.toContain(LENA.subject);
+    expect(existsSync(path)).toBe(false);
   });
 
   it("follow a delete into a conversation that was working when the captain asked", async () => {

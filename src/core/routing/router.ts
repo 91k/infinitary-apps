@@ -1,4 +1,5 @@
 import { type Slot, slotSchema } from "@shared/modelSlots";
+import { providerFencesReaders } from "@shared/providers";
 import {
   type CatalogModelView,
   type IntelligenceBucket,
@@ -332,8 +333,14 @@ export class Router {
     // provider out of what serves leaves it out of the pick.
     const without = options.withoutProvider;
     const only = options.only;
+    const reader = shape.unsafe_data_reader === true;
     const kept = <T extends { provider: string; id: string }>(models: T[]): T[] =>
-      models.filter((model) => (!without || model.provider !== without) && (!only || only(model)));
+      models.filter(
+        (model) =>
+          (!without || model.provider !== without) &&
+          (!only || only(model)) &&
+          (!reader || providerFencesReaders(servedProviderOf(model.provider))),
+      );
     const rawCatalog = options.pool
       ? options.pool.catalog
       : (this.options.quota.latestModels()?.models ?? []);
@@ -663,6 +670,30 @@ export class Router {
     const choice = unheld.choice;
     if (!choice || unheld.servedBucket) return undefined;
     return held.find((model) => model.provider === choice.provider && model.id === choice.id);
+  }
+
+  /**
+   * Records the named model this Mac's account-less runtime serves when
+   * routing placed the task on none (`TaskPlacement.accountlessNamed`), so
+   * its routing record names what it runs on as R0's own choice does and
+   * its model reason reads named.
+   */
+  recordNamedAccountless(taskId: string, ref: PiModelRef, routed: RouteResult): void {
+    this.options.decisions.recordRouting({
+      taskId,
+      provider: ref.provider,
+      model: ref.id,
+      bucket: routed.bucket,
+      rule: "R0",
+      served: routed.servedBucket ?? routed.bucket,
+      // i18n-exempt: a routing record's reason, read by the first mate's model, never shown as is.
+      reasons: [`rule R0: the captain named ${ref.provider}/${ref.id}, served without an account`],
+    });
+  }
+
+  /** Every slot a named model is placed at (`ModelSlots.namedSlots`); empty with no slot record. */
+  namedSlots(model: string): Slot[] {
+    return this.options.slots?.namedSlots(model) ?? [];
   }
 
   /**

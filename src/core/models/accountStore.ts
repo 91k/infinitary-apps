@@ -1,8 +1,14 @@
+import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
 import { settingFrom } from "@shared/envSettings";
 import { backendForProvider, CLAUDE_PROVIDER_ID } from "@shared/providers";
+import {
+  type AntigravityOffers,
+  antigravityAvailableModels,
+} from "../antigravity/antigravityModels";
 import { claudeAvailableModels } from "../claude/claudeModels";
 import type { AppPaths } from "../paths";
 import { AccountVault, type AccountVaultOptions } from "../pi/accountVault";
+import { PI_CATALOG_WINDOW_MS } from "../pi/modelRuntime";
 import type { QuotaHttp } from "../quota/http";
 import { claudeListReader } from "./clientLists";
 import { codexListReader, grokListReader, railVerdict } from "./piAccountLists";
@@ -27,6 +33,12 @@ export type AccountStoreOptions = Omit<
   claudeConfigDir: () => string;
   /** Stands in for Claude's client and its version, for tests; production asks the installed one. */
   claudeList?: Pick<Parameters<typeof claudeListReader>[0], "read" | "clientVersion">;
+  /**
+   * The models this computer's Antigravity sessions found the program
+   * offering (`AntigravityOffers`); absent where no Antigravity account
+   * signs in, such as a computer that runs work.
+   */
+  antigravityOffers?: AntigravityOffers;
   /** The Codex and Grok list requests; the providers' own transport unless a test stands in its own. */
   http?: QuotaHttp;
   /**
@@ -46,7 +58,31 @@ export type AccountStoreOptions = Omit<
   info?: (line: string) => void;
 };
 
-export type AccountStore = { vault: AccountVault; served: ServedModels };
+/**
+ * How often the catalog pass (`AccountStore.refreshCatalogs`) runs while the
+ * app stays open. Pi skips a pi.dev request while the overlay it holds is
+ * inside its window, counted from when the last answer arrived - up to
+ * `MODEL_REFRESH_TIMEOUT_MS` after that pass began - so the pass runs a few
+ * minutes past the window and finds due every overlay the previous pass or
+ * the startup refresh checked. An overlay checked between passes, as a
+ * sign-in's refresh does, is still inside its window at the next pass and
+ * waits for the one after, so a model can take up to two periods to land.
+ * OpenRouter's catalog has no window: every pass asks for it.
+ */
+export const CATALOG_REFRESH_EVERY_MS = PI_CATALOG_WINDOW_MS + 5 * 60 * 1000;
+
+export type AccountStore = {
+  vault: AccountVault;
+  served: ServedModels;
+  /**
+   * The catalog pass: a model a connected account's provider published
+   * while the app stays open reaches its lists, with no restart. It asks
+   * pi.dev again for every Pi account, then reads again each account's own
+   * list that narrows Pi's catalog (Codex, Grok). Resolves once both have
+   * settled; never rejects.
+   */
+  refreshCatalogs: () => Promise<void>;
+};
 
 export function createAccountStore(
   paths: Pick<AppPaths, "accountsDir">,
@@ -56,6 +92,7 @@ export function createAccountStore(
     packaged,
     claudeConfigDir,
     claudeList,
+    antigravityOffers,
     http,
     rail,
     onSettled,
@@ -78,6 +115,7 @@ export function createAccountStore(
           ...(model.name ? { name: model.name } : {}),
         }));
       if (providerId === CLAUDE_PROVIDER_ID) return claudeAvailableModels();
+      if (providerId === ANTIGRAVITY_PROVIDER_ID) return antigravityAvailableModels();
       return [];
     },
     ...(rail === "home"
@@ -101,6 +139,7 @@ export function createAccountStore(
   served = new ServedModels({
     readers: {
       [CLAUDE_PROVIDER_ID]: claudeListReader({ configDir: claudeConfigDir, ...claudeList }),
+      ...(antigravityOffers ? { [ANTIGRAVITY_PROVIDER_ID]: antigravityOffers.reader() } : {}),
       "openai-codex": codexListReader({
         resolveAuth,
         http,
@@ -134,5 +173,21 @@ export function createAccountStore(
     ...(info ? { info } : {}),
     ...(vaultOptions.now ? { now: vaultOptions.now } : {}),
   });
-  return { vault, served };
+  const ownLists = served;
+  // Each account's own list is read after Pi's catalog lands, so the rail
+  // judges it against the catalog it will narrow: a starter or kept model
+  // that only just arrived is never filtered out by a list that omits it.
+  const refreshCatalogs = async (): Promise<void> => {
+    await vault.refreshPiCatalogs();
+    await Promise.all(
+      vault
+        .list()
+        .filter(
+          (account) =>
+            backendForProvider(account.providerId) === "pi" && ownLists.reads(account.providerId),
+        )
+        .map((account) => ownLists.refresh(account.id)),
+    );
+  };
+  return { vault, served, refreshCatalogs };
 }

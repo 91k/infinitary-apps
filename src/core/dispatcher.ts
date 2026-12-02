@@ -32,6 +32,7 @@ import { WORK_SETUP_ONLY } from "@shared/workSetup";
 import { asAView, askedFromAView } from "./askedFromAView";
 import { automationNotesOf, automationRuleOf, automationRulesOf } from "./automationViews";
 import { batchesView } from "./batches/view";
+import { batchTaskSources } from "./batches/viewSources";
 import { type BrowserViewer, BrowserViews } from "./browser/browserViews";
 import { privateSiteChannels } from "./browser/privateSites";
 import { prepareComposerTurn } from "./composerTurn";
@@ -41,8 +42,11 @@ import { isCaptainInput } from "./devices/captainPlaces";
 import { RemoteLoginRefusedError } from "./devices/remoteLogin";
 import { accountHandlers } from "./dispatcher/accountHandlers";
 import { createActionTrail } from "./dispatcher/actionTrail";
+import { appearanceHandlers } from "./dispatcher/appearanceHandlers";
+import { automationHistoryOf } from "./dispatcher/automationHistory";
 import { cardMediaHandlers } from "./dispatcher/cardMedia";
 import { type CoreHandlers, createCatalogDispatch } from "./dispatcher/catalogDispatch";
+import { crewGroupingHandlers } from "./dispatcher/crewGroupingHandlers";
 import { projectHandlers } from "./dispatcher/projectHandlers";
 import { moveRepositories } from "./dispatcher/repositoryMove";
 import { resetHandlers } from "./dispatcher/resetHandlers";
@@ -72,7 +76,6 @@ import { plainSettingsChannels } from "./settingsChannels";
 import { SIGN_IN_RETURN_WORDS, type SignInReturns } from "./signInReturns";
 import { standbyHandlers } from "./standby/handlers";
 import type { Standbys } from "./standby/wiring";
-import { eventCounts } from "./storage/scheduleStore";
 import { readStartAtLogin, recordStartAtLogin } from "./storage/startAtLoginRecord";
 import { ProjectKeyRefusal } from "./tasks/projectKey";
 import { recentFeed } from "./tasks/taskFeed";
@@ -156,16 +159,18 @@ export const VIEWER_CHANNELS: ReadonlySet<CoreInvokeChannel> = new Set<CoreInvok
   // open, and holds the crew's saved work while it installs an update.
   "inf:own-window:here",
   "inf:update:hold",
-  // A window in a program of its own, named by its connection, says whether it is in front.
+  // A window in a program of its own, named by its connection, says whether it is in front
+  // and whether someone is at its computer.
   "inf:window:front",
+  "inf:window:someone-here",
 ]);
 
 /** A request that names the window asking it, asked by something that is not a window. */
 const OWN_WINDOW_ONLY = "Only this computer's own window asks this of its first mate.";
 
-/** Whether a window is in front, said by something that is not a window. */
+/** Whether a window is in front or someone is at its computer, said by something that is not a window. */
 // i18n-exempt: an error for a caller that is not a window, never shown
-const WINDOW_ONLY = "Only a window says whether it is in front.";
+const WINDOW_ONLY = "Only a window says whether it is in front or someone is at its computer.";
 
 export type CoreDispatcherOptions = {
   services: CoreServices;
@@ -310,6 +315,7 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
     "inf:conversation:take-back": ({ askId }) => services.firstmate.takeBack(askId),
     "inf:conversation:last-turn": () => services.tasks.capture.lastTurn(),
     "inf:conversation:thread": (request) => services.tasks.capture.conversation(request),
+    "inf:pictures:sent": (owner, number) => services.tasks.capture.sentPicture(owner, number),
     "inf:conversation:state": () => ({ busy: services.firstmate.isBusy() }),
     "inf:task:abort": async (taskId) => {
       await services.supervisor.sessions.abort(taskId);
@@ -416,10 +422,7 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
         projectOf: (repoId) => services.repos.projectOf(repoId)?.id,
         place: (repo) => forgePlace(forgeOf(repo.origin)) ?? undefined,
         reading: (repoId) => services.batches.checksReading(repoId),
-        task: (taskId) => {
-          const task = services.tasks.get(taskId);
-          return task ? { key: task.key, title: task.title } : undefined;
-        },
+        ...batchTaskSources(services.tasks),
         now: Date.now(),
       }),
     "inf:repos:configure": async (repoId, changes) => {
@@ -485,6 +488,7 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
     "inf:devices:fold": () => Promise.reject(new Error("Only a Mac's own window folds its entry.")),
     "inf:devices:keep": (deviceId) => services.computers.keep(deviceId),
     "inf:devices:update-later": (deviceId) => services.computers.updateLater(deviceId),
+    "inf:devices:restart": (deviceId) => services.computers.restart(deviceId),
     "inf:devices:carry-on": (from, to) => services.computers.carryOn(from, to),
     "inf:devices:push": phoneOnly("inf:devices:push"),
     // This Mac's own SSH connection to a computer it added by its address
@@ -830,6 +834,9 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
     "inf:window:front": () => {
       throw new Error(WINDOW_ONLY);
     },
+    "inf:window:someone-here": () => {
+      throw new Error(WINDOW_ONLY);
+    },
 
     "inf:update:check": () => services.updateChecker.checkNow(),
     "inf:update:channel": (channel) => {
@@ -1009,9 +1016,9 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
       return snapshot ?? null;
     },
 
-    // An older window opening Subscriptions; nothing is read only on that
-    // press any more, so it answers the snapshot.
-    "inf:quota:opened": () => services.quota.latest() ?? null,
+    // Opening Subscriptions reads the allowances only a press reads.
+    "inf:quota:opened": async () =>
+      (await services.allowanceOpened?.()) ?? services.quota.latest() ?? null,
 
     "inf:quota:models": () => services.quota.latestModels() ?? null,
 
@@ -1022,11 +1029,8 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
       return services.settings.getRoutingSettings();
     },
 
-    // Every preference write goes through the one writer, which pushes the
-    // whole value back as `inf:shell:preferences` (talk-to-personalize Step 1).
-    "inf:settings:appearance:get": () => services.settings.getAppearance(),
-
-    "inf:settings:appearance:set": (appearance) => services.preferences.setAppearance(appearance),
+    ...appearanceHandlers(services),
+    ...crewGroupingHandlers(services, (look) => outer("inf:settings:appearance:set", [look])),
 
     // What a panel reads of each named setting (`settings.current`): the
     // line's own current answer, cut to its panel value (src/shared/panelSettings.ts).
@@ -1356,6 +1360,9 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
     "inf:integrations:configure": (id, patch) => services.integrations.configure(id, patch),
     "inf:integrations:rule": (id, action, allowed) =>
       services.integrations.setRule(id, action, allowed),
+    "inf:integrations:places": () => services.integrations.places(),
+    "inf:integrations:forget-place": (id, action, scope) =>
+      services.integrations.forgetPlace(id, action, scope),
     "inf:integrations:remove": (id) => services.integrations.remove(id),
     "inf:integrations:check": (id) => services.integrations.check(id),
     "inf:integrations:secret": (id, slot, value) =>
@@ -1438,36 +1445,7 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
         return { state: "unavailable" as const, reason: AUTOMATION_UNREADABLE, rules: lastRules };
       }
     },
-    "inf:automation:history": (id) => {
-      // What a delivery led to, as it is now: a task by its key, a card by
-      // its title, and whether that card is still up.
-      const shown = new Map(services.supervisor.cards.snapshot().map((card) => [card.id, card]));
-      return services.scheduler.history(id).map((run) => ({
-        id: run.id,
-        revision: run.revision,
-        plannedAt: run.plannedAt,
-        firedAt: run.firedAt,
-        catchUp: run.catchUp,
-        missed: run.missed,
-        ...eventCounts(run.events),
-        prompt: run.prompt,
-        // A screened run reads as never sent, with no reason; `screened` says why.
-        delivery: run.state === "screened" ? "cancelled" : run.state,
-        settledAt: run.settledAt,
-        ...(run.cancelReason ? { cancelReason: run.cancelReason } : {}),
-        tasks: run.tasks.flatMap((taskId) => {
-          const task = services.tasks.get(taskId);
-          return task ? [{ id: task.id, key: task.key, title: task.title }] : [];
-        }),
-        cards: run.cards.flatMap((cardId): { id: string; title: string; open: boolean }[] => {
-          const open = shown.get(cardId);
-          if (open) return [{ id: cardId, title: open.title, open: true }];
-          const past = services.supervisor.cards.past(cardId);
-          return past ? [{ id: cardId, title: past.title, open: false }] : [];
-        }),
-        ...(run.found ? { found: run.found } : {}),
-      }));
-    },
+    "inf:automation:history": (id) => automationHistoryOf(services, id),
     "inf:automation:preview": (spec) => ({ dates: services.scheduler.preview(spec) }),
     // A new rule is a draft until the review's Turn on (`enable`).
     // A linked rule taking its place in an event again answers once its
@@ -1483,11 +1461,13 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
               prompt: rule.prompt,
               projectId: rule.projectId ?? null,
               ...(rule.reconnect === true ? { reconnect: true } : {}),
+              ...(rule.standingStarts ? { standingStarts: rule.standingStarts } : {}),
             },
             { enable: rule.enable === true, say },
           )
         : services.scheduler.create(rule.spec, rule.prompt, true, rule.name, rule.projectId, {
             draft: rule.enable !== true,
+            ...(rule.standingStarts ? { standingStarts: rule.standingStarts } : {}),
             say,
           });
       return automationRuleOf(services, await services.scheduler.armed(record));
@@ -1554,8 +1534,8 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
         })),
       };
     },
-    // The library a panel's files import, for a phone (docs/view.md, "Panels
-    // on the phone"): only at this computer's version, read once a run.
+    // The library a panel's files import, for a phone or a window on another
+    // version (docs/view.md): only at this computer's version, read once a run.
     "inf:plugins:library": async ({ version }) => {
       const lib = host.frameLib;
       if (!lib || version !== host.app.version) return null;
@@ -1682,9 +1662,9 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
       const [step] = parseInvokeRequest("inf:update:hold", rawArgs);
       return updateHold(step, viewer);
     }
-    if (channel === "inf:window:front") {
-      const [inFront] = parseInvokeRequest("inf:window:front", rawArgs);
-      services.windowsInFront.report(viewer, inFront);
+    if (channel === "inf:window:front" || channel === "inf:window:someone-here") {
+      const [said] = parseInvokeRequest(channel, rawArgs);
+      services.someoneHere[channel === "inf:window:front" ? "front" : "here"](viewer, said);
       return { ok: true };
     }
     const [taskId, size] = parseInvokeRequest("inf:browser:size", rawArgs);

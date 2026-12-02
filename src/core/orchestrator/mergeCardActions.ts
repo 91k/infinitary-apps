@@ -123,6 +123,12 @@ export class MergeCardActions {
     const read =
       !elsewhere && (current.number !== undefined || branchOnly) ? delivery?.headSha : undefined;
     const pushed = read !== undefined && read !== offered?.headSha;
+    // Commits the working copy holds past the version on offer (INF-7438):
+    // the merge takes only what was pushed, so the click waits for the
+    // crewmate to push them and show the card again.
+    const unpushed = delivery?.unpushed;
+    if (!pushed && read !== undefined && unpushed?.pushed === read)
+      return { why: "unpushed", ...shown, current: unpushed.head };
     const story = ledger !== undefined || offered?.presentationRevision !== undefined;
     // Its publication is part of the reading, so a story confirmed published
     // after it was saved is read again and redrawn (INF-4031).
@@ -183,9 +189,15 @@ export class MergeCardActions {
     // goes in by its project's way, a batched one in the next batch (INF-4196).
     const delivery = this.core.facts.taskDelivery(record.id);
     const merge = card.actions.map(mergeEffectOf).find(Boolean);
-    const passed = merge?.review
-      ? MERGE_WORDS["merge-pr"]
-      : mergeWordsFor(delivery, mergesInOwnBatch(record, repo));
+    // An outside pull request its review put in the next batch reads as a batched change does.
+    const reviewed = merge?.review
+      ? record.delivery?.mergeReviews?.find((item) => item.id === merge.review)
+      : record.delivery?.checkTarget;
+    const passed = reviewed?.batch
+      ? MERGE_WORDS.batch
+      : merge?.review
+        ? MERGE_WORDS["merge-pr"]
+        : mergeWordsFor(delivery, mergesInOwnBatch(record, repo));
     const head = offer.baseline.headSha;
     if (
       record.delivery?.headSha === head &&

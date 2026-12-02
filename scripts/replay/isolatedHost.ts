@@ -6,6 +6,7 @@ import {
   FirstmateAgent,
   type FirstmateAgentOptions,
 } from "../../src/core/orchestrator/firstmateAgent.ts";
+import type { HostChildProcess, HostChildSpawner } from "../../src/core/host.ts";
 import type { AppPaths } from "../../src/core/paths.ts";
 import { Runbooks } from "../../src/core/runbooks/runbooks.ts";
 import type { WorkspaceService } from "../../src/core/workspace/workspaceService.ts";
@@ -37,6 +38,36 @@ export function isolatedWorkspace(paths: AppPaths, allowReplayMerge = false): Wo
     listTaskBranches: async () => [] as { branch: string; taskId: string }[],
   } as unknown as WorkspaceService;
 }
+
+/**
+ * A program's script, never run (INF-799 piece 3): a script's parts are
+ * crewmates that neither a replay's recording nor an evaluation's approved
+ * run holds turns for, so running it would only add turns nobody recorded or
+ * approved, and the script is a model's own code, which the program
+ * process's realm does not fence off from the signed-in runner's files and
+ * environment. This process takes the script and answers nothing, so a
+ * `start_program` files and starts its program as the live host would, and
+ * no part is filed.
+ */
+export const unplayedProgram: HostChildSpawner = {
+  spawn: (): HostChildProcess => {
+    const exits: ((code: number | null) => void)[] = [];
+    let ended = false;
+    return {
+      pid: undefined,
+      postMessage: () => {},
+      onMessage: () => {},
+      onExit: (listener) => {
+        exits.push(listener);
+      },
+      kill: () => {
+        if (ended) return;
+        ended = true;
+        for (const listener of exits) listener(null);
+      },
+    };
+  },
+};
 
 export function wireIsolatedHost(
   crew: CrewSupervisorOptions,

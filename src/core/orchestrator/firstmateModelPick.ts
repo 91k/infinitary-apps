@@ -116,6 +116,23 @@ export function pictureReaderFor(
   return deriveFrom(options, readers);
 }
 
+/**
+ * The model a move would put the first mate on when `current` alone is held
+ * (a credits-only model's spent allowance): the automatic pick among the
+ * other models of its provider that `held` does not hold too. Nothing is
+ * persisted; the captain's move does that.
+ */
+export function otherModelFor(
+  options: ModelPickOptions,
+  current: ModelRef,
+  held: (model: ModelRef) => boolean,
+): ModelRef | undefined {
+  const others = firstmateCandidates(options).filter(
+    (model) => model.provider === current.provider && model.id !== current.id && !held(model),
+  );
+  return deriveFrom(options, others);
+}
+
 /** Models that can answer the first mate: its provider's role, and an account the seat can stand on. */
 function firstmateCandidates(options: ModelPickOptions): ModelRef[] {
   const serves = new Map<string, boolean>();

@@ -30,6 +30,7 @@
     "many": "+{count} de líneas",
     "other": "+{count} líneas"
   },
+  "crewmateMoveSourceSilent": "{computer} está conectado pero no responde, así que la mudanza no puede seguir allí",
   "crewmateNoOutput": "sin salida",
   "crewmateNoResult": "sin resultado",
   "crewmateOpen": "abrir",
@@ -52,6 +53,7 @@
   "crewmateStoppedCaptain": "Detuviste su turno.",
   "crewmateStoppedFirstmate": "Tu primer oficial detuvo su turno.",
   "crewmateStopping": "Deteniendo…",
+  "crewmateUndelivered": "no entregado",
   "crewmateUnreadable": "No se pudieron leer las notas de este tripulante.",
   "crewmateWaiting": "Esperándote",
   "crewmateWaitsForModel": "{left} ya no está en ningún nivel de Configuración y ningún otro modelo de tus niveles puede encargarse de esta tarea, así que espera hasta que uno pueda",

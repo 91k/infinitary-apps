@@ -1,53 +1,54 @@
 /**
  * A stand-in Google for the Google integration's tests (INF-784): Google's
  * sign-in for an installed app (the consent page, the token endpoint with
- * PKCE, renewal and revocation) and the parts of Gmail's API the Google row
- * uses, on this computer, answering in the shapes Google documents for each
- * call (developers.google.com/gmail/api/reference/rest, and the OAuth 2.0
- * guide for installed apps): numeric history ids as strings, message ids as
- * hex, `payload` parts with base64url bodies, and Google's error shape
+ * PKCE, renewal and revocation), Gmail's profile, which the sign-in reads
+ * the account from, an attached file's bytes from Gmail's own API, and
+ * Google's Gmail, Calendar, Drive, Docs and Sheets MCP servers
+ * (`googleMcpStandIn.ts`, `driveMcpStandIn.ts`, `docsSheetsMcpStandIn.ts`),
+ * on this computer, answering in the shapes Google
+ * documents (the OAuth 2.0 guide for installed apps, Gmail's API reference,
+ * and the MCP servers' own tool lists) and Google's error shape
  * `{ error: { code, message, errors: [{ reason }], status } }`.
  *
  * The test drives the person's side: `consent` decides what they grant on
  * the consent page, `deliver` puts a message in their inbox, and the knobs
  * below reproduce what Google does on its own - an access key that lapses,
- * a sign-in revoked elsewhere, a history id Gmail no longer keeps, and a
- * request answered 429 with Retry-After.
+ * a sign-in revoked elsewhere, a client not marked for an AI-powered agent,
+ * an MCP service turned off, a call Google asks the person about first,
+ * and a request answered 429 with Retry-After.
  */
 
 import { createHash, randomBytes } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
+import { Readable } from "node:stream";
+import { createMcpHandler } from "@modelcontextprotocol/server";
 
 import { calendarStandIn } from "./calendarStandIn";
+import { docsMcpServer, sheetsMcpServer } from "./docsSheetsMcpStandIn";
+import { driveMcpServer, type StandInDriveFile } from "./driveMcpStandIn";
+import {
+  attachmentIdOf,
+  calendarMcpServer,
+  type GoogleMcpService,
+  type GoogleMcpWorld,
+  gmailMcpServer,
+  type Outgoing,
+  type StandInMail,
+} from "./googleMcpStandIn";
+
+export type { StandInDriveFile } from "./driveMcpStandIn";
+export type { Outgoing, StandInMail } from "./googleMcpStandIn";
 
 export const STAND_IN_CLIENT_ID = "1084716423951-k2v7o3lq.apps.googleusercontent.com";
 export const STAND_IN_CLIENT_SECRET = "GOCSPX-stand-in-desktop-secret";
 /** A person's own Desktop app client, made in their own Google Cloud project. */
 export const OWN_CLIENT_ID = "582093176224-p8d0vq3hr5k1n6e2.apps.googleusercontent.com";
 export const OWN_CLIENT_SECRET = "GOCSPX-own-desktop-secret-7Qd2";
+/** The person's Google Cloud project, as Google names it in an address. */
+export const STAND_IN_PROJECT = "582093176224";
 
 export const STAND_IN_ACCOUNT = "ada.park@gmail.com";
-
-type Header = { name: string; value: string };
-type Part = {
-  partId: string;
-  mimeType: string;
-  filename: string;
-  headers: Header[];
-  body: { size: number; data?: string; attachmentId?: string };
-  parts?: Part[];
-};
-type Message = {
-  id: string;
-  threadId: string;
-  labelIds: string[];
-  snippet: string;
-  historyId: string;
-  internalDate: string;
-  sizeEstimate: number;
-  payload: Part;
-};
 
 export type Arriving = {
   from: string;
@@ -55,36 +56,42 @@ export type Arriving = {
   /** Absent, the message is HTML alone, as many newsletters are. */
   text?: string;
   html?: string;
-  /**
-   * Its one attachment: `bytes` are its content (zeros of `size` without
-   * them), and `inline` carries them in the message itself, as Gmail does
-   * for a small part, rather than behind its attachments address.
-   */
-  attachment?: { name: string; type: string; size: number; bytes?: Buffer; inline?: boolean };
+  /** Its one attachment: `bytes` are its content, zeros of `size` without them. */
+  attachment?: { name: string; type: string; size: number; bytes?: Buffer };
   /** Labels besides INBOX and UNREAD. */
   labels?: string[];
+  /** When Gmail received it, in milliseconds; absent, now, and a second after the last delivery at least. */
+  at?: number;
+  /** The conversation it joins; absent, it starts its own. */
+  threadId?: string;
 };
-
-/** What Gmail received for a draft or a send, decoded. */
-export type Outgoing = { raw: string; text: string; threadId?: string };
-
-const LABELS = [
-  { id: "INBOX", name: "INBOX", type: "system" },
-  { id: "UNREAD", name: "UNREAD", type: "system" },
-  { id: "STARRED", name: "STARRED", type: "system" },
-  { id: "SENT", name: "SENT", type: "system" },
-  { id: "DRAFT", name: "DRAFT", type: "system" },
-  { id: "CATEGORY_PERSONAL", name: "CATEGORY_PERSONAL", type: "system" },
-  { id: "Label_3", name: "Receipts", type: "user" },
-  { id: "Label_7", name: "Travel", type: "user" },
-];
 
 const SCOPES = [
   "https://www.googleapis.com/auth/gmail.modify",
   "https://www.googleapis.com/auth/calendar.events",
   "https://www.googleapis.com/auth/calendar.calendarlist.readonly",
   "https://www.googleapis.com/auth/calendar.events.freebusy",
+  "https://www.googleapis.com/auth/drive",
 ];
+
+/** The Google services the stand-in serves an MCP server for. */
+type StandInService = GoogleMcpService | "drive" | "docs" | "sheets";
+
+const MCP_PATHS: Record<string, StandInService> = {
+  "/gmailmcp/mcp/v1": "gmail",
+  "/calendarmcp/mcp/v1": "calendar",
+  "/drivemcp/mcp/v1": "drive",
+  "/docsmcp/mcp/v1": "docs",
+  "/sheetsmcp/mcp/v1": "sheets",
+};
+
+const SERVICE_NAMES: Record<StandInService, string> = {
+  gmail: "Gmail",
+  calendar: "Calendar",
+  drive: "Drive",
+  docs: "Docs",
+  sheets: "Sheets",
+};
 
 function googleError(code: number, message: string, reason: string, status: string) {
   return { error: { code, message, errors: [{ message, domain: "global", reason }], status } };
@@ -98,7 +105,68 @@ const UNAUTHENTICATED = googleError(
 );
 const NOT_FOUND = googleError(404, "Requested entity was not found.", "notFound", "NOT_FOUND");
 
-const b64 = (text: string) => Buffer.from(text, "utf8").toString("base64url");
+/**
+ * Google's refusal once a service's daily requests ran out, with no Retry-After.
+ * Google's Gmail MCP quota page names no body for it, so this is Google Cloud's
+ * own quota error (cloud.google.com/apis/design/errors, RESOURCE_EXHAUSTED with an
+ * ErrorInfo naming the limit), for the 5,000 requests a day of the Standard Tier.
+ */
+function dailyLimitReached(service: StandInService) {
+  const name = `${service}mcp.googleapis.com`;
+  return {
+    error: {
+      code: 429,
+      message: `Quota exceeded for quota metric 'Requests' and limit 'Requests per day' of service '${name}' for consumer 'project_number:${STAND_IN_PROJECT}'.`,
+      status: "RESOURCE_EXHAUSTED",
+      details: [
+        {
+          "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+          reason: "RATE_LIMIT_EXCEEDED",
+          domain: "googleapis.com",
+          metadata: {
+            service: name,
+            consumer: `projects/${STAND_IN_PROJECT}`,
+            quota_metric: `${name}/requests`,
+            quota_limit: "RequestsPerDayPerProject",
+            quota_limit_value: "5000",
+          },
+        },
+      ],
+    },
+  };
+}
+
+/**
+ * One 429 the stand-in answers: a string is its Retry-After in seconds; an
+ * object answers Google Cloud's daily-limit body when `daily`, and a 429 with
+ * no Retry-After otherwise, to `service`'s next request or any service's.
+ */
+export type StandInLimit = string | { daily?: true; service?: StandInService };
+
+/**
+ * Google's refusal of a tool call to an MCP service the person's project has
+ * not turned on, as Google's Calendar server gave it live: status 403 with a
+ * finished tool result whose only words name the page that turns it on.
+ */
+function serviceDisabled(service: StandInService, id: unknown) {
+  const name = `${service}mcp.googleapis.com`;
+  const activationUrl = `https://console.developers.google.com/apis/api/${name}/overview?project=${STAND_IN_PROJECT}`;
+  return {
+    id,
+    jsonrpc: "2.0",
+    result: {
+      content: [
+        {
+          text: `${SERVICE_NAMES[service]} MCP API has not been used in project ${STAND_IN_PROJECT} before or it is disabled. Enable it by visiting ${activationUrl} then retry. If you enabled this API recently, wait a few minutes for the action to propagate to our systems and retry.`,
+          type: "text",
+        },
+      ],
+      isError: true,
+      resultType: "complete",
+    },
+  };
+}
+
 const hexId = () => randomBytes(8).toString("hex").replace(/^0/, "1");
 
 function read(request: IncomingMessage): Promise<string> {
@@ -116,21 +184,28 @@ function json(response: ServerResponse, status: number, body: unknown, headers =
   response.end(JSON.stringify(body));
 }
 
+/** One request Google received: an MCP tool call names its tool and arguments. */
+export type Seen = {
+  method: string;
+  path: string;
+  authorization?: string;
+  body: string;
+  service?: StandInService;
+  /** The JSON-RPC method of an MCP request. */
+  rpc?: string;
+  tool?: string;
+  args?: Record<string, unknown>;
+};
+
 export async function startGoogleStandIn() {
-  const seen: { method: string; path: string; authorization?: string; body: string }[] = [];
+  const seen: Seen[] = [];
   /** Every token request, with its form. */
   const tokens: Record<string, string>[] = [];
   const revoked: string[] = [];
   const drafts: Outgoing[] = [];
   const sent: Outgoing[] = [];
-  const messages = new Map<string, Message>();
-  /** Each separately fetched attachment's content, by Gmail's id for it. */
-  const attachments = new Map<string, Buffer>();
-  /** Each change to the mailbox: the history id, and the message added to the inbox. */
-  const history: { id: number; message: Message }[] = [];
-  let historyId = 4_812_331;
-  /** Gmail keeps history from this id on; an older start answers 404. */
-  let keptFrom = historyId;
+  const mail = new Map<string, StandInMail>();
+  let delivered = 0;
   const codes = new Map<
     string,
     { challenge: string; redirect: string; scopes: string[]; client: string }
@@ -138,14 +213,16 @@ export async function startGoogleStandIn() {
   const live = new Map<string, string>(); // access key -> refresh key
   const grants = new Map<string, string[]>(); // refresh key -> scopes
   const grantedTo = new Map<string, string>(); // refresh key -> the client it was issued to
+  /** Changes the MCP servers took: a draft, a send, a label change or an event written. */
+  let taken = 0;
   const knobs = {
     /** What the person does on the consent page. */
     consent: { grant: [...SCOPES], deny: false },
-    /** The next Gmail requests answered 429, with this Retry-After. */
-    limited: [] as string[],
+    /** The next requests answered 429 (`StandInLimit`). */
+    limited: [] as StandInLimit[],
     /**
-     * What Gmail does after it takes each of the next drafts or sends: the
-     * connection drops before it answers, or it answers 500.
+     * What Google does after each of the next calls that changed something:
+     * the connection drops before it answers, or it answers 500.
      */
     afterTaking: [] as ("drop" | 500)[],
     /** The Gmail address the person signs in as on the consent page. */
@@ -164,7 +241,51 @@ export async function startGoogleStandIn() {
     lasts: 604_799 as number | undefined,
     /** Runs as each code exchange arrives, before Google answers it: what the person does meanwhile. */
     onExchange: undefined as (() => void) | undefined,
+    /**
+     * The client is not marked "Use this client for an AI-powered agent":
+     * Google's MCP servers answer every key 401, fresh or not.
+     */
+    agentRefused: false,
+    /** MCP services the person's Google Cloud project has not turned on. */
+    off: new Set<StandInService>(),
+    /** Tools Google asks the person about before it runs them, by name. */
+    confirm: new Set<string>(),
+    /** Gmail's list offers no `send_message`. */
+    withoutSend: false,
+    /** Google answers at most this many conversations or events a page, fewer than asked. */
+    pageSize: undefined as number | undefined,
+    /** Calendar lists a cancelled event with its status, as its event schema allows. */
+    listsCancelled: false,
+    /** The stand-in's clock, for Calendar's default window and an event's `updated`. */
+    now: () => Date.now(),
   };
+  /** The first 429 waiting for `service`'s next request, taken off the list. */
+  const takeLimit = (service: StandInService): StandInLimit | undefined => {
+    const at = knobs.limited.findIndex(
+      (limit) => typeof limit === "string" || !limit.service || limit.service === service,
+    );
+    return at < 0 ? undefined : knobs.limited.splice(at, 1)[0];
+  };
+  const limited = (response: ServerResponse, service: StandInService, limit: StandInLimit) => {
+    if (typeof limit === "string")
+      return json(
+        response,
+        429,
+        googleError(429, "Quota exceeded.", "rateLimitExceeded", "RESOURCE_EXHAUSTED"),
+        { "retry-after": limit },
+      );
+    return json(
+      response,
+      429,
+      limit.daily
+        ? dailyLimitReached(service)
+        : googleError(429, "Quota exceeded.", "rateLimitExceeded", "RESOURCE_EXHAUSTED"),
+    );
+  };
+  const calendar = calendarStandIn(() => knobs.now());
+  /** The person's Drive, by file id. */
+  const files = new Map<string, StandInDriveFile>();
+  const answers: GoogleMcpWorld["answers"] = [];
 
   const issue = (refresh: string) => {
     const access = `ya29.a0AfB_${randomBytes(24).toString("base64url")}`;
@@ -172,145 +293,105 @@ export async function startGoogleStandIn() {
     return access;
   };
 
-  const metadataOf = (message: Message, names: string[]) => ({
-    id: message.id,
-    threadId: message.threadId,
-    labelIds: message.labelIds,
-    snippet: message.snippet,
-    historyId: message.historyId,
-    internalDate: message.internalDate,
-    sizeEstimate: message.sizeEstimate,
-    payload: {
-      partId: "",
-      mimeType: message.payload.mimeType,
-      filename: "",
-      headers: message.payload.headers.filter((entry) =>
-        names.some((name) => name.toLowerCase() === entry.name.toLowerCase()),
-      ),
-      body: { size: 0 },
+  const world = (granted: string[]): GoogleMcpWorld => ({
+    mail,
+    drafts,
+    sent,
+    calendars: calendar.calendars,
+    change: calendar.change,
+    granted: () => granted,
+    now: () => knobs.now(),
+    knobs,
+    answers,
+    took: () => {
+      taken += 1;
     },
   });
+  const handlers = {
+    gmail: createMcpHandler((context) => gmailMcpServer(world(context.authInfo?.scopes ?? [])), {
+      legacy: "reject",
+    }),
+    calendar: createMcpHandler(
+      (context) => calendarMcpServer(world(context.authInfo?.scopes ?? [])),
+      { legacy: "reject" },
+    ),
+    drive: createMcpHandler(
+      (context) =>
+        driveMcpServer({
+          files,
+          granted: () => context.authInfo?.scopes ?? [],
+          owner: () => knobs.account,
+        }),
+      { legacy: "reject" },
+    ),
+    docs: createMcpHandler(
+      (context) => docsMcpServer({ files, granted: () => context.authInfo?.scopes ?? [] }),
+      { legacy: "reject" },
+    ),
+    sheets: createMcpHandler(
+      (context) => sheetsMcpServer({ files, granted: () => context.authInfo?.scopes ?? [] }),
+      { legacy: "reject" },
+    ),
+  };
 
-  const gmail = async (
+  const mcp = async (
+    service: StandInService,
     request: IncomingMessage,
     response: ServerResponse,
     url: URL,
     body: string,
   ) => {
-    const path = url.pathname.slice("/gmail/v1/users/me".length);
+    const rpc = (() => {
+      try {
+        return JSON.parse(body) as {
+          id?: unknown;
+          method?: string;
+          params?: { name?: string; arguments?: Record<string, unknown> };
+        };
+      } catch {
+        return undefined;
+      }
+    })();
     seen.push({
       method: request.method ?? "",
-      path: `${path}${url.search}`,
+      path: url.pathname,
       ...(request.headers.authorization ? { authorization: request.headers.authorization } : {}),
       body,
+      service,
+      ...(rpc?.method ? { rpc: rpc.method } : {}),
+      ...(rpc?.method === "tools/call"
+        ? { tool: rpc.params?.name, args: rpc.params?.arguments ?? {} }
+        : {}),
     });
     const bearer = request.headers.authorization?.replace(/^Bearer /, "") ?? "";
-    if (!live.has(bearer)) return json(response, 401, UNAUTHENTICATED);
-    const wait = knobs.limited.shift();
-    if (wait !== undefined)
-      return json(
-        response,
-        429,
-        googleError(
-          429,
-          "Too many concurrent requests for user.",
-          "rateLimitExceeded",
-          "RESOURCE_EXHAUSTED",
-        ),
-        { "retry-after": wait },
-      );
-    const method = request.method ?? "GET";
-    if (method === "GET" && path === "/profile")
-      return json(response, 200, {
-        emailAddress: knobs.account,
-        messagesTotal: messages.size,
-        threadsTotal: messages.size,
-        historyId: String(historyId),
+    const refresh = live.get(bearer);
+    if (!refresh || knobs.agentRefused)
+      return json(response, 401, UNAUTHENTICATED, {
+        "www-authenticate": 'Bearer error="invalid_token"',
       });
-    if (method === "GET" && path === "/labels") return json(response, 200, { labels: LABELS });
-    if (method === "GET" && path === "/messages") {
-      const q = (url.searchParams.get("q") ?? "").toLowerCase();
-      const max = Number(url.searchParams.get("maxResults") ?? 100);
-      const from = Number(url.searchParams.get("pageToken") ?? 0);
-      const matching = [...messages.values()].reverse().filter((message) => {
-        if (!q) return true;
-        const words = message.payload.headers.map((entry) => entry.value).join(" ");
-        return q
-          .split(/\s+/)
-          .every((term) =>
-            `${words} ${message.snippet}`.toLowerCase().includes(term.replace(/^from:/, "")),
-          );
-      });
-      const page = matching.slice(from, from + max);
-      return json(response, 200, {
-        ...(page.length ? { messages: page.map(({ id, threadId }) => ({ id, threadId })) } : {}),
-        ...(from + max < matching.length ? { nextPageToken: String(from + max) } : {}),
-        resultSizeEstimate: matching.length,
-      });
-    }
-    const attached = /^\/messages\/([^/]+)\/attachments\/([^/]+)$/.exec(path);
-    if (method === "GET" && attached?.[1] && attached[2]) {
-      const content = messages.has(attached[1]) ? attachments.get(attached[2]) : undefined;
-      if (!content) return json(response, 404, NOT_FOUND);
-      // users.messages.attachments.get answers a MessagePartBody.
-      return json(response, 200, {
-        attachmentId: attached[2],
-        size: content.length,
-        data: content.toString("base64url"),
-      });
-    }
-    const one = /^\/messages\/([^/]+)(\/modify)?$/.exec(path);
-    if (one?.[1] && one[1] !== "send") {
-      const message = messages.get(one[1]);
-      if (!message) return json(response, 404, NOT_FOUND);
-      if (method === "GET") {
-        const format = url.searchParams.get("format") ?? "full";
-        return json(
-          response,
-          200,
-          format === "metadata"
-            ? metadataOf(message, url.searchParams.getAll("metadataHeaders"))
-            : message,
-        );
-      }
-      if (method === "POST" && one[2]) {
-        const change = JSON.parse(body) as { addLabelIds?: string[]; removeLabelIds?: string[] };
-        for (const id of [...(change.addLabelIds ?? []), ...(change.removeLabelIds ?? [])])
-          if (!LABELS.some((label) => label.id === id))
-            return json(
-              response,
-              400,
-              googleError(400, `Invalid label: ${id}`, "invalidArgument", "INVALID_ARGUMENT"),
-            );
-        message.labelIds = [
-          ...message.labelIds.filter((id) => !change.removeLabelIds?.includes(id)),
-          ...(change.addLabelIds ?? []).filter((id) => !message.labelIds.includes(id)),
-        ];
-        historyId += 1;
-        return json(response, 200, {
-          id: message.id,
-          threadId: message.threadId,
-          labelIds: message.labelIds,
-        });
-      }
-    }
-    if (method === "POST" && (path === "/drafts" || path === "/messages/send")) {
-      const parsed = JSON.parse(body) as {
-        raw?: string;
-        threadId?: string;
-        message?: { raw?: string; threadId?: string };
-      };
-      const outgoing = parsed.message ?? parsed;
-      const raw = outgoing.raw ?? "";
-      const id = hexId();
-      const threadId = outgoing.threadId ?? id;
-      const entry = {
-        raw,
-        text: Buffer.from(raw, "base64url").toString("utf8"),
-        ...(outgoing.threadId ? { threadId: outgoing.threadId } : {}),
-      };
-      historyId += 1;
-      (path === "/drafts" ? drafts : sent).push(entry);
+    // Google's server still answers the handshake and its list with the service off.
+    if (knobs.off.has(service) && rpc?.method === "tools/call")
+      return json(response, 403, serviceDisabled(service, rpc.id));
+    const limit = takeLimit(service);
+    if (limit !== undefined) return limited(response, service, limit);
+    const before = taken;
+    const answer = await handlers[service].fetch(
+      new Request(`http://127.0.0.1${request.url ?? "/"}`, {
+        method: request.method ?? "POST",
+        headers: Object.entries(request.headers).flatMap(([name, value]) =>
+          value === undefined ? [] : [[name, Array.isArray(value) ? value.join(", ") : value]],
+        ) as [string, string][],
+        ...(body ? { body } : {}),
+      }),
+      {
+        authInfo: {
+          token: bearer,
+          clientId: grantedTo.get(refresh) ?? "",
+          scopes: grants.get(refresh) ?? [],
+        },
+      },
+    );
+    if (taken > before) {
       const after = knobs.afterTaking.shift();
       if (after === "drop") {
         response.socket?.destroy();
@@ -318,66 +399,59 @@ export async function startGoogleStandIn() {
       }
       if (after === 500)
         return json(response, 500, googleError(500, "Backend Error", "backendError", "INTERNAL"));
-      if (path === "/drafts") {
-        return json(response, 200, {
-          id: `r-${randomBytes(9).readBigUInt64BE()}`,
-          message: { id, threadId, labelIds: ["DRAFT"] },
-        });
-      }
-      return json(response, 200, { id, threadId, labelIds: ["SENT"] });
     }
-    if (method === "GET" && path === "/history") {
-      const start = Number(url.searchParams.get("startHistoryId"));
-      if (!Number.isInteger(start) || start < keptFrom) return json(response, 404, NOT_FOUND);
-      const label = url.searchParams.get("labelId");
-      const max = Number(url.searchParams.get("maxResults") ?? 100);
-      const from = Number(url.searchParams.get("pageToken") ?? 0);
-      const records = history.filter(
-        (entry) => entry.id > start && (!label || entry.message.labelIds.includes(label)),
-      );
-      const page = records.slice(from, from + max);
-      return json(response, 200, {
-        ...(page.length
-          ? {
-              history: page.map((entry) => ({
-                id: String(entry.id),
-                messages: [{ id: entry.message.id, threadId: entry.message.threadId }],
-                messagesAdded: [
-                  {
-                    message: {
-                      id: entry.message.id,
-                      threadId: entry.message.threadId,
-                      labelIds: entry.message.labelIds,
-                    },
-                  },
-                ],
-              })),
-            }
-          : {}),
-        ...(from + max < records.length ? { nextPageToken: String(from + max) } : {}),
-        historyId: String(historyId),
-      });
+    response.writeHead(answer.status, Object.fromEntries(answer.headers));
+    if (!answer.body) {
+      response.end();
+      return;
     }
-    return json(response, 404, NOT_FOUND);
+    Readable.fromWeb(answer.body as import("node:stream/web").ReadableStream).pipe(response);
   };
 
-  const calendar = calendarStandIn();
   const server = createServer(async (request, response) => {
     const url = new URL(request.url ?? "/", "http://127.0.0.1");
     const body = await read(request);
-    if (url.pathname.startsWith("/calendar/v3/")) {
+    const service = MCP_PATHS[url.pathname];
+    if (service) return mcp(service, request, response, url, body);
+    if (url.pathname === "/gmail/v1/users/me/profile") {
       seen.push({
         method: request.method ?? "",
-        path: `${url.pathname}${url.search}`,
-        body,
+        path: "/profile",
         ...(request.headers.authorization ? { authorization: request.headers.authorization } : {}),
+        body,
       });
       const bearer = request.headers.authorization?.replace(/^Bearer /, "") ?? "";
-      const refresh = live.get(bearer);
-      if (!refresh) return json(response, 401, UNAUTHENTICATED);
-      return calendar.handle(response, url, request.method ?? "GET", body, grants.get(refresh));
+      if (!live.has(bearer)) return json(response, 401, UNAUTHENTICATED);
+      return json(response, 200, {
+        emailAddress: knobs.account,
+        messagesTotal: mail.size,
+        threadsTotal: new Set([...mail.values()].map((entry) => entry.threadId)).size,
+        historyId: "4812331",
+      });
     }
-    if (url.pathname.startsWith("/gmail/v1/users/me/")) return gmail(request, response, url, body);
+    const attachment = /^\/gmail\/v1\/users\/me\/messages\/([^/]+)\/attachments\/([^/]+)$/.exec(
+      url.pathname,
+    );
+    if (attachment) {
+      seen.push({
+        method: request.method ?? "",
+        path: url.pathname.replace("/gmail/v1/users/me", ""),
+        ...(request.headers.authorization ? { authorization: request.headers.authorization } : {}),
+        body,
+      });
+      const bearer = request.headers.authorization?.replace(/^Bearer /, "") ?? "";
+      if (!live.has(bearer)) return json(response, 401, UNAUTHENTICATED);
+      const limit = takeLimit("gmail");
+      if (limit !== undefined) return limited(response, "gmail", limit);
+      const [, messageId, attachmentId] = attachment;
+      const file = mail.get(messageId ?? "")?.attachment;
+      if (!file || attachmentId !== attachmentIdOf(messageId ?? ""))
+        return json(response, 404, NOT_FOUND);
+      return json(response, 200, {
+        size: file.bytes.length,
+        data: file.bytes.toString("base64url"),
+      });
+    }
     if (request.method === "GET" && url.pathname === "/o/oauth2/v2/auth") {
       const params = url.searchParams;
       const redirect = params.get("redirect_uri") ?? "";
@@ -489,10 +563,21 @@ export async function startGoogleStandIn() {
     base,
     calendar,
     seen,
+    /** The tool calls Google's MCP servers received, by service. */
+    calls: (service?: StandInService) =>
+      seen.filter(
+        (entry): entry is Seen & { tool: string; args: Record<string, unknown> } =>
+          entry.tool !== undefined && (service === undefined || entry.service === service),
+      ),
     tokens,
     revoked,
     drafts,
     sent,
+    mail,
+    /** The person's Drive: a test puts files in it by id. */
+    files,
+    /** Each answer the person gave Google's question, by tool. */
+    answers,
     knobs,
     /**
      * A sign-in an earlier version or run made as this client, granting these
@@ -508,93 +593,29 @@ export async function startGoogleStandIn() {
     issued: () => [...live.keys(), ...grants.keys()],
     /** A message arrives in the inbox; answers its id. */
     deliver(arriving: Arriving): string {
-      const attachmentPart = (attachment: NonNullable<Arriving["attachment"]>): Part => {
-        const content = attachment.bytes ?? Buffer.alloc(attachment.size);
-        const headers = [
-          { name: "Content-Type", value: `${attachment.type}; name="${attachment.name}"` },
-          { name: "Content-Disposition", value: `attachment; filename="${attachment.name}"` },
-          { name: "Content-Transfer-Encoding", value: "base64" },
-        ];
-        if (attachment.inline)
-          return {
-            partId: "1",
-            mimeType: attachment.type,
-            filename: attachment.name,
-            headers,
-            body: { size: content.length, data: content.toString("base64url") },
-          };
-        const attachmentId = `ANGjdJ_${hexId()}`;
-        attachments.set(attachmentId, content);
-        return {
-          partId: "1",
-          mimeType: attachment.type,
-          filename: attachment.name,
-          headers,
-          body: { size: content.length, attachmentId },
-        };
-      };
       const id = hexId();
-      historyId += 1;
-      const date = new Date(Date.UTC(2026, 9, 21, 16, 4, messages.size)).toUTCString();
-      const headers: Header[] = [
-        { name: "Delivered-To", value: STAND_IN_ACCOUNT },
-        { name: "MIME-Version", value: "1.0" },
-        { name: "Date", value: date.replace("GMT", "+0000") },
-        { name: "Message-ID", value: `<CAF${id}@mail.gmail.com>` },
-        { name: "Subject", value: arriving.subject },
-        { name: "From", value: arriving.from },
-        { name: "To", value: `Ada Park <${STAND_IN_ACCOUNT}>` },
-        { name: "Content-Type", value: 'multipart/mixed; boundary="000000000000a1b2"' },
-      ];
-      const text: Part | undefined =
-        arriving.text !== undefined
-          ? {
-              partId: "0.0",
-              mimeType: "text/plain",
-              filename: "",
-              headers: [{ name: "Content-Type", value: 'text/plain; charset="UTF-8"' }],
-              body: { size: Buffer.byteLength(arriving.text), data: b64(arriving.text) },
-            }
-          : undefined;
-      const html: Part | undefined = arriving.html
-        ? {
-            partId: "0.1",
-            mimeType: "text/html",
-            filename: "",
-            headers: [{ name: "Content-Type", value: 'text/html; charset="UTF-8"' }],
-            body: { size: Buffer.byteLength(arriving.html), data: b64(arriving.html) },
-          }
-        : undefined;
-      const parts: Part[] = [
-        {
-          partId: "0",
-          mimeType: "multipart/alternative",
-          filename: "",
-          headers: [],
-          body: { size: 0 },
-          parts: [text, html].filter((part): part is Part => part !== undefined),
-        },
-        ...(arriving.attachment ? [attachmentPart(arriving.attachment)] : []),
-      ];
-      const message: Message = {
+      delivered = arriving.at ?? Math.max(knobs.now(), delivered + 1000);
+      const attachment = arriving.attachment;
+      mail.set(id, {
         id,
-        threadId: id,
+        threadId: arriving.threadId ?? id,
         labelIds: ["UNREAD", "CATEGORY_PERSONAL", "INBOX", ...(arriving.labels ?? [])],
-        snippet: (arriving.text ?? "").replace(/\s+/g, " ").slice(0, 100),
-        historyId: String(historyId),
-        internalDate: String(Date.parse(date)),
-        sizeEstimate: 4_096 + Buffer.byteLength(arriving.text ?? arriving.html ?? ""),
-        payload: {
-          partId: "",
-          mimeType: "multipart/mixed",
-          filename: "",
-          headers,
-          body: { size: 0 },
-          parts,
-        },
-      };
-      messages.set(id, message);
-      history.push({ id: historyId, message });
+        from: arriving.from,
+        to: `Ada Park <${STAND_IN_ACCOUNT}>`,
+        subject: arriving.subject,
+        internalDate: delivered,
+        ...(arriving.text !== undefined ? { text: arriving.text } : {}),
+        ...(arriving.html !== undefined ? { html: arriving.html } : {}),
+        ...(attachment
+          ? {
+              attachment: {
+                name: attachment.name,
+                type: attachment.type,
+                bytes: attachment.bytes ?? Buffer.alloc(attachment.size),
+              },
+            }
+          : {}),
+      });
       return id;
     },
     /** The access keys Google issued lapse, as an hour passing would. */
@@ -606,14 +627,18 @@ export async function startGoogleStandIn() {
       grants.clear();
       live.clear();
     },
-    /** Gmail stops keeping the history recorded so far, as it does after about a week. */
-    forgetHistory() {
-      keptFrom = historyId + 1;
-    },
     close: () =>
       new Promise<void>((resolve) => {
-        server.close(() => resolve());
-        server.closeAllConnections();
+        void Promise.all([
+          handlers.gmail.close(),
+          handlers.calendar.close(),
+          handlers.drive.close(),
+          handlers.docs.close(),
+          handlers.sheets.close(),
+        ]).finally(() => {
+          server.close(() => resolve());
+          server.closeAllConnections();
+        });
       }),
   };
 }

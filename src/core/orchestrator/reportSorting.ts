@@ -95,7 +95,6 @@ export class ReportSorting {
           !declared?.waitsOn?.length &&
           !declared?.files?.length &&
           !declared?.result &&
-          !declared?.firstRelease &&
           turn.filed.length === 0 &&
           turn.withdrawn.length === 0
         )
@@ -149,18 +148,7 @@ export class ReportSorting {
     const bounded = pending ? boundedRecoveryOf(declared) : undefined;
     const workWait = bounded ? bounded.workWait : kept?.declared.workWait;
     const record = this.core.options.tasks.get(task.id);
-    // F3 of INF-1554 (R1 of INF-1644): the ladder's one rule, a check-back
-    // with no claimed job owns no wait; its witnesses already leave it out.
-    const unownedTimer =
-      !pending &&
-      declared?.checkBack !== undefined &&
-      record !== undefined &&
-      this.core.ladder.unownedTimer(record);
-    const stall = workWait
-      ? waitStall(workWait, previous?.declared.workWait)
-      : unownedTimer && declared?.checkBack
-        ? { kind: "wait-without-owner" as const, observation: declared.checkBack.waitingFor }
-        : undefined;
+    const stall = workWait ? waitStall(workWait, previous?.declared.workWait) : undefined;
     const recoveryWays = bounded
       ? bounded.recoveryWays?.map(recoveryWay)
       : kept?.declared.recoveryWays;
@@ -208,6 +196,7 @@ export class ReportSorting {
         ...(unseenWait ? { captainWait: unseenWait.reason } : {}),
         ...(finished ? { finished: true } : {}),
         ...(needsFirstmate ? { needsFirstmate } : {}),
+        ...(pending ? { midTurn: true as const } : {}),
         ...(declared?.captainWords
           ? {
               captainWords: {
@@ -229,6 +218,7 @@ export class ReportSorting {
         ...(review ? { review } : {}),
         ...(earlierPass ? { earlierPass } : {}),
         ...(witnesses.proofUnread ? { proofUnread: witnesses.proofUnread } : {}),
+        ...(witnesses.carefulUnreviewed ? { carefulUnreviewed: witnesses.carefulUnreviewed } : {}),
       },
     };
     return { wake, record, witnesses, stall, recoveryWays, waiting, review };

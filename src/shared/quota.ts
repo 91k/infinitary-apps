@@ -456,6 +456,7 @@ export const QUOTA_TO_PI_PROVIDER: Readonly<Record<string, string>> = {
   copilot: "github-copilot",
   // Its own name in both worlds: "opencode" is Pi's id for OpenCode Zen.
   "opencode-go": "opencode-go",
+  antigravity: "google-antigravity",
 };
 
 /**

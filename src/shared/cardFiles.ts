@@ -6,7 +6,8 @@ import { z } from "zod";
  * copy of it with the task's card copies on the computer the crewmate runs
  * on. The card holds only a reference - its name, size, sha256 and where the
  * kept copy is - never the bytes. The bytes move only when the captain
- * clicks Save, into Downloads on the computer whose window he clicked in.
+ * clicks Save, into Downloads on the computer whose window was clicked, or
+ * presses Open on a phone, which shows the file while its viewer is open.
  *
  * A file's id is SELF-LOCATING like a picture's: `<taskId>-<32 hex>`, the
  * hex the first half of its sha256, and its copy is `<id>.file` in the
@@ -16,8 +17,8 @@ import { z } from "zod";
 const CARD_FILE_ID = /^([A-Za-z0-9_-]{1,64})-([0-9a-f]{32})$/;
 
 /**
- * The most of a file one save request carries (docs/view.md): a file
- * travels to the window in pieces, never whole in one message.
+ * The most of a file one `inf:cards:file` read carries (docs/view.md): a file
+ * travels to the window or the phone in pieces, never whole in one message.
  */
 export const CARD_FILE_PIECE_BYTES = 1024 * 1024;
 
@@ -49,8 +50,16 @@ export const cardFileSchema = z.strictObject({
   sha256: z.string().regex(/^[0-9a-f]{64}$/),
   path: z.string().min(1).max(4096),
   computer: z.string().min(1).max(128).optional(),
+  /**
+   * Only on a merge card's file from its saved story (docs/forge.md, "Files
+   * on a merge card"): what the row says the file is beside the version the
+   * card offers. A view whose hello lacks `merge-card-files` gets the file
+   * without it (`legacyCardSnapshot`).
+   */
+  origin: z.enum(["change", "made", "earlier"]).optional(),
 });
 export type CardFile = z.infer<typeof cardFileSchema>;
+export type CardFileOrigin = NonNullable<CardFile["origin"]>;
 
 /** One piece of a card file for a window saving it (`inf:cards:file`). */
 export const cardFilePieceSchema = z.object({

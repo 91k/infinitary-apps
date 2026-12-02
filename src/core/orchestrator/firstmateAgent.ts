@@ -1,20 +1,15 @@
 import type { FirstmateAgentOptions, FirstmateTurnOutcome } from "./firstmateAgentOptions";
 
-export type {
-  FirstmateAgentOptions,
-  FirstmateTurnOutcome,
-  RunningComputerVersion,
-} from "./firstmateAgentOptions";
+export type { FirstmateAgentOptions, FirstmateTurnOutcome } from "./firstmateAgentOptions";
 
 import { createHash, randomUUID } from "node:crypto";
 import type { ActionName } from "@shared/actions";
 import type { AttachmentRef } from "@shared/attachments";
-import { type CutOff, isAuthFailureMessage } from "@shared/authFailure";
-import type { TurnFailureReason, TurnTrigger } from "@shared/diagnostics";
+import type { TurnTrigger } from "@shared/diagnostics";
 import { AUTOMATIC_EMOTE_WORDS, type HostReplyEmote } from "@shared/emotes";
 import { PROGRESS_TOOL_NAMES } from "@shared/events";
 import type { LastTurnReply } from "@shared/lastTurn";
-import { isRunawayProviderError, plainProblem } from "@shared/plainProblem";
+import { plainProblem } from "@shared/plainProblem";
 import type { QuotaSnapshotView } from "@shared/quota";
 import {
   frameServedInput,
@@ -44,27 +39,44 @@ import { FirstmatePictures } from "./firstmatePictures";
 import { FirstmateQuiet } from "./firstmateQuiet";
 import { FirstmateSeat, formatFlagshipError } from "./firstmateSeat";
 import { buildFirstmateTools, type FirstmateToolHost } from "./firstmateTools";
+import {
+  type AcceptedSteer,
+  beginTurn,
+  endedTurn,
+  type FirstmateTurn,
+  type TurnEnd,
+  turnFailureReason,
+} from "./firstmateTurn";
+
+export type { FirstmateTurn } from "./firstmateTurn";
+
+import { unstepped } from "../freeze/passSteps";
 import { FIRSTMATE_FAILURE_CARD_ID } from "./hostCards";
 import type { LocalOrchestratorSeat } from "./localOrchestrator";
 import type { ProjectFilter } from "./projectFilter";
-import { type ReplyFacts, replyLine, replyWords } from "./replyLine";
+import { replyLine, replyWords } from "./replyLine";
 import {
   FIRSTMATE_CAPTAIN_THINKING_LEVEL,
   FIRSTMATE_OPERATIONAL_THINKING_LEVEL,
   type FirstmateThinkingLevel,
+  firstmateTimeLimitCut,
   keptMessageWords,
 } from "./seat";
 import { digestEntry, digestFor, keepDigest } from "./seatDigest";
 import type { TagSuggestionFacts } from "./tagSuggestionNote";
 import { receiptOf, TakeBacks } from "./takeBack";
 import { turnOriginOf } from "./turnOrigins";
+import type { TurnTimeLimit } from "./turnWakes";
 import {
   aboutCardIdFromRef,
+  batchWakeKind,
   captainTurn,
   captainTurnRef,
   drainWakes,
+  leadingFirst,
   renderWake,
   type TypedWake,
+  wakeTakenBy,
 } from "./wakes";
 
 /** The inbox ref of a captain turn parked on the firstmate lane (`./wakes`). */
@@ -94,111 +106,6 @@ const [FOLD_TOOL] = PROGRESS_TOOL_NAMES;
  * still loose at turn end. Nothing the captain says falls outside the task
  * system.
  */
-
-/**
- * The running turn, field by field: what it read, did and met. One record
- * for the agent and the owners its tools and context reach; `runTurn`
- * clears what each turn starts afresh, and the wake that begins a turn
- * stamps its origin first.
- */
-export type FirstmateTurn = {
-  /**
-   * Set when the current turn ends in a provider error (Pi resolves such
-   * turns instead of rejecting), so runTurn's ack-after-handling releases
-   * the inbox batch for retry instead of deleting it.
-   */
-  failed: boolean;
-  contextOverflow: boolean;
-  /** The running turn's failure text, for the ask it files. */
-  error?: string;
-  /** The coarse kind of this turn's first failure, for Diagnostics; never its text. */
-  failureKind?: TurnFailureReason;
-  /**
-   * Origin and create-gate for the in-flight turn, stamped from the wake
-   * (never from model prose). Default is fail-closed for creates.
-   */
-  origin: KnowledgeOrigin;
-  canCreate: boolean;
-  appWake: "captain" | "captain-choice" | "scheduled" | "other";
-  /** The closing assistant text of the running turn: its reply line, a card-thread answer, a fallback question's answer. */
-  closingText?: string;
-  delivered: boolean;
-  replyFacts: ReplyFacts;
-  /** Exact inputs waiting for the backend's read witness, in send order. */
-  pendingReads: { sha: string; asks: string[]; inboxIds: number[] }[];
-  read: Set<string>;
-  /** The automation runs, clicks and reports the running turn has read, in reading order. */
-  originsRead: TurnOrigin[];
-  /**
-   * The Firstmate card this captain turn is about (phase 2). Set only for
-   * an idle runTurn so closing prose can land in that card's thread.
-   */
-  aboutCardId?: string;
-  /** The captain's words the running turn answers, for the digest. */
-  asked: string[];
-  /**
-   * The running turn carries words the captain typed - a message, parked or
-   * live, or a steer - never only a card choice's label or a choice the app
-   * carried out (INF-6091; the hold `card-question` reads it).
-   */
-  typed: boolean;
-  /** The tools the running turn called, for the digest. */
-  tools: string[];
-  cutOff?: CutOff;
-  /** That cut-off paused the seat: the ladder's card speaks for it. */
-  pausing: boolean;
-  /** The captain's live words the running turn carries on no inbox row. */
-  liveCaptain?: AcceptedSteer;
-};
-
-/** What each turn starts afresh: its origin, wake, card and live words were stamped before it. */
-function beginTurn(turn: FirstmateTurn, asked: readonly string[], typed: boolean): void {
-  Object.assign(turn, {
-    failed: false,
-    contextOverflow: false,
-    error: undefined,
-    failureKind: undefined,
-    closingText: undefined,
-    delivered: false,
-    replyFacts: {},
-    pendingReads: [],
-    originsRead: [],
-    asked: [...asked],
-    typed,
-    tools: [],
-    cutOff: undefined,
-    pausing: false,
-  } satisfies Partial<FirstmateTurn>);
-  turn.read.clear();
-}
-
-/** One conclusion for every owner settling a running turn. */
-type TurnEnd =
-  | { kind: "clean"; failure?: never }
-  | {
-      kind: "broke" | "failed";
-      failure: {
-        reason: TurnFailureReason;
-        error: string | undefined;
-        cutOff: CutOff | undefined;
-        pausing: boolean;
-        recoverContext: boolean;
-      };
-    };
-
-function endedTurn(turn: FirstmateTurn, threw: boolean, recoveryAttempted: boolean): TurnEnd {
-  if (!threw && !turn.failed) return { kind: "clean" };
-  return {
-    kind: threw ? "broke" : "failed",
-    failure: {
-      reason: turn.failureKind ?? turnFailureReason(turn.error, turn.failed),
-      error: turn.error,
-      cutOff: turn.cutOff,
-      pausing: turn.cutOff !== undefined && turn.pausing,
-      recoverContext: turn.contextOverflow && !recoveryAttempted && !threw,
-    },
-  };
-}
 
 type TurnPayload =
   | string
@@ -259,6 +166,8 @@ export class FirstmateAgent {
    * reconcile, and a drain that resumes now starts no turn.
    */
   private disposed = false;
+  /** The time limit that cut the last turn, until the next turn is served its line. */
+  private limitCut: TurnTimeLimit | undefined;
   /** The captain's steers the session accepted since the last turn ended, oldest first. */
   private acceptedSteers: AcceptedSteer[] = [];
   /**
@@ -326,6 +235,7 @@ export class FirstmateAgent {
       await this.converse({
         text: ask.text,
         receipt: ask.deliveryFacts.receipt,
+        captainText: this.options.tasks.capture.captainAskText(askId),
         ...(images.length ? { images } : {}),
         ...(ask.messageFiles?.length ? { messageFiles: ask.messageFiles } : {}),
         ...(ask.hintTaskId ? { taskId: ask.hintTaskId } : {}),
@@ -369,6 +279,11 @@ export class FirstmateAgent {
   private readonly asks: AskCapture;
   /** The origins the served batch's wakes offer, by inbox row (INF-2326). */
   private servedOrigins = new Map<number, TurnOrigin>();
+  /**
+   * The kind of message that started the running turn (`wakeKindOf`), until
+   * its first model request records it on the usage ledger.
+   */
+  private wokenBy: string | undefined;
 
   private expectRead(text: string, asks: string[], inboxIds: number[] = []): void {
     this.turn.pendingReads.push({
@@ -466,17 +381,29 @@ export class FirstmateAgent {
         this.options.inbox.endOutage(FIRSTMATE_RECIPIENT);
         void this.drainInbox();
       },
-      converseAboutCard: (cardId, text, images, messageFiles, receipt, line, projectFilter) => {
-        void this.converse({
-          text,
-          receipt,
-          images,
-          ...(messageFiles?.length ? { messageFiles } : {}),
-          visibleCardId: cardId,
-          aboutCardId: cardId,
-          ...(line !== undefined ? { aboutLine: line } : {}),
-          projectFilter,
-        });
+      converseAboutCard: (
+        cardId,
+        text,
+        images,
+        messageFiles,
+        receipt,
+        line,
+        projectFilter,
+        kept,
+      ) => {
+        void this.converse(
+          {
+            text,
+            receipt,
+            images,
+            ...(messageFiles?.length ? { messageFiles } : {}),
+            visibleCardId: cardId,
+            aboutCardId: cardId,
+            ...(line !== undefined ? { aboutLine: line } : {}),
+            projectFilter,
+          },
+          kept,
+        );
       },
       moveFlagship: (target) => {
         void this.seat.moveFlagship(target);
@@ -494,8 +421,12 @@ export class FirstmateAgent {
     return this.takeBacks.takeBack(askId);
   }
 
-  /** One user turn. Resolves once the turn is accepted, not completed. */
-  async converse(turn: TurnPayload): Promise<void> {
+  /**
+   * One user turn. Resolves once the turn is accepted, not completed.
+   * `kept` is the copies of the turn's pictures a reply under a card already
+   * made (`CardActions.replyToCard`), never anything a view sent.
+   */
+  async converse(turn: TurnPayload, kept?: AttachmentRef[]): Promise<void> {
     const text = typeof turn === "string" ? turn : (turn.text ?? "");
     const images = typeof turn === "string" || !turn.images?.length ? undefined : turn.images;
     const visibleCardId =
@@ -514,7 +445,12 @@ export class FirstmateAgent {
     if (!trimmed && !images) return;
     // An accepted turn owns copies of its pictures before anything records
     // or acknowledges it, so a parked or retried turn still has its bytes.
-    const kept = images ? keepImages(randomUUID(), images) : undefined;
+    const attachments =
+      images && kept?.length === images.length
+        ? kept
+        : images
+          ? keepImages(randomUUID(), images)
+          : undefined;
     const tagSuggestion = typeof turn === "string" ? undefined : turn.tagSuggestion;
     // The ask row exists before anything runs (capture, P1): the open card
     // or the record card is the hint the fallback prefers.
@@ -525,7 +461,7 @@ export class FirstmateAgent {
       ...(typeof turn !== "string" && turn.receipt !== undefined ? { receipt: turn.receipt } : {}),
       captainText: typeof turn === "string" ? undefined : turn.captainText,
       images: images?.map((image) => ({ mimeType: image.mimeType })),
-      attachments: kept,
+      attachments,
       messageFiles: typeof turn === "string" ? [] : (turn.messageFiles ?? []),
       hintTaskId,
       ...(typeof turn !== "string" && turn.retryOf ? { retryOf: turn.retryOf } : {}),
@@ -534,15 +470,13 @@ export class FirstmateAgent {
     });
     // The feed line is the receipt: fire before session work so submit
     // is visible even when Firstmate is already mid-turn (steer path).
-    this.options.broadcastEvent(
-      receiptOf(typeof turn === "string" ? trimmed : (turn.receipt ?? trimmed), ask),
-    );
+    this.options.broadcastEvent(receiptOf(ask));
     this.asks.select([...this.turn.read].at(-1));
     this.takeBacks.handing(ask.id);
     if (correctionOf) this.takeBacks.replaced(correctionOf, trimmed);
     const accepted: AcceptedSteer = {
       words: trimmed,
-      attachments: kept,
+      attachments,
       aboutCardId,
       askId: ask.id,
       ...(tagSuggestion ? { tagSuggestion } : {}),
@@ -647,6 +581,7 @@ export class FirstmateAgent {
       return;
     }
     this.seat.serveInstructionsAt(admitted);
+    this.announceLimitCut();
     this.beginOriginTurn("captain-turn", true);
     this.turn.appWake = "captain";
     // WI-13 (captain ruling D5): judgment where the captain is watching.
@@ -703,7 +638,7 @@ export class FirstmateAgent {
   private servedTurn(context: string, rows: InboxRow[], user?: ServedSegmentInput): ServedInput {
     const segments: ServedSegmentInput[] = [{ kind: "context", body: context }];
     const sources: ServedInput["rows"] = [undefined];
-    for (const wake of drainWakes(rows)) {
+    for (const wake of drainWakes(leadingFirst(rows))) {
       const origin = wake.origin ?? "agent";
       const body = wake.body;
       segments.push(
@@ -716,6 +651,24 @@ export class FirstmateAgent {
       sources.push(undefined);
     }
     return { framed: frameServedInput(segments), rows: sources };
+  }
+
+  /**
+   * The turn about to be served opens with why the last one stopped, when
+   * the seat's own time limit cut it: the row is queued here, not at the
+   * cut, so it rides that turn instead of draining as a turn of its own.
+   */
+  private announceLimitCut(): void {
+    const limit = this.limitCut;
+    if (!limit) return;
+    this.limitCut = undefined;
+    // Always a new row: a second cut soon after the first is a fact of its own.
+    this.options.inbox.enqueue(
+      FIRSTMATE_RECIPIENT,
+      { facts: { kind: "turn-resumed", stopped: "time-limit", limit } },
+      undefined,
+      "agent",
+    );
   }
 
   /** The pictures a turn serves, and the messages with pictures it holds. */
@@ -1089,6 +1042,10 @@ export class FirstmateAgent {
   ): Promise<void> {
     this.running = true;
     beginTurn(this.turn, asked, typed);
+    // The captain's live words ride no row (`liveCaptain`); a parked copy is typed the same.
+    this.wokenBy = this.turn.liveCaptain
+      ? "captain-turn"
+      : batchWakeKind(this.options.inbox, inboxRows?.map((row) => row.id) ?? []);
     // A parent whose last part this turn closes waits for the turn's end (INF-4509).
     this.options.supervisor.intake.firstmateTurnBegan();
     this.quiet.began();
@@ -1151,14 +1108,16 @@ export class FirstmateAgent {
       // A quit cut this turn: nothing it read is answered, acknowledged or
       // judged now. Its lane rows stay in flight and its messages open, so the
       // next boot reconciles it as it does a crash (docs/task-capture.md).
-      if (this.disposed) this.running = false;
-      else
-        this.closeTurn(
-          session,
-          endedTurn(this.turn, threw, this.contextRecoveryAttempted),
-          inboxRows,
-        );
-      this.options.supervisor.intake.firstmateTurnEnded(!this.disposed);
+      (this.options.step ?? unstepped)("firstmate-turn-end", () => {
+        if (this.disposed) this.running = false;
+        else
+          this.closeTurn(
+            session,
+            endedTurn(this.turn, threw, this.contextRecoveryAttempted),
+            inboxRows,
+          );
+        this.options.supervisor.intake.firstmateTurnEnded(!this.disposed);
+      });
     }
   }
 
@@ -1475,8 +1434,8 @@ export class FirstmateAgent {
     // A captain's words never wait out the window, nor does the one retry
     // for a message nothing took effect after, an answer a message of his
     // waits on, how his setup click or the add his click began came out,
-    // an Update panel press, or a Start held for this turn. A queued task's
-    // directions can still batch.
+    // an Update panel or Look for space to free press, or a Start held for
+    // this turn. A queued task's directions can still batch.
     const waiting = rows.some(
       (row) =>
         row.origin === "captain" ||
@@ -1485,6 +1444,7 @@ export class FirstmateAgent {
         row.facts?.kind === "project-setup" ||
         row.facts?.kind === "device-add" ||
         row.facts?.kind === "panel-update-asked" ||
+        row.facts?.kind === "move-space-asked" ||
         (row.facts?.kind === "captain-start" && row.facts.move === "start"),
     );
     if (waited < this.coalesceMs && !waiting) {
@@ -1504,8 +1464,9 @@ export class FirstmateAgent {
     const admitted = await this.seat.admitTurn(session);
     if (this.disposed || !admitted || admitted.isStreaming() || this.running) return;
     this.seat.serveInstructionsAt(admitted);
-    // Admission or the instructions served may have queued the moved seat's
-    // wake: the batch is read after it.
+    this.announceLimitCut();
+    // Admission, the instructions served or a cut turn may have queued a
+    // wake of their own: the batch is read after it.
     const served = this.pictures.serve(
       this.options.inbox.pending(FIRSTMATE_RECIPIENT, this.now(), { limit: 20 }),
       admitted,
@@ -1604,7 +1565,12 @@ export class FirstmateAgent {
     this.options.inbox.markDelivered(batch.map((row) => row.id));
     this.servedOrigins = new Map(
       batch.flatMap((row) => {
-        const origin = turnOriginOf(row, (id) => this.options.tasks.get(id)?.key || undefined);
+        const origin = turnOriginOf(
+          row,
+          (id) => this.options.tasks.get(id)?.key || undefined,
+          (id) =>
+            this.options.tasks.get(id) ? this.options.tasks.capture.automationLead(id) : undefined,
+        );
         return origin ? [[row.id, origin] as const] : [];
       }),
     );
@@ -1739,6 +1705,7 @@ export class FirstmateAgent {
       // release the inbox batch it delivered.
       this.turn.failed = true;
       this.turn.contextOverflow = event.contextOverflow === true;
+      this.limitCut = firstmateTimeLimitCut(event.error) ?? this.limitCut;
       if (event.cutOff && this.seat.boundAccountId) {
         this.options.noteCutOff?.(this.seat.boundAccountId, event.cutOff);
       }
@@ -1771,12 +1738,18 @@ export class FirstmateAgent {
         this.seat.runawayStreak = 0;
         this.seat.runawayRefused = false;
       }
-      if (event.usage) {
+      // `observed` is a request no accounting reader had a record for, kept for Observe.
+      const usage = event.usage ?? event.observed;
+      if (usage) {
         const model = this.seat.session?.modelRef();
+        const wokenBy = wakeTakenBy(usage.request, this.wokenBy);
+        if (wokenBy !== undefined) this.wokenBy = undefined;
         this.options.recordUsage?.({
           ...(this.seat.boundAccountId ? { accountId: this.seat.boundAccountId } : {}),
           ...(model ? { model } : {}),
-          usage: event.usage,
+          usage,
+          ...(wokenBy !== undefined ? { wokenBy } : {}),
+          ...(event.usage ? {} : { observed: true as const }),
         });
       }
     }
@@ -1796,26 +1769,3 @@ export class FirstmateAgent {
     this.turn.canCreate = canCreate;
   }
 }
-
-/**
- * The coarse kind of a failed turn, for Diagnostics: a refused sign-in,
- * the provider's time limit, a provider-failed turn, or anything else that
- * threw. Only the kind leaves; the message never does.
- */
-function turnFailureReason(error: string | undefined, providerFailed: boolean): TurnFailureReason {
-  // Classified from the raw message: the model-labelled one moves a status
-  // code out of the position the auth classifier reads.
-  const message = error ?? "";
-  if (isAuthFailureMessage(message) || message.includes("No signed-in model")) return "sign_in";
-  if (isRunawayProviderError(message)) return "time_limit";
-  return providerFailed ? "provider" : "error";
-}
-
-type AcceptedSteer = {
-  words: string;
-  attachments?: AttachmentRef[];
-  aboutCardId?: string;
-  askId?: string;
-  /** The Suggest tags press these words came from; its note rides every copy of them. */
-  tagSuggestion?: TagSuggestionFacts;
-};

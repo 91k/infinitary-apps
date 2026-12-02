@@ -1,5 +1,5 @@
 ---
-source: f1e95aa2b9433f4a
+source: 06ba66629c286e00
 title: 订阅和额度
 description: 如何添加你的 AI 订阅、查看你的套餐额度还剩多少，以及额度用完时你的船员们会怎么做。
 ---
@@ -28,6 +28,14 @@ Claude 账户有所不同。
 它跟随你电脑上的 Claude Code 登录，所以它的行显示的是当前在那里登录的人。
 它没有 **重命名**，如果你切换 Claude Code 的登录，这一行也会随之改变。
 
+## 通过 Antigravity 使用 Google AI 套餐 {#your-google-ai-plan-through-antigravity}
+
+如果你的电脑上安装了 Google 的 Antigravity，**添加账户** 也会提供 **Antigravity**，让你的船员使用你 Google AI 套餐里的 Gemini 模型工作。
+你的大副不使用它。
+登录之前，Infinitary 会显示 Google 条款的内容：条款允许其他应用不加修改地运行 Antigravity；如果 Google 认定某种用法违反条款，可以暂停你的 Antigravity 访问权限，你可以提出申诉。
+登录由 Antigravity 自己的 Google 登录完成，所以 Infinitary 永远看不到你的密码或令牌，你可以连接一个 Antigravity 账户。
+船员用它工作时，它的额度每五分钟读取一次；你打开 **智能** 时也会读取。
+
 ## 查看你的套餐额度 {#read-your-plans-allowance}
 
 <img class="picture-dark" src="/pictures/subscriptions-dark.webp" alt="设置中的“智能”部分：AI 订阅中的两个账户 Codex 和 Claude，每个都有一个会话用量表和一个每周用量表，Codex 账户上还有 1 次已保存的重置；下方是“添加账户”按钮、“连接文件”一行和“大副模型”。" width="1048" height="524" />
@@ -47,6 +55,17 @@ Claude 账户有所不同。
 列表顶部的 **刷新** 会重新读取每项额度。
 Infinitary 不会读取 OpenRouter 或自定义 API 的额度，这一行会说明这一点。
 Amazon Bedrock 在你的 AWS 账户上按用量计费；它的行显示根据 Infinitary 记录的工作得出的本月估算。
+
+## 通过你所在组织使用 Amazon Bedrock {#amazon-bedrock-through-your-organization}
+
+添加 Amazon Bedrock 时，Infinitary 会问它的请求应发往哪里：**直接发送到 AWS** 或 **我所在组织的地址**。
+输入你所在组织的地址后，Infinitary 会显示它的主机以及它所在的网络：这台电脑、你所在组织的网络或公共互联网。
+按 **将请求发送到那里** 即可批准。
+之后请求只发往这个地址，只在它的名称仍指向这个网络时发送，并且只在你的电脑信任它的证书时发送。
+Amazon Bedrock 请求（包括直接发往 AWS 的请求）不再经过你电脑环境中设置的代理。
+如果你所在组织的地址自己为请求签名，请选择 **不用密钥：由我所在组织的地址为请求签名**，而不是配置文件或密钥。
+如果这台电脑上的 Claude Code 已在使用 Amazon Bedrock，登录开始时会填好它的地址、区域和配置文件，并说明它们来自哪里。
+之后账户这一行会显示它的请求 **经由** 哪个地址 **发送**。
 
 ## 选择哪个账户做什么 {#choose-which-account-does-what}
 
@@ -110,6 +129,15 @@ Infinitary 也可以不等你点击就使用它们。
 为它填写名称、服务器的地址、密钥（如果需要的话）以及要使用的模型。
 **保存** 会在你的船员们可以使用之前检查每个模型。
 之后你在 **模型** 看板上选择你的船员们是否使用这些模型。
+
+### 你自己服务器上的推理 {#reasoning-on-your-own-server}
+
+如果没有合适的 **推理配置**，请保留 **检查时查找**，让保存查找服务器遵循的设置。
+保存仅在观测到推理变化并检查设置提供的级别后保留设置。每个模型最多可能收到四次简短的查找请求，付费服务器可能对此收费。
+找到设置后，模型一行会显示 **遵循你选择的推理级别**；如果服务器只有开关，则显示 **所有级别均开启推理**。
+选择 **模型默认 · 不发送任何设置** 可跳过查找。选择它或未找到设置时，Infinitary 都不会发送推理设置。
+这时 **模型** 看板把它的推理显示为 **模型默认**：模型是否推理由它的服务器决定。
+如果 **保存** 时看到模型仍在推理，它那一行会显示 **自行推理**。
 
 ### 来自文件的连接 {#connections-from-a-file}
 

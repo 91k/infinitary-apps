@@ -41,7 +41,7 @@
   },
   "cards-media": {
     "iphone": {
-      "reads": 1240,
+      "reads": 1409,
       "launches": 1
     }
   },
@@ -61,6 +61,18 @@
     "iphone": {
       "reads": 517,
       "launches": 2
+    }
+  },
+  "cards-run": {
+    "iphone": {
+      "reads": 372,
+      "launches": 1
+    }
+  },
+  "sent-rows": {
+    "iphone": {
+      "reads": 900,
+      "launches": 1
     }
   },
   "cards-carried": {
@@ -99,6 +111,12 @@
       "launches": 1
     }
   },
+  "scene-drift": {
+    "iphone": {
+      "reads": 170,
+      "launches": 1
+    }
+  },
   "cards-secret": {
     "iphone": {
       "reads": 155,
@@ -117,7 +135,7 @@
   },
   "google": {
     "iphone": {
-      "reads": 117,
+      "reads": 235,
       "launches": 1
     }
   },
@@ -253,6 +271,72 @@
     "ipad": {
       "reads": 394,
       "launches": 3
+    }
+  },
+  "project-filter": {
+    "iphone": {
+      "reads": 392,
+      "launches": 3
+    },
+    "ipad": {
+      "reads": 411,
+      "launches": 3
+    }
+  },
+  "project-filter-cards": {
+    "iphone": {
+      "reads": 350,
+      "launches": 1
+    }
+  },
+  "cards-secret-bring": {
+    "iphone": {
+      "reads": 271,
+      "launches": 1
+    },
+    "ipad": {
+      "reads": 188,
+      "launches": 1
+    }
+  },
+  "tasks-rest": {
+    "ipad": {
+      "reads": 120,
+      "launches": 1
+    },
+    "iphone": {
+      "reads": 120,
+      "launches": 1
+    }
+  },
+  "cards-new": {
+    "iphone": {
+      "reads": 780,
+      "launches": 1
+    },
+    "duo": {
+      "reads": 711,
+      "launches": 1
+    }
+  },
+  "sample": {
+    "iphone": {
+      "reads": 147,
+      "launches": 1
+    },
+    "ipad": {
+      "reads": 130,
+      "launches": 1
+    }
+  },
+  "cards-files": {
+    "iphone": {
+      "reads": 294,
+      "launches": 2
+    },
+    "ipad": {
+      "reads": 303,
+      "launches": 2
     }
   },
   "task-updates-bottom": {

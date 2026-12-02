@@ -509,6 +509,182 @@ describe("a change built on another change's approved version", () => {
   });
 });
 
+// Intent: INF-6854, the follow-up filed from INF-6758 and built as INF-7706's approved piece A: a
+// change built on another task's approved version reaches a batch after that task merged, even
+// when the default branch holds that work as a rewritten commit later commits changed, and a
+// rebuild the batch asked for never contradicts the base check.
+describe("a change built on another change's version once that change merged", () => {
+  function panelOn(at: Host, from: string) {
+    return {
+      ...change(at, {
+        taskId: "task-panel",
+        title: "feat(parser): show parsed dates in the panel",
+        files: { "src/panel.ts": "export const panel = 'dates';\n" },
+        from,
+        approvedAt: 3_000,
+      }),
+      base: "fm/task-parser",
+      after: PARSER.taskId,
+    } satisfies BatchChange;
+  }
+
+  /**
+   * The parser change merged as one rewritten commit, then a later commit changed the same line;
+   * returns the rewritten commit, which the merge's receipt names.
+   */
+  function squashedThenChanged(at: Host, parser: BatchChange): string {
+    run(at.work, "checkout", "--quiet", "-B", "main", "origin/main");
+    run(at.work, "checkout", parser.head, "--", "src/parser.ts");
+    run(at.work, "commit", "-qm", "fix(parser): read dates with a time zone (#31)");
+    const landed = run(at.work, "rev-parse", "HEAD");
+    write(at.work, "src/parser.ts", "export const parse = (text: string) => zoned(text);\n");
+    run(at.work, "commit", "-qam", "refactor(parser): read zones through one helper");
+    run(at.work, "push", "--quiet", "origin", "HEAD:refs/heads/main");
+    return landed;
+  }
+
+  const mergedAt = (head: string) => (taskId: string) =>
+    taskId === PARSER.taskId ? head : undefined;
+
+  it("carries only its own difference from the version that merged when later commits changed that work", async () => {
+    const at = host();
+    const parser = change(at, PARSER);
+    const panel = panelOn(at, parser.head);
+    squashedThenChanged(at, parser);
+
+    const result = await combine({
+      repoDir: at.home,
+      defaultBranch: "main",
+      changes: [panel],
+      at: AT,
+      merged: mergedAt(parser.head),
+    });
+
+    expect(result.leftOut).toEqual([]);
+    expect(result.members.map((member) => member.taskId)).toEqual([panel.taskId]);
+    expect(run(at.home, "diff", "--name-only", result.base, result.head)).toBe("src/panel.ts");
+    expect(run(at.home, "show", `${result.head}:src/parser.ts`)).toBe(
+      "export const parse = (text: string) => zoned(text);",
+    );
+  });
+
+  it("goes as a change of its own once brought onto the default branch, and stays out while it carries an earlier version", async () => {
+    const at = host();
+    const first = change(at, PARSER);
+    const panel = panelOn(at, first.head);
+    const second = change(at, {
+      ...PARSER,
+      files: { "src/parser.ts": "export const parse = (text: string) => new Date(text + 'Z');\n" },
+      from: first.head,
+    });
+    const before = run(at.home, "rev-parse", "origin/main");
+    const landed = squashedThenChanged(at, second);
+    const input = {
+      repoDir: at.home,
+      defaultBranch: "main",
+      at: AT,
+      merged: mergedAt(second.head),
+      mergedBase: () => ({ versions: [first.head], landed }),
+    };
+
+    const behind = await combine({ ...input, changes: [panel] });
+    expect(behind.members).toEqual([]);
+    expect(behind.leftOut).toEqual([
+      { change: panel, reason: LEFT_OUT_WORDS.behindBase(second.head) },
+    ]);
+    // Holding no version of the parser change is not enough: a branch that never held the commit
+    // that landed it was not brought up to date, and may carry a copy of that work of its own.
+    const neverBased = panelOn(at, before);
+    const stale = await combine({ ...input, changes: [neverBased] });
+    expect(stale.leftOut).toEqual([
+      { change: neverBased, reason: LEFT_OUT_WORDS.behindBase(second.head) },
+    ]);
+
+    // Its crewmate replays only its own commit onto the default branch, as a rebuild asks.
+    const onMain = panelOn(at, "origin/main");
+    const own = await combine({ ...input, changes: [onMain] });
+    expect(own.leftOut).toEqual([]);
+    expect(run(at.home, "diff", "--name-only", own.base, own.head)).toBe("src/panel.ts");
+
+    // With no commit that landed the parser change to read, nothing proves the branch holds only
+    // its own work, so it stays out in words that say so rather than as an earlier version.
+    for (const unread of [undefined, "f".repeat(40)]) {
+      const unproven = await combine({
+        ...input,
+        mergedBase: () => ({ versions: [first.head], landed: unread }),
+        changes: [onMain],
+      });
+      expect(unproven.leftOut).toEqual([
+        { change: onMain, reason: LEFT_OUT_WORDS.baseUnread(second.head) },
+      ]);
+    }
+  });
+
+  it("names the change ahead its own difference clashes with, not the default branch, once later commits changed the merged work", async () => {
+    const at = host();
+    const parser = change(at, PARSER);
+    const panel = panelOn(at, parser.head);
+    squashedThenChanged(at, parser);
+    const ahead = change(at, {
+      taskId: "task-labels",
+      title: "feat(panel): label the panel",
+      files: { "src/panel.ts": "export const panel = 'labels';\n" },
+      approvedAt: 2_000,
+    });
+
+    const result = await combine({
+      repoDir: at.home,
+      defaultBranch: "main",
+      changes: [ahead, panel],
+      at: AT,
+      merged: mergedAt(parser.head),
+    });
+
+    expect(result.members.map((member) => member.taskId)).toEqual([ahead.taskId]);
+    expect(result.leftOut).toEqual([
+      {
+        change: panel,
+        reason: LEFT_OUT_WORDS.ahead(ahead.title),
+        ahead: ahead.taskId,
+        clash: true,
+      },
+    ]);
+  });
+
+  it("holds a version rebuilt on a batch that did not carry its base to that base", async () => {
+    const at = host();
+    const parser = change(at, PARSER);
+    const report = change(at, {
+      taskId: "task-report",
+      title: "feat(report): add a zone row",
+      files: { "src/report.ts": "export const rows = ['date', 'total', 'zone'];\n" },
+      approvedAt: 500,
+    });
+    // Rebuilt on a batch of the report change alone, without the parser change under it.
+    const batch = await combine({
+      repoDir: at.home,
+      defaultBranch: "main",
+      changes: [report],
+      at: AT,
+    });
+    run(at.work, "fetch", "--quiet", at.home, `${batch.head}:refs/heads/batch`);
+    const rebuilt: BatchChange = {
+      ...panelOn(at, batch.head),
+      onBatch: { head: batch.head, members: [{ taskId: report.taskId, head: report.head }] },
+    };
+    const result = await combine({
+      repoDir: at.home,
+      defaultBranch: "main",
+      changes: [report, parser, rebuilt],
+      at: AT,
+    });
+    expect(result.members.map((member) => member.taskId)).toEqual([report.taskId, PARSER.taskId]);
+    expect(result.leftOut).toEqual([
+      { change: rebuilt, reason: LEFT_OUT_WORDS.behindBase(parser.head) },
+    ]);
+  });
+});
+
 describe("a change rebuilt on an open batch's version", () => {
   // Intent: INF-6147's accepted plan, piece 1, from the captain's ask that batches stop paying
   // again and again to bring a large change up to date that never gets in: a change that
@@ -897,6 +1073,46 @@ describe("each member's own commit on the default branch after its batch merged"
     expect(landed.get("task-export")).toBe(rebased);
     expect(landed.get("task-parser")).toBe(run(at.work, "rev-parse", `${rebased}~1`));
     expect(landed.get("task-parser")).not.toBe(result.members[0]?.commit);
+  });
+
+  // The captain's pick on INF-7343's plan, "Keep the batch's commit as written, for every
+  // one-change batch": a batch of one goes in by a rebase merge whose merge commit carries
+  // the change's own title, and the change's receipt still names its rebased commit.
+  it("is the rebased commit, never the merge commit that carries the change's own title", async () => {
+    const at = host();
+    const result = await combine({
+      repoDir: at.home,
+      defaultBranch: "main",
+      changes: [change(at, PARSER)],
+      at: AT,
+    });
+    await pushBatch({
+      repoDir: at.home,
+      branch: "infinitary-batch/7c41",
+      head: result.head,
+      expected: null,
+    });
+    run(at.work, "fetch", "--quiet", "origin");
+    run(at.work, "checkout", "--quiet", "-B", "main", "origin/main");
+    write(at.work, "README.md", "# Meter\n");
+    run(at.work, "add", "-A");
+    run(at.work, "commit", "-m", "docs: add a readme");
+    run(at.work, "checkout", "--quiet", "-B", "rebased", "origin/infinitary-batch/7c41");
+    run(at.work, "rebase", "--quiet", "main");
+    const rebased = run(at.work, "rev-parse", "HEAD");
+    run(at.work, "checkout", "--quiet", "main");
+    run(at.work, "merge", "--quiet", "--no-ff", "-m", PARSER.title, "rebased");
+    run(at.work, "push", "origin", "HEAD:refs/heads/main");
+    const mergeCommit = run(at.work, "rev-parse", "HEAD");
+
+    const landed = await landedCommits({
+      repoDir: at.home,
+      defaultBranch: "main",
+      members: result.members,
+      merged: mergeCommit,
+    });
+
+    expect(landed.get("task-parser")).toBe(rebased);
   });
 
   it("names no commit when the default branch does not hold the batch", async () => {

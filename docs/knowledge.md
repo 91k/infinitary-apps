@@ -160,11 +160,13 @@ The first mate says where with the `direction` line's `from`: `turn` for words t
 The host checks the citation by the rule an override's citation keeps (`heardDirection`, `src/core/orchestrator/captainOverrides.ts`, beside `captainWordsIn`): this turn carries words the captain typed, the card holds their reply or click, the task's Crewmate tab holds a line they typed, or the task's standing reply stands.
 A scheduled wake that carries none of the captain's words cites none, and a citation the record does not hold is refused, so nothing is saved.
 A click whose answers name directions by `d:` id heard only the ones it names, and a click on a merge is consent to that merge, never words about a direction.
+Yes, and make it standing on a crewmate's write card is such a click: its wake hands the first mate the words the card showed, to keep as the project's direction citing that card (`docs/forge.md`, "A write that asks").
 A change the captain makes in the window is heard from the window; the dispatcher drops any `heard` a request carries, so only the core sets it.
 A change with no `from` still saves, on the first mate's own judgment: it guides work as an instruction, but it is no yes and passes no hold.
 A revision is heard only from what its own change carried, so a later revision with no cited words is not heard, even when an earlier one was.
-Only a heard current revision is consent: `keptYeses` (`src/core/tasks/alreadyAllowed.ts`) lists a project direction for a check approval or a visible validation effect only then, so an approval that rests on one waits for a click once its current revision is not heard.
+Only a heard current revision is consent: `keptYeses` (`src/core/tasks/alreadyAllowed.ts`) lists a project direction for a check approval, a visible validation effect or a kept write (`docs/forge.md`, "A write that asks") only then, so an approval that rests on one waits for a click once its current revision is not heard.
 `renderDirections` serves each direction's `heard`, where it was heard or `false`, and Knowledge's inspector says it for the current revision and for each one in the history.
+A heard current project direction can also pass a task's soft holds, when the first mate cites it by its `d:` id for that task's override; the host ends the override once the direction is revised or retired (`docs/delivery-rigor.md`, "The override").
 
 A direction whose current revision was saved before Infinitary kept these marks has none, and reads as not heard (`docs/saved-data-compatibility.md`, "The knowledge collection").
 At the first start that finds any, the first mate is asked once to raise one card listing them, each a checkbox whose value is its `d:` id with none ticked (`askToConfirmDirections`, `src/core/orchestrator/directionsToConfirm.ts`; the captain's pick: "Confirm today's directions once, on one card").

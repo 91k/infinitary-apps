@@ -10,7 +10,7 @@ struct PhoneSettingsSheet: View {
     let session: ReadOnlySession
     /// Where a panel's `point.openSettings` opens the sheet, read once as it opens; nil opens the list.
     var opening: PhoneSettingsPlace?
-    /// Opens the sheet at Your computer instead, as Command-I, the computer button and the reach line do.
+    /// Opens the sheet at Your computer instead, as Command-I and the reach line do.
     var openingComputer = false
     let model: PhoneModel
     /// What Your computer's choices do once Settings has closed (`PhoneComputerPage`).
@@ -23,10 +23,13 @@ struct PhoneSettingsSheet: View {
     @Environment(PhoneGoogle.self) private var google: PhoneGoogle?
     @Environment(PhoneSettings.self) private var settings: PhoneSettings?
     @Environment(PhonePushes.self) private var pushes: PhonePushes?
+    /// Why the computer refused the last turn of Group crew animation by project, shown under its switch.
+    @State private var groupingProblem: String?
     @FocusState private var themeFocused: Bool
     @FocusState private var languageFocused: Bool
     @FocusState private var foldFocused: Bool
     @FocusState private var pencilFocused: Bool
+    @FocusState private var groupingFocused: Bool
     @Environment(\.openURL) private var openURL
     @State private var section: Section?
     /// The pages opened inside a section, outermost first: an automation, its review, a project.
@@ -164,6 +167,20 @@ struct PhoneSettingsSheet: View {
                     .accessibilityIdentifier("app-version")
                 // INF-4012's direction 1: Infinitary on the computer, its version and update, where it answers them.
                 if session.homeUpdates { PhoneHomeUpdateControls(session: session, row: true).padding(.top, PhoneTheme.space3) }
+                if let privacy = URL(string: PhoneContract.privacyPolicyPage) {
+                    Link(PhoneMessages.phoneSettingsPrivacy(), destination: privacy)
+                        .font(PhoneFont.callout).foregroundStyle(PhoneTheme.accent).frame(minHeight: 44)
+                        .padding(.top, PhoneTheme.space3).accessibilityIdentifier("privacy-policy")
+                        .pressedByKeys { openURL(privacy) }
+                        // The page's only control on a sample or a computer that offers no update, so Return or Space opens
+                        // it from the start through the scene's native keyboard owner: SwiftUI focus set as the page
+                        // appears inside this sheet can fail to land, as it did on the sample's Your computer.
+                        .background {
+                            PhoneBrowsingKeys(active: !session.homeUpdates, returnOpens: true, keys: [.open]) { key in
+                                if key == .open { openURL(privacy) }
+                            }.frame(width: 0, height: 0).accessibilityHidden(true)
+                        }
+                }
             }
         case .appearance:
             if let appearance { theme(appearance) }
@@ -176,7 +193,8 @@ struct PhoneSettingsSheet: View {
                 Text(capability).font(PhoneFont.callout).foregroundStyle(PhoneTheme.secondary)
                 Text(PhoneMessages.phoneSettingsConversationStays()).font(PhoneFont.callout).foregroundStyle(PhoneTheme.secondary)
                 if let secrets, secrets.standing != .unavailable { approvals(secrets) }
-                if let pushes { PhonePushSection(session: session, pushes: pushes).padding(.top, PhoneTheme.space3) }
+                // The sample asks for no notifications (docs/ios.md, "The sample").
+                if !session.isSample, let pushes { PhonePushSection(session: session, pushes: pushes).padding(.top, PhoneTheme.space3) }
             }
         case .projects, .intelligence, .runbooks, .usage, .automation:
             EmptyView()
@@ -437,7 +455,7 @@ struct PhoneSettingsSheet: View {
             Text(PhoneMessages.phoneSettingsTheme()).font(PhoneFont.headline)
             Text(PhoneMessages.phoneSettingsThemeScope(computer: session.mac.name, device: label))
                 .font(PhoneFont.callout).foregroundStyle(PhoneTheme.secondary).accessibilityIdentifier("phone-theme-scope")
-            PhoneThemeTiles(look: $appearance.look)
+            PhoneThemeTiles(look: $appearance.look, ownThemes: appearance.ownThemes)
             // The tiles take no keys of their own, and an unseen shortcut under a sheet never hears an unmodified arrow.
             // So the group holds focus while Appearance is open and its arrows move the choice, with no command.
             .focusable().focused($themeFocused)
@@ -449,6 +467,48 @@ struct PhoneSettingsSheet: View {
             language
             if appearance.foldSeen { foldSplit(appearance) }
             if appearance.pencilSeen { pencilTop(appearance) }
+            if groupingShown { crewGrouping }
+        }
+    }
+
+    /// Group crew animation by project is the computer's own switch (docs/ios.md, "Grouping the crew by project"),
+    /// shown as the computer shows it: once it reads the switch and two projects of the person's own are on its board,
+    /// or once it is on. Tab reaches it; Return or Space turns it.
+    private var groupingShown: Bool {
+        session.homeGroupsCrew && (session.crewGrouping == "project"
+            || (session.board?.projects.filter { $0.archived != true && !PhoneCrewGroups.builtIn($0) }.count ?? 0) >= 2)
+    }
+
+    private var crewGrouping: some View {
+        let on = Binding(get: { session.crewGrouping == "project" }, set: { turnGrouping($0) })
+        return VStack(alignment: .leading, spacing: PhoneTheme.space2) {
+            HStack(spacing: PhoneTheme.space3) {
+                Text(PhoneMessages.phoneSettingsCrewGrouping()).font(PhoneFont.headline)
+                Spacer(minLength: 0)
+                Toggle(PhoneMessages.phoneSettingsCrewGrouping(), isOn: on)
+                    .labelsHidden().tint(PhoneTheme.accent).disabled(!session.canChange)
+                    .focusable().focused($groupingFocused)
+                    .onKeyPress(.return) { turnGrouping(session.crewGrouping != "project"); return .handled }
+                    .onKeyPress(.space) { turnGrouping(session.crewGrouping != "project"); return .handled }
+                    .overlay { if groupingFocused { Capsule().strokeBorder(PhoneTheme.accent, lineWidth: 1.5).padding(-3) } }
+                    .accessibilityIdentifier("phone-crew-grouping")
+            }
+            .padding(.top, PhoneTheme.space3)
+            Text(PhoneMessages.phoneSettingsCrewGroupingScope(computer: session.mac.name))
+                .font(PhoneFont.callout).foregroundStyle(PhoneTheme.secondary).fixedSize(horizontal: false, vertical: true)
+            if let groupingProblem {
+                Text(groupingProblem).font(PhoneFont.callout).foregroundStyle(PhoneTheme.danger)
+                    .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("phone-crew-grouping-problem")
+            }
+        }
+    }
+
+    private func turnGrouping(_ on: Bool) {
+        guard session.canChange else { return }
+        groupingProblem = nil
+        Task {
+            do { try await session.setCrewGrouping(on ? "project" : "computer") }
+            catch { groupingProblem = error.localizedDescription }
         }
     }
 

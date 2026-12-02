@@ -96,6 +96,7 @@ Its shape carries the facts as `in_place`, a host stamp: the crewmate's working 
 Its brief is filled from those facts at each start (`renderFolderRepairBrief`): the crewmate judges whether the folder is safe to bring up to date, may set edits aside on a backup branch or a stash, and asks the captain on a card before it discards or overwrites anything, moves the folder off its default branch, pushes or opens a pull request.
 A later refusal on the same project while that task is open or active updates its facts, notes it, and tells its crewmate; it files nothing new.
 Once a minute the host reads each such folder without changing it (`WorkspaceService.folderCurrent`), and a task whose folder is clean, on its default branch and at or past the merged version closes as finished with a line saying so, unless its crewmate is mid-turn or one of its cards is up (`InPlaceWork.closeCurrentFolders`).
+That pass goes over every live task, and it reads the project only of work in place.
 A refusal for `no-origin` or `no-default-branch` read no default branch, so the minute's read takes it from the folder's own `origin/HEAD`, as the next merge's update does (INF-583).
 Its brief has the crewmate add origin at the project's address when the folder has none, and name origin's default branch with `git remote set-head origin --auto`, since a pull of one branch leaves `origin/HEAD` unset.
 Removing a working copy never touches a directory that is the repository itself or holds it, so a failed start of a task that works in place leaves its folder, or the folder above a missing one with everything in it, as it was (INF-585).
@@ -172,7 +173,7 @@ The closed snapshot (`delivery.closedPolicies`) is history, not an input, and st
 The shared `effectiveTaskPolicies` reader supplies the record, task query, crew context, briefs, review gates and final merge guards; the task detail's legacy `rigor` remains dispatch history, and its optional `policies` holds the current values and sources.
 The Info tab's More row shows three read-only rows and `This task` or `Project setting` beside each, followed by the helper inviting a request to the first mate.
 For Automatic work or once a computer that runs work is on the list, a fourth read-only row, Runs on, says where the task runs and whether that came from `This task`, its `Parent task` or the `Project setting` (`TaskDetail.runsOn`; `docs/helper.md`, "A task's own Runs on"); `update_task` `runs_on` changes it before the task starts.
-A local merge bounds Careful to Default without losing the requested care, with an explanation in More.
+A local merge keeps Careful as asked; a closed snapshot whose shipped care differs from the care asked for explains it in More.
 Queued, interrupted and waiting work stays in place; the existing durable inbox carries policy notices to active and later resumed crews without starting a crew solely for that notice.
 A restart recovers a notice from the committed event if the app quit before enqueueing it.
 Newly closed work snapshots its effective policies beside the closed outcome (`delivery.closedPolicies`), without creating or rewriting a routing shape; policy edits refuse closed tasks, reviews, answers and the personal workspace.
@@ -444,7 +445,7 @@ Every event kind has one place: a `row` of its own, `folded` under the row it le
 | `answered` | row | |
 | `briefed` | evidence | The brief as sent, read on the timeline and by the `tasks` query. |
 | `dispatched` | row | |
-| `steered` | row | A reply the captain typed under a card reads as the captain's words and the card's title; a line the captain typed in the Crewmate tab reads as the captain's words. |
+| `steered` | row | A reply the captain typed under a card reads as the captain's words and the card's title; a line the captain typed in the Crewmate tab reads as the captain's words. One kept for the next turn reads as waiting to be delivered until the record names its lane row delivered (`data.delivered` on the delivery note), the crewmate reports or the task closes. |
 | `progress` | row | The update just before a crewmate's report folds under the report, which restates it. |
 | `report` | row | |
 | `failed` | row | |
@@ -551,7 +552,8 @@ Never-started work has no crewmate, copy or pull request, so its record closes w
 
 ## Work carried on by another task
 
-Work another task carries on closes done, never dropped (INF-1825): "dropped" is kept for work that was really abandoned.
+Crew work another task carries on closes done, not dropped (INF-1825).
+An unconfirmed required action instead closes dropped and superseded; it is never marked done for the captain (`docs/required-actions.md`).
 The first mate closes work another task carries on with `settle_task` done, why `carried_on`, and `carried_by`, the task carrying it (`DoneClose`); its open parts stay planned, and a part of its own may carry it.
 It is also the close for work another task delivered in its merged pull request while the old task's own pull request closed unmerged (INF-2626), since the merge close reads that closed pull request and cannot close the task.
 The close writes the `replaced-by` link first, so the old task's live waits move to that task before the close clears them (`docs/task-graph.md`, "A wait follows moved work").
@@ -566,7 +568,7 @@ When the task carrying the work closed first, its outcome was held back while th
 A chain that ends on a dropped task places nothing: a dropped task carries no work on, so it is reached only through a link left from before its drop, and its old closing line is no news.
 Its crewmate goes home on the ring as any done task's does.
 An event another task reads is exempt from timeline compaction, so the row it makes there never folds away.
-A `compacted` row keeps the newest plan it folded (`plan`, written at `planAt`) and the highest program line number per op it folded (`programLines`), so the task's plan and a program's replay still read them.
+A `compacted` row keeps the newest plan it folded (`plan`, written at `planAt`) the highest program line number per op it folded (`programLines`) and every inbox row a folded note named delivered (`delivered`), so the task's plan, a program's replay and Activity's read of guidance kept for a next turn still read them.
 The task export carries each event's concerns on its line (`concerns`), and an import writes them back with the event.
 
 ## Other tasks' keys in the record
@@ -819,18 +821,35 @@ That agent-facing record carries proof identities and digests, not duplicate tra
 
 Proof for a different committed version remains readable, with its scenario result marked Another version rather than a current live pass.
 
-## First release of merged work
+## First tag of merged work
 
 The delivery evidence keeps `mergedSha` from the forge's merge receipt, distinct from the proposed branch's `headSha`.
-A merged or locally landed task's `tasks` read exposes `merge_commit` when known and `first_release`, which is null until verified, not a claim that it is unreleased.
-A crewmate verifying a published release declares `report.first_release`: its earliest published version, release page, included merged task keys and evidence of membership and earliest publication.
-The agent verifies publication and source membership; the host stores that declaration rather than guessing from merge time, release names or version ordering.
-The report parameter instructs the releasing crewmate to verify every included merged task, including changes with no release note, and report groups sharing an earliest release.
-`TaskService.delivery.recordFirstRelease` records an entire same-project batch atomically with the reporting task as provenance, and refuses unknown, unmerged or other-project tasks before writing any attribution.
-Later release reports preserve existing first releases; an explicit `corrects` names the previous version before replacing an attribution and keeps both declarations in the timeline.
-Repeating an attribution adds no event.
-Old tasks and projects with no verified release remain unknown until that verification, and no release attribution changes their closed status or merge permissions.
-The crewmate's `tasks skip` pages row lists beyond the per-read limit; release verifiers collect all keys before attribution writes change the list's ordering.
+A merged or locally landed task's `tasks` read exposes `merge_commit` when known.
+It also gives `first_tag`, the earliest tag in the project folder whose history holds the merge commit, ordered by the tagged commit's date.
+The read works it out with git each time and stores nothing, so it is null while no tag holds the commit, when the folder lacks the commit, or when the task has no merge commit.
+A keyed read's `tag` names a regular expression, and `first_tag` then counts only tags whose names match, such as one product's tags in a project that tags several.
+A tag means only what the project tagged, not that people can download a release.
+The record keeps no first release and no crewmate declares one: whether merged work shipped is read from the project's tags, and work waits for a tag through a tag wait ("A tag wait").
+A `delivery.firstRelease` an earlier build saved stays in the record, and nothing reads or writes it (`docs/saved-data-compatibility.md`, "Release waits moved to tags").
+
+## A tag wait
+
+A `tasks/task_tagged` rule or a tag-moment side-effect task waits until one of the project's tags holds every merged part of the work it names (`TagWaits`, `src/core/orchestrator/tagWaits.ts`).
+The host files no task to look for a release: it reads the tags itself, and a project that makes no tags never ends a tag wait, so the first mate tells the person a tag wait needs their releases tagged.
+A tag holds a merge once the merge commit (`mergedSha`) is in the tag's history, which git answers in the project's folder with `merge-base --is-ancestor`.
+A wait may give a regular expression the tag's name must match, such as `^v[0-9]` for one kind of tag; it names a kind of tag, never a predicted tag name, and one that does not compile is refused when the wait is made (`tagExpressionRefusal`, `src/shared/tagExpression.ts`).
+The answer is the earliest matching tag, by its commit's time, that holds every merge; a tag belongs to one project, so work merged in more than one project never reaches one.
+A merge the record names no commit for is in no tag, and work that closed with nothing merged never reaches one.
+The host reads origin's tags with `git ls-remote --tags`, each annotated tag peeled to its commit, and a folder with no origin reads its own tags (`projectTags`, `src/core/workspace/projectTags.ts`).
+The folder's own fetches skip tags, so the host fetches the commits of matching tags the folder lacks with `fetchTagCommits` (`src/core/workspace/projectTags.ts`), run as one of the folder's fetches through `WorkspaceService.oneFetchAtATime`, which writes objects only: no tag, branch or `FETCH_HEAD`.
+Its reads ask no partial clone's remote for a missing object.
+It keeps no memory of tags it has seen: every look works the answer out again, so a tag that came while the app was closed is found at the first look.
+The waits read at the same time, those of one look and the rules one tick looks at, share one listing of each project's tags, dropped once read so the next look lists them again.
+An expression runs over the tag names on a thread of its own with a one-second limit, so a slow one fails that look and never holds the app; a fetch first reads again, inside the folder's fetch turn, which commits a wait read at the same time already fetched.
+A rule looks every five minutes (`TAG_LOOK_MINUTES`), and the host looks at the open tag-moment tasks whose waits all finished on the same cadence; only those rules' and tasks' projects are read.
+Each look of the tag-moment tasks replaces the graph's last answer (`TaskGraph.holdTagged`), which lives only in memory, so after a restart such a task waits for the first look.
+Each answer is bound to the expression and the exact merges the look read (`TaskGraph.tagInputs`), so a task whose expression or waits changed meanwhile keeps waiting for the next look.
+A tag-moment task with nothing merged, or with a wait still open or dropped, a wait added after the match included, never qualifies, the captain's Start and the first mate's `start_now` are refused on the same condition the automatic start reads (`TaskGraph.tagStartable`), and every start, a program's included, checks it on entering dispatch and again as the record stands just before a crewmate starts (`Starts.dispatchOnce`), whichever path brought it there.
 
 ## A task waiting to start
 

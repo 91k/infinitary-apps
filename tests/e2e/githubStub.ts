@@ -3,7 +3,7 @@
  * @journey-area src/core/forge/providers/github/
  */
 import { execFileSync } from "node:child_process";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { chmodSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -127,6 +127,8 @@ export type GitHubStub = {
   openIssueState: () => "open" | "closed";
   /** Every merge GitHub accepted, in order; a refused one is only a request. */
   merges: () => StubMerge[];
+  /** Every review GitHub accepted on a pull request, by its number, as the JSON body came. */
+  reviews: () => Array<{ number: number; body: unknown }>;
   /**
    * Every merge the app asked GitHub for, as `requests` logs it, in order:
    * the background merge (`PUT .../pulls/N/merge-async`) and the direct one
@@ -151,10 +153,21 @@ export type GitHubStub = {
   queueRemoves: (number: number) => void;
   /** Contributor request text and review comments, as the host holds them. */
   requestText: (number: number) => { title: string; description: string } | undefined;
+  /** A person changes a pull request's description on GitHub's own page, outside the app. */
+  editDescription: (number: number, edit: (body: string) => string) => void;
   /** A pull request's conversation comments, oldest first, as the host holds them. */
   comments: (number: number) => { id: number; body: string }[];
   /** The rule sets holding the default branch; none by default. */
   setRulesets: (sets: StubRuleset[]) => void;
+  /**
+   * The project's check files on its default branch, by path, such as
+   * `.github/workflows/ci.yml`; none by default. Different files are a new
+   * version of the branch. A path outside the project, under `repositories/<id>/`,
+   * is a workflow another project keeps that a rule set can require.
+   */
+  setCheckFiles: (files: Record<string, string>) => void;
+  /** Every read of a check file or the workflow folder answers this status until cleared. */
+  setCheckFileReadFailure: (status: number | undefined) => void;
   /**
    * Serve this change for the first branch the app asks about (the app
    * mints the branch), with the title and body it was opened with. Its head
@@ -346,6 +359,23 @@ export async function startGitHubStub(
   let mergeQueue = false;
   const hostQueue = new Set<number>();
   let rulesets: StubRuleset[] = [];
+  let checkFiles: Record<string, string> = {};
+  let checkFileReadFailure: number | undefined;
+  // The default branch's version follows its check files, as a commit id follows its tree, so
+  // two stand-ins with different files never share the app's answer for one version.
+  let checkFilesVersion = createHash("sha1").update("{}").digest("hex");
+  const fileAnswer = (text: string | undefined, path: string) =>
+    text === undefined
+      ? { status: 404, json: { message: "Not Found" } }
+      : {
+          status: 200,
+          json: {
+            type: "file",
+            path,
+            encoding: "base64",
+            content: Buffer.from(text).toString("base64"),
+          },
+        };
   const dispatches: StubDispatch[] = [];
   const cancelledRuns = new Set<number>();
   let anyPull: StubPull | null = null;
@@ -409,6 +439,7 @@ export async function startGitHubStub(
   const deletedBranches: string[] = [];
   let openedChecks: StubCheckRun[] | undefined;
   let mergeButtons = { squash: true, merge: true, rebase: true };
+  const reviews: Array<{ number: number; body: unknown }> = [];
   let priorPullRequestWorkflows = false;
   let conflicted: (head: string) => boolean = () => false;
   const knownConflicts = new Set<string>();
@@ -681,6 +712,21 @@ export async function startGitHubStub(
         // GitHub names a repository listing's next page by the repository's id.
         if (method === "GET" && path === "/repositories/77/pulls") {
           send(200, [{ number: 2, title: STUB_SECOND_PAGE_TITLE }]);
+          return;
+        }
+        const kept = /^\/repositories\/(\d+)\/contents\/(.+)$/.exec(path);
+        if (
+          method === "GET" &&
+          checkFileReadFailure &&
+          (kept || /\/contents\/\.github\//.test(path))
+        ) {
+          send(checkFileReadFailure, { message: "Service Unavailable" });
+          return;
+        }
+        if (method === "GET" && kept) {
+          const file = decodeURIComponent(kept[2] ?? "");
+          const answer = fileAnswer(checkFiles[`repositories/${kept[1]}/${file}`], file);
+          send(answer.status, answer.json);
           return;
         }
         const repo = /^\/repos\/([^/]+)\/([^/]+)(\/.*)?$/.exec(path);
@@ -1110,6 +1156,14 @@ export async function startGitHubStub(
           // One pull request workflow's runs, each a check suite, finished
           // once every check run in it has.
           const numbers = [...new Set(checkRuns.flatMap((check) => check.run ?? []))];
+          const target = [...opened.values(), ...(anyPull ? [anyPull] : [])].find((pull) => {
+            if (pull.closed || pull.merged) return false;
+            try {
+              return headOfPull(pull) === url.searchParams.get("head_sha");
+            } catch {
+              return false;
+            }
+          });
           const runs = numbers.map((number) => ({
             id: number,
             run_number: number,
@@ -1117,6 +1171,7 @@ export async function startGitHubStub(
             workflow_id: 1,
             name: "ci",
             event: "pull_request",
+            pull_requests: target ? [{ number: target.number }] : [],
             head_sha: url.searchParams.get("head_sha"),
             status: checkRuns.every((check) => check.run !== number || check.status === "completed")
               ? "completed"
@@ -1150,6 +1205,32 @@ export async function startGitHubStub(
           send(200, { state, statuses, total_count: statuses.length });
           return;
         }
+        if (method === "GET" && rest === "/branches/main") {
+          send(200, {
+            name: "main",
+            commit: { sha: checkFilesVersion },
+          });
+          return;
+        }
+        if (method === "GET" && rest === "/contents/.github/workflows") {
+          const listed = Object.keys(checkFiles).filter((file) =>
+            file.startsWith(".github/workflows/"),
+          );
+          if (listed.length === 0) send(404, { message: "Not Found" });
+          else
+            send(
+              200,
+              listed.map((file) => ({ type: "file", path: file, name: file.split("/").at(-1) })),
+            );
+          return;
+        }
+        const content = /^\/contents\/(.+)$/.exec(rest);
+        if (method === "GET" && content) {
+          const file = decodeURIComponent(content[1] ?? "");
+          const answer = fileAnswer(checkFiles[file], file);
+          send(answer.status, answer.json);
+          return;
+        }
         if (method === "GET" && /^\/rules\/branches\/.+$/.test(rest)) {
           send(
             200,
@@ -1176,6 +1257,13 @@ export async function startGitHubStub(
               enforcement: "active",
               current_user_can_bypass: set.bypass,
             });
+          return;
+        }
+        const review = method === "POST" ? /^\/pulls\/(\d+)\/reviews$/.exec(rest) : null;
+        if (review) {
+          const number = Number(review[1]);
+          reviews.push({ number, body: JSON.parse(raw) });
+          send(200, { id: reviews.length, state: "APPROVED" });
           return;
         }
         const mergeAsync = /^\/pulls\/(\d+)\/merge-async$/.exec(rest);
@@ -1384,6 +1472,7 @@ export async function startGitHubStub(
     commentsOn: (number) => (issueComments.get(number) ?? []).map((row) => row.body),
     openIssueState: () => openIssueState,
     merges: () => [...merges],
+    reviews: () => [...reviews],
     mergeRequests: () =>
       log.filter((request) => /^PUT \S+\/pulls\/\d+\/merge(?:-async)?$/.test(request)),
     dispatches: () => [...dispatches],
@@ -1415,9 +1504,21 @@ export async function startGitHubStub(
         (anyPull?.number === number ? anyPull : undefined);
       return pull ? { title: pull.title, description: pull.body ?? "" } : undefined;
     },
+    editDescription: (number, edit) => {
+      const pull = [...opened.values()].find((open) => open.number === number);
+      if (!pull) throw new Error(`No pull request ${number} to edit.`);
+      pull.body = edit(pull.body ?? "");
+    },
     comments: (number) => (issueComments.get(number) ?? []).map(({ id, body }) => ({ id, body })),
     setRulesets: (sets) => {
       rulesets = sets;
+    },
+    setCheckFileReadFailure: (status) => {
+      checkFileReadFailure = status;
+    },
+    setCheckFiles: (files) => {
+      checkFiles = { ...files };
+      checkFilesVersion = createHash("sha1").update(JSON.stringify(checkFiles)).digest("hex");
     },
     servePull: (pull) => {
       anyPull = { ...pull };

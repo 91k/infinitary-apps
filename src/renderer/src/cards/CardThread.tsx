@@ -51,12 +51,13 @@ import {
 } from "../design/core/FileControls";
 import { installedBindings } from "../design/core/installedKeys";
 import { DictationMark, PastedTextChip } from "../design/voice/VoiceInput";
+import { isCardOverlayPage } from "../overlay/overlayPage";
 import { AnnotationControls, NO_NOTES, NoteAnchor, QueuedNotes } from "./AnnotationControls";
 import { FOLLOW_SLACK_PX } from "./CrewmateView";
+import { LinkedText } from "./LinkedText";
 import type { CollectAnswers } from "./PrototypeBody";
 import { RevisionLinks } from "./RevisionNavigation";
 import { useMessageEntrance, useWorkingEntrance } from "./SurfaceReveal";
-import { KeyedText } from "./TaskKey";
 import {
   contributorWords,
   messageCountWords,
@@ -70,6 +71,7 @@ import {
 import { useReplyDoing } from "./useReplyDoing";
 import { type ThreadWaitLine, useThreadWait } from "./useThreadWait";
 import "./cardThread.css";
+import { SentRows } from "./SentRows";
 
 /** Shared empty list so the reply-image selector is referentially stable. */
 const NO_REPLY_PASTES: PastedText[] = [];
@@ -532,13 +534,15 @@ export function ReplyRow({
               // The dictation key goes on to record here, and Escape while
               // this field records abandons it (docs/composer.md, "Voice").
               if (dictation.keyDown(event)) return;
-              // Only the opted-in layer lends an unused Escape to the window's
-              // existing chain. Every other key stays the field's own.
+              // Only the opted-in layer, and the card overlay's page, lend an
+              // unused Escape to the page's existing chain: the overlay's
+              // leaves the field for the card, then sends the overlay away
+              // (docs/card-overlay.md). Every other key stays the field's own.
               if (
                 event.key === "Escape" &&
                 !event.defaultPrevented &&
                 !isComposing(event) &&
-                hasNotTypingKeys(installedBindings())
+                (hasNotTypingKeys(installedBindings()) || isCardOverlayPage())
               )
                 return;
               event.stopPropagation();
@@ -778,7 +782,7 @@ export function LatestLine({
         data-thread-cue-said=""
         data-quiet={waitingText !== undefined || last.who === "host" ? "" : undefined}
       >
-        {waitingText ?? last.text}
+        {waitingText ?? (shownText(last) || pictureOnly(last))}
       </span>
       <span data-thread-cue-state="">{working ? m.cardThreadWorking() : count}</span>
       {openIcon}
@@ -812,6 +816,7 @@ export function LiveMessageList({
       waiting={waiting}
       ended={card.ended && card.id ? <EndedLine card={{ ...card, id: card.id }} /> : undefined}
       endedAt={card.ended?.at}
+      status={card.offerId ?? card.id ?? ""}
     />
   );
 }
@@ -907,6 +912,7 @@ export function MessageList({
   waiting,
   ended,
   endedAt,
+  status,
 }: {
   messages: readonly CardMessage[];
   pending?: ReactNode;
@@ -924,10 +930,21 @@ export function MessageList({
    * reply started, reads below it.
    */
   endedAt?: number | undefined;
+  /**
+   * A live thread's kept status line, named by the card version it holds
+   * its height for (`StatusLine`); a past card's thread keeps none.
+   */
+  status?: string | undefined;
 }) {
   const listRef = useRef<HTMLDivElement>(null);
   const count = messages.length;
   const workingEntrance = useWorkingEntrance();
+  const tailRow = working ? (
+    <WorkingRow entrance={workingEntrance} doing={doing} />
+  ) : (
+    !ended &&
+    waiting && <WaitingRow key={waiting.text} waiting={waiting} entrance={workingEntrance} />
+  );
   const waitingText = working ? undefined : waiting?.text;
   const tail = working ? `working ${doing ?? ""}` : ended ? "ended" : waitingText; // i18n-exempt: not shown (a scroll trigger key)
   const split =
@@ -1063,12 +1080,7 @@ export function MessageList({
           <Message key={message.id} message={message} />
         ))}
         {pending}
-        {working ? (
-          <WorkingRow entrance={workingEntrance} doing={doing} />
-        ) : (
-          !ended &&
-          waiting && <WaitingRow key={waiting.text} waiting={waiting} entrance={workingEntrance} />
-        )}
+        {status !== undefined ? <StatusLine version={status}>{tailRow}</StatusLine> : tailRow}
       </div>
       {above && (
         <button
@@ -1096,6 +1108,57 @@ function topOf(list: HTMLElement, id: number): number | undefined {
   const line = list.querySelector<HTMLElement>(`[data-thread-message-id="${id}"]`);
   if (!line) return undefined;
   return Math.max(0, line.offsetTop - LIST_PAD_TOP);
+}
+
+/** One line of the thread's small type: the working row's own height. */
+const STATUS_LINE = "calc(var(--text-xs) * var(--leading-body))";
+
+/**
+ * The live thread's last line, where `working` and the waiting line take
+ * turns (docs/card-threads.md, "The waiting line"). It is drawn with nothing
+ * in it too, and never gives back height it reached while the same card
+ * version shows at the same width: the card's height follows the thread's,
+ * and the stage keeps the card centred, so a row coming and going would move
+ * both of its edges on every turn (INF-7551). A new version, a new width or
+ * a window resize starts the hold again.
+ */
+function StatusLine({ version, children }: { version: string; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [held, setHeld] = useState(0);
+  const width = useRef(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new version is the trigger.
+  useLayoutEffect(() => setHeld(0), [version]);
+  // The row's layout height, never its drawn box, which its entrance moves.
+  useLayoutEffect(() => {
+    const row = ref.current?.firstElementChild;
+    const tall = row instanceof HTMLElement ? row.offsetHeight : 0;
+    setHeld((was) => Math.max(was, tall));
+  });
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    const observer = new ResizeObserver(([entry]) => {
+      const now = entry?.contentRect.width ?? 0;
+      if (width.current > 0 && Math.abs(now - width.current) > 0.5) setHeld(0);
+      width.current = now;
+    });
+    observer.observe(node);
+    const resized = () => setHeld(0);
+    window.addEventListener("resize", resized);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", resized);
+    };
+  }, []);
+  return (
+    <div
+      ref={ref}
+      data-thread-status=""
+      style={{ flex: "none", minHeight: held > 0 ? `max(${STATUS_LINE}, ${held}px)` : STATUS_LINE }}
+    >
+      {children}
+    </div>
+  );
 }
 
 /**
@@ -1167,9 +1230,25 @@ function WorkingRow({ entrance, doing }: { entrance: boolean; doing?: string | u
 }
 
 /**
+ * A line's words as the thread shows them: a captain's line that sent
+ * pictures or files shows their own words, its pictures and files drawn
+ * apart, never the line naming them or a file's preview.
+ */
+function shownText(message: CardMessage): string {
+  return message.who === "captain" && message.words !== undefined ? message.words : message.text;
+}
+
+/** A collapsed thread's cue for a line that sent only pictures or files. */
+function pictureOnly(message: CardMessage): string {
+  if (message.sent) return m.shellLastTurnPictureOnly();
+  const file = message.files?.[0];
+  return !file ? "" : file.pasted ? m.sentFilePasted() : file.name;
+}
+
+/**
  * One line of the thread, from any author: its words, with every recorded
  * task's key in them a link to that task, the card's own task's included
- * (FI3-1271).
+ * (FI3-1271), and every address the opener takes a link to that address.
  */
 function Message({ message }: { message: CardMessage }) {
   const reveal = useMessageEntrance(message.id, message.at);
@@ -1210,7 +1289,7 @@ function Message({ message }: { message: CardMessage }) {
       >
         {/* Line breaks kept: a multi-line reply reads the way it was typed. */}
         <span style={{ alignSelf: "stretch", overflowWrap: "anywhere", whiteSpace: "pre-wrap" }}>
-          <KeyedText text={message.text} />
+          <LinkedText text={shownText(message)} />
           <span
             style={{
               fontFamily: "var(--font-mono)",
@@ -1253,6 +1332,7 @@ function Message({ message }: { message: CardMessage }) {
             <span>{note.comment || m.cardThreadNoComment()}</span>
           </div>
         ))}
+        {message.who === "captain" && <SentRows sent={message.sent} files={message.files} />}
         {message.who === "host" && <RevisionLinks message={message} />}
         {message.who === "captain" && message.answers?.length ? (
           <ReplySettings answers={message.answers} at={message.at} />
@@ -1393,9 +1473,9 @@ function SettingsRowView({ row }: { row: SettingsRow }) {
 }
 
 /**
- * The in-place rung's head control (`card` · `thread · N`). It exists
- * because the ladder must end somewhere: it needs a stage under 720px,
- * which the app's own 960px window minimum puts out of reach.
+ * The in-place rung's head control (`card` · `thread · N`): it needs a stage
+ * under 720px, which the window's 960px minimum never gives and the card
+ * overlay's narrow panel always does (docs/card-overlay.md).
  */
 export function ThreadSegments({
   showing,

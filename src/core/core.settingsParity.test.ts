@@ -131,6 +131,31 @@ describe("the first mate's Settings actions, driven through the whole core", () 
     expect(paused.lines).toEqual(["ambient music pauses while you're away"]);
   });
 
+  // INF-6955's plan, the captain's "a real toggle setting to change the
+  // grouping to by project": the first mate, a window and the phone turn one
+  // switch on the look, and each turn leaves one Activity line.
+  it("groups the crew animation by project and back, from the first mate and from the phone", async () => {
+    const was = await appearance();
+    const grouped = await asked("crew-grouping", { grouping: "project" });
+    expect(await appearance()).toEqual({ ...was, crewGrouping: "project" });
+    expect(grouped.lines).toEqual(["Crew animation grouped by project"]);
+    const before = new Set(operations().map((task) => task.id));
+    expect(
+      await core.dispatch("inf:settings:crew-grouping:set", [{ grouping: "computer" }]),
+    ).toEqual({
+      grouping: "computer",
+    });
+    expect((await appearance()).crewGrouping).toBeUndefined();
+    expect(await core.dispatch("inf:settings:crew-grouping:get", [])).toEqual({
+      grouping: "computer",
+    });
+    expect(
+      operations()
+        .filter((task) => !before.has(task.id))
+        .map((task) => task.title),
+    ).toEqual(["Crew animation grouped by computer"]);
+  });
+
   // INF-6289, the captain's pick on INF-6278: own ambient styles reach the
   // first mate by name, so how many are saved costs it no context and the
   // cap of 12 goes. Fixture: the sample styles a first mate wrote
@@ -269,6 +294,47 @@ describe("the first mate's Settings actions, driven through the whole core", () 
       expect(after.theme).toBe("dark");
       expect(after.colorTheme).toBeUndefined();
       expect(after.ownColorThemes).toBeUndefined();
+    } finally {
+      await core.dispatch("inf:settings:appearance:set", [{ ...was, ownColorThemes: [] }]);
+    }
+  });
+
+  // INF-6888's part 3, Yours on the phone: the phone holds none of the math, so the computer
+  // answers each saved theme worked out, its base and its tokens, and an empty list once removed.
+  // Fixture: the plan trial's old green terminal, whose background, text and accent no floor moves.
+  it("reads each own color theme worked out for a view that holds none of the math", async () => {
+    const was = await appearance();
+    const terminal = {
+      name: "Old terminal",
+      colors: {
+        background: "#020a03",
+        text: "#3ddc5a",
+        accent: "#8dff9c",
+        hot: "#ffd23d",
+        danger: "#ff5a4d",
+      },
+    };
+    try {
+      expect(await core.dispatch("inf:settings:own-themes:get", [])).toEqual({ themes: [] });
+      await asked("own-theme", { save: terminal });
+      const { themes } = await core.dispatch("inf:settings:own-themes:get", []);
+      expect(themes).toEqual([
+        {
+          id: "own-old-terminal",
+          name: "Old terminal",
+          base: "dark",
+          tokens: expect.objectContaining({
+            "--bg-0": "#020a03",
+            "--fg-1": "#3ddc5a",
+            "--accent": "#8dff9c",
+            "--hot": "#ffd23d",
+            "--danger": "#ff5a4d",
+            "--on-accent": expect.stringMatching(/^#[0-9a-f]{6}$/),
+          }),
+        },
+      ]);
+      await asked("own-theme", { remove: "Old terminal" });
+      expect(await core.dispatch("inf:settings:own-themes:get", [])).toEqual({ themes: [] });
     } finally {
       await core.dispatch("inf:settings:appearance:set", [{ ...was, ownColorThemes: [] }]);
     }
@@ -625,6 +691,65 @@ describe("the first mate's Settings actions, driven through the whole core", () 
     }
   });
 
+  // INF-7970's plan, part 1 (docs/secrets.md, "From a window on another computer"): End access
+  // pressed in a window on another computer writes one feed line, the one Secrets writes naming
+  // that computer, and keeps the operation on the record; the same press on the first mate's own
+  // window keeps the Activity line it has.
+  it("writes no second feed line, but keeps the operation, for a read the captain ends in a window on another computer", async () => {
+    const real = await core.dispatch("inf:secrets:view", []);
+    const read = {
+      id: "read-1",
+      key: "k1",
+      label: "the deploy token",
+      destination: "INF-12",
+      secrets: ["deploy"],
+      expires: Date.now() + 600_000,
+      remaining: 1,
+    };
+    let reads = [read];
+    const view = vi
+      .spyOn(core.services.secrets, "view")
+      .mockImplementation(async () => ({ ...real, reads }) as SecretsView);
+    const action = vi.spyOn(core.services.secrets, "action").mockImplementation(async () => {
+      reads = [];
+      return { ...real, reads } as SecretsView;
+    });
+    const operations = () =>
+      core.services.tasks
+        .list()
+        .filter((task) => task.kind === "operation" && task.title.includes("the deploy token"))
+        .length;
+    const lines: string[] = [];
+    const detach = core.events.subscribe((channel, payload) => {
+      const event = payload as FmEvent;
+      if (
+        channel === "inf:event" &&
+        event.type === "personalized" &&
+        event.text.includes("the deploy token")
+      )
+        lines.push(event.text);
+    });
+    try {
+      const before = operations();
+      await core.dispatch("inf:secrets:action", [{ kind: "end-read", id: "read-1" }], {
+        kind: "captain",
+        view: "air",
+      });
+      expect(operations()).toBe(before + 1);
+      expect(lines).toEqual([]);
+      reads = [read];
+      await core.dispatch("inf:secrets:action", [{ kind: "end-read", id: "read-1" }], {
+        kind: "captain",
+      });
+      expect(operations()).toBe(before + 2);
+      expect(lines).toHaveLength(1);
+    } finally {
+      detach();
+      view.mockRestore();
+      action.mockRestore();
+    }
+  });
+
   it("keeps a computer waiting to be removed, and asks a Mac to set up its work again", async () => {
     let removal: DeviceView["removal"] = "when-back";
     const list = vi
@@ -649,6 +774,42 @@ describe("the first mate's Settings actions, driven through the whole core", () 
       list.mockRestore();
       keep.mockRestore();
       fixWork.mockRestore();
+    }
+  });
+
+  // Restart Infinitary, run by the first mate as the captain asks (INF-7554).
+  it("restarts Infinitary on a computer when asked, reads how each one restarts, and leaves no line for a refusal", async () => {
+    const list = vi
+      .spyOn(core.services.computers, "list")
+      .mockImplementation(() => [
+        device({ kind: "work", remoteLogin: "builder@192.0.2.30", system: "macos" }),
+        device({ id: "air", kind: "work", name: "MacBook Air", inReach: true }),
+        device({ id: "studio", kind: "work", name: "Mac Studio", inReach: false }),
+      ]);
+    const restart = vi
+      .spyOn(core.services.computers, "restart")
+      .mockResolvedValue({ restarted: true, back: true });
+    try {
+      const done = await asked("device-restart", { deviceId: "mini" }, "Restart the Mac mini.");
+      expect(restart).toHaveBeenCalledWith("mini");
+      expect(done.reply.answer).toEqual({ restarted: true, back: true });
+      // The restart notes its own started-again line in Activity; the act's trail never repeats it.
+      expect(done.lines).toEqual(["restarted Infinitary on Mac mini"]);
+      expect(done.reply.current).toEqual({
+        devices: [
+          { id: "mini", name: "Mac mini", restartBy: "ssh" },
+          { id: "air", name: "MacBook Air", restartBy: "connection" },
+          { id: "studio", name: "Mac Studio", restartNot: "out-of-reach" },
+        ],
+      });
+
+      restart.mockResolvedValue({ refused: "busy", lines: ["", ""] });
+      const refused = await asked("device-restart", { deviceId: "air" }, "Restart the Air.");
+      expect(refused.reply.answer).toEqual({ refused: "busy" });
+      expect(refused.lines).toEqual([]);
+    } finally {
+      list.mockRestore();
+      restart.mockRestore();
     }
   });
 

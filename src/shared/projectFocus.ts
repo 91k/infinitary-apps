@@ -1,4 +1,4 @@
-import { type NowGroupInput, nowGroupOf } from "./nowPanel";
+import { countsAsWorking, type NowGroupInput, nowGroupOf } from "./nowPanel";
 import { closedLeftOutDone, type ProjectView, type TaskBoard, type TaskView } from "./tasks";
 
 /**
@@ -9,7 +9,8 @@ import { closedLeftOutDone, type ProjectView, type TaskBoard, type TaskView } fr
  * Waiting and working mean what the collapsed Tasks panel says: each task
  * counts once, by its own state (`nowGroupOf`), so a pill and the panel's
  * summary narrowed to its project always agree. A parent the Working group
- * lists only beside a working part is not working itself (FI3-1049).
+ * lists only beside a working part is not working itself (FI3-1049), nor is
+ * a task resting at Working's end (`countsAsWorking`).
  */
 
 export type FocusProjectInput = Pick<ProjectView, "id" | "key" | "name" | "repo" | "archived">;
@@ -57,7 +58,7 @@ export function projectPillsOf(board: {
     if (group === "waiting") {
       entry.waiting += 1;
       waiting += 1;
-    } else if (group === "working") {
+    } else if (countsAsWorking(task)) {
       entry.working += 1;
       working += 1;
     }

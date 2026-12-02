@@ -1,4 +1,5 @@
-import type { DeviceView } from "./devices";
+import type { DeviceRestartRoute } from "./deviceRestart";
+import { type DeviceView, deviceRunsWork } from "./devices";
 import { runsForAnotherFirstmate } from "./sshConnection";
 
 /**
@@ -36,4 +37,29 @@ export function offersHomeMove(device: DeviceView, settling = false): boolean {
 /** Keep a copy here: one that runs work, keeps no copy yet and is not being removed. */
 export function offersStandby(device: DeviceView, keepsCopy: boolean): boolean {
   return device.removal === undefined && !keepsCopy && !runsForAnotherFirstmate(device.ssh);
+}
+
+/**
+ * How Restart reaches a computer that runs work (docs/devices.md,
+ * "Restarting"): over this computer's SSH for a Mac or Linux computer added
+ * by its address, which works even when its program is stuck, and otherwise
+ * by an order over its connection, which works only while it answers. None
+ * for a window-only Mac, a phone, or a computer that left for another first
+ * mate.
+ */
+export function restartRoute(device: DeviceView): DeviceRestartRoute | null {
+  if (!deviceRunsWork(device.kind) || runsForAnotherFirstmate(device.ssh)) return null;
+  if (device.remoteLogin && device.system !== "windows") return "ssh";
+  return device.inReach === true || device.otherVersion !== undefined ? "connection" : null;
+}
+
+/** Restart Infinitary: a route reaches it, and nothing settles it now. */
+export function offersRestart(device: DeviceView, settling = false): boolean {
+  return (
+    restartRoute(device) !== null &&
+    !settling &&
+    device.removal === undefined &&
+    device.carrying === undefined &&
+    device.updating === undefined
+  );
 }

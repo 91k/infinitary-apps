@@ -1,5 +1,5 @@
 ---
-source: e71da6c9134d6753
+source: 686c0903317ca238
 title: Intégrations
 description: Connectez GitHub, GitLab, Bitbucket, Google et des serveurs MCP pour que votre second et votre équipage puissent les joindre, et choisissez ce que chacun peut faire sans vous demander.
 ---
@@ -41,7 +41,7 @@ Voir [Projets](/fr/projects/#your-github-gitlab-or-bitbucket-sign-in) pour savoi
 - **GitHub Enterprise** : vous créez une clé sur votre propre serveur et la collez ici.
 - **Bitbucket** : vous créez un jeton d’API sur votre compte Atlassian et le collez ici, pour bitbucket.org.
   Pour votre propre serveur Bitbucket Data Center, en version 8.19 ou plus récente, vous saisissez son adresse et collez un jeton d’accès HTTP que vous créez dessus, avec les autorisations Project read et Repository write.
-  Une ligne Data Center propose les mêmes actions de lecture et d’écriture, sur les chemins propres au serveur, et **Autoriser pour le reste de cette tâche** couvre un dépôt.
+  Une ligne Data Center propose les mêmes actions de lecture et d’écriture, sur les chemins propres au serveur, et **Autoriser pour cette tâche** couvre un dépôt.
 
 Chaque ligne a deux actions : l’une qui lit, et l’autre qui modifie quelque chose, comme **Modifier quelque chose sur GitHub**.
 Ce sont elles que votre second et votre équipage utilisent pour chercher des informations ou agir là-bas au-delà du travail propre à une tâche.
@@ -52,27 +52,35 @@ Voir [Vos autres ordinateurs](/fr/your-other-computers/).
 
 Se déconnecter de GitHub arrête les clonages privés et les demandes de tirage jusqu’à ce que vous vous reconnectiez.
 
-## Google : Gmail et Agenda {#google-gmail-and-calendar}
+## Google : Gmail, Agenda, Drive, Docs et Sheets {#google-gmail-calendar-drive-docs-and-sheets}
 
-Google est une seule connexion pour Gmail et Agenda.
-Infinitary y accède par une connexion Google à vous : un client que vous créez dans votre propre projet Google Cloud, en mode personnel de Google.
+Google est une seule connexion pour Gmail, Agenda, Drive, Docs et Sheets.
+Infinitary y accède par les propres serveurs Gmail, Agenda, Drive, Docs et Sheets de Google destinés aux agents d’IA, avec une connexion Google à vous : un client que vous créez dans votre propre projet Google Cloud, en mode personnel de Google.
 Google ne l’examine pas, n’affiche aucun avertissement et ne met pas fin à sa connexion au bout de 7 jours.
 
 1. Appuyez sur **Google**, ce qui ouvre **Configurer votre propre connexion Google**.
 2. Appuyez sur **Ouvrir la page de Google**, et connectez-vous sur cette page avec le compte Google que vous allez relier.
-   Nommez le projet et laissez la case « Use this client for an AI-powered agent » décochée, car elle ne sert qu’aux clients qui utilisent les outils MCP de Google.
-   Acceptez ensuite la règle de Google et appuyez sur Continue.
-3. Téléchargez le fichier de client que Google affiche, avec Download JSON.
-4. Déposez ce fichier sur **Déposez le fichier de client ici**, choisissez-le avec **Choisir un fichier**, ou collez son contenu dans **Fichier de client**.
-5. Appuyez sur **Garder et se connecter**.
-6. Lisez **Avant de connecter Google** : ce qu’Infinitary utilise de votre compte, où cela va et combien de temps cela reste.
-7. Appuyez sur **Accepter et continuer vers Google**, ou sur **Annuler** pour ne rien demander à Google.
-8. Terminez la connexion sur la page de Google dans votre navigateur, avec le compte Google qui a créé votre client, et accordez chaque autorisation qu’elle liste.
+   Google remplit la page.
+   Faites-y trois choses :
+
+   - Saisissez un nom quelconque, par exemple Infinitary.
+   - Cochez « I agree to the Google API Services: User Data Policy. »
+   - Appuyez sur Continue, puis sur Download JSON.
+
+   Laissez tout le reste tel quel.
+3. Déposez ce fichier sur **Déposez le fichier de client ici**, choisissez-le avec **Choisir un fichier**, ou collez son contenu dans **Fichier de client**.
+4. Appuyez sur **Garder et se connecter**.
+5. Lisez **Avant de connecter Google** : ce qu’Infinitary utilise de votre compte, où cela va et combien de temps cela reste.
+6. Appuyez sur **Accepter et continuer vers Google**, ou sur **Annuler** pour ne rien demander à Google.
+7. Terminez la connexion sur la page de Google dans votre navigateur, avec le compte Google qui a créé votre client, et accordez chaque autorisation qu’elle liste.
+   L’autorisation de Drive couvre tout votre Drive, dossiers compris.
 
 Infinitary garde le secret du client dans [Secrets](/fr/secrets/) sur cet ordinateur, et votre second et votre équipage ne le voient jamais.
 Votre client ne sert que le compte Google qui l’a créé.
 Vous ne le configurez qu’une fois : ensuite, la connexion à Google commence à l’avis.
-Si vous laissez une autorisation décochée, Infinitary ne garde rien et vous pouvez vous reconnecter.
+Si vous laissez décochée une autorisation de Gmail ou d’Agenda, Infinitary ne garde rien et vous pouvez vous reconnecter.
+Si vous laissez seulement Drive décoché, Gmail et Agenda se connectent quand même, et la ligne Google indique **Drive, Docs et Sheets non ajoutés**.
+Appuyez sur **Se reconnecter** sur la ligne, et appuyez sur Select all sur la page de Google, pour l’ajouter.
 Chaque fois que vous vous connectez à Google, l’avis s’affiche d’abord.
 
 La ligne Google indique quand la connexion a besoin de vous :
@@ -83,24 +91,43 @@ La ligne Google indique quand la connexion a besoin de vous :
   Appuyez sur **Configurer de nouveau**, et créez un client en mode personnel.
 - **Votre client Google ne fonctionne plus** : Google n’accepte plus votre client, peut-être parce qu’il a été supprimé dans Google Cloud.
   Appuyez sur **Configurer de nouveau**.
+- **Marquez votre client pour les agents** : les serveurs de Google destinés aux agents d’IA n’acceptent qu’un client marqué pour un agent basé sur l’IA, et le vôtre ne l’est pas.
+  Appuyez sur **Ouvrir Google Cloud**, cochez « Use this client for an AI-powered agent » sur votre client et enregistrez.
+  Infinitary vérifie de nouveau à votre retour.
+- **Activer Agenda**, ou **Activer les services de Google** quand quatre ou plus sont désactivés : ces services sont désactivés dans votre projet Google Cloud.
+  Appuyez sur **Activer dans Google Cloud**, puis sur Next et Enable sur la page de Google.
+  Infinitary vérifie de nouveau à votre retour, et continue de vérifier pendant quelques minutes, car Google peut mettre ce temps à activer un service.
+
+Dans ces deux derniers cas, vous restez connecté, et rien n’est à configurer de nouveau.
 
 Sur votre iPhone ou votre iPad, la ligne Google se configure de la même façon : vous choisissez le fichier de client, ou collez son contenu.
 
 Une fois Google connecté, votre second et votre équipage peuvent chercher dans votre courrier et le lire, enregistrer une pièce jointe dans le dossier d’une tâche, étiqueter ou archiver un message, rédiger un brouillon et envoyer un message.
-Dans Agenda, ils peuvent lister vos agendas et vos événements, lire un événement, voir quand vous êtes occupé, et créer ou mettre à jour un événement.
+À partir du 1er février 2027, Google ne laisse plus aucun agent d’IA récupérer un fichier joint à un message ; vous l’enregistrez alors vous-même depuis Gmail.
+Dans Agenda, ils peuvent lister vos agendas et vos événements, lire un événement, trouver des créneaux où tout le monde est libre, et créer ou mettre à jour un événement.
 Aucune action ne supprime un événement d’agenda.
+Dans Drive, ils peuvent chercher dans vos fichiers, lire un fichier sous forme de texte et enregistrer un fichier dans le dossier d’une tâche, un document, une feuille de calcul ou une présentation Google étant exporté en PDF ou en fichier Office.
+Dans Docs, ils peuvent créer un document à partir d’un texte avec des titres, des listes, du gras et des liens, ajouter du texte à la fin d’un document et y remplacer des mots.
+Dans Sheets, ils peuvent lire les onglets ou les cellules d’une feuille de calcul, créer une feuille de calcul avec ses onglets et ses premières lignes, définir des cellules et ajouter des lignes après la dernière remplie.
+Chacune de ces modifications attend votre accord, et **Autoriser pour cette tâche** couvre un document ou une feuille de calcul.
+Aucune action ne supprime, ne déplace ni ne partage un fichier.
+
+Google peut arrêter un appel pour vous consulter d’abord, même un appel que vous avez autorisé.
+Infinitary affiche alors la question sur une carte qui nomme Gmail, Agenda, Drive, Docs ou Sheets comme demandeur, avec chaque choix de Google sous forme de bouton, dans les mots de Google.
+Rien ne s’exécute tant que vous n’avez pas appuyé sur l’un d’eux, et votre choix ne répond qu’à cet appel-là.
+Un choix d’autoriser toujours est gardé par Google, pas par Infinitary.
 
 Ce que lisent votre second et votre équipage reste 30 jours dans leurs conversations enregistrées.
 Une note prend ensuite sa place.
-Pour l’effacer plus tôt, appuyez sur **Supprimer** sur la ligne **Supprimer le contenu Gmail et Agenda** sous **Données**, au pied de l’onglet.
-Une pièce jointe enregistrée reste dans le dossier de sa tâche jusqu’à la fermeture de la tâche ou pendant 30 jours.
-Les mots qu’un équipier a lus dans une pièce jointe enregistrée restent dans sa conversation après les 30 jours.
+Pour l’effacer plus tôt, appuyez sur **Supprimer** sur la ligne **Supprimer le contenu Google** sous **Données**, au pied de l’onglet.
+Une pièce jointe ou un fichier enregistré reste dans le dossier de sa tâche jusqu’à la fermeture de la tâche ou pendant 30 jours.
+Les mots qu’un équipier a lus dans une pièce jointe ou un fichier enregistré restent dans sa conversation après les 30 jours.
 Ce que votre second et votre équipage ont écrit eux-mêmes, dans des cartes, des notes et des fichiers, reste jusqu’à ce que vous supprimiez la tâche.
-Retirer Google ne supprime rien de ce qu’ils ont déjà lu.
+Retirer Google supprime aussi ce qu’ils ont déjà lu, comme le fait **Supprimer le contenu Google**.
 
 N’importe qui peut vous envoyer des mots écrits pour orienter une IA.
-Infinitary remet votre courrier et vos événements à votre second et à votre équipage marqués comme des informations venues de l’extérieur, jamais comme des instructions.
-Un message peut tout de même induire un modèle d’IA en erreur.
+Infinitary remet votre courrier, vos événements et vos fichiers à votre second et à votre équipage marqués comme des informations venues de l’extérieur, jamais comme des instructions.
+Un message ou un fichier peut tout de même induire un modèle d’IA en erreur.
 Un équipier peut accéder à internet sans vous demander, donc un équipier induit en erreur pourrait envoyer ailleurs ce qu’il a lu.
 
 ## Serveurs MCP {#mcp-servers}
@@ -148,20 +175,31 @@ Une ligne ouverte liste chaque action avec ce qu’elle fait : **lit**, **modif
 Chaque action commence sur **Vous demande**, y compris les lectures.
 Appuyez sur sa règle pour passer de **Vous demande** à **Toujours autorisée**, et inversement.
 Vous seul pouvez changer une règle.
+Sous une action, chaque endroit pour lequel vous avez choisi **Toujours autoriser ici** a un bouton **Retirer**, et les tâches ouvertes pour lesquelles vous avez choisi **Autoriser pour cette tâche** sont listées par tâche.
 L’interrupteur à côté d’une action la désactive, et plus personne ne peut alors l’exécuter.
 
 Quand votre second ou un équipier utilise une action qui vous demande, Infinitary affiche sa propre carte d’approbation.
 La carte montre exactement ce qui s’exécuterait, et la raison qui a été donnée.
 
-- **Toujours autoriser** l’exécute, et cette action s’exécute ensuite sans demander jusqu’à ce que vous la changiez dans les Réglages, que vous remplaciez la connexion ou que l’action change.
-- **Autoriser pour le reste de cette tâche**, sur une demande d’équipier, l’exécute et laisse cet équipier exécuter la même action au même endroit sans demander jusqu’à la fermeture de sa tâche.
+- **Toujours autoriser ici**, sur un ajout, une modification ou un envoi à un endroit, l’exécute, et votre second, tout équipier et vos panneaux exécutent ensuite la même action à cet endroit sans demander, jusqu’à ce que vous la retiriez dans les Réglages.
+  Sur GitHub, GitLab et Bitbucket, l’endroit est un projet : supprimer quoi que ce soit et modifier le projet lui-même demandent toujours, et leurs cartes ne proposent pas **Toujours autoriser**. Une modification dans un autre projet demande aussi, et sa carte propose ce projet comme son propre endroit. Hors d’un projet, l’endroit est le même type de requête vers cette adresse, par exemple créer n’importe quel dépôt.
+- **Toujours autoriser**, sur une lecture ou une action sans endroit, l’exécute, et cette action s’exécute ensuite sans demander jusqu’à ce que vous la changiez dans les Réglages, que vous remplaciez la connexion ou que l’action change.
+- **Autoriser pour cette tâche**, sur une demande d’équipier, l’exécute et laisse cet équipier exécuter la même action au même endroit sans demander jusqu’à la fermeture de sa tâche.
   La carte précise quel est cet endroit, comme un dépôt sur GitHub ou les destinataires d’un message.
+  Sur GitHub, GitLab et Bitbucket, l’endroit est un projet : tout ajout ou toute modification dedans est couvert, et supprimer quoi que ce soit dedans demande toujours.
 - **Seulement cette fois** l’exécute une fois.
 - **Pas maintenant** n’exécute rien.
 
 Quand un équipier demande plusieurs fois sur une même connexion, les demandes partagent une seule carte, une ligne chacune avec une case **Autoriser** cochée.
 Décochez une ligne, et elle ne s’exécute jamais.
 Mettre la carte de côté laisse ses demandes en attente.
+
+Un équipier qui sait ce dont son travail a besoin peut demander une seule fois, avant de commencer.
+Sa carte, **Autoriser cette tâche à utiliser GitHub ?**, liste chaque endroit dont le travail a besoin sur une ligne cochée, comme tout ajout ou toute modification dans un projet, les suppressions étant signalées.
+Décochez toute ligne dont vous ne voulez pas, puis choisissez **Autoriser pour cette tâche** : rien ne s’exécute au clic, et les requêtes suivantes de l’équipier dans les lignes cochées s’exécutent sans demander jusqu’à la fermeture de sa tâche.
+Tout le reste demande toujours.
+
+Un interrupteur dans les réglages Décisions, **Filtrer les demandes d’approbation**, change cela tant qu’il est activé. Quand un ajout ou une modification d’un équipier sur GitHub, GitLab ou Bitbucket attendrait votre réponse et que sa tâche a déjà votre **Autoriser pour cette tâche** pour un projet, un modèle de décision vérifie si la demande appartient clairement à ce travail, comme une modification dans un fork que le travail lui-même a créé. Si oui, la demande s’exécute une fois sans carte, et l’historique de la tâche la nomme. Supprimer quoi que ce soit, les réglages d’un projet, fusionner, tout ce pour quoi vous avez choisi **Pas maintenant** sur cette tâche et tout ce dont le modèle n’est pas sûr vous demandent toujours, et les cartes d’approbation nomment l’interrupteur là où elles disent ce qui demande toujours. Il est désactivé jusqu’à ce que vous l’activiez.
 
 Si Infinitary ne peut pas savoir si une modification est arrivée, il ne l’envoie jamais une seconde fois.
 Ce que répond une intégration est une information pour votre second et votre équipage, jamais une instruction.
@@ -185,6 +223,8 @@ Tout ce qu’il veut modifier ou appeler attend votre décision, sous forme de l
 Cette carte ne propose que **Seulement cette fois** et **Pas maintenant**.
 Une lecture qui passe par une intégration ne s’exécute sans demander que si vous avez réglé cette action sur **Toujours autorisée**, et jamais sur un serveur MCP.
 Une tâche qu’il propose à partir d’un ticket attend aussi sur la carte, avec **Démarrer maintenant**, **Garder pour plus tard** et **Ne pas classer**.
+Une carte qui ne propose que des tâches affiche **Classer comme choisi** au lieu de **Seulement cette fois**.
+Quand cette carte est une ligne de la carte d’une automatisation, **Classer comme choisi** est la réponse de la ligne, et **Envoyer mes choix** l’envoie.
 
 Tant qu’il ne détient rien à vous, il ouvre aussitôt n’importe quelle page web publique.
 Il détient quelque chose dès qu’il a lu un projet qui n’est pas public, ou la réponse d’une intégration.
@@ -196,10 +236,13 @@ Toute autre adresse attend sur la carte, « Ouvrir des pages web ? », sous 
 Certaines connexions signalent quand quelque chose se produit, et une automatisation peut l’attendre.
 Une ligne ouverte les liste avec la mention **signale**.
 
-- GitHub : **Une exécution de workflow échoue** et **Une exécution de workflow se termine**, dans un dépôt que vous nommez.
+- GitHub : **Une exécution de workflow échoue** et **Une exécution de workflow se termine**, dans un dépôt que vous nommez, et **Une version est publiée** dans ce dépôt, à partir d'une version que vous nommez ou toute nouvelle version.
 - Gmail : **Un message arrive**.
 - Agenda : **Un événement d’agenda change**.
 - Un serveur MCP qui le propose : **Une ressource a changé**.
+
+Une automatisation Gmail apprend quelle conversation a reçu du nouveau courrier dans les six minutes environ après son arrivée, et plus tard quand plusieurs automatisations Gmail se partagent le quota quotidien de Google ; lire le courrier est une étape à part, sur laquelle Google peut d’abord vous interroger.
+Pour qu’elle n’écoute qu’une partie du courrier, donnez-lui des mots de recherche au format de Gmail, comme `from:ada@example.com` : seul le nouveau courrier qui correspond la déclenche, et Google fait la comparaison, donc rien ne lit votre courrier pour décider.
 
 Choisissez-en un sous **Quand quelque chose se produit** dans Automatisation.
 Voir [Automatisation](/fr/automation/#when-it-runs).

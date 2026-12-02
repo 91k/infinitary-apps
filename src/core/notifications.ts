@@ -122,7 +122,7 @@ export class CardNotifier {
       if (!becameReady) continue;
       if (!this.options.enabled() || this.options.focused()) continue;
       const kind = before === undefined && !this.away.has(card.id) ? "card" : "reply";
-      this.options.show({ kind, cardId: card.id, ...noticeWords(card, kind, this.options.facts) });
+      this.options.show(noticeFor(card, kind, this.options.facts));
     }
     for (const id of this.seen.keys()) {
       if (!live.has(id)) this.seen.delete(id);
@@ -149,6 +149,15 @@ export class CardNotifier {
   seed(cards: Card[]): void {
     if (!this.primed) this.observe(cards);
   }
+}
+
+/** One card-worthy moment of `card` in its words now. */
+export function noticeFor(
+  card: Card,
+  kind: CardNotice["kind"],
+  facts: CardNotifierOptions["facts"],
+): CardNotice {
+  return { kind, cardId: card.id, ...noticeWords(card, kind, facts) };
 }
 
 /** The ask line, the name and the gist, in arrangement A. */
@@ -211,8 +220,12 @@ const NOT_GIST = new Set([
   "audio",
   "canvas",
 ]);
-/** The app's own lines on a card: its facts strip, its follow-ups and its merge line. */
-const HOST_MARKS = ["data-facts", "data-followups", "data-merge-line"];
+/**
+ * The app's own lines on a card: its facts strip, its follow-ups, its merge
+ * line and a plan card's "When each part and step starts", which opens the
+ * body above the author's words.
+ */
+const HOST_MARKS = ["data-facts", "data-followups", "data-merge-line", "data-inf-plan-parts"];
 /** Elements whose text is one prose block. */
 const BLOCKS = new Set(["p", "li", "blockquote", "dd", "dt", "pre", "figcaption"]);
 const INLINE = new Set([

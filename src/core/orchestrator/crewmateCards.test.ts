@@ -47,6 +47,7 @@ import type { CrewMachines } from "../placed/crewMachines";
 import { bindTool } from "../session/tools";
 import { recordValidation } from "../tasks/liveValidation";
 import { seedTask } from "../tasks/seedTask";
+import { seedProject } from "../workspace/seedProject";
 import type { CrewmateSpec } from "./crewSession";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
 import { writeAskStrip } from "./requestStrips";
@@ -529,6 +530,33 @@ describe("a crewmate's merge cards and refusals", () => {
     ]);
   });
 
+  // Intent: the approved plan for outside pull requests in batches - the click on a reviewed
+  // outside pull request in a batched project puts it in line, so its button says so.
+  it("labels the merge of a reviewed outside pull request its batch will carry as the next batch's", async () => {
+    const h = await crewmateOn();
+    const batched = {
+      id: "mr-1",
+      kind: "github" as const,
+      host: "github.com",
+      owner: "o",
+      name: "r",
+      number: 151,
+      headSha: "4f2a9c1d7e3b8a6f5c0d2e9b1a7c4f3e8d6b2a10",
+      headRepo: "contributor/r",
+      base: "main",
+      branch: "contribution",
+      method: "squash" as const,
+      title: "fix: read the meter on time",
+      batch: true as const,
+      at: 1,
+    };
+    seedDelivery(h.tasks, h.taskId, { mergeReviews: [batched] });
+    await h.emitCard.run(MERGE_REQUEST);
+    expect(h.own()[0]?.actions.find((action) => action.id === "merge")?.label).toBe(
+      "Merge in the next batch",
+    );
+  });
+
   it("keeps a refused completion card on a task that owes one, and nothing on a task that ships no change", async () => {
     const h = await crewmateOn();
     const merge = {
@@ -1009,7 +1037,7 @@ describe("integration calls held for the captain", () => {
     h.supervisor.cardActions.act(cardId, "once");
     await tick();
     expect(sendTakenIntegrationAsk).toHaveBeenCalledTimes(1);
-    expect(panelAskAnswered.mock.calls).toEqual([[ask.id, "once"]]);
+    expect(panelAskAnswered.mock.calls).toEqual([[ask.id, false]]);
     expect(h.ops).toEqual([]);
   });
 
@@ -1031,5 +1059,77 @@ describe("integration calls held for the captain", () => {
     expect(h.ops).toHaveLength(1);
     expect(h.ops[0]).toContain(ask.id);
     expect(h.ops[0]).toContain("the Notes connection dropped mid-call");
+  });
+});
+
+describe('a crewmate\'s standing yes beside a kept write (docs/forge.md, "A yes that still stands")', () => {
+  const STANDING = { covers: "Post replies to reporters on this project's issues" };
+
+  /** A crewmate on a task in a GitHub project, its emit_card bound, a reply kept on the project. */
+  async function onProject(shape?: { unsafe_data_reader: true }) {
+    const crewmate = fakeCrewmate();
+    const h = setup(crewmate);
+    seedProject(h.db, {
+      id: "meter",
+      name: "meter",
+      path: scratchDir("infinitary-meter-"),
+      origin: "https://github.com/meter-co/meter.git",
+      delivery: "direct-pr",
+    });
+    const { taskId } = await h.supervisor.intake.commission({
+      title: "Answer the reporter on issue 141",
+      intent: shape
+        ? { ...intentOf("answer the reporter on issue 141"), constraints: [{ kind: "read-only" }] }
+        : intentOf("answer the reporter on issue 141"),
+      repoId: "meter",
+      ...(shape ? { shape: { kind: "research", ...shape } } : {}),
+    });
+    await tick();
+    const ask: ForgeWriteAsk = {
+      ...keptWrite("wa000000000141"),
+      via: "project",
+      own: true,
+      path: "/repos/meter-co/meter/issues/141/comments",
+      body: JSON.stringify({ body: "Thanks for the report. The fix is in the next alpha." }),
+    };
+    h.tasks.delivery.keepWriteAsk(taskId, ask);
+    const emitCard = bindTool(EMIT_CARD_TOOL, h.specs.at(-1) as CrewmateSpec);
+    const own = () => h.supervisor.cards.snapshot().filter((card) => card.taskId === taskId);
+    return { ...h, taskId, ask, emitCard, own };
+  }
+
+  it("refuses it on a task with no project, where no project direction could cover the write", async () => {
+    const h = await crewmateOn();
+    // Marked as its own repository's write, so only the missing project refuses it.
+    const ask: ForgeWriteAsk = { ...keptWrite("wa000000000140"), via: "project", own: true };
+    h.tasks.delivery.keepWriteAsk(h.taskId, ask);
+    await expect(h.emitCard.run({ ...sendCard(ask.id), standing: STANDING })).rejects.toThrow(
+      "Card refused: standing rides only a write on your task's own repository; a project direction cannot cover another place.",
+    );
+    expect(h.own()).toEqual([]);
+  });
+
+  it("refuses it from an unsafe data reader, whose writes always wait for the captain's tick", async () => {
+    const h = await onProject({ unsafe_data_reader: true });
+    await expect(h.emitCard.run({ ...sendCard(h.ask.id), standing: STANDING })).rejects.toThrow(
+      "Card refused: an unsafe data reader's writes always wait for the captain's tick; leave standing out.",
+    );
+    expect(h.own()).toEqual([]);
+  });
+
+  it("refuses it on a card with no room for the host's third button, and with no words", async () => {
+    const h = await onProject();
+    const crowded = sendCard(h.ask.id);
+    await expect(
+      h.emitCard.run({
+        ...crowded,
+        actions: [...crowded.actions, { id: "edit", label: "Change the reply" }],
+        standing: STANDING,
+      }),
+    ).rejects.toThrow("so the card declares at most its send and one other action.");
+    await expect(
+      h.emitCard.run({ ...sendCard(h.ask.id), standing: { covers: "  " } }),
+    ).rejects.toThrow("Card refused: standing needs covers");
+    expect(h.own()).toEqual([]);
   });
 });

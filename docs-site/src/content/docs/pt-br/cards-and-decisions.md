@@ -1,5 +1,5 @@
 ---
-source: 6359195aeec7c814
+source: a9506feb69afa985
 title: Cartões e decisões
 description: Como o seu imediato e a sua tripulação trazem respostas e decisões para você em cartões, e como respondê-los.
 ---
@@ -52,7 +52,8 @@ Clicar dentro do cartão nunca envia nada por conta própria.
 
 ## O campo de resposta e a conversa {#the-reply-field-and-the-thread}
 
-Todo cartão tem, embaixo do corpo, um campo que diz “algo a acrescentar?”, exceto o de boas-vindas e os que aparecem enquanto seu imediato está parado.
+Todo cartão tem, embaixo do corpo, um campo que diz “algo a acrescentar?”, exceto o de boas-vindas.
+Uma resposta em um cartão que aparece enquanto seu imediato está parado espera até ele voltar, e o cartão continua ali até seu imediato responder nele.
 
 - Digite nele e pressione **Chat** para enviar uma resposta sem escolher.
 - Digite nele e pressione uma escolha para enviar suas palavras junto com essa escolha.
@@ -75,6 +76,9 @@ Para dizer de qual parte de um cartão as suas palavras falam, aponte para ela.
 3. Digite um comentário, ou deixe-o vazio, e pressione **Pôr na fila**.
 
 Você também pode selecionar palavras no cartão e pressionar **Anotar** embaixo delas.
+Ao lado, **Copiar** copia as palavras selecionadas por inteiro, como o ⌘C (Ctrl+C no Linux e no Windows).
+Um clique com o botão direito em palavras selecionadas na janela principal do Infinitary abre um menu com **Copiar**; em um campo de texto, ele também tem **Recortar**, **Colar** e **Selecionar Tudo**.
+Uma página da web na aba Navegador de uma tarefa, uma imagem aberta e o grafo de conhecimento mantêm o próprio clique com o botão direito.
 
 Cada nota espera na conversa do cartão, marcada **Não enviada**, com **Editar** e **Remover**.
 **Apontar para** se desliga depois de cada nota, então pressione de novo para a próxima parte.
@@ -121,6 +125,14 @@ A busca percorre o cartão inteiro: o título, o corpo, as seções recolhidas e
 Uma seção recolhida se abre quando o resultado está dentro dela.
 Funciona do mesmo jeito em um cartão anterior, na [conversa inteira](/pt-br/the-first-mate/#the-whole-conversation) e no cartão de uma tarefa, menos na aba Navegador.
 
+## Links em um cartão {#links-in-a-card}
+
+Um endereço da web em um cartão abre no seu navegador padrão quando você clica nele, toca nele ou pressiona Enter sobre ele.
+Isso inclui um endereço que um tripulante escreveu como texto comum, como um passo que diz para abrir uma página de login, no seu computador e no seu iPhone ou iPad.
+Vale para endereços que começam com https:// e para endereços http:// do seu próprio computador.
+Um endereço longo quebra a linha dentro do cartão.
+Um endereço na conversa de um cartão, nas suas respostas e nas da tripulação, abre do mesmo jeito.
+
 ## Cartões de mesclagem {#merge-cards}
 
 Quando uma mudança está pronta, o tripulante dela traz um cartão de mesclagem.
@@ -130,6 +142,7 @@ Ele conta a história da mudança: por quê, o que mudou e o que foi verificado.
 Cada tela que a mudança toca mostra como era antes e como fica depois, lado a lado.
 Uma tela nova mostra só o Depois.
 Clique em uma imagem para vê-la maior e para [apontar para um lugar nela](#pointing-at-a-picture).
+Na visualização maior, as teclas de seta ou as setas nas laterais passam por todas as imagens do cartão, então o Antes e o Depois de uma tela ficam a uma tecla de distância.
 Uma gravação de demonstração tem um botão de reproduzir.
 
 **O desenho de risco.**
@@ -137,6 +150,11 @@ No canto superior direito do cartão, um pequeno desenho avalia a mudança em se
 Cada um é baixo, médio ou alto, e a forma cresce na direção dos mais altos.
 Pare o ponteiro sobre um ponto para ler o motivo do tripulante.
 Não há uma nota geral.
+
+**Arquivos para salvar.**
+Uma mudança pode trazer arquivos para você guardar, como um documento que ela edita ou uma imagem feita a partir dela.
+Cada um tem uma linha com **Salvar**, e nada chega ao seu computador até você apertar.
+Um arquivo da mudança vem da versão oferecida, e a linha diz quando um arquivo foi feito a partir de uma versão anterior.
 
 **Os botões.**
 **Mesclar a solicitação de pull** mescla a mudança, **Revisar com cuidado** pede antes uma revisão independente, e **Descartar** abandona o trabalho.
@@ -146,11 +164,16 @@ Veja [Sua primeira tarefa](/pt-br/your-first-task/) para saber o que cada botão
 
 Às vezes uma mudança precisa, depois de mesclada, de algo que só você pode fazer, como atualizar um app em outro computador.
 O cartão de mesclagem então lista isso no topo, em “Depois da mesclagem, você precisa…”, com o que acontece se você esperar.
+Um plano também pode precisar de uma etapa assim, como uma compra ou um pedido em seu nome.
+O cartão dele lista isso no topo, em “Etapas que só você pode fazer”, e depois que você aprova o plano, as partes que precisam da etapa esperam por ela.
+Logo abaixo, um plano dividido em partes mostra “Quando cada parte e etapa começa”: quando cada parte começa, como quando você aprova o plano ou quando uma parte anterior é mesclada, e quando o cartão de cada etapa pergunta a você.
+O cartão de uma etapa só chega depois que a tripulação termina o trabalho de que a etapa precisa.
 
-Depois que você mescla, cada um desses itens volta como um cartão próprio.
+Depois que você mescla a mudança ou aprova o plano, cada um desses itens volta como um cartão próprio.
 Faça o que ele diz e depois pressione o botão dele para confirmar.
 Se não deu certo, cole o que você viu no campo dele e escolha **Falhou**, e o seu imediato providencia uma correção.
 **Agora não** deixa o cartão em Aguardando você, em Tarefas.
+**Recusar** diz que você não vai fazer: o cartão fecha, a etapa é descartada e o seu imediato recebe a sua recusa com o que você escreveu.
 
 ## Cartões anteriores {#past-cards}
 

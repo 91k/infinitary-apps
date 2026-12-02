@@ -1,0 +1,18 @@
+{
+  "entries": [
+    {
+      "id": "move-look-for-space",
+      "kind": "feature",
+      "title": "Look for space to free when a move lacks room",
+      "body": "When the list before moving your first mate says a computer lacks the disk space the move needs, Look for space to free under that line asks your first mate to look there. A crewmate measures the folders in your home folder, leaving out private ones such as Documents, Mail and Messages, reads only names and sizes, and shows one card of what can go. Nothing is deleted unless you pick it. The button appears while the Computer cleanup runbook is on.",
+      "area": "devices",
+      "picture": {
+        "dark": "move-look-for-space-dark.webp",
+        "light": "move-look-for-space-light.webp",
+        "alt": "Mac mini's row in Settings, Devices, with the list before moving your first mate there: under the line saying Mac mini has 5.0 GB free and the move needs about 20.0 GB, Look for space to free has been pressed and says your first mate is starting a look on Mac mini"
+      },
+      "docsSite": ["your-other-computers"],
+      "provenance": { "origin": "change" }
+    }
+  ]
+}

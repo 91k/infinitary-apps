@@ -1,14 +1,18 @@
+import type { PresentationFile } from "@shared/changePresentation";
 import type { FmEvent } from "@shared/events";
 import { englishOf, saidLine } from "@shared/i18n/said";
 import { PULL_REQUEST_COMMENTS_WAKE } from "@shared/pullComments";
 import { noChecksSaid, repoConfiguredEvent } from "@shared/repos";
 import { pushBatch } from "../batches/combine";
+import type { StepRunner } from "../freeze/passSteps";
+import type { StandingDirections } from "../knowledge/directions";
 import {
   type AppPaths,
   crewmateCardPicturesDir,
   crewmateEvidenceDir,
   crewmateTempDir,
 } from "../paths";
+import { retakeStoryFiles } from "../pi/cardFiles";
 import type { PlacedSessions } from "../placed/placedSessions";
 import type { Runbooks } from "../runbooks/runbooks";
 import type { InboxStore } from "../storage/inboxStore";
@@ -34,6 +38,7 @@ export function startHomeChangeDelivery({
   repos,
   forgeFor,
   accountForge,
+  directions,
   placed,
   paths,
   namingRule,
@@ -43,17 +48,22 @@ export function startHomeChangeDelivery({
   broadcastEvent,
   beforeAct,
   later,
+  step,
 }: {
   tasks: TaskService;
   repos: RepoRegistry;
   forgeFor: ConstructorParameters<typeof WorkflowEvidenceService>[0]["forgeFor"];
   accountForge: ConstructorParameters<typeof GithubGatewayService>[0]["accountForge"];
+  /** The standing directions, whose heard captain-origin rows a kept write may name as its yes. */
+  directions: Pick<StandingDirections, "standing">;
   placed: Pick<PlacedSessions, "copies" | "bringBranchHome" | "checkedOut">;
   paths: AppPaths;
   namingRule: () => ReturnType<Runbooks["naming"]>;
   runbooks: Pick<Runbooks, "mapPart" | "wakes" | "subscribe">;
   ticker: Pick<Ticker, "now" | "register">;
   inbox: InboxStore;
+  /** The freeze recorder's step runner (docs/freeze-recorder.md, "Work outside the pass"). */
+  step: StepRunner;
   broadcastEvent: (event: FmEvent) => void;
   beforeAct: () => Promise<void>;
   /** Owners built after this one, read when a callback runs. */
@@ -83,6 +93,9 @@ export function startHomeChangeDelivery({
     head: (taskId) => changeDelivery.publication.presentationHead(taskId),
     branch: (taskId) => changeDelivery.publication.presentationBranch(taskId),
     mapPart: () => runbooks.mapPart(),
+    retakeFiles: homeStoryFileRetake(tasks, placed, (taskId) =>
+      crewmateCardPicturesDir(paths, taskId),
+    ),
   });
   const prepareContribution = (taskId: string) =>
     later.projectContributions().prepareTask(taskId, tasks);
@@ -111,6 +124,7 @@ export function startHomeChangeDelivery({
     },
   });
   const changeDelivery: ChangeDelivery = createChangeDelivery({
+    step,
     namingRule,
     tasks,
     repos,
@@ -156,6 +170,36 @@ export function startHomeChangeDelivery({
       later.supervisor().reportIntake.consumeValidationEffect(taskId, request, write),
     watchRun: (taskId, runId) => workflowEvidence.watchStarted(taskId, runId),
     now: ticker.now,
+    directions,
   });
   return { workflowEvidence, batches, changeDelivery, githubGateway };
+}
+
+/**
+ * A pushed version's story files, read where its commits are here: the
+ * working copy, or the change's branch brought home from the computer the
+ * task runs on, and kept in the home's own copies of its cards (`dir`).
+ */
+export function homeStoryFileRetake(
+  tasks: Pick<TaskService, "get">,
+  placed: Pick<PlacedSessions, "bringBranchHome">,
+  dir: (taskId: string) => string,
+) {
+  return (
+    taskId: string,
+    files: readonly PresentationFile[],
+    toHead: string,
+    branch: string,
+  ): Promise<PresentationFile[]> =>
+    retakeStoryFiles(
+      files,
+      toHead,
+      async () => {
+        const record = tasks.get(taskId);
+        return record?.deviceId
+          ? placed.bringBranchHome(taskId, true, branch)
+          : (record?.worktreeDir ?? undefined);
+      },
+      { dir: dir(taskId), taskId },
+    );
 }

@@ -3,6 +3,7 @@ import { isDeepStrictEqual } from "node:util";
 import { ACTIONS, type ActionActor, type ActionName, runsOnDoneSaid } from "@shared/actions";
 import { type RepoView, repoConfiguredEvent } from "@shared/repos";
 import type { CoreServices } from "../coreServices";
+import { fromAnotherWindow } from "../secrets/fromAWindow";
 
 /** The captain's settled-run window (docs/orchestrator-contract.md). */
 export const SETTLE_MS = 10_000;
@@ -187,7 +188,9 @@ export function createActionTrail(
         actor: actor.kind,
         ...(actor.kind === "captain" && actor.panel ? { panel: actor.panel } : {}),
       });
-    } else
+    } else if (!(name === "secret-end-read" && fromAnotherWindow()))
+      // Secrets writes the one feed line for a read ended in another computer's
+      // window, naming that computer; the operation above stays on the record.
       services.broadcastEvent({
         type: "personalized",
         text,

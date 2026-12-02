@@ -62,7 +62,7 @@ export function VoiceInput({mode="idle",keybindHint="type, or press/hold right â
     el.style.overflowY=content>MAX_LINES*line?"auto":"hidden";
     setWrapped(content>line*1.5);
   },[value,width,foot]);
-  const shell={display:"flex",flexDirection:"column",width,boxSizing:"border-box",minHeight:"var(--prompt-height)",padding:"0 10px",borderRadius:"var(--prompt-radius)",background:"transparent",border:"1px solid "+(recording||focus?"var(--line-2)":"var(--line-1)"),boxShadow:recording?"var(--glow-accent)":focus?"var(--focus-ring)":"var(--shadow-1)",opacity:disabled?0.45:1,transition:"border-color var(--dur-med) var(--ease-out),box-shadow var(--dur-med) var(--ease-out),opacity var(--dur-slow) var(--ease-out)",...style};
+  const shell={display:"flex",flexDirection:"column",width,boxSizing:"border-box",minHeight:"var(--prompt-height)",padding:"0 10px",borderRadius:"var(--prompt-radius)",background:"transparent",border:"1px solid "+(recording||focus?"var(--line-2)":"var(--line-1)"),boxShadow:recording?"var(--glow-accent)":focus?"var(--focus-ring)":"var(--shadow-1)",transition:"border-color var(--dur-med) var(--ease-out),box-shadow var(--dur-med) var(--ease-out)",...style};
   const send=<IconButton label="Submit" tone="accent" onClick={onSubmit} style={{background:"var(--accent-dim)",flexShrink:0}}>{VIco.up}</IconButton>;
   const keys=(e)=>{
     if(e.key!=="Enter"){onKeystroke&&onKeystroke();return;}
@@ -77,7 +77,7 @@ export function VoiceInput({mode="idle",keybindHint="type, or press/hold right â
   // Disabled (the first-launch gate): no typing, no submit; the stage's caption says what to do.
   return <div style={shell}>
     {showText&&<div style={{display:"flex",alignItems:"center",gap:10,flex:"1 0 auto",padding:"12px 0"}}>
-      <textarea ref={ref} rows={1} value={value} disabled={disabled} readOnly={recording} onChange={onChange}
+      <textarea ref={ref} data-voice-input-field="" rows={1} value={value} disabled={disabled} readOnly={recording} onChange={onChange}
         onFocus={()=>{setFocus(true);onFocusChange&&onFocusChange(true);}} onBlur={()=>{setFocus(false);onFocusChange&&onFocusChange(false);}}
         onKeyDown={keys} onSelect={(e)=>setFence(insideOpenFence(e.currentTarget.value,e.currentTarget.selectionStart))} placeholder={keybindHint}
         style={{flex:1,minWidth:0,resize:"none",background:"transparent",border:"none",outline:"none",fontFamily:"var(--font-ui)",fontSize:"var(--text-md)",lineHeight:"var(--leading-body)",color:"var(--fg-1)",padding:"0 8px",paddingRight:foot?50:8,opacity:recording?0.55:1}}/>

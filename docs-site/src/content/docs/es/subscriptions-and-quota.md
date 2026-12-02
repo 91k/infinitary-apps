@@ -1,5 +1,5 @@
 ---
-source: f1e95aa2b9433f4a
+source: 06ba66629c286e00
 title: Suscripciones y asignación
 description: Cómo agregar tus suscripciones de IA, leer cuánto queda de la asignación de tu plan y qué hace tu tripulación cuando se agota.
 ---
@@ -28,6 +28,14 @@ Una cuenta de Claude es distinta.
 Sigue el inicio de sesión de Claude Code en tu computadora, así que su fila muestra a quien tenga la sesión iniciada ahí ahora.
 No tiene **Cambiar nombre**, y si cambias el inicio de sesión de Claude Code, la fila lo sigue.
 
+## Tu plan de Google AI con Antigravity {#your-google-ai-plan-through-antigravity}
+
+Si Antigravity de Google está instalado en tu computadora, **Agregar cuenta** también ofrece **Antigravity**, para que tus tripulantes trabajen con los modelos Gemini de tu plan de Google AI.
+Tu primer oficial no lo usa.
+Antes de iniciar sesión, Infinitary muestra lo que dicen los términos de Google: permiten que otra app ejecute Antigravity sin cambios, y si Google decide que un uso incumple sus términos, puede suspender tu acceso a Antigravity, y puedes apelar.
+El propio inicio de sesión de Google de Antigravity te conecta, así que Infinitary nunca ve tu contraseña ni tus tokens, y puedes conectar una cuenta de Antigravity.
+Su asignación se lee cada cinco minutos mientras un tripulante trabaja con ella, y cuando abres **Inteligencia**.
+
 ## Leer la asignación de tu plan {#read-your-plans-allowance}
 
 <img class="picture-dark" src="/pictures/subscriptions-dark.webp" alt="Configuración, sección Inteligencia: dos cuentas en Suscripciones de IA, Codex y Claude, cada una con un medidor de la sesión y un medidor semanal, y un restablecimiento guardado en la cuenta de Codex, luego los botones Add account, la fila del archivo de conexiones y el modelo del primer oficial." width="1048" height="524" />
@@ -47,6 +55,17 @@ Deja el puntero sobre un medidor para ver cuándo se renueva.
 **Actualizar**, en la parte superior de la lista, vuelve a leer todas las asignaciones.
 Infinitary no lee una asignación para OpenRouter ni para una API personalizada, y la fila lo dice.
 Amazon Bedrock se factura por uso en tu cuenta de AWS; su fila muestra la estimación de este mes a partir del trabajo que registró Infinitary.
+
+## Amazon Bedrock a través de tu organización {#amazon-bedrock-through-your-organization}
+
+Cuando agregas Amazon Bedrock, Infinitary pregunta adónde deben ir sus solicitudes: **Directo a AWS** o **La dirección de mi organización**.
+Escribe la dirección de tu organización, e Infinitary muestra su host y la red en la que está: esta computadora, la red de tu organización o el internet público.
+Pulsa **Enviar solicitudes allí** para aprobarla.
+Las solicitudes van entonces solo a esa dirección, solo mientras su nombre siga apuntando a esa red, y solo cuando tu computadora confía en su certificado.
+Las solicitudes de Amazon Bedrock, incluidas las que van directo a AWS, ya no pasan por un proxy configurado en el entorno de tu computadora.
+Si la dirección de tu organización firma las solicitudes por sí misma, elige **Sin clave: la dirección de mi organización firma las solicitudes** en lugar de un perfil o una clave.
+Cuando Claude Code en tu computadora ya usa Amazon Bedrock, el inicio de sesión empieza con su dirección, región y perfil ya escritos, y dice de dónde salieron.
+La fila de la cuenta dice entonces a través de qué dirección se **envían** sus solicitudes.
 
 ## Elegir qué cuenta hace qué {#choose-which-account-does-what}
 
@@ -110,6 +129,15 @@ Si tu organización tiene su propio servidor de IA, elige **API personalizada** 
 Dale un nombre, la dirección del servidor, una clave si la necesita y los modelos que usar.
 **Guardar** comprueba cada modelo antes de que tu tripulación pueda usarlo.
 Luego eliges en el tablero **Modelos** si tu tripulación usa estos modelos.
+
+### Razonamiento en tu propio servidor {#reasoning-on-your-own-server}
+
+Si no encaja ningún **Perfil de razonamiento**, deja **Detectar al comprobar** seleccionado para que Guardar busque un ajuste que el servidor respete.
+Guardar conserva un ajuste solo tras observar un cambio en el razonamiento y comprobar los niveles disponibles. Puede enviar hasta cuatro solicitudes breves de detección por modelo, que un servidor de pago puede cobrar.
+Si encuentra un ajuste, la línea muestra **Sigue tu nivel de razonamiento** o **Razonamiento activo en todos los niveles** si el servidor solo tiene un interruptor.
+Elige **El del modelo · no se envía nada** para saltar la detección. Si lo eliges o no se encuentra ningún ajuste, Infinitary no envía ninguno.
+El tablero **Modelos** muestra entonces su razonamiento como **El del modelo**: el modelo razona, o no, según decida su servidor.
+Si **Guardar** ve que el modelo razona de todos modos, su línea muestra **Razona por su cuenta**.
 
 ### Conexiones desde un archivo {#connections-from-a-file}
 

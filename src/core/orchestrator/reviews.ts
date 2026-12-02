@@ -42,6 +42,7 @@ import {
   standingAuthorization,
 } from "./mergeAuthorization";
 import type { ReviewVerdictFacts } from "./reportWakes";
+import { sameFilesOf } from "./reviewCarry";
 import { earlierHistory, isCaptainAnswer, reviewHistory } from "./reviewHistory";
 import { type ReviewPick, reviewPick, reviewPickLine } from "./reviewPick";
 import type { SettleOwners } from "./settleOwners";
@@ -106,6 +107,7 @@ export class Reviews {
     let headSha: string | null;
     let changedFiles: string[] | null;
     let changeReading: string | undefined;
+    let filesTree: string | undefined;
     let evidenceDir: string;
     // The approved version the builder started on, named only where the read used it.
     let builtOn = this.options.tasks.graph.startedOn(builder);
@@ -125,7 +127,7 @@ export class Reviews {
         await checkedOutHead(this.options, builder),
         builtOn?.head,
       );
-      ({ headSha, changedFiles, changeReading } = read);
+      ({ headSha, changedFiles, changeReading, filesTree } = read);
       // Named only where that computer read from it: an older one reads from the default branch.
       builtOnHead = read.builtOn;
       base = read.base;
@@ -155,6 +157,9 @@ export class Reviews {
       changeReading = headSha
         ? ((await this.options.workspace.reviewChangeReading(builder.repoDir, headSha)) ??
           undefined)
+        : undefined;
+      filesTree = headSha
+        ? ((await this.options.workspace.filesTree(builder.repoDir, headSha)) ?? undefined)
         : undefined;
       evidenceDir = crewmateEvidenceDir(this.options.paths, builder.id);
     }
@@ -200,6 +205,7 @@ export class Reviews {
       evidenceDir,
       changedFiles,
       ...(changeReading ? { changeReading } : {}),
+      ...(filesTree ? { filesTree } : {}),
       ...(captainCard ? { captainCard } : {}),
       history: reviewHistory(this.options.tasks, builder),
       ...(standing ? { override: standing } : {}),
@@ -699,7 +705,14 @@ export class Reviews {
       });
       // Keep this independent reader for the proof read after the code pass.
       // The assignment records the pass so that turn reads only proof or the repair's difference.
-      if (validation?.scenarioRevision && !acceptedValidation(validation, sha).ready) {
+      if (
+        validation?.scenarioRevision &&
+        !acceptedValidation(
+          validation,
+          sha,
+          sameFilesOf(this.options.tasks.get(builder.id)?.delivery),
+        ).ready
+      ) {
         this.options.tasks.delivery.recordChangeEvidence(task.id, { passedHead: sha });
         await this.deliverToBuilder(builder, {
           facts: { kind: "review-handoff", from: task.key, head: sha, stage: "proof", excerpt },

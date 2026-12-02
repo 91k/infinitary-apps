@@ -64,6 +64,20 @@ export type MergeReview = {
   title: string;
   absentChecks?: AbsentChecksDeclaration;
   /**
+   * The review read that the captain's click puts this outside pull request
+   * in line for the project's next batch instead of merging it alone
+   * (docs/forge.md, "An outside pull request in a batch"): a pull request from
+   * another repository onto the default branch of a batched GitHub project
+   * whose rules allow a merge commit.
+   */
+  batch?: true;
+  /**
+   * The approving review the click sends on the pull request at the approved
+   * version, marked before it goes out so it is never sent twice: `outcome`
+   * once known, `unknown` when the host's answer never came.
+   */
+  approval?: { head: string; at: number; outcome?: "sent" | "failed" | "unknown" };
+  /**
    * A merge past the branch rules (FI3-1571 piece 2): GitHub only, squash
    * only. The card names every rule it may skip and every failed check;
    * only the captain's click on that card sends it.

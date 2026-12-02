@@ -260,6 +260,10 @@ export class TaskPlacement {
       );
     if (backendForProvider(provider) === "claude")
       return { backend: "claude", accountId: there ?? "claude" };
+    // Antigravity runs only on the computer it is signed in on
+    // (docs/antigravity-client.md); a computer that runs work holds none.
+    if (backendForProvider(provider) === "antigravity")
+      throw new Error("This computer cannot run Antigravity conversations.");
     // Only the control-plane runtime is needed here. The provider's checked
     // connection belongs to that computer, and is resolved by bindHere there.
     const binding = await this.options.bind(undefined, undefined);
@@ -306,9 +310,9 @@ export class TaskPlacement {
    */
   sayAutomaticWait(record: TaskRecord, wait = UNCOMPARED_WAIT): void {
     // The record, not this process: a restart still knows what was said.
-    const said = this.options.tasks.get(record.id)?.shape?.placement_wait;
+    const before = this.options.tasks.get(record.id)?.shape?.placement_wait;
     this.options.tasks.placement.setPlacementWait(record.id, wait);
-    if (said?.kind === wait.kind) return;
+    if (before?.kind === wait.kind) return;
     this.options.broadcastEvent({
       type: "firstmate_note",
       taskId: record.id,
@@ -317,6 +321,9 @@ export class TaskPlacement {
         record.placement && wait.kind !== "model"
           ? `"${record.title}" waits for its chosen computer to confirm preparation. It will not start elsewhere.`
           : `"${record.title}": ${wait.words}`,
+      ...(wait.said && wait.kind === "model"
+        ? { said: said("placeTaskWait", { title: record.title, wait: wait.said }) }
+        : {}),
     });
   }
 
@@ -567,6 +574,7 @@ export class TaskPlacement {
       (away || (live && !settled)) && this.options.takesNoWorkUntilUpdated?.(device) === true;
     // Its computer's update, followed from its crew's pause to its end, reads updating whatever its reach.
     const updating = live && this.options.updatingOf?.(device) === true;
+    const restarting = updating && this.options.restartingOf?.(device) === true;
     return {
       name: label,
       where,
@@ -579,6 +587,7 @@ export class TaskPlacement {
           : "in-reach",
       ...(older ? { noNewWork: true as const } : {}),
       ...(updating ? { updating: true as const } : {}),
+      ...(restarting ? { restarting: true as const } : {}),
       ...(catchingUpSince !== undefined ? { catchingUpSince } : {}),
     };
   }
@@ -590,27 +599,29 @@ export class TaskPlacement {
 
   /**
    * The captain's computers as a crewmate's prompt names them (INF-992):
-   * every computer that runs work, and the one this crewmate runs on.
+   * every computer that runs work, the one this crewmate runs on, and, for a
+   * crewmate on this computer, which of them it reaches over SSH.
    * Nothing while none is listed, when there is no other computer to know.
    */
   computersFor(machineId: string): { computers?: CrewmateComputers } {
     const machines = this.options.machines;
     if (!machines || machines.computers().length === 0) return {};
+    // Only a crewmate on this computer reaches another over its SSH.
+    const home = machineId === LOCAL_MACHINE_ID;
     const workers = machines.computers().map((device) => {
       const place = machines.placeOf(device);
+      const ssh = home && machines.reachedBySsh?.(device) === true ? { ssh: true as const } : {};
       return place.where.startsWith("as ")
-        ? { name: place.who, sameComputer: true }
-        : { name: machines.nameOf(device) };
+        ? { name: place.who, sameComputer: true, ...ssh }
+        : { name: machines.nameOf(device), ...ssh };
     });
-    const here =
-      machineId === LOCAL_MACHINE_ID
-        ? undefined
-        : machines.placeOf(machineId).where.startsWith("as ")
-          ? machines.placeOf(machineId).who
-          : machines.nameOf(machineId);
+    const here = home
+      ? undefined
+      : machines.placeOf(machineId).where.startsWith("as ")
+        ? machines.placeOf(machineId).who
+        : machines.nameOf(machineId);
     // An older computer's emit_card has no files, so its crewmate is not told to use them.
-    const cardFiles =
-      machineId === LOCAL_MACHINE_ID || machines.takesCardFiles?.(machineId) === true;
+    const cardFiles = home || machines.takesCardFiles?.(machineId) === true;
     return {
       computers: { workers, ...(here ? { here } : {}), ...(cardFiles ? {} : { cardFiles: false }) },
     };

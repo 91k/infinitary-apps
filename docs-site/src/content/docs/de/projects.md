@@ -1,5 +1,5 @@
 ---
-source: c51b6ca36743cf77
+source: 53724ddadd9eadf2
 title: Projekte
 description: Wie du ein Projekt zu Infinitary hinzufügst, mehrere Repositorys in einem zusammenfasst, ihm Tags gibst, das Fenster auf eines konzentrierst, wählst, wie seine Änderungen zusammengeführt werden, und es entfernst.
 ---
@@ -144,6 +144,11 @@ Schließ die Übersicht, und das Licht kehrt zurück.
 Drück auf das **×** neben der Auswahl (**Alle Projekte anzeigen**) oder wähl **Alle Projekte** in der Reihe, um wieder alles zu sehen.
 Infinitary merkt sich deinen Fokus, wenn du es neu startest.
 
+Auf deinem iPhone oder iPad tippst du rechts in der oberen Leiste auf **Filter**, um das Telefon auf ein Projekt zu konzentrieren.
+Das Telefon behält für jeden Computer seinen eigenen Fokus, getrennt von dem auf deinem Computer.
+Solange er an ist, nennt eine Zeile unter der oberen Leiste das Projekt; tipp auf ihr **×**, um wieder alle Projekte zu sehen.
+Wie auf deinem Computer warten Karten zu anderen Projekten außerhalb von **Übersicht**, bis du ihr Projekt oder **Alle Projekte** wählst; tipp auf die Mitteilung einer Karte, um sie trotzdem zu sehen.
+
 ## Wie Änderungen in dein Projekt kommen {#how-changes-reach-your-project}
 
 Öffne ein Projekt unter **Einstellungen → Projekte**, um zu wählen, wie seine fertige Arbeit zusammengeführt wird.
@@ -164,6 +169,8 @@ Bei einem neuen Projekt ist es an, damit fertige Arbeit auf dein Wort wartet.
 Schalte es aus, und Arbeit, die die Überprüfungen besteht, darf ohne Rückfrage zusammengeführt werden.
 
 **Sorgfalt** legt fest, wie gründlich Arbeit geprüft wird: **Schnell**, **Standard** oder **Sorgfältig**.
+Die Beschreibung eines Pull Requests enthält die Geschichte der Änderung ohne versteckte Zeilen.
+Auf GitHub endet sie bei einer **Sorgfältig** geprüften Änderung nur dann mit einem Prüfnachweis, wenn die Überprüfungen des Projekts einen lesen.
 
 **KI-Unterstützung offenlegen** ist bei einem Projekt an, dessen Änderungen über Pull Requests laufen.
 Wenn ein Crewmitglied den Pull Request einer anderen Person prüft, beginnt sein Kommentar mit einer Zeile, die sagt, dass ein Infinitary-Crewmitglied ihn geschrieben hat.

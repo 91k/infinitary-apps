@@ -28,14 +28,14 @@ describe("ShellPreferencesService", () => {
     expect(settings.getAppearance()).toEqual({
       theme: "light",
       size: 100,
-      washStrength: 0,
+      washStrength: 40,
       showCrewModelNames: true,
     });
     expect(pushes).toEqual([
       {
         channel: "inf:shell:preferences",
         payload: {
-          appearance: { theme: "light", size: 100, washStrength: 0, showCrewModelNames: true },
+          appearance: { theme: "light", size: 100, washStrength: 40, showCrewModelNames: true },
           layout: { collapsedPanels: {}, hiddenPanels: {}, placements: {} },
           panels: { enabled: true, offReason: null },
         },

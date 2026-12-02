@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { PlanChain } from "./planParts";
 
 /** Display-only obligations, never executable instructions or permission to run them. */
 export const requiredActionSchema = z.object({
@@ -24,6 +25,17 @@ export const requiredActionSchema = z.object({
   ]),
 });
 export const requiredActionsSchema = z.array(requiredActionSchema).max(20);
+/**
+ * What a card's author declares: a step with no prerequisites may leave them out, as a plan's
+ * step for the captain does before any of the plan's tasks exist (docs/required-actions.md).
+ */
+export const declaredRequiredActionsSchema = z
+  .array(
+    requiredActionSchema.extend({
+      prerequisites: requiredActionSchema.shape.prerequisites.default([]),
+    }),
+  )
+  .max(20);
 export type RequiredAction = z.infer<typeof requiredActionSchema>;
 
 /** The words a correction may replace; target, ids, completion and prerequisites stay. */
@@ -102,6 +114,8 @@ export type RequiredActionOffer = {
   offerId: string;
   head?: string;
   actions: RequiredAction[];
+  /** A plan card's parts and the steps' needs on them (docs/task-graph.md, "An approved plan's chain"). */
+  chain?: PlanChain;
 };
 
 export function captainActionResult(action: CaptainAction): string {

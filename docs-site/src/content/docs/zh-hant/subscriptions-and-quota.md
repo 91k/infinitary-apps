@@ -1,5 +1,5 @@
 ---
-source: f1e95aa2b9433f4a
+source: 06ba66629c286e00
 title: 訂閱方案與額度
 description: 如何加入你的 AI 訂閱方案、查看方案額度還剩多少，以及額度用完時船員會怎麼做。
 ---
@@ -28,6 +28,14 @@ Claude 帳號不太一樣。
 它會跟隨你電腦上 Claude Code 的登入，所以它那一列會顯示目前在那裡登入的人。
 它沒有 **重新命名**，如果你切換 Claude Code 的登入，那一列也會跟著改變。
 
+## 透過 Antigravity 使用 Google AI 方案 {#your-google-ai-plan-through-antigravity}
+
+如果你的電腦上安裝了 Google 的 Antigravity，**新增帳號** 也會提供 **Antigravity**，讓你的船員使用你 Google AI 方案裡的 Gemini 模型工作。
+你的大副不會使用它。
+登入之前，Infinitary 會顯示 Google 條款的內容：條款允許其他應用程式不加修改地執行 Antigravity；如果 Google 認定某種用法違反條款，可以暫停你的 Antigravity 存取權，你可以提出申訴。
+登入由 Antigravity 自己的 Google 登入完成，所以 Infinitary 絕不會看到你的密碼或權杖，你可以連結一個 Antigravity 帳號。
+船員用它工作時，它的額度每五分鐘讀取一次；你打開 **智慧等級** 時也會讀取。
+
 ## 查看方案額度 {#read-your-plans-allowance}
 
 <img class="picture-dark" src="/pictures/subscriptions-dark.webp" alt="設定的智慧等級部分：AI 訂閱方案裡的兩個帳號 Codex 和 Claude，各有一個對話量表和一個每週量表，Codex 帳號上還有 1 次已儲存的重設；下方是新增帳號的按鈕、連線檔案那一列和大副的模型。" width="1048" height="524" />
@@ -47,6 +55,17 @@ Claude 帳號不太一樣。
 清單頂端的 **重新整理** 會重新讀取每一項額度。
 Infinitary 不會讀取 OpenRouter 或自訂 API 的額度，那一列也會說明這件事。
 Amazon Bedrock 依用量向你的 AWS 帳號計費；它那一列會根據 Infinitary 記錄的工作，顯示本月的估計金額。
+
+## 透過你所屬組織使用 Amazon Bedrock {#amazon-bedrock-through-your-organization}
+
+新增 Amazon Bedrock 時，Infinitary 會問它的要求應傳送到哪裡：**直接傳送到 AWS** 或 **我所屬組織的位址**。
+輸入你所屬組織的位址後，Infinitary 會顯示它的主機以及它所在的網路：這台電腦、你所屬組織的網路或公共網際網路。
+按 **將要求傳送到那裡** 即可核准。
+之後要求只會傳送到這個位址，只在它的名稱仍指向這個網路時傳送，而且只在你的電腦信任它的憑證時傳送。
+Amazon Bedrock 要求（包括直接傳送到 AWS 的要求）不再經過你電腦環境中設定的代理伺服器。
+如果你所屬組織的位址自己為要求簽署，請選擇 **不用金鑰：由我所屬組織的位址為要求簽署**，而不是設定檔或金鑰。
+如果這台電腦上的 Claude Code 已在使用 Amazon Bedrock，登入開始時會填好它的位址、區域和設定檔，並說明它們來自哪裡。
+之後帳號那一列會顯示它的要求 **經由** 哪個位址 **傳送**。
 
 ## 選擇哪個帳號做什麼 {#choose-which-account-does-what}
 
@@ -110,6 +129,15 @@ ChatGPT 可以給 Codex 帳號一些已儲存的重設。
 為它取一個名稱，填入伺服器的位址、需要的話再填入金鑰，以及要使用的模型。
 **儲存** 會在船員能使用之前檢查每個模型。
 接著你可以在 **模型** 看板上，選擇船員是否使用這些模型。
+
+### 你自己伺服器上的推理 {#reasoning-on-your-own-server}
+
+如果沒有合適的 **推理設定檔**，請保留 **檢查時尋找**，讓儲存尋找伺服器遵循的設定。
+儲存僅在觀察到推理變化並檢查設定提供的等級後保留設定。每個模型最多可能收到四次簡短的尋找請求，付費伺服器可能對此收費。
+找到設定後，模型一行會顯示 **遵循你選擇的推理等級**；如果伺服器只有開關，則顯示 **所有等級均開啟推理**。
+選擇 **模型預設 · 不傳送任何設定** 可略過尋找。選擇它或未找到設定時，Infinitary 都不會傳送推理設定。
+這時 **模型** 看板會把它的推理顯示為 **模型預設**：模型是否推理由它的伺服器決定。
+如果 **儲存** 時看到模型仍在推理，它那一行會顯示 **自行推理**。
 
 ### 來自檔案的連線 {#connections-from-a-file}
 

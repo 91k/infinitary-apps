@@ -1118,6 +1118,26 @@ describe("the whose-turn rule at the report's call site (S7c, R4.8)", () => {
       expect(reportWakes(ops)[1]).toContain("The plan card now names the builder.");
     });
 
+    // INF-7157: a relay made 20 seconds before its crewmate's card woke the
+    // first mate, which put the crewmate's finding on its own card first.
+    // The mid-turn wake says the card is still coming; the turn's end, when
+    // any card is shown, does not.
+    it("says a mid-turn relay's card is still coming, and drops that at the turn's end", async () => {
+      const crewmate = fakeCrewmate();
+      const { ops, specs, taskId } = await reportedTask(crewmate);
+      const CARD_COMING =
+        "Its crewmate's turn goes on after this report and it has shown no card yet: its card is still coming.";
+      specs[0]?.onReport?.(RELAY, undefined, { needsFirstmate: ASK });
+      expect(reportWakes(ops)).toHaveLength(1);
+      expect(reportWakes(ops)[0]).toContain(CARD_COMING);
+      specs[0]?.onReport?.(`${RELAY} The answer card is up.`, undefined, {
+        needsFirstmate: ASK,
+      });
+      await endTurn(crewmate, taskId);
+      expect(reportWakes(ops)).toHaveLength(2);
+      expect(reportWakes(ops)[1]).not.toContain("Its crewmate's turn goes on");
+    });
+
     // INF-4497's finding 5: a blocker report with its wait details reached
     // the first mate twice - the relay at the call without them, the turn's
     // end with them - and the second turn had nothing new to do. The relay
@@ -1629,4 +1649,68 @@ it("completed context shortening reaches the task ledger and every Usage groupin
   expect(
     ledger.tasks({ period: "all", scope: "task", limit: 10 }, { now }).tasks[0]?.amount,
   ).toEqual(summary.total);
+});
+
+// The captain's ask: long crewmate sessions pay again to re-read their conversation, so a
+// turn records the inbox message that woke the task.
+it("records what woke each run on its first turn request that went through alone", async () => {
+  const crewmate = fakeCrewmate();
+  let ledger: UsageStore;
+  const { supervisor, db } = setup(crewmate, {
+    recordUsage: (input) => ledger.record({ ...input, at: Date.now() }),
+  });
+  ledger = new UsageStore(db);
+  const { taskId, started } = await supervisor.intake.commission({
+    title: "Fix the meter test",
+    intent: intentOf("fix the meter test"),
+  });
+  await started;
+  await tick();
+  const turn = { input: 1_200, output: 300, cacheRead: 40_000, request: { kind: "turn" as const } };
+  crewmate.emit({ type: "turn_end", taskId, usage: turn });
+  crewmate.finishPrompt();
+  await tick();
+
+  await supervisor.steer.steerCrewmate(taskId, "also cover the empty meter");
+  await tick();
+  // The provider failed the first attempt and Pi retried it.
+  crewmate.emit({
+    type: "turn_end",
+    taskId,
+    usage: { input: 41_000, output: 0, request: { kind: "turn", dropped: true } },
+  });
+  crewmate.emit({
+    type: "turn_end",
+    taskId,
+    usage: {
+      ...turn,
+      input: 41_000,
+      cacheRead: 0,
+      request: { kind: "turn", pauseMs: 720_000, reread: true },
+    },
+  });
+  crewmate.emit({
+    type: "tool_end",
+    taskId,
+    callId: `${taskId}:compaction`,
+    toolName: "compact",
+    isError: false,
+    usage: { input: 30_000, output: 2_000, request: { kind: "summary" } },
+  });
+  crewmate.emit({ type: "turn_end", taskId, usage: turn });
+  crewmate.finishPrompt();
+  await tick();
+
+  const rows = db
+    .prepare(
+      "SELECT request_kind AS kind, reread, woken_by AS wokenBy FROM usage_events WHERE task_id = ? ORDER BY id",
+    )
+    .all(taskId);
+  expect(rows).toEqual([
+    { kind: "turn", reread: null, wokenBy: "guidance" },
+    { kind: "turn", reread: null, wokenBy: null },
+    { kind: "turn", reread: 1, wokenBy: "firstmate" },
+    { kind: "summary", reread: null, wokenBy: null },
+    { kind: "turn", reread: null, wokenBy: null },
+  ]);
 });

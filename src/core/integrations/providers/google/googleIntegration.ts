@@ -1,27 +1,51 @@
 import { randomUUID } from "node:crypto";
 import type { ForgeSignInState } from "@shared/forges";
 import * as m from "@shared/i18n/messages.generated";
-import { GOOGLE_DATA_KEPT, INTEGRATION_KIND_NAMES } from "@shared/integrations";
+import {
+  GOOGLE_CLIENTS_PAGE,
+  GOOGLE_DATA_KEPT,
+  GOOGLE_FOLLOW_UP_WAITS_MS,
+  GOOGLE_MCP_SERVICES,
+  googleMcpEnablePage,
+  INTEGRATION_KIND_NAMES,
+  type IntegrationClientView,
+} from "@shared/integrations";
 import { httpSecretBroker } from "../../../secrets/httpBroker";
-import { type IntegrationBinding, IntegrationOutcomeUnknown } from "../../binding";
+import type { IntegrationAnswer, IntegrationBinding } from "../../binding";
 import { type IntegrationKeys, REDACTED } from "../../secrets";
 import {
   CALENDAR_ACTIONS,
   CALENDAR_CHANGED_EVENT,
-  type CalendarRequest,
   lookForCalendar,
   runCalendarAction,
 } from "./calendar";
-import { GMAIL_SCOPE, GOOGLE_SCOPES, type GoogleClient, type GoogleEndpoints } from "./client";
+import {
+  DRIVE_SCOPE,
+  GMAIL_SCOPE,
+  GOOGLE_REQUIRED_SCOPES,
+  GOOGLE_SCOPES,
+  type GoogleClient,
+  type GoogleEndpoints,
+} from "./client";
 import { readGoogleClientFile } from "./clientFile";
+import { DOCS_ACTIONS, runDocsAction } from "./docs";
+import { DRIVE_ACTIONS, runDriveAction } from "./drive";
 import {
   GMAIL_ACTIONS,
   GMAIL_MESSAGE_EVENT,
-  type GmailRequest,
+  type GmailFiles,
   lookForMail,
   runGmailAction,
 } from "./gmail";
+import {
+  GoogleAsksToConfirm,
+  type GoogleHeard,
+  type GoogleService,
+  GoogleToolRefused,
+  googleMcp,
+} from "./mcp";
 import { MovedGoogleKeys } from "./movedKeys";
+import { runSheetsAction, SHEETS_ACTIONS } from "./sheets";
 import {
   GOOGLE_REQUEST_TIMEOUT_MS,
   type GoogleTokenExchange,
@@ -30,11 +54,12 @@ import {
   signInOnLoopback,
 } from "./signIn";
 import { type GoogleClientRecord, GoogleClientStore, GoogleSignInStore } from "./store";
+import { googleWaits } from "./waits";
 
 /**
  * Google as an integration (docs/integrations.md, "Google"): one row that
- * signs in once, in the person's own browser, for every permission Gmail
- * and Calendar need (the captain's q8 on INF-775), as the person's own
+ * signs in once, in the person's own browser, for every permission Gmail,
+ * Calendar and Drive need (Drive's also reaches Docs and Sheets) (the captain's q8 on INF-775), as the person's own
  * Google client, kept from the file Google gives for it (INF-5549's plan,
  * pieces 2 and 3). A new sign-in takes only an own client, unless the run
  * names a client of its own for development or tests (`googleSetup`); a
@@ -46,27 +71,32 @@ import { type GoogleClientRecord, GoogleClientStore, GoogleSignInStore } from ".
  * lives in Secrets, as a hidden entry used only through the renewal broker
  * below (INF-785): each renewal is a brokered use, and the captain's one
  * saved decision on the first covers every later one. The access key a renewal gives lives only in the app's
- * memory and goes on each request to Gmail and Calendar, and on removal to
- * tell Google to forget the sign-in. A renewal the captain did not allow,
+ * memory and goes on each request to Gmail's, Calendar's and Drive's MCP servers
+ * (`./mcp`), to Gmail's own API for an attached file (`GmailFiles`), and
+ * on removal to tell Google to forget the sign-in. A renewal the captain did not allow,
  * or let run out, is not asked again until the captain checks the row, signs in
  * again or the app starts again. The row has no key fields, since nothing
  * about it is pasted.
  *
  * Health is the forge sign-in's words: `needs_reauth` only from proof - Google
- * refused the lasting key or the person's own client, a request was refused
- * again after a real renewal, or the sign-in was made with a client the
- * person no longer keeps - and `unavailable` when Google could not be
- * reached or failed.
- * When Gmail asks the app to slow down and says for how long (Retry-After),
- * every request waits that long, and a rule's look tries again on its next
- * minute.
+ * refused the lasting key or the person's own client, or the sign-in was
+ * made with a client the person no longer keeps - and `unavailable` when
+ * Google could not be reached or failed. A key refused again just after a
+ * real renewal is not the sign-in's fault: Google asks an AI-powered agent
+ * to use a client marked for one, so that refusal is read as the missing
+ * mark, the sign-in stays and the row says what to tick (`client().mcp`), as
+ * it does for a service whose MCP server is off.
+ * When Google asks a service to slow down, that service's requests wait
+ * (`./waits`): as long as Retry-After says, until midnight Pacific time for
+ * a daily limit, or a doubling wait otherwise; a rule's look meanwhile fails
+ * with the wait's words and tries again on its next look.
  */
 
 const GOOGLE_ID = "google";
 
 /**
- * The label Gmail and Calendar answers and event summaries reach every
- * agent under (INF-951): anyone can write a message or an invitation, so
+ * The label Gmail, Calendar, Drive, Docs and Sheets answers and event summaries reach every
+ * agent under (INF-951): anyone can write a message, an invitation or a shared file, so
  * its words sit between marks they could not forge, as data from outside
  * (docs/integrations.md, "Data from outside").
  */
@@ -84,9 +114,15 @@ const CLIENT_REFUSALS = ["invalid_client", "deleted_client"] as const;
 const NO_SECRETS =
   "Google keeps its sign-in in Secrets, which this computer does not offer. Google is not available here.";
 const SECRETS_LOCKED =
-  "Google waits for Secrets, which is locked or cannot open now. Unlock it in Settings -> Secrets.";
+  "Google waits for Secrets, which is locked, not set up or cannot open now. Unlock or set it up in Settings -> Secrets.";
 const SIGN_IN_AGAIN = "Google is signed out. Sign in again in Settings -> Integrations.";
-const RATE_LIMITED = new Set(["rateLimitExceeded", "userRateLimitExceeded"]);
+/** Drive's actions, and Docs' and Sheets', which Drive's one permission reaches too. */
+const DRIVE_WIDE_ACTIONS = [...DRIVE_ACTIONS, ...DOCS_ACTIONS, ...SHEETS_ACTIONS];
+/** The id the probe asks Docs and Sheets about: no file has it, so neither reads one. */
+const PROBE_FILE = "infinitary-probe";
+/** A Drive, Docs or Sheets call on a sign-in without Drive's permission: nothing reaches Google. */
+const WITHOUT_DRIVE =
+  "Not run: Drive, Docs and Sheets were not added to the captain's Google sign-in, so nothing reached Google. The captain chooses Sign in again on the Google row in Settings -> Integrations and presses Select all on Google's page; Gmail and Calendar keep working meanwhile.";
 
 export type GoogleIntegrationOptions = {
   /** The integrations folder, where `google.json` lives. */
@@ -108,6 +144,18 @@ export type GoogleIntegrationOptions = {
   changed: () => void;
   /** Every request to Google: the sign-in's, Gmail's, Calendar's and each renewal's inside Secrets. */
   fetch?: typeof fetch;
+  /** The app's version, which the MCP clients name to Google. */
+  version?: string;
+  /** Runs `run` after `ms` and answers how to cancel it: the follow-up checks' and the sign-in's wait, which tests move. */
+  schedule?: (run: () => void, ms: number) => () => void;
+};
+
+/** How long a sign-in waits for its first check before it answers, so the row's first reading is the checked one. */
+export const GOOGLE_SIGN_IN_PROBE_WAIT_MS = 5_000;
+
+const scheduleByTimer = (run: () => void, ms: number) => {
+  const timer = setTimeout(run, ms);
+  return () => clearTimeout(timer);
 };
 
 type Answer = { status: number; body: Record<string, unknown> };
@@ -128,15 +176,6 @@ function errorOf(body: Record<string, unknown>): { message?: string; reasons: st
       typeof entry.reason === "string" ? [entry.reason] : [],
     ),
   };
-}
-
-/** Retry-After in milliseconds: seconds, or a date. */
-function retryAfter(value: string | null, now: number): number | undefined {
-  if (!value) return undefined;
-  const seconds = Number(value);
-  if (Number.isFinite(seconds) && seconds >= 0) return seconds * 1000;
-  const at = Date.parse(value);
-  return Number.isNaN(at) ? undefined : Math.max(0, at - now);
 }
 
 /** The person's own Desktop app client, as they give it: its id and its secret. */
@@ -160,7 +199,6 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
   const moved = new MovedGoogleKeys(options.root);
   const fetchImpl = options.fetch ?? fetch;
   const gmailRoot = `${options.endpoints.gmail.replace(/\/+$/, "")}/gmail/v1/users/me`;
-  const calendarRoot = `${options.endpoints.calendar.replace(/\/+$/, "")}/calendar/v3`;
   const runClient = options.client
     ? {
         client_id: options.client.id,
@@ -179,8 +217,27 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
   const forgetting = new Map<string, RenewingClient>();
   /** Code exchanges of sign-ins in progress with the person's own client, by a one-use id. */
   const exchanges = new Map<string, { own: GoogleClientRecord; form: Record<string, string> }>();
-  /** Until when Gmail asked the app to wait, on the app's clock. */
-  let waitUntil = 0;
+  /** Until when Google asked each service to wait, on the app's clock. */
+  const waits = googleWaits(options.now);
+  /** What Google's MCP servers last refused, by service, in memory only: the next answer clears it. */
+  const refusals = new Map<
+    GoogleService,
+    Exclude<GoogleHeard, { kind: "answered" | "unavailable" }>
+  >();
+  /**
+   * The access key Google refused just after renewing it: renewing again
+   * cannot help until the captain marks the client, so a request with it
+   * stops there, until the key ends, the captain checks the row, or a
+   * follow-up check renews it once more.
+   */
+  let agentRefused: string | undefined;
+  const schedule = options.schedule ?? scheduleByTimer;
+  /** The newest check's follow-ups: a newer check, a sign-out, a removal or the close cancels them. */
+  let followUps: (() => void) | undefined;
+  const stopFollowUps = () => {
+    followUps?.();
+    followUps = undefined;
+  };
 
   const setHealth = (health: ForgeSignInState) => {
     const record = store.read();
@@ -278,9 +335,9 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
               refresh: { ref, delivery: { kind: "form", name: "refresh_token" } },
               ...(own ? clientSecret(own) : {}),
             },
-            operation: "Renew the Google sign-in so Gmail and Calendar keep working",
+            operation: "Renew the Google sign-in so Gmail, Calendar and Drive keep working",
             read: false,
-            result: "A new Gmail and Calendar access key, kept only in the app's memory",
+            result: "A new Google access key, kept only in the app's memory",
           };
         },
         send: (url, init) => fetchImpl(url, { ...init, signal: timeout() }),
@@ -346,7 +403,7 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
       register();
       const used = await options.keys.use({
         id: randomUUID(),
-        reason: "Infinitary renews your Google sign-in so Gmail and Calendar keep working.",
+        reason: "Infinitary renews your Google sign-in so Gmail, Calendar and Drive keep working.",
         broker: GOOGLE_BROKER,
         input: { ref },
       });
@@ -398,80 +455,232 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
     return renewing;
   };
 
-  const send = async (
-    root: string,
-    label: string,
-    path: string,
-    init?: Parameters<CalendarRequest>[1],
-  ): Promise<Response> => {
-    const token = access?.token;
+  /** The access key in memory now, read after a renewal has set it. */
+  const accessToken = (): string | undefined => access?.token;
+
+  /** The access key for the next request, renewed first when it is about to end. */
+  const key = async (service: GoogleService, label: string): Promise<string> => {
+    const held = waits.holds(service, label);
+    if (held) throw new Error(held);
+    if (!store.read()) throw new Error(SIGN_IN_AGAIN);
+    if (!access || access.expiresAt - options.now() < GOOGLE_REQUEST_TIMEOUT_MS) await renew();
+    const token = accessToken();
     if (!token) throw new Error(SIGN_IN_AGAIN);
-    try {
-      return await fetchImpl(`${root}${path}`, {
-        method: init?.method ?? "GET",
-        redirect: "error",
-        headers: {
-          accept: "application/json",
-          authorization: `Bearer ${token}`,
-          ...(init?.json !== undefined ? { "content-type": "application/json" } : {}),
-        },
-        ...(init?.json !== undefined ? { body: JSON.stringify(init.json) } : {}),
-        signal: timeout(),
-      });
-    } catch {
-      setHealth("unavailable");
-      // A change that left may have reached Google: what came of it is not known.
-      if (!init?.read && (init?.method ?? "GET") !== "GET")
-        throw new IntegrationOutcomeUnknown(`${label} did not answer.`);
-      throw new Error(`Could not reach ${label}.`);
-    }
+    return token;
   };
 
-  const api =
-    (root: string, label: string, allowsGone = false): CalendarRequest =>
-    async (path, init) => {
-      const wait = Math.ceil((waitUntil - options.now()) / 1000);
-      if (wait > 0) throw new Error(`${label} asked the app to wait ${wait} more seconds.`);
-      const record = store.read();
-      if (!record) throw new Error(SIGN_IN_AGAIN);
-      if (!access || access.expiresAt - options.now() < GOOGLE_REQUEST_TIMEOUT_MS) await renew();
-      let response = await send(root, label, path, init);
-      if (response.status === 401) {
-        access = undefined;
-        await renew();
-        response = await send(root, label, path, init);
-        if (response.status === 401) {
-          setHealth("needs_reauth");
-          throw new Error(SIGN_IN_AGAIN);
+  /** A key Google refused: a newer one when there is one, renewed unless renewing cannot help. */
+  const renewed = async (refused: string): Promise<string | undefined> => {
+    if (access && access.token !== refused) return access.token;
+    if (agentRefused === refused) return undefined;
+    access = undefined;
+    await renew();
+    return accessToken();
+  };
+
+  const heard = (service: GoogleService, said: GoogleHeard) => {
+    if (said.kind === "unavailable") {
+      setHealth("unavailable");
+      return;
+    }
+    const before = JSON.stringify(refusals.get(service) ?? null);
+    if (said.kind === "answered") {
+      waits.answered(service);
+      refusals.delete(service);
+      agentRefused = undefined;
+    } else {
+      refusals.set(service, said);
+      if (said.kind === "agent") agentRefused = access?.token;
+    }
+    // A refusal says nothing against the sign-in itself, which Google just took or renewed.
+    setHealth("ok");
+    if (JSON.stringify(refusals.get(service) ?? null) !== before) options.changed();
+  };
+
+  const mcpOf = (service: GoogleService, url: string, label: string) =>
+    googleMcp({
+      service,
+      url,
+      label,
+      version: options.version ?? "0.0.0",
+      fetch: fetchImpl,
+      timeoutMs: GOOGLE_REQUEST_TIMEOUT_MS,
+      key: () => key(service, label),
+      renewed,
+      slowed: (header, body) => waits.slowed(service, label, header, body),
+      heard,
+    });
+  // i18n-exempt: a product name
+  const gmail = mcpOf("gmail", options.endpoints.gmailMcp, "Gmail");
+  // i18n-exempt: a product name
+  const calendar = mcpOf("calendar", options.endpoints.calendarMcp, "Google Calendar");
+  // i18n-exempt: a product name
+  const drive = mcpOf("drive", options.endpoints.driveMcp, "Google Drive");
+  // i18n-exempt: a product name
+  const docs = mcpOf("docs", options.endpoints.docsMcp, "Google Docs");
+  // i18n-exempt: a product name
+  const sheets = mcpOf("sheets", options.endpoints.sheetsMcp, "Google Sheets");
+  /** Whether the sign-in granted Drive's permission (the captain's answer 2a on INF-6447). */
+  const hasDrive = (record: { scopes: readonly string[] } | undefined) =>
+    record?.scopes.includes(DRIVE_SCOPE) === true;
+
+  /**
+   * One attached file from Gmail's own API, the one place that hands its
+   * bytes (`GmailFiles`), with the same access key; a key Gmail refuses is
+   * renewed once. Its refusal or failure is the call's alone: the row's
+   * health follows Gmail's MCP server, which every other call reaches.
+   */
+  const gmailFiles: GmailFiles = {
+    now: options.now,
+    attachment: async (message, attachment) => {
+      const fetchWith = async (token: string) => {
+        try {
+          return await fetchImpl(
+            `${gmailRoot}/messages/${encodeURIComponent(message)}/attachments/${encodeURIComponent(attachment)}`,
+            {
+              redirect: "error",
+              headers: { accept: "application/json", authorization: `Bearer ${token}` },
+              signal: timeout(),
+            },
+          );
+        } catch {
+          throw new Error("Could not reach Gmail.");
         }
+      };
+      // i18n-exempt: a product name
+      const token = await key("gmail", "Gmail");
+      let response = await fetchWith(token);
+      if (response.status === 401) {
+        const fresh = await renewed(token);
+        if (fresh) response = await fetchWith(fresh);
       }
       const body = (await response.json().catch(() => ({}))) as Record<string, unknown>;
-      if (response.ok || response.status === 404 || (allowsGone && response.status === 410)) {
-        setHealth("ok");
-        return { status: response.status, body } satisfies Answer;
-      }
-      const error = errorOf(body);
-      if (response.status === 429 || error.reasons.some((reason) => RATE_LIMITED.has(reason))) {
-        const after = retryAfter(response.headers.get("retry-after"), options.now());
-        if (after !== undefined) waitUntil = options.now() + after;
-        throw new Error(
-          `${label} asked the app to slow down${after !== undefined ? ` for ${Math.ceil(after / 1000)} seconds` : ""}.`,
-        );
-      }
-      const said = `(status ${response.status})${error.message ? `: ${error.message}` : "."}`;
-      if (response.status < 500) {
-        setHealth("ok");
-        throw new Error(`${label} refused ${said}`);
-      }
-      setHealth("unavailable");
-      // Google failed while it held a change: whether the change happened is not known.
-      if (!init?.read && (init?.method ?? "GET") !== "GET")
-        throw new IntegrationOutcomeUnknown(`${label} failed ${said}`);
-      throw new Error(`${label} failed ${said}`);
-    };
+      if (response.ok && typeof body.data === "string") return Buffer.from(body.data, "base64url");
+      if (response.status === 429)
+        // i18n-exempt: a product name
+        throw new Error(waits.slowed("gmail", "Gmail", response.headers.get("retry-after"), body));
+      // i18n-exempt: words served to the crew, which stay English
+      const said = errorOf(body).message ?? `status ${response.status}`;
+      // i18n-exempt: words served to the crew, which stay English
+      if (response.ok || response.status < 500)
+        throw new GoogleToolRefused(`Gmail refused the file: ${said}`);
+      throw new Error(`Gmail failed (${said}).`);
+    },
+  };
 
-  const gmail: GmailRequest = api(gmailRoot, "Gmail");
-  const calendar = api(calendarRoot, "Google Calendar", true);
+  /** Let go of both MCP connections and what they were refused: the sign-in they spoke for is gone. */
+  const letGo = async () => {
+    stopFollowUps();
+    refusals.clear();
+    agentRefused = undefined;
+    await Promise.all([gmail, calendar, drive, docs, sheets].map((service) => service.close()));
+  };
+
+  /**
+   * One harmless read from each MCP server the sign-in reaches, so the row
+   * says what Google refuses before the crew or a rule meets it. Drive's
+   * asks for no file's words and keeps nothing of its answer.
+   */
+  const probes: Record<GoogleService, () => Promise<unknown>> = {
+    gmail: () => gmail.tools()("list_labels", {}),
+    calendar: () => calendar.tools()("list_calendars", {}),
+    drive: () => drive.tools()("search_files", { pageSize: 1, excludeContentSnippets: true }),
+    // Docs and Sheets read nothing without a file: an id no file has is answered
+    // "not found" by a service that is on, and refused by one that is off.
+    docs: () => docs.tools()("read_doc", { documentId: PROBE_FILE }),
+    sheets: () =>
+      sheets.tools()("get_spreadsheet", { spreadsheetId: PROBE_FILE, fields: ["spreadsheetId"] }),
+  };
+  const probe = async (only?: readonly GoogleService[]) => {
+    const reached = hasDrive(store.read()) ? GOOGLE_MCP_SERVICES : (["gmail", "calendar"] as const);
+    await Promise.allSettled(
+      reached
+        .filter((service) => !only || only.includes(service))
+        .map((service) => probes[service]()),
+    );
+  };
+
+  /**
+   * While Google still refuses a service, ask the refused ones again on
+   * `GOOGLE_FOLLOW_UP_WAITS_MS`, since Google can take minutes to apply
+   * Enable; it stops once none is refused or the schedule ends.
+   */
+  const followUp = (step = 0) => {
+    // Two checks can overlap (the window's return check beside Check now), so a new schedule ends the older one.
+    if (step === 0) stopFollowUps();
+    const wait = GOOGLE_FOLLOW_UP_WAITS_MS[step];
+    if (wait === undefined || refusals.size === 0) {
+      followUps = undefined;
+      return;
+    }
+    let cancelled = false;
+    const cancel = schedule(() => {
+      if (cancelled || !store.read()) return;
+      // The captain may have marked the client meanwhile: a refused key is renewed once more.
+      agentRefused = undefined;
+      void probe([...refusals.keys()]).then(() => {
+        if (!cancelled) followUp(step + 1);
+      });
+    }, wait);
+    followUps = () => {
+      cancelled = true;
+      cancel();
+    };
+  };
+
+  /** What the row says of Google's MCP refusals: the client's mark first, since it stops both services. */
+  const mcpFact = (): IntegrationClientView["mcp"] => {
+    const record = store.read();
+    // Google's pages open as the sign-in's account, so a browser signed in to several opens its project.
+    const account = record?.account;
+    if ([...refusals.values()].some((refusal) => refusal.kind === "agent")) {
+      // A client id starts with its project's number, which opens the client in its own project.
+      const own = clients.read()?.id;
+      const project = own ? /^(\d+)-/.exec(own)?.[1] : undefined;
+      const page =
+        own && project ? `${GOOGLE_CLIENTS_PAGE}/${encodeURIComponent(own)}` : GOOGLE_CLIENTS_PAGE;
+      const query = new URLSearchParams({
+        ...(own && project ? { project } : {}),
+        ...(account ? { authuser: account } : {}),
+      }).toString();
+      return { refused: "agent", link: query ? `${page}?${query}` : page };
+    }
+    const off = GOOGLE_MCP_SERVICES.flatMap((service) => {
+      const refusal = refusals.get(service);
+      return refusal?.kind === "service" ? [{ service, link: refusal.link }] : [];
+    });
+    const [first] = off;
+    if (!first) return undefined;
+    const services = off.map((entry) => entry.service);
+    // A view from before `off` names only Gmail and Calendar.
+    const older = services.filter(
+      (service): service is "gmail" | "calendar" => service === "gmail" || service === "calendar",
+    );
+    const named = {
+      ...(older.length > 0 ? { services: older } : {}),
+      off: services,
+    };
+    // One page turns every refused service on, in the project Google named, with Drive, Docs and
+    // Sheets too while the sign-in lacks Drive's permission, since nothing has asked those yet:
+    // an older setup then makes one trip to Google rather than two.
+    const project = new URL(first.link).searchParams.get("project") ?? undefined;
+    const unasked = hasDrive(record) ? [] : (["drive", "docs", "sheets"] as const);
+    const turnOn = GOOGLE_MCP_SERVICES.filter(
+      (service) => services.includes(service) || (unasked as readonly string[]).includes(service),
+    );
+    return { refused: "service", ...named, link: googleMcpEnablePage(turnOn, project, account) };
+  };
+
+  /** Google's question or refusal, as an answer the service carries. */
+  const answered = async (run: () => Promise<IntegrationAnswer>): Promise<IntegrationAnswer> => {
+    try {
+      return await run();
+    } catch (error) {
+      if (error instanceof GoogleAsksToConfirm) return { text: "", confirm: error.confirm };
+      if (error instanceof GoogleToolRefused) return { text: error.message, refused: "refused" };
+      throw error;
+    }
+  };
 
   /** Tell Google to forget the sign-in, as far as it can be reached; an access key revokes its lasting key too. */
   const revoke = async (token: string | undefined) => {
@@ -506,7 +715,8 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
     store.remove();
     if (withClient) clients.remove();
     access = undefined;
-    waitUntil = 0;
+    waits.clear();
+    void letGo();
     const earlier = moved.present() ? moved.lastingKey() : undefined;
     return (async () => {
       let bearer = token ?? earlier;
@@ -631,7 +841,13 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
           account: record.account,
           // A sign-in made with Infinitary's retired client has nothing to renew it.
           health: !record.client && !runClient ? "needs_reauth" : record.health,
-          actions: [...GMAIL_ACTIONS, ...CALENDAR_ACTIONS],
+          actions: [
+            ...GMAIL_ACTIONS,
+            ...CALENDAR_ACTIONS,
+            ...(hasDrive(record)
+              ? DRIVE_WIDE_ACTIONS
+              : DRIVE_WIDE_ACTIONS.map((spec) => ({ ...spec, unavailable: WITHOUT_DRIVE }))),
+          ],
           events: [GMAIL_MESSAGE_EVENT, CALENDAR_CHANGED_EVENT],
         },
       ];
@@ -639,11 +855,14 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
     client: () => {
       const own = clients.read();
       const record = store.read();
+      const mcp = mcpFact();
       return {
         kept: own !== undefined,
         ...(own?.refused ? { refused: own.refused.error } : {}),
         ...(record?.endsAt !== undefined ? { endsAt: record.endsAt } : {}),
         ...(options.client ? { runClient: true as const } : {}),
+        ...(record && mcp ? { mcp } : {}),
+        ...(record && !hasDrive(record) ? { withoutDrive: true as const } : {}),
       };
     },
     keepClientFile: async (text) => {
@@ -683,11 +902,12 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
       if (!key) return forget(options.keys.shown() ? SECRETS_LOCKED : NO_SECRETS);
       if (!issued.scopes.includes(GMAIL_SCOPE))
         return forget(
-          "Google did not grant the Gmail permission. Sign in again and leave every box checked.",
+          "Google did not grant the Gmail permission. Sign in again and press Select all on Google's page.",
         );
-      if (!GOOGLE_SCOPES.every((scope) => issued.scopes.includes(scope)))
+      // Drive may stay unticked: the sign-in keeps Gmail and Calendar (the captain's answer 2a on INF-6447).
+      if (!GOOGLE_REQUIRED_SCOPES.every((scope) => issued.scopes.includes(scope)))
         return forget(
-          "Google did not grant every Gmail and Calendar permission. Sign in again and leave every box checked.",
+          "Google did not grant every Gmail and Calendar permission. Sign in again and press Select all on Google's page.",
         );
       let profile: Answer | undefined;
       try {
@@ -710,7 +930,8 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
             profile ? ` (${errorOf(profile.body).message ?? `status ${profile.status}`})` : ""
           }. Try again.`,
         );
-      waitUntil = 0;
+      waits.clear();
+      await letGo();
       access = { token: issued.accessToken, expiresAt: issued.expiresAt };
       store.write({
         account,
@@ -735,15 +956,25 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
       } catch {
         // Nothing reads it again.
       }
+      // The sign-in answers once its first check does, or after a short wait, so the row's first
+      // reading already says what Google refuses; later answers reach the row on their own (`heard`).
+      await new Promise<void>((resolve) => {
+        const cancel = schedule(resolve, GOOGLE_SIGN_IN_PROBE_WAIT_MS);
+        void probe().finally(() => {
+          cancel();
+          resolve();
+        });
+      });
       return GOOGLE_ID;
     },
     check: async () => {
       if (!store.read()) return;
-      try {
-        await gmail("/profile");
-      } catch {
-        // The health it found is kept; the row shows it.
-      }
+      // The captain may have marked the client since: a refused key is renewed once more.
+      agentRefused = undefined;
+      stopFollowUps();
+      // The health and refusals it finds are kept; the row shows them.
+      await probe();
+      followUp();
     },
     remove: async () => {
       const token = access?.token;
@@ -754,16 +985,35 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
       else void forgotten;
     },
     redact: (text) => (access ? text.split(access.token).join(REDACTED) : text),
-    call: (_id, action, input) =>
-      CALENDAR_ACTIONS.some((spec) => spec.name === action)
-        ? runCalendarAction(calendar, action, input)
-        : runGmailAction(gmail, action, input),
+    call: async (_id, action, input, _caller, confirmed) => {
+      const record = store.read();
+      if (!record) throw new Error(SIGN_IN_AGAIN);
+      if (DRIVE_WIDE_ACTIONS.some((spec) => spec.name === action)) {
+        // A kept ask the captain clicks can outlive the sign-in it was asked under.
+        if (!hasDrive(record)) return { text: WITHOUT_DRIVE, refused: "refused" };
+        if (DOCS_ACTIONS.some((spec) => spec.name === action))
+          return answered(() =>
+            runDocsAction(drive.tools(confirmed), docs.tools(confirmed), action, input),
+          );
+        if (SHEETS_ACTIONS.some((spec) => spec.name === action))
+          return answered(() =>
+            runSheetsAction(drive.tools(confirmed), sheets.tools(confirmed), action, input),
+          );
+        return answered(() => runDriveAction(drive.tools(confirmed), action, input));
+      }
+      return answered(() =>
+        CALENDAR_ACTIONS.some((spec) => spec.name === action)
+          ? runCalendarAction(calendar.tools(confirmed), record.account, action, input)
+          : runGmailAction(gmail.tools(confirmed), action, input, gmailFiles),
+      );
+    },
     look: async (_id, event, cursor, filter) => {
       const record = store.read();
       if (!record) throw new Error(SIGN_IN_AGAIN);
       return event === CALENDAR_CHANGED_EVENT.name
-        ? lookForCalendar(calendar, record.account, cursor, filter)
-        : lookForMail(gmail, record.account, cursor);
+        ? lookForCalendar(calendar.tools(), record.account, cursor, options.now, filter)
+        : lookForMail(gmail.tools(), record.account, cursor, options.now, filter);
     },
+    close: letGo,
   };
 }

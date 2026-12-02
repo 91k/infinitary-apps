@@ -66,6 +66,10 @@ extension PhoneCardPane {
             if let ask = PhoneSecretAsk.of(card) { CharacterCues.pressed(card.id); keepSecrets(ask) }
             return
         }
+        if PhoneSecretBring.isBring(action) {
+            if let bring = PhoneSecretBring.of(card) { bringSecrets(bring) }
+            return
+        }
         let id = action["id"].text
         perform {
             pending = id
@@ -110,6 +114,8 @@ extension PhoneCardPane {
             let snapshot = try await host.submissionReading()
             let reading = snapshot.value
             var payload: [String: PhoneJSON] = ["text": .string(text), "answers": .array(sendable(reading["answers"].list))]
+            // INF-2820 piece 2: a reply says the phone's project focus, as the message box does; All projects says none.
+            if let focus = session.projectFocus { payload["focusedProjectId"] = .string(focus) }
             // INF-3296's phone piece: every queued note goes with the words and photos as one reply.
             held.add(to: &payload)
             // INF-2553: the words join the thread at once, marked sending, and the draft clears; a refusal puts the
@@ -190,6 +196,7 @@ extension PhoneCardPane {
         }
     }
     func connectHost() {
+        atRest.visible = visible
         host.onDrawn = { markSeen(); syncNotes() }
         host.annotates = takesNotes && shown
         host.onAnnotate = { note, box in
@@ -266,12 +273,17 @@ extension PhoneCardPane {
         factsHost.aside = !shown
         self.factsHost = factsHost
     }
+    /// INF-7409: the body's drawing calls this through the pane copy that last connected it, which keeps the values it
+    /// had then, and a body the row loads beside the shown card can draw after its pane left the row. So whether the
+    /// card is shown and at rest is read from `atRest`, which the pane keeps current and clears as it goes.
     func markSeen() {
-        guard !card.isPast, host.drawn, reachable, visible, phase == .active else { return }
+        guard !card.isPast, host.drawn, atRest.visible, phase == .active else { return }
+        onRead()
+        guard reachable else { return }
         onSeen()
     }
     /// A read the connection's end fails says nothing on the card: the card asks again once back in reach, and the
-    /// computer button already says whether it is (the captain: "everywhere else in the ios app said it's in reach").
+    /// reach line and Settings' value already say whether it is (the captain: "everywhere else in the ios app said it's in reach").
     func readThread() {
         guard !card.isPast, reachable else { return }
         Task {
@@ -293,4 +305,9 @@ extension PhoneCardPane {
             catch { problem = error.localizedDescription }
         }
     }
+}
+
+/// The pane's own record of whether it is the shown card at rest, shared by every copy of the pane.
+@MainActor final class PhoneCardAtRest {
+    var visible = false
 }

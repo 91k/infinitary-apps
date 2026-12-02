@@ -16,6 +16,7 @@ import { hostPlatform } from "../core/platform";
 import { readSelfSourceAsync, readSelfSourceIdentity } from "../core/selfSource/resolve";
 import { registerFrameScheme } from "./frames/frameScheme";
 import { createAxiProcessSpawner } from "./host/axiProcess";
+import { diskDiscovery } from "./host/diskDiscovery";
 import { nativeStandbyLock } from "./host/nativeSecrets";
 import { memoryPressureStandIn, readResourceMemory } from "./host/resourceMemory";
 import { createSetAsideProcessSpawner } from "./host/setAsideProcess";
@@ -287,6 +288,7 @@ export function runWorkMode(args: readonly string[], mainDir: string): void {
     },
     // A file the home copies from here is set aside in a process of its
     // own, so the copy never drops this process's locks (docs/files.md).
+    diskDiscovery: diskDiscovery(join(mainDir, "diskVolumeProcess.js")),
     setAsideProcess: createSetAsideProcessSpawner(join(mainDir, "setAsideProcess.js")),
     env: process.env,
     stdin: hostPlatform() === "win32" ? windowsStdin() : process.stdin,

@@ -3,6 +3,7 @@ import type { ConnectionGuardOptions } from "../../src/core/browser/connectionGu
 import type { BrowserNode } from "../../src/core/browser/outline";
 import {
   type BrowserReturned,
+  type BrowserSlotFree,
   type PageUnanswered,
   TaskBrowsers,
   type TaskBrowsersOptions,
@@ -12,6 +13,7 @@ import type {
   HostBrowserCookies,
   HostBrowserFrame,
   HostBrowserInput,
+  HostBrowserInputAnswer,
   HostBrowserOpen,
   HostBrowserPage,
   HostCookie,
@@ -27,7 +29,7 @@ import { scratchDir } from "./scratchDirs";
  * (src/core/browser/taskBrowsers.*.test.ts): a page that records every effect
  * it is asked for, a cookie jar and page storage it keeps in memory, and a
  * harness that builds a TaskBrowsers over them with the notes, changes,
- * evidence folder and returned hand-backs a test reads. Every page opened in
+ * evidence folder and crewmate wakes a test reads. Every page opened in
  * the computer's kept profile shares one more jar and store, which outlive
  * each browser, as the kept profile's do (docs/task-browser.md, "Signed-in
  * sites"). The host's real page is the desktop's
@@ -298,8 +300,19 @@ export class FakePage implements HostBrowserPage {
       this.watcher = undefined;
     };
   };
-  input = async (input: HostBrowserInput) => {
+  input = async (input: HostBrowserInput, options?: { carry?: boolean }) => {
     this.effects.push(`input ${input.kind} ${"type" in input ? input.type : ""}`.trim());
+    this.carried.push(options?.carry === true);
+    return this.inputAnswer;
+  };
+  /** Whether each input asked for the page's copy to come back to a window on another computer. */
+  carried: boolean[] = [];
+  /** What each input answers: set to stand in for a page that copied, or left a right click to the browser. */
+  inputAnswer: HostBrowserInputAnswer = {};
+  /** Whether its sites may write the clipboard, as the captain's hold lets them until the revoke. */
+  copies = false;
+  allowCopies = () => {
+    this.copies = true;
   };
   resize = async (viewport: { width: number; height: number }) => {
     this.effects.push(`resize ${viewport.width}x${viewport.height}`);
@@ -308,6 +321,7 @@ export class FakePage implements HostBrowserPage {
   /** What the captain let its sites use goes back, as the real page sets them back to refused. */
   revokeAsks = async () => {
     this.effects.push("revoke asks");
+    this.copies = false;
   };
   /** Set to stand in for Chrome, whose own window shows a passkey's prompt; the built-in engine has none. */
   showWindow?: (shown: boolean) => Promise<void>;
@@ -344,6 +358,8 @@ export function harness(
     session?: string;
     /** The pages' saved starts; none, so `--start` is refused, when absent. */
     starts?: TaskBrowsersOptions["starts"];
+    /** Runs as each change is told, after it is recorded, so a test can act at that moment. */
+    onChange?: (taskId: string) => void;
   } = {},
 ) {
   const pages: FakePage[] = [];
@@ -351,6 +367,7 @@ export function harness(
   const changes: string[] = [];
   const returned: { taskId: string; returned: BrowserReturned }[] = [];
   const unanswered: { taskId: string; unanswered: PageUnanswered }[] = [];
+  const slotFree: { taskId: string; free: BrowserSlotFree }[] = [];
   const pending: { ms: number; fn: () => void; cancelled: boolean }[] = [];
   const evidence = scratchDir("infinitary-browser-");
   /** Each browser's connection guard, as the stand-in for the real one on loopback. */
@@ -387,9 +404,13 @@ export function harness(
     ...(options.workingCopy ? { workingCopy: () => options.workingCopy } : {}),
     evidenceDir: (taskId) => join(evidence, taskId),
     note: (taskId, text) => notes.push(`${taskId}: ${text}`),
-    onChange: (taskId) => changes.push(taskId),
+    onChange: (taskId) => {
+      changes.push(taskId);
+      options.onChange?.(taskId);
+    },
     onReturned: (taskId, wake) => returned.push({ taskId, returned: wake }),
     onUnanswered: (taskId, wake) => unanswered.push({ taskId, unanswered: wake }),
+    onSlotFree: (taskId, wake) => slotFree.push({ taskId, free: wake }),
     // A unit test never reaches a real port: unknown changes nothing.
     probe: options.probe ?? (async () => "unknown"),
     ...(options.keptPages ? { kept: options.keptPages } : {}),
@@ -435,7 +456,19 @@ export function harness(
       else pending.push(entry);
     }
   };
-  return { browsers, pages, notes, changes, evidence, fire, returned, unanswered, guards, kept };
+  return {
+    browsers,
+    pages,
+    notes,
+    changes,
+    evidence,
+    fire,
+    returned,
+    unanswered,
+    slotFree,
+    guards,
+    kept,
+  };
 }
 
 /**

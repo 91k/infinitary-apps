@@ -7,6 +7,7 @@ import {
 import { CLAUDE_ACCESS_REFUSED_LINE, type ClaudeAccessSource } from "./claudeAccess";
 import { HERE } from "./deviceNames";
 import { formatTime } from "./i18n/format";
+import { englishOf, type SaidPart, saidPart } from "./i18n/said.ts";
 
 /**
  * What a failure means for the person, in the vocabulary's words (roadmap
@@ -25,6 +26,9 @@ import { formatTime } from "./i18n/format";
  * picks the line, and without one the rules that would read a class out of
  * the words (sign-in, allowance, slow down) are skipped.
  */
+
+/** A host the git and forge rules below could not reach, by address or by its answer. */
+const HOST_UNREACHED_LINE = "could not reach the project's host - try again";
 
 /**
  * How a forge phrases a host's REST answer (`GitHub answered 409 to PUT
@@ -67,7 +71,12 @@ export function isRunawayProviderError(error: string): boolean {
 
 type Rule = {
   test: (error: string) => boolean;
-  line: string;
+  /**
+   * A catalog message where the line is the app's own words in every
+   * language, kept as a fact so a saved line is worded where it is shown
+   * (docs/i18n.md, "Saved facts").
+   */
+  line: string | SaidPart;
   /** The rule reads a cut-off class out of words; a typed failure never uses it. */
   readsClass?: true;
 };
@@ -75,9 +84,16 @@ type Rule = {
 /**
  * A typed failure: its cut-off class and, for a lost sign-in on Claude
  * access set up for Claude Code, where that access comes from, which is
- * renewed there and never by a sign-in here.
+ * renewed there and never by a sign-in here. `refused` is the model
+ * refusing the conversation, with the provider's category when it named one.
  */
-export type TypedFailure = { cutOff?: CutOff; access?: ClaudeAccessSource };
+export type TypedFailure = {
+  cutOff?: CutOff;
+  access?: ClaudeAccessSource;
+  refused?: { category?: string };
+  /** A Claude Code policy turned permission bypass off (docs/claude-client.md, "A policy that turns bypass off"). */
+  bypassWithheld?: true;
+};
 
 const PROVIDER_REFUSED_LINE = "the provider refused the crewmate's request";
 const SIGN_IN_LINE = "the provider did not accept your sign-in - sign in again";
@@ -86,7 +102,7 @@ const ALLOWANCE_LINE = "your plan's allowance ran out - it comes back when it re
 /**
  * Git and GitHub failures, checked FIRST so a project's host never reads as
  * the AI provider: git's and gh's own words for a sign-in the host refused,
- * a project it cannot find, and a host it cannot reach, plus the three
+ * a project it cannot find, and a host it cannot reach, plus the four
  * refusals the local put-in writes itself (`WorkspaceService.landTaskWork`).
  * Keyed on the exact texts those programs print, never on loose words.
  */
@@ -120,7 +136,7 @@ const GIT_RULES: readonly Rule[] = [
     test: (error) =>
       new RegExp(`^could not reach ${FORGE_PLACE}: `).test(error) ||
       answered("50[234]").test(error),
-    line: "could not reach the project's host - try again",
+    line: HOST_UNREACHED_LINE,
   },
   {
     test: (error) =>
@@ -138,7 +154,7 @@ const GIT_RULES: readonly Rule[] = [
       /Could not resolve host: |Failed to connect to \S+ port \d+|error connecting to api\.github\.com/.test(
         error,
       ),
-    line: "could not reach the project's host - try again",
+    line: HOST_UNREACHED_LINE,
   },
   {
     test: (error) => /^The repository has uncommitted changes/m.test(error),
@@ -152,7 +168,23 @@ const GIT_RULES: readonly Rule[] = [
     test: (error) => /hit a conflict; resolve it manually/.test(error),
     line: "could not bring it up to date - the work and your project changed the same place",
   },
+  {
+    test: (error) =>
+      /^\S+ is checked out at .+; switch that folder to another branch first\./m.test(error),
+    line: saidPart("settleBranchOpenElsewhere"),
+  },
 ];
+
+/** The model's context limit, as the first mate's own failure reads it. */
+const CONVERSATION_FULL_LINE = "the conversation grew too long for the model - try again";
+
+/**
+ * The same limit for a crewmate's turn, which never goes again into that
+ * conversation: whatever wakes it next opens a new one
+ * (`CrewTurns.deliverPendingToTask`).
+ */
+const CREW_CONVERSATION_FULL_LINE =
+  "the conversation grew too long for the model - it goes on in a new conversation";
 
 const RULES: readonly Rule[] = [
   ...GIT_RULES,
@@ -185,7 +217,7 @@ const RULES: readonly Rule[] = [
       /\b(?:context[_ ]length|context window|maximum context|prompt is too long|context_length_exceeded)\b/i.test(
         error,
       ),
-    line: "the conversation grew too long for the model - try again",
+    line: CONVERSATION_FULL_LINE,
   },
   {
     test: (error) =>
@@ -227,7 +259,7 @@ function feedClock(at: number): string {
 
 /** A provider line without its "try again", which the app does on its own. */
 function withoutTryAgain(line: string): string {
-  return line.replace(/ - try again(?: shortly)?$/, "");
+  return line.replace(/ - (?:try again(?: shortly)?|it goes on in a new conversation)$/, "");
 }
 
 /**
@@ -267,8 +299,24 @@ const WORD_RULES = RULES.filter((rule) => !rule.readsClass);
 
 /** The plain line for a raw error, or the fallback; a typed failure by its class. */
 export function plainProblem(error: string | undefined, typed?: TypedFailure): string {
+  const line = plainProblemSaid(error, typed);
+  return typeof line === "string" ? line : englishOf(line);
+}
+
+/**
+ * The plain line as `plainProblem` finds it, a catalog line still a fact,
+ * for a saved fact to fill a blank with (`settleFeedSaid`).
+ */
+export function plainProblemSaid(
+  error: string | undefined,
+  typed?: TypedFailure,
+): string | SaidPart {
+  if (typed?.bypassWithheld) return saidPart("feedClaudeBypassWithheld");
   if (typed?.cutOff?.class === "signed_out" && typed.access)
     return CLAUDE_ACCESS_REFUSED_LINE[typed.access];
+  // A model held for usage credits is not the plan running out (docs/quota.md, "A hold on one model").
+  if (typed?.cutOff?.class === "no_headroom" && typed.cutOff.model)
+    return saidPart("feedModelCreditsRanOut");
   if (typed?.cutOff) return CUT_OFF_LINES[typed.cutOff.class];
   const raw = error?.trim() ?? "";
   if (!raw) return PLAIN_PROBLEM_FALLBACK;
@@ -288,11 +336,17 @@ const PROVIDER_REFUSAL =
  * The plain line for a crewmate's failed turn at its provider: `plainProblem`'s,
  * except that a request the provider refused (a 400 no other rule names)
  * reads as the provider refusing the crewmate's request, which the app retries
- * on its own (INF-3714). Only a crewmate's turn reads it: the first mate's own
- * failure and a forge's answer keep `plainProblem`'s words.
+ * on its own (INF-3714), and so does a model's typed refusal of the
+ * conversation; and the model's context limit says the crewmate goes on in
+ * a new conversation, since its full one is never prompted again. Only a
+ * crewmate's turn reads it: the first mate's own failure, which keeps its
+ * full conversation after a second overflow, and a forge's answer keep
+ * `plainProblem`'s words.
  */
 export function crewProblem(error: string | undefined, typed?: TypedFailure): string {
+  if (typed?.refused && !typed.cutOff && !typed.bypassWithheld) return PROVIDER_REFUSED_LINE;
   const line = plainProblem(error, typed);
+  if (line === CONVERSATION_FULL_LINE) return CREW_CONVERSATION_FULL_LINE;
   return line === PLAIN_PROBLEM_FALLBACK && !typed?.cutOff && PROVIDER_REFUSAL.test(error ?? "")
     ? PROVIDER_REFUSED_LINE
     : line;
@@ -320,6 +374,32 @@ export function refusalWords(error: string): string {
 }
 
 /**
+ * A model's typed refusal of the conversation (the API's `stop_reason`
+ * `refusal`) as the stuck count compares it: by the fact and the provider's
+ * category, never by its words, which name a fresh message each time.
+ */
+export function modelRefusalWords(refused: { category?: string }): string {
+  return `stop_reason:refusal:${refused.category ?? ""}`;
+}
+
+/**
+ * The words a crewmate's failed turn counts toward its lane being stuck
+ * (docs/inbox.md, "Stuck at its provider"), or none for a failure that keeps
+ * the honest retry: a policy that turned permission bypass off, which
+ * refuses every turn alike until someone changes it and so is stuck at once
+ * (docs/claude-client.md, "A policy that turns bypass off"); a model's typed
+ * refusal; or a request refused as malformed.
+ */
+export function turnRefusalWords(
+  error: string,
+  typed: { refused?: { category?: string } | undefined; bypassWithheld?: true | undefined },
+): string | undefined {
+  if (typed.bypassWithheld) return "permission_mode:bypass_withheld";
+  if (typed.refused) return modelRefusalWords(typed.refused);
+  return isProviderRefusal(error) ? refusalWords(error) : undefined;
+}
+
+/**
  * The typed failure a timeline event recorded (`TaskService.turns.recordTurnFailure`),
  * or undefined for a failure recorded as prose.
  */
@@ -327,18 +407,39 @@ export function typedFailureOf(
   data: Record<string, unknown> | null | undefined,
 ): TypedFailure | undefined {
   if (data?.failureSignals !== "typed") return undefined;
+  if (data.bypassWithheld === true) return { bypassWithheld: true };
+  const refused = refusedOf(data.refused);
   const cutOff = data.cutOff;
   if (
     cutOff &&
     typeof cutOff === "object" &&
     CUT_OFF_CLASSES.includes((cutOff as { class?: unknown }).class as CutOffClass)
   ) {
-    const { class: cls, resetsAt } = cutOff as { class: CutOffClass; resetsAt?: unknown };
+    const {
+      class: cls,
+      resetsAt,
+      model,
+    } = cutOff as {
+      class: CutOffClass;
+      resetsAt?: unknown;
+      model?: unknown;
+    };
     const access = data.access;
     return {
-      cutOff: { class: cls, ...(typeof resetsAt === "number" ? { resetsAt } : {}) },
+      cutOff: {
+        class: cls,
+        ...(typeof resetsAt === "number" ? { resetsAt } : {}),
+        ...(typeof model === "string" && model ? { model } : {}),
+      },
       ...(access === "organization" || access === "claude-settings" ? { access } : {}),
+      ...(refused ? { refused } : {}),
     };
   }
-  return {};
+  return refused ? { refused } : {};
+}
+
+function refusedOf(value: unknown): { category?: string } | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const category = (value as { category?: unknown }).category;
+  return typeof category === "string" && category ? { category } : {};
 }

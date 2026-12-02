@@ -138,6 +138,7 @@ Every reader takes the installed map ("The installed map"), never the catalog's 
 | `automation.pause-all`, Pause all automations | window, run by the shell page | none: chosen by name (schedule, recurring and stop find it too) |
 | `ambient.toggle`, Play or stop ambient music | window, run by the shell page | ⌥⌘P |
 | `ambient.style`, Choose ambient music | window, run by the shell page | none: chosen by name (music, style, lofi, sound, ambience, pick and change find it too) |
+| `crew-grouping.toggle`, Group crew animation by project or by computer | window, run by the shell page | none |
 | `usage.unit`, Switch Usage units | window, run by the shell page | none: chosen by name (tokens, cost, dollars and estimate find it too) |
 | `allowance.recheck`, Recheck allowance | window, run by the shell page | none: chosen by name (quota, refresh, usage, limit, account and switch find it too) |
 | `devices.try-again`, Try again to reach your computers | window, run by the shell page | none: chosen by name (devices, ssh, reconnect and connect find it too), only where Devices shows |
@@ -249,7 +250,8 @@ A scope says where a command works, and the listener that hears a key says where
 - `message-field`: in the main message or a card's reply; `ComposerField` hears these, told by its host which field it is (`messageField`).
 - `main-message`: in the main message only.
 
-App-wide means the focused Infinitary window and nothing else: the app registers no system-wide shortcut and watches no keys while another app is active.
+App-wide means the focused Infinitary window and nothing else: the app watches no keys while another app is active.
+Its one system-wide shortcut is the card overlay's, on a Mac and on Windows, registered with the system only while a person has turned it on in Settings → Keyboard (`docs/card-overlay.md`).
 
 ## Resolving a press
 
@@ -331,7 +333,7 @@ The main process's own commands, the size keys, are never refused by the page.
   The Crewmate tab's prompt keeps two keys of its own, as a message field keeps Enter: Enter sends its line to the crewmate, and ⌃C stops the crewmate's running turn, with Stop beside the hint for the pointer; Esc still hides the card (`docs/task-card-tabs.md`, "Typing").
 - `cards.point-at`, Point at a part of the card, enters pointing from the reply row or command search with ⇧⌘A (Ctrl+Shift+A on Linux).
   The reply-row control shows the installed key, and the mode uses arrows, Enter and Escape inside the card body.
-  Selecting words keeps their usual Copy behavior; Tab enters the popover's comment field.
+  Selecting words keeps their usual Copy behavior, and the Copy shown beside Annotate copies them with the pointer ("Copy with the pointer"); Tab enters the popover's comment field.
   With the picture viewer open it turns Point at on for the shown picture instead, where the arrows show and move a box, Shift with the arrows sizes it and Enter opens the popover (`docs/card-threads.md`, "Pointing at a place").
   On a task's Browser tab it holds the page's picture still, where the arrows step through what the page's outline names, Shift with an arrow makes and sizes a box, Enter opens the popover and Escape ends it (`docs/task-browser.md`, "Pointing at a page"); with no page to point at it refuses in words.
 - `viewer.save-picture`, Save the picture, is the picture viewer's Save to Downloads on the picture or recording it shows, with ⌘S (Ctrl+S on Linux and Windows) or from command search (the design skill's `PictureViewer.prompt.md`, "The picture's menu").
@@ -373,11 +375,14 @@ The main process's own commands, the size keys, are never refused by the page.
 - `automation.pause-all`, Pause all automations, opens the same tab and pauses every running automation, as its Pause all button does; drafts, paused and done ones stay as they are.
 - `ambient.toggle`, Play or stop ambient music (⌥⌘P, INF-5053), turns Settings → Appearance's Ambient music switch on or off, as the top bar's sound button does (`docs/ambient-music.md`).
 - `ambient.style`, Choose ambient music (INF-5610), turns the music on if it was off and opens the sound button's style list with focus on the chosen style (`docs/ambient-music.md`, "Turning it on").
+- `crew-grouping.toggle`, Group crew animation by project or by computer (INF-6955), turns Settings → Appearance's Group crew animation by project switch on or off (`docs/crew-orbits.md`, "Grouping by project").
+  While it is on, command search shows `computers.previous` and `computers.next` as Previous projects and Next projects, found by those words, and their refusals say projects (`commandRows`' `labels`).
 - `usage.unit`, Switch Usage units, switches every amount in Usage between tokens and estimated dollars, which the core keeps, and opens Usage the same way.
 - `allowance.recheck`, Recheck allowance, reads which login each account's store names and its allowance again, the way the spent-allowance card's button does, so a switched Claude login is heard at once (`docs/quota.md`, "A changed login").
 - `devices.try-again`, Try again to reach your computers, opens Settings at Devices and tries this Mac's own SSH connection once more to every Mac it stopped trying (`docs/devices.md`, "Through the home's SSH").
 - `project-focus.open`, Focus on a project, opens the top bar's project pill into its row with focus on the checked pill, where the arrows, Home and End move and Enter picks (`docs/project-focus.md`); it refuses in Settings and while there is only one project.
 - `project-focus.clear`, Show all projects, lets the window's project focus go; it refuses while every project is shown.
+- On the iPhone and iPad, ⇧⌘P opens the Filter sheet with focus on the checked row, where the arrows move, Return or Space picks and Escape closes, and Show all projects is a View menu command with no key; holding ⌘ on an iPad lists both, and ⌘I still opens Settings at Your computer (`docs/ios.md`, "The project filter").
 - While Keyboard settings records a key every shell command refuses ("Settings is recording a key"), after the dictation key's pick.
 
 ## Parts of the window
@@ -495,6 +500,7 @@ The task record's body is a page of its own, which the window's label cannot rea
 - A task's browser: Back, Forward and Reload while someone else drives, their labels saying who.
 - The picture viewer: Actual size on a picture shown at its own size.
 - A side panel's busy dot, while its work runs.
+- The Batches panel: a left-out row's next step in a sentence and why it was left out (`docs/forge.md`, "The Batches panel").
 - A panel's status mark, named by its most urgent line; Enter or Space opens its details, and Esc closes them with focus back on the mark (`docs/personal-panels.md`, "The status mark").
 
 A dot inside a control, or one whose words are already written beside it, stays out of the Tab order: an Activity line's kind dot is such a dot, because the line's own words say what its color does, so it shows nothing on rest.
@@ -634,6 +640,8 @@ When the control holding focus goes away, as when the shown card pages, is answe
    While the card that takes its place is drawn but not ready, focus waits on the card area (`[data-stage]`), out of every field, and lands on the card once it is.
 3. Not typing and no card left, as when a key answers or puts aside the last card: the main message, in every preset, plain keys installed or not.
    Escape in the main message still leaves it for the empty card area, where plain keys work ("Keys used when not typing").
+
+The card overlay's panel runs the same fallback (`docs/card-overlay.md`): focus lands on the shown card whole, typing or not, and its message box takes focus when no card is left, its caret at the end of its words, or when the panel opened with no card.
 
 Focus that rests anywhere else, such as in a side panel, stays there when a card changes: the card stack never asks for the main message.
 Closing something that opened over the work returns focus where it was: command search gives back the control it remembered ("Command search"), and leaving Settings lands by the fact from before Settings opened, in the main message when no card is left.
@@ -775,6 +783,16 @@ In every build, `followRendererRecovery` reloads a crashed main page (crash, out
 A second crash within that minute stays stopped rather than looping; deliberate exits and failed launches do not trigger recovery.
 Recovery restarts the page and loses unsent reply drafts, but keeps a card's picks, the core and saved state running.
 
+### Copy with the pointer
+
+Selected words copy with the pointer as with the copy key, anywhere in the main window but the views below that keep their own right click (INF-7969's approved plan, part pointer-copy).
+A right click the page leaves to the window opens the window's own native menu at the pointer (`followWindowMenu`, `src/main/browserMenu.ts`): Copy alone over selected words, in a card's frame or the window's own text; Cut, Copy, Paste and Select All in a text field, each greyed out when the field's own edit flags refuse it, so a field with nothing selected has no Cut or Copy; and no menu over nothing selected.
+On a Mac a right click on a word selects it first, as in any Mac app, so that word's menu offers Copy.
+Each pick runs the window's own edit command in the frame the right click focused, the commands the editing keys run, so the window never reads the clipboard on its own (`src/main/security/permissions.ts`); the task browser's menu is the same native edit menu (`popEditMenu`), with its words (`menuBrowserCopy`, `menuBrowserPaste`, `menuBrowserSelectAll`) and `menuEditCut`.
+Shift+F10 or the menu key on Windows and Linux opens the same menu at the selection, the way the system opens a right click's menu from the keyboard, so no command of the app's own is needed; a Mac has no such key, and every item keeps its own key there.
+A view that draws its own menu or keeps the right click for itself cancels the page's right click, and the window's menu stays shut over it: the picture viewer, a task's Browser tab and the knowledge graph.
+Words selected in a card also show Copy beside Annotate (`docs/card-threads.md`, "Pointing at a card").
+
 ## Key hints
 
 A hint shows a command's first key as its system draws it (`keyHint`, `chordLabel`: `⇧⌘L`, `⌘,`, `⇧⌘[` on a Mac, `Ctrl+Shift+L`, `Ctrl+,`, `Ctrl+Shift+[` on Linux).
@@ -811,6 +829,11 @@ Changing the command's keys, or picking another preset, lets its reminder show a
 Settings → Keyboard has one switch, "Show an action's key after I click it", on for a new profile; off, no reminder shows from the next click on.
 The switch and the keys pressed belong to this computer, whichever first mate its window follows, in one file of the window's own profile that `KeyReminderStore` (`src/main/keyReminders.ts`) alone writes, on host channels (`inf:keyboard:reminders`, `inf:keyboard:reminders:set`) outside the published contract.
 The first mate switches it when asked through the catalog's `key-reminders` line, which asks the named computer's window, or this computer's (docs/view.md, "What the first mate asks of a window").
+
+### The card overlay's key
+
+On a Mac and on Windows, Settings → Keyboard has a row under the key reminder, "Show cards over other apps": a switch, off for a new profile, the key (Control+Shift+O until changed) and Change key, which records one press through the window's recording (`inf:keyboard:record`) and saves the first that may summon.
+It is the only key the app registers with the system; what it does, which keys it takes and how a refused key reads are in `docs/card-overlay.md`.
 
 ## Tests
 

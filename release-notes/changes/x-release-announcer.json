@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "x-release-announcer",
+      "reason": "The stable release workflow adds an X announcement; nothing in the app changes."
+    }
+  ]
+}

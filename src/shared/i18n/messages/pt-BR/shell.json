@@ -95,6 +95,7 @@
   "shellProjectMoreMenu": "Mais projetos",
   "shellProjectPillWords": "{name} · {waiting} esperando por você · {working} trabalhando",
   "shellProjectShowAll": "Mostrar todos os projetos",
+  "shellPromptMessageFirstMate": "escreva ao seu imediato",
   "shellPromptReturnToMessage": "pressione {key} para escrever uma mensagem",
   "shellPromptTranscribing": "transcrevendo o que você disse",
   "shellPromptTranscribingShort": "transcrevendo",

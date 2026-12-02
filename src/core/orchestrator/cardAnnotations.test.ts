@@ -174,6 +174,7 @@ describe("annotation reply delivery", () => {
       [ANNOTATION_WORDS, ...notes.map(noteText)].join("\n"),
       expect.any(Number),
       undefined,
+      undefined,
     );
     expect(reply.messages[0]).toMatchObject({ text: ANNOTATION_WORDS, notes });
     expect(h.supervisor.cards.snapshot().some((c) => c.id === id)).toBe(true);

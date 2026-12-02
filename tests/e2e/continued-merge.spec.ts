@@ -284,6 +284,12 @@ test("each pull request keeps its own saved story, and a kept approval republish
     expect(descriptionWrites(secondNumber)).toBe(0);
     expect(github.merges()).toEqual([]);
     await regionShot(card, test.info().outputPath("storied-review.png"));
+    // INF-7476, the user: "My pull requests need to read as plain, clean work". A person
+    // writes around the story on GitHub; the republish finds the story with no hidden
+    // line, replaces it alone, and the squash keeps the person's footer.
+    const above = "Reviewed with the meter team.";
+    const footer = "BREAKING CHANGE: the old reading is gone.";
+    github.editDescription(secondNumber, (body) => `${above}\n\n${body}\n\n${footer}`);
 
     await pressKey(
       page.getByRole("button", { name: MERGE_WORDS["merge-pr"], exact: true }),
@@ -299,10 +305,18 @@ test("each pull request keeps its own saved story, and a kept approval republish
           sha: repaired,
           method: "squash",
           title: STORIED_STORY_TITLE,
-          message: presentationCommitMessage(STORIED_STORY, BUNDLED_NAMING),
+          message: presentationCommitMessage(
+            { ...STORIED_STORY, projectText: `${above}\n\n${footer}` },
+            BUNDLED_NAMING,
+          ),
         },
       ]);
     expect(descriptionWrites(secondNumber)).toBe(1);
+    const republished = github.requestText(secondNumber)?.description ?? "";
+    expect(republished.startsWith(`${above}\n\n`)).toBe(true);
+    expect(republished.endsWith(`\n\n${footer}`)).toBe(true);
+    expect(republished).not.toContain("<!--");
+    expect(republished.split("## Why")).toHaveLength(2);
     expect(descriptionWrites(ownNumber)).toBe(0);
     await expect.poll(saved).toMatchObject({
       status: "active",

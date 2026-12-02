@@ -2,6 +2,7 @@ import { resolve as resolvePath } from "node:path";
 import { reportSummary } from "@shared/feed";
 import { formatDurationShort } from "@shared/quotaSignals";
 import { cutText } from "@shared/textCut";
+import { unstepped } from "../freeze/passSteps";
 import { capWithOverflow } from "../overflow";
 import { errorText } from "../personal/errorText";
 import { NotOpenThere } from "../placed/crewMachines";
@@ -16,6 +17,7 @@ import {
 import type { TaskRecord } from "../storage/taskRecords";
 import { carryOnWords } from "../tasks/recordActivity";
 import { TaskService } from "../tasks/taskService";
+import { unpushedCommits } from "./checkedOutHead";
 import { CheckWatcher } from "./checkWatch";
 import type { CrewCore } from "./crewCore";
 import { SUPERVISOR_STEER, type TaskRuntime } from "./crewRuntime";
@@ -23,6 +25,7 @@ import { JOB_BOUND_MS } from "./idleLadder";
 import { retireLeftoverBranches } from "./leftoverBranches";
 import { MainCheckWatcher } from "./mainCheckWake";
 import { RunWatcher } from "./runWatch";
+import { TAG_LOOK_MS } from "./tagWaits";
 import { ModelWaitError, NotAcceptedError } from "./taskMoves";
 import type { Ticker } from "./ticker";
 import type { OpenCallFact } from "./turnWakes";
@@ -115,6 +118,13 @@ export class CrewWatch {
             record.activity === "running" ||
             this.core.options.hasRunningJobs?.(record.id) === true ||
             this.core.starts.clientJobStart(record.id) !== undefined,
+          readUnpushed: async (taskId) => {
+            const record = this.core.options.tasks.get(taskId);
+            if (!record || TaskService.isClosed(record)) return;
+            const unpushed = await unpushedCommits(record);
+            if (!unpushed && !record.delivery?.unpushed) return;
+            this.core.options.tasks.delivery.recordChangeEvidence(taskId, { unpushed });
+          },
         })
       : undefined;
     const readMainChecks = options.readMainChecks;
@@ -318,9 +328,13 @@ export class CrewWatch {
         this.core.hooks().checkQuiet?.(now),
       ),
       ticker.register("gate-sweep", WATCHDOG_TICK_MS, (now) => this.sweepGates(now)),
+      ticker.register("idle-clients", WATCHDOG_TICK_MS, (now) =>
+        this.core.sessions.letGoIdleClients(now),
+      ),
       ticker.register("in-place-folders", WATCHDOG_TICK_MS, () =>
         this.core.inPlaceWork.closeCurrentFolders(),
       ),
+      ticker.register("tag-waits", TAG_LOOK_MS, () => this.core.inPlaceWork.tagWaits.look()),
       ticker.register("check-watch", WATCHDOG_TICK_MS, (now) => this.pollCheckWatches(now)),
       ticker.register("kept-merges", WATCHDOG_TICK_MS, (now) =>
         this.core.settling.kept.reconcileMergeAuthorizations(now),
@@ -439,8 +453,9 @@ export class CrewWatch {
       }
       if (!task.turn.running) return;
       // Streaming: a due row here is a failed native steer past its grace.
-      // A followup-queue backend's rows simply wait for the turn to end.
-      if (task.session.controlProfile.steer !== "native") return;
+      // A followup-queue backend's rows, and a review's, wait for the turn
+      // to end (docs/delivery-rigor.md).
+      if (!this.takesSteersMidTurn(task)) return;
       const pictures = this.core.facts.rowPictures(taskId, due);
       if (pictures.blocked) return;
       const ids = this.core.turns.deliverRows(taskId, due);
@@ -452,6 +467,7 @@ export class CrewWatch {
           ids,
           pictures.images,
         );
+        this.core.turns.noteKeptGuidance(taskId, ids);
       } catch (caught) {
         // A conversation that did not open there again: they go back unspent.
         if (caught instanceof NotOpenThere) this.core.options.inbox.reparkUndelivered(ids);
@@ -503,7 +519,7 @@ export class CrewWatch {
       // unspent, and the lane holds until a model can take it.
       if (caught instanceof ModelWaitError) {
         this.core.options.inbox.reparkUndelivered(ids);
-        this.core.restarts.recordRestartOutcome(taskId, "waiting", caught.message);
+        this.core.restarts.recordRestartOutcome(taskId, "waiting", caught.message, caught.said);
         return;
       }
       // A conversation that opened but was not accepted took no words: the
@@ -687,6 +703,29 @@ export class CrewWatch {
       if (at >= 0) calls.splice(at, 1);
     }
     if (answered.length > 0 && calls.length === 0) return;
+    // Guidance kept for the next turn cannot reach this one, which has gone
+    // quiet: the first check that finds it says so once. Until this quiet
+    // stretch's own quiet wake has gone, that wake names it instead
+    // (`quietAlerts`), so one situation wakes the first mate once.
+    for (const steer of task.queuedSteers) {
+      if (steer.woken || task.quietLevel < 2) continue;
+      steer.woken = true;
+      this.core.routeCrewEvent(
+        task.id,
+        {
+          once: `steer-queued:${task.id}:${steer.inboxId}`,
+          facts: {
+            kind: "steer-queued",
+            task: { id: task.id, title: task.title },
+            crewmate: task.crewmate,
+            since: steer.since,
+            minutes: Math.round((now - task.lastEventAt) / 60_000),
+            ...(this.isReview(task) ? { review: true } : {}),
+          },
+        },
+        "agent",
+      );
+    }
     for (const steer of unread) {
       if (!before.has(steer) || steer.woken) continue;
       steer.woken = true;
@@ -707,11 +746,30 @@ export class CrewWatch {
     }
   }
 
-  /** What a turn has open now, oldest first, for a wake (INF-2603). */
+  /** A review task: guidance to its running turn waits for the next one (docs/delivery-rigor.md). */
+  private isReview(task: TaskRuntime): boolean {
+    return this.core.reviewBuilderOf(this.core.options.tasks.get(task.id)) !== undefined;
+  }
+
+  /** Whether a steer reaches the running turn, as `CrewSteer.steerCrewmate` decides it. */
+  private takesSteersMidTurn(task: TaskRuntime): boolean {
+    return !this.isReview(task) && task.session?.controlProfile.steer !== "followup-queue";
+  }
+
+  /**
+   * What a turn has open now, oldest first, for a wake (INF-2603), each of
+   * the app's own calls with the step the home's request for it is at
+   * (INF-7527 part B), matched by tool in the order both began.
+   */
   private openCallFacts(task: TaskRuntime): OpenCallFact[] {
+    const requests = this.core.toolHooks.requests.steps(task.id);
     return [...task.openCalls.values()]
       .sort((a, b) => a.since - b.since)
-      .map((call) => ({ tool: call.tool, since: call.since }));
+      .map((call) => {
+        const at = requests.findIndex((request) => request.tool === call.tool);
+        const step = at >= 0 ? requests.splice(at, 1)[0]?.step : undefined;
+        return { tool: call.tool, since: call.since, ...(step ? { step } : {}) };
+      });
   }
 
   /**
@@ -725,15 +783,27 @@ export class CrewWatch {
     if (!task?.waitNamed || !task.turn.busy) return undefined;
     const calls = this.openCallFacts(task);
     const steers = task.unreadSteers.length;
-    if (calls.length === 0 && steers === 0) return undefined;
+    const request = calls.length === 0 ? task.requestSince : undefined;
+    const queued = task.queuedSteers;
+    if (calls.length === 0 && steers === 0 && request === undefined && queued.length === 0)
+      return undefined;
     const now = this.core.now();
+    const age = (since: number) => formatDurationShort(Math.max(0, now - since));
     const parts = [
       ...calls.map(
-        (call) => `inside ${call.tool} ${formatDurationShort(Math.max(0, now - call.since))}`,
+        (call) => `inside ${call.tool} ${age(call.since)}${call.step ? ` at ${call.step}` : ""}`,
       ),
       ...(steers > 0
         ? [
-            `${steers} steer${steers === 1 ? "" : "s"} unread ${formatDurationShort(Math.max(0, now - (task.unreadSteers[0]?.since ?? now)))}`,
+            `${steers} steer${steers === 1 ? "" : "s"} unread ${age(task.unreadSteers[0]?.since ?? now)}`,
+          ]
+        : []),
+      // i18n-exempt: crew_status's waiting, served to the first mate
+      ...(request !== undefined ? [`model request open ${age(request)}`] : []),
+      ...(queued.length > 0
+        ? [
+            // i18n-exempt: crew_status's waiting, served to the first mate
+            `${queued.length} message${queued.length === 1 ? "" : "s"} queued for its next turn ${age(queued[0]?.since ?? now)}`,
           ]
         : []),
     ];
@@ -791,6 +861,9 @@ export class CrewWatch {
       task.quietLevel = 2;
       const calls = this.openCallFacts(task);
       const unread = task.unreadSteers;
+      const queued = task.queuedSteers;
+      for (const steer of queued) steer.woken = true;
+      const request = calls.length === 0 ? task.requestSince : undefined;
       const waits = [
         ...calls.map(
           (call) => `inside ${call.tool} for ${formatDurationShort(Math.max(0, now - call.since))}`,
@@ -816,6 +889,12 @@ export class CrewWatch {
             ...(unread.length > 0
               ? { steers: { count: unread.length, since: unread[0]?.since ?? now } }
               : {}),
+            ...(request !== undefined ? { request } : {}),
+            ...(queued.length > 0
+              ? { queued: { count: queued.length, since: queued[0]?.since ?? now } }
+              : {}),
+            ...(task.quietStops ? { stopped: task.quietStops } : {}),
+            ...(this.takesSteersMidTurn(task) ? {} : { steerWaits: true }),
           },
         },
         "agent",
@@ -869,6 +948,10 @@ export class CrewWatch {
         (action.presentedGeneration < action.generation || action.state === "blocked")
       )
         this.core.cards.presentRequiredAction(record.id);
+      else if (action) {
+        this.core.cards.holdRequiredAction(record.id);
+        this.core.cards.refreshRequiredActionWaiters(record.id);
+      }
     }
     await this.core.ladder.sweepGates(now);
   }
@@ -886,10 +969,12 @@ export class CrewWatch {
       this.runWatch?.poll(now),
       this.mainCheckWake?.poll(now),
     ]);
-    this.core.cards.refreshSettleFacts();
+    // The work after the reads come back is outside the pass's own step.
+    const step = this.core.options.step ?? unstepped;
+    step("settle-facts", () => this.core.cards.refreshSettleFacts());
     // A hold whose end writes nothing - a failed read, a lane that can no
     // longer deliver - ends on the tick (INF-6241).
-    this.core.cards.recheckHeld();
+    step("held-recheck", () => this.core.cards.recheckHeld());
   }
 
   /**

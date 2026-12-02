@@ -324,6 +324,22 @@ describe("clearing up after a batch on GitHub", () => {
   });
 });
 
+// Intent: the captain's choice "Your approval" on the plan for outside pull requests joining
+// the merge batch: the click sends one approving review at the approved version, with no words.
+describe("approving an outside pull request on GitHub", () => {
+  it("sends one approving review at the approved version and nothing else", async () => {
+    const { forge, calls } = forgeAnswering(() => Response.json({ id: 77, state: "APPROVED" }));
+    await forge.approveChange(111, "5f0c2a9e41b7d3c8a6e2f9b0d4c1a7e3b8f6d2c0");
+    expect(calls).toEqual([
+      {
+        method: "POST",
+        path: "/repos/acme/meter/pulls/111/reviews",
+        body: { commit_id: "5f0c2a9e41b7d3c8a6e2f9b0d4c1a7e3b8f6d2c0", event: "APPROVE" },
+      },
+    ]);
+  });
+});
+
 // Intent: a bug being fixed, in the words of its task: a batch's pull request opens "with
 // complete, accessible change information when their combined stories exceed the host's
 // description limit". The stories past the description are the app's own comments, read,

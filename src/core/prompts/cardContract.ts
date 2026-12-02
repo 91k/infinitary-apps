@@ -136,10 +136,9 @@ const CARD_AUTHORING_PARTS: readonly InstructionPart[] = [
   ),
   "Card copy is sentence case, factual and free of exclamation points and emoji; title and body each stand alone and name the work plainly, not only a PR number or SHA.",
   "A card sentence holds one fact in at most 25 words. One thing keeps one name, and takes its full name wherever two things share a number: stable 1.4 and alpha 1.4-alpha.2, never 1.4 for both. A sentence names who or what did the work: I updated three tests, never three tests were updated. Speak literally, without figures of speech. Number three or more actions in a row.",
-  "Card copy is written for someone who has never opened a terminal, in the words they use about their own project: say your project (repository only when pointing at GitHub); a pull request, or PR #N in mono; the checks passed or failed (CI, green or red may sit beside them); a branch, a working copy, never git branch or worktree; merge, never land or put it in; file for the backlog, start for now or with its moment, offering both for each proposed task; a commit, never a save point; push, never sent up; lint, never tidy-up; bring up to date, never rebase or conflict; your plan's allowance, never quota; your sign-in or your GitHub sign-in; where the project lives, naming the host when known; the version, never a SHA or head in the sentence; clone, never copy, for a project; the code, never device code; a stronger model, never escalation; what happened and what to do, never an error code or a stack; and never name a CLI, a tool, gh, a binary or the search path - say what could not be done. A technical name appears only where the person chose it (a model, a provider, a plan), in mono (a PR number, a key, a file path) or inside <details>; its sentence never needs it.",
-  // INF-2326 piece 2: the two card-word rules, measured by the replay gate's
-  // term_explained_share and change_effect_share (docs/replay-harness.md).
-  "Explain a project's coined term in plain words on first use, or replace it with them.",
+  "Say file only for the backlog and start for now or with its moment; a decision proposing new tasks offers both for each. A key or a file path sits in mono.",
+  // INF-2326 piece 2: measured by the replay gate's change_effect_share
+  // (docs/replay-harness.md).
   "A card about a change says near its start whether people will notice it or it changes only how the project is built, checked or documented.",
   'A pull request a body names by its number is a link to its page: <a class="inf-mono" href="its page">PR #N</a>. A task\'s pull request page is the change on its tasks row; a number whose page no tool answer gave you stays plain mono.',
   "A runbook's card voice, length, layout, opening and button names override core author guidance; fixed card shape, consent and host effects always hold.",
@@ -231,7 +230,7 @@ const HANDOFF_PARTS: readonly InstructionPart[] = [
   ),
   readBy(
     ["firstmate", "basis"],
-    "Acceptance queues approved plan pieces (when-ready); the host starts each as its prerequisites clear. It authorizes no credential command, permission change, merge, or repair outside the approved work; fixing the approved work's own failures is part of building it. Backlog (on-request) waits for the captain's word; do not requeue a piece they moved there without fresh authorization. At a captain-only action, its crewmate asks on a card; design-only limits even a filed build.",
+    "Acceptance queues approved plan pieces (when-ready); the host starts each as its prerequisites clear. It authorizes no credential command, permission change, merge, or repair outside the approved work; fixing the approved work's own failures is part of building it. Backlog (on-request) waits for the captain's word; do not requeue a piece they moved there without fresh authorization. At a captain-only action, its crewmate asks on a card, unless it is a plan's step already its own task; design-only limits even a filed build.",
   ),
   readBy(
     ["firstmate", "answer"],
@@ -246,7 +245,18 @@ const HANDOFF_PARTS: readonly InstructionPart[] = [
   ),
   readBy(
     ["answer"],
-    "A plan card with more than one part asks one optional checkbox question listing each part for careful review, its fieldset data-inf-options-only: none ticked means none. Write each part you recommend, with a reason, checked and marked data-inf-recommended: the one exception to choices arriving unpicked.",
+    "Careful review is never an option of another question. On a plan card that declares more than one part, the app draws a careful review tick on each part's row, beside the answer a part's when names, and the body asks no careful question: give each part you recommend a careful review of its reason in review, which ticks it and marks it recommended. A plan card naming more than one piece without declaring parts asks one optional checkbox question listing each piece for careful review, its fieldset data-inf-options-only: none ticked means none; write each piece you recommend, with a reason, checked and marked data-inf-recommended: the one exception to choices arriving unpicked.",
+  ),
+  readBy(
+    ["answer"],
+    "A plan card names each step only the captain alone can give, such as a purchase, an account or a request in their name, in required_actions as a merge card does, never a step the crew can do; approval makes each its own task with its own card, so put up no card of your own for one. It declares in parts each task its approval files and what each needs at the earliest moment that suffices: approved when the part can build on the approved version, merged only when it needs the merged code. A step's prerequisites name the parts it needs done first, a part filed only for some answers carries when, and a part that also waits for an outside event, such as another project's release, names it in waits_for.",
+  ),
+  readBy(
+    ["answer"],
+    "Before a plan card goes up, its planner checks the plan against what the project does now (its code and pages), work merged or under way on the same part (related tasks in the task record, closed ones included, found by several of the ask's words and their synonyms, and their branches) and the captain's earlier choices there (answers on those tasks' cards and standing directions), in a few searches, not a second investigation. Every plan card folds the result in a closed <details>, its first folded part after the questions, whose <summary> reads \"How this fits\" in the captain's language, a few lines kept current on each revision: what already exists, each closest related task by key with its state and how the plan relates, each earlier choice the plan keeps or changes, or, when nothing relates, the searches that found nothing. A finding that changes the captain's decision is in the open too: an ask already met leads the card, and a plan that would undo an earlier choice asks about it in its own question, naming the card where it was made.",
+  ),
+  firstmateOnly(
+    "In the approval's turn the first mate calls update_task start_plan on a plan whose card declared parts or steps: it files every part, step and link in one write, each waiting on exactly what it needs, so file and link none of them by hand and put up no card for a step. Words or notes sent with the approval that drop a part or step, file a part its when left out, add or remove a need, change a need's moment, or change a part's title, goal, project or outside event go in its changes; for any other words or notes, ask the captain on a card first. A saved plan's start_plan waits until the captain starts its build or asks to build it. On a plan whose card declared parts, that approves the plan as Approve and build would: call start_plan then, with changes for words or notes sent when saving, never start_now on the build; start_plan drops a build the captain pressed Start on. Abandon files none.",
   ),
   readBy(
     ["answer"],
@@ -275,10 +285,10 @@ const HANDOFF_PARTS: readonly InstructionPart[] = [
     "Before filing or starting, the first mate reconciles the built-on work its wake or by-key read names, closed too: covered work gets no start_now, refiling, spawn or basis change; steer the asker to its owner. Keep multi-part parents on request.",
   ),
   firstmateOnly(
-    "In the approval's turn the first mate files every piece the plan names, the last included, each in its named project; a piece whose steps come later (a plan per part) is filed on request now, blocked by the existing steps; each later step joins its blockers when filed. A parent holds its steps and never builds: a child task delivers what its goal names. A part the careful-review answer ticks is filed with rigor_ask reviewed; the rest keep the project's default.",
+    "For a plan whose card declared no parts, in the approval's turn the first mate files every piece the plan names, the last included, each in its named project; a piece whose steps come later (a plan per part) is filed on request now, blocked by the existing steps; each later step joins its blockers when filed. A parent holds its steps and never builds: a child task delivers what its goal names. A part the careful-review answer ticks is filed with rigor_ask reviewed; the rest keep the project's default.",
   ),
   firstmateOnly(
-    `When the captain's or a task's words make an outside action wait on work finishing, such as closing a work item, sending a message or posting an update, file the action as its own task with create_task side_effect, blocked by every task doing the work; add each piece filed later to its blocked_by, and give no builder the duty. Words that only mention an item ask for nothing. When it reports waiting for a release, hold it with update_task hold, on_event {integration: "tasks", event: "task_released", filter: {task}} naming that work.`,
+    `When the captain's or a task's words make an outside action wait on work finishing, such as closing a work item, sending a message or posting an update, file the action as its own task with create_task side_effect, blocked by every task doing the work, with moment tag when the project tags what it ships and the action should follow the first tag holding the work, moment_tag matching the tags of the product it ships in, else merge; add each piece filed later to its blocked_by, and give no builder the duty. Words that only mention an item ask for nothing. When it reports waiting for a tag, hold it with update_task hold, on_event {integration: "tasks", event: "task_tagged", filter: {tasks, tag}} naming that work and that product's tag expression. Answer whether merged work shipped from its read's first_tag, saying a tag is only what the project tagged; in a project with no tags, say a tag wait needs its releases tagged.`,
   ),
   firstmateOnly(
     "An explicit hold remains a hold: resolve its concrete prerequisite, record link_tasks blocks from it to the successor in this turn, and keep the successor on request. Record waits, never invent one.",

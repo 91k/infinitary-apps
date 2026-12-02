@@ -18,7 +18,7 @@ import { httpSecretBroker } from "@core/secrets/httpBroker";
 import { forkChildProcess } from "@core/sql/forkChildProcess";
 import { seedTask } from "@core/tasks/seedTask";
 import { AFTER_MERGE_LEAD } from "@shared/afterMerge";
-import { cardFileId, cardFileStoredName } from "@shared/cardFiles";
+import { fileSizeWords } from "@shared/attachments";
 import { CARD_LEAVE } from "@shared/cardLeave";
 import type { CardNote } from "@shared/cardNotes";
 import { cardLogUrl } from "@shared/cardPictures";
@@ -62,10 +62,12 @@ import { budgetTimer, type DeadlineTimer, keepControlConnection } from "./budget
 import { claimedPort } from "./claimedPort";
 import { disposableCustody } from "./disposableCustody";
 import { standInDnsSd } from "./dnsSdStandIn";
+import { keepHarbourCardFiles } from "./phoneCardFiles";
 import { phoneCardReadControls } from "./phoneCardReads";
 import { carriedHeard, raiseCarriedCard, showCarriedPast } from "./phoneCarried";
 import { awayTraffic, closeCatchUpBoard, openCatchUpBoard } from "./phoneCatchUp";
-import { clearPhoneCards, raiseReaderCard } from "./phoneCrewCards";
+import { controlBody } from "./phoneControlBody";
+import { CREW_CARD_FIXTURES, clearPhoneCards, raiseGoogleQuestionCard } from "./phoneCrewCards";
 import { phoneGoogleControls, startPhoneGoogle } from "./phoneGoogle";
 import type {
   PhoneCaretOutcome,
@@ -76,18 +78,26 @@ import type {
   PhonePickerPreview,
   PhoneTouchOutcome,
 } from "./phoneKeyboard";
+import { LAUNCH_HOME_NAME, phoneLaunchWorld, prepareLaunchHome } from "./phoneLaunchWorld";
 import { raiseMoveCard, showMoveCardPast } from "./phoneMoveCard";
+import { phoneNewCards } from "./phoneNewCards";
 import { phonePanelControls } from "./phonePanels";
+import { projectFilterCommand } from "./phoneProjectFilter";
 import { startPhonePushRelay } from "./phonePushRelay";
 import { CARD_RECORDINGS } from "./phoneRecordings";
 import { removeEveryDevice } from "./phoneRemove";
 import { raiseRevisedCard, reviseRevisedCard } from "./phoneRevisedCard";
 import { seedRowMoves, seedTalkFixture, seedTalkTags } from "./phoneRowMoves";
+import { phoneRunCardControls, phoneRunCardCrew } from "./phoneRunCard";
 import { phoneSceneFixture } from "./phoneScene";
+import { phoneSceneDrift } from "./phoneSceneDrift";
 import { phoneSecondHome } from "./phoneSecondHome";
 import { secretAskShown } from "./phoneSecretAsk";
+import { phoneSecretBringCommand } from "./phoneSecretBrings";
+import { phoneSentRowControls } from "./phoneSentRows";
 import {
   PHONE_SETTINGS_SESSION_LATER,
+  phoneAppearanceCommand,
   phoneSettingsState,
   readPhoneAllowanceAgain,
   seedPhoneAutomations,
@@ -96,7 +106,8 @@ import {
 import { phoneTakeOverControls } from "./phoneTakeOver";
 import { phoneTalkControls, TALK_WRITES } from "./phoneTalk";
 import { seedTaskList, updateTaskList } from "./phoneTaskFixtures";
-import { raiseConversationCard, seedReplyReading } from "./replyReading";
+import { tasksRestCommand } from "./phoneTasksRest";
+import { raiseConversationCard, seedReplyReading, THREAD_WORDS } from "./replyReading";
 import { startScriptedClient } from "./scriptedClient";
 import { bundleSqlProcess } from "./sqlProcessBundle";
 import { type SshServer, startSshServer } from "./sshServer";
@@ -109,14 +120,13 @@ const MAP_PART = readFileSync(
   ),
   "utf8",
 );
+/** The crewmate's summary on the merge card that came back after the captain saw it (INF-5035). */
+const MERGE_SINCE_SEEN_SUMMARY =
+  "I added the evening tide you asked about. The north entrance change is unchanged.";
 // A card that stops answering: its page's thread spins for 15 seconds. INF-4326 (INF-4241's speed-ups): an endless loop
 // held every screen read after it for XCTest's own minute, three times a run, while the app's watchdog fails the card
 // within about 8 seconds of the stall and a choice waits 4 seconds for its answer; a stall that outlasts both still
 // leaves the card failed and the choice unsent, and frees the page for the next read.
-/** The crewmate's summary on the merge card that came back after the captain saw it (INF-5035). */
-const MERGE_SINCE_SEEN_SUMMARY =
-  "I added the evening tide you asked about. The north entrance change is unchanged.";
-
 const STALL_SCRIPT = "const stallEnds = Date.now() + 15000; while (Date.now() < stallEnds) {}";
 /**
  * The captain's message the asked card is about (INF-1610): long and in
@@ -128,25 +138,14 @@ const PHONE_ASKED_MESSAGE = [
   "could you check what changed in the last few days, and whether the order is still the one we agreed on?",
   "if it is a regression, please fix it, but keep minimize as it is.",
 ].join("\n\n");
-
-/** A control request's small JSON body, or "" when it sent none. */
-async function controlBody(request: IncomingMessage): Promise<string> {
-  let body = "";
-  for await (const chunk of request) {
-    body += chunk.toString();
-    if (body.length > 1024) throw new Error("A control request is too large");
-  }
-  return body;
-}
-
 /** INF-64 piece 2: a disposable real home, never a replacement for the wire or stores. */
-
 export async function startPhoneHome(
   root: string,
   controls?: {
     start(name?: string): Promise<void>;
     stop(): Promise<void>;
     damageRecord?(): Promise<void>;
+    cardFileCopies?(): Promise<{ copies: string[]; sha256: Record<string, string> }>;
     appearance?(theme: "dark" | "light"): Promise<PhoneDisplayReport>;
     display?(appearance: "light" | "dark", large: boolean): Promise<PhoneDisplayReport>;
     keyboardBeforeLaunch?(): Promise<{ generation: number }>;
@@ -166,21 +165,21 @@ export async function startPhoneHome(
     turn?(
       to: "book" | "side-left" | "side-right",
     ): Promise<{ turn: "book" | "side-left" | "side-right" }>;
-    // INF-5183: one key pressed on the open Duo as an attached keyboard presses it, and where the simulator sent it
-    // (scripts/phone-hinge.ts); absent with no hinge.
+    // INF-5183: one key pressed as an attached keyboard presses it, and where the simulator sent it
+    // (scripts/phone-hinge.ts): on the open Duo, and on any device for a part marked `keys`; absent otherwise.
     key?(
       key: "tab" | "return" | "escape",
     ): Promise<PhoneKeyOutcome & { key: "tab" | "return" | "escape" }>;
   },
   // INF-3563: the Settings pages part's computer starts with accounts, projects, usage and automations to show.
   // INF-5265: a second computer beside it names itself (tests/helpers/phoneSecondHome.ts).
-  options: { settings?: boolean; name?: string } = {},
+  options: { settings?: boolean; name?: string; launch?: boolean } = {},
 ) {
-  const homeName = options.name ?? "Test Mac mini";
+  const homeName = options.name ?? (options.launch ? LAUNCH_HOME_NAME : "Test Mac mini");
   const port = await claimedPort();
   process.env.INFINITARY_CONNECTION_LOOPBACK_PORT = String(port);
   process.env.INFINITARY_DNS_SD = standInDnsSd([]);
-  const provider = await startMockProvider();
+  const provider = await startMockProvider({ scenarios: [phoneRunCardCrew] });
   const googleStandIn = await startPhoneGoogle();
   // INF-4794: the home's phone sender posts to a stand-in relay, which pushes to the part's simulator.
   const pushRelay = await startPhonePushRelay(controls?.push?.bind(controls));
@@ -207,7 +206,10 @@ export async function startPhoneHome(
   // The held-turn script streams Anthropic tool results; Pi still owns every model session.
   const models = JSON.parse(mockModelsJson(provider.port));
   models.providers[MOCK_PROVIDER_ID].api = "anthropic-messages";
-  writeFileSync(paths.modelsPath, JSON.stringify(models));
+  writeFileSync(
+    paths.modelsPath,
+    JSON.stringify(options.launch ? prepareLaunchHome(models) : models),
+  );
   if (options.settings) seedPhoneSettings(root, userData);
   let secretConfirms = 0;
   /** INF-5265: the cards `homes-card` made on this home. */
@@ -264,9 +266,11 @@ export async function startPhoneHome(
     },
   });
   const scene = phoneSceneFixture(core, userData, () => connection.settled());
-  const google = phoneGoogleControls(core);
+  const driftCard = phoneSceneDrift(core);
+  const google = phoneGoogleControls(core, googleStandIn);
   const settingsRules = options.settings ? await seedPhoneAutomations(core) : {};
   const panels = phonePanelControls(core, frameLib);
+  const launch = phoneLaunchWorld(core, userData, frameLib, () => connection.settled());
   const cardReads = phoneCardReadControls(core, async () => {
     sqlEntry ??= await bundleSqlProcess();
   });
@@ -316,6 +320,8 @@ export async function startPhoneHome(
     });
   };
   const talk = phoneTalkControls(core, writes, until, (seen) => observations.push(seen));
+  const runCard = phoneRunCardControls(core, until, () => provider.requestBodies());
+  const sentRows = phoneSentRowControls(core);
   const within = async (promise: Promise<void>, failure: string) => {
     let timer: DeadlineTimer | undefined;
     try {
@@ -331,6 +337,7 @@ export async function startPhoneHome(
   };
   const views = new Set<string>();
   const cardRequests: { channel: string; args: unknown }[] = [];
+  const newCards = phoneNewCards(core);
   /** INF-5445 piece 2: each change the phone sent to a card's draft, as it arrived. */
   const draftChanges: unknown[] = [];
   let draftCardId = "";
@@ -367,6 +374,7 @@ export async function startPhoneHome(
   let cardHold:
     | {
         channel: string;
+        from: number;
         entered: ReturnType<typeof cardBarrier>;
         released: ReturnType<typeof cardBarrier>;
       }
@@ -570,9 +578,9 @@ export async function startPhoneHome(
       return typeof value === "function" ? value.bind(target) : value;
     },
   });
-  // "after": the computer takes the message, then the connection drops before its answer; "before": the
-  // connection drops first, so the computer never takes it (INF-2553's unconfirmed take-back).
-  let loseNextReply: "after" | "before" | undefined;
+  // "after": the computer takes the message, then the connection drops before its answer; "before": the connection drops
+  // first, so it never takes it (INF-2553); a number: it takes it and holds the answer that many ms (INF-7418's stall).
+  let loseNextReply: "after" | "before" | number | undefined;
   // INF-4012's direction 1: the home's own update as `home-update` sets it, standing in for an
   // updater with a newer version out; null answers from the core's own updater. Install moves it to
   // saving the crew's work and Update later back to offered; nothing is ever installed.
@@ -624,6 +632,7 @@ export async function startPhoneHome(
           ].includes(channel)
         )
           cardRequests.push({ channel, args });
+        newCards.refuse(channel, args);
         if (channel === "inf:cards:draft")
           draftChanges.push(structuredClone((args as unknown[])[1]));
         if (TALK_WRITES.includes(channel)) {
@@ -648,18 +657,14 @@ export async function startPhoneHome(
           held.entered.resolve();
           await held.released.promise;
         }
-        if (
-          channel === "inf:cards:picture" &&
-          latePicture &&
-          Array.isArray(args) &&
-          args[0] === latePicture.name
-        )
-          latePicture.asked.resolve();
-        if (cardHold && channel === cardHold.channel) {
+        if (channel === "inf:cards:picture" && Array.isArray(args) && args[0] === latePicture?.name)
+          latePicture?.asked.resolve();
+        if (cardHold?.channel === channel && !(Number((args as unknown[])[2]) < cardHold.from)) {
           const held = cardHold;
           held.entered.resolve();
           await held.released.promise;
         }
+        await sentRows.read(channel, args);
         if (refuseNext && channel === refuseNext.channel) {
           const { words } = refuseNext;
           refuseNext = undefined;
@@ -674,11 +679,10 @@ export async function startPhoneHome(
           return homeUpdate as Awaited<ReturnType<typeof core.dispatch<typeof channel>>>;
         }
         const result = await core.dispatch(channel, args, actor);
-
-        if (loseNextReply === "after" && channel === "inf:converse") {
-          loseNextReply = undefined;
-          await connection.close();
-        }
+        const lost = channel === "inf:converse" ? loseNextReply : undefined;
+        if (lost === "after" || typeof lost === "number") loseNextReply = undefined;
+        if (lost === "after") await connection.close();
+        if (typeof lost === "number") await new Promise((resolve) => setTimeout(resolve, lost));
         return result;
       },
       events: core.events,
@@ -1197,13 +1201,6 @@ export async function startPhoneHome(
           );
           result = { ok: true };
           break;
-        // INF-3454's phone part: approve on the stand-in Google's page, and what the computer kept.
-        case "POST google-approve":
-          result = await google.approve();
-          break;
-        case "GET google-state":
-          result = await google.state();
-          break;
         // INF-3563: what the computer holds after the phone's Settings pages asked it to change something.
         case "GET settings-state":
           result = await phoneSettingsState(core, settingsRules);
@@ -1253,14 +1250,6 @@ export async function startPhoneHome(
         case "POST panel-write":
           result = await panels.write(41);
           break;
-        // The music on at the computer, which a panel reading settings.current shows.
-        case "POST panel-music-on": {
-          const look = await core.dispatch("inf:settings:appearance:get", []);
-          result = await core.dispatch("inf:settings:appearance:set", [
-            { ...look, ambientMusic: true },
-          ]);
-          break;
-        }
         case "POST panel-note":
           result = await panels.note(1);
           break;
@@ -1336,32 +1325,30 @@ export async function startPhoneHome(
           result = { held: "Keep the harbour entrance clear", ready: "The tide reading is ready" };
           break;
         }
-        case "POST release-held-card": {
-          const card = core.services.supervisor.cards
-            .snapshot()
-            .find((card) => card.id === "card-phone-readiness");
-          if (!card) throw new Error("The readiness fixture has no held card");
-          const { awaiting: _awaiting, sentBackAt: _sentBackAt, ...released } = card;
-          core.services.supervisor.cards.hostCards.raiseHostCard({
-            ...released,
-            body: "<p>The harbour survey is ready for your choice.</p>",
-          });
-          core.services.supervisor.cards.flushBroadcast();
-          result = { ok: true };
-          break;
-        }
+        // A host revision keeps the card's hold (`CardService.put`), so the hold comes and goes as in the app: the
+        // captain's reply holds the card, written to its thread without waking the first mate, and the first mate's
+        // answer to that reply and its turn's end release it (docs/card-threads.md, "When a card reaches the stage").
+        case "POST release-held-card":
         case "POST replied-under-card": {
-          const card = core.services.supervisor.cards
-            .snapshot()
-            .find((card) => card.id === "card-phone-readiness");
-          if (!card) throw new Error("The readiness fixture has no released card");
-          core.services.supervisor.cards.hostCards.raiseHostCard({
-            ...card,
-            awaiting: "answer",
-            sentBackAt: Date.now(),
-            body: "<p>The surveyor is answering your harbour question.</p>",
-          });
-          core.services.supervisor.cards.flushBroadcast();
+          const cards = core.services.supervisor.cards;
+          const card = cards.snapshot().find((card) => card.id === "card-phone-readiness");
+          if (!card) throw new Error("The readiness fixture has no card");
+          const replied = command === "replied-under-card";
+          const body = replied
+            ? "The surveyor is answering your harbour question."
+            : "The harbour survey is ready for your choice.";
+          cards.hostCards.raiseHostCard({ ...card, body: `<p>${body}</p>` });
+          const asked = cards.thread(card.id).messages.findLast((line) => line.who === "captain");
+          if (replied) cards.addMessage(card.id, "captain", "When is the harbour survey done?");
+          else if (asked) {
+            const answer = cards.replyAs(
+              { actor: "firstmate" },
+              { cardId: card.id, text: "It is done.", answersMessage: asked.id },
+            );
+            if (answer.answered !== asked.id) throw new Error(JSON.stringify(answer));
+          }
+          if (!replied) cards.closeOut({ kind: "firstmate" }, "turn-end");
+          cards.flushBroadcast();
           result = { ok: true };
           break;
         }
@@ -1378,15 +1365,8 @@ export async function startPhoneHome(
           });
           const cards = core.services.supervisor.cards;
           const answerText = "The review stays beside the launch checklist.";
-          // INF-4427: two files the crewmate kept for the captain, which the phone counts and leaves to a computer.
-          const files = [
-            { name: "harbour-launch-window.pdf", bytes: 184_320 },
-            { name: "tide-table.csv", bytes: 6_144 },
-          ].map(({ name, bytes }) => {
-            const sha256 = createHash("sha256").update(name).digest("hex");
-            const id = cardFileId(answer.id, sha256);
-            return { id, name, bytes, sha256, path: `/kept/${cardFileStoredName(id)}` };
-          });
+          // INF-7850 part 2: five files the crewmate kept for the captain, which the phone folds and opens.
+          const files = keepHarbourCardFiles(paths, answer.id);
           const id = cards.emitCrewmateCard(
             answer.id,
             {
@@ -1406,6 +1386,8 @@ export async function startPhoneHome(
             title: "The harbour launch window is ready",
             answerText,
             hideLabel: CARD_LEAVE.record.label,
+            files: files.map(({ name, bytes }) => ({ name, size: fileSizeWords(bytes) })),
+            sha256: files.map((file) => file.sha256),
           };
           break;
         }
@@ -1863,8 +1845,14 @@ export async function startPhoneHome(
           };
           break;
         }
+        // INF-7472: the next of the scene-drift part's cards, over twenty-four crewmates on this computer.
+        case "POST scene-drift-card":
+          result = await driftCard();
+          break;
         case "POST reader-card":
-          result = await raiseReaderCard(core);
+        case "POST default-card":
+        case "POST plan-careful-card":
+          result = await CREW_CARD_FIXTURES[command ?? ""]?.(core);
           break;
         // INF-6865: a long decision, card 2 of 3, which the crewmate revises in place while the captain reads it.
         case "POST revised-scroll-card":
@@ -2128,13 +2116,7 @@ export async function startPhoneHome(
         // The card question stepper on the phone: a decision asking three questions, each after a section of reading, so
         // the last one starts below the room the card shows.
         case "POST question-card": {
-          for (const card of await core.dispatch("inf:cards:list", []))
-            await core.dispatch(
-              card.noteDone && !card.noteDone.closesTask
-                ? "inf:cards:note-done"
-                : "inf:cards:close",
-              [card.id],
-            );
+          await clearPhoneCards(core);
           const title = "Plan the harbour survey";
           const questions = [
             "Which day should the survey run?",
@@ -2169,43 +2151,14 @@ export async function startPhoneHome(
           result = { title, questions };
           break;
         }
-        // INF-4425: a decision with one required question and one the captain may skip, its Default marked.
-        case "POST default-card": {
-          for (const card of await core.dispatch("inf:cards:list", []))
-            await core.dispatch(
-              card.noteDone && !card.noteDone.closesTask
-                ? "inf:cards:note-done"
-                : "inf:cards:close",
-              [card.id],
-            );
-          const title = "Send the harbour report";
-          core.services.supervisor.addFirstmateCard({
-            id: "phone-default-card",
-            title,
-            body: `<p>The harbour report is ready once these two calls are made.</p>
-              <fieldset data-inf-options-only><legend>Who reads the report?</legend>
-              <label><input type="radio" name="audience" required value="crew" data-inf-recommended> The crew</label>
-              <label><input type="radio" name="audience" required value="harbour"> The harbour office</label></fieldset>
-              <label for="send">When should it go out?</label><select id="send" name="send" data-inf-options-only><option value="">Choose</option><option value="friday" data-inf-recommended>Friday</option><option value="monday">Monday</option></select>`,
-            actions: [
-              { id: "send", label: "Send the report", default: true },
-              { id: "wait", label: "Not now" },
-            ],
-          });
-          core.services.supervisor.cards.closeOut({ kind: "firstmate" }, "turn-end");
-          core.services.supervisor.cards.flushBroadcast();
-          result = { title, defaultLine: "Default: Friday" };
+        case "POST google-question-card": {
+          await clearPhoneCards(core);
+          result = raiseGoogleQuestionCard(core);
           break;
         }
         // INF-5445 piece 2: a decision with two required questions, whose draft the phone shares with every other screen.
         case "POST draft-card": {
-          for (const card of await core.dispatch("inf:cards:list", []))
-            await core.dispatch(
-              card.noteDone && !card.noteDone.closesTask
-                ? "inf:cards:note-done"
-                : "inf:cards:close",
-              [card.id],
-            );
+          await clearPhoneCards(core);
           const title = "Book the harbour survey";
           const part = "The harbour survey needs two answers before the crew books the boat.";
           // The core names the card itself (`card-fm-` before the id given), and every draft command reads it by that name.
@@ -2389,13 +2342,7 @@ export async function startPhoneHome(
         // under it so the card is taller than the screen and a finger on the diagram has a card to scroll.
         case "POST map-card": {
           // The map card is the one card on the stage, so it is the one shown.
-          for (const card of await core.dispatch("inf:cards:list", []))
-            await core.dispatch(
-              card.noteDone && !card.noteDone.closesTask
-                ? "inf:cards:note-done"
-                : "inf:cards:close",
-              [card.id],
-            );
+          await clearPhoneCards(core);
           const title = "How the project fits together";
           // Enough words that the card is taller than an iPad's screen too, so a drag can scroll it.
           const words = Array.from(
@@ -2506,13 +2453,12 @@ export async function startPhoneHome(
         }
         // INF-499 #9: hold the real request before dispatch so a competing input has an observable window.
         // INF-2553: any change channel may be held (a card choice by default), so the phone's prediction shows
-        // while its request is still out.
+        // while its request is still out. A card file's hold may start `from` an offset, its third argument.
         case "POST hold-card-action": {
           const said = await controlBody(request);
-          const { channel = "inf:cards:act" } = (said ? JSON.parse(said) : {}) as {
-            channel?: string;
-          };
-          cardHold = { channel, entered: cardBarrier(), released: cardBarrier() };
+          const asked = (said ? JSON.parse(said) : {}) as { channel?: string; from?: number };
+          const { channel = "inf:cards:act", from = 0 } = asked;
+          cardHold = { channel, from, entered: cardBarrier(), released: cardBarrier() };
           result = { ok: true };
           break;
         }
@@ -2639,33 +2585,6 @@ export async function startPhoneHome(
             actions: [],
           });
           result = { leader: "Sampler result", target: "Latency findings" };
-          break;
-        }
-        case "POST pager-ring-fixture": {
-          // INF-4541: three new cards, so "N new" shows each in turn and the chevrons go round past either end.
-          // A later round names its cards anew: a closed note is never raised again under its own id.
-          let body = "";
-          for await (const chunk of request) body += chunk.toString();
-          const { round = 1 } = (body ? JSON.parse(body) : {}) as { round?: number };
-          for (const card of core.services.supervisor.cards.snapshot())
-            await core.dispatch(
-              card.noteDone && !card.noteDone.closesTask
-                ? "inf:cards:note-done"
-                : "inf:cards:close",
-              [card.id],
-            );
-          const titles = ["Tide table for Friday", "Crane booking moved", "Harbour fees paid"];
-          titles.forEach((title, index) => {
-            core.services.supervisor.addFirstmateCard({
-              id: round === 1 ? `ring-${index + 1}` : `ring-${round}-${index + 1}`,
-              title,
-              body: `<p>${title}.</p>`,
-              actions: [],
-            });
-          });
-          // The first mate's turn ends, as its own cards reach the stage.
-          core.services.supervisor.cards.closeOut({ kind: "firstmate" }, "turn-end");
-          result = { titles };
           break;
         }
         case "POST ended-card-fixture": {
@@ -2852,7 +2771,7 @@ export async function startPhoneHome(
           cards.addMessage(
             cardIDs.conversation,
             "firstmate",
-            "I kept your harbour reply with this chart.",
+            THREAD_WORDS.threadAnswer,
             undefined,
             undefined,
             undefined,
@@ -2860,7 +2779,7 @@ export async function startPhoneHome(
             harbourReply !== undefined ? { answersMessage: harbourReply } : {},
           );
           cards.closeOut({ kind: "firstmate" }, "turn-end");
-          result = { ok: true };
+          result = { ok: true, ...THREAD_WORDS };
           break;
         }
         case "POST show-past":
@@ -2908,7 +2827,7 @@ export async function startPhoneHome(
         case "POST key-return":
         case "POST key-escape":
           if (!controls?.key)
-            throw new Error("Only a simulated iPhone Duo takes a key through its test home");
+            throw new Error("Only the Duo or a part marked keys takes keys through its test home");
           result = await controls.key(
             command === "key-tab" ? "tab" : command === "key-return" ? "return" : "escape",
           );
@@ -2920,6 +2839,9 @@ export async function startPhoneHome(
             throw new Error("Only the owned simulator can change its theme");
           result = await controls.appearance(command === "appearance-dark" ? "dark" : "light");
           observations.push({ check: "appearance", result });
+          break;
+        case "POST card-file-copies":
+          result = await controls?.cardFileCopies?.();
           break;
         case "POST damage-record":
           if (!controls?.damageRecord)
@@ -3251,8 +3173,8 @@ export async function startPhoneHome(
           break;
         case "POST lose-reply": {
           const said = await controlBody(request);
-          const { before = false } = (said ? JSON.parse(said) : {}) as { before?: boolean };
-          loseNextReply = before ? "before" : "after";
+          const ask: { before?: boolean; holdMs?: number } = JSON.parse(said || "{}");
+          loseNextReply = ask.holdMs ?? (ask.before ? "before" : "after");
           result = { ok: true };
           break;
         }
@@ -3372,11 +3294,10 @@ export async function startPhoneHome(
           );
           break;
         case "POST scene-stage-finished":
-          result = await scene.finishParts();
-          break;
         case "POST scene-cleanup":
-          scene.cleanup();
-          result = { ok: true };
+        case "POST scene-one-project":
+        case "GET scene-grouping":
+          result = await scene.command(command);
           break;
         case "POST capture-orbit-gap-start":
           await controls?.start("native-orbit-gap");
@@ -3504,8 +3425,23 @@ export async function startPhoneHome(
           result = { ok: true, before: { ...readings } };
           await removeEveryDevice(core, await controlBody(request));
           break;
+        // The stand-in Google (tests/helpers/phoneGoogle.ts) answers first; the appearance commands, the take-over, the brings, the project filter, the tasks-rest part, the run card, the launch pictures and the new cards answer every other request.
         default:
-          result = await takeOver.command(`${request.method} ${command}`);
+          result =
+            (await google.answer(`${request.method} ${command}`)) ??
+            (await phoneAppearanceCommand(core, `${request.method} ${command}`, takeOver)) ??
+            (await phoneSecretBringCommand(core, task.id, root, `${request.method} ${command}`));
+          result ??= await projectFilterCommand(core, writes, until, command ?? "");
+          result ??= await tasksRestCommand(core, command ?? "");
+          result ??= await runCard.command(`${request.method} ${command}`);
+          result ??= await launch.command(`${request.method} ${command}`, () =>
+            controlBody(request),
+          );
+          result ??= await sentRows.command(request, command, controlBody);
+          result ??= await newCards.command(
+            `${request.method} ${command}`,
+            await controlBody(request),
+          );
           if (result === undefined) {
             response.writeHead(404).end();
             return;
@@ -3590,6 +3526,7 @@ export async function startPhoneHome(
       await ssh?.stop();
       await takeOver.stop();
       await secondHome.stop();
+      await launch.close();
       unreach();
       await connection.close();
       unsubscribe("net.server.socket", countAttempt);

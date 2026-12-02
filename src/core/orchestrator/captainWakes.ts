@@ -18,9 +18,11 @@ import { COMPUTER, HERE } from "@shared/deviceNames";
 import type { ProjectSetupOutcome } from "@shared/projectSetup";
 import { SAVED_SIGN_IN_FAILED_WORDS, UNKNOWN_OUTCOME_WORDS } from "@shared/taskBrowser";
 import type { Through } from "@shared/through";
+import type { WriteAskOutcome } from "@shared/writeAsk";
 import { browserCommand } from "../browser/commandWords";
 import { FROM_THE_COMMAND } from "../integrations/commandWords";
 import { appCardThreadPreamble } from "../prompts/appCardThread";
+import { browserSlotFreeWords } from "../prompts/browserSlotFree";
 import {
   ABANDON,
   APPROVE_AND_BUILD,
@@ -100,6 +102,22 @@ export type CaptainFacts =
        * ask, that crewmate is told instead (`Card.answeredBy`).
        */
       carriedOut?: true;
+      /**
+       * The captain's Decline on a card for a step only they can do dropped
+       * that step's task (INF-7234), with the steps still waiting on it.
+       */
+      declinedStep?: { waiting: { key: string; title: string }[] };
+      /**
+       * The captain's Yes, and make it standing beside a crewmate's kept
+       * write (docs/forge.md, "A yes that still stands"): how the write's send
+       * ended, and these words, shown on the card, are the project direction
+       * to keep, whatever the send's outcome.
+       */
+      standing?: {
+        covers: string;
+        project: { id: string; name: string };
+        sent: WriteAskOutcome;
+      };
     }
   | {
       /**
@@ -211,6 +229,14 @@ export type CaptainFacts =
     }
   | {
       /**
+       * Room came free on the computer that runs the task, whose
+       * crewmate's open the limit refused (docs/task-browser.md, "What a
+       * crewmate has"): its one steer for that, to open it again.
+       */
+      kind: "browser-slot-free";
+    }
+  | {
+      /**
        * The captain returned the task's browser (docs/task-browser.md,
        * "Taking control"): its crewmate's one steer, to take a fresh look.
        */
@@ -277,6 +303,20 @@ export type CaptainFacts =
 /** What the app's Decline means to the card's author (INF-3108). */
 export const DECLINE_WORDS =
   "The captain declined every choice on the card: go on without them, and ask again only with something new.";
+
+/** What the first mate hears beside `DECLINE_WORDS` when that Decline dropped a step (INF-7234). */
+// i18n-exempt: a wake served to the first mate, never shown to a person
+export const DECLINED_STEP_WORDS = "The app dropped the step's task and closed its card.";
+
+/** The steps waiting on a declined one, which its drop never clears (INF-7234). */
+function declinedStepText(
+  declined: { waiting: { key: string; title: string }[] } | undefined,
+): string {
+  if (!declined) return "";
+  const waiting = declined.waiting.map((step) => `${step.key} "${step.title}"`).join(", ");
+  // i18n-exempt: a wake served to the first mate, never shown to a person
+  return ` ${DECLINED_STEP_WORDS}${waiting ? ` These steps wait on it and stay blocked, since a dropped step never clears a wait: ${waiting}.` : ""}`;
+}
 
 /** How the steer telling a crewmate the captain closed its card begins (FI3-435). */
 export const CARD_CLOSED_STEER_PREFIX = "The captain closed your card ";
@@ -447,6 +487,32 @@ function renderDeviceAdd(facts: Extract<WakeFacts, { kind: "device-add" }>): str
     // i18n-exempt: a wake served to the first mate, never shown to a person
     return `[fm-op] the captain chose on your card to add the ${COMPUTER.one} at ${facts.address}, and it is on the list now as ${facts.name ?? facts.address} (device id ${facts.deviceId ?? "unknown"}).${said ? ` The app finished with: ${said}` : ""} Tell the captain it was added, with anything those words say is still to do, and offer the next step toward what they asked it for, such as moving you there when they want you to live on it.`;
   return `[fm-op] the captain chose on your card to add the ${COMPUTER.one} at ${facts.address}, and it was not added. The app said: ${said} Tell the captain in full what happened and what it says to do, and offer the next step on one card: what those words say to try, or another way to add it.`;
+}
+
+/** How the standing yes's own send ended, in the wake's words. */
+function standingSendWords(sent: WriteAskOutcome): string {
+  // i18n-exempt: served to the first mate
+  if (sent.kind === "answered")
+    return `sent the task's write, which where the project lives answered ${sent.status}`;
+  // i18n-exempt: served to the first mate
+  if (sent.kind === "unknown")
+    return `sent the task's write, whose outcome is unknown (${sent.why})`;
+  // i18n-exempt: served to the first mate
+  if (sent.kind === "refused")
+    return `asked to send the task's write, which was not sent (${sent.why})`;
+  // i18n-exempt: served to the first mate
+  return "sent the task's write";
+}
+
+/**
+ * What the first mate does with a standing yes (docs/forge.md, "A yes that
+ * still stands"): keep the card's words as the project's direction, heard
+ * from the card, so a later write they cover names it as its allowance.
+ */
+function standingText(facts: Extract<WakeFacts, { kind: "card-choice" }>): string {
+  if (!facts.standing || !facts.card.id) return "";
+  // i18n-exempt: served to the first mate
+  return ` The captain's click ${standingSendWords(facts.standing.sent)} and asked to make that yes standing for project ${facts.standing.project.name} (${facts.standing.project.id}), in the words the card showed: "${facts.standing.covers}". Keep them now as one of that project's directions: app_change direction, op add, scope ${facts.standing.project.id}, those words as text, from ${facts.card.id}. Revise a direction of that project that already says the same instead of adding a second.`;
 }
 
 function renderBrowserGone(facts: Extract<WakeFacts, { kind: "card-choice" }>): string {
@@ -662,7 +728,7 @@ export const CAPTAIN_WORDS: KindWords<CaptainFacts> = {
       const about = `card "${facts.card.title}"${facts.card.id ? ` (${facts.card.id})` : ""}${facts.card.taskId ? ` on task ${facts.card.taskId}` : ""}`;
       return facts.source === "frame"
         ? `[fm-op] a script chose "${facts.choice.label}" (${facts.choice.id}) on ${about}.${valueText(facts.choice)}${answersText(facts.choice, facts.source)}`
-        : `[user]\n${facts.choice.label}\nChoice on ${about}${facts.through ? `, ${FROM_THE_COMMAND}` : ""}.${declined}${facts.carriedOut ? ` ${CARRIED_OUT_WORDS}` : ""}${valueText(facts.choice)}${answersText(facts.choice)}${carriedText(facts.choice.carried)}`;
+        : `[user]\n${facts.choice.label}\nChoice on ${about}${facts.through ? `, ${FROM_THE_COMMAND}` : ""}.${declined}${declinedStepText(facts.declinedStep)}${facts.carriedOut ? ` ${CARRIED_OUT_WORDS}` : ""}${standingText(facts)}${valueText(facts.choice)}${answersText(facts.choice)}${carriedText(facts.choice.carried)}`;
     }
     if (facts.browserGone) return renderBrowserGone(facts);
     return `Card "${facts.card.title}": ${facts.source === "frame" ? "a script" : "the user"} chose "${facts.choice.label}" (${facts.choice.id}).${fromText(facts.from, "chose it")}${declined}${facts.carriedOut ? ` ${CARRIED_OUT_ASKER_WORDS}` : ""}${valueText(facts.choice)}${answersText(facts.choice, facts.source)}${carriedText(facts.choice.carried)}`;
@@ -687,6 +753,7 @@ export const CAPTAIN_WORDS: KindWords<CaptainFacts> = {
     ].join("\n"),
   "browser-returned": (facts) => renderBrowserReturned(facts),
   "page-unanswered": (facts) => pageUnansweredWords(facts),
+  "browser-slot-free": () => browserSlotFreeWords(),
   "answer-missing": (facts) => renderAnswerMissing(facts),
   "taken-back": (facts) => renderTakenBack(facts),
 };

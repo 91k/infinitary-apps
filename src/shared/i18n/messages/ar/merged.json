@@ -8,6 +8,7 @@
   "mergedInPull": "دُمج في طلب السحب {change}",
   "mergedOn": "دُمج على {place}",
   "mergedOnItsOwnAt": "دُمج تلقائيًا في {at}",
+  "mergedOutsideNewerOpen": "دُمجت النسخة المعتمدة من {change} على {place}، ويبقى مفتوحًا مع دفع لاحق يحتاج إلى مراجعة جديدة",
   "mergedWhereItLives": "دُمج حيث يُستضاف المشروع",
   "mergedWithBatchOn": "دُمج مع الدفعة {change} على {place}",
   "mergedWithBatchWhereItLives": "دُمج مع الدفعة {change} حيث يُستضاف المشروع"

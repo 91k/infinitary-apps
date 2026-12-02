@@ -1,5 +1,5 @@
 ---
-source: e71da6c9134d6753
+source: 686c0903317ca238
 title: Integrationen
 description: Verbinde GitHub, GitLab, Bitbucket, Google und MCP-Server, damit dein erster Offizier und deine Crew sie erreichen, und lege fest, was jede Integration ohne Rückfrage tun darf.
 ---
@@ -41,7 +41,7 @@ Unter [Projekte](/de/projects/#your-github-gitlab-or-bitbucket-sign-in) steht, w
 - **GitHub Enterprise**: Du erstellst auf deinem eigenen Server einen Schlüssel und fügst ihn hier ein.
 - **Bitbucket**: Du erstellst in deinem Atlassian-Konto ein API-Token und fügst es hier ein, für bitbucket.org.
   Für deinen eigenen Bitbucket-Data-Center-Server ab Version 8.19 gibst du seine Adresse ein und fügst ein HTTP-Zugriffstoken ein, das du dort erstellst, mit den Berechtigungen Project read und Repository write.
-  Eine Data-Center-Zeile bietet dieselben Lese- und Schreibaktionen, auf den eigenen Pfaden des Servers, und **Für den Rest dieser Aufgabe erlauben** gilt für ein Repository.
+  Eine Data-Center-Zeile bietet dieselben Lese- und Schreibaktionen, auf den eigenen Pfaden des Servers, und **Für diese Aufgabe erlauben** gilt für ein Repository.
 
 Jede Zeile hat zwei Aktionen: eine, die liest, und eine, die etwas ändert, etwa **Etwas auf GitHub ändern**.
 Damit schlagen dein erster Offizier und deine Crew etwas nach oder handeln dort über die eigene Arbeit einer Aufgabe hinaus.
@@ -52,27 +52,35 @@ Siehe [Deine anderen Computer](/de/your-other-computers/).
 
 Wenn du dich bei GitHub abmeldest, funktionieren private Klone und Pull Requests erst wieder, wenn du dich erneut anmeldest.
 
-## Google: Gmail und Kalender {#google-gmail-and-calendar}
+## Google: Gmail, Kalender, Drive, Docs und Tabellen {#google-gmail-calendar-drive-docs-and-sheets}
 
-Google ist eine Anmeldung für Gmail und Kalender zusammen.
-Infinitary erreicht beide über deine eigene Google-Verbindung: einen Client, den du in deinem eigenen Google-Cloud-Projekt im persönlichen Modus von Google erstellst.
+Google ist eine Anmeldung für Gmail, Kalender, Drive, Docs und Tabellen.
+Infinitary erreicht sie über Googles eigene Gmail-, Kalender-, Drive-, Docs- und Tabellen-Server für KI-Agenten, mit deiner eigenen Google-Verbindung: einem Client, den du in deinem eigenen Google-Cloud-Projekt im persönlichen Modus von Google erstellst.
 Google prüft ihn nicht, zeigt keine Warnung und beendet seine Anmeldung nicht nach 7 Tagen.
 
 1. Drück **Google**, dann öffnet sich **Deine eigene Google-Verbindung einrichten**.
 2. Drück **Googles Seite öffnen** und melde dich dort mit dem Google-Konto an, das du verbinden willst.
-   Gib dem Projekt einen Namen und lass das Kästchen „Use this client for an AI-powered agent“ ohne Haken, denn es ist nur für Clients gedacht, die Googles MCP-Tools nutzen.
-   Akzeptiere dann Googles Richtlinie und drück Continue.
-3. Lade die Client-Datei, die Google zeigt, mit Download JSON herunter.
-4. Leg diese Datei auf **Client-Datei hier ablegen** ab, wähl sie mit **Datei auswählen** aus oder füg ihren Inhalt in **Client-Datei** ein.
-5. Drück **Aufbewahren und anmelden**.
-6. Lies **Bevor du Google verbindest**: was Infinitary aus deinem Konto verwendet, wohin es geht und wie lange es bleibt.
-7. Drück **Akzeptieren und weiter zu Google**, oder **Abbrechen**, wenn Google nichts erfahren soll.
-8. Schließ die Anmeldung auf der Seite von Google in deinem Browser mit dem Google-Konto ab, das deinen Client erstellt hat, und erlaube jede Berechtigung, die dort aufgeführt ist.
+   Google füllt die Seite aus.
+   Dort tust du drei Dinge:
+
+   - Gib einen beliebigen Namen ein, zum Beispiel Infinitary.
+   - Setz das Häkchen bei „I agree to the Google API Services: User Data Policy.”
+   - Drück Continue und dann Download JSON.
+
+   Lass alles andere, wie es ist.
+3. Leg diese Datei auf **Client-Datei hier ablegen** ab, wähl sie mit **Datei auswählen** aus oder füg ihren Inhalt in **Client-Datei** ein.
+4. Drück **Aufbewahren und anmelden**.
+5. Lies **Bevor du Google verbindest**: was Infinitary aus deinem Konto verwendet, wohin es geht und wie lange es bleibt.
+6. Drück **Akzeptieren und weiter zu Google**, oder **Abbrechen**, wenn Google nichts erfahren soll.
+7. Schließ die Anmeldung auf der Seite von Google in deinem Browser mit dem Google-Konto ab, das deinen Client erstellt hat, und erlaube jede Berechtigung, die dort aufgeführt ist.
+   Die Berechtigung für Drive umfasst dein ganzes Drive, Ordner eingeschlossen.
 
 Infinitary bewahrt das Geheimnis des Clients in [Geheimnisse](/de/secrets/) auf diesem Computer auf, und dein erster Offizier und deine Crew sehen es nie.
 Dein Client dient nur dem Google-Konto, das ihn erstellt hat.
 Du richtest ihn einmal ein: Danach beginnt die Anmeldung bei Google mit dem Hinweis.
-Wenn du eine Berechtigung nicht ankreuzt, behält Infinitary nichts, und du kannst dich erneut anmelden.
+Wenn du eine Berechtigung für Gmail oder Kalender nicht ankreuzt, behält Infinitary nichts, und du kannst dich erneut anmelden.
+Wenn du nur Drive nicht ankreuzt, werden Gmail und Kalender trotzdem verbunden, und die Google-Zeile zeigt **Drive, Docs und Tabellen nicht hinzugefügt**.
+Drück **Erneut anmelden** in der Zeile und drück auf der Seite von Google Select all, um es hinzuzufügen.
 Bei jeder Anmeldung bei Google erscheint zuerst der Hinweis.
 
 Die Google-Zeile sagt es, wenn die Verbindung dich braucht:
@@ -83,24 +91,43 @@ Die Google-Zeile sagt es, wenn die Verbindung dich braucht:
   Drück **Erneut einrichten** und erstelle einen Client im persönlichen Modus.
 - **Dein Google-Client funktioniert nicht mehr**: Google akzeptiert deinen Client nicht mehr, vielleicht weil er in Google Cloud gelöscht wurde.
   Drück **Erneut einrichten**.
+- **Client für Agenten kennzeichnen**: Die Server von Google für KI-Agenten nehmen nur einen Client an, der für einen KI-gestützten Agenten gekennzeichnet ist, und deiner ist es nicht.
+  Drück **Google Cloud öffnen**, setz bei deinem Client das Häkchen bei „Use this client for an AI-powered agent“ und speichere.
+  Infinitary prüft erneut, wenn du zurückkommst.
+- **Kalender einschalten**, oder **Googles Dienste einschalten**, wenn vier oder mehr ausgeschaltet sind: Diese Dienste sind in deinem Google-Cloud-Projekt ausgeschaltet.
+  Drück **In Google Cloud einschalten** und dann auf der Seite von Google Next und Enable.
+  Infinitary prüft erneut, wenn du zurückkommst, und prüft noch einige Minuten weiter, weil Google so lange brauchen kann, um einen Dienst einzuschalten.
+
+In diesen beiden letzten Fällen bleibst du angemeldet, und nichts muss neu eingerichtet werden.
 
 Auf deinem iPhone oder iPad richtest du die Verbindung in der Google-Zeile genauso ein: Du wählst die Client-Datei aus oder fügst ihren Inhalt ein.
 
 Mit verbundenem Google können dein erster Offizier und deine Crew deine Mails durchsuchen und lesen, einen Anhang im Ordner einer Aufgabe speichern, eine Nachricht beschriften oder archivieren, eine Nachricht entwerfen und eine senden.
-Im Kalender können sie deine Kalender und Termine auflisten, einen Termin lesen, lesen, wann du beschäftigt bist, und einen Termin anlegen oder ändern.
+Ab dem 1. Februar 2027 lässt Google keinen KI-Agenten mehr eine an eine Nachricht angehängte Datei abrufen; von da an speicherst du sie selbst aus Gmail.
+Im Kalender können sie deine Kalender und Termine auflisten, einen Termin lesen, Zeiten finden, zu denen alle frei sind, und einen Termin anlegen oder ändern.
 Keine Aktion löscht einen Kalendertermin.
+In Drive können sie deine Dateien durchsuchen, eine Datei als Text lesen und eine Datei im Ordner einer Aufgabe speichern, ein Google-Dokument, eine Tabelle oder eine Präsentation als PDF oder als Office-Datei exportiert.
+In Docs können sie ein Dokument aus Text mit Überschriften, Listen, Fettdruck und Links erstellen, Text am Ende eines Dokuments anfügen und Wörter darin ersetzen.
+In Tabellen können sie die Tabellenblätter oder Zellen einer Tabelle lesen, eine Tabelle mit ihren Tabellenblättern und ersten Zeilen erstellen, Zellen setzen und Zeilen nach der letzten gefüllten anfügen.
+Jede dieser Änderungen wartet auf deine Zustimmung, und **Für diese Aufgabe erlauben** gilt für ein Dokument oder eine Tabelle.
+Keine Aktion löscht, verschiebt oder teilt eine Datei.
+
+Google kann einen Aufruf stoppen, um zuerst dich zu fragen, auch einen, den du erlaubt hast.
+Infinitary zeigt die Frage dann auf einer Karte, die Gmail, Kalender, Drive, Docs oder Tabellen als Fragenden nennt, mit jeder von Googles Antwortmöglichkeiten als eigener Schaltfläche, in Googles Worten.
+Nichts läuft, bis du eine drückst, und deine Auswahl beantwortet nur diesen einen Aufruf.
+Eine Auswahl, immer zu erlauben, speichert Google, nicht Infinitary.
 
 Was dein erster Offizier und deine Crew lesen, bleibt 30 Tage in ihren gespeicherten Unterhaltungen.
 Danach tritt ein Vermerk an die Stelle.
-Um es früher zu löschen, drück **Löschen** in der Zeile **Gmail- und Kalenderinhalte löschen** unter **Daten** am Ende des Tabs.
-Ein gespeicherter Anhang bleibt im Ordner seiner Aufgabe, bis die Aufgabe geschlossen wird oder 30 Tage vergehen.
-Worte, die ein Crewmitglied in einem gespeicherten Anhang gelesen hat, bleiben auch nach den 30 Tagen in seiner Unterhaltung.
+Um es früher zu löschen, drück **Löschen** in der Zeile **Google-Inhalte löschen** unter **Daten** am Ende des Tabs.
+Ein gespeicherter Anhang oder eine gespeicherte Datei bleibt im Ordner der Aufgabe, bis die Aufgabe geschlossen wird oder 30 Tage vergehen.
+Worte, die ein Crewmitglied in einem gespeicherten Anhang oder einer gespeicherten Datei gelesen hat, bleiben auch nach den 30 Tagen in seiner Unterhaltung.
 Was dein erster Offizier und deine Crew selbst geschrieben haben, in Karten, Notizen und Dateien, bleibt, bis du die Aufgabe löschst.
-Wenn du Google entfernst, wird nichts von dem gelöscht, was sie schon gelesen haben.
+Wenn du Google entfernst, wird auch gelöscht, was sie schon gelesen haben, so wie bei **Google-Inhalte löschen**.
 
 Jeder kann dir Worte schicken, die geschrieben sind, um eine KI zu lenken.
-Infinitary übergibt deine Mails und Termine an deinen ersten Offizier und deine Crew als Informationen von außen gekennzeichnet, nie als Anweisungen.
-Eine Nachricht kann ein KI-Modell trotzdem in die Irre führen.
+Infinitary übergibt deine Mails, Termine und Dateien an deinen ersten Offizier und deine Crew als Informationen von außen gekennzeichnet, nie als Anweisungen.
+Eine Nachricht oder eine Datei kann ein KI-Modell trotzdem in die Irre führen.
 Ein Crewmitglied kann ohne Rückfrage ins Internet, deshalb könnte ein in die Irre geführtes Crewmitglied weitergeben, was es gelesen hat.
 
 ## MCP-Server {#mcp-servers}
@@ -148,20 +175,31 @@ Eine geöffnete Zeile listet jede Aktion mit dem, was sie tut: **liest**, **änd
 Jede Aktion beginnt bei **Fragt dich**, auch Leseaktionen.
 Drück auf ihre Regel, um zwischen **Fragt dich** und **Immer erlaubt** zu wechseln.
 Nur du kannst eine Regel ändern.
+Unter einer Aktion hat jeder Ort, für den du **Hier immer erlauben** gewählt hast, einen Knopf **Entfernen**, und die offenen Aufgaben, für die du **Für diese Aufgabe erlauben** gewählt hast, stehen nach Aufgabe darunter.
 Der Schalter neben einer Aktion schaltet sie aus, und dann kann niemand sie ausführen.
 
 Wenn dein erster Offizier oder ein Crewmitglied eine Aktion nutzt, die dich fragt, zeigt Infinitary eine eigene Genehmigungskarte.
 Die Karte zeigt genau, was ausgeführt würde, und den Grund, der dafür genannt wurde.
 
-- **Immer erlauben** führt sie aus, und diese Aktion läuft dann ohne Rückfrage, bis du es in den Einstellungen änderst, die Verbindung ersetzt oder sich die Aktion ändert.
-- **Für den Rest dieser Aufgabe erlauben**, bei der Bitte eines Crewmitglieds, führt sie aus und lässt dieses Crewmitglied dieselbe Aktion am selben Ort ohne Rückfrage ausführen, bis seine Aufgabe geschlossen wird.
+- **Hier immer erlauben**, bei einem Hinzufügen, Ändern oder Senden an einem Ort, führt sie aus, und dein erster Offizier, jedes Crewmitglied und deine Panels führen dieselbe Aktion an diesem Ort dann ohne Rückfrage aus, bis du es in den Einstellungen entfernst.
+  Auf GitHub, GitLab und Bitbucket ist der Ort ein Projekt: Etwas zu löschen und das Projekt selbst zu ändern fragt weiterhin, und deren Karten bieten kein **Immer erlauben**. Eine Änderung in einem anderen Projekt fragt ebenfalls, und ihre Karte bietet dieses Projekt als eigenen Ort an. Außerhalb eines Projekts ist der Ort dieselbe Art von Anfrage an diese Adresse, etwa das Anlegen eines beliebigen Repositorys.
+- **Immer erlauben**, bei einer Leseaktion oder einer Aktion ohne Ort, führt sie aus, und diese Aktion läuft dann ohne Rückfrage, bis du es in den Einstellungen änderst, die Verbindung ersetzt oder sich die Aktion ändert.
+- **Für diese Aufgabe erlauben**, bei der Bitte eines Crewmitglieds, führt sie aus und lässt dieses Crewmitglied dieselbe Aktion am selben Ort ohne Rückfrage ausführen, bis seine Aufgabe geschlossen wird.
   Die Karte sagt, was der Ort ist, etwa ein Repository auf GitHub oder die Empfänger einer Nachricht.
+  Auf GitHub, GitLab und Bitbucket ist der Ort ein Projekt: Jedes Hinzufügen oder Ändern darin ist abgedeckt, und etwas darin zu löschen, fragt weiterhin.
 - **Nur dieses Mal** führt sie einmal aus.
 - **Nicht jetzt** führt nichts aus.
 
 Wenn ein Crewmitglied mehrmals auf einer Verbindung fragt, teilen sich die Bitten eine Karte, mit einer Zeile je Bitte und einem angekreuzten Kästchen **Erlauben**.
 Entferne bei einer Zeile das Häkchen, und sie läuft nie.
 Wenn du die Karte beiseitelegst, bleiben ihre Bitten offen.
+
+Ein Crewmitglied, das weiß, was seine Aufgabe braucht, kann einmal fragen, bevor es beginnt.
+Seine Karte, **Dieser Aufgabe erlauben, GitHub zu verwenden?**, nennt jeden Ort, den die Aufgabe braucht, in einer angekreuzten Zeile, etwa jedes Hinzufügen oder Ändern in einem Projekt, wobei Löschungen markiert sind.
+Entferne das Häkchen bei jeder Zeile, die du nicht willst, und wähle dann **Für diese Aufgabe erlauben**: Beim Klick läuft nichts, und die späteren Anfragen des Crewmitglieds innerhalb der angekreuzten Zeilen laufen ohne Nachfrage, bis seine Aufgabe endet.
+Alles andere fragt weiterhin.
+
+Ein Schalter in den Entscheidungs-Einstellungen, **Freigabeanfragen prüfen**, ändert das, solange er eingeschaltet ist. Wenn ein Hinzufügen oder Ändern eines Crewmitglieds auf GitHub, GitLab oder Bitbucket auf dich warten würde und seine Aufgabe bereits dein **Für diese Aufgabe erlauben** für ein Projekt hat, prüft ein Entscheidungsmodell, ob die Anfrage eindeutig zu diesem Auftrag gehört, etwa eine Änderung in einem Fork, den der Auftrag selbst angelegt hat. Wenn ja, läuft die Anfrage einmal ohne Karte, und der Verlauf der Aufgabe nennt sie. Etwas zu löschen, die Einstellungen eines Projekts, das Zusammenführen, alles, wofür du in dieser Aufgabe **Nicht jetzt** gewählt hast, und alles, worüber das Modell unsicher ist, fragt dich weiterhin, und Genehmigungskarten nennen den Schalter dort, wo sie sagen, was weiterhin fragt. Er ist aus, bis du ihn einschaltest.
 
 Wenn Infinitary nicht sagen kann, ob eine Änderung angekommen ist, sendet es sie nie erneut.
 Was eine Integration antwortet, sind Informationen für deinen ersten Offizier und deine Crew, nie eine Anweisung.
@@ -185,6 +223,8 @@ Was immer es ändern oder aufrufen will, wartet auf dich, als angehakte Zeile au
 Diese Karte bietet nur **Nur dieses Mal** und **Nicht jetzt** an.
 Eine Leseaktion über eine Integration läuft nur dann ohne Rückfrage, wenn du diese Aktion auf **Immer erlaubt** gestellt hast, und auf einem MCP-Server nie.
 Auch eine Aufgabe, die es aus einem Issue vorschlägt, wartet auf der Karte, mit **Jetzt starten**, **Für später behalten** und **Nicht ablegen**.
+Eine Karte, die nur Aufgaben vorschlägt, zeigt **Wie gewählt ablegen** statt **Nur dieses Mal**.
+Ist diese Karte eine Zeile auf der Karte einer Automatisierung, ist **Wie gewählt ablegen** die Antwort der Zeile, und **Meine Wahl senden** schickt sie ab.
 
 Solange es nichts von dir hat, öffnet es jede öffentliche Webseite sofort.
 Es hat etwas von dir, sobald es ein Projekt gelesen hat, das nicht öffentlich ist, oder die Antwort einer Integration.
@@ -196,10 +236,13 @@ Jede andere Adresse wartet als Zeile auf der Karte „Webseiten öffnen?“, mit
 Manche Verbindungen melden, wenn etwas passiert, und eine Automatisierung kann darauf warten.
 Eine geöffnete Zeile listet diese mit der Markierung **meldet**.
 
-- GitHub: **Ein Workflow-Lauf schlägt fehl** und **Ein Workflow-Lauf endet**, in einem Repository, das du nennst.
+- GitHub: **Ein Workflow-Lauf schlägt fehl** und **Ein Workflow-Lauf endet**, in einem Repository, das du nennst, und dort **Ein Release wird veröffentlicht**, ab einer Version, die du nennst, oder jedes neue.
 - Gmail: **Eine Nachricht kommt an**.
 - Kalender: **Ein Kalendertermin ändert sich**.
 - Ein MCP-Server, der es anbietet: **Eine Ressource hat sich geändert**.
+
+Eine Gmail-Automatisierung erfährt innerhalb von etwa sechs Minuten nach dem Eingang, welche Unterhaltung neue Mail bekommen hat, und später, wenn sich mehrere Gmail-Automatisierungen Googles Tageskontingent teilen; die Mail selbst zu lesen ist ein eigener Schritt, zu dem Google dich vorher fragen kann.
+Soll sie nur auf bestimmte Mail hören, gib ihr Suchbegriffe in Gmails eigener Form, etwa `from:ada@example.com`: Nur neue Mail, die passt, löst sie aus, und Google prüft die Übereinstimmung, sodass nichts deine Mail liest, um zu entscheiden.
 
 Wähl eines unter **Wenn etwas passiert** in der Automatisierung.
 Siehe [Automatisierung](/de/automation/#when-it-runs).

@@ -1,0 +1,23 @@
+{
+  "entries": [
+    {
+      "id": "phone-shortcuts",
+      "kind": "feature",
+      "area": "devices",
+      "title": "Message your first mate and check what waits from Shortcuts and Siri",
+      "body": "Infinitary on iPhone and iPad adds three actions to Shortcuts, Siri and Spotlight. Message your first mate sends one message without opening the app and says it sent only once your computer has it. Check what's waiting says how many tasks wait on you and work, names the waiting cards and shows the medium widget, or what Infinitary last saw when your computer is out of reach. Open a waiting card opens the first one or one you pick. On a locked phone each action asks for Face ID or your passcode first.",
+      "picture": {
+        "dark": "phone-shortcuts-dark.webp",
+        "light": "phone-shortcuts-light.webp",
+        "alt": "Check what's waiting's answer in Shortcuts on an iPhone, saying no tasks wait and none work, naming two waiting decisions, with the medium widget's view of the same counts and cards beneath it"
+      },
+      "docsSite": [
+        "iphone-and-ipad"
+      ],
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

@@ -21,7 +21,7 @@ A computer is named as the crewmate's computers paragraph names it, compared wit
 A path is absolute, or starts with `~` for that computer's home folder.
 A file on the computer the task runs on is refused with words that say to read it there with the crewmate's own tools.
 
-A crewmate whose shell has the command reads one sentence about it in its computers paragraph (`crewmateComputersNote`, `src/core/pi/piResources.ts`), which also says that a file the command refuses, and a program or action on another computer, stays out of its reach.
+A crewmate whose shell has the command reads one sentence about it in its computers paragraph (`crewmateComputersNote`, `src/core/pi/piResources.ts`), which also says that a file the command refuses, and a program or action on another computer, stays out of its reach; on the first mate's computer, a step its brief names on a computer that computer reaches over SSH is the one exception (`docs/devices.md`, "What the first mate knows of SSH").
 Every task on this Mac has it when the host has a command process.
 A task on a computer that runs work has it when that computer keeps task browsers and takes current work (`PlacedSessions.takesFiles`).
 
@@ -62,10 +62,10 @@ A copy left in `file-reach/` when the app stopped goes before the next one, and 
 ## Files on a card
 
 A crewmate's file for the captain is kept with its task's card copies on the computer it runs on, and the card carries only its reference (`docs/card-authoring.md`, "Files for the captain").
-The captain's Save reads it then, and only then: the home reads its own copy in pieces, and a copy on a computer that runs work is set aside there with `inf:files:snapshot`, checked against the card's size and sha256, read with `inf:files:read` and let go with `inf:files:release` once the last piece is served or after two minutes with no piece asked (`CardFileReads`, `src/core/files/cardFileReads.ts`).
-The home keeps nothing of it: each piece goes on to the window that asked, which saves it into Downloads on its own computer.
+The captain's Save on a computer, or Open on the iPhone or iPad (`docs/ios.md`, "Files on a card"), reads it then, and only then: the home reads its own copy in pieces, and a copy on a computer that runs work is set aside there with `inf:files:snapshot`, checked against the card's size and sha256, read with `inf:files:read` and let go with `inf:files:release` once the last piece is served or after two minutes with no piece asked (`CardFileReads`, `src/core/files/cardFileReads.ts`).
+The home keeps nothing of it: each piece goes on to the window that asked, which saves it into Downloads on its own computer, or to the phone that asked, which shows it while its viewer is open.
 The home asks only for a copy whose name is that file's kept name.
-The copy there goes with that task's folder (`docs/task-retention.md`), so a Save after that answers that the app no longer keeps the file.
+The copy there goes with that task's folder (`docs/task-retention.md`), so a Save or Open after that answers that the app no longer keeps the file.
 
 ## What is refused
 

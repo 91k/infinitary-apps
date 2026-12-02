@@ -248,6 +248,17 @@ export async function answerCall(
         input.reason,
       );
     }
+    case "inf:work:ask-integrations-ahead": {
+      const { input } = request as InvokeRequest<"inf:work:ask-integrations-ahead">[0];
+      const ahead = (callbacks?.integrations ?? missing()).ahead;
+      return ahead
+        ? await ahead(input.rows)
+        : // i18n-exempt: words served to the crew, which stay English
+          {
+            text: "Refused: asking ahead is not open to this task. Call each action when it is needed.",
+            refused: "refused" as const,
+          };
+    }
     // The Secrets command there lists this Mac's catalog: each field picked, so only metadata leaves.
     case "inf:work:secrets": {
       const catalog = callbacks?.secretsCatalog ?? missing();

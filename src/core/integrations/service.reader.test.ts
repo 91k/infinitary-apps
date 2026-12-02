@@ -167,7 +167,6 @@ describe("an unsafe data reader's integrations", () => {
     expect(f.present).toHaveBeenCalledWith(
       "reader",
       expect.objectContaining({ action: "list_notes", reason }),
-      [],
     );
     expect(f.latest().scope).toBeUndefined();
     // An ordinary task's same read runs.

@@ -56,7 +56,7 @@ describe("the merges a project allows under its default branch's rules", () => {
       ruleSet({ id: 4411, name: "Linear history", rules: ["required_linear_history"] }),
     ]);
     expect(ways).toEqual({ squash: false, rebase: true, merge: false });
-    // A batch of one has no squash to take here, so it merges by rebase as well.
+    // A batch of one takes the rebase merge it would take with a squash allowed too.
     expect(mergeWayFor(ways, 1)).toBe("rebase");
   });
 

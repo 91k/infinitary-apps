@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "stopping-limit-test-clock",
+      "reason": "Repairs the stopping computer test that read its 1,000 ms limit on Date.now(), which can trail the event loop's timer clock by a millisecond; it now checks the stop ends after a timer of the same length started first. Nothing in the app changes."
+    }
+  ]
+}

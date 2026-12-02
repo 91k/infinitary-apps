@@ -41,9 +41,10 @@ export const cardChannels = {
   },
   // The last argument of act, close and reply is the shell's submission
   // metadata (`CardSubmission`): the gesture's id and the offer it had
-  // mounted. The core reads it leniently and only records it
-  // (docs/card-evidence.md), so metadata it cannot read never refuses a
-  // choice; the wire takes it as it comes.
+  // mounted. The core reads it leniently and records it, refusing only a
+  // stale or unreadable one where docs/card-evidence.md names, and a yes on
+  // a host card's held integration calls that names no offer; the wire
+  // takes it as it comes.
   "inf:cards:act": {
     effect: "change",
     surface: "core",
@@ -231,9 +232,10 @@ export const cardChannels = {
     }),
   },
   // A piece of a file for the captain a card carries (docs/card-authoring.md,
-  // "Files for the captain"): how the window whose Save the captain clicked
-  // gets the file, wherever its kept copy is, at most `CARD_FILE_PIECE_BYTES`
-  // from an offset. Nothing is read before that click.
+  // "Files for the captain"): how the window whose Save the captain clicked,
+  // or the phone whose Open the captain pressed, gets the file, wherever its
+  // kept copy is, at most `CARD_FILE_PIECE_BYTES` from an offset. Nothing is
+  // read before that click or press.
   "inf:cards:file": {
     effect: "read",
     surface: "core",

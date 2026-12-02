@@ -182,6 +182,7 @@ Every message the card was shown for takes it as its answer, where `close_card` 
 
 The captain never reads an outdated merge card as if it were current (INF-4031).
 When a push or another pull request leaves an open merge card behind, the app revises that card in place: it takes Merge off and writes one line at the top saying a newer version is coming, with no author turn and no thread message.
+Commits the crewmate made past the card's version without pushing them hold the card the same way, and its line says the crewmate must push them and show the card again (INF-7438).
 The card keeps its place, its thread and its other choices.
 When a published story at the new version exists, the app redraws the same card from it and Merge returns; otherwise the card's author is woken once and its next merge card revises the same card.
 The rules and the click are in `docs/delivery-rigor.md`, "A card behind its change".
@@ -204,7 +205,7 @@ The version the card showed is the offer the stage last showed (`CardStore.lastA
 While held, the stage keeps that version beside its thread, with the host's live facts: Merge off and the line saying a newer version was pushed ("A merge card behind its change"), and the fact strip reading the new version's checks.
 A held card the captain put aside stays aside while it is held, whether he put it aside before its author's answer or between later turns, a restart included: the close-out reads the hold before it brings the card back, and saves a card the stage kept aside (`StageHold.aside`) as aside again; only a restart between its author's line and that turn's end brings it back, as above.
 `CardService.recheckHeld` returns the card once nothing holds it - after a record change, after the read, and on every tick - once, unread, with no crewmate turn needed; its `card_raised` event carries `heldFor`, the fact that last held it, and the task's timeline carries one note once the record shows the newer version with its checks watched, never for the crewmate's work or the read alone.
-A reply that pushed nothing returns once the crewmate's turn and background jobs end, within one read of the change.
+A reply that pushed nothing returns once the crewmate's turn and background jobs end, within one read of the change; when that reply committed without pushing, the card returns with Merge held for the unpushed commits.
 A wake the lane cannot deliver holds nothing: a held account, a lane stuck at its provider, a computer out of reach or waiting for its update.
 A project with no checks, or only checks a person starts, arms no watch, so the card returns when the crewmate's turn and background jobs end.
 A failed read holds nothing.
@@ -224,7 +225,7 @@ The line reads the task's work posture, the typed state the Tasks dot reads (`Wo
 Nothing reads anyone's words.
 
 - `access`: the reply is kept, not sent.
-  The posture carries the typed cut-off (`WorkPosture.hold`: its class, the provider and a spent allowance's reset), so the line names the way back the cut-off contract gives (`docs/quota.md`, "Typed cut-offs"): the reset, on its own; signing in again; another login or an updated client for a refusal - and, where the wait can be long, asking the first mate to move the work to another model.
+  The posture carries the typed cut-off (`WorkPosture.hold`: its class, the provider, a spent allowance's reset, and the model a hold for usage credits stands on), so the line names the way back the cut-off contract gives (`docs/quota.md`, "Typed cut-offs"): the reset, on its own; for a model held for usage credits, that the model needs extra usage and goes on once extra usage has room again or the plan resets; signing in again; another login or an updated client for a refusal - and, where the wait can be long, asking the first mate to move the work to another model.
   For a task on a computer that runs work the hold also says where that computer's own sign-in is (`where`, "on Mac mini"), and the line names it: "Claude needs you to sign in again on Mac mini."
   It never offers a Retry that cannot clear the hold.
 - `checks`: the author waits for the checks and answers when they finish (the check watch's wake).
@@ -233,6 +234,12 @@ Nothing reads anyone's words.
 - `guidance`: nothing else holds the author, and it has not answered yet.
 
 A running turn shows `working` in its place.
+The two share one status line, the live list's last row (`StatusLine` in `CardThread.tsx`), drawn one small line tall even with nothing in it, so `working` coming and going never changes the thread's height (INF-7551, the captain: "this causes the card to thrash up and down").
+The card beside an open thread takes the thread's height and the stage keeps it centred, so a row added and removed on every turn moved both its edges.
+The status line keeps the tallest height it reached while the same card version shows at the same width, so a two-line waiting line giving way to `working` leaves the card where it was; a new version, a new width or a window resize starts that again, and the card still grows when a message arrives.
+A past card's thread keeps none.
+The turn is the card's answerer's: the first mate's on a card it wrote or answers, the app's own cards it answers included, such as the stuck alert or an integration ask with no crewmate behind it, and otherwise the crewmate of the card's task (`entryWorking`, the phone's `PhoneCard.working`; INF-7111).
+The first mate's busy flag is its whole turn, not this card's, so such a card shows `working` during any first mate turn, as the first mate's own cards do.
 On a crewmate's card the captain replied under, `working` is followed by what the crewmate did last since the captain's newest line: its task record's Now line (`nowOf`, `docs/task-record.md` "The Now line"), usually the description it gave the command it runs (`useReplyDoing`).
 The thread reads it off `tasks.detail` only while that turn runs, and that read re-reads on each of the crewmate's calls (`tool_start`, `tool_end`), so the line follows the work command by command; before its first doing since the reply, `working` stands alone.
 A collapsed thread's latest line shows the same words in place of the newest message.
@@ -299,12 +306,22 @@ A first mate card is the first mate's to answer and a crewmate card its crewmate
 
 - The app's own card for an agent's ask names the agent that asked: the crewmate on its task's ask ("The reply row on the app's card for a crewmate's ask", below), the first mate on its own.
 - Every other host card is answered by the first mate.
-  `CardService.put`, the one door every host card goes up through, fills that in for a host card that names no answerer and does not turn replies off, and its restore after a restart does the same for a card saved before its builder named one (`withHostAnswerer`, `hostCards.ts`), so a builder that forgets to name one still draws the field (INF-6994).
+  `CardService.put`, the one door every host card goes up through, fills that in for a host card that names no answerer, and its restore after a restart does the same for a card saved before its builder named one, or saved with replies turned off as the down cards once were (`withHostAnswerer`, `hostCards.ts`), so a builder that forgets to name one still draws the field (INF-6994).
+  No host card turns replies off: a host card's builder cannot set `Card.replies`.
   That covers the idle ladder's stuck alert (`card-stall-<task>`, INF-1670, the captain's word: "i would remove the "drop task" option and leave nuanced operations to the reply"), the next-move check's card (`card-next-move-<task>`, `docs/report-sort.md` "The next-move check"), the decision on a stopped part left last under its parent (`card-last-part-<task>`, `docs/report-sort.md` "The last part the captain stopped"), the cost limit card (`card-cost-<task>`, `docs/usage.md`), the app's own offers a core service raises through `HostCardStack.raiseHostCard`, the sign-in cards for a crewmate, an account or where projects live, the cards after the first mate moves, the quiet card, and a panel's integration call, since a panel cannot answer one.
 - A card marked as taking no reply (`Card.replies` false, the `cards.replies` column) draws neither the field nor Chat, whoever its author is.
   The welcome is one (FI3-1164, the captain's word: "for this particular card, let's disable "reply to this card" input box at the bottom. otherwise it's overwhelming"): the host marks it when it presents the note (`addRecordedFirstmateNote(..., { replies: false })`), and its words send the captain to the message box under the card, so the first-run hint ends on a message sent from there (`docs/first-launch.md` "The welcome").
-  The cards shown while the first mate is down are the rest, since nobody could answer them: its pause cards, its failed-turn card and its own sign-in card.
+  It is the only one.
   The window refuses the Reply commands on such a card with "This card takes no reply"; `CardActions.replyToCard` refuses one with "takes no reply".
+
+#### A reply while the first mate is down
+
+The cards shown while the first mate is down - its pause cards, its failed-turn card and its own sign-in card (`FIRSTMATE_DOWN_CARD_IDS`, `hostCards.ts`) - take a reply like any other host card (INF-6994's plan, piece 2; the captain's pick: "Yes, every card but the welcome; a reply waits until your first mate is back.").
+The reply is a captain turn about the card, so a paused seat keeps it exactly as it keeps a message typed in the main input: the words wait on the first mate's inbox under the card's ref, and the seat writes its saved line beside the message and in the feed (`docs/architecture.md` §16, "A paused seat").
+A failed turn's card keeps it the same way: the words wait for Retry or the next turn.
+While that reply waits for its answer, the host's own takedowns of the card wait too (`HostCardStack.withdraw`): the seat serving again, a move, a recovered sign-in or a clean turn leaves it up, across a restart as well, since the wait is the card's saved `awaiting`.
+The first mate's line that answers the newest reply signs the card off (`CardThreads.replyAs`), since a first mate that answers is no longer down; an answer to an earlier reply leaves the card up for the one after it.
+Once signed off, the captain's question is answered where they asked it, and a card the captain had seen stays on screen marked ended until they close it.
 
 A reply on a host card the first mate answers is a captain turn about the card, the same as a reply on a first mate card, and the first mate answers it with an `emit_card` reply naming the message (`CardThreads.firstmateAnswers`, `cardThreads.ts`).
 Words left in such a card's field when the captain presses one of its buttons reach the first mate once with the choice, as an app-carried choice does (`CardActions.carriedOut`), so the press never drops them.
@@ -328,6 +345,8 @@ The Claude Agent SDK accepts the same bytes as user-message image blocks (`{ typ
 An accepted reply to a crewmate owns copies of its pictures (`src/core/attachments.ts`) and its inbox row names them, so a queued or retried steer, a resumed task and a restart all still carry the bytes (`docs/inbox.md`, "Pictures ride the row by reference"); a copy that is missing blocks the delivery visibly instead of sending words alone.
 Only a row an older build wrote says its pictures were dropped (`ATTACHMENTS_DROPPED_NOTE`).
 The thread line names what rode along (`[attached 1 picture: name]`).
+Its line names the same kept copies, which a view reads back by that line (`docs/composer.md`, "Pictures you sent").
+The thread draws them small under the captain's words instead of that line, each opening in the picture viewer, and a long paste or a text file as a row with its name and size instead of its preview (`docs/composer.md`, "Files you sent").
 
 `inf:cards:reply` takes the same union converse does (words, or `{ text?, images? }`).
 An image-only reply is stored as `"sent a picture"`.
@@ -390,7 +409,7 @@ It is branch 0, above the open-card branch, deliberately - the captain has spoke
 The design skill owns every visual rule (`.claude/skills/infinitary-design/components/cards/CardThread.prompt.md`); `src/renderer/src/cards/CardThread.tsx` implements it and `threadGeometry.ts` holds the ladder's arithmetic.
 
 While a card has no thread open beside it, its one field, reading "anything to add?", sits above the button row under one hairline, and Chat sits at the right edge of that row (INF-924; `docs/card-authoring.md`, "The card's one field").
-A card marked as taking no reply - the welcome and the cards shown while the first mate is down - has no field and no Chat at all; every other card has both ("Who answers a card", above).
+A card marked as taking no reply - the welcome - has no field and no Chat at all; every other card has both ("Who answers a card", above).
 A card whose own field is masked - a secret's field - draws no reply field under it, so a reply is never typed beside a secret: Chat (or its key) opens the thread beside the card at once, even with no message yet, and the thread's field takes the caret (`EntryView.chatFirst`, the captain's choice on INF-6265).
 On the phone, such a card's face draws no reply field either: Chat at the leading edge of its choices turns the card to its thread, even with no message yet, with the caret in the thread's field, and the thread's foot leaves Save secret off, so it stays with its fields on the face.
 
@@ -403,7 +422,12 @@ Collapsed panel headers stay visible but reserve no card clearance.
 The create-your-own-panel slot reserves it as an expanded panel does, so a wide card never covers it.
 The rails keep their panels while folded, which is why `--rail-docked-*` (what they ask for) is a different variable from `--occupied-rail-*` (what they take): reading the effective one would make the ladder circular and the pair would oscillate.
 
-In place is the last rung - a segmented control in the card's head swaps the body for the message list - and needs a stage under 720px, which the app's own 960px window minimum puts out of reach.
+In place is the last rung - a segmented control in the card's head swaps the body for the message list - and needs a stage under 720px: the window's 960px minimum never gives one, and the card overlay's narrow panel always does (`docs/card-overlay.md`).
+A line that arrives after the thread's first read - the captain's own reply, or its author's answer - turns the control to the thread, as it opens a collapsed thread beside the card.
+
+A message's words link every recorded task's key (`KeyedText`) and every address the safe opener takes, an https address anywhere or an http one to this computer, written as words (INF-7045's plan, part 2; `LinkedText`).
+The split is `splitCardBodyUrls` in `src/shared/linkify.ts`, so trailing punctuation and an unmatched closing bracket stay outside the link, and a key inside an address stays part of it.
+A click or Enter on the address, only the captain's own, opens it in the default browser through the app's opener; the phone's thread splits a message the same way (`docs/ios.md`, "Cards on the phone").
 
 A request card for the captain's help in a task's browser has a second place: beside the page in the browser view opened from it, as a column of its own with the card on top, its thread under it and its field at the foot (`docs/task-browser.md`, "The request beside the page").
 
@@ -503,7 +527,7 @@ A partial reading is allowed for feedback; the same 64 KiB answer bound applies.
 Submitted values reach the durable thread, card observations and crew steer record and supersede earlier submissions in a basis handoff.
 The thread shows the captain's words alone, with the settings as one quiet collapsed line under them (FI3-617; the design skill's `CardThread.prompt.md`).
 A reply is saved as its author reads it - the captain's words, then "Current settings (context, not permission):" and the `cardAnswerLines` lines (`replyWithSettings`) - and its `message_ref` observation records the answers.
-`CardStore.messages` reads the two apart: where the saved text holds exactly the app's own rendering of the recorded answers, `CardMessage.text` is the captain's words and `CardMessage.answers` the settings, and anything else is shown whole with no `answers`.
+`CardStore.messages` reads the two apart through `cardThreadRows.ts`: where the saved text holds exactly the app's own rendering of the recorded answers, `CardMessage.text` is the captain's words and `CardMessage.answers` the settings, and anything else is shown whole with no `answers`.
 The author's wake, the first mate's own turn about its card and a basis brief's thread still read words and settings together; the first mate's thread-activity line quotes the captain's words.
 Changing how `cardAnswerLines` words an answer leaves replies saved before the change shown whole.
 Words written under a question's Something else row ride a reply like any pick: `written in: "…"` in the author's settings lines, and in curly quotes after the picks in the thread's settings rows (FI3-1002); a written answer is never sent as a reply on its own.
@@ -609,10 +633,11 @@ The shared icon button sits outside the bordered field, centred on its last line
 The choices row keeps the queued-note count visible while notes wait.
 Its default key is ⇧⌘A (Ctrl+Shift+A on Linux).
 Arrow keys move through the body parts, Enter opens an annotation popover, and Escape leaves Point at.
-With Point at off, selecting text shows one small Annotate button under the words, drawn by the host outside the frame, and opens no popover, so the native selection and usual Copy are untouched.
+With Point at off, selecting text shows two small buttons under the words, Copy and then Annotate, drawn by the host outside the frame, and opens no popover, so the native selection and usual Copy are untouched.
+Copy shows the copy key (⌘C, or Ctrl+C on Windows and Linux) and copies the selected words whole, through the window's own copy command on the card's frame, the one the key runs (`inf:window:copy`); a press on it leaves the frame's focus and selection in place, never writes the note's shortened excerpt, and reads Copied for a moment.
 Words in a choice's label can be selected and annotated like any other words, and the note is a text note on the choice's question: dragging across them leaves the choice as it was, while a click on them, a double-click's first click included, still picks it.
 Annotate shows ⏎ as its key: a click on it, or Enter or Tab in the frame while the words are selected, opens the popover with the caret in its comment.
-The button leaves when a press in the card or the window clears the selection, and on Escape.
+The buttons leave when a press in the card or the window clears the selection, and on Escape.
 With Point at on, selecting text or clicking a part opens the popover at once, with the caret in its comment.
 Point at turns off once it has picked a part or words, on the keyboard as with the pointer: the picked part stays lit and its popover open, and pointing at another part means turning Point at on again.
 The host draws the popover outside the authored frame, with the excerpt, an optional comment, Cancel and Queue.

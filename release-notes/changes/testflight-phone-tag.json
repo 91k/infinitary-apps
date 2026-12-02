@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "testflight-phone-tag",
+      "reason": "Only this project's own TestFlight release run changes: it tags each confirmed phone build's source as phone-v<version>, which no person using the app sees."
+    }
+  ]
+}

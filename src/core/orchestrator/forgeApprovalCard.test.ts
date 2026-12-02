@@ -1,13 +1,19 @@
-import { type BuildRowAsk, buildRowChoiceOf, type ForgeWriteAsk } from "@shared/writeAsk";
+import {
+  type BuildRowAsk,
+  buildRowAlwaysOf,
+  buildRowChoiceOf,
+  type ForgeWriteAsk,
+} from "@shared/writeAsk";
 import { ElementType, parseDocument } from "htmlparser2";
 import { describe, expect, it } from "vitest";
 import { readerApprovalCard } from "./forgeApprovalCard";
 
 // Intent: INF-6426's approved plan, piece A. A Build row on the reader's
 // approval card shows its title, the issue as a link, Reproduce first or Plan
-// first, and its goal and why whole, with one choice whose default is Keep for
-// later; the click reads that choice, and a row it carries no reading of keeps
-// Keep for later.
+// first, and its goal and why whole, with one choice the click reads. INF-7350,
+// the captain: "our intake round card should default all new tasks to 'start
+// now' not 'file it for later'", so the choice comes picked on Start now, and a
+// row the click carries no reading of answers Start now too.
 
 const BUILD: BuildRowAsk = {
   id: "wa0123456789ab",
@@ -60,7 +66,7 @@ function textOf(node: Node | undefined): string {
 }
 
 describe("the reader's approval card with a Build row", () => {
-  it("draws the row whole with its choice set to Keep for later, outside the ticked writes", () => {
+  it("draws the row whole with its choice set to Start now, outside the ticked writes", () => {
     const card = readerApprovalCard([WRITE, BUILD], { id: "reader", title: "Triage the issues" });
     const doc = parse(card.body ?? "");
     const [row] = all(doc, (node) => node.attribs?.["data-inf-build-row"] === BUILD.id);
@@ -78,8 +84,8 @@ describe("the reader's approval card with a Build row", () => {
         "checked" in (radio.attribs ?? {}),
       ]),
     ).toEqual([
-      [`inf-build-${BUILD.id}`, "start", false],
-      [`inf-build-${BUILD.id}`, "later", true],
+      [`inf-build-${BUILD.id}`, "start", true],
+      [`inf-build-${BUILD.id}`, "later", false],
       [`inf-build-${BUILD.id}`, "skip", false],
     ]);
     expect(all(row, (node) => node.name === "label").map((label) => textOf(label).trim())).toEqual([
@@ -106,12 +112,82 @@ describe("the reader's approval card with a Build row", () => {
     ).toEqual(["Not now"]);
   });
 
-  it("reads each row's pick from the click, and Keep for later where it carries none", () => {
+  it("reads each row's pick from the click, and Start now where it carries none", () => {
     const field = `inf-build-${BUILD.id}`;
-    expect(buildRowChoiceOf([{ name: field, values: ["start"] }], BUILD.id)).toBe("start");
+    expect(buildRowChoiceOf([{ name: field, values: ["later"] }], BUILD.id)).toBe("later");
     expect(buildRowChoiceOf([{ name: field, values: ["skip"] }], BUILD.id)).toBe("skip");
-    expect(buildRowChoiceOf([{ name: field, values: ["merge"] }], BUILD.id)).toBe("later");
-    expect(buildRowChoiceOf(undefined, BUILD.id)).toBe("later");
+    expect(buildRowChoiceOf([{ name: field, values: ["merge"] }], BUILD.id)).toBe("start");
+    expect(buildRowChoiceOf(undefined, BUILD.id)).toBe("start");
+  });
+});
+
+// Intent: INF-7712's approved plan, part 3, as the captain reworked it on the
+// merge card: "yes i want to reduce the rigidness here". A Build row on a
+// reader an automation's run started offers to keep its pick as the rule's
+// answer for its kind, unticked, where the offer is, in place of fixed fields
+// in Settings; any other reader's row offers nothing.
+describe("a Build row's From now on", () => {
+  it("is drawn unticked on a reader a rule's run started, naming the rule and the row's kind", () => {
+    const plan: BuildRowAsk = { ...BUILD, start: "plan" };
+    const card = readerApprovalCard(
+      [BUILD, plan],
+      { id: "reader", title: "Triage the issues" },
+      { rule: "Outside intake" },
+    );
+    const boxes = all(parse(card.body ?? ""), hasClass("inf-build-always"));
+    expect(boxes.map((label) => textOf(label).trim())).toEqual([
+      "From now on, file every bug “Outside intake” asks to reproduce this way, with no card",
+      "From now on, file every idea “Outside intake” asks to plan this way, with no card",
+    ]);
+    const [input] = all(boxes[0], (node) => node.name === "input");
+    expect(input?.attribs).toMatchObject({
+      type: "checkbox",
+      name: `inf-build-always-${BUILD.id}`,
+      value: "always",
+    });
+    expect("checked" in (input?.attribs ?? {})).toBe(false);
+  });
+
+  it("is not drawn on a reader no turned-on rule started", () => {
+    const card = readerApprovalCard([BUILD], { id: "reader", title: "Triage the issues" });
+    expect(all(parse(card.body ?? ""), hasClass("inf-build-always"))).toEqual([]);
+  });
+
+  it("reads ticked only when the click carries it", () => {
+    const field = `inf-build-always-${BUILD.id}`;
+    expect(buildRowAlwaysOf([{ name: field, values: ["always"] }], BUILD.id)).toBe(true);
+    expect(buildRowAlwaysOf([{ name: `inf-build-${BUILD.id}`, values: ["later"] }], BUILD.id)).toBe(
+      false,
+    );
+    expect(buildRowAlwaysOf(undefined, BUILD.id)).toBe(false);
+  });
+});
+
+// Intent: the captain's pick on the review of INF-7733: "On cards that only
+// propose steps, the button says File as picked". A card holding a write keeps
+// Only this time, since that click still sends its ticked writes once.
+describe("the reader's approval card's yes", () => {
+  const labels = (card: ReturnType<typeof readerApprovalCard>) =>
+    card.actions?.map((action) => [action.id, action.label]);
+
+  it("says File as picked on a card of Build rows alone", () => {
+    const card = readerApprovalCard(
+      [BUILD],
+      { id: "reader", title: "Triage the issues" },
+      { rule: "Outside intake" },
+    );
+    expect(labels(card)).toEqual([
+      ["deny", "Not now"],
+      ["once", "File as picked"],
+    ]);
+  });
+
+  it("keeps Only this time on a card that also holds a write", () => {
+    const card = readerApprovalCard([WRITE, BUILD], { id: "reader", title: "Triage the issues" });
+    expect(labels(card)).toEqual([
+      ["deny", "Not now"],
+      ["once", "Only this time"],
+    ]);
   });
 });
 

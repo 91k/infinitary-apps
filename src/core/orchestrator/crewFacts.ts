@@ -4,6 +4,8 @@ import { HERE } from "@shared/deviceNames";
 import type { CrewCounts } from "@shared/events";
 import { forgePlace } from "@shared/forge";
 import { holdNames, overrideSpan, standingOverride } from "@shared/holds";
+import { inLanguage } from "@shared/i18n/current";
+import { SOURCE_LANGUAGE } from "@shared/i18n/languages";
 import { formatDurationShort } from "@shared/quotaSignals";
 import {
   autonomyForRecord,
@@ -23,6 +25,7 @@ import { hasStartQueueWait, queueWaitOf } from "../tasks/queueWait";
 import { TaskService } from "../tasks/taskService";
 import { crewTally } from "../tasks/workPresentation";
 import { ciFactOf } from "./ciFact";
+import { moveHoldsLane } from "./computerMoveEligibility";
 import { costCardId } from "./costLimits";
 import type { CrewCore } from "./crewCore";
 import type { LaneHold } from "./crewRuntime";
@@ -31,9 +34,31 @@ import { premiumRetryPossible } from "./holds";
 import type { AccountServeability } from "./idleLadder";
 import { blockedText, gateText } from "./intake";
 import type { PersonalBriefFacts } from "./intentBrief";
-import { reviewCoversHead } from "./reviewCarry";
+import { reviewCoversHead, reviewPassesUnpushed } from "./reviewCarry";
 import { rowAttachments } from "./wakes";
 import { deliverableOf } from "./workShape";
+
+/**
+ * A policy, override, allowance or kept-copy notice: guidance a turn
+ * carries, never a reason to start or resume one, nor the task moving.
+ */
+export function isStandingNotice(row: InboxRow): boolean {
+  return (
+    row.facts?.kind === "task-policies-changed" ||
+    row.facts?.kind === "away-copy-kept" ||
+    row.facts?.kind === "task-override-changed" ||
+    row.facts?.kind === "task-allowed-changed"
+  );
+}
+
+/**
+ * How long a lane row still witnesses a crewmate moving after it was
+ * created, last tried or fell due: the sweep serves a due row within a
+ * tick, so one left unserved this long is a leftover nothing is serving.
+ */
+export const SERVABLE_BOUND_MS = 15 * 60_000;
+
+const LINE_ANCHOR_SLACK_MS = 60_000;
 
 /**
  * The crew's facts (docs/report-sort.md, docs/inbox.md): each task's crew
@@ -45,11 +70,41 @@ export class CrewFacts {
   private readonly ciFact = Symbol("crew check summary");
   /** The lane rows whose pictures were already said to be unavailable. */
   private blockedPictureRows = new Set<number>();
+  /**
+   * When each task's waiting run joined its line, on this computer's clock: kept
+   * while each new estimate lands within LINE_ANCHOR_SLACK_MS of it, so the context
+   * row does not move with the jitter of each reading (INF-1712).
+   */
+  private readonly lineSince = new Map<string, { hold: string; since: number }>();
 
   constructor(private readonly core: CrewCore) {}
 
   deliverableRows(taskId: string, now: number): InboxRow[] {
     const rows = this.core.options.inbox.pending(taskId, now, { maxAttempts: INBOX_ATTEMPT_MAX });
+    return this.served(taskId, rows);
+  }
+
+  /**
+   * Whether the lane holds guidance a turn will serve, due now or waiting
+   * out its grace or backoff: the idle ladder's "moving" witness
+   * (docs/report-sort.md). A row due or last tried longer ago than
+   * `SERVABLE_BOUND_MS` is not one: the sweep serves a due row within a
+   * tick, so one left that long is a leftover nothing is serving, and
+   * counting it would hide idle work for as long as it stays (INF-7116).
+   */
+  servesTurn(taskId: string, now: number): boolean {
+    const fresh = this.core.options.inbox
+      .deliverable(taskId, INBOX_ATTEMPT_MAX)
+      .filter(
+        (row) =>
+          Math.max(row.createdAt, row.lastAttemptAt ?? 0, row.nextAttemptAt ?? 0) >
+          now - SERVABLE_BOUND_MS,
+      );
+    return this.served(taskId, fresh).length > 0;
+  }
+
+  /** The rows of `rows` a turn would serve, or none when none may start or join one. */
+  private served(taskId: string, rows: InboxRow[]): InboxRow[] {
     const task = this.core.tasks.get(taskId);
     const running = task !== undefined && task.turn.busy;
     // A renewed conversation's reason rides the next full turn (`runTurn`),
@@ -70,17 +125,7 @@ export class CrewFacts {
         !(running && row.facts?.kind === "turn-resumed"),
     );
     // A policy, override or kept-copy notice alone is guidance, not permission to resume or start.
-    if (
-      !this.core.tasks.get(taskId)?.turn.running &&
-      rest.every(
-        (row) =>
-          row.facts?.kind === "task-policies-changed" ||
-          row.facts?.kind === "away-copy-kept" ||
-          row.facts?.kind === "task-override-changed" ||
-          row.facts?.kind === "task-allowed-changed",
-      )
-    )
-      return [];
+    if (!this.core.tasks.get(taskId)?.turn.running && rest.every(isStandingNotice)) return [];
     return rest;
   }
 
@@ -157,17 +202,7 @@ export class CrewFacts {
         limitUsd: cost.limitUsd,
         cardId: costCardId(cost.taskId),
       };
-    // A move to another computer starts no new turn until it has moved, its
-    // new conversation opened there and its dependencies installed
-    // (`restartFrom`, `preparing`, `reopenMovedTask`).
-    const move = record?.shape?.computer_move;
-    if (
-      move?.phase === "waiting" ||
-      move?.phase === "moving" ||
-      move?.restartFrom !== undefined ||
-      move?.preparing === true ||
-      this.core.moves.isCrossing(taskId)
-    )
+    if (moveHoldsLane(record?.shape?.computer_move, this.core.moves.isCrossing(taskId)))
       return { kind: "move" };
     // A hand-over of files still crossing: what is behind it waits for it (INF-3060).
     if (this.core.steer.handingOver(taskId)) return { kind: "hand-over" };
@@ -175,14 +210,15 @@ export class CrewFacts {
     const cause = this.core.moves.modelWaitCause(taskId);
     if (cause) return { kind: "model", cause };
     const accountId = this.core.tasks.get(taskId)?.accountId ?? record?.accountId;
-    if (
-      this.core.ladder.cutOffHolds({
-        id: taskId,
-        accountId: accountId ?? null,
-        deviceId: record?.deviceId ?? null,
-      })
-    )
-      return { kind: "account" };
+    const held = this.core.ladder.heldBy({
+      id: taskId,
+      accountId: accountId ?? null,
+      deviceId: record?.deviceId ?? null,
+    });
+    if (held)
+      return held.cutOff.model
+        ? { kind: "account", model: held.cutOff.model }
+        : { kind: "account" };
     // This computer's update, or the update of the computer the task runs on.
     if (this.core.updates.heldForUpdate(taskId)) return { kind: "update" };
     if (this.core.updates.waitsForUpdateThere(taskId)) return { kind: "update" };
@@ -225,8 +261,10 @@ export class CrewFacts {
   /**
    * Where a task stands with its independent review, for crew_status and
    * the context block: the reviewer's own row names the builder; a builder
-   * has a review open, a verdict short of a pass, or a pass. A care name
-   * says nothing here: what each care asks is the care runbook's.
+   * has a review open, a verdict short of a pass, or a pass. Careful work
+   * committed with no review open and no pass covering it waits for the
+   * review only the first mate starts (INF-7116 fix 3); beyond that, what
+   * each care asks is the care runbook's.
    */
   private reviewState(record: TaskRecord): string | undefined {
     const shape = record.shape;
@@ -236,6 +274,10 @@ export class CrewFacts {
         ? `assesses ${builder?.key || record.parentId}'s repair`
         : `reviews ${builder?.key || record.parentId}`;
     }
+    const owed = this.core.ladder.carefulUnreviewed(record);
+    if (owed)
+      // i18n-exempt: crew status served to the first mate, stays English
+      return `waiting for its Careful review: committed at ${owed.head.slice(0, 7)}, no review open and no pass covering it`;
     // A review happens at any care (INF-1875).
     const verdict = record.delivery?.reviewVerdict;
     // A pass names the version it read, and says when it does not cover
@@ -244,13 +286,35 @@ export class CrewFacts {
       const read = record.delivery?.reviewSha;
       const offered = record.delivery?.headSha;
       if (!read) return "review passed";
-      return offered && !reviewCoversHead(record.delivery, offered)
-        ? `review passed at ${read.slice(0, 7)} only, an earlier version than ${offered.slice(0, 7)} on offer`
-        : `review passed at ${read.slice(0, 7)}`;
+      if (!offered || reviewCoversHead(record.delivery, offered))
+        return `review passed at ${read.slice(0, 7)}`;
+      // i18n-exempt: crew status served to the first mate, stays English
+      return reviewPassesUnpushed(record.delivery, offered)
+        ? `review passed at ${read.slice(0, 7)} only, a newer version than ${offered.slice(0, 7)} on offer that is not pushed`
+        : `review passed at ${read.slice(0, 7)} only, an earlier version than ${offered.slice(0, 7)} on offer`;
     }
     const open = this.core.openReviewOf(record.id);
     if (open) return `review open (${open.key || open.id})`;
-    return verdict ? `review: ${verdict}` : undefined;
+    if (!verdict) return undefined;
+    // A verdict short of a pass names the version it read too, and a newer
+    // version that has none: the one its newest review was handed and ended
+    // without reading, such as repairs whose review was cancelled. The
+    // builder's headSha is only the head its last checks read, and misses
+    // repairs committed and never pushed.
+    const read = record.delivery?.reviewSha;
+    const newer = this.lastReviewedHead(record.id) ?? record.delivery?.headSha;
+    return read && newer && read !== newer
+      ? `review: ${verdict} at ${read.slice(0, 7)}; ${newer.slice(0, 7)} has no verdict`
+      : `review: ${verdict}`;
+  }
+
+  /** The version the builder's newest review was handed to read. */
+  private lastReviewedHead(builderId: string): string | undefined {
+    return this.core.options.tasks.graph
+      .children(builderId)
+      .filter((child) => child.shape?.kind === "review" && !isRepairAssessment(child.shape))
+      .sort((a, b) => a.createdAt - b.createdAt)
+      .at(-1)?.delivery?.headSha;
   }
 
   personalFacts(ongoing?: boolean): PersonalBriefFacts | undefined {
@@ -333,11 +397,15 @@ export class CrewFacts {
       const queueWait =
         starting || !hasStartQueueWait(record)
           ? undefined
-          : queueWaitOf(
-              record,
-              this.core.options.tasks.graph.blockers(record.id),
-              this.core.options.tasks.graph.linksTo(record.id),
-              this.core.options.tasks.graph.children(record.id),
+          : inLanguage(SOURCE_LANGUAGE, () =>
+              queueWaitOf(
+                record,
+                this.core.options.tasks.graph.blockers(record.id),
+                this.core.options.tasks.graph.linksTo(record.id),
+                this.core.options.tasks.graph.children(record.id),
+                this.core.options.tasks.graph.awaitsFirstmateGo(record),
+                this.core.options.tasks.graph.awaitingTag(record),
+              ),
             );
       // A started task in the backlog (INF-2062) waits for start_now, with how long it has.
       const backlog =
@@ -366,6 +434,7 @@ export class CrewFacts {
         ? this.core.ladder.stalledFact(record, now, stalledSince)
         : undefined;
       const timing = this.timingFacts(record);
+      const line = this.lineWait(record, computer ?? HERE.this, now);
       const refused = record.delivery?.cardRefusal;
       const ci = this.core.options.tasks.projectedFact(record, this.ciFact, () =>
         ciFactOf(record.delivery, this.core.now()),
@@ -410,10 +479,12 @@ export class CrewFacts {
         ...(thread ? { thread } : {}),
         ...(stalled ? { stalled } : {}),
         ...timing.words,
-        ...(Object.keys(timing.times).length > 0 || stalledSince
+        ...(line ? { line: line.words } : {}),
+        ...(Object.keys(timing.times).length > 0 || stalledSince || line?.times
           ? {
               times: {
                 ...timing.times,
+                ...(line?.times ? { line: line.times } : {}),
                 ...(stalledSince
                   ? { stalledSince: stalledSince.since, stalledWakes: stalledSince.wakes }
                   : {}),
@@ -508,6 +579,40 @@ export class CrewFacts {
   }
 
   /**
+   * The task's run waiting in a heavy-run line, from a fresh reading of its
+   * computer's line: where, for how long and how many runs wait ahead. The age
+   * is the line's own, read on the computer that owns it.
+   */
+  private lineWait(
+    record: TaskRecord,
+    computer: string,
+    now: number,
+  ):
+    | { words: string; times?: NonNullable<NonNullable<CrewStatusEntry["times"]>["line"]> }
+    | undefined {
+    const run = record.status === "active" ? this.core.options.lineRun?.(record.id) : undefined;
+    if (!run || run.ageMs === undefined) {
+      this.lineSince.delete(record.id);
+      return undefined;
+    }
+    // i18n-exempt: served to the first mate, which reads English
+    const words = `waiting ${formatDurationShort(run.ageMs)} in ${computer}'s heavy-run line, ${run.ahead} ahead`;
+    const estimate = now - run.ageMs;
+    // The age is the owning computer's; this computer's clock only places it in time.
+    // A reading lags by up to its freshness window, so the anchor holds still while a
+    // new estimate lands within LINE_ANCHOR_SLACK_MS of it; a farther one replaces it.
+    const kept = this.lineSince.get(record.id);
+    const since =
+      kept?.hold === run.id && Math.abs(kept.since - estimate) <= LINE_ANCHOR_SLACK_MS
+        ? kept.since
+        : estimate;
+    this.lineSince.set(record.id, { hold: run.id, since });
+    // An age the schema accepts can still place the anchor outside the dates a clock can name.
+    if (Number.isNaN(new Date(since).getTime())) return { words };
+    return { words, times: { since, computer, ahead: run.ahead } };
+  }
+
+  /**
    * The computer a task runs on, for the first mate (INF-992): the one its
    * place names, else this computer once it started here. Absent while no
    * computer that runs work is listed, and for an unstarted task whose
@@ -591,6 +696,7 @@ export function serveabilityOf(options: CrewSupervisorOptions): AccountServeabil
   if (!here && !machines) return undefined;
   return {
     cutOff: (account) => machines?.cutOffOf(account) ?? here?.cutOff(account),
+    modelHeld: (account, model) => here?.modelHeld?.(account, model),
     providerName: (account) => {
       const place = machines?.accountPlace(account);
       return place

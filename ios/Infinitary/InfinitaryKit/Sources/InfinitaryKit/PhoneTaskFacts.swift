@@ -96,6 +96,16 @@ public struct PhoneTaskFacts: Sendable {
          "dependency": PhoneMessages.phoneTaskFactsBlockedByAnother(),
          "unobserved": PhoneMessages.phoneTaskFactsPostureUnobserved()]
     }
+    /// The words of a wait only someone outside, or the captain's own put-off, ends; they outrank the
+    /// reason's words, in the order the Mac's `workPostureLabel` (src/shared/workPosture.ts) reads them.
+    static func restWords(_ posture: PhoneTask.WorkPosture) -> String? {
+        if posture.maintainers == true { return PhoneMessages.taskPostureMaintainers() }
+        if posture.putOff == "event", let source = posture.outside { return PhoneMessages.taskPosturePutOffEvent(source: source) }
+        if posture.putOff == "date" { return PhoneMessages.taskPosturePutOffDate() }
+        if posture.putOff == "word" { return PhoneMessages.taskPosturePutOffWord() }
+        if let who = posture.outside { return PhoneMessages.taskPostureWaitingFor(who: who) }
+        return nil
+    }
     /// The Mac's `AT_PROVIDER_WORDS` (src/shared/workPosture.ts), which outrank the reason's words.
     static var atProviderWords: [String: String] {
         ["retrying": PhoneMessages.phoneTaskFactsProviderRetrying(), "stuck": PhoneMessages.phoneTaskFactsProviderStuck()]
@@ -161,8 +171,8 @@ public struct PhoneTaskFacts: Sendable {
         let running = task.activity == "running" || task.activity == "starting"
         let reason = dependency ? dependencyWaitWords(waits)
             : task.workPosture.map { posture in
-                posture.reason == "checks" && posture.batch != nil ? PhoneMessages.phoneTaskFactsWaitingBatchCheck()
-                    : posture.atProvider.flatMap { atProviderWords[$0] } ?? postureWords[posture.reason] ?? ""
+                restWords(posture) ?? (posture.reason == "checks" && posture.batch != nil ? PhoneMessages.phoneTaskFactsWaitingBatchCheck()
+                    : posture.atProvider.flatMap { atProviderWords[$0] } ?? postureWords[posture.reason] ?? "")
             }
             ?? (running ? PhoneMessages.phoneTaskFactsStatusWorking() : task.activity == "interrupted" ? PhoneMessages.phoneTaskFactsWorkInterrupted()
                 : PhoneMessages.phoneTaskFactsPostureInactive())

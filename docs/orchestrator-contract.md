@@ -122,7 +122,7 @@ Sign-in refusals' "Keep it on this computer" way now points at `app_change proje
 
 The Settings parity piece (INF-5354) gives the first mate what a person can do in Settings, through the same requests, wherever no ground keeps it the captain's (primitives/app-actions.md, "What stays outside the catalog").
 `ambient-music` pauses and plays again (`on` true takes a pause away, as the Settings switch does); `ambient-away` is Pause when you're away; `card-size`, `language` and `usage-unit` claim their appearance fields; `dictation` is `own-words`; `panel` takes `pick` (a full rail's More pick) and `reset` alone; `model-pins` takes `restore`.
-New acts run Settings' own buttons when asked: `update-channel`, `update-check`, `inbox-link`, `panel-ask-again`, `decision-use-off` (off only), `device-keep`, `home-move-cancel`, `copy-stop` (stop only), `device-fix-work`, `device-try-again` and `kept-job-check`; `panel-retry`, `private-site-remove` and `secret-end-read` (ending a read only) take the captain's typed words.
+New acts run Settings' own buttons when asked: `update-channel`, `update-check`, `inbox-link`, `panel-ask-again`, `decision-use-off` (off only), `device-keep`, `home-move-cancel`, `copy-stop` (stop only), `device-fix-work`, `device-try-again`, `device-restart` and `kept-job-check`; `panel-retry`, `private-site-remove` and `secret-end-read` (ending a read only) take the captain's typed words.
 Every changing request, the window's own included, is a line or an excuse with a ground from a closed set, and every field of a claimed request is claimed or excused.
 A window's own setting (its look, layout, update and key reminder, `window: true` in `app_state`) is changed at the window `app_change`'s `computer` names, a Mac that controls this one, or this computer's when it is omitted (docs/view.md, "What the first mate asks of a window").
 
@@ -250,6 +250,9 @@ Each input the first mate is served opens with one context, and a context carrie
   A row carries the time a fact runs from, never an elapsed time, so it changes when its fact does and never with the clock; `as_of` says when the input was read.
   `directions` is one section: when any direction changes, every current direction goes again whole under its authority line, so the model never holds part of the set.
   `saved_knowledge` says only how much the captain's collection holds, never a saved entry; the first mate searches it when a message needs it (`docs/knowledge.md`, "Knowledge as needed").
+- **The computers it reaches.**
+  `computers` is served only while another computer runs work, and `computer_versions` names each computer's running version.
+  A computer added by its address carries `ssh` there, its address and this computer's connection to it, and while any does, `computers` adds the rule for using that reach (`docs/devices.md`, "What the first mate knows of SSH").
 - **The facts of one input.**
   `as_of`, `captain_resolutions`, `thread_activity`, `visible_card_hint`, `about`, `project_filter` and `recovery` belong to the input they ride and are sent whenever they apply.
 - **The crew lists started work.**
@@ -282,7 +285,7 @@ Whether a sentence would read true in a project that is not this one is judged i
 ## An outside action that waits on work
 
 When the captain's or a task's words make an outside action wait on work finishing, HANDOFF has the first mate file the action as its own side-effect task, blocked by every task doing the work, and `create_task`'s `side_effect` says what the host holds for it (`docs/task-graph.md`, "A side-effect task").
-The host keeps only typed facts: the mark, its waits, that each needs the merge, and how each closed.
+The host keeps only typed facts: the mark, its moment (tag or merge, which the first mate picks) and a tag moment's optional name expression, its waits, that each needs the merge, how each closed, and for a tag moment whether one matching tag holds every merged wait or a finished wait's merged part, which it reads with git (`docs/task-record.md`, "A tag wait").
 Its crewmate's rule rides that task's own brief, so no other crewmate reads it.
 The app writes no closing words of its own where a change is published (`docs/forge.md`, "A change that answers an issue").
 When that action is telling an issue, ticket or request kept outside the app how the work ended, the Outside work items runbook's guide says how to file it, a fenced reader where strangers write to the item, and when the item hears the ending; that task names the item in its own words (`docs/runbooks.md`, "Built-ins").
@@ -301,3 +304,12 @@ The report may never have reached the first mate while its planner's decision ca
 The context's recent choice line is a summary, not the full offer; the keyed task read remains the durable source.
 Reading these typed records and filing their already-accepted work belongs to the first mate, not a retrieval crewmate.
 HANDOFF still decides what the choice authorizes, and the pieces guide still decides how to reuse successors and link real prerequisites.
+
+## An approved plan's chain
+
+A plan card declares its parts and what each needs beside its steps for the captain, and the first mate's one `update_task start_plan` call files every part, step and link in one write (`docs/task-graph.md`, "An approved plan's chain").
+The core tells the first mate to make that call in the approval's turn, to file and link none of the declared parts by hand, and to carry words or notes sent with the approval as typed `changes`; input beyond what a change can say wait for the captain's answer on a card.
+The host keeps only typed facts: the declaration, its references, the captain's answers it reads `when` and the careful question from, and what the call filed.
+Whether a choice approved the plan, and which words are changes, stay the first mate's reading; the host's one `plan-unfiled` wake follows only a default-choice approval with no words or notes beside it.
+On a plan whose card declared parts, the captain's Start on its saved build is that approval: its `captain-start` wake names the plan, and the core tells the first mate to call `start_plan` then, never `start_now` on the build.
+Work that waits on such a plan stays unstarted at the plan's answer, and the call moves that wait to the parts it files; when no part takes it, the host's one `plan-parts-wait` wake names the waiter and the plan (`docs/task-graph.md`, "A wait on a later plan").

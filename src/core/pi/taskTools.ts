@@ -4,6 +4,7 @@ import { HOME } from "@shared/deviceNames";
 import { HOLD_KINDS, isOverridable, type OverridableHold, overrideRefusal } from "@shared/holds";
 import { type ReasoningChoice, reasoningChoiceSchema } from "@shared/modelSlots";
 import type { PlacementRequirements } from "@shared/placement";
+import type { PlanChange } from "@shared/planParts";
 import type { RequiredActionRevisionInput } from "@shared/requiredActions";
 import { CLASSIFIABLE_KINDS, type WorkShapeAsk } from "@shared/routingPolicy";
 import type { TaskPolicyEdits } from "@shared/taskPolicies";
@@ -20,6 +21,7 @@ import {
 } from "../session/tools";
 import type { TaskLinkType } from "../storage/taskLinkStore";
 import type { TaskStartPolicy, TaskStatus } from "../storage/taskRecords";
+import { parsePlanChanges } from "../tasks/planChain";
 import type { TaskQueryInput, TaskQueryProject, TaskQueryRow } from "../tasks/taskQuery";
 import { CONSTRAINTS_PARAM, PLACEMENT_REQUIREMENTS_PARAM, RESULT_SCHEMA_PARAM } from "./crewTools";
 
@@ -86,6 +88,10 @@ export type TaskToolsDelegate = {
     needsMerge?: string[];
     /** Whether it is a side-effect task, every wait needing the merge, before it starts. */
     sideEffect?: boolean;
+    /** A side-effect task's moment, tag or merge, before it starts. */
+    moment?: "tag" | "merge";
+    /** A tag-moment task's tag name expression, before it starts; empty clears it. */
+    momentTag?: string;
     /** Whether the work is the first mate's own, not the captain's ask (INF-1467). */
     internalStep?: boolean;
     /** A program's new bound on its task() calls (INF-799), on the captain's words. */
@@ -125,11 +131,15 @@ export type TaskToolsDelegate = {
   tags?(input: { task: string; names: string[] }): string;
   /** Correct a required action's words, keeping its filing (docs/required-actions.md). */
   reviseRequiredAction?(input: RequiredActionRevisionInput): string;
+  /** File an approved plan's parts and steps in one write (docs/task-graph.md, "An approved plan's chain"). */
+  startPlan?(input: { task: string; changes: PlanChange[]; careful?: string[] }): string;
   /**
    * Record the captain's override (docs/delivery-rigor.md, "The holds"):
    * his words from this turn, or from the message `from` cites - his reply
    * under a card of the task, or his line in its Crewmate tab - which the
-   * host keeps; refused without them, and in a scheduled check.
+   * host keeps; refused without them, and in a scheduled check. `from` may
+   * instead cite a heard direction of the task's project by its `d:` id,
+   * on any turn, a scheduled check included (INF-7021).
    */
   override(input: {
     task: string;
@@ -260,7 +270,19 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
       side_effect: Type.Optional(
         Type.Boolean({
           description:
-            "True when its only job is an outside action that waits on work, such as closing a work item: each blocked_by, added later too, holds until merged, never at approval, and its brief says how each closed.",
+            "True when its only job is an outside action that waits on work, such as closing a work item: each blocked_by, added later too, holds until merged, never at approval, and its brief says how each closed. A wait on an answer moves to the work whose basis names it. When every wait closes with nothing merged it stays unstarted and you hear once: link the work that ships it, drop it, or start_now on the captain's word, which its goal may already record; ask only when it does not.",
+        }),
+      ),
+      moment: Type.Optional(
+        stringEnum(["tag", "merge"], {
+          description:
+            "A side_effect task's moment, from how the project ships: tag keeps it unstarted until one of the project's tags, matching moment_tag when given, holds each merge its blocked_by shipped, a parent's merged parts included; merge, the default, starts it once each closed done.",
+        }),
+      ),
+      moment_tag: Type.Optional(
+        Type.String({
+          description:
+            "With moment tag: a regular expression the tag's name must match, such as ^v[0-9] for one kind of tag; never a predicted tag name. Refused when it does not compile.",
         }),
       ),
       unsafe_data_reader: Type.Optional(
@@ -282,7 +304,8 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
         ...(params.ongoing !== undefined ? { ongoing: params.ongoing } : {}),
         ...(params.intelligence ? { intelligence: params.intelligence } : {}),
         ...(params.kind ? { kind: params.kind } : {}),
-        ...(params.internal_step ? { internal_step: true } : {}),
+        // Read by presence, as spawn_crewmate's (INF-7712 part 1).
+        ...(params.internal_step !== undefined ? { internal_step: params.internal_step } : {}),
         ...(params.result_schema
           ? { result_schema: params.result_schema as Record<string, unknown> }
           : {}),
@@ -292,6 +315,8 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
           : {}),
         ...(params.needs_merge?.length ? { needs_merge: params.needs_merge } : {}),
         ...(params.side_effect ? { side_effect: true } : {}),
+        ...(params.moment ? { side_effect_moment: params.moment } : {}),
+        ...(params.moment_tag?.trim() ? { side_effect_tag: params.moment_tag.trim() } : {}),
         ...(params.unsafe_data_reader ? { unsafe_data_reader: true } : {}),
         ...(params.branch?.trim() ? { branch: params.branch.trim() } : {}),
       };
@@ -397,6 +422,14 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
       side_effect: Type.Optional(
         Type.Boolean({ description: "As create_task's side_effect, before start." }),
       ),
+      moment: Type.Optional(
+        stringEnum(["tag", "merge"], {
+          description: "As create_task's moment, before start.",
+        }),
+      ),
+      moment_tag: Type.Optional(
+        Type.String({ description: "As create_task's moment_tag, before start; empty clears it." }),
+      ),
       program_bound: Type.Optional(Type.Integer()),
       crew_speed: Type.Optional(
         Type.Union([stringEnum(["standard", "fast", "ultrafast"]), Type.Null()], {
@@ -413,7 +446,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
       unstick: Type.Optional(
         stringEnum(["restart", "move"], {
           description:
-            "Provider-stuck tasks only: restart continues in a fresh conversation; move takes the app's pick on another provider.",
+            "Provider-stuck tasks, or restart for one whose conversation is full: restart continues in a fresh conversation; move takes the app's pick on another provider.",
         }),
       ),
       reasoning: Type.Optional(
@@ -464,6 +497,24 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
             "Captain reports a mistaken confirmation: reopen its durable operation, keeping history. Cancel unneeded actions with drop and reason; never confirm them.",
         }),
       ),
+      start_plan: Type.Optional(
+        Type.Object(
+          {
+            // The served schema stays open; the host parses each change (`planChangesSchema`).
+            changes: Type.Optional(
+              Type.Unsafe<PlanChange[]>({
+                type: "array",
+                items: { type: "object", additionalProperties: true },
+              }),
+            ),
+            careful: Type.Optional(Type.Array(Type.String())),
+          },
+          {
+            description:
+              "On an approved plan's key: files every part and step its card declared, with each link, in one write, and answers each key and when it starts; a second call files nothing new. changes is your reading of words sent with the approval, each {id of a declared part (the plan's plan_parts in a tasks key read) or step, drop?: true, include?: true for a part whose when the answers missed, title?, goal?, repo?, needs?: replaces its needs, waits_for?: replaces its outside event, null for none}, omitted when they change nothing; careful names part ids for Careful only when the captain's words differ from the card's careful answer.",
+          },
+        ),
+      ),
       revise_required_action: Type.Optional(
         Type.Object(
           {
@@ -511,7 +562,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
         Type.Unsafe<HoldParam | null>({
           anyOf: [{ type: "object", additionalProperties: true }, { type: "null" }],
           description:
-            "Hold started idle work for time, an outside event or an app update no message can speed. A wait on another task's end, or on the captain's go for it, is a link_tasks blocks from that task alone, never a hold beside it; file that task first if needed, captain_stop true when it waits on their word. until: ISO deadline; reason: one-line wait; on_event?: {integration, event, filter?} as in Automation; on_update?: {version?} waits for that Infinitary update or a newer one on its computer. Only unanswered captain replies remind; one notice at the deadline. Any turn, on_event or on_update ends it sooner, telling the task what arrived. null lifts it. Hold keeps work started; park for backlog.",
+            "Hold started idle work for time, an outside event or an app update no message can speed. A wait on another task's end, or on the captain's go for it, is a link_tasks blocks from that task alone, never a hold beside it; file that task first if needed, captain_stop true when it waits on their word. until: ISO deadline; reason: one-line wait; on_event?: {integration, event, filter?} as in Automation; on_update?: {version?} waits for that Infinitary update or a newer one on its computer. Only unanswered captain replies remind; one notice at the deadline. Any turn, on_event or on_update ends it sooner, telling the task what arrived. null lifts it, or an unstarted part's wait for its outside event; on such a part, on_event watches for the event again, reason becomes what it waits for, and its until goes unused. Hold keeps work started; park for backlog.",
         }),
       ),
       take_back_yes: Type.Optional(
@@ -530,7 +581,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
           },
           {
             description:
-              "Captain's words (this turn's; or from: a card id, their reply or click there; crewmate-tab; or standing, the recorded words, to add holds) pass soft holds you judge, until as they mean, even unrefused; empty holds takes it back.",
+              "Captain's words (this turn's; or from: a card id, their reply or click there; crewmate-tab; standing, the recorded words, to add holds; or a heard direction of the task's project by d: id, on any turn, ending when it is revised or retired) pass soft holds you judge, until as they mean, even unrefused; empty holds takes it back.",
           },
         ),
       ),
@@ -659,6 +710,18 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
           }),
         };
       }
+      if (params.start_plan) {
+        if (!delegate.startPlan) return { text: "A plan cannot be started here." };
+        const changes = parsePlanChanges(params.start_plan.changes ?? []);
+        if ("refused" in changes) return { text: `Nothing was filed. ${changes.refused}` };
+        return {
+          text: delegate.startPlan({
+            task: params.task,
+            changes,
+            ...(params.start_plan.careful ? { careful: params.start_plan.careful } : {}),
+          }),
+        };
+      }
       if (params.revise_required_action) {
         const revision = params.revise_required_action;
         if (!delegate.reviseRequiredAction)
@@ -738,6 +801,8 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
           : {}),
         ...(params.needs_merge !== undefined ? { needsMerge: params.needs_merge } : {}),
         ...(params.side_effect !== undefined ? { sideEffect: params.side_effect } : {}),
+        ...(params.moment !== undefined ? { moment: params.moment } : {}),
+        ...(params.moment_tag !== undefined ? { momentTag: params.moment_tag } : {}),
         ...(params.internal_step !== undefined ? { internalStep: params.internal_step } : {}),
         ...(params.program_bound !== undefined ? { programBound: params.program_bound } : {}),
         ...(params.crew_speed !== undefined ? { speed: params.crew_speed } : {}),
@@ -1070,6 +1135,12 @@ const TASKS_QUERY_PARAMETERS = {
     }),
   ),
   text: Type.Optional(Type.String({ description: "Substring over title and goal" })),
+  tag: Type.Optional(
+    Type.String({
+      description:
+        "Key read: a regular expression; first_tag names the earliest matching tag holding the merge.",
+    }),
+  ),
   parent: Type.Optional(Type.String({ description: "List the children of this task" })),
   limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 100 })),
   card: Type.Optional(Type.String()),
@@ -1148,6 +1219,14 @@ function tasksQueryRun(
     }
     if (params.offset !== undefined && !params.field) {
       return { text: "offset applies only with a field." };
+    }
+    if (params.tag !== undefined) {
+      if (!params.key) return { text: "tag applies only with a key." };
+      try {
+        new RegExp(params.tag);
+      } catch (caught) {
+        return { text: `tag is not a regular expression: ${(caught as Error).message}` };
+      }
     }
     if ((params.skip !== undefined || params.next !== undefined) && (params.key || params.field))
       return { text: "skip and next apply only to task lists." };
@@ -1233,6 +1312,7 @@ function tasksQueryRun(
               ...(params.status ? { status: params.status as TaskStatus | "live" | "closed" } : {}),
               ...(params.key ? { key: params.key } : {}),
               ...(params.field ? { field: params.field } : {}),
+              ...(params.tag !== undefined ? { tag: params.tag } : {}),
               ...(params.text ? { text: params.text } : {}),
               ...(params.parent ? { parent: params.parent } : {}),
               ...(params.limit !== undefined ? { limit: params.limit } : {}),
@@ -1273,7 +1353,7 @@ export const TASKS_QUERY_TOOL = crewmateTool({
     skip: Type.Optional(
       Type.Integer({
         minimum: 0,
-        description: "Skip this many task-list rows; collect all keys before recording releases.",
+        description: "Skip this many task-list rows.",
       }),
     ),
     // A list's More line names `next` with its value, so it needs no description.

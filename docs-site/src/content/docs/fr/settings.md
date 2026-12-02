@@ -1,5 +1,5 @@
 ---
-source: 0a2abffa6cee2faa
+source: f07505723c04a6f8
 title: Réglages
 description: Ce que contient chaque section des Réglages, avec Général et Apparence expliqués ici et un lien pour le reste.
 ---
@@ -50,6 +50,7 @@ Voir [Vos autres ordinateurs](/fr/your-other-computers/).
   Appuyez sur **Réinitialiser**, puis sur **Réinitialiser Infinitary**, et confirmez que c’est bien vous, comme votre ordinateur le demande.
   Voir [Réinitialiser Infinitary](/fr/update-and-remove/#reset-infinitary).
 - **Partage** contient l’interrupteur **Diagnostics**, une ligne sur ce que nous apprend la recherche de mises à jour quel que soit cet interrupteur, et **Ce qui quitterait cet ordinateur**.
+  **Politique de confidentialité** ouvre notre politique de confidentialité, rédigée en anglais, dans votre navigateur ; les Réglages du téléphone → **Général** l’ont aussi.
   Voir [Ce qui quitte votre ordinateur](/fr/what-leaves-your-computer/#diagnostics-the-one-switch-that-sends-to-us).
 - **Version** nomme la version que vous utilisez, et rouvre chaque note de version qui vous a été montrée.
   En dessous, Infinitary indique si vous êtes à jour, avec un bouton comme **Rechercher les mises à jour**.
@@ -65,8 +66,11 @@ Sur l’ordinateur où vit votre second, ils se trouvent sous **Sites connectés
   Vous pouvez toujours redimensionner chaque carte.
 - **Garder les cartes agrandies** garde chaque carte agrandie après que vous en avez agrandi une, jusqu’à ce que vous en restauriez une.
 - **Noms des modèles de l’équipage** affiche le nom des modèles tant que vos équipiers n’utilisent qu’une seule orbite.
+- **Grouper l’animation de l’équipage par projet** réunit les équipiers de chaque projet dans l’animation de l’équipage, quel que soit l’ordinateur qui les exécute.
+  Il est désactivé par défaut et apparaît tant que vous avez au moins deux projets.
+  La recherche de commandes et votre second peuvent aussi le basculer.
 - **Voile de la fenêtre**, sur un Mac, règle la part de la couleur du thème qui recouvre l’arrière-plan flouté.
-  0 % est la valeur par défaut.
+  40 % est la valeur par défaut, qui garde le texte lisible sur un bureau clair.
 - **Thème** est **Sombre**, **Clair** ou l’un de treize thèmes sous le nom que leur a donné leur auteur, comme **Dracula**, **Catppuccin Mocha** ou **Rosé Pine Dawn**.
   Votre choix recolore aussitôt la fenêtre, ses cartes et ses panneaux, et les touches fléchées passent d’un choix à l’autre.
   Pour avoir votre propre thème, décrivez-le à votre second, par exemple « un vieux terminal vert » : il l’enregistre sous **Les vôtres** et l’applique aussitôt, et Infinitary garde chaque couleur facile à lire.

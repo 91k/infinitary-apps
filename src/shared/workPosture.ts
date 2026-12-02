@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CUT_OFF_CLASSES } from "./authFailure";
+import * as m from "./i18n/messages.generated.ts";
 
 /**
  * The typed cut-off behind a paused-for-access posture, when one stands on
@@ -12,6 +13,8 @@ export const accountHoldSchema = z.object({
   class: z.enum(CUT_OFF_CLASSES),
   provider: z.string(),
   resetsAt: z.number().optional(),
+  /** The model held for usage credits while the plan has room (`docs/quota.md`, "A hold on one model"). */
+  model: z.string().min(1).optional(),
   /**
    * Where the account is, for a task on a computer that runs work, which
    * runs on that computer's own sign-in ("on Mac mini", "as Builder");
@@ -47,8 +50,22 @@ export const workPostureSchema = z.object({
   atProvider: z.enum(["retrying", "stuck"]).optional(),
   /** Pending batch status on the offered version; older views keep their checks look. */
   batch: z.enum(["waiting", "in-batch", "paused"]).optional(),
-  /** The watched contribution is open with its upstream maintainers. */
+  /**
+   * The watched contribution is open with its upstream maintainers: `active`
+   * while a check still runs on its version, `idle` once only they can move it.
+   */
   maintainers: z.boolean().optional(),
+  /**
+   * What a card of it the captain put off waits for, when nothing nearer
+   * moves it (`PutOffUntil`'s kind): `date`, `event` or the captain's `word`.
+   * A put-off until another task's close reads as that task's wait instead.
+   */
+  putOff: z.enum(["date", "event", "word"]).optional(),
+  /**
+   * Who outside the captain and crew holds its next move, in their own words:
+   * an event put-off's integration, or the owner its crewmate declared outside.
+   */
+  outside: z.string().optional(),
 });
 export type WorkPosture = z.infer<typeof workPostureSchema>;
 
@@ -59,7 +76,12 @@ export const AT_PROVIDER_WORDS = {
 } as const;
 
 export function workPostureLabel(posture: WorkPosture): string {
-  if (posture.maintainers) return "Waiting for the maintainers";
+  if (posture.maintainers) return m.taskPostureMaintainers();
+  if (posture.putOff === "event" && posture.outside)
+    return m.taskPosturePutOffEvent({ source: posture.outside });
+  if (posture.putOff === "date") return m.taskPosturePutOffDate();
+  if (posture.putOff === "word") return m.taskPosturePutOffWord();
+  if (posture.outside) return m.taskPostureWaitingFor({ who: posture.outside });
   if (posture.reason === "checks" && posture.batch) return "Waiting for the batch check";
   if (posture.atProvider) return AT_PROVIDER_WORDS[posture.atProvider];
   const reasons: Record<WorkPosture["reason"], string> = {

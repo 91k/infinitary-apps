@@ -30,6 +30,7 @@
     "many": "+{count} lignes",
     "other": "+{count} lignes"
   },
+  "crewmateMoveSourceSilent": "{computer} est connecté mais ne répond pas, donc le déplacement ne peut pas continuer là-bas",
   "crewmateNoOutput": "aucune sortie",
   "crewmateNoResult": "aucun résultat",
   "crewmateOpen": "ouvrir",
@@ -52,6 +53,7 @@
   "crewmateStoppedCaptain": "Vous avez arrêté son tour.",
   "crewmateStoppedFirstmate": "Votre second a arrêté son tour.",
   "crewmateStopping": "Arrêt en cours…",
+  "crewmateUndelivered": "jamais remis",
   "crewmateUnreadable": "La conversation de cet équipier n’a pas pu être lue.",
   "crewmateWaiting": "En attente de vous",
   "crewmateWaitsForModel": "{left} n’est plus dans aucun niveau des Réglages et aucun autre modèle de vos niveaux ne peut prendre cette tâche, donc elle attend qu’un modèle le puisse",

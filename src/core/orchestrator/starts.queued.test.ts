@@ -171,7 +171,16 @@ describe("the task graph (R1)", () => {
         await tick();
         expect(tasks.get(taskId)).toMatchObject({ status: "done", closedReason: "answered" });
         expect(heard.mock.calls).toEqual([
-          [cardId, words, undefined, undefined, undefined, expect.any(Number), undefined],
+          [
+            cardId,
+            words,
+            undefined,
+            undefined,
+            undefined,
+            expect.any(Number),
+            undefined,
+            undefined,
+          ],
         ]);
       } finally {
         release.resolve();
@@ -520,7 +529,7 @@ describe("the task graph (R1)", () => {
 
   // INF-6776 part 1: a side-effect task's brief names each wait and how the record says
   // it closed, so its crewmate acts only on merged work and does nothing on dropped work.
-  it("briefs a started side-effect task with each wait's close and first release", async () => {
+  it("briefs a started side-effect task with each wait's close and merge commit", async () => {
     const crew = fakeCrewmate();
     const { supervisor, tasks } = setup(crew);
     seedTask(tasks, {
@@ -577,21 +586,11 @@ describe("the task graph (R1)", () => {
         status: "consumed",
         lineage: [],
       },
-      firstRelease: {
-        version: "1.4.0-alpha.2",
-        url: "https://github.com/example/nimbus-api/releases/tag/v1.4.0-alpha.2",
-        evidence: "The release's notes list the fix.",
-      },
+      mergedSha: "8b1d4e7a2c5f9e0b3d6a1c4f7e2b5d8a0c3f6e9b",
     });
     tasks.close("fix", { status: "done", reason: "merged", actor: "host" });
     // A local land keeps no consumed approval; its closed reason is the merge.
-    seedDelivery(tasks, "land", {
-      firstRelease: {
-        version: "1.4.0-alpha.3",
-        url: "https://github.com/example/nimbus-api/releases/tag/v1.4.0-alpha.3",
-        evidence: "The release's notes list the export fix.",
-      },
-    });
+    seedDelivery(tasks, "land", { mergedSha: "c7e2a9f4b1d6083e5a2c7f9b4d1e6a3c8f5b0d27" });
     tasks.close("land", { status: "done", reason: "landed", actor: "host" });
     await supervisor.watch.sweepGates(Date.now());
     await tick();
@@ -599,13 +598,13 @@ describe("the task graph (R1)", () => {
     expect(crew.promptCalls).toHaveLength(2);
     const served = crew.promptCalls.join("\n=====\n");
     expect(served).toContain(
-      `- ${tasks.get("fix")?.key} "Fix the negative reading": merged; first shipped in release 1.4.0-alpha.2 (https://github.com/example/nimbus-api/releases/tag/v1.4.0-alpha.2)`,
+      `- ${tasks.get("fix")?.key} "Fix the negative reading": merged at commit 8b1d4e7a2c5f9e0b3d6a1c4f7e2b5d8a0c3f6e9b`,
     );
     expect(served).toContain(
       `- ${tasks.get("plan")?.key} "Plan the weekly view": done (answered), with no merge`,
     );
     expect(served).toContain(
-      `- ${tasks.get("land")?.key} "Land the export fix": merged; first shipped in release 1.4.0-alpha.3 (https://github.com/example/nimbus-api/releases/tag/v1.4.0-alpha.3)`,
+      `- ${tasks.get("land")?.key} "Land the export fix": merged at commit c7e2a9f4b1d6083e5a2c7f9b4d1e6a3c8f5b0d27`,
     );
     // Only the side-effect task reads the section.
     expect(served.match(/This is a side-effect task/g)).toHaveLength(1);
@@ -683,12 +682,83 @@ describe("the task graph (R1)", () => {
     expect(marked).toEqual(["The reporter resets the meter twice, then reads it."]);
     expect(waiting).not.toContain(readerSummary);
     expect(waiting).toContain(
-      `- ${tasks.get("fix")?.key} "Fix the negative reading": merged; in no release yet\n  Reported: A reset now leaves the meter at zero.`,
+      `- ${tasks.get("fix")?.key} "Fix the negative reading": merged\n  Reported: A reset now leaves the meter at zero.`,
     );
     const runbookText = (id: string) => specs.find((spec) => spec.taskId === id)?.runbookText ?? "";
     expect(runbookText("tell-item")).toContain(section);
     expect(runbookText("ordinary")).not.toContain(section);
     expect(runbookText("ordinary")).not.toBe("");
+  });
+
+  // INF-7198's plan, part 3: when every wait ends with nothing merged the task stays
+  // unstarted and the first mate hears once; a wait whose answer carries on in another
+  // task moves to that task, and the task starts once that work merges.
+  it("keeps a side-effect task with nothing merged unstarted, wakes once, and follows the work built on its answer", async () => {
+    const crew = fakeCrewmate();
+    const { supervisor, tasks, inbox } = setup(crew);
+    supervisor.setFirstmateHooks({
+      notifyOp: (text, origin, ref) => {
+        inbox.enqueueWake(FIRSTMATE_RECIPIENT, text, origin, ref);
+      },
+      retryConverse: vi.fn(),
+    });
+    const wakes = () =>
+      inbox
+        .allFor(FIRSTMATE_RECIPIENT)
+        .filter((row) => renderWake(row).includes("closed with nothing merged"));
+    seedTask(tasks, {
+      id: "plan",
+      title: "Plan the negative reading fix",
+      status: "queued",
+      startPolicy: "on-request",
+    });
+    seedTask(tasks, {
+      id: "tell-item",
+      title: "Tell the issue how the fix ended",
+      status: "queued",
+      blockedBy: ["plan"],
+      shape: { kind: "unclear", side_effect: true },
+    });
+    tasks.close("plan", { status: "done", reason: "answered", actor: "host" });
+    // The careful review's finding f3: while the first mate has not finished a turn on the
+    // plan's close, that turn may still file the build, so the wake waits.
+    const news = inbox.enqueue(FIRSTMATE_RECIPIENT, "the plan closed", "plan", "agent");
+    await supervisor.watch.sweepGates(Date.now());
+    expect(wakes()).toEqual([]);
+    inbox.ack([news]);
+    await supervisor.watch.sweepGates(Date.now());
+    await supervisor.watch.sweepGates(Date.now());
+    await tick();
+    expect(crew.promptCalls).toHaveLength(0);
+    expect(legacyStateOf(tasks.get("tell-item"))).toBe("queued");
+    expect(wakes().map((row) => [row.ref, renderWake(row)])).toEqual([
+      [
+        "tell-item",
+        `[fm-op] queued side-effect task tell-item ${tasks.get("tell-item")?.key} "Tell the issue how the fix ended" stays unstarted: every task it waits on closed with nothing merged (${tasks.get("plan")?.key} "Plan the negative reading fix" (answered)), so nothing has shipped for its outside action to tell. Read its goal before asking the captain: it may already record their word on what the outside item hears.`,
+      ],
+    ]);
+
+    // The fix filed on the plan's answer carries the wait on.
+    seedTask(tasks, {
+      id: "fix",
+      title: "Fix the negative reading",
+      status: "queued",
+      startPolicy: "on-request",
+      shape: { kind: "implement", basis: tasks.get("plan")?.key },
+    });
+    await supervisor.watch.sweepGates(Date.now());
+    await tick();
+    expect(tasks.graph.blockers("tell-item").map((row) => row.id)).toEqual(["fix"]);
+    expect(crew.promptCalls).toHaveLength(0);
+    expect(wakes()).toHaveLength(1);
+
+    tasks.close("fix", { status: "done", reason: "merged", actor: "host" });
+    await supervisor.watch.sweepGates(Date.now());
+    await tick();
+    expect(crew.promptCalls).toHaveLength(1);
+    expect(crew.promptCalls[0]).toContain(
+      `- ${tasks.get("fix")?.key} "Fix the negative reading": merged`,
+    );
   });
 
   // The same piece: an open wait's latest report is progress, never what the work found.

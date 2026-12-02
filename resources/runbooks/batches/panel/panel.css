@@ -100,12 +100,9 @@
   background: var(--bg-3);
 }
 
-.fm-batches-panel-reason {
-  display: inline-block;
-  max-inline-size: 14ch;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  vertical-align: bottom;
+/* A step that needs the captain, or no one, is bright, as every panel marks what needs you. */
+.fm-batches-panel-next-lit {
+  color: var(--fg-1);
 }
 
 /* The details card (./cards/details.tsx): the same groups in full words, and

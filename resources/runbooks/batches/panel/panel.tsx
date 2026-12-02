@@ -11,7 +11,13 @@ import {
   type HoldState,
   holdOf,
   holdSentence,
+  leftOutWhy,
   namesRepair,
+  nextLit,
+  nextOf,
+  nextSentence,
+  nextShort,
+  nextTone,
   showsAny,
   stateOf,
   stateShort,
@@ -34,8 +40,13 @@ import {
  * or no one. Open in Settings shows only while Settings holds the captain's
  * next step: a setting, a rule or no repair.
  *
+ * Each left-out row ends with its next step and who has it (`nextOf`), and
+ * resting on it says that step in a sentence and why it was left out.
+ *
  * It only points: a member's chip, the repair's key or a left-out row opens
- * its task as a Tasks row does, and resting on a chip peeks; the open batch,
+ * its task as a Tasks row does, a left-out row whose task waits on a card
+ * of the captain's brings that card forward instead, and resting on a chip
+ * or a left-out row peeks; the open batch,
  * the waiting row and a Last day row put up the details card; Open in
  * Settings opens the held batch in Settings → Projects. Nothing here merges,
  * tries again or sends back. Its rows and chips are one Tab stop with the arrows inside,
@@ -89,6 +100,9 @@ export default function BatchesPanel({ reads, rail, asks, point, cards, view }: 
     const leadHold = lead ? holdOf(lead, rows) : null;
     const waiting = shown.reduce((sum, repo) => sum + repo.line.length, 0);
     const leftOut = shown.reduce((sum, repo) => sum + repo.leftOut.length, 0);
+    const leftOutLit = shown.some((repo) =>
+      repo.leftOut.some((entry) => nextLit(nextOf(entry, rows))),
+    );
     rail.summarize([
       // Bright while the next step is not the crew's, as every panel marks what needs you.
       ...(lead
@@ -100,7 +114,14 @@ export default function BatchesPanel({ reads, rail, asks, point, cards, view }: 
           ]
         : []),
       ...(waiting > 0 ? [{ text: m.batchesPanelWaitingCount({ count: waiting }) }] : []),
-      ...(leftOut > 0 ? [{ text: m.batchesPanelLeftOutCount({ count: leftOut }) }] : []),
+      ...(leftOut > 0
+        ? [
+            {
+              text: m.batchesPanelLeftOutCount({ count: leftOut }),
+              ...(leftOutLit ? { strong: true } : {}),
+            },
+          ]
+        : []),
     ]);
   });
 
@@ -119,6 +140,7 @@ export default function BatchesPanel({ reads, rail, asks, point, cards, view }: 
       .emit({ id: "details", view: "details", title: m.batchesPanelTitle(), width: "wide" })
       .catch(() => "");
   const openTask = (taskId: string) => void point.openTask(taskId).catch(() => false);
+  const showCard = (cardId: string) => void point.showCard(cardId).catch(() => false);
   const peek = (taskId: string | null, target?: HTMLElement) => {
     if (!taskId || !target) {
       point.peekTask(null);
@@ -278,27 +300,44 @@ export default function BatchesPanel({ reads, rail, asks, point, cards, view }: 
                 />
               </li>
             )}
-            {repo.leftOut.map((entry) => (
-              <li
-                key={entry.taskId}
-                data-batches-left-out={entry.taskId}
-                data-batches-stop={`left:${repo.repoId}:${entry.taskId}`}
-                title={entry.reason}
-                onPointerEnter={(event) => peek(entry.taskId, event.currentTarget)}
-                onPointerLeave={() => peek(null)}
-              >
-                <Row
-                  title={taskName(entry)}
-                  tone="warn"
-                  toneLabel={m.batchesPanelLeftOut()}
-                  word={m.batchesPanelLeftOut()}
-                  trailing={<span className="fm-batches-panel-reason">{entry.reason}</span>}
-                  ariaLabel={`${taskName(entry)} · ${m.batchesPanelLeftOut()} · ${entry.reason}`}
-                  onClick={() => openTask(entry.taskId)}
-                  {...rowStop(`left:${repo.repoId}:${entry.taskId}`)}
-                />
-              </li>
-            ))}
+            {repo.leftOut.map((entry) => {
+              const next = nextOf(entry, rows);
+              const short = nextShort(entry, next);
+              const said = `${nextSentence(entry, next)} ${leftOutWhy(entry)}`;
+              const card =
+                next === "merge" || next === "answer"
+                  ? rows?.find((task) => task.id === entry.taskId)?.waitingCardId
+                  : null;
+              return (
+                <li
+                  key={entry.taskId}
+                  data-batches-left-out={entry.taskId}
+                  data-batches-stop={`left:${repo.repoId}:${entry.taskId}`}
+                  onPointerEnter={(event) => peek(entry.taskId, event.currentTarget)}
+                  onPointerLeave={() => peek(null)}
+                >
+                  <Row
+                    title={taskName(entry)}
+                    tone={nextTone(next)}
+                    toneLabel={short}
+                    word={m.batchesPanelLeftOut()}
+                    trailing={
+                      <span
+                        className={`fm-batches-panel-next${nextLit(next) ? " fm-batches-panel-next-lit" : ""}`}
+                        data-batches-next={next}
+                        data-batches-next-attention={nextLit(next) ? "true" : "false"}
+                      >
+                        {short}
+                      </span>
+                    }
+                    ariaLabel={`${taskName(entry)} · ${m.batchesPanelLeftOut()} · ${short} · ${said}`}
+                    rest={said}
+                    onClick={() => (card ? showCard(card) : openTask(entry.taskId))}
+                    {...rowStop(`left:${repo.repoId}:${entry.taskId}`)}
+                  />
+                </li>
+              );
+            })}
           </ul>
         </section>
       ))}

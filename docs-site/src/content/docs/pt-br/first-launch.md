@@ -1,5 +1,5 @@
 ---
-source: 75bebd4c6bb16a9e
+source: 439edc08b24b7b0a
 title: Primeira abertura
 description: O que o Infinitary mostra na primeira vez que você o abre, como escolher onde seu imediato mora, como conectar uma assinatura e como adicionar seu primeiro projeto.
 ---
@@ -26,15 +26,15 @@ Em seguida vêm três escolhas, cada uma dizendo o que faz:
 - **Outro computador**: seu imediato roda em outro computador, e você o controla a partir deste.
 - **Um que já está rodando**: você se conecta a um imediato que já roda em outro computador e o controla daqui.
 
-<img class="picture-dark" src="/pictures/first-launch-dark.webp" alt="A primeira abertura: o imediato no meio da janela, as palavras de boas-vindas, a pergunta sobre onde ele deve morar e as três escolhas Este computador, Outro computador e Um que já está rodando acima da caixa de mensagem esmaecida." width="1233" height="694" />
-<img class="picture-light" src="/pictures/first-launch-light.webp" alt="A primeira abertura: o imediato no meio da janela, as palavras de boas-vindas, a pergunta sobre onde ele deve morar e as três escolhas Este computador, Outro computador e Um que já está rodando acima da caixa de mensagem esmaecida." width="1233" height="694" />
+<img class="picture-dark" src="/pictures/first-launch-dark.webp" alt="A primeira abertura: o imediato no meio da janela, as palavras de boas-vindas, a pergunta sobre onde ele deve morar e as três escolhas Este computador, Outro computador e Um que já está rodando acima da caixa de mensagem." width="995" height="560" />
+<img class="picture-light" src="/pictures/first-launch-light.webp" alt="A primeira abertura: o imediato no meio da janela, as palavras de boas-vindas, a pergunta sobre onde ele deve morar e as três escolhas Este computador, Outro computador e Um que já está rodando acima da caixa de mensagem." width="995" height="560" />
 
 Escolha uma opção para abri-la.
 Pelo teclado, Tab chega a cada escolha, as setas passam de uma para outra, e Enter ou Espaço abre uma delas.
 **‹ Onde eu moro**, acima de uma escolha aberta, leva você de volta às três.
 Abaixo das escolhas, seu imediato diz que você pode mudá-lo para outro computador depois, em Ajustes → Dispositivos.
 
-A caixa de mensagem na parte de baixo fica esmaecida e diz “Conecte uma assinatura primeiro”.
+A caixa de mensagem na parte de baixo ainda não aceita digitação e diz “Conecte uma assinatura primeiro”.
 Nada mais funciona até que uma assinatura consiga responder ao seu imediato.
 
 ## Conectar uma assinatura {#connect-a-subscription}

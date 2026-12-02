@@ -1,0 +1,24 @@
+{
+  "id": "formal-verification",
+  "name": "Formal verification",
+  "description": "Check by machine, across many cases, each rule a change makes that must hold in every case. Experimental.",
+  "firstmate": "guide.md",
+  "crew": [
+    {
+      "file": "crew.md",
+      "when": {
+        "kind": ["plan", "implement", "fix", "chore"],
+        "place": ["project"]
+      }
+    },
+    {
+      "file": "review.md",
+      "when": {
+        "kind": ["review"],
+        "place": ["project"]
+      }
+    }
+  ],
+  "skills": "skills",
+  "startsOff": true
+}

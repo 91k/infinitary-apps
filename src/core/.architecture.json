@@ -115,6 +115,12 @@
       "group": "Models and accounts"
     },
     {
+      "name": "antigravity",
+      "path": "src/core/antigravity",
+      "about": "Crewmates through the installed Antigravity program",
+      "group": "Models and accounts"
+    },
+    {
       "name": "accounts",
       "path": "src/core/accounts",
       "about": "Whether each sign-in is healthy",
@@ -213,7 +219,7 @@
     {
       "name": "placed",
       "path": "src/core/placed",
-      "about": "Work placed on other computers",
+      "about": "Work placed on other computers, their resource readings and warnings",
       "group": "Other computers"
     },
     {
@@ -368,6 +374,10 @@
     {
       "name": "Codex client",
       "about": "The Codex CLI the person installed, used only for saved resets"
+    },
+    {
+      "name": "Antigravity program",
+      "about": "The Antigravity the person installed"
     },
     {
       "name": "git",
@@ -645,7 +655,7 @@
     {
       "from": "helper",
       "to": "devices",
-      "why": "dials and joins its home"
+      "why": "dials and joins its home, and installs its package with root's steps"
     },
     {
       "from": "helper",
@@ -690,7 +700,7 @@
     {
       "from": "helper",
       "to": "placed",
-      "why": "measures its load and answers placement facts"
+      "why": "measures its load and disk space and answers placement facts"
     },
     {
       "from": "helper",
@@ -1028,6 +1038,11 @@
       "why": "queries tasks for the task tools"
     },
     {
+      "from": "pi",
+      "to": "workspace",
+      "why": "reads a change's files from a version"
+    },
+    {
       "from": "placed",
       "to": "browser",
       "why": "carries saved sign-ins to browsers there"
@@ -1060,7 +1075,7 @@
     {
       "from": "placed",
       "to": "orchestrator",
-      "why": "wakes the first mate and resumes crewmates"
+      "why": "wakes the first mate about resource warnings and resumes crewmates"
     },
     {
       "from": "placed",
@@ -1085,7 +1100,7 @@
     {
       "from": "placed",
       "to": "storage",
-      "why": "reads timelines and session calls"
+      "why": "reads timelines and session calls, and keeps resource warnings from repeating"
     },
     {
       "from": "placed",
@@ -1610,7 +1625,12 @@
     {
       "from": "batches",
       "to": "git",
-      "why": "writes one commit per change and pushes the batch branch"
+      "why": "writes one commit per change, or one merge commit over an outside pull request, pushes the batch branch, and publishes and deletes practice versions under a name that is no branch"
+    },
+    {
+      "from": "batches",
+      "to": "releaseNotes",
+      "why": "marks an outside pull request's merge commit with the trailer the release check reads"
     },
     {
       "from": "update",
@@ -1646,6 +1666,16 @@
       "from": "claude",
       "to": "the system",
       "why": "trusts the computer's certificates for a company collector"
+    },
+    {
+      "from": "pi",
+      "to": "the system",
+      "why": "trusts the computer's certificates for every Amazon Bedrock connection"
+    },
+    {
+      "from": "usageReport",
+      "to": "the system",
+      "why": "trusts the computer's certificates for the reporting connection"
     },
     {
       "from": "claude",
@@ -1910,7 +1940,7 @@
     {
       "from": "usageReport",
       "to": "claude",
-      "why": "reads the company's Claude Code setup, its headers and the login's email, sends through the forward's secure connection, and checks the reporting connection against its trusted list"
+      "why": "reads the company's Claude Code setup, its headers and the login's email, and sends through the forward's secure connection"
     },
     {
       "from": "usageReport",
@@ -1931,6 +1961,66 @@
       "from": "usageReport",
       "to": "usage collectors",
       "why": "sends usage in each one's format, and the person's words to their own when they turn them on"
+    },
+    {
+      "from": "antigravity",
+      "to": "session",
+      "why": "opens crewmate sessions to the one session contract"
+    },
+    {
+      "from": "antigravity",
+      "to": "storage",
+      "why": "keeps Antigravity records in the Pi dialect"
+    },
+    {
+      "from": "antigravity",
+      "to": "runbooks",
+      "why": "stages runbook skills"
+    },
+    {
+      "from": "antigravity",
+      "to": "shared",
+      "why": "reads failure classes and reasoning levels"
+    },
+    {
+      "from": "antigravity",
+      "to": "Antigravity program",
+      "why": "runs crewmate conversations and serves them the app's tools"
+    },
+    {
+      "from": "antigravity",
+      "to": "accounts",
+      "why": "signs in as an account backend"
+    },
+    {
+      "from": "antigravity",
+      "to": "pi",
+      "why": "keeps the one login in the account vault"
+    },
+    {
+      "from": "antigravity",
+      "to": "quota",
+      "why": "keeps allowance readings"
+    },
+    {
+      "from": "antigravity",
+      "to": "models",
+      "why": "refreshes the models the program offers"
+    },
+    {
+      "from": "models",
+      "to": "antigravity",
+      "why": "serves the models the program offers"
+    },
+    {
+      "from": "quota",
+      "to": "antigravity",
+      "why": "names the Gemini models in the allowance catalog"
+    },
+    {
+      "from": "routing",
+      "to": "antigravity",
+      "why": "reads the thinking levels the program offers"
     }
   ],
   "machines": [

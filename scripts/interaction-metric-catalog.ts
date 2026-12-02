@@ -52,10 +52,8 @@ export type MetricId =
   | "ci_rounds_per_change"
   | "rigor_cap_hits"
   | "hold_overrides"
-  | "plain_language_share"
   | "clear_copy_share"
   | "pr_link_share"
-  | "term_explained_share"
   | "change_effect_share"
   | "section_question_share"
   | "task_verb_share"
@@ -437,15 +435,6 @@ export const METRICS: readonly MetricDef[] = [
     target: null,
   },
   {
-    id: "plain_language_share",
-    label: "Cards whose visible words follow the vocabulary (hand-scored sample)",
-    group: "copy",
-    direction: "higher",
-    modes: [],
-    sep14: { value: 0, text: "0 of 48 real cards, read by hand against the vocabulary" },
-    target: null,
-  },
-  {
     id: "clear_copy_share",
     label: "Cards whose sentences follow the five copy habits (hand-scored sample)",
     group: "copy",
@@ -463,18 +452,6 @@ export const METRICS: readonly MetricDef[] = [
     sep14: {
       value: 5 / 29,
       text: "5 of the 29 real cards whose body names a pull request, read by hand",
-    },
-    target: null,
-  },
-  {
-    id: "term_explained_share",
-    label: "Cards that explain the project's own terms at first use (hand-scored sample)",
-    group: "copy",
-    direction: "higher",
-    modes: [],
-    sep14: {
-      value: 2 / 44,
-      text: "2 of the 44 recorded cards whose open prose uses a project term, read by hand",
     },
     target: null,
   },

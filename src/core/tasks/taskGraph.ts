@@ -141,6 +141,9 @@ export type ApprovedBase = {
 };
 
 export class TaskGraph {
+  /** The tag watcher's latest look (`holdTagged`): each task's `tagInputs` a tag held, and that tag. */
+  private tagged = new Map<string, { inputs: string; tag: string }>();
+
   constructor(
     private readonly writer: TaskWriter,
     private readonly tasks: TaskService,
@@ -577,14 +580,29 @@ export class TaskGraph {
    * then age. The R1 sweep dispatches these.
    */
   listReady(): TaskRecord[] {
-    const approved = this.writer.store
-      .listAwaitingApproval()
-      .filter((record) => this.approvedBase(record) !== undefined);
-    const ready = this.writer.store.listReady();
+    // A tag-moment task's merged work no matching tag holds yet, a merged wait
+    // or a finished wait's merged part, still holds its start ("A side-effect
+    // task"), and so do a side-effect task's waits closed with nothing merged
+    // and a wait on an answered plan whose parts are still to come ("A wait on
+    // a later plan"); the store's query reads only status. The plan's hold
+    // reaches the approval path too, since its waiter can wait on both.
+    const ready = this.writer.store
+      .listReady()
+      .filter((record) => !this.awaitsFirstmateGo(record) && this.tagStartable(record));
+    const approved = this.approvedCandidates().filter(
+      (record) => this.awaitingPlanParts(record).length === 0,
+    );
     if (approved.length === 0) return ready;
     return [...ready, ...approved].sort(
       (a, b) => a.priority - b.priority || a.createdAt - b.createdAt,
     );
+  }
+
+  /** Work whose waits left are an approved prerequisite and what its base carries (`approvedBase`). */
+  private approvedCandidates(): TaskRecord[] {
+    return this.writer.store
+      .listAwaitingApproval()
+      .filter((record) => this.approvedBase(record) !== undefined);
   }
 
   /**
@@ -785,18 +803,377 @@ export class TaskGraph {
     return answered.size ? blockers.filter((task) => !answered.has(task.id)) : blockers;
   }
 
+  /**
+   * Whether a closed task's work merged: it closed done by a merge that spent
+   * its approval, or by a close the record names a merge or a local land,
+   * since a local land revokes its approval and an outside merge has none.
+   */
+  static workMerged(task: Pick<TaskRecord, "status" | "closedReason" | "delivery">): boolean {
+    return (
+      TaskGraph.mergedAt(task) !== undefined ||
+      (task.status === "done" && (task.closedReason === "merged" || task.closedReason === "landed"))
+    );
+  }
+
+  /**
+   * Whether a closed task's work shipped: some merge in `mergedWork`, its
+   * own or a part's.
+   */
+  workShipped(task: TaskRecord): boolean {
+    return this.mergedWork(task).length > 0;
+  }
+
+  /**
+   * The merges a closed task's work shipped in: its own (`workMerged`), or
+   * else each merged part under it, read down its parts, since a parent the
+   * host closes done when its last part merges has no delivery of its own.
+   * The host's own delivery machinery is no part.
+   */
+  mergedWork(task: TaskRecord, seen = new Set<string>()): TaskRecord[] {
+    if (TaskGraph.workMerged(task)) return [task];
+    if (task.status !== "done" || seen.has(task.id)) return [];
+    seen.add(task.id);
+    return this.writer.store
+      .listChildren(task.id)
+      .filter((part) => !TaskService.isDeliveryChild(part))
+      .flatMap((part) => this.mergedWork(part, seen));
+  }
+
+  /**
+   * The waits of open side-effect work that every closed done with nothing
+   * merged (docs/task-graph.md, "A side-effect task"): there is nothing for
+   * its outside action to tell, so it stays unstarted and the first mate
+   * hears once. Undefined for any other task, one with no waits, or one
+   * still waiting on work that is not done.
+   */
+  nothingMerged(record: TaskRecord): TaskRecord[] | undefined {
+    if (record.status !== "open" || record.kind !== "work" || !record.shape?.side_effect)
+      return undefined;
+    const waits = this.blockers(record.id);
+    if (waits.length === 0) return undefined;
+    if (waits.some((wait) => !TaskService.blockerCleared(wait) || this.workShipped(wait)))
+      return undefined;
+    return waits;
+  }
+
+  /**
+   * Open, unheld, when-ready side-effect work whose every wait closed with
+   * nothing merged, each with those waits: the ready sweep's one wake each.
+   */
+  listNothingMerged(): { record: TaskRecord; waits: TaskRecord[] }[] {
+    return this.writer.store.listReady().flatMap((record) => {
+      const waits = this.nothingMerged(record);
+      return waits ? [{ record, waits }] : [];
+    });
+  }
+
+  /**
+   * A side-effect task's wait whose answer carries on in other work moves to
+   * that work (docs/task-graph.md, "A side-effect task"): each wait that
+   * closed done with nothing shipped, on open, unheld, when-ready side-effect work,
+   * becomes a wait on every task whose basis names it and that is still live
+   * or shipped, as a replaced task's wait moves to its replacement. Work
+   * built on it that closed without a merge, a dropped one, the host's own
+   * delivery machinery and other side-effect work take no wait, so a wait
+   * never moves back and forth. A move that would close a cycle is skipped.
+   * Answers each move made.
+   */
+  carryAnswers(
+    actor: TaskEventActor,
+  ): { waiter: TaskRecord; from: TaskRecord; to: TaskRecord[] }[] {
+    const candidates = [
+      ...this.writer.store.listReady(),
+      ...this.writer.store.listAwaitingApproval(),
+    ].filter((record) => record.shape?.side_effect);
+    if (candidates.length === 0) return [];
+    const at = this.writer.now();
+    const run = this.writer.write(() =>
+      candidates.flatMap((waiter) =>
+        this.blocksIn(waiter.id, ["done"]).flatMap(({ task: from }) => {
+          if (this.workShipped(from)) return [];
+          const carriers = this.builtOn(from.id).filter(
+            (other) =>
+              other.id !== waiter.id &&
+              !other.shape?.side_effect &&
+              (TaskService.blockerHoldsClose(other) || this.workShipped(other)),
+          );
+          const [first, ...rest] = carriers;
+          if (!first || !this.carryWait(from.id, waiter.id, first.id, actor, at)) return [];
+          const to = [first];
+          for (const carrier of rest) {
+            try {
+              this.insertLink(carrier.id, waiter.id, "blocks", actor, at);
+              to.push(carrier);
+            } catch (caught) {
+              if (!(caught instanceof TaskGraphRefusal)) throw caught;
+            }
+          }
+          return [{ waiter, from, to }];
+        }),
+      ),
+    );
+    return run();
+  }
+
+  /**
+   * The plans an open task still waits on for their parts (docs/task-graph.md,
+   * "A wait on a later plan"): each wait that closed done on a plan whose
+   * card declared parts. Its close answered the plan, not the work, so the
+   * task stays unstarted until the wait moves to the parts start_plan files
+   * (`carryPlanWaits`), which removes it. Side-effect work is left out: its
+   * own rule already holds a wait closed with nothing merged
+   * (`nothingMerged`).
+   */
+  awaitingPlanParts(record: Pick<TaskRecord, "id" | "status" | "kind" | "shape">): TaskRecord[] {
+    if (record.status !== "open" || record.kind !== "work" || record.shape?.side_effect) return [];
+    const links = this.writer.projection
+      ? this.linksTo(record.id).filter((link) => link.type === "blocks")
+      : this.writer.links.listTo(record.id, "blocks");
+    const plans = this.writer.store.donePlansWithParts(links.map((link) => link.fromId));
+    return this.writer.store.getAmong(plans, ["done"]).filter(TaskGraph.declaresParts);
+  }
+
+  /** An answer whose plan card declared parts for its approval to file. */
+  static declaresParts(record: TaskRecord): boolean {
+    return (
+      record.shape?.deliverable === "answer" &&
+      (record.delivery?.requiredActionOffer?.chain?.parts.length ?? 0) > 0
+    );
+  }
+
+  /**
+   * The parts start_plan filed for a plan that still stand, in the plan's
+   * order; undefined while its chain is unfiled. A dropped part takes no
+   * wait, since its replacement carries the waits it had.
+   */
+  filedPlanParts(plan: TaskRecord): TaskRecord[] | undefined {
+    const filed = plan.delivery?.requiredActionOffer?.chain?.filed;
+    if (!filed) return undefined;
+    return filed.parts.flatMap(({ id }) => {
+      const part = filed.tasks[id] ? this.writer.store.get(filed.tasks[id]) : undefined;
+      return part && part.status !== "dropped" ? [part] : [];
+    });
+  }
+
+  /**
+   * Why only a start of the first mate's own begins this open work, though
+   * nothing it waits on is unfinished: a side-effect task's waits closed
+   * with nothing merged, or a wait on an answered plan whose parts have not
+   * taken it. Undefined when neither holds it.
+   */
+  awaitsFirstmateGo(record: TaskRecord): "nothing-merged" | "plan-parts" | undefined {
+    if (this.nothingMerged(record) !== undefined) return "nothing-merged";
+    return this.awaitingPlanParts(record).length > 0 ? "plan-parts" : undefined;
+  }
+
+  /**
+   * Moves each wait on a plan whose chain start_plan filed to each standing
+   * part it filed that no other standing part needs (docs/task-graph.md, "A
+   * wait on a later plan"): the waiter needs the plan built, and those parts
+   * finish building it. Only unstarted waiters move,
+   * since a started one already chose to work past the plan. The first part
+   * takes the wait through `carryWait`, keeping its merge mark, when it
+   * began and a merge need on the plan, and every other part gets a wait of
+   * its own with the same mark and need. A part whose wait would close a
+   * cycle is skipped, and a waiter no part can take keeps its wait on the
+   * plan, so `awaitingPlanParts` still holds it. Answers each move made.
+   */
+  carryPlanWaits(
+    planId: string,
+    actor: TaskEventActor,
+  ): { waiter: TaskRecord; to: TaskRecord[] }[] {
+    const plan = this.writer.store.get(planId);
+    const filed = plan?.delivery?.requiredActionOffer?.chain?.filed;
+    const standing = plan ? (this.filedPlanParts(plan) ?? []) : [];
+    // A part another standing part needs reaches the waiter through that
+    // part, so only the chain's last parts take the wait.
+    const partIdOf = (task: TaskRecord) =>
+      Object.entries(filed?.tasks ?? {}).find(([, id]) => id === task.id)?.[0];
+    const needed = new Set(
+      (filed?.parts ?? [])
+        .filter((part) => standing.some((task) => partIdOf(task) === part.id))
+        .flatMap((part) => part.needs.map((need) => need.on)),
+    );
+    const parts = standing.filter((task) => !needed.has(partIdOf(task) ?? ""));
+    if (parts.length === 0) return [];
+    const at = this.writer.now();
+    const run = this.writer.write(() =>
+      this.writer.links.listFrom(planId, "blocks").flatMap((link) => {
+        const waiter = this.writer.store.get(link.toId);
+        if (
+          waiter?.status !== "open" ||
+          TaskService.isDeliveryChild(waiter) ||
+          parts.some((part) => part.id === waiter.id)
+        )
+          return [];
+        const needsMerge = this.namedInNeedsMerge(waiter, planId).length > 0;
+        const to: TaskRecord[] = [];
+        for (const part of parts) {
+          if (to.length === 0) {
+            if (this.carryWait(planId, waiter.id, part.id, actor, at)) to.push(part);
+            continue;
+          }
+          try {
+            this.insertLink(
+              part.id,
+              waiter.id,
+              "blocks",
+              actor,
+              at,
+              link.holdsMerge,
+              link.createdAt,
+            );
+          } catch (caught) {
+            if (!(caught instanceof TaskGraphRefusal)) throw caught;
+            continue;
+          }
+          to.push(part);
+          const current = this.writer.store.get(waiter.id);
+          if (needsMerge && current && this.namedInNeedsMerge(current, part.id).length === 0)
+            this.writer.patch(waiter.id, {
+              shape: withShapeKey(current.shape, "needs_merge", [
+                ...(current.shape?.needs_merge ?? []),
+                keyOrId(part),
+              ]),
+            });
+        }
+        return to.length ? [{ waiter, to }] : [];
+      }),
+    );
+    return run();
+  }
+
+  /**
+   * The sweep's carry for waits `start_plan`'s own write did not move, such
+   * as one linked after the plan filed its parts: each when-ready waiter's
+   * wait on a filed plan moves to its parts before the ready query reads it,
+   * a waiter that also waits on unfinished work included, as `carryAnswers`
+   * reads both lists.
+   */
+  carryLatePlanWaits(actor: TaskEventActor): { waiter: TaskRecord; to: TaskRecord[] }[] {
+    const plans = new Set(
+      [...this.writer.store.listReady(), ...this.writer.store.listAwaitingApproval()]
+        .flatMap((record) => this.awaitingPlanParts(record))
+        .filter((plan) => (this.filedPlanParts(plan)?.length ?? 0) > 0)
+        .map((plan) => plan.id),
+    );
+    return [...plans].flatMap((planId) => this.carryPlanWaits(planId, actor));
+  }
+
+  /**
+   * Work the ready query would start but for an answered plan's parts, each
+   * with those plans: the ready sweep's one wake each, once the first mate
+   * has finished a turn on the plan's close.
+   */
+  listAwaitingPlanParts(): { record: TaskRecord; plans: TaskRecord[] }[] {
+    return [...this.writer.store.listReady(), ...this.approvedCandidates()].flatMap((record) => {
+      const plans = this.awaitingPlanParts(record);
+      return plans.length ? [{ record, plans }] : [];
+    });
+  }
+
   /** Open, unheld work waiting on a dropped task - a wait that cannot end. */
   listDeadBlocked(): TaskRecord[] {
     return this.writer.store.listDeadBlocked();
   }
 
+  /**
+   * What holds an open task's start: each wait not closed done, less the
+   * ones an approval answers, and, on a tag-moment side-effect task, each
+   * merged wait or finished wait's merged part no matching tag holds yet
+   * (`awaitingTag`).
+   */
   waitingOn(id: string): TaskRecord[] {
-    return this.unanswered(
+    const waiting = this.unanswered(
       id,
       this.blocksIn(
         id,
         statusesWhere((blocker) => !TaskService.blockerCleared(blocker)),
       ).map(({ task }) => task),
+    );
+    const record = this.writer.store.get(id);
+    return record ? [...waiting, ...this.awaitingTag(record)] : waiting;
+  }
+
+  /** Each merge a task's done waits shipped in (`mergedWork`), once each, in edge order. */
+  mergedWaits(record: Pick<TaskRecord, "id">): TaskRecord[] {
+    const merged = this.blocksIn(record.id, ["done"]).flatMap(({ task }) => this.mergedWork(task));
+    return [...new Map(merged.map((task) => [task.id, task])).values()];
+  }
+
+  /**
+   * The merged work a tag-moment side-effect task still waits on
+   * (docs/task-graph.md, "A side-effect task"): every merge its done waits
+   * shipped in, until the tag watcher's latest look (`TagWaits.look`) found
+   * one matching tag holding exactly these merges under the task's current
+   * expression. Empty for any other task.
+   */
+  awaitingTag(record: Pick<TaskRecord, "id" | "status" | "shape">): TaskRecord[] {
+    if (!TaskGraph.startsAtTag(record)) return [];
+    const merged = this.mergedWaits(record);
+    return this.tagHeld(record, merged) ? [] : merged;
+  }
+
+  /**
+   * Whether a task may start as far as its tag moment goes: any task that is
+   * not tag-moment work, or one whose waits all cleared and whose merged
+   * waits a matching tag was found to hold. Work with nothing merged never
+   * qualifies, since no tag can hold it.
+   */
+  tagStartable(record: Pick<TaskRecord, "id" | "status" | "shape">): boolean {
+    if (!TaskGraph.startsAtTag(record)) return true;
+    // A wait added since the match, open or dropped, holds it as any wait does.
+    if (this.blockers(record.id).some((wait) => !TaskService.blockerCleared(wait))) return false;
+    return this.tagHeld(record, this.mergedWaits(record));
+  }
+
+  private tagHeld(
+    record: Pick<TaskRecord, "id" | "shape">,
+    merged: readonly Pick<TaskRecord, "id">[],
+  ): boolean {
+    return (
+      merged.length > 0 &&
+      this.tagged.get(record.id)?.inputs ===
+        TaskGraph.tagInputs(record.shape?.side_effect_tag, merged)
+    );
+  }
+
+  /**
+   * The tag the watcher found holding a tag-moment task's merged waits, while
+   * that answer still stands; undefined otherwise, such as after a restart
+   * before the next look.
+   */
+  heldTag(record: Pick<TaskRecord, "id" | "shape">): string | undefined {
+    return this.tagHeld(record, this.mergedWaits(record))
+      ? this.tagged.get(record.id)?.tag
+      : undefined;
+  }
+
+  /**
+   * The tag watcher's latest look: for each tag-moment task one tag holds,
+   * the `tagInputs` it read before its git reads and the tag it found. A task whose expression or
+   * merged waits changed since then no longer matches, so a slow look never
+   * clears a wait it did not read. It replaces the last look's and lives
+   * only in memory, so a restart waits for the next look.
+   */
+  holdTagged(tagged: ReadonlyMap<string, { inputs: string; tag: string }>): void {
+    this.tagged = new Map(tagged);
+  }
+
+  /** What a tag hold answered for: the tag expression and the exact merges. */
+  static tagInputs(
+    expression: string | undefined,
+    merged: readonly Pick<TaskRecord, "id">[],
+  ): string {
+    return JSON.stringify([expression?.trim() ?? "", merged.map((task) => task.id).sort()]);
+  }
+
+  /** Whether an open side-effect task's moment is a tag ("A side-effect task"). */
+  static startsAtTag(record: Pick<TaskRecord, "status" | "shape">): boolean {
+    return (
+      record.status === "open" &&
+      record.shape?.side_effect === true &&
+      record.shape.side_effect_moment === "tag"
     );
   }
 
@@ -818,7 +1195,7 @@ export class TaskGraph {
       return {
         blocked,
         held,
-        ready: record.kind === "work" && !blocked && !held,
+        ready: record.kind === "work" && !blocked && !held && !this.awaitsFirstmateGo(record),
         deadBlocker: waiting.some((blocker) => blocker.status === "dropped"),
       };
     }

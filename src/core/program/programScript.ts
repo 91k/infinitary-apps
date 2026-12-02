@@ -1,12 +1,15 @@
 import { createHash } from "node:crypto";
 import { Script } from "node:vm";
+import type { Router } from "../routing/router";
+import type { TaskRecord } from "../storage/taskRecords";
 
 /**
  * What the host checks of a program before it files one (INF-799 piece 2,
  * docs/programs.md "Filing a program"), and the digest that keys a call in
  * the journal. Nothing here reads what a script means: that it compiles
  * as the body of an async function, that it imports nothing, and that its
- * bound is a positive whole number.
+ * bound is a positive whole number. Beside them, the premium check a part on
+ * a named model passes when it is filed and when it starts.
  */
 
 export type ProgramAsk = { script?: unknown; args?: unknown; bound?: unknown };
@@ -57,4 +60,21 @@ export function callDigest(op: string, input: readonly unknown[]): string {
     .update(canonical([op, ...input]))
     .digest("hex")
     .slice(0, 32);
+}
+
+/**
+ * The model a part's script named that sits at premium while its program
+ * carries no premium ask (INF-7694), or undefined. Read when the part is
+ * filed and again at each start, since the captain may move the model to
+ * premium meanwhile; a model the first mate later names for the part in its
+ * place is the captain's own pick, so only the script's name is read.
+ */
+export function namedPremiumUnasked(
+  router: Pick<Router, "namedSlots"> | undefined,
+  part: { model?: string | undefined; override_model_id?: string | undefined },
+  program: Pick<TaskRecord, "shape"> | undefined,
+): string | undefined {
+  const { model } = part;
+  if (!model || part.override_model_id !== model || program?.shape?.premium_ask) return undefined;
+  return router?.namedSlots(model).includes("premium") ? model : undefined;
 }

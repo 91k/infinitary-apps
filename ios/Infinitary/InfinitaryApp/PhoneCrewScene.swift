@@ -5,6 +5,9 @@ import UIKit
 /// The empty card stage keeps the desktop's formations, its orbits scaled so eight crewmates fit an upright iPhone. Touch pans the scene instead of paging computers.
 struct PhoneCrewScene: View {
     let session: ReadOnlySession
+    /// The scroller's offset, read on input; the renderer takes it straight from the scroller, never through a body update.
+    /// Home's stage keeps it, since the scene is drawn fresh each time the last card leaves (INF-7472).
+    let pan: PanReading
     @Environment(PhoneMessageContext.self) private var messageContext
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var phase
@@ -18,15 +21,13 @@ struct PhoneCrewScene: View {
     @State private var previewComputer: String?
     @State private var record: PhoneTask?
     @State private var position = ScrollPosition()
-    @State private var centered = false
-    /// The scroller's offset, read on input; the renderer takes it straight from the scroller, never through a body update.
-    @State private var pan = PanReading()
     @State private var browsing = false
     @State private var selectedCrew: String?
 
     var body: some View {
         let roster = rosters.read(board: session.board, presence: session.computers, homeName: session.mac.name,
-                                  inReach: session.contact == "in-reach", generation: session.sceneGeneration, revision: session.workRevision)
+                                  inReach: session.contact == "in-reach", generation: session.sceneGeneration, revision: session.workRevision,
+                                  grouping: session.crewGrouping, focus: session.projectFocus)
         let still = reduceMotion || phase != .active || !messageContext.cardsVisible || !visible || record != nil
         GeometryReader { geometry in
             let viewport = PhoneSceneViewport(scene: CGSize(width: roster.width, height: roster.height),
@@ -40,15 +41,22 @@ struct PhoneCrewScene: View {
             .scrollPosition($position).defaultScrollAnchor(.topLeading)
             // The captain pans the scene by touch; scroll bars at its edges say nothing (INF-1328).
             .scrollIndicators(.hidden)
-            .onScrollGeometryChange(for: CGPoint.self) { $0.contentOffset } action: { _, point in pan.point = point; renderer.pan(to: point) }
+            .onScrollGeometryChange(for: CGPoint.self) { $0.contentOffset } action: { old, point in
+                // A fresh scroller reports its zero once as it appears, before the scene's opening placement; that is no
+                // place the captain left, so only a move is read (INF-7472).
+                guard point != old else { return }
+                pan.point = point; pan.viewport = viewport; renderer.pan(to: point)
+            }
             // INF-3462, the captain's "never clipped": the scroller takes touch in the middle space only, and Home draws
             // the scene under everything else across its whole window (`PhoneSceneBackdrop`), lined up with this frame.
             .anchorPreference(key: PhoneSceneBackdrop.Key.self, value: .bounds) { stage in
                 PhoneSceneBackdrop(stage: stage, renderer: renderer, roster: roster, state: session.firstmateBusy ? .working : .idle,
                                    fold: CharacterFold(folding: session.firstmateFolding, starts: session.firstmateFoldStarts), still: still,
                                    running: !still && preview == nil, offset: viewport.offset, selection: selectedCrew,
-                                   bracketed: preview.map { ($0.id, previewComputer ?? PhoneSceneRoster.computerID($0)) },
-                                   lit: PhoneFocusLight.project(held: nil, rested: (preview ?? selectedCrew.flatMap { roster.task(selected: $0) })?.projectId))
+                                   bracketed: preview.map { ($0.id, previewComputer ?? roster.groupID($0)) },
+                                   lit: PhoneFocusLight.project(held: session.projectFocus, rested: rested(roster)
+                                       .map { roster.byProject ? PhoneSceneRoster.computerID($0) : $0.projectId }),
+                                   litComputer: roster.byProject && rested(roster) != nil)
             }
             .overlay {
                 RoundedRectangle(cornerRadius: PhoneTheme.controlRadius)
@@ -60,15 +68,13 @@ struct PhoneCrewScene: View {
             .accessibilityValue(browsing ? PhoneMessages.phoneSceneBrowsing() : PhoneMessages.phoneSceneNotBrowsing())
             .accessibilityHint(PhoneMessages.phoneSceneHint())
             .accessibilityIdentifier("crew-scene")
-            .onAppear {
-                if !centered {
-                    position.scrollTo(point: viewport.centered)
-                    centered = true
-                }
-            }
+            .onAppear { place(viewport.placing(pan.point, readIn: pan.viewport), in: viewport) }
+            // A fresh scene's opening scroll has not landed yet when the message area resizes the stage, so the place comes
+            // from the place the scene last read or asked for and its own viewport, never from the new scroller's zero (INF-7472).
             .onChange(of: viewport) { old, new in
-                let next = new.preserving(pan.point, from: old)
+                let next = new.placing(pan.point, readIn: pan.viewport)
                 if next != pan.point { position.scrollTo(point: next) }
+                pan.point = next; pan.viewport = new
                 if old.generation != new.generation { preview = nil; computerPreview = nil; previewComputer = nil; stopBrowsing() }
             }
             .onChange(of: roster.sequence) { _, _ in
@@ -100,7 +106,7 @@ struct PhoneCrewScene: View {
             switch shown {
             case .summary(let task):
                 PhoneCrewSummary(session: session, task: task, tasks: roster.allTasks,
-                                 show: { task in preview = task; previewComputer = PhoneSceneRoster.computerID(task) },
+                                 show: { task in preview = task; previewComputer = roster.groupID(task) },
                                  open: { task in
                                      // INF-1208's direction C: on a foldable's pages the record opens in the Tasks
                                      // panel's place, as a panel's own press opens it, never as a sheet over both pages.
@@ -122,6 +128,11 @@ struct PhoneCrewScene: View {
             }
         }
     }
+    /// Asks the scroller for `point` and keeps it as the scene's place in `viewport` until the scroller reads where it landed.
+    private func place(_ point: CGPoint, in viewport: PhoneSceneViewport) {
+        position.scrollTo(point: point); pan.point = point; pan.viewport = viewport
+    }
+
     private enum Sheet: Identifiable {
         /// One summary sheet whichever task it shows, so a running part or a blocker replaces the words in place. It carries
         /// its task, so the sheet keeps its words while it slides away after the preview has closed.
@@ -162,9 +173,11 @@ struct PhoneCrewScene: View {
     private struct KeyboardTarget {
         let id: String, task: PhoneTask, computer: String, point: CGPoint
     }
+    /// The crewmate whose summary is open, or that crew browsing selects: its light replaces the held focus's.
+    private func rested(_ roster: PhoneSceneRoster) -> PhoneTask? { preview ?? selectedCrew.flatMap { roster.task(selected: $0) } }
     private func keyboardTargets(roster: PhoneSceneRoster) -> [KeyboardTarget] {
         let glyphs = renderer.crew.current.glyphs.filter { roster.order[$0.task.id] != nil }.map {
-            KeyboardTarget(id: $0.task.id, task: $0.task, computer: PhoneSceneRoster.computerID($0.task), point: $0.point)
+            KeyboardTarget(id: $0.task.id, task: $0.task, computer: $0.group, point: $0.point)
         }
         let marks = renderer.crew.current.marks.filter { mark in
             roster.computers.contains { $0.id == mark.computerID && $0.programs.contains { $0.id == mark.task.id } }
@@ -248,7 +261,8 @@ struct PhoneSceneControls: View {
                 .position(x: roster.homeX + offset.width, y: roster.height / 2 + offset.height)
                 .allowsHitTesting(false)
             if roster.computers.count > 1 {
-                ForEach(roster.computers) { computer in
+                // An unnamed group, the first mate's ring with no project of its own, shows no name to press.
+                ForEach(roster.computers.filter { !$0.name.isEmpty }) { computer in
                     VStack(spacing: 2) {
                         Button(computer.name) { preview = nil; computerPreview = computer.id }
                             .font(PhoneFont.caption).foregroundStyle(PhoneTheme.secondary).frame(minWidth: 44, minHeight: 44)
@@ -304,12 +318,16 @@ struct PhoneBrowsingKeys: UIViewRepresentable {
     var returnOpens = false
     var keys = Key.allCases
     var yieldsToPresentations = false
+    /// Return alone, for a list where Space and Return do different things, as a bring card's tick rows do; in place of
+    /// `returnOpens`.
+    var onReturn: (() -> Void)?
     let handle: (Key) -> Void
 
     func makeUIView(context: Context) -> Responder { Responder() }
     func updateUIView(_ view: Responder, context: Context) {
         view.handle = handle
         view.returnOpens = returnOpens
+        view.onReturn = onReturn
         view.keys = keys
         view.yieldsToPresentations = yieldsToPresentations
         view.active = active
@@ -324,6 +342,7 @@ struct PhoneBrowsingKeys: UIViewRepresentable {
         var handle: (Key) -> Void = { _ in }
         var active = false
         var returnOpens = false
+        var onReturn: (() -> Void)?
         var keys = Key.allCases
         var yieldsToPresentations = false
         private var takesKeys: Bool {
@@ -360,7 +379,7 @@ struct PhoneBrowsingKeys: UIViewRepresentable {
                 command.wantsPriorityOverSystemBehavior = true
                 return command
             }
-            if returnOpens {
+            if returnOpens || onReturn != nil {
                 let command = UIKeyCommand(input: "\r", modifierFlags: [], action: #selector(press(_:)))
                 command.wantsPriorityOverSystemBehavior = true
                 commands.append(command)
@@ -370,6 +389,7 @@ struct PhoneBrowsingKeys: UIViewRepresentable {
         @objc private func press(_ command: UIKeyCommand) {
             // A previously registered command can arrive after a sheet takes the window.
             guard takesKeys else { return }
+            if command.input == "\r", let onReturn { onReturn(); return }
             let key: Key?
             switch command.input {
             case UIKeyCommand.inputLeftArrow: key = .left
@@ -386,7 +406,10 @@ struct PhoneBrowsingKeys: UIViewRepresentable {
     }
 }
 
-/// The scroller's latest offset, kept outside SwiftUI's observation so a pan never re-runs the scene's body.
+/// The scene's place: the scroller's latest offset, or the one the scene last asked for until the scroller reads it,
+/// with the viewport that place is in. Kept outside SwiftUI's observation so a pan never re-runs the scene's body. No
+/// viewport means no place yet.
 final class PanReading {
     var point = CGPoint.zero
+    var viewport: PhoneSceneViewport?
 }

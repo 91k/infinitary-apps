@@ -625,6 +625,61 @@ describe("resolving a release", () => {
     }
   });
 
+  // An outside pull request joining a batch counts as one change (plan for
+  // outside pull requests joining the merge batch): the merge commit the app
+  // writes carries the crew's title and the outside pull request trailer, and
+  // the contributor's own subjects behind its second parent never number a
+  // release.
+  it("reads an outside pull request's release type from its merge commit, never the contributor's subjects", () => {
+    const { clone, commit, head } = fixture();
+    git(clone, "checkout", "-q", "-b", "contributor");
+    commit("random words", { "contrib.txt": "1" });
+    commit("feat!: x", { "contrib.txt": "2" });
+    commit("wip\n\nBREAKING CHANGE: y", { "contrib.txt": "3" });
+    git(clone, "checkout", "-q", "main");
+    const outside = (title: string, trailer: string) => {
+      git(clone, "reset", "-q", "--hard", head);
+      git(
+        clone,
+        "merge",
+        "-q",
+        "--no-ff",
+        "-m",
+        `${title}\n\nThe crew's verified words.${trailer}`,
+        "contributor",
+      );
+      const merge = git(clone, "rev-parse", "HEAD");
+      git(clone, "update-ref", "refs/remotes/origin/main", merge);
+      return merge;
+    };
+    const TRAILER = "\n\nInfinitary-Outside-Pull-Request: someone/infinitary#42";
+
+    const fixed = outside("fix(cards): sort cards by their project", TRAILER);
+    expect(resolve(clone, { CANDIDATE: fixed }).outputs.version).toBe("0.1.26-alpha.7");
+    const broke = outside("feat(cards)!: sort cards by their project", TRAILER);
+    expect(resolve(clone, { CANDIDATE: broke }).outputs.version).toBe("0.2.0-alpha.7");
+    // Only the trailer makes it one change: an ordinary merge's commits each count.
+    const ordinary = outside("Merge branch 'contributor'", "");
+    expect(resolve(clone, { CANDIDATE: ordinary }).outputs.version).toBe("0.2.0-alpha.7");
+
+    // A stable has nothing to release when only the contributor's subjects say feat.
+    git(clone, "checkout", "-q", "-b", "plain", head);
+    commit("feat: x", { "contrib.txt": "4" });
+    git(clone, "checkout", "-q", "main");
+    git(clone, "reset", "-q", "--hard", head);
+    git(clone, "tag", "-f", "v0.1.25");
+    git(clone, "merge", "-q", "--no-ff", "-m", `chore(cards): tidy the cards${TRAILER}`, "plain");
+    git(clone, "tag", "v0.1.26-alpha.14");
+    refusedWith(
+      resolve(clone, {
+        CHANNEL: "stable",
+        PROMOTE: "0.1.26-alpha.14",
+        HIGHLIGHTS: "lead-change",
+      }),
+      /no feat, fix or breaking change between 0\.1\.25 and alpha 0\.1\.26-alpha\.14/,
+    );
+  });
+
   // The old-cask switch (FI3-1780 step 10; steps 13 and 14 list a channel):
   // only a channel the workflow commit's switch file lists also publishes
   // under Firstmate 3000's cask.

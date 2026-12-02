@@ -1,12 +1,12 @@
 import { createHash, randomUUID } from "node:crypto";
-import type { AttachmentRef } from "@shared/attachments";
+import { type AttachmentRef, sentFilesOf } from "@shared/attachments";
 import type { CardNote } from "@shared/cardNotes";
 import type { TurnImage } from "@shared/cards";
 import type { AskedResponsePolicy, ResponsePolicy } from "@shared/crewResponses";
 import type { CrewSendResult } from "@shared/crewTranscript";
 import { CREWMATE_TAB_VIA, type TASK_CARD_VIA } from "@shared/provenance";
 import { keepImages } from "../attachments";
-import { capWithOverflow } from "../overflow";
+import { capWithOverflow, type MessageFile } from "../overflow";
 import { NotOpenThere } from "../placed/crewMachines";
 import type { SecretAskEnded } from "../secrets/asks";
 import type { SecretBringEnded } from "../secrets/bring";
@@ -67,14 +67,32 @@ export class CrewSteer {
     return task.turn.rows.some((id) => this.captainRows.has(id));
   }
 
+  /**
+   * The captain's approval started a use its crewmate was told waits on the captain
+   * (docs/secrets.md, "Trusted controller"): it hears once, through the same durable
+   * lane as the use's end, which it is always recorded before.
+   */
+  secretsUseStarted(taskId: string, request: string): void {
+    const once = `secrets-use-started:${request}`;
+    if (this.core.options.inbox.woken(taskId, once)) return;
+    this.core.options.tasks.turns.endIdle(taskId);
+    void this.steerInternal(
+      taskId,
+      { facts: { kind: "secrets-use-started", request }, once },
+      { actor: "supervisor", via: "supervision", decision: null, cardId: null },
+    ).catch(() => {
+      console.warn("[crew] Secrets start's steer not delivered.");
+    });
+  }
+
   /** Metadata-only completion, delivered once through the task's existing durable lane. */
-  secretsUseEnded(taskId: string, receipt: EndedUseReceipt): void {
+  secretsUseEnded(taskId: string, receipt: EndedUseReceipt, restarted = false): void {
     const once = `secrets-use-ended:${receipt.request}`;
     if (this.core.options.inbox.woken(taskId, once)) return;
     this.core.options.tasks.turns.endIdle(taskId);
     void this.steerInternal(
       taskId,
-      { facts: { kind: "secrets-use-ended", receipt }, once },
+      { facts: { kind: "secrets-use-ended", receipt, ...(restarted ? { restarted } : {}) }, once },
       { actor: "supervisor", via: "supervision", decision: null, cardId: null },
     ).catch(() => {
       // The durable receipt remains readable; the existing ladder handles an absent conversation.
@@ -160,6 +178,13 @@ export class CrewSteer {
       images?: TurnImage[];
       /** The message's own copies of `images`, kept when it was accepted. */
       attachments?: AttachmentRef[];
+      /** The text files the captain sent with it, pasted or dropped. */
+      files?: readonly MessageFile[];
+      /**
+       * How long the captain's own words are at the start of a reply's words,
+       * which go on into their files' previews; the record's span ends there.
+       */
+      typedLength?: number;
       /** First mate tool messages expect answers; host/captain steers do not. */
       response?: AskedResponsePolicy;
       /**
@@ -201,6 +226,8 @@ export class CrewSteer {
       cardId: source.cardId ?? null,
       ...(source.panel ? { panel: source.panel } : {}),
       ...(source.captainWords ? { captainWords: true } : {}),
+      ...(source.files?.length ? { files: sentFilesOf(source.files) } : {}),
+      ...(source.typedLength !== undefined ? { typedLength: source.typedLength } : {}),
     };
     return this.steerInternal(
       taskId,
@@ -304,16 +331,38 @@ export class CrewSteer {
   }
 
   /**
+   * A task whose start has claimed it while its crewmate's conversation is
+   * still opening (INF-7858): it has no crewmate to steer and no
+   * conversation to resume, but its brief is moments away, so a message
+   * waits on its lane like one to a task that waits to start. A start that
+   * fails leaves it open for its retry, the lane kept; one cut short by a
+   * quit is returned at the next launch (`releaseUnstartedDispatches`).
+   * Kept apart from `waitsToStart`, whose hand-over waits on `nextStart`,
+   * which a start not run by `dispatchQueuedTask` or `runBehind` never
+   * ends.
+   */
+  private opensNow(record: TaskRecord): boolean {
+    return (
+      record.kind === "work" &&
+      record.status === "active" &&
+      record.activity === "starting" &&
+      !record.sessionFile
+    );
+  }
+
+  /**
    * Why a task with no crewmate running cannot be told anything now, or
    * undefined when a message to it is kept: on its lane while it waits to
-   * start (`waitsToStart`), or by resuming its idle crewmate.
+   * start (`waitsToStart`) or its conversation opens (`opensNow`), or by
+   * resuming its idle crewmate.
    */
   private steerRefusal(taskId: string, actor: SteerSource["actor"]): string | undefined {
     const task = this.core.tasks.get(taskId);
     if (task?.session && !task.turn.closing) return undefined;
     const record = this.core.options.tasks.get(taskId);
     if (!record) return `Unknown task "${taskId}". Check crew_status for live task ids.`;
-    if (actor !== "supervisor" && this.waitsToStart(record)) return undefined;
+    if (actor !== "supervisor" && (this.waitsToStart(record) || this.opensNow(record)))
+      return undefined;
     if (!TaskService.isResumable(record))
       return `Task ${taskId} is ${describeStatus(record)} and no longer steerable. ${record.status === "dropped" ? "On the captain’s request, use update_task start_again to create a replacement." : "Spawn a follow-up crewmate instead."}`;
     if (!record.sessionFile)
@@ -435,7 +484,12 @@ export class CrewSteer {
   ): Promise<SteerDelivery> {
     let message = renderWake(body);
     // A reply the captain typed under a card: the record reads the captain's words in the message.
-    const words = replyWordsSpan(body);
+    const span = replyWordsSpan(body);
+    // Past the captain's own words come their files' previews, which are the app's words.
+    const words =
+      span && given.typedLength !== undefined
+        ? { from: span.from, to: Math.min(span.to, span.from + given.typedLength) }
+        : span;
     const captainText =
       given.actor === "captain" &&
       typeof body !== "string" &&
@@ -446,6 +500,7 @@ export class CrewSteer {
       ...given,
       ...(words ? { words } : {}),
       ...(captainText !== undefined ? { captainText } : {}),
+      ...(attachments?.length ? { pictures: attachments } : {}),
     };
     const reviewBuilder = this.core.reviewBuilderOf(this.core.options.tasks.get(taskId));
     const hasImages = Boolean(images?.length);
@@ -529,6 +584,7 @@ export class CrewSteer {
     if (task?.session && !task.turn.closing) {
       if (task.turn.busy && !task.turn.running) {
         const id = enqueue();
+        task.queuedSteers.push({ inboxId: id, since: this.core.now() });
         this.recordSteer(taskId, message, source, "queued-next-turn", id);
         return "queued-next-turn";
       }
@@ -543,6 +599,7 @@ export class CrewSteer {
         }
         if (reviewBuilder || task.session.controlProfile.steer === "followup-queue") {
           const queued = enqueue();
+          task.queuedSteers.push({ inboxId: queued, since: this.core.now() });
           this.recordSteer(taskId, message, source, "queued-next-turn", queued);
           return "queued-next-turn";
         }
@@ -580,7 +637,7 @@ export class CrewSteer {
     const refused = this.steerRefusal(taskId, given.actor);
     const record = this.core.options.tasks.get(taskId);
     if (refused || !record) throw new Error(refused);
-    if (given.actor !== "supervisor" && this.waitsToStart(record)) {
+    if (given.actor !== "supervisor" && (this.waitsToStart(record) || this.opensNow(record))) {
       const queued = enqueue();
       this.recordSteer(taskId, message, source, "recorded-queued", queued);
       return "recorded-queued";
@@ -662,7 +719,7 @@ export class CrewSteer {
     ids: number[],
     images?: TurnImage[],
   ): Promise<void> {
-    const undo = task.turn.carrySteer(ids);
+    const undo = task.turn.carrySteer(ids, text);
     const handed: UnreadSteer = {
       sha: createHash("sha256").update(text).digest("hex"),
       since: this.core.now(),
@@ -704,6 +761,8 @@ export class CrewSteer {
         ...(source.panel ? { panel: source.panel } : {}),
         ...(source.words ? { words: source.words } : {}),
         ...(source.captainText !== undefined ? { captainText: source.captainText } : {}),
+        ...(source.pictures?.length ? { pictures: [...source.pictures] } : {}),
+        ...(source.files?.length ? { files: [...source.files] } : {}),
       });
     } catch (caught) {
       console.warn("[crew] steer capture failed:", caught);

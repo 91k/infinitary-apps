@@ -4,8 +4,9 @@ import type { Frame, Page } from "@playwright/test";
 import type { WriteAsk } from "@shared/writeAsk";
 import type { BrowserCommand, TestProject } from "vitest/node";
 import type { readerApprovalCard as ReaderApprovalCard } from "../../src/core/orchestrator/forgeApprovalCard";
+import type * as SecretApprovalCard from "../../src/core/secrets/approvalCard";
 import type { HomeRead, HomeSeed, holdLine, readHome } from "./browserFreshHome";
-import type { LoadReading, ReducedMotion } from "./browserProvided";
+import type { LoadReading, ReducedMotion, SecretUseCard } from "./browserProvided";
 import { GRADES_BUDGETS } from "./budgets";
 import { firstmateIdleReadings, layoutReadings } from "./journeyHelperPages";
 import { processorShare } from "./loadClock";
@@ -328,6 +329,21 @@ const readerApprovalCardBody: BrowserCommand<[asks: WriteAsk[], joined: string[]
   ).body;
 };
 
+/**
+ * The body of a Secrets use card for this computer's task ask, built by the
+ * core's own builder in this process for the same reason, followed by the
+ * rule another Mac's window adds when it offers less (`macApprover.ts`).
+ */
+const secretUseCardBody: BrowserCommand<
+  [card: SecretUseCard, offers: "once" | "none" | undefined]
+> = async ({ project }, card, offers) => {
+  const { secretAllowLinesHidden, secretApprovalBody } = await project.import<
+    typeof SecretApprovalCard
+  >(join(project.config.root, "src/core/secrets/approvalCard.ts"));
+  const body = secretApprovalBody(card.use, card.ask, card.identities, undefined, true);
+  return offers ? `${body}<style>${secretAllowLinesHidden(offers)}</style>` : body;
+};
+
 export const browserCommands = {
   emulateReducedMotion,
   evaluateInFrame,
@@ -343,4 +359,5 @@ export const browserCommands = {
   holdCommandProcess,
   holdBootLine,
   readerApprovalCardBody,
+  secretUseCardBody,
 };

@@ -20,6 +20,14 @@ export type CustodyRead =
 
 export type CustodyWrite = "stored" | "locked" | "unavailable";
 
+/**
+ * What keeps this computer's store from holding a first key, read without a
+ * prompt (docs/secrets.md, "Native custody"): the store runs but has no
+ * default keyring yet, or nothing serves a store at all. Only a Linux Secret
+ * Service answers one; the person's Unlock gesture makes a missing keyring.
+ */
+export type CustodySetup = "no-keyring" | "no-store";
+
 /** What removing a slot's item answers: gone now, never there, or a refusal the person must act on. */
 export type CustodyRemove = "removed" | "absent" | "locked" | "unavailable";
 
@@ -39,6 +47,11 @@ export interface SecretCustody {
    * removes custody, since a missing root beside sealed records is `lost`.
    */
   remove?(slot: CustodySlot): Promise<CustodyRemove>;
+  /**
+   * What the store lacks before it can keep a first key, read silently;
+   * undefined when nothing is missing or the store cannot tell.
+   */
+  setup?(): Promise<CustodySetup | undefined>;
 }
 
 /** Why the owner cannot open: the person must act, or this computer has no custody. */

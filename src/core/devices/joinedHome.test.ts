@@ -1,9 +1,35 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { appearanceSchema, DEFAULT_APPEARANCE, DEFAULT_LAYOUT } from "@shared/preferences";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { JoinedHome } from "./joinedHome";
+
+// A full or read-only disk, standing in where a test sets it.
+const disk = vi.hoisted(() => ({
+  fails: null as ((path: string) => boolean) | null,
+  unreadable: null as ((path: string) => boolean) | null,
+}));
+vi.mock("node:fs", async (original) => {
+  const real = await original<typeof import("node:fs")>();
+  const readFileSync = ((...args: Parameters<typeof real.readFileSync>) => {
+    if (typeof args[0] === "string" && disk.unreadable?.(args[0]))
+      throw Object.assign(new Error("input/output error"), { code: "EIO" });
+    return real.readFileSync(...args);
+  }) as typeof real.readFileSync;
+  return { ...real, default: { ...real, readFileSync }, readFileSync };
+});
+vi.mock("./identity", async (original) => {
+  const real = await original<typeof import("./identity")>();
+  return {
+    ...real,
+    writePrivate: (...args: Parameters<typeof real.writePrivate>) => {
+      if (disk.fails?.(args[0]))
+        throw Object.assign(new Error("no space left on device"), { code: "ENOSPC" });
+      real.writePrivate(...args);
+    },
+  };
+});
 
 // The color themes plan (INF-6888, part 1): a window that controls another
 // computer keeps its own look, color theme included, and an older version
@@ -79,4 +105,183 @@ it("keeps a window's color theme beside its look, where an older version still r
   // Picking Dark or Light here is a look with no color theme.
   joined.setLook({ appearance: { ...DEFAULT_APPEARANCE, theme: "dark" }, layout: DEFAULT_LAYOUT });
   expect(joined.look()?.appearance).not.toHaveProperty("colorTheme");
+});
+
+// Intent: a bug report that the window was unreadable over a bright desktop;
+// every saved 0% wash moves to the 40% default once, a window controlling
+// another computer's included, and a 0% chosen afterwards stays.
+it.each([
+  { washStrength: 0, answered: 40 },
+  { washStrength: 20, answered: 20 },
+  { washStrength: 35, answered: 35 },
+])(
+  "moves a look an older version saved at 0 to the 40 default once (saved $washStrength answers $answered)",
+  ({ washStrength, answered }) => {
+    const dir = scratchDir("joined-wash-move-");
+    const older = {
+      version: 1,
+      appearance: { theme: "dark", size: 100, washStrength, showCrewModelNames: true },
+      layout: DEFAULT_LAYOUT,
+    };
+    writeFileSync(join(dir, "appearance.json"), JSON.stringify(older));
+
+    expect(new JoinedHome(dir).look()?.appearance.washStrength).toBe(answered);
+    const saved = JSON.parse(readFileSync(join(dir, "appearance.json"), "utf8"));
+    expect(saved.appearance.washStrength).toBe(answered);
+    expect(olderLook.safeParse(saved.appearance).success).toBe(true);
+
+    const joined = new JoinedHome(dir);
+    joined.setLook({
+      appearance: { ...DEFAULT_APPEARANCE, washStrength: 0 },
+      layout: DEFAULT_LAYOUT,
+    });
+    expect(new JoinedHome(dir).look()?.appearance.washStrength).toBe(0);
+  },
+);
+
+// A look that read as none would let the next connection seed the other
+// computer's keyboard, layout and look over this window's own.
+it("keeps reading an older 0% look when the move cannot be saved, and moves it on a later read", () => {
+  const dir = scratchDir("joined-wash-full-");
+  const older = {
+    version: 1,
+    appearance: { theme: "light", size: 110, washStrength: 0, showCrewModelNames: false },
+    layout: DEFAULT_LAYOUT,
+  };
+  writeFileSync(join(dir, "appearance.json"), JSON.stringify(older));
+
+  disk.fails = () => true;
+  try {
+    const look = new JoinedHome(dir).look();
+    expect(look?.appearance).toMatchObject({ theme: "light", size: 110, washStrength: 40 });
+    expect(
+      JSON.parse(readFileSync(join(dir, "appearance.json"), "utf8")).appearance.washStrength,
+    ).toBe(0);
+    expect(existsSync(join(dir, "wash-default-forty.json"))).toBe(false);
+  } finally {
+    disk.fails = null;
+  }
+
+  expect(new JoinedHome(dir).look()?.appearance.washStrength).toBe(40);
+  expect(
+    JSON.parse(readFileSync(join(dir, "appearance.json"), "utf8")).appearance.washStrength,
+  ).toBe(40);
+  expect(existsSync(join(dir, "wash-default-forty.json"))).toBe(true);
+});
+
+it("refuses to save a 0% look it cannot mark, and saves another wash without the mark", () => {
+  const dir = scratchDir("joined-wash-marker-full-");
+  const older = {
+    version: 1,
+    appearance: { theme: "dark", size: 100, washStrength: 20, showCrewModelNames: true },
+    layout: DEFAULT_LAYOUT,
+  };
+  writeFileSync(join(dir, "appearance.json"), JSON.stringify(older));
+
+  disk.fails = (path) => path.includes("wash-default-forty.json");
+  try {
+    const joined = new JoinedHome(dir);
+    expect(() =>
+      joined.setLook({
+        appearance: { ...DEFAULT_APPEARANCE, washStrength: 0 },
+        layout: DEFAULT_LAYOUT,
+      }),
+    ).toThrow();
+    expect(new JoinedHome(dir).look()?.appearance.washStrength).toBe(20);
+
+    joined.setLook({
+      appearance: { ...DEFAULT_APPEARANCE, washStrength: 30 },
+      layout: DEFAULT_LAYOUT,
+    });
+    expect(new JoinedHome(dir).look()?.appearance.washStrength).toBe(30);
+    expect(existsSync(join(dir, "wash-default-forty.json"))).toBe(false);
+  } finally {
+    disk.fails = null;
+  }
+});
+
+it("moves an older 0% look before marking it when a later 0% save stops before its look", () => {
+  const dir = scratchDir("joined-wash-look-full-");
+  const older = {
+    version: 1,
+    appearance: { theme: "dark", size: 100, washStrength: 0, showCrewModelNames: true },
+    layout: DEFAULT_LAYOUT,
+  };
+  writeFileSync(join(dir, "appearance.json"), JSON.stringify(older));
+
+  let lookWrites = 0;
+  disk.fails = (path) => path.endsWith("appearance.json") && ++lookWrites > 1;
+  try {
+    expect(() =>
+      new JoinedHome(dir).setLook({
+        appearance: { ...DEFAULT_APPEARANCE, washStrength: 0 },
+        layout: DEFAULT_LAYOUT,
+      }),
+    ).toThrow();
+  } finally {
+    disk.fails = null;
+  }
+
+  expect(new JoinedHome(dir).look()?.appearance.washStrength).toBe(40);
+});
+
+it("keeps an older 0% look unmarked when a later 0% save cannot move it", () => {
+  const dir = scratchDir("joined-wash-move-full-");
+  const older = {
+    version: 1,
+    appearance: { theme: "dark", size: 100, washStrength: 0, showCrewModelNames: true },
+    layout: DEFAULT_LAYOUT,
+  };
+  writeFileSync(join(dir, "appearance.json"), JSON.stringify(older));
+
+  disk.fails = (path) => path.endsWith("appearance.json");
+  try {
+    expect(() =>
+      new JoinedHome(dir).setLook({
+        appearance: { ...DEFAULT_APPEARANCE, washStrength: 0 },
+        layout: DEFAULT_LAYOUT,
+      }),
+    ).toThrow();
+    expect(existsSync(join(dir, "wash-default-forty.json"))).toBe(false);
+  } finally {
+    disk.fails = null;
+  }
+
+  expect(new JoinedHome(dir).look()?.appearance.washStrength).toBe(40);
+});
+
+it("leaves an older 0% look unmarked when a later 0% save cannot read it, and moves it once reads recover", () => {
+  const dir = scratchDir("joined-wash-unreadable-");
+  const older = {
+    version: 1,
+    appearance: { theme: "dark", size: 100, washStrength: 0, showCrewModelNames: true },
+    layout: DEFAULT_LAYOUT,
+  };
+  writeFileSync(join(dir, "appearance.json"), JSON.stringify(older));
+
+  disk.unreadable = (path) => path.endsWith("appearance.json");
+  disk.fails = (path) => path.endsWith("appearance.json");
+  try {
+    expect(() =>
+      new JoinedHome(dir).setLook({
+        appearance: { ...DEFAULT_APPEARANCE, washStrength: 0 },
+        layout: DEFAULT_LAYOUT,
+      }),
+    ).toThrow();
+    expect(existsSync(join(dir, "wash-default-forty.json"))).toBe(false);
+  } finally {
+    disk.unreadable = null;
+    disk.fails = null;
+  }
+
+  expect(new JoinedHome(dir).look()?.appearance.washStrength).toBe(40);
+});
+
+it("keeps a 0% wash on a look this version seeded", () => {
+  const dir = scratchDir("joined-wash-seeded-");
+  new JoinedHome(dir).setLook({
+    appearance: { ...DEFAULT_APPEARANCE, washStrength: 0 },
+    layout: DEFAULT_LAYOUT,
+  });
+  expect(new JoinedHome(dir).look()?.appearance.washStrength).toBe(0);
 });

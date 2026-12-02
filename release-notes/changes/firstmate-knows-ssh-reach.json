@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "firstmate-knows-ssh-reach",
+      "kind": "improvement",
+      "area": "firstmate",
+      "title": "Your first mate knows which computers it reaches with your SSH key",
+      "body": "For a computer you added by its address, your first mate now knows its address and whether the connection is up. When you ask for something there that no Settings action covers, such as reading a log, it starts a task on its own computer to do that one step over your SSH, instead of saying it cannot reach that computer. A computer where Infinitary had to let its own key in with a password gets only Settings actions.",
+      "noPicture": "This changes what the first mate knows and plans, not a view or control.",
+      "docsSite": ["your-other-computers"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

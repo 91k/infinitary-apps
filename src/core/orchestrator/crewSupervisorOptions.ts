@@ -1,3 +1,4 @@
+import type { AttachmentRef } from "@shared/attachments";
 import type { CutOff } from "@shared/authFailure";
 import type { Card, CardAnswer, CardThread, TurnImage } from "@shared/cards";
 import type { CheckChangeInput } from "@shared/checkRepair";
@@ -5,6 +6,7 @@ import type { ClaudeAccessSource } from "@shared/claudeAccess";
 import type { ComputerReach } from "@shared/devices";
 import type { FmEvent } from "@shared/events";
 import type { IntegrationApprovalChoice } from "@shared/integrations";
+import type { LoadRun } from "@shared/load";
 import type { RepoView } from "@shared/repos";
 import type { ServedWakeOrigin } from "@shared/servedFrame";
 import type {
@@ -24,6 +26,7 @@ import type {
   ReadWorkflowInput,
   WorkflowRun,
 } from "../forge";
+import type { StepRunner } from "../freeze/passSteps";
 import type { IntegrationAskTaken, TaskIntegrations } from "../integrations";
 import type { KnowledgeService } from "../knowledge/knowledgeService";
 import type { MessageFile } from "../overflow";
@@ -133,6 +136,8 @@ export type FirstmateHooks = {
     line?: number,
     /** The project filter the reply came with; absent keeps the last one. */
     projectFilter?: ProjectFilter | null,
+    /** The copies of `images` the reply kept, which the message names instead of copying again. */
+    kept?: AttachmentRef[],
   ) => void;
   /**
    * Rebind Firstmate to another provider (the rung-2 ladder move), or to
@@ -214,6 +219,11 @@ export type AccountAttachment = {
 
 export type CrewSupervisorOptions = {
   /**
+   * The cancellable timer the home's limit on crewmate requests runs on
+   * (`RequestLimit`), for deterministic checks. Absent, `setTimeout`.
+   */
+  scheduleRequestLimit?: (ms: number, run: () => void) => () => void;
+  /**
    * Where the captain's input comes from (docs/devices.md, "Where the
    * captain is"): a crewmate hears it beside each choice and reply, and in
    * emit_card's answer. Absent, nothing names it.
@@ -277,6 +287,8 @@ export type CrewSupervisorOptions = {
    * (`Computers.updatingOf`): its open tasks read updating, not out of reach.
    */
   updatingOf?: (deviceId: string) => boolean;
+  /** That followed update is a restart (`Computers.restartingOf`): its open tasks read restarting. */
+  restartingOf?: (deviceId: string) => boolean;
   /** A task began waiting for that computer's update: its Update card returns, even after Not now. */
   recallUpdateCard?: (deviceId: string) => void;
   /**
@@ -385,6 +397,9 @@ export type CrewSupervisorOptions = {
     accountId?: string;
     model?: { provider: string; id: string };
     usage: NonNullable<Extract<FmEvent, { type: "turn_end" }>["usage"]>;
+    wokenBy?: string;
+    /** A request no accounting reader had a record for, kept for Observe alone (`FmEvent` `observed`). */
+    observed?: true;
   }) => void;
   paths: AppPaths;
   /**
@@ -403,6 +418,11 @@ export type CrewSupervisorOptions = {
   /** A task's running background jobs count as liveness (R2 + P4). */
   hasRunningJobs?: (taskId: string) => boolean;
   /**
+   * The task's first run waiting in its computer's heavy-run line, from a
+   * fresh reading of that line (docs/heavy-runs.md). Absent means none is told.
+   */
+  lineRun?: (taskId: string) => LoadRun | undefined;
+  /**
    * A task's longest-running background job (the job registry's), for the
    * bound on jobs as proof of life (docs/report-sort.md). Absent means a
    * running job counts as moving however old it is (tests).
@@ -418,10 +438,11 @@ export type CrewSupervisorOptions = {
     settled(taskId: string): Promise<void>;
   };
   /**
-   * Runs each part of a task's close as a named step for the freeze recorder
-   * (docs/freeze-recorder.md, "A task's close"); absent, the parts only run.
+   * Runs each part of a task's close, and each crewmate turn's end, as a
+   * named step for the freeze recorder (docs/freeze-recorder.md, "A task's
+   * close" and "Work outside the pass"); absent, the work only runs.
    */
-  step?: <T>(name: string, run: () => T) => T;
+  step?: StepRunner;
   /**
    * Put the change in where the project lives (the forge seam), injected
    * beside check_pr_ci; a merge under the captain's kept approval passes
@@ -452,17 +473,21 @@ export type CrewSupervisorOptions = {
   /**
    * Run the first mate's integration ask its card's click already took from
    * the row the host filed for it (INF-1108), once, as the first mate's call.
+   * `picked` is the captain's answer to a place's question on a
+   * confirmation card (`IntegrationAsk.confirm`).
    */
   sendTakenIntegrationAsk?: (
     rowId: string,
     taken: IntegrationAskTaken,
     choice: IntegrationApprovalChoice,
+    picked?: string,
   ) => Promise<WriteAskSent>;
   /**
-   * What the captain chose on a panel's approval card (docs/integrations.md,
-   * "Panels"): the panel's next call hears it, never the first mate.
+   * Whether the captain turned down a panel's approval card, with Not now
+   * or a place's own Don't allow (docs/integrations.md, "Panels"): the
+   * panel's next call hears it, never the first mate.
    */
-  panelAskAnswered?: (askId: string, choice: IntegrationApprovalChoice) => void;
+  panelAskAnswered?: (askId: string, declined: boolean) => void;
   /**
    * The pinned pull request by its number, for a kept approval's reconcile,
    * in the repository it pinned (`place`) when named. `mergeTask` asks the
@@ -524,6 +549,7 @@ export type CrewSupervisorOptions = {
   completionPresentation?: (
     taskId: string,
     revision: number,
+    selectedRequest?: number,
   ) => Promise<
     Pick<
       DeclaredCardInput,

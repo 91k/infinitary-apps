@@ -18,11 +18,12 @@ struct PhoneReach: View {
 }
 
 extension ReadOnlySession {
-    /// The reach, in the words the reach line and the computer button share. INF-2668: they follow the patient
+    /// The reach, in the words the reach line and Settings' value share. INF-2668: they follow the patient
     /// `reach`, so a redial the computer answers within the captain's 20 s says nothing. INF-4207 piece 2: Live once
     /// every change is shown, and a catch-up says whether it replays what was missed or reads everything again.
     var reachWords: String {
-        switch reach {
+        if isSample { return PhoneMessages.phoneSampleReach() }
+        return switch reach {
         case "in-reach": PhoneMessages.phoneReachLive()
         case "reaching": PhoneMessages.phoneReachReaching()
         case "catching-up":
@@ -37,7 +38,7 @@ extension ReadOnlySession {
         return PhoneFormats.since(heardAt)
     }
 
-    /// INF-1062: the computer button in the top bar says the reach to VoiceOver, with its time while out of reach.
+    /// INF-1062: Settings' button in the top bar says the reach to VoiceOver, with its time while out of reach.
     var reachLine: String {
         guard let reachTime else { return reachWords }
         return PhoneMessages.phoneReachLineSince(reach: reachWords, time: reachTime)
@@ -120,7 +121,24 @@ struct PhoneComputerPage: View {
     /// another computer shows it: the phone never switches by itself (the captain's pick, Stay), so a mark only says
     /// which one answers now. On an iPad keyboard the arrows move among those rows, on to Add another computer, and
     /// Return or Space presses one; a press with Command held is left to the app's own commands.
-    private var computers: some View {
+    @ViewBuilder private var computers: some View {
+        // The sample is not kept, so its page lists only itself: no other computer to show and none to add.
+        if session.isSample {
+            // Its one control is Leave the sample, so Return or Space leaves from a keyboard. The scene's native keyboard
+            // owner takes those keys from the start: SwiftUI focus set as this page appears inside the Settings sheet
+            // can fail to land, which left Return with nothing to press.
+            PhoneList { shownComputer }.frame(maxWidth: .infinity, alignment: .leading)
+                .background {
+                    PhoneBrowsingKeys(active: true, returnOpens: true, keys: [.open]) { key in
+                        if key == .open { dismiss(); model.leaveSample() }
+                    }.frame(width: 0, height: 0).accessibilityHidden(true)
+                }
+        } else {
+            keptComputers
+        }
+    }
+
+    private var keptComputers: some View {
         let order = model.kept.others.map(\.pin) + [Self.addRow]
         return PhoneList {
             shownComputer
@@ -200,7 +218,7 @@ struct PhoneComputerPage: View {
     }
 
     @ViewBuilder private var reachedAddress: some View {
-        if let address = session.reachedAddress {
+        if !session.isSample, let address = session.reachedAddress {
             Text(address).font(PhoneFont.micro).foregroundStyle(PhoneTheme.muted)
                 .accessibilityIdentifier("reached-address")
         }
@@ -226,7 +244,11 @@ struct PhoneComputerPage: View {
     // INF-6131: a fitted button in the hairline outline, since the row already names the computer and the alert says
     // what leaving costs in the danger color; it keeps the spoken name that names the computer.
     @ViewBuilder private var exitControl: some View {
-        if session.contact == "in-reach" {
+        if session.isSample {
+            Button(PhoneMessages.phoneSampleLeave()) { dismiss(); model.leaveSample() }
+                .buttonStyle(PhoneChoiceStyle(.secondary)).fixedSize()
+                .accessibilityIdentifier("leave-sample")
+        } else if session.contact == "in-reach" {
             Button(PhoneMessages.phoneComputerLeaveShort()) { named = session; leaving = true }
                 .buttonStyle(PhoneChoiceStyle(.secondary)).fixedSize()
                 .accessibilityLabel(PhoneMessages.phoneComputerLeaveButton(computer: session.mac.name))
@@ -251,7 +273,7 @@ private extension VerticalAlignment {
 /// INF-5265: the ways in Add another computer offers, the first screen's three.
 enum PhoneAddWay { case scan, paste, address }
 
-private extension View {
+extension View {
     /// A key pressed alone; with Command, Option or Control held it is left to the app's own commands, such as
     /// Command-Return, which never presses a row behind it (INF-499).
     func onPlainKey(_ key: KeyEquivalent, _ action: @escaping () -> Void) -> some View {
@@ -260,5 +282,10 @@ private extension View {
             action()
             return .handled
         }
+    }
+
+    /// A control a keyboard reaches with Tab or the arrows, and presses with Return or Space.
+    func pressedByKeys(_ action: @escaping () -> Void) -> some View {
+        focusable().onPlainKey(.return, action).onPlainKey(.space, action)
     }
 }

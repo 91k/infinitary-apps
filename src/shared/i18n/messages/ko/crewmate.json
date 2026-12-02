@@ -24,6 +24,7 @@
     "plural": "count",
     "other": "+{count}줄"
   },
+  "crewmateMoveSourceSilent": "{computer}은(는) 연결되어 있지만 응답하지 않아서 그곳에서는 이동을 이어갈 수 없어요",
   "crewmateNoOutput": "출력 없음",
   "crewmateNoResult": "결과 없음",
   "crewmateOpen": "펼치기",
@@ -46,6 +47,7 @@
   "crewmateStoppedCaptain": "선장님이 이번 차례를 중지했어요.",
   "crewmateStoppedFirstmate": "일등항해사가 이번 차례를 중지했어요.",
   "crewmateStopping": "중지하는 중…",
+  "crewmateUndelivered": "전달되지 않음",
   "crewmateUnreadable": "이 선원의 대화를 읽을 수 없었어요.",
   "crewmateWaiting": "선장님을 기다림",
   "crewmateWaitsForModel": "{left}이(가) 설정의 어떤 수준에도 없고 수준에 있는 다른 모델도 이 작업을 맡을 수 없어서, 맡을 수 있는 모델이 생길 때까지 기다립니다",

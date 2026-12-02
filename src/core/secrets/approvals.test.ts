@@ -55,12 +55,22 @@ describe("local fresh approval", () => {
         throw new Error("LAErrorUserCancel");
       },
     });
+    // INF-7687: polkit without the app's action answers both questions no.
+    let unregisteredAsked = 0;
+    const unregistered = new LocalApprovals({
+      available: async () => false,
+      confirm: async () => {
+        unregisteredAsked += 1;
+        return false;
+      },
+    });
     const headless = new LocalApprovals(undefined);
-    for (const approvals of [declined, failed, headless])
+    for (const approvals of [declined, failed, unregistered, headless])
       expect(
         await approvals.confirm("use:r1", DIGEST, Date.now() + 300_000, "run"),
       ).toBeUndefined();
     expect(await headless.available()).toBe(false);
+    expect(unregisteredAsked).toBe(0);
   });
 });
 
@@ -114,6 +124,31 @@ describe("remote decisions", () => {
     const fields = { home, request: "r1", digest: DIGEST, devices: [phone.record] };
     expect(remote.consume(decision, fields)).toBe("phone-1");
     expect(remote.consume(decision, fields)).toBeUndefined();
+  });
+
+  // Intent: INF-7339's approved plan, piece 4: a task's ask waits for the
+  // captain, so a phone that reads it after its first challenge lapsed signs a
+  // fresh one, while the lapsed one still passes nothing.
+  it("gives a waiting use a fresh challenge once the last one lapsed, and the lapsed one passes nothing", () => {
+    let now = 1_000;
+    const remote = new RemoteApprovals(() => now);
+    const first = remote.challenge("r1", DIGEST, 301_000);
+    expect(remote.challenge("r1", DIGEST, 400_000)).toEqual(first);
+    now = 301_000;
+    const second = remote.challenge("r1", DIGEST, 601_000);
+    expect(second?.expires).toBe(601_000);
+    expect(second?.nonce).not.toBe(first?.nonce);
+    const fields = { home, request: "r1", digest: DIGEST, devices: [phone.record] };
+    const sign = (challenge: typeof first) =>
+      decide(phone, {
+        home,
+        request: "r1",
+        digest: DIGEST,
+        nonce: challenge?.nonce ?? "",
+        expires: challenge?.expires ?? 0,
+      });
+    expect(remote.consume(sign(first), fields)).toBeUndefined();
+    expect(remote.consume(sign(second), fields)).toBe("phone-1");
   });
 
   const refusals: [

@@ -17,7 +17,7 @@ import {
   type WorkOrderResponse,
   workOrders,
 } from "@shared/work";
-import type { BundledRef, ReadableRef } from "@shared/workCopies";
+import type { BundledRef, CheckedOut, ReadableRef } from "@shared/workCopies";
 import { DeviceOutOfReachError } from "../connection/connection";
 import { ComputerBehindError, listsChange } from "../connection/contractChanges";
 import { type AppPaths, crewmatePlacedDir } from "../paths";
@@ -36,6 +36,7 @@ import {
   keptRefFor,
   keptRefsFor,
   keptWorkWords,
+  landingBranch,
   OLDER_KEPT_REF_PREFIX,
   sourceRefFor,
   type WorktreeAcquisition,
@@ -377,10 +378,7 @@ export class PlacedCopies {
     return (await commitOf(repoDir, head)) ? [head] : [];
   }
 
-  private async checkoutAt(
-    deviceId: string,
-    taskId: string,
-  ): Promise<{ branch: string | null; head: string; dirty?: boolean } | null> {
+  private async checkoutAt(deviceId: string, taskId: string): Promise<CheckedOut | null> {
     const status = await this.ask(deviceId, "inf:working-copy:status", [{ task: taskId }]);
     return status.present ? (status.checkedOut ?? null) : null;
   }
@@ -579,9 +577,7 @@ export class PlacedCopies {
    * checkout: what a story is prepared for, as this Mac's own working copy
    * reads its checkout. Null when that computer is out of reach or cannot say.
    */
-  async checkoutThere(
-    taskId: string,
-  ): Promise<{ branch: string | null; head: string; dirty?: boolean } | null> {
+  async checkoutThere(taskId: string): Promise<CheckedOut | null> {
     const deviceId = this.options.tasks.get(taskId)?.deviceId;
     if (!deviceId || !this.options.devices.inReach(deviceId) || !this.sendsCheckedOut(deviceId))
       return null;
@@ -1336,15 +1332,16 @@ async function bundledName(
 
 /**
  * Where a project's repository on another computer starts when it has no
- * origin there to clone: this repository's own branch, at the commit the
- * task's branch left it at, or the task's commit when they share none.
+ * origin there to clone: the branch a local merge lands in here
+ * (`landingBranch`), at the commit the task's branch left it at, or the
+ * task's commit when they share none.
  */
 async function integrationBase(
   repoDir: string,
   head: string,
 ): Promise<{ branch: string; sha: string }> {
-  const branch = await git(repoDir, ["symbolic-ref", "--short", "HEAD"]).catch(() => "main");
-  const sha = await git(repoDir, ["merge-base", "HEAD", head]).catch(() => head);
+  const branch = (await landingBranch(repoDir)) || "main";
+  const sha = await git(repoDir, ["merge-base", `refs/heads/${branch}`, head]).catch(() => head);
   return { branch, sha };
 }
 

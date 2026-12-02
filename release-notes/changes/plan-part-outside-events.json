@@ -1,0 +1,24 @@
+{
+  "entries": [
+    {
+      "id": "plan-part-outside-events",
+      "kind": "feature",
+      "area": "tasks",
+      "title": "A plan's part can wait for something outside the app, such as another project's release",
+      "body": "A plan can now say that one of its parts waits for something outside the app, such as a new release of a library it uses. When you approve the plan, the app watches for it and starts that part once it comes; until then the part reads \"Waiting for\" with what it waits for. If that watch is deleted, your first mate hears about it and sets it up again or asks you. GitHub can now also tell an automation when a release is published in a repository, from a version you name.",
+      "picture": {
+        "dark": "plan-part-outside-events-dark.webp",
+        "light": "plan-part-outside-events-light.webp",
+        "alt": "The Now list with one part working and the queued part below it reading Waiting for the runtime library's release with the provider"
+      },
+      "docsSite": [
+        "integrations",
+        "troubleshooting"
+      ],
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

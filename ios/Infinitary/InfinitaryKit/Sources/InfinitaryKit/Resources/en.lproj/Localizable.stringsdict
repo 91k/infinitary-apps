@@ -323,6 +323,22 @@
       <string>· through %1$ld tasks</string>
     </dict>
   </dict>
+  <key>cardAsksMoreWaiting</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld more call waits</string>
+      <key>other</key>
+      <string>%1$ld more calls wait</string>
+    </dict>
+  </dict>
   <key>cardCarriedNotes</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -611,6 +627,54 @@
       <string>%1$ld parts removed</string>
     </dict>
   </dict>
+  <key>cardRunFinished</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>1 finished</string>
+      <key>other</key>
+      <string>%1$ld finished</string>
+    </dict>
+  </dict>
+  <key>cardRunLead</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>One task from this automation's runs needs your answer.</string>
+      <key>other</key>
+      <string>%1$ld tasks from this automation's runs need your answer.</string>
+    </dict>
+  </dict>
+  <key>cardRunWaiting</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>1 more waits for the next round</string>
+      <key>other</key>
+      <string>%1$ld more wait for the next round</string>
+    </dict>
+  </dict>
   <key>cardSavedResetsNow</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -881,6 +945,70 @@
       <string>Added %1$ld file path as text</string>
       <key>other</key>
       <string>Added %1$ld file paths as text</string>
+    </dict>
+  </dict>
+  <key>integrationsGoogleNotOnYet</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Google has not switched it on yet. This can take a few minutes after Enable. Infinitary keeps checking.</string>
+      <key>other</key>
+      <string>Google has not switched them on yet. This can take a few minutes after Enable. Infinitary keeps checking.</string>
+    </dict>
+  </dict>
+  <key>integrationsGoogleServiceOffDetail</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%2$@ is switched off in your Google Cloud project.</string>
+      <key>other</key>
+      <string>%2$@ are switched off in your Google Cloud project.</string>
+    </dict>
+  </dict>
+  <key>integrationsGoogleServiceWorks</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%2$@ works.</string>
+      <key>other</key>
+      <string>%2$@ work.</string>
+    </dict>
+  </dict>
+  <key>integrationsGoogleServicesOn</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%2$@ is on.</string>
+      <key>other</key>
+      <string>%2$@ are on.</string>
     </dict>
   </dict>
   <key>knowledgePanelAllDirections</key>
@@ -1363,22 +1491,6 @@
       <string>%2$@ · %3$@ · through %1$ld tasks</string>
     </dict>
   </dict>
-  <key>phoneCardFiles</key>
-  <dict>
-    <key>NSStringLocalizedFormatKey</key>
-    <string>%1$#@count@</string>
-    <key>count</key>
-    <dict>
-      <key>NSStringFormatSpecTypeKey</key>
-      <string>NSStringPluralRuleType</string>
-      <key>NSStringFormatValueTypeKey</key>
-      <string>ld</string>
-      <key>one</key>
-      <string>This card has %1$ld file. Save it on a computer.</string>
-      <key>other</key>
-      <string>This card has %1$ld files. Save them on a computer.</string>
-    </dict>
-  </dict>
   <key>phoneCardsReplyTooLong</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -1409,6 +1521,22 @@
       <string>%1$ld %2$@</string>
       <key>other</key>
       <string>%1$ld %2$@</string>
+    </dict>
+  </dict>
+  <key>phoneFilterWaitingElsewhere</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld waiting elsewhere</string>
+      <key>other</key>
+      <string>%1$ld waiting elsewhere</string>
     </dict>
   </dict>
   <key>phoneMediaPicturePosition</key>
@@ -1651,6 +1779,54 @@
       <string>Program, %1$ld running parts</string>
     </dict>
   </dict>
+  <key>phoneShortcutMoreCards</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld more card</string>
+      <key>other</key>
+      <string>%1$ld more cards</string>
+    </dict>
+  </dict>
+  <key>phoneShortcutWaiting</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%2$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%2$ld task waits on you on %1$@.</string>
+      <key>other</key>
+      <string>%2$ld tasks wait on you on %1$@.</string>
+    </dict>
+  </dict>
+  <key>phoneShortcutWorking</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld task is working.</string>
+      <key>other</key>
+      <string>%1$ld tasks are working.</string>
+    </dict>
+  </dict>
   <key>phoneTaskFactsPartsDoWork</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -1681,6 +1857,38 @@
       <string>Waiting on %1$ld task</string>
       <key>other</key>
       <string>Waiting on %1$ld tasks</string>
+    </dict>
+  </dict>
+  <key>phoneWidgetMore</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>+%1$ld more</string>
+      <key>other</key>
+      <string>+%1$ld more</string>
+    </dict>
+  </dict>
+  <key>phoneWidgetWorking</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld working</string>
+      <key>other</key>
+      <string>%1$ld working</string>
     </dict>
   </dict>
   <key>projectsMoveAsks</key>
@@ -2833,6 +3041,22 @@
       <string>first in line · %2$ld processor and %1$@ GB free</string>
       <key>other</key>
       <string>first in line · %2$ld processors and %1$@ GB free</string>
+    </dict>
+  </dict>
+  <key>uiTaskResourceRunWaited</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@minutes@</string>
+    <key>minutes</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>waited %1$ld minute</string>
+      <key>other</key>
+      <string>waited %1$ld minutes</string>
     </dict>
   </dict>
   <key>updateSourceAvailable</key>

@@ -174,10 +174,12 @@ export function startPlacedHome(options: {
   now: () => number;
   /** The live-copy clock's cancellable scheduler, for deterministic lifecycle checks. */
   scheduleCopy?: (ms: number, run: () => void) => () => void;
+  /** The home's limit on crewmate requests runs on this timer (`RequestLimit`). */
+  scheduleRequestLimit?: (ms: number, run: () => void) => () => void;
   /** What every task's account binds to here; the computer binds its own. */
   binding: SessionBinding;
   /** The backends' control planes, as this Mac's factories declare them. */
-  profiles: { pi: ControlProfile; claude?: ControlProfile };
+  profiles: { pi: ControlProfile; claude?: ControlProfile; antigravity?: ControlProfile };
   /** Where each project lives, for the crew's change and artifact tools. */
   forgeFor?: (repo: ForgeRepo | undefined, fallbackDir?: string) => Forge;
   /**
@@ -483,11 +485,13 @@ export function startPlacedHome(options: {
           store: new IntegrationSettingsStore(paths.integrationsDir),
           asks: {
             keep: (taskId, ask) => tasks.delivery.keepWriteAsk(taskId, ask),
-            present: (taskId, ask, dropped): boolean =>
-              supervisor.integrationAsks.askIntegration(taskId, ask, dropped),
+            present: (taskId, ask): boolean =>
+              supervisor.integrationAsks.askIntegration(taskId, ask),
             take: (taskId, askId) => tasks.delivery.takeWriteAsk(taskId, askId),
             record: (taskId, askId, outcome) =>
               tasks.delivery.recordWriteAskOutcome(taskId, askId, outcome),
+            allow: (taskId, allowance) => tasks.delivery.allowIntegration(taskId, allowance),
+            allowances: (taskId) => tasks.delivery.integrationAllowances(taskId),
           },
           reads: outsideReads,
           files: {
@@ -519,6 +523,7 @@ export function startPlacedHome(options: {
       })
     : undefined;
   const supervisor = new CrewSupervisor({
+    ...(options.scheduleRequestLimit ? { scheduleRequestLimit: options.scheduleRequestLimit } : {}),
     personalResourcesEnabled: () => settings.getPersonalResourcesEnabled(),
     summaryPoint: () => settings.getSummaryPoint(),
     ...(homePersonalSet

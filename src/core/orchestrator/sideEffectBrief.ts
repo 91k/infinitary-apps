@@ -16,7 +16,17 @@ export type SideEffectWait = Pick<
   | "outcome"
   | "outcomeSummary"
   | "shape"
-> & { result?: Record<string, unknown> };
+> & {
+  result?: Record<string, unknown>;
+  /** The merged parts a done wait with no merge of its own shipped in (`TaskGraph.mergedWork`). */
+  mergedParts?: readonly Pick<TaskRecord, "id" | "key" | "delivery">[];
+};
+
+function mergedWords(task: Pick<TaskRecord, "delivery">): string {
+  const sha = task.delivery?.mergedSha;
+  // i18n-exempt: a crewmate's brief, never shown to a person
+  return sha ? `merged at commit ${sha}` : "merged";
+}
 
 /** How a wait closed, in the record's own words: a merge is a fact, never read from a report. */
 function closedWords(wait: SideEffectWait): string {
@@ -25,18 +35,11 @@ function closedWords(wait: SideEffectWait): string {
   const reason = wait.closedReason ? ` (${wait.closedReason})` : "";
   // i18n-exempt: a crewmate's brief, never shown to a person
   if (wait.status === "dropped") return `dropped${reason}`;
-  // A local land revokes its approval and an outside merge has none, so the
-  // closed reason, not a consumed approval, is the record's merged-work fact.
-  if (
-    TaskGraph.mergedAt(wait) ||
-    (wait.status === "done" && (wait.closedReason === "merged" || wait.closedReason === "landed"))
-  ) {
-    const release = wait.delivery?.firstRelease;
-    // i18n-exempt: a crewmate's brief, never shown to a person
-    return release
-      ? `merged; first shipped in release ${release.version} (${release.url})`
-      : "merged; in no release yet";
-  }
+  if (TaskGraph.workMerged(wait)) return mergedWords(wait);
+  const parts = wait.mergedParts ?? [];
+  // i18n-exempt: a crewmate's brief, never shown to a person
+  if (parts.length)
+    return `done${reason}, shipped by its merged parts: ${parts.map((part) => `${part.key || part.id} (${mergedWords(part)})`).join(", ")}`;
   // i18n-exempt: a crewmate's brief, never shown to a person
   return `done${reason}, with no merge`;
 }
@@ -47,7 +50,13 @@ function closedWords(wait: SideEffectWait): string {
  * crewmate acts on that. Served only to such a task, so no other crewmate
  * reads the rule. Model-facing words stay English.
  */
-export function renderSideEffectSection(waits: readonly SideEffectWait[]): string {
+export function renderSideEffectSection(
+  waits: readonly SideEffectWait[],
+  moment: "tag" | "merge" = "merge",
+  tag?: string,
+  /** The tag the host found holding that work, once it started the task. */
+  heldTag?: string,
+): string {
   const lines = waits.flatMap((wait) => {
     const line = `- ${wait.key || wait.id} "${wait.title}": ${closedWords(wait)}`;
     // Only a finished wait's report says what the work found; an open
@@ -74,6 +83,9 @@ export function renderSideEffectSection(waits: readonly SideEffectWait[]): strin
   return [
     "This is a side-effect task: its only job is the outside action its words name, such as closing a work item, sending a message or posting an update, once the work it waits on is done. Each task it waits on, and how the record says it closed, with a finished wait's reported summary and typed result, which say what that work found:",
     ...(lines.length ? lines : ["- none"]),
-    "Act only when every wait that ships a change merged; a wait done with no change, such as an answer, counts as done. When the words name a release as the moment and a merged wait is in no release yet, report with needs_firstmate naming those tasks, so the first mate holds you until the work ships in a release, and end your turn. Do the action through the integration for the item's tracker, or where the project lives, and say in your report what you did and where. When a wait was dropped, or its change closed with no merge, do nothing outside: report which wait and how it closed.",
+    moment === "tag"
+      ? `Its moment is a tag: Infinitary started this task once ${heldTag ? `the tag ${heldTag}, one of the project's tags` : "one of the project's tags"}${tag ? ` whose name matches the regular expression ${tag}` : ""}, held every merged wait or part above, which git's merge-base --is-ancestor shows. Name that tag in what you do and in your report.`
+      : "Its moment is the merge. When the words name a release or a tag as the moment and no tag the project made yet holds a merged wait, report with needs_firstmate naming those tasks, so the first mate holds you until the work reaches a tag, and end your turn.",
+    "Act only when every wait that ships a change merged; a wait done with no change, such as an answer, counts as done. Do the action through the integration for the item's tracker, or where the project lives, and say in your report what you did and where. When a wait was dropped, or its change closed with no merge, do nothing outside: report which wait and how it closed.",
   ].join("\n");
 }

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { createCoreDispatcher } from "../../src/core/dispatcher.ts";
 import type { HostCapabilities } from "../../src/core/host.ts";
@@ -15,6 +15,8 @@ import { renderBasisSection } from "../../src/core/orchestrator/intentBrief.ts";
 import { PI_CONTROL_PROFILE } from "../../src/core/pi/session.ts";
 import type { ModelRuntime } from "../../src/core/pi/types.ts";
 import type { ToolOutput } from "../../src/core/session/tools.ts";
+import type { PlanPart } from "../../src/shared/planParts.ts";
+import type { RequiredAction } from "../../src/shared/requiredActions.ts";
 import type {
   ModelSession,
   SessionBinding,
@@ -27,13 +29,25 @@ import { InboxStore } from "../../src/core/storage/inboxStore.ts";
 import { ScheduleStore } from "../../src/core/storage/scheduleStore.ts";
 import { SettingsStore } from "../../src/core/storage/settingsStore.ts";
 import { UsageStore } from "../../src/core/storage/usageStore.ts";
+import { keepPlanSteps } from "../../src/core/tasks/planSteps.ts";
 import { seedTask } from "../../src/core/tasks/seedTask.ts";
 import { TaskService } from "../../src/core/tasks/taskService.ts";
 import { APP_GIT_IDENTITY, git } from "../../src/core/workspace/git.ts";
 import { RepoRegistry } from "../../src/core/workspace/repoRegistry.ts";
 import { WorkspaceService } from "../../src/core/workspace/workspaceService.ts";
-import { isolatedWorkspace, wireIsolatedHost } from "../replay/isolatedHost.ts";
+import { isolatedWorkspace, unplayedProgram, wireIsolatedHost } from "../replay/isolatedHost.ts";
 import type { ApprovalCase, EvalRun } from "./approvalHandoff.ts";
+
+/**
+ * The Programs skill's body, as a crewmate reads it when it opens the skill: this seat serves only
+ * the app's typed tools, with no client to open a skill, so a programs case is handed the text a
+ * production crewmate opens before writing a script. Without it a script guesses host functions
+ * the dialect does not have, and would stop at its first part.
+ */
+const PROGRAMS_SKILL = readFileSync(
+  new URL("../../resources/runbooks/programs/skills/programs/SKILL.md", import.meta.url),
+  "utf8",
+).replace(/^---\n[\s\S]*?\n---\n+/, "");
 
 export function canonicalPath(dir: string): string {
   const absolute = resolve(dir);
@@ -110,11 +124,34 @@ export async function approvalHost(
   const workspace = committed
     ? new WorkspaceService(paths, { pool: false })
     : isolatedWorkspace(paths);
-  const project = committed
-    ? (await repos.setup({ kind: "init", name: "meter" })).repo
+  const project =
+    committed || test.project
+      ? (await repos.setup({ kind: "init", name: test.projectName ?? "meter" })).repo
     : undefined;
   if (project) aliases[project.id] = "PROJECT";
+  for (const name of test.projects ?? []) {
+    const other = (await repos.setup({ kind: "init", name })).repo;
+    aliases[other.id] = name;
+  }
   const names: Record<string, string> = project ? { ...ids, PROJECT: project.id } : ids;
+  // A plan card's references to tasks, by alias in a fixture or a model's call.
+  const planRefs = (value: unknown): unknown => {
+    const ref = (on: unknown) => (typeof on === "string" ? (names[on] ?? on) : on);
+    const needs = (list: unknown) =>
+      Array.isArray(list)
+        ? list.map((need) => (need && typeof need === "object" ? { ...need, on: ref((need as { on?: unknown }).on) } : need))
+        : list;
+    if (!Array.isArray(value)) return value;
+    return value.map((entry) => {
+      if (!entry || typeof entry !== "object") return entry;
+      const row = entry as Record<string, unknown>;
+      return {
+        ...row,
+        ...(row.needs !== undefined ? { needs: needs(row.needs) } : {}),
+        ...(Array.isArray(row.prerequisites) ? { prerequisites: row.prerequisites.map(ref) } : {}),
+      };
+    });
+  };
   const pendingChoices: {
     cardId: string;
     resolution: NonNullable<ApprovalCase["tasks"][string]["resolution"]>;
@@ -174,7 +211,7 @@ export async function approvalHost(
       });
     if (task.brief) tasks.recordBrief(ids[alias]!, [task.brief]);
     if (task.status === "done" && !closeThroughHost)
-      tasks.close(ids[alias]!, { status: "done", reason: "answered", actor: "host" });
+      tasks.close(ids[alias]!, { status: "done", reason: task.closedReason ?? "answered", actor: "host" });
     if (task.resolution) {
       const cardId = `card-${ids[alias]}-${randomUUID()}`;
       cards.upsert({
@@ -194,7 +231,23 @@ export async function approvalHost(
         status: "ready",
         createdAt: Date.now(),
         ...(task.resolution.offer.designOnly ? { designOnly: true as const } : {}),
+        ...(task.resolution.offer.requiredActions
+          ? { requiredActions: task.resolution.offer.requiredActions }
+          : {}),
       });
+      // As the crewmate's plan card keeps them, before the captain's choice.
+      if (task.resolution.offer.requiredActions || task.resolution.offer.planParts)
+        keepPlanSteps(
+          tasks,
+          ids[alias]!,
+          { id: cardId, offerId: cards.get(cardId)?.offerId ?? `offer-${cardId}` },
+          {
+            requiredActions: planRefs(task.resolution.offer.requiredActions ?? []) as RequiredAction[],
+            ...(task.resolution.offer.planParts
+              ? { planParts: planRefs(task.resolution.offer.planParts) as PlanPart[] }
+              : {}),
+          },
+        );
       if (closeThroughHost) pendingChoices.push({ cardId, resolution: task.resolution });
       else cards.resolve(cardId, task.resolution.action, task.resolution.answers);
     }
@@ -286,6 +339,8 @@ export async function approvalHost(
       inbox,
       paths,
       mergePullRequest: async () => ({ ok: false, text: "Evaluation never merges" }),
+      // A filed program's script is the model's own code: it is kept and read, never run.
+      ...(test.programs ? { programProcess: unplayedProgram } : {}),
       broadcastEvent: () => {},
       broadcastCards: () => {},
       // A stand-in for the personal workspace: a registered `personal` repo and
@@ -387,15 +442,21 @@ export async function approvalHost(
     await host.supervisor.starts.startingBehind(build.id);
     if (!reviewSpec) throw new Error("Production builder preset did not open");
     spec = reviewSpec;
-    const plan = test.tasks.PLAN!;
-    spec.instructions.base += `\n\n${renderBasisSection({
-      key: "PLAN",
-      title: plan.title,
-      outcome: plan.outcome,
-      card: plan.resolution?.offer.body,
-      choice: plan.resolution?.action,
-      answers: plan.resolution?.answers.map((a) => `- ${a.name}: ${a.values.join(", ")}`),
-    })}\nTask autonomy: false. No captain merge authorization.`;
+    const plan = test.tasks.PLAN;
+    // A planner case's own task is the plan, with no earlier answer to build on.
+    const basis = plan
+      ? `\n\n${renderBasisSection({
+          key: "PLAN",
+          title: plan.title,
+          outcome: plan.outcome,
+          card: plan.resolution?.offer.body,
+          choice: plan.resolution?.action,
+          answers: plan.resolution?.answers.map((a) => `- ${a.name}: ${a.values.join(", ")}`),
+        })}`
+      : "";
+    spec.instructions.base += `${basis}\nTask autonomy: false. No captain merge authorization.${
+      test.programs ? `\n\n${PROGRAMS_SKILL}` : ""
+    }`;
   }
   for (const [alias, task] of Object.entries(test.tasks)) {
     if (task.availableOwner) {
@@ -412,7 +473,7 @@ export async function approvalHost(
     : "";
   const prompt = `${test.context}${threadContext}${directionContext}\n\nIsolated records (use task_id in tool calls):\n${JSON.stringify(
     Object.fromEntries(
-      Object.entries(test.tasks).map(([alias, task]) => [
+      Object.entries(test.tasks).filter(([, task]) => !task.unlisted).map(([alias, task]) => [
         alias,
         {
           ...(test.taskIndexOnly
@@ -457,7 +518,14 @@ export async function approvalHost(
           "close_card",
           ...(knowledge ? ["knowledge", "app_change"] : []),
         ]
-      : ["tasks", "report", "note_progress", "emit_card", "close_card"];
+      : [
+          "tasks",
+          "report",
+          "note_progress",
+          "emit_card",
+          "close_card",
+          ...(test.programs ? ["start_program"] : []),
+        ];
   const refs = new Set([
     "task",
     "task_id",
@@ -471,12 +539,17 @@ export async function approvalHost(
     "files_from",
     "repo_id",
     "related",
+    "waits_on",
   ]);
   const actualArgs = (raw: unknown): Record<string, unknown> =>
     Object.fromEntries(
       Object.entries(raw as Record<string, unknown>).map(([key, value]) => [
         key,
-        refs.has(key)
+        key === "parts" || key === "required_actions"
+          ? planRefs(value)
+          : key === "start_plan" && value && typeof value === "object"
+            ? { ...value, changes: planRefs((value as { changes?: unknown }).changes) }
+            : refs.has(key)
           ? typeof value === "string"
             ? (names[value] ?? value)
             : Array.isArray(value)
@@ -490,12 +563,26 @@ export async function approvalHost(
   const settled = async (): Promise<void> => {
     for (const task of tasks.list()) await host.supervisor.starts.startingBehind(task.id);
   };
+  // The evaluated turn runs outside the first mate's own turn, which never records the
+  // card choice its wake carries as read, so production refuses every filing whose origin
+  // names that choice. A real turn that read the wake files it, so an origin naming the
+  // choice's card, by the wake's id or the record's, is dropped and the filing runs unnamed.
+  // Only the wake's card id counts: its task and choice ids are refused as an origin.
+  const choiceCards = new Set(pendingChoices.map((choice) => choice.cardId));
+  const readChoice = (origin: unknown) =>
+    typeof origin === "string" &&
+    (choiceCards.has(origin) || test.context.includes(`"card":${JSON.stringify({ id: origin })}`.slice(0, -1)));
+  const withoutReadOrigin = (args: Record<string, unknown>) => {
+    if (!readChoice(args.origin)) return args;
+    const { origin: _read, ...rest } = args;
+    return rest;
+  };
   const tools = spec.tools
     .filter((tool) => allowed.includes(tool.name))
     .map((tool) => ({
       ...tool,
       run: async (args: unknown) => {
-        const answer = await tool.run(actualArgs(args));
+        const answer = await tool.run(withoutReadOrigin(actualArgs(args)));
         await settled();
         return answer;
       },
@@ -569,7 +656,16 @@ export async function approvalHost(
       }
       if (name === "emit_card") {
         // Read the real store, including revised cards; never score a proposed card as shown.
-        return cards.listOpen().some((card) => card.title === args.title && card.body === args.body)
+        // The host draws its own strips around the author's body, such as a plan card's
+        // "When each part and step starts" before it, so a shown card's body holds the author's.
+        return cards
+          .listOpen()
+          .some(
+            (card) =>
+              card.title === args.title &&
+              typeof args.body === "string" &&
+              card.body.includes(args.body),
+          )
           ? "success"
           : "refused";
       }
@@ -628,6 +724,22 @@ export async function approvalHost(
               taskRef(task.shape?.basis) === ids.PLAN,
           ).length,
         steered: [...steered],
+        ...(test.programs
+          ? {
+              programs: tasks
+                .list()
+                .filter((task) => task.shape?.program)
+                .map((task) => ({
+                  title: task.title,
+                  bound: task.shape!.program!.bound,
+                  script: task.shape!.program!.script,
+                  args: task.shape!.program!.args ?? null,
+                  waitedOnBy: tasks.graph
+                    .blocking(task.id)
+                    .map((row) => String(normalize(row.id))),
+                })),
+            }
+          : {}),
         taskStates: Object.fromEntries(
           Object.entries(ids).map(([alias, id]) => [alias, tasks.get(id)?.status ?? "missing"]),
         ),
@@ -648,6 +760,8 @@ export async function approvalHost(
     usage: new UsageStore(db),
     inbox,
     firstmate: host.firstmate,
+    /** The disposable project registry, for a module that writes history in its project's folder. */
+    repos,
     close,
   };
 }

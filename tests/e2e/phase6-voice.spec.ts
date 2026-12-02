@@ -2,10 +2,8 @@ import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { DICTATION_KEY_PICKING } from "../../src/shared/dictation";
-import {
-  STANDARD_PLACEHOLDER_NO_VOICE,
-  STANDARD_PLACEHOLDER_SHORT,
-} from "../../src/shared/firstRun";
+import { STANDARD_PLACEHOLDER_SHORT } from "../../src/shared/firstRun";
+import * as m from "../../src/shared/i18n/messages.generated";
 import { DICTATION_KEY, dictationCap, hintOnThisComputer } from "./dictation";
 import { type LaunchedApp, launchApp } from "./launch";
 
@@ -130,7 +128,7 @@ test("the one-row off switch releases the key and mic, and saves the chosen key 
     await expect(row.getByRole("button", { name: "Dictation key" })).toBeDisabled();
     await screenshot("dictation-off.png");
     await page.keyboard.press("Escape");
-    await expect(page.getByPlaceholder(STANDARD_PLACEHOLDER_NO_VOICE)).toBeVisible();
+    await expect(page.getByPlaceholder(m.shellPromptMessageFirstMate())).toBeVisible();
     const probe = await page.evaluate(async () => {
       const prevented = ["keydown", "keyup"].map((type) => {
         const event = new KeyboardEvent(type, {
@@ -163,7 +161,7 @@ test("the one-row off switch releases the key and mic, and saves the chosen key 
     await app.close();
     app = await launchApp({ userDataDir, withMockProvider: true, voiceModelReady: false });
     page = app.page;
-    await expect(page.getByPlaceholder(STANDARD_PLACEHOLDER_NO_VOICE)).toBeVisible();
+    await expect(page.getByPlaceholder(m.shellPromptMessageFirstMate())).toBeVisible();
     expect(await page.evaluate(() => window.infinitary.settings.getDictation())).toEqual({
       enabled: false,
       key: "MetaRight",
@@ -227,7 +225,7 @@ test("turning dictation off drops an active recording without losing typed text"
     await page.keyboard.up(DICTATION_KEY);
     await page.keyboard.press("Escape");
     await expect(page.getByRole("button", { name: "Abandon", exact: true })).toHaveCount(0);
-    await expect(page.getByPlaceholder(STANDARD_PLACEHOLDER_NO_VOICE)).toHaveValue(TYPED_DRAFT);
+    await expect(page.getByPlaceholder(m.shellPromptMessageFirstMate())).toHaveValue(TYPED_DRAFT);
     await expect(file).toHaveCount(1);
     await expect(file).toContainText(PASTED_FILE);
     if (process.env.INFINITARY_TASK_EVIDENCE_DIR) {

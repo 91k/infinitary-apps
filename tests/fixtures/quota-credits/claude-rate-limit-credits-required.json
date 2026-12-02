@@ -1,0 +1,16 @@
+{
+  "type": "rate_limit_event",
+  "rate_limit_info": {
+    "status": "rejected",
+    "resetsAt": 1763074800,
+    "rateLimitType": "five_hour",
+    "utilization": 0.3,
+    "overageStatus": "rejected",
+    "overageDisabledReason": "out_of_credits",
+    "isUsingOverage": false,
+    "errorCode": "credits_required",
+    "canUserPurchaseCredits": true
+  },
+  "uuid": "00000000-0000-4000-8000-000000000004",
+  "session_id": "00000000-0000-4000-8000-000000000002"
+}

@@ -43,6 +43,8 @@ export type SaveThere = {
 /** A computer that runs work while its home updates it (`pauseForUpdate`). */
 type RemoteUpdate = {
   computer: string;
+  /** The home restarts it rather than updating it (`Computers.restartingOf`). */
+  restart: boolean;
   /** It saves its own crew's work, and is let go after (`resumeAfterUpdate`). */
   there: SaveThere | undefined;
   /** Each task whose turn there the update holds, with the lane row that carries it on. */
@@ -81,12 +83,13 @@ export function updatePauseLine(
   title: string,
   computer: string | undefined,
   behind?: boolean,
+  restart?: boolean,
 ): string {
   if (computer === undefined)
     return `${title} paused while Infinitary is updated. It carries on after the update.`;
-  return behind
-    ? `${title} waits for Infinitary on ${computer} to be updated. It carries on once ${computer} is.`
-    : `${title} paused while Infinitary on ${computer} is updated. It carries on once ${computer} is back.`;
+  if (behind)
+    return `${title} waits for Infinitary on ${computer} to be updated. It carries on once ${computer} is.`;
+  return `${title} paused while Infinitary on ${computer} is ${restart ? "restarted" : "updated"}. It carries on once ${computer} is back.`;
 }
 
 /** What the crew's updates reach of the supervisor beyond its options. */
@@ -138,7 +141,7 @@ export class CrewUpdates {
   constructor(
     private readonly options: Pick<
       CrewSupervisorOptions,
-      "inbox" | "machines" | "tasks" | "recallUpdateCard"
+      "inbox" | "machines" | "tasks" | "recallUpdateCard" | "restartingOf"
     >,
     private readonly host: CrewUpdatesHost,
   ) {}
@@ -276,7 +279,7 @@ export class CrewUpdates {
   turnBegan(task: TaskRuntime): void {
     const update = this.updating.get(this.host.machineOf(task.id));
     if (update?.there) this.holdTurn(task, update);
-    else if (update) void this.pauseTurn(task, update.computer);
+    else if (update) void this.pauseTurn(task, update);
     if (this.localUpdate && this.heldForUpdate(task.id)) this.stopForUpdate(task, this.localUpdate);
   }
 
@@ -312,6 +315,7 @@ export class CrewUpdates {
     const turns = new Map<string, { task: TaskRuntime; row: number }>();
     const update: RemoteUpdate = {
       computer,
+      restart: this.options.restartingOf?.(deviceId) === true,
       there: options.there,
       turns,
       report: () =>
@@ -328,7 +332,7 @@ export class CrewUpdates {
       for (const task of running) this.holdTurn(task, update);
       update.saving = this.saveThere(update, options.there, options.signal);
     } else if (running.length > 0) {
-      const stopping = running.map((task) => this.pauseTurn(task, computer));
+      const stopping = running.map((task) => this.pauseTurn(task, update));
       let timer: ReturnType<typeof setTimeout> | undefined;
       const bound = new Promise<void>((resolve) => {
         timer = setTimeout(resolve, QUIT_SETTLE_MS);
@@ -378,8 +382,12 @@ export class CrewUpdates {
       this.options.inbox.enqueue(task.id, {
         facts: { kind: "turn-resumed", stopped: "update", computer: update.computer },
       });
-    task.turn.hold({ computer: update.computer, row });
-    if (kept === undefined) this.notePaused(task, update.computer);
+    task.turn.hold({
+      computer: update.computer,
+      row,
+      ...(update.restart ? { restart: true } : {}),
+    });
+    if (kept === undefined) this.notePaused(task, update);
     update.turns.set(task.id, { task, row });
     void this.host.untilTurnOver(task).then(() => update.report());
   }
@@ -439,13 +447,14 @@ export class CrewUpdates {
    * pause (`turnComplete`). No interrupt is recorded, so a kept merge
    * approval stands.
    */
-  private async pauseTurn(task: TaskRuntime, computer: string): Promise<void> {
+  private async pauseTurn(task: TaskRuntime, update: RemoteUpdate): Promise<void> {
     if (task.turn.pause || task.turn.closing || !task.session) return;
+    const { computer } = update;
     const row = this.options.inbox.enqueue(task.id, {
       facts: { kind: "turn-resumed", stopped: "update", computer },
     });
-    task.turn.hold({ computer, row });
-    this.notePaused(task, computer);
+    task.turn.hold({ computer, row, ...(update.restart ? { restart: true } : {}) });
+    this.notePaused(task, update);
     try {
       await task.session.abort();
     } catch (caught) {
@@ -460,14 +469,15 @@ export class CrewUpdates {
   }
 
   /** A task paused for its computer's update: its restart record waits, and its timeline says why. */
-  private notePaused(task: TaskRuntime, computer: string): void {
+  private notePaused(task: TaskRuntime, { computer, restart }: RemoteUpdate): void {
+    const done = restart ? "restarted" : "updated";
     this.host.restarts.observe(task.id);
     this.host.restarts.recordRestartOutcome(
       task.id,
       "waiting",
-      `Infinitary on ${computer} is being updated`,
+      `Infinitary on ${computer} is being ${done}`,
     );
-    this.options.tasks.note(task.id, `paused while Infinitary on ${computer} is updated`, {
+    this.options.tasks.note(task.id, `paused while Infinitary on ${computer} is ${done}`, {
       news: true,
     });
   }

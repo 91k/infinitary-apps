@@ -1,3 +1,8 @@
+/**
+ * The hidden lines around a story in a fork review's story comment, and in a
+ * description an older version of the app wrote; a new description carries
+ * none (docs/forge.md, the saved-story publisher).
+ */
 export function presentationRegionMarkers(taskId: string): { start: string; end: string } {
   if (!/^[A-Za-z0-9_-]+$/.test(taskId)) throw new Error("Invalid story task identity.");
   return {

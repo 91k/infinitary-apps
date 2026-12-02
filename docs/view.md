@@ -172,7 +172,7 @@ The window on the computer where the first mate lives is a view of it too, over 
 It reads the door's address, pin and key from the door's folder at each dial, as any local client does, so it needs no pairing and is no row in Settings -> Devices.
 
 - **What stays the same.**
-  It asks as the captain himself, as before, so it keeps every request a view is refused, Secrets above all (`docs/secrets.md`): it stays the trusted surface, with no enrollment.
+  It asks as the captain himself, as before, so it keeps every request and act a view is refused, Secrets' Unlock, Copy value and recovery above all (`docs/secrets.md`, "From a window on another computer"): it stays the trusted surface, with no enrollment.
   Its look, keys, voice, frames and files are this computer's own and never cross; pages it would open open here.
   Its panels are asked of the first mate as every window asks ("Panels in every window" below).
   The first mate still runs in the same process, Quit is unchanged, and journeys start the app as before.
@@ -205,11 +205,12 @@ It reads the door's address, pin and key from the door's folder at each dial, as
 - `inf:update:status`, `inf:update:check` and `inf:update:open-release` are this Mac's own: the app installed here, read by the same update checker the Mac where the first mate lives makes for itself (`createInstalledUpdateChecker`, `src/core/update/updateChecker.ts`; `docs/alpha.md`, "Update channels").
   The top bar shows the same update notice, with this Mac's version, channel and upgrade command, and the version in its line opens that version's release page here.
   The other Mac is never asked: its own notice is about its own app.
-- A press of Allow once on a Secrets use card is this Mac's own signed answer (`MacApprover`, `src/main/view/macApprover.ts`): set up as an approver, it asks this Mac's Touch ID or password and signs; otherwise it refuses with where to set it up, and never sends the press (`docs/secrets.md`, "Remote decisions").
+- A press of Only this time on a Secrets use card is this Mac's own signed answer (`MacApprover`, `src/main/view/macApprover.ts`): set up as an approver, it asks this Mac's Touch ID or password and signs; otherwise it refuses with where to set it up, and never sends the press (`docs/secrets.md`, "Remote decisions").
+  Bring into Secrets on a bring that hands kept keys to its program goes the same way (`MacApprover.bring`): it carries this Mac's signed decision in `inf:secrets:bring`, or is refused here with where to set it up, and that bring's card says where while this Mac does not approve.
 - Reset Infinitary in Settings → General is the window's own `inf:app:reset`, a host channel: once the person confirms here, this Mac's program asks the other Mac `inf:home-reset:start`, a program-only channel the window's page never sends, and resets itself only after the other Mac answered (`docs/reset.md`, "From a computer that controls the first mate").
 - Anything else is refused here, without being sent: "answered only on the computer where your first mate lives".
-  That is what stays with the first mate's computer (`reach: "home"`): its Secrets (`docs/secrets.md`, "Remote decisions"), but for the Save on an ask to keep a secret ("Asking to keep a secret on a view", below), and what is only ever that computer's own - its look, dictation, voice model, Observe, release notes, Dock and update, and what only the window on that computer may ask (`docs/run.md`, "The window opened beside it").
-  Its computers and phones, the addresses they find it at, and its Knowledge are asked there (`reach: "views"`, the `devices-from-a-view` contract change), as the captain at another computer.
+  That is what stays with the first mate's computer (`reach: "home"`): a Secrets use's rehearsal (`docs/secrets.md`, "Remote decisions"), and what is only ever that computer's own - its look, dictation, voice model, Observe, release notes, Dock and update, and what only the window on that computer may ask (`docs/run.md`, "The window opened beside it").
+  Its computers and phones, the addresses they find it at, and its Knowledge are asked there (`reach: "views"`, the `devices-from-a-view` contract change), as the captain at another computer, and so is Settings → Secrets (`secrets-from-a-view`, "Settings on a view", below), answered only to a computer's window whose hello lists that change, never to a phone.
   Whatever started the first mate, a view asks every other request (`docs/connection.md`, "Requests").
 
 Only the pushes a view shows reach the window (`VIEW_PUSHES`): the feed's events, the cards and their threads, quota, model names, the task board, a sign-in's steps, the sign-ins where projects live, integrations, Diagnostics, and the first mate's computers and phones with their addresses, nearby computers, sign-ins, presence and resources.
@@ -283,8 +284,16 @@ The first mate keeps each panel, builds it and holds its data; a window asks for
   The first mate reads them where they are (`readPanelGraph`, `src/core/personal/panelGraph.ts`) and answers the bytes with the version of the app they were built for, or nothing for a panel it does not serve from that source at exactly that version.
   The first mate names no folder, so every window draws from the same answer: the window serves those bytes to the panel's frame by their hashes, under the same bounds the first mate's read keeps (`src/main/frames/frameMounts.ts`; `docs/ui-plugins.md`, "The frame realm").
 - **Versions.**
-  The files are built for the panel library of the first mate's version of the app, which only a window on that version serves.
-  A window on another version draws the panel's place with one line of `PANEL_FILES_WORDS` instead: "This panel shows once Infinitary here and on the computer where your first mate lives are on the same version."
+  The files are built for the panel library of the first mate's version of the app.
+  A window on that version draws them from its own library; a window on another version asks the first mate for its library at the version the files name (`inf:plugins:library`, "Panels on the phone" below; `Shell.panelLibrary`, `src/main/shell.ts`), as a phone does.
+  The window holds that library only whole: every file must match the pin the answer names, or none of it is held.
+  It keeps one copy per version in memory, while a panel draws from it, and serves it at a host of that version's own, `app-frame://lib-<16 hex of the version's SHA-256>/`, never at `app-frame://lib/`, whose files only its own build made (`docs/ui-plugins.md`, "The frame realm").
+  The app's own panels always draw from the window's own library.
+  When the library cannot be had, such as from a first mate too old to answer it, the window draws the panel's place with one line instead: "This panel opens once Infinitary here and on the computer where your first mate lives are on the same version."
+- **A panel that cannot open.**
+  The mount answers why from a closed set (`PANEL_MOUNT_REFUSALS`, `src/shared/plugins/frameDocument.ts`): `other-version`, `first-mate-out-of-reach`, `not-served-now`, `too-large`, `no-entry` or `too-many-open`.
+  The window words each from its catalog (`panelMount*`), with Retry where asking again can clear it, and never shows the main process's own words.
+  Any other failure shows "This panel could not be opened." with Retry, and the window's log keeps the detail.
 - **A panel being built.**
   A panel a crewmate is still building is drawn out of sight on the first mate's own computer (`docs/personal-panels.md`, "Built apart").
   A window on another computer is told of no such panel and is answered none of its files.
@@ -309,12 +318,12 @@ It answers a phone a panel's files whatever the phone's own version, since a pho
 Infinitary on iPhone and iPad draws them on its Panels tab (`docs/ios.md`, "Panels").
 
 - **The library.**
-  A panel's files import the frame realm's library of the version they were built for (`PanelFiles.builtFor`), which only a window on that version serves, so the first mate also answers that library by its version (`inf:plugins:library`, `src/shared/personal/panelFiles.ts`), for a device that keeps one copy per version.
+  A panel's files import the frame realm's library of the version they were built for (`PanelFiles.builtFor`), which a window on that version serves from its own build, so the first mate also answers that library by its version (`inf:plugins:library`, `src/shared/personal/panelFiles.ts`), for a device that keeps one copy per version and for a window on another version ("Versions" above).
   It answers every file of the library its own build made, each with its pin, but the app's own panels under `builtin/` (`readPanelLibrary`, `src/core/personal/panelLibrary.ts`), which it answers one panel at a time ("The app's own panels on the phone" below).
   It answers nothing for another version, and refuses a file whose bytes no longer match its pin, as the shell never serves one to its own frames.
   It reads the library once a run, from where the host says this build put it (`HostCapabilities.frameLib`).
 - **Desktop windows.**
-  A window on another computer still draws a panel only on the first mate's own version and never asks for the library ("Versions" above).
+  A window on another computer on another version asks for the library the same way and serves it to the panel's frame ("Versions" above).
 - **An older first mate.**
   A first mate older than major 16 that does not list `panels-on-the-phone` refuses the library as not a request it answers.
 
@@ -419,7 +428,8 @@ A view posts the other Mac's card-worthy moments to this Mac's Notification Cent
 - A replay is news: a card that became ready while a dropped connection was being mended posts when its push arrives.
 
 A paired phone hears the same moments through a second `CardNotifier` on the first mate's computer, sealed through Infinitary's relay (`docs/phone-push.md`).
-While this Mac's window is in front it says so to the first mate there (`inf:window:front`), and again at each welcome, so that computer pushes no card to a phone while the captain works here (`docs/phone-push.md`, "When the computer sends").
+This Mac says to the first mate there whether its window is in front (`inf:window:front`) and whether someone is at this Mac (`inf:window:someone-here`), at each change and again at each welcome, so that computer holds a card's push to a phone while the captain works here and sends it once they leave (`docs/phone-push.md`, "When the computer sends").
+It asks the second only of a first mate that lists the `someone-here` change, and hears `inf:window:captain-on-phone` when the captain acted on a phone.
 
 A click on a notification, a view's or the first mate's own computer's, brings the window forward with that card at the front (INF-4243's plan, piece 5: "Notifications appear and open their card").
 The click notes the card in the main process (`noteNotifiedCard`, `src/main/notifiedCard.ts`) and tells the window with `inf:cards:notified`; the window takes it with `inf:cards:take-notified`, which clears it, and reads the cards again first when it does not hold that card yet (`openNotifiedCard`, `src/renderer/src/app/stackActions.ts`).
@@ -446,7 +456,7 @@ On macOS it dials through macOS's own nc, as every device does (`docs/devices.md
 - **Read only**: a welcome whose `access` is `read` (`docs/contract.md`) means the two copies of Infinitary are too far apart; the window says which one is newer and makes no changes but one.
   A first mate on major 16 or later, one whose welcome lists `messages-while-reading`, or one that speaks a newer major than this view, still hears plain words (`messagesWhileReading`): the input sends them as one string without the hints about what is on screen, a turn with pictures or files stays with "Only words can go until Infinitary is updated." under it, and the pill says the first mate still hears the captain and buttons come back once the older side is updated.
   When the newer one is there, the window asks for this Mac to be updated, and this Mac's own update notice is how.
-  A development run may stand in another contract version for the Mac where the first mate lives with `INFINITARY_CONTRACT_VERSION`, and its view floor with `INFINITARY_VIEW_FLOOR`, so a view on the same build reads as too far apart; a packaged app ignores both.
+  A development run may stand in another contract version for the Mac where the first mate lives with `INFINITARY_CONTRACT_VERSION`, and its view floor with `INFINITARY_VIEW_FLOOR`, so a view on the same build reads as too far apart, and leave contract changes out of its welcome with `INFINITARY_CONTRACT_CHANGES_WITHOUT` (names separated by commas), so a view on the same build meets a first mate without them; a packaged app ignores all three.
 
 ### When the first mate moves
 
@@ -479,7 +489,7 @@ Catching up changes nothing about what is refused: changes are on as soon as the
 
 ## Settings on a view
 
-Settings shows every section of the first mate's computer but Secrets and Observe, each read and changed there, beside Appearance, this Mac's own look ("Set on this computer only.
+Settings shows every section of the first mate's computer but Observe, each read and changed there, beside Appearance, this Mac's own look ("Set on this computer only.
 MacBook Pro keeps its own."), Keyboard, this Mac's own keys, and Panels, this Mac's own layout; Automation is the other Mac's own automations, read and changed there, where they run (`docs/automation.md`, "On a computer that controls another"), and Devices starts with `ControllingTab` (`src/renderer/src/settings/ControllingTab.tsx`): which Mac this one controls, when it joined and at what address, and Leave.
 Under it is that computer's own Devices, read and changed there through the same pairing owners: its computers and phones with their sign-ins, links and commands made there, a computer added by its address, Update and Remove (`docs/devices.md`).
 A link or command made here is the first mate's computer's, so the computer it adds joins that one.
@@ -489,8 +499,14 @@ An account row under a computer that runs work names that computer instead, sinc
 General leaves out that computer's Start at login, Dock, dictation and panels switch, which are set at its own window (`GeneralTab`); the panels it switches show here all the same.
 A project's folder is typed as its path on that computer, since a folder picker here shows only this computer's folders: Choose folder on the projects folder's line under Add project, and Folder on Mac mini in Add project (`FOLDER_THERE_WORDS`, `src/renderer/src/settings/addProjectWords.ts`); that computer checks the path and says why one cannot be used.
 Their keyboard commands work there (`src/renderer/src/app/commandRefusals.ts`).
-A first mate's card for an act Settings shows only on that computer (moving the first mate, keeping a copy, keeping one of two first mates, a page of Secrets) sends nothing from here: the card stays up and says to choose it on that computer (`fromHomeWords`).
+The Name of a project of several repositories and a project's Tags box change the project there too; a first mate's computer without that change (`paired-project-edits.md`) is not sent them, and the press says to update Infinitary there.
+Secrets is that computer's Secrets, at the same bar as there: its list, Add secret, Replace, Forget, End access, waiting requests and Use history, with Forget's and Delete history's questions asked in this window only (`docs/secrets.md`, "From a window on another computer").
+Unlock, Copy value, Backup and restore, Start over and a phone's Approves secret uses are off here, each with a line naming that computer; Export history saves on this Mac.
+Remove on a saved decision and Stop approvals work in an enrolled Mac window after its own Touch ID or password (docs/secrets.md, "Signed removals").
+A first mate's computer without that change shows the Secrets tab with one line saying to update Infinitary there (`secretsNeedUpdateThere`).
+A first mate's card for an act Settings shows only on that computer (moving the first mate, keeping a copy, keeping one of two first mates) sends nothing from here: the card stays up and says to choose it on that computer (`fromHomeWords`).
 The first mate refuses the click from a paired window too, an older one included, with the same instruction, so its card stays up (`cardActions.ts`).
+A card for a page or a row of Secrets opens it in this window; a window or a first mate's computer without `secrets-from-a-view` keeps it to that computer as before.
 
 ## Asking to keep a secret on a view
 
@@ -543,7 +559,7 @@ When the other Mac is in reach the device sends the connection's `leave` frame, 
 Either way this Mac deletes its grant and its key, notes which Mac and which device on its list it left, and returns to its own first launch, which says "This computer left MacBook Pro."
 The work there keeps its own grant until the other Mac's removal reaches it, and this window never opens that Mac again with it (`docs/helper.md`, "A Mac that also controls").
 
-**Removed at the other Mac**: a connection closed as `unpaired` (`4401`), or two `401` answers in a row to the device's upgrade, means that Mac took this one off its list.
+**Removed at the other Mac**: the home's `unpaired` frame and the close after it (`removal-notice`, `docs/connection.md` "Closing"), a connection closed as `unpaired` (`4401`), or two `401` answers in a row to the device's upgrade, means that Mac took this one off its list.
 This Mac does the same as for Leave without telling it, and its first launch says "MacBook Pro removed this computer.
 Paste a new link to come back."
 
@@ -572,7 +588,8 @@ The first-launch gate stays derived (`docs/first-launch.md`); the line only says
 - `src/main/shell.test.ts`, "shows a task's browser from the other Mac": two windows watch one task through one watch there, only a watching window sizes the page, a drop watches again with its room, and the last window's end stops the pictures; an older first mate is told apart and asked nothing.
 - `tests/e2e/view.spec.ts`, "a Mac that controls another takes over a task's browser there": the second app opens a crewmate's page from its card, takes control, and types a town into the page on the first app, whose button, pressed from the second app, answers with it.
 - `tests/e2e/panels-every-window.spec.ts`: the window opened beside a command and a window on another computer each draw a panel from the first mate's built files, run its action there and show its data, and draw it anew once it is built again; the second window's own folder holds no panel.
-  `src/main/frames/panelMounts.test.ts` holds the mount: the files asked by source, panel and version, a draft asked only as one, another version's line, and the bounds held again.
+  `src/main/frames/panelMounts.test.ts` holds the mount: the files asked by source, panel and version, a draft asked only as one, the typed reason for each refusal, the bounds held again, and a panel built for another version drawn from the first mate's library at that version's own host, refused when the library cannot be had whole.
+  `tests/browser/panel-refused-words.test.tsx` and `tests/browser/panel-mount-failed-retry.test.tsx` hold what the panel's place says for a refusal and for any other failure.
   `src/core/core.connection.test.ts` holds the first mate's side with a real panel: a view is answered the same files as its own window, nothing for another version, and its word on where a panel was drawn is not kept; `src/main/shell.test.ts` the view's side, the files asked there, its panels switch followed, no panel being built heard, and an older first mate's panels left off.
 - `tests/e2e/update-channels.spec.ts`, "a Mac controlling a newer Firstmate on another Mac is offered its own update": the other Mac's newer contract named in the top bar, this Mac's own offer there, its release page opened here, and the other Mac offered nothing.
 - `src/main/shell.test.ts`, "a Mac that controls another and runs its work": joining with a link for a Mac keeps the grant for its work and sets it up in the background, a refused background named on the window and told to the home and set up again on the home's Fix it, an older home told nothing while the window still names it, a lost grant written again at the first connection after a launch, nothing set up again for a Mac its home removed while its app was closed, a Mac a command added opens as a view with its work's grant and never again as the device it left, and a grant that only runs work stays the work's; `src/core/helper/fromWindow.test.ts` and `src/core/helper/workSetup.test.ts` the work folder's side, each reason on real folders.

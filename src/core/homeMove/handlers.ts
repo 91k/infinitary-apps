@@ -21,5 +21,7 @@ export function homeMoveHandlers(move: OutgoingHomeMove | undefined): HomeMoveHa
       move ? move.start(deviceId) : { ok: false, text: NO_MOVE },
     "inf:home-move:cancel": () => (move ? move.cancel() : { ok: false, text: NO_MOVE }),
     "inf:home-move:start-here": () => (move ? move.startHere() : { ok: false, text: NO_MOVE }),
+    "inf:home-move:look-for-space": (deviceId, line) =>
+      move ? move.lookForSpace(deviceId, line) : { ok: false, text: NO_MOVE },
   };
 }

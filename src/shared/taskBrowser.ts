@@ -76,10 +76,11 @@ export const UNKNOWN_OUTCOME_WORDS =
   "Until the seller or its payment service shows the result, say plainly you do not know whether it went through: a missing booking or charge proves nothing, so never guess either way or suggest trying again.";
 
 /**
- * The longest clipboard text a paste on the view carries, in UTF-16 units:
- * at most six bytes each in a request, so a paste fits one connection frame
- * to a computer that runs work. A longer paste carries none, and the page
- * pastes from its own computer's clipboard.
+ * The longest clipboard text a paste or a copy on the view carries, in UTF-16
+ * units: at most six bytes each in a request, so it fits one connection frame
+ * to or from a computer that runs work. A longer paste carries none, and the
+ * page pastes from its own computer's clipboard; a longer copy stays on the
+ * page's computer.
  */
 export const TASK_BROWSER_PASTE_MAX = Math.floor(CONNECTION_MAX_FRAME_BYTES / 8);
 
@@ -402,6 +403,27 @@ export const taskBrowserCommandResultSchema = z.union([
   z.object({ ok: z.literal(false), text: z.string() }),
 ]);
 export type TaskBrowserCommandResult = z.infer<typeof taskBrowserCommandResultSchema>;
+
+/**
+ * What the captain's input answers (docs/task-browser.md, "Copy"): done, with
+ * `copied`, the words the page put on its own computer's clipboard when the
+ * captain's window is on another computer, for that window to put on its own,
+ * and `menu` when a right click was left to the browser, for the view to show
+ * its own Copy, Paste and Select all; or why not in words.
+ */
+export const taskBrowserInputResultSchema = z.union([
+  z.object({
+    ok: z.literal(true),
+    copied: z.string().max(TASK_BROWSER_PASTE_MAX).optional(),
+    menu: z.literal(true).optional(),
+  }),
+  z.object({ ok: z.literal(false), text: z.string() }),
+]);
+export type TaskBrowserInputResult = z.infer<typeof taskBrowserInputResultSchema>;
+
+/** The captain's pick in the view's own menu for a right click the page left to the browser. */
+export const browserMenuPickSchema = z.enum(["copy", "paste", "select-all"]);
+export type BrowserMenuPick = z.infer<typeof browserMenuPickSchema>;
 
 /**
  * A page names at most this many places in one answer (docs/task-browser.md, "Pointing at a

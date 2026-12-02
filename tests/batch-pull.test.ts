@@ -174,11 +174,12 @@ describe("batch-pull-request.yml", () => {
   // whose changes each ran that check already, runs the batch's checks alone.
   it("leaves the change's own check to each change's pushed branch", () => {
     const ci = workflow("ci.yml");
-    // The change's check is three jobs side by side (INF-5577's review),
-    // which start or skip together.
+    // The change's check is jobs side by side (INF-5577's review, with the
+    // browser tests of INF-7808's velocity review), which start or skip
+    // together.
     const change = (github: Record<string, unknown>) => {
-      const starts = ["code-checks", "reached-tests", "build"].map((id) =>
-        workflowValue(String(ci.jobs[id]?.if), { github }),
+      const starts = ["code-checks", "reached-tests", "browser-tests", "build"].map((id) =>
+        workflowValue(String(ci.jobs[id]?.if), { github, inputs: {} }),
       );
       expect(new Set(starts).size, JSON.stringify(github)).toBe(1);
       return starts[0];
@@ -208,6 +209,9 @@ describe("batch-pull-request.yml", () => {
     expect(pushStarts("fm/task-573def9c")).toBe(true);
     expect(pushStarts("inf/branch-names-runbook-573d")).toBe(true);
     expect(pushStarts(rehearsal.branch)).toBe(false);
+    // The captain's naming choice from the velocity review: a check-only
+    // branch uses tmp/ and does not start the task branch check on push.
+    expect(pushStarts("tmp/check-windows-overlay")).toBe(false);
     expect(pushStarts("main")).toBe(false);
     expect(
       change({ event_name: "push", ref: "refs/heads/fm/task-573def9c", repository: REPOSITORY }),
@@ -634,6 +638,66 @@ describe("a Linux test group's own confirm", () => {
   });
 });
 
+// Batch #135 held on a Mac journey and the Windows installer check, and its
+// failures job read the Windows check's log too, which names its test file
+// as Windows prints it, so it found no file and the Mac journey's confirm
+// never ran (INF-7101). The failures job reads the jobs of the checks it
+// waits for, the sweep, the critical path and the startup fixtures
+// (docs/testing.md, "The swept batch"); the Windows installer check and the
+// release notes check pass on their own, which no confirm of test files
+// stands in for (INF-4243's pick).
+describe("the failures job beside the Windows installer check", () => {
+  const mac = `${BATCH_PULL_CHECKS}Merge batch · Desktop checks / Merge batch · Desktop journeys (Mac; group 1/2)`;
+  const installed = `${BATCH_PULL_CHECKS}Merge batch · Windows installer / Merge batch · Install and run the Windows app (fresh Windows 11)`;
+  const notes = `${BATCH_PULL_CHECKS}Merge batch · Release notes and phone contract flag`;
+  // Each failed job's closing lines in batch #135's run.
+  const logs = {
+    [mac]: [
+      "2026-11-27T18:40:37.7079070Z   1 failed",
+      "2026-11-27T18:40:37.7079470Z     [desktop] › tests/e2e/one-computer-one-row.spec.ts:38:1 › a Mac joined twice keeps one row, and a Mac on the list twice folds into the row that runs its work while its window stays ",
+      "2026-11-27T18:40:37.7079780Z   201 passed (17.4m)",
+    ].join("\n"),
+    [installed]: [
+      "2026-11-27T18:41:13.2200682Z   1 failed\r",
+      "2026-11-27T18:41:13.2201330Z     tests\\windows\\installed-windows.spec.ts:294:1 › the Windows installer installs for this person, offers Git, starts the command through Task Scheduler, runs a crew turn, runs a home's work and removes cleanly \r",
+      "2026-11-27T18:41:13.4202060Z ##[error]Process completed with exit code 1.\r",
+    ].join("\n"),
+    [notes]: "2026-11-27T18:13:02.0000000Z ##[error]Process completed with exit code 1.\n",
+  };
+  const batch135: Scenario = {
+    github: pullRequest(rehearsal.branch),
+    needs: {
+      ...confirmedRun.needs,
+      "linux-tests": { result: "success" },
+      "windows-paths": { result: "success", outputs: { windows: "true" } },
+      windows: { result: "failure" },
+      // windows.yml's build: one round of the installer check, as the batch asks.
+      build: { result: "success", outputs: { rounds: "[1]" } },
+    },
+  };
+
+  it("confirms the sweep's failed files and reads no log of a check no confirm answers", async () => {
+    const jobs = jobsOf(batch135, [mac, installed, notes]);
+    expect(jobs.map((job) => job.name)).toEqual(expect.arrayContaining([mac, installed, notes]));
+    const asked: string[] = [];
+    expect(
+      await outputsOf((core) =>
+        failures({
+          github: githubOf(jobs, logs, asked),
+          context: { repo, runId: rehearsal.run },
+          core,
+        }),
+      ),
+    ).toEqual({
+      left: "confirm",
+      jobs: "Merge batch · Desktop checks / Merge batch · Desktop journeys (Mac; group 1/2)",
+      files: "tests/e2e/one-computer-one-row.spec.ts",
+      grouped: "passed",
+    });
+    expect(asked).toEqual([mac]);
+  });
+});
+
 // The check files of this repository's own version, as main's sort reads
 // them from its checkout of the pushed version.
 const checkFiles = await readCheckFiles(".");
@@ -782,6 +846,8 @@ describe("main's check sorting a push that merged a batch pull request", () => {
 
   it("reads the merged pull request, its files and its own run from GitHub", async () => {
     const merge = "5d8e2c1b0a9f8e7d6c5b4a3f2e1d0c9b8a7f6e5d";
+    // An outside pull request the batch carried, which GitHub may name with the batch's merge.
+    let carried: object[] = [];
     const github = {
       rest: {
         repos: {
@@ -789,6 +855,7 @@ describe("main's check sorting a push that merged a batch pull request", () => {
             data:
               commit_sha === merge
                 ? [
+                    ...carried,
                     {
                       number: rehearsal.number,
                       merge_commit_sha: merge,
@@ -832,6 +899,18 @@ describe("main's check sorting a push that merged a batch pull request", () => {
     expect(await readMainPush(github, repo, { ...push, tree: "d".repeat(40) })).toEqual({
       kind: "full",
     });
+    // Intent: INF-7279's approved plan, a batch carrying an outside pull request merges as the
+    // batch it is: its push reuses the batch's own run, never left to the next batch as an outside merge.
+    carried = [
+      {
+        number: 111,
+        merge_commit_sha: merge,
+        head: { ref: "patch-1", sha: "f".repeat(40), repo: { full_name: "someone/infinitary" } },
+        base: { ref: "main", repo: { full_name: REPOSITORY } },
+      },
+    ];
+    expect(await readMainPush(github, repo, push)).toEqual({ kind: "covered", run: rehearsal.run });
+    carried = [];
     // A fork's branch of that name is no batch: main's sort reads it as an
     // outside pull request (below).
     // A commit that merged no pull request is checked in full.

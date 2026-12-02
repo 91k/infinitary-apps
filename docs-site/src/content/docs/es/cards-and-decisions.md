@@ -1,5 +1,5 @@
 ---
-source: 6359195aeec7c814
+source: a9506feb69afa985
 title: Tarjetas y decisiones
 description: Cómo tu primer oficial y tu tripulación te traen respuestas y decisiones como tarjetas, y cómo responderlas.
 ---
@@ -52,7 +52,8 @@ Hacer clic dentro de la tarjeta nunca envía nada por sí solo.
 
 ## El campo de respuesta y el hilo {#the-reply-field-and-the-thread}
 
-Cada tarjeta tiene, debajo de su cuerpo, un campo que dice «¿algo que agregar?», salvo la de bienvenida y las que aparecen mientras tu primer oficial está detenido.
+Cada tarjeta tiene, debajo de su cuerpo, un campo que dice «¿algo que agregar?», salvo la de bienvenida.
+Una respuesta bajo una tarjeta que aparece mientras tu primer oficial está detenido espera a que vuelva, y la tarjeta sigue ahí hasta que tu primer oficial responde en ella.
 
 - Escribe en él y presiona **Conversar** para enviar una respuesta sin elegir.
 - Escribe en él y presiona una opción para enviar tus palabras con esa opción.
@@ -75,6 +76,9 @@ Para decir de qué parte de una tarjeta hablan tus palabras, señálala.
 3. Escribe un comentario, o déjalo vacío, y presiona **Poner en cola**.
 
 También puedes seleccionar palabras de la tarjeta y presionar **Anotar** debajo de ellas.
+A su lado está **Copiar**, que copia las palabras seleccionadas completas, como ⌘C (Ctrl+C en Linux y Windows).
+Un clic derecho sobre palabras seleccionadas en la ventana principal de Infinitary abre un menú con **Copiar**; en un campo de texto también tiene **Cortar**, **Pegar** y **Seleccionar todo**.
+Una página web en la pestaña Navegador de una tarea, una imagen abierta y el grafo de conocimiento conservan su propio clic derecho.
 
 Cada nota espera en el hilo, marcada **Sin enviar**, con **Editar** y **Quitar**.
 **Señalar** se desactiva después de cada nota, así que presiónalo otra vez para la parte siguiente.
@@ -121,6 +125,14 @@ Busca en toda la tarjeta: su título, su cuerpo, sus secciones plegadas y su hil
 Una sección plegada se abre cuando la coincidencia está dentro.
 Funciona igual en una tarjeta anterior, en [toda la conversación](/es/the-first-mate/#the-whole-conversation) y en la tarjeta de una tarea, salvo en su pestaña Navegador.
 
+## Enlaces en una tarjeta {#links-in-a-card}
+
+Una dirección web en una tarjeta se abre en tu navegador predeterminado cuando haces clic en ella, la tocas o pulsas Intro sobre ella.
+Eso incluye una dirección que un tripulante escribió como texto normal, como un paso que dice que abras una página de inicio de sesión, en tu computadora y en tu iPhone o iPad.
+Se aplica a las direcciones que empiezan por https:// y a las direcciones http:// de tu propia computadora.
+Una dirección larga se ajusta dentro de la tarjeta.
+Una dirección en el hilo de una tarjeta, en tus respuestas y en las de la tripulación, se abre de la misma manera.
+
 ## Tarjetas de fusión {#merge-cards}
 
 Cuando un cambio está listo, su tripulante trae una tarjeta de fusión.
@@ -130,6 +142,7 @@ Cuenta la historia del cambio: por qué, qué cambió y qué se comprobó.
 Cada pantalla que toca el cambio muestra cómo se veía antes y cómo se ve después, una junto a otra.
 Una pantalla nueva solo muestra Después.
 Haz clic en una imagen para verla más grande y para [señalar un lugar en ella](#pointing-at-a-picture).
+En la vista grande, las teclas de flecha o las flechas a sus lados recorren todas las imágenes de la tarjeta, así que el Antes y el Después de una pantalla están a una tecla de distancia.
 Una grabación de demo tiene un botón de reproducir.
 
 **El dibujo del riesgo.**
@@ -137,6 +150,11 @@ En la esquina superior derecha de la tarjeta, un pequeño dibujo evalúa el camb
 Cada uno es bajo, medio o alto, y la forma crece hacia los más altos.
 Deja el puntero sobre un punto para leer el motivo del tripulante.
 No hay una puntuación global.
+
+**Archivos para guardar.**
+Un cambio puede traerte archivos para conservar, como un documento que edita o una imagen hecha a partir de él.
+Cada uno tiene una fila con **Guardar**, y nada llega a tu computadora hasta que lo pulsas.
+Un archivo del cambio sale de la versión que se ofrece, y la fila indica cuándo un archivo se hizo a partir de una versión anterior.
 
 **Los botones.**
 **Fusionar la solicitud de incorporación de cambios** la fusiona, **Revisar con cuidado** pide primero una revisión independiente, y **Descartar** abandona el trabajo.
@@ -146,11 +164,16 @@ Consulta [Tu primera tarea](/es/your-first-task/) para saber qué hace cada bot�
 
 A veces un cambio necesita, después de fusionarse, algo que solo tú puedes hacer, como actualizar una app en otra computadora.
 La tarjeta de fusión lo enumera entonces en su parte superior, bajo «Después de fusionar, necesitas…», con lo que pasa si esperas.
+Un plan también puede necesitar un paso así, como una compra o una solicitud a tu nombre.
+Su tarjeta lo enumera en su parte superior, bajo «Pasos que solo tú puedes hacer», y cuando apruebas el plan, las partes que necesitan el paso lo esperan.
+Debajo, un plan dividido en partes muestra «Cuándo empieza cada parte y cada paso»: cuándo empieza cada parte, como cuando apruebas el plan o cuando se fusiona una parte anterior, y cuándo te pregunta la tarjeta de cada paso.
+La tarjeta de un paso llega solo cuando la tripulación termina el trabajo que el paso necesita.
 
-Después de fusionar, cada una de estas cosas vuelve como una tarjeta propia.
+Después de fusionar el cambio o aprobar el plan, cada una de estas cosas vuelve como una tarjeta propia.
 Haz lo que dice y luego presiona su botón para confirmarlo.
 Si no funcionó, pega lo que viste en su campo y elige **Falló**, y tu primer oficial organiza una corrección.
 **Ahora no** la deja en Esperándote, en Tareas.
+**Rechazar** dice que no lo harás: la tarjeta se cierra, el paso se descarta y tu primer oficial recibe tu negativa con lo que hayas escrito.
 
 ## Tarjetas anteriores {#past-cards}
 

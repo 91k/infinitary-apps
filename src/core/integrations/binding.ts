@@ -77,6 +77,12 @@ export type IntegrationActionSpec = {
    */
   delivers?: "file";
   /**
+   * Words saying why the action cannot run on this connection now, from a
+   * fact the binding holds (Google's sign-in granted no Drive): the service
+   * answers them as a refusal before it asks the captain anything.
+   */
+  unavailable?: string;
+  /**
    * What one Allow for the rest of this task covers, read from a checked
    * input (INF-2993): calls whose keys are equal fall under one allowance.
    * Without one, an allowance covers every call of the action on the
@@ -98,10 +104,23 @@ export type IntegrationEventSpec = {
   /** How often, in minutes, a listening rule looks. */
   every: number;
   /**
+   * The cadence is a budget the rules that look share, since each look
+   * spends the same daily allowance at the service: with n turned-on rules
+   * that look (not waiting on a paused integration or a replaced connection),
+   * each looks every `every` times n minutes, so together they
+   * look as often as one rule would.
+   */
+  shared?: true;
+  /**
    * Closed string filters the kind accepts, drawn by the shared event
    * editor; a rule must name a `required` one, since the kind cannot look without it.
    */
   filters?: readonly IntegrationEventFilter[];
+  /**
+   * Why a rule's filter values could never be looked with, refused when the
+   * rule is saved; undefined when they can.
+   */
+  checkFilter?: (filter: Record<string, string> | undefined) => string | undefined;
   /**
    * The kind says when something arrives (the inbox's drop), so a rule
    * finds its place the moment it listens and the next arrival fires it.
@@ -170,7 +189,32 @@ export type IntegrationAnswer = {
    * an agent's words or cross the connection.
    */
   file?: { name: string; type?: string; bytes: Buffer };
+  /**
+   * The place stopped the call to ask the person first (Google's
+   * confirmation, docs/integrations.md, "Google"): its own words and
+   * choices, which the service puts to the captain on a card, and the state
+   * the same call takes back with the captain's pick (`IntegrationConfirmed`).
+   * Nothing ran yet, and no agent reads it.
+   */
+  confirm?: IntegrationConfirm;
 };
+
+/**
+ * A place's question for the person about one call: its words, its question
+ * line, its choices, and the state to answer it with. `asker` is the
+ * service within the place that asks, such as Gmail within Google, which
+ * the card names as the one asking.
+ */
+export type IntegrationConfirm = {
+  message: string;
+  question?: string;
+  options: { value: string; label: string }[];
+  state: string;
+  asker?: string;
+};
+
+/** The captain's pick for a place's question, with the state the question came with. */
+export type IntegrationConfirmed = { state: string; choice: string };
 
 /**
  * What a binding's `call` throws when it failed after the request left for
@@ -270,12 +314,16 @@ export type IntegrationBinding = {
   remove: (id: string) => void | Promise<void>;
   /** Refresh action facts before the service checks a grant (MCP can change tools). */
   prepare?: (id: string) => Promise<void>;
-  /** Run one action whose input already passed its schema. */
+  /**
+   * Run one action whose input already passed its schema; `confirmed`
+   * answers the question an earlier run of the same call asked (`confirm`).
+   */
   call: (
     id: string,
     action: string,
     input: unknown,
     caller: IntegrationCaller,
+    confirmed?: IntegrationConfirmed,
   ) => Promise<IntegrationAnswer>;
   /** Look for one event since the cursor (null: start from now). */
   look?: (

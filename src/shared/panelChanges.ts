@@ -75,7 +75,7 @@ export const PANEL_CHANGES = {
   "integration-add": ["credential", "Connecting an integration signs in to it"],
   "integration-add-mcp": ["consent", "Runs a program the captain names on this computer"],
   "integration-remove": ["destructive", "Forgets an integration and its sign-in"],
-  "delete-outside": ["destructive", "Deletes saved Gmail and Calendar content"],
+  "delete-outside": ["destructive", "Deletes saved Google content"],
   "integration-settings": true,
   "integration-action-rule": ["consent", "An action's allowance is the captain's consent"],
   "integration-key": ["credential", "An integration's key"],
@@ -118,6 +118,7 @@ export const PANEL_CHANGES = {
   "window-wash": true,
   "window-size": true,
   "crew-model-names": true,
+  "crew-grouping": true,
   "ambient-music": true,
   // Saves only: panelChange.ts refuses a panel's `remove`, since a panel never deletes.
   "ambient-own-style": true,
@@ -165,6 +166,7 @@ export const PANEL_CHANGES = {
   "copy-stop": true,
   "device-fix-work": true,
   "device-try-again": true,
+  "device-restart": ["other-computer", "Restarts Infinitary on another computer"],
   "kept-job-check": true,
 } as const satisfies { [N in ActionName]: true | ActionException };
 

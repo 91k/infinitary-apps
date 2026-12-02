@@ -2,10 +2,11 @@ import { existsSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { deviceLabel, deviceRunsWork } from "@shared/devices";
-import { HOME_MOVE_CHANGE } from "@shared/homeMove";
+import { HOME_MOVE_CHANGE, HOME_MOVE_SECRETS_CHANGE } from "@shared/homeMove";
 import { forgeSignInHost } from "@shared/integrations";
 import { catalogEntry } from "@shared/providers";
 import { RUNS_ON_THIS_MAC } from "@shared/repos";
+import { CLEANUP_LOOK_OFFER } from "@shared/runbooks";
 import { defaultClaudeConfigDir } from "../claude/claudeQuota";
 import type { CoreServices } from "../coreServices";
 import { ownComputerName } from "../devices/computerName";
@@ -16,6 +17,7 @@ import { sealedFor } from "../standby/sealedSecrets";
 import { readStandIns } from "../standIns";
 import { type HomeHandOver, type LocalTask, OutgoingHomeMove } from "./outgoing";
 import { HOME_MOVING } from "./record";
+import { moveSecretsHost } from "./secrets";
 import { askSignInsAgain } from "./signInAgain";
 
 /**
@@ -131,13 +133,14 @@ export function outgoingHomeMove(
               ...(move.problem ? { problem: `${handle} cannot move: ${move.problem}` } : {}),
             }
           : undefined;
-        const options = await services.supervisor.moves.moveOptions(record.id);
+        const options = await services.supervisor.moves.readMoveOptions(record.id);
         // Movable means movable to this computer: its own refusal shows before the click.
+        const destination = options.ok
+          ? options.destinations.find((each) => each.id === to)
+          : undefined;
         const unavailable = options.ok
-          ? (options.destinations.find((each) => each.id === to)?.unavailable ??
-            (options.destinations.some((each) => each.id === to)
-              ? undefined
-              : "that computer cannot take it."))
+          ? (destination?.unavailable ??
+            (destination ? undefined : "that computer cannot take it."))
           : undefined;
         found.push({
           id: record.id,
@@ -148,6 +151,7 @@ export function outgoingHomeMove(
             : {
                 movable: false,
                 refusal: options.ok ? `${handle} cannot move: ${unavailable}` : options.text,
+                ...(destination?.unanswered ? { unanswered: true as const } : {}),
               }),
         });
       }
@@ -187,13 +191,30 @@ export function outgoingHomeMove(
       return existsSync(dir) && readdirSync(dir).length > 0;
     },
     secretsGoTo: (deviceId) => sealedFor(userData, deviceId),
+    moveSecrets: moveSecretsHost(
+      userData,
+      services.secrets,
+      (deviceId) =>
+        services.workDevices.inReach(deviceId) &&
+        (services.workDevices.version(deviceId)?.changes?.includes(HOME_MOVE_SECRETS_CHANGE) ??
+          false),
+      host.secrets?.approver,
+    ),
     integrationsSignedIn: () =>
       services.integrations
         .view()
         .integrations.filter((integration) => integration.account !== null)
         .map((integration) => {
           const forgeHost = forgeSignInHost(integration);
-          return { name: integration.name, ...(forgeHost ? { forgeHost } : {}) };
+          // Google's sign-in and an MCP server's keys live in Secrets where this run keeps them (docs/secrets.md, "App services").
+          const inSecrets =
+            services.secrets.shown() &&
+            (integration.kind === "google" || integration.kind === "mcp");
+          return {
+            name: integration.name,
+            ...(forgeHost ? { forgeHost } : {}),
+            ...(inSecrets ? { inSecrets } : {}),
+          };
         }),
     dictationOn: () => services.settings.getDictation().enabled,
     quiesce: () => quiesce(services, stopCopies),
@@ -203,5 +224,8 @@ export function outgoingHomeMove(
     onStopped: () => onHomeMoved(null),
     emit: (progress) => emit("inf:home-move:progress", progress),
     stagingDir: homeMoveStaging(userData),
+    cleanupOffered: () => services.runbooks.offers().has(CLEANUP_LOOK_OFFER),
+    askLook: (look) =>
+      services.firstmate.notifyOp({ facts: { kind: "move-space-asked", ...look } }, "agent"),
   });
 }

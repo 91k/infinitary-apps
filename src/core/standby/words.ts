@@ -1,3 +1,5 @@
+import * as m from "@shared/i18n/messages.generated";
+
 function list(items: readonly string[]): string {
   if (items.length <= 1) return items[0] ?? "";
   return `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
@@ -59,6 +61,16 @@ export const STANDBY_WORDS = {
     "This computer kept Secrets of its own from before, and the copy your first mate started from holds the Secrets your earlier home kept. Both stay as they are until you choose. The set you do not choose is replaced on this computer and on the computers that keep a copy.",
   whichCopy: "Use the copy's Secrets",
   whichOwn: "Keep this computer's Secrets",
+  // Values sealed to this computer's lock that its store could not take yet.
+  get waitingTitle() {
+    return m.secretsMoveWaitingTitle();
+  },
+  get waitingBody() {
+    return m.secretsMoveWaitingBody();
+  },
+  get waitingRetry() {
+    return m.secretsMoveWaitingRetry();
+  },
   signInsMissing: (name: string, signIns: readonly string[]) =>
     `${name} has no sign-in of its own for ${list(signIns)}. Sign in there from this window, so your first mate can work if it takes over.`,
   signInsThere: (name: string) =>

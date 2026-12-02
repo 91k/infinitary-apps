@@ -646,7 +646,7 @@ export function mcpIntegration(
         issued.accessToken,
       );
       throw new McpConnectError(
-        "Infinitary keeps a server's sign-in in Secrets, which is locked or cannot open now. Unlock it in Settings → Secrets.",
+        "Infinitary keeps a server's sign-in in Secrets, which is locked, not set up or cannot open now. Unlock or set it up in Settings → Secrets.",
       );
     }
     pendingSignIns.set(id, record);
@@ -1008,7 +1008,7 @@ export function mcpIntegration(
           const moved = await keepValues(keys, name, typed);
           if (!moved)
             throw new McpConnectError(
-              "Infinitary keeps a server's keys in Secrets, which is locked or cannot open now. Unlock it in Settings → Secrets.",
+              "Infinitary keeps a server's keys in Secrets, which is locked, not set up or cannot open now. Unlock or set it up in Settings → Secrets.",
             );
           kept = moved.kept;
           runs = moved.runs;

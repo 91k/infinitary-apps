@@ -24,6 +24,7 @@ import { QUIT_SETTLE_MS } from "./crewRuntime";
 import type { FirstmateAgentOptions } from "./firstmateAgent";
 import {
   deriveModelForProvider,
+  otherModelFor,
   pictureReaderFor,
   preflightModel,
   resolveModel,
@@ -34,6 +35,7 @@ import {
   FIRSTMATE_MOVE_BACK_CARD_ID,
   FIRSTMATE_NO_PROVIDER_SIGN_IN_WORDS,
   FIRSTMATE_PICTURES_CARD_ID,
+  FIRSTMATE_SIGN_IN_CARD_ID,
   type FirstmatePauseCard,
   savedResetsWords,
   spentAttemptOf,
@@ -51,8 +53,6 @@ import {
   seatSessionSpec,
 } from "./seat";
 import { digestFor, seatIdentity } from "./seatDigest";
-
-const AUTH_CARD_ID = "card-fm-auth";
 
 /**
  * Consecutive flagship runaways (max_time_limit / token-generation /
@@ -485,6 +485,8 @@ export class FirstmateSeat {
    */
   private recordedResume(backend: SeatBackend): SessionResume | undefined {
     const settings = this.options.settings;
+    // No Antigravity seat exists yet: its factory refuses the seat's spec.
+    if (backend === "antigravity") return undefined;
     if (backend === "claude") {
       const sessionId = settings.getFirstmateClaudeSession();
       return sessionId ? { backend, sessionId } : undefined;
@@ -714,7 +716,7 @@ export class FirstmateSeat {
     const providerId =
       flagship.providerOf(accountId) ?? this.options.settings.getFirstmateModel()?.provider;
     const providerName = providerId ? flagship.providerNameOf(providerId) : "its provider";
-    const other = providerId ? flagship.otherProviderOption(providerId) : undefined;
+    const other = this.moveOption(accountId, providerId, pause);
     const previous = this.paused;
     const fresh =
       previous?.accountId !== accountId ||
@@ -730,8 +732,9 @@ export class FirstmateSeat {
     }
     void this.session?.detach();
     // The pause card speaks for a lost sign-in: the generic sign-in card a
-    // failed turn raised before the proof came is not a second card for it.
-    this.options.supervisor.cards.hostCards.clearAuthDecisionCard(AUTH_CARD_ID);
+    // failed turn raised before the proof came is not a second card for it,
+    // unless a reply under it still waits for the first mate's answer.
+    this.options.supervisor.cards.hostCards.clearAuthDecisionCard(FIRSTMATE_SIGN_IN_CARD_ID);
     const card = this.pauseCard(accountId, pause);
     if (!fresh) {
       // The same pause: its card stands, revised in place if its words
@@ -759,7 +762,7 @@ export class FirstmateSeat {
       flagship?.providerOf(accountId) ?? this.options.settings.getFirstmateModel()?.provider;
     const providerName =
       providerId && flagship ? flagship.providerNameOf(providerId) : "its provider";
-    const other = providerId ? flagship?.otherProviderOption(providerId) : undefined;
+    const other = this.moveOption(accountId, providerId, pause);
     const access = flagship?.accessOf(accountId);
     const credits = pause.class === "no_headroom" ? flagship?.creditsOffer(accountId) : undefined;
     return {
@@ -769,6 +772,7 @@ export class FirstmateSeat {
       ...(flagship?.labelOf(accountId) ? { accountId } : {}),
       providerName,
       ...(other ? { move: other } : {}),
+      ...(pause.model ? { modelHeld: true } : {}),
       ...(this.rechecking ? { checking: true } : {}),
       ...(this.offersAttempt(accountId, pause) ? { attempt: true } : {}),
       ...(credits ? { credits } : {}),
@@ -776,6 +780,34 @@ export class FirstmateSeat {
         ? { savedResets: true }
         : {}),
     };
+  }
+
+  /**
+   * Where a paused seat could move, asked on its card: for a credits-only
+   * model held alone, another model of the same account (a model change,
+   * so it asks); otherwise another provider with headroom (rung 2).
+   * `providerId` names one model as `provider/model` for the move.
+   */
+  private moveOption(
+    accountId: string,
+    providerId: string | undefined,
+    pause: SeatPause,
+  ): { providerId: string; providerName: string } | undefined {
+    const flagship = this.options.flagship;
+    if (!flagship) return undefined;
+    const current = this.options.settings.getFirstmateModel();
+    if (pause.model && current) {
+      const to = otherModelFor(this.options, current, (model) =>
+        flagship.modelHeld(accountId, model.id),
+      );
+      return to
+        ? {
+            providerId: `${to.provider}/${to.id}`,
+            providerName: this.options.modelName?.(to) ?? to.id,
+          }
+        : undefined;
+    }
+    return providerId ? flagship.otherProviderOption(providerId) : undefined;
   }
 
   /** What a pause card says: what stopped the seat, what is kept, and what it asks. */
@@ -792,7 +824,7 @@ export class FirstmateSeat {
       const summary = providerId ? flagship.exhaustionSummary(providerId) : undefined;
       // One account (Claude has one login ever) is named, never counted.
       const spent =
-        providerId && flagship.accountCount(providerId) > 1
+        providerId && !pause.model && flagship.accountCount(providerId) > 1
           ? `Your first mate's ${providerName} accounts have used up their allowance (${summary}).`
           : flagship.pauseSentence(accountId, pause);
       const checked = `${this.allowanceCheckWords(accountId)}${
@@ -804,6 +836,10 @@ export class FirstmateSeat {
       const offer = flagship.creditsOffer(accountId);
       if (offer)
         return `${spent} ${creditsOfferSentence(offer)} Your messages are kept, and your first mate and crew wait until then unless you keep going on credits.${checked}${resets}`;
+      if (pause.model)
+        return moveTo
+          ? `${spent} ${m.cardModelCreditsOthers()}${checked} ${m.cardModelCreditsMove({ model: moveTo })}`
+          : `${spent} ${m.cardModelCreditsWaits()}${checked}`;
       return moveTo
         ? `${spent} Your messages are kept.${checked}${resets} Move your first mate to ${moveTo} until then?`
         : `No connected account has allowance left for your first mate right now${
@@ -881,7 +917,7 @@ export class FirstmateSeat {
     this.paused = undefined;
     const flagship = this.options.flagship;
     if (!flagship || paused.accountId !== this.seatAccount()) return;
-    this.options.supervisor.cards.hostCards.clearAuthDecisionCard(AUTH_CARD_ID);
+    this.options.supervisor.cards.hostCards.clearAuthDecisionCard(FIRSTMATE_SIGN_IN_CARD_ID);
     // What waited out the pause is due now, whatever its backoff said.
     this.options.inbox.endOutage(FIRSTMATE_RECIPIENT);
     const label = flagship.labelOf(paused.accountId) ?? "its account";
@@ -1181,10 +1217,10 @@ export class FirstmateSeat {
       const account = this.seatAccount();
       const access = account ? this.options.flagship?.accessOf(account) : undefined;
       this.options.supervisor.cards.hostCards.addAuthDecisionCard(
-        AUTH_CARD_ID,
+        FIRSTMATE_SIGN_IN_CARD_ID,
         "firstmate",
         this.signInCardBody(),
-        { ...(access ? { access } : {}), noReply: true },
+        access ? { access } : undefined,
       );
       return;
     }

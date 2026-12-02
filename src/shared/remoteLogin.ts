@@ -3,6 +3,7 @@ import { fileSizeWords } from "./attachments";
 import { COMPUTER, HERE } from "./deviceNames";
 import { type DeviceView, deviceLabel, deviceViewSchema, userDisplayName } from "./devices";
 import * as m from "./i18n/messages.generated.ts";
+import { type Said, said } from "./i18n/said";
 
 /**
  * Adding a Mac or a Linux computer by its address over SSH (docs/devices.md,
@@ -243,10 +244,10 @@ export type BackgroundState = z.infer<typeof backgroundStateSchema>;
 
 /**
  * The one line the work mode prints on stdout when the home started it over
- * Remote Login (`work join|update|remove --from-home`, docs/helper.md): a
+ * Remote Login (`work join|update|remove|restart --from-home`, docs/helper.md): a
  * typed outcome the home reads, never words for a person. `reason` names a
  * refusal the work mode met (`JoinOutcome`'s reasons, `joined`, `busy`,
- * `not-joined`); `kept` the working copies a removal left for their
+ * `not-joined`, and a restart's `not-set-up`, `not-logged-in` and `failed`); `kept` the working copies a removal left for their
  * unmerged work or unreadable history, with `unreadable` distinguishing the
  * latter; `unremoved` what it could not remove yet, which that computer tries
  * again at its user's next login.
@@ -268,6 +269,8 @@ export const workOutcomeSchema = z.discriminatedUnion("firstmate", [
       .optional(),
   }),
   z.strictObject({ firstmate: z.literal("updated"), background: backgroundStateSchema }),
+  /** Its background's run stopped and started again, with nothing changed (`work restart`). */
+  z.strictObject({ firstmate: z.literal("restarted") }),
   z.strictObject({
     firstmate: z.literal("removed"),
     kept: z.array(z.string().max(4096)).max(64),
@@ -337,6 +340,12 @@ export const remoteLoginPasswordQuestionSchema = z.strictObject({
   wrong: z.literal(true).optional(),
   for: z.enum(["install", "update"]).optional(),
   deviceId: z.string().min(1).max(64).optional(),
+  /**
+   * The update sends the password to that computer over its connection
+   * (`package-install-order`), not over Remote Login: `address` is then its
+   * name, which the question's words name.
+   */
+  connection: z.literal(true).optional(),
 });
 
 /**
@@ -385,6 +394,19 @@ export const packageUpdateAddressQuestionSchema = z.strictObject({
   address: remoteLoginAddressSchema.optional(),
   /** Why the address tried on its own was refused, said above it so it can be corrected. */
   lines: z.array(z.string().max(1024)).max(4).optional(),
+  /**
+   * The one line that updates the package there by hand, for this Mac's
+   * version and that computer's package kind (`package-install-order`):
+   * shown with Copy beside the address, for a computer Remote Login does
+   * not reach.
+   */
+  line: z.string().min(1).max(2048).optional(),
+  /**
+   * `line` is a guess at Infinitary's Ubuntu package, for a computer whose
+   * hello names no package kind (`DeviceView.packageLineUbuntu`). Sent
+   * beside `line` alone, so the two are always shown together.
+   */
+  lineUbuntu: z.literal(true).optional(),
 });
 export type PackageUpdateAddressQuestion = z.infer<typeof packageUpdateAddressQuestionSchema>;
 
@@ -393,6 +415,12 @@ export const remoteLoginUpdateOptionsSchema = z.strictObject({
   address: remoteLoginAddressSchema.optional(),
   confirm: z.string().min(1).max(160).optional(),
   packageFallback: z.literal(true).optional(),
+  /**
+   * The view can ask that computer's password for its package and send it
+   * over the connection (`package-install-order`); the home asks it only of
+   * a computer that takes the package install order.
+   */
+  connection: z.literal(true).optional(),
 });
 export type RemoteLoginUpdateOptions = z.infer<typeof remoteLoginUpdateOptionsSchema>;
 
@@ -727,9 +755,19 @@ export const remoteLoginWords = {
     `To install the Ubuntu package on ${deviceLabel(device)}, enter the address you use for Remote Login there.`,
   packageUpdateThere: (device: Named) =>
     `If Remote Login is not available, update Infinitary on ${deviceLabel(device)} and restart it there. You do not need to add it again.`,
+  /**
+   * A Linux computer with no copy of its own for the update order to
+   * replace: the package route where the package is Ubuntu's, with its
+   * password, or an update there.
+   */
   packageCopyMissing: (name: string): [string, string] => [
-    `${name} has no copy of Infinitary to replace over this connection.`,
-    "Update Infinitary on that computer, or open Devices on the computer where your first mate lives.",
+    m.devicesPackageOnly({ device: name }),
+    m.devicesPackageOnlyUpdate(),
+  ],
+  /** `packageCopyMissing` as saved facts, for the feed and the card to word in each reader's language. */
+  packageCopyMissingSaid: (name: string): [Said, Said] => [
+    said("devicesPackageOnly", { device: name }),
+    said("devicesPackageOnlyUpdate"),
   ],
 
   stillOnVersion: (device: Named, app?: string) =>

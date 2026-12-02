@@ -5,6 +5,9 @@ The body's sandboxed frame is untouched by it.
 The card has one field - a pill reading "anything to add?" with the clip beside it - above the action row, under one `--line-1` hairline after the body, and a quiet **Chat** button at the right edge of the action row, after the default (INF-924, the captain's Approve and build: "i meant always showing the text input. after typing, pressing "chat" or "enter" will send the reply without making a choice. pressing any other choice will send the text along with the choice").
 Chat is a ghost button with a speech bubble before its label and ⏎ as its key; it takes no number key, never closes the card, puts the caret in the field when there is nothing to send, and lights (`--accent-dim` fill, `--fg-1` label) once there is.
 While notes from Point at or Annotate wait, the same button reads **Send 1 note** or **Send 2 notes** as a small primary button, with no speech bubble or drawn key (Enter in the field still sends), and reads Chat again once none wait (INF-3786): the notes and the field's words still leave together as one reply.
+Words selected in the body with Point at off show two small secondary buttons under them, on one `--bg-2` holder with the card shadow: **Copy**, showing the copy key (⌘C, or Ctrl+C off a Mac), then **Annotate**, showing ⏎.
+Copy copies the selected words whole and reads **Copied** for a moment; its press leaves the selection and the frame's focus in place.
+Annotate opens the note editor on the words.
 The empty field's key gives way before it would run into "anything to add?" in a narrow column.
 Enter or Chat sends the field as a reply; any other button carries its words with the choice (`ResponseCard.prompt.md`, "The card's one field").
 A card with no buttons ends with the field and a lone Chat.
@@ -13,7 +16,8 @@ The empty field shows Go to the card's reply (⇧⌘L) at its far end on the pla
 A picture pasted into the field rides with the send the same way the main input does; a chip above the pill previews it.
 A refused picture shows the composer's shared notice under the reply field.
 The row takes files like the main input (`components/voice/VoiceInput.prompt.md`, "Files"): an "Add files to this reply" icon button beside the field, the whole row (chips included, in the foot-of-card and thread-column layouts) as the drop target with an `--accent` inset border, named chips for supported files and an unsupported format as its path typed into the reply field.
-Every card has the field and Chat except the few the host marks as taking no reply: the cards shown while the first mate is down, which nobody could answer, and the welcome (FI3-1164), whose words send a new person to the message box under it, where a second box on the card was too much.
+Every card has the field and Chat except the welcome (FI3-1164), whose words send a new person to the message box under it, where a second box on the card was too much.
+A card shown while the first mate is down has both too: a reply there waits until the first mate is back, and the card stays until it answers in the thread.
 
 The reply field is the composer's own field (`components/voice/VoiceInput.prompt.md`) at `--text-sm`: one line is a pill `--reply-height` tall, and it grows upward one line at a time to 5 lines inside the card, then scrolls; its radius stays `--reply-radius` (half the pill) at every height.
 The clip sits beside it, centred on the field's last line.
@@ -49,7 +53,8 @@ When that card would fall under 400px the docked panels **fold** - the rails giv
 Collapsed panel headers stay visible but reserve no card clearance, except one the input would stand on, which steps aside while a card is up (`../voice/VoiceInput.prompt.md`, "Short windows").
 The create-your-own-panel slot reserves it as an expanded panel does, so a wide card never covers it.
 A maximized card (`ResponseCard.prompt.md`, "Maximize") keeps its open thread as the right column at the same width rule, on a stage that is the whole window, and the card takes the rest; there are no edge tabs while it is maximized.
-Only if the pair still does not fit does the thread go **in place** - a segmented control in the card's head (`card` · `thread · N`) swaps the body for the message list - which needs a stage under 720px and is out of reach at the app's 960px window minimum.
+Only if the pair still does not fit does the thread go **in place** - a segmented control in the card's head (`card` · `thread · N`) swaps the body for the message list - which needs a stage under 720px: out of reach at the window's 960px minimum, and the case in the card overlay's panel on a narrow display or at a large Size.
+A line that arrives after the thread's first read, the captain's own reply or its author's answer, turns the control to `thread`.
 
 The thread column, top to bottom: a mono micro-label head (`THREAD` alone, `--text-xs`, `.08em` tracking, uppercase, level with the card's head), the message list, the reply row, and the card's choices at its foot.
 The head never repeats the card's author, model or corner: the card beside it already carries them (the captain: "this thread panel should not repeat the task title and model name and the close button, because the attached card already has all of that"), and the card's own minus puts the card and its thread away.
@@ -61,6 +66,9 @@ A crewmate's interim line - one sentence it posts before long work, declared as 
 While the captain's line is the newest on a crewmate's card and its author is not working, the list ends instead with the waiting line: one sentence in the host line's voice - `--fg-3` at `--text-xs`, body leading, sans, with no who and no accent - saying the reply is saved, what holds it and who goes next, and for a held account the way back ("Saved, not sent yet: your Claude plan's allowance is used up and resets 1:10pm.
 It goes to crewmate 7 then, on its own.").
 It is derived from the task's state, never a thread message, so it changes or leaves with that state and the card beside it does not change; `working` replaces it while a turn runs.
+`working` and the waiting line share one **status line**, the live list's last row, one `--text-xs` body-leading line tall even with nothing in it, so a turn starting or ending never changes the thread's height and never moves the card beside it (the captain on INF-7551: "this causes the card to thrash up and down").
+The status line never gives back height it reached while the same card version shows at the same width: a two-line waiting line followed by `working` keeps both lines; a new version, a new width or a window resize starts it again.
+A past card's thread keeps no status line.
 
 A message is a two-column grid: a mono `--fg-3` who at `34px`, then the text at `--text-sm` / `--leading-body` in `--fg-1`, its line breaks kept (`pre-wrap`), with the time trailing in mono `--fg-3` on one line.
 The captain's who takes `--captain`, the author's `--accent`.
@@ -103,7 +111,7 @@ In the app this is `src/renderer/src/cards/CardThread.tsx` (`CardThread`, `Threa
 
 A newly born message and a newly appearing working row or waiting line fade in and rise 4px with `--dur-med` / `--ease-out`.
 Persisted history is static even if fetched after the initial card paint, and re-pushing or remounting a message does not replay it.
-The working row's busy state commits immediately; its removal is a cut.
+The working row's busy state commits immediately; its removal is a cut, and the status line it leaves keeps its height.
 No list-height tween, delay or transition-end listener.
 The shared reduced-motion rule disables these entrances, including the drift.
 

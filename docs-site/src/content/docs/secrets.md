@@ -21,7 +21,11 @@ On a Mac, the line under the list reads "Kept on this computer. Your crew uses t
 On Linux and Windows, it says your crew uses them only with your approval, but any program you run can reach them while your system's secret store is unlocked.
 
 Secrets stay on the computer where your first mate lives.
-A computer that controls your first mate from elsewhere has no Secrets section of its own.
+On a computer that controls your first mate from elsewhere, **Settings**, then **Secrets** shows the same secrets.
+There you can add, replace and forget a secret, end access, review or cancel a waiting request, and export or delete **Use history**.
+**Copy value**, **Unlock or check again**, **Backup and restore**, **Start over** and setting up approving devices stay on the computer where your first mate lives.
+A linked Mac window already set up to approve can remove a saved decision or stop a device’s approvals with that Mac’s Touch ID or password.
+Changes to secrets, access and use history from another computer show in **Activity**, naming that computer.
 
 ## Keep a secret
 
@@ -34,7 +38,7 @@ A computer that controls your first mate from elsewhere has no Secrets section o
 The value stays hidden after saving.
 Only a use you allow receives it, unless you copy it yourself.
 Open a secret's row to [copy its value](#copy-a-value), **Replace** it or **Forget** it.
-Forget removes it from this computer, but it does not turn the key off where it was made.
+Forget removes it from the computer where your first mate lives, but it does not turn the key off where it was made.
 
 ### When a crewmate needs one you have not kept
 
@@ -54,7 +58,7 @@ Type a secret only into a field Infinitary draws, never into a card's reply fiel
 When you need a value yourself, such as to paste a key into a website, open the secret's row and choose **Copy value**.
 Each time, your computer asks you to confirm it is you: on a Mac with Touch ID or your password, on Linux with your password, and on Windows with Windows Hello or your Windows password.
 
-The value goes onto this computer's clipboard, and no other.
+The value goes onto the clipboard of the computer where your first mate lives, and no other.
 On a Mac and on Windows, it does not travel to your other devices.
 On Linux, a clipboard history tool may still keep it, and the row says so.
 
@@ -70,33 +74,42 @@ Ask it for one, and it brings you a card, such as "Open Website deployment in Se
 
 ## Allow a use
 
-When a crewmate wants to use a secret, Infinitary puts up a card, such as "Give the Website deployment secret to “Publish the site”?".
+When a crewmate wants to use a secret, Infinitary puts up a card, such as "Give the App Store Connect key to python3?", with the task that asked above the title.
 The card says exactly what would receive it:
 
 - **Secret**: each secret, and the name the program gets it under.
 - **Runs**: the exact command.
-- **In folder**: where it runs.
-- **Its reason**: the crewmate's reason, in its own words.
+- **Crewmate's reason**: the crewmate's reason, in its own words.
 
 **Everything that was checked** lists what Infinitary checked about the program, and what it could not check.
 Then choose:
 
-- **Allow once** gives the secret to this run only.
-- **Always allow this** gives it to this run and saves this exact run: the same program, files, arguments and folder.
+- **Only this time** gives the secret to this run only.
+- **Allow for this task** gives it to this run, and lets the same program, such as python3, use the same secret again for that task with any arguments or script.
+  It lasts until the task closes, Infinitary restarts, you replace the secret, or you press **End access** on the secret's row in Settings → Secrets.
+  It is offered only on your computer, and never for a secret set to ask every time.
+- **Always allow** gives it to this run and saves this exact run, for any task: the same program, files, arguments and folder.
+  A run inside a task's working copy is saved by its place in the project, so another task of the same project can run it unchanged.
   Anything different asks again.
-- **Don't allow** refuses, and the next run asks again.
+- **Not now** refuses, and the next run asks again.
+
+A line above the buttons says how far each one reaches.
 
 Each allow asks you to confirm first: on a Mac with Touch ID or your password, on Linux with your password, and on Windows with Windows Hello or your Windows password.
 What receives a secret can keep it.
 Allowing never approves a separate action, such as deploying or sending something.
-The crewmate hears only whether the run finished, not what it printed.
+The crewmate hears when its program starts, so it carries on, and whether the run finished, never what it printed.
+A request waits for you as long as its task is open, so you can answer it hours later.
+If anything it would use changed meanwhile, such as the program or the secret, Infinitary runs nothing and the crewmate asks again.
+A crewmate that asks again for the same secret updates the waiting card instead of adding one.
+If Infinitary closes while a request waits or its program runs, the crewmate hears how it ended when Infinitary opens again.
 
 While a request waits, Settings → Secrets shows it at the top, with **Review request** to open its card.
 
 ## Saved decisions
 
 Open **Access, history & recovery** under the list of secrets, then **Saved decisions**.
-Each decision you saved with **Always allow this** is listed as one sentence.
+Each decision you saved with **Always allow** is listed as one sentence.
 
 You save a decision only on a request's card.
 Here you can **Remove** one: your computer asks you to confirm, and the crew asks you again before its next use.
@@ -110,9 +123,9 @@ You can allow a use from your iPhone or iPad while you are away from your comput
 3. Choose **Compare codes**, and check that the code on your computer's card matches the one in the phone's Settings.
 4. Choose **Confirm and allow** on your computer, which asks you to confirm.
 
-From then on, a request's card on the phone offers **Allow once** and **Don't allow**.
+From then on, a request's card on the phone offers **Only this time** and **Not now**.
 Each Allow asks for Face ID, Touch ID or the phone's passcode.
-A decision that always allows a run is saved only on your computer.
+A decision that always allows a run, or allows it for a task, is made only on your computer.
 A Mac that controls your first mate from elsewhere can approve uses too, set up the same way from its row.
 
 To stop, turn the switch off, or choose **Stop approvals** under **Approving devices** in **Access, history & recovery**.
@@ -129,7 +142,8 @@ If you keep secrets in another tool, such as Automic Vault, a .env file or your 
 Infinitary runs the command or reads the file itself, and keeps only what you tick.
 For a file such as a .env file, **Read it** first lists the names it holds.
 The crewmate gets names, never a value, and the copy in the other tool stays as it is.
-You pick the secrets in Infinitary's window on the computer where your first mate lives, not on your phone.
+You can pick them in Infinitary's window on the computer where your first mate lives, or on the card on your iPhone or iPad.
+When the command needs a key Secrets keeps, such as your vault's unlock key, **Bring into Secrets** asks you to confirm where you choose it, as an Allow does: a phone or Mac needs **Approves secret uses** turned on first.
 
 When the tool is on another of your computers that runs work, name that computer in your request, and a crewmate working there brings from it.
 The card still appears on the computer where your first mate lives, with an **On computer** line naming the computer the command runs on.
@@ -156,10 +170,25 @@ It stays until you delete it, with **Export history** and **Delete history**.
 Keep them apart: anyone with both can read the saved values, and there is no key reset.
 **Restore from backup** replaces your stored values, and clears saved decisions, phone approvals and temporary access.
 
+## When your computer cannot confirm you
+
+Some computers have no way to confirm it is you, such as a Linux computer running the AppImage.
+There, Secrets still keeps the sign-ins in **Integrations**, but no new use by your crew can be allowed.
+A notice at the top of the Secrets section says so, and how to change it, such as installing the .deb, .rpm or Arch package.
+**Add secret** and **Move from another tool** are off, and so are **Approves secret uses** in Settings → **Devices**, **Remove** in **Saved decisions** and **Stop approvals**.
+A use you saved with **Always allow** still runs.
+If a phone or Mac already approves secret uses, the section names it: allow each use once from there, and **Add secret** and **Move from another tool** stay on.
+If a linked Mac window is already set up to approve, **Remove** and **Stop approvals** are available again in the first mate’s **Secrets** settings.
+After answering the question there, open **Secrets** on the named Mac and confirm with its own Touch ID or password.
+
 ## When Secrets cannot open
 
 If your computer's secret store is locked, Secrets shows **Storage locked**, with **Unlock or check again**.
 Requests keep waiting until it opens.
+
+On Linux, a secret store with no keyring yet shows **No keyring**, with **Set up keyring**: your system asks, on the Linux computer itself, for the new keyring's password; choose your login password so the keyring opens each time you log in.
+With no secret store running, Secrets shows **No secret store**: install GNOME Keyring, or turn on the secret store in KWallet or KeePassXC, then press **Check again**.
+A card asking you to add a secret shows the same step in place of **Save secret**.
 
 If Infinitary can no longer read what it kept, Secrets shows **Recovery needed** and allows no use.
 **Recovery options** opens **Backup and restore**, to restore from a backup.
@@ -173,7 +202,14 @@ See [The crew's browser](/the-crews-browser/#signed-in-sites).
 
 ## When your first mate moves
 
-When your first mate moves to another computer, your secrets stay on the computer it leaves, and you add them again on the new one.
+When your first mate moves to another computer, your secrets go along.
+Press **Move now** and confirm once on the computer it leaves: on a Mac with Touch ID or your password, on Linux with your password, and on Windows with Windows Hello or your Windows password.
+They cross sealed so only the new computer can open them, and nothing is asked there.
+If that computer's keychain is locked when your first mate starts there, a card there asks you to unlock it and press **Try again**.
+Your approving devices go along too, and a Mac your first mate leaves becomes one of them.
+Saved choices start empty on the new computer.
+If you do not confirm, your first mate stays where it is.
+An older computer, or one that cannot keep them, gets none: your secrets then stay on the computer your first mate leaves, and you add them again on the new one.
 
 A computer that [keeps a copy of your first mate](/your-other-computers/#keep-a-copy-on-another-computer) can keep your secrets too.
 Choose **Keep Secrets there** in its **Ready to take over** list in Settings → **Devices**, then confirm on that computer itself.

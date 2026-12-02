@@ -1,6 +1,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { settingFrom } from "@shared/envSettings";
 import type { ForgeStartProblem } from "@shared/forges";
+import { fetchWithin } from "../../api";
 import {
   type ForgeDeviceCode,
   type ForgeDeviceResult,
@@ -70,15 +71,19 @@ async function post(
   fields: Record<string, string>,
   signal?: AbortSignal,
 ): Promise<Answer> {
-  const response = await (options.fetch ?? fetch)(`${options.baseUrl}${path}`, {
-    method: "POST",
-    redirect: "error",
-    headers: { Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ client_id: options.applicationId, ...fields }),
-    signal: signal
-      ? AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)])
-      : AbortSignal.timeout(TIMEOUT_MS),
-  });
+  const response = await fetchWithin(
+    options.fetch ?? fetch,
+    TIMEOUT_MS,
+    "GitLab",
+    `${options.baseUrl}${path}`,
+    {
+      method: "POST",
+      redirect: "error",
+      headers: { Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ client_id: options.applicationId, ...fields }),
+      ...(signal ? { signal } : {}),
+    },
+  );
   const reader = response.body?.getReader();
   if (!reader) throw new UnreadableAnswer(response.status, "GitLab supplied no sign-in answer");
   const chunks: Uint8Array[] = [];

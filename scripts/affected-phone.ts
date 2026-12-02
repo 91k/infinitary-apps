@@ -7,7 +7,7 @@ import { PHONE_MESSAGES_PATH } from "./generate-messages.ts";
 import { PART_OWNERS, phoneFileOwners } from "./phone-part-owners.ts";
 import {
   dealPhonePasses, devicePartNames, PHONE_DEVICES, PHONE_JOURNEY, PHONE_PART_TIMES, PHONE_PARTS, type PhoneDealtJob, type PhoneDevice,
-  type PhoneJob, type PhonePassTimes, partDevices, partIdentifier, partTimes, phonePasses, phoneToolEntry,
+  type PhoneJob, type PhonePassTimes, partDevices, partIdentifier, partTimes, PHONE_STORE_TEST, phonePasses, phoneToolEntry,
 } from "./phone-test-plan.ts";
 
 export { partTimes };
@@ -66,8 +66,16 @@ const INPUTS = [
   "tests/helpers/phoneSecondHome.ts", "tests/helpers/phoneSecondHomeProcess.ts",
   // INF-5608's plan, piece 2: the cards-carried part's card and what reached the computer from its choice.
   "tests/helpers/phoneCarried.ts",
+  // INF-7521's plan, parts 2 and 3: the sent-rows part's pictures and pastes, and the gate on each picture's read.
+  "tests/helpers/phoneSentRows.ts",
+  // INF-2820 piece 2: the project-filter part's three projects.
+  "tests/helpers/phoneProjectFilter.ts",
+  // INF-7399: the new cards "N new" walks and the switch that refuses their sightings.
+  "tests/helpers/phoneNewCards.ts",
   // INF-6865: the cards-revised-scroll part's long card, revised in place.
   "tests/helpers/phoneRevisedCard.ts",
+  // INF-7472: the scene-drift part's crew and cards.
+  "tests/helpers/phoneSceneDrift.ts",
   // INF-6476: the test home's removal, which many parts start from and the weak-link part's removal check reads.
   "tests/helpers/phoneRemove.ts",
 ] as const;
@@ -636,6 +644,8 @@ export function partReach(
   const rest = parts.at(-1)!.name;
   const toolTests = new Set<string>();
   const repeat = (part: string, test?: string) => {
+    // The App Store pictures' store test runs in no part's pass (PHONE_STORE_TEST), so no pass repeats it by name.
+    if (test === PHONE_STORE_TEST) return;
     repeats.add(part);
     if (test && part === rest && phoneToolEntry(test)) toolTests.add(test);
     if (!test) broadRepeats.add(part);
@@ -975,6 +985,14 @@ export function requestJobs(selection: RequestSelection, times: PhonePassTimes):
 export const requestStopsEarly = (selection: RequestSelection) =>
   !selection.named && (selection.full || selection.repeats.length > 0);
 
+/** INF-7079's fix 1 (the captain's "When the phone places are full, start phone checks of one or two jobs before bigger
+ * ones"): the most jobs a request may be dealt and still wait in the small phone queue, which the placement service starts
+ * ahead of bigger phone checks. */
+export const SMALL_PHONE_CHECK_JOBS = 2;
+
+/** Whether a request's dealt jobs make a small phone check, which phone.yml sends to MAC_QUEUES's `phone_small` queue. */
+export const smallPhoneCheck = (jobs: readonly RequestJob[]) => jobs.length > 0 && jobs.length <= SMALL_PHONE_CHECK_JOBS;
+
 export function dealtJobLabel(job: PhoneDealtJob, of: number): string {
   const names: Record<PhoneDevice, string> = { ipad: "iPad", duo: "iPhone Duo", iphone: "iPhone" };
   const devices = PHONE_DEVICES.filter((device) => job.passes.some((pass) => pass.device === device));
@@ -1018,6 +1036,35 @@ export function requestBase(
   } catch {
     return { base };
   }
+}
+
+/**
+ * A branch rebuilt on an open batch's version, as a held batch's repair is, starts at the newest version of a batch
+ * branch, `infinitary-batch/<id>`, that it holds and that holds its merge point with its base, as
+ * `.github/actions/change-base` finds a batch branch's current version for the branch's own check; unlike that step,
+ * it does not look up an earlier version no batch branch points at any more. The batch's other changes then count as
+ * none of the branch's edits. Each of them ran its own phone check, and the batch runs none (docs/testing.md, "The phone check
+ * on request"). A branch no batch version is under, or a clone whose batch branches cannot be read, keeps its base.
+ */
+export function batchBase(
+  base: string, head: string, git: (args: string[]) => string,
+): { base: string; batch?: string } {
+  let refs: string[];
+  let left: string;
+  try {
+    refs = git(["for-each-ref", "--format=%(objectname)", "refs/remotes/origin/infinitary-batch/"]).split("\n").filter(Boolean);
+    left = git(["merge-base", base, head]).trim();
+  } catch {
+    return { base };
+  }
+  const holds = (older: string, newer: string) => {
+    try { git(["merge-base", "--is-ancestor", older, newer]); return true; } catch { return false; }
+  };
+  let from = left;
+  for (const batch of refs) {
+    if (batch !== from && holds(from, batch) && holds(batch, head)) from = batch;
+  }
+  return from === left ? { base } : { base: from, batch: from };
 }
 
 /**
@@ -1082,8 +1129,11 @@ function main(): void {
     process.exitCode = 1;
     return;
   }
-  const base = requestBase(readable.base, values.head, git);
-  if (base.ignored) console.error(`Phone base ${values.base} is behind this branch's merge point with main; comparing with ${base.base} instead.`);
+  const merged = requestBase(readable.base, values.head, git);
+  if (merged.ignored) console.error(`Phone base ${values.base} is behind this branch's merge point with main; comparing with ${merged.base} instead.`);
+  const onBatch = batchBase(merged.base, values.head, git);
+  const base = { base: onBatch.base, ignored: merged.ignored };
+  if (onBatch.batch) console.error(`This branch is built on the batch version ${onBatch.batch}; comparing with it.`);
   const range = `${base.base}...${values.head}`;
   let paths: string[] | undefined;
   try {
@@ -1095,7 +1145,7 @@ function main(): void {
   if (values.since && paths) {
     try {
       const edit = (from: string, to: string) => git(["diff", "-U0", "--full-index", "--no-renames", `${from}...${to}`, "--"]);
-      const files = ownEdits(edit(requestBase(readable.base, values.since, git).base, values.since), edit(base.base, values.head));
+      const files = ownEdits(edit(batchBase(requestBase(readable.base, values.since, git).base, values.since, git).base, values.since), edit(base.base, values.head));
       since = { commit: values.since, files };
       paths = files;
     } catch {
@@ -1182,12 +1232,14 @@ function main(): void {
   console.log(`jobs=${JSON.stringify(jobs)}`);
   // A request that stops at its first failed pass stops its other jobs too.
   console.log(`stop_early=${requestStopsEarly(selection)}`);
-  if (values.placement) writeFileSync(values.placement, `${JSON.stringify({ run, base: base.base, ...(base.ignored ? { ignoredBase: base.ignored } : {}), ...(since ? { since: since.commit, ownEdits: since.files } : {}), inputs: decision.reasons, parts: placement, coverage: kept, iphoneOnly, screens, repeats }, null, 2)}\n`);
+  console.log(`small=${smallPhoneCheck(jobs)}`);
+  if (values.placement) writeFileSync(values.placement, `${JSON.stringify({ run, base: base.base, ...(base.ignored ? { ignoredBase: base.ignored } : {}), ...(onBatch.batch ? { batch: onBatch.batch } : {}), ...(since ? { since: since.commit, ownEdits: since.files } : {}), inputs: decision.reasons, parts: placement, coverage: kept, iphoneOnly, screens, repeats }, null, 2)}\n`);
   const row = (each: Placement) =>
     `- ${each.kept ? "Runs" : "Left"}: ${each.part}, distance ${each.distance}, ${each.minutes === undefined ? "no time" : `${each.minutes.toFixed(1)} minutes`}: ${each.reason}; ${each.why}`;
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY,
     ["### Native phone gate", "",
-      ...(base.ignored ? [`The requested base ${base.ignored} is behind this branch's merge point with main, so the change is read from ${base.base}.`, ""] : []),
+      ...(base.ignored ? [`The requested base ${base.ignored} is behind this branch's merge point with main, so the change is read from ${merged.base}.`, ""] : []),
+      ...(onBatch.batch ? [`This branch is built on the batch version ${onBatch.batch}, so the change is read from it; each of the batch's other changes ran its own phone check.`, ""] : []),
       ...(since ? [`Only the change's own edits since its last pass at ${since.commit} count; the earlier pass stays the proof for every other part. Edited since: ${since.files.join(", ") || "nothing"}.`, ""] : []),
       ...(decision.run ? decision.reasons.map((reason) => `- ${reason}`) : ["No phone input the gate uses changed beyond the contract version number."]),
       "", `Ordinary coverage: ${kept.join(" ") || "none"}; complete live selection: ${repeats.full}.`,

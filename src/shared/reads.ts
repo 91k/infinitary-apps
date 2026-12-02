@@ -212,7 +212,15 @@ export const readCatalog = {
     channel: "inf:observe:detail",
     args: sessionArgs,
     toRequest: (args) => [args.id],
-    invalidate: { events: (event) => OBSERVE_RELOAD_EVENTS.has(event.type) },
+    invalidate: {
+      // A summary's usage arrives on a tool_end, after which no turn_end may follow for a while;
+      // Observe also counts the calls of a summary only it records (`observed`).
+      events: (event, args) =>
+        OBSERVE_RELOAD_EVENTS.has(event.type) ||
+        (event.type === "tool_end" &&
+          (event.usage !== undefined || event.observed !== undefined) &&
+          event.taskId === args.id),
+    },
     description: "One session's header and transcript, read from its file.",
   }),
   "observe.live": entry({
@@ -259,7 +267,9 @@ export const readCatalog = {
   // The Batches panel (docs/forge.md, "The Batches panel"): the record moves
   // on its own event, the checks reading on another, and a project coming,
   // going or changing how its changes go moves which projects are listed.
-  // A task's key and title come with it; the minute's poll reads a renamed one.
+  // A left-out change's next step moves with a task record - a review
+  // opening or closing, an approval carried to a new version - and a task's
+  // key and title come with it.
   "batches.list": entry({
     channel: "inf:batches:list",
     args: noArgs,
@@ -270,9 +280,12 @@ export const readCatalog = {
         event.type === "batch_checks" ||
         event.type === "repo_setup" ||
         event.type === "repo_configured" ||
-        event.type === "repo_unregistered",
+        event.type === "repo_unregistered" ||
+        event.type === "task_changed",
       // A finished batch leaves Last day a day after it ended, with no event.
       pollMs: 60_000,
+      // Most task changes move nothing the panel shows.
+      sameValue: (current, next) => JSON.stringify(current) === JSON.stringify(next),
     },
     // i18n-exempt: served only to the first mate, as the read's description (src/core/pi/appReads.ts).
     description:

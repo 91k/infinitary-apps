@@ -1,10 +1,13 @@
-import type { ComputerLoadReading } from "@shared/load";
+import { type ComputerLoadReading, loadRunsKey } from "@shared/load";
 import {
   type ComputerResourcesView,
   RESOURCE_DEMAND_LEASE_MS,
   RESOURCE_REFRESH_MS,
 } from "@shared/resources";
 import type { ComputerResources } from "./computerResources";
+import type { DiskComputerSample } from "./diskWarning";
+
+const IDLE_DISK_INTERVAL_MS = 5_000;
 
 /**
  * One demand-leased resource source for every screen and panel of this home.
@@ -14,6 +17,7 @@ import type { ComputerResources } from "./computerResources";
  */
 export class ComputerResourceFeed {
   private demandedUntil = 0;
+  private idleTimer?: ReturnType<typeof setInterval>;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private readonly refreshing = new Map<string | null, Promise<void>>();
   private readonly started = new Map<string | null, number>();
@@ -26,6 +30,10 @@ export class ComputerResourceFeed {
   constructor(
     private readonly options: {
       resources: Pick<ComputerResources, "read" | "refresh" | "sampledAt">;
+      idleDisk?: {
+        poll: ComputerResources["pollDisk"];
+        observe: (reading: DiskComputerSample) => void;
+      };
       /** Home first, then paired work computers; never control-only devices. */
       computers: () => { computerId: string | null; label: string }[];
       onComputers: (listener: () => void) => () => void;
@@ -67,6 +75,18 @@ export class ComputerResourceFeed {
       ...(options.onWork ? [options.onWork(worked)] : []),
     ];
     if (options.working?.()) this.tick();
+    if (options.idleDisk) {
+      const { poll, observe } = options.idleDisk;
+      this.idleTimer = setInterval(() => {
+        if (this.demanded()) return;
+        for (const computer of options.computers()) {
+          poll(computer.computerId, (sample) => {
+            if (!this.stopped && !this.demanded()) observe({ ...computer, sample });
+          });
+        }
+      }, IDLE_DISK_INTERVAL_MS);
+      this.idleTimer.unref();
+    }
   }
 
   /** A catalog read is a bounded lease, renewed while a subscriber is present. */
@@ -113,6 +133,7 @@ export class ComputerResourceFeed {
   dispose(): void {
     this.stopped = true;
     if (this.timer) clearTimeout(this.timer);
+    if (this.idleTimer) clearInterval(this.idleTimer);
     this.timer = undefined;
     this.started.clear();
     this.sampling.clear();
@@ -172,9 +193,13 @@ export class ComputerResourceFeed {
   }
 }
 
-/** What a task change can move in a push: the computers and their declared runs, never a reading's age. */
+/** What a task change can move in a push: the computers and their declared runs, never a reading's or a run's age. */
 function workKey(view: ComputerResourcesView): string {
   return JSON.stringify(
-    view.computers.map(({ computerId, label, load }) => [computerId, label, load ?? null]),
+    view.computers.map(({ computerId, label, load }) => [
+      computerId,
+      label,
+      load ? [load.status, loadRunsKey(load.runs)] : null,
+    ]),
   );
 }

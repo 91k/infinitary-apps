@@ -102,9 +102,60 @@ describe("what a task change re-sends", () => {
       worked();
       expect(sent).toHaveLength(started + 1);
       expect(sent.at(-1)?.computers[0]?.load?.runs).toEqual([waiting]);
+
+      // A run's age moves on every reading (INF-7916): an older wait is not a run that moved.
+      runs = [{ ...waiting, ageMs: 76 * 60_000 }];
+      for (let write = 0; write < 10; write++) worked();
+      expect(sent).toHaveLength(started + 1);
     } finally {
       feed.dispose();
       vi.useRealTimers();
     }
   });
+});
+
+it("polls disk only while idle and returns to full sampling when work starts", async () => {
+  // The disk-watch review keeps idle checks separate from CPU, memory and load demand.
+  vi.useFakeTimers();
+  let working = false;
+  let workChanged = () => {};
+  const running = vi.fn(async () => ({ status: "unknown", reason: "missing" }) as const);
+  const observed: (string | null)[] = [];
+  const feed = new ComputerResourceFeed({
+    resources: {
+      read: () => ({ status: "unknown", reason: "missing" }),
+      refresh: running,
+      sampledAt: () => undefined,
+    },
+    computers: () => [
+      { computerId: null, label: "This computer" },
+      { computerId: "shop", label: "Workshop" },
+    ],
+    idleDisk: {
+      poll: (_id, accept) => accept(),
+      observe: ({ computerId }) => observed.push(computerId),
+    },
+    onComputers: () => () => {},
+    onWork: (listener) => {
+      workChanged = listener;
+      return () => {};
+    },
+    onContact: () => () => {},
+    working: () => working,
+    emit: () => {},
+    now: () => Date.now(),
+  });
+  try {
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(observed).toEqual([null, "shop"]);
+    expect(running).not.toHaveBeenCalled();
+    working = true;
+    workChanged();
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(observed).toEqual([null, "shop"]);
+    expect(running.mock.calls).toHaveLength(6);
+  } finally {
+    feed.dispose();
+    vi.useRealTimers();
+  }
 });

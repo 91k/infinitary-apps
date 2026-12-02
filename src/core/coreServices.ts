@@ -3,6 +3,7 @@ import type { DeviceChip, DeviceInvite, DeviceInviteRequest, DeviceSystem } from
 import type { FmEvent } from "@shared/events";
 import type { ForgeChangesView } from "@shared/forges";
 import type { ProviderView } from "@shared/providers";
+import type { QuotaSnapshotView } from "@shared/quota";
 import type { SavedResetResult } from "@shared/savedResets";
 import type {
   UsageQuery,
@@ -41,6 +42,7 @@ import type { CardFileReads } from "./files/cardFileReads";
 import type { FirstRunService } from "./firstRun";
 import type { ForgeSignIns } from "./forge";
 import type { FreezeRecorder } from "./freeze/freezeRecorder";
+import type { StepRunner } from "./freeze/passSteps";
 import type { Inbox, IntegrationsService, SavedOutsideData } from "./integrations";
 import type { JobManager } from "./jobs/jobManager";
 import type { KnowledgeService } from "./knowledge/knowledgeService";
@@ -78,6 +80,7 @@ import type { Runbooks } from "./runbooks/runbooks";
 import type { SecretBrings } from "./secrets/bring";
 import type { SecretsSettings } from "./secrets/settings";
 import type { SharingService } from "./sharing/sharingService";
+import type { SomeoneHere } from "./someoneHere";
 import type { SqlService } from "./sql/sqlService";
 import type { SettledBeforeAct } from "./standby/settled";
 import type { ActivityStore } from "./storage/activityStore";
@@ -90,7 +93,6 @@ import type { TaskProtocol } from "./tasks/taskProtocol";
 import type { TaskService } from "./tasks/taskService";
 import type { TaskTimeline } from "./tasks/taskTimeline";
 import type { UpdateChecker } from "./update/updateChecker";
-import type { WindowsInFront } from "./windowsInFront";
 import type { ProjectChanges } from "./workspace/projectChanges";
 import type { ProjectContributions } from "./workspace/projectContributions";
 import type { ProjectSetups } from "./workspace/projectSetups";
@@ -103,6 +105,11 @@ import type { WorkspaceService } from "./workspace/workspaceService";
  */
 export type CoreServices = {
   runbooks: Runbooks;
+  /**
+   * Runs work as a named step for the freeze recorder (docs/freeze-recorder.md,
+   * "Work outside the pass"); with no recorder, or absent, the work only runs.
+   */
+  step?: StepRunner;
   paths: AppPaths;
   /**
    * The record's one writer connection, for the copy on other computers
@@ -117,8 +124,8 @@ export type CoreServices = {
   cardDrafts: CardDrafts;
   /** Where the captain's input comes from: the computer or phone whose window sent it (docs/devices.md). */
   captainPlaces: CaptainPlaces;
-  /** The windows in programs of their own that say they are in front, which hold a phone's pushes (docs/phone-push.md). */
-  windowsInFront: WindowsInFront;
+  /** Whether someone is at a computer that shows this first mate, which holds a phone's pushes (docs/phone-push.md). */
+  someoneHere: SomeoneHere;
   auth: PiAuthService;
   vault: AccountVault;
   flagship: Flagship;
@@ -386,6 +393,12 @@ export type CoreServices = {
   ) => Promise<void>;
   /** Whether Codex keeps a sign-in for this Mac's own account, so a use needs no browser. */
   codexSignedIn: (accountId: string) => boolean;
+  /**
+   * The person opened Subscriptions: the allowances read only on a press
+   * are read now, and the snapshot comes back (docs/quota.md). Absent reads
+   * nothing.
+   */
+  allowanceOpened?: () => Promise<QuotaSnapshotView | undefined>;
   settings: SettingsStore;
   /**
    * The Notifications switch changed (Settings -> General): a phone

@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "story-note-receipt-owner",
+      "reason": "Moves the story-note receipt rule to the settle-facts module to stay under the source-size limit. No app behavior changes."
+    }
+  ]
+}

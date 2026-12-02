@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "project-pick-keeps-crew-waits",
+      "kind": "fix",
+      "area": "crewmates",
+      "title": "Picking a project keeps waiting crewmates looking like they wait",
+      "body": "With the crew grouped by project, picking a project no longer makes crewmates waiting on their checks or a batch glow as if they were working. Before, each one showed its real state again only when its task next changed.",
+      "noPicture": "This keeps the existing waiting look through a project pick; no view changes how it looks.",
+      "noDocsSite": "The docs site already describes the waiting look; this fix makes the app match it.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

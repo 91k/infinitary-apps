@@ -8,6 +8,7 @@
   "mergedInPull": "已透過 pull request {change} 合併",
   "mergedOn": "已在 {place} 合併",
   "mergedOnItsOwnAt": "已於 {at} 自行合併",
+  "mergedOutsideNewerOpen": "已在 {place} 合併 {change} 的核准版本；它因之後的推送仍保持開啟，需要新的審查",
   "mergedWhereItLives": "已在專案所在處合併",
   "mergedWithBatchOn": "已隨批次 {change} 在 {place} 合併",
   "mergedWithBatchWhereItLives": "已隨批次 {change} 在專案所在處合併"

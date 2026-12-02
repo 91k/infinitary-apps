@@ -18,6 +18,9 @@ A number placeholder sits directly against its counter with no space (「{count}
 | account | アカウント | Standard. |
 | address (of a computer) | アドレス | A computer's SSH address, and a browser page's address. |
 | agent plugins | エージェントプラグイン | Only the plugins turned on in the person's coding agent; a panel stays パネル. |
+| AI-powered agent (what Google's Gmail and Calendar servers serve) | AI エージェント | Plain loanword, with a half-width space after AI. |
+| Allow for this task (secrets approval button) | このタスクで許可 | Lets the same program use the secret again within one task. |
+| Always allow (secrets approval button) | 常に許可 | Saves one exact run for any task. |
 | Always use | 常に使う | The setting that sends all crew work to one model; quoted as 「常に使う」 in sentences. |
 | Appearance | 外観 | macOS Japanese. |
 | Approves secret uses (switch) | シークレットの使用を承認 | The computer's Settings → Devices should show the same words. |
@@ -26,9 +29,12 @@ A number placeholder sits directly against its counter with no space (「{count}
 | backlog | バックログ | Common in Japanese project tools. |
 | batch (your approved changes, combined) | 一括プルリクエスト | The batch is named by its pull request; バッチ is avoided as jargon. |
 | batched pull request | 一括プルリクエスト | Delivery where approved changes merge together in a batch. |
+| borderless (a game's display mode) | ボーダーレス | As games name it in their display settings. |
 | branch | ブランチ | GitHub Japanese docs. |
 | bring up to date | 最新の状態に更新 | Replaces rebase; 競合 (conflict) is avoided and the clash is said as 食い違い. |
 | built in place | その場で作成 | Delivery with no branch or pull request. |
+| Calendar, Drive, Docs, Sheets (Google's products) | カレンダー、ドライブ、ドキュメント、スプレッドシート | Google's own Japanese names; Gmail stays Gmail. |
+| call (one request an integration action sends) | 呼び出し | 「呼び出しを停止」. |
 | captain | 船長 | The usual word for a ship's captain, used as a form of address (「ようこそ、船長」). |
 | card | カード | Plain loanword. |
 | Careful | 慎重 | Rigor level. |
@@ -64,8 +70,10 @@ A number placeholder sits directly against its counter with no space (「{count}
 | draft (pull request) | ドラフト | GitHub's Japanese interface word. |
 | drop (a task) | 取りやめ | Softer than 中止 and distinct from 破棄. |
 | Dynamic routing | 動的な振り分け | Plain words for sending work to a level and then to the model with the most allowance left; ルーティング would be jargon. |
+| End access (on a secret's row) | アクセスを終了 | Ends what Allow for this task allowed. |
 | estimate / estimated (cost) | 推定 | As in 推定値 and 推定（米ドル）; the command search keeps 見積もり as a search word. |
 | evidence / source | 根拠 / 出典 | A finding's support and what it cites. |
+| exclusive full screen (a game's display mode) | 排他的フルスクリーン | As games name it in their display settings. |
 | extra usage (Claude's credits past the allowance) | 追加使用量 | |
 | feed / activity | アクティビティ | The pane's name. |
 | feedback (/feedback, to Infinitary's maker) | フィードバック | 「フィードバックを送信」. |
@@ -81,15 +89,18 @@ A number placeholder sits directly against its counter with no space (「{count}
 | header (an extra request header) | ヘッダー | Long-vowel mark. |
 | held (a batch that stopped) | 保留中 | The same word as a merge a rule holds (保留しています); 一時停止 stays for what a person pauses. |
 | hold (on a task) | 保留 | 「保留が解ける」 for a hold ending. |
+| holds an override passes (named on a task's Activity) | asking first: 先に確認; the open decisions: 未決の判断; the waits: ほかの作業の待ち; the open parts: 未完了のパート; the checks: チェック; the delivery proof: 完了の証明; the saved story: 保存したストーリー; the heavy-run line: 重い実行の順番待ち; the cost limit: コスト上限; a retired hold: 廃止された項目 | Joined as one list in the reader's language on the line. |
 | How to get it (an ask for a secret) | 入手方法 | The heading over the steps a crewmate lays out for making or finding a secret. |
 | Idle (a task's state) | アイドル | 待機中 is Queued; both appear in one list. |
 | Infinitary | Infinitary | Never translated or written in katakana. |
 | inspector | インスペクター | The Knowledge pane that reads one entry. |
+| intake round (a docs site guide) | 受付ラウンド | A scheduled task that reads new issues and pull requests and drafts replies; 受付 as a front desk takes in what arrives. |
 | Integrations | 連携 | Settings section name. |
 | Intelligence | インテリジェンス | Settings section name. |
 | issue (where the project lives) | Issue | As GitHub's Japanese pages keep it. |
 | join (the phone joins a computer) | 接続する | 「{computer} に接続しますか？」 |
 | key (an integration's key) | キー | 「Linear キー」; never シークレット or トークン. |
+| keyring (a Linux secret store's) | キーリング | The store's own container for secrets, as GNOME Keyring names it. |
 | Knowledge (the panel) | ナレッジ | The panel's name; 知識 reads as schooling. |
 | land / ship (avoided) | マージ | Never 反映 or 取り込み for a merge. |
 | Leave (a device) | 離脱 | At a computer that controls the first mate. |
@@ -101,7 +112,9 @@ A number placeholder sits directly against its counter with no space (「{count}
 | log in (to a computer's user account) | ログイン | Kept apart from サインイン, which is for services. |
 | machine (avoided) | コンピューター | Vocabulary rule; マシン appears only as a search word. |
 | main message | メインのメッセージ欄 | Command label. |
+| maintainers (of another project, who review a contribution) | メンテナー | |
 | mark (a place marked on a picture or a page) | マーク | 「マーク {mark}」, 「マーク付きの画像」. |
+| MCP service (one turned on in a Google Cloud project) | MCP サービス | 「Gmail の MCP サービス」; on and off are オン and オフ. |
 | median (Usage, Cost per task) | 中央値 | The middle task of a week's finished tasks; never "average". |
 | merge | マージ | GitHub Japanese docs; 「マージ済み」 for the merged state. |
 | merge queue (the host's own) | マージキュー | |
@@ -112,6 +125,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | Not now | 今はしない | Consent button. |
 | note (a comment pointed at part of a card) | メモ | The queued comment, 「2件のメモを送信」; a note card stays お知らせ. |
 | note (card kind) | お知らせ | A note card carries a fact for the person; メモ is kept for a crewmate's own notes and first mate's noted lines. |
+| Only this time (secrets approval button) | 今回のみ | Gives the secret to one run. |
 | out of reach | 連絡がつきません | Replaces offline; the short label is the same phrase. |
 | panel | パネル | Plain loanword. |
 | part (of a program) | パート | A program's sub-task. |
@@ -129,6 +143,8 @@ A number placeholder sits directly against its counter with no space (「{count}
 | pull request | プルリクエスト | GitHub's own Japanese interface says プルリクエスト. |
 | purge (task data) | 消去 | Settings → General's button and its confirm; distinct from 削除 for a device. |
 | push | プッシュ | 「ブランチをプッシュしました」. |
+| put off (a card, until a time, an event or your word) | 後回し | |
+| put off by you (sub-line under Working) | あなたが後回し | |
 | queued | 待機中 | The Queued lane. |
 | Quick | クイック | Rigor level. |
 | Quick answer (a card's mark) | クイック回答 | The chip on a quick answer's card. |
@@ -146,6 +162,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | report | 報告 | 「報告：{summary}」. |
 | repository (one of a project's) | リポジトリ | 「リポジトリを追加」「2 個のリポジトリ」. Names one of a project's repositories, or GitHub's own; what work belongs to stays プロジェクト. |
 | reset (Infinitary on this computer) | リセット | Settings → General's row that deletes everything the app keeps on this computer; distinct from 消去, which clears tasks only. |
+| review (the reviewer's pass) | レビュー | 「慎重なレビュー」 for a careful review; the rigor level stays 慎重. |
 | revision (of a record) | 改訂 | 「改訂 {revision}」. |
 | rigor (the level) | 慎重さ | 「慎重さ：{care}」 replaces "{care} rigor". |
 | Runbooks | ランブック | Settings section name. |
@@ -165,6 +182,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | story (a change's) | ストーリー | |
 | subscription | サブスクリプション | The name on the bill. |
 | System Settings (macOS) | システム設定 | macOS's own name. |
+| tag (a name a project gives one commit, such as v1.2.0) | タグ | Git's word, as Japanese developer tools say it; the sentence names commits or patterns, which keeps it apart from a task's tag. |
 | tag (a project's name for a kind of task) | タグ | The app's own word and the standard loanword in Japanese software; no plural form. 「タグを付ける」 for tagging a task, 「タグ別」 for By tag. |
 | task | タスク | Standard in Japanese software. |
 | task board | タスクボード | The Tasks panel's board; 列 for its columns. |
@@ -182,8 +200,10 @@ A number placeholder sits directly against its counter with no space (「{count}
 | token (what Usage counts) | トークン | The same unit as the model sizes in the custom API row above; a sign-in or a key is never a トークン. |
 | unsafe data reader | 安全でないデータの読み手 | A crewmate that reads words anyone can write. |
 | Usage | 使用量 | Settings section name. |
+| Use this client for an AI-powered agent (Google Cloud's checkbox) | 「Use this client for an AI-powered agent」 | Google's console shows its own translation, which the app cannot check, so the label stays English in quotes. |
 | user (another user account on this computer) | ユーザー | "as {user}" is 「{user} として」, as in 「別のユーザーとして実行」. |
 | version (for a SHA) | バージョン | Never ハッシュ or SHA in a sentence. |
+| waiting on others (sub-line under Working) | 他の人待ち | |
 | Where changes go | 変更の届け先 | Row title in Settings → Projects; pairs with 届け方 for Delivery. |
 | where the project lives | プロジェクトの保管先 | Plain phrase for the remote; never リモート or オリジン. |
 | window | ウインドウ | Apple's Japanese spelling. |

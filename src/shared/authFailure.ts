@@ -111,8 +111,13 @@ export function isLapsedRefresh(code: unknown, message: string): boolean {
 export const CUT_OFF_CLASSES = ["signed_out", "no_headroom", "refused"] as const;
 export type CutOffClass = (typeof CUT_OFF_CLASSES)[number];
 
-/** A typed cut-off. `resetsAt` (epoch ms) rides `no_headroom` when the provider named one. */
-export type CutOff = { class: CutOffClass; resetsAt?: number };
+/**
+ * A typed cut-off. `resetsAt` (epoch ms) rides `no_headroom` when the provider named one.
+ * `model` rides a `no_headroom` the provider gave one model alone: it needs
+ * usage credits, which are spent, while the plan's own allowance may have
+ * room (a Claude credits-only model). It is held on that model, not the account.
+ */
+export type CutOff = { class: CutOffClass; resetsAt?: number; model?: string };
 
 /** Bedrock's named refusal, never its HTTP status or message. */
 export function classifyBedrockCode(code: string | undefined): { error: string; cutOff?: CutOff } {
@@ -161,6 +166,14 @@ export type ClaudeSignal = {
   resetsAt?: number;
   /** That reading's `overageStatus`: whether extra usage answers past the plan window. */
   overageStatus?: string;
+  /**
+   * That reading says the refused model needs usage credits: its
+   * `errorCode` is `credits_required`, or what it refused is an overage
+   * window rather than one of the plan's.
+   */
+  creditsRequired?: boolean;
+  /** The model the turn asked for. */
+  model?: string;
 };
 
 export type ClaudeOutcome =
@@ -250,6 +263,7 @@ export function classifyClaudeSignal(signal: ClaudeSignal): ClaudeOutcome {
       cutOff: {
         class: "no_headroom",
         ...(signal.resetsAt !== undefined ? { resetsAt: signal.resetsAt } : {}),
+        ...(signal.creditsRequired && signal.model ? { model: signal.model } : {}),
       },
     };
   }

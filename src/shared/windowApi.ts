@@ -1,5 +1,5 @@
 import type { AccountView } from "./accounts";
-import type { ChosenFile, DroppedPath } from "./attachments";
+import type { ChosenFile, DroppedPath, SentPictureOwner, SentPictureRead } from "./attachments";
 import type {
   AutomationList,
   AutomationNotes,
@@ -48,6 +48,7 @@ import type {
 import type { CustomApiFileView } from "./customApiFile";
 import type { DecisionModelId, DecisionsSettings, DecisionsView } from "./decisions";
 import type { DecisionUseRequest } from "./decisionUses";
+import type { DeviceRestartResult } from "./deviceRestart";
 import type {
   DeviceAddresses,
   DeviceCarryOn,
@@ -79,6 +80,7 @@ import type {
   IntegrationAddHow,
   IntegrationKind,
   IntegrationMcpAdd,
+  IntegrationPlacesView,
   IntegrationSettingsPatch,
   IntegrationSignInConsent,
   IntegrationsView,
@@ -106,7 +108,7 @@ import type {
 } from "./personal/manifest";
 import type { PanelMounts } from "./personal/mounts";
 import type { MediatedFetchCall, MediatedFetchResult } from "./plugins/fetch";
-import type { FrameMount, FrameMountRequest } from "./plugins/frameDocument";
+import type { FrameMountAnswer, FrameMountRequest } from "./plugins/frameDocument";
 import type {
   Appearance,
   Layout,
@@ -168,12 +170,14 @@ import type { TagSuggestionRequest, TagSuggestionResult } from "./tagSuggestion"
 import type { ProjectTagChange, ProjectTagChangeResult } from "./tags";
 import type { TakeBackResult } from "./takeBack";
 import type {
+  BrowserMenuPick,
   SavedSignInsView,
   TaskBrowserAskAnswer,
   TaskBrowserCommandResult,
   TaskBrowserFrame,
   TaskBrowserHandle,
   TaskBrowserInput,
+  TaskBrowserInputResult,
   TaskBrowserPlaces,
   TaskBrowserReturn,
   TaskBrowserSize,
@@ -197,8 +201,11 @@ import type { MicAccess, RecognizerPlace, VoiceDownloadProgress, VoiceStatus } f
 /** The one frozen API surface the preload exposes as `window.infinitary`. */
 export type FirstmateApi = {
   secrets: {
-    /** Whether this build keeps protected storage; without it Settings offers no Secrets tab. */
-    shown: () => Promise<{ shown: boolean }>;
+    /**
+     * Whether this build keeps protected storage; without it Settings offers no Secrets tab.
+     * `crewOff` is `secretsCrewOff` of the view (`secrets-crew-off-shown.md`).
+     */
+    shown: () => Promise<{ shown: boolean; crewOff?: boolean }>;
     view: () => Promise<SecretsView>;
     entry: (input: SecretEntryInput) => Promise<SecretsView>;
     action: (input: SecretAction) => Promise<SecretsView>;
@@ -264,6 +271,14 @@ export type FirstmateApi = {
     /** One of the window's own buttons where the app draws them; answers the window's state after it. */
     controlWindow: (control: WindowControl) => Promise<WindowState>;
     windowState: () => Promise<WindowState>;
+    /**
+     * The window's own Copy, Paste and Select all, for a right click a task's
+     * page left to the browser: the pick, or null when none. Paste pastes
+     * into the window, which hears it as its own paste.
+     */
+    browserMenu: () => Promise<BrowserMenuPick | null>;
+    /** The window's own copy command, the one its copy key runs, in the frame holding focus. */
+    copy: () => Promise<{ ok: true }>;
     onWindowState: (listener: (state: WindowState) => void) => () => void;
     /** Whether someone is at this computer (docs/ambient-music.md), and each change to it. */
     presence: () => Promise<Presence>;
@@ -303,6 +318,8 @@ export type FirstmateApi = {
     thread: (request?: ConversationPageRequest) => Promise<ConversationPage>;
     /** Take back the newest message within the window (docs/task-capture.md, "Taking back a message"). */
     takeBack: (askId: string) => Promise<TakeBackResult>;
+    /** One picture the captain sent, by a view shape's `sent` owner and its number from 1. */
+    sentPicture: (owner: SentPictureOwner, number: number) => Promise<SentPictureRead>;
   };
   task: {
     abort: (taskId: string) => Promise<{ ok: true }>;
@@ -432,6 +449,51 @@ export type FirstmateApi = {
       listener: (next: readonly import("./keyboard").NextKey[] | null) => void,
     ) => () => void;
   };
+  /**
+   * The card overlay (docs/card-overlay.md): its switch and key, this
+   * computer's own, and the calls only the overlay's own page makes.
+   */
+  cardOverlay: {
+    settings: () => Promise<import("./cardOverlay").CardOverlay>;
+    onSettings: (listener: (value: import("./cardOverlay").CardOverlay) => void) => () => void;
+    /** Saves the switch and key, or refuses the change whole with the reason. */
+    set: (
+      next: import("./cardOverlay").SavedCardOverlay,
+    ) => Promise<import("./cardOverlay").CardOverlaySet>;
+    /**
+     * The card the newest notification on this computer was about, which the
+     * overlay shows first, and this opening's message: the window's unsent one,
+     * words kept from an earlier overlay, or an empty one.
+     */
+    start: () => Promise<{
+      cardId: string | null;
+      lent?: import("./overlayDraft").LentDraft | null;
+    }>;
+    /** The overlay's message box hands its message back as the overlay goes, to the window or to be kept. */
+    handBack: (lent: import("./overlayDraft").LentDraft) => Promise<{ ok: true }>;
+    /** The overlay drew its card, or found none waiting. */
+    ready: (cards: boolean) => Promise<{ ok: true }>;
+    /** The overlay let go: its panel goes. */
+    hide: () => Promise<{ ok: true }>;
+    /** Whether the pointer is over the card; elsewhere the panel's clicks reach the app behind it. */
+    pointer: (over: boolean) => Promise<{ ok: true }>;
+    /** On Windows, the boxes the page draws, in its own pixels: the panel takes clicks only there. */
+    shape: (boxes: import("./cardOverlay").OverlayBox[]) => Promise<{ ok: true }>;
+    /** A card made large: the panel takes the display's whole width while it is. */
+    wide: (wide: boolean) => Promise<{ ok: true }>;
+    /** The panel is going: settle unsent words, then `hide`. */
+    onLeave: (listener: () => void) => () => void;
+    /** The window: the overlay asks for its unsent message; answer with `lend`. */
+    onLendAsk: (listener: (ask: number) => void) => () => void;
+    /** The window lends its unsent message for the overlay's opening `ask`. */
+    lend: (lent: import("./overlayDraft").LentDraft) => Promise<{ ok: true }>;
+    /** The window: the overlay handed back the message it was lent. */
+    onHandBack: (listener: (lent: import("./overlayDraft").LentDraft) => void) => () => void;
+    /** The window: the overlay went with words no window lent for; take them into an empty box with `takeKept`. */
+    onKept: (listener: () => void) => () => void;
+    /** The window: takes the kept words, once, or null when none are kept. */
+    takeKept: () => Promise<import("./overlayDraft").MainDraft | null>;
+  };
   /** Settings -> Devices (docs/devices.md): the captain's own, on this Mac's window. */
   devices: {
     /**
@@ -481,6 +543,11 @@ export type FirstmateApi = {
      */
     updateLater: (deviceId: string) => Promise<boolean>;
     /**
+     * Restart Infinitary (docs/devices.md, "Restarting") on a computer that
+     * runs work; answers once it is back or the wait ran out, or why not.
+     */
+    restart: (deviceId: string) => Promise<DeviceRestartResult>;
+    /**
      * Carry its tasks on (docs/devices.md, "Joined again"): the started
      * tasks of a computer out of reach continue on `to`, and it is removed
      * once they have; the answer says each task that stayed, and why.
@@ -496,6 +563,11 @@ export type FirstmateApi = {
       cancel: () => Promise<{ ok: boolean; text: string }>;
       /** Starts the first mate here again once the computer it moves to stayed out of reach. */
       startHere: () => Promise<{ ok: boolean; text: string }>;
+      /** The captain's Look for space to free under a line short of disk space. */
+      lookForSpace: (
+        deviceId: string,
+        line: "space" | "space-here",
+      ) => Promise<{ ok: boolean; text: string }>;
       onProgress: (listener: (progress: HomeMoveProgress) => void) => () => void;
     };
     /** Keeping a copy of the record on computers that run work (docs/devices.md, "Keeping a copy on another computer"). */
@@ -841,7 +913,7 @@ export type FirstmateApi = {
     addPrivateSite: (site: string) => Promise<PrivateSiteChange>;
     removePrivateSite: (site: string) => Promise<PrivateSiteChange>;
     /** The captain's own pointer, keys and pasted text, while he has control; recorded nowhere. */
-    input: (taskId: string, input: TaskBrowserInput) => Promise<TaskBrowserCommandResult>;
+    input: (taskId: string, input: TaskBrowserInput) => Promise<TaskBrowserInputResult>;
     /** The room the maximized view gives the watched page, or null to give it back its own size. */
     size: (taskId: string, size: TaskBrowserSize | null) => Promise<{ ok: true }>;
   };
@@ -862,6 +934,8 @@ export type FirstmateApi = {
   quota: {
     snapshot: () => Promise<QuotaSnapshotView | null>;
     refresh: () => Promise<QuotaSnapshotView | null>;
+    /** Subscriptions opened: an allowance read only on a press is read now. */
+    opened: () => Promise<QuotaSnapshotView | null>;
     models: () => Promise<ModelsCatalogView | null>;
     onSnapshot: (listener: (snapshot: QuotaSnapshotView) => void) => () => void;
   };
@@ -1007,7 +1081,7 @@ export type FirstmateApi = {
      * for a while, which `deleteOutside` deletes on their own.
      */
     scope: () => Promise<{ knowledge: boolean; kept?: KeptOutsideData[] }>;
-    /** Replace the Gmail and Calendar content every saved conversation holds with a note (INF-952). */
+    /** Replace the Google content every saved conversation holds with a note (INF-952). */
     deleteOutside: () => Promise<OutsideDataDeleted>;
   };
   knowledge: {
@@ -1159,6 +1233,10 @@ export type FirstmateApi = {
     linkInbox: () => Promise<IntegrationsView>;
     configure: (id: string, patch: IntegrationSettingsPatch) => Promise<IntegrationsView>;
     rule: (id: string, action: string, allowed: boolean) => Promise<IntegrationsView>;
+    /** Always allow here's saved places and open tasks' yeses (INF-7339 piece 2). */
+    places: () => Promise<IntegrationPlacesView>;
+    /** The captain's Remove on one saved place; the next call there asks. */
+    forgetPlace: (id: string, action: string, scope: string) => Promise<IntegrationPlacesView>;
     remove: (id: string) => Promise<IntegrationsView>;
     check: (id: string) => Promise<IntegrationsView>;
     /** Keep the captain's key for one slot, or forget it with null; nothing hands it back. */
@@ -1174,7 +1252,7 @@ export type FirstmateApi = {
   };
   /** The plugin host's own needs: the frame vehicle, the read catalog, the fetch seam. */
   plugins: {
-    mountFrame: (request: FrameMountRequest) => Promise<FrameMount>;
+    mountFrame: (request: FrameMountRequest) => Promise<FrameMountAnswer>;
     unmountFrame: (mountId: string) => Promise<{ ok: true }>;
     /** Answers once the main process runs; the frame watchdog asks it each tick. */
     mainAlive: () => Promise<{ ok: true }>;

@@ -10,6 +10,7 @@ import {
   customListedModelSchema,
   customNetworkModeSchema,
 } from "../customApi";
+import { deviceRestartResultSchema } from "../deviceRestart";
 import {
   computerPresenceSchema,
   deviceAddressesSchema,
@@ -205,6 +206,17 @@ export const deviceChannels = {
     request: z.tuple([]),
     response: z.strictObject({ ok: z.boolean(), text: z.string().min(1).max(600) }),
   },
+  // The captain's Look for space to free under a Ready list line short of disk
+  // space (docs/devices.md, "The Ready list"): the home reads the list again
+  // and tells its first mate to start a read-only look on that computer, or
+  // answers that there is room now (`home-move-look-for-space.md`).
+  "inf:home-move:look-for-space": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.string().min(1).max(64), z.enum(["space", "space-here"])]),
+    response: z.strictObject({ ok: z.boolean(), text: z.string().min(1).max(600) }),
+  },
   // Keeping a copy of the record on computers that run work (docs/devices.md,
   // "Keeping a copy on another computer"): where each copy stands, the
   // captain's Keep a copy here and Stop keeping a copy, and each one's Ready
@@ -329,6 +341,18 @@ export const deviceChannels = {
     reach: "views",
     request: z.tuple([z.string().min(1).max(64)]),
     response: z.boolean(),
+  },
+  // Restart Infinitary (docs/devices.md, "Restarting") on a computer that
+  // runs work: its crew's work is saved first for at most a minute, then it
+  // restarts over this Mac's SSH or by the order over its connection.
+  // Answers once it is back or the wait ran out, as typed data
+  // (`DeviceRestartResult`), and the feed says each step.
+  "inf:devices:restart": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.string().min(1).max(64)]),
+    response: deviceRestartResultSchema,
   },
   // Try again (docs/devices.md, "Through the home's SSH"): this Mac tries
   // its own SSH connection to a computer once now, or to every one it

@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "intake-thank-you-per-release",
+      "reason": "Docs only: this project's outside intake method thanks every issue a release shipped from one send task that drafts from the task record alone, instead of a reader, a follow-up and a send task for each issue; nothing in the app changes."
+    }
+  ]
+}

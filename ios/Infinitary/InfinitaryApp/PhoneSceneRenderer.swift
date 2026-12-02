@@ -1,3 +1,4 @@
+import InfinitaryKit
 import Metal
 import QuartzCore
 import SwiftUI
@@ -29,6 +30,9 @@ final class PhoneSceneRenderer: NSObject, @unchecked Sendable {
         var bracketed: (task: String, computer: String)?
         /// The project in light (`PhoneFocusLight`): every other project's crew keep a quarter of their light. Nil lights all.
         var lit: String?
+        /// Whether `lit` names a computer: a grouped crewmate's rest lights its computer's crew across every group, while the
+        /// held focus still lights a project (the desktop's `restedLight` with `computerOf`).
+        var litComputer = false
         /// Names the drawing for the DEBUG frame sample (`characterEvidenceSource`).
         var source = ""
     }
@@ -220,18 +224,20 @@ final class PhoneSceneRenderer: NSObject, @unchecked Sendable {
         commands.commit()
     }
 
-    /// The scene as the Canvas drew it: the warp's backdrop and the supernova's blast, the crew, the first mate, then the selection and brackets.
+    /// The scene as the Canvas drew it: the warp's backdrop, the supernova's blast and a meteor fidget's sky, the crew, the first mate,
+    /// a storm's nearest streaks, then the selection and brackets.
     func paint(_ input: Input, lightElapsed: Double, in pen: inout ScenePen) {
         #if DEBUG
         let started = ProcessInfo.processInfo.systemUptime
         #endif
         let roster = input.roster, still = input.still, now = still ? 0 : self.now
         let pose = still ? CharacterPose.still(input.state, folding: input.fold.folding, at: 0)
-            : character.advance(to: now, state: input.state, fold: input.fold)
+            : character.advance(to: now, state: input.state, fold: input.fold, stormHome: cache.stormHome)
         // A warp takes the home crew along (CharacterWarp), as the first mate's 280-point drawing plays it.
         let frame = lit(crew.frame(roster: roster, now: now, settled: still, warp: CharacterWarp.frame(pose, coreR: 280 * 0.27),
-                                   supernova: CharacterSupernova.frame(pose, coreR: 280 * 0.27)),
-                        project: input.lit, elapsed: lightElapsed, duration: still ? 0 : PhoneTheme.surfaceSeconds)
+                                   supernova: CharacterSupernova.frame(pose, coreR: 280 * 0.27),
+                                   meteors: CharacterMeteors.frame(pose, coreR: 280 * 0.27, home: cache.stormHome)),
+                        project: input.lit, byComputer: input.litComputer, elapsed: lightElapsed, duration: still ? 0 : PhoneTheme.surfaceSeconds)
         let palette = input.palette
         // A warp's wormhole and stars lie behind every crewmate and the first mate.
         if let warp = crew.warp {
@@ -242,10 +248,18 @@ final class PhoneSceneRenderer: NSObject, @unchecked Sendable {
         if let supernova = crew.supernova {
             CharacterSupernova.drawBlast(supernova, at: CGPoint(x: roster.homeX, y: roster.height / 2), scale: PhoneSceneRoster.ringScale, palette: palette, in: &pen)
         }
+        // A meteor fidget's sky lies behind them too; only the storm's nearest streaks pass in front, after the first mate.
+        let meteors = crew.meteors
+        if let meteors {
+            CharacterMeteors.drawSky(meteors, at: CGPoint(x: roster.homeX, y: roster.height / 2), scale: PhoneSceneRoster.ringScale, palette: palette, near: false, in: &pen)
+        }
         PhoneCrewPainter.draw(frame, roster: roster, now: now, still: still, in: &pen, palette: palette)
         var firstmate = pen
         firstmate.translateBy(x: roster.homeX - 140, y: roster.height / 2 - 140)
         CharacterPainter.draw(pose, in: &firstmate, size: CGSize(width: 280, height: 280), cache: cache, palette: palette, source: input.source)
+        if let meteors {
+            CharacterMeteors.drawSky(meteors, at: CGPoint(x: roster.homeX, y: roster.height / 2), scale: PhoneSceneRoster.ringScale, palette: palette, near: true, in: &pen)
+        }
         PhoneCrewPainter.drawMarks(frame, selection: input.selection, bracketed: input.bracketed, in: &pen, palette: palette)
         #if DEBUG
         // The scene scope excludes the nested first mate's separate character reading.
@@ -256,8 +270,9 @@ final class PhoneSceneRenderer: NSObject, @unchecked Sendable {
 
 extension PhoneSceneRenderer {
     /// The frame with each crewmate's light eased toward the lit project and folded into its alpha; nothing moves.
-    fileprivate func lit(_ frame: PhoneSceneMotion.Frame, project: String?, elapsed: Double, duration: Double) -> PhoneSceneMotion.Frame {
-        lightMoving = PhoneFocusLight.step(frame.glyphs.map { ($0.task.id, $0.task.projectId) }, lit: project, state: &lights,
+    fileprivate func lit(_ frame: PhoneSceneMotion.Frame, project: String?, byComputer: Bool, elapsed: Double, duration: Double) -> PhoneSceneMotion.Frame {
+        let key = { (task: PhoneTask) in byComputer ? PhoneSceneRoster.computerID(task) : task.projectId }
+        lightMoving = PhoneFocusLight.step(frame.glyphs.map { ($0.task.id, key($0.task)) }, lit: project, state: &lights,
                                            elapsed: elapsed, duration: duration)
         guard lights.values.contains(where: { $0 != 1 }) else { return frame }
         var drawn = frame
@@ -309,6 +324,7 @@ struct PhoneSceneBackdrop {
     let selection: String?
     let bracketed: (task: String, computer: String)?
     var lit: String? = nil
+    var litComputer = false
 
     struct Key: PreferenceKey {
         static let defaultValue: PhoneSceneBackdrop? = nil
@@ -327,7 +343,8 @@ extension View {
                     PhoneSceneSurface(renderer: backdrop.renderer, roster: backdrop.roster, state: backdrop.state, fold: backdrop.fold,
                                       still: backdrop.still, running: backdrop.running,
                                       offset: CGSize(width: backdrop.offset.width + stage.minX, height: backdrop.offset.height + stage.minY),
-                                      selection: backdrop.selection, bracketed: backdrop.bracketed, lit: backdrop.lit)
+                                      selection: backdrop.selection, bracketed: backdrop.bracketed, lit: backdrop.lit,
+                                      litComputer: backdrop.litComputer)
                         // One surface per renderer: a new scene attaches its own drawing rather than borrowing the last one's.
                         .id(ObjectIdentifier(backdrop.renderer))
                 }
@@ -349,6 +366,7 @@ struct PhoneSceneSurface: UIViewRepresentable {
     var selection: String?
     var bracketed: (task: String, computer: String)?
     var lit: String?
+    var litComputer = false
 
     func makeUIView(context: Context) -> PhoneSceneSurfaceView {
         let view = PhoneSceneSurfaceView()
@@ -364,7 +382,8 @@ struct PhoneSceneSurface: UIViewRepresentable {
         let source = ""
         #endif
         renderer.update(.init(roster: roster, state: state, fold: fold, still: still, running: running, offset: offset,
-                              palette: CharacterPainter.Palette(context.environment), selection: selection, bracketed: bracketed, lit: lit, source: source))
+                              palette: CharacterPainter.Palette(context.environment), selection: selection, bracketed: bracketed, lit: lit,
+                              litComputer: litComputer, source: source))
     }
 
     static func dismantleUIView(_ view: PhoneSceneSurfaceView, coordinator: ()) {

@@ -15,9 +15,17 @@ import type { TaskRecord } from "../storage/taskRecords";
  * (INF-3202).
  */
 export type SavedOrigin =
-  | { kind: "automation"; ruleId: string; name?: string }
+  | {
+      kind: "automation";
+      ruleId: string;
+      name?: string;
+      /** The run it answered (`schedule_runs.id`); absent on an origin saved before runs were kept with it. */
+      run?: number;
+    }
   | { kind: "chose"; cardId: string; card: string; choice: string; written?: string }
   | { kind: "report"; taskId: string; words?: RelayedWords };
+
+export type AutomationOrigin = Extract<SavedOrigin, { kind: "automation" }>;
 
 /**
  * The captain's words a report passed on, when they were typed, and the
@@ -27,6 +35,46 @@ export type SavedOrigin =
 export type RelayedWords = { text: string; at: number; line?: number };
 
 export const ORIGIN_NOTE_KEY = "origin";
+
+/**
+ * The automation run a task's work came from, kept beside its origin
+ * (INF-7712 part 1): on a report origin's note, and on the note that files
+ * work whose origin says nothing of it, such as a Build row the captain
+ * chose or a program a crewmate started. It names provenance only - rule
+ * notes and the run's history read it - never who the answer is for.
+ */
+export const RUN_NOTE_KEY = "run";
+
+/**
+ * Set on the origin note when the host marked the task an internal step
+ * from that origin (INF-7712 part 1), never when the first mate declared it:
+ * a captain's accepted Start clears the host's mark alone.
+ */
+export const HOST_MARK_KEY = "crewStarted";
+
+/** The name the first mate gives one run with `origin`: its rule's id and its number. */
+export function runSelector(run: AutomationOrigin): string {
+  return run.run === undefined ? run.ruleId : `${run.ruleId}#${run.run}`;
+}
+
+/** Whether two automation origins name one run of one rule. */
+export function sameRun(a: AutomationOrigin, b: AutomationOrigin): boolean {
+  return a.ruleId === b.ruleId && a.run === b.run;
+}
+
+/** The automation run one event names: its saved automation origin, or the run kept beside another. */
+export function savedRunOf(event: TaskEvent): AutomationOrigin | undefined {
+  const saved = savedOriginOf(event);
+  if (saved?.kind === "automation") return saved;
+  if (event.kind !== "note") return undefined;
+  const run = event.data?.[RUN_NOTE_KEY] as Partial<AutomationOrigin> | undefined;
+  return run &&
+    typeof run === "object" &&
+    run.kind === "automation" &&
+    typeof run.ruleId === "string"
+    ? (run as AutomationOrigin)
+    : undefined;
+}
 
 /** The saved origin's timeline line. */
 export function originNoteText(origin: SavedOrigin, reporter?: string): string {
@@ -150,6 +198,36 @@ function ownOrigin(reader: OwnOriginReader, id: string): Found | undefined {
   // with none reads no task row (INF-2278).
   if (found && reader.hostRaised(id)) return undefined;
   return found;
+}
+
+/**
+ * The automation a task's work leads back to with none of the captain's
+ * words on the way (INF-7712 part 1): its own saved automation origin, or,
+ * through a report that passed on none of the captain's words, the automation the
+ * reporting task leads back to. A message of the captain's that started the task
+ * ends the walk, since they then asked for it themselves. A task with no
+ * origin of its own, such as a Build row the captain chose, leads back to
+ * the run it keeps (`keptRun`): who its own answer is for does not change
+ * where the work it leads to came from.
+ */
+export function automationLead(
+  reader: Pick<OwnOriginReader, "events">,
+  id: string,
+  keptRun: (taskId: string) => AutomationOrigin | undefined = () => undefined,
+): AutomationOrigin | undefined {
+  const seen = new Set<string>();
+  let at: string | undefined = id;
+  while (at && !seen.has(at)) {
+    seen.add(at);
+    const events = reader.events(at);
+    if (events.some((event) => event.kind === "ask" && event.ref && startedBy(event)))
+      return undefined;
+    const saved = events.map(savedOriginOf).find((origin) => origin !== undefined);
+    if (!saved) return keptRun(at);
+    if (saved.kind === "automation") return saved;
+    at = saved.kind === "report" && !saved.words ? saved.taskId : undefined;
+  }
+  return undefined;
 }
 
 /** The oldest message that started a task or origin saved on it. */

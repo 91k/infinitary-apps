@@ -1,3 +1,4 @@
+import type { DeviceView } from "@shared/devices";
 import * as m from "@shared/i18n/messages.generated";
 import {
   addressAtPort,
@@ -11,8 +12,10 @@ import { Button, Input } from "../design";
 import { focusWithRing } from "../design/focus";
 import { NearbyList, PortField, sshMustBeOn } from "../devices/NearbyList";
 import { useFirstMateName, useHereAs } from "../devices/useFirstMatePlace";
-import type { DevicesTabViewProps } from "./devicesState";
+import { useCopied } from "./DevicesLinks";
+import type { DevicesTabViewProps, PackageLineShown } from "./devicesState";
 import { type AddingMac, addingWords } from "./devicesWords";
+import { SettingError } from "./settingRows";
 
 /**
  * Adding a computer in Settings -> Devices (design skill
@@ -220,6 +223,13 @@ function AddressForm(props: DevicesTabViewProps) {
           {here(remoteLoginWords.packageUpdateThere(packageUpdate))}
         </div>
       )}
+      {packageUpdate && (
+        <PackageLine
+          shown={
+            props.workerLine ?? listedLine(devices.find((device) => device.id === packageUpdate.id))
+          }
+        />
+      )}
       {!packageUpdate && (
         <NearbyList
           nearby={nearby}
@@ -397,6 +407,37 @@ export function AddingRow({ mac }: { mac: AddingMac }) {
           {here(addingWords(mac, mac.name ?? mac.address))}
         </span>
       </span>
+    </div>
+  );
+}
+
+/**
+ * The one line that updates Infinitary's Ubuntu package by hand, for a
+ * computer Remote Login does not reach (docs/devices.md, "Updating a package
+ * over the connection"), with Copy beside it.
+ */
+/** A device list entry's line by hand, with its own Ubuntu guess, never another answer's. */
+function listedLine(device: DeviceView | undefined): PackageLineShown | null {
+  if (!device?.packageLine) return null;
+  return { line: device.packageLine, ...(device.packageLineUbuntu ? { ubuntu: true } : {}) };
+}
+
+function PackageLine({ shown }: { shown: PackageLineShown | null }) {
+  const [copied, copy] = useCopied();
+  if (!shown) return null;
+  const { line, ubuntu } = shown;
+  return (
+    <div data-device-package-line="">
+      <div className="fm-devices-aside-say">
+        {ubuntu ? m.devicesPackageLineUbuntu() : m.devicesPackageLineByHand()}
+      </div>
+      <div className="fm-devices-panel-line">
+        <code className="fm-devices-link">{line}</code>
+        <Button size="sm" type="button" onClick={() => void copy(line)}>
+          {copied === "copied" ? m.settingsDevicesCopied() : m.devicesPackageLineCopy()}
+        </Button>
+      </div>
+      {copied === "failed" && <SettingError error={m.settingsDevicesCopyCommandFailed()} />}
     </div>
   );
 }

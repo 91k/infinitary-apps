@@ -48,7 +48,7 @@ export {
 } from "./providers/github";
 export { CALENDAR_ACTIONS, CALENDAR_CHANGED_EVENT } from "./providers/google/calendar";
 export { GOOGLE_SCOPES, googleSetup } from "./providers/google/client";
-export { GMAIL_ACTIONS, GMAIL_MESSAGE_EVENT } from "./providers/google/gmail";
+export { GMAIL_ACTIONS, GMAIL_MESSAGE_EVENT, gmailNewMail } from "./providers/google/gmail";
 export {
   GOOGLE_DATA_FENCE,
   type GoogleIntegrationOptions,
@@ -83,6 +83,7 @@ export {
   IntegrationsService,
   type IntegrationsServiceOptions,
   isIntegrationAnswer,
+  NOT_NOW_WHY,
   type PanelIntegrationsReach,
   type TaskIntegrations,
 } from "./service";

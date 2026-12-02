@@ -1,5 +1,5 @@
 ---
-source: 24d50cb6fd4f7420
+source: 58914135720b7fbc
 title: Leitfäden
 description: Die geschriebene Anleitung, der dein erster Offizier und deine Crew bei bestimmten Arten von Arbeit folgen – und wie du sie ein- oder ausschaltest, liest und eigene erstellst oder hinzufügst.
 ---
@@ -37,7 +37,7 @@ Ein ausgeschalteter Leitfaden leitet niemanden an, bleibt aber in der Liste, dam
 ## Die mitgelieferten Leitfäden {#the-built-in-runbooks}
 
 Die meisten mitgelieferten Leitfäden sind anfangs eingeschaltet.
-Vier sind anfangs aus, bis du sie einschaltest: **Gebündelte Pull Requests**, **Pull-Request-Kommentare**, **Herzschlag** und **Erweiterte Architektur**.
+Fünf sind anfangs aus, bis du sie einschaltest: **Gebündelte Pull Requests**, **Pull-Request-Kommentare**, **Herzschlag**, **Erweiterte Architektur** und **Formale Verifikation**.
 
 - **Gängige Abläufe**: wie dein erster Offizier an Planung, Bau, Fehlerbehebung und Recherche herangeht.
 - **Lieferurteil**: wie Crewmitglieder Überprüfungen und Reparaturen beurteilen und wann eine Änderung bereit zum Zusammenführen ist, bei Arbeit, die über einen Pull Request läuft.
@@ -69,6 +69,9 @@ Vier sind anfangs aus, bis du sie einschaltest: **Gebündelte Pull Requests**, *
 - **Feedback**: Tippe `/feedback` und ein paar Worte in ein beliebiges Nachrichtenfeld, und ein Crewmitglied entwirft ein Issue für den Macher von Infinitary, das du liest und selbst veröffentlichst.
   Es enthält Fakten über die App und dein System, nie deine Namen, Pfade oder Projekte.
 - **Erweiterte Architektur**: zeichnet die Teile eines Projekts und ihre Verbindungen und zeigt, was eine Änderung auf dieser Karte verschiebt.
+  Sie ist ein Experiment.
+- **Formale Verifikation**: Wenn eine Änderung eine Regel schafft oder ändert, die in jedem Fall gelten muss, etwa wer was darf oder in welcher Reihenfolge Dinge geschehen dürfen, prüft ein Crewmitglied diese Regel am echten Code deines Projekts, standardmäßig über viele erzeugte Fälle, oder mit einem kleinen Modell oder einem Beweis, wo diese passen, und seine Merge-Karte nennt die Regel, wie sie geprüft wurde und was ungeprüft blieb.
+  Eine Änderung ohne solche Regel kostet nur eine Zeile in ihrem Bericht.
   Sie ist ein Experiment.
 
 Infinitary lässt dich **Gebündelte Pull Requests** nicht ausschalten, solange ein Projekt gebündelte Pull Requests nutzt, und nennt dieses Projekt.

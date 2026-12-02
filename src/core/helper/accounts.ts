@@ -5,6 +5,7 @@ import { KEYCHAIN_VALUE_FAILURE_THERE, type QuotaSnapshotView } from "@shared/qu
 import type { AccountBackend } from "../accounts/accountBackend";
 import { CredentialHealthService } from "../accounts/credentialHealthService";
 import { buildProviderViews } from "../accounts/providerViews";
+import { readClaudeBedrockSetup } from "../claude/claudeAccess";
 import { ClaudeAuthBackend } from "../claude/claudeAuth";
 import {
   claudeCredentialStamp,
@@ -13,7 +14,11 @@ import {
   readClaudeStore,
 } from "../claude/claudeQuota";
 import { absentKeychain, type HostKeychain } from "../host";
-import { type AccountStoreOptions, createAccountStore } from "../models/accountStore";
+import {
+  type AccountStoreOptions,
+  CATALOG_REFRESH_EVERY_MS,
+  createAccountStore,
+} from "../models/accountStore";
 import type { AccountVault } from "../pi/accountVault";
 import { PiAccountBackend } from "../pi/piAccountBackend";
 import { PiAuthService } from "../pi/piAuth";
@@ -24,7 +29,7 @@ import { createQuotaFetcher } from "../quota/fetchQuota";
 import { createQuotaHttp, type QuotaHttp } from "../quota/http";
 import { claudeAccessOutcome, type ProviderOutcome } from "../quota/outcome";
 import { mergeStaleProviders } from "../quota/quotaService";
-import { lowestLeft } from "../quota/spentAllowance";
+import { creditsLeft, lowestLeft } from "../quota/spentAllowance";
 
 /**
  * A computer that runs work's own sign-ins (docs/helper.md, "Its own
@@ -137,13 +142,14 @@ export async function startComputerAccounts(
   const pi = new PiAccountBackend({
     modelsPath: join(baseDir, "models.json"),
     ...(options.onModels ? { onCatalogRefreshed: options.onModels } : {}),
+    bedrockClaudeSetup: () => readClaudeBedrockSetup(),
   });
   // The model lists are built as the home builds its own (docs/model-lists.md),
   // so the home's Automatic start routes among what each account here serves
   // (docs/helper.md, "Automatic starts"): Claude's client's own list, else
   // its shipped one. Codex's and Grok's own lists are judged at the home,
   // which holds the models the captain kept that the rail protects.
-  const { vault, served } = createAccountStore(
+  const { vault, served, refreshCatalogs } = createAccountStore(
     { accountsDir },
     {
       pi,
@@ -240,6 +246,8 @@ export async function startComputerAccounts(
       // More left than when the allowance was refused: credits were added.
       const left = lowestLeft(windows);
       if (left !== undefined) vault.noteReading(accountId, left);
+      // More usage credits than when a credits-only model was refused: it serves again.
+      vault.modelHolds.noteCreditsLeft(accountId, creditsLeft(windows));
     },
     now,
   });
@@ -305,6 +313,8 @@ export async function startComputerAccounts(
     timers = [
       setInterval(() => void readAllowance("interval"), ALLOWANCE_EVERY_MS),
       setInterval(() => void health.tick().catch(() => undefined), 60_000),
+      // As the home's own: a model published since reaches these lists too.
+      setInterval(() => void refreshCatalogs(), CATALOG_REFRESH_EVERY_MS),
     ];
     for (const timer of timers) timer.unref();
   }

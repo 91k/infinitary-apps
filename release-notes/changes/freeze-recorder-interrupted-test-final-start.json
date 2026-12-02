@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "freeze-recorder-interrupted-test-final-start",
+      "reason": "Test-only fix: the freeze recorder's interrupted-stall test compares the recovered line with the start as the process left it, not an earlier snapshot it polled; no app behavior changes."
+    }
+  ]
+}

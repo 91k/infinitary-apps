@@ -7,8 +7,13 @@ export const CONTRIBUTOR_STORY_MARKER = "prove the contributor story";
 export const CONTRIBUTOR_STORY_TITLE = "fix: keep the contributed meter reading current";
 
 /** Accepted piece A and the captain's title choice: read, publish a separate
- * story, then let the captain merge the reviewed source at that version. */
-export function contributorStory(number: number): Scenario {
+ * story, then let the captain merge the reviewed source at that version.
+ * `after` is the merge card's: `continue` unless a journey closes the task at
+ * the merge. */
+export function contributorStory(
+  number: number,
+  after: "close" | "continue" = "continue",
+): Scenario {
   return () =>
     ({ body, isFirstmate, wantsStream }) => {
       if (isFirstmate || !wantsStream || !body.includes(CONTRIBUTOR_STORY_MARKER)) return undefined;
@@ -61,7 +66,7 @@ export function contributorStory(number: number): Scenario {
                   id: "merge",
                   effect: {
                     kind: "merge",
-                    after: "continue",
+                    after,
                     asks_first: "The captain decides whether reviewed contributor code merges.",
                   },
                 },

@@ -27,6 +27,7 @@
     "one": "+{count} Zeile",
     "other": "+{count} Zeilen"
   },
+  "crewmateMoveSourceSilent": "{computer} ist verbunden, antwortet aber nicht, deshalb kann der Umzug dort nicht weitergehen",
   "crewmateNoOutput": "keine Ausgabe",
   "crewmateNoResult": "kein Ergebnis",
   "crewmateOpen": "öffnen",
@@ -49,6 +50,7 @@
   "crewmateStoppedCaptain": "Du hast seinen Durchgang gestoppt.",
   "crewmateStoppedFirstmate": "Dein erster Offizier hat seinen Durchgang gestoppt.",
   "crewmateStopping": "Wird gestoppt …",
+  "crewmateUndelivered": "nie zugestellt",
   "crewmateUnreadable": "Die Unterhaltung dieses Crewmitglieds konnte nicht gelesen werden.",
   "crewmateWaiting": "Wartet auf dich",
   "crewmateWaitsForModel": "{left} ist in den Einstellungen auf keiner Stufe mehr, und kein anderes Modell auf deinen Stufen kann diese Aufgabe übernehmen, deshalb wartet sie, bis eines es kann",

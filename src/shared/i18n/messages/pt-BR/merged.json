@@ -8,6 +8,7 @@
   "mergedInPull": "Mesclada na solicitação de pull {change}",
   "mergedOn": "Mesclada no {place}",
   "mergedOnItsOwnAt": "Mesclada por conta própria às {at}",
+  "mergedOutsideNewerOpen": "Versão aprovada de {change} mesclada no {place}; ela continua aberta com um envio posterior que precisa de uma nova revisão",
   "mergedWhereItLives": "Mesclada onde o projeto fica",
   "mergedWithBatchOn": "Mesclada com o lote {change} no {place}",
   "mergedWithBatchWhereItLives": "Mesclada com o lote {change} onde o projeto fica"

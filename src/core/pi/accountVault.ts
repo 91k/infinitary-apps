@@ -30,7 +30,6 @@ import type {
   CustomFileDefinition,
   CustomHomeDefinition,
 } from "@shared/customApiFile";
-import { HERE } from "@shared/deviceNames";
 import type { ReasoningCapabilities } from "@shared/modelSlots";
 import type { BackendId } from "@shared/providers";
 import {
@@ -64,6 +63,8 @@ import {
 } from "../accounts/credentialHealth";
 import type { AppPaths } from "../paths";
 import { COPILOT_PROVIDER_ID, copilotMeterAuth } from "./copilotMeter";
+import { MachineLogins } from "./machineLogins";
+import { type ModelHold, ModelHoldBook } from "./modelHolds";
 import { modelLookup } from "./modelRuntime";
 import { authPathIn, enforceAuthFileMode, PiAccountBackend } from "./piAccountBackend";
 import type { AuthInteractionBridge, ResolvedProviderAuth } from "./piAuth";
@@ -123,6 +124,8 @@ export type AccountRecord = {
    * written before it existed, which is simply no cut-off.
    */
   cutOff?: AccountCutOff;
+  /** One model's spent allowances (`./modelHolds`); absent is none, as on an older row. */
+  modelHolds?: Record<string, ModelHold>;
   /**
    * Keep going on credits (docs/quota.md): once the allowance is spent, the
    * account keeps serving on its provider's credits. Absent is off, as on a
@@ -186,6 +189,9 @@ export type AccountCutOff = {
   leftPercent?: number;
   stamp: CredentialStamp;
 };
+
+/** What the sensor showed when a spent allowance was held (`noteCutOff`). */
+export type HoldSeen = { leftPercent?: number; creditsLeft?: number };
 
 type Registry = {
   version: number;
@@ -256,13 +262,20 @@ export class AccountVault {
 
   private readonly pi: PiAccountBackend;
   private readonly now: () => number;
+  /** Spent allowances held on one model of an account (`./modelHolds`). */
+  readonly modelHolds = new ModelHoldBook({
+    row: (id) => this.registry.accounts.find((entry) => entry.id === id),
+    save: () => this.saveRegistry(),
+    changed: (id) => this.cutOffChanged(id),
+    now: () => this.now(),
+  });
   /** Who hears a cut-off recorded or cleared (`onCutOffChange`). */
   private readonly cutOffListeners = new Set<(accountId: string) => void>();
   private readonly loginListeners = new Set<(accountId: string) => void>();
   /** A failed sign-in's second sweep, once its backend's own work settles. */
   private readonly sweeping = new Set<Promise<void>>();
-  /** A Claude sign-in that has passed the account check and not settled. */
-  private claudeLoginInFlight = false;
+  /** The sign-in running now for each provider that keeps one login. */
+  private readonly machineLogins = new MachineLogins();
   /** The registry file is there but could not be read (`mayHoldAccounts`). */
   private registryUnread = false;
   /** Each connection's checks a connection file edit asked for, in order. */
@@ -364,6 +377,7 @@ export class AccountVault {
           ...(status.identity?.plan ? { plan: status.identity.plan } : {}),
           ...(status.access ? { access: status.access } : {}),
           ...(status.gateway ? { gateway: status.gateway } : {}),
+          ...(status.sentThrough ? { sentThrough: status.sentThrough } : {}),
           ...(status.detail && isClientIssueReason(status.reason) ? { detail: status.detail } : {}),
           ...(cutOff
             ? {
@@ -399,19 +413,11 @@ export class AccountVault {
         : githubEnterpriseHost(options.enterpriseHost);
     if (options.enterpriseHost !== undefined && !enterpriseHost)
       throw new Error(CODE_STEP_WORDS.badEnterprise);
-    if (providerId === CLAUDE_PROVIDER_ID && this.list(providerId).length > 0) {
-      throw new Error(`Claude uses the login already on ${HERE.this}.`);
-    }
+    this.machineLogins.refuseSecond(providerId, this.list(providerId).length);
     // Set before any await, so a second click cannot start another login
     // while this one still holds the client. The button's own busy flag
     // lives in the mounted tab and does not survive leaving it.
-    const claude = providerId === CLAUDE_PROVIDER_ID;
-    if (claude) {
-      if (this.claudeLoginInFlight) {
-        throw new Error(`A Claude sign-in is already in progress on ${HERE.this}.`);
-      }
-      this.claudeLoginInFlight = true;
-    }
+    const releaseLogin = this.machineLogins.claim(providerId);
     let backend: AccountBackend | undefined;
     let id: string | undefined;
     try {
@@ -460,7 +466,7 @@ export class AccountVault {
       }
       throw caught;
     } finally {
-      if (claude) this.claudeLoginInFlight = false;
+      releaseLogin?.();
     }
   }
 
@@ -687,13 +693,7 @@ export class AccountVault {
     const type = account.kind === "api_key" ? "api_key" : "oauth";
     // Sign in runs the vendor's own login over the one it holds, so a
     // second press while the first is open would start a second login.
-    const claude = account.providerId === CLAUDE_PROVIDER_ID;
-    if (claude) {
-      if (this.claudeLoginInFlight) {
-        throw new Error(`A Claude sign-in is already in progress on ${HERE.this}.`);
-      }
-      this.claudeLoginInFlight = true;
-    }
+    const releaseLogin = this.machineLogins.claim(account.providerId);
     let release: (() => void) | undefined;
     try {
       // The seat is released once the fresh read is in, so its next turn
@@ -732,7 +732,7 @@ export class AccountVault {
       await this.status(accountId, { refresh: true });
     } finally {
       release?.();
-      if (claude) this.claudeLoginInFlight = false;
+      releaseLogin?.();
     }
   }
 
@@ -826,10 +826,10 @@ export class AccountVault {
    * withhold the account at once - it stays connected, since only proof
    * shows "sign in again" (docs/quota.md), but it serves no model. A spent
    * allowance withholds nothing here: the quota reading carries it until
-   * its reset. One with no known reset, or a reset already past, has
-   * nothing to clear it and is not held.
+   * its reset; one that names a model is held on that model alone. One with
+   * no known reset, or a reset already past, has nothing to clear it.
    */
-  noteCutOff(accountId: string, cutOff: CutOff, seen?: { leftPercent?: number }): void {
+  noteCutOff(accountId: string, cutOff: CutOff, seen?: HoldSeen): void {
     const account = this.registry.accounts.find((entry) => entry.id === accountId);
     if (!account || !this.get(accountId)) return;
     const now = this.now();
@@ -843,6 +843,10 @@ export class AccountVault {
       cutOff.class === "no_headroom" &&
       (cutOff.resetsAt === undefined || cutOff.resetsAt <= now)
     ) {
+      return;
+    }
+    if (cutOff.class === "no_headroom" && cutOff.model && cutOff.resetsAt !== undefined) {
+      this.modelHolds.hold(accountId, cutOff.model, { ...seen, resetsAt: cutOff.resetsAt });
       return;
     }
     // A cut-off with a looser way back never replaces a stricter one that
@@ -1022,6 +1026,7 @@ export class AccountVault {
       account.goesByAnswers = true;
       this.saveRegistry();
     }
+    this.modelHolds.end(accountId);
     if (this.cutOff(accountId)?.class === "no_headroom") this.clearCutOff(accountId);
   }
 
@@ -1360,6 +1365,21 @@ export class AccountVault {
     return runtimes;
   }
 
+  /**
+   * Asks pi.dev again for every enabled Pi account's catalog
+   * (`PiAccountBackend.refreshCatalog`), so a model its provider published
+   * since the runtime was created can land. Resolves once each has settled.
+   */
+  refreshPiCatalogs(): Promise<void> {
+    return Promise.all(
+      this.liveAccounts()
+        .filter((account) => account.enabled && backendForProvider(account.providerId) === "pi")
+        .map((account) =>
+          this.pi.refreshCatalog({ accountId: account.id, providerId: account.providerId }),
+        ),
+    ).then(() => undefined);
+  }
+
   rename(accountId: string, label: string): void {
     const trimmed = label.trim();
     if (!trimmed) throw new Error("An account label cannot be empty.");
@@ -1561,6 +1581,7 @@ export class AccountVault {
     this.saveRegistry();
     if (!changed) return false;
     this.clearCutOff(accountId);
+    this.modelHolds.end(accountId);
     for (const listener of this.loginListeners) queueMicrotask(() => listener(accountId));
     return true;
   }

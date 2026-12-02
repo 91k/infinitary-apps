@@ -496,6 +496,13 @@ select.fm-runs-on {
   margin-top: 2px;
 }
 
+/* Restart Infinitary sits under the facts, before the strips, left in the row. */
+.fm-devices-row-acts {
+  display: flex;
+  margin-top: var(--space-3);
+  margin-inline-start: calc(7px + var(--space-3));
+}
+
 .fm-devices-notices {
   display: flex;
   flex-direction: column;

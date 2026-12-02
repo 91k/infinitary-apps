@@ -97,6 +97,14 @@ const CASES: WordsCases<CrewmateOtherWakeKind> = {
         'Host handoff from INF-2761 at 4be7c1d90a2f: The captain chose "Change it" on "Keep the Later copy?".\nThe captain answered your reviewer\'s question after its review closed; the history carries the answer word for word, and it governs. If it chose a change, make it under the review\'s fix rules, commit it, then push and follow your brief\'s delivery for the new version: a new merge card, with a new review as your rigor asks. If it kept the code as built, nothing more is needed. Do not ask the first mate to relay it.',
     },
   ],
+  // INF-7106: the captain's approval started a use its crewmate heard waits on him.
+  "secrets-use-started": [
+    {
+      name: "an approved protected recipient started",
+      wake: { facts: { kind: "secrets-use-started", request: completedSecret.request } },
+      words: `[fm-op] Secrets request ${completedSecret.request}: started. The captain allowed it and its program is running, so it no longer waits on the captain. You hear once more when it ends. This is a receipt, not permission for another use or an external action.`,
+    },
+  ],
   // INF-1109: completion is metadata, never new permission; an unknown effect must not repeat.
   "secrets-use-ended": [
     {
@@ -108,6 +116,12 @@ const CASES: WordsCases<CrewmateOtherWakeKind> = {
       name: "an unknown protected effect",
       wake: { facts: { kind: "secrets-use-ended", receipt: unknownSecret } },
       words: `[fm-op] Secrets request ${unknownSecret.request}: unknown. This is a receipt, not permission for another use or an external action. Do not repeat this request; reconcile what happened before depending on it.`,
+    },
+    {
+      // INF-7106: a run the app's close cut off is told as Secrets opens again.
+      name: "a protected run the app's close cut off",
+      wake: { facts: { kind: "secrets-use-ended", receipt: unknownSecret, restarted: true } },
+      words: `[fm-op] Secrets request ${unknownSecret.request}: unknown. The app closed while this request waited or ran. This is a receipt, not permission for another use or an external action. Do not repeat this request; reconcile what happened before depending on it.`,
     },
   ],
   "secrets-ask-ended": [
@@ -332,7 +346,7 @@ const CASES: WordsCases<CrewmateOtherWakeKind> = {
         },
       },
       words:
-        "The captain's standing override on this task, recorded by the first mate: their words pass asking first for the rest of this task: \"merge it once it is green\". Where their words reach a consent ask of your own, such as their plan's allowance, they are that consent and you do not ask again; for a check that declares what it uses or a validation effect these words cover, name standing as the request's allowance. An effect still needs exact independent clearance. Keychain or signing access, writes outside the project and browser handoffs still ask. Only their words take it back.",
+        "The captain's standing override on this task, recorded by the first mate: their words pass asking first for the rest of this task: \"merge it once it is green\". Where their words reach a consent ask of your own, such as their plan's allowance, they are that consent and you do not ask again; for a check that declares what it uses, a validation effect or a write github_write would keep that these words cover, name standing as its allowance. An effect still needs exact independent clearance. Keychain or signing access, writes outside the project and browser handoffs still ask. Only their words take it back.",
     },
     {
       name: "taken back",
@@ -346,6 +360,44 @@ const CASES: WordsCases<CrewmateOtherWakeKind> = {
       },
       words:
         "The captain took back their standing override on this task: asking first hold again, and their earlier words no longer stand in for your consent asks.",
+    },
+    {
+      // INF-7021: the words are a heard direction's, so the override lasts
+      // only while that revision does.
+      name: "standing from a direction",
+      wake: {
+        facts: {
+          kind: "task-override-changed",
+          task: { id: TASK.id, key: "INF-2696", title: TASK.title },
+          override: {
+            words: "Release checks may run and merge without asking me.",
+            holds: ["checks"],
+            until: "task",
+            direction: { id: "release-checks", revision: 2 },
+          },
+        },
+      },
+      words:
+        "The captain's standing override on this task, recorded by the first mate: their words pass the checks for the rest of this task: \"Release checks may run and merge without asking me.\". Where their words reach a consent ask of your own, such as their plan's allowance, they are that consent and you do not ask again; for a check that declares what it uses, a validation effect or a write github_write would keep that these words cover, name standing as its allowance. An effect still needs exact independent clearance. Keychain or signing access, writes outside the project and browser handoffs still ask. Only their words take it back. These words are the captain's direction d:release-checks, revision 2: the override ends when that direction is revised or retired.",
+    },
+    {
+      name: "ended by its direction",
+      wake: {
+        facts: {
+          kind: "task-override-changed",
+          task: { id: TASK.id, key: "INF-2696", title: TASK.title },
+          override: {
+            words: "Release checks may run and merge without asking me.",
+            holds: ["checks"],
+            until: "task",
+            direction: { id: "release-checks", revision: 2 },
+          },
+          withdrawn: true,
+          directionChanged: true,
+        },
+      },
+      words:
+        "The captain's direction d:release-checks was revised or retired, so the standing override on this task that cited it ended: the checks hold again, and its words no longer stand in for your consent asks.",
     },
   ],
   // INF-3170 piece 2: the captain's yes on a crewmate's card, served as one list.
@@ -372,9 +424,9 @@ const CASES: WordsCases<CrewmateOtherWakeKind> = {
       },
       words: [
         "Already allowed, as the app recorded it from the captain's own words and clicks on this task:",
-        "- The captain's standing override on this task, recorded by the first mate: their words pass asking first for the rest of this task: \"merge it once it is green\". Where their words reach a consent ask of your own, such as their plan's allowance, they are that consent and you do not ask again; for a check that declares what it uses or a validation effect these words cover, name standing as the request's allowance. An effect still needs exact independent clearance. Keychain or signing access, writes outside the project and browser handoffs still ask. Only their words take it back.",
+        "- The captain's standing override on this task, recorded by the first mate: their words pass asking first for the rest of this task: \"merge it once it is green\". Where their words reach a consent ask of your own, such as their plan's allowance, they are that consent and you do not ask again; for a check that declares what it uses, a validation effect or a write github_write would keep that these words cover, name standing as its allowance. An effect still needs exact independent clearance. Keychain or signing access, writes outside the project and browser handoffs still ask. Only their words take it back.",
         '- The captain\'s yes on INF-2695 "Fix the sign-in check", whose work this is (card-1): "Use my account, on the card "Run the sign-in check on your account"". What it covers, as its card said it: "Signing in with the captain\'s own account for the sign-in check".',
-        "Where an ask of yours falls inside an entry, it is that consent: do not ask again. A write kept for their click, a browser handoff and anything no entry names still ask. Only the captain's words take an entry back.",
+        "Where an ask of yours falls inside an entry, it is that consent: do not ask again; for a write github_write would keep, name the entry's card as its allowance. A browser handoff and anything no entry names still ask. Only the captain's words take an entry back.",
       ].join("\n"),
     },
     {
@@ -774,6 +826,14 @@ const CASES: WordsCases<CrewmateOtherWakeKind> = {
       },
       words:
         "The captain returned control of this task's browser, on store.example.com. Your earlier refs are gone: run `infinitary-browser-axi` for a fresh look at the page as it is now, including anything the captain signed in to, and check what changed before you carry on. You said that next you would: Add the order to the basket. If you asked the captain to pay or submit something, read what the page says happened and keep only the result, such as a reference. If the page does not confirm it - an error, a page still processing, no answer, or a browser that is gone - the outcome is unknown: never submit, reload or resend it; check where the site lists it, such as its bookings, and ask the captain on a card to check in the browser. Until the seller or its payment service shows the result, say plainly you do not know whether it went through: a missing booking or charge proves nothing, so never guess either way or suggest trying again. Returning control gives this task the signed-in site, not permission to buy, pay or submit anything that matters: ask on a card first. A browser outside the kept profile keeps nothing past its stop: what the captain signed in to there is gone once this browser stops. Tell the captain a sign-in stays only when your browser said it opened the site in the kept profile.\nAs they returned control, the captain left you these words in your request card's reply field. Do what they need first, and answer them in your next card or report. Their words, verbatim:\nI chose Individual, but should this use my company?",
+    },
+  ],
+  "browser-slot-free": [
+    {
+      name: "room came free while the task waited for it",
+      wake: { facts: { kind: "browser-slot-free" } },
+      words:
+        "There is room again for a task browser on the computer that runs this task, for the browser your earlier `infinitary-browser-axi open <url>` was refused at the limit. If you still need it, run that same open again, with the address and every option you gave it, such as --start and --within; another task may take the room first, and then a refused open wakes you again at the next stop. If you no longer need it, carry on without it.",
     },
   ],
   "page-unanswered": [

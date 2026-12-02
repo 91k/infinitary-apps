@@ -1,5 +1,6 @@
 import { createServer, type Server } from "node:http";
 import type { BrowserViewer } from "@core/browser/browserViews";
+import { AUTOMATION_SEVERAL_TIMES } from "@core/connection/automationCompatibility";
 import { contractChange, listsChange } from "@core/connection/contractChanges";
 import {
   BROWSER_FROM_ANY_VIEW,
@@ -30,6 +31,7 @@ import { HERE, HOME } from "@shared/deviceNames";
 import { type DeviceFold, splitDialAddress, type ThisMac } from "@shared/devices";
 import { replayedPointing } from "@shared/events";
 import { HOME_UPDATE_STATUS, homeUpdateSchema } from "@shared/homeUpdate";
+import * as m from "@shared/i18n/messages.generated";
 import {
   type CoreInvokeChannel,
   type InvokeResponse,
@@ -45,6 +47,8 @@ import type { PanelSettingName } from "@shared/panelSettingNames";
 import { panelSettingsNow } from "@shared/panelSettings";
 import { personalSnapshotSchema } from "@shared/personal/manifest";
 import { type ShellPreferences, shellPreferencesSchema } from "@shared/preferences";
+import type { SecretBringInput } from "@shared/secretBring";
+import { type SecretsView, secretActionSchema } from "@shared/secrets";
 import { HOME_GOODBYE_LIVE } from "@shared/standby";
 import { answerKeyReminders, answerWindowAsk, type WindowKeyReminders } from "@shared/windowAnswer";
 import { WINDOW_ASK_LIVE, WINDOW_ONLY_CHANNELS } from "@shared/windowAsks";
@@ -67,6 +71,27 @@ import { type TakeOverOutcome, ViewTakeOver, viewTakeOverWords } from "./viewTak
 
 /** A reset of the first mate's computer asked from here (`home-reset.md`, docs/reset.md). */
 const HOME_RESET = contractChange("home-reset");
+/** A project's name and tags changed from here (`paired-project-edits.md`). */
+const PAIRED_PROJECT_EDITS = contractChange("paired-project-edits");
+/** Settings -> Secrets from a view (`secrets-from-a-view.md`). */
+const SECRETS_FROM_A_VIEW = contractChange("secrets-from-a-view");
+const SIGNED_SECRET_REMOVALS = contractChange("signed-secret-removals");
+/** Settings -> Secrets' requests, which a first mate there answers from here only with `secrets-from-a-view`. */
+const SECRETS_PAGE: ReadonlySet<CoreInvokeChannel> = new Set<CoreInvokeChannel>([
+  "inf:secrets:shown",
+  "inf:secrets:view",
+  "inf:secrets:entry",
+  "inf:secrets:action",
+  "inf:secrets:history",
+]);
+
+/** Whether a preview or save sends a schedule with further times of day. */
+function timesSent(channel: string, args: readonly unknown[]): boolean {
+  const first = args[0] as { alsoAt?: unknown; spec?: { alsoAt?: unknown } } | undefined;
+  if (channel === "inf:automation:preview") return first?.alsoAt !== undefined;
+  if (channel === "inf:automation:save") return first?.spec?.alsoAt !== undefined;
+  return false;
+}
 
 /**
  * The app as a view of another Mac (docs/view.md): the main process's
@@ -82,8 +107,8 @@ const HOME_RESET = contractChange("home-reset");
  *   every window here: the other Mac sends this connection its pictures, and
  *   each goes to the windows that watch that task (docs/view.md, "A task's
  *   browser on a view").
- * - Everything else stays on the other Mac - its Secrets, voice, panels and
- *   Observe - and is refused here without being sent.
+ * - Everything else stays on the other Mac - a Secrets use's rehearsal,
+ *   voice, panels and Observe - and is refused here without being sent.
  *
  * Only the pushes a view shows reach the window; the other Mac's own look
  * is never one of them. A change asked while that Mac is out of reach is
@@ -121,6 +146,8 @@ export const VIEW_PUSHES: ReadonlySet<PushChannel> = new Set<PushChannel>([
   "inf:devices:sign-in",
   "inf:computers:presence",
   "inf:computers:resources",
+  // Settings -> Secrets follows the first mate's Secrets (`secrets-from-a-view`); the push carries no secret.
+  "inf:secrets:changed",
   // The captain's panels, drawn here from the first mate's own files.
   "inf:plugins:personal",
   "inf:plugins:db",
@@ -271,6 +298,8 @@ export type ViewBackendOptions = {
    * Update app waits for too. Absent, some always may, so it never starts again.
    */
   wordsLeft?: () => boolean;
+  /** The first mate there said the captain acted on a phone (`inf:window:captain-on-phone`). */
+  phoneActed?: () => void;
 };
 
 /** What this Mac's window found of its work half, told to its home (`work-setup.md`). */
@@ -290,6 +319,9 @@ function toldHome(
 
 /** A window that says whether it is in front (`window-front.md`). */
 const WINDOW_FRONT = contractChange("window-front");
+
+/** A window that says whether someone is at its computer (`someone-here.md`). */
+const SOMEONE_HERE = contractChange("someone-here");
 
 /** An app that follows its home's version and tells it each step (`app-follows-home.md`). */
 const APP_FOLLOWS = contractChange(APP_FOLLOWS_HOME);
@@ -318,6 +350,8 @@ export class ViewBackend {
   private disposed = false;
   /** Whether this Mac's window is in front, as it last said (`front`). */
   private inFront = false;
+  /** Whether someone is at this Mac, as its program last read it (`here`). */
+  private someoneHere: boolean | null = null;
   /** The fold was asked on this view (`foldOnce`). */
   private folded = false;
   /**
@@ -350,10 +384,11 @@ export class ViewBackend {
       label: () => (options.name ? options.name() : computerName()),
       home: () => this.homeName(),
       invoke: (channel, args) => this.link.invoke(channel, args),
-      // The window's cards follow whether this Mac approves.
+      // The window's cards follow whether this Mac approves and which waiting brings hand kept keys.
       changed: () => {
         if (this.cardsHeard !== undefined)
           options.broadcast("inf:cards", this.approver.shown(this.cardsHeard));
+        options.broadcast("inf:secrets:changed", {});
       },
     });
     this.browsers = new BrowserWatches(
@@ -438,6 +473,7 @@ export class ViewBackend {
         if (channel === "inf:secrets:changed") void this.approver.refresh();
         if (channel === "inf:cards") this.notices.observe(payload);
         if (channel === "inf:app:open-page") this.openPage(payload, replayed);
+        if (channel === "inf:window:captain-on-phone" && !replayed) options.phoneActed?.();
         if (channel === "inf:app:sign-in-page") void this.openSignInPage(payload, replayed);
         if (channel === "inf:app:sign-in-ended") this.signInEnded(payload);
         // The first mate's look stays its own; only its panels switch is heard here.
@@ -504,6 +540,7 @@ export class ViewBackend {
         this.taking?.heardAgain();
         // The first mate there forgot it with the last connection.
         if (this.inFront) this.sayFront(true);
+        if (this.someoneHere !== null) this.sayHere(this.someoneHere);
         if (!this.look.seeded()) void this.seedLook();
         void this.readPanels();
         void this.approver.refresh();
@@ -578,6 +615,9 @@ export class ViewBackend {
       ...(this.homeLacks(EVERY_VIEW_ASKS) ? { needsUpdateThere: true as const } : {}),
       ...(this.homeLacks(BROWSER_FROM_ANY_VIEW) ? { browserNeedsUpdateThere: true as const } : {}),
       ...(this.homeLacks(DEVICES_FROM_A_VIEW) ? { devicesNeedUpdateThere: true as const } : {}),
+      ...(state.homeChanges !== null && !listsChange(state.homeChanges, SECRETS_FROM_A_VIEW)
+        ? { secretsNeedUpdateThere: true as const }
+        : {}),
       ...(this.homeLacks(SIGN_IN_RETURN) ? { returnsNeedUpdateThere: true as const } : {}),
       ...(this.signInReturn
         ? { signInReturn: { id: this.signInReturn.id, caught: this.signInReturn.caught } }
@@ -618,6 +658,15 @@ export class ViewBackend {
     if (OWN_APP.has(channel)) return (await this.ownApp(channel, rawArgs)) as InvokeResponse<C>;
     if (viewer && isBrowserWatchChannel(channel))
       return (await this.browsers.view(channel, rawArgs, viewer)) as InvokeResponse<C>;
+    // A first mate there without the change refuses Secrets from here: the tab
+    // still shows, saying to update it there, and nothing is sent.
+    if (
+      SECRETS_PAGE.has(channel) &&
+      !listsChange(this.link.state().homeChanges, SECRETS_FROM_A_VIEW)
+    ) {
+      if (channel === "inf:secrets:shown") return { shown: true } as InvokeResponse<C>;
+      throw new Error(m.viewSecretsUpdateThere({ mac: this.homeName() }));
+    }
     if (!isViewInvokeChannel(channel))
       throw new Error(`${channel} is answered only on ${HOME.the}.`);
     // An Allow on a Secrets use is this Mac's own signed answer, never a press there.
@@ -628,6 +677,13 @@ export class ViewBackend {
     ) {
       const answered = await this.approver.act(rawArgs[0], rawArgs[1]);
       if (answered) return answered as InvokeResponse<C>;
+    }
+    // A bring that gives kept keys to its program goes with this Mac's own signed Allow.
+    let forwarded = rawArgs;
+    if (channel === "inf:secrets:bring" && rawArgs[0] && typeof rawArgs[0] === "object") {
+      const signed = await this.approver.bring(rawArgs[0] as SecretBringInput);
+      if ("answer" in signed) return signed.answer as InvokeResponse<C>;
+      forwarded = [signed.input];
     }
     // An older home strips unknown command settings, potentially preserving an old key.
     const commandInput =
@@ -643,6 +699,19 @@ export class ViewBackend {
       !this.homeHas("custom-token-command")
     )
       throw new Error(`Update Infinitary on ${HOME.the} before saving a token command.`);
+    if (
+      (channel === "inf:projects:rename" || channel === "inf:projects:tags") &&
+      !listsChange(this.link.state().homeChanges, PAIRED_PROJECT_EDITS)
+    )
+      throw new Error(
+        `Update Infinitary on ${HOME.the} before changing a project's name or tags here.`,
+      );
+    // An older home reads a schedule strictly, and would refuse further times in its own words.
+    if (
+      timesSent(channel, rawArgs) &&
+      !listsChange(this.link.state().homeChanges, AUTOMATION_SEVERAL_TIMES)
+    )
+      throw new Error(m.settingsAutomationUpdateHomeForTimes());
     if (noteWordsUnheard(channel, rawArgs, this.link.state().homeChanges))
       throw new Error(
         `Update Infinitary on ${HOME.the} before words go with this button. Send them with Chat first.`,
@@ -669,10 +738,30 @@ export class ViewBackend {
         ) as InvokeResponse<C>;
       const args = skippedAnswersFor(
         channel,
-        pressInputFor(channel, rawArgs, homeChanges),
+        pressInputFor(channel, forwarded, homeChanges),
         homeChanges,
       );
-      return namedHere(channel, await this.link.invoke(channel, args), name) as InvokeResponse<C>;
+      const signedRemovals = listsChange(homeChanges, SIGNED_SECRET_REMOVALS);
+      let answer: unknown;
+      if (signedRemovals && channel === "inf:secrets:action") {
+        const input = secretActionSchema.parse(args[0]);
+        if (input.kind === "answer" && !input.proof)
+          answer = await this.approver.answerRemoval(input);
+      }
+      answer ??= await this.link.invoke(channel, args);
+      if (
+        signedRemovals &&
+        (channel === "inf:secrets:action" ||
+          channel === "inf:secrets:view" ||
+          channel === "inf:secrets:entry")
+      ) {
+        const view = answer as SecretsView;
+        answer = {
+          ...view,
+          signedRemovalsHere: await this.approver.canSignRemoval(view, this.record.grant.deviceId),
+        };
+      }
+      return namedHere(channel, answer, name) as InvokeResponse<C>;
     } catch (caught) {
       throw namedHereError(caught, name);
     }
@@ -754,10 +843,10 @@ export class ViewBackend {
   }
 
   /**
-   * This Mac's window came to the front or left it: the first mate there
-   * pushes no card to a phone while it is in front (docs/phone-push.md).
-   * Said again at each welcome, since the first mate forgets it as the
-   * connection drops.
+   * This Mac's window came to the front or left it: a first mate there from
+   * before `inf:window:someone-here` holds a card's push to a phone while it
+   * is in front (docs/phone-push.md); a newer one goes by `here`. Said again
+   * at each welcome, since the first mate forgets it as the connection drops.
    */
   front(inFront: boolean): void {
     this.inFront = inFront;
@@ -783,6 +872,25 @@ export class ViewBackend {
     if (!homeAnswersUpdate(state.homeVersion, state.homeChanges)) return null;
     const parsed = homeUpdateSchema.safeParse(await this.link.invoke(HOME_UPDATE_STATUS, []));
     return parsed.success ? parsed.data.version : null;
+  }
+
+  /**
+   * Whether someone is at this Mac changed (../attendance.ts): the first
+   * mate there holds a card's push to a phone while someone is
+   * (docs/phone-push.md), and forgets it when this connection drops, so the
+   * next welcome says it again.
+   */
+  here(someoneHere: boolean): void {
+    this.someoneHere = someoneHere;
+    this.sayHere(someoneHere);
+  }
+
+  /** A first mate from before the request is not told, and holds its phone only on the front. */
+  private sayHere(someoneHere: boolean): void {
+    if (this.disposed || !listsChange(this.link.state().homeChanges, SOMEONE_HERE)) return;
+    this.link.invoke("inf:window:someone-here", [someoneHere]).catch(() => {
+      // Out of reach: the first mate forgot it, and the next welcome says it again.
+    });
   }
 
   /** A first mate from before the request is not told, and its phone pushes as it did. */

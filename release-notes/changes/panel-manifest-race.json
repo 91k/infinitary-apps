@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "panel-manifest-race",
+      "kind": "fix",
+      "title": "A panel two crewmates work beside keeps its settings and the crewmate that built it",
+      "body": "With two crewmates building in your panels at once, saving a panel's history could store its settings file empty, so the panel showed an error until the next save, and a crewmate that never touched a panel could be named as its builder. The settings file is now always saved whole, and each panel's changes are saved with the crewmate working on it.",
+      "area": "crewmates",
+      "noPicture": "The fix changes how a panel's files are saved while two crewmates work; nothing on screen looks different when it works.",
+      "noDocsSite": "The Panels page does not describe how a panel's files are saved while crewmates build it.",
+      "provenance": { "origin": "change" }
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "bolder-app-icon",
+      "kind": "improvement",
+      "title": "A bolder app icon",
+      "body": "Infinitary's icon has thicker lines and a larger mark on a lighter navy tile, so it stays clear at small sizes beside other apps. The new icon appears on the Mac, Windows, Linux, iPhone and iPad, in the Linux top bar and on the docs site.",
+      "area": "other",
+      "noPicture": "The icon shows in the Dock, the taskbar and the desktop's top bar, outside the app's window, where the app's picture tools cannot photograph it.",
+      "noDocsSite": "No docs site page describes the app icon; the site's own tab icon and header mark change with this same change.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

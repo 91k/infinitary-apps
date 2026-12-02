@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type Database from "better-sqlite3";
+import { expect, vi } from "vitest";
 import { hostEnv } from "../../src/core/hostEnv";
 import {
   googleIntegration,
@@ -11,6 +12,7 @@ import {
   mcpIntegration,
   OutsideReads,
 } from "../../src/core/integrations";
+import { DRIVE_SCOPE } from "../../src/core/integrations/providers/google/client";
 import { handoverFileName } from "../../src/core/tasks/handoverFiles";
 import { seedTask } from "../../src/core/tasks/seedTask";
 import { TaskService } from "../../src/core/tasks/taskService";
@@ -31,6 +33,11 @@ export type GoogleWorld = {
   tasks: TaskService;
   /** The app's clock, which the test moves. */
   clock: { now: number };
+  /**
+   * The binding's waits still pending, in the order it asked for them, each
+   * with its length; `run` fires one as if its time had come.
+   */
+  timers: { ms: number; run: () => void }[];
   /** Every page the person's browser opened, and what it showed. */
   opened: string[];
   pages: string[];
@@ -85,9 +92,12 @@ export async function googleWorld(
   const tasks = new TaskService({ db, strict: true });
   seedTask(tasks, { id: "task-1", title: "Answer Lena", status: "idle" });
   const clock = { now: Date.UTC(2026, 9, 22, 16) };
+  // Google's clock is the app's, so mail arrives and events change at the time the test moved to.
+  google.knobs.now = () => clock.now;
   const opened: string[] = [];
   const pages: string[] = [];
   const pushed: string[] = [];
+  const timers: GoogleWorld["timers"] = [];
   const setup = googleSetup({
     packaged: false,
     env: {
@@ -116,6 +126,19 @@ export async function googleWorld(
       }),
     now: () => clock.now,
     changed: () => integrations?.changed(),
+    schedule: (run, ms) => {
+      const timer = {
+        ms,
+        run: () => {
+          timers.splice(timers.indexOf(timer), 1);
+          run();
+        },
+      };
+      timers.push(timer);
+      return () => {
+        if (timers.includes(timer)) timers.splice(timers.indexOf(timer), 1);
+      };
+    },
   });
   integrations = new IntegrationsService({
     bindings: [
@@ -139,6 +162,8 @@ export async function googleWorld(
       take: (taskId, askId) => tasks.delivery.takeWriteAsk(taskId, askId),
       record: (taskId, askId, outcome) =>
         tasks.delivery.recordWriteAskOutcome(taskId, askId, outcome),
+      allow: (taskId, allowance) => tasks.delivery.allowIntegration(taskId, allowance),
+      allowances: (taskId) => tasks.delivery.integrationAllowances(taskId),
     },
     reads,
     files: {
@@ -160,6 +185,7 @@ export async function googleWorld(
     dir,
     tasks,
     clock,
+    timers,
     opened,
     pages,
     pushed,
@@ -176,3 +202,28 @@ export async function googleWorld(
 /** Every argument after `cleanup`. */
 export type GoogleWorldOptions =
   Parameters<typeof googleWorld> extends [unknown, ...infer Rest] ? Rest : never;
+
+/**
+ * The tools the Google binding's sign-in probe calls (`probe` in
+ * googleIntegration.ts): Drive, Docs and Sheets only when Drive was granted.
+ * The probe test in googleIntegration.test.ts holds this list to the probe.
+ */
+export function signInProbe(drive: boolean): string[] {
+  return [
+    "list_labels",
+    "list_calendars",
+    ...(drive ? ["search_files", "read_doc", "get_spreadsheet"] : []),
+  ];
+}
+
+/**
+ * Wait until every call of the probe a sign-in starts on its own has reached
+ * the stand-in: a knob such as a 429 not tied to one service, set before the
+ * last of them arrives, answers the probe instead of the test's own call.
+ */
+export async function probeArrived(world: GoogleWorld): Promise<void> {
+  const tools = signInProbe(world.google.knobs.consent.grant.includes(DRIVE_SCOPE));
+  await vi.waitFor(() =>
+    expect(world.google.calls().map((call) => call.tool)).toEqual(expect.arrayContaining(tools)),
+  );
+}

@@ -17,6 +17,7 @@ import type { Card } from "@shared/cards";
 import { deliveryFactsOf } from "@shared/deliveryFacts";
 import type { MergeReview } from "@shared/mergeReview";
 import { describe, expect, it } from "vitest";
+import { firstmateSeat } from "../../../tests/helpers/firstmateTools";
 import {
   HEAD,
   PR,
@@ -918,4 +919,50 @@ describe("a carried-on close whose carrier was once handed to a task dropped sin
       expect(card?.body).not.toContain("dropped");
     },
   );
+});
+
+// INF-8028: even a cited captain request to close a step leads to drop, not confirmation.
+it("refuses settle_task done on a step before consulting captain words", async () => {
+  const { tasks, tools, supervisor } = await firstmateSeat();
+  const source = seedTask(tasks, {
+    id: "meter-release",
+    title: "Release the meter update",
+    status: "completed",
+  });
+  tasks.delivery.declareRequiredActions(
+    source.id,
+    {
+      cardId: "card-meter-release",
+      offerId: "offer-meter-release",
+      actions: [
+        {
+          id: "install-meter",
+          target: "the bench Mac",
+          title: "Install the meter update on the bench Mac",
+          consequence: "The bench keeps showing the old meter readings until the update.",
+          instructions: ["Open the release updater and choose Install."],
+          criterion: "The meter shows the new version on the bench Mac.",
+          prerequisites: [],
+          completion: { kind: "manual", label: "I installed it" },
+        },
+      ],
+    },
+    true,
+  );
+  const step = tasks.listOpen().find((row) => row.delivery?.captainAction);
+  if (!step) throw new Error("The offer filed no required action");
+  const settle = tools.find(({ name }) => name === "settle_task");
+  if (!settle) throw new Error("The first mate has no settle_task tool");
+
+  const result = await settle.run({
+    task_id: step.key,
+    mode: "done",
+    captain_words: "card-meter-release",
+    closing_sentence: "The bench is updating through the replacement task.",
+  } as never);
+  expect(result.text).toMatch(/Cannot close .* as done:.*update_task drop/);
+  expect(
+    await supervisor.settling.done.close(step.id, { captainWords: "Take that step card down." }),
+  ).toMatchObject({ ok: false, text: expect.stringContaining("update_task drop") });
+  expect(tasks.get(step.id)).toEqual(step);
 });

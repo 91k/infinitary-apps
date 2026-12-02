@@ -30,6 +30,7 @@ import { type AppearanceSlice, appearanceSlice } from "./appearance";
 import { type CardSlice, cardSlice } from "./cardActions";
 import { startCardDrafts } from "./cardDrafts";
 import { type ComposerSlice, composerSlice, mainInputHeld } from "./composer";
+import { followOverlayLending } from "./lendDraft";
 import { projectFocus } from "./projectFocus";
 import { mirrorCardAnswers } from "./savedCardAnswers";
 import { shownEntry, withoutKey } from "./stack";
@@ -182,6 +183,12 @@ type ShellCore = {
    */
   secretsShown: boolean;
   /**
+   * Whether no crewmate's use that needs a new approval can be allowed here (`secretsCrewOff`,
+   * docs/secrets.md, "On a computer that cannot confirm you"), as
+   * `inf:secrets:shown` answers it: Move from another tool's command is off.
+   */
+  secretsCrewOff: boolean;
+  /**
    * Reads the stage again from the Mac this one controls, after a gap it
    * could not replay (that Mac restarted, or this one was away too long),
    * settling once the cards, their threads, the board, the release notes,
@@ -240,11 +247,17 @@ function readDevicesShown(): void {
     .catch(() => {});
 }
 
-/** Whether Settings -> Secrets is offered (`inf:secrets:shown`); unanswered, the last known stays. */
+/**
+ * Whether Settings -> Secrets is offered, and whether the crew's part is off
+ * (`inf:secrets:shown`), at start and on each Secrets change; unanswered, the
+ * last known stays.
+ */
 function readSecretsShown(): void {
   void window.infinitary.secrets
     .shown()
-    .then(({ shown }) => useShellStore.setState({ secretsShown: shown }))
+    .then(({ shown, crewOff }) =>
+      useShellStore.setState({ secretsShown: shown, secretsCrewOff: crewOff ?? false }),
+    )
     .catch(() => {});
 }
 
@@ -325,6 +338,7 @@ export const useShellStore = create<ShellState>()((set, get) => ({
   linkReturns: 0,
   devicesShown: false,
   secretsShown: false,
+  secretsCrewOff: false,
   applyThisMac: (thisMac) => {
     const before = get().thisMac;
     set({ thisMac });
@@ -416,6 +430,8 @@ export const useShellStore = create<ShellState>()((set, get) => ({
     window.infinitary.cards.onThread((thread) => get().applyThread(thread.cardId, thread.messages));
     // Each open card's unsent draft follows every window (./cardDrafts.ts).
     startCardDrafts(get, set, useShellStore.subscribe);
+    // The card overlay's message box borrows the main message and gives it back (./lendDraft.ts).
+    followOverlayLending(get, set);
     // A click on a card's notification brings that card to the front, here or
     // in the window the click opened (src/main/notifiedCard.ts).
     window.infinitary.cards.onNotified(() => void openNotifiedCard(get).catch(() => {}));
@@ -456,6 +472,7 @@ export const useShellStore = create<ShellState>()((set, get) => ({
       .catch(() => {});
     // What's new reads the notes the app showed (docs/release-notes.md).
     window.infinitary.releaseNotes.onChange((releaseNotes) => set({ releaseNotes }));
+    window.infinitary.secrets.onChange(readSecretsShown);
     void readReleaseNotes();
     // The graphics gate: no card or adapter where the model runs means the
     // voice affordance hides entirely.
@@ -621,6 +638,9 @@ export const useShellStore = create<ShellState>()((set, get) => ({
           ...(event.through ? { through: event.through } : {}),
           ...(event.askId !== undefined ? { askId: event.askId } : {}),
           ...(event.sentAt !== undefined ? { sentAt: event.sentAt } : {}),
+          ...(event.files && event.words !== undefined
+            ? { files: event.files, words: event.words }
+            : {}),
           previous: s.lastTurn ? olderRound(s.lastTurn) : null,
         },
         lastTurnSeq: s.lastTurnSeq + 1,

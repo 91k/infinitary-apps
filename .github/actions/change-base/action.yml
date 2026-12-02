@@ -15,6 +15,8 @@ runs:
       shell: bash
       env:
         FROM: ${{ inputs.from }}
+        EVENT: ${{ github.event_name }}
+        BATCH_RUNS_TOKEN: ${{ github.token }}
       run: |
         left=$(git merge-base "$FROM" HEAD)
         base=$left
@@ -23,6 +25,21 @@ runs:
             base=$batch
           fi
         done
+        # Built on no batch branch's current version, a pushed branch may hold
+        # an earlier one: a batch combined again, regenerated or merged with
+        # new hashes. GitHub's record of the batch's runs names those versions
+        # (earlier-versions.py). Only the branch's own first-parent line
+        # counts, since a batch version merged in from the side is not what
+        # the branch is built on. A pull request never asks: its commits may
+        # come from a fork, which could carry a batch version to skip its
+        # checks.
+        if [ "$base" = "$left" ] && [ "$EVENT" != pull_request ]; then
+          for batch in $(git rev-list --first-parent "$left..HEAD" | python3 -I "$GITHUB_ACTION_PATH/earlier-versions.py" "$(git show -s --format=%cs "$left")"); do
+            if [ "$batch" != "$base" ] && git merge-base --is-ancestor "$base" "$batch" 2>/dev/null; then
+              base=$batch
+            fi
+          done
+        fi
         echo "CHANGE_BASE=$base" >> "$GITHUB_ENV"
         if [ "$base" != "$left" ]; then
           echo "batch=$base" >> "$GITHUB_OUTPUT"

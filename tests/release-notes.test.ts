@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { commitMessage } from "../scripts/batch-regenerate.ts";
 import { stableReleases } from "../scripts/docs-site-whats-new.ts";
 import { run } from "../scripts/release-notes";
+import { stableChanges } from "../scripts/x-announcement-draft.ts";
 import { webpBytes } from "./helpers/images";
 import { scratchDir } from "./helpers/scratchDirs";
 
@@ -601,6 +602,65 @@ describe("the batch's notes step", () => {
       ".gitattributes": "* linguist-generated\n",
     });
     expect(() => f.cli("batch", "--base", "main")).toThrow(/\(1 of 2\)/);
+  });
+
+  // An outside pull request joining a batch counts as one change (plan for
+  // outside pull requests joining the merge batch): the app carries it as one
+  // merge commit with the crew's title and the outside pull request trailer,
+  // whose second parent is the contributor's head, and leaves the
+  // contributor's commits as they wrote them.
+  describe("an outside pull request", () => {
+    const OUTSIDE_TITLE = "feat(cards): sort cards by their project";
+    const OUTSIDE_MESSAGE = `${OUTSIDE_TITLE}\n\nThe crew's verified words.\n\nInfinitary-Outside-Pull-Request: someone/infinitary#42`;
+
+    /** A batch holding one crew change, ready to carry the contributor's three commits. */
+    function withContributor(contributorNote: Record<string, unknown> = {}): Fixture {
+      const { f } = released();
+      f.git("checkout", "-q", "-b", "contributor");
+      f.commit("random words", { "contrib.txt": "1" });
+      f.commit("feat!: x", { "contrib.txt": "2", ...contributorNote });
+      f.commit("wip", { "contrib.txt": "3" });
+      f.git("checkout", "-q", "main");
+      f.git("checkout", "-q", "-b", "infinitary-batch/1");
+      f.commit("fix: noted", { "src.txt": "1", "release-notes/changes/noted.json": note("noted") });
+      f.git("merge", "-q", "--no-ff", "--no-commit", "contributor");
+      return f;
+    }
+
+    it("passes with one note for all its commits, on the merge commit or on one of the contributor's", () => {
+      const f = withContributor();
+      f.commit(OUTSIDE_MESSAGE, { "release-notes/changes/sorted.json": note("sorted") });
+      expect(f.cli("batch", "--base", "main")).toContain("each of this batch's 2 change(s)");
+      // The batch reaches main by a merge commit of its own, which is no change.
+      f.git("checkout", "-q", "main");
+      f.git("merge", "-q", "--no-ff", "-m", "Merge the batch", "infinitary-batch/1");
+      const source = f.git("rev-parse", "HEAD");
+      expect(f.cli("check", "--source", source, "--reviewed", source)).toBe(
+        "3 source change(s) since v1.0.0 are all covered",
+      );
+
+      const g = withContributor({ "release-notes/changes/sorted.json": note("sorted") });
+      g.commit(OUTSIDE_MESSAGE, {});
+      expect(g.cli("batch", "--base", "main")).toContain("each of this batch's 2 change(s)");
+    });
+
+    it("refuses it without a note, naming its merge commit, not the contributor's commits", () => {
+      const f = withContributor();
+      const merge = f.commit(OUTSIDE_MESSAGE, {});
+      expect(() => f.cli("batch", "--base", "main")).toThrow(
+        `(1 of 2):\n  ${merge.slice(0, 12)} ${OUTSIDE_TITLE}\n`,
+      );
+    });
+
+    it("is known by its trailer alone: an ordinary merge leaves each brought commit a change of its own", () => {
+      const f = withContributor();
+      f.commit("Merge branch 'contributor'", {
+        "release-notes/changes/sorted.json": note("sorted"),
+      });
+      expect(() => f.cli("batch", "--base", "main")).toThrow(
+        /\(3 of 4\):\n\s+[0-9a-f]{12} wip\n\s+[0-9a-f]{12} feat!: x\n\s+[0-9a-f]{12} random words\n/,
+      );
+    });
   });
 });
 
@@ -1349,4 +1409,29 @@ describe("the post-merge signed installer source", () => {
     rmSync(join(f.dir, ".git", "objects", tagTree.slice(0, 2), tagTree.slice(2)));
     expect(() => select(f, main)).toThrow(/git diff .* failed/);
   });
+});
+
+// INF-8001: count merged-change files since the previous stable, not since the alpha.
+it("counts new notes and exclusions since the previous stable, not the alpha", () => {
+  const f = new Fixture();
+  const notes = "release-notes/changes";
+  const fixture = (id: string) =>
+    readFileSync(
+      join(import.meta.dirname, "fixtures/release-announce", notes, `${id}.json`),
+      "utf8",
+    );
+  const existing = `${notes}/feedback-command.json`;
+  f.commit("Previous stable", { [existing]: fixture("feedback-command") });
+  f.tag("0.8.7");
+  f.commit("A highlight ships in alpha", {
+    [`${notes}/tradeoff-chart-on-any-card.json`]: fixture("tradeoff-chart-on-any-card"),
+  });
+  f.tag("0.8.8-alpha.35");
+  const exclusion = `${notes}/discord-release-announcer.json`;
+  f.commit("Stable adds an exclusion and edits an existing note", {
+    [exclusion]: readFileSync(join(import.meta.dirname, "..", exclusion), "utf8"),
+    [existing]: JSON.stringify(JSON.parse(fixture("feedback-command"))),
+  });
+  f.tag("0.8.8");
+  expect(stableChanges(f.dir, "0.8.8")).toEqual({ previous: "0.8.7", total: 2 });
 });

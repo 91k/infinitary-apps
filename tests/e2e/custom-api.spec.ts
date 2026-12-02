@@ -310,6 +310,11 @@ for (const protocol of ["openai-completions", "openai-responses"] as const) {
       .row("operator-model")
       .getByLabel(/^Output tokens/)
       .fill("4096");
+    // This journey checks the no-setting path; Find is allowed to send a reasoning probe on Save.
+    await f
+      .row("operator-model")
+      .getByLabel("Reasoning profile for operator-model")
+      .selectOption("");
     expect(await saveCustomApi(page)).toBe("saved");
     // A checked replacement keeps the connection paused until Resume.
     await block.resume.click();

@@ -2,6 +2,7 @@ import type { CutOffClass } from "@shared/authFailure";
 import type { InvokeRequest, InvokeResponse } from "@shared/ipc";
 import type { ComputerSignIns, signInPlace } from "@shared/signIns";
 import type { placedTaskFolders, WorkingCopyBase, WorkOrderResponse } from "@shared/work";
+import type { CheckedOut } from "@shared/workCopies";
 import { type ContractChangeName, contractChange } from "../connection/contractChanges";
 import type { JobExit } from "../jobs/jobManager";
 import type { ComputerPool } from "../routing/computerPool";
@@ -204,6 +205,18 @@ export type CrewMachines = {
    */
   catchingUpSince?(machine: string, taskId: string): number | undefined;
   /**
+   * Since when that computer, in reach, has refused this contact's roster
+   * read, as a computer stuck stopping does; undefined once a read is
+   * answered or while it is out of reach.
+   */
+  refusingSince?(machine: string): number | undefined;
+  /**
+   * Reads that computer's roster now so `refusingSince` is current, waiting
+   * a bounded time: a read still unanswered then is left to finish, not
+   * counted as a refusal.
+   */
+  answers?(machine: string): Promise<void>;
+  /**
    * Asks the task's computer, while in reach, whether its conversation is
    * working, and ends a turn the home still holds as running there once that
    * computer says it is not and every event it counted is in (INF-2332).
@@ -356,6 +369,12 @@ export type CrewMachines = {
    * cannot tell.
    */
   takesCardFiles?(machine: string): boolean;
+  /**
+   * Whether this computer reaches the computer with the captain's own SSH
+   * key, as one added by its address where that key was let in
+   * (docs/devices.md, "What the first mate knows of SSH"); false otherwise.
+   */
+  reachedBySsh?(machine: string): boolean;
   takesChangePresentations?(machine: string): boolean;
   /** The working copy's dependencies, installed there; a failure is an outcome. */
   install(machine: string, taskId: string): Promise<DependencyInstall>;
@@ -411,9 +430,7 @@ export type CrewMachines = {
    * The branch the task's working copy there has checked out, its commit (INF-2490), and
    * whether it holds work left to commit.
    */
-  checkedOut(
-    taskId: string,
-  ): Promise<{ branch: string | null; head: string; dirty?: boolean } | null>;
+  checkedOut(taskId: string): Promise<CheckedOut | null>;
   /** The computers that run work on the list, by device id. */
   computers(): readonly string[];
   /** The computer's name, as Devices lists it. */

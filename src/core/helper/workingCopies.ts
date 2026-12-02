@@ -24,7 +24,7 @@ import type { BundledRef, ReadableRef } from "@shared/workCopies";
 import { writeArtifact } from "../workspace/artifacts";
 import { bundleRef, commitOf, sha256Of, takeBundle } from "../workspace/bundles";
 import { forgeAuthRequired } from "../workspace/forgeAuth";
-import { checkoutOf, git, inheritWorktreeRemotes } from "../workspace/git";
+import { checkoutOf, git, inheritWorktreeRemotes, renamedFrom } from "../workspace/git";
 import { branchOfTask, defaultTaskBranch } from "../workspace/taskBranches";
 import { type MovedFolders, packWork, readManifest, unpackWork } from "../workspace/workMove";
 import {
@@ -488,6 +488,7 @@ export class WorkingCopies {
     );
     if (!changedFiles) throw new Error("The requested commit is not on this computer.");
     const changeReading = await this.workspace.reviewChangeReading(workspace.repoDir, head, base);
+    const filesTree = await this.workspace.filesTree(workspace.repoDir, head);
     const changeLines = await this.workspace.changeLines(workspace.repoDir, head, from, base);
     return {
       headSha: head,
@@ -495,6 +496,7 @@ export class WorkingCopies {
       ...(base ? { base } : {}),
       changedFiles,
       ...(changeReading ? { changeReading } : {}),
+      ...(filesTree ? { filesTree } : {}),
       ...(changeLines ? { changeLines } : {}),
     };
   }
@@ -515,13 +517,18 @@ export class WorkingCopies {
     );
     // The checkout itself, as the home's own working copy reads it for a
     // story: the task's branch, or another the crewmate checked out (INF-2490),
-    // with what is left to commit there, read in the same answer.
+    // with what is left to commit there, read in the same answer, and the
+    // names the branch had before, so the home can tell a renamed task
+    // branch from another branch (INF-7081).
     const checkedOut = await checkoutOf(workspace.cwd);
+    const former = checkedOut?.branch ? await renamedFrom(workspace.cwd, checkedOut.branch) : [];
     return {
       present: true,
       ...held,
       origin: origin || null,
-      ...(checkedOut ? { checkedOut } : {}),
+      ...(checkedOut
+        ? { checkedOut: { ...checkedOut, ...(former.length ? { renamedFrom: former } : {}) } }
+        : {}),
     };
   }
 

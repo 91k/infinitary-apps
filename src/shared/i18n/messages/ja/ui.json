@@ -59,6 +59,7 @@
   "uiPictureViewerShownAtOwnSize": "元のサイズで表示",
   "uiPictureViewerStop": "停止",
   "uiPictureViewerThumb": "画像 {number}：{alt}",
+  "uiPictureViewerThumbWhere": "画像 {number}、{where}：{alt}",
   "uiPictureViewerUnplayable": "この録画は再生できませんでした。",
   "uiQuotaLow": "残りわずか",
   "uiQuotaMeterNameLeft": "{label} 残り{percent}%",
@@ -113,6 +114,11 @@
     "other": "次に実行 · 空き {processors} プロセッサ・{memory} GB"
   },
   "uiTaskResourceRunUnavailable": "{computer} の実行状況を取得できません",
+  "uiTaskResourceRunWaited": {
+    "plural": "minutes",
+    "other": "{minutes} 分待機中"
+  },
+  "uiTaskResourceRunWaitedUnderMinute": "待機 1 分未満",
   "uiTaskResourceUse": "使用",
   "uiVoiceAbandon": "破棄",
   "uiVoiceAccept": "確定",

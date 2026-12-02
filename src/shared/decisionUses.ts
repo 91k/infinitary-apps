@@ -46,6 +46,7 @@ export const DECISION_USE_IDS = [
   "card-reader",
   "saved-reset",
   "tags",
+  "inside-job",
 ] as const;
 export type DecisionUseId = (typeof DECISION_USE_IDS)[number];
 
@@ -123,8 +124,8 @@ export const DECISION_USES: readonly DecisionUse[] = [
     id: "card-reader",
     name: "Reader check on cards",
     reads:
-      "When a crewmate shows you a card, it learns whether the card reads plainly, so it can rewrite one before you have to ask. It reads the card's title and open text.",
-    // Four questions on every card a crewmate sends: on the person's own
+      "When a crewmate shows you a card, it learns whether the card's sentences are short and its opening says what it means for you, so it can rewrite one before you have to ask. It reads the card's title and open text.",
+    // Two questions on every card a crewmate sends: on the person's own
     // models that is a few seconds and a little allowance a card, so it
     // waits for their OK (INF-4000).
     kind: "needs-ok",
@@ -134,7 +135,7 @@ export const DECISION_USES: readonly DecisionUse[] = [
       text: [
         "The title and open text of each card a crewmate shows you go to the model answering decisions.",
         "The crewmate sees which readings did not pass and decides whether to rewrite the card; a card is never held back. Turn this off at any time.",
-        "Four short questions per card. With your own models answering, that takes a few seconds and a little of your plan's allowance each time.",
+        "Two short questions per card. With your own models answering, that takes a few seconds and a little of your plan's allowance each time.",
       ],
     },
   },
@@ -157,6 +158,25 @@ export const DECISION_USES: readonly DecisionUse[] = [
     // (docs/task-tags.md, "Automatic tagging").
     kind: "default-on",
     approval: DECISION_APPROVAL_VERSION,
+  },
+  {
+    id: "inside-job",
+    // The window shows the catalog's words in the person's language (DecisionsGroup).
+    name: englishOf(said("settingsDecisionUseInsideJobName")),
+    reads: englishOf(said("settingsDecisionUseInsideJobReads")),
+    // An answer lets a request run without the person's click, so the use
+    // waits for their OK, as the captain asked (INF-7339 piece 6: "it should
+    // be a toggle in the decision model settings").
+    kind: "needs-ok",
+    approval: DECISION_APPROVAL_VERSION,
+    disclosure: {
+      version: 1,
+      text: [
+        englishOf(said("settingsDecisionUseInsideJobShared")),
+        englishOf(said("settingsDecisionUseInsideJobChoice")),
+        englishOf(said("settingsDecisionUseInsideJobCost")),
+      ],
+    },
   },
 ];
 

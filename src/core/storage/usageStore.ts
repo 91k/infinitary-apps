@@ -1,5 +1,9 @@
 import { type FmModelUsage, type FmUsage, usageCostSourceSchema } from "@shared/events";
-import type { ObserveUsageModel } from "@shared/observe";
+import {
+  OBSERVE_REREADS_SHOWN,
+  type ObserveRequests,
+  type ObserveUsageModel,
+} from "@shared/observe";
 import {
   addUsageAmounts,
   COST_WINDOW_DAYS,
@@ -25,7 +29,7 @@ import {
 } from "@shared/usage";
 import type { AppDatabase } from "./db";
 import { taskReadTable } from "./taskRecordFields";
-import { foldUsageDays, USAGE_DAY_SUMS } from "./usageDays";
+import { foldUsageDays, PRICED_RECORD, USAGE_DAY_SUMS } from "./usageDays";
 
 /**
  * The per-account usage ledger (broker phase 2, D-18): one `usage_events`
@@ -44,6 +48,16 @@ export type UsageInput = {
   /** The model the session asked for. */
   model?: { provider: string; id: string };
   usage: FmUsage;
+  /**
+   * The kind of inbox message that woke the run this turn request opened
+   * (`wakeKindOf`); only on a run's first turn request.
+   */
+  wokenBy?: string;
+  /**
+   * A request no accounting reader had a record for (`FmEvent` `observed`):
+   * kept in `usage_requests` for Observe alone, never in the ledger.
+   */
+  observed?: true;
   at: number;
 };
 
@@ -247,16 +261,25 @@ export class UsageStore {
   /** Writes one response's usage and answers the rows it wrote, one per served model. */
   record(input: UsageInput): UsageRow[] {
     const written: UsageRow[] = [];
-    const insert = this.db.prepare(
-      `INSERT INTO usage_events (task_id, account_id, provider, model, model_source,
+    // Prepared on first use: an Observe-only request touches no accounting statement.
+    let prepared: ReturnType<AppDatabase["prepare"]> | undefined;
+    const insert = () =>
+      (prepared ??= this.db.prepare(
+        `INSERT INTO usage_events (task_id, account_id, provider, model, model_source,
          input, output, cache_read, cache_write, cost, cost_source,
-         cost_input, cost_output, cost_cache_read, cost_cache_write, reasoning, at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    );
+         cost_input, cost_output, cost_cache_read, cost_cache_write, reasoning,
+         request_kind, pause_ms, reread, assumed_lifetime, woken_by, measured_counts,
+         request_calls, at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ));
+    const request = input.usage.request;
+    const turn = request?.kind === "turn" ? request : undefined;
     const row = (
       model: { provider: string | null; id: string } | undefined,
       source: ModelSource | null,
       counts: Omit<FmModelUsage, "model">,
+      measured?: readonly string[],
+      calls?: string,
     ) => {
       written.push({
         taskId: input.taskId,
@@ -271,7 +294,7 @@ export class UsageStore {
         cost: counts.cost ?? null,
         at: input.at,
       });
-      insert.run(
+      insert().run(
         input.taskId,
         input.accountId ?? null,
         model?.provider ?? null,
@@ -288,12 +311,63 @@ export class UsageStore {
         counts.costParts?.cacheRead ?? null,
         counts.costParts?.cacheWrite ?? null,
         counts.reasoning ?? null,
+        request?.kind ?? null,
+        turn?.pauseMs ?? null,
+        turn?.reread === undefined ? null : turn.reread ? 1 : 0,
+        turn?.assumedLifetime ? 1 : null,
+        input.wokenBy ?? null,
+        measured ? measured.join(",") : null,
+        calls ?? null,
         input.at,
       );
     };
     const served = input.usage.models ?? [];
+    const requests = input.usage.requests ?? [];
+    const callsOf = (each: NonNullable<FmUsage["requests"]>) =>
+      JSON.stringify(
+        each.map((counts) => ({
+          input: counts.input ?? null,
+          output: counts.output ?? null,
+          cacheRead: counts.cacheRead ?? null,
+          cacheWrite: counts.cacheWrite ?? null,
+          cost: counts.cost ?? null,
+          costSource: counts.cost === undefined ? null : (counts.costSource ?? null),
+          measured: counts.measured ? counts.measured.join(",") : null,
+        })),
+      );
+    if (input.observed) {
+      // No accounting record: Settings, reporting and cost limits read only
+      // usage_events, which had no row for these requests before.
+      // A failed write loses only Observe's reading: every caller records
+      // before it delivers an answer or the next event, which must still go.
+      try {
+        const each = requests.length
+          ? requests
+          : [{ ...input.usage, measured: request?.measured ?? input.usage.measured }];
+        this.db
+          .prepare(
+            // i18n-exempt: SQL, never shown to a person
+            `INSERT INTO usage_requests (task_id, request_kind, request_calls, pause_ms, woken_by, at)
+             VALUES (?, ?, ?, ?, ?, ?)`,
+          )
+          .run(
+            input.taskId,
+            request?.kind ?? null,
+            callsOf(each),
+            turn?.pauseMs ?? null,
+            input.wokenBy ?? null,
+            input.at,
+          );
+      } catch (error) {
+        console.error("[usage] could not save a request for Observe", error);
+      }
+      return written;
+    }
     if (served.length === 0) {
-      row(input.model, "requested", input.usage);
+      // Several requests stay one record of their combined counts, the unit
+      // Settings counts; each request's own counts ride along for Observe.
+      const calls = requests.length ? callsOf(requests) : undefined;
+      row(input.model, "requested", input.usage, request?.measured ?? input.usage.measured, calls);
       return written;
     }
     this.db.transaction(() => {
@@ -698,6 +772,148 @@ export class UsageStore {
         )
         .get(taskId) as { at: number; provider: string | null } | undefined) ?? null
     );
+  }
+
+  /**
+   * Observe's account of one session's requests (docs/dev-observe.md): its
+   * records by request kind, its re-reads after a pause by what woke them,
+   * and the newest re-reads. Reads the ledger's rows, not the daily totals,
+   * which keep no request facts. `records` is the task's ledger record count
+   * (`byTask`), which keys the cached answer.
+   */
+  requestsOf(taskId: string, records: number | undefined): ObserveRequests | undefined {
+    const only = (
+      this.db
+        // i18n-exempt: SQL, never shown to a person
+        .prepare("SELECT COUNT(*) AS rows FROM usage_requests WHERE task_id = ?")
+        .get(taskId) as { rows: number }
+    ).rows;
+    if (!records && !only) return undefined;
+    // Observe re-reads the selected session on every turn anywhere; a task's
+    // rows are only ever added, so its two row counts name its answer.
+    const cached = this.requestsRead;
+    if (cached?.taskId === taskId && cached.records === records && cached.only === only)
+      return cached.value;
+    const value = this.readRequests(taskId);
+    this.requestsRead = { taskId, records, only, value };
+    return value;
+  }
+
+  private requestsRead?: {
+    taskId: string;
+    records: number | undefined;
+    only: number;
+    value: ObserveRequests | undefined;
+  };
+
+  private readRequests(taskId: string): ObserveRequests | undefined {
+    // A count the provider's reply measured, where the record names them
+    // (`measured_counts`), else one the record holds: the Settings figure can be
+    // zero for a count the provider never reported, which is no measurement.
+    const measured = (column: string, key: string) =>
+      // i18n-exempt: SQL, never shown to a person
+      `(CASE WHEN measured_counts IS NULL THEN ${column} IS NOT NULL
+         ELSE instr(',' || measured_counts || ',', ',${key},') > 0 END)`;
+    const count = (column: string, key: string, name: string) =>
+      // i18n-exempt: SQL, never shown to a person
+      `SUM(${measured(column, key)}) AS reported${name},
+       COALESCE(SUM(CASE WHEN ${measured(column, key)} THEN COALESCE(${column}, 0) END), 0) AS ${key}`;
+    // i18n-exempt: SQL, never shown to a person
+    const amount = `COUNT(*) AS records,
+       ${count("input", "input", "Input")}, ${count("output", "output", "Output")},
+       ${count("cache_read", "cacheRead", "CacheRead")},
+       ${count("cache_write", "cacheWrite", "CacheWrite")},
+       SUM(CASE WHEN ${PRICED_RECORD} THEN cost END) AS cost,
+       SUM(CASE WHEN ${PRICED_RECORD} THEN 1 ELSE 0 END) AS priced`;
+    type Amount = {
+      records: number;
+      reportedInput: number;
+      reportedOutput: number;
+      reportedCacheRead: number;
+      reportedCacheWrite: number;
+      input: number;
+      output: number;
+      cacheRead: number;
+      cacheWrite: number;
+      cost: number | null;
+      priced: number;
+    };
+    const judged = <T extends Amount & { possible: number }>(row: T) => ({
+      ...covered(row),
+      possible: row.possible === 1,
+    });
+    const covered = <T extends Amount>(row: T) => {
+      const {
+        reportedInput,
+        reportedOutput,
+        reportedCacheRead,
+        reportedCacheWrite,
+        cost,
+        ...rest
+      } = row;
+      return {
+        ...rest,
+        reported: {
+          input: reportedInput,
+          output: reportedOutput,
+          cacheRead: reportedCacheRead,
+          cacheWrite: reportedCacheWrite,
+        },
+        ...(cost !== null ? { cost } : {}),
+      };
+    };
+    const kinds = this.db
+      .prepare(
+        // i18n-exempt: SQL, never shown to a person
+        `SELECT COALESCE(request_kind, 'unmarked') AS kind, ${amount}
+         FROM (
+           SELECT request_kind, input, output, cache_read, cache_write, cost, cost_source,
+                  measured_counts
+           FROM usage_events WHERE task_id = ? AND request_calls IS NULL
+           UNION ALL
+           SELECT event.request_kind, json_extract(call.value, '$.input'),
+                  json_extract(call.value, '$.output'), json_extract(call.value, '$.cacheRead'),
+                  json_extract(call.value, '$.cacheWrite'), json_extract(call.value, '$.cost'),
+                  json_extract(call.value, '$.costSource'), json_extract(call.value, '$.measured')
+           FROM usage_events AS event, json_each(event.request_calls) AS call
+           WHERE event.task_id = ? AND event.request_calls IS NOT NULL
+           UNION ALL
+           SELECT event.request_kind, json_extract(call.value, '$.input'),
+                  json_extract(call.value, '$.output'), json_extract(call.value, '$.cacheRead'),
+                  json_extract(call.value, '$.cacheWrite'), json_extract(call.value, '$.cost'),
+                  json_extract(call.value, '$.costSource'), json_extract(call.value, '$.measured')
+           FROM usage_requests AS event, json_each(event.request_calls) AS call
+           WHERE event.task_id = ?
+         ) GROUP BY 1 ORDER BY 1`,
+      )
+      .all(taskId, taskId, taskId) as Array<
+      Amount & { kind: ObserveRequests["kinds"][number]["kind"] }
+    >;
+    if (kinds.length === 0) return undefined;
+    const rereadsBy = this.db
+      .prepare(
+        // i18n-exempt: SQL, never shown to a person
+        `SELECT woken_by AS wokenBy, assumed_lifetime IS NOT NULL AS possible, ${amount}
+         FROM usage_events WHERE task_id = ? AND reread = 1
+         GROUP BY woken_by, possible ORDER BY possible, records DESC, woken_by`,
+      )
+      .all(taskId) as Array<Amount & { wokenBy: string | null; possible: number }>;
+    const rereads = this.db
+      .prepare(
+        // i18n-exempt: SQL, never shown to a person
+        `SELECT at, pause_ms AS pauseMs, woken_by AS wokenBy,
+                assumed_lifetime IS NOT NULL AS possible, ${amount}
+         FROM usage_events WHERE task_id = ? AND reread = 1
+         GROUP BY id ORDER BY at DESC, id DESC LIMIT ?`,
+      )
+      .all(taskId, OBSERVE_REREADS_SHOWN) as Array<
+      Amount & { at: number; pauseMs: number; wokenBy: string | null; possible: number }
+    >;
+    return {
+      kinds: kinds.map(covered),
+      rereadsBy: rereadsBy.map(judged),
+      rereads: rereads.map(judged),
+    };
   }
 
   /**

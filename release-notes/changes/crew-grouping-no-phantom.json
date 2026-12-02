@@ -1,0 +1,13 @@
+{
+  "entries": [
+    {
+      "id": "crew-grouping-no-phantom",
+      "kind": "fix",
+      "title": "A new crewmate no longer flickers in its computer's group when the crew is grouped by project",
+      "body": "With the crew animation grouped by project, a crewmate starting on another computer could appear in that computer's group for a split second before moving to its project, shifting the whole animation. It now appears in its project's group from the start.",
+      "area": "crewmates",
+      "noPicture": "The flicker lasted a few frames; a still of the fixed view looks the same as before the crewmate started.",
+      "provenance": { "origin": "change" }
+    }
+  ]
+}

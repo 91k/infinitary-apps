@@ -820,6 +820,26 @@ describe('the captain takes a task\'s browser over (docs/task-browser.md, "Takin
     expect(told()).toEqual([wake]);
   });
 
+  // INF-7971: a refused open's words promise it "opens once one of them closes".
+  it("wakes the crewmate once for a browser stop that frees room under the limit", async () => {
+    const h = await crewmateWithBrowser();
+    const prompts = h.crewmate.promptCalls.length;
+    const free = { once: "browser-slot-free:run-1:t2:1" };
+    const wake = renderWake({ facts: { kind: "browser-slot-free" } });
+    const told = () => [
+      ...h.crewmate.promptCalls.slice(prompts),
+      ...h.crewmate.steer.mock.calls.map(([text]) => text),
+    ];
+    h.supervisor.cardActions.browserSlotFree(h.taskId, free);
+    await tick();
+    expect(told()).toEqual([wake]);
+    // The same stop told again is not new: the inbox queued it once.
+    await h.endTurn();
+    h.supervisor.cardActions.browserSlotFree(h.taskId, free);
+    await tick();
+    expect(told()).toEqual([wake]);
+  });
+
   // The captain's words on INF-155's sign-in card: "i clicked "open browser",
   // finished the sign in process and came back. but the card is still here".
   it("takes a request card down when the captain returns the browser he took from its record, leaving a plain door", async () => {

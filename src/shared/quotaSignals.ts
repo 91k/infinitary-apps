@@ -266,6 +266,11 @@ export function scopeSignals(input: {
   };
 }
 
+/** Overage and extra-usage windows: credits past the plan, which bound none of its allowance. */
+export function boundsNothing(windowId: string): boolean {
+  return windowId.includes("overage") || windowId.includes("extra_usage");
+}
+
 /**
  * How one provider's windows bound its scopes, following each vendor's
  * semantics: account-wide windows jointly bound
@@ -297,7 +302,7 @@ export function classifyProviderWindows(
   };
   for (const window of windows) {
     const id = window.id;
-    if (id.includes("overage") || id.includes("extra_usage") || id === "overage") {
+    if (boundsNothing(id)) {
       excluded.push(window);
       continue;
     }

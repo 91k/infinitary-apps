@@ -45,7 +45,7 @@ async function htmlFiles(dir) {
  * with every file (docs/docs-site.md, "Publishing"). The pages' own inline
  * scripts (Starlight's theme and sidebar) are allowed by their hashes, read
  * from the built pages, so no other script can run; search runs WebAssembly
- * from the site's own files.
+ * from the site's own files, and a video plays only from the site's own files.
  *
  * Every page, the not-found page included, says no-transform, so Cloudflare's
  * edge passes it on as built: without it, the zone's Web Analytics adds its
@@ -70,6 +70,7 @@ function securityHeaders() {
           `script-src 'self' 'wasm-unsafe-eval' ${[...hashes].sort().join(" ")}`,
           "style-src 'self' 'unsafe-inline'",
           "img-src 'self' data:",
+          "media-src 'self'",
           "font-src 'self' data:",
           "connect-src 'self'",
           "manifest-src 'self'",
@@ -203,7 +204,10 @@ export default defineConfig({
         SiteTitle: "./src/components/SiteTitle.astro",
         FallbackContentNotice: "./src/components/FallbackContentNotice.astro",
       },
-      social: [{ icon: "discord", label: "Discord", href: "https://discord.gg/Wsy2NpnZDu" }],
+      social: [
+        { icon: "discord", label: "Discord", href: "https://discord.gg/Wsy2NpnZDu" },
+        { icon: "x.com", label: "X", href: "https://x.com/getinfinitary" },
+      ],
       // The sidebar lists only pages that exist.
       sidebar: [
         {
@@ -231,6 +235,7 @@ export default defineConfig({
             { slug: "subscriptions-and-quota" },
             { slug: "keyboard" },
             { slug: "automation" },
+            { slug: "an-intake-round" },
             { slug: "panels" },
             { slug: "your-other-computers" },
             { slug: "a-computer-with-no-screen" },

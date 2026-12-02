@@ -8,6 +8,7 @@
   "mergedInPull": "Im Pull Request {change} zusammengeführt",
   "mergedOn": "Auf {place} zusammengeführt",
   "mergedOnItsOwnAt": "Um {at} selbst zusammengeführt",
+  "mergedOutsideNewerOpen": "Die freigegebene Version von {change} auf {place} zusammengeführt; sie bleibt mit einem späteren Push offen, der eine neue Prüfung braucht",
   "mergedWhereItLives": "Dort zusammengeführt, wo das Projekt liegt",
   "mergedWithBatchOn": "Mit Bündel {change} auf {place} zusammengeführt",
   "mergedWithBatchWhereItLives": "Mit Bündel {change} dort zusammengeführt, wo das Projekt liegt"

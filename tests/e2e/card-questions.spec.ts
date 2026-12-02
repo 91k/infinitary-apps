@@ -858,14 +858,15 @@ const SKIP_DISMISSED_ID = "card-fm-skippable-dismissed";
  * to answer and the defaults a click sends; the author reads each skip as the
  * Default it sent and an emptied checkbox question as nothing; the past card
  * shows that Default with its tags, and a card dismissed without a choice
- * shows nothing picked. Data: a first mate card with one required radio
- * question and three skippable ones (radio, checkboxes, select), and a
- * dismissed copy of it. Completion signal: the mock provider's request
+ * shows nothing picked. The first tick in a skippable checkbox question
+ * ticks its Default rows beside it (INF-7513's finding 3). Data: a first
+ * mate card with one required radio question and three skippable ones
+ * (radio, checkboxes, select), and a dismissed copy of it. Completion signal: the mock provider's request
  * carries the skip line, and each past card's frame reads as above.
  * Platform: the hermetic launcher; in-frame picks are dispatched clicks.
  * Shared resources: none; the test owns its userData.
  */
-test("a question the captain may skip tags its Default, rings it until touched, and a skip sends it", async () => {
+test("a question the captain may skip tags its Default, rings it until touched, a first tick keeps it, and a skip sends it", async () => {
   const userDataDir = scratchDir("infinitary-skippable-questions-");
   const db = openDatabase(userDataDir);
   const store = new CardStore(db);
@@ -934,10 +935,16 @@ test("a question the captain may skip tags its Default, rings it until touched, 
     await expect(option("wide")).not.toHaveAttribute("data-inf-default-ring");
     await expect(ringed).toHaveCount(2);
     await expect(answersLine(page)).toHaveText(pickedLine(2, 4, 1, { defaults: 2 }));
+    // The first tick in a checkbox question keeps its Default rows ticked
+    // beside it (the captain: "oh wait my selection for deletes should
+    // include all the defaults").
+    const included = frame.locator('input[name="include"]:checked');
+    await pick(frame, 'input[value="raw"]');
+    await expect(included).toHaveCount(3);
+    for (const value of ["summary", "charts", "raw"]) await expect(option(value)).toBeChecked();
     // A checkbox question emptied by hand is the captain's: it sends none.
-    await pick(frame, 'input[value="raw"]');
-    await pick(frame, 'input[value="raw"]');
-    await expect(frame.locator('input[name="include"]:checked')).toHaveCount(0);
+    for (const value of ["summary", "charts", "raw"]) await pick(frame, `input[value="${value}"]`);
+    await expect(included).toHaveCount(0);
     await expect(ringed).toHaveCount(0);
     await expect(answersLine(page)).toHaveText(pickedLine(2, 4, 2, { defaults: 1 }));
 
@@ -1469,17 +1476,17 @@ test("the card's one field replies on Chat and goes with whichever choice the ca
       ]),
     });
 
-    // The past card shows what went with the choice: the words as one quiet line, and the
-    // picture by name (INF-5608's plan, item 11).
+    // The past card shows what went with the choice: the words as one quiet line (INF-5608's
+    // plan, item 11), and the picture small, read from its kept copy (INF-7521's plan, part 2).
     await page.evaluate((id) => window.infinitary.cards.showPast(id), card?.id as string);
     const past = page.locator(`[data-past-card="${card?.id}"]`);
     await expect(past).toBeVisible();
     await expect(shownEntry(page).locator("[data-past-card-words]")).toHaveText(
       `${PAST_CARD_WORDS_LEAD} ${COMMENT}`,
     );
-    await expect(shownEntry(page).locator("[data-past-card-pictures]")).toHaveText(
-      m.cardPastPictures({ count: 1, names: "theme.png" }),
-    );
+    const picture = shownEntry(page).locator('[data-sent-picture="1"]');
+    await expect(picture).toHaveAccessibleName("theme.png");
+    await expect(picture.locator("img")).toHaveAttribute("src", /^data:image\/png;base64,/);
     await expect(shownEntry(page).getByRole("textbox")).toHaveCount(0);
   } finally {
     await launched.close();

@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "story-on-outside-pull-request",
+      "kind": "fix",
+      "area": "crewmates",
+      "title": "A crewmate's change story reaches a pull request your project's own automation opened",
+      "body": "When something outside Infinitary opens a pull request for a crewmate's branch after the crewmate wrote its change story, the crewmate now adds the story below that pull request's description and goes on to the merge card. Before, the crewmate was told the pull request was older than the story and could not deliver it.",
+      "noPicture": "This changes how a crewmate delivers to an existing pull request, not how any view looks.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

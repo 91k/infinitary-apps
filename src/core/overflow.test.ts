@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { removeLater, scratchDir } from "../../tests/helpers/scratchDirs";
 import {
   appendOverflow,
+  CUT_FILE_FIRSTMATE_HINT,
   capWithOverflow,
   initOverflowDir,
   type MessageFile,
@@ -63,6 +64,21 @@ describe("capWithOverflow", () => {
       expect(readFileSync(path ?? "", "utf8")).toBe(files[i]?.text);
     });
     expect(sent).toContain("[truncated 0 more characters;");
+  });
+
+  it("adds the first mate's hint under the pointer only when its copy of a file was cut", () => {
+    // INF-7549: a cut file tells the first mate to start a crewmate for the rest.
+    const log = "vite: transformed module in 41 ms\n".repeat(80);
+    const cut = withPastedFiles("Why is the build slow?", [{ text: log }], undefined, "firstmate");
+    const lines = cut.split("\n");
+    expect(lines.at(-2)).toMatch(/^\[truncated \d+ more characters; full text: \S+\.txt\]$/);
+    expect(lines.at(-1)).toBe(CUT_FILE_FIRSTMATE_HINT);
+    expect(withPastedFiles("Why?", [{ text: log }], undefined, "crewmate")).not.toContain(
+      CUT_FILE_FIRSTMATE_HINT,
+    );
+    const short = withPastedFiles("Why?", [{ text: "line\n".repeat(21) }], undefined, "firstmate");
+    expect(short).toContain("[truncated 0 more characters;");
+    expect(short).not.toContain(CUT_FILE_FIRSTMATE_HINT);
   });
 
   it("records typed full-file references for task hand-over, without reading pointers from prose", () => {

@@ -160,6 +160,7 @@
   },
   "nowPanelRowFoundOn": "encontrada em {key}",
   "nowPanelRowHeld": "retida",
+  "nowPanelRowMaintainers": "mantenedores",
   "nowPanelRowNewCount": {
     "plural": "count",
     "one": "{count} nova",
@@ -167,6 +168,8 @@
     "other": "{count} novas"
   },
   "nowPanelRowNoNewWork": "não recebe trabalho novo",
+  "nowPanelRowPutOff": "adiado",
+  "nowPanelRowRestarting": "reiniciando",
   "nowPanelRowStart": "Iniciar",
   "nowPanelRowStarting": "iniciando",
   "nowPanelRowTryAgain": "Tentar de novo",

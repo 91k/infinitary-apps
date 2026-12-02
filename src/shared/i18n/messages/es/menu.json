@@ -1,5 +1,9 @@
 {
+  "menuBrowserCopy": "Copiar",
+  "menuBrowserPaste": "Pegar",
+  "menuBrowserSelectAll": "Seleccionar todo",
   "menuCheckUpdates": "Buscar actualizaciones…",
+  "menuEditCut": "Cortar",
   "menuHelp": "Ayuda",
   "menuKeyboardSettings": "Configuración del teclado…",
   "menuResetAllKeys": "Restablecer todas las teclas…",

@@ -18,22 +18,18 @@ import {
   minutes,
   settle,
 } from "../../../tests/helpers/idleLadderHarness";
-import { seedDelivery } from "../../../tests/helpers/taskDelivery";
+import { tmpUserData } from "../../../tests/helpers/migrations";
 import { createTaskTools } from "../pi/taskTools";
 import { piToolsOf } from "../pi/toolSpec";
+import { openDatabase, RELEASE_WAITS_TO_TAGS_VERSION } from "../storage/db";
 import { ScheduleStore } from "../storage/scheduleStore";
+import type { TaskRecord } from "../storage/taskRecords";
 import { seedTask } from "../tasks/seedTask";
-import type { TaskService } from "../tasks/taskService";
+import { TaskService } from "../tasks/taskService";
 import type { CrewSupervisor } from "./crewSupervisor";
 import { type FirstmateTaskToolsHost, firstmateTaskTools } from "./firstmateTaskTools";
 import { Scheduler } from "./scheduler";
-import {
-  lookOnClose,
-  TASK_CLOSED_EVENT,
-  TASK_EVENTS_ID,
-  TASK_RELEASED_EVENT,
-  withTaskEvents,
-} from "./taskEvents";
+import { lookOnClose, TASK_CLOSED_EVENT, TASK_EVENTS_ID, withTaskEvents } from "./taskEvents";
 
 fakeCrewTimersEachTest();
 
@@ -143,41 +139,6 @@ describe("a hold an event ends sooner (INF-5145 part 2)", () => {
     expect(h.crewmate.promptCalls).toHaveLength(prompts + 1);
   });
 
-  // INF-6776 part 1: a side-effect task whose moment is a release is held on "Work
-  // ships in a release", which the record's first release ends, never the merge alone.
-  it("a hold on the work's release ends once the record holds its first release, not at its close", async () => {
-    const h = await heldOnEvent();
-    const onEvent = { ...h.onEvent, event: TASK_RELEASED_EVENT };
-    expect(
-      await h.update({
-        task: h.taskId,
-        hold: { until: new Date(h.until).toISOString(), reason, on_event: onEvent },
-      }),
-    ).toContain("Held");
-    const prompts = h.crewmate.promptCalls.length;
-    await h.closeRun();
-    h.scheduler.lookNow(TASK_EVENTS_ID);
-    await h.scheduler.settled();
-    await settle();
-    expect(h.crewmate.promptCalls).toHaveLength(prompts);
-
-    seedDelivery(h.tasks, h.run.id, {
-      firstRelease: {
-        version: "1.4.0-alpha.2",
-        url: "https://github.com/example/nimbus-api/releases/tag/v1.4.0-alpha.2",
-        evidence: "The release's notes list the run's change.",
-      },
-    });
-    h.scheduler.lookNow(TASK_EVENTS_ID);
-    await h.scheduler.settled();
-    await settle();
-    expect(h.crewmate.promptCalls).toHaveLength(prompts + 1);
-    expect(h.crewmate.promptCalls.at(-1)).toContain(
-      `${h.run.key} Run the alpha on Windows shipped in release 1.4.0-alpha.2`,
-    );
-    expect(h.tasks.get(h.taskId)?.gate).toBeNull();
-  });
-
   it.each([
     [
       "lifted",
@@ -261,6 +222,85 @@ describe("a hold an event ends sooner (INF-5145 part 2)", () => {
     ).toContain("Held");
     expect(h.scheduler.rules()).toEqual([]);
     expect(h.tasks.get(h.taskId)?.gate).toEqual({ kind: "at-time", until: h.until, reason });
+  });
+});
+
+// INF-7716 Part 3 and its review (INF-7806): a hold an earlier build saved on
+// "Work ships in a release" waits on the work's first tag after the upgrade,
+// and that tag ends it once, in the held task's own conversation.
+describe("a hold saved on a release, after the move to tags", () => {
+  const { clock, hostClock, stopped } = idleLadderHarness();
+  const reason = "the release carrying the meter fix";
+
+  it("ends once, with one steer naming the tag, when the work reaches a tag", async () => {
+    const harness = await stopped();
+    const { supervisor, tasks } = harness;
+    const fix = seedTask(tasks, { id: "meter-fix", title: "Fix the meter", status: "running" });
+    const until = harness.idleSince + minutes(6 * 60);
+    // The rule and the gate as the build before the move saved them.
+    const dir = tmpUserData();
+    const older = openDatabase(dir, RELEASE_WAITS_TO_TAGS_VERSION - 1);
+    new ScheduleStore(older).insert({
+      id: "hold-release",
+      spec: {
+        kind: "event",
+        integration: TASK_EVENTS_ID,
+        event: "task_released",
+        filter: { task: fix.key || fix.id },
+      },
+      prompt: `End the hold on ${harness.taskId} when this comes: ${reason}`,
+      nextFire: clock.now,
+      createdAt: clock.now,
+      state: "enabled",
+      revision: 1,
+      cursor: "looked",
+      connection: TASK_EVENTS_ID,
+      task: harness.taskId,
+    });
+    older.close();
+    expect(tasks.turns.hold(harness.taskId, { until, reason, ref: "hold-release" }).ok).toBe(true);
+    const tag = "v1.4.0";
+    const tagged = {
+      holding: async (named: readonly TaskRecord[]) =>
+        named.every((task) => TaskService.isClosed(task))
+          ? { repoId: "meter", project: "meter", tag }
+          : undefined,
+    };
+    const notify = vi.fn();
+    const scheduler = new Scheduler({
+      store: new ScheduleStore(openDatabase(dir)),
+      notify,
+      broadcastEvent: () => {},
+      now: hostClock,
+      events: withTaskEvents(tasks, undefined, tagged),
+      endHold: (taskId, ruleId, events) => supervisor.holdRules.ran(taskId, ruleId, events),
+    });
+    supervisor.holdRules.bindRules(scheduler);
+    lookOnClose(tasks, scheduler);
+    expect(scheduler.rules().find((rule) => rule.id === "hold-release")?.spec).toMatchObject({
+      event: "task_tagged",
+      filter: { tasks: fix.key || fix.id },
+    });
+
+    const prompts = harness.crewmate.promptCalls.length;
+    tasks.close(fix.id, { status: "done", reason: "merged", actor: "host" });
+    await scheduler.settled();
+    await settle();
+    expect(harness.crewmate.promptCalls).toHaveLength(prompts + 1);
+    expect(harness.crewmate.promptCalls.at(-1)).toContain(
+      `The event this task was waiting for came (${reason}):`,
+    );
+    expect(harness.crewmate.promptCalls.at(-1)).toContain(`reached tag ${tag} in meter`);
+    expect(tasks.get(harness.taskId)?.gate).toBeNull();
+    expect(notify).not.toHaveBeenCalled();
+    expect(scheduler.rules().find((rule) => rule.id === "hold-release")?.state).toBe("completed");
+
+    // A later look finds the same tag: the hold is over and nothing more comes.
+    await endTurn(harness.crewmate, harness.taskId, "The fix is tagged; replying.");
+    scheduler.lookNow(TASK_EVENTS_ID);
+    await scheduler.settled();
+    await settle();
+    expect(harness.crewmate.promptCalls).toHaveLength(prompts + 1);
   });
 });
 

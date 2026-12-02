@@ -5,16 +5,19 @@ import { BATCH_STATUS_WORDS } from "@shared/batches";
 import type { ChangePresentation } from "@shared/changePresentation";
 import { softHoldWords } from "@shared/holds";
 import type { HostedPresentationDestination } from "@shared/presentationDestination";
+import type { CheckedOut as CheckedOutReading } from "@shared/workCopies";
 import { describe, expect, it, type MockInstance, vi } from "vitest";
 import {
   BATCH_BASE,
   type BatchHostForge,
-  commitId as id,
   METER_DESTINATION,
 } from "../../../tests/helpers/batchHost";
 import { gitRepo } from "../../../tests/helpers/crewHarnessGit";
 import { BUNDLED_NAMING } from "../../../tests/helpers/namingRunbook";
 import { BRANCH, HEAD, home, REPO, STORY, TASK } from "../../../tests/helpers/ownBatchChangeHome";
+import { insertTask } from "../../../tests/helpers/prCiHarness";
+import { standingApproval } from "../../../tests/helpers/settleHarness";
+import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { BATCH_WORDS } from "../batches/batches";
 import { LEFT_OUT_WORDS } from "../batches/combine";
 import { BATCH_CHECK, BATCH_WAITING_WORDS, presentationCommitMessage } from "../forge";
@@ -386,7 +389,7 @@ describe("the merge of a change that joins a batch", () => {
       expect(offerId).not.toBe("");
       const outcome = await kept.settle.settleTaskDetailed(TASK, "merge-pr");
       expect(outcome.ok).toBe(false);
-      expect(outcome.text).toContain("Approved and in line");
+      expect(outcome.text).toContain("Approved and in the batch being opened");
       expect(outcome.text).not.toContain(BATCH_MERGE_WORDS.needsCard);
       expect(at.tasks.get(TASK)?.delivery?.mergeAuthorization).toMatchObject({
         status: "standing",
@@ -451,7 +454,7 @@ describe("the merge of a change that joins a batch", () => {
         },
       });
       const outcome = await kept.settle.settleTaskDetailed(TASK, "merge-pr");
-      expect(outcome.text).toContain("Approved and in line");
+      expect(outcome.text).toContain("Approved and in the batch being opened");
       expect(at.tasks.get(TASK)?.delivery?.mergeAuthorization).toMatchObject({
         status: "standing",
         approvedHead: HEAD,
@@ -474,7 +477,7 @@ describe("the merge of a change that joins a batch", () => {
       const { at, kept } = await merging();
       at.forge.states = ["pending"];
       const waiting = await kept.settle.settleTaskDetailed(TASK, "merge-pr");
-      expect(waiting.text).not.toContain("Approved and in line");
+      expect(waiting.text).not.toContain("Approved and in ");
       expect(at.tasks.get(TASK)?.delivery?.mergeAuthorization).toMatchObject({
         status: "standing",
         issuer: "captain",
@@ -637,13 +640,15 @@ describe("the merge of a change that joins a batch", () => {
     });
   });
 
+  // INF-6854's review: the approval answers the change's true place, the batch being opened
+  // when no batch is open, and in line while another batch is.
   it("puts the approved version in line with its story's title and commit words, and sends no merge", async () => {
     const at = home();
     await at.confirmed();
     const outcome = await at.service.merges.merge(TASK, at.guard());
     expect(outcome).toEqual({
       ok: false,
-      text: `Approved and in line: ${BATCH_WAITING_WORDS.toLowerCase()}. The change merges with this project's next batch, as one commit of its own.`,
+      text: `Approved and in the batch being opened: ${BATCH_WAITING_WORDS.toLowerCase()}. The change merges with that batch once its checks pass, as one commit of its own.`,
       plain: BATCH_WAITING_WORDS.toLowerCase(),
       stop: "queue",
     });
@@ -660,6 +665,81 @@ describe("the merge of a change that joins a batch", () => {
     expect(at.forge.calls.filter((call) => call.startsWith("putIn"))).toEqual([]);
     // The batch of one opened as this change's own pull request would read.
     expect(at.forge.batch).toMatchObject({ number: 31, title: STORY.title });
+  });
+
+  it("answers that the approved version is in line while another change's batch is open", async () => {
+    const at = home();
+    at.other("t-legend", "feat(panel): label the panel", "4".repeat(40));
+    await at.pass();
+    expect(at.open()?.members.map((member) => member.taskId)).toEqual(["t-legend"]);
+    await at.confirmed();
+    const outcome = await at.service.merges.merge(TASK, at.guard());
+    expect(outcome).toEqual({
+      ok: false,
+      text: `Approved and in line: ${BATCH_WAITING_WORDS.toLowerCase()}. The change merges with this project's next batch, as one commit of its own.`,
+      plain: BATCH_WAITING_WORDS.toLowerCase(),
+      stop: "queue",
+    });
+  });
+
+  // Intent: INF-6854's review: a part approved after the part it was built on merged still names
+  // that part in line, so the combine carries only its own difference from the merged version.
+  it("names the part it was built on in line even when that part merged before this approval", async () => {
+    const at = home();
+    const base = "ba5e0001";
+    const baseHead = "3".repeat(40);
+    insertTask(at.tasks, { id: base, repoId: REPO, branch: `fm/task-${base}` });
+    seedDelivery(at.tasks, base, {
+      mergeAuthorization: standingApproval({
+        id: `approval-${base}`,
+        status: "consumed",
+        target: {
+          repoId: REPO,
+          host: "github.com",
+          owner: "acme",
+          name: "meter",
+          branch: `fm/task-${base}`,
+          delivery: "direct-pr",
+          method: "squash",
+        },
+        approvedHead: baseHead,
+      }),
+    });
+    at.tasks.close(base, { status: "done", reason: "merged", actor: "host" });
+    at.tasks.placement.setBuiltOn(TASK, { task: base, branch: `fm/task-${base}`, head: baseHead });
+    await at.confirmed();
+    await at.service.merges.merge(TASK, at.guard());
+    const record = at.batches.record(REPO);
+    const queued = [...record.line, ...record.leftOut, ...(record.open?.members ?? [])].find(
+      (entry) => entry.taskId === TASK,
+    );
+    expect(queued).toMatchObject({ after: base, base: `fm/task-${base}` });
+  });
+
+  // Intent: INF-7706's approved piece A: the kept merge's answer reads the change's true standing,
+  // never "in line", as for a version a merged batch's rebuild still holds out.
+  it("answers with the rebuild a merged batch still asks of this version rather than that it is in line", async () => {
+    const at = home();
+    const batchHead = "4".repeat(40);
+    at.repos.recordBatch(REPO, {
+      ...at.batches.record(REPO),
+      rebuilds: [
+        {
+          taskId: TASK,
+          head: HEAD,
+          on: batchHead,
+          branch: "infinitary-batch/5d6e7f80",
+          members: [{ taskId: "aa11bb22", head: "1".repeat(40) }],
+          at: 1,
+          merged: true,
+        },
+      ],
+    });
+    await at.confirmed();
+    const outcome = await at.service.merges.merge(TASK, at.guard());
+    expect(outcome.text).not.toContain("Approved and in ");
+    expect(outcome.text).toContain(LEFT_OUT_WORDS.batchMerged(batchHead));
+    expect(outcome).toMatchObject({ ok: false, stop: "queue" });
   });
 
   it("keeps the order of the approvals in line when a later approval's merge run reaches the line first", async () => {
@@ -705,12 +785,13 @@ describe("the merge of a change that joins a batch", () => {
     (at.forge.batch as NonNullable<BatchHostForge["batch"]>).readiness = "clean";
     await at.pass();
     const commit = at.forge.batchHead;
+    // A batch of one keeps the commit the batch wrote (INF-7343's plan, "Keep as written").
     expect(await at.service.merges.merge(TASK, guard)).toEqual({
       ok: true,
       text: "Merged with batch #31 on GitHub. https://github.com/acme/meter/pull/31",
       line: "Merged with batch #31 on GitHub",
       lineSaid: { m: "mergedWithBatchOn", a: { change: "#31", place: "GitHub" } },
-      receipt: { head: HEAD, sha: id(`merge of ${commit}`) },
+      receipt: { head: HEAD, sha: commit },
     });
     expect(at.heard.settled).toEqual([[TASK]]);
   });
@@ -1105,7 +1186,7 @@ describe("the merge of a change that joins a batch", () => {
       await at.confirmed();
       const outcome = await at.service.merges.merge(TASK, repaired(at));
       expect(outcome).toMatchObject({ ok: false, stop: "queue" });
-      expect(outcome.text).toMatch(/^Approved and in line/);
+      expect(outcome.text).toMatch(/^Approved and in the batch being opened/);
       await at.pass();
       expect(at.open()?.members).toMatchObject([
         {
@@ -1159,7 +1240,7 @@ describe("the merge of a change that joins a batch", () => {
         at.forge,
       );
       expect(story.destination).toEqual(METER_DESTINATION);
-      expect(region).toContain("infinitary-story:ab12cd34:end");
+      expect(region).not.toContain("infinitary-story");
       expect(region).toMatch(/Dates with a time zone are read as written/);
 
       // Any other change of the project still holds its story out of the batch.
@@ -1370,6 +1451,123 @@ describe("the merge of a change that joins a batch", () => {
     });
     await at.pass();
     expect(at.open()?.members).toMatchObject([{ taskId: TASK, head: HEAD }]);
+  });
+});
+
+// Intent: INF-7081's goal, a bug being fixed: "a batch-delivery task whose crewmate renamed
+// and pushed its branch still joins its batch at the merge card, or is told to push under the
+// task's branch, instead of opening a pull request of its own that merges alone". On INF-7042
+// a crewmate on another computer ran git branch -m and pushed the new name; its merge card
+// opened a pull request for it, and the captain's click merged it alone.
+describe("a change whose crewmate renamed its task's branch", () => {
+  const ID = "cd34ef56";
+  const OWN = `fm/task-${ID}`;
+  const RENAMED = "inf/split-core-connection-test";
+  /** The story prepare_change saved for `branch`, the one the working copy had checked out. */
+  const prepared = (at: ReturnType<typeof home>, taskId: string, branch: string, head = HEAD) =>
+    at.tasks.delivery.updateChangePresentation(
+      taskId,
+      () => ({ revisions: [{ ...STORY, taskId, head }], receipts: [] }),
+      branch,
+    );
+  /** The pull requests opened for the change's own branch, by either name; a batch's is not one. */
+  const opened = (at: ReturnType<typeof home>) =>
+    at.forge.calls.filter((call) =>
+      [OWN, RENAMED].some((branch) => call.startsWith(`openChange ${branch} `)),
+    );
+
+  it("on another computer is told to push under the task's branch, and goes in line once it does", async () => {
+    let there: CheckedOutReading = {
+      branch: RENAMED,
+      head: HEAD,
+      dirty: false,
+      renamedFrom: [OWN],
+    };
+    const at = home({ checkedOut: async () => there });
+    insertTask(at.tasks, { id: ID, repoId: REPO, branch: OWN, deviceId: "mini" });
+    prepared(at, ID, RENAMED);
+
+    const refused = BATCH_OPEN_WORDS.renamed(OWN, RENAMED);
+    expect(await at.service.mergeCard.walk(ID)).toEqual({
+      did: [],
+      stop: { step: "push", missing: refused, by: "crewmate" },
+    });
+    expect(await at.service.publication.open(ID, { title: STORY.title, presentation: 1 })).toBe(
+      refused,
+    );
+    expect(opened(at)).toEqual([]);
+
+    // The crewmate renames it back, pushes the task's branch and passes its story again there.
+    there = { branch: OWN, head: HEAD, dirty: false };
+    // The working copy there has the pushed version checked out; changePublication's tests own
+    // reading it with git.
+    vi.spyOn(at.service.publication, "presentationHead").mockResolvedValue(HEAD);
+    prepared(at, ID, OWN);
+    expect(await at.service.mergeCard.walk(ID)).toEqual({
+      did: [MERGE_CARD_WORDS.batchConfirmed(OWN)],
+      ready: { revision: 1, title: STORY.title, head: HEAD },
+    });
+    at.approvals.set(ID, HEAD);
+    expect(
+      await at.service.merges.merge(ID, {
+        head: HEAD,
+        unattended: false,
+        beforeDispatch: () => undefined,
+      }),
+    ).toMatchObject({ ok: false, stop: "queue" });
+    await at.pass();
+    expect(at.open()?.members).toMatchObject([{ taskId: ID, branch: OWN, head: HEAD }]);
+    expect(opened(at)).toEqual([]);
+  });
+
+  // The same reading must not take another branch the crewmate checked out to deliver
+  // (INF-2490) for a rename, nor guess one from a computer that sends no former names.
+  it.each([
+    ["renamed from another branch than the task's own", ["inf/draft"]],
+    ["read by a computer that sends no former names", undefined],
+  ])("on another computer opens its own pull request for a branch %s", async (_case, former) => {
+    const there: CheckedOutReading = {
+      branch: RENAMED,
+      head: HEAD,
+      dirty: false,
+      ...(former ? { renamedFrom: former } : {}),
+    };
+    const at = home({ checkedOut: async () => there });
+    insertTask(at.tasks, { id: ID, repoId: REPO, branch: OWN, deviceId: "mini" });
+    prepared(at, ID, RENAMED);
+    expect(await at.service.publication.open(ID, { title: STORY.title, presentation: 1 })).not.toBe(
+      BATCH_OPEN_WORDS.renamed(OWN, RENAMED),
+    );
+    expect(opened(at)).toEqual([`openChange ${RENAMED} ${STORY.title}`]);
+  });
+
+  it("on this Mac reads the rename from the branch's own log and is told the same", async () => {
+    const { dir } = gitRepo("meter");
+    const git = (...args: string[]) =>
+      execFileSync(
+        "git",
+        ["-C", dir, "-c", "user.name=Test", "-c", "user.email=test@localhost", ...args],
+        { encoding: "utf8" },
+      ).trim();
+    git("checkout", "-q", "-b", OWN);
+    writeFileSync(join(dir, "parser.ts"), "export const zone = true;\n");
+    git("add", "parser.ts");
+    git("commit", "-q", "-m", STORY.title);
+    git("branch", "-m", RENAMED);
+    const head = git("rev-parse", "HEAD");
+    const at = home({ head });
+    insertTask(at.tasks, { id: ID, repoId: REPO, branch: OWN, worktreeDir: dir });
+    prepared(at, ID, RENAMED, head);
+
+    const refused = BATCH_OPEN_WORDS.renamed(OWN, RENAMED);
+    expect(await at.service.mergeCard.walk(ID)).toEqual({
+      did: [],
+      stop: { step: "push", missing: refused, by: "crewmate" },
+    });
+    expect(await at.service.publication.open(ID, { title: STORY.title, presentation: 1 })).toBe(
+      refused,
+    );
+    expect(opened(at)).toEqual([]);
   });
 });
 

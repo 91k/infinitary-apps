@@ -1,0 +1,20 @@
+{
+  "entries": [
+    {
+      "id": "paired-project-edits",
+      "kind": "fix",
+      "area": "projects",
+      "title": "Change a project's tags and name from a computer that controls your first mate",
+      "body": "On a computer that controls the first mate on another, Settings now saves a project's tags when you add, edit or remove one, and the name of a project of several repositories. Before, each of these showed an error saying it is answered only on the computer where your first mate lives.",
+      "picture": {
+        "dark": "paired-project-edits-dark.webp",
+        "light": "paired-project-edits-light.webp",
+        "alt": "A computer that controls the first mate shows a project's Tags box with the bug tag it just saved"
+      },
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

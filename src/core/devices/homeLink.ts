@@ -36,6 +36,7 @@ import {
   type OtherHome,
   STANDBY_TAKE_OVER_CHANGE,
 } from "@shared/standby";
+import type { SystemPackageKind } from "@shared/workUpdate";
 import type { WebSocket } from "ws";
 import { CONTRACT_CHANGES } from "../connection/contractChanges";
 import { FramePartsReader } from "../connection/frameParts";
@@ -132,6 +133,17 @@ export class HomeOutOfReachError extends Error {
 }
 
 /**
+ * A work request this device's stop ended unanswered. Whether it was ever
+ * sent says whether the home may already have done it.
+ */
+export class HomeLinkStoppedError extends HomeOutOfReachError {
+  constructor(readonly everSent: boolean) {
+    super(STOPPED);
+    this.name = "HomeLinkStoppedError";
+  }
+}
+
+/**
  * The home's own refusal of a request it was asked: its words, as its
  * request's error carried them back (`docs/contract.md`, refusals). A
  * computer that controls it tells them apart from its own (`namedHere`,
@@ -174,6 +186,17 @@ export type HomeLinkOptions = {
    * Unsaid when it answers false.
    */
   failedUpdate?: () => boolean;
+  /**
+   * A Linux computer that runs work with no copy of its own for an update to
+   * replace, as on Ubuntu's system package (`system-package-hello`): read at each
+   * hello, which then says it. Unsaid when absent or false.
+   */
+  systemPackage?: () => boolean;
+  /**
+   * Which system package it runs from (`package-install-order`), said beside
+   * `systemPackage` only. Unsaid when absent or null.
+   */
+  packageKind?: () => SystemPackageKind | null;
   /**
    * Which build of Infinitary the device runs (docs/devices.md, "Matching
    * the home's build"), said in its hello beside its version. Unsaid when absent.
@@ -353,6 +376,14 @@ export class HomeLink {
   private refusals = 0;
   private stopped = false;
   private leaving = false;
+  /**
+   * Each connection on which the home said `unpaired` (`removal-notice`,
+   * which this device's hello lists). Its close then reads as the home's
+   * `unpaired` close, however it ends: the home closes a connection it said
+   * that on only after a grace, or cuts it when it stops, so a device that
+   * waited for that close would read its removal late or as a lost home.
+   */
+  private readonly toldUnpaired = new WeakSet<WebSocket>();
   private retryTimer: NodeJS.Timeout | undefined;
   private nextId = 1;
   /** The highest home number heard; a lower one is a home left behind by a move. */
@@ -429,7 +460,7 @@ export class HomeLink {
    * a repeat by. An optional signal withdraws it, including from future retries.
    */
   ask(channel: string, args: unknown, signal?: AbortSignal): Promise<unknown> {
-    if (this.stopped) return Promise.reject(new HomeOutOfReachError(STOPPED));
+    if (this.stopped) return Promise.reject(new HomeLinkStoppedError(false));
     if (signal?.aborted) return Promise.reject(new WorkRequestAbortedError(false, signal.reason));
     return new Promise((resolve, reject) => {
       const finish = (action: () => void) => {
@@ -476,7 +507,7 @@ export class HomeLink {
       const timer = setTimeout(() => resolve(false), timeoutMs);
       socket.once("close", (code: number) => {
         clearTimeout(timer);
-        resolve(code === CONNECTION_CLOSE.unpaired);
+        resolve(code === CONNECTION_CLOSE.unpaired || this.toldUnpaired.has(socket));
       });
       try {
         socket.send(JSON.stringify({ t: "leave" }));
@@ -569,6 +600,7 @@ export class HomeLink {
             protocolVersion: this.protocolVersion,
             ...(this.options.appVersion ? { appVersion: this.options.appVersion } : {}),
             ...failedUpdateOf(this.options.failedUpdate),
+            ...systemPackageSaid(this.options),
             ...(this.options.build ? { build: this.options.build } : {}),
             ...(this.cursor ? { cursor: this.cursor } : {}),
             ...(this.options.nameOnly ? { nameOnly: true } : {}),
@@ -690,6 +722,9 @@ export class HomeLink {
           else pending.reject(new HomeRefusalError(frame.error));
         } else if (frame.t === "invoke") {
           void this.answer(socket, { ...frame, channel: ownChannel(frame.channel) });
+        } else if (frame.t === "unpaired") {
+          this.toldUnpaired.add(socket);
+          socket.close();
         }
       });
       socket.once("close", (code: number) => {
@@ -704,7 +739,9 @@ export class HomeLink {
           ...(older ? { older } : {}),
           ...(second ? { second } : {}),
           ...(refusedStatus === undefined ? {} : { refusedStatus }),
-          ...(welcomed ? { closeCode: code } : {}),
+          ...(welcomed
+            ? { closeCode: this.toldUnpaired.has(socket) ? CONNECTION_CLOSE.unpaired : code }
+            : {}),
         });
       });
     });
@@ -1064,7 +1101,7 @@ export class HomeLink {
     if (this.stopped) {
       const asked = [...this.asked];
       this.asked.clear();
-      for (const entry of asked) entry.reject(new HomeOutOfReachError(STOPPED));
+      for (const entry of asked) entry.reject(new HomeLinkStoppedError(entry.everSent));
     }
     this.wake();
   }
@@ -1132,4 +1169,14 @@ function failedUpdateOf(read: HomeLinkOptions["failedUpdate"]): { failedUpdate?:
   } catch {
     return {};
   }
+}
+
+/** The hello's `systemPackage`, with the package's kind beside it when it names one. */
+function systemPackageSaid(options: Pick<HomeLinkOptions, "systemPackage" | "packageKind">): {
+  systemPackage?: true;
+  packageKind?: SystemPackageKind;
+} {
+  if (!options.systemPackage?.()) return {};
+  const packageKind = options.packageKind?.();
+  return { systemPackage: true, ...(packageKind ? { packageKind } : {}) };
 }

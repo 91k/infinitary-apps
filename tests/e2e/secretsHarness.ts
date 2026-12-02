@@ -42,6 +42,11 @@ export type SecretsJourney = {
   custody: DisposableCustody;
   core: Core;
   confirmation: boolean;
+  /**
+   * Whether the system can confirm the person at all (`FreshAuthentication.available`):
+   * false stands in for a Linux AppImage install, which has no polkit action.
+   */
+  canConfirm: boolean;
   confirmations: number;
   /**
    * Copy value's stand-in clipboard writer (docs/secrets.md, "Copying a
@@ -70,6 +75,7 @@ export type SecretsJourneyGlobal = typeof globalThis & { secretsJourney: Secrets
 export async function launchSecrets({
   leftCustody,
   standbyLock,
+  approver,
   ...options
 }: Omit<LaunchOptions, "entry" | "packaged"> & {
   leftCustody?: ReadonlyMap<CustodySlot, Buffer>;
@@ -79,8 +85,18 @@ export async function launchSecrets({
    * copy"): the item a work mode here made when the captain confirmed.
    */
   standbyLock?: Buffer;
+  /**
+   * This computer's own approval key, as its custody holds it (`ApproverKey`,
+   * docs/secrets.md, "Remote decisions"): the key it approves with as a
+   * window of another computer.
+   */
+  approver?: Buffer;
 } = {}) {
-  const entry = await secretsEntry({ leftCustody, ...(standbyLock ? { standbyLock } : {}) });
+  const entry = await secretsEntry({
+    leftCustody,
+    ...(standbyLock ? { standbyLock } : {}),
+    ...(approver ? { approver } : {}),
+  });
   return launchApp({ ...options, entry, withMockProvider: options.withMockProvider ?? true });
 }
 
@@ -97,6 +113,7 @@ export async function secretsEntry(
     run?: boolean;
     leftCustody?: ReadonlyMap<CustodySlot, Buffer>;
     standbyLock?: Buffer;
+    approver?: Buffer;
   } = {},
 ): Promise<string> {
   const left = [...(options.leftCustody ?? [])].map(([slot, bytes]) => [
@@ -122,7 +139,7 @@ export async function secretsEntry(
         import { readSecretRecoveryFiles, saveSecretRecoveryFiles } from './src/main/host/secretRecoveryFiles';
         installMainProcessErrorHandlers();
         app.setAppPath(${JSON.stringify(root)});
-        const fixture = { custody: disposableCustody(), confirmation: true, confirmations: 0, core: null, httpBroker: httpSecretBroker,
+        const fixture = { custody: disposableCustody(), confirmation: true, canConfirm: true, confirmations: 0, core: null, httpBroker: httpSecretBroker,
           clipboard: { held: null, writes: 0, clears: 0 },
           recovery: { archive: ${JSON.stringify(join(dir, "fixture-archive"))}, key: ${JSON.stringify(join(dir, "fixture-key"))}, cancel: false }
         };
@@ -130,6 +147,9 @@ export async function secretsEntry(
         const lock = ${JSON.stringify(options.standbyLock?.toString("base64") ?? null)};
         const standbyLock = lock ? disposableCustody() : undefined;
         if (standbyLock) standbyLock.slots.set('root', Buffer.from(lock, 'base64'));
+        const approverKey = ${JSON.stringify(options.approver?.toString("base64") ?? null)};
+        const approver = approverKey ? disposableCustody() : undefined;
+        if (approver) approver.slots.set('root', Buffer.from(approverKey, 'base64'));
         globalThis.secretsJourney = fixture;
         await startApp(${JSON.stringify(resolve(root, "out/main"))}, ${options.run ? "{ args: [] }" : "null"}, {
           secrets: {
@@ -139,7 +159,7 @@ export async function secretsEntry(
               chooseRestore: async () => fixture.recovery.cancel ? undefined : readSecretRecoveryFiles(fixture.recovery)
             },
             authentication: {
-              available: async () => true,
+              available: async () => fixture.canConfirm,
               confirm: async () => { fixture.confirmations += 1; return fixture.confirmation; }
             },
             clipboard: {
@@ -147,7 +167,8 @@ export async function secretsEntry(
               write: async value => { fixture.clipboard.writes += 1; fixture.clipboard.held = value.toString('utf8'); return true; },
               clear: async () => { fixture.clipboard.clears += 1; fixture.clipboard.held = null; }
             },
-            ...(standbyLock ? { standbyLock } : {})
+            ...(standbyLock ? { standbyLock } : {}),
+            ...(approver ? { approver } : {})
           },
           started: core => { fixture.core = core; }
         });

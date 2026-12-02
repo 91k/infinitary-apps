@@ -59,6 +59,7 @@
   "uiPictureViewerShownAtOwnSize": "以原始大小顯示",
   "uiPictureViewerStop": "停止",
   "uiPictureViewerThumb": "圖片 {number}：{alt}",
+  "uiPictureViewerThumbWhere": "圖片 {number}，{where}：{alt}",
   "uiPictureViewerUnplayable": "無法播放這段錄製內容。",
   "uiQuotaLow": "偏低",
   "uiQuotaMeterNameLeft": "{label} 剩餘 {percent}%",
@@ -113,6 +114,11 @@
     "other": "排在最前 · 閒置 {processors} 個處理器和 {memory} GB"
   },
   "uiTaskResourceRunUnavailable": "無法取得 {computer} 上的執行狀態",
+  "uiTaskResourceRunWaited": {
+    "plural": "minutes",
+    "other": "已等待 {minutes} 分鐘"
+  },
+  "uiTaskResourceRunWaitedUnderMinute": "已等待不到 1 分鐘",
   "uiTaskResourceUse": "使用量",
   "uiVoiceAbandon": "放棄",
   "uiVoiceAccept": "接受",

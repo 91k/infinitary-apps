@@ -75,10 +75,11 @@ jobs:
     if: needs.resolve.outputs.mode == 'release'
     # The reusable workflow and its checkout use this dispatch's resolved source.
     # No release environment or signing secrets cross into the disposable guest.
-    # INF-4241 piece 8: one call that names no device, so phone.yml's one job checks every device
-    # PHONE_PARTS in scripts/phone-test-plan.ts names from one build on one phone Mac
-    # (tests/phone-ci.test.ts holds this): every part on the iPhone, and on the iPad and the iPhone
-    # Duo only the parts about each, the Duo's in the hinge its row names.
+    # One call that names no device checks every device PHONE_PARTS in scripts/phone-test-plan.ts
+    # names: every part on the iPhone, and on the iPad and the iPhone Duo only the parts about each,
+    # the Duo's in the hinge its row names. INF-7079's fix 5: phone.yml deals those passes into jobs
+    # of about 20 recorded minutes, each on its own phone Mac side by side, as a request of every part
+    # is dealt, and the upload waits for all of them (tests/phone-ci.test.ts holds this).
     name: Requested TestFlight · Phone checks
     uses: ./.github/workflows/phone.yml
     # GitHub starts no job of a called workflow that asks for more than this
@@ -90,6 +91,8 @@ jobs:
     with:
       trigger: Requested TestFlight
       source_commit: ${{ needs.resolve.outputs.source_commit }}
+      # Waits in the release phone queue, started ahead of branch phone checks (INF-7079's fix 4).
+      release: true
 
   testflight:
     name: Requested TestFlight · Sign and upload
@@ -201,6 +204,35 @@ jobs:
           APP_STORE_CONNECT_API_KEY: ${{ secrets.COMPANY_APP_STORE_CONNECT_API_KEY }}
           CHECK_BUILD: ${{ needs.resolve.outputs.build_number }}
         run: node scripts/phone-release.ts status
+
+  tag:
+    name: Requested TestFlight · Tag the build's source
+    # Work waits on a tag holding it (INF-7716's plan, part 4); phone-v keeps the
+    # phone's tags apart from the desktop's v<version> ones, which scripts/resolve-release.sh lists.
+    # Only a release's own confirmed build is tagged: a status request's source is the
+    # commit it was dispatched from, not the build's.
+    needs: [resolve, availability]
+    if: ${{ !cancelled() && needs.resolve.outputs.mode == 'release' && needs.availability.result == 'success' }}
+    # The one job whose token may write, and only to create this tag.
+    permissions:
+      contents: write
+    # A release's Linux jobs run on GitHub's hosted machines (docs/testing.md, "A release's hosted machines").
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ needs.resolve.outputs.source_commit }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Tag the source commit as phone-v<version>
+        env:
+          PHONE_VERSION: ${{ needs.resolve.outputs.version }}
+          SOURCE_COMMIT: ${{ needs.resolve.outputs.source_commit }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/phone-release.ts tag
 
   external:
     environment: ios-release

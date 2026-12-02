@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "chatgpt-cache-lifetime",
+      "reason": "The usage ledger judges ChatGPT sign-in re-reads against the cache lifetime measured on that sign-in; this changes only the internal Observe view's marks, nothing in Settings or a crewmate's work."
+    }
+  ]
+}

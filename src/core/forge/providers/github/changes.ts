@@ -1,4 +1,6 @@
 import type { ForgeChangeRow } from "@shared/forges";
+import { requestAbort } from "../../../session/requestLimit";
+import { fetchWithin } from "../../api";
 import { ForgeError } from "../../forge";
 import { githubGraphqlUrl } from "./githubForge";
 
@@ -53,7 +55,7 @@ export async function readOpenChanges(options: {
   const fetcher = options.fetch ?? fetch;
   let response: Response;
   try {
-    response = await fetcher(githubGraphqlUrl(options.apiBaseUrl), {
+    response = await fetchWithin(fetcher, 30_000, "GitHub", githubGraphqlUrl(options.apiBaseUrl), {
       method: "POST",
       headers: {
         Authorization: `Bearer ${options.token}`,
@@ -61,7 +63,7 @@ export async function readOpenChanges(options: {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({ query: QUERY }),
-      signal: AbortSignal.timeout(30_000),
+      ...requestAbort(),
     });
   } catch (caught) {
     const message = caught instanceof Error ? caught.message : String(caught);

@@ -34,7 +34,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { AskedLine } from "../../cards/AskedLine";
-import { afterMergeStrip } from "../../cards/afterMergeStrip";
+import { afterMergeStrip, stepsWaitForMerge } from "../../cards/afterMergeStrip";
 import { pressQueuedNote } from "../../cards/annotationBridge";
 import { answersLine } from "../../cards/answersLine";
 import { bridgeActionIds } from "../../cards/bridgeActions";
@@ -263,6 +263,17 @@ export function StackedCard({
   const threadLoaded = useShellStore((s) => s.threadsLoaded[card.id] === true);
   const bodyPending = cardTakesReplies(card) && !threadLoaded;
   const showThread = inPlaceThread && showing === "thread";
+  // A line that arrives after the thread's first read - the captain's own
+  // reply, or its author's answer - turns an in-place thread into view, as
+  // it opens a collapsed one beside the card (`applyThread`): left on the
+  // body, the overlay's reply showed nowhere (the captain, INF-7222).
+  const readCount = useRef<number | null>(null);
+  useEffect(() => {
+    if (!threadLoaded) return;
+    const before = readCount.current;
+    readCount.current = messages.length;
+    if (inPlaceThread && before !== null && messages.length > before) setShowing("thread");
+  }, [threadLoaded, messages.length, inPlaceThread]);
   useLayoutEffect(() => {
     if (!bodyPending && showThread) {
       bodyEntrance.onDrawn();
@@ -720,7 +731,7 @@ export function StackedCard({
           <HtmlCardBody
             cardId={cardTakesReplies(card) ? card.id : undefined}
             // What happens after the merge leads the body and scrolls away with it (INF-3149).
-            lead={afterMergeStrip(card.requiredActions, card.afterMerge)}
+            lead={afterMergeStrip(card.requiredActions, card.afterMerge, stepsWaitForMerge(card))}
             body={body}
             reveal={bodyEntrance.reveal}
             onDrawn={() => {

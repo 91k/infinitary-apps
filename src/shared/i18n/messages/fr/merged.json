@@ -8,6 +8,7 @@
   "mergedInPull": "Fusionnée dans la demande de tirage {change}",
   "mergedOn": "Fusionnée sur {place}",
   "mergedOnItsOwnAt": "Fusionnée seule à {at}",
+  "mergedOutsideNewerOpen": "Version approuvée de {change} fusionnée sur {place} ; elle reste ouverte avec un envoi ultérieur qui demande une nouvelle revue",
   "mergedWhereItLives": "Fusionnée là où le projet est hébergé",
   "mergedWithBatchOn": "Fusionnée avec le lot {change} sur {place}",
   "mergedWithBatchWhereItLives": "Fusionnée avec le lot {change} là où le projet est hébergé"

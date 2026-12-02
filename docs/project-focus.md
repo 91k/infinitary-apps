@@ -17,6 +17,8 @@ How the pill looks and moves is the design skill's `components/core/ProjectFocus
 | The filter a message says | `messageProjectFilter` (`src/renderer/src/app/projectFocus.ts`) fills `focusedProjectId` or `allProjects` on `inf:converse` and `inf:cards:reply`; `projectFilterOf` (`src/core/orchestrator/projectFilter.ts`) reads them, and `CaptainPlaces.fromPhone` says a phone sent it |
 | The first mate's line | `project_filter`, written by `projectFilterLine` in `src/core/orchestrator/firstmateContext.ts` |
 | The keys | `project-focus.open` and `project-focus.clear` (`docs/keyboard.md`) |
+| The phone's own focus | `PhoneProjectFocus` in InfinitaryKit, drawn by `PhoneProjectFilter.swift` (below, "On the phone") |
+| The phone's cards held back | `PhoneProjectFocus.holdsBack`, `shown` and `LetThrough`, read by `ReadOnlySession.stack` and `pointAt` and by Home's row in `PhoneCards.swift` |
 
 ## Which projects get a pill
 
@@ -27,6 +29,7 @@ The board's project view says which repository is the workspace (`repo.kind` is 
 An archived project gets none.
 The pill shows only while there are two projects or more; with one there is nothing to choose.
 A pill counts its project's tasks that wait on the captain and that work, each task once by its own state (`nowGroupOf`), so a pill and the Tasks panel's collapsed summary narrowed to its project always agree.
+A task resting at Working's end, waiting on others or put off by the captain, is not working there either (`countsAsWorking`), on the phone too.
 A project with nothing waiting and nothing working reads dimmer.
 
 ## What the focus does
@@ -36,6 +39,7 @@ A project with nothing waiting and nothing working reads dimmer.
 - The task board opens on the focused project, and Hide keeps it.
 - On the stage every crewmate of another project keeps a quarter of its light; nothing hides or moves.
   While a crewmate's summary is open, on the desktop or the phone, the stage lights that crewmate's project in the same way instead, and closing the summary puts the focus's light back (`docs/crew-orbits.md`, "The project focus").
+  While the crew animation is grouped by project, the focused project sits with the first mate when more than one of the person's projects has crew, and a summary lights its crewmate's computer's crew instead (`docs/crew-orbits.md`, "Grouping by project").
 - The first mate hears the filter with every message the captain sends (below).
 - Activity lists only the lines about the focused project's tasks and the lines about no task: the captain's own turns, the first mate's and the app's (the captain's answer to INF-1091's question 3, "Hide them while focus is on").
   A line's task key says its project, because a task's key starts with its project's key and a project's key never changes, so a line about a task the board no longer lists follows the same rule (`linesInFocus`).
@@ -51,11 +55,22 @@ A quiet mono tail after it says how many tasks wait on the captain in other proj
 Every message from a window says the window's filter to the first mate, as the `project_filter` line on each input: the focused project, or All projects while the pill shows.
 A window with one project has nothing to pick, so its message says no filter.
 A reply under a first mate card says it too; a crewmate's card ignores it.
-A message from the phone says it came from the phone, which has no filter and shows every project (the captain's answer to INF-6860's question 2).
+A message from the phone says the phone's own focus (below): the project it is focused on, said as the filter on the captain's phone, or at All projects that it came from the phone, which then shows every project (the captain's answers to INF-6860's question 2 and INF-2820's "messages: focus").
 Ask again, a Crewmate tab line and a button's press say nothing of their own, so the filter from the captain's last message holds, and so does it for every crew report and wake until the next message.
 The line tells the first mate what decides a message's project, strongest first: a project, repository or task the captain's words name, the card they replied under, the shown record or card, then the filter.
 Where nothing stronger names a project, the filter scopes new work, answers and actions on many tasks, and the first mate names what it left out (the captain's answer to INF-6860's question 1).
 The first mate says so in a few words when the filter decided something the captain did not say, and it never changes the filter.
+
+## On the phone
+
+The iPhone and iPad keep a focus of their own, picked from the top bar's Filter button (INF-2820's plan, piece 2; `docs/ios.md`, "The project filter").
+`PhoneProjectFocus` ports `projectPillsOf`, `pillShown`, `heldFocus`, `waitingElsewhere`, `linesInFocus` and `holdsBack`, and `PhoneProjectFocusTests` replays the desktop's own readings of one board, which `scripts/generate-phone-scene.ts` records.
+The focus is saved on the phone for each kept computer and never written to the computer, so a Mac window's focus and the phone's are apart.
+It narrows the phone's Tasks, its tag row and Activity, lights its project in the crew scene, reaches a panel that reads the board as `view.focusedProjectId`, and rides the phone's messages and card replies as `focusedProjectId`.
+Home holds back the cards about other projects' tasks by the stack's rules below (INF-2820's plan, piece 3, the captain's answer "cards: hold"): they leave Home's row, the pager's count and its NEW count, and nothing is closed, put aside or written, so every Mac sees them as before.
+Picking their project or All projects brings them back in their place, one that arrived while held still new and one already seen still seen, since a card's seen mark is written only when the phone draws it.
+A card the captain points at comes forward without moving the focus and stays until the focus changes (`pointAt`): a notification's or the in-app notice's tap, a Tasks row, a record's Cards row, a Conversation tile, a panel or the first mate showing it.
+The in-app notice still shows a held card's arrival, as a notification would, and every project still notifies.
 
 ## The card stack
 
@@ -99,5 +114,5 @@ Before the board is read at launch the saved focus holds, so a restart never sho
 ## Tests
 
 - Unit: `src/shared/projectFocus.test.ts` (pills, Scratch, archived, the held focus, the tail and which cards are held back), `src/renderer/src/app/stackActions.test.ts` (the stack holding, bringing back and letting a pointed-at card through), `src/renderer/src/character/crew/focusLight.test.ts` (the light on the orbit's own frames, and an open summary's project giving way over the focus) and `computers.test.ts` (that light on another computer), `src/panels/now/rows.test.ts` (the narrowed summary), `src/panels/activity/feedRows.test.ts` (Activity's lines under focus), `src/renderer/src/plugins/panelPoint.test.ts` (`focusProject` only from the captain's click or key) and `src/renderer/src/app/composer.test.ts` and `cardActions.test.ts` (the filter a message and a reply carry), `src/core/orchestrator/projectFilter.test.ts` (the filter a window or the phone says) and `src/core/orchestrator/firstmateAgent.projectFilter.test.ts` (the line, and which messages keep it).
-- Phone: `PhoneFocusLightTests` replays the desktop's light for one board of two computers and two projects.
-- Journey: `tests/e2e/computer-clusters.spec.ts` reads a crewmate's summary lighting its project's crew on another computer, and its light going when the summary closes; `tests/e2e/project-focus.spec.ts` drives the pill by keys, the Tasks list, the stage's light, a restart and Show all projects, the held cards and hidden Activity lines coming back, and the project filter line the first mate hears from the main box, a card reply, a Crewmate tab /feedback line and a paired phone; `tests/browser/project-focus-still-click.test.tsx` holds a still click on the pill to the row opening with no crew dimmed, moving onto a pill lighting its project (INF-1292), and Esc from the message box folding the row that click opened (INF-1294); `tasks-search.spec.ts` and `task-board.spec.ts` cover the chips as the one focus.
+- Phone: `PhoneFocusLightTests` replays the desktop's light for one board of two computers and two projects; `PhoneProjectFocusTests` replays the desktop's pills, held focus, waiting elsewhere, Activity lines and held cards, lets a pointed-at card through until the focus changes, and keeps each computer's own saved focus; `PhoneTaskListTests` reads the Tasks groups and tag row narrowed to a focused project.
+- Journey: `tests/e2e/computer-clusters.spec.ts` reads a crewmate's summary lighting its project's crew on another computer, and its light going when the summary closes; `tests/e2e/project-focus.spec.ts` drives the pill by keys, the Tasks list, the stage's light, a restart and Show all projects, the held cards and hidden Activity lines coming back, and the project filter line the first mate hears from the main box, a card reply, a Crewmate tab /feedback line and a paired phone; `tests/browser/project-focus-still-click.test.tsx` holds a still click on the pill to the row opening with no crew dimmed, moving onto a pill lighting its project (INF-1292), and Esc from the message box folding the row that click opened (INF-1294); `tasks-search.spec.ts` and `task-board.spec.ts` cover the chips as the one focus; the phone's `project-filter` part (`testProjectFilter`) picks a project from Filter on an iPhone and an iPad, narrows Tasks, its tag row, Activity and a panel, sends a message with and without the project, keeps the focus through a relaunch, drives the sheet by keys and shows every project again from the ×; the phone's `project-filter-cards` part (`testProjectFilterCards`) holds another project's cards off Home, brings them back at All projects with the late one new, and shows a held card from its notice's tap until the focus changes.

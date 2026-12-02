@@ -24,6 +24,7 @@
     "plural": "count",
     "other": "+{count} 行"
   },
+  "crewmateMoveSourceSilent": "{computer} 已连接但没有响应，因此这次移动无法在那里继续",
   "crewmateNoOutput": "没有输出",
   "crewmateNoResult": "没有结果",
   "crewmateOpen": "展开",
@@ -46,6 +47,7 @@
   "crewmateStoppedCaptain": "你停止了它的这一轮。",
   "crewmateStoppedFirstmate": "你的大副停止了它的这一轮。",
   "crewmateStopping": "正在停止…",
+  "crewmateUndelivered": "未送达",
   "crewmateUnreadable": "无法读取这名船员的对话。",
   "crewmateWaiting": "等你处理",
   "crewmateWaitsForModel": "{left} 已不在设置中的任何级别里，你的级别中也没有其他模型能接手这个任务，所以它会等到有模型能接手",

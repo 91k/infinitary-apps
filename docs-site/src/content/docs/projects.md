@@ -143,6 +143,11 @@ Close the summary and the light goes back.
 Press the **×** beside the pill (**Show all projects**), or pick **All projects** in the row, to see everything again.
 Infinitary remembers your focus when you restart it.
 
+On your iPhone or iPad, tap **Filter** at the right of the top bar to focus the phone on one project.
+The phone keeps its own focus for each computer, apart from the one on your computer.
+While it is on, a row under the top bar names the project; tap its **×** to see every project again.
+As on your computer, cards about other projects wait off **Home** until you pick their project or **All projects**; tap a card's notification to see it anyway.
+
 ## How changes reach your project
 
 Open a project in **Settings → Projects** to choose how its finished work is merged.
@@ -163,6 +168,8 @@ It is on for a new project, so finished work waits for your word.
 Turn it off, and work that passes the checks may merge without asking you.
 
 **Rigor** sets how thoroughly work is checked: **Quick**, **Default** or **Careful**.
+A pull request's description holds the change's story with no hidden lines.
+On GitHub, a **Careful** change ends it with a review record only when the project's checks read one.
 
 **Disclose AI assistance** is on for a project whose changes go through pull requests.
 When a crewmate reviews someone else's pull request, the comment it posts opens with a line saying an Infinitary crewmate wrote it.

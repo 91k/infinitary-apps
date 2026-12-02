@@ -13,6 +13,7 @@ import { useEffect, useState } from "react";
 import { Button } from "../design";
 import { FactDot, PlanMark } from "../design/core/TaskFacts";
 import { cardOfBlock } from "./crewmateState";
+import { SentRows } from "./SentRows";
 
 /**
  * The Crewmate tab's lines (docs/task-card-tabs.md, "The Crewmate tab"), in
@@ -254,7 +255,13 @@ function SentLine({
             {line.from === "firstmate" ? WORDS.firstmate : WORDS.app}
           </span>
         )}
-        <span data-crew-words="">{captain || open ? line.text : first}</span>
+        <span data-crew-words="">
+          {captain && line.files && line.words !== undefined
+            ? line.words
+            : captain || open
+              ? line.text
+              : first}
+        </span>
         {folds && (
           <>
             {" · "}
@@ -262,11 +269,16 @@ function SentLine({
           </>
         )}
         {line.queued && (
-          <span className="fm-crew-queued" data-crew-queued-word="">
-            {WORDS.queued}
+          <span
+            className="fm-crew-queued"
+            data-crew-queued-word=""
+            data-crew-undelivered={line.undelivered ? "" : undefined}
+          >
+            {line.undelivered ? WORDS.undelivered : WORDS.queued}
           </span>
         )}
       </span>
+      {captain && <SentRows sent={line.sent} files={line.files} />}
     </Line>
   );
 }

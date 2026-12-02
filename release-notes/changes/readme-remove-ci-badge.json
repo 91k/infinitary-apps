@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "readme-remove-ci-badge",
+      "reason": "Documentation only: removes the CI badge from the README; the app itself does not change."
+    }
+  ]
+}

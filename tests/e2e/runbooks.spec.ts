@@ -1,6 +1,8 @@
 import { chmodSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
+import { openDatabase } from "../../src/core/storage/db";
+import { SettingsStore } from "../../src/core/storage/settingsStore";
 import { ACTIONS } from "../../src/shared/actions";
 import { runbookManifestSchema } from "../../src/shared/runbooks";
 import { RUNBOOK_VIEW_NOTE } from "../../src/shared/runbookWords";
@@ -15,7 +17,7 @@ import { pressKey, runFromSearch } from "./windowKeys";
 
 // Intent: INF-1177's accepted six runbooks, individually switchable through Settings or the first mate.
 // A runbook that ships as an experiment starts off until its switch turns it on (the approved Advanced
-// architecture plan).
+// architecture and Formal verification plans).
 // Real bundle manifests, isolated HOME/userData, local scripted model, persisted IPC values and attributed feed lines.
 const root = join(process.cwd(), "resources/runbooks");
 const books = readdirSync(root).map((id) =>
@@ -59,7 +61,13 @@ test("runbook switches persist and the first mate uses the same named switch", a
       .filter((book) => book.startsOff)
       .map((book) => book.id)
       .sort();
-    expect(startsOff).toEqual(["architecture", "batches", "heartbeat", "pull-comments"]);
+    expect(startsOff).toEqual([
+      "architecture",
+      "batches",
+      "formal-verification",
+      "heartbeat",
+      "pull-comments",
+    ]);
     expect(
       off
         .filter((book) => !book.enabled)
@@ -100,6 +108,32 @@ test("runbook switches persist and the first mate uses the same named switch", a
     await expect(
       settingRow(at.page, `runbook-${workflows.id}`).getByRole("switch"),
     ).toHaveAttribute("aria-checked", "true");
+  } finally {
+    await at.close();
+  }
+});
+
+// Intent: INF-7751's approved plan - Formal verification is off after the update that brings it,
+// and the switches an earlier version saved, which never named it, keep their choices.
+test("an update that brings an experiment keeps earlier switches and leaves the experiment off", async () => {
+  const userDataDir = scratchDir("inf-runbooks-update-");
+  const db = openDatabase(userDataDir);
+  new SettingsStore(db).setRunbookStates({ lessons: false });
+  db.close();
+  const at = await launchApp({ withMockProvider: true, userDataDir });
+  try {
+    await at.page.getByRole("button", { name: "Settings", exact: true }).click();
+    await at.page.getByRole("tab", { name: "Runbooks", exact: true }).click();
+    for (const book of books)
+      await expect(
+        settingRow(at.page, `runbook-${book.id}`).getByRole("switch", {
+          name: book.name,
+          exact: true,
+        }),
+      ).toHaveAttribute("aria-checked", book.startsOff || book.id === "lessons" ? "false" : "true");
+    await expect(
+      settingRow(at.page, "runbook-formal-verification").getByRole("switch"),
+    ).toHaveAttribute("aria-checked", "false");
   } finally {
     await at.close();
   }

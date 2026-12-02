@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { afterMergeShownListSchema } from "./afterMerge.ts";
-import { attachmentRefSchema } from "./attachments.ts";
+import { attachmentRefSchema, sentLineFields, sentPicturesSchema } from "./attachments.ts";
 import {
   cardEffectSchema,
   forgeSignInOnSchema,
@@ -19,6 +19,7 @@ import { deviceMakeSchema } from "./deviceArrival.ts";
 import { cardEndedSchema } from "./endedCard.ts";
 import { servedNumber } from "./i18n/format.ts";
 import * as m from "./i18n/messages.generated.ts";
+import { pastCarriedSchema } from "./pastCarried.ts";
 import { putOffUntilSchema } from "./putOff.ts";
 import { requiredActionsSchema } from "./requiredActions.ts";
 import { rigorSchema } from "./rigor.ts";
@@ -926,13 +927,11 @@ export const cardSchema = z.strictObject({
    */
   risk: riskAssessmentSchema.optional(),
   /**
-   * False on a card that takes no reply, whoever its author is
-   * (docs/card-threads.md "Who answers a card"): the chrome draws no
-   * reply row and the core refuses one (`cardTakesReplies`). The host sets
-   * it on the welcome and on the cards shown while the first mate is down,
-   * which nobody could answer: its pause cards, its failed-turn card and its
-   * own sign-in card (`cards.replies`); absent on every other card, which
-   * takes replies as its author allows.
+   * False on a card that takes no reply (docs/card-threads.md "Who answers
+   * a card"): the chrome draws no reply row and the core refuses one
+   * (`cardTakesReplies`). The host sets it on the welcome, the first mate's
+   * own note (`cards.replies`); no host card carries it, and one saved with
+   * it by an earlier version loses it on restore (`withHostAnswerer`).
    */
   replies: z.literal(false).optional(),
   /**
@@ -941,11 +940,10 @@ export const cardSchema = z.strictObject({
    * crewmate's ask (a secret to keep or use, secrets to move in, an
    * integration call, an unsafe data reader's held calls), so the crewmate
    * that asked answers in the thread while its ask stays open; "firstmate"
-   * on every other host card that does not turn replies off, named by its
-   * builder or filled in as the card goes up and as it is restored
-   * (`withHostAnswerer`), so the first mate answers in the thread, never the
-   * task's crewmate. Absent on a crewmate's or the first mate's own card,
-   * which its author answers.
+   * on every other host card, named by its builder or filled in as the
+   * card goes up and as it is restored (`withHostAnswerer`), so the first
+   * mate answers in the thread, never the task's crewmate. Absent on a
+   * crewmate's or the first mate's own card, which its author answers.
    */
   answeredBy: z.enum(["firstmate", "crewmate"]).optional(),
   /** Declared by the author: replies stay shown; each arrival comes forward. Choices still close. */
@@ -1194,6 +1192,9 @@ export const cardMessageSchema = z.strictObject({
   answers: cardAnswersSchema.optional(),
   /** On a captain's line: sent from his own command, `infinitary-axi`, not the window. */
   through: throughSchema.optional(),
+  /** On a captain's line: the pictures it sent, each read with `inf:pictures:sent`. */
+  sent: sentPicturesSchema.optional(),
+  ...sentLineFields,
 });
 export type CardMessage = z.infer<typeof cardMessageSchema>;
 
@@ -1230,6 +1231,12 @@ export const pastCardSchema = z.strictObject({
   id: z.string(),
   reviewTaskId: z.string().optional(),
   taskId: z.string().optional(),
+  /**
+   * The key of `taskId`'s task, for the PAST strip (`past-card-task-key`):
+   * a window joined to another computer's first mate would otherwise read
+   * the task's whole detail just for it (INF-7602).
+   */
+  taskKey: z.string().optional(),
   author: cardAuthorSchema,
   title: z.string(),
   meta: z.string(),
@@ -1251,17 +1258,8 @@ export const pastCardSchema = z.strictObject({
     by: z.enum(["captain", "firstmate", "crewmate", "host", "frame"]).optional(),
   }),
   answers: cardAnswersSchema,
-  /**
-   * What the card's field sent with the closing choice besides its words
-   * (`choice-attachments`): the notes as a sent reply draws them, and the
-   * pictures by name. Absent when it sent nothing else.
-   */
-  carried: z
-    .strictObject({
-      notes: cardNotesSchema.optional(),
-      pictures: z.array(z.string().max(120)).optional(),
-    })
-    .optional(),
+  /** What went with the closing choice besides its words; absent when it sent nothing else. */
+  carried: pastCarriedSchema.optional(),
   messages: z.array(cardMessageSchema),
 });
 export type PastCard = z.infer<typeof pastCardSchema>;
@@ -1279,9 +1277,8 @@ export const CONVERSE_TEXT_MAX_CHARS = 20_000;
  * which needs the task it runs on, and so is a reply under the app's own
  * card for a crewmate's ask (`Card.answeredBy`). A Firstmate card's reply is
  * a captain turn about that card (cards-as-threads phase 2), and so is one
- * under any other host card (`withHostAnswerer`). A card the host marked
- * as taking no reply answers to nobody (the welcome and the first mate's
- * down cards, `Card.replies`). A crewmate's card whose task has closed is the
+ * under any other host card (`withHostAnswerer`). A card marked as taking
+ * no reply answers to nobody (the welcome, `Card.replies`). A crewmate's card whose task has closed is the
  * first mate's to answer, which the core decides from the task
  * (`firstmateAnswers`).
  */
@@ -1659,6 +1656,8 @@ export const choiceCarriedRecordSchema = z.strictObject({
     .max(64 * 1024)
     .optional(),
   pictures: z.array(attachmentRefSchema).max(TURN_IMAGES_MAX).optional(),
+  /** The text files in `files` by name and size alone, drawn as rows; absent from a choice saved before. */
+  sentFiles: sentLineFields.files,
 });
 export type ChoiceCarriedRecord = z.infer<typeof choiceCarriedRecordSchema>;
 

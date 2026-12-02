@@ -59,6 +59,10 @@ Crewmates and the decision models' questions carry no time bound and none of the
 
 The repeated-runaway refusal (point 5 above) reads the error text the seat reports, so both backends' timeout sentences feed it unchanged.
 
+A turn a time bound cut leaves stopped calls in the conversation in the client's own words, such as `[Request interrupted by user]`, which read as the captain's act.
+So the next turn the seat is served opens with the app's own line (`turn-resumed`, `stopped: "time-limit"`, `firstmateTimeLimitCut` in `seat.ts`): which bound cut the turn, that the captain did not stop it, and to check what took effect before repeating a step.
+The row is queued when that turn is served, not at the cut, so it rides the retry or the captain's next message instead of draining as a turn of its own.
+
 ## Close protocol
 
 The turn ends with one plain sentence of about 40 characters saying what took effect, which the captain reads as the reply line beside their message (captain decision fm3000-firstmate-empty-turn-instruction, revised 2026-09-03; shown since INF-772, the captain's Approve and build, `docs/composer.md` "The last turn").
@@ -118,3 +122,7 @@ The first one lets the full conversation go, keeps its file, and opens a fresh o
 The rows the failed turn held go again once, as the fresh conversation's first turn, except the brief row, which the restart already serves; a failed turn that held only the brief still takes that turn.
 The feed says so, and the first mate is not woken.
 A second refusal in that fresh conversation, before any turn there ends clean, is not retried: its rows are acknowledged, since they are already in the conversation that overflowed, and the first mate is woken once with the failed turn (`turn-failed`) to act on.
+That conversation is marked full (`TaskRuntime.contextSpent`): whatever next wakes the task - a steer, a check or job result, a card answer or reply, the stall card's Nudge - opens another fresh conversation the same way and goes there as its first turn, instead of failing in the full one again.
+The wake says the conversation has to be replaced and names `update_task unstick restart`, which replaces it at once (`CrewTurns.unstick`), and the crewmate's failure line on the feed, the task record and the stall card says it goes on in a new conversation (`crewProblem`); the first mate's own failure line keeps "try again", since its full conversation stays.
+Each fresh conversation waits for something to wake it, so a brief that alone overflows fails once per wake, never in a loop.
+The mark lives in memory: after an app restart the full conversation reopens unmarked, and its next overflow is recovered as a first one.

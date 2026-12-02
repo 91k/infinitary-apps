@@ -82,6 +82,25 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
       "a part past twice its recorded time fails naming itself; a part that grew records its new time in scripts/phone-part-times.json",
     ),
   },
+  "src/core/placed/diskDiagnosis.ts": {
+    DIAGNOSIS_LIMIT: physical("if a native reading stalls, tell the warning with the growth facts available so far"),
+  },
+  "src/core/placed/diskRates.ts": {
+    MAX_GAP: record("a gap longer than ordinary fresh resource observations restarts the rate window; low space still qualifies"),
+  },
+  "src/core/placed/diskWarning.ts": {
+    ONSET_DIAGNOSIS_LIMIT: record("tell the first warning even if a volume stops returning diagnosis"),
+    MAX_SAMPLE_GAP: record("a gap longer than ordinary fresh resource observations restarts the confirmed quiet stretch"),
+  },
+  "src/main/host/diskDiscovery.ts": {
+    DISCOVERY_TIME_LIMIT_MS: physical("ask a stalled discovery process to exit before recycling its slot"),
+  },
+  "src/core/placed/diskVolumes.ts": {
+    VOLUME_PROVEN_LIMIT: physical("reserve independent probe slots for previously readable work paths"),
+    VOLUME_STRANDED_LIMIT: physical("bound outstanding native probes even if many mounts do not respond"),
+    VOLUME_WORKER_LIMIT: physical("isolate blocked filesystem reads without unbounded worker growth"),
+    DISK_READ_BUDGET_MS: physical("leave disk availability unknown on a slow filesystem; other resource facts and placement do not wait for it"),
+  },
   "src/core/claude/claudeCostReports.ts": {
     CLAUDE_COST_REPORT_BODY_MAX: physical("a local export over 1 MiB is refused; terminal usage accounting remains available"),
     CLAUDE_FORWARD_BODY_MAX: physical(
@@ -93,6 +112,9 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
       rests: "consent",
       way: "captain chose a short bounded history; current and running-request tokens stay guarded independently",
     },
+  },
+  "src/core/antigravity/antigravityUsage.ts": {
+    REPORT_OUTPUT_MAX_BYTES: physical("the read stops and counts as unreadable; the last reading is kept"),
   },
   "src/core/axi/commandDoor.ts": {
     WATCH_WAIT_CEILING_MS: physical(
@@ -149,6 +171,12 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   },
   "src/core/connection/journal.ts": {
     DEFAULT_JOURNAL_LIMITS: physical("the oldest pushes drop; a device behind them is told to reload"),
+  },
+  "src/core/connection/outbox.ts": {
+    // Holds the longest order PACKAGE_ORDER_PASSWORD_MAX allows, each character written as six bytes.
+    SECRET_ORDER_MAX_BYTES: physical(
+      "a longer credential order is refused before it is written, and the update says it could not update",
+    ),
   },
   "src/core/decisions/correctionSources.ts": {
     // The captain chose today's sizes on INF-4527: "at most about 1,800 words, up to 600 of them from the card".
@@ -270,8 +298,17 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   "src/core/helper/route.ts": {
     SOCKET_PATH_MAX_BYTES: outside("refused (no-socket); the folder is made under /tmp to fit"),
   },
+  // A home built before plan-parts-uncapped reads at most 12 parts; this build declares no count of its own.
+  "src/core/helper/toolCallbacks.ts": {
+    OLDER_HOME_PLAN_PARTS_MAX: outside(
+      "refused in words naming 12 and the older home: declare the rest on a later plan card, or update Infinitary on the home",
+    ),
+  },
   "src/core/hostEnv.ts": {
     SHELL_CAP_ENV: record("the operation goes on; the command prints running: and how to read it"),
+  },
+  "src/core/integrations/insideJob.ts": {
+    JOB_REASON_MAX: physical("a yes with a longer reason is never screened against, so its call raises the ordinary card"),
   },
   "src/core/integrations/readerReach.ts": {
     READER_INTEGRATION_ANSWER_MAX: outside(
@@ -303,7 +340,7 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   },
   "src/core/phonePush.ts": {
     APPLE_PAYLOAD_LIMIT: outside(
-      "a withdrawal names the pushes that fit, still-to-go ones first and the rest in the next; when Infinitary opens, the phone removes notifications for cards no longer on the stage or already seen",
+      "a withdrawal names the pushes that fit, still-to-go ones first and the rest in the next; when Infinitary opens, the phone removes notifications for cards no longer on the stage or already seen; the widget's facts keep their counts and name the rows that fit, and the app's own record names the rest once it opens",
     ),
   },
   "src/core/observe/liveBuffer.ts": {
@@ -539,6 +576,9 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   "src/main/host/claudeKeychainTool.ts": {
     MAX_OUTPUT: physical("the read counts as incomplete or untrusted; the next refresh retries"),
   },
+  "src/main/host/linuxSecretCustody.ts": {
+    KEYRING_PROMPT_LIMIT_MS: physical("Unlock cancels the store's prompt and stops waiting on it, and the card offers Set up keyring again, whose next press opens a fresh prompt"),
+  },
   "src/main/host/panelCapture.ts": {
     CAPTURE_STABLE_MAX_POLLS: physical("photographs the last measured box anyway"),
   },
@@ -624,6 +664,17 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   "src/shared/feed.ts": {
     FEED_REPORT_LIMIT: physical("clipped; the whole report stays on the task's record"),
   },
+  "src/shared/integrations.ts": {
+    INTEGRATION_NAME_MAX: physical(
+      "Settings' MCP form names the field and holds Connect; a caller's request is refused naming the field and 64",
+    ),
+    MCP_RUNS_MAX: physical(
+      "Settings' MCP form names the field and holds Connect; a caller's request is refused naming the field and 2048",
+    ),
+    PLACE_TEXT_MAX: physical(
+      "Always allow here keeps nothing and says so; Only this time or Allow for this task still runs the call",
+    ),
+  },
   "src/shared/ipc.ts": {
     VIEW_FLOOR: record(
       "a view below it reads only and is told which side to update; only a major whose file says views break moves it",
@@ -655,6 +706,11 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
     PANEL_MOUNT_WHY_MAX: physical("clipped with an ellipsis at the window; the rest is not sent"),
     PANEL_MOUNTS_MAX: physical("refused runbook panels past it are left out of the answer; the snapshot still lists them"),
   },
+  // The phone's widget record holds no more (`PhoneGlance.cardLimit` and `taskLimit`, INF-7404's approved plan).
+  "src/shared/phonePush.ts": {
+    GLANCE_CARD_LIMIT: record("the push's open count says how many more wait; the widget says +N more and the app shows them all"),
+    GLANCE_TASK_LIMIT: record("the push's working count says how many work; the app's Tasks shows them all"),
+  },
   "src/shared/placement.ts": {
     RESOLVED_TOOL_LIMIT: record("none needed: no resolved set can exceed it"),
     FLOOR_REJECTIONS: record("the start is held until that level's reset, then placed again"),
@@ -674,6 +730,7 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
     FRAME_PICTURE_SRC_MAX: physical("none yet: the image message is dropped; the picture does not open"),
     FRAME_FIND_TEXT_MAX: physical("none yet: a page's words past the bound are not read, so a match there is not found"),
     FRAME_PICTURE_ALT_MAX: physical("none yet: the image message is dropped; the picture does not open"),
+    FRAME_PICTURE_WHERE_MAX: physical("clipped by the bridge to fit the viewer's header; the card body keeps the whole header"),
     FRAME_EXPAND_STATE_MAX: physical("inf.expand returns false and posts nothing; the part opens its still picture"),
     FRAME_DEMO_SRC_MAX: record("none needed: every name the host serves fits; others are dropped"),
     FRAME_DEMO_CAPTION_MAX: physical("clipped for the player; the card body keeps the whole caption"),
@@ -756,6 +813,17 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
       "past it the home names staged skills only for sessions that computer still holds",
     ),
   },
+  "src/shared/workCopies.ts": {
+    RENAMED_FROM_LIMIT: physical(
+      "names past the 32 oldest are left out of the reading; the task's own branch, its first name, stays in it",
+    ),
+  },
+  "src/shared/workUpdate.ts": {
+    // The same bound as the update's own password field (`src/shared/remoteLogin.ts`).
+    PACKAGE_ORDER_PASSWORD_MAX: physical(
+      "the update's password field takes no longer one; a longer password is refused by the order's schema",
+    ),
+  },
   "src/shared/writeAsk.ts": {
     WRITE_ASK_CAP: physical(
       "answered asks drop first; a waiting one that drops is refused at once; ask again",
@@ -810,6 +878,16 @@ export const BASELINE: Record<string, Record<string, string>> = {
   "src/core/videoFormat.ts": {
     MAX_DEMO_SECONDS: "refused in words naming 30 seconds; trim it to the action",
     MAX_DEMO_FRAME_RATE: "refused in words naming 30; re-encode at 30 or fewer",
+  },
+  // INF-7063's plan: the card overlay's page has this long to send its unsent words before its panel, already out of sight, is destroyed.
+  "src/main/cardOverlay.ts": {
+    LEAVE_LIMIT_MS: "the panel is destroyed anyway; a draft not yet sent stays in the page's saved draft and goes from the window",
+    // The captain's open-speed choice: load the page on a card's notification and drop it later.
+    WARM_LIMIT_MS: "the hidden page is destroyed; the next key loads it again, about 400 ms slower",
+  },
+  // INF-7222's plan: the card overlay opens with the window's unsent message, waiting no longer than a key press should.
+  "src/main/overlayDraft.ts": {
+    LEND_LIMIT_MS: "the overlay's message box opens with kept words or empty, and the window keeps its own; what the overlay holds as it goes is kept for the next opening or an empty window",
   },
   "src/shared/accounts.ts": {
     ACCOUNT_LABEL_MAX: "the rename field stops typing at 64; IPC refuses a longer label",

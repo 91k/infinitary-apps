@@ -17,6 +17,9 @@ Particles after a filled value are avoided by word order, or written in the pair
 | account | 계정 | |
 | action (an integration action) | 동작 | Kept apart from 작업 (task) |
 | agent plugins | 에이전트 플러그인 | Only the plugins turned on in the person's coding agent; a panel stays 패널. |
+| AI-powered agent (what Google's Gmail and Calendar servers serve) | AI 기반 에이전트 | "AI 에이전트" for AI agents in general. |
+| Allow for this task (secrets approval button) | 이 작업에 허용 | Lets the same program use the secret again within one task. |
+| Always allow (secrets approval button) | 항상 허용 | Saves one exact run for any task. |
 | Always use | 항상 사용 | The model setting that skips levels |
 | Appearance | 모양 | As macOS's Korean System Settings names it |
 | Approves secret uses (switch) | 비밀 정보 사용 승인 | The computer's Settings → Devices should show the same words. |
@@ -25,9 +28,12 @@ Particles after a filled value are avoided by word order, or written in the pair
 | backlog | 백로그 | |
 | batch (your approved changes, combined) | 일괄 끌어오기 요청 | The batch is named by its pull request; 배치 is avoided as jargon |
 | batch / batch run | 일괄 실행 | Matches 일괄 끌어오기 요청 and 일괄 검사 |
+| borderless (a game's display mode) | 테두리 없음 | As games name it in their display settings. |
 | branch | 분기 | GitHub's Korean docs say 분기; the main branch is 기본 분기 |
 | bring up to date | 최신 상태로 맞추다 | Replaces rebase and conflict; "conflicts with newer work" is 더 새로운 작업과 겹쳐요 |
 | built in place | 그 자리에서 만듦 | |
+| Calendar, Drive, Docs, Sheets (Google's products) | 캘린더, 드라이브, 문서, 스프레드시트 | Google's own Korean names; Gmail stays Gmail. |
+| call (one request an integration action sends) | 호출 | "호출을 중지". |
 | captain | 선장, 선장님 | 선장님 when addressed in a sentence, 선장 in a label or the feed |
 | card | 카드 | |
 | certificate | 인증서 | An organization CA certificate in the custom API form |
@@ -59,7 +65,9 @@ Particles after a filled value are avoided by word order, or written in the pair
 | draft | 초안 | |
 | drop (a task) | 중단 | As the feed already says 중단됨 |
 | Dynamic routing | 동적 배분 | Sending work by level, then by allowance left |
+| End access (on a secret's row) | 접근 끝내기 | Ends what Allow for this task allowed. |
 | evidence | 근거 | "Differing evidence" is 엇갈리는 근거 |
+| exclusive full screen (a game's display mode) | 독점 전체 화면 | As games name it in their display settings. |
 | extra usage (Claude's credits past the allowance) | 추가 사용량 | |
 | feed / activity | 활동 | |
 | feedback (/feedback, to Infinitary's maker) | 피드백 | "피드백 보내기"; the card's button is "피드백 제출". |
@@ -74,14 +82,17 @@ Particles after a filled value are avoided by word order, or written in the pair
 | header (a request header) | 헤더 | Only in the custom API form and the usage reporting form, where the person types header names |
 | held (a batch that stopped) | 보류 | 보류됨, 보류 중; 일시 정지 stays for what a person pauses |
 | hold (on a task) | 보류 | "once its hold ends" is 보류가 풀리면 |
+| holds an override passes (named on a task's Activity) | asking first: 먼저 묻기; the open decisions: 열린 결정; the waits: 다른 작업 대기; the open parts: 열린 부분; the checks: 검사; the delivery proof: 전달 증명; the saved story: 저장된 스토리; the heavy-run line: 무거운 실행 대기열; the cost limit: 비용 한도; a retired hold: 더 이상 없는 보류 | Joined as one list in the reader's language on the line. |
 | How to get it (an ask for a secret) | 받는 방법 | The heading over the steps a crewmate lays out for making or finding a secret. |
 | Infinitary | Infinitary | Never translated |
 | inspector | 상세 보기 | Avoids 검사, which is the checks |
+| intake round (a docs site guide) | 접수 라운드 | A scheduled task that reads new issues and pull requests and drafts replies; 접수 as a desk takes in what arrives |
 | Integrations | 연동 | |
 | Intelligence | 지능 | |
 | issue (where the project lives) | 이슈 | |
 | join (the phone joins a computer) | 연결하다 | Pairs with 나가기 for Leave. |
 | key (an integration's key) | 키 | Named by its place, e.g. "Linear 키" |
+| keyring (a Linux secret store's) | 키링 | The store's own container for secrets, as GNOME Keyring names it. |
 | knowledge (Knowledge used) | 지식 | 사용한 지식; a finding is 발견 and a concept 개념 |
 | Knowledge (panel) | 지식 | "Open Knowledge" is 지식 열기 |
 | land, ship | (not used) | 병합 instead |
@@ -90,7 +101,9 @@ Particles after a filled value are avoided by word order, or written in the pair
 | live validation | 실제 검증 | Trying the change for real; kept apart from the checks |
 | log (a check's kept output) | 로그 | Plain loanword, distinct from the record, 기록. |
 | machine | (not used) | 컴퓨터 instead |
+| maintainers (of another project, who review a contribution) | 메인테이너 | |
 | mark (a place marked on a picture or a page) | 표시 | "표시 {mark}", "표시한 사진". |
+| MCP service (one turned on in a Google Cloud project) | MCP 서비스 | "Gmail MCP 서비스"; off is 꺼져 있음, turn on is 켜다. |
 | median (Usage, Cost per task) | 중앙값 | The middle task of a week's finished tasks; never "average". |
 | merge | 병합, 병합하다 | GitHub's Korean docs; "Cannot merge" is 병합할 수 없어요 |
 | merge queue (the host's own) | 병합 대기열 | |
@@ -103,6 +116,7 @@ Particles after a filled value are avoided by word order, or written in the pair
 | note (a comment pointed at part of a card) | 메모 | The queued comment, "메모 2개 보내기". |
 | Observe | 관찰 | |
 | offline, disconnected | (not used) | 연락 닿지 않음 instead |
+| Only this time (secrets approval button) | 이번만 | Gives the secret to one run. |
 | out of reach | 연락 닿지 않음 | Avoids 오프라인 and 연결 끊김 |
 | panel | 패널 | |
 | part (of a program) | 부분 | "Part of" is 상위 작업 |
@@ -123,6 +137,8 @@ Particles after a filled value are avoided by word order, or written in the pair
 | pull request | 끌어오기 요청 | GitHub's own Korean docs say 끌어오기 요청 |
 | purge (task data) | 완전 삭제, 완전히 삭제하다 | Stronger than 삭제 alone, for removing every task at once |
 | push | 푸시 | "Pushed the branch" is 분기를 푸시했어요 |
+| put off (a card, until a time, an event or your word) | 미룸 | |
+| put off by you (sub-line under Working) | 선장님이 미룸 | |
 | queued / queue | 대기열 | |
 | Quick / Default / Careful | 빠르게 / 기본 / 신중하게 | |
 | Quick answer (a card's mark) | 빠른 답변 | The chip on a quick answer's card. |
@@ -164,6 +180,7 @@ Particles after a filled value are avoided by word order, or written in the pair
 | stop | 중지 | Media playback "Stop" is 정지 |
 | story (a change's) | 스토리 | |
 | subscription | 구독 | |
+| tag (a name a project gives one commit, such as v1.2.0) | 태그 | Git's word, as Korean developer tools say it; the sentence names commits or patterns, which keeps it apart from a task's tag. |
 | tag (a project's name for a kind of task) | 태그 | The app's own word and the usual Korean software loanword, never 라벨; no plural form. "Tag a task" is 작업에 태그를 붙이다, taking one off is 태그를 떼다, "By tag" is 태그별. |
 | task | 작업 | |
 | task board | 작업 보드 | 보드 alone for the board itself. |
@@ -178,8 +195,10 @@ Particles after a filled value are avoided by word order, or written in the pair
 | token, OAuth, credential | (not used) | 로그인 or 키 instead; "billable tokens" stays 토큰 where English names them |
 | unsafe data reader | 안전하지 않은 데이터 읽기 작업 | A crewmate that reads words anyone can write. |
 | Usage | 사용량 | |
+| Use this client for an AI-powered agent (Google Cloud's checkbox) | “Use this client for an AI-powered agent” | Google's console shows its own translation, which the app cannot check, so the label stays English in quotes. |
 | user (another user account on this computer) | 사용자 | "as {user}" is "{user}(으)로", as in "다른 사용자로 실행" |
 | version | 버전 | Replaces SHA and hash |
+| waiting on others (sub-line under Working) | 다른 사람을 기다림 | |
 | Waiting on you (board lane) | 선장님을 기다림 | |
 | where the project lives | 프로젝트가 있는 곳 | "the project's host" is 프로젝트 호스트 |
 | working copy | 작업 사본 | |

@@ -611,6 +611,40 @@ describe("the infinitary-integrations-axi command", () => {
     expect((await run(browserOnly, [])).stdout).toContain("code: NO_TOOL");
     expect((await shell(granted, ["snapshot"])).stdout).toContain("code: NO_TOOL");
   });
+
+  // INF-7339 piece 3: ask-ahead sends one JSON list of rows to the task's integrations, and refuses anything else before asking.
+  it("asks ahead with one JSON list of rows, and refuses rows that are not one list", async () => {
+    const channel = await openChannel();
+    const asked: unknown[] = [];
+    const integrations: TaskIntegrations = {
+      ...integrationsStandIn(),
+      ahead: async (rows) => {
+        asked.push(rows);
+        return { text: "Kept 1 row on the app's approval card for this task." };
+      },
+    };
+    const granted = channel.grant("task-a", { integrations });
+    const rows = [
+      { name: "GitHub", action: "write", input: { method: "POST", path: "/x" }, reason: "r" },
+    ];
+
+    const kept = await run(granted, ["ask-ahead", JSON.stringify(rows)]);
+    expect(kept.exitCode).toBe(0);
+    expect(kept.stdout).toContain("Kept 1 row");
+    for (const args of [
+      ["ask-ahead"],
+      ["ask-ahead", "{nope"],
+      ["ask-ahead", '{"name":"GitHub"}'],
+      ["ask-ahead", "[]", "extra"],
+    ])
+      expect((await run(granted, args)).exitCode).toBe(2);
+    expect(asked).toEqual([rows]);
+
+    const older = channel.grant("task-b", { integrations: integrationsStandIn() });
+    const refused = await run(older, ["ask-ahead", JSON.stringify(rows)]);
+    expect(refused.exitCode).toBe(1);
+    expect(decode(refused.stdout)).toMatchObject({ code: "REFUSED" });
+  });
 });
 
 // The captain's choice for INF-2468: read any file on another of their

@@ -63,6 +63,11 @@ export type LaunchctlResult = { ok: boolean; output: string; code?: number };
  */
 export type Launchctl = ((args: readonly string[]) => Promise<LaunchctlResult>) & {
   readonly program?: string;
+  /**
+   * How long a job just loaded or asked to start is watched for its start
+   * (`watchJobStart`); a stand-in that answers at once shortens it.
+   */
+  readonly startWaitMs?: number;
 };
 
 /** `systemctl`, which the systemd adapter always asks with `--user` first. */
@@ -466,29 +471,144 @@ type Adapter = {
   pause: (context: BackgroundContext, service: Service) => Promise<void>;
   /** Starts it again after a pause that changed nothing. */
   resume: (context: BackgroundContext, service: Service) => Promise<void>;
+  /**
+   * Stops its run and starts it again, forcing a stop that hangs past the
+   * manager's own limit: running once started, at-login with nobody logged
+   * in as this user, failed when the manager refused.
+   */
+  restart: (context: BackgroundContext, service: Service) => Promise<InBackgroundNow>;
   state: (context: BackgroundContext, service: Service) => Promise<InBackgroundNow>;
 };
 
 type AgentText = { launcher: Launcher; env: Readonly<Record<string, string>> };
 
+/** How long a restart asks launchd to let a label go, and how often: past launchd's own 20 s force. */
+const LAUNCHD_LET_GO_MS = 30_000;
+const LAUNCHD_ASK_EVERY_MS = 500;
+
 /** Startup outcome: running, verified next login, refusal, unsupported setup, or unreadable facts. */
 export type InBackgroundNow = "running" | "at-login" | "failed" | "unavailable" | "unknown";
 
 /**
+ * A Mac agent's load, as `loadAgent` answers it: as `InBackgroundNow`, or
+ * `never-ran` where launchd took the job and never started it, even when
+ * asked directly.
+ */
+export type MacLoad = InBackgroundNow | "never-ran";
+
+/** What `launchctl print` says of a job's runs: how many it started, and whether one runs now. */
+export type JobRuns = { runs: number; running: boolean };
+
+/**
+ * A job's runs from `launchctl print <domain>/<label>`: `runs` counts every
+ * start launchd tried, a failed one included, and a live run shows its `pid`.
+ * Null where the answer names no runs, as a stand-in's or another macOS's.
+ */
+export function jobRunsOf(print: string): JobRuns | null {
+  const runs = /^\s*runs = (\d+)\s*$/m.exec(print)?.[1];
+  if (runs === undefined) return null;
+  return {
+    runs: Number(runs),
+    running: /^\s*pid = \d+\s*$/m.test(print) || /^\s*state = running\s*$/m.test(print),
+  };
+}
+
+/** How long a job is watched for its start, and how often it is read meanwhile. */
+const JOB_START_WAIT_MS = 3_000;
+const JOB_START_LOOK_MS = 250;
+
+/**
+ * Reads the job until launchd started it since `before` (a run now, or more
+ * runs than then), until its answer names no runs, or until the wait ends:
+ * started, never started, or unreadable, with its last answer.
+ */
+export async function watchJobStart(
+  launchctl: Launchctl,
+  job: string,
+  before: number,
+): Promise<JobStart> {
+  const until = Date.now() + (launchctl.startWaitMs ?? JOB_START_WAIT_MS);
+  for (;;) {
+    const read = await launchctl(["print", job]);
+    const runs = read.ok ? jobRunsOf(read.output) : null;
+    if (!runs) return { start: "unreadable", print: read.output };
+    if (runs.running || runs.runs > before)
+      return { start: "started", print: read.output, runs: runs.runs };
+    const left = until - Date.now();
+    if (left <= 0) return { start: "never-started", print: read.output, runs: runs.runs };
+    await new Promise((resolve) => setTimeout(resolve, Math.min(JOB_START_LOOK_MS, left)));
+  }
+}
+
+/** What `watchJobStart` saw, with launchd's last answer and, where it names them, the job's runs. */
+export type JobStart =
+  | { start: "unreadable"; print: string }
+  | { start: "started" | "never-started"; print: string; runs: number };
+
+/**
+ * A Mac start of a job launchd took, a normal start at load included, as
+ * typed facts a problem report carries (docs/feedback.md, "What a report
+ * holds"): whether it ran in the end, its run count then, and whether launchd
+ * was asked directly to start it.
+ */
+export type MacStartFacts = {
+  outcome: "started" | "never-ran";
+  runs: number;
+  directStart: boolean;
+};
+
+/**
+ * Asks launchd directly to start `job` and watches it start since `before`.
+ * One still not started is logged with launchd's answers, for a person reading
+ * the app's log; a problem report carries only `MacStartFacts`.
+ */
+export async function startJobDirectly(
+  launchctl: Launchctl,
+  job: string,
+  before: number,
+): Promise<JobStart> {
+  // Without -k, so a run that started meanwhile is left alone.
+  const kick = await launchctl(["kickstart", job]);
+  const after = await watchJobStart(launchctl, job, before);
+  if (after.start === "never-started")
+    console.warn(
+      `[launchd] ${job} was asked to start directly and never started (${kick.output || `exit ${kick.code ?? "unknown"}`}):\n${after.print}`,
+    );
+  return after;
+}
+
+/**
  * Loads a Mac agent from its file in this user's session: running once
- * launchd took it, failed when it refused, and at-login with no session.
- * The window's run agent loads this way too (./runAgent.ts).
+ * launchd took it and started it, failed when it refused, and at-login with
+ * no session. A job launchd took and never started (`runs = 0`), as while its
+ * session holds every start at load (launchd's on-demand-only mode), is asked
+ * once to start directly, which runs it there; still not started, it is
+ * `never-ran`. An answer that names no runs is taken as started, as before
+ * this check. The window's run agent loads this way too (./runAgent.ts).
  */
 export async function loadAgent(
   launchctl: Launchctl,
   uid: number,
   service: Service,
-): Promise<InBackgroundNow> {
+  started?: (facts: MacStartFacts) => void,
+): Promise<MacLoad> {
   const domain = `gui/${uid}`;
+  const job = `${domain}/${service.label}`;
   // One left loaded goes first, so launchd reads this file again.
-  await launchctl(["bootout", `${domain}/${service.label}`]);
-  const started = await launchctl(["bootstrap", domain, service.file]);
-  if (started.ok) return "running";
+  await launchctl(["bootout", job]);
+  if ((await launchctl(["bootstrap", domain, service.file])).ok) {
+    const atLoad = await watchJobStart(launchctl, job, 0);
+    if (atLoad.start === "unreadable") return "running";
+    if (atLoad.start === "started") {
+      started?.({ outcome: "started", runs: atLoad.runs, directStart: false });
+      return "running";
+    }
+    const after = await startJobDirectly(launchctl, job, 0);
+    if (after.start === "unreadable") return "running";
+    const outcome = after.start === "started" ? "started" : "never-ran";
+    started?.({ outcome, runs: after.runs, directStart: true });
+    return outcome === "started" ? "running" : "never-ran";
+  }
   // launchd knows the domain only while the user is logged in: asking for it
   // tells an absent session from a refusal, without reading launchctl's words.
   const session = await launchctl(["print", domain]);
@@ -512,7 +632,11 @@ const launchd: Adapter = {
       }),
     );
   },
-  load: (context, service) => loadAgent(launchctlOf(context), context.uid, service),
+  // A job launchd never started is one the background cannot start, as a refused one.
+  load: async (context, service) => {
+    const loaded = await loadAgent(launchctlOf(context), context.uid, service);
+    return loaded === "never-ran" ? "failed" : loaded;
+  },
   unload: async (context, service) => {
     await launchctlOf(context)(["bootout", `gui/${context.uid}/${service.label}`]);
   },
@@ -521,6 +645,22 @@ const launchd: Adapter = {
   },
   resume: async (context, service) => {
     await launchctlOf(context)(["bootstrap", `gui/${context.uid}`, service.file]);
+  },
+  restart: async (context, service) => {
+    const launchctl = launchctlOf(context);
+    const domain = `gui/${context.uid}`;
+    if (!(await launchctl(["print", domain])).ok) return "at-login";
+    // launchd sends the run SIGTERM and SIGKILL after its exit timeout, 20 s
+    // unless the agent says otherwise, and bootout waits for it to go.
+    await launchctl(["bootout", `${domain}/${service.label}`]);
+    if ((await launchctl(["bootstrap", domain, service.file])).ok) return "running";
+    // A bootout that answered before the run went leaves it loaded: launchd
+    // is asked until it lets the label go, never a process number read.
+    for (let waited = 0; waited < LAUNCHD_LET_GO_MS; waited += LAUNCHD_ASK_EVERY_MS) {
+      if (!(await launchctl(["print", `${domain}/${service.label}`])).ok) break;
+      await new Promise((resolve) => setTimeout(resolve, LAUNCHD_ASK_EVERY_MS));
+    }
+    return (await launchctl(["bootstrap", domain, service.file])).ok ? "running" : "failed";
   },
   state: async (context, service) => {
     const launchctl = launchctlOf(context);
@@ -590,6 +730,12 @@ const systemd: Adapter = {
   resume: async (context, service) => {
     await systemctlOf(context)(["start", service.label]);
   },
+  // The unit's own TimeoutStopSec forces a stop that hangs past 20 s.
+  restart: async (context, service) => {
+    const readiness = await linuxReadiness(context);
+    if (readiness !== "available") return readiness;
+    return (await systemctlOf(context)(["restart", service.label])).ok ? "running" : "failed";
+  },
   state: async (context, service) => {
     const systemctl = systemctlOf(context);
     const readiness = await linuxReadiness(context);
@@ -646,6 +792,13 @@ const taskScheduler: Adapter = {
     const { schtasks } = schedulerOf(context);
     await schtasks(["/Change", "/TN", service.label, "/ENABLE"]);
     await schtasks(["/Run", "/TN", service.label]);
+  },
+  // The run is asked to stop itself; the task's repeat starts it again within a minute.
+  restart: async (context, service) => {
+    if (!(await schedulerOf(context).schtasks(["/Query", "/TN", service.label])).ok)
+      return "failed";
+    requestRunStop(context.dataDir);
+    return "running";
   },
   state: async (context, service) =>
     (await schedulerOf(context).schtasks(["/Query", "/TN", service.label])).ok
@@ -982,6 +1135,19 @@ export async function pauseInBackground(
   service: Service,
 ): Promise<void> {
   await adapterOf(context).pause(context, service);
+}
+
+/**
+ * Restarts the agent's run (docs/helper.md, "Restarted by its home"): the
+ * service manager stops it, forcing a stop that hangs, and starts it again
+ * from the agent as it is, with nothing changed. Answers running, at-login
+ * when nobody is logged in as this user, or failed.
+ */
+export async function restartInBackground(
+  context: BackgroundContext,
+  service: Service,
+): Promise<InBackgroundNow> {
+  return adapterOf(context).restart(context, service);
 }
 
 /** Starts the agent again after a pause that changed nothing. */

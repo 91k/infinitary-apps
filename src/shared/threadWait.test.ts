@@ -90,6 +90,23 @@ describe("the waiting line's words", () => {
     );
   });
 
+  // A refusal for usage credits while the plan has room holds only the
+  // refused model (docs/quota.md, "A hold on one model").
+  it("says a model held for usage credits needs extra usage, never that the plan's allowance is used up", () => {
+    const line = words({
+      on: "account",
+      hold: {
+        class: "no_headroom",
+        provider: "Claude",
+        resetsAt: AT_1_10,
+        model: "claude-fable-5-2",
+      },
+    });
+    expect(line).toBe(
+      "Saved, not sent yet: this task's model needs extra usage on your Claude plan, and it is used up. It goes to crewmate 7 on its own once extra usage has room again or the plan resets. To go on sooner, ask your first mate to move the work to another model.",
+    );
+  });
+
   it("says when an allowance with no known reset comes back without inventing a time", () => {
     const line = words({ on: "account", hold: { class: "no_headroom", provider: "Claude" } });
     expect(line).toContain("It goes to crewmate 7 once it resets, on its own.");

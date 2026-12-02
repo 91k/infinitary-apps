@@ -405,6 +405,69 @@ describe("the Crewmate tab's transcript", () => {
     expect(lines[2]).toMatchObject({ kind: "sent", queued: false });
   });
 
+  // INF-7521's approved plan, part 1: a line the captain sent with a picture
+  // names it by its steer, so the tab can read it, never by where its copy lives.
+  it("names the pictures the captain sent with a line by its steer", () => {
+    const { dir, transcripts } = setup();
+    const ref = {
+      id: "5f0c2a8e-4b1d-4c3e-9a77-1d2e3f4a5b6c",
+      kind: "image" as const,
+      name: "spacing.png",
+      mimeType: "image/png" as const,
+      bytes: 70,
+      sha256: "a".repeat(64),
+      file: "0b6f9c1e-steer/1-5f0c2a8e.png",
+    };
+    const typed = steer(9, 2, typedLine(TYPED), "crewmate-tab");
+    typed.data = { ...typed.data, pictures: [ref] };
+    writeFileSync(
+      join(dir, `${SESSION}.jsonl`),
+      jsonl([claude.prompt(1, BRIEF), claude.prompt(3, typed.text)]),
+    );
+    const { lines } = transcripts.of(task(), [typed], false);
+    expect(ofKind(lines, "sent")[0]?.sent).toEqual({
+      owner: { kind: "steer", id: 9 },
+      pictures: [{ id: ref.id, name: "spacing.png", mimeType: "image/png", bytes: 70 }],
+    });
+    expect(JSON.stringify(lines)).not.toContain(ref.file);
+  });
+
+  // INF-7521's approved plan, part 2: a reply the captain sent with a pasted
+  // text shows their words and a row for the file, never the preview the
+  // crewmate read after them; its steer's span ends where their words end.
+  it("shows a reply that sent a pasted text as their words and a file row", () => {
+    const { dir, transcripts } = setup();
+    const said = "Here is the log";
+    const preview = "2026-11-29 12:00:07 vite: transformed module src/renderer/page0.tsx in 40 ms";
+    const wake: TypedWake = {
+      facts: {
+        kind: "thread-reply",
+        card: { id: "card-build", title: "Which step of the build is slow" },
+        words: `${said}\n\n${preview}`,
+      },
+    };
+    const reply = steer(4, 2, wake, "thread");
+    const span = reply.data?.words as { from: number; to: number };
+    reply.data = {
+      ...reply.data,
+      words: { from: span.from, to: span.from + said.length },
+      files: [{ name: "pasted-text.txt", bytes: 4712, pasted: true }],
+    };
+    writeFileSync(
+      join(dir, `${SESSION}.jsonl`),
+      jsonl([claude.prompt(1, BRIEF), claude.prompt(3, reply.text)]),
+    );
+    const [line] = ofKind(transcripts.of(task(), [reply], false).lines, "sent");
+    // A view draws `words` and the row; an older one reads `text`, which names the file.
+    expect(line).toMatchObject({
+      from: "captain",
+      words: said,
+      text: `${said}\n[attached pasted-text.txt]`,
+      files: [{ name: "pasted-text.txt", bytes: 4712, pasted: true }],
+    });
+    expect(JSON.stringify(line)).not.toContain(preview);
+  });
+
   it("leaves out the client's own interrupt notice, and reads a line sent again as its sender's", () => {
     const { dir, transcripts } = setup();
     const typed = steer(1, 2, typedLine(TYPED), "crewmate-tab");

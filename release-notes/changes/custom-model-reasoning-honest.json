@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "custom-model-reasoning-honest",
+      "kind": "fix",
+      "area": "subscriptions",
+      "title": "Custom API models that think by default pass Save, and say how they reason",
+      "body": "A model on your own server that thinks before it answers no longer fails Save's check by running out of room while thinking: Save asks it once more with room to think. A model with no reasoning profile now shows Model's own on the Models board instead of None, since your reasoning level does not reach it, and its line reads Reasons on its own when Save saw it think anyway.",
+      "picture": {
+        "dark": "custom-model-reasoning-honest-dark.webp",
+        "light": "custom-model-reasoning-honest-light.webp",
+        "alt": "A custom connection in Settings lists qwen3:4b tagged Reasons on its own beside plain-model, both ready"
+      },
+      "docsSite": ["subscriptions-and-quota"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

@@ -715,6 +715,10 @@ export class AxiChannel {
           state: run.state,
           ...(run.id ? { hold: run.id } : {}),
           ahead: run.ahead,
+          // Whole minutes, so the wrapper can tell a new minute from a new reading.
+          ...(run.state === "waiting" && "ageMs" in run && run.ageMs !== undefined
+            ? { waitedMinutes: Math.floor(run.ageMs / 60_000) }
+            : {}),
           ...(run.reason ? { reason: run.reason, note: loadWaitWords() } : {}),
           ...("free" in run && run.free
             ? {
@@ -762,6 +766,16 @@ export class AxiChannel {
             signal,
             reason,
           );
+        }
+        case "integrations.ahead": {
+          const { rows } = (message.input ?? {}) as IntegrationOpInput["integrations.ahead"];
+          if (!integrations.ahead)
+            return {
+              // i18n-exempt: words served to the crew, which stay English
+              text: "Refused: asking ahead is not open to this task. Call each action when it is needed.",
+              refused: "refused",
+            };
+          return await integrations.ahead(rows, signal);
         }
         default:
           return { text: "That is not an integrations operation.", refused: "invalid" };
@@ -1011,10 +1025,16 @@ export class AxiChannel {
             ...(message.input as Injection),
             ...(cwd ? { cwd } : {}),
           });
-          // A request that failed a check raised no card; the pre-check names which.
-          return receipt.state === "unavailable"
-            ? { receipt, help: SECRETS_CHECK_WORDS.refused }
-            : { receipt };
+          if (receipt.state !== "unavailable") return { receipt };
+          // A request that failed a check raised no card; the pre-check names
+          // which, unless no allow could be carried out where Secrets is kept.
+          return {
+            receipt,
+            help:
+              receipt.reason === "confirmation"
+                ? SECRETS_CHECK_WORDS.cannotConfirm
+                : SECRETS_CHECK_WORDS.refused,
+          };
         }
         case "secrets.bring": {
           if (!secrets.bring) return { unavailable: true, help: SECRET_BRING_WORDS.notHere };

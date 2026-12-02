@@ -17,8 +17,10 @@ import {
   tick,
   toolsOf,
 } from "../../../tests/helpers/firstmateHarness";
+import { standingApproval } from "../../../tests/helpers/settleHarness";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { asTheCommand } from "../askedFromTheCommand";
+import { STOP_ENDED_APPROVAL } from "../pi/crewTools";
 import { piToolsOf } from "../pi/toolSpec";
 import { CardStore } from "../storage/cardStore";
 import { FIRSTMATE_RECIPIENT, InboxStore, WAKE_COALESCE_MS } from "../storage/inboxStore";
@@ -1535,5 +1537,27 @@ describe("FirstmateAgent", () => {
     session.emitTurnEnd("Saved.");
     session.resolveNextPrompt();
     await tick();
+  });
+
+  // Intent: INF-7706's approved plan, piece B: "The first mate's served words stop it from telling
+  // a crewmate an ended approval carries on" - INF-7453's first mate stopped a crewmate, which ended
+  // the captain's kept merge approval, then told it the approval carried on.
+  it("tells the first mate its stop ended the kept merge approval, and says nothing of one when none stood", async () => {
+    const { agent, specs, tasks } = setup({
+      seedTasks: [
+        { id: "kept", title: "Read the reset date", status: "idle" },
+        { id: "plain", title: "Fix the flaky test", status: "idle" },
+      ],
+    });
+    await agent.converse("stop both crewmates for now");
+    seedDelivery(tasks, "kept", { mergeAuthorization: standingApproval() });
+    const interrupt = toolsOf(specs).get("interrupt_crewmate");
+    const said = async (taskId: string) =>
+      (await interrupt?.execute(taskId, { task_id: taskId, mode: "interrupt" }))?.content[0]?.text;
+    expect(await said("kept")).toBe(
+      `Interrupted task kept; it remains steerable. ${STOP_ENDED_APPROVAL}`,
+    );
+    expect(tasks.get("kept")?.delivery?.mergeAuthorization?.status).toBe("revoked");
+    expect(await said("plain")).toBe("Interrupted task plain; it remains steerable.");
   });
 });

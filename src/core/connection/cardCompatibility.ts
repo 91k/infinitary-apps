@@ -1,3 +1,4 @@
+import { type SentFile, type SentPictures, shownLineText } from "@shared/attachments";
 import { withoutSkipped } from "@shared/cardAnswerLines";
 import { CARD_DRAFTS } from "@shared/cardDrafts";
 import { type CardNote, markNumbers, noteText, noteTexts } from "@shared/cardNotes";
@@ -14,6 +15,7 @@ export const AMBIENT_MUSIC = contractChange("ambient-music");
 export const AMBIENT_PAUSE = contractChange("ambient-pause");
 export const AMBIENT_STYLE = contractChange("ambient-style");
 export const AMBIENT_AWAY = contractChange("ambient-away");
+export const CREW_GROUPING = contractChange("crew-grouping");
 /** A built-in color theme over Dark or Light in the look (`color-theme.md`). */
 export const COLOR_THEME = contractChange("color-theme");
 /** The person's own color themes in the look (`own-color-themes.md`). */
@@ -35,13 +37,27 @@ export const DEVICE_ADDS_BY_ADDRESS = contractChange("device-adds-by-address");
 
 /** A computer the home follows the update of reads updating (`computer-updating.md`). */
 export const COMPUTER_UPDATING = contractChange("computer-updating");
+/** A computer the home follows the restart of reads restarting (`computer-restarting.md`). */
+export const COMPUTER_RESTARTING = contractChange("computer-restarting");
 /** The answers and push of where devices find a home, which an older desktop reads strictly. */
 const ADDRESS_CHANNELS = new Set(["inf:devices:addresses", "inf:devices:address:set"]);
 
 /** A computer that runs work saves its own crew's work before its update (`work-update-saving.md`). */
 export const WORK_UPDATE_SAVING = contractChange("work-update-saving");
+/** A Linux computer on its system package says so, and the device list carries it (`system-package-hello.md`). */
+export const SYSTEM_PACKAGE_HELLO = contractChange("system-package-hello");
+/** A computer's package install order, and its line by hand, on the device list (`package-install-order.md`). */
+export const PACKAGE_INSTALL_ORDER = contractChange("package-install-order");
 /** A device's fields an older view's strict device list cannot read, by their names in its unread list. */
-const DEVICE_FIELDS = ["updateWork", "updating"];
+const DEVICE_FIELDS = [
+  "updateWork",
+  "updating",
+  "restarting",
+  "systemPackage",
+  "packageOrder",
+  "packageLine",
+  "packageLineUbuntu",
+];
 
 /** A skipped question's answer marked as a skip (`card-answer-skipped.md`). */
 export const CARD_ANSWER_SKIPPED = contractChange("card-answer-skipped");
@@ -72,25 +88,60 @@ function withoutPlaces(text: unknown, notes: readonly CardNote[]): Record<string
 /** A card button that carries the field's notes, files and pictures (`choice-attachments.md`). */
 const CHOICE_ATTACHMENTS_CHANGE = contractChange(CHOICE_ATTACHMENTS);
 
+/** The pictures a captain's line or choice sent, each read with `inf:pictures:sent` (`sent-pictures.md`). */
+export const SENT_PICTURES = contractChange("sent-pictures");
+
+/** A captain's line's text files and their words apart from them (`sent-files.md`). */
+export const SENT_FILES = contractChange("sent-files");
+
 /** The replies that may hold a past card. */
 const PAST_CARD_CHANNELS = new Set(["inf:cards:show", "inf:cards:past", "inf:cards:show-past"]);
 
+/** A past card's task key for its PAST strip (`past-card-task-key.md`). */
+export const PAST_CARD_TASK_KEY = contractChange("past-card-task-key");
+
 /**
- * A past card for its reader: one whose hello does not list `choice-attachments` reads a past
- * card strictly, so what its closing choice carried is left out and the rest reads as before.
+ * A past card for its reader, which reads it strictly: one whose hello does not list
+ * `choice-attachments` gets it without what its closing choice carried, one that lists it but not
+ * `sent-pictures` gets what was carried without the pictures' `sent`, one that does not list
+ * `sent-files` gets it without its text files' `files`, and one that does not list
+ * `past-card-task-key` gets it without its task key, which such a window reads for itself.
  */
 export function pastCardFor(
   channel: string,
   value: unknown,
   changes: readonly string[] | null | undefined,
 ): unknown {
-  if (listsChange(changes, CHOICE_ATTACHMENTS_CHANGE) || !PAST_CARD_CHANNELS.has(channel)) {
-    return value;
-  }
-  if (!value || typeof value !== "object" || !("carried" in value)) return value;
-  const { carried: _carried, ...rest } = value as Record<string, unknown>;
-  return rest;
+  if (!PAST_CARD_CHANNELS.has(channel) || !value || typeof value !== "object") return value;
+  const readsCarried = listsChange(changes, CHOICE_ATTACHMENTS_CHANGE);
+  const unread = [
+    ...(readsCarried ? [] : ["carried"]),
+    ...(listsChange(changes, PAST_CARD_TASK_KEY) ? [] : ["taskKey"]),
+  ];
+  const record = value as Record<string, unknown>;
+  const carried =
+    readsCarried && record.carried && typeof record.carried === "object"
+      ? (record.carried as Record<string, unknown>)
+      : undefined;
+  const carriedUnread = [
+    ...(listsChange(changes, SENT_PICTURES) ? [] : ["sent"]),
+    ...(listsChange(changes, SENT_FILES) ? [] : ["files"]),
+  ].filter((field) => carried && field in carried);
+  if (!carriedUnread.length && !unread.some((field) => field in record)) return value;
+  const rest = Object.fromEntries(
+    Object.entries(record).filter(([field]) => !unread.includes(field)),
+  );
+  if (!carried || !carriedUnread.length) return rest;
+  return {
+    ...rest,
+    carried: Object.fromEntries(
+      Object.entries(carried).filter(([field]) => !carriedUnread.includes(field)),
+    ),
+  };
 }
+
+/** A merge card's files from its saved story and their rows' origins (`merge-card-files.md`). */
+export const MERGE_CARD_FILES = contractChange("merge-card-files");
 
 /** A crewmate card's declared live reads and views (`card-live-reads.md`). */
 export const CARD_LIVE_READS = contractChange("card-live-reads");
@@ -107,6 +158,8 @@ export function threadLinesFor(
     through?: boolean;
     skipped?: boolean;
     places?: boolean;
+    sent?: boolean;
+    sentFiles?: boolean;
   },
 ): unknown {
   if (Array.isArray(value)) return value.map((entry) => threadLinesFor(entry, reads));
@@ -123,12 +176,37 @@ export function threadLinesFor(
     ...("answers" in record ? { answers: answers(record.answers) } : {}),
     messages: record.messages.map((message) => {
       if (!message || typeof message !== "object") return message;
-      const { contributor, answersMessage, clarification, notes, through, ...line } =
-        message as Record<string, unknown>;
+      const {
+        contributor,
+        answersMessage,
+        clarification,
+        notes,
+        through,
+        sent,
+        files,
+        words,
+        ...line
+      } = message as Record<string, unknown>;
+      // A reader without the file rows reads the captain's words and the files' names, never the preview.
+      if (
+        !reads.sentFiles &&
+        Array.isArray(files) &&
+        typeof words === "string" &&
+        typeof line.text === "string"
+      )
+        line.text = shownLineText({
+          text: line.text,
+          words,
+          files: files as SentFile[],
+          sent: sent as SentPictures | undefined,
+        });
       return {
         ...line,
         ...("answers" in line ? { answers: answers(line.answers) } : {}),
         ...(reads.through && through ? { through } : {}),
+        ...(reads.sent && sent ? { sent } : {}),
+        ...(reads.sentFiles && files ? { files } : {}),
+        ...(reads.sentFiles && words !== undefined ? { words } : {}),
         ...(reads.sharing ? { contributor, answersMessage, clarification } : {}),
         ...(reads.annotations
           ? notes
@@ -154,8 +232,11 @@ export function threadLinesFor(
  * name; a view keeps its own look and never needs the home's. Where
  * devices find a home is read as strictly, so a Windows home's
  * `addsByAddress` (`device-adds-by-address`) is left out the same way, and
- * so are a device's `updateWork` (`work-update-saving`) and `updating`
- * (`computer-updating`) on the device list.
+ * so are a device's `updateWork` (`work-update-saving`), `updating`
+ * (`computer-updating`), `restarting` (`computer-restarting`) and
+ * `systemPackage` (`system-package-hello`), `packageOrder`, `packageLine`
+ * and `packageLineUbuntu` (`package-install-order`) on the device list, and an update question's
+ * `line` (`package-install-order`).
  */
 export function lookFor(channel: string, value: unknown, unread: readonly string[]): unknown {
   if (unread.length === 0 || !value || typeof value !== "object") return value;
@@ -163,7 +244,10 @@ export function lookFor(channel: string, value: unknown, unread: readonly string
     return without(value, unread);
   if (devicesRead(channel, unread)) {
     const fields = DEVICE_FIELDS.filter((field) => unread.includes(field));
-    const drop = (device: unknown) => without(device, fields);
+    // An update's question for the address carries the line by hand, which
+    // an older view's strict question cannot read either.
+    const asked = unread.includes("packageLine") && "asks" in value ? ["line", "lineUbuntu"] : [];
+    const drop = (device: unknown) => without(device, [...fields, ...asked]);
     return Array.isArray(value) ? value.map(drop) : drop(value);
   }
   if (channel === "inf:plugins:personal:list" || channel === "inf:plugins:personal") {
@@ -205,6 +289,8 @@ export type CardReads = {
   ended: boolean;
   annotations: boolean;
   files: boolean;
+  /** Whether the view reads a card file's origin (`MERGE_CARD_FILES`). */
+  fileOrigins: boolean;
   through: boolean;
   skipped: boolean;
   /** Whether the view reads a note's place and page (`card-note-places.md`). */
@@ -213,6 +299,10 @@ export type CardReads = {
   liveReads: boolean;
   /** A card answered by the crewmate that asked (`CARD_ANSWERED_BY_CREWMATE`). */
   answeredByCrewmate: boolean;
+  /** A captain's line's pictures (`SENT_PICTURES`). */
+  sent: boolean;
+  /** A captain's line's text files and their own words (`SENT_FILES`). */
+  sentFiles?: boolean;
 };
 
 /**
@@ -235,7 +325,13 @@ export function legacyCardSnapshot(value: unknown, reads: CardReads): unknown {
       ...card,
       ...(reads.updates ? { currentUpdateId, currentUpdateSeen } : {}),
       ...(reads.ended ? { ended } : {}),
-      ...(reads.files && files ? { files } : {}),
+      ...(reads.files && files
+        ? {
+            files: reads.fileOrigins
+              ? files
+              : (files as { origin?: unknown }[]).map(({ origin: _origin, ...file }) => file),
+          }
+        : {}),
       ...(reads.liveReads && live ? { reads: live } : {}),
       ...(reads.liveReads && sql ? { sql } : {}),
       // Such a view draws the card as before, with no reply row: it would put a
@@ -249,7 +345,14 @@ export function legacyCardSnapshot(value: unknown, reads: CardReads): unknown {
 }
 
 function readsEveryCardField(reads: CardReads): boolean {
-  return reads.updates && reads.ended && reads.files && reads.liveReads && reads.answeredByCrewmate;
+  return (
+    reads.updates &&
+    reads.ended &&
+    reads.files &&
+    reads.fileOrigins &&
+    reads.liveReads &&
+    reads.answeredByCrewmate
+  );
 }
 
 /**
@@ -265,6 +368,37 @@ export const THREAD_CHANNELS = new Set([
   "inf:cards:reply",
 ]);
 
+function readsEveryLineField(reads: CardReads, sharedCards: boolean): boolean {
+  return (
+    sharedCards &&
+    reads.annotations &&
+    reads.through &&
+    reads.skipped &&
+    reads.places &&
+    reads.sent &&
+    reads.sentFiles === true
+  );
+}
+
+/** An answer or push on `channel` with each card line as this view reads it. */
+export function threadAnswerFor(
+  channel: string,
+  value: unknown,
+  reads: CardReads,
+  sharedCards: boolean,
+): unknown {
+  if (!THREAD_CHANNELS.has(channel) || readsEveryLineField(reads, sharedCards)) return value;
+  return threadLinesFor(value, {
+    sharing: sharedCards,
+    annotations: reads.annotations,
+    through: reads.through,
+    skipped: reads.skipped,
+    places: reads.places,
+    sent: reads.sent,
+    sentFiles: reads.sentFiles === true,
+  });
+}
+
 export function cardPushFor(
   entry: JournalEntry,
   spelling: Spelling,
@@ -277,20 +411,11 @@ export function cardPushFor(
   const text = entry.channel.startsWith("inf:cards")
     ? frameWithoutUnreadActions(spelled, actionReads)
     : spelled;
-  if (
-    (!sharedCards || !reads.annotations || !reads.through || !reads.skipped || !reads.places) &&
-    THREAD_CHANNELS.has(entry.channel)
-  ) {
+  if (!readsEveryLineField(reads, sharedCards) && THREAD_CHANNELS.has(entry.channel)) {
     const frame = JSON.parse(text);
     return JSON.stringify({
       ...frame,
-      payload: threadLinesFor(frame.payload, {
-        sharing: sharedCards,
-        annotations: reads.annotations,
-        through: reads.through,
-        skipped: reads.skipped,
-        places: reads.places,
-      }),
+      payload: threadAnswerFor(entry.channel, frame.payload, reads, sharedCards),
     });
   }
   if (readsEveryCardField(reads) || entry.channel !== "inf:cards") return text;

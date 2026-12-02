@@ -105,7 +105,7 @@ function standingText(): string {
 
 const SIGNED_IN_RULE = "the captain signs in, never you";
 
-type Home = "prompt" | { tool: string };
+type Home = "prompt" | { tool: string; parameter?: string };
 
 /**
  * The ledger (docs/orchestrator-contract.md, "The fixed-context budget"): a
@@ -160,9 +160,14 @@ function textOf(
   runtime: CrewmateBackend | undefined,
   kind: CrewmateProcedureFacts | undefined,
 ): string {
-  return home === "prompt"
-    ? promptFor(runtime, kind)
-    : (CREWMATE_TOOLS.find((tool) => tool.name === home.tool)?.description ?? "");
+  if (home === "prompt") return promptFor(runtime, kind);
+  if (home.parameter)
+    return (
+      parameterDescriptions().find(
+        (item) => item.tool === home.tool && item.parameter === home.parameter,
+      )?.description ?? ""
+    );
+  return CREWMATE_TOOLS.find((tool) => tool.name === home.tool)?.description ?? "";
 }
 
 /**
@@ -195,6 +200,12 @@ const PROTECTED: { intent: ProtectedIntent; rule: string; home: Home; says: stri
     rule: "the captain signs in, and a crewmate looks for no other way in",
     home: "prompt",
     says: "if a tool or a push answers that the app is not signed in, report that as a blocker and stop - the captain signs in, never you, and never look for another way in.",
+  },
+  {
+    intent: "consent",
+    rule: "a kept write goes without the captain's click only on a yes still standing whose words cover it",
+    home: { tool: "github_write", parameter: "allowance" },
+    says: "Only for a write your task would keep, on your own project or through the github.com sign-in: a yes still standing whose words cover it - a heard project direction's d: id, an Already allowed card, or standing.",
   },
   {
     intent: "what reaches the captain",
@@ -341,6 +352,18 @@ describe("the crewmate's fixed context (INF-416 piece J)", () => {
     const openChange = CREWMATE_TOOLS.find((tool) => tool.name === "open_change");
     expect(openChange?.description).not.toContain("git reset --soft");
     expect(openChange?.description).not.toContain("feat, fix, chore");
+  });
+
+  it("says when to start a program once, on start_program (INF-7694 piece 1)", () => {
+    // The captain's question on INF-7694: a crewmate whose goal needs a few distinct parts of
+    // homework should start a program on its own. Only the tool served where programs run says it.
+    const rule = "When your goal needs a few parts of work that need nothing from each other";
+    const startProgram = CREWMATE_TOOLS.find((tool) => tool.name === "start_program");
+    expect(startProgram?.description).toContain(rule);
+    expect(startProgram?.description).toContain(
+      "Unless your brief asks for a program, one part, or parts that each build on the last, stay in your own task.",
+    );
+    expect(standingText().split(rule).length - 1).toBe(1);
   });
 
   it("serves the check_change judgment rule once to Pi and Claude", async () => {

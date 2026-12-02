@@ -17,8 +17,8 @@ runs:
     # here, a job reaches the registry only on a version's first download,
     # which waits out the registry rather than failing at its first timeout.
     #
-    # Plain bash, as the setup ran before: this runs before setup-node, and a
-    # self-hosted machine's Node is in its tool cache, not yet on the PATH.
+    # setup-node needs pnpm on PATH when restoring its store, but not when
+    # setting up plain Node. Bash also works when Node is not yet on PATH.
     - id: pnpm
       shell: bash
       working-directory: ${{ inputs.working-directory }}

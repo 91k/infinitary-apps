@@ -127,11 +127,13 @@ extension PhoneJourney {
         XCTAssertLessThan(settings.frame.maxX, strip[0].frame.minX, "Settings sits left of the strip")
         // INF-1328: the segmented control draws its tabs edge to edge, in order and never overlapping.
         XCTAssertLessThanOrEqual(strip[0].frame.maxX, strip[1].frame.minX); XCTAssertLessThanOrEqual(strip[1].frame.maxX, strip[2].frame.minX)
-        XCTAssertLessThan(strip[2].frame.maxX, app.buttons["computer-details"].frame.minX, "The computer sits right of the strip")
-        // INF-2820 piece 1: until piece 2 puts Filter in its place, the computer button opens Settings at Your computer.
-        tapOnPhone(app.buttons["computer-details"])
+        // INF-2820 piece 2: Filter takes the computer button's place; Settings names the computer, and Command-I still
+        // opens Your computer.
+        XCTAssertFalse(app.buttons["computer-details"].exists, "No computer button in the bar")
+        XCTAssertTrue(settings.value as? String == "Test Mac mini · Live", "Settings names the computer shown: \(settings.value ?? "")")
+        app.typeKey("i", modifierFlags: .command)
         XCTAssertTrue(app.staticTexts["home-name"].waitForPresence(timeout: 10), app.debugDescription)
-        XCTAssertTrue(app.buttons["phone-settings-back"].exists, "The button opens Your computer inside Settings")
+        XCTAssertTrue(app.buttons["phone-settings-back"].exists, "Command-I opens Your computer inside Settings")
         closeComputerDetails()
         XCTAssertTrue(strip[0].isSelected, "Home is the lit tab")
         // INF-1541 piece 1: the card's heading redraws at the largest type before the strip is read against it.
@@ -148,9 +150,9 @@ extension PhoneJourney {
         let grown = NSPredicate { _, _ in words.exists && words.frame.height > standardWords }
         XCTAssertEqual(waitForPhonePredicate(grown, object: nil, timeout: 10), .completed,
                        "At the largest standard Text Size the card's words stayed \(standardWords) points tall")
-        XCTAssertTrue(waitForPhonePress(app.buttons["computer-details"]))
-        // INF-1062: growing words once truncated Activity and lost a tap on the computer; the bar's computer stays
-        // pressable at the largest standard type. INF-4241: that the strip keeps the bar's own size through a change of
+        XCTAssertTrue(waitForPhonePress(settings))
+        // INF-1062: growing words once truncated Activity and lost a tap on the bar's right; Settings stays pressable at
+        // the largest standard type. INF-4241: that the strip keeps the bar's own size through a change of
         // type size is PhoneShellTests' testTabStripKeepsItsSizeFromLaunch.
         picture("cards-largest-standard-type")
         computerDetails()
@@ -275,6 +277,65 @@ extension PhoneJourney {
                        .completed, "In Settings the left arrow moves the theme from Dark to Device")
         try drawn("phone-theme-device", dark: false)
         try await phoneColorThemes()
+        try await phoneOwnTheme()
+    }
+
+    /// INF-7024: an own theme saved at the computer reaches Settings, open on the phone, under Yours after the built-in
+    /// themes; picked, it draws the whole screen on its base, and Settings' quiet words and Home's card in the computer's
+    /// worked-out colors; removed at the computer, it leaves Yours and the pick goes back to its base, Dark. Device is
+    /// chosen again.
+    /// Data: the join part's test home and INF-6888's old green terminal. Leaves Settings open, drawing light.
+    private func phoneOwnTheme() async throws {
+        let theme = phoneThemeTiles, scope = app.staticTexts["phone-theme-scope"], yours = app.staticTexts["phone-theme-yours"]
+        XCTAssertFalse(yours.exists, "No own theme shows no Yours")
+        _ = try await home("own-theme-save")
+        let terminal = theme.buttons["phone-theme-own-old-terminal"]
+        XCTAssertTrue(terminal.waitForPresence(timeout: 10), app.debugDescription)
+        XCTAssertEqual(yours.label, "Yours")
+        // The tile added later can come first in the accessibility tree, so where it sits is read from its frame.
+        let labels = theme.buttons.allElementsBoundByIndex.map(\.label)
+        XCTAssertEqual(labels.filter { $0 != "Old terminal" }, ["Device", "Dark", "Light"] + Self.builtInThemes.map(\.name))
+        XCTAssertEqual(labels.filter { $0 == "Old terminal" }.count, 1, "The own theme is one tile, under its own name")
+        XCTAssertLessThan(theme.buttons["Tokyo Night"].frame.maxY, yours.frame.minY, "Yours follows the built-in themes")
+        XCTAssertLessThanOrEqual(yours.frame.maxY, terminal.frame.minY)
+        func bringUp() { bringThemeTileUp(terminal) }
+        func bringDown() { bringThemeScopeDown() }
+        bringUp()
+        XCTAssertLessThanOrEqual(terminal.frame.maxY, app.frame.maxY - 40, "The own theme's tile shows whole")
+        picture("phone-theme-yours")
+        // Under Light the own tile keeps its own colors, the light half of this change's hero picture pair.
+        bringDown()
+        tapOnPhone(theme.buttons["Light"])
+        XCTAssertEqual(waitForPhonePredicate(NSPredicate(format: "selected == true"), object: theme.buttons["Light"], timeout: 10), .completed)
+        bringUp()
+        try drawn("phone-theme-yours-light", dark: false)
+        tapOnPhone(terminal)
+        XCTAssertEqual(waitForPhonePredicate(NSPredicate(format: "selected == true"), object: terminal, timeout: 10), .completed)
+        // The scope line is read only once it is back in view; the inks below wait for its new colors.
+        bringDown()
+        _ = waitForRedraw(scope, from: nil)
+        // The computer's workOutTheme gives the old terminal's quiet words (--fg-2) #209a39 from its text #3ddc5a.
+        waitForInks("Old terminal", [(0x209a39, scope, 300, "Settings' quiet words")])
+        bringUp()
+        try drawn("phone-theme-old-terminal", dark: true)
+        // Cards take an own theme as its tokens rather than an id, so Home's card body is read in it too.
+        let close = app.buttons["close-phone-settings"]
+        tapOnPhone(close)
+        XCTAssertTrue(close.waitForAbsence(timeout: 10), app.debugDescription)
+        try homeDrawn(in: ("Old terminal", true, 0x020a03, 0x209a39), "phone-theme-old-terminal-home")
+        try reopenAppearance()
+        bringUp()
+        XCTAssertTrue(terminal.isSelected, "The own pick is still chosen")
+        _ = try await home("own-theme-remove")
+        XCTAssertTrue(terminal.waitForAbsence(timeout: 10), app.debugDescription)
+        XCTAssertFalse(yours.exists, "The last own theme removed takes Yours away")
+        // The tiles are drawn lazily, so Dark exists only once the list is back at its top.
+        bringDown()
+        XCTAssertTrue(theme.buttons["Dark"].isSelected, "A removed pick goes back to its base")
+        try drawn("phone-theme-own-removed", dark: true)
+        tapOnPhone(theme.buttons["Device"])
+        XCTAssertEqual(waitForPhonePredicate(NSPredicate(format: "selected == true"), object: theme.buttons["Device"], timeout: 10), .completed)
+        try drawn("phone-theme-device-after-own", dark: false)
     }
 
     /// INF-6888's part 3, the computer's built-in themes in the computer's order: each one's base, and its background
@@ -341,7 +402,19 @@ extension PhoneJourney {
         try drawn(name, dark: look.dark)
     }
 
-    private func reopenAppearance() throws {
+    /// On an iPhone the built-in themes fill the sheet, so the list scrolls an own theme's tile into view. A tile under
+    /// the sheet's foot still reads hittable, and the grid draws a tile only near view, so its frame decides.
+    func bringThemeTileUp(_ tile: XCUIElement) {
+        for _ in 0..<4 where !tile.exists || tile.frame.maxY > app.frame.maxY - 40 { app.swipeUp(velocity: .slow) }
+    }
+
+    /// Scrolls Settings back until the theme's scope line, and the tiles at the top of the grid, show.
+    func bringThemeScopeDown() {
+        let scope = app.staticTexts["phone-theme-scope"]
+        for _ in 0..<4 where !scope.exists || scope.frame.minY < app.frame.minY + 120 { app.swipeDown(velocity: .slow) }
+    }
+
+    func reopenAppearance() throws {
         tapOnPhone(app.buttons["phone-settings"])
         let appearance = app.buttons["phone-settings-appearance"]
         XCTAssertTrue(appearance.waitForPresence(timeout: 10), app.debugDescription)

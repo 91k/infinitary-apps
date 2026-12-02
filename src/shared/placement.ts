@@ -8,6 +8,7 @@ import {
   deviceSystemSchema,
   servedAwayWord,
 } from "./devices";
+import { englishOf, saidPart, saidPartSchema } from "./i18n/said";
 import { computerResourceReadingSchema, RESOURCE_READ_TIMEOUT_MS } from "./resources";
 import { computerSignInsSchema } from "./signIns";
 
@@ -196,6 +197,8 @@ export const placementSnapshotSchema = z.object({
         reach: computerReachSchema.optional(),
         /** It was being updated when it was compared (`DeviceView.updating`); absent otherwise. */
         updating: z.literal(true).optional(),
+        /** That update was a restart (`DeviceView.restarting`); absent otherwise. */
+        restarting: z.literal(true).optional(),
         missingTools: z.array(z.string().max(80)).max(RESOLVED_TOOL_LIMIT),
         /** What its fresh reading said it runs; absent when unread and on a historical row. */
         system: deviceSystemSchema.optional(),
@@ -239,6 +242,14 @@ export const PLACEMENT_MODEL_WAIT = `Waiting for a computer with a model that ca
 export function placementNamedModelWait(model: string): string {
   return `Waiting for a computer whose sign-ins serve ${model}, the model you asked for. ${STAYS}`;
 }
+/**
+ * A program part's named model the captain placed at premium without its
+ * program's premium ask (INF-7694), saved as a fact beside its English.
+ */
+export function placementPremiumModelWait(model: string): PlacementWait {
+  const fact = saidPart("placePremiumModelWait", { model });
+  return { kind: "model", words: englishOf(fact), said: fact };
+}
 export const PLACEMENT_HELD_WAIT = `Waiting for room set aside for other tasks that are starting. ${STAYS}`;
 
 /**
@@ -255,6 +266,11 @@ export type PlacementWaitKind = z.infer<typeof placementWaitKindSchema>;
 export const placementWaitSchema = z.object({
   kind: placementWaitKindSchema,
   words: z.string(),
+  /**
+   * The words as a fact, worded where they are shown; `words` is its English
+   * (docs/i18n.md, "Saved facts"). Only the premium-model wait carries one yet.
+   */
+  said: saidPartSchema.optional(),
   /** When this kind of placement wait began; unchanged by fresh resource readings. */
   since: z.number().optional(),
 });
@@ -288,6 +304,8 @@ export type PlacementWaitRow = {
   reach?: ComputerReach | undefined;
   /** It is being updated (`DeviceView.updating`): out of reach reads updating. */
   updating?: true | undefined;
+  /** That update is a restart (`DeviceView.restarting`): out of reach reads restarting. */
+  restarting?: true | undefined;
   /** Its own room before pending starts are taken off; null when unknown. */
   capacity: PlacementDemand | null;
 };
@@ -410,7 +428,11 @@ const REJECTION_WORDS: Record<PlacementRejection, string> = {
 
 function rejectionWords(
   rejections: readonly PlacementRejection[],
-  away: { reach?: ComputerReach | undefined; updating?: true | undefined },
+  away: {
+    reach?: ComputerReach | undefined;
+    updating?: true | undefined;
+    restarting?: true | undefined;
+  },
   said: Partial<Record<PlacementRejection, string>> = {},
 ): string {
   return rejections
@@ -418,7 +440,7 @@ function rejectionWords(
       (reason) =>
         said[reason] ??
         (reason === "out-of-reach" && (away.updating || away.reach === "connecting")
-          ? servedAwayWord(away.reach === "connecting", away.updating)
+          ? servedAwayWord(away.reach === "connecting", away.updating, away.restarting)
           : REJECTION_WORDS[reason]),
     )
     .join("; ");

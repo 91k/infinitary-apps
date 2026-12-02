@@ -67,6 +67,14 @@ const colorThemeFileSchema = z.strictObject({
   theme: colorThemeSchema,
   base: themeSchema,
 });
+/**
+ * Says the look was written or read by a version with the 40% default wash,
+ * so its 0% is a later choice that stays. A look an older version saved has
+ * no such file, and its 0% moves to 40% once, as the first mate's own
+ * settings do (docs/translucent-window.md). Beside the look, not in it: an
+ * older version reads `appearance.json` strictly.
+ */
+const WASH_MOVED_FILE = "wash-default-forty.json";
 /** The person's own color themes, beside the look for the same reason (docs/themes.md, "Your own themes"). */
 const OWN_THEMES_FILE = "own-color-themes.json";
 const ownThemesFileSchema = z.strictObject({
@@ -337,6 +345,7 @@ export class JoinedHome {
     rmSync(join(this.dir, HOME_FILE), { force: true });
     rmSync(join(this.dir, HOME_ADDRESSES_FILE), { force: true });
     rmSync(join(this.dir, LOOK_FILE), { force: true });
+    rmSync(join(this.dir, WASH_MOVED_FILE), { force: true });
     rmSync(join(this.dir, COLOR_THEME_FILE), { force: true });
     rmSync(join(this.dir, HOME_NUMBER_FILE), { force: true });
     rmSync(join(this.dir, STEPPED_DOWN_FILE), { force: true });
@@ -392,11 +401,9 @@ export class JoinedHome {
     const path = join(this.dir, LOOK_FILE);
     if (!existsSync(path)) return null;
     try {
-      const {
-        appearance: saved,
-        layout,
-        keyboard,
-      } = lookSchema.parse(JSON.parse(readFileSync(path, "utf8")));
+      const read = lookSchema.parse(JSON.parse(readFileSync(path, "utf8")));
+      const { layout, keyboard } = read;
+      const saved = this.washMoved(read);
       const colorTheme = this.colorTheme(saved.theme);
       const ownColorThemes = this.ownThemes();
       const appearance = {
@@ -412,13 +419,67 @@ export class JoinedHome {
 
   setLook(look: OwnLook): void {
     const { colorTheme, ownColorThemes, ...appearance } = look.appearance;
+    // The marker goes first for a 0% look, and its failure fails the save:
+    // a 0% saved unmarked would read as an older version's and move to 40%.
+    // An older 0% still on disk moves before the marker does, so a save that
+    // stops after marking cannot leave that older 0% marked as chosen.
+    if (appearance.washStrength === 0 && !existsSync(join(this.dir, WASH_MOVED_FILE))) {
+      const older = this.savedLook();
+      if (older?.appearance.washStrength === 0)
+        this.write(LOOK_FILE, { ...older, appearance: { ...older.appearance, washStrength: 40 } });
+      this.write(WASH_MOVED_FILE, { version: 1 });
+    }
     this.write(LOOK_FILE, { version: 1, ...look, appearance });
+    this.markWashMoved();
     if (colorTheme === undefined) rmSync(join(this.dir, COLOR_THEME_FILE), { force: true });
     else this.write(COLOR_THEME_FILE, { version: 1, theme: colorTheme, base: appearance.theme });
     // A look without them keeps the saved ones, as the home's own store does.
     if (ownColorThemes === undefined) return;
     if (ownColorThemes.length === 0) rmSync(join(this.dir, OWN_THEMES_FILE), { force: true });
     else this.write(OWN_THEMES_FILE, { version: 1, themes: ownColorThemes });
+  }
+
+  /**
+   * The look file as saved, or null when there is none or it holds no look.
+   * A failed read throws: it may hide an older 0% the marker must not pass.
+   */
+  private savedLook(): z.infer<typeof lookSchema> | null {
+    const path = join(this.dir, LOOK_FILE);
+    if (!existsSync(path)) return null;
+    const text = readFileSync(path, "utf8");
+    try {
+      return lookSchema.parse(JSON.parse(text));
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * The saved appearance with an older version's 0% wash moved to 40% once.
+   * A failed write still answers the moved look, since a look that reads as
+   * none lets a later connection seed over it, and leaves the marker unwritten
+   * so the next read tries the move again.
+   */
+  private washMoved(read: z.infer<typeof lookSchema>): z.infer<typeof lookSchema>["appearance"] {
+    if (existsSync(join(this.dir, WASH_MOVED_FILE))) return read.appearance;
+    if (read.appearance.washStrength !== 0) {
+      this.markWashMoved();
+      return read.appearance;
+    }
+    const appearance = { ...read.appearance, washStrength: 40 };
+    try {
+      this.write(LOOK_FILE, { ...read, appearance });
+      this.write(WASH_MOVED_FILE, { version: 1 });
+    } catch {}
+    return appearance;
+  }
+
+  /** Writes the marker when it is missing; a failed write is tried again by the next read or save. */
+  private markWashMoved(): void {
+    if (existsSync(join(this.dir, WASH_MOVED_FILE))) return;
+    try {
+      this.write(WASH_MOVED_FILE, { version: 1 });
+    } catch {}
   }
 
   /** The saved own color themes; a file that cannot be read is none. */

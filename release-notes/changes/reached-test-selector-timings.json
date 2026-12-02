@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "reached-test-selector-timings",
+      "reason": "Refreshes CI test weights without changing the app or its test coverage."
+    }
+  ]
+}

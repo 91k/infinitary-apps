@@ -181,6 +181,14 @@
   text-transform: none;
   color: var(--fg-2);
 }
+/* A rest's sub-line under Working (INF-7344): quieter than a group's header,
+   lowercase, with a little air above so it parts the moving rows from the resting ones. */
+.subline {
+  padding: 6px 6px 2px;
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-label);
+  color: var(--fg-3);
+}
 /* A folded tag group's bar takes its own line under the name. */
 [data-now-group-header][data-now-barred] {
   flex-wrap: wrap;

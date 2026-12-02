@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "failed-check-reading-finishes",
+      "kind": "fix",
+      "area": "crewmates",
+      "title": "A crewmate no longer waits for hours after a check fails",
+      "body": "When a check failed on a change to a project on GitHub whose main branch had run many workflows, the crewmate's check reading and its merge card could wait until you restarted the app. They now answer right away.",
+      "noPicture": "This changes when the existing check reading and merge card answer, not how any view looks.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

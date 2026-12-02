@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { attachmentRefSchema, sentFileSchema } from "./attachments";
 import { SERVED_ORIGINS } from "./servedFrame";
 import { taskEventActorSchema } from "./tasks";
 
@@ -168,6 +169,25 @@ export const steerEventDataSchema = z.object({
    * message its crewmate was sent. A span, never a copy of the words.
    */
   words: z.object({ from: z.number(), to: z.number() }).optional(),
+  /**
+   * The kept copies of the pictures the captain sent with it (docs/composer.md,
+   * "Pictures you sent"): the lane row that also names them is deleted once
+   * delivered, so this is the line's lasting link. Never sent to a view
+   * (`taskDetail`), which reads them through `inf:pictures:sent`.
+   */
+  pictures: z.array(attachmentRefSchema).optional(),
+  /**
+   * The text files the captain sent with it, pasted or dropped, by name and
+   * size (docs/composer.md, "Files you sent"): the Crewmate tab draws each
+   * as a row beside their words (`words`) in place of its preview.
+   */
+  files: z.array(sentFileSchema).optional(),
+  /**
+   * With `files`, the captain's own words, redacted as the text is: the
+   * Crewmate tab shows them beside the rows even when redaction rewrote the
+   * text so far that `words` no longer spans them.
+   */
+  typed: z.string().optional(),
 });
 export type SteerEventData = z.infer<typeof steerEventDataSchema>;
 

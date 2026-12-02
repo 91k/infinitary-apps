@@ -1,5 +1,5 @@
 ---
-source: 2bc19810a789f3f6
+source: 1230ce77da2ae376
 title: O que sai do seu computador
 description: O que o Infinitary envia, para onde vai e o único botão que envia algo para nós.
 ---
@@ -14,6 +14,7 @@ Seu imediato e sua tripulação pensam por meio das assinaturas de IA em que voc
 Suas mensagens, e o que um tripulante lê do seu projeto para fazer a tarefa dele, vão para esse provedor pela sua assinatura.
 Com o Claude, o Infinitary usa o Claude Code que você instalou, com login na sua própria conta.
 Com um provedor personalizado, tudo vai para o endereço que você digitou.
+Com o Amazon Bedrock enviado pelo endereço da sua organização, tudo vai para esse endereço em vez da AWS.
 
 Seus logins ficam no seu computador.
 
@@ -117,6 +118,7 @@ Veja [Obter ajuda](/pt-br/get-help/#send-feedback-from-the-app).
 
 ## Segredos {#secrets}
 
-Os valores que você guarda em Ajustes → **Segredos** ficam no seu computador.
+Os valores que você guarda em Ajustes → **Segredos** ficam no computador onde vive seu imediato.
+Um valor que você digita em **Segredos** em outro dos seus computadores vai para esse computador uma vez, criptografado na sua própria conexão com ele, e o computador onde você o digitou não guarda nenhuma cópia.
 Cada valor vai direto para Segredos: o Infinitary nunca o mostra de novo, e nem o imediato nem a tripulação o recebem.
 Veja [Segredos](/pt-br/secrets/).

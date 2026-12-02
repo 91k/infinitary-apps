@@ -82,6 +82,8 @@
     "other": "conocimiento: {count}"
   },
   "recordMoreValidation": "validación en vivo",
+  "recordMoveKeepsWorking": "Hasta entonces sigue trabajando.",
+  "recordMoveMessagesWait": "Los mensajes para ella esperan hasta que esté abierta allí.",
   "recordOpenKeptEvidence": "Abrir la evidencia guardada",
   "recordPartsClosedFold": {
     "plural": "count",
@@ -157,6 +159,9 @@
   "recordReviewCarried": "Esta tarea conserva la revisión que {key} superó en {head}: el mismo commit.",
   "recordReviewCarriedProof": "Esta tarea conserva la revisión que {key} superó en {head} y la prueba aceptada allí: el mismo commit.",
   "recordReviewPassedIn": "superada en {key}",
+  "recordReviewPassedNewer": "superada en una versión más reciente",
+  "recordReviewSameFilesCovers": "También cubre {head}, la versión propuesta: los archivos son los mismos.",
+  "recordReviewSameFilesHere": "mismos archivos que esta versión",
   "recordShowCard": "Mostrar la tarjeta",
   "recordShowEarlier": {
     "plural": "count",
@@ -188,5 +193,6 @@
   "recordValidationEvidence": "Evidencia",
   "recordValidationResult": "Resultado",
   "recordValidationScenario": "Escenario",
-  "recordValidationSupplementary": "{action} (complementario)"
+  "recordValidationSupplementary": "{action} (complementario)",
+  "recordWaitingDelivery": "Pendiente de entrega: {words}"
 }

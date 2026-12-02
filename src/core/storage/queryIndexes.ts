@@ -1,5 +1,5 @@
 import type { AppDatabase } from "./db";
-import { UNRESOLVED_SEND } from "./taskDeliveryStore";
+import { UNFILED_CHAIN, UNRESOLVED_SEND } from "./taskDeliveryStore";
 import { COMPACTION_CANDIDATE } from "./taskEventCompaction";
 import { ORIGIN_EVENT } from "./taskEventStore";
 import { EVERY_STATUS, MISSING_INVARIANTS } from "./taskInvariants";
@@ -27,7 +27,10 @@ import { EVERY_STATUS, MISSING_INVARIANTS } from "./taskInvariants";
  * never the permission-bearing history that has no override, and the
  * unresolved-send index only the approval records holding a merge whose
  * outcome was never read back, which every merge send and the minute pass
- * read, closed tasks included (INF-5193).
+ * read, closed tasks included (INF-5193). The unfiled-chain index holds
+ * only the plans whose declared chain was neither filed nor reminded,
+ * which the gate sweep's reminder seeks (`listUnfiledPlans`), never every
+ * finished task by status.
  * The required-action index seeks the rows holding a required-action
  * record, which a merged close matches its own requirements against
  * instead of composing every task (INF-4224).
@@ -104,6 +107,8 @@ export function createQueryIndexes(db: AppDatabase): void {
       AND CASE WHEN json_valid(data_json) THEN json_extract(data_json, '$.leftoversUnresolved') END = 1;
     CREATE INDEX IF NOT EXISTS task_permissions_unresolved_send
       ON task_permissions ((${UNRESOLVED_SEND}), task_id) WHERE (${UNRESOLVED_SEND}) = 1;
+    CREATE INDEX IF NOT EXISTS task_permissions_unfiled_chain
+      ON task_permissions ((${UNFILED_CHAIN}), task_id) WHERE (${UNFILED_CHAIN}) = 1;
     CREATE INDEX IF NOT EXISTS tasks_specification ON tasks (specification_id);
     CREATE INDEX IF NOT EXISTS tasks_branch ON tasks (branch);
     CREATE INDEX IF NOT EXISTS tasks_created_at ON tasks (created_at);

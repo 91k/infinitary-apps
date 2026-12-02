@@ -1,0 +1,18 @@
+{
+  "entries": [
+    {
+      "id": "move-waits-keeps-working",
+      "kind": "fix",
+      "area": "devices",
+      "title": "A task waiting to move to another computer keeps working",
+      "body": "A task you asked to move now keeps working where it is until the move can start, so it can answer its review's findings and your messages meanwhile. Its record says so, and messages wait only from when its work starts crossing until it is open on the other computer. Before, a move waiting for the task's review held every message, so the review could never finish and the task never moved until you cancelled the move.",
+      "picture": {
+        "dark": "move-waits-keeps-working-dark.webp",
+        "light": "move-waits-keeps-working-light.webp",
+        "alt": "A task's record footer reads Moves to Mac mini once its crewmate's current turn ends. It keeps working until then, beside Cancel move"
+      },
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

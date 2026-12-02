@@ -1,3 +1,4 @@
+import type { CardFileOrigin } from "@shared/cardFiles";
 import { formatNumber } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 
@@ -79,3 +80,13 @@ export function cardFilesPartlySavedWords(input: {
 export const cardFileMissingWords = (name: string) => m.cardFileMissing({ name });
 export const cardFileRevealedWords = (name: string) => m.cardFileRevealed({ name });
 export const cardFileInFolderWords = (folder: string) => m.cardFileInFolder({ folder });
+
+/**
+ * What a merge card's file row says beside the version the card offers
+ * (docs/forge.md, "Files on a merge card"): a file in the change, or one
+ * made from this version or an earlier one.
+ */
+export function cardFileOriginWords(origin: CardFileOrigin): string {
+  if (origin === "change") return m.cardFileInChange();
+  return origin === "made" ? m.cardFileMadeHere() : m.cardFileMadeEarlier();
+}

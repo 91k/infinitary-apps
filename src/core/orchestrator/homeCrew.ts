@@ -151,7 +151,7 @@ export function startHomeCrew({
   placed: PlacedSessions;
   takesNoWorkUntilUpdated: HomeDevices["takesNoWorkUntilUpdated"];
   reachOf: HomeDevices["reachOf"];
-  homeDevices: Pick<HomeDevices, "recallUpdateCard" | "updatingOf">;
+  homeDevices: Pick<HomeDevices, "recallUpdateCard" | "updatingOf" | "restartingOf">;
   crewBinder: SessionBinder;
   vault: AccountVault;
   classifier: DecisionKindClassifier;
@@ -215,7 +215,7 @@ export function startHomeCrew({
   const readerWeb = new ReaderWebService({
     tasks,
     projectVisibility: (taskId) => githubGateway.projectVisibility(taskId),
-    presentAsk: (taskId, ask, dropped) => supervisor.integrationAsks.askForge(taskId, ask, dropped),
+    presentAsk: (taskId, ask) => supervisor.integrationAsks.askForge(taskId, ask),
     network: webReadNetwork(host.app.packaged),
     now: ticker.now,
   });
@@ -243,6 +243,7 @@ export function startHomeCrew({
     takesNoWorkUntilUpdated,
     reachOf,
     updatingOf: homeDevices.updatingOf,
+    restartingOf: homeDevices.restartingOf,
     // A task began waiting for an update: its card comes back, even after Not now.
     recallUpdateCard: homeDevices.recallUpdateCard,
     bind: async (accountId, providerId) => {
@@ -280,6 +281,7 @@ export function startHomeCrew({
     // on its account, and the Firstmate hears the cut-off and its end.
     serveability: {
       cutOff: (accountId) => vault.cutOff(accountId),
+      modelHeld: (accountId, model) => vault.modelHolds.held(accountId, model),
       providerName: (accountId) => {
         const providerId = vault.get(accountId)?.providerId;
         return (providerId && catalogEntry(providerId)?.name) || providerId || "the provider";
@@ -301,6 +303,7 @@ export function startHomeCrew({
     hasRunningJobs: (taskId) =>
       jobs.hasRunningJobs(taskId) ||
       computerLoads.hasTask(taskId, tasks.get(taskId)?.deviceId ?? null),
+    lineRun: (taskId) => computerLoads.waitingRun(taskId, tasks.get(taskId)?.deviceId ?? null),
     oldestRunningJob: (taskId) => jobs.oldestRunningJob(taskId),
     // Every whose-turn sort is one `sort` row in the decision ledger, with
     // its rule and the wake's typed facts (S7c, R4.4; P6). The wake rides
@@ -325,13 +328,13 @@ export function startHomeCrew({
     // An unsafe data reader's write and web page join the same approval cards:
     // the write is sent where its project lives, the page opened signed out
     // (docs/agents-reach.md, "An unsafe data reader").
-    sendTakenIntegrationAsk: (rowId, taken, choice) =>
+    sendTakenIntegrationAsk: (rowId, taken, choice, picked) =>
       "ask" in taken && taken.ask.kind === "web"
         ? readerWeb.sendTaken(rowId, taken, choice)
         : "ask" in taken && taken.ask.kind !== "integration"
           ? githubGateway.sendTaken(rowId, taken, choice)
-          : integrations.sendTaken(rowId, taken, choice),
-    panelAskAnswered: (askId, choice) => panelAsks.answered(askId, choice === "deny"),
+          : integrations.sendTaken(rowId, taken, choice, picked),
+    panelAskAnswered: (askId, declined) => panelAsks.answered(askId, declined),
     reviewGate: (taskId, reviewId) => changeDelivery.reviews.reviewGate(taskId, reviewId),
     readPull: (taskId, prNumber, mergeTask, place) =>
       changeDelivery.merges.pullState(taskId, prNumber, mergeTask, place),
@@ -341,8 +344,8 @@ export function startHomeCrew({
     prepareChange: (taskId, input) => changeDelivery.publication.preparePresentation(taskId, input),
     openChange: (taskId, input) => changeDelivery.publication.open(taskId, input),
     mergeCardSteps: (taskId, story) => changeDelivery.mergeCard.walk(taskId, story),
-    completionPresentation: (taskId, revision) =>
-      changeDelivery.publication.completionPresentation(taskId, revision),
+    completionPresentation: (taskId, revision, selectedRequest) =>
+      changeDelivery.publication.completionPresentation(taskId, revision, selectedRequest),
     validateLocalStory: (taskId) => changeDelivery.publication.validateLocalStory(taskId),
     checkChange: (taskId, input) => changeDelivery.checkTool.checkForCrew(taskId, input),
     readWorkflow: (taskId, input) => workflowEvidence.read(taskId, input),
@@ -428,8 +431,9 @@ export function startHomeCrew({
       emit("inf:cards:thread", thread);
     },
   });
-  githubGateway.presentReaderAsksWith((taskId, ask, dropped) =>
-    supervisor.integrationAsks.askForge(taskId, ask, dropped),
+  githubGateway.presentReaderAsksWith(
+    (taskId, ask) => supervisor.integrationAsks.askForge(taskId, ask),
+    (taskId, askId) => supervisor.integrationAsks.waitsOnCard(taskId, askId),
   );
   return supervisor;
 }

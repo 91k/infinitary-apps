@@ -61,8 +61,9 @@ Changing the starting levels is a commit to that file in the tap; a development 
 | --- | --- | --- |
 | Claude | the installed client's `supportedModels()` (`readClaudeModelCatalog`), checked for known-incomplete older metadata and an answer of aliases only, a one-shot under `claudeStoreLease` that **defers** while a crewmate session holds the store | `CLAUDE_MODELS` |
 | Codex, Grok | Pi's catalog (bundled plus the pi.dev overlay), filtered by the account's **own list**: `chatgpt.com/backend-api/codex/models?client_version=…` and `api.x.ai/v1/models`, read with the account's auth the way quota reads it, through the same bounded transport with a wider 8 MiB reply limit (a meter's is 64 KB; a list describing every model may run past that) | Pi's catalog, unfiltered |
+| Antigravity | the Gemini models the installed program offered when a session's conversation opened (`AntigravityOffers`), kept per account; nothing starts the program just to ask (`docs/antigravity-client.md`, "The model list") | `ANTIGRAVITY_MODELS` |
 | Kimi Code | Pi's catalog (Kimi serves no list of its own) | - |
-| Copilot | Pi's catalog, which Pi itself narrows at sign-in to the models the account may use (it stores their ids with the sign-in) | - |
+| Copilot | Pi's catalog, which Pi itself narrows at sign-in to the models the account may use (it stores their ids with the sign-in), and keeps narrowed while the catalog refreshes | - |
 | OpenCode Go | Pi's catalog; OpenCode publishes its own list at `opencode.ai/inference/go/v1/models`, which pi.dev's overlay follows and the app does not read itself | - |
 | OpenRouter | Pi's catalog | - |
 
@@ -103,6 +104,12 @@ The captain's two rules:
 
 - **Nothing waits on a read.**
   - A pass starts without being awaited - after the startup liveness sweep, daily, and when an account connects, signs in or is switched on - and each read is bounded.
+  - While the app stays open, the catalog pass (`AccountStore.refreshCatalogs`) runs every `CATALOG_REFRESH_EVERY_MS`, five minutes past Pi's own 4-hour pi.dev window, on this Mac and on every computer that runs work.
+    It asks pi.dev again for every enabled Pi account, then reads each Codex and Grok account's own list again, so a model the provider published since reaches the lists with no restart.
+    The list is read after the catalog lands, so the safety rail judges it against the catalog it narrows.
+    An account checked between passes, as at its sign-in, is still inside Pi's window at the next pass, so a model published just after can take up to two periods, about eight hours, to land.
+    OpenRouter's catalog has no Pi window: Pi narrows it to the account's key, so every pass asks pi.dev and OpenRouter's own model list again.
+    Claude keeps its daily read: its list comes from the installed client, not pi.dev.
   - No user path awaits one: not launch, the first-run gate, opening Settings, starting a crewmate, or routing.
     Until a read lands, the shipped catalog serves.
     Either list carries each model's name, so the Models board names a Claude model ("Claude Opus 5.5") from launch, before the first allowance read builds the quota catalog (`createAccountStore`).
@@ -144,6 +151,14 @@ Provider-reported allowance meters are unchanged.
 The same facade sends every Codex request's instructions as the first message of its input, a developer message, and fixes its `instructions` field to one short line (`src/core/pi/codexInstructions.ts`).
 GPT-6.2 never answers the `instructions` field from its prompt cache, so a long instruction text there is paid for in full on every request, while the input's leading items are reused like the rest of the conversation.
 Pi's OpenAI Responses driver sends a system prompt the same way, and the one fixed line keeps a conversation's requests alike, so its WebSocket still sends only what is new.
+
+## The Codex prompt cache
+
+Pi's catalog lists no cache lifetime for the ChatGPT sign-in's models, so the app keeps the one it measured on the sign-in (`CHATGPT_SIGN_IN_CACHE_LIFETIME_MS` in `src/core/pi/requestObserver.ts`): five minutes, the span a conversation's cached prefix was always still there.
+Past it the cache usually lasts about half an hour and is gone by ninety minutes; the usage ledger judges a pause past five minutes by the cached-token count the reply reports.
+The sign-in keeps the cache under one key per conversation (Pi sends the session id as `prompt_cache_key`) and refuses `prompt_cache_retention` and `prompt_cache_options`, so Pi's long retention cannot lengthen it; every reply already names a 24-hour retention it does not keep to.
+A summary asks for retention `none`, and Pi then sends no cache key at all.
+OpenAI's Codex rate card prices cached input at a twentieth of fresh input and cache writes at nothing; the sign-in's allowance meter is a whole weekly percent, too coarse to show what one request takes.
 
 ## The news
 
@@ -241,7 +256,11 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
 
 - Every `ModelRuntime` is created by `src/core/pi/modelRuntime.ts`, never `ModelRuntime.create` directly: it owns the live pi.dev catalog policy and its proven static fallback (`docs/architecture.md` §16.3).
   It creates the runtime OFFLINE (bundled catalog plus the store's last overlay) and runs the pi.dev refresh in the background, so start-up never waits on pi.dev (lean model lists, `docs/model-lists.md`).
-  The trap it still guards: an aborted refresh cuts the availability pass riding the same signal, which would leave the model picker EMPTY - the factory rebuilds availability offline, and `modelRuntime.test.ts` fails if either the non-blocking create or that rebuild goes away.
+  Pi fetches a provider's overlay only while it holds a credential for it, and its own post-sign-in refresh is offline, so `PiAccountBackend.login` runs the same unscoped background refresh again once a sign-in lands; the account's runtime was created, and ran its first refresh, before that credential existed (`codexConnectCatalog.test.ts`).
+  A refresh that lands calls the backend's `onCatalogRefreshed`, which the app routes to the same path as a settled account-list read.
+  An account that stays connected runs that refresh again on each catalog pass (`PiAccountBackend.refreshCatalog`, above), so a model published while the app stays open lands too; Pi's own 4-hour window still decides whether a request goes out, except for OpenRouter, whose catalog Pi asks for on every refresh.
+  The trap it still guards: the bound that cuts a slow refresh short also cuts the availability pass riding the same signal, so the factory runs that pass again offline; until it lands, a provider that narrows its own list keeps the models its last check allowed (`docs/architecture.md` §16.3).
+  `modelRuntime.test.ts` fails if the non-blocking create goes away.
   E2E is kept off `pi.dev` by `PI_OFFLINE=1` in `tests/e2e/launch.ts`.
   The factory also serves getModel through `withHonestReasoning`: a live def claiming `reasoning: true` whose thinkingLevelMap pins no effort token comes out non-reasoning, because Pi's openai-responses driver (no `supportsReasoningEffort` gate, unlike openai-completions) otherwise passes the session's thinking level through and the provider 400s every turn (grok-build-0.1, captain dogfood 2026-09-01).
 - Two model lists, two rules.
@@ -282,6 +301,8 @@ A reasoning effort the captain names for one task (`spawn_crewmate.shape.overrid
 ## Amazon Bedrock
 
 The built-in agent lists Claude offerings only after the connected Bedrock account can use them in its chosen AWS region.
+The account's runtime lists and serves only those checked models from the moment it is created, including while the catalog refreshes.
 A profile is resolved by the AWS SDK; a pasted key belongs to its own Bedrock account.
+An account sent through an organization's address checks and serves its models there (`docs/subscriptions-tab.md`, "Amazon Bedrock"); the models listed are still the Claude offerings the account can use in its region.
 Inherited AWS variables never offer Bedrock models on another account or the account-less agent.
 AWS Bedrock settings do not turn the Claude subscription into a Bedrock account.

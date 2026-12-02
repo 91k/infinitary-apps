@@ -1,0 +1,8 @@
+{
+  "exclusions": [
+    {
+      "id": "compaction-journey-trailing-fold",
+      "reason": "The compaction journey sends a follow-up when a summary is the final request so it can check recovery. No app behavior changes."
+    }
+  ]
+}

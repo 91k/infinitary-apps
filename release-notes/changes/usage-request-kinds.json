@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "usage-request-kinds",
+      "reason": "Internal measurement: the usage ledger records what each Pi request was, and only the development and alpha Observe tab shows it; Settings and every other view are unchanged."
+    }
+  ]
+}

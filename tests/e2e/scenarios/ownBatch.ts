@@ -28,6 +28,9 @@ export const ownBatchPrompt = (project: string, changes: readonly string[]) =>
 export const ownBatchTask = (project: string, change: string) =>
   `${project} ${OWN_BATCH_MARKER} ${change}`;
 
+/** A change's task goal, as the first mate starts it: its crewmate's brief names it on a `Goal:` line. */
+export const ownBatchGoal = (change: string) => `Keep the ${change} file`;
+
 /** A change's checked title: its merge card's title and its commit's subject in a batch. */
 export const ownBatchTitle = (change: string) => `fix(${change}): keep the ${change} file`;
 
@@ -83,7 +86,7 @@ function ownBatchMove(body: string, firstmate: boolean): ScenarioAnswer | undefi
           name: "spawn_crewmate",
           args: {
             title: ownBatchTask(project, change),
-            goal: `Keep the ${change} file`,
+            goal: ownBatchGoal(change),
             user_words: `${OWN_BATCH_MARKER} ${change}`,
             repo_id: repoId,
             shape: {

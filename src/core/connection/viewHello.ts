@@ -7,10 +7,14 @@ import {
   AMBIENT_PAUSE,
   AMBIENT_STYLE,
   COLOR_THEME,
+  COMPUTER_RESTARTING,
   COMPUTER_UPDATING,
+  CREW_GROUPING,
   DEVICE_ADDS_BY_ADDRESS,
   OWN_COLOR_THEMES,
+  PACKAGE_INSTALL_ORDER,
   SETTINGS_CURRENT,
+  SYSTEM_PACKAGE_HELLO,
   WORK_UPDATE_SAVING,
 } from "./cardCompatibility";
 import { listsChange } from "./contractChanges";
@@ -85,6 +89,7 @@ export function unreadLook(hello: ViewHello): string[] {
     ...(listsChange(hello.changes, AMBIENT_PAUSE) ? [] : ["ambientPaused"]),
     ...(listsChange(hello.changes, AMBIENT_STYLE) ? [] : ["ambientStyle"]),
     ...(listsChange(hello.changes, AMBIENT_AWAY) ? [] : ["ambientPlaysWhenAway"]),
+    ...(listsChange(hello.changes, CREW_GROUPING) ? [] : ["crewGrouping"]),
     ...(listsChange(hello.changes, COLOR_THEME) ? [] : ["colorTheme"]),
     ...(listsChange(hello.changes, OWN_COLOR_THEMES) ? [] : ["ownColorThemes"]),
     ...(listsChange(hello.changes, SETTINGS_CURRENT) ? [] : ["settings.current"]),
@@ -98,5 +103,11 @@ export function unreadLook(hello: ViewHello): string[] {
     ...(listsChange(hello.changes, WORK_UPDATE_SAVING) ? [] : ["updateWork"]),
     // A device's update, which an older view's strict device list cannot read.
     ...(listsChange(hello.changes, COMPUTER_UPDATING) ? [] : ["updating"]),
+    // A device's restart, which an older view's strict device list cannot read.
+    ...(listsChange(hello.changes, COMPUTER_RESTARTING) ? [] : ["restarting"]),
+    // A computer on its system package, which an older view's strict device list cannot read.
+    ...(listsChange(hello.changes, SYSTEM_PACKAGE_HELLO) ? [] : ["systemPackage"]),
+    // A computer's package install order and its line, which an older view's strict device list cannot read.
+    ...(listsChange(hello.changes, PACKAGE_INSTALL_ORDER) ? [] : ["packageOrder", "packageLine"]),
   ];
 }

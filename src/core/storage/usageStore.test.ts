@@ -12,6 +12,7 @@ import { createNormalizerState, fmEventsFromClaudeMessage } from "../claude/clau
 import { seedTask } from "../tasks/seedTask";
 import { TaskService } from "../tasks/taskService";
 import { seedProject } from "../workspace/seedProject";
+import { CostLimitStore } from "./costLimitStore";
 import { openInMemoryDatabase } from "./db";
 import { localDate, type UsageNames, UsageStore } from "./usageStore";
 
@@ -958,5 +959,303 @@ describe("UsageStore.taskCosts, Settings → Usage → Cost per task", () => {
     const first = new Date(NOW - 50 * DAY);
     first.setHours(0, 0, 0, 0);
     expect(costs.since).toBe(first.getTime());
+  });
+});
+
+// The captain's ask: long crewmate sessions pay again to re-read their conversation.
+describe("UsageStore, what each request was", () => {
+  it("answers a session's records by request kind and its re-reads by what woke the task", () => {
+    const store = new UsageStore(openInMemoryDatabase());
+    const model = { provider: "openai-codex", id: "gpt-5.5" };
+    const at = new Date(2026, 10, 29, 18, 0).getTime();
+    const MINUTE = 60_000;
+    const record = (minute: number, usage: object, wokenBy?: string) =>
+      store.record({
+        taskId: "long-task",
+        model,
+        at: at + minute * MINUTE,
+        usage: usage as never,
+        ...(wokenBy ? { wokenBy } : {}),
+      });
+    record(0, { input: 18_000, output: 900, cost: 0.5, request: { kind: "turn" } }, "guidance");
+    record(1, {
+      input: 1_200,
+      output: 600,
+      cacheRead: 30_000,
+      cost: 0.25,
+      request: { kind: "turn", pauseMs: 4_000, reread: false },
+    });
+    record(
+      15,
+      {
+        input: 150_000,
+        output: 610,
+        cacheRead: 0,
+        cost: 0.125,
+        request: { kind: "turn", pauseMs: 12 * MINUTE, reread: true },
+      },
+      "checks-finished",
+    );
+    record(16, { input: 96_000, output: 4_000, cost: 0.75, request: { kind: "summary" } });
+    record(
+      60,
+      {
+        input: 26_000,
+        output: 400,
+        // The model lists no cache lifetime: a possible re-read.
+        request: { kind: "turn", pauseMs: 41 * MINUTE, reread: true, assumedLifetime: true },
+      },
+      "card-choice",
+    );
+    // A Claude record names no request kind.
+    store.record({ taskId: "long-task", at, usage: { input: 50, output: 10 } });
+
+    // Counts a record never reported stay out of `reported`, apart from a reported zero.
+    const cardChoice = {
+      records: 1,
+      input: 26_000,
+      output: 400,
+      cacheRead: 0,
+      cacheWrite: 0,
+      reported: { input: 1, output: 1, cacheRead: 0, cacheWrite: 0 },
+      priced: 0,
+    };
+    const checksFinished = {
+      records: 1,
+      input: 150_000,
+      output: 610,
+      cacheRead: 0,
+      cacheWrite: 0,
+      reported: { input: 1, output: 1, cacheRead: 1, cacheWrite: 0 },
+      priced: 1,
+      cost: 0.125,
+    };
+    const records = (taskId: string) => store.byTask(taskId)[0]?.records;
+    expect(store.requestsOf("long-task", records("long-task"))).toEqual({
+      kinds: [
+        {
+          kind: "summary",
+          records: 1,
+          input: 96_000,
+          output: 4_000,
+          cacheRead: 0,
+          cacheWrite: 0,
+          reported: { input: 1, output: 1, cacheRead: 0, cacheWrite: 0 },
+          priced: 1,
+          cost: 0.75,
+        },
+        {
+          kind: "turn",
+          records: 4,
+          input: 195_200,
+          output: 2_510,
+          cacheRead: 30_000,
+          cacheWrite: 0,
+          reported: { input: 4, output: 4, cacheRead: 2, cacheWrite: 0 },
+          priced: 3,
+          cost: 0.875,
+        },
+        {
+          kind: "unmarked",
+          records: 1,
+          input: 50,
+          output: 10,
+          cacheRead: 0,
+          cacheWrite: 0,
+          reported: { input: 1, output: 1, cacheRead: 0, cacheWrite: 0 },
+          priced: 0,
+        },
+      ],
+      rereadsBy: [
+        { wokenBy: "checks-finished", possible: false, ...checksFinished },
+        { wokenBy: "card-choice", possible: true, ...cardChoice },
+      ],
+      rereads: [
+        {
+          at: at + 60 * MINUTE,
+          pauseMs: 41 * MINUTE,
+          wokenBy: "card-choice",
+          possible: true,
+          ...cardChoice,
+        },
+        {
+          at: at + 15 * MINUTE,
+          pauseMs: 12 * MINUTE,
+          wokenBy: "checks-finished",
+          possible: false,
+          ...checksFinished,
+        },
+      ],
+    });
+    // A record saved after a read is in the next read.
+    record(90, {
+      input: 9_000,
+      output: 100,
+      request: { kind: "turn", pauseMs: 30 * MINUTE, reread: true },
+    });
+    expect(store.requestsOf("long-task", records("long-task"))?.rereads).toHaveLength(3);
+    expect(store.requestsOf("never-ran", records("never-ran"))).toBeUndefined();
+  });
+
+  it("reads a session's requests again only when that session records more", () => {
+    const store = new UsageStore(openInMemoryDatabase());
+    const at = new Date(2026, 10, 29, 18, 0).getTime();
+    const turn = (taskId: string) =>
+      store.record({
+        taskId,
+        at,
+        usage: { input: 1_200, output: 300, cacheRead: 40_000, request: { kind: "turn" } },
+      });
+    const records = (taskId: string) => store.byTask(taskId)[0]?.records;
+    turn("long-task");
+    const first = store.requestsOf("long-task", records("long-task"));
+    // Another crewmate's turn leaves the selected session's answer as it was read.
+    turn("other-task");
+    expect(store.requestsOf("long-task", records("long-task"))).toBe(first);
+    turn("long-task");
+    expect(store.requestsOf("long-task", records("long-task"))?.kinds[0]?.records).toBe(2);
+  });
+
+  it("keeps a summary Pi made in several calls as one record of its combined result, each call for Observe", () => {
+    const db = openInMemoryDatabase();
+    const store = new UsageStore(db);
+    const at = new Date(2026, 10, 29, 18, 0).getTime();
+    const model = { provider: "openai-codex", id: "gpt-5.5" };
+    const history = { input: 90_000, output: 3_000, cacheRead: 0, cacheWrite: 0, cost: 0.102 };
+    const prefix = { input: 12_000, output: 800, cacheRead: 0, cacheWrite: 0, cost: 0.0152 };
+    store.record({
+      taskId: "long-task",
+      model,
+      at,
+      usage: {
+        // Pi's combined result, priced by category, as Settings has always recorded it.
+        input: 102_000,
+        output: 3_800,
+        cacheRead: 0,
+        cacheWrite: 0,
+        cost: 0.1172,
+        costSource: "listed-prices",
+        costParts: { input: 0.102, output: 0.0152 },
+        // The prefix call's provider left its cache counts out.
+        requests: [
+          { ...history, measured: ["input", "output", "cacheRead", "cacheWrite"] },
+          { ...prefix, measured: ["input", "output"] },
+        ],
+        request: { kind: "summary" },
+      },
+    });
+    expect(
+      db
+        .prepare(
+          "SELECT input, output, cost, cost_input AS costInput, request_kind AS kind FROM usage_events",
+        )
+        .all(),
+    ).toEqual([{ input: 102_000, output: 3_800, cost: 0.1172, costInput: 0.102, kind: "summary" }]);
+    const rollup = store.byTask("long-task")[0];
+    expect(rollup).toMatchObject({ records: 1, priced: 1 });
+    const kinds = store.requestsOf("long-task", rollup?.records)?.kinds;
+    expect(kinds).toMatchObject([
+      {
+        kind: "summary",
+        records: 2,
+        input: 102_000,
+        output: 3_800,
+        reported: { input: 2, output: 2, cacheRead: 1, cacheWrite: 1 },
+      },
+    ]);
+    // Each call keeps its own counts and measured list, and no third call appears.
+    const { calls } = db.prepare("SELECT request_calls AS calls FROM usage_events").get() as {
+      calls: string;
+    };
+    expect(JSON.parse(calls)).toEqual([
+      {
+        input: 90_000,
+        output: 3_000,
+        cacheRead: 0,
+        cacheWrite: 0,
+        cost: 0.102,
+        costSource: null,
+        measured: "input,output,cacheRead,cacheWrite",
+      },
+      {
+        input: 12_000,
+        output: 800,
+        cacheRead: 0,
+        cacheWrite: 0,
+        cost: 0.0152,
+        costSource: null,
+        measured: "input,output",
+      },
+    ]);
+  });
+
+  it("keeps requests Settings never had a record for out of every accounting read, for Observe alone", () => {
+    const db = openInMemoryDatabase();
+    const store = new UsageStore(db);
+    const at = new Date(2026, 10, 29, 18, 0).getTime();
+    const turn = { input: 1_000, output: 10, request: { kind: "turn" as const } };
+    store.record({ taskId: "long-task", at: at - 60_000, usage: turn });
+    expect(store.requestsOf("long-task", 1)?.kinds.map(({ kind }) => kind)).toEqual(["turn"]);
+    // A summary whose priced history call went through before its prefix call failed.
+    const written = store.record({
+      taskId: "long-task",
+      model: { provider: "openai-codex", id: "gpt-5.5" },
+      at,
+      observed: true,
+      usage: {
+        requests: [
+          {
+            input: 90_000,
+            output: 3_000,
+            cost: 0.102,
+            costSource: "listed-prices",
+            measured: ["input", "output"],
+          },
+        ],
+        request: { kind: "summary" },
+      },
+    });
+    expect(written).toEqual([]);
+    // A request-only turn keeps its pause and the message that woke it.
+    store.record({
+      taskId: "long-task",
+      at: at + 60_000,
+      observed: true,
+      wokenBy: "card-choice",
+      usage: { request: { kind: "turn", pauseMs: 60_000, reread: false } },
+    });
+    expect(
+      db
+        .prepare(
+          "SELECT request_kind AS kind, pause_ms AS pauseMs, woken_by AS wokenBy FROM usage_requests ORDER BY id",
+        )
+        .all(),
+    ).toEqual([
+      { kind: "summary", pauseMs: null, wokenBy: null },
+      { kind: "turn", pauseMs: 60_000, wokenBy: "card-choice" },
+    ]);
+    expect(db.prepare("SELECT COUNT(*) AS rows FROM usage_events").get()).toEqual({ rows: 1 });
+    expect(store.byTask("long-task")[0]).toMatchObject({ records: 1, input: 1_000 });
+    expect(new CostLimitStore(db).familySpend("long-task")).toEqual({ usd: 0, unpriced: 1 });
+    // The task's record count is unchanged, yet Observe's answer includes the new request.
+    expect(store.requestsOf("long-task", 1)?.kinds).toMatchObject([
+      { kind: "summary", records: 1, input: 90_000, output: 3_000, cost: 0.102 },
+      { kind: "turn", records: 2, input: 1_000 },
+    ]);
+  });
+
+  it("saves an Observe-only request without touching accounting, whose own failures still surface", () => {
+    const db = openInMemoryDatabase();
+    const store = new UsageStore(db);
+    db.exec("DROP VIEW IF EXISTS v_usage_v1");
+    db.exec("ALTER TABLE usage_events RENAME TO usage_events_gone");
+    const turn = { request: { kind: "turn" as const } };
+    expect(store.record({ taskId: "task-9", at: 1, observed: true, usage: turn })).toEqual([]);
+    expect(db.prepare("SELECT request_kind AS kind FROM usage_requests").all()).toEqual([
+      { kind: "turn" },
+    ]);
+    expect(() => store.record({ taskId: "task-9", at: 2, usage: { input: 10, ...turn } })).toThrow(
+      /no such table: usage_events/,
+    );
   });
 });

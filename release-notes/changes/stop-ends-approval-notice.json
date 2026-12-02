@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "stop-ends-approval-notice",
+      "kind": "fix",
+      "area": "crewmates",
+      "title": "Stopping a change waiting for a batch now says it needs your new merge click",
+      "body": "Stopping a crewmate ends your merge approval, which takes its change out of line for the next batch. Your first mate and the crewmate are now told so right away, and the crewmate puts up a new merge card once the work is ready. When a change left out for a clash loses its approval and the change ahead merges, its crewmate is now woken to bring it up to date. Before, such a change could sit unnoticed for hours while everyone believed it would join the next batch.",
+      "noPicture": "This changes what the crew is told, not how any view looks.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

@@ -118,6 +118,13 @@ export const homeMoveFactsSchema = z.object({
   appVersion: z.string().min(1).max(64).nullable(),
   /** Free space where its data folder is, in bytes; null when unread. */
   freeBytes: z.number().int().nonnegative().nullable(),
+  /**
+   * Free space where a move's files wait until it arrives, in bytes, only
+   * when that is another disk than the data folder's; null when unread there.
+   * Absent from a computer on one disk, and from one without the change
+   * (`home-move-holding-space.md`).
+   */
+  holdingFreeBytes: z.number().int().nonnegative().nullable().optional(),
   /** Where its first mate would answer once the home moves there. */
   addresses: z.array(dialAddressSchema).max(PAIRING_LINK_ALSO_MAX + 1),
   /** Its data folder holds a first mate's record of its own, which a move sets aside. */
@@ -126,6 +133,13 @@ export const homeMoveFactsSchema = z.object({
   firstMateRunning: z.boolean(),
   /** It can start a first mate in the background, with no window open. */
   background: z.boolean(),
+  /**
+   * What it can do with the first mate's Secrets (`home-move-secrets`):
+   * `lock`, it keeps a lock the Secrets can be sealed to; `own`, it keeps
+   * Secrets of its own, so the first mate there asks which to use. Absent
+   * from a computer without the change.
+   */
+  secrets: z.object({ lock: z.boolean(), own: z.boolean() }).optional(),
 });
 export type HomeMoveFacts = z.infer<typeof homeMoveFactsSchema>;
 
@@ -133,6 +147,14 @@ export const HOME_READY_ORDER = "inf:home:ready";
 export const HOME_RECEIVE_ORDER = "inf:home:receive";
 export const HOME_ARRIVE_ORDER = "inf:home:arrive";
 export const HOME_ABANDON_ORDER = "inf:home:abandon";
+export const HOME_LOCK_ORDER = "inf:home:lock";
+
+/**
+ * The Secrets crossing in a move (docs/devices.md, "Secrets in a move"): the
+ * contract change's name (`src/shared/contract-changes/home-move-secrets.md`).
+ * A home asks `inf:home:lock` only of a computer whose hello lists it.
+ */
+export const HOME_MOVE_SECRETS_CHANGE = "home-move-secrets";
 
 /** The orders a home asks the computer it moves to (`home-move`). */
 export const homeMoveOrders = {
@@ -183,6 +205,17 @@ export const homeMoveOrders = {
     }),
   },
   /**
+   * The lock the Secrets cross sealed to, for this move: the destination
+   * reads its own lock, or makes one when it keeps none, and answers its
+   * public half (X25519, SPKI DER as base64); null when it cannot keep one
+   * now. A lock made for the move goes with the move's abandon.
+   */
+  [HOME_LOCK_ORDER]: {
+    effect: "change",
+    request: z.tuple([z.object({ move: homeMoveIdSchema })]),
+    response: z.object({ key: z.string().min(1).max(200).nullable() }),
+  },
+  /**
    * A move that did not finish: its folder on the destination goes. While its
    * arrive still runs it is refused, and a half-finished arrive is undone first.
    */
@@ -212,6 +245,18 @@ export const homeMoveGapSchema = z.object({
   id: z.string().min(1).max(64),
   level: z.enum(["blocks", "notes"]),
   text: z.string().min(1).max(600),
+  /**
+   * A line short of disk space offers Look for space to free while a runbook
+   * offers the look (`home-move-look-for-space.md`); an older home sends neither field.
+   */
+  offer: z.literal("cleanup-look").optional(),
+  /** The disk's free space and what the move needs there, in bytes, beside `offer`. */
+  space: z
+    .object({
+      freeBytes: z.number().int().nonnegative(),
+      needBytes: z.number().int().nonnegative(),
+    })
+    .optional(),
 });
 export type HomeMoveGap = z.infer<typeof homeMoveGapSchema>;
 

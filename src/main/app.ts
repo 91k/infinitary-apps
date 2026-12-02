@@ -5,6 +5,7 @@ import { homedir, tmpdir, userInfo } from "node:os";
 import { basename, join } from "node:path";
 import { openCommandDoor } from "@core/axi/commandDoor";
 import { startConnection } from "@core/connection/connection";
+import { changesWithout } from "@core/connection/contractChanges";
 import type { LocalDoorRun } from "@core/connection/localDoor";
 import { ownComputerName } from "@core/devices/computerName";
 import { homeFinder } from "@core/devices/findHome";
@@ -12,6 +13,7 @@ import { JoinedHome } from "@core/devices/joinedHome";
 import { dueMove, type FolderMove } from "@core/folderMove/due";
 import { startInBackground } from "@core/helper/background";
 import { windowFromWork } from "@core/helper/fromWindow";
+import { restartOwnJob } from "@core/helper/runAgent";
 import { type RunPipes, watchRunForce } from "@core/helper/runForce";
 import { watchRunStop } from "@core/helper/windowsTask";
 import { configureSettingsPath, hostPath } from "@core/hostEnv";
@@ -30,6 +32,7 @@ import { DEV_STARTER_SETTING, markStarted } from "@core/update/devStarter";
 import { createInstalledUpdateChecker } from "@core/update/updateChecker";
 import { crewWorkHeldThere } from "@core/update/updateHold";
 import { configureWindowsGit, findWindowsGit } from "@core/windowsGit";
+import type { CardOverlayAbsence } from "@shared/cardOverlay";
 import { APP_IDENTITIES, OWN_IDENTITY, readSpellings, runLabelOf } from "@shared/codeNames";
 import { settingFrom } from "@shared/envSettings";
 import { computerLanguagesArgument } from "@shared/fonts";
@@ -39,6 +42,7 @@ import {
   localeArgument,
   readableLocale,
   SOURCE_LANGUAGE,
+  textDirection,
 } from "@shared/i18n/languages";
 import {
   chosenLanguage,
@@ -62,6 +66,8 @@ import {
   START_HERE_ARG,
   startedHere,
 } from "./besideRun";
+import { followWindowMenu } from "./browserMenu";
+import { type CardOverlayHost, startCardOverlay } from "./cardOverlayWindow";
 import { disableChromiumFeatures } from "./chromiumFeatures";
 import { commandStarter } from "./commandStarter";
 import { frameFontFiles } from "./frames/fontFiles";
@@ -85,7 +91,7 @@ import { KeyReminderStore } from "./keyReminders";
 import { deferCoreDisposal } from "./lifecycle";
 import { answerStartupAsks, STARTUP_ASK_BUTTONS, startupAsks } from "./linuxStartup";
 import { startOwnDisplay } from "./ownDisplay";
-import { choosePresenceReading, followPresence } from "./presence";
+import { choosePresenceReading, followPresence, presenceWatch } from "./presence";
 import { followSecondLaunches, watchRefusedLaunch } from "./refusedLaunch";
 import { followRendererRecovery } from "./rendererRecovery";
 import { resetsFor } from "./reset/wiring";
@@ -146,6 +152,8 @@ import { followWindowSize } from "./windowSize";
 import {
   appWindows,
   confirmationWindow,
+  frontWindows,
+  isOverlayWindow,
   mainWindowOpen,
   markMainWindow,
   openMainWindows,
@@ -224,6 +232,32 @@ let computerLanguages: readonly string[] = [];
 /** The key reminder's switch and the keys pressed, made once userData is decided (./keyReminders.ts). */
 let keyReminders: KeyReminderStore | null = null;
 
+/**
+ * Why this desktop has no card overlay (docs/card-overlay.md): only a Mac
+ * and a Windows PC on x64 have it, and a windowless run shows no window.
+ * The x64 build on a Windows PC on Arm runs translated and reports it.
+ */
+function cardOverlayAbsence(windowless: boolean): CardOverlayAbsence | null {
+  if (windowless) return "unsupported";
+  if (hostPlatform() === "darwin") return null;
+  if (hostPlatform() !== "win32") return "unsupported";
+  return app.runningUnderARM64Translation || process.arch === "arm64" ? "arm" : null;
+}
+
+/**
+ * What every app page learns from its preload's argv before its first paint:
+ * its desktop (src/shared/platform.ts), its language (docs/i18n.md) and the
+ * computer's languages (docs/fonts.md).
+ */
+function pageArguments(): string[] {
+  return [
+    platformArgument(hostPlatform()),
+    languageArgument(defaultLanguage(systemLanguage)),
+    ...(computerLocale ? [localeArgument(computerLocale)] : []),
+    computerLanguagesArgument(computerLanguages),
+  ];
+}
+
 function createMainWindow(
   mainDir: string,
   rendererSource: RendererSourceOptions,
@@ -257,16 +291,9 @@ function createMainWindow(
       // before any browser/OS request (frameActivation.ts). Enable it only
       // for the app window, never task browsers or the media probe.
       enableBlinkFeatures: "WebShare",
-      // The page learns the material and the desktop from its preload's
-      // argv, before its first paint (src/shared/windowMaterial.ts,
-      // src/shared/platform.ts), and its language the same way (docs/i18n.md).
-      additionalArguments: [
-        ...additionalArguments,
-        platformArgument(hostPlatform()),
-        languageArgument(defaultLanguage(systemLanguage)),
-        ...(computerLocale ? [localeArgument(computerLocale)] : []),
-        computerLanguagesArgument(computerLanguages),
-      ],
+      // The page learns the material from its preload's argv, before its
+      // first paint (src/shared/windowMaterial.ts), and the rest the same way.
+      additionalArguments: [...additionalArguments, ...pageArguments()],
       ...REQUIRED_WEB_PREFERENCES,
       devTools: !isRelease,
     },
@@ -276,6 +303,7 @@ function createMainWindow(
   followWindowSize(win, shell.preferences);
   if (desktop.windowControls === "app") followWindowState(win);
   followPresence(win);
+  followWindowMenu(win);
   const { panel: panelCommand, ...pageCommands } = shellCommands(win);
   followWindowCommands(
     win,
@@ -907,7 +935,19 @@ export async function startApp(
         event.preventDefault();
         stopForceWatch();
         leaveRun(runEnd);
-        process.stdout.write(`${RUN_WORDS.stopped}\n`, () => app.exit(runExitCode));
+        const manager = work.serviceManager;
+        process.stdout.write(`${RUN_WORDS.stopped}\n`, () => {
+          // An update's or restart's end asks launchd for its next start directly, which it may
+          // hold when left to KeepAlive (`restartOwnJob`).
+          if (runExitCode === RUN_UPDATED_EXIT && byAgent && manager && "launchctl" in manager)
+            restartOwnJob(
+              manager.launchctl,
+              process.getuid?.() ?? userInfo().uid,
+              runLabelOf(work.place.flavor),
+              () => app.exit(RUN_UPDATED_EXIT),
+            );
+          else app.exit(runExitCode);
+        });
       });
     }
     // A Start it here launch refused the lock asks whether a window holds it (`lockHolderKind`).
@@ -1072,11 +1112,19 @@ export async function startApp(
           flavor: userDataChoice.kind === "flavor" ? userDataChoice.flavor : undefined,
           window: confirmationWindow,
         });
+      // This Mac's own approval key, which a move carries to the new home
+      // so this computer approves there once it is its window
+      // (docs/devices.md, "Approving devices in a move").
+      const approver = ownSecrets
+        ? nativeApprover({ platform: hostPlatform(), choice: userDataChoice })?.custody
+        : undefined;
       const secrets =
         capabilities.secrets ??
-        (ownSecrets && standbyLock
-          ? { ...ownSecrets, standbyLock: standbyLock.custody }
-          : ownSecrets);
+        (ownSecrets && {
+          ...ownSecrets,
+          ...(standbyLock ? { standbyLock: standbyLock.custody } : {}),
+          ...(approver ? { approver } : {}),
+        });
       const host = createElectronHost({
         resetForController: resets.forController,
         // Beside a command's first mate, that first mate ends first, with its
@@ -1121,6 +1169,7 @@ export async function startApp(
         frameLib,
         keychainProcessPath: join(mainDir, "keychainProcessMain.js"),
         sqlProcessPath: join(mainDir, "sqlProcess.js"),
+        diskVolumeProcessPath: join(mainDir, "diskVolumeProcess.js"),
         recordProcessPath: join(mainDir, "recordProcess.js"),
         axiProcessPath: join(mainDir, "axiProcess.js"),
         programProcessPath: join(mainDir, "programProcess.js"),
@@ -1181,6 +1230,8 @@ export async function startApp(
       const standInViewFloor = isDev
         ? Number.parseInt(settingFrom(process.env, "VIEW_FLOOR")?.trim() ?? "", 10)
         : Number.NaN;
+      // ...and contract changes its welcome leaves out (docs/view.md); a packaged app ignores it.
+      const changes = changesWithout(isDev && settingFrom(process.env, "CONTRACT_CHANGES_WITHOUT"));
       // ...and Infinitary's spelling of channel names, so two development
       // runs rehearse a home and a device on two sides of the rename
       // (docs/connection.md, "Two spellings"); a packaged app ignores it.
@@ -1363,6 +1414,7 @@ export async function startApp(
             source: () => core.services.homeSource(),
             ...(standInContract ? { protocolVersion: standInContract } : {}),
             ...(Number.isInteger(standInViewFloor) ? { viewFloor: standInViewFloor } : {}),
+            ...(changes ? { changes } : {}),
             ...(standInSpelling ? { speaks: standInSpelling } : {}),
             ...(commandDoor ? { command: commandDoor.serve } : {}),
           });
@@ -1382,6 +1434,8 @@ export async function startApp(
           if (channel === "inf:release-notes") followReleaseNotes(payload as ReleaseNotesView);
         },
         notifications: host.notifications,
+        // Whether someone is at this computer, which the phone sender follows.
+        presence: presenceWatch,
         deviceName: () => ownName,
         // A run that is not the packaged app may stand in its installed
         // version, as its own updater does (`createInstalledUpdateChecker`), so
@@ -1410,11 +1464,12 @@ export async function startApp(
         // A Mac viewing another computer may approve its Secrets uses with its
         // own key and Touch ID (docs/secrets.md, "Remote decisions"). A start
         // that brings its own Secrets custody and confirmation, as a check's
-        // does, approves with those: a view keeps no Secrets of its own.
+        // does, approves with those, and with its own approval custody where
+        // it brings one, the one a move from here made its key in.
         approver: () => {
           const own = capabilities.secrets;
           return own?.authentication
-            ? { custody: own.custody, authentication: own.authentication }
+            ? { custody: own.approver ?? own.custody, authentication: own.authentication }
             : nativeApprover({ platform: hostPlatform(), choice: userDataChoice });
         },
         // A Windows PC that keeps a copy confirms Take over with its own
@@ -1525,22 +1580,44 @@ export async function startApp(
       // A panel drawn in the frame realm reads the lib this build made
       // (out/frame-lib, beside out/main) and, for one of the captain's own or
       // one he added, the built files the first mate answers at exactly the
-      // version asked for, whichever computer it is on.
+      // version asked for, whichever computer it is on - with the first mate's
+      // panel library when those files were built for another version.
       const frameMounts = new FrameMountRegistry({
         panels: {
           libPins: frameLibPins,
           version: app.getVersion(),
           panelFiles: (request) => shell.panelFiles(request),
+          panelLibrary: (version) => shell.panelLibrary(version),
         },
       });
       const reminders = new KeyReminderStore(join(app.getPath("userData"), "key-reminders.json"));
       keyReminders = reminders;
       reminders.subscribe((value) => broadcast("inf:keyboard:reminders", value));
+      // The card overlay (docs/card-overlay.md): a Mac's and a Windows PC's, and never a run's, which has no window.
+      const overlayMarks = settingFrom(process.env, "OVERLAY_MARKS");
+      const cardOverlay: CardOverlayHost = startCardOverlay({
+        mainDir,
+        rendererSource,
+        keymap: shell.keymap,
+        pageArguments,
+        preferences: shell.preferences,
+        rightToLeft: () =>
+          textDirection(
+            chosenLanguage(shell.preferences.get().appearance.language, systemLanguage),
+          ) === "rtl",
+        file: join(app.getPath("userData"), "card-overlay.json"),
+        absent: cardOverlayAbsence(windowless),
+        isDev,
+        devTools: !isRelease,
+        ...(overlayMarks ? { mark: (line: string) => console.info(`[card overlay] ${line}`) } : {}),
+      });
+      cardOverlay.controller.subscribe((value) => broadcast("inf:overlay:settings", value));
       registerIpc({
         rendererSource,
         dataDir,
         shell,
         keyReminders: reminders,
+        cardOverlay,
         host,
         frameMounts,
         voice: { place: voicePlace, helper: voiceHelper },
@@ -1597,7 +1674,12 @@ export async function startApp(
       // Every reader of the window's keys follows each install (docs/keyboard.md):
       // the page through its push, and the app menu, built again.
       shell.keymap.subscribe((snapshot) => broadcast("inf:keyboard:keymap", snapshot));
-      const focusedWindow = () => BrowserWindow.getFocusedWindow() ?? appWindows()[0];
+      // A menu command never reaches the card overlay, which floats over another app.
+      const focusedWindow = () => {
+        const focused = BrowserWindow.getFocusedWindow();
+        if (focused && isOverlayWindow(focused)) return undefined;
+        return focused ?? frontWindows()[0];
+      };
       const rebuildMenu =
         desktop.windowControls === "system"
           ? installAppMenu(

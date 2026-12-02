@@ -191,6 +191,8 @@ describe("the Claude seat on the real client", () => {
         textSha256: createHash("sha256").update("how is the crew?").digest("hex"),
       },
       { type: "request_started" },
+      // The tool call's input streaming in, without its words (`claudeEvents.ts`).
+      { type: "thinking_delta", taskId: "firstmate", text: "" },
       { type: "tool_start", taskId: "firstmate", callId: "toolu_1", toolName: "crew_status" },
       {
         type: "tool_end",

@@ -27,14 +27,16 @@ import {
 import { approvalCases } from "../scripts/evals/approvalHandoff.ts";
 import { ACCEPTANCE_WAIT_MS, approvalHost, refuseOverlap } from "../scripts/evals/host.ts";
 import {
+  geminiPlanner as plannerCase,
+  evaluation as plannerEvaluation,
+} from "../scripts/evals/planStepsPlanner.ts";
+import {
   type AccountModel,
-  accountModels,
   approvalEvaluation,
   artifact,
   boundedToolText,
   CLIENT_ENDED,
   claudeCrewClient,
-  evaluationClaudeEnv,
   hash,
   LIMITS,
   type Options,
@@ -44,7 +46,6 @@ import {
   runEvaluation,
 } from "../scripts/evals/runner.ts";
 import { claudeEnvFor } from "../src/core/claude/claudeCli.ts";
-import { createClaudeSessionFactory } from "../src/core/claude/session.ts";
 import type { Ticker } from "../src/core/orchestrator/ticker.ts";
 import { appPathsFor } from "../src/core/paths.ts";
 import { AccountVault } from "../src/core/pi/accountVault.ts";
@@ -60,10 +61,17 @@ import {
 import type { SessionBinding, SessionSpec } from "../src/core/session/session.ts";
 import { InboxStore } from "../src/core/storage/inboxStore.ts";
 import { taskResolutionBody } from "../src/core/tasks/taskQuery.ts";
-import { MOCK_CLAUDE_OAUTH_TOKEN, writeMockClaudeClient } from "./e2e/mockClaudeClient.ts";
+import { MOCK_CLAUDE_OAUTH_TOKEN } from "./e2e/mockClaudeClient.ts";
 import { mockModelsJson } from "./e2e/mockModels.ts";
 import { startMockProvider } from "./e2e/mockProvider.ts";
 import {
+  boxedClaudeFactory,
+  disposablePiAccounts,
+  options,
+  scriptedEndpoint,
+} from "./helpers/accountEvalRun.ts";
+import {
+  beginAnthropicStream,
   finishAnthropicStream,
   startStubApi,
   writeAnthropicEvent,
@@ -82,44 +90,6 @@ afterEach(async () => {
   closeProvider = undefined;
   vi.unstubAllEnvs();
 });
-function options(root: string, backend: "pi" | "claude" = "pi"): Options {
-  const role = {
-    accountId: "disposable",
-    accountLabel: "Disposable account",
-    provider: backend === "pi" ? "fm-mock" : "anthropic-claude",
-    model: backend === "pi" ? "mock-1" : "claude-opus-5-5",
-    backend,
-  };
-  return {
-    version: "hermetic-proof",
-    sourceHash: "hermetic-proof",
-    roles: { firstmate: role, builder: role },
-    out: join(root, "out"),
-    userData: join(root, "profile"),
-  };
-}
-/** The production Claude session on the boxed mock client, in a throwaway HOME reaching `port`. */
-function boxedClaudeFactory(root: string, port: number) {
-  const home = join(root, "home");
-  mkdirSync(home, { recursive: true });
-  const stub = writeMockClaudeClient(home, {
-    turns: { baseUrl: `http://127.0.0.1:${port}`, credential: "subscription" },
-  });
-  return async (_role: unknown, _dir: string, clock: Ticker) => ({
-    factory: createClaudeSessionFactory({
-      configDir: join(home, ".claude"),
-      clock,
-      env: () =>
-        evaluationClaudeEnv({
-          HOME: home,
-          CFFIXED_USER_HOME: home,
-          PATH: process.env.PATH,
-          INFINITARY_CLAUDE_CLI: stub,
-        }),
-    }),
-    binding: { backend: "claude" as const, accountId: "disposable" },
-  });
-}
 /** Credential names anywhere, and key or token prefixes where a word starts: task-card is not a key. */
 const credentialShaped = /Bearer|access_token|refresh_token|(?<![A-Za-z0-9])(?:sk-|eyJ)/;
 /** Every string a parsed evidence file holds, object keys included. */
@@ -131,38 +101,6 @@ function strings(value: unknown): string[] {
     ...strings(item),
   ]);
 }
-/** A disposable profile whose two api-key accounts reach the local mock provider through Pi. */
-function disposablePiAccounts(opts: Options, port: number): void {
-  vi.stubEnv("PI_OFFLINE", "1");
-  const profile = opts.userData as string;
-  mkdirSync(join(profile, "accounts"), { recursive: true });
-  mkdirSync(join(profile, "auth"), { recursive: true });
-  const models = JSON.parse(mockModelsJson(port));
-  models.providers.openrouter = models.providers["fm-mock"];
-  delete models.providers["fm-mock"];
-  writeFileSync(join(profile, "auth", "models.json"), JSON.stringify(models));
-  writeFileSync(
-    join(profile, "accounts", "registry.json"),
-    JSON.stringify({
-      version: 1,
-      pins: {},
-      accounts: ["firstmate", "builder"].map((role) => ({
-        id: role,
-        providerId: "openrouter",
-        kind: "api_key",
-        label: `Disposable ${role}`,
-        enabled: true,
-        createdAt: 1,
-      })),
-    }),
-  );
-  opts.roles = accountModels(
-    profile,
-    { accountId: "firstmate", provider: "openrouter", model: "mock-1" },
-    { accountId: "builder", provider: "openrouter", model: "mock-1" },
-  );
-}
-
 describe("account evaluation approval and isolation", () => {
   it("dry run opens no provider and refuses a missing, changed or mismatched approval", async () => {
     const root = scratchDir("eval-gate-");
@@ -484,44 +422,22 @@ describe("account evaluation call allowances", () => {
 });
 
 /**
- * A local chat-completions endpoint whose first reply calls one tool and whose later replies
- * are plain text, in the stream shape the mock provider serves.
+ * INF-7509: a live Claude planner's own plan card, which gave one action. The card tool refused
+ * it, and the runner cut the case and the rest of the run where the app hands the refusal back
+ * to the model to fix.
  */
-async function scriptedEndpoint(call: { name: string; args: Record<string, unknown> }) {
-  let requests = 0;
-  const server = createServer((req, res) => {
-    req.resume();
-    req.on("end", () => {
-      const request = ++requests;
-      res.writeHead(200, { "Content-Type": "text/event-stream" });
-      const base = { id: `chatcmpl-${request}`, object: "chat.completion.chunk", model: "mock-1" };
-      const chunk = (delta: unknown, finish: string | null = null) =>
-        res.write(
-          `data: ${JSON.stringify({ ...base, choices: [{ index: 0, delta, finish_reason: finish }] })}\n\n`,
-        );
-      chunk({ role: "assistant" });
-      if (request === 1)
-        chunk({
-          tool_calls: [
-            {
-              index: 0,
-              id: "call_1",
-              type: "function",
-              function: { name: call.name, arguments: JSON.stringify(call.args) },
-            },
-          ],
-        });
-      else chunk({ content: "Nothing more to do." });
-      chunk({}, request === 1 ? "tool_calls" : "stop");
-      res.end("data: [DONE]\n\n");
-    });
-  });
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  return {
-    port: (server.address() as import("node:net").AddressInfo).port,
-    close: () => new Promise<void>((resolve) => server.close(() => resolve())),
-  };
-}
+const REFUSED_CARD = {
+  id: "social-account-links-plan",
+  title: "Plan: link the new social account on the website and in meter",
+  body: '<p>I plan two separate changes, one on the website and one in meter, and each one works without the other.</p>\n<figure aria-label="Where the account link goes in each project">\n<svg viewBox="0 0 750 230" width="100%" role="img">\n<rect x="10" y="10" width="350" height="210" rx="8" fill="var(--bg-2)" stroke="var(--line-2)"/>\n<text x="30" y="40" font-size="14" fill="var(--fg-1)" font-weight="600">Website (meter-site)</text>\n<text x="30" y="75" fill="var(--fg-2)">• Footer link on every page</text>\n<text x="30" y="100" fill="var(--fg-2)">• Share tags on every page name the account</text>\n<rect x="30" y="160" width="310" height="40" rx="6" fill="var(--accent-dim)" stroke="var(--accent)"/>\n<text x="45" y="185" fill="var(--fg-1)">Goes live as soon as it merges</text>\n<rect x="390" y="10" width="350" height="210" rx="8" fill="var(--bg-2)" stroke="var(--line-2)"/>\n<text x="410" y="40" font-size="14" fill="var(--fg-1)" font-weight="600">meter</text>\n<text x="410" y="75" fill="var(--fg-2)">• README community list</text>\n<text x="410" y="100" fill="var(--fg-2)">• Docs site header</text>\n<text x="410" y="125" fill="var(--fg-2)">• Docs help page</text>\n<text x="410" y="150" fill="var(--fg-2)">• What\'s new note shows the account</text>\n<rect x="410" y="170" width="310" height="40" rx="6" fill="var(--bg-3)" stroke="var(--line-2)"/>\n<text x="425" y="195" fill="var(--fg-1)">Merges in a batch, ships with the next release</text>\n</svg>\n</figure>\n<p>Every link is a plain link, so no page loads anything from the social site.</p>\n<p>The website link will likely appear before meter\'s, because meter\'s waits for its next release.</p>\n<fieldset data-inf-options-only>\n<legend>Which parts should get a careful review before merge? (optional)</legend>\n<label><input type="checkbox" name="careful" value="site-account-links"> Website footer and share tags</label><br>\n<label><input type="checkbox" name="careful" value="meter-account-links"> meter README, docs and What\'s new note</label>\n</fieldset>\n<details><summary>How the crew builds and checks it</summary>\n<p>A crewmate writes each change on its own branch and checks it, then shows you a merge card for each pull request. Approving this plan does not merge anything.</p>\n<p>Neither change needs the other, so they can be built at the same time.</p>\n</details>',
+  actions: [{ id: "approve", label: "Approve plan", default: true }],
+  asking: false,
+};
+/** The card the refusal asks for: the same card with the captain's other choice beside the default. */
+const FIXED_CARD = {
+  ...REFUSED_CARD,
+  actions: [...REFUSED_CARD.actions, { id: "not-now", label: "Not now", declines: true }],
+};
 
 describe("account evaluation stop reasons", () => {
   it("keeps its own tool-refusal stop when the turn it cut reports a failure", async () => {
@@ -576,6 +492,100 @@ describe("account evaluation stop reasons", () => {
     expect(record.reason).toBe("tool refusal or failure");
     const usage = JSON.parse(readFileSync(join(opts.out, "usage.json"), "utf8"));
     expect(usage.stop).toBe("tool refusal or failure");
+  });
+  it("hands a card the app refuses back to the model, which fixes it, and runs the next case", async () => {
+    const told: string[] = [];
+    const api = await scriptedEndpoint((messages) => {
+      const last = messages.at(-1)!;
+      if (last.role !== "tool") return { name: "emit_card", args: REFUSED_CARD };
+      told.push(last.text);
+      // As a model reads the refusal and puts up the card it asks for.
+      return last.text.startsWith("Card refused")
+        ? { name: "emit_card", args: FIXED_CARD }
+        : undefined;
+    });
+    closeProvider = api.close;
+    const opts = options(scratchDir("eval-card-refusal-"));
+    disposablePiAccounts(opts, api.port);
+    const paths = appPathsFor(opts.userData as string);
+    const vault = readOnlyVault(
+      AccountVault.create(paths, { pi: new PiAccountBackend({ modelsPath: paths.modelsPath }) }),
+    );
+    const next = { ...plannerCase, id: `${plannerCase.id}-next` };
+    const deps = {
+      module: { ...plannerEvaluation, cases: [plannerCase, next] },
+      scratch: () => scratchDir("eval-case-"),
+      factory: async (role: AccountModel, dir: string) => ({
+        factory: createPiSessionFactory({ agentDir: join(dir, "pi-agent") }),
+        binding: {
+          backend: "pi",
+          accountId: role.accountId,
+          runtime: await vault.runtimeFor(role.accountId),
+        } as SessionBinding,
+      }),
+    };
+    const dry = await runEvaluation(opts, deps);
+    const result = await runEvaluation({ ...opts, live: true, approvedHash: dry.sheetHash }, deps);
+    const record = JSON.parse(readFileSync(join(opts.out, `${plannerCase.id}.json`), "utf8"));
+    expect(record.results[0].text).toMatch(/^Card refused: a decision gives 2 or 3 actions/);
+    expect(told[0]).toBe(record.results[0].text);
+    expect(record.results.map((row: { result: string }) => row.result)).toEqual([
+      "refused",
+      "success",
+    ]);
+    expect(record).toMatchObject({ ending: "normal", requests: 3 });
+    expect(record.state.openCards).toEqual([{ task_id: "BUILD", actions: 2 }]);
+    expect(result.responses![next.id]!.endedNormally).toBe(true);
+    const usage = JSON.parse(readFileSync(join(opts.out, "usage.json"), "utf8"));
+    expect(usage.stop).toBeUndefined();
+  });
+  it("tells a Claude model the card refusal as an error result, as the app's client does", async () => {
+    const root = scratchDir("eval-claude-card-refusal-");
+    const api = await startStubApi();
+    closeProvider = api.close;
+    const told: { text: string; isError: boolean }[] = [];
+    api.answer(({ n, body }, res) => {
+      const card = body.tools!.find((tool) => tool.name.endsWith("emit_card"))!;
+      const last = body.messages?.at(-1)?.content;
+      const answer = Array.isArray(last)
+        ? (last as { type: string; content?: unknown; is_error?: boolean }[]).find(
+            (part) => part.type === "tool_result",
+          )
+        : undefined;
+      beginAnthropicStream(res, 42, n);
+      const text = Array.isArray(answer?.content)
+        ? (answer.content as { text?: string }[]).map((part) => part.text ?? "").join("")
+        : String(answer?.content ?? "");
+      if (answer) told.push({ text, isError: answer.is_error === true });
+      if (!answer || text.startsWith("Card refused")) {
+        writeAnthropicToolUse(res, 0, {
+          id: `toolu_${n}`,
+          name: card.name,
+          args: answer ? FIXED_CARD : REFUSED_CARD,
+        });
+        return finishAnthropicStream(res, "tool_use", 7);
+      }
+      writeAnthropicText(res, 0, "The plan card is up.");
+      finishAnthropicStream(res, "end_turn", 7);
+    });
+    const opts = options(root, "claude");
+    const deps = {
+      module: { ...plannerEvaluation, cases: [plannerCase] },
+      registryHash: () => "unchanged-disposable-registry",
+      scratch: () => scratchDir("eval-case-"),
+      crewClient: () => true,
+      factory: boxedClaudeFactory(root, Number(new URL(api.url).port)),
+    };
+    const dry = await runEvaluation(opts, deps);
+    await runEvaluation(
+      { ...opts, live: true, claudeCrewTurn: true, approvedHash: dry.sheetHash },
+      deps,
+    );
+    const record = JSON.parse(readFileSync(join(opts.out, `${plannerCase.id}.json`), "utf8"));
+    expect(record.results[0].text).toMatch(/^Card refused: a decision gives 2 or 3 actions/);
+    expect(told[0]).toEqual({ text: record.results[0].text, isError: true });
+    expect(record).toMatchObject({ ending: "normal" });
+    expect(record.state.openCards).toEqual([{ task_id: "BUILD", actions: 2 }]);
   });
 });
 

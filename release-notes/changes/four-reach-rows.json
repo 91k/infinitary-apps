@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "four-reach-rows",
+      "reason": "Run more of the project's own tests on a branch check when a change touches files they read through another file; nothing in the app changes."
+    }
+  ]
+}

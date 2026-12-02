@@ -1,5 +1,5 @@
 ---
-source: c51b6ca36743cf77
+source: 53724ddadd9eadf2
 title: Projets
 description: Comment ajouter un projet à Infinitary, y réunir plusieurs dépôts, lui donner des étiquettes, concentrer la fenêtre sur un seul projet, choisir comment ses changements sont fusionnés et le retirer.
 ---
@@ -144,6 +144,11 @@ Fermez le résumé et la lumière revient.
 Appuyez sur le **×** à côté de la pastille (**Afficher tous les projets**), ou choisissez **Tous les projets** dans la rangée, pour tout revoir.
 Infinitary se souvient de votre focus quand vous le redémarrez.
 
+Sur votre iPhone ou iPad, touchez **Filtre** à droite de la barre du haut pour concentrer le téléphone sur un projet.
+Le téléphone garde son propre focus pour chaque ordinateur, à part de celui de votre ordinateur.
+Tant qu’il est actif, une ligne sous la barre du haut nomme le projet ; touchez son **×** pour revoir tous les projets.
+Comme sur votre ordinateur, les cartes sur d’autres projets attendent hors de **Accueil** jusqu’à ce que vous choisissiez leur projet ou **Tous les projets** ; touchez la notification d’une carte pour la voir quand même.
+
 ## Comment les changements arrivent dans votre projet {#how-changes-reach-your-project}
 
 Ouvrez un projet dans **Réglages → Projets** pour choisir comment son travail terminé est fusionné.
@@ -164,6 +169,8 @@ Il est activé pour un nouveau projet, si bien que le travail terminé attend vo
 Désactivez-le, et le travail qui réussit les vérifications peut fusionner sans vous demander.
 
 **Soin** règle le degré de vérification du travail : **Rapide**, **Par défaut** ou **Minutieux**.
+La description d’une demande de tirage contient l’histoire du changement, sans lignes cachées.
+Sur GitHub, un changement **Minutieux** la termine par une fiche de revue seulement quand les vérifications du projet en lisent une.
 
 **Signaler l’aide de l’IA** est activé pour un projet dont les changements passent par des demandes de tirage.
 Quand un équipier relit la demande de tirage d’une autre personne, le commentaire qu’il publie commence par une ligne qui dit qu’un équipier d’Infinitary l’a écrit.

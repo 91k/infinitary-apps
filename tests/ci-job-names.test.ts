@@ -130,6 +130,57 @@ const SCENARIOS: { file: string; trigger: string; scenario: Scenario }[] = [
       needs: { resolve: { ...pass, outputs: { mode: "status" } }, availability: pass },
     },
   },
+  // The phone app's App Store step (app-store.yml, docs/ios.md "App Store releases"), one mode per dispatch.
+  ...["verify", "create-version", "assemble", "submit"].map((mode) => ({
+    file: "app-store.yml",
+    trigger: "Requested App Store",
+    scenario: {
+      github: {
+        event_name: "workflow_dispatch",
+        repository: releaseConfig.repository,
+        ref: "refs/heads/main",
+      },
+      inputs: { version: "1.0.0", confirm: "1.0.0", mode },
+      needs: { prepare: pass },
+    },
+  })),
+  {
+    file: "app-store-watch.yml",
+    trigger: "Every four hours",
+    scenario: {
+      github: {
+        event_name: "schedule",
+        repository: releaseConfig.repository,
+        ref: "refs/heads/main",
+      },
+      // The watch runs only while a submitted version arms it.
+      needs: { "submitted-version": { ...pass, outputs: { version: "1.0.0" } } },
+    },
+  },
+  {
+    file: "app-store-watch.yml",
+    trigger: "Manual request",
+    scenario: {
+      github: {
+        event_name: "workflow_dispatch",
+        repository: releaseConfig.repository,
+        ref: "refs/heads/main",
+      },
+      needs: { "submitted-version": { ...pass, outputs: { version: "1.0.0" } } },
+    },
+  },
+  // The App Store step's read-only preflight (app-store-preflight.yml, docs/ios.md "The preflight").
+  {
+    file: "app-store-preflight.yml",
+    trigger: "Manual request",
+    scenario: {
+      github: {
+        event_name: "workflow_dispatch",
+        repository: releaseConfig.repository,
+        ref: "refs/heads/main",
+      },
+    },
+  },
   ...[{ suite: "full" }, { suite: "alone" }].map((inputs) => ({
     file: "source-journeys.yml",
     trigger: "Manual request",
@@ -592,6 +643,7 @@ describe("CI job names (INF-2410 scheme A, trigger first)", () => {
     (_label, { file, trigger, scenario }) => {
       const names = runJobNames(file, scenario);
       expect(names.length).toBeGreaterThan(0);
+      if (file === "app-store-watch.yml") expect(names).toHaveLength(2);
       expect(TRIGGERS).toContain(trigger);
       for (const name of names) {
         for (const level of name.split(" / ")) {

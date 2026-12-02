@@ -203,6 +203,9 @@ export const FRAME_BASE_STYLE = `
      and so does a rest on the same task elsewhere in the window (data-inf-lit, INF-237). */
   a[data-inf-task] { cursor: pointer; border-radius: var(--radius-s); white-space: nowrap; }
   a[data-inf-task]:hover, a[data-inf-task][data-inf-lit] { background: var(--bg-3); }
+  /* An address the bridge linked from the words (INF-7045) breaks anywhere,
+     so a long one wraps inside the narrowest phone's card instead of widening it. */
+  a[data-inf-address] { overflow-wrap: anywhere; }
   /* A knowledge reference the bridge linked (docs/knowledge.md, "References in an
      answer"): the entry's id as a link, led by a dot in its standing's state color -
      ok for checked with evidence, warn for one to recheck or with differing evidence. */
@@ -215,6 +218,10 @@ export const FRAME_BASE_STYLE = `
   a[data-inf-entry][data-inf-standing="ok"]::before { background: var(--ok); }
   a[data-inf-entry][data-inf-standing="warn"]::before { background: var(--warn); }
   code, pre, .inf-mono { font-family: var(--font-mono); font-size: var(--text-sm); color: var(--fg-1); }
+  /* A card's frame never scrolls sideways, so a command wider than it would be cut off
+     with no way to read its end: a code block wraps instead, breaking inside a word only
+     when it has no other break (a URL, a hash). */
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; }
   /* A link in mono - a pull request a body names by its number (FI3-1307) - reads as
      every pull request link the app draws: the accent, underlined only while rested on. */
   a.inf-mono { color: var(--accent); text-decoration: none; }
@@ -288,6 +295,19 @@ export const FRAME_BASE_STYLE = `
   .inf-followup-title { color: var(--fg-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .inf-followup-word { color: var(--fg-3); white-space: nowrap; }
   .inf-followup[data-followup="hold"] .inf-followup-word { color: var(--warn); }
+  /* When each part and step of a plan starts, drawn by the host at the start of a plan card's body, under the steps lead (planPartsStrip). */
+  .inf-plan-parts { margin: var(--space-3) 0; padding: var(--space-2) var(--space-3); border: 1px solid var(--line-1); border-radius: var(--radius-m); }
+  .inf-plan-parts-k { font-size: var(--text-xs); color: var(--fg-3); letter-spacing: var(--tracking-label); text-transform: uppercase; margin-bottom: var(--space-1); }
+  .inf-plan-parts ol { list-style: none; margin: 0; padding: 0; }
+  .inf-plan-parts ol > li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-2); align-items: baseline; }
+  .inf-plan-parts ol > li + li { margin-top: var(--space-2); }
+  .inf-plan-part-n { min-width: 2ch; text-align: end; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--fg-3); }
+  .inf-plan-parts strong { color: var(--fg-1); font-weight: 500; }
+  .inf-plan-parts p { margin: 0; font-size: var(--text-sm); color: var(--fg-2); }
+  .inf-plan-parts ul { margin: 0; padding-left: var(--space-4); font-size: var(--text-sm); color: var(--fg-2); }
+  /* A part's careful review tick, under its start and condition lines, and the planner's reason for recommending it. */
+  .inf-plan-parts .inf-plan-careful { margin-top: var(--space-1); font-size: var(--text-sm); color: var(--fg-2); }
+  .inf-plan-parts .inf-plan-careful-why { padding-inline-start: calc(13px + var(--space-2)); color: var(--fg-3); }
   .inf-fact-dot { vertical-align: -1px; margin-right: var(--space-1); }
   /* The rounds a cap counts, after a cell's words (factRoundsSvg), and the word held once the cap stands. */
   .inf-fact-rounds { vertical-align: -1px; margin-left: var(--space-2); }
@@ -312,6 +332,8 @@ export const FRAME_BASE_STYLE = `
   .inf-asks { list-style: none; margin: var(--space-3) 0; padding: 0; counter-reset: inf-runs inf-out inf-all; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
   .inf-ask { counter-increment: inf-runs inf-all; margin: 0; padding: var(--space-2) var(--space-3); border: 1px solid var(--line-1); border-left: 3px solid var(--ok); border-radius: var(--radius-m); background: var(--bg-1); transition: opacity var(--dur-med) ease, border-color var(--dur-med) ease; }
   .inf-ask:has(input:not(:checked)) { counter-increment: inf-out inf-all; border-left-color: var(--line-2); background: transparent; }
+  .inf-ask-removes { border-left-color: var(--warn); }
+  .inf-ask-removes .inf-ask-name { color: var(--warn); }
   /* A grid, not a one-line flex row: the joined tag and the Allow box cannot shrink, so beside them on one line
      the request took the whole shortfall and drew one character per line on a phone. The tag sits under the
      request, so a joined row's request is as wide as any other's. */
@@ -356,6 +378,7 @@ export const FRAME_BASE_STYLE = `
   .inf-build-choice { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin: var(--space-2) 0 0; }
   .inf-build-choice legend { font-size: var(--text-sm); }
   .inf-build-choice label { font-size: var(--text-sm); }
+  .inf-build-always { margin-top: var(--space-2); font-size: var(--text-sm); }
   .inf-asks-buttons { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-1) var(--space-3); margin: 0 0 var(--space-2); font-size: var(--text-sm); }
   .inf-asks-buttons dt { color: var(--fg-1); font-weight: 500; }
   .inf-asks-buttons dd { margin: 0; color: var(--fg-2); }

@@ -4,55 +4,11 @@ import Observation
 import Security
 import XCTest
 @testable import InfinitaryKit
+import PhoneTestIdentity
 
 /// INF-4326 (INF-4241's speed-ups): these checks drive no screen, and wait out real links and silences on real timers,
-/// so they run on the Mac itself, beside the simulated devices, in the phone gate's weak-link part. The phone's identity
-/// is the one thing a Mac cannot keep as a phone does: here it is a throwaway P-256 key and its certificate, made once
-/// for the process and read with `kSecImportToMemoryOnly`, so it is kept in memory and never in the Mac's keychain.
-@MainActor enum WeakLinkPhone {
-    private static var made: PhoneIdentity?
-
-    static func identity() throws -> PhoneIdentity {
-        if let made { return made }
-        // The Mac's own openssl (LibreSSL) writes a private key into the bundle without its leading zero bytes, and
-        // SecPKCS12Import drops a P-256 key shorter than 32 bytes yet still returns success, with no identity. One key
-        // in 256 starts with a zero byte, so the bundle takes only a key that does not.
-        var key = P256.Signing.PrivateKey()
-        while key.rawRepresentation.first == 0 { key = P256.Signing.PrivateKey() }
-        let certificate = try PhoneIdentity.certificate(key: key)
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("infinitary-weak-link-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let der = SecCertificateCopyData(certificate) as Data
-        let pem = "-----BEGIN CERTIFICATE-----\n\(der.base64EncodedString(options: .lineLength64Characters))\n-----END CERTIFICATE-----\n"
-        try key.pemRepresentation.write(to: folder.appendingPathComponent("key.pem"), atomically: true, encoding: .utf8)
-        try pem.write(to: folder.appendingPathComponent("certificate.pem"), atomically: true, encoding: .utf8)
-        // Security has no PKCS #12 writer, so openssl bundles the two; the bundle's passphrase rides its environment.
-        let passphrase = UUID().uuidString
-        let bundle = Process()
-        bundle.executableURL = URL(fileURLWithPath: "/usr/bin/openssl")
-        bundle.currentDirectoryURL = folder
-        bundle.arguments = ["pkcs12", "-export", "-inkey", "key.pem", "-in", "certificate.pem", "-out", "phone.p12",
-                            "-passout", "env:WEAK_LINK_PASSPHRASE"]
-        bundle.environment = ["WEAK_LINK_PASSPHRASE": passphrase]
-        try bundle.run()
-        bundle.waitUntilExit()
-        guard bundle.terminationStatus == 0 else { throw PhoneError.refused("openssl could not bundle the test phone's identity") }
-        let p12 = try Data(contentsOf: folder.appendingPathComponent("phone.p12"))
-        var items: CFArray?
-        let status = SecPKCS12Import(p12 as CFData, [kSecImportExportPassphrase as String: passphrase,
-                                                     kSecImportToMemoryOnly as String: true] as CFDictionary, &items)
-        guard status == errSecSuccess, let item = (items as? [[String: Any]])?.first,
-              let found = item[kSecImportItemIdentity as String] else { throw PhoneError.refused("The test phone's identity was not read: \(status)") }
-        let identity = found as! SecIdentity
-        var read: SecCertificate?
-        guard SecIdentityCopyCertificate(identity, &read) == errSecSuccess, let read else { throw PhoneError.refused("The test phone's identity has no certificate") }
-        let phone = PhoneIdentity(identity: identity, certificate: read)
-        made = phone
-        return phone
-    }
-}
-
+/// so they run on the Mac itself, beside the simulated devices, in the phone gate's weak-link part, with a phone identity
+/// kept only in memory (`ScratchPhone`).
 /// INF-2668, the captain: "i feel the ios app’s connection to the home has been flaky sometimes. it would flip between
 /// out of reach and reaching a few times. this is especially prominent when the network condition is not strong like
 /// when i’m out on mobile." Each test is one of the seven checks of INF-2666's direction B, INF-2669's large catch-up or
@@ -94,6 +50,8 @@ import XCTest
     }
 
     /// A phone joined to a fresh home whose welcome names no address of its own, so every dial goes through the relay.
+    /// INF-2975, INF-7084: a wait that fails throws before `finish`, and a session left running dials again under the
+    /// same phone key once the next check pairs it, into that check's dial count, so it stops even when its check fails.
     private func joined() async throws -> ReadOnlySession {
         _ = try await home("remove")
         _ = try await home("routing-reset")
@@ -102,12 +60,14 @@ import XCTest
         let through = try XCTUnwrap(relay["address"] as? String)
         let invitation = try await home("link")
         let link = try JoinLink(XCTUnwrap(invitation["link"] as? String))
-        let phone = try WeakLinkPhone.identity()
+        let phone = try ScratchPhone.identity()
         let transport = PinnedTransport(pin: link.pin, phone: phone, purpose: .pairing)
         defer { transport.close() }
         let mac = try await transport.pair(link, name: "Weak link test phone")
-        return ReadOnlySession(mac: JoinedMac(addresses: [through], pin: mac.pin, deviceID: mac.deviceID, name: mac.name),
-                               phone: phone)
+        let session = ReadOnlySession(mac: JoinedMac(addresses: [through], pin: mac.pin, deviceID: mac.deviceID, name: mac.name),
+                                      phone: phone)
+        addTeardownBlock { await session.stop() }
+        return session
     }
 
     private func finish(_ session: ReadOnlySession) async throws {
@@ -201,9 +161,6 @@ import XCTest
     /// that outlasts the phone's wait for a message is `testALongAnswerOnASlowLinkArrivesOnOneConnection`.
     func testASlowLinkReachesInReachAndStays() async throws {
         let measuring = try await joined()
-        // INF-2975: a wait that fails throws before `finish`, and a session left running redials into the next check's
-        // dial count, so each connection this check opens stops even when it fails.
-        addTeardownBlock { await measuring.stop() }
         let sizing = Watch(measuring)
         measuring.start()
         try await inReach(measuring, sizing, within: 30)
@@ -212,7 +169,8 @@ import XCTest
         measuring.stop()
         _ = try await home("relay-thaw")
         // A phone with nothing read yet, so its catch-up is the whole record again.
-        let session = ReadOnlySession(mac: measuring.mac, phone: try WeakLinkPhone.identity())
+        let session = ReadOnlySession(mac: measuring.mac, phone: try ScratchPhone.identity())
+        // This connection is not `joined`'s, so it stops on its own when the check fails.
         addTeardownBlock { await session.stop() }
         try await shape(bytesPerSec: max(1_000, size / 40), delayMs: 300)
         let watch = Watch(session)
@@ -524,7 +482,9 @@ import XCTest
 
     /// INF-6476: join-away's phone stayed Out of reach after its removal. The close arrived while the phone was still
     /// answering an earlier frame with a read, and that read's send, after the close, lost it. A computer stops
-    /// listening once its last phone is removed, so that close is the only way the phone hears it.
+    /// listening once its last phone is removed, so the phone hears it on this connection or not at all. INF-7084: a
+    /// read still being sent as the close arrived lost it too, even with a read waiting, so the computer says
+    /// `unpaired` in a frame first and the phone closes the connection itself.
     func testARemovalRightBehindAFrameThePhoneAnswersIsHeard() async throws {
         let session = try await joined()
         let watch = Watch(session)

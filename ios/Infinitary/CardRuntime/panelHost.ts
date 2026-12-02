@@ -18,7 +18,6 @@ import {
   panelMountUrl,
   scriptSafeJson,
 } from "../../../src/shared/plugins/frameDocument";
-import { frameThemeRule } from "../../../src/shared/colorThemes";
 import { FRAME_LIB_BOOT, frameLibUrl } from "../../../src/shared/plugins/frameLib";
 import {
   PANEL_CARD_ACTIONS,
@@ -38,6 +37,7 @@ import { FRAME_BRIDGE_VERSION } from "../../../src/shared/plugins/bridge";
 import { phoneReads } from "./phoneReads";
 import { phonePressRule } from "./pressRule";
 import { phoneTextRule, textScale } from "./textSize";
+import { type PhoneColorTheme, phoneThemeRule } from "./themeRule";
 
 /**
  * INF-3830 piece 2: the trusted parent page of one of the captain's panels on the phone (docs/ios.md, "Panels"). It
@@ -56,8 +56,8 @@ declare global {
   interface Window {
     phonePanel: {
       mount(input: Input): Promise<void>;
-      theme(value: FrameTheme, colorTheme?: string | null): void;
-      state(value: { collapsed: boolean; shown: boolean; asks?: Record<string, number> }): void;
+      theme(value: FrameTheme, colorTheme?: PhoneColorTheme): void;
+      state(value: { collapsed: boolean; shown: boolean; asks?: Record<string, number>; focusedProjectId?: string | null }): void;
       card(value: { data: unknown; kept: unknown; revision: number }): void;
       push(channel: string, payload: unknown): void;
       /** A replay's pushes, in order, handed over at once so the panel's reads run once for them all. */
@@ -73,8 +73,8 @@ declare global {
 type Input = {
   mount: string;
   theme: FrameTheme;
-  /** The phone's built-in color theme on that base, or none (docs/themes.md, "On the phone"). */
-  colorTheme?: string | null;
+  /** The phone's color theme on that base (`phoneThemeRule`). */
+  colorTheme?: PhoneColorTheme;
   panel: {
     id: string; source: "yours" | "installed" | "app"; title: string; size: "content" | "fill";
     reads: string[]; sql: string[]; moves: boolean; server: boolean; decides: boolean;
@@ -84,6 +84,8 @@ type Input = {
   /** The panel's own files by path, each pin the hash of the bytes native code holds and will serve. */
   files: Record<string, string>;
   collapsed: boolean;
+  /** The phone's project focus at the mount, which each later state carries on. */
+  focusedProjectId?: string | null;
   /** The device's Text Size as a factor of the Mac's sizes (docs/ios.md, "Text size"); 1 draws them as the Mac does. */
   textScale?: number;
   /** Its card views (`cards/<view>.tsx`): the views `cards.emit` may name. */
@@ -121,16 +123,23 @@ let scale = 1;
 /** Hands the frame the factor, which its own rule reads; one sent before its document loaded is sent again once it draws. */
 const sendScale = () => frame?.contentWindow?.postMessage({ fm: FRAME_BRIDGE_VERSION, type: "text-scale", scale }, "*");
 let state: { collapsed: boolean; shown: boolean; asks: Record<string, number> } = { collapsed: false, shown: true, asks: {} };
-const NO_VIEW = { openTaskIds: [], shownTaskId: null, litTaskId: null, focusedProjectId: null };
+const NO_VIEW: { openTaskIds: string[]; shownTaskId: null; litTaskId: null; focusedProjectId: string | null } =
+  { openTaskIds: [], shownTaskId: null, litTaskId: null, focusedProjectId: null };
+/** The phone's project focus (INF-2820 piece 2), heard with each state; null at All projects. */
+let focusedProjectId: string | null = null;
+/** As on the desktop, only a panel that reads the board is handed the view, here only the focus; the rest stays empty. */
+function viewOf(): typeof NO_VIEW {
+  return input.panel.reads.includes("tasks.board") ? { ...NO_VIEW, focusedProjectId } : NO_VIEW;
+}
 /** The view state the page hears: a card's data, revision and kept place, or the panel's header presses and fold. */
 function viewState(): unknown {
   if (input.card) {
     const { data, kept, revision } = input.card;
-    return { card: { data, kept, revision }, view: NO_VIEW, keys: {} };
+    return { card: { data, kept, revision }, view: viewOf(), keys: {} };
   }
   // A press of a header button that asks the panel, counted, as the desktop's view state counts them (`asks`, `askedBy`).
   const askedBy = Object.fromEntries(Object.keys(state.asks).map((button) => [button, "click"]));
-  return { asks: state.asks, askedBy, focus: 0, view: NO_VIEW, collapsed: state.collapsed, keys: {} };
+  return { asks: state.asks, askedBy, focus: 0, view: viewOf(), collapsed: state.collapsed, keys: {} };
 }
 
 /** `rail.show`'s value, as the rail reads it: whether it shows, or that and why it does not. */
@@ -275,6 +284,7 @@ window.addEventListener("message", (event: MessageEvent) => {
 window.phonePanel = {
   async mount(value) {
     input = value;
+    focusedProjectId = value.focusedProjectId ?? null;
     scale = textScale(value.textScale);
     const { panel, mount, card } = value;
     const boot = value.lib[FRAME_LIB_BOOT];
@@ -296,7 +306,7 @@ window.phonePanel = {
     };
     const fill = card ? card.height === "fill" : panel.size === "fill";
     const body = buildPanelDocument({
-      csp, theme: value.theme, title: card ? card.title : panel.title, style: `${panelStylesheet(!fill)}${phoneTextRule(scale)}${phonePressRule()}${frameThemeRule(value.theme, value.colorTheme)}`, importMap,
+      csp, theme: value.theme, title: card ? card.title : panel.title, style: `${panelStylesheet(!fill)}${phoneTextRule(scale)}${phonePressRule()}${phoneThemeRule(value.theme, value.colorTheme)}`, importMap,
       config: { ...config, module: `${panelMountUrl(mount)}${entry}` }, bootIntegrity: boot,
     });
     await native({ type: "document", body, csp });
@@ -341,17 +351,18 @@ window.phonePanel = {
       { post: (message) => frame?.contentWindow?.postMessage(message, "*") },
     );
     // The rule rides every later theme message too, as the computer's frames carry it.
-    controller.setTheme(value.theme, frameThemeRule(value.theme, value.colorTheme));
+    controller.setTheme(value.theme, phoneThemeRule(value.theme, value.colorTheme));
     controller.expectDocument();
     frame.src = panelMountUrl(mount);
     document.body.replaceChildren(frame);
   },
   theme(value, colorTheme) {
     document.documentElement.style.colorScheme = value;
-    controller?.setTheme(value, frameThemeRule(value, colorTheme));
+    controller?.setTheme(value, phoneThemeRule(value, colorTheme));
   },
   state(value) {
     state = { collapsed: value.collapsed, shown: value.shown, asks: value.asks ?? state.asks };
+    if (value.focusedProjectId !== undefined) focusedProjectId = value.focusedProjectId;
     controller?.setState(viewState() as never);
   },
   card(value) {

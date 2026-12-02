@@ -51,7 +51,8 @@ Clicking inside the card never sends anything on its own.
 
 ## The reply field and the thread
 
-Every card has a field under its body that reads "anything to add?", except the welcome and the cards shown while your first mate is down.
+Every card has a field under its body that reads "anything to add?", except the welcome.
+A reply under a card shown while your first mate is down waits until it is back, and the card stays up until your first mate answers there.
 
 - Type in it and press **Chat** to send a reply without choosing.
 - Type in it and press a choice to send your words with that choice.
@@ -74,6 +75,9 @@ To say which part of a card your words are about, point at it.
 3. Type a comment, or leave it empty, and press **Queue**.
 
 You can also select words in the card and press **Annotate** under them.
+**Copy** sits beside it and copies the selected words whole, as ⌘C does (Ctrl+C on Linux and Windows).
+A right-click on selected words in Infinitary's main window opens a menu with **Copy**; in a text field it also has **Cut**, **Paste** and **Select All**.
+A web page on a task's Browser tab, an opened picture and the knowledge graph keep their own right-click.
 
 Each note waits in the thread, marked **Not sent**, with **Edit** and **Remove**.
 **Point at** turns off after each note, so press it again for the next part.
@@ -120,6 +124,14 @@ It looks through the whole card: its title, its body, its folded sections and it
 A folded section opens when the match is inside it.
 It works the same in a past card, in [the whole conversation](/the-first-mate/#the-whole-conversation) and on a task's card, except on its Browser tab.
 
+## Links in a card
+
+A web address in a card opens in your default browser when you click it, tap it or press Enter on it.
+That includes an address a crewmate wrote as plain words, such as a step that says to open a sign-in page, on your computer and on your iPhone or iPad.
+It takes addresses that start with https://, and http:// addresses on your own computer.
+A long address wraps inside the card.
+An address in a card's thread, in your replies and in the crew's, opens the same way.
+
 ## Merge cards
 
 When a change is ready, its crewmate brings a merge card.
@@ -129,6 +141,7 @@ It tells the change's story: why, what changed, and what was checked.
 Each screen the change touches shows how it looked before and how it looks after, side by side.
 A new screen shows only After.
 Click a picture to see it larger, and to [point at a place on it](#pointing-at-a-picture).
+In the larger view, the arrow keys or the arrows at its sides go through every picture on the card, so a screen's Before and After are one key apart.
 A demo recording has a play button.
 
 **The risk drawing.**
@@ -136,6 +149,11 @@ At the card's top right, a small drawing rates the change on seven things: Blast
 Each is low, medium or high, and the shape grows toward the higher ones.
 Rest on a dot to read the crewmate's reason.
 There is no overall score.
+
+**Files to save.**
+A change can bring files for you to keep, such as a document it edits or a picture made from it.
+Each has a row with **Save**, and nothing reaches your computer until you press it.
+A file in the change comes from the version on offer, and the row says when a file was made from an earlier version.
 
 **The buttons.**
 **Merge the pull request** merges it, **Review carefully** asks for an independent review first, and **Discard** drops the work.
@@ -145,11 +163,16 @@ See [Your first task](/your-first-task/) for what each button does while the che
 
 Sometimes a change needs something after it merges that only you can do, such as updating an app on another computer.
 The merge card then lists it at the top, under "After merging, you need to…", with what happens if you wait.
+A plan can need such a step too, such as a purchase or a request in your name.
+Its card lists it at the top, under "Steps only you can do", and once you approve the plan, the parts that need the step wait for it.
+Under it, a plan split into parts shows "When each part and step starts": when each part starts, such as when you approve the plan or once an earlier part merges, and when each step's card asks you.
+A step's card comes only once the crew has finished the work the step needs.
 
-After you merge, each of these comes back as a card of its own.
+After you merge the change or approve the plan, each of these comes back as a card of its own.
 Do what it says, then press its button to confirm.
 If it did not work, paste what you saw into its field and choose **It failed**, and your first mate arranges a fix.
 **Not now** leaves it under Waiting on you in Tasks.
+**Decline** says you will not do it: the card closes, the step is dropped, and your first mate hears your no with anything you typed.
 
 ## Past cards
 

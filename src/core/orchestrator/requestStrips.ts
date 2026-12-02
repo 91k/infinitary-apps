@@ -29,6 +29,17 @@ const RELEASE_FILE_CALLS: Record<
   bitbucket: undefined,
 };
 
+/** What the captain's yes on the marked action is kept as, drawn by the host after the lint. */
+export function allowsStrip(label: string, covers: string): string {
+  return [
+    '<section class="inf-call" data-inf-call="allows">',
+    `<div class="inf-call-k">${escapeCardText(label)} is kept as your yes to</div>`,
+    `<div class="inf-call-line" data-inf-call-line>${escapeCardText(covers.trim())}</div>`,
+    '<p class="inf-muted">It holds for the rest of this task, its review, a retry on a stronger model and any task that takes over its work. Tell the first mate to take it back.</p>',
+    "</section>",
+  ].join("");
+}
+
 /** A merge past the branch rules: the version, the method, every rule it may skip and every failed check. */
 export function skipRulesStrip(review: MergeReview, place: string): string {
   const skips = review.skips ?? { rules: [], failedChecks: [] };

@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "plan-strip-event-waits",
+      "reason": "Corrects the plan card's part start lines for a part that waits for an outside event, which read as starting at approval; both the start lines and outside-event waits are unreleased and described by the plan-card-part-starts and plan-part-outside-events notes."
+    }
+  ]
+}

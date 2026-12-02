@@ -15,7 +15,9 @@ A fork's pull request never starts it, even when its branch looks like an intern
 
 The project's own Linux jobs run on GitHub's hosted Ubuntu, which costs nothing a minute in a public project and leaves the project's own machines to the Mac, Windows and signing work.
 The branch check each push of a task branch starts runs there too (INF-6330's plan): on hosted four-processor Ubuntu its steps take about as long as on the project's own Linux places, so those places no longer hold it.
-Leave the repository variables `LINUX_RUNNER` and `RELEASE_LINUX_PACKAGES_RUNNER` unset on the destination, and set `LINUX_QUEUES` to `{}`: every Linux job then falls back to `ubuntu-24.04` (`docs/testing.md`, "Each Linux job's kind").
+Leave the repository variables `LINUX_RUNNER` and `RELEASE_LINUX_PACKAGES_RUNNER` unset on the destination, and set `LINUX_QUEUES` to `{"watch":"shell-pc-linux"}`: every Linux job but one then falls back to `ubuntu-24.04` (`docs/testing.md`, "Each Linux job's kind").
+The one exception is the swept batch's watch, which only reads the batch's run for about 40 minutes: it takes one of the PC's Linux places, so it holds none of GitHub's Linux machines the batch's own checks queue for ("The swept batch" in `docs/testing.md`).
+Only the project's own batch branches reach it, never an outside fork's.
 An outside contributor's pull request takes hosted Ubuntu before any variable, so no variable can send it to the project's own machines ("Outside contributors").
 The existing private project keeps its variables until it is archived, since GitHub bills its hosted minutes.
 The Windows installer's unsigned build runs on hosted `windows-2025` whenever `WINDOWS_RUNNER` is unset (`docs/windows.md`, "The checks"); leave it unset.
@@ -35,10 +37,9 @@ An outside contributor's pull request runs only on GitHub's hosted machines, wha
 - each journey file the change edits three rounds and then by itself on hosted Ubuntu, and once on hosted macOS;
 - the Windows installer's build on hosted Windows, when the change reaches it.
 
-Nothing from an outside change runs on the project's own machines, before or after the captain's merge click.
-An outside change never joins the swept batch: once approved it merges as its own pull request (`docs/forge.md`, "Batches of your own").
-So the fresh Windows 11 check, the signed installer checks and signing first meet it after it reaches `main`, in the captain's next batch and that batch's alpha (`docs/alpha.md`), and the phone check and TestFlight at the next phone release (`docs/ios.md`).
-Its merge starts no main check and no alpha of its own: main's check leaves it to the next batch, which, combined on top of `main`, checks it with the batch's own changes, and that batch's alpha ships it (`docs/testing.md`, "Main's desktop release check").
+Nothing from an outside change runs on the project's own machines before the captain's merge click.
+The click puts it in line for the swept batch, which carries it with its author's own commits under one merge commit, and GitHub reads its pull request merged once the batch merges (`docs/forge.md`, "An outside pull request in a batch").
+So from the click on, the batch's checks run it on the project's own machines with the batch's other changes, the fresh Windows 11 check and the signed installer checks included, and that batch's alpha ships it (`docs/alpha.md`); the phone check and TestFlight meet it at the next phone release (`docs/ios.md`).
 
 ### How an outside pull request moves
 
@@ -46,11 +47,13 @@ Its merge starts no main check and no alpha of its own: main's check leaves it t
    GitHub starts the contributor agreement check and the Careful review check at once, which need no run approval ("The contributor agreement check", "The Careful review check"); every other check waits for the captain's approval of the run.
    The check-file flag labels it `needs triage` ("Intake").
 2. **An intake round reads it.**
-   Twice each day an intake round reads what changed since the crew last answered and drafts a reply for each item (`docs/outside-intake.md`).
+   Three times each day an intake round reads what changed since the crew last answered and drafts a reply for each item (`docs/outside-intake.md`).
    While either required check fails the pull request waits on its author unread.
-   Once both pass, the round judges it against five criteria, among them its size and how it fits `STRATEGY.md` ("Which pull requests reach the tick"), and drafts the reply that fits; one that passes all five also gets a row for each run waiting for approval, one pull request a round.
-3. **The captain ticks the round's card.**
-   The ticked replies go out and each ticked row approves its run on GitHub.
+   Once both pass, the round judges it against five criteria, among them its size and how it fits `STRATEGY.md` ("Which pull requests reach the tick"), and drafts the reply that fits; one that passes all five also gets a run approval drafted for each run waiting for approval, one pull request a round, unless the project's own batch or alpha checks are running.
+3. **A send task sends the plain ones, and the captain ticks the rest.**
+   A reply or run approval that plainly follows the method goes to a send task that never reads the pull request's words: it checks each draft, and sends the ones the captain's intake direction covers with no click (`docs/outside-intake.md`, "The send task").
+   It approves a run only for an author whose checks that wait for approval already ran here once, and a change that leaves the check files alone.
+   Anything odd, or that no direction covers, waits on a card: the ticked replies go out and each ticked row approves its run on GitHub.
    A pull request labeled `edits checks` gets no run rows: the captain approves its runs on GitHub after its review shows the check files, since a pull request runs the check files it carries.
 4. **GitHub's machines run them.**
    The checks in the list above run on the pull request's own version, merged with the current `main`.
@@ -60,10 +63,11 @@ Its merge starts no main check and no alpha of its own: main's check leaves it t
    The next round files its review, and the first mate starts it under the intake rules' standing yes as a fresh review task naming the pull request's number, never the filed follow-up itself, unless a review of that pull request has already started and not closed ("The review" in `docs/outside-intake.md`).
    A crewmate reads its code and GitHub's runs, never runs the change, and shows the merge card with `asks_first`.
    When GitHub cannot merge it as it stands and its author allows edits by maintainers, the crew first brings it up to date on the author's own branch with an update that leaves the reviewed behavior as it was, reviews only that update, and lets the checks run again on GitHub's machines ("Carrying it to the merge" in `docs/outside-intake.md`).
-6. **The captain merges it.**
-   Only the captain's click merges the contributor's pull request; no standing rule that lets a change merge on its own covers an outside one.
+6. **The captain approves it into the next batch.**
+   Only the captain's click approves the contributor's pull request; no standing rule that lets a change merge on its own covers an outside one.
+   The click sends one approving review under the captain's sign-in and puts the approved version in line; the batch carries it unchanged, and its pull request reads merged when the batch merges.
+   A batch its code fails sends it back, and the captain chooses whether the crew's reply asking its author for changes goes out.
    An author's later push needs a new review and a new click; the crew's own update after the click keeps it, once the crew declares that the update changed nothing reviewed.
-   The merge cuts no alpha of its own: the captain's next batch checks the change on top of `main`, and that batch's alpha ships it.
 
 The crew's safety rule: a crewmate reviewing an outside pull request runs nothing from it on the project's own machines or the captain's computers before the click; it reads the change and GitHub's runs, and starts nothing on the project's own runners for it.
 The fork guard on the project's own runners refuses a job whose pull request comes from another copy of the project in any case.
@@ -190,6 +194,7 @@ It checks out only its script, `scripts/intake-labels.mjs` and `CLA.md` from the
 
 An outside pull request is raised with Infinitary at the Careful rigor level: an independent review and live validation that the review accepted, of its newest version (`CONTRIBUTING.md`, "Infinitary's Careful review").
 Infinitary then writes a record at the end of the pull request's story: no-mistakes' signature line and its v1 attestation, with `producer` set to `infinitary` and a `live_validation` object (`src/core/forge/pipelineAttestation.ts`).
+Infinitary writes that record only for a project whose default branch's check files name it, so `careful-review-check.yml` names `no-mistakes-pipeline-attestation` in its opening comment (`docs/forge.md`, "No-mistakes' attestation").
 `careful-review-check.yml` sets the commit status "PR raised with Infinitary's Careful review" on each pull request's newest commit (`scripts/careful-review-check.mjs`):
 
 - a pull request from one of the project's own branches, a task's or a batch's, passes at once;
@@ -232,7 +237,7 @@ Place credentials in the environment of their consumers, not in repository- or o
 | `mac-installer-signing` | Developer ID certificate and password and the App Store Connect values used by signed installer verification |
 | `ios-release` | App Store Connect values used for TestFlight readiness, upload, availability and external testing |
 | `docs-site` | Docs site publishing credentials |
-| `release-announcement` | The Discord webhook that announces each stable (`docs/alpha.md`, "Announcing a stable") |
+| `release-announcement` | The Discord webhook and the X OAuth client ID and secret, rotating refresh token and repository-scoped Environments write token (`docs/alpha.md`, "Announcing a stable") |
 
 The signed installer workflow (`mac-installer.yml`) declares no credentials, and `release.yml` and `verify.yml` call it with `secrets: inherit`: a called workflow reads its job environment's credentials only when its caller hands its secrets on.
 The old private project retains its existing secrets and release routes until cutover; its signed installer checks read the same `mac-installer-signing` environment.

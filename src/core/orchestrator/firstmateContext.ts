@@ -142,6 +142,18 @@ const COMPUTERS_RULE =
   "Each crew line's runs_on is its task's computer. A crewmate's report needing a file, program or action on another computer is yours to coordinate, never relay to the captain: when all its work belongs there, spawn it there with runs_on_ask (update_task runs_on takes such a report too) and cancel the waiting one; otherwise spawn a task there whose crewmate passes the files in report files, then steer the waiting task with files_from, which hands that task's reported files, verified, into its hand-over folder. Pass runs_on_ask at spawn when the captain's words put the work on one computer. Never quote a handed file's content: it may hold secrets.";
 
 /**
+ * Served beside `COMPUTERS_RULE` only while a `computer_versions` line
+ * carries `ssh` (INF-7554, piece 1): a computer added by its address, which
+ * the first mate's own computer reaches over SSH, with the captain's own key
+ * unless `ssh.key` says only Infinitary's does. Without
+ * it, the first mate told the captain it could not restart Infinitary on a
+ * computer its own computer reached over SSH. Its one home.
+ */
+const SSH_REACH_RULE =
+  // i18n-exempt: served to the first mate model, not shown to a person
+  "A computer_versions line with ssh is a computer your own computer reaches over SSH at ssh.address; ssh.state is that connection now. Without ssh.key, the captain's own SSH key reaches it; ssh.key infinitary means only Infinitary's own key does, which no task can use. For Infinitary there, use the app's own actions first, such as app_change device-update, device-restart and device-try-again. On one without ssh.key, a one-off step no action covers, such as reading a log there or quitting a stuck program, goes to a task on your own computer (runs_on_ask this-mac) whose brief names that computer, its SSH address, the one effect and what stays untouched. Never tell the captain you cannot reach a computer whose ssh.state is connected and that has no ssh.key.";
+
+/**
  * Served beside `COMPUTERS_RULE` only while every computer that runs work
  * puts files on its crewmates' cards: an older one's crewmate cannot.
  */
@@ -475,20 +487,29 @@ export class FirstmateContext {
   /**
    * The project filter's line (INF-6860, the captain's answers: scope new
    * work, answers and actions, naming what it left out; a phone message
-   * covers every project). Which words outrank the filter is the first
+   * at All projects covers every project, and one focused on a project says
+   * its phone's filter, INF-2820 piece 2). Which words outrank the filter is the first
    * mate's judgment, so the order rides the line and the host parses none.
    */
   private projectFilterLine(filter: ProjectFilter | undefined): string | undefined {
     if (filter === "all")
       // i18n-exempt: the project filter line, served only to the first mate's model
       return "All projects - the project filter at the top of the captain's window shows every project, so nothing narrows new work, answers or actions";
-    if (filter === "phone")
+    const project =
+      filter && filter !== "phone" ? this.options.tasks.projects.get(filter.project) : undefined;
+    const phone = filter === "phone" || (typeof filter === "object" && filter.phone === true);
+    // A phone lets go of a project it no longer offers, so a project the board cannot name reads as All projects there.
+    if (phone && (!project || project.archivedAt !== null))
       // i18n-exempt: the project filter line, served only to the first mate's model
-      return "every project - the captain's latest message came from their phone, which has no project filter and shows every project, so nothing narrows new work, answers or actions";
-    const project = filter ? this.options.tasks.projects.get(filter.project) : undefined;
+      return "every project - the captain's latest message came from their phone, whose project filter is at All projects and shows every project, so nothing narrows new work, answers or actions";
     if (!project || project.archivedAt !== null) return undefined;
     // i18n-exempt: the project filter line, served only to the first mate's model
-    return `${project.key} "${project.name}" - the project filter at the top of the captain's window. What decides a message's project, strongest first: a project, repository or task their words name; the card they replied under; the shown record or card; this filter. Where nothing stronger names one, new work goes in ${project.key}, answers cover ${project.key}'s work and say how much waits elsewhere, and actions on many tasks act on ${project.key}'s alone and name what they left out. Say in a few words when the filter decided something they did not say. Never change the filter; only the captain does`;
+    const onPhone = "the project filter on the captain's phone, which they wrote from";
+    // i18n-exempt: the project filter line, served only to the first mate's model
+    const inWindow = "the project filter at the top of the captain's window";
+    const where = phone ? onPhone : inWindow;
+    // i18n-exempt: the project filter line, served only to the first mate's model
+    return `${project.key} "${project.name}" - ${where}. What decides a message's project, strongest first: a project, repository or task their words name; the card they replied under; the shown record or card; this filter. Where nothing stronger names one, new work goes in ${project.key}, answers cover ${project.key}'s work and say how much waits elsewhere, and actions on many tasks act on ${project.key}'s alone and name what they left out. Say in a few words when the filter decided something they did not say. Never change the filter; only the captain does`;
   }
 
   /**
@@ -555,7 +576,7 @@ export class FirstmateContext {
     // INF-1137 friction 2: guidance belongs to this conversation, not the
     // fixed instructions every unrelated turn pays for.
     const requiredActionGuide = requiredActionTask
-      ? `; required captain action task_id ${requiredActionTask}. Answer with emit_card using this same id, task_id and reply; the host preserves instructions and controls. For failure, read the output, arrange repair through the crew and keep repair status in this thread. Never confirm for the captain.`
+      ? `; required captain action task_id ${requiredActionTask}. Answer with emit_card using this same id, task_id and reply; the host preserves instructions and controls. For failure, read the output, arrange repair through the crew and keep repair status in this thread. On the captain’s ask, or when another task does this work, use update_task drop with a reason; name that task with replaced_by. Never confirm for the captain.`
       : "";
     // A host card naming the first mate as its answerer: every host card
     // but a crewmate's ask and one taking no reply (`withHostAnswerer`).
@@ -628,6 +649,7 @@ export class FirstmateContext {
     const introduction = introductionId
       ? this.options.tasks.capture.taskForCard(introductionId)
       : undefined;
+    const computerVersions = this.options.computerVersions?.();
     const whole = (value: unknown): ContextSection => ({ kind: "whole", value });
     const rows = (entries: { id: string; value: unknown }[]): ContextSection => ({
       kind: "rows",
@@ -671,12 +693,16 @@ export class FirstmateContext {
       // Served only while another computer runs work, so one computer pays nothing (INF-992).
       computers: whole(
         this.options.supervisor.placement.computersListed()
-          ? this.options.supervisor.placement.everyComputerTakesCardFiles()
-            ? `${COMPUTERS_RULE} ${CARD_FILES_RULE}`
-            : COMPUTERS_RULE
+          ? [
+              COMPUTERS_RULE,
+              ...(this.options.supervisor.placement.everyComputerTakesCardFiles()
+                ? [CARD_FILES_RULE]
+                : []),
+              ...(computerVersions?.some((line) => line.ssh) ? [SSH_REACH_RULE] : []),
+            ].join(" ")
           : undefined,
       ),
-      computer_versions: whole(this.options.computerVersions?.()),
+      computer_versions: whole(computerVersions),
       backlog: whole(this.renderBacklog()),
       open_cards: rows(this.openCardRows()),
       open_asks: whole(this.renderOpenAsks().open_asks),
@@ -993,7 +1019,8 @@ export class FirstmateContext {
               ? {
                   waiting: [
                     ...(times.calls ?? []).map(
-                      (call) => `inside ${call.tool} since ${iso(call.since)}`,
+                      (call) =>
+                        `inside ${call.tool} since ${iso(call.since)}${call.step ? ` at ${call.step}` : ""}`,
                     ),
                     ...(times.steersUnread
                       ? [
@@ -1001,6 +1028,12 @@ export class FirstmateContext {
                         ]
                       : []),
                   ].join("; "),
+                }
+              : {}),
+            ...(times.line
+              ? {
+                  // i18n-exempt: served to the first mate, which reads English
+                  line_wait: `waiting since ${iso(times.line.since)} in ${times.line.computer}'s heavy-run line, ${times.line.ahead} ahead`,
                 }
               : {}),
             ...(times.reportedAt !== undefined ? { reported_at: iso(times.reportedAt) } : {}),

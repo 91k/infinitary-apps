@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+@_exported import InfinitaryGlance
 import Security
 
 /// INF-4794: what the app and its notification part share to open each card push (docs/ios.md, "Card pushes"),
@@ -88,6 +89,22 @@ public struct PhonePushCard: Decodable, Equatable, Sendable {
     /// This push's own random name: a withdrawal names the pushes it withdraws, so any other push of the same card keeps
     /// its notification. An older computer sends none, and a notification without one is never withdrawn.
     public let push: String?
+    /// INF-7419: what the widget shows of the computer as the push went; nil from an older computer.
+    public let glance: PhoneGlance.Pushed?
+
+    private enum Keys: String, CodingKey { case v, kind, cardId, title, body, push, glance }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: Keys.self)
+        v = try c.decode(Int.self, forKey: .v)
+        kind = try c.decode(String.self, forKey: .kind)
+        cardId = try c.decode(String.self, forKey: .cardId)
+        title = try c.decode(String.self, forKey: .title)
+        body = try c.decode(String.self, forKey: .body)
+        push = try c.decodeIfPresent(String.self, forKey: .push)
+        // Facts this build cannot read, such as a newer computer's, leave the card's own words to show.
+        glance = try? c.decodeIfPresent(PhoneGlance.Pushed.self, forKey: .glance)
+    }
 }
 
 /// The words a notification shows for one push it opened: the card's title and its first line, and the card it opens.
@@ -101,10 +118,14 @@ public struct PhonePushNotice: Equatable, Sendable {
     public let computer: String?
     /// The computer's name, shown under the title while the phone keeps more than one computer.
     public let subtitle: String?
+    /// INF-7419: the widget's push record the push carried, for the computer whose key opened it; nil when the push
+    /// carried none or the key that opened it names no computer.
+    public let glance: PhoneGlance?
 
-    public init(title: String, body: String, cardID: String, push: String? = nil, computer: String? = nil, subtitle: String? = nil) {
+    public init(title: String, body: String, cardID: String, push: String? = nil, computer: String? = nil, subtitle: String? = nil,
+                glance: PhoneGlance? = nil) {
         self.title = title; self.body = body; self.cardID = cardID; self.push = push; self.computer = computer
-        self.subtitle = subtitle
+        self.subtitle = subtitle; self.glance = glance
     }
 
     public var userInfo: [AnyHashable: Any] { PhonePushSeal.userInfo(for: self) }
@@ -166,9 +187,12 @@ public enum PhonePushSeal {
         let several = (held.computers?.count ?? 0) > 1
         for opener in held.openers {
             guard let card = open(sealed, key: opener.key) else { continue }
+            let glance = opener.computer.flatMap { computer in
+                card.glance.map { PhoneGlance(pushed: $0, computer: .init(pin: computer.pin, name: computer.name)) }
+            }
             return PhonePushNotice(title: card.title, body: card.body, cardID: card.cardId, push: card.push,
                                    computer: opener.computer?.pin,
-                                   subtitle: several ? opener.computer?.name : nil)
+                                   subtitle: several ? opener.computer?.name : nil, glance: glance)
         }
         return nil
     }

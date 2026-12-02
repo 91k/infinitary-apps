@@ -15,10 +15,12 @@ import {
   forgeSignInTitle,
   LOCAL_PROJECTS_UNAFFECTED,
 } from "@shared/forges";
+import * as m from "@shared/i18n/messages.generated";
 import { cardWordsMark, englishOf, type Said, said, saidMark } from "@shared/i18n/said";
 import { INTEGRATIONS_WORDS } from "@shared/integrations";
 import { SAVED_RESETS_PAGE } from "@shared/quota";
 import type { SignInPlace } from "@shared/signIns";
+import { CLAUDE_SEAT_TOOL_SERVER } from "../storage/sessionReader";
 import type { SeatPauseClass } from "./seat";
 
 /**
@@ -35,7 +37,7 @@ export const HOST_CARD_PRIORITY = 40;
 const HOST_NOTE_PRIORITY = 25;
 
 /** The paused seat's cards (W1 S9): the move offer, the refusal, and the rest. */
-const FIRSTMATE_MOVE_CARD_ID = "card-fm-flagship-move";
+export const FIRSTMATE_MOVE_CARD_ID = "card-fm-flagship-move";
 const FIRSTMATE_REFUSED_CARD_ID = "card-fm-refused";
 export const FIRSTMATE_BENCH_CARD_ID = "card-fm-no-headroom";
 export const FIRSTMATE_MOVE_BACK_CARD_ID = "card-fm-move-back";
@@ -47,6 +49,19 @@ export const FIRSTMATE_PAUSE_CARD_IDS = [
 export const FIRSTMATE_QUIET_CARD_ID = "card-fm-quiet";
 /** The Firstmate failure card (the agent-down set): Retry, until a turn ends clean. */
 export const FIRSTMATE_FAILURE_CARD_ID = "card-fm-turn-failure";
+/** The first mate's own sign-in card, raised when its turn fails for want of a sign-in. */
+export const FIRSTMATE_SIGN_IN_CARD_ID = "card-fm-auth";
+/**
+ * The cards shown while the first mate is down: a reply under one waits on
+ * the paused seat's inbox, so the host keeps the card up until the first
+ * mate answers in its thread (`HostCardStack`, docs/card-threads.md "A
+ * reply while the first mate is down").
+ */
+export const FIRSTMATE_DOWN_CARD_IDS: readonly string[] = [
+  ...FIRSTMATE_PAUSE_CARD_IDS,
+  FIRSTMATE_FAILURE_CARD_ID,
+  FIRSTMATE_SIGN_IN_CARD_ID,
+];
 export const FIRSTMATE_FAILURE_TITLE = "Your first mate hit a problem";
 /** A message with pictures waits because the first mate's model reads words only. */
 export const FIRSTMATE_PICTURES_CARD_ID = "card-fm-pictures-unread";
@@ -60,6 +75,8 @@ export type FirstmatePauseCard = {
   providerName: string;
   /** Rung 2: where the seat could move, asked on the card. */
   move?: { providerId: string; providerName: string };
+  /** A spent allowance held on the seat's model alone: its account serves other models. */
+  modelHeld?: boolean;
   /** A spent allowance is being read again: no second recheck is offered. */
   checking?: boolean;
   /**
@@ -197,16 +214,15 @@ export function firstmatePauseTitle(pause: SeatPauseClass, providerName: string)
 
 /** A card the host puts up, before the stack dates it. */
 type HostCard = Omit<Card, "createdAt">;
+/** What a host card's builder gives: every host card takes a reply, so none turns replies off. */
+type HostCardInput = Omit<Card, "author" | "priority" | "status" | "createdAt" | "replies">;
 
 /**
  * The host's own card, the one builder every card here goes through: the
  * host is its author, a note (no choice to make) sits below every decision,
  * and it is ready as it goes up.
  */
-export function hostCard(
-  card: Omit<Card, "author" | "priority" | "status" | "createdAt">,
-  options: { note?: boolean } = {},
-): HostCard {
+export function hostCard(card: HostCardInput, options: { note?: boolean } = {}): HostCard {
   return {
     ...card,
     author: "host",
@@ -217,17 +233,19 @@ export function hostCard(
 
 /**
  * A host card as it goes up and as it is restored (`CardService.put`, its
- * restart): one that names no answerer and does not turn replies off is
- * answered by the first mate, which can pass words on to a crewmate, so a
- * builder that forgets to name one still draws the reply field, and a card
- * saved before its builder named one takes a reply after an update
- * (docs/card-threads.md, "Who answers a card"). Every other card is
- * returned as it is.
+ * restart): every host card takes a reply, and one that names no answerer
+ * is answered by the first mate, which can pass words on to a crewmate. So
+ * a builder that forgets to name one still draws the reply field, and a card
+ * saved before an update - with no answerer, or turned off as the first
+ * mate's down cards once were - takes a reply after it (docs/card-threads.md,
+ * "Who answers a card"). Every other card is returned as it is: the welcome,
+ * the first mate's own note, keeps the reply it turned off.
  */
 export function withHostAnswerer(card: Card): Card {
-  return card.author === "host" && card.answeredBy === undefined && card.replies !== false
-    ? { ...card, answeredBy: "firstmate" }
-    : card;
+  if (card.author !== "host") return card;
+  if (card.answeredBy !== undefined && card.replies !== false) return card;
+  const { replies: _off, ...rest } = card;
+  return { ...rest, answeredBy: card.answeredBy ?? "firstmate" };
 }
 
 /**
@@ -261,12 +279,12 @@ export function firstmatePauseCard(id: string, input: FirstmatePauseCard): HostC
     title:
       input.pause === "signed_out" && input.access
         ? CLAUDE_ACCESS_PAUSE_TITLE
-        : firstmatePauseTitle(input.pause, input.providerName),
+        : input.modelHeld
+          ? m.cardModelCreditsTitle()
+          : firstmatePauseTitle(input.pause, input.providerName),
     meta: FIRSTMATE_CARD_META,
     body: input.body,
     actions: firstmatePauseActions(input),
-    // The paused first mate cannot answer a reply (`Card.replies`).
-    replies: false,
   });
 }
 
@@ -276,15 +294,30 @@ function firstmatePauseActions(input: FirstmatePauseCard): CardAction[] {
   // move or Settings stays beside it.
   if (input.pause === "no_headroom" && input.accountId && !input.checking) {
     // Credits the account already has come first: one click keeps it going.
-    const credits = input.credits !== undefined;
+    // A model held alone leads with the move to another of its models,
+    // which the account still serves; a recheck waits on credits coming back.
+    const move = input.modelHeld ? input.move : undefined;
+    const credits = !move && input.credits !== undefined;
+    const recheckLeads = !move && !credits;
     return [
+      ...(move
+        ? [
+            {
+              id: "move-flagship",
+              label: moveLabel(move.providerName),
+              variant: "primary" as const,
+              default: true,
+              effect: { kind: "host" as const, op: "move-flagship" as const, arg: move.providerId },
+            },
+          ]
+        : []),
       ...(credits ? [keepGoingAction(input.accountId, true)] : []),
-      ...(input.savedResets ? [redeemSavedResetAction(input.accountId, false)] : []),
+      ...(!move && input.savedResets ? [redeemSavedResetAction(input.accountId, false)] : []),
       {
         id: "recheck-allowance",
         label: RECHECK_ALLOWANCE_LABEL,
-        variant: credits ? "secondary" : "primary",
-        ...(credits ? {} : { default: true }),
+        variant: recheckLeads ? "primary" : "secondary",
+        ...(recheckLeads ? { default: true } : {}),
         effect: { kind: "host", op: "try-again", arg: input.accountId },
       },
       ...(input.attempt
@@ -301,19 +334,27 @@ function firstmatePauseActions(input: FirstmatePauseCard): CardAction[] {
             },
           ]
         : []),
-      input.move
-        ? {
-            id: "move-flagship",
-            label: moveLabel(input.move.providerName),
-            variant: "secondary",
-            effect: { kind: "host", op: "move-flagship", arg: input.move.providerId },
-          }
-        : {
-            id: "open-settings",
-            label: "Open settings",
-            variant: "secondary",
-            effect: { kind: "open", target: "settings" },
-          },
+      ...(move
+        ? []
+        : [
+            input.move
+              ? {
+                  id: "move-flagship",
+                  label: moveLabel(input.move.providerName),
+                  variant: "secondary" as const,
+                  effect: {
+                    kind: "host" as const,
+                    op: "move-flagship" as const,
+                    arg: input.move.providerId,
+                  },
+                }
+              : {
+                  id: "open-settings",
+                  label: "Open settings",
+                  variant: "secondary" as const,
+                  effect: { kind: "open" as const, target: "settings" as const },
+                },
+          ]),
     ];
   }
   const wayBack: CardAction[] =
@@ -508,15 +549,12 @@ export function authDecisionCard(
     move?: { arg: string; modelName: string };
     /** Claude access set up for Claude Code was refused: renewed there, not signed in here. */
     access?: ClaudeAccessSource;
-    /** The first mate's own sign-in: it cannot answer a reply until it is back (`Card.replies`). */
-    noReply?: true;
   },
 ): HostCard {
   const restoreAccountId = options?.restoreAccountId;
   return hostCard({
     id,
     ...(options?.taskId ? { taskId: options.taskId } : {}),
-    ...(options?.noReply ? { replies: false as const } : {}),
     title: restoreAccountId
       ? body
       : options?.access
@@ -654,8 +692,9 @@ export function firstmateQuietCard(body: string): HostCard {
 
 /**
  * The Firstmate failure card (the agent-down set, ruling D6): the turn
- * failed and no agent can answer, so the host offers the one way out -
- * Retry, a host effect.
+ * failed, so the host offers the one way out - Retry, a host effect. A
+ * reply under it waits as a message on the first mate's inbox and is
+ * answered in the thread once a turn runs.
  */
 export function firstmateFailureCard(body: string): HostCard {
   return hostCard({
@@ -663,7 +702,6 @@ export function firstmateFailureCard(body: string): HostCard {
     title: FIRSTMATE_FAILURE_TITLE,
     meta: FIRSTMATE_CARD_META,
     body,
-    replies: false,
     actions: [
       {
         id: "retry-firstmate",
@@ -764,6 +802,39 @@ export function signInAgainCard(
       },
     ],
   });
+}
+
+export const CLAUDE_BYPASS_CARD_ID = "card-claude-bypass-withheld";
+
+/** The app's own allow rule, as the notice names it for an administrator (`CLAUDE_TOOL_SERVER_RULE`). */
+const CLAUDE_BYPASS_RULE = `mcp__${CLAUDE_SEAT_TOOL_SERVER}`;
+
+/**
+ * The notice that a Claude Code policy turned permission bypass off
+ * (docs/claude-client.md, "A policy that turns bypass off"): what still
+ * works, what stops, and the two ways out. A note: nothing in the app can
+ * answer for the policy, so it asks for no choice.
+ */
+export function claudeBypassWithheldCard(): HostCard {
+  const marker = "\u0000rule\u0000";
+  const ways = escapeHtml(m.cardClaudeBypassWays({ rule: marker })).replace(
+    marker,
+    `<span class="inf-mono">${CLAUDE_BYPASS_RULE}</span>`,
+  );
+  return hostCard(
+    {
+      id: CLAUDE_BYPASS_CARD_ID,
+      title: m.cardClaudeBypassTitle(),
+      meta: FIRSTMATE_CARD_META,
+      body: [
+        `<p>${escapeHtml(m.cardClaudeBypassBody())}</p>`,
+        `<p>${escapeHtml(m.cardClaudeBypassCrew())}</p>`,
+        `<p>${ways}</p>`,
+      ].join(""),
+      actions: [],
+    },
+    { note: true },
+  );
 }
 
 export function systemNoteCard(id: string, title: string, body: string): HostCard {

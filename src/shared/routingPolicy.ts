@@ -311,6 +311,22 @@ export const workShapeSchema = z.object({
    */
   side_effect: z.boolean().optional(),
   /**
+   * When a side-effect task's outside action may happen, set by the first
+   * mate from how the project ships (docs/task-graph.md, "A side-effect
+   * task"): `tag` keeps it unstarted until one tag, matching
+   * `side_effect_tag` when set, holds all the merged work it waits on, a
+   * merged wait or a finished wait's merged part; `merge`, or none, starts
+   * it once every wait closed done. Only on a task marked `side_effect`.
+   * A `release` an earlier build saved became `tag` at the upgrade
+   * (`moveReleaseWaitsToTags`, src/core/storage/releaseWaitMigration.ts).
+   */
+  side_effect_moment: z.enum(["tag", "merge"]).optional(),
+  /**
+   * The regular expression a tag-moment task's tag name must match, such as
+   * `^v[0-9]`; none means any tag. Refused when it does not compile.
+   */
+  side_effect_tag: z.string().optional(),
+  /**
    * The approved version of an earlier part this task's working copy
    * started on (`start_at_approval`): that task, its pushed branch and the
    * approved commit, written by the host at the start. The brief, the
@@ -357,6 +373,8 @@ export const workShapeSchema = z.object({
       label: z.string(),
       /** The script's choice, not a model pin or permission to use premium. */
       intelligence: intelligenceBucketSchema.optional(),
+      /** The model the captain named for the part; the pin itself is `override_model_id`. */
+      model: z.string().optional(),
     })
     .optional(),
   /** Firstmate's stated reason for skipping a plan; the host does not judge it. */
@@ -408,7 +426,7 @@ export const workShapeSchema = z.object({
    * A pull request an abandoned task could not close carries that pull
    * request (`pull`): the host closes the task once it reads it closed.
    *
-   * The host renders the brief from either at each start.
+   * The host renders the brief from each at each start.
    *
    * Work the first mate declared works in the project's folder
    * (`in_folder` on its ask, INF-567) carries `folder: true`: its brief is
@@ -504,6 +522,8 @@ export const CAPTAIN_OWNED_SHAPE_FIELDS = [
   "start_at_approval",
   "needs_merge",
   "side_effect",
+  "side_effect_moment",
+  "side_effect_tag",
   "branch",
   "program",
 ] as const satisfies readonly (keyof WorkShape)[];
@@ -592,6 +612,8 @@ export const workShapeAskSchema = workShapeSchema
     start_at_approval: true,
     needs_merge: true,
     side_effect: true,
+    side_effect_moment: true,
+    side_effect_tag: true,
     branch: true,
     program: true,
   })

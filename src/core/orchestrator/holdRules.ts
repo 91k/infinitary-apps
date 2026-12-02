@@ -2,6 +2,7 @@ import { compareSemver } from "@shared/semver";
 import { cutText } from "@shared/textCut";
 import type { ScheduleRecord, ScheduleSpec } from "../storage/scheduleStore";
 import type { AppUpdateWait, TaskRecord } from "../storage/taskRecords";
+import { eventStartWait } from "../tasks/queueWait";
 import type { TaskService } from "../tasks/taskService";
 
 /** The event a hold ends sooner on, as a put-off's event names it (`PutOffUntil`). */
@@ -43,10 +44,14 @@ export type HoldRuleScheduler = {
 
 type HoldRulesHost = {
   tasks: TaskService;
+  /** A gate sweep, so a part whose outside event came starts at once once nothing else holds it. */
+  sweep?: () => void;
   /** End the hold whose gate names the rule, with the events that came (`IdleLadder.endHoldOnEvent`). */
   endHold(taskId: string, ruleId: string, events: string): boolean;
   /** End the task's hold on an app update, saying what was installed (`IdleLadder.endHoldOnEvent`). */
   endUpdateHold(taskId: string, installed: string): boolean;
+  /** Tell the first mate, once, that nothing watches for an unstarted part's outside event any more. */
+  unwatched?(task: TaskRecord, waitsFor: string, watched: HoldEvent | undefined): void;
 };
 
 /** The key a computer's version is kept under: its device id, or the home computer's. */
@@ -70,6 +75,9 @@ export class HoldRules {
   private rules: HoldRuleScheduler | undefined;
   /** Rules still taking their place, which no gate names yet. */
   private readonly arming = new Set<string>();
+  /** The startup look for parts whose watch is gone runs once Automation is bound and the first mate hears wakes. */
+  private wakesHeard = false;
+  private lookedAtStart = false;
   /** The app version each computer last said it runs, the home computer's under `HOME_COMPUTER` (`appRan`). */
   private readonly running = new Map<string, string>();
 
@@ -85,6 +93,72 @@ export class HoldRules {
   bindRules(rules: HoldRuleScheduler): void {
     this.rules = rules;
     this.letGo();
+    this.lookAtStart();
+  }
+
+  /** The first mate's wake path is attached (`CrewSupervisor.setFirstmateHooks`); a wake sent before it is lost. */
+  wakePathReady(): void {
+    this.wakesHeard = true;
+    this.lookAtStart();
+  }
+
+  /**
+   * A rule an older build or a quit took away while its part still waited:
+   * no `removed` call told it, so the part's kept plan names the event.
+   * Automation and the first mate start in either order, so this waits for both.
+   */
+  private lookAtStart(): void {
+    const rules = this.rules;
+    if (!rules || !this.wakesHeard || this.lookedAtStart) return;
+    this.lookedAtStart = true;
+    const watching = new Set(rules.linked().map((rule) => rule.id));
+    for (const task of this.host.tasks.listOpen())
+      if (!task.gate?.ref || !watching.has(task.gate.ref))
+        this.tellUnwatched(task, this.plannedEvent(task));
+  }
+
+  /** The outside event the plan that filed this part declared for its start. */
+  private plannedEvent(task: TaskRecord): HoldEvent | undefined {
+    const basis = task.shape?.basis;
+    const filed = basis
+      ? this.host.tasks.get(basis)?.delivery?.requiredActionOffer?.chain?.filed
+      : undefined;
+    const partId = Object.entries(filed?.tasks ?? {}).find(([, id]) => id === task.id)?.[0];
+    const waits = filed?.parts.find((part) => part.id === partId)?.waits_for;
+    return waits
+      ? {
+          integration: waits.integration,
+          event: waits.event,
+          ...(waits.filter ? { filter: waits.filter } : {}),
+        }
+      : undefined;
+  }
+
+  /**
+   * A rule was taken away - from Automation, by the first mate, or by this
+   * class's own `letGo` - and an unstarted part's start still waits on it:
+   * only that rule could lift the part's gate, which has no time, so the
+   * first mate hears it once and restores the watch or asks the captain.
+   */
+  ruleGone(rule: Pick<ScheduleRecord, "id" | "task" | "spec">): void {
+    const task = rule.task ? this.host.tasks.get(rule.task) : undefined;
+    if (task?.gate?.ref !== rule.id) return;
+    const { spec } = rule;
+    this.tellUnwatched(
+      task,
+      spec.kind === "event"
+        ? {
+            integration: spec.integration,
+            event: spec.event,
+            ...(spec.filter ? { filter: spec.filter } : {}),
+          }
+        : undefined,
+    );
+  }
+
+  private tellUnwatched(task: TaskRecord, watched: HoldEvent | undefined): void {
+    const waitsFor = eventStartWait(task);
+    if (waitsFor) this.host.unwatched?.(task, waitsFor, watched);
   }
 
   /**
@@ -123,6 +197,14 @@ export class HoldRules {
   ): Promise<{ ok: boolean; text: string }> {
     const turns = this.host.tasks.turns;
     if (hold === null) return turns.hold(taskId, null);
+    // An unstarted part waiting for its outside event watches for the event named, with no time.
+    const part = this.host.tasks.get(taskId);
+    if (hold.onEvent && part && eventStartWait(part)) {
+      const refusal = this.eventRefusal(hold.onEvent);
+      return refusal
+        ? { ok: false, text: refusal }
+        : this.watchStart(taskId, hold.onEvent, hold.reason);
+    }
     const waited = hold.onUpdate ? this.updateWait(taskId, hold.onUpdate.version) : undefined;
     if (waited && "refusal" in waited) return { ok: false, text: waited.refusal };
     const update = waited ? { update: waited.update } : {};
@@ -135,12 +217,7 @@ export class HoldRules {
       return { ok: false, text: "Automation is not running, so no event can end a hold." };
     const refusal = turns.holdRefusal(taskId, hold);
     if (refusal) return { ok: false, text: refusal };
-    const spec: ScheduleSpec = {
-      kind: "event",
-      integration: hold.onEvent.integration.trim(),
-      event: hold.onEvent.event.trim(),
-      ...(hold.onEvent.filter ? { filter: hold.onEvent.filter } : {}),
-    };
+    const spec = eventSpec(hold.onEvent);
     try {
       rules.checkEvent(spec);
     } catch (caught) {
@@ -258,8 +335,97 @@ export class HoldRules {
     }
   }
 
-  /** A hold's rule ran: end the hold it names, if it still stands. */
+  /**
+   * Why Automation cannot watch for an event, checked as a rule's event is,
+   * or undefined: a plan card's part that waits for it is refused with this.
+   */
+  eventRefusal(event: HoldEvent): string | undefined {
+    // i18n-exempt: a card refusal served to the planner, not shown to a person
+    if (!this.rules) return "Automation is not running, so nothing could watch for it.";
+    try {
+      this.rules.checkEvent(eventSpec(event));
+      return undefined;
+    } catch (caught) {
+      return caught instanceof Error ? caught.message : String(caught);
+    }
+  }
+
+  /**
+   * An unstarted part's start that waits for an outside event
+   * (docs/task-graph.md, "A part that waits for an outside event"): start_plan
+   * filed it with an `at-time` gate and no time, and this makes the one-run
+   * event rule tied to it and names that rule in the gate's ref. The rule's
+   * run lifts the gate (`ran`), and the part starts once nothing else holds
+   * it. A rule that cannot be made lifts the gate at once, so the part waits
+   * only on its needs, and the answer says why. The rule's first look is
+   * async, so the gate names it before any event can reach it. A watch the
+   * first mate restores (`place`) may name what it waits for anew, which
+   * the part's row then reads after Waiting for.
+   */
+  watchStart(taskId: string, event: HoldEvent, anew?: string): { ok: boolean; text: string } {
+    const task = this.host.tasks.get(taskId);
+    const name = task?.key || taskId;
+    const reason = anew?.trim() ? cutText(anew.trim(), 120) : (task?.gate?.reason ?? "");
+    if (task?.status !== "open" || task.gate?.kind !== "at-time" || task.gate.until !== undefined)
+      // i18n-exempt: a tool answer served to the first mate, not shown to a person
+      return { ok: false, text: `${name} is not waiting to start, so nothing watches for it.` };
+    const lift = (why: string) => {
+      this.host.tasks.placement.setGate(
+        taskId,
+        null,
+        // i18n-exempt: an English timeline note, as a hold's own lines are
+        `Its start no longer waits for ${reason}: ${why}`,
+      );
+      return {
+        ok: false,
+        // i18n-exempt: a tool answer served to the first mate, not shown to a person
+        text: `${name} does not wait for ${reason}, because ${why}; it starts once its other waits clear.`,
+      };
+    };
+    const rules = this.rules;
+    // i18n-exempt: joins lift's English answer and timeline note
+    if (!rules) return lift("Automation is not running");
+    let ruleId: string;
+    try {
+      ruleId = rules.create(
+        eventSpec(event),
+        // i18n-exempt: the rule's prompt, served to the first mate as a hold's rule prompt is
+        `Let ${name} "${cutText(task.title, 60)}" start when this comes: ${cutText(reason, 120)}`,
+        false,
+        undefined,
+        undefined,
+        { task: taskId },
+      ).id;
+    } catch (caught) {
+      return lift(caught instanceof Error ? caught.message : String(caught));
+    }
+    this.host.tasks.placement.setGate(taskId, { ...task.gate, reason, ref: ruleId });
+    return {
+      ok: true,
+      // i18n-exempt: a tool answer served to the first mate, not shown to a person
+      text: `${name} starts once ${event.event} from ${event.integration} comes (${reason}) and its other waits clear.`,
+    };
+  }
+
+  /**
+   * A rule ran: end the started task's hold it names, or lift the unstarted
+   * part's start wait it names, if either still stands. A part's lift keeps
+   * none of what arrived: its brief already names what it waited for, and
+   * outside words reach a crewmate only fenced, through a hold's steer.
+   */
   ran(taskId: string, ruleId: string, events: string): void {
+    const task = this.host.tasks.get(taskId);
+    if (task?.status === "open") {
+      if (task.gate?.kind !== "at-time" || task.gate.ref !== ruleId) return;
+      this.host.tasks.placement.setGate(
+        taskId,
+        null,
+        // i18n-exempt: an English timeline note, as a hold's own lines are
+        `What its start waited for came: ${task.gate.reason ?? "its outside event"}`,
+      );
+      this.host.sweep?.();
+      return;
+    }
     this.host.endHold(taskId, ruleId, events);
   }
 
@@ -275,11 +441,23 @@ export class HoldRules {
     for (const rule of linked) {
       if (!rule.task || rule.state === "completed" || this.arming.has(rule.id)) continue;
       const task = this.host.tasks.get(rule.task);
+      // A started task's hold, or an unstarted part's start wait (`watchStart`).
       const stands =
-        task?.status === "active" && task.gate?.kind === "at-time" && task.gate.ref === rule.id;
+        (task?.status === "active" || task?.status === "open") &&
+        task.gate?.kind === "at-time" &&
+        task.gate.ref === rule.id;
       if (!stands) rules.cancel(rule.id);
     }
   }
+}
+
+function eventSpec(event: HoldEvent): Extract<ScheduleSpec, { kind: "event" }> {
+  return {
+    kind: "event",
+    integration: event.integration.trim(),
+    event: event.event.trim(),
+    ...(event.filter ? { filter: event.filter } : {}),
+  };
 }
 
 /** Whether the version a computer now runs is the update a hold waits for. */

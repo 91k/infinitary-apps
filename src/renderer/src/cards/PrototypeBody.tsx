@@ -566,6 +566,7 @@ function cardFrameSpec(
         : Promise.reject(new Error("This card is not the one on screen.")),
     onInteraction: interaction,
     onLiveChange: interaction,
+    addresses: true,
     onResize: (reported) => setHeight(cardBodyHeight(reported, props.floor)),
     // A drawing counts at the frame's own width, once the frame is back at
     // it (./drawnAtWidth).
@@ -1078,6 +1079,11 @@ function ScriptedCardBody(props: SrcdocProps) {
         template,
       })
       .then((mount) => {
+        // Only a panel mount answers a refusal; a card's cap rejects below.
+        if ("refused" in mount) {
+          if (current) failed("failed");
+          return;
+        }
         mountId = mount.mountId;
         if (current) {
           mountIdRef.current = mount.mountId;

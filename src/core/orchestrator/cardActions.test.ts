@@ -29,10 +29,14 @@ import {
   setup,
   tick,
 } from "../../../tests/helpers/crewHarness";
+import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import type { IntegrationAskTaken } from "../integrations";
+import { KnowledgeService } from "../knowledge/knowledgeService";
 import { CARRIED_OUT_ASKER_WORDS } from "../prompts/choiceCarried";
+import { seedProject } from "../workspace/seedProject";
 import { THREAD_APP_CARD_PREAMBLE } from "./captainWakes";
 import { CardChoiceUnavailableError } from "./cardActions";
+import { STANDING_YES_ACTION_ID } from "./cardYeses";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
 import { integrationApprovalCard } from "./integrationApprovalCard";
 import { writeSentLine } from "./integrationAsks";
@@ -211,13 +215,14 @@ describe("a click on a card, as CardActions takes it", () => {
   });
 });
 
-// INF-2993, the captain's picks: Allow for the rest of this task covers "The
-// same action, kind of request and place", and "Every ask that arrives while
-// the card waits" joins that card (piece 2), so one click answers them all.
+// INF-2993, the captain's picks: Allow for this task covers one place of one
+// action (adds and changes in one repository since INF-7339 piece 1), and
+// "Every ask that arrives while the card waits" joins that card (piece 2), so
+// one click answers them all.
 describe("a crewmate's integration approval card (INF-2993)", () => {
   const SCOPE = {
-    key: "POST /repos/octo/queue-proof-4ca5",
-    words: "POST requests to octo/queue-proof-4ca5",
+    key: "changes /repos/octo/queue-proof-4ca5",
+    words: "adds and changes in octo/queue-proof-4ca5",
   };
   const SIGNATURE = '["POST, PATCH, PUT or DELETE one path","changes"]';
   function integrationAsk(id: string, path: string, scope = SCOPE, at = 1): IntegrationAsk {
@@ -306,7 +311,12 @@ describe("a crewmate's integration approval card (INF-2993)", () => {
     await endTurn(crewmate, taskId, "The proof pull request waits on the captain's click.");
     const prompts = crewmate.promptCalls.length;
 
-    expect(h.supervisor.cardActions.act("integration-ask-pulls", "task")).toEqual({});
+    expect(
+      h.supervisor.cardActions.act("integration-ask-pulls", "task", "chrome", undefined, {
+        id: "gesture-0001",
+        offerId: h.supervisor.cards.get("integration-ask-pulls")?.offerId,
+      }),
+    ).toEqual({});
     await tick();
     await tick();
 
@@ -323,13 +333,13 @@ describe("a crewmate's integration approval card (INF-2993)", () => {
         .filter((event) => event.kind === "note")
         .map((event) => event.text),
     ).toContain(
-      "The captain allowed write on GitHub for the rest of this task, for POST requests to octo/queue-proof-4ca5.",
+      "The captain allowed write on GitHub for the rest of this task, for adds and changes in octo/queue-proof-4ca5.",
     );
     // One click, one message naming both outcomes.
     const heard = crewmate.promptCalls.slice(prompts);
     expect(heard).toHaveLength(1);
     expect(heard[0]).toContain(
-      `${INTEGRATION_APPROVAL_WORDS.task}: your later calls of write on GitHub for POST requests to octo/queue-proof-4ca5 run at once`,
+      `${INTEGRATION_APPROVAL_WORDS.task}: your later calls of write on GitHub for adds and changes in octo/queue-proof-4ca5 run at once`,
     );
     expect(heard[0]).toContain('{"opened":"statuses"}');
   });
@@ -390,7 +400,7 @@ describe("a crewmate's integration approval card (INF-2993)", () => {
     expect(ran(send)).toEqual(["pr-a once", "pr-c once"]);
     const left = h.tasks.get(taskId)?.delivery?.writeAsks?.find((ask) => ask.id === "pr-b");
     expect(left?.sentAt).toBeDefined();
-    expect(left?.outcome).toEqual({ kind: "refused", why: NOT_ALLOWED_WHY });
+    expect(left?.outcome).toEqual({ kind: "refused", why: NOT_ALLOWED_WHY, declined: true });
     const heard = crewmate.promptCalls.slice(prompts);
     expect(heard).toHaveLength(1);
     const order = ["pr-a", "pr-b", "pr-c"].map((id) => heard[0]?.indexOf(`ask ${id}`) ?? -1);
@@ -417,13 +427,21 @@ describe("a crewmate's integration approval card (INF-2993)", () => {
     expect(h.supervisor.integrationAsks.askIntegration(taskId, later)).toBe(false);
     await endTurn(crewmate, taskId, "The proof pull request waits on the captain's click.");
 
-    expect(h.supervisor.cardActions.act("integration-ask-pr-b", "task")).toEqual({});
+    expect(
+      h.supervisor.cardActions.act("integration-ask-pr-b", "task", "chrome", undefined, {
+        id: "gesture-0001",
+        offerId: h.supervisor.cards.get("integration-ask-pr-b")?.offerId,
+      }),
+    ).toEqual({});
     await tick();
     await tick();
 
     expect(ran(send)).toEqual(["pr-b task"]);
     const kept = h.tasks.get(taskId)?.delivery?.writeAsks?.find((ask) => ask.id === "pr-a");
-    expect(kept?.sentAt).toBeUndefined();
+    expect(kept?.outcome).toEqual({
+      kind: "refused",
+      why: "You withdrew the approval card this write waited on, so the app never sent it.",
+    });
   });
 
   // INF-6265 piece 1: the captain could not talk with the crewmate on the
@@ -460,7 +478,13 @@ describe("a crewmate's integration approval card (INF-2993)", () => {
     ).toEqual({});
     await tick();
     await tick();
-    expect(ran(send)).toEqual(["pr-a deny"]);
+    // Not now is kept with the click and sends nothing (docs/integrations.md).
+    expect(ran(send)).toEqual([]);
+    expect(h.tasks.get(taskId)?.delivery?.writeAsks?.[0]?.outcome).toEqual({
+      kind: "refused",
+      why: "The captain chose Not now. Nothing ran.",
+      declined: true,
+    });
     const heard = heardAll();
     expect(heard).toContain(CARRIED_OUT_ASKER_WORDS);
     expect(heard).toContain("Use the draft pull request you opened yesterday.");
@@ -523,5 +547,316 @@ describe("a crewmate's integration approval card (INF-2993)", () => {
     expect(h.supervisor.cards.get("integration-ask-pr-a")?.title).toBe(
       integrationApprovalsTitle(2, "GitHub"),
     );
+  });
+});
+
+describe('Yes, and make it standing on a crewmate\'s kept write (docs/forge.md, "A yes that still stands")', () => {
+  // INF-7712's plan, part 3: a reply the captain approved before could have
+  // been made standing, so the next ones would go with no card.
+  const COVERS = "Post replies to reporters on this project's issues";
+  const REPLY: WriteAsk = {
+    ...ASK,
+    own: true,
+    id: "ask-reply",
+    path: "/repos/meter-co/meter/issues/141/comments",
+    body: '{"body":"Thanks for the report. The fix is in the next alpha."}',
+  };
+
+  async function askedStanding(
+    sendWriteAsk: SetupExtras["sendWriteAsk"],
+    knowledge?: SetupExtras["knowledge"],
+  ) {
+    const crewmate: FakeCrewmate = fakeCrewmate();
+    const h = setup(crewmate, { sendWriteAsk, ...(knowledge ? { knowledge } : {}) });
+    seedProject(h.db, {
+      id: "meter",
+      name: "meter",
+      path: scratchDir("infinitary-meter-"),
+      origin: "https://github.com/meter-co/meter.git",
+      delivery: "direct-pr",
+    });
+    const { taskId } = await h.supervisor.intake.commission({
+      title: "Answer the reporter on issue 141",
+      intent: intentOf("answer the reporter on issue 141"),
+      repoId: "meter",
+    });
+    await tick();
+    h.tasks.delivery.keepWriteAsk(taskId, REPLY);
+    const emitted = await h.specs[0]?.onCard?.({
+      title: "Post the reply on issue 141?",
+      body: "<p>You approved the last reply to a reporter, so I offer to make this kind standing.</p>",
+      actions: [
+        { id: "", label: "", effect: { kind: "request_write", ask: REPLY.id } },
+        { id: "not-now", label: "Not now" },
+      ],
+      standing: { covers: COVERS },
+    });
+    await endTurn(crewmate, taskId, "The reply waits on your click.");
+    const card = h.supervisor.cards.snapshot().find((entry) => entry.taskId === taskId);
+    if (!card) throw new Error(`the crewmate's card did not go up: ${JSON.stringify(emitted)}`);
+    return { ...h, taskId, card };
+  }
+
+  it("adds the host's second send carrying the direction's words, and shows those words under the body", async () => {
+    const h = await askedStanding(vi.fn(async () => sent()));
+    const sends = h.card.actions.filter((action) => action.effect?.kind === "request_write");
+    expect(sends).toHaveLength(2);
+    expect(sends).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "send",
+          default: true,
+          effect: { kind: "request_write", ask: REPLY.id },
+        }),
+        expect.objectContaining({
+          id: STANDING_YES_ACTION_ID,
+          label: "Yes, and make it standing",
+          effect: { kind: "request_write", ask: REPLY.id, standing: COVERS },
+        }),
+      ]),
+    );
+    expect(h.card.body).toContain(`data-inf-call="standing"`);
+    expect(h.card.body).toContain(COVERS);
+  });
+
+  it("sends the write once, then tells the first mate how it went and to keep the words as the project's direction, heard from the card", async () => {
+    const sendWriteAsk = vi.fn(async () => sent());
+    const h = await askedStanding(sendWriteAsk);
+    const before = h.ops.length;
+
+    expect(h.supervisor.cardActions.act(h.card.id, STANDING_YES_ACTION_ID)).toEqual({});
+    await tick();
+
+    expect(sendWriteAsk).toHaveBeenCalledTimes(1);
+    expect(sendWriteAsk).toHaveBeenCalledWith(h.taskId, REPLY.id);
+    const told = h.ops.slice(before);
+    expect(told).toHaveLength(1);
+    expect(told[0]).toContain("sent the task's write, which where the project lives answered 201");
+    expect(told[0]).toContain(`"${COVERS}"`);
+    expect(told[0]).toContain("app_change direction, op add, scope meter");
+    expect(told[0]).toContain(`from ${h.card.id}`);
+    // The click is the captain's words on that card, so the first mate's
+    // citation of it is heard there, for the card's own words and project.
+    expect(
+      h.supervisor.overrides.directionWords(h.card.id, undefined, undefined, {
+        text: COVERS,
+        scope: "meter",
+      }),
+    ).toEqual({
+      ok: true,
+      heard: { from: "card", card: h.card.id, title: "Post the reply on issue 141?" },
+    });
+    for (const saved of [
+      { text: "Post anything on this project", scope: "meter" },
+      { text: COVERS, scope: "another-project" },
+      { text: COVERS },
+    ])
+      expect(h.supervisor.overrides.directionWords(h.card.id, undefined, undefined, saved).ok).toBe(
+        false,
+      );
+  });
+
+  it("hears a revision of the project's direction in the card's words, which keeps that direction's project", async () => {
+    let knowledge: KnowledgeService | undefined;
+    const h = await askedStanding(
+      vi.fn(async () => sent()),
+      (repos) => {
+        knowledge = new KnowledgeService({
+          projects: { get: (id) => repos.get(id), list: () => repos.list() },
+        });
+        return knowledge;
+      },
+    );
+    if (!knowledge) throw new Error("No knowledge.");
+    seedProject(h.db, {
+      id: "other",
+      name: "other",
+      path: scratchDir("infinitary-other-"),
+      origin: "https://github.com/meter-co/other.git",
+      delivery: "direct-pr",
+    });
+    for (const [id, scope] of [
+      ["post-replies", "meter"],
+      ["other-replies", "other"],
+    ] as const)
+      knowledge.directions.change({
+        op: "add",
+        id,
+        scope,
+        text: "Post replies to reporters",
+        reason: "The captain said so.",
+        heard: { from: "turn" },
+      });
+    h.supervisor.cardActions.act(h.card.id, STANDING_YES_ACTION_ID);
+    await tick();
+
+    const revise = (id: string) =>
+      h.supervisor.overrides.directionWords(h.card.id, h.taskId, id, { text: COVERS }).ok;
+    expect(revise("d:post-replies")).toBe(true);
+    expect(revise("d:other-replies")).toBe(false);
+  });
+
+  it("tells the first mate a refused send was not sent, and still asks it to keep the words", async () => {
+    const h = await askedStanding(
+      vi.fn(async () => ({
+        ...sent(),
+        ok: false,
+        outcome: { kind: "refused" as const, why: "The sign-in can no longer write there." },
+      })),
+    );
+    const before = h.ops.length;
+
+    h.supervisor.cardActions.act(h.card.id, STANDING_YES_ACTION_ID);
+    await tick();
+
+    const told = h.ops.slice(before);
+    expect(told).toHaveLength(1);
+    expect(told[0]).toContain(
+      "asked to send the task's write, which was not sent (The sign-in can no longer write there.)",
+    );
+    expect(told[0]).not.toContain("which where the project lives answered");
+    expect(told[0]).toContain(`"${COVERS}"`);
+  });
+
+  it("drops standing words a crewmate's own send declares, so its click keeps no direction", async () => {
+    const crewmate: FakeCrewmate = fakeCrewmate();
+    const sendWriteAsk = vi.fn(async () => sent());
+    const h = setup(crewmate, { sendWriteAsk });
+    seedProject(h.db, {
+      id: "meter",
+      name: "meter",
+      path: scratchDir("infinitary-meter-"),
+      origin: "https://github.com/meter-co/meter.git",
+      delivery: "direct-pr",
+    });
+    const { taskId } = await h.supervisor.intake.commission({
+      title: "Answer the reporter on issue 141",
+      intent: intentOf("answer the reporter on issue 141"),
+      repoId: "meter",
+    });
+    await tick();
+    h.tasks.delivery.keepWriteAsk(taskId, REPLY);
+    await h.specs[0]?.onCard?.({
+      title: "Post the reply on issue 141?",
+      body: "<p>The reply to the reporter is ready.</p>",
+      actions: [
+        { id: "", label: "", effect: { kind: "request_write", ask: REPLY.id, standing: COVERS } },
+        { id: "not-now", label: "Not now" },
+      ],
+    });
+    await endTurn(crewmate, taskId, "The reply waits on your click.");
+    const card = h.supervisor.cards.snapshot().find((entry) => entry.taskId === taskId);
+    expect(
+      card?.actions.flatMap((action) =>
+        action.effect?.kind === "request_write" ? [action.effect] : [],
+      ),
+    ).toEqual([{ kind: "request_write", ask: REPLY.id }]);
+    const before = h.ops.length;
+
+    h.supervisor.cardActions.act(card?.id ?? "", "send");
+    await tick();
+
+    expect(sendWriteAsk).toHaveBeenCalledTimes(1);
+    expect(h.ops.slice(before).join("\n")).not.toContain(COVERS);
+  });
+
+  it("refuses a crewmate's own action that takes the host's standing yes's id", async () => {
+    const crewmate: FakeCrewmate = fakeCrewmate();
+    const h = setup(crewmate, { sendWriteAsk: vi.fn(async () => sent()) });
+    seedProject(h.db, {
+      id: "meter",
+      name: "meter",
+      path: scratchDir("infinitary-meter-"),
+      origin: "https://github.com/meter-co/meter.git",
+      delivery: "direct-pr",
+    });
+    const { taskId } = await h.supervisor.intake.commission({
+      title: "Answer the reporter on issue 141",
+      intent: intentOf("answer the reporter on issue 141"),
+      repoId: "meter",
+    });
+    await tick();
+    h.tasks.delivery.keepWriteAsk(taskId, REPLY);
+    const emit = () =>
+      h.specs[0]?.onCard?.({
+        title: "Post the reply on issue 141?",
+        body: "<p>You approved the last reply to a reporter, so I offer to make this kind standing.</p>",
+        actions: [
+          { id: "", label: "", effect: { kind: "request_write", ask: REPLY.id } },
+          { id: STANDING_YES_ACTION_ID, label: "Not now" },
+        ],
+        standing: { covers: COVERS },
+      });
+    expect(emit).toThrow(`${STANDING_YES_ACTION_ID} is the host's own button's id`);
+  });
+
+  it("refuses to offer a standing yes on a write that is not to the task's own repository, an integration's ask, or words the direction could not keep as shown", async () => {
+    const crewmate: FakeCrewmate = fakeCrewmate();
+    const h = setup(crewmate, { sendWriteAsk: vi.fn(async () => sent()) });
+    seedProject(h.db, {
+      id: "meter",
+      name: "meter",
+      path: scratchDir("infinitary-meter-"),
+      origin: "https://github.com/meter-co/meter.git",
+      delivery: "direct-pr",
+    });
+    const { taskId } = await h.supervisor.intake.commission({
+      title: "Answer the reporter on issue 141",
+      intent: intentOf("answer the reporter on issue 141"),
+      repoId: "meter",
+    });
+    await tick();
+    // Another repository through the project's sign-in: the host reads it as not its own.
+    const elsewhere: WriteAsk = {
+      ...REPLY,
+      id: "ask-elsewhere",
+      own: undefined,
+      path: "/repos/meter-co/other/issues/3/comments",
+    };
+    const integration: WriteAsk = {
+      kind: "integration",
+      id: "ask-integration",
+      integration: "Linear",
+      place: "Linear",
+      action: "create_comment",
+      input: '{"body":"Thanks"}',
+      at: 1,
+    } as unknown as WriteAsk;
+    for (const ask of [REPLY, elsewhere, integration]) h.tasks.delivery.keepWriteAsk(taskId, ask);
+    const offer = (ask: string, covers: string) => () =>
+      h.specs[0]?.onCard?.({
+        title: "Post the reply on issue 141?",
+        body: "<p>You approved the last reply to a reporter, so I offer to make this kind standing.</p>",
+        actions: [
+          { id: "", label: "", effect: { kind: "request_write", ask } },
+          { id: "not-now", label: "Not now" },
+        ],
+        standing: { covers },
+      });
+    expect(offer(elsewhere.id, COVERS)).toThrow(
+      "standing rides only a write on your task's own repository",
+    );
+    expect(offer(integration.id, COVERS)).toThrow();
+    expect(offer(REPLY.id, ` ${COVERS} `)).toThrow("covers must be the direction's exact words");
+    expect(offer(REPLY.id, "x".repeat(4001))).toThrow("covers is at most 4000 characters");
+  });
+
+  it("sends the write with no word to the first mate on the plain send", async () => {
+    const sendWriteAsk = vi.fn(async () => sent());
+    const h = await askedStanding(sendWriteAsk);
+    const before = h.ops.length;
+
+    h.supervisor.cardActions.act(h.card.id, "send");
+    await tick();
+
+    expect(sendWriteAsk).toHaveBeenCalledTimes(1);
+    expect(h.ops.slice(before).join("\n")).not.toContain(COVERS);
+    // A one-time send is no standing yes: the first mate cannot cite it.
+    expect(
+      h.supervisor.overrides.directionWords(h.card.id, undefined, undefined, {
+        text: COVERS,
+        scope: "meter",
+      }).ok,
+    ).toBe(false);
   });
 });

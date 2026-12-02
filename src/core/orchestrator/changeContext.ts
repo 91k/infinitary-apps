@@ -7,6 +7,7 @@ import { notSignedInText } from "@shared/forges";
 import { acceptedValidation } from "@shared/liveValidation";
 import { MERGE_REVIEW_CAP, type MergeReview } from "@shared/mergeReview";
 import { deliveryForRecord, opensPullRequest, type RepoView } from "@shared/repos";
+import type { CheckedOut } from "@shared/workCopies";
 import type { NamingRule } from "../../shared/runbooks";
 import type { Batches } from "../batches/batches";
 import { fixBase } from "../batches/combine";
@@ -19,6 +20,7 @@ import {
   type ForgeRepo,
   isForkReview,
 } from "../forge";
+import type { StepRunner } from "../freeze/passSteps";
 import type { TaskRecord } from "../storage/taskRecords";
 import type { TaskService } from "../tasks/taskService";
 import { checkoutOf, git } from "../workspace/git";
@@ -27,7 +29,7 @@ import type { RepoRegistry } from "../workspace/repoRegistry";
 import type { ChangePresentations } from "./changePresentations";
 import type { LineageFacts, LineageQuestion } from "./mergeAuthorization";
 import { publicationRepo, requestAtRepo, savedRequestAtRepo } from "./publicationRepo";
-import { reviewCoversHead } from "./reviewCarry";
+import { reviewCoversHead, sameFilesOf } from "./reviewCarry";
 import type { TypedWake } from "./wakes";
 import { mergesInOwnBatch } from "./workShape";
 
@@ -39,6 +41,11 @@ import { mergesInOwnBatch } from "./workShape";
  * send-once effects remain host-owned.
  */
 export type ChangeDeliveryOptions = {
+  /**
+   * Runs a check reading's record writes as a named step for the freeze
+   * recorder (docs/freeze-recorder.md, "Work outside the pass"); absent, they only run.
+   */
+  step?: StepRunner;
   /** The active naming runbook's rule, read at each use; absent or null, no naming runbook is on. */
   namingRule?: () => NamingRule | null;
   prepareContribution?: (taskId: string) => Promise<string | undefined>;
@@ -98,9 +105,7 @@ export type ChangeDeliveryOptions = {
    * when detached, its commit (INF-2490), and whether it holds work left to
    * commit; null when that computer is out of reach or cannot say.
    */
-  checkedOut?: (
-    taskId: string,
-  ) => Promise<{ branch: string | null; head: string; dirty?: boolean } | null>;
+  checkedOut?: (taskId: string) => Promise<CheckedOut | null>;
 };
 
 /** Where a sign-in was missing, and the project it was for. */
@@ -202,7 +207,8 @@ export class ChangeContext {
       if (!current) return false;
       return (
         reviewCoversHead(current.delivery, head) &&
-        acceptedValidation(current.delivery?.liveValidation, head).ready
+        acceptedValidation(current.delivery?.liveValidation, head, sameFilesOf(current.delivery))
+          .ready
       );
     };
   }
@@ -570,7 +576,7 @@ export function reviewOf(
     headRepoId?: number;
   },
   at: number,
-  more: Partial<Pick<MergeReview, "repoId" | "absentChecks" | "skips">> = {},
+  more: Partial<Pick<MergeReview, "repoId" | "absentChecks" | "skips" | "batch">> = {},
 ): MergeReview {
   const { repoId, ...added } = more;
   return {

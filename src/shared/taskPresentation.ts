@@ -146,7 +146,9 @@ export function taskStatusOf(task: TaskStatusInput, now = Date.now()): TaskStatu
       ? task.place.name
       : null;
   const awayWords = updating
-    ? m.taskStatusComputerUpdating({ computer: away ?? "" })
+    ? task.place?.restarting
+      ? m.taskStatusComputerRestarting({ computer: away ?? "" })
+      : m.taskStatusComputerUpdating({ computer: away ?? "" })
     : catchingUpSince !== undefined
       ? `Catching up with ${away} since ${waitRecordedTime(catchingUpSince, now)}`
       : connecting

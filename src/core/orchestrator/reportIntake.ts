@@ -16,9 +16,8 @@ import {
   validationRevision,
 } from "@shared/liveValidation";
 import { fencedListReminder } from "@shared/outsideData";
-import { formatDurationShort } from "@shared/quotaSignals";
 import { keptRecoveryWaySchema, workWaitSchema } from "@shared/recovery";
-import { deliveryFor, opensPullRequest, type RepoDelivery } from "@shared/repos";
+import { deliveryFor } from "@shared/repos";
 import { type PlanItem, readPlanItems } from "@shared/taskPlan";
 import { taskTitleRefusal } from "@shared/taskTitle";
 import { cutText } from "@shared/textCut";
@@ -43,8 +42,10 @@ import { checkedOutHead } from "./checkedOutHead";
 import type { TaskRuntime } from "./crewRuntime";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
 import { type PersonalBriefFacts, renderFollowupBrief } from "./intentBrief";
+import { checkBackReceipt } from "./jobWakes";
 import { READER_DATA_LABEL, readerDataAnswer, readerDataLine } from "./readerData";
 import { implausibleReport } from "./reportPlausibility";
+import { carryPassedReview } from "./reviewCarry";
 import { carryTakenOverReview } from "./takeoverCarry";
 
 /** What the report intake reaches of the supervisor beyond its options. */
@@ -57,8 +58,6 @@ export type ReportIntakeHost = {
   isPersonalTask(taskId: string): boolean;
   /** The personal workspace's brief facts, when this build has one. */
   personalFacts(): PersonalBriefFacts | undefined;
-  /** A task's delivery posture: whether it delivers through a pull request. */
-  taskDelivery(taskId: string): RepoDelivery | undefined;
   /** The builder a review task reads: its parent, the one stored join. */
   reviewBuilderOf(record: TaskRecord | undefined): TaskRecord | undefined;
   /** A crewmate's proof of life: its quiet clock starts again. */
@@ -232,6 +231,69 @@ export class ReportIntake {
     );
   }
 
+  /**
+   * A Careful builder's report reads the version its branch holds commits
+   * of its own at, for the sort at the turn's end (INF-7116 fix 3); any
+   * other task reads nothing and the report stays synchronous. A version
+   * that cannot be read is no fact, never a refused report.
+   */
+  noteCommittedVersion(task: TaskRuntime): Promise<void> | undefined {
+    const record = this.options.tasks.get(task.id);
+    if (
+      !record ||
+      record.shape?.kind === "review" ||
+      this.options.tasks.policiesOf(record)?.rigor.value !== "reviewed"
+    ) {
+      delete task.committed;
+      return undefined;
+    }
+    return this.committedVersion(record).then(
+      (head) => {
+        if (head) task.committed = { head, at: Date.now() };
+        else delete task.committed;
+      },
+      () => {
+        delete task.committed;
+      },
+    );
+  }
+
+  private async committedVersion(record: TaskRecord): Promise<string | undefined> {
+    const status = await this.workStatus(record);
+    if (!status || status.unlandedCommits === 0) return undefined;
+    const head = await this.validationHead(record);
+    // A pass carries to a rebase of the same change only when it is
+    // published or merged; carrying it here keeps a rebase-only version
+    // from asking for a second review.
+    await carryPassedReview({
+      tasks: this.options.tasks,
+      taskId: record.id,
+      record,
+      repoDir: record.repoDir,
+      head,
+    });
+    return head;
+  }
+
+  /** The working copy's edits and commits of its own, read where it lives. */
+  private async workStatus(
+    record: TaskRecord,
+    options: { strict?: boolean } = {},
+  ): Promise<{ dirty: boolean; unlandedCommits: number } | null | undefined> {
+    if ((!record.deviceId && !record.worktreeDir) || !record.branch) return undefined;
+    return record.deviceId
+      ? await this.options.machines?.workStatus(record.id)
+      : await this.options.workspace.taskWorkStatus(
+          {
+            taskId: record.id,
+            cwd: record.worktreeDir,
+            repoDir: record.repoDir,
+            branch: record.branch,
+          },
+          options,
+        );
+  }
+
   async validationHead(record: TaskRecord): Promise<string> {
     const head =
       (await checkedOutHead(this.options, record)) ??
@@ -248,17 +310,7 @@ export class ReportIntake {
   private async requireCleanValidationWork(record: TaskRecord, head: string): Promise<void> {
     if ((!record.deviceId && !record.worktreeDir) || !record.branch)
       throw new Error("The validation working copy cannot be read; nothing may run.");
-    const status = record.deviceId
-      ? await this.options.machines?.workStatus(record.id)
-      : await this.options.workspace.taskWorkStatus(
-          {
-            taskId: record.id,
-            cwd: record.worktreeDir,
-            repoDir: record.repoDir,
-            branch: record.branch,
-          },
-          { strict: true },
-        );
+    const status = await this.workStatus(record, { strict: true });
     const actual = await this.validationHead(record).catch(() => undefined);
     if (!status || status.dirty || actual !== head)
       throw new Error(
@@ -278,11 +330,9 @@ export class ReportIntake {
     if (!record) throw new Error("The task no longer exists.");
     const builder = this.host.reviewBuilderOf(record);
     const owner = builder ?? record;
-    // INF-994: records are kept at every rigor level, so a raise to Careful
-    // mid-task keeps them. A review's record is the verdict on any change
-    // (INF-1875), however it delivers.
-    if (input.kind !== "review" && !opensPullRequest(this.host.taskDelivery(owner.id)))
-      throw new Error("Live validation belongs to a change delivered through a pull request.");
+    // INF-994: records are kept at every rigor level and every delivery, so
+    // a raise to Careful mid-task keeps them, and local-only work's review
+    // reads them before its local merge.
     // A review's record binds to the head its turn was assigned (INF-1875):
     // the version under review, read when the turn began, never the
     // builder's branch as it stands now.
@@ -426,7 +476,7 @@ export class ReportIntake {
       throw new Error(CREWMATE_ANSWER_ASK);
     }
     const heldSummary = summary?.replace(/\s+/g, " ").trim();
-    const { recordedReleases, linked, responseReceipts } = this.options.tasks.atomic(
+    const { linked, responseReceipts } = this.options.tasks.atomic(
       () => ({
         // Saved now, counted at the turn's end (INF-3165): a turn the
         // provider fails after this call keeps the words on the record, and
@@ -443,9 +493,6 @@ export class ReportIntake {
             responseText,
           ),
         ),
-        recordedReleases: declaration?.firstRelease
-          ? this.options.tasks.delivery.recordFirstRelease(task.id, declaration.firstRelease)
-          : undefined,
         linked: this.linkReportedWaits(task, declaration?.waitsOn),
       }),
       () => {},
@@ -462,10 +509,6 @@ export class ReportIntake {
           (response) =>
             `Saved response ${response.responseId}; first mate notification ${response.handledAt !== null ? "already handled (delivery handling, not correctness)" : response.deliveredAt !== null ? "delivered to its session; handling still pending" : "queued immediately (not yet confirmed delivered or handled)"}. Later reports do not replace it.`,
         ),
-      );
-    if (recordedReleases !== undefined)
-      receipt.push(
-        `Recorded ${recordedReleases} first-release attribution(s); existing attributions kept unless explicitly corrected.`,
       );
     if (declaration?.wait) {
       receipt.push(
@@ -488,18 +531,10 @@ export class ReportIntake {
         `waits_on named ${review}, your task's own review, so no wait was recorded on it: a question its reviewer asks the captain is your task's wait on the captain, so declare waiting_on_captain naming that card.`,
       );
     if (declaration?.checkBack) {
-      const minutes = formatDurationShort(declaration.checkBack.minutes * 60_000);
-      // A check-back owns a wait only while a job runs (INF-1644 R1); with
-      // nothing running, a crewmate waiting for time starts a background
-      // sleep, which the app counts as its job and whose end wakes it (INF-2133).
       const running =
         this.options.hasRunningJobs?.(task.id) === true ||
         this.host.clientJobStart(task.id) !== undefined;
-      receipt.push(
-        running
-          ? `When this turn ends, the app wakes you in ${minutes} with your running job's facts, unless a turn starts before then.`
-          : `Nothing of yours is running, so this check-back alone wakes nothing and the task reads as stopped when this turn ends. To wait ${minutes} for time to pass, start a background sleep for that long before this turn ends: it counts as your running job, and its end wakes you.`,
-      );
+      receipt.push(checkBackReceipt(declaration.checkBack.minutes, running));
     }
     if (declaration?.needsFirstmate) {
       receipt.push(
@@ -626,7 +661,7 @@ export class ReportIntake {
     }
     if (declared?.checkBack && (wait || declared.finished)) {
       throw new Error(
-        "Report refused: check_back is for work of your own still running; pass it without waiting_on_captain or finished.",
+        "Report refused: check_back is your own next look at work you carry on; pass it without waiting_on_captain or finished.",
       );
     }
     const ask = declared?.needsFirstmate?.replace(/\s+/g, " ").trim();
@@ -662,7 +697,6 @@ export class ReportIntake {
       ...(recoveryWays ? { recoveryWays } : {}),
       ...(ask ? { needsFirstmate: kept(ask) } : {}),
       ...(captainWords ? { captainWordsFrom: captainWords.from, captainWords } : {}),
-      ...(declared?.firstRelease ? { firstRelease: declared.firstRelease } : {}),
       ...(result ? { result } : {}),
       ...(checkBack ? { checkBack } : {}),
     };
@@ -830,7 +864,8 @@ export class ReportIntake {
    * piece 1): a result that does not fit, or none where a shape stands, is
    * refused naming the first failing field, so the crewmate reports again.
    * A report that hands the turn to the captain or the first mate, or names
-   * a check-back on work still running (INF-2037), is taken without one. A
+   * a check-back, its own next look at work not done yet (INF-2037), is
+   * taken without one. A
    * task with no shape keeps whatever object it was given.
    */
   private checkResult(
@@ -918,14 +953,12 @@ function checkBackOf(
   if (!back) return undefined;
   if (!Number.isFinite(back.minutes) || back.minutes <= 0) {
     throw new Error(
-      "Report refused: check_back minutes must be a number above 0 - how long until you look at the job again.",
+      "Report refused: check_back minutes must be a number above 0 - how long until you look again.",
     );
   }
   const waitingFor = back.waitingFor.replace(/\s+/g, " ").trim();
   if (!waitingFor) {
-    throw new Error(
-      "Report refused: check_back needs waiting_for - what the running job is doing.",
-    );
+    throw new Error("Report refused: check_back needs waiting_for - what you wait for.");
   }
   return { minutes: back.minutes, waitingFor: cutText(waitingFor, 300) };
 }

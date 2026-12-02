@@ -2,6 +2,8 @@ import { homedir, userInfo } from "node:os";
 import { resolve } from "node:path";
 import {
   type AgentRunEnd,
+  type KickOutcome,
+  kickRunAgent,
   type RestartOutcome,
   type RunAgentContext,
   type RunManager,
@@ -17,6 +19,7 @@ import { hostPlatform } from "@core/platform";
 import { runLabelOf } from "@shared/codeNames";
 import { settingFrom } from "@shared/envSettings";
 import type { BuildFlavor } from "@shared/userDataFolders";
+import { type MacStartReason, readMacStartReason } from "./macStartReason";
 import { userUnitsDir } from "./startAtBoot";
 import { carriedRunEnv, windowsSchtasks } from "./startAtBootContext";
 import type { WorkContext } from "./workContext";
@@ -30,6 +33,12 @@ import type { WorkContext } from "./workContext";
 export type CommandStarter = {
   /** Sets the agent up and starts the run; false where it cannot start here. */
   start: () => Promise<boolean>;
+  macStartReason?: (startedAt: number) => Promise<MacStartReason>;
+  /**
+   * On a Mac, asks launchd to start the run now, for a run that ended and was
+   * not started again in the window's wait (`kickRunAgent`).
+   */
+  kick?: () => Promise<KickOutcome>;
   /** Start at login, for the command rather than the window. */
   atLogin: { get: () => boolean; set: (enabled: boolean) => void };
   /** Whether its agent is in place, as a start entry that starts the run again. */
@@ -131,6 +140,24 @@ export function commandStarter(options: {
     ...manager,
   };
   return {
+    ...(hostPlatform() === "darwin" && options.packaged
+      ? {
+          macStartReason: (startedAt: number) =>
+            readMacStartReason(context.uid, context.label, startedAt),
+        }
+      : {}),
+    ...("launchctl" in context
+      ? {
+          kick: async () => {
+            try {
+              return await kickRunAgent(context);
+            } catch (error) {
+              console.warn(`[run] could not start the command: ${(error as Error).message}`);
+              return "failed" as const;
+            }
+          },
+        }
+      : {}),
     start: async () => {
       try {
         return (await startRunAgent(context)) === "running";

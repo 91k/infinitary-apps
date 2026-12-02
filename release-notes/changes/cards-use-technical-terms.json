@@ -1,0 +1,17 @@
+{
+  "entries": [
+    {
+      "id": "cards-use-technical-terms",
+      "kind": "improvement",
+      "area": "cards",
+      "title": "Your first mate and crew use the right technical terms on cards",
+      "body": "Cards from your first mate and crew no longer swap technical terms such as tokens or cache miss for vaguer stand-ins. They write in the words they judge clearest for you, technical terms included. The app's own buttons and settings keep their words.",
+      "noPicture": "The change is in the words agents choose, not in any view the app draws.",
+      "noDocsSite": "No docs site page describes how the first mate and crew word their cards.",
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

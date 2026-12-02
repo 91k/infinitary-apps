@@ -72,6 +72,8 @@
     "other": "ナレッジ{count}件"
   },
   "recordMoreValidation": "実地検証",
+  "recordMoveKeepsWorking": "それまでは作業を続けます。",
+  "recordMoveMessagesWait": "メッセージは移動先で開かれるまで待機します。",
   "recordOpenKeptEvidence": "保存された証拠を開く",
   "recordPartsClosedFold": {
     "plural": "count",
@@ -129,6 +131,9 @@
   "recordReviewCarried": "このタスクは、{key} が {head} で合格したレビューを引き継ぎます。同じコミットです。",
   "recordReviewCarriedProof": "このタスクは、{key} が {head} で合格したレビューと、そこで受け入れられた証拠を引き継ぎます。同じコミットです。",
   "recordReviewPassedIn": "{key} で合格",
+  "recordReviewPassedNewer": "新しいバージョンで合格",
+  "recordReviewSameFilesCovers": "提示中のバージョン {head} にも適用されます。ファイルが同じです。",
+  "recordReviewSameFilesHere": "このバージョンと同じファイル",
   "recordShowCard": "カードを表示",
   "recordShowEarlier": {
     "plural": "count",
@@ -156,5 +161,6 @@
   "recordValidationEvidence": "証拠",
   "recordValidationResult": "結果",
   "recordValidationScenario": "シナリオ",
-  "recordValidationSupplementary": "{action}（補足）"
+  "recordValidationSupplementary": "{action}（補足）",
+  "recordWaitingDelivery": "届くのを待っています：{words}"
 }

@@ -185,8 +185,21 @@ type ClaudeSessionOptionsInput = {
     project?: ClaudeProjectResources;
     /** Asked before each tool call the client would run: the safe stop's gate (`stopSafely`). */
     toolGate?: HookCallback;
+    /** A resume's shell folder put back before its first command (`shellFolderRestore`). */
+    shellFolder?: HookCallback;
   };
 };
+
+/**
+ * The allow rule for every tool on the app's own server. Bypass already lets
+ * them run; a Claude Code policy that turns bypass off
+ * (`permissions.disableBypassPermissionsMode`) drops the session to ask-first
+ * mode, where only an allow rule lets a call run without a yes nobody can
+ * give (docs/claude-client.md, "A policy that turns bypass off"). A policy
+ * that accepts only its own rules (`allowManagedPermissionRulesOnly`) still
+ * ignores it.
+ */
+export const CLAUDE_TOOL_SERVER_RULE = `mcp__${CLAUDE_SEAT_TOOL_SERVER}`;
 
 /**
  * The app's in-process server for the spec's tools, served always-load, with
@@ -201,7 +214,8 @@ function toolServer(
 
 /**
  * The hooks a session's query carries: the safe stop's gate when it has one,
- * and, for a session serving the app's tools, the full name back for a call
+ * a resume's shell folder restore when it has one, and, for a session
+ * serving the app's tools, the full name back for a call
  * of one by its own name (`claudeToolNameHint`). The client asks the app's
  * own hooks even with `disableAllHooks`, which a staged skill sets: that
  * switch turns off the hooks settings and skills declare.
@@ -210,8 +224,13 @@ function sessionHooks(
   tools: readonly BoundTool[],
   toolGate?: HookCallback,
   fence?: HookCallback,
+  shellFolder?: HookCallback,
 ): Pick<Options, "hooks"> {
-  const gates = [...(fence ? [fence] : []), ...(toolGate ? [toolGate] : [])];
+  const gates = [
+    ...(fence ? [fence] : []),
+    ...(toolGate ? [toolGate] : []),
+    ...(shellFolder ? [shellFolder] : []),
+  ];
   const hooks: NonNullable<Options["hooks"]> = {
     ...(gates.length > 0 ? { PreToolUse: [{ hooks: gates }] } : {}),
     ...(tools.length > 0 ? { PostToolBatch: [{ hooks: [claudeToolNameHint(tools)] }] } : {}),
@@ -325,6 +344,7 @@ export function claudeSessionOptions(input: ClaudeSessionOptionsInput): Options 
               spec.tools,
               coding ? undefined : CLAUDE_FIRSTMATE_TOOL_RESULT_CHARACTERS,
             ),
+            allowedTools: [CLAUDE_TOOL_SERVER_RULE],
           }
         : {}),
       // Only the app's tool server: nothing of the person's mounts.
@@ -373,6 +393,7 @@ export function claudeSessionOptions(input: ClaudeSessionOptionsInput): Options 
         spec.tools,
         attachment.toolGate,
         fenced ? claudeFenceHook(spec.cwd) : undefined,
+        attachment.shellFolder,
       ),
       ...("resume" in attachment.session
         ? { resume: attachment.session.resume }
@@ -414,6 +435,7 @@ export function claudeSessionOptions(input: ClaudeSessionOptionsInput): Options 
     ...(spec.tools.length > 0
       ? {
           mcpServers: toolServer(spec.tools),
+          allowedTools: [CLAUDE_TOOL_SERVER_RULE],
           permissionMode: "bypassPermissions" as const,
           allowDangerouslySkipPermissions: true,
         }

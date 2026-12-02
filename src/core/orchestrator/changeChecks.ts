@@ -15,6 +15,7 @@ import { checksTimes } from "@shared/checksSpan";
 import { type ContributionState, contributesUpstream } from "@shared/contributions";
 import { forgeOf, hasChangeRequests, sameRequestLink } from "@shared/forge";
 import { changePageUrl } from "@shared/forgeKinds";
+import { isForkReview } from "@shared/mergeReview";
 import type { RepoView } from "@shared/repos";
 import {
   allowanceResetOf,
@@ -29,6 +30,8 @@ import {
   isSignInForgeFailure,
   isTransientForgeFailure,
 } from "../forge";
+import { unstepped } from "../freeze/passSteps";
+import { noteStep } from "../session/requestLimit";
 import { currentChange } from "../storage/changeProjection";
 import type { CiWatch, TaskDelivery, TaskRecord } from "../storage/taskRecords";
 import type { TaskService } from "../tasks/taskService";
@@ -175,7 +178,7 @@ export class ChangeChecks {
         return { kind: "gone" };
       }
       change = await this.readiness.readyPrerequisite(taskId, forge, change);
-      const batched = branch === record.branch ? this.context.ownBatch(taskId) : undefined;
+      const batched = this.batchOf(record, branch);
       const read = hostChecks(await forge.checks(change));
       const checks = batched ? this.withBatchCheck(taskId, batched, change.headSha, read) : read;
       const main = await this.mainEvidence(record, forge, change, checks);
@@ -189,21 +192,25 @@ export class ChangeChecks {
         this.assertCheckTarget(record);
         this.observeContribution(record, forge, pull);
       }
-      const observationId = this.observeChecks(taskId, change.headSha, checks, false);
       const words = changeWords(forge, change);
-      // The watch's own reading leaves the watch as it is (`watchAfter`),
-      // whether its checks still run or not.
-      this.record(
-        record.id,
-        "pending",
-        { change, forge, ...project },
-        "watch",
-        false,
-        checks.items,
-        checks.complete,
-        checks.problem,
-        main,
-      );
+      // The reading's record writes run as one step, after every read came back.
+      const observationId = (this.options.step ?? unstepped)("evidence-record", () => {
+        const observed = this.observeChecks(taskId, change.headSha, checks, false);
+        // The watch's own reading leaves the watch as it is (`watchAfter`),
+        // whether its checks still run or not.
+        this.record(
+          record.id,
+          "pending",
+          { change, forge, ...project },
+          "watch",
+          false,
+          checks.items,
+          checks.complete,
+          checks.problem,
+          main,
+        );
+        return observed;
+      });
       if (checks.problem)
         return {
           kind: "failed",
@@ -214,7 +221,11 @@ export class ChangeChecks {
         };
       if (this.checksPending(record, { change, forge, ...project }, checks)) {
         const failing = named(checks.items.filter((check) => isRedCheckState(check.state)));
-        const batch = this.batchWake(taskId, change.headSha);
+        const batch = this.batchWake(
+          batched ?? this.context.ownBatch(taskId),
+          taskId,
+          change.headSha,
+        );
         return {
           kind: "pending",
           observationId,
@@ -379,6 +390,7 @@ export class ChangeChecks {
         number: pull.number,
         branch: target.branch,
         headSha: pull.headSha,
+        headRepo: pull.headRepo,
         title: pull.title,
         base: pull.base,
         url:
@@ -436,7 +448,12 @@ export class ChangeChecks {
     const fact: BatchCheckFact = {
       head,
       ...(status
-        ? { kind: status.kind, words: status.words, ...(status.link ? { link: status.link } : {}) }
+        ? {
+            kind: status.kind,
+            words: status.words,
+            ...(status.link ? { link: status.link } : {}),
+            ...(status.leftOut ? { leftOut: true as const } : {}),
+          }
         : {}),
       ...(sentBack.length ? { sentBack } : {}),
     };
@@ -466,6 +483,8 @@ export class ChangeChecks {
     const current = currentChange(record.delivery, located.branch);
     const branch = current.branch;
     try {
+      // i18n-exempt: a step name served to the crewmate and the first mate
+      noteStep("finding the change where the project lives");
       let change = await this.checkChange(record, branch, forge, located.repo);
       // A change of a project that gets batches of its own is a pushed branch
       // with no pull request of its own: its checks are read on that branch's
@@ -505,10 +524,16 @@ export class ChangeChecks {
         };
       }
       change = await this.readiness.readyPrerequisite(taskId, forge, change);
-      const batched = branch === record.branch ? this.context.ownBatch(taskId) : undefined;
+      const batched = this.batchOf(record, branch);
+      // i18n-exempt: a step name served to the crewmate and the first mate
+      noteStep("reading the change's checks");
       const read = hostChecks(await forge.checks(change));
       const checks = batched ? this.withBatchCheck(taskId, batched, change.headSha, read) : read;
+      // i18n-exempt: a step name served to the crewmate and the first mate
+      noteStep("reading the default branch's run of each failed check");
       const main = await this.mainEvidence(record, forge, change, checks);
+      // i18n-exempt: a step name served to the crewmate and the first mate
+      noteStep("reading the pull request");
       const mergeability =
         change.number !== undefined && forge.pull ? await forge.pull(change.number) : undefined;
       this.assertCheckTarget(record);
@@ -902,12 +927,31 @@ export class ChangeChecks {
 
   /** An unread observation survives a restart until it reaches the crew's durable inbox. */
   /**
+   * The project whose batch carries this branch's version: the task's own
+   * branch, or an outside pull request the task reviewed whose click puts it
+   * in line (docs/forge.md, "An outside pull request in a batch"), so the
+   * watch follows that batch and wakes the task when it fails.
+   */
+  private batchOf(record: TaskRecord, branch: string): RepoView | undefined {
+    // A contributor's branch may carry the task's own branch name; its review decides.
+    const target = record.delivery?.checkTarget;
+    if (target && isForkReview(target))
+      return target.batch && target.branch === branch
+        ? this.context.ownBatch(record.id, "own")
+        : undefined;
+    return branch === record.branch ? this.context.ownBatch(record.id) : undefined;
+  }
+
+  /**
    * What the check watch's wake says about a change still waiting in this
    * person's batch: undefined for any other change, or once its batch failed.
    */
-  private batchWake(taskId: string, head: string): string | undefined {
-    const own = this.context.ownBatch(taskId);
-    const status = own ? this.context.batches?.status(own.id, taskId, head) : undefined;
+  private batchWake(
+    batched: RepoView | undefined,
+    taskId: string,
+    head: string,
+  ): string | undefined {
+    const status = batched ? this.context.batches?.status(batched.id, taskId, head) : undefined;
     return status && status.kind !== "failed"
       ? `The change waits in this project's batch of approved changes (${status.words}). The app merges the batch once its checks pass, so nothing is needed from you.`
       : undefined;

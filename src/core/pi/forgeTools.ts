@@ -15,6 +15,7 @@ import {
 import { Type } from "typebox";
 import { githubRead } from "../session/githubRead";
 import { callWithSignal, crewmateTool, stringEnum, zodParameter } from "../session/tools";
+import { cardFileRoot } from "./cardFiles";
 import { cardPictureRoot } from "./cardImages";
 import { stageChangePresentation } from "./changePresentation";
 
@@ -128,9 +129,17 @@ export const AFTER_MERGE_STORY_RULE =
 export const WHAT_CHANGED_PART_RULE =
   "Optional whatChangedPart names an HTML file in your card body folder: the merge card draws it under What changed instead of bullets, which the pull request keeps; lead with a figure or picture per change and one sentence beside each, the rest in <details>, no question or button.";
 
+/**
+ * INF-7850's merge-card-files part: the story, not the card call, names the
+ * files its merge card offers, so the saved story stays the card's one source.
+ */
+export const STORY_FILES_RULE =
+  "Optional files the merge card offers the captain to save, never uploaded: {path} of a file the change adds or edits, by its project path, read from head; or {path, madeFrom} of a file made from a version, such as a render, by its absolute or working-copy-relative path, madeFrom that version's full commit id. A later pushed version takes in-change files again and marks made ones earlier.";
+
 export const PREPARE_CHANGE_STORY_DESCRIPTION = [
   "why one sentence; whatChanged 1 to 5 one-clause bullets of what a person gains; before and after one sentence each with measured numbers; checked 1 to 6 observed {check, result} facts outside recorded scenarios. With live validation, give one public validationRows [{id, scenario, evidence}] per scenario; the app supplies results and counts. Kept files open only on the merge card, never upload.",
   WHAT_CHANGED_PART_RULE,
+  STORY_FILES_RULE,
   "base, head and each captureHead are full 40-character commit ids from git rev-parse, never short; a later revision keeps the first base and each kept view's Before media.",
   "Before media name base, After media head; another version needs applicability and is kept, not displayed. Kind new has no Before.",
   "layout adjacent needs exactly two media in each shown state.",
@@ -158,7 +167,12 @@ export const PREPARE_CHANGE_TOOL = crewmateTool({
       (async ({ story }, signal) => {
         const root = cardPictureRoot(delegate);
         if (!root) throw new Error("This task has no retained-evidence folder.");
-        const prepared = await stageChangePresentation(story, root, delegate.cardBodiesDir);
+        const prepared = await stageChangePresentation(
+          story,
+          root,
+          delegate.cardBodiesDir,
+          cardFileRoot(delegate),
+        );
         return { text: await callWithSignal(prepare, [prepared], signal) };
       })
     );
@@ -210,6 +224,12 @@ export const OPEN_CHANGE_TOOL = crewmateTool({
     around: Type.Optional(
       zodParameter<StoryAround>(storyAroundSchema, {
         description: OPEN_CHANGE_AROUND_DESCRIPTION,
+      }),
+    ),
+    record: Type.Optional(
+      Type.Literal(true, {
+        description:
+          "On GitHub, add the review record (no-mistakes' Pipeline section) to the end of the saved story when a failed check asks for it and the project's own workflow files do not name it. It is written only while a passed review and accepted live validation cover the version.",
       }),
     ),
   }),
@@ -293,7 +313,12 @@ export const SHOW_MERGE_CARD_TOOL = crewmateTool({
         if (story) {
           const root = cardPictureRoot(delegate);
           if (!root) throw new Error("This task has no retained-evidence folder.");
-          staged = await stageChangePresentation(story, root, delegate.cardBodiesDir);
+          staged = await stageChangePresentation(
+            story,
+            root,
+            delegate.cardBodiesDir,
+            cardFileRoot(delegate),
+          );
         }
         const card = {
           id,
@@ -529,7 +554,7 @@ const BITBUCKET_READ_SCOPE =
   "Bitbucket API after /2.0: /repositories/{workspace}/{repo_slug}/..., with page size pagelen. Bitbucket Data Center: the path after the server's address, /rest/api/latest/projects/{KEY}/repos/{slug}/..., and build statuses under /rest/build-status/latest/commits/{commit}.";
 
 const GITHUB_WRITE_SCOPE =
-  "Your project: /repos/{owner}/{repo}/... on GitHub, /projects/<url-encoded group/name>/... on GitLab or /repositories/{workspace}/{repo_slug}/... on Bitbucket (/rest/api/latest/projects/{KEY}/repos/{slug}/... on Bitbucket Data Center). A shipping task sends writes at once, including workflows, other branches, settings and permissions; an answer task sends only run starts and reruns. Merges and default-branch moves or deletion are refused: use check_change pull and your merge card. Other writes (another project, account, organization, or a task without a project API) are kept with an ask id. Explain why on an emit_card action with {kind: request_write, ask}, beside Not now; only the captain's click sends it once, then you hear the answer.";
+  "Your project: /repos/{owner}/{repo}/... on GitHub, /projects/<url-encoded group/name>/... on GitLab or /repositories/{workspace}/{repo_slug}/... on Bitbucket (/rest/api/latest/projects/{KEY}/repos/{slug}/... on Bitbucket Data Center). A shipping task sends writes at once, including workflows, other branches, settings and permissions; an answer task sends only run starts and reruns. Merges and default-branch moves or deletion are refused: use check_change pull and your merge card. Other writes (another project, account, organization, or a task without a project API) are kept with an ask id. Explain why on an emit_card action with {kind: request_write, ask}, beside Not now; the captain's click, or a yes named in allowance where that parameter allows it, sends it once, then you hear the answer.";
 
 export const GITHUB_READ_TOOL = crewmateTool({
   name: "github_read",
@@ -541,6 +566,12 @@ export const GITHUB_READ_TOOL = crewmateTool({
         "e.g. /repos/owner/repo/pulls/12/comments?per_page=50 or /search/repositories?q=meter+in:name",
     }),
     method: Type.Optional(stringEnum(["GET", "HEAD"])),
+    fields: Type.Optional(
+      Type.Array(Type.String(), {
+        description:
+          "Keep only these fields of a successful answer's body, as dot paths such as state, labels.name or user.login; a list keeps them in each item, and the rest never reaches you.",
+      }),
+    ),
   }),
   bind: ({ onGithubRead }) =>
     onGithubRead &&
@@ -563,10 +594,22 @@ export const GITHUB_WRITE_TOOL = crewmateTool({
     method: stringEnum(["POST", "PATCH", "PUT", "DELETE"]),
     path: Type.String(),
     body: Type.Optional(Type.String({ description: "The request's JSON text" })),
+    allowance: Type.Optional(
+      Type.String({
+        description:
+          "Only for a write your task would keep, on your own project or through the github.com sign-in: a yes still standing whose words cover it - a heard project direction's d: id, an Already allowed card, or standing. It then goes once with no card; the app checks only that the yes stands. Never for an unsafe data reader, an integration, or another project outside the github.com sign-in.",
+      }),
+    ),
+    replaces: Type.Optional(
+      Type.String({
+        description:
+          "Unsafe data reader only: the id of your write waiting on the app's approval card that this one rewords, when the captain asked to change it. Same method and path; the new write takes its row and the old one is never sent. No allowance or file.",
+      }),
+    ),
     file: Type.Optional(
       Type.String({
         description:
-          "A regular file in your working copy, relative to it, never a link. With file set, POST sends that file and body stays out. On GitHub, path is the release's upload_url, or /repos/{owner}/{repo}/releases/{id}/assets, accepted only on GitHub's upload address, with the file's type and a 2 GB cap. On GitLab, path is /projects/{id}/releases/{tag}: the file is put in the package registry and linked on that release. On Bitbucket, path is /repositories/{workspace}/{repo_slug}/downloads: the file goes to the repository's Downloads. Bitbucket Data Center takes no release file. Your own project sends at once; any other waits for the captain's click.",
+          "A regular file in your working copy, relative to it, never a link. With file set, POST sends that file and body stays out. On GitHub, path is the release's upload_url, or /repos/{owner}/{repo}/releases/{id}/assets, accepted only on GitHub's upload address, with the file's type and a 2 GB cap. On GitLab, path is /projects/{id}/releases/{tag}: the file is put in the package registry and linked on that release. On Bitbucket, path is /repositories/{workspace}/{repo_slug}/downloads: the file goes to the repository's Downloads. Bitbucket Data Center takes no release file. Your own project sends at once; any other is kept like any other write.",
       }),
     ),
   }),

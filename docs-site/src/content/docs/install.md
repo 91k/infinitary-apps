@@ -17,6 +17,7 @@ If you choose the **ZIP** instead, open it and move the extracted Infinitary app
 Choose the **.deb** package for Ubuntu or Debian, or the **.rpm** package for Fedora, and open it with your system’s software installer.
 For Arch or Omarchy, use the Arch package recipe; for NixOS, use the Nix recipe.
 On other x64 Linux systems, download the **AppImage**, allow it to run as a program in its file properties, then open it.
+An AppImage cannot let your computer confirm it is you, so your crew's uses of secrets can be allowed there only from a phone or Mac that approves them; the .deb, .rpm and Arch packages confirm you on the computer itself.
 
 ## On Windows
 

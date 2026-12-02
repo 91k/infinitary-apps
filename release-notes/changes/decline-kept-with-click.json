@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "decline-kept-with-click",
+      "reason": "Hardens the Screen approval requests switch, which is off by default: its own release note already says that anything you chose Not now for still asks, and this keeps that true across a restart by saving the turn-down with the click."
+    }
+  ]
+}

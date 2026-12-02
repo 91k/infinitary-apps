@@ -138,6 +138,8 @@ export type ClaudeSeatBox = {
   /** Opens the seat preset through it, its record in the box's store. */
   factory: (spec: SeatTestSpec) => Promise<ModelSession>;
   readings: ClaudeRateLimit[];
+  /** Each account a session reported running without permission bypass (`onBypassWithheld`). */
+  withheld: string[];
   stub: string;
   /** Release a tool gate or watcher even when its test fails before releasing it. */
   onCleanup: (release: () => void) => void;
@@ -199,6 +201,7 @@ export function claudeSeatBox(api: StubApi, client?: string): ClaudeSeatBox {
     rmSync(home, { recursive: true, force: true });
   });
   const readings: ClaudeRateLimit[] = [];
+  const withheld: string[] = [];
   const logs: string[] = [];
   // The boxed client keeps its config (and so its transcripts) in HOME/.claude.
   const configDir = join(home, ".claude");
@@ -216,6 +219,7 @@ export function claudeSeatBox(api: StubApi, client?: string): ClaudeSeatBox {
       },
     },
     onRateLimit: (_accountId, reading) => readings.push(reading),
+    onBypassWithheld: (accountId) => withheld.push(accountId),
     log: (line) => logs.push(line),
     env: () => env,
   });
@@ -252,6 +256,7 @@ export function claudeSeatBox(api: StubApi, client?: string): ClaudeSeatBox {
     sessions,
     factory,
     readings,
+    withheld,
     stub,
     onCleanup: (release) => {
       if (cleaning) release();

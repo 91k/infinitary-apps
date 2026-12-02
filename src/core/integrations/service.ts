@@ -6,6 +6,7 @@ import {
   type IntegrationApprovalChoice,
   type IntegrationEventView,
   type IntegrationKind,
+  type IntegrationPlacesView,
   type IntegrationSettingsPatch,
   type IntegrationSignInConsent,
   type IntegrationsView,
@@ -21,28 +22,24 @@ import { type Fence, fenced, fencedAnswer } from "@shared/outsideData";
 import type { PanelIntegrationUse } from "@shared/personal/contracts";
 import { undeclaredIntegrationMessage } from "@shared/personal/manifest";
 import type { KeptOutsideData } from "@shared/savedOutsideData";
-import type {
-  IntegrationAllowance,
-  IntegrationAsk,
-  IntegrationScope,
-  WriteAsk,
-  WriteAskOutcome,
-} from "@shared/writeAsk";
+import type { WriteAskOutcome } from "@shared/writeAsk";
 import type { LegacyCalls } from "../storage/outsideDataScrub";
 import { APP_EVENTS, appEventSource } from "./appEvents";
-import type { IntegrationAskSent, IntegrationAskStore, IntegrationAskTaken } from "./askStore";
+import { AHEAD_WORDS, type AheadAnswer, askAhead } from "./askAhead";
+import type { IntegrationAskSent, IntegrationAskTaken } from "./askStore";
 import {
   type IntegrationActionSpec,
   type IntegrationAnswer,
   type IntegrationBinding,
   type IntegrationCaller,
+  type IntegrationConfirmed,
   type IntegrationConnection,
-  type IntegrationEventFilter,
   type IntegrationEventSpec,
   type IntegrationLook,
   IntegrationOutcomeUnknown,
   type PanelCaller,
 } from "./binding";
+import { type AskedCall, confirmAgain, keepAsk, keepConfirm } from "./keptAsks";
 import { FIRSTMATE_READER } from "./outsideReads";
 import {
   READER_INTEGRATION_ANSWER_MAX,
@@ -51,8 +48,25 @@ import {
   READER_WORDS,
   type ReaderRule,
 } from "./readerReach";
-import { WHOLE_ACTION } from "./scopes";
-import type { IntegrationSettings, IntegrationSettingsStore } from "./store";
+import { type PlacedCall, placedLine, screenCall, stillHeld } from "./screenCall";
+import {
+  type IntegrationListen,
+  IntegrationRefusal,
+  type IntegrationsServiceOptions,
+  isIntegrationAnswer,
+  type PanelIntegrationsReach,
+  type TaskIntegrations,
+} from "./serviceTypes";
+import type { IntegrationSettings } from "./store";
+import {
+  actionSignature,
+  IntegrationYeses,
+  lastingYes,
+  NO_LASTING_YES,
+  PLACE_TOO_LONG,
+  scopeOf,
+  type YesRow,
+} from "./yeses";
 
 /**
  * The integrations' one writer and one door for every caller
@@ -64,56 +78,18 @@ import type { IntegrationSettings, IntegrationSettingsStore } from "./store";
  * actions are off - are this service's, in `IntegrationSettingsStore`.
  */
 
-export type IntegrationsServiceOptions = {
-  bindings: readonly IntegrationBinding[];
-  store: IntegrationSettingsStore;
-  /**
-   * An unapproved action is kept with its reason and exact input - on the
-   * caller's task, or for the first mate on the row the host files - the
-   * host presents its card and the captain's choice takes it once.
-   */
-  asks?: IntegrationAskStore;
-  /**
-   * Which conversation received fenced words, and when (`OutsideReads`):
-   * a call's caller, and the first mate for a rule's events.
-   */
-  reads?: {
-    note: (reader: string, at: number) => void;
-    /** A file from outside a task's call saved, by its kept name, so it goes when due. */
-    saved?: (reader: string, file: string, label: string, at: number) => void;
-  };
-  /**
-   * A panel received fenced words of a kind kept for a while
-   * (`IntegrationBinding.kept`), by the fence's label: its store keys not
-   * rewritten in that kind's days go, and the captain's delete empties its
-   * store (`PanelOutsideData`).
-   */
-  panelReads?: (panel: string, label: string, at: number) => void;
-  /**
-   * Saves a file an action delivers (`IntegrationActionSpec.delivers`) into
-   * the calling task's hand-over folder, on whichever computer runs it, and
-   * answers its kept name and path there. `refusal` says why that task
-   * cannot take one now - its computer needs an update - before anything
-   * runs. Absent, such an action is refused.
-   */
-  files?: {
-    refusal: (taskId: string) => string | undefined;
-    save: (taskId: string, name: string, bytes: Buffer) => Promise<{ file: string; path: string }>;
-  };
-  /**
-   * Unsafe data readers (docs/agents-reach.md, "An unsafe data reader"):
-   * which tasks are readers, and the host's record of the first time one
-   * held something of the captain's (`TaskDeliveries.markReaderHolds`),
-   * named by the integration it came from. Absent, no task is a reader.
-   */
-  readers?: {
-    is: (taskId: string) => boolean;
-    holds: (taskId: string, what: string) => void;
-  };
-  now?: () => number;
-  /** The whole view, after every change (`inf:integrations`). */
-  push?: (view: IntegrationsView) => void;
-};
+export {
+  type IntegrationListen,
+  IntegrationRefusal,
+  type IntegrationsServiceOptions,
+  isIntegrationAnswer,
+  type PanelIntegrationsReach,
+  type TaskIntegrations,
+} from "./serviceTypes";
+
+function yesRow(row: Row): YesRow {
+  return { id: row.connection.id, ref: row.ref, actions: row.connection.actions };
+}
 
 /**
  * A connection with its kind's binding, its settings and its reference:
@@ -126,70 +102,8 @@ type Row = {
   ref: string;
 };
 
-/**
- * One task's reach, as its crewmate's command asks it
- * (`infinitary-integrations-axi`): this service's `forTask` on this Mac, and
- * on a computer that runs work the home asked each time (`SessionHost`,
- * docs/integrations.md "On a computer that runs work"); or, for an unsafe
- * data reader, as its two typed tools ask it (`forReader`). `signal` ends a
- * wait the command could no longer answer.
- */
-export type TaskIntegrations = {
-  list: (signal?: AbortSignal) => Promise<Record<string, unknown>[]>;
-  show: (
-    name: string,
-    signal?: AbortSignal,
-  ) => Promise<Record<string, unknown> | IntegrationAnswer>;
-  call: (
-    name: string,
-    action: string,
-    input: unknown,
-    signal?: AbortSignal,
-    reason?: string,
-  ) => Promise<IntegrationAnswer>;
-};
-
-/**
- * One panel's reach (`forPanel`): the verbs a crewmate's command has, over
- * only the connections, actions and events its manifest names, plus `look`
- * for the events it hears.
- */
-export type PanelIntegrationsReach = {
-  list: () => Record<string, unknown>[];
-  show: (name: string) => Record<string, unknown> | IntegrationAnswer;
-  call: (name: string, action: string, input: unknown) => Promise<IntegrationAnswer>;
-  look: (
-    name: string,
-    event: string,
-    cursor: string | null,
-  ) => Promise<IntegrationLook | IntegrationAnswer>;
-  /** How often, in minutes, the event wants looking at; undefined when it cannot be heard. */
-  every: (name: string, event: string) => number | undefined;
-};
-
-/** Whether `show` answered a refusal's words rather than an integration's actions. */
-export function isIntegrationAnswer(
-  shown: Record<string, unknown> | IntegrationAnswer,
-): shown is IntegrationAnswer {
-  return "refused" in shown && typeof shown.text === "string";
-}
-
-/** An event an Automation rule may listen for, found by its integration's id or name. */
-export type IntegrationListen = {
-  /** The integration's id, which a rule keeps. */
-  integration: string;
-  /** Which connection the id stands for now, which a rule keeps beside it. */
-  connection: string;
-  name: string;
-  event: string;
-  label: string;
-  /** How often the app looks, in the tick's minutes. */
-  every: number;
-  filters?: readonly IntegrationEventFilter[];
-  atOnce?: boolean;
-  /** Paused in Settings → Integrations: it answers no look until resumed. */
-  paused?: boolean;
-};
+/** A placed call (`IntegrationsService.insideJob`) with its connection and action as checked again. */
+type Placed = PlacedCall & { row: Row; view: IntegrationView; spec: IntegrationActionSpec };
 
 /** A connection's reference as `referenceConnections` gives it. */
 const CONNECTION_REF = /^c-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -204,8 +118,9 @@ type Holder =
 /** A fence's random value: 64 bits, which nobody who wrote the fenced words could guess. */
 const FENCE_VALUE_BYTES = 8;
 
-/** A refusal the catalog line's caller reads as the reason. */
-export class IntegrationRefusal extends Error {}
+/** What a crewmate hears of an integration ask the captain answered Not now. */
+// i18n-exempt: words served to the crew, which stay English
+export const NOT_NOW_WHY = "The captain chose Not now. Nothing ran.";
 
 export class IntegrationsService {
   /** The sign-in waiting for the person's browser, at most one at a time. */
@@ -220,7 +135,11 @@ export class IntegrationsService {
    */
   private readonly claims = new Map<string, { kind: IntegrationKind; by: symbol }>();
 
-  constructor(private readonly options: IntegrationsServiceOptions) {}
+  private readonly yeses: IntegrationYeses;
+
+  constructor(private readonly options: IntegrationsServiceOptions) {
+    this.yeses = new IntegrationYeses(options.store, options.asks, options.now ?? Date.now);
+  }
 
   /**
    * Whether any connection may be set up here, working or not, read from
@@ -389,7 +308,9 @@ export class IntegrationsService {
       event: spec.name,
       label: spec.label,
       every: spec.every,
+      ...(spec.shared ? { shared: true } : {}),
       ...(spec.filters ? { filters: [...spec.filters] } : {}),
+      ...(spec.checkFilter ? { checkFilter: spec.checkFilter } : {}),
       ...(spec.atOnce ? { atOnce: true } : {}),
       ...(row.settings.paused ? { paused: true } : {}),
     };
@@ -402,32 +323,137 @@ export class IntegrationsService {
     input: unknown,
     reason?: string,
   ): Promise<IntegrationAnswer> {
+    const checked = await this.checked(caller, name, action, input);
+    if (!("spec" in checked)) return checked;
+    const { row, view, spec, parsed } = checked;
+    const asks = () =>
+      keepAsk(
+        {
+          ...this.asked(caller, row, view.name, spec, parsed),
+          reason: caller.kind === "panel" ? this.panelUse(caller.panel, row)?.why : reason,
+        },
+        this.options.asks,
+      );
+    const reader = this.isReader(caller);
+    const runs = reader ? this.runsForReader(row, spec) : this.covered(caller, row, spec, parsed);
+    const placed =
+      runs || reader || caller.kind !== "task"
+        ? undefined
+        : await this.insideJob(caller.taskId, row, view.name, spec, parsed, reason);
+    if (!runs && !placed) return asks();
+    const at = placed ?? { row, view, spec };
+    const { answer, unknown } = await this.run(at.row, at.view.name, at.spec.name, parsed, caller);
+    if (placed && caller.kind === "task")
+      this.options.jobs?.note(caller.taskId, placedLine(placed, answer, unknown));
+    if (answer.confirm)
+      return keepConfirm(
+        {
+          ...this.asked(caller, at.row, at.view.name, at.spec, parsed),
+          reason: caller.kind === "panel" ? this.panelUse(caller.panel, row)?.why : reason,
+        },
+        answer.confirm,
+        this.options.asks,
+      );
+    this.panelRead(caller, row, view.name, action, answer.refused ? answer.text : null);
+    return caller.kind === "firstmate" && spec.effect !== "reads" && !answer.refused
+      ? { ...answer, ran: spec.effect }
+      : answer;
+  }
+
+  /**
+   * Whether a yes already lets this call run without a card: the action
+   * Always allowed, a place Always allow here kept, or, for a task's
+   * crewmate, its task's own yes.
+   */
+  private covered(
+    caller: IntegrationCaller,
+    row: Row,
+    spec: IntegrationActionSpec,
+    input: unknown,
+  ) {
+    return (
+      this.allowed(row, spec) ||
+      this.yeses.placeAllows(row.ref, spec, input) ||
+      (caller.kind === "task" && this.yeses.taskAllows(caller.taskId, row.ref, spec, input))
+    );
+  }
+
+  /**
+   * A crewmate's call a decision model placed inside a job (`screenCall`),
+   * once what the captain's click would check (`sendTaken`) holds again.
+   */
+  private async insideJob(
+    taskId: string,
+    row: Row,
+    name: string,
+    spec: IntegrationActionSpec,
+    input: unknown,
+    reason: string | undefined,
+  ): Promise<Placed | undefined> {
+    const jobs = this.options.jobs;
+    if (!jobs) return undefined;
+    const host = { models: jobs.models, asks: this.options.asks, yeses: this.yeses };
+    const placed = await screenCall(host, taskId, row.ref, name, spec, input, reason);
+    const now = this.rows().find((entry) => entry.connection.id === row.connection.id);
+    if (!placed || !now || now.ref !== row.ref || now.settings.paused) return undefined;
+    const nowSpec = now.connection.actions.find((entry) => entry.name === spec.name);
+    if (!nowSpec || now.settings.off?.includes(nowSpec.name) || nowSpec.unavailable)
+      return undefined;
+    if (actionSignature(nowSpec) !== actionSignature(spec)) return undefined;
+    const view = this.viewOf(now);
+    const caller: IntegrationCaller = { kind: "task", taskId };
+    const fits = nowSpec.input.safeParse(input).success && !this.isReader(caller);
+    if (!fits || this.fileRefusal(caller, view.name, nowSpec)) return undefined;
+    return stillHeld(host, taskId, now.ref, nowSpec, placed.yes)
+      ? { ...placed, row: now, view, spec: nowSpec }
+      : undefined;
+  }
+
+  /** A panel's call is counted toward its reads that keep failing, by where it reached and how it ended. */
+  private panelRead(
+    caller: IntegrationCaller,
+    row: Row,
+    place: string,
+    action: string,
+    failure: string | null,
+  ): void {
+    if (caller.kind !== "panel") return;
+    caller.panel.reads?.({ kind: "call", integration: row.connection.id, place, action }, failure);
+  }
+
+  /**
+   * Every check a call passes before a rule decides it: the connection by
+   * its name, a panel's manifest, a reader's reach, paused, the kind's own
+   * preparation, the action, Off, the input's schema and a file it would
+   * save. A row asked ahead passes the same checks.
+   */
+  private async checked(
+    caller: IntegrationCaller,
+    name: string,
+    action: string,
+    input: unknown,
+  ): Promise<
+    | { row: Row; view: IntegrationView; spec: IntegrationActionSpec; parsed: unknown }
+    | IntegrationAnswer
+  > {
     let row = this.find(name);
     if (!("connection" in row)) return row;
     if (caller.kind === "panel") {
       const unnamed = this.panelRefusal(caller.panel, row, { action });
       if (unnamed) return unnamed;
     }
-    const reader = this.isReader(caller);
-    if (reader && READER_REFUSED_KINDS.has(row.binding.kind))
+    if (this.isReader(caller) && READER_REFUSED_KINDS.has(row.binding.kind))
       return { text: READER_WORDS.forge, refused: "refused" };
     if (row.settings.paused)
       return {
         text: `${this.viewOf(row).name} is paused. The captain resumes it in Settings → Integrations.`,
         refused: "refused",
       };
-    const read = (place: string, failure: string | null) => {
-      if (caller.kind !== "panel" || !("connection" in row)) return;
-      caller.panel.reads?.(
-        { kind: "call", integration: row.connection.id, place, action },
-        failure,
-      );
-    };
     try {
       await row.binding.prepare?.(row.connection.id);
     } catch (error) {
       const text = this.redact(String(error));
-      read(this.rowName(row), text);
+      this.panelRead(caller, row, this.rowName(row), action, text);
       return { text, refused: "refused" };
     }
     row = this.find(name);
@@ -449,6 +475,7 @@ export class IntegrationsService {
         text: `${view.name}'s action ${spec.name} is off. The captain turns it on in Settings → Integrations.`,
         refused: "refused",
       };
+    if (spec.unavailable) return { text: spec.unavailable, refused: "refused" };
     const parsed = spec.input.safeParse(input ?? {});
     if (!parsed.success)
       return {
@@ -459,25 +486,27 @@ export class IntegrationsService {
       };
     const noFile = this.fileRefusal(caller, view.name, spec);
     if (noFile) return { text: noFile, refused: "refused" };
-    if (
-      reader
-        ? !this.runsForReader(row, spec)
-        : !this.allowed(row, spec) &&
-          !(caller.kind === "task" && this.taskAllows(caller.taskId, row, spec, parsed.data))
-    )
-      return this.keepAsk(
-        caller,
-        row,
-        view.name,
-        spec,
-        parsed.data,
-        caller.kind === "panel" ? this.panelUse(caller.panel, row)?.why : reason,
-      );
-    const { answer } = await this.run(row, view.name, spec.name, parsed.data, caller);
-    read(view.name, answer.refused ? answer.text : null);
-    return caller.kind === "firstmate" && spec.effect !== "reads" && !answer.refused
-      ? { ...answer, ran: spec.effect }
-      : answer;
+    return { row, view, spec, parsed: parsed.data };
+  }
+
+  /**
+   * A task's crewmate asks ahead for its job's calls (INF-7339 piece 3,
+   * `askAhead`): each row is checked as its call would be and nothing runs.
+   */
+  private ahead(taskId: string, rows: unknown): Promise<AheadAnswer> {
+    const caller: IntegrationCaller = { kind: "task", taskId };
+    return askAhead(taskId, rows, {
+      reader: this.isReader(caller),
+      asks: this.options.asks,
+      check: async (one) => {
+        const checked = await this.checked(caller, one.name, one.action, one.input);
+        if (!("spec" in checked)) return { refused: checked };
+        const { row, view, spec, parsed } = checked;
+        if (this.covered(caller, row, spec, parsed))
+          return { covered: scopeOf(spec, parsed).words };
+        return { call: this.asked(caller, row, view.name, spec, parsed) };
+      },
+    });
   }
 
   /** The caller is an unsafe data reader's task (docs/agents-reach.md, "An unsafe data reader"). */
@@ -500,26 +529,32 @@ export class IntegrationsService {
    * The captain's click on a kept ask's card: take it once - marked taken
    * before it runs - and run exactly what was kept, if the integration and
    * its action still allow it. Its answer comes back with every kept key
-   * replaced, and it is never run again.
+   * replaced, and it is never run again. `picked` is the captain's answer
+   * to a place's question on a confirmation card (`IntegrationAsk.confirm`).
    */
   async sendAsk(
     taskId: string,
     askId: string,
     choice: IntegrationApprovalChoice = "once",
+    picked?: string,
   ): Promise<IntegrationAskSent> {
     const taken = this.options.asks?.take(taskId, askId) ?? { refused: "nothing keeps asks here." };
-    return this.sendTaken(taskId, taken, choice);
+    return this.sendTaken(taskId, taken, choice, picked);
   }
 
   /**
    * Run an ask its owner already took, once: the first mate's ask is taken
    * from its card's row in the same transaction that closes that row
-   * (INF-1108). It runs as whoever asked it.
+   * (INF-1108). It runs as whoever asked it. A confirmation's ask runs only
+   * with one of the place's own choices, which the call carries back to it;
+   * a place that asks again raises a new confirmation, and this ask ran
+   * nothing.
    */
   async sendTaken(
     taskId: string,
     taken: IntegrationAskTaken,
     choice: IntegrationApprovalChoice = "once",
+    picked?: string,
   ): Promise<IntegrationAskSent> {
     const asks = this.options.asks;
     if ("refused" in taken)
@@ -533,7 +568,7 @@ export class IntegrationsService {
     const done = (outcome: WriteAskOutcome, answer?: string): IntegrationAskSent => {
       asks?.record(taskId, ask.id, outcome);
       return {
-        ok: outcome.kind === "ran",
+        ok: outcome.kind === "ran" || outcome.kind === "allowed",
         ask,
         call: ask.action,
         place: ask.place,
@@ -542,7 +577,24 @@ export class IntegrationsService {
       };
     };
     if (choice === "deny")
-      return done({ kind: "refused", why: "The captain chose Not now. Nothing ran." });
+      return done({
+        kind: "refused",
+        why: NOT_NOW_WHY,
+        declined: true,
+      });
+    if (ask.ahead && choice !== "task") return done({ kind: "refused", why: AHEAD_WORDS.onlyTask });
+    if (ask.confirm && choice !== "once")
+      return done({
+        kind: "refused",
+        // i18n-exempt: words served to the crew, which stay English
+        why: `${ask.place}'s question takes one answer, sent once. Nothing ran.`,
+      });
+    if (ask.confirm && !ask.confirm.options.some((option) => option.value === picked))
+      return done({
+        kind: "refused",
+        // i18n-exempt: words served to the crew, which stay English
+        why: `The captain picked none of ${ask.place}'s choices. Nothing ran.`,
+      });
     // A reader's call never earns a grant: its card offers only Only this time.
     if (ask.by === undefined && choice !== "once" && this.options.readers?.is(taskId))
       return done({
@@ -574,7 +626,8 @@ export class IntegrationsService {
     if (view.paused) return done({ kind: "refused", why: `${view.name} is paused` });
     if (!spec || row.settings.off?.includes(spec.name))
       return done({ kind: "refused", why: `${view.name}'s action ${ask.action} is off` });
-    if (!ask.signature || ask.signature !== this.signature(spec))
+    const signature = ask.ahead?.signature ?? ask.signature;
+    if (!signature || signature !== actionSignature(spec))
       return done({
         kind: "refused",
         why: "The action changed since it was asked; call again with a reason.",
@@ -591,76 +644,58 @@ export class IntegrationsService {
           : { kind: "task", taskId };
     const noFile = this.fileRefusal(caller, view.name, spec);
     if (noFile) return done({ kind: "refused", why: noFile });
-    if (choice === "always") this.grant(row, spec, true);
+    // A row asked ahead keeps its task yes, for the scope its input still names, and runs nothing.
+    if (ask.ahead) {
+      if (caller.kind !== "task" || scopeOf(spec, parsed.data).key !== ask.scope?.key)
+        return done({ kind: "refused", why: AHEAD_WORDS.scopeChanged });
+      const allowance = this.yeses.allowForTask(taskId, row.ref, spec, ask);
+      if (!allowance) return done({ kind: "refused", why: AHEAD_WORDS.notKept });
+      this.changed();
+      return { ...done({ kind: "allowed" }), allowance };
+    }
+    // Always allow saves what its card said (`IntegrationAsk.always`), before the call runs.
+    if (choice === "always" && ask.always === "none")
+      return done({ kind: "refused", why: NO_LASTING_YES });
+    if (choice === "always" && ask.always === "place") {
+      const scope = scopeOf(spec, parsed.data);
+      if (lastingYes(spec, scope) !== "place" || scope.key !== ask.scope?.key)
+        return done({ kind: "refused", why: NO_LASTING_YES });
+      if (!this.yeses.keepPlace(row.ref, spec, scope, ask.card ?? `integration-ask-${ask.id}`))
+        return done({ kind: "refused", why: PLACE_TOO_LONG });
+      this.changed();
+    } else if (choice === "always") this.grant(row, spec, true);
     // Allow for the rest of this task is kept before the call runs, as Always allow is.
     const allowance =
       choice === "task" && caller.kind === "task"
-        ? this.allowForTask(taskId, row, spec, ask)
+        ? this.yeses.allowForTask(taskId, row.ref, spec, ask)
         : undefined;
-    const { answer, unknown } = await this.run(row, view.name, spec.name, parsed.data, caller);
+    if (allowance) this.changed();
+    const confirmed: IntegrationConfirmed | undefined =
+      ask.confirm && picked !== undefined
+        ? { state: ask.confirm.state, choice: picked }
+        : undefined;
+    const { answer, unknown } = await this.run(
+      row,
+      view.name,
+      spec.name,
+      parsed.data,
+      caller,
+      confirmed,
+    );
+    if (answer.confirm) {
+      const now = (this.options.now ?? Date.now)();
+      const sent = done({
+        kind: "refused",
+        ...confirmAgain(this.options.asks, taskId, ask, answer.confirm, now),
+      });
+      return allowance ? { ...sent, allowance } : sent;
+    }
     const sent = unknown
       ? done({ kind: "unknown", why: answer.text })
       : answer.refused
         ? done({ kind: "refused", why: answer.text })
         : done({ kind: "ran" }, answer.text);
     return allowance ? { ...sent, allowance } : sent;
-  }
-
-  /**
-   * Keep the captain's Allow for the rest of this task for the ask's task
-   * (INF-2993), bound to what ends Always allow; undefined when the ask
-   * carries no scope or nothing keeps allowances here, so the click ran it
-   * once.
-   */
-  private allowForTask(
-    taskId: string,
-    row: Row,
-    spec: IntegrationActionSpec,
-    ask: IntegrationAsk,
-  ): IntegrationAllowance | undefined {
-    const allow = this.options.asks?.allow;
-    if (!allow || !ask.scope) return undefined;
-    const allowance: IntegrationAllowance = {
-      connection: row.ref,
-      action: spec.name,
-      signature: this.signature(spec),
-      scope: ask.scope.key,
-      words: ask.scope.words,
-      mark: this.ruleMark(row, spec),
-      at: (this.options.now ?? Date.now)(),
-      card: `integration-ask-${ask.id}`,
-    };
-    allow(taskId, allowance);
-    return allowance;
-  }
-
-  /**
-   * Whether the task's crewmate may run this call without a card: an
-   * allowance of the open task covers the same connection, action, scope and
-   * signature, chosen under the action's current rule mark (INF-2993).
-   */
-  private taskAllows(taskId: string, row: Row, spec: IntegrationActionSpec, input: unknown) {
-    const scope = this.scopeOf(spec, input);
-    const signature = this.signature(spec);
-    const mark = this.ruleMark(row, spec);
-    return (this.options.asks?.allowances?.(taskId) ?? []).some(
-      (allowance) =>
-        allowance.connection === row.ref &&
-        allowance.action === spec.name &&
-        allowance.signature === signature &&
-        allowance.mark === mark &&
-        allowance.scope === scope.key,
-    );
-  }
-
-  /** What one allowance would cover for this checked input. */
-  private scopeOf(spec: IntegrationActionSpec, input: unknown): IntegrationScope {
-    return spec.scope ? spec.scope(input) : WHOLE_ACTION;
-  }
-
-  /** The action's rule mark now; empty until its rule or switch first changes. */
-  private ruleMark(row: Row, spec: IntegrationActionSpec): string {
-    return this.options.store.ruleMarks()[row.ref]?.[spec.name] ?? "";
   }
 
   /**
@@ -689,6 +724,7 @@ export class IntegrationsService {
     action: string,
     input: unknown,
     caller: IntegrationCaller,
+    confirmed?: IntegrationConfirmed,
   ): Promise<{ answer: IntegrationAnswer; unknown?: true }> {
     const redact = (text: string) => this.redact(text);
     // An unsafe data reader's answer is marked whole, its binding's refusals
@@ -709,7 +745,11 @@ export class IntegrationsService {
     // stand-in label are not.
     const noted = !row.connection.fence && row.binding.fence !== undefined;
     try {
-      const called = await row.binding.call(row.connection.id, action, input, caller);
+      const called = await (confirmed
+        ? row.binding.call(row.connection.id, action, input, caller, confirmed)
+        : row.binding.call(row.connection.id, action, input, caller));
+      // The place's question: nothing ran, and its words go to the captain alone.
+      if (called.confirm) return { answer: { text: "", confirm: called.confirm } };
       const { file: delivered, ...answer } = called;
       if (delivered && !answer.refused) answer.text = await this.saveFile(row, caller, delivered);
       const text = redact(answer.text);
@@ -787,100 +827,39 @@ Do not repeat this call; read ${name} to check what happened first.`
   }
 
   /**
-   * The host keeps the exact call and presents its own card (INF-950): on
-   * the caller's task, or for the first mate or a panel on the row the host
-   * files for that card (INF-1108). A panel's reason is its manifest's why.
+   * What an ask's card offers past Only this time: the scope, always for a
+   * crewmate and for the first mate or a panel where Always allow keeps a
+   * place or none, and what Always allow saves (INF-7339 piece 2).
    */
-  private keepAsk(
+  private offered(caller: IntegrationCaller, spec: IntegrationActionSpec, input: unknown) {
+    const scope = scopeOf(spec, input);
+    const always = lastingYes(spec, scope);
+    return {
+      ...(caller.kind === "task" || always ? { scope } : {}),
+      ...(always ? { always } : {}),
+    };
+  }
+
+  /** The call a kept ask names (`AskedCall`), as this service resolved it. */
+  private asked(
     caller: IntegrationCaller,
     row: Row,
     name: string,
     spec: IntegrationActionSpec,
     input: unknown,
-    reason?: string,
-  ): IntegrationAnswer {
-    const asks = this.options.asks;
-    const firstmate = caller.kind === "firstmate";
-    if (
-      !asks ||
-      (firstmate && !asks.keepForFirstmate) ||
-      (caller.kind === "panel" && !asks.keepForPanel)
-    )
-      return {
-        text:
-          caller.kind === "panel"
-            ? `Not run: ${name}'s ${spec.name} asks the captain, and panels cannot ask here.`
-            : `Not run: ${name}'s ${spec.name} asks the captain. Start a crewmate whose brief names the call and its reason.`,
-        refused: "refused",
-      };
+  ): Omit<AskedCall, "reason"> {
     const reader = this.isReader(caller);
-    if (typeof reason !== "string" || !reason.trim())
-      return {
-        text: `Not run: ${name}'s ${spec.name} asks the captain. Call again with ${firstmate || reader ? "reason" : "--reason"} explaining why this action is needed.`,
-        refused: "invalid",
-      };
-    const ask: IntegrationAsk = {
-      id: `ia${randomUUID().replace(/-/g, "").slice(0, 12)}`,
-      kind: "integration",
-      ...(firstmate ? { by: "firstmate" as const } : {}),
-      ...(caller.kind === "panel"
-        ? {
-            by: "panel" as const,
-            panel: { key: caller.panel.key, title: caller.panel.title },
-          }
-        : {}),
+    return {
+      caller,
       integration: row.connection.id,
       connection: row.ref,
-      place: name,
-      action: spec.name,
-      label: spec.label,
-      description: spec.description,
-      effect: spec.effect,
-      signature: this.signature(spec),
-      reason,
-      input: JSON.stringify(input),
-      // A reader's card offers no Allow for the rest of this task.
-      ...(caller.kind === "task" && !reader ? { scope: this.scopeOf(spec, input) } : {}),
-      at: (this.options.now ?? Date.now)(),
-    };
-    let card: string | undefined;
-    let joined = false;
-    try {
-      if (caller.kind === "task") {
-        const dropped = asks.keep(caller.taskId, ask) ?? [];
-        joined = asks.present?.(caller.taskId, ask, dropped) === true;
-      } else if (caller.kind === "panel") {
-        const kept = asks.keepForPanel?.(ask);
-        if (kept && "held" in kept)
-          return {
-            text:
-              kept.held === "asking"
-                ? `Not run: ${name}'s ${spec.name} waits for the captain's answer on its approval card. Always allow lets the panel's later calls run.`
-                : `Not run: the captain chose Not now for ${name}'s ${spec.name}. The panel's line offers Ask again.`,
-            refused: "refused",
-          };
-        return {
-          text: `Not run: ${name}'s ${spec.name} asks the captain. The app raised its approval card for ask ${ask.id}: allowing it runs this call, and Always allow lets the panel's later calls run.`,
-          refused: "refused",
-        };
-      } else {
-        card = asks.keepForFirstmate?.(ask);
-      }
-    } catch (error) {
-      return {
-        text: `Not run: ${name}'s ${spec.name} asks the captain, and the app could not keep the call: ${error instanceof Error ? error.message : String(error)}`,
-        refused: "refused",
-      };
-    }
-    if (reader)
-      return {
-        text: READER_WORDS.kept(name, spec.name, ask.id, joined),
-        refused: "refused",
-      };
-    return {
-      text: `Not run: ${name}'s ${spec.name} asks the captain. ${joined ? `The app added ask ${ask.id} to the approval card already waiting for your asks to ${name}.` : `The app raised its approval card for ask ${ask.id}.`} Do not emit another card or repeat the call. You will hear the outcome once through write-answered.`,
-      refused: "refused",
-      ...(card ? { card } : {}),
+      name,
+      spec,
+      input,
+      reader,
+      signature: actionSignature(spec),
+      ...(reader ? {} : this.offered(caller, spec, input)),
+      now: this.options.now ?? Date.now,
     };
   }
 
@@ -1010,19 +989,14 @@ Do not repeat this call; read ${name} to check what happened first.`
     };
   }
 
-  /** Bind a grant to what the tool says it does, including MCP's read-only mark. */
-  private signature(spec: IntegrationActionSpec): string {
-    return JSON.stringify([spec.description, spec.effect]);
-  }
-
   private allowed(row: Row, spec: IntegrationActionSpec): boolean {
-    return this.options.store.approvals()[row.ref]?.[spec.name] === this.signature(spec);
+    return this.options.store.approvals()[row.ref]?.[spec.name] === actionSignature(spec);
   }
 
   private grant(row: Row, spec: IntegrationActionSpec, allowed: boolean): void {
     const all = this.options.store.approvals();
     const actions = all[row.ref] ?? {};
-    if (allowed) actions[spec.name] = this.signature(spec);
+    if (allowed) actions[spec.name] = actionSignature(spec);
     else delete actions[spec.name];
     if (Object.keys(actions).length) all[row.ref] = actions;
     else delete all[row.ref];
@@ -1043,6 +1017,17 @@ Do not repeat this call; read ${name} to check what happened first.`
     return this.view();
   }
 
+  /** Settings' list of saved places and open tasks' yeses (INF-7339 piece 2). */
+  places(): IntegrationPlacesView {
+    return this.yeses.view(this.rows().map(yesRow), this.options.openAllowances?.() ?? []);
+  }
+
+  /** The captain's Remove on one saved place, in Settings: the next call there asks. */
+  forgetPlace(id: string, action: string, scope: string): IntegrationPlacesView {
+    if (this.yeses.forget(this.byId(id).ref, action, scope)) this.changed();
+    return this.places();
+  }
+
   /** What one task's crewmate reaches: every integration, under that task's rules. */
   forTask(taskId: string): TaskIntegrations {
     return {
@@ -1050,6 +1035,7 @@ Do not repeat this call; read ${name} to check what happened first.`
       show: async (name) => this.show(name),
       call: (name, action, input, _signal, reason) =>
         this.call({ kind: "task", taskId }, name, action, input, reason),
+      ahead: (rows) => this.ahead(taskId, rows),
     };
   }
 
@@ -1101,6 +1087,8 @@ Do not repeat this call; read ${name} to check what happened first.`
       },
       call: (name, action, input, _signal, reason) =>
         this.call({ kind: "task", taskId }, name, action, input, reason),
+      // A reader's task is refused there: its calls wait one at a time.
+      ahead: (rows) => this.ahead(taskId, rows),
     };
   }
 
@@ -1179,6 +1167,7 @@ Do not repeat this call; read ${name} to check what happened first.`
     const after = this.byId(id);
     for (const spec of after.connection.actions)
       if (this.allowed(after, spec)) this.grant(after, spec, false);
+    this.yeses.forgetConnection(after.ref);
     return this.changed();
   }
 
@@ -1446,7 +1435,8 @@ Do not repeat this call; read ${name} to check what happened first.`
   }
 
   /**
-   * Forget the connection's sign-in and its settings. The binding first
+   * Forget the connection's sign-in and its settings, and for a kind that
+   * keeps words from outside, what agents read through it. The binding first
    * tells the place to forget it where it can (Google's revocation), and
    * the row goes whatever the place answered.
    */
@@ -1470,6 +1460,16 @@ Do not repeat this call; read ${name} to check what happened first.`
       delete refs[id];
       this.options.store.writeConnections(refs);
     }
+    // A conversation in a turn is replaced once it pauses, so the row goes
+    // without waiting for it.
+    if (row.binding.kept && this.options.deleteOutside)
+      this.options
+        .deleteOutside()
+        .catch((error: unknown) =>
+          console.warn(
+            `[integrations] what agents read through ${id} could not be deleted: ${error instanceof Error ? error.message : String(error)}`,
+          ),
+        );
     return this.changed();
   }
 
@@ -1507,13 +1507,14 @@ Do not repeat this call; read ${name} to check what happened first.`
     const valid: Record<string, Record<string, string>> = {};
     for (const row of rows)
       for (const spec of row.connection.actions) {
-        if (all[row.ref]?.[spec.name] === this.signature(spec)) {
+        if (all[row.ref]?.[spec.name] === actionSignature(spec)) {
           const actions = valid[row.ref] ?? {};
-          actions[spec.name] = this.signature(spec);
+          actions[spec.name] = actionSignature(spec);
           valid[row.ref] = actions;
         }
       }
     if (JSON.stringify(all) !== JSON.stringify(valid)) this.options.store.writeApprovals(valid);
+    this.yeses.prune(rows.map(yesRow));
     return rows;
   }
 

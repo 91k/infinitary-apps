@@ -10,6 +10,7 @@ import {
   type WorkShape,
   type WorkShapeAsk,
 } from "@shared/routingPolicy";
+import { tagExpressionRefusal } from "@shared/tagExpression";
 import { shortTaskTitle, taskTitleRefusal } from "@shared/taskTitle";
 import type { MessageFile } from "../overflow";
 import { NOTHING_SPAWNED, type ReviewAssigned } from "../pi/crewTools";
@@ -19,7 +20,10 @@ import type { RouteResult } from "../routing/router";
 import { FIRSTMATE_RECIPIENT } from "../storage/inboxStore";
 import type { TaskLinkType } from "../storage/taskLinkStore";
 import type { TaskGate, TaskRecord, TaskStartPolicy } from "../storage/taskRecords";
+import { eventStartWait } from "../tasks/queueWait";
 import {
+  MOMENT_TAG_WITHOUT_TAG,
+  MOMENT_WITHOUT_SIDE_EFFECT,
   needsMergeKeys,
   SIDE_EFFECT_START_AT_APPROVAL,
   startAtApprovalNotABlocker,
@@ -40,6 +44,7 @@ import {
   renderReviewBrief,
   type SpawnIntent,
 } from "./intentBrief";
+import { storeFilesTree } from "./reviewCarry";
 import { reviewPick, reviewPickLine } from "./reviewPick";
 import type { Reviews } from "./reviews";
 import type { SettleOwners } from "./settleOwners";
@@ -380,9 +385,11 @@ export class TaskIntake {
     // another project, or with none in an empty folder of its own.
     if (input.shape?.unsafe_data_reader && placement.personal)
       throw new Error(`${NOTHING_SPAWNED} ${UNSAFE_DATA_READER_PROJECT}`);
+    const crewStarted = this.crewStarted(input.shape, input.origin);
     const shape = withDeliverable(
       {
         ...workShape(this.options.tasks, input.shape, escalation),
+        ...crewStarted,
         ...handOff,
         ...(runsOnAsk ? { runs_on_ask: runsOnAsk } : {}),
       },
@@ -403,7 +410,8 @@ export class TaskIntake {
         ...wait,
         ...graph,
       });
-      if (input.origin) this.options.tasks.capture.saveOrigin(taskId, input.origin);
+      if (input.origin)
+        this.options.tasks.capture.saveOrigin(taskId, input.origin, crewStarted.internal_step);
       this.announcePlanSkip(shape);
       const blockers = this.options.tasks.graph.blockers(taskId);
       if (escalation) await this.applyEscalation(escalation, taskId);
@@ -421,7 +429,8 @@ export class TaskIntake {
     // on them. The row starts through the queue's own path with the
     // message's pictures and files; `started` settles when that start has.
     this.insertQueuedWork(taskId, title, renderBrief(shape), intent, boundRepoId, shape, graph);
-    if (input.origin) this.options.tasks.capture.saveOrigin(taskId, input.origin);
+    if (input.origin)
+      this.options.tasks.capture.saveOrigin(taskId, input.origin, crewStarted.internal_step);
     if (escalation) await this.applyEscalation(escalation, taskId);
     this.announcePlanSkip(shape);
     const started = this.host.startBehind(taskId, {
@@ -430,6 +439,23 @@ export class TaskIntake {
     });
     this.host.broadcastCrewCounts();
     return { taskId, crewmate: "starting", started };
+  }
+
+  /**
+   * The crew's own mark for work filed while answering an automation run,
+   * or a report or notice of a task one leads to, with no words of the
+   * captain's (INF-7712 part 1): its result goes to the first mate and it
+   * closes as an internal step, so an automation's tasks put up no outcome
+   * card and wait on no Done. The automation origin is a typed fact the host
+   * holds; the first mate's own `internal_step: false` keeps a run's one
+   * answer for the captain, such as a briefing.
+   */
+  private crewStarted(
+    ask: WorkShapeAsk | undefined,
+    origin: SavedOrigin | undefined,
+  ): { internal_step?: true } {
+    if (ask?.internal_step !== undefined || !origin) return {};
+    return this.options.tasks.capture.automationLeadOf(origin) ? { internal_step: true } : {};
   }
 
   /** Presentation of the agent's declaration, never a host gate or inference. */
@@ -614,6 +640,7 @@ export class TaskIntake {
           ...(passedHead ? { passedHead } : {}),
           validationAssignment: validationAssignment(builder.delivery?.liveValidation, headSha),
         });
+        storeFilesTree(this.options.tasks, builder.id, headSha, facts.filesTree);
       },
     );
     if (pick)
@@ -698,11 +725,21 @@ export class TaskIntake {
       repoId?: string;
       parent?: string;
       blockedBy?: string[];
+      /** A start wait of its own, as start_plan files a part that waits for an outside event. */
+      gate?: TaskGate;
       startPolicy?: TaskStartPolicy;
       priority?: number;
       shape?: WorkShapeAsk;
+      /** The automation run or report the first mate files this answering, as `commission`'s. */
+      origin?: SavedOrigin;
     },
     alongside?: (record: TaskRecord) => void,
+    /**
+     * Filed inside a caller's own write, as start_plan files a plan's
+     * parts: no feed line or sweep here, since the caller links the rest of
+     * the chain first and announces and sweeps once after its commit.
+     */
+    quiet?: boolean,
   ): TaskRecord {
     // The title is its author's words - the first mate's create_task, a
     // crewmate's start_program: past its room it is refused, never cut.
@@ -728,17 +765,32 @@ export class TaskIntake {
     if (sideEffect && startAt)
       // i18n-exempt: served to the first mate's tool, never shown to a person
       throw new TaskGraphRefusal(`Nothing was filed. ${SIDE_EFFECT_START_AT_APPROVAL}`);
+    const moment = input.shape?.side_effect_moment;
+    if (moment && !sideEffect)
+      // i18n-exempt: served to the first mate's tool, never shown to a person
+      throw new TaskGraphRefusal(`Nothing was filed. ${MOMENT_WITHOUT_SIDE_EFFECT}`);
+    const momentTag = input.shape?.side_effect_tag?.trim();
+    if (momentTag && moment !== "tag")
+      // i18n-exempt: served to the first mate's tool, never shown to a person
+      throw new TaskGraphRefusal(`Nothing was filed. ${MOMENT_TAG_WITHOUT_TAG}`);
+    const badTag = tagExpressionRefusal(momentTag);
+    // i18n-exempt: served to the first mate's tool, never shown to a person
+    if (badTag) throw new TaskGraphRefusal(`Nothing was filed. ${badTag}`);
     const needsMerge = this.needsMerge(input.shape?.needs_merge, placement.blockedBy, startAt);
     // The same two reader refusals a spawn answers, in create_task's words.
     if (input.shape?.unsafe_data_reader && placement.personal)
       // i18n-exempt: served to the first mate's tool, never shown to a person
       throw new TaskGraphRefusal(`Nothing was filed. ${UNSAFE_DATA_READER_PROJECT}`);
+    const crewStarted = this.crewStarted(input.shape, input.origin);
     const planned = {
       ...workShape(this.options.tasks, input.shape),
+      ...crewStarted,
       ...handOff,
       ...(startAt ? { start_at_approval: startAt } : {}),
       ...(needsMerge.length ? { needs_merge: needsMerge } : {}),
       ...(sideEffect ? { side_effect: true } : {}),
+      ...(moment ? { side_effect_moment: moment } : {}),
+      ...(momentTag ? { side_effect_tag: momentTag } : {}),
       ...(program ? { program } : {}),
     };
     let shape: WorkShape;
@@ -762,23 +814,36 @@ export class TaskIntake {
         shape,
         ...(placement.parentId ? { parentId: placement.parentId } : {}),
         ...(placement.blockedBy.length > 0 ? { blockedBy: placement.blockedBy } : {}),
+        ...(input.gate ? { gate: input.gate } : {}),
         startPolicy: input.startPolicy ?? "on-request",
         ...(input.priority !== undefined ? { priority: input.priority } : {}),
         status: "open",
       });
+      // The host's own mark is kept with the origin that set it, so a
+      // captain's later Start can tell it from the first mate's declaration;
+      // the filing's own attach saves the same origin otherwise.
+      if (input.origin && crewStarted.internal_step)
+        this.options.tasks.capture.saveOrigin(taskId, input.origin, true);
       alongside?.(filed);
       return filed;
     };
     // The feed line and the sweep below follow the one commit.
     const record = alongside ? this.options.tasks.atomic(file, () => {}) : file();
-    this.options.broadcastEvent({
-      type: "firstmate_note",
-      text: `Planned "${title}" (${record.key}) - ${this.plannedWaiting(record)}.`,
-    });
-    this.host.broadcastCrewCounts();
+    if (quiet) return record;
+    this.announcePlanned([record]);
     // A when-ready plan with nothing in its way starts on this very sweep.
     void this.host.sweepGates(this.host.now());
     return record;
+  }
+
+  /** The feed line for each row plan() filed, and the crew counts once. */
+  announcePlanned(records: readonly TaskRecord[]): void {
+    for (const record of records)
+      this.options.broadcastEvent({
+        type: "firstmate_note",
+        text: `Planned "${record.title}" (${record.key}) - ${this.plannedWaiting(record)}.`,
+      });
+    this.host.broadcastCrewCounts();
   }
 
   /**
@@ -790,6 +855,10 @@ export class TaskIntake {
   plannedWaiting(record: TaskRecord): string {
     if (record.startPolicy === "on-request") return "waits in the backlog";
     const waiting = this.options.tasks.graph.waitingOn(record.id);
+    const event = eventStartWait(record);
+    // i18n-exempt: a tool answer served to the first mate, as the other waiting words are
+    if (event)
+      return `${waiting.length > 0 ? `${blockedText(waiting)} and ` : ""}waits for ${event}`;
     return waiting.length > 0 ? blockedText(waiting) : "starts now";
   }
 
@@ -1114,6 +1183,18 @@ export class TaskIntake {
    */
   private turnClosed: { ids: Set<string>; stop: () => void } | null = null;
 
+  /**
+   * Whether the first mate has not finished a turn on this task's close:
+   * a row about it is still on its lane, or it closed in the turn still
+   * running (as `completeContainers` reads a part's close).
+   */
+  closeUnhandled(taskId: string): boolean {
+    return (
+      this.turnClosed?.ids.has(taskId) === true ||
+      this.options.inbox.holdsUnhandled(FIRSTMATE_RECIPIENT, taskId)
+    );
+  }
+
   /** The first mate's turn begins: closes from now on hold their containers. */
   firstmateTurnBegan(): void {
     this.turnClosed?.stop();
@@ -1371,7 +1452,7 @@ export class TaskIntake {
     );
     this.host.cards.retireTaskCards(record.id, replacement ? "superseded" : "dropped");
     for (const child of dropped) this.host.cards.retireTaskCards(child.id, "superseded");
-    // Work another task carries on closed done through it (INF-1825).
+    const droppedStep = replacement && this.options.tasks.get(record.id)?.status === "dropped";
     const other = replacement ? replacement.key || replacement.id : "";
     const parts =
       dropped.length > 0
@@ -1379,13 +1460,17 @@ export class TaskIntake {
         : "";
     this.options.broadcastEvent({
       type: "firstmate_note",
-      text: replacement
-        ? `"${record.title}" (${record.key}) is carried on by ${other}${parts ? `; dropped ${parts}` : ""}.`
-        : `Dropped "${record.title}" (${record.key})${parts ? ` and ${parts}` : ""} - ${input.reason}.`,
+      text:
+        replacement && !droppedStep
+          ? `"${record.title}" (${record.key}) is carried on by ${other}${parts ? `; dropped ${parts}` : ""}.`
+          : `Dropped "${record.title}" (${record.key})${parts ? ` and ${parts}` : ""} - ${input.reason}.`,
     });
     this.host.cards.scheduleBroadcast();
     this.graphChanged();
     const named = dropped.map((child) => child.key || child.id).join(", ");
+    if (droppedStep)
+      // i18n-exempt: update_task result served to the first mate
+      return `Dropped ${handle} as superseded. Any tasks waiting on it now wait on ${other}.${named ? ` Dropped ${named} as superseded.` : ""}`;
     if (replacement)
       return `Closed ${handle} as done: ${other} carries on its work.${named ? ` Dropped ${named} as superseded.` : ""}`;
     return dropped.length > 0

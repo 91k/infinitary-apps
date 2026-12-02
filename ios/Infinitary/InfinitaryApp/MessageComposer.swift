@@ -177,6 +177,12 @@ struct MessageComposer: View {
                 text = text.isEmpty ? draft : "\(draft) \(text)"
                 focused = true
             }
+            // INF-7417: the widget's message box opens Home ready to type.
+            .onChange(of: messageContext.focusComposer, initial: true) { _, focus in
+                guard focus else { return }
+                messageContext.focusComposer = false
+                focused = true
+            }
             // INF-589 item 12: a soft tap once the computer accepts the message.
             .sensoryFeedback(.phone, trigger: sent)
             .sheet(item: $conversationOpen) { opening in
@@ -295,7 +301,7 @@ struct MessageComposer: View {
         let choice = round.kind == .choice
         // A message taken back, as on the Mac: its words struck in the muted colour, its bubble faint.
         let struck = round.takenBack
-        let words = WholeWordsLine(words: round.you.isEmpty ? PhoneMessages.phoneComposerPictureOnly() : round.you)
+        let words = WholeWordsLine(words: round.cue)
             .strikethrough(struck).foregroundStyle(struck ? PhoneTheme.muted : PhoneTheme.text)
             .padding(.vertical, 4).padding(.horizontal, 12)
             .background(choice ? Color.clear : PhoneTheme.text.opacity(struck ? 0.04 : 0.1), in: shape)
@@ -384,7 +390,7 @@ struct MessageComposer: View {
 
     /// Edit on the newest message: its words come back to the box, in front of anything typed, marked as replacing it.
     private func edit(_ round: PhoneConversationRound, ask: String) {
-        text = text.isEmpty ? round.you : round.you + "\n" + text
+        text = text.isEmpty ? round.shown : round.shown + "\n" + text
         replacing = ask
         messageContext.replyTucked = false
         focused = true
@@ -393,10 +399,12 @@ struct MessageComposer: View {
     /// INF-2553: the box clears at the tap and the message is the last turn, marked sending; a refusal puts the words and
     /// pictures back in front of anything typed since, and the session says why.
     private func send() {
-        guard !loading, session.canMessage else { return }
+        // The Send button's own rule, which also keeps photos back while reading only. Command-Return reaches here
+        // through the button's shortcut, which SwiftUI turns off only once it draws the emptied box, so a second press
+        // delivered before that draw, such as a key repeat, still arrives here with the box empty.
+        guard canSend else { return }
         // Reading only, words alone go, as one plain string: no photos and no hints (`messages-while-reading`).
         let plain = !session.canChange
-        guard !plain || photos.isEmpty else { return }
         guard text.utf16.count <= PhoneLimits.text else { problem = PhoneMessages.phoneComposerTooLong(); return }
         let words = text, pictures = photos
         var payload: [String: Any] = ["text": words, "images": pictures.map(\.wire)]

@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "move-off-stuck-computer",
+      "kind": "fix",
+      "area": "devices",
+      "title": "Moving a task off a computer that answers nothing no longer waits without a word",
+      "body": "When a computer that runs work stays connected but answers nothing, such as one stuck while it stops, a move you approved to leave its work behind now continues from the commit your main computer holds. A move asked without that yes says after 15 minutes that the computer answers nothing and offers Move without it. Before, the move could wait for hours with no word, and its answer read as if it were under way.",
+      "noPicture": "The move picker and the move's footer look the same; they now say what happened when the computer answers nothing.",
+      "noDocsSite": "The docs site does not describe moving a task off a computer that is out of reach.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

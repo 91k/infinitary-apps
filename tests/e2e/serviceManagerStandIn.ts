@@ -157,11 +157,18 @@ function end(label) {
   writeFileSync(goneFile(label), "");
   return 0;
 }
-// Ends the job's current run by force, as launchd's kickstart -k and systemd's kill with SIGKILL
-// do; its supervisor starts it again, as after any failed exit.
+// Ends the job's current run by force, as systemd's kill with SIGKILL does; its supervisor starts
+// it again, as after any failed exit.
 function kill(label) {
   if (!running(label)) return 3;
   signalRun(label, "SIGKILL", null);
+  return 0;
+}
+// Ends the job's current run and starts it again, as launchd's kickstart -k does: SIGTERM, then a
+// new run whatever the exit, a clean one included.
+function kick(label) {
+  if (!running(label)) return 3;
+  signalRun(label, "kick", null);
   return 0;
 }
 // The job's run now, by its process number, as launchd's print shows its pid and systemd its
@@ -186,6 +193,7 @@ function supervise(label) {
   // The run number of the child now: its line in the runs record, from 1.
   let gen = runsOf(label).length;
   let stopping = false;
+  let kicked = false;
   const start = () => {
     // Its own process group, as launchd and systemd start a job's program in a session of its own.
     child = spawn(job.words[0], job.words.slice(1), { stdio: "inherit", detached: true, env: { ...process.env, ...job.env } });
@@ -193,7 +201,8 @@ function supervise(label) {
     gen += 1;
     child.on("exit", (code) => {
       appendFileSync(join(STATE, label + ".exits"), String(code) + "\n");
-      if (stopping || code === 0) { rmSync(pidFile(label), { force: true }); process.exit(0); }
+      if (stopping || (code === 0 && !kicked)) { rmSync(pidFile(label), { force: true }); process.exit(0); }
+      kicked = false;
       setTimeout(start, 1000);
     });
   };
@@ -206,7 +215,8 @@ function supervise(label) {
   // Asks of this job (signalRun, and the journey's own), each taken by renaming it so an ask taken
   // back is never acted on: a signal reaches only the child it started as that run number, while
   // that child has not ended; "state" says whether that child is "stopped" (suspended) or
-  // "running"; "stop" ends the job as bootout and systemctl stop do, and "teardown" by force.
+  // "running"; "stop" ends the job as bootout and systemctl stop do, "teardown" by force, and
+  // "kick" ends that child with SIGTERM and starts the job again, whatever its exit.
   setInterval(() => {
     for (const name of readdirSync(STATE)) {
       if (!name.startsWith(label + ".signal-") || !name.endsWith(".ask")) continue;
@@ -225,6 +235,12 @@ function supervise(label) {
       if (signal === "stop" || signal === "teardown") {
         ending(signal === "stop" ? "SIGTERM" : "SIGKILL");
         said = "sent";
+      } else if (signal === "kick") {
+        if (ours) {
+          kicked = true;
+          child.kill("SIGTERM");
+          said = "sent";
+        }
       } else if (signal === "state") {
         if (ours) said = spawnSync("ps", ["-o", "stat=", "-p", String(child.pid)], { encoding: "utf8" }).stdout.trim().startsWith("T") ? "stopped" : "running";
       } else if (ours) {
@@ -249,7 +265,7 @@ else if (args[0] === "print") {
   const pid = label === null || code !== 0 ? null : current(label);
   if (pid !== null) writeSync(1, "\tpid = " + pid + "\n");
 }
-else if (args[0] === "kickstart" && args[1] === "-k") code = kill(args[2].split("/").pop());
+else if (args[0] === "kickstart" && args[1] === "-k") code = kick(args[2].split("/").pop());
 else if (args[0] === "kickstart") code = startLoaded(args[1].split("/").pop());
 else if (args[0] === "--user" && args[1] === "kill" && args[2] === "--signal=SIGKILL") code = kill(args[3]);
 else if (args[0] === "--user" && args[1] === "start") code = begin(unitJob(join(__UNITS__, args[2] + ".service"), args[2]));

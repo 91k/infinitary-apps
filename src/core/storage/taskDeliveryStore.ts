@@ -68,6 +68,21 @@ export const UNRESOLVED_SEND = `CASE WHEN json_valid(merge_authorization_json)
   THEN json_type(merge_authorization_json, '$.attempt') = 'object'
     OR json_type(merge_authorization_json, '$.unsettled') = 'array' END`;
 
+/**
+ * A plan card's chain that start_plan never filed and whose first mate was not
+ * yet told so (docs/task-graph.md, "An approved plan's chain"). The gate sweep
+ * reads these rows at least once a minute, so the partial index
+ * `task_permissions_unfiled_chain` (queryIndexes.ts) holds them alone: seeking
+ * finished tasks by status instead read every finished task's row, about 42 MB
+ * on a record of 11,000 finished tasks, and stalled the main thread for up to a
+ * second each time those pages were out of memory.
+ */
+// i18n-exempt: SQL, never shown to a person
+export const UNFILED_CHAIN = `CASE WHEN json_valid(required_action_offer_json)
+  THEN json_type(required_action_offer_json, '$.chain') = 'object'
+    AND json_type(required_action_offer_json, '$.chain.filed') IS NULL
+    AND json_type(required_action_offer_json, '$.chain.remindedAt') IS NULL END`;
+
 export class TaskDeliveryStore {
   private present = false;
 

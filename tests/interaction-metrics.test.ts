@@ -40,10 +40,8 @@ import {
   parseClearLabels,
   parseEffectLabels,
   parsePlainLabelRows,
-  parsePlainLabels,
   parseSectionLabels,
   parseTaskWordLabels,
-  parseTermLabels,
   REVIEW_VERDICTS,
   type ReviewEvent,
   RIGORS,
@@ -77,10 +75,8 @@ function card(overrides: Partial<ObservedCard> & { id: string }): ObservedCard {
     duplicateOf: null,
     hasDefault: false,
     fakeSettle: false,
-    plain: null,
     clear: null,
     prLinks: null,
-    terms: null,
     affects: null,
     sections: null,
     taskWords: null,
@@ -373,41 +369,18 @@ describe("scoring a session", () => {
   });
 });
 
-describe("the plain-language sample (roadmap 1.5)", () => {
-  it("scores only the cards someone has read, and nothing when no one has", () => {
+describe("the hand-scored copy sample", () => {
+  it("scores the sentence habits only on the cards read for them", () => {
     const read = observation({
       cards: [
-        card({ id: "a", plain: true }),
-        card({ id: "b", plain: false }),
-        card({ id: "c", plain: null }),
-        card({ id: "d", plain: true }),
-      ],
-    });
-    expect(scoreSession(read).plain_language_share).toEqual({
-      value: 2 / 3,
-      numerator: 2,
-      denominator: 3,
-    });
-    const unread = observation({ cards: [card({ id: "a" }), card({ id: "b" })] });
-    expect(scoreSession(unread).plain_language_share).toEqual({
-      value: null,
-      numerator: 0,
-      denominator: 0,
-    });
-  });
-
-  it("scores the sentence habits on the cards read for them, apart from the vocabulary", () => {
-    const read = observation({
-      cards: [
-        card({ id: "a", plain: false, clear: true }),
-        card({ id: "b", plain: true, clear: false }),
-        card({ id: "c", plain: true, clear: null }),
-        card({ id: "d", plain: null, clear: true }),
+        card({ id: "a", clear: true }),
+        card({ id: "b", clear: false }),
+        card({ id: "c", clear: null }),
+        card({ id: "d", clear: true }),
       ],
     });
     const scores = scoreSession(read);
     expect(scores.clear_copy_share).toEqual({ value: 2 / 3, numerator: 2, denominator: 3 });
-    expect(scores.plain_language_share).toEqual({ value: 2 / 3, numerator: 2, denominator: 3 });
     expect(scoreSession(observation({ cards: [card({ id: "a" })] })).clear_copy_share).toEqual({
       value: null,
       numerator: 0,
@@ -417,45 +390,42 @@ describe("the plain-language sample (roadmap 1.5)", () => {
 
   it("reads a sentence-habit verdict only from the rows that carry one", () => {
     const text = [
-      '{"key":"aaaaaaaaaaaa","plain":true,"note":"","clear":false,"clear_note":"a 31-word sentence"}',
-      '{"key":"bbbbbbbbbbbb","plain":false,"note":"branch","clear":true,"clear_note":""}',
+      '{"key":"aaaaaaaaaaaa","clear":false,"clear_note":"a 31-word sentence"}',
+      '{"key":"bbbbbbbbbbbb","clear":true,"clear_note":""}',
       '{"key":"cccccccccccc","plain":true,"note":"","from":"tests/e2e/forge-signin.spec.ts"}',
     ].join("\n");
     expect([...parseClearLabels(text).entries()]).toEqual([
       ["aaaaaaaaaaaa", false],
       ["bbbbbbbbbbbb", true],
     ]);
-    expect([...parsePlainLabels(text).keys()]).toHaveLength(3);
-    expect(() =>
-      parseClearLabels('{"key":"aaaaaaaaaaaa","plain":true,"note":"","clear":"yes"}'),
-    ).toThrow("clear verdict is not true or false");
+    expect(() => parseClearLabels('{"key":"aaaaaaaaaaaa","clear":"yes"}')).toThrow(
+      "clear verdict is not true or false",
+    );
   });
 
-  it("scores the two card-word rules apart, each only on the cards it applies to (INF-2326)", () => {
-    // The captain's choice on INF-2326: "Words only: two rules in the card
-    // guidance, measured by the replay check." A card with no project term,
-    // or about no change, is out of that reading's denominator.
+  it("scores the change-effect rule only on the cards about a change (INF-2326)", () => {
+    // INF-2326's card rule: a card about a change says near its start what
+    // people will notice, measured by the replay check. A card about no
+    // change is out of the denominator.
     const scores = scoreSession(
       observation({
         cards: [
-          card({ id: "a", terms: true, affects: false }),
-          card({ id: "b", terms: false, affects: null }),
-          card({ id: "c", terms: null, affects: true }),
-          card({ id: "d", terms: false, affects: true }),
+          card({ id: "a", affects: false }),
+          card({ id: "b", affects: null }),
+          card({ id: "c", affects: true }),
+          card({ id: "d", affects: true }),
         ],
       }),
     );
-    expect(scores.term_explained_share).toEqual({ value: 1 / 3, numerator: 1, denominator: 3 });
     expect(scores.change_effect_share).toEqual({ value: 2 / 3, numerator: 2, denominator: 3 });
     const text = [
-      '{"key":"aaaaaaaaaaaa","plain":true,"note":"","terms":false,"terms_note":"closeRecord is not explained"}',
-      '{"key":"bbbbbbbbbbbb","plain":true,"note":"","affects":true,"affects_note":"first sentence"}',
+      '{"key":"aaaaaaaaaaaa","clear":true,"clear_note":""}',
+      '{"key":"bbbbbbbbbbbb","affects":true,"affects_note":"first sentence"}',
     ].join("\n");
-    expect([...parseTermLabels(text).entries()]).toEqual([["aaaaaaaaaaaa", false]]);
     expect([...parseEffectLabels(text).entries()]).toEqual([["bbbbbbbbbbbb", true]]);
-    expect(() =>
-      parseTermLabels('{"key":"aaaaaaaaaaaa","plain":true,"note":"","affects":"yes"}'),
-    ).toThrow("affects verdict is not true or false");
+    expect(() => parseEffectLabels('{"key":"aaaaaaaaaaaa","affects":"yes"}')).toThrow(
+      "affects verdict is not true or false",
+    );
   });
 
   it("scores the two decision rules apart, each only on the cards it applies to (INF-2715)", () => {
@@ -476,14 +446,14 @@ describe("the plain-language sample (roadmap 1.5)", () => {
     expect(scores.section_question_share).toEqual({ value: 2 / 3, numerator: 2, denominator: 3 });
     expect(scores.task_verb_share).toEqual({ value: 1 / 3, numerator: 1, denominator: 3 });
     const text = [
-      '{"key":"aaaaaaaaaaaa","plain":true,"note":"","sections":false,"sections_note":"one list at the end"}',
-      '{"key":"bbbbbbbbbbbb","plain":true,"note":"","task_words":true,"task_words_note":"filed in the backlog"}',
+      '{"key":"aaaaaaaaaaaa","sections":false,"sections_note":"one list at the end"}',
+      '{"key":"bbbbbbbbbbbb","task_words":true,"task_words_note":"filed in the backlog"}',
     ].join("\n");
     expect([...parseSectionLabels(text).entries()]).toEqual([["aaaaaaaaaaaa", false]]);
     expect([...parseTaskWordLabels(text).entries()]).toEqual([["bbbbbbbbbbbb", true]]);
-    expect(() =>
-      parseSectionLabels('{"key":"aaaaaaaaaaaa","plain":true,"note":"","task_words":"yes"}'),
-    ).toThrow("task_words verdict is not true or false");
+    expect(() => parseSectionLabels('{"key":"aaaaaaaaaaaa","task_words":"yes"}')).toThrow(
+      "task_words verdict is not true or false",
+    );
   });
 
   it("keys a label by the card's own words, so it cannot drift onto another card", () => {
@@ -494,27 +464,22 @@ describe("the plain-language sample (roadmap 1.5)", () => {
   });
 
   it("reads the labels file, skipping its comments and refusing a row filed twice", () => {
-    const labels = parsePlainLabels(
+    const rows = parsePlainLabelRows(
       [
         "// the sample",
-        '{"key":"aaaaaaaaaaaa","plain":true,"note":"plain"}',
+        '{"key":"aaaaaaaaaaaa","clear":true,"clear_note":""}',
         "",
-        '{"key":"bbbbbbbbbbbb","plain":false,"note":"branch"}',
+        '{"key":"bbbbbbbbbbbb","clear":false,"clear_note":"a 31-word sentence"}',
       ].join("\n"),
     );
-    expect([...labels.entries()]).toEqual([
-      ["aaaaaaaaaaaa", true],
-      ["bbbbbbbbbbbb", false],
-    ]);
+    expect(rows.map((row) => row.key)).toEqual(["aaaaaaaaaaaa", "bbbbbbbbbbbb"]);
     expect(() =>
-      parsePlainLabels(
-        '{"key":"aaaaaaaaaaaa","plain":true,"note":""}\n{"key":"aaaaaaaaaaaa","plain":false,"note":""}',
+      parsePlainLabelRows(
+        '{"key":"aaaaaaaaaaaa","clear":true}\n{"key":"aaaaaaaaaaaa","clear":false}',
       ),
     ).toThrow("filed twice");
-    expect(() => parsePlainLabels('{"key":"aaaaaaaaaaaa","note":"no verdict"}')).toThrow(
-      "without a key or a verdict",
-    );
-    // A card an end-to-end spec shows carries the spec that reads it.
+    // A card an end-to-end spec shows is the app's own words: it carries
+    // the spec that reads it and its vocabulary verdict.
     expect(
       parsePlainLabelRows(
         '{"key":"cccccccccccc","plain":true,"note":"","from":"tests/e2e/forge-signin.spec.ts"}',
@@ -522,6 +487,9 @@ describe("the plain-language sample (roadmap 1.5)", () => {
     ).toEqual([
       { key: "cccccccccccc", plain: true, note: "", from: "tests/e2e/forge-signin.spec.ts" },
     ]);
+    expect(() =>
+      parsePlainLabelRows('{"key":"cccccccccccc","from":"tests/e2e/forge-signin.spec.ts"}'),
+    ).toThrow("without a key or a verdict");
   });
 
   it("labels every recorded card in the committed sample by its own words", () => {
@@ -536,8 +504,8 @@ describe("the plain-language sample (roadmap 1.5)", () => {
       expect(row.from, row.key).toMatch(/^tests\/e2e\/[\w-]+\.spec\.ts$/);
       expect(existsSync(join(FIXTURES, "..", "..", row.from as string)), row.key).toBe(true);
     }
-    const labels = new Map(
-      rows.filter((entry) => entry.from === undefined).map((entry) => [entry.key, entry.plain]),
+    const labels = new Set(
+      rows.filter((entry) => entry.from === undefined).map((entry) => entry.key),
     );
     const keys = new Set<string>();
     for (const name of ["fleet-mixed", "fleet-captain-only", "sep14", "sep04", "sep26-claude"]) {
@@ -548,15 +516,14 @@ describe("the plain-language sample (roadmap 1.5)", () => {
         keys.add(cardLabelKey({ title: row.title ?? "", body: row.body ?? "" }));
       }
     }
-    for (const key of labels.keys()) expect(keys, key).toContain(key);
+    for (const key of labels) expect(keys, key).toContain(key);
     for (const key of keys) expect(labels.has(key), key).toBe(true);
-    // Every recorded card is also read for the sentence habits, and a broken
+    // Every recorded card is read for the sentence habits, and a broken
     // one says which habit broke.
     for (const row of rows.filter((entry) => entry.from === undefined)) {
       expect(typeof row.clear, row.key).toBe("boolean");
       if (row.clear === false) expect(row.clear_note?.trim(), row.key).toBeTruthy();
-      // A card-word verdict (INF-2326) names the term or the opening it read.
-      if (row.terms !== undefined) expect(row.terms_note?.trim(), row.key).toBeTruthy();
+      // A change-effect verdict (INF-2326) names the opening it read.
       if (row.affects !== undefined) expect(row.affects_note?.trim(), row.key).toBeTruthy();
       // A decision-rule verdict (INF-2715) names the placement or the words it read.
       if (row.sections !== undefined) expect(row.sections_note?.trim(), row.key).toBeTruthy();

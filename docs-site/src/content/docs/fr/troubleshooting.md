@@ -1,5 +1,5 @@
 ---
-source: b49e11a26445efba
+source: 1296d75ba324bd9f
 title: Dépannage
 description: Les problèmes courants dans Infinitary, les mots que l’app affiche pour chacun et ce qu’il faut faire.
 ---
@@ -53,6 +53,7 @@ D’autres mots sur une tâche disent ce qui la retient :
 - « Nouvel essai chez son fournisseur » : le fournisseur a échoué, et l’app réessaie d’elle-même.
 - « Bloquée chez son fournisseur » : le fournisseur a refusé trois fois la même demande, et votre second choisit quoi faire.
 - « Bloquée par une autre tâche » : elle démarre une fois cette tâche terminée.
+- « Attend » suivi de quelque chose hors de l’app, comme la version d’un autre projet : une partie d’un plan approuvé démarre quand cela arrive.
 
 ## Les vérifications ont échoué sur une demande de tirage {#the-checks-failed-on-a-pull-request}
 

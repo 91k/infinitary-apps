@@ -84,6 +84,9 @@ export const BATCH_WORDS = {
       label,
       titles: formatList(titles.map((title) => `"${title}"`)),
     }),
+  /** A merged change's landed commit lost people its batch's commit credited. */
+  creditMissing: (project: string, title: string, people: readonly string[]): Said =>
+    said("feedBatchCreditMissing", { project, title, people: formatList(people) }),
   sentBack: (project: string, title: string, reason: string): Said =>
     said("feedBatchSentBack", { project, title, reason }),
   leftOut: (reason: string) =>
@@ -98,6 +101,17 @@ export const BATCH_WORDS = {
   // i18n-exempt: a task line beside the left-out lines here, which carry the batch's English reasons
   rebuild: (reason: string, head: string) =>
     `This change clashes with the open batch: ${reason}. Its crewmate was told to rebuild it on the batch's version ${head} now, so it goes in line right behind that batch's changes.`,
+  /**
+   * Its crewmate was told, while the change waited in line, to rebuild it on
+   * a practice version of the next batch (docs/forge.md, "A change rebuilt while it waits").
+   */
+  // i18n-exempt: a task line beside the left-out lines here, which carry the batch's English reasons
+  rebuildWaiting: (reason: string, head: string) =>
+    `This change clashes with the changes waiting ahead of it for the next batch: ${reason}. Its crewmate was told to rebuild it now on ${head}, a practice version of the next batch, so it goes in line right behind them.`,
+  /** Its crewmate was told, while the change waited in line, to bring it up to date with the default branch. */
+  // i18n-exempt: a task line beside the left-out lines here, which carry the batch's English reasons
+  rebuildMain: (reason: string, head: string) =>
+    `This change waits in line for the next batch, but ${reason}. Its crewmate was told to bring it up to date with the default branch at ${head} now.`,
   /** The change ahead that a left-out change clashed with merged with its batch. */
   clashMerged:
     "The change this one clashed with merged with its batch, so this change can be brought up to date with the default branch now.",

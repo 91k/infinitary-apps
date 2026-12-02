@@ -581,12 +581,18 @@ export function deviceConnecting(device: {
 }
 
 /**
- * What a computer not in reach reads as, the one home of its three words:
- * updating while the home follows its update (`updating`,
- * `computer-updating.md`), connecting while its connection is being made
- * (`deviceConnecting`), out of reach otherwise.
+ * What a computer not in reach reads as, the one home of its words:
+ * restarting while the home follows its restart (`restarting`,
+ * `computer-restarting.md`), updating while it follows its update
+ * (`updating`, `computer-updating.md`), connecting while its connection is
+ * being made (`deviceConnecting`), out of reach otherwise.
  */
-export function awayWord(connecting: boolean | undefined, updating?: boolean | undefined): string {
+export function awayWord(
+  connecting: boolean | undefined,
+  updating?: boolean | undefined,
+  restarting?: boolean | undefined,
+): string {
+  if (updating && restarting) return m.devicesAwayRestarting();
   if (updating) return m.devicesAwayUpdating();
   return connecting ? "connecting" : "out of reach";
 }
@@ -595,8 +601,9 @@ export function awayWord(connecting: boolean | undefined, updating?: boolean | u
 export function servedAwayWord(
   connecting: boolean | undefined,
   updating?: boolean | undefined,
+  restarting?: boolean | undefined,
 ): string {
-  return inLanguage(SOURCE_LANGUAGE, () => awayWord(connecting, updating));
+  return inLanguage(SOURCE_LANGUAGE, () => awayWord(connecting, updating, restarting));
 }
 
 /**
@@ -705,6 +712,48 @@ export const deviceViewSchema = z.strictObject({
    * list without it.
    */
   updating: z.literal(true).optional(),
+  /**
+   * The update the home follows (`updating`) is a restart (docs/devices.md,
+   * "Restarting"): every place that names it says restarting, except the
+   * center crew animation, which says updating. A view that does not list
+   * `computer-restarting` is sent the list without it, and reads this
+   * computer updating.
+   */
+  restarting: z.literal(true).optional(),
+  /**
+   * The update order over its connection may meet a Linux system package
+   * with no copy of its own to replace (docs/devices.md, "Updating";
+   * `system-package-hello`). `true`: its work said so, so only the package
+   * route over Remote Login updates it, on Ubuntu, with the password of its
+   * account there. `"maybe"`: its Linux work is older than that hello and
+   * could run either, so nothing updates it before a click. Said while its
+   * work is connected over a joined connection. A view that does not list
+   * `system-package-hello` is sent the list without it.
+   */
+  systemPackage: z.union([z.literal(true), z.literal("maybe")]).optional(),
+  /**
+   * Its system package takes the package install order over its connection
+   * (`package-install-order`; docs/devices.md, "Updating a package over the
+   * connection"): Update asks its account's password in its row and installs
+   * this Mac's version there, with no Remote Login. Said beside
+   * `systemPackage: true`. A view that does not list the change is sent the
+   * list without it.
+   */
+  packageOrder: z.literal(true).optional(),
+  /**
+   * The one line that updates its package by hand there, for this Mac's
+   * version and its package kind, beside `systemPackage` where it does not
+   * take the package install order and this Mac knows its published
+   * package. A view that does not list `package-install-order` is sent the
+   * list without it.
+   */
+  packageLine: z.string().min(1).max(2048).optional(),
+  /**
+   * `packageLine` is a guess: its hello is older than the package kind's
+   * and names none, so the line updates Infinitary's Ubuntu package, which
+   * it may not run. Sent beside `packageLine` alone.
+   */
+  packageLineUbuntu: z.literal(true).optional(),
   /**
    * Out of reach, and this Mac's address changed since it was last in
    * reach: it still looks for this Mac where it found it then, until it
@@ -1235,6 +1284,12 @@ export const thisMacSchema = z.discriminatedUnion("role", [
      */
     devicesNeedUpdateThere: z.literal(true).optional(),
     /**
+     * The first mate there does not answer Settings -> Secrets from a view
+     * (the `secrets-from-a-view` contract change), so Secrets says to update
+     * Infinitary there (docs/view.md, "Settings on a view").
+     */
+    secretsNeedUpdateThere: z.literal(true).optional(),
+    /**
      * This Mac keeps a copy of the first mate's record and the first mate
      * is out of reach: Take over, with what it is based on (docs/devices.md,
      * "Taking over"). Absent while that Mac is in reach, or this Mac keeps
@@ -1403,9 +1458,17 @@ export const deviceWords = {
   /**
    * What Settings -> Devices says of a computer on another version of
    * Firstmate (design skill `components/devices/DevicesTab`, "Another
-   * version"): which version it has, and whether it still takes work.
+   * version"): which version it has, whether it still takes work, and for
+   * one that may run its system package, the routes Match's update order takes:
+   * over the connection with its account's password when it takes the
+   * package install order (`packageOrder`).
    */
-  otherVersion(other: DeviceOtherVersion, itself = false): string {
+  otherVersion(
+    other: DeviceOtherVersion,
+    itself = false,
+    systemPackage?: DeviceView["systemPackage"],
+    packageOrder?: DeviceView["packageOrder"],
+  ): string {
     if (other.source) {
       const has = m.devicesSourceOtherBuild({ commit: shortCommit(other.source.commit) });
       return other.takesWork ? has : `${has} ${m.devicesSourceNoWorkUntilMatched()}`;
@@ -1420,7 +1483,13 @@ export const deviceWords = {
             : `Has another version of Infinitary than ${HERE.this}.`;
     const said = other.takesWork ? has : `${has} It takes no new work until it is updated.`;
     // One no home can update is updated by an install there.
-    return itself ? `${said} Install the newer Infinitary on that computer.` : said;
+    if (itself) return `${said} Install the newer Infinitary on that computer.`;
+    // Match on one too old for the update order makes the command to run
+    // there instead, whatever installed it: the routes below are the order's.
+    if (other.updateBy !== "connection") return said;
+    if (packageOrder) return `${said} ${m.devicesPackageOrderMatch()}`;
+    if (systemPackage === true) return `${said} ${m.devicesPackageOnlyMatch()}`;
+    return systemPackage === "maybe" ? `${said} ${m.devicesPackageMaybeMatch()}` : said;
   },
 
   /**

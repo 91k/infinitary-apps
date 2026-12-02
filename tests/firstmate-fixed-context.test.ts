@@ -402,9 +402,9 @@ const LEDGER: { rule: string; home: Home; says: string }[] = [
     says: "When the user names a model, pass override_model_id (start_now starts it): it keeps its key and links; never drop it to spawn a replacement.",
   },
   {
-    rule: "work the captain did not ask for is declared internal, the captain's own ask never is",
+    rule: "work the captain did not ask for is declared internal, the captain's own ask never is; work an automation leads to is marked for it (INF-7712)",
     home: { tool: "spawn_crewmate", parameter: "shape" },
-    says: "internal_step: True when the captain did not ask for this work: a sequence step, a helper another task needs, a crewmate's request, or work you start unasked. Its drop or finish puts no note up; a merge or release still does. A step's answer goes to the next step, and once that step has started you close it with settle_task done, why answered. Omit it when the captain asked for this result - by message, card choice or schedule",
+    says: "internal_step: True when the captain did not ask for this work: a sequence step, a helper another task needs, a crewmate's request, or work you start unasked. Its drop or finish puts no note up; a merge or release still does. A step's answer goes to the next step, and once that step has started you close it with settle_task done, why answered. Omit it when the captain asked for this result - by message or card choice: that stays theirs to close. Work you file answering an automation, or a report or notice of work one led to, with no words of theirs, is marked for you; pass false only for a run's one answer to them, such as a briefing.",
   },
   {
     rule: "the same internal-step rule on a planned step",

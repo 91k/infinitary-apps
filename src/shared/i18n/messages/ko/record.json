@@ -72,6 +72,8 @@
     "other": "지식 {count}"
   },
   "recordMoreValidation": "실제 검증",
+  "recordMoveKeepsWorking": "그때까지 계속 작업합니다.",
+  "recordMoveMessagesWait": "메시지는 그곳에서 열릴 때까지 대기합니다.",
   "recordOpenKeptEvidence": "보관된 증거 열기",
   "recordPartsClosedFold": {
     "plural": "count",
@@ -129,6 +131,9 @@
   "recordReviewCarried": "이 작업은 {key}이(가) {head}에서 통과한 검토를 이어받습니다. 같은 커밋입니다.",
   "recordReviewCarriedProof": "이 작업은 {key}이(가) {head}에서 통과한 검토와 그때 받아들여진 증거를 이어받습니다. 같은 커밋입니다.",
   "recordReviewPassedIn": "{key}에서 통과",
+  "recordReviewPassedNewer": "더 새로운 버전에서 통과",
+  "recordReviewSameFilesCovers": "제안된 버전 {head}에도 적용됩니다. 파일이 같습니다.",
+  "recordReviewSameFilesHere": "이 버전과 파일이 같음",
   "recordShowCard": "카드 보기",
   "recordShowEarlier": {
     "plural": "count",
@@ -156,5 +161,6 @@
   "recordValidationEvidence": "증거",
   "recordValidationResult": "결과",
   "recordValidationScenario": "시나리오",
-  "recordValidationSupplementary": "{action} (보충)"
+  "recordValidationSupplementary": "{action} (보충)",
+  "recordWaitingDelivery": "전달 대기 중: {words}"
 }

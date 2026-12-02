@@ -1021,6 +1021,127 @@ describe("Settings -> Devices", () => {
     expect(render({ devices: [BUILDER] })).not.toContain(`>${m.settingsDevicesMatch()}<`);
   });
 
+  // INF-7554's plan, piece 2: Restart Infinitary on each computer that runs work, run from its row.
+  it("offers Restart Infinitary on a computer that runs work and can be reached, and reads restarting while it runs", () => {
+    const label = deviceLabel(BUILDER);
+    const html = render({ devices: [BUILDER], onRestart: noop });
+    expect(html).toMatch(
+      new RegExp(
+        `<button[^>]*aria-label="${m.devicesRestartNamed({ device: label })}"[^>]*data-device-restart="builder"[^>]*>${m.devicesRestart()}<`,
+      ),
+    );
+    // Not where it cannot be asked, out of reach, on a device that runs no work, or while it settles.
+    expect(render({ devices: [BUILDER] })).not.toContain("data-device-restart");
+    expect(render({ devices: [MINI], onRestart: noop })).not.toContain("data-device-restart");
+    expect(render({ devices: [AIR], onRestart: noop })).not.toContain("data-device-restart");
+    expect(render({ devices: [BUILDER], updating: [BUILDER.id], onRestart: noop })).not.toContain(
+      "data-device-restart",
+    );
+
+    // Restarting: its summary says so, with no second Restart; its save lets go with Restart later.
+    const restarting: DeviceView = {
+      ...BUILDER,
+      updating: true,
+      restarting: true,
+      updateWork: { state: "saving", tasks: ["Fix the login"] },
+    };
+    const during = render({ devices: [restarting], onRestart: noop, onUpdateLater: noop });
+    expect(words(during)).toContain(m.devicesRestartingRow({ device: label }));
+    expect(during).not.toContain("data-device-restart=");
+    expect(during).toContain(`aria-label="${m.devicesRestartLaterNamed({ device: label })}"`);
+    expect(during).toContain(`>${m.devicesRestartLater()}<`);
+    expect(during).not.toContain(`>${m.devicesUpdateLater()}<`);
+  });
+
+  // A joined Linux computer that keeps no copy of its own, or may not
+  // (docs/devices.md, "Updating"): its row names the routes Match takes.
+  it("says which routes Match takes on a Linux computer that keeps no copy, or may not", () => {
+    const linux: DeviceView = {
+      ...MINI,
+      inReach: true,
+      system: "linux",
+      systemPackage: true,
+      otherVersion: { app: "0.1.20", than: "older", takesWork: true, updateBy: "connection" },
+    };
+    const html = render({ devices: [linux] });
+    expect(html).toContain(
+      "Has Infinitary 0.1.20, older than this computer&#x27;s. It keeps no copy of Infinitary for this connection to replace. If it runs Infinitary&#x27;s Ubuntu package on Ubuntu 24.04 or 26.04 with an Intel or AMD chip, Match updates that package over Remote Login. Remote Login may ask for the password of its account there. Otherwise, update Infinitary on that computer.",
+    );
+    expect(html).toContain(`>${m.settingsDevicesMatch()}<`);
+    expect(render({ devices: [{ ...linux, systemPackage: "maybe" }] })).toContain(
+      "Has Infinitary 0.1.20, older than this computer&#x27;s. Its older Infinitary does not say how it was installed. If it keeps a copy of its own, Match replaces that copy over this connection. If it runs Infinitary&#x27;s Ubuntu package on Ubuntu 24.04 or 26.04 with an Intel or AMD chip, Match updates that package over Remote Login instead. Remote Login may ask for the password of its account there. Otherwise, update Infinitary on that computer.",
+    );
+    expect(render({ devices: [{ ...linux, systemPackage: undefined }] })).not.toContain(
+      "Remote Login",
+    );
+    // Too old for the update order, its Match makes the command instead: that is its route.
+    const command: DeviceView = {
+      ...linux,
+      systemPackage: "maybe",
+      otherVersion: { app: "0.1.20", than: "older", takesWork: true, updateBy: "command" },
+    };
+    expect(render({ devices: [command] })).not.toContain("Remote Login");
+  });
+
+  // The package install order's review: a card's Update it opens the row of
+  // a computer that does not take the order, which shows the line that
+  // updates its package by hand with Copy, from the answer or its list entry.
+  it("shows the line that updates a computer's package by hand on its row, with Copy, while it asks the address", () => {
+    const line =
+      'cd "$(mktemp -d)" && curl -fLO https://example.invalid/infinitary.rpm && sudo dnf install -y ./infinitary.rpm';
+    const linux: DeviceView = {
+      ...MINI,
+      inReach: true,
+      system: "linux",
+      systemPackage: true,
+      packageLine: line,
+      otherVersion: { app: "0.1.20", than: "older", takesWork: true, updateBy: "connection" },
+    };
+    const asking = { devices: [linux], packageUpdate: linux, workerAskingAddress: true };
+    for (const html of [render({ ...asking, workerLine: { line } }), render(asking)]) {
+      const row = html.slice(html.indexOf(`data-worker-update="${linux.id}"`));
+      const shown = row.slice(row.indexOf("data-device-package-line"));
+      // The words as the page escapes them, read from a lone span's markup.
+      for (const said of [line, m.devicesPackageLineByHand()])
+        expect(shown).toContain(renderToStaticMarkup(<span>{said}</span>).slice(6, -7));
+      expect(shown).toMatch(new RegExp(`<button[^>]*>${m.devicesPackageLineCopy()}</button>`));
+    }
+    // An older computer names no package kind: its line is said to be for Infinitary's Ubuntu package.
+    const older = { ...linux, packageLineUbuntu: true as const };
+    const guessed = render({ ...asking, devices: [older], packageUpdate: older });
+    const said = guessed.slice(guessed.indexOf("data-device-package-line"));
+    expect(said).toContain(
+      renderToStaticMarkup(<span>{m.devicesPackageLineUbuntu()}</span>).slice(6, -7),
+    );
+    expect(said).not.toContain(
+      renderToStaticMarkup(<span>{m.devicesPackageLineByHand()}</span>).slice(6, -7),
+    );
+    // The address question's line keeps its own qualification, whatever a
+    // late or changed list entry says: a guess with no list line, and a
+    // known kind's line beside a list entry that still guesses.
+    const lead = (html: string) => html.slice(html.indexOf("data-device-package-line"));
+    const bare = { ...linux, packageLine: undefined };
+    expect(
+      lead(
+        render({
+          ...asking,
+          devices: [bare],
+          packageUpdate: bare,
+          workerLine: { line, ubuntu: true },
+        }),
+      ),
+    ).toContain(renderToStaticMarkup(<span>{m.devicesPackageLineUbuntu()}</span>).slice(6, -7));
+    const known = lead(
+      render({ ...asking, devices: [older], packageUpdate: older, workerLine: { line } }),
+    );
+    expect(known).toContain(
+      renderToStaticMarkup(<span>{m.devicesPackageLineByHand()}</span>).slice(6, -7),
+    );
+    expect(known).not.toContain(
+      renderToStaticMarkup(<span>{m.devicesPackageLineUbuntu()}</span>).slice(6, -7),
+    );
+  });
+
   // INF-5635's plan, piece 3: one Match brings any computer to this computer's build, older or newer.
   it("offers one Match button on a computer with another version, older or newer", () => {
     for (const than of ["older", "newer"] as const) {

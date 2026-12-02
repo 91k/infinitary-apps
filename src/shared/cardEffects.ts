@@ -60,6 +60,20 @@ export const requestWriteEffectSchema = z.object({
    * a view that lists `integration-task-allow` (INF-2993).
    */
   integration: z.enum(["always", "task", "once", "deny"]).optional(),
+  /**
+   * The place's own choice this button sends with `once`: one of the
+   * values a place's question offers (Google's confirmation,
+   * docs/integrations.md, "Google"). Only the host's card for that question
+   * declares it.
+   */
+  pick: z.string().min(1).max(256).optional(),
+  /**
+   * The project direction's words the click also asks the first mate to
+   * keep, heard from this card: only the host's Yes, and make it standing
+   * beside a crewmate's kept write carries it (docs/forge.md, "A yes that
+   * still stands").
+   */
+  standing: z.string().min(1).optional(),
 });
 export type RequestWriteEffect = z.infer<typeof requestWriteEffectSchema>;
 

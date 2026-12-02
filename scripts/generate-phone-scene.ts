@@ -11,7 +11,7 @@ import { staleGeneratedFile } from "./github-errors.ts";
 
 /** The parts of the Mac's Tasks panel (src/panels/now/rows.ts) this reads; that module builds with the renderer, not here. */
 type NowBoard = PanelTaskBoard;
-type NowRow = { task: PanelTaskRow; depth: number; home?: string | null };
+type NowRow = { task: PanelTaskRow; depth: number; home?: string | null; rest?: string };
 type NowFilter = { query: string; projectId: string | null; tag?: string | null };
 type NowRows = {
   NOW_GROUPS: readonly string[];
@@ -44,6 +44,7 @@ try {
   const { CROWDED_PLANES, GROWING_RING, outerPlaneRadius, planeRadius } = await runner.import<typeof import("../src/renderer/src/character/crew/orbitalPlanes.ts")>(join(character, "crew/orbitalPlanes.ts"));
   const { CLUSTER_LAYOUT } = await runner.import<typeof import("../src/renderer/src/character/crew/computers.ts")>(join(character, "crew/computers.ts"));
   const { OUT_OF_FOCUS_LIGHT, lightFrame, restedLight } = await runner.import<typeof import("../src/renderer/src/character/crew/focusLight.ts")>(join(character, "crew/focusLight.ts"));
+  const { groupOf, groupPlanOf } = await runner.import<typeof import("../src/renderer/src/character/crew/crewGroups.ts")>(join(character, "crew/crewGroups.ts"));
   const { ORION, BIG_DIPPER } = await runner.import<typeof import("../src/renderer/src/character/constellations.ts")>(join(character, "constellations.ts"));
   const { SATURN } = await runner.import<typeof import("../src/renderer/src/character/saturn.ts")>(join(character, "saturn.ts"));
   const { GALAXY } = await runner.import<typeof import("../src/renderer/src/character/galaxy.ts")>(join(character, "galaxy.ts"));
@@ -52,6 +53,7 @@ try {
   const { WARP_RELEASE_MS } = await runner.import<typeof import("../src/renderer/src/character/crew/warp.ts")>(join(character, "crew/warp.ts"));
   const supernova = await runner.import<typeof import("../src/renderer/src/character/supernova.ts")>(join(character, "supernova.ts"));
   const { supernovaKick } = await runner.import<typeof import("../src/renderer/src/character/crew/supernova.ts")>(join(character, "crew/supernova.ts"));
+  const meteors = await runner.import<typeof import("../src/renderer/src/character/meteors.ts")>(join(character, "meteors.ts"));
   const { CINCH, cinchFrame, cinchMotes } = await runner.import<typeof import("../src/renderer/src/character/cinch.ts")>(join(character, "cinch.ts"));
   const { FLICKER_TUNING } = await runner.import<typeof import("../src/renderer/src/character/flicker.ts")>(join(character, "flicker.ts"));
   const { REPLY_EMOTES, replyFrame } = await runner.import<typeof import("../src/renderer/src/character/replies.ts")>(join(character, "replies.ts"));
@@ -98,7 +100,10 @@ try {
     neighboursOf: (ids: readonly string[], left: string) => string[];
   }>(join(REPO_ROOT, "src/renderer/src/app/stack.ts"));
   const { satellitePhase } = await runner.import<typeof import("../src/renderer/src/character/crew/satellites.ts")>(join(character, "crew/satellites.ts"));
+  const { heldFocus, holdsBack, pillShown, projectPillsOf, waitingElsewhere } = await runner.import<typeof import("../src/shared/projectFocus.ts")>(join(REPO_ROOT, "src/shared/projectFocus.ts"));
+  const { focusedKeyOf, linesInFocus } = await runner.import<typeof import("../src/panels/activity/feedRows.ts")>(join(REPO_ROOT, "src/panels/activity/feedRows.ts"));
   const { arrangePanels, RAIL_SLOTS } = await runner.import<typeof import("../src/shared/panelArrangement.ts")>(join(REPO_ROOT, "src/shared/panelArrangement.ts"));
+  const { splitCardBodyUrls } = await runner.import<typeof import("../src/shared/linkify.ts")>(join(REPO_ROOT, "src/shared/linkify.ts"));
   const outputs = {
     "ios/Infinitary/InfinitaryApp/PhoneSceneData.generated.json": {
       orbit: DEFAULT_ORBIT, remoteTrip: REMOTE_TRIP, program: Object.fromEntries(Object.entries(CONSTELLATION).filter(([, value]) => typeof value === "number")),
@@ -108,6 +113,7 @@ try {
       ring: { startRadiusPx: GROWING_RING.startRadiusPx, remoteShare: CLUSTER_LAYOUT.sizeShare, glyphPx: PLANES_GLYPH_PX,
         remoteGlyphPx: CLUSTER_LAYOUT.crewGlyphPx, crowdedGlyphPx: CLUSTER_LAYOUT.crowdedGlyphPx, crowdedCrew: CLUSTER_LAYOUT.crowdedCrew }, constellations: { orion: ORION, dipper: BIG_DIPPER },
       saturn: SATURN, galaxy: GALAXY, algol: ALGOL, flicker: FLICKER_TUNING, cinch: CINCH, warp: warpData(), supernova: supernovaData(),
+      meteors: meteorsData(),
       captain: { ...CAPTAIN_LIGHT, breathMs: CAPTAIN_BREATH_MS },
       wait: { ...WAIT_LIGHT, arcRate: WAIT_ARC_RATE },
       batch: BATCH_GATE,
@@ -118,7 +124,9 @@ try {
       [0, 0.05, 0.15, 0.25, 0.4, 0.55, 0.7, 0.85, 1].map((progress) => ({ emote, progress, frame: replyFrame(emote, progress) }))),
     "ios/Infinitary/InfinitaryTests/PhoneCinchTraces.generated.json": cinchTraces(),
     "ios/Infinitary/InfinitaryTests/PhoneFocusLight.generated.json": focusLightTraces(),
+    "ios/Infinitary/InfinitaryTests/PhoneCrewGroups.generated.json": crewGroupReadings(),
     "ios/Infinitary/InfinitaryTests/PhoneSupernovaTraces.generated.json": supernovaTraces(),
+    "ios/Infinitary/InfinitaryTests/PhoneMeteorsTraces.generated.json": meteorsTraces(),
     "ios/Infinitary/InfinitaryTests/PhoneOrbitSeats.generated.json": orbitSeats(),
     "ios/Infinitary/InfinitaryTests/PhoneFixedStars.generated.json": fixedStarReadings(),
     "ios/Infinitary/InfinitaryKit/Tests/InfinitaryKitTests/Fixtures/PhoneTaskFacts.generated.json": taskFactReadings(),
@@ -127,7 +135,28 @@ try {
     "ios/Infinitary/InfinitaryKit/Tests/InfinitaryKitTests/Fixtures/PhoneRowMoves.generated.json": taskMoveReadings(),
     "ios/Infinitary/InfinitaryKit/Tests/InfinitaryKitTests/Fixtures/PhoneCardDeparture.generated.json": departureReadings(),
     "ios/Infinitary/InfinitaryKit/Tests/InfinitaryKitTests/Fixtures/PhonePanelOrder.generated.json": panelOrderReadings(),
+    "ios/Infinitary/InfinitaryKit/Tests/InfinitaryKitTests/Fixtures/PhoneLinkedWords.generated.json": addressReadings(),
+    "ios/Infinitary/InfinitaryKit/Tests/InfinitaryKitTests/Fixtures/PhoneProjectFocus.generated.json": projectFocusReadings(),
   };
+  /**
+   * INF-7045's plan, part 2: thread replies as the computer splits them at the addresses the opener takes
+   * (src/shared/linkify.ts), for the phone's twin of that split to replay.
+   */
+  function addressReadings() {
+    return [
+      "Open https://openrouter.ai/settings/keys and sign in.",
+      "I kept your harbour reply with this chart. Its survey is at https://www.charts.noaa.gov/ChartCatalog/, and the older copy at http://www.charts.noaa.gov/old.",
+      "PR is up: https://github.com/acme/repo.",
+      "Run it at http://localhost:5173/ or http://127.0.0.1:8080/health, or http://[::1]:3000/; the preview is http://app.localhost:5173/ and not http://localhost.example.com/.",
+      "(see https://en.wikipedia.org/wiki/API_(disambiguation)) and [https://openrouter.ai/docs]",
+      "打开 https://openrouter.ai/settings/keys。然后登录（https://openrouter.ai/docs）",
+      "Tracked at https://acme.atlassian.net/browse/INF-12 as INF-12.",
+      "openrouter.ai/keys has no scheme, and javascript:alert(1) or file:///etc/hosts open nothing.",
+      "Two lines\nhttps://openrouter.ai/activity\nend",
+      "HTTPS://OpenRouter.ai/Keys in capitals 🚢 then https://openrouter.ai/models?order=top&q=neon#list!",
+      "Done, thanks.",
+    ].map((text) => ({ text, parts: splitCardBodyUrls(text) }));
+  }
   /** INF-3830 piece 2: the computer's rails read as one column, left top to right bottom, for the phone's panel order to replay. */
   function panelOrderReadings() {
     type Slot = { x: "left" | "right"; y: "top" | "bottom" };
@@ -201,6 +230,45 @@ try {
       return { ...step, light: Object.fromEntries(lit.crew.map((c) => [c.id, Math.round(c.alpha * 1e9) / 1e9])) };
     }) };
   }
+  /**
+   * Grouping the crew animation by project (docs/crew-orbits.md, "Grouping by project"): the desktop's own groups for
+   * rosters across the captain's answers - one project of the person's own with crew sits with the first mate, the
+   * built-in projects always do, an away computer's crew stay in its frozen group - for the phone's port to replay.
+   */
+  function crewGroupReadings() {
+    const projects = [
+      { id: "scratch", name: "Scratch", builtIn: true },
+      { id: "workspace", name: "Workspace", builtIn: true },
+      { id: "website", name: "website", builtIn: false },
+      { id: "shop", name: "shop", builtIn: false },
+    ];
+    const ofTask: Record<string, string> = {
+      "web-home": "website", "web-studio": "website", "shop-home": "shop", "shop-studio": "shop",
+      "scratch-studio": "scratch", "workspace-home": "workspace", "web-away": "website", "shop-away": "shop",
+    };
+    type Crew = { id: string; computer: string; away: boolean };
+    const at = (id: string): Crew => ({ id, computer: id.endsWith("-home") ? "home" : id.endsWith("-studio") ? "studio" : "away-mac", away: id.endsWith("-away") });
+    const rosters: Array<{ name: string; grouping: "computer" | "project"; focus: string | null; crew: string[]; unknown?: string }> = [
+      { name: "by computer", grouping: "computer", focus: null, crew: ["web-home", "shop-studio"] },
+      { name: "one project of the person's own", grouping: "project", focus: null, crew: ["web-home", "web-studio", "scratch-studio", "workspace-home"] },
+      { name: "two projects, nothing focused", grouping: "project", focus: null, crew: ["web-home", "web-studio", "shop-home", "shop-studio", "scratch-studio"] },
+      { name: "two projects, one focused", grouping: "project", focus: "shop", crew: ["web-home", "web-studio", "shop-home", "shop-studio"] },
+      { name: "a built-in project focused", grouping: "project", focus: "scratch", crew: ["web-home", "shop-studio", "scratch-studio"] },
+      { name: "an away computer's crew", grouping: "project", focus: null, crew: ["web-home", "shop-studio", "web-away", "shop-away"] },
+      { name: "a project the board does not name yet", grouping: "project", focus: null, crew: ["web-home", "shop-home", "shop-studio"], unknown: "shop-studio" },
+    ];
+    return { projects, rosters: rosters.map((roster) => {
+      const projectOf = (id: string) => (id === roster.unknown ? "gone" : ofTask[id]);
+      const input = { grouping: roster.grouping, projects, projectOf, focus: roster.focus };
+      const crew = roster.crew.map(at);
+      const plan = groupPlanOf(input, crew);
+      return {
+        name: roster.name, grouping: roster.grouping, focus: roster.focus,
+        crew: crew.map((cm) => ({ ...cm, project: projectOf(cm.id) })),
+        plan, groups: plan ? Object.fromEntries(crew.map((cm) => [cm.id, groupOf(plan, input, cm)])) : null,
+      };
+    }) };
+  }
   /** INF-3011: the desktop cinch's frames and motes through a shortening that runs and one only heard ending, for the phone's to replay. */
   function cinchTraces() {
     const fixed = (n: number) => Math.round(n * 1e9) / 1e9;
@@ -255,6 +323,57 @@ try {
         kick: [0, 60, 120, 180, 240].map((d) => fixed(supernovaKick(d, frame))),
       };
     });
+  }
+  /** The meteor fidgets' settings, schedule and tables: every meteor, piece, star and grain of dust the desktop draws. */
+  function meteorsData() {
+    const { METEORS, METEOR_SCHEDULE, STORM_DIR, FIREBALL_PATH, SHOWER_METEORS, STORM_METEORS, FIREBALL_HERALDS, FIREBALL_FRAGMENTS,
+      FIREBALL_BURST, METEOR_STARS, FIREBALL_DUST } = meteors;
+    // The desktop builds its tables on a grid every machine agrees on (meteors.ts), so they go over as they are and
+    // the phone replays their lights to the desktop's own digits.
+    const meteor = (m: (typeof SHOWER_METEORS)[number]) =>
+      [m.x0, m.y0, m.ux, m.uy, m.L, m.t0, m.life, m.lifeF, m.mag, m.w, m.flare, m.linger, m.near ? 1 : 0];
+    const piece = (f: (typeof FIREBALL_FRAGMENTS)[number]) => [f.u, f.v, f.drag, f.side, f.life, f.w, f.a, f.turn];
+    return { shower: METEORS.shower, storm: METEORS.storm, fireball: METEORS.fireball, stars: METEORS.stars, crewLight: METEORS.crewLight,
+      reachPx: METEORS.reachPx, releaseMs: WARP_RELEASE_MS,
+      schedule: Object.fromEntries(Object.entries(METEOR_SCHEDULE).filter(([, value]) => typeof value === "number")),
+      flares: METEOR_SCHEDULE.flares, stormDir: STORM_DIR, path: FIREBALL_PATH,
+      showerMeteors: SHOWER_METEORS.map(meteor), stormMeteors: STORM_METEORS.map(meteor), heralds: FIREBALL_HERALDS.map(meteor),
+      fragments: FIREBALL_FRAGMENTS.map(piece), burst: FIREBALL_BURST.map(piece), skyStars: METEOR_STARS.map((s) => [s.x, s.y, s.m]),
+      dust: FIREBALL_DUST };
+  }
+  /** The desktop meteor fidgets' carriage, eyes, lights, storm points and crew light through each fidget, for the phone's to replay. */
+  function meteorsTraces() {
+    // Seven places: Math.exp and its kin differ in their last bits between machines, and a finer grid would let
+    // that cross a step on some of these readings; the replay compares to six.
+    const fixed = (n: number) => Math.round(n * 1e7) / 1e7;
+    const { meteorBody, meteorEyes, meteorLights, meteorLitAt, placeStormVertices, stormFlights, stormLanded } = meteors;
+    const rank = [3, 4, 0, 1, 7, 5, 15, 2, 9, 11, 13, 12, 8, 10, 14, 6];
+    const c = 140, R = 75.6;
+    const home = new Float64Array(32);
+    // On the grid the tables use, so every machine reads the same points.
+    for (let i = 0; i < 16; i++) { home[2 * i] = fixed(Math.cos(i * 0.4) * R * 0.8); home[2 * i + 1] = fixed(Math.sin(i * 0.7) * R * 0.8); }
+    const crew: Array<[number, number]> = [[0, 0], [110, -40], [-150, 60], [40, 180], [-90, -200], [220, 90]];
+    return (["shower", "storm", "fireball"] as const).flatMap((variant) =>
+      [0, 0.03, 0.08, 0.12, 0.2, 0.3, 0.4, 0.5, 0.53, 0.56, 0.6, 0.65, 0.7, 0.72, 0.75, 0.8, 0.84, 0.88, 0.9, 0.93, 0.97, 1].map((et) => {
+        const flights = variant === "storm" ? stormFlights(et, rank, home) : [];
+        const sky = meteorLights(variant, et, flights);
+        const landed = variant === "storm" ? stormLanded(et, rank, home) : null;
+        const body = meteorBody(variant, et), eyes = meteorEyes(variant, et, sky.watch, landed, R);
+        const pts = Array.from({ length: 16 }, (_, i) => [c + (home[2 * i] ?? 0), c + (home[2 * i + 1] ?? 0)]);
+        const progress = new Float64Array(16), placed = new Float64Array(32);
+        const dots = { scale: new Float64Array(16).fill(1), fade: new Float64Array(16).fill(1), white: new Float64Array(16) };
+        const glints = variant === "storm" ? placeStormVertices(et, rank, pts, c, progress, dots, placed).length : 0;
+        return {
+          variant, et, rank, home: Array.from(home),
+          body: [body.hush, body.spin, body.follow, body.wish].map(fixed),
+          eyes: [eyes.look[0], eyes.look[1], eyes.lid, eyes.wide, eyes.happy].map(fixed),
+          watch: [sky.watch.x, sky.watch.y, sky.watch.v].map(fixed), lights: sky.lights.length,
+          lit: crew.map(([x, y]) => fixed(meteorLitAt(sky.lights, x, y))),
+          flights: flights.map((f) => [f.i, f.x, f.y, f.dn].map(fixed)),
+          progress: Array.from(progress, fixed), scale: Array.from(dots.scale, fixed), fade: Array.from(dots.fade, fixed),
+          white: Array.from(dots.white, fixed), glints,
+        };
+      }));
   }
   /** INF-1926: the desktop crew summary's own facts and words for rows in each state it reads, for the phone's sheet to replay. */
   function taskFactReadings() {
@@ -404,11 +523,12 @@ try {
    * their order and depth, each row's word and trailing words, the wait line and the folding headers' counts - with and
    * without a search, for the phone's list to replay.
    */
-  function taskListReadings() {
+  /** The rows the task list's and the project focus's readings build their boards from. */
+  function boardRows() {
     const now = Date.UTC(2026, 10, 6, 17, 0);
     const min = 60_000;
-    const project = (id: string, key: string, name: string, repo: string | null) => ({ id, key, name, archived: false,
-      repo: repo ? { name: repo, delivery: "direct-pr" as const, autonomy: false } : null,
+    const project = (id: string, key: string, name: string, repo: string | null, kind?: "personal") => ({ id, key, name, archived: false,
+      repo: repo ? { name: repo, delivery: "direct-pr" as const, autonomy: false, ...(kind ? { kind } : {}) } : null,
       counts: { needsYou: 0, waitingOnYou: 0, open: 0, active: 0, doneRecent: 0 } });
     const row = (n: number, title: string, patch: Record<string, unknown> = {}): TaskView => ({
       id: `t-${n}`, key: `INF-${n}`, projectId: "p-inf", parentId: null, kind: "work", title, goal: title, priority: 2,
@@ -421,6 +541,75 @@ try {
     const running = { activity: "running", workPosture: { state: "active", reason: "turn" } };
     const flags = (blocked: boolean, held: boolean) => ({ flags: { blocked, held, needsYou: false, ready: false } });
     const done = (closed: number) => ({ status: "done", closedReason: "landed", startedAt: now - 2 * closed * min, closedAt: now - closed * min });
+    return { now, min, project, row, started, idle, running, flags, done };
+  }
+  /**
+   * INF-2820 piece 2: the desktop's project focus over one board, for the phone's Filter to replay: which projects get
+   * a pill and what each counts (`projectPillsOf`), whether the pills show (`pillShown`), which saved focus holds
+   * (`heldFocus`), the tail (`waitingElsewhere`) and the Activity lines a focus keeps (`linesInFocus`). Scratch and the
+   * app's own workspace get a pill only while each lists a task, an archived project none.
+   * INF-2820 piece 3: which cards each focus holds off Home (`holdsBack`), the board read and before it is.
+   */
+  function projectFocusReadings() {
+    const { now, min, project, row, started, idle, running, done } = boardRows();
+    const keyed = (n: number, key: string, projectId: string, title: string, patch: Record<string, unknown> = {}) =>
+      row(n, title, { key: `${key}-${n}`, projectId, ...patch });
+    const projects = [project("p-inf", "INF", "Infinitary", "infinitary"), project("p-har", "HAR", "Harbour", "harbour"),
+      project("p-web", "WEB", "Website", "website"), { ...project("p-old", "OLD", "Old site", "old-site"), archived: true },
+      project("p-scr", "SCR", "Scratch", null), project("p-ws", "WS", "Workspace", "workspace", "personal"),
+      project("p-own", "OWN", "Your notes", "notes", "personal")];
+    const tasks = [
+      keyed(1, "INF", "p-inf", "Answer the harbour master", { ...started(50), ...idle("captain"), waitingCardId: "card-1" }),
+      keyed(2, "INF", "p-inf", "Port the row's word", { ...started(40), ...running }),
+      // A parent that lists under Working only beside its working part counts as itself, not as working.
+      keyed(3, "INF", "p-inf", "Rebuild the pier", { ...started(45), ...idle("inactive") }),
+      keyed(4, "INF", "p-inf", "Sink the piles", { ...started(25), ...running, parentId: "t-3" }),
+      keyed(5, "HAR", "p-har", "Relight the lamp", { ...started(30), ...idle("captain"), waitingCardId: "card-5" }),
+      keyed(6, "HAR", "p-har", "Ring the bell", { ...started(20), ...idle("captain"), waitingCardId: "card-6" }),
+      keyed(7, "WEB", "p-web", "Compress the hero images", { ...started(10), ...running }),
+      keyed(8, "OLD", "p-old", "Retire the old site", { ...started(10), ...idle("captain"), waitingCardId: "card-8" }),
+      keyed(9, "WS", "p-ws", "Tidy the workspace notes", { ...done(30) }),
+      keyed(10, "INF", "p-inf", "Mark the old wreck", { status: "dropped", closedReason: "dropped", closedAt: now - 5 * min }),
+      // INF-7344: work resting on another project's maintainers, or on the captain's own put-off, lists but is not working.
+      keyed(11, "INF", "p-inf", "Contribute the widget fix upstream", { ...started(35), activity: "idle",
+        workPosture: { state: "idle", reason: "checks", maintainers: true } }),
+      keyed(12, "HAR", "p-har", "Choose the logo later", { ...started(15), activity: "idle",
+        workPosture: { state: "idle", reason: "captain", putOff: "word" } }),
+    ];
+    const board = { seq: 1, tasks, projects, closedLeftOut: { done: { "p-scr": ["t-99"] } } };
+    const pills = projectPillsOf(board);
+    const taskProjects = new Map(board.tasks.map((task) => [task.id, task.projectId]));
+    const card = (id: string, title: string, taskId?: string) =>
+      ({ id, title, author: taskId ? "crewmate" : "firstmate", body: "<p>Read it.</p>", actions: [], ...(taskId ? { taskId } : {}) });
+    // Cards about a task of each project, the first mate's own about no task, one about a task in an archived project and
+    // one about a closed task the board left out.
+    const cards = [card("card-1", "Answer the harbour master", "t-1"), card("card-5", "Relight the lamp", "t-5"),
+      card("card-fm", "First mate's note"), card("card-6", "Ring the bell", "t-6"), card("card-7", "Compress the hero images", "t-7"),
+      card("card-8", "Retire the old site", "t-8"), card("card-99", "A closed task's card", "t-99")];
+    const one = { seq: 1, tasks: tasks.filter((task) => task.projectId === "p-inf"), projects: projects.slice(0, 1) };
+    const lines = [
+      { kind: "spawn", taskKey: "INF-2", text: "Started: Port the row's word", at: now - 9 * min },
+      { kind: "info", text: "First mate answered you", at: now - 8 * min },
+      { kind: "report", taskKey: "HAR-5", text: "Reported: Relight the lamp", at: now - 7 * min },
+      { kind: "spawn", taskKey: "INFRA-3", text: "Started: a key that only begins with INF", at: now - 6 * min },
+      { kind: "done", taskKey: "INF-77", text: "Merged: a task the board no longer lists", at: now - 5 * min },
+    ];
+    return {
+      board, one, lines,
+      pills, shown: pillShown(pills), oneShown: pillShown(projectPillsOf(one)),
+      held: ["p-inf", "p-old", "p-gone", null].map((saved) => ({ saved, held: heldFocus(saved, pills),
+        oneHeld: heldFocus(saved, projectPillsOf(one)) })),
+      elsewhere: [null, "p-inf", "p-har", "p-web"].map((focus) => ({ focus, waiting: waitingElsewhere(pills, focus) })),
+      kept: [null, "p-inf", "p-har"].map((focus) => ({ focus,
+        lines: linesInFocus(lines as never, focusedKeyOf(projects, focus)).map((line) => line.text) })),
+      cards,
+      holds: [null, "p-inf", "p-har"].map((focus) => ({ focus,
+        held: cards.filter((card) => holdsBack(card, focus, taskProjects)).map((card) => card.id),
+        beforeBoard: cards.filter((card) => holdsBack(card, focus, null)).map((card) => card.id) })),
+    };
+  }
+  function taskListReadings() {
+    const { now, min, project, row, started, idle, running, flags, done } = boardRows();
     const tasks: TaskView[] = [
       row(2901, "Answer the harbour master's question", { ...started(50), ...idle("captain"), priority: 1, waitingCardId: "card-2901" }),
       row(2902, "Move the phone's list to the desktop's order", { ...started(40), ...running,
@@ -484,10 +673,11 @@ try {
     const bothTagged = { tasks: taggedTasks, projects: [{ ...project("p-inf", "INF", "Infinitary", "infinitary"), tags: projectTags },
       { ...project("p-har", "HAR", "Harbour", "harbour"), tags: [tag("lamp", "lamp")] }] };
     type Board = NowBoard;
-    const read = (name: string, board: typeof several, query: string, found: TaskView[], asked: string | null = null) => {
+    const read = (name: string, board: typeof several, query: string, found: TaskView[], asked: string | null = null,
+      projectId: string | null = null) => {
       const panel = board as unknown as Board;
-      const chips = tagChipsOf(panel, { query, projectId: null });
-      const filter = { query, projectId: null, tag: chips.some((chip) => chip.id === asked) ? asked : null };
+      const chips = tagChipsOf(panel, { query, projectId });
+      const filter = { query, projectId, tag: chips.some((chip) => chip.id === asked) ? asked : null };
       const groups = rowsOf(panel, filter);
       const older = earlierRowsOf(found as unknown as Board["tasks"], groups, filter);
       const sections = [["pinned" as const, groups.get("pinned") ?? []] as const,
@@ -499,22 +689,45 @@ try {
           return { section, folds: !OPEN_BY_DEFAULT.has(section), count: rows.length,
             newWords: fresh > 0 ? newCountWords(fresh) : undefined,
             failedWords: section === "backlog" && failed > 0 ? failedCountWords(failed) : undefined,
-            rows: rows.map(({ task, depth, home }) => ({ key: task.key, depth, word: wordOf(task), trailing: rowTrailing(task),
+            rows: rows.map(({ task, depth, home, rest }) => ({ key: task.key, depth, rest, word: wordOf(task), trailing: rowTrailing(task),
               mark: taskStatusOf(task, now).mark, reason: taskStatusOf(task, now).reason,
               // The group it lists under by its state, where a pinned row would list unpinned: its Start and wait line follow it.
               home: section === "pinned" ? (home ?? undefined) : section === "earlier" ? undefined : section,
               wait: (section === "queued" || home === "queued") && task.queueWait && task.status === "open" ? task.queueWait.line : undefined })) };
         });
       // The phone reads a board with its seq, which a panel reading has no use for.
-      return { name, query, tag: asked, now, board: { seq: 1, ...board }, earlier: found, chips, sections };
+      return { name, query, tag: asked, project: projectId, now, board: { seq: 1, ...board }, earlier: found, chips, sections };
     };
+    // INF-7344: started work only someone outside can move, or that the captain put off, lists last in Working under
+    // its own sub-line, a tree resting only when every part rests the same way; a clock wait keeps its place.
+    const posture = (workPosture: Record<string, unknown>) => ({ activity: "idle", workPosture });
+    const resting = { tasks: [
+      row(2950, "Contribute the widget fix upstream", { ...started(50), ...posture({ state: "idle", reason: "checks", maintainers: true }) }),
+      row(2951, "Choose the logo later", { ...started(48), ...posture({ state: "idle", reason: "captain", putOff: "word" }) }),
+      row(2952, "Confirm the caterer's quote", { ...started(46), ...posture({ state: "idle", reason: "inactive", outside: "the caterer" }) }),
+      row(2953, "Renew the certificate next week", { ...started(44), ...posture({ state: "idle", reason: "timed-wait", putOff: "date" }) }),
+      row(2954, "Book the venue once its email arrives", { ...started(43),
+        ...posture({ state: "idle", reason: "inactive", putOff: "event", outside: "gmail" }) }),
+      row(2955, "Port the row's word", { ...started(42), ...running }),
+      row(2956, "Print the menus", { ...started(40), ...posture({ state: "idle", reason: "inactive", outside: "the printer" }) }),
+      row(2957, "Proof the menus", { ...started(38), ...posture({ state: "idle", reason: "inactive", outside: "the printer" }), parentId: "t-2956" }),
+      row(2958, "Hang the signs", { ...started(36), ...posture({ state: "idle", reason: "inactive", outside: "the sign maker" }) }),
+      row(2959, "Letter the signs", { ...started(34), ...running, parentId: "t-2958" }),
+    ], projects: [project("p-inf", "INF", "Infinitary", "infinitary")] };
     return { readings: [read("several projects", several, "", []), read("one project", single, "", []),
+      read("tasks resting at Working's end", resting, "", []),
       read("a search", several, "HARBOUR", earlier),
       read("the tag row", oneTagged, "", []),
       read("a tag", oneTagged, "", [], "tag-bug"),
       read("no tag", oneTagged, "", [], "none"),
       read("a tag and words", oneTagged, "HARBOUR", taggedEarlier, "tag-bug"),
-      read("two projects with tags", bothTagged, "", [], "tag-bug")] };
+      read("two projects with tags", bothTagged, "", [], "tag-bug"),
+      // INF-2820 piece 2: the phone's project focus narrows every group, Pinned and Earlier to its project, and the tag
+      // row follows the focused project, letting go of a tag it lacks.
+      read("a focused project", several, "", [], null, "p-har"),
+      read("a focused search", several, "HARBOUR", earlier, null, "p-inf"),
+      read("the focused project's tags", bothTagged, "", [], "tag-lamp", "p-har"),
+      read("a focused project with no tags", oneTagged, "", [], "tag-bug", "p-har")] };
   }
   /**
    * INF-2935 (INF-2928 piece 2): the desktop task record's own reading of one task in each state it draws - its bar, its

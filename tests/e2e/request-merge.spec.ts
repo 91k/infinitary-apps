@@ -24,7 +24,7 @@ import { startDemo } from "./demo";
 import { cardBody } from "./frames";
 import { seedGitHubSignIn, startGitHubStub } from "./githubStub";
 import { GITLAB_STUB_PROJECT, seedGitLabSignIn, startGitLabStub } from "./gitlabStub";
-import { launchApp } from "./launch";
+import { launchApp, SHORT_TICK } from "./launch";
 import { resizeWindow } from "./layout";
 import { SPAWN_PROMPT_MARKER } from "./mockProvider";
 import { heroShot, regionShot } from "./pictures";
@@ -38,6 +38,7 @@ import {
   CONTRIBUTOR_REVIEW_MARKER,
   CONTRIBUTOR_REVIEW_TITLE,
   contributorReview,
+  contributorReviewAfter,
 } from "./scenarios/contributorReview";
 import {
   CONTRIBUTOR_STORY_MARKER,
@@ -670,10 +671,11 @@ test("a merge that skips the branch rules is prepared by its crewmate, named on 
 // Accepted contributor plan A. Real git owns the contribution; a local host
 // serves the fork's source and successful checks. A scripted crewmate reads
 // its code before check_change and emits a merge card. Enter merges only
-// that head, as its own pull request: a batched project's batch holds the
-// person's own approved changes, never a pull request someone else opened
-// (docs/forge.md, "Batches of your own"). No real account, contributed
-// package scripts or shared host changes are involved.
+// that head, as its own pull request: the batched project's rules allow no
+// merge commit, so the outside pull request cannot join its batch
+// (INF-7279's approved plan; docs/forge.md, "An outside pull request in a
+// batch"). No real account, contributed package scripts or shared host
+// changes are involved.
 test("a crewmate reads a fork and the captain's keyboard merge merges its reviewed version", async () => {
   const userDataDir = scratchDir("infinitary-contributor-review-");
   const repo = seedRepo(userDataDir, "forkfixture");
@@ -689,6 +691,7 @@ test("a crewmate reads a fork and the captain's keyboard merge merges its review
     headRepoId: 912,
   });
   github.setChecks([{ name: "build", status: "completed", conclusion: "success" }]);
+  github.setMergeButtons({ squash: true, merge: false, rebase: true });
   seedGitHubSignIn(userDataDir);
   const db = openDatabase(userDataDir);
   seedProject(db, {
@@ -762,6 +765,163 @@ test("a crewmate reads a fork and the captain's keyboard merge merges its review
   }
 });
 
+// INF-7279's approved plan, for the captain's question "is there a way to
+// make outside prs join my batches, but we don't end up losing attribution
+// and crediting the contributor": on a batched GitHub project whose rules
+// allow a merge commit, the click on a reviewed outside pull request sends
+// one approving review at that version and puts it in line; the batch
+// carries the contributor's own commit unchanged as the second parent of
+// one merge commit, merges with a merge commit, and leaves the outside pull
+// request to GitHub to read merged, never closing it with a note. Real git
+// owns the contribution, its pull request ref and the app's combine; a local
+// host serves the project, the fork's pull request and the batch's checks.
+// Both merge cards a fork review may show put it in line: the card naming
+// its review and the saved-story card, whose approval names the review only
+// by its pull request.
+for (const card of ["review", "story"] as const) {
+  test(`a reviewed outside pull request joins the next batch from its ${card} card, approved once, with its author's commit unchanged, and its task closes merged`, async () => {
+    test.setTimeout(3 * 60_000);
+    const userDataDir = scratchDir(`infinitary-outside-batch-${card}-`);
+    const repo = seedRepo(userDataDir, "outsidebatch");
+    const git = (...args: string[]) =>
+      execFileSync("git", ["-C", repo.repoDir, ...args], { stdio: "pipe" })
+        .toString()
+        .trim();
+    // e2e-fixture: input -- The contributor's own commit, which the batch must carry unchanged.
+    git("switch", "--quiet", "-c", "contribution", "main");
+    writeFileSync(join(repo.repoDir, "meter.txt"), "The meter reads on time.\n");
+    git("add", "meter.txt");
+    git(
+      "-c",
+      "user.name=Lin Contributor",
+      "-c",
+      "user.email=lin@example.org",
+      "commit",
+      "-m",
+      "fix: read the meter on time",
+    );
+    const contributed = git("rev-parse", "HEAD");
+    git("switch", "--quiet", "main");
+    // GitHub keeps a fork's pull request in the project as this ref.
+    git("update-ref", `refs/pull/${CONTRIBUTOR_PULL}/head`, contributed);
+    const github = await startGitHubStub();
+    github.headOf((branch) => git("rev-parse", `refs/heads/${branch}`));
+    github.onPutIn((sha) => {
+      git("merge", "--ff-only", sha);
+    });
+    github.serveNumbered({
+      number: CONTRIBUTOR_PULL,
+      branch: "contribution",
+      title: "fix: read the meter on time",
+      body: "The contributor's explanation stays here.",
+      headSha: contributed,
+      headRepo: "contributor/r",
+      headRepoId: 912,
+    });
+    const passed = [{ name: "build", status: "completed", conclusion: "success" }];
+    github.setChecks(passed);
+    github.setOpenedChecks(passed);
+    seedGitHubSignIn(userDataDir);
+    const db = openDatabase(userDataDir);
+    seedProject(db, {
+      id: "repo-forks",
+      path: repo.repoDir,
+      name: "r",
+      setupKind: "clone",
+      origin: "https://github.com/o/r.git",
+      runsOn: null,
+      delivery: "queue-pr",
+      rigor: "quick",
+    });
+    seedHostedOrigins(db, userDataDir);
+    db.close();
+    const launched = await launchApp({
+      withMockProvider: true,
+      scenarios: [
+        card === "review"
+          ? contributorReviewAfter("close")
+          : contributorStory(CONTRIBUTOR_PULL, "close"),
+      ],
+      userDataDir,
+      env: { ...github.env, ...SHORT_TICK },
+    });
+    try {
+      const { page } = launched;
+      const input = promptInput(page);
+      const marker = card === "review" ? CONTRIBUTOR_REVIEW_MARKER : CONTRIBUTOR_STORY_MARKER;
+      await input.fill(`${SPAWN_PROMPT_MARKER} r ${marker}`);
+      await input.press("Enter");
+      const shown = shownCard(
+        page,
+        card === "review" ? CONTRIBUTOR_REVIEW_TITLE : CONTRIBUTOR_STORY_TITLE,
+      );
+      await expect(shown).toBeVisible({ timeout: 45_000 });
+      expect(github.reviews()).toEqual([]);
+      const task = (await page.evaluate(() => window.infinitary.tasks.board())).tasks.find((row) =>
+        row.title.includes(marker),
+      );
+      if (!task) throw new Error("The review task was not recorded");
+      // The saved-story card's story is the crew's one comment; the batch adds none.
+      const comments = github.commentsOn(CONTRIBUTOR_PULL);
+      await regionShot(shown, test.info().outputPath("evidence", `outside-batch-${card}-card.png`));
+      await pressKey(page.getByRole("button", { name: MERGE_WORDS.batch, exact: true }), "Enter");
+      await expect
+        .poll(() => github.reviews(), { timeout: 30_000 })
+        .toEqual([
+          { number: CONTRIBUTOR_PULL, body: { commit_id: contributed, event: "APPROVE" } },
+        ]);
+      await expect
+        .poll(() => github.merges().map((merge) => merge.method), { timeout: 90_000 })
+        .toEqual(["merge"]);
+      const [batch] = github.merges();
+      if (!batch) throw new Error("The batch did not merge");
+      expect(batch.number).not.toBe(CONTRIBUTOR_PULL);
+      // The default branch holds one merge commit whose second parent is the contributor's own commit.
+      const tip = git("rev-parse", "main");
+      expect(git("rev-parse", `${tip}^2`)).toBe(contributed);
+      expect(git("log", "-1", "--format=%an|%s", contributed)).toBe(
+        "Lin Contributor|fix: read the meter on time",
+      );
+      expect(git("log", "-1", "--format=%B", tip)).toContain(
+        `Infinitary-Outside-Pull-Request: contributor/r#${CONTRIBUTOR_PULL}`,
+      );
+      // GitHub reads the outside pull request merged; the app neither closes nor comments on it.
+      const requests = github.requests();
+      expect(requests).not.toContain(`PATCH /repos/o/r/pulls/${CONTRIBUTOR_PULL}`);
+      expect(requests).not.toContain(`PUT /repos/o/r/pulls/${CONTRIBUTOR_PULL}/merge`);
+      expect(github.commentsOn(CONTRIBUTOR_PULL)).toEqual(comments);
+      expect(github.reviews()).toHaveLength(1);
+      // The review task's kept approval reads the batch's receipt and closes the task as merged.
+      await expect
+        .poll(
+          () =>
+            readSavedData(userDataDir, (db) => {
+              const record = new TaskStore(db).get(task.id);
+              return record && { status: record.status, closedReason: record.closedReason };
+            }),
+          { timeout: 60_000 },
+        )
+        .toEqual({ status: "done", closedReason: "merged" });
+      await test.info().attach(`outside-pull-request-batch-${card}`, {
+        body: JSON.stringify(
+          {
+            requests,
+            merges: github.merges(),
+            reviews: github.reviews(),
+            main: git("log", "--format=%H %P|%an|%s", "-3", "main"),
+          },
+          null,
+          2,
+        ),
+        contentType: "application/json",
+      });
+    } finally {
+      await launched.close();
+      await github.close();
+    }
+  });
+}
+
 // Careful proof for accepted piece A and the captain's title choice. Each
 // case runs the actual app, git, publisher, forge and saved approval against
 // one private HTTP stand-in. Real host permissions/events remain INF-3569's
@@ -816,6 +976,8 @@ for (const kind of ["github", "gitlab"] as const) {
         headRepoId: 99,
       });
       github.setChecks([{ name: "build", status: "completed", conclusion: "success" }]);
+      // A project allowing no merge commit merges an outside pull request alone, as this proof's.
+      github.setMergeButtons({ squash: true, merge: false, rebase: true });
       seedGitHubSignIn(userDataDir);
     }
     if (gitlab) {

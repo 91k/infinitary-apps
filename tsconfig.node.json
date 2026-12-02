@@ -45,6 +45,8 @@
     // constants from (docs/testing.md, the e2e assertion contract). The crew
     // plane constants are pure too; the orbit e2e reads its capacity here.
     // Framework-free consumers joined to the real card/task producers in readyWaiting.test.
+    // The Activity panel's project focus rule, which the phone's parity fixtures run (scripts/generate-phone-scene.ts).
+    "src/panels/activity/feedRows.ts",
     "src/renderer/src/cards/recordFooter.ts",
     "src/renderer/src/cards/cardFileWords.ts",
     "src/renderer/src/plugins/reads/executor.ts",
@@ -88,6 +90,7 @@
     "src/renderer/src/character/crew/companions.ts",
     "src/renderer/src/character/crew/programs.ts",
     "src/renderer/src/character/crew/computers.ts",
+    "src/renderer/src/character/crew/crewGroups.ts",
     "src/renderer/src/character/crew/focusLight.ts",
     "src/renderer/src/character/crew/satellites.ts",
     "src/renderer/src/character/crew/stateWords.ts",
@@ -119,6 +122,8 @@
     "src/renderer/src/character/crew/warp.ts",
     "src/renderer/src/character/supernova.ts",
     "src/renderer/src/character/crew/supernova.ts",
+    "src/renderer/src/character/meteors.ts",
+    "src/renderer/src/character/crew/meteors.ts",
     // The stage clock is pure too; the crew hover e2e reads its slow rate,
     // and the summary's beat from the hover measures.
     "src/renderer/src/character/stageClock.ts",

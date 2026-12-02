@@ -223,13 +223,17 @@ export function rowView(
   // Claude access set up for Claude Code has no plan and no email: the row
   // says where it comes from instead, never a subscription's email an
   // earlier reading kept. A subscription whose requests go to an address in
-  // Claude Code's settings says so after its plan.
+  // Claude Code's settings says so after its plan, and a Bedrock account
+  // names the organization address it sends through.
   const sub = account.access
     ? CLAUDE_ACCESS_LABEL[account.access]
     : [
         plan ?? kindCopy(account.kind),
         identity,
         account.gateway ? CLAUDE_GATEWAY_LABEL[account.gateway] : undefined,
+        account.sentThrough
+          ? m.settingsSubscriptionsSentThrough({ host: account.sentThrough })
+          : undefined,
       ]
         .filter(Boolean)
         .join(" · ");
@@ -402,15 +406,15 @@ export const DEVICE_SIGN_INS_WORDS = {
 
 /**
  * Under a computer's label while it is not in reach: out of reach,
- * connecting while its connection is being made, or updating while the
- * home follows its update (even in reach), and when it last said what
+ * connecting while its connection is being made, or updating (restarting
+ * for a restart) while the home follows its update (even in reach), and when it last said what
  * it is signed in to. Null while it is in reach.
  */
 export function awayNote(
-  device: Pick<DeviceSignIns, "reach" | "asOf" | "updating">,
+  device: Pick<DeviceSignIns, "reach" | "asOf" | "updating" | "restarting">,
 ): string | null {
   if (device.reach === "in-reach" && !device.updating) return null;
-  const away = awayWord(device.reach === "connecting", device.updating);
+  const away = awayWord(device.reach === "connecting", device.updating, device.restarting);
   if (!device.asOf) return away;
   const time = formatTime(device.asOf, { hour: "2-digit", minute: "2-digit" });
   return `${away} · ${m.settingsDevicesSignInsAsOf({ time })}`;

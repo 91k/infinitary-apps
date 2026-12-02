@@ -74,4 +74,12 @@ describe("a computer's own GitHub row", () => {
     const [row] = deviceForgeRows([computer({ deviceId: "mini", reach: "connecting" })]);
     expect(row && deviceForgeRowView(row).line).toBe("not signed in to GitHub · connecting");
   });
+
+  // docs/devices.md, "Restarting": its sign-ins name a restart as one.
+  it("says a computer whose restart the home follows is restarting", () => {
+    const [row] = deviceForgeRows([
+      computer({ deviceId: "mini", reach: "out-of-reach", updating: true, restarting: true }),
+    ]);
+    expect(row && deviceForgeRowView(row).line).toBe("not signed in to GitHub · restarting");
+  });
 });

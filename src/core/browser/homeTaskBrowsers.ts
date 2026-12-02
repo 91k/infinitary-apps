@@ -58,6 +58,13 @@ export function startTaskBrowsers(options: {
     // wake for that outage (docs/task-browser.md, "When nothing answers").
     onUnanswered: (taskId, unanswered) =>
       cardStack()?.cardActions.pageUnanswered(taskId, unanswered),
+    // Room came free here: each crewmate the limit refused is woken once
+    // (docs/task-browser.md, "What a crewmate has"), unless its task has
+    // since moved to a computer that runs work, where this room is no use.
+    onSlotFree: (taskId, free) => {
+      if (tasks.get(taskId)?.deviceId) return;
+      cardStack()?.cardActions.browserSlotFree(taskId, free);
+    },
     // A stopped page is kept in its task's folder, so a restart can open it again.
     kept: keptPagesIn((taskId) => join(paths.crewmatesDir, taskId)),
     // A page's saved start, beside it, run when nothing answers there.
@@ -83,6 +90,7 @@ export function startTaskBrowsers(options: {
     onReturned: (taskId, returned) => cardStack()?.cardActions.browserReturned(taskId, returned),
     onUnanswered: (taskId, unanswered) =>
       cardStack()?.cardActions.pageUnanswered(taskId, unanswered),
+    onSlotFree: (taskId, free) => cardStack()?.cardActions.browserSlotFree(taskId, free),
   });
   // A change takes effect at once in every open browser, here and on each computer that runs work.
   privateSites.onChange((sites) => {
@@ -108,7 +116,7 @@ export async function openTaskChannel(options: {
   /** Where a Claude crewmate's shell that names itself is kept (docs/axi-commands.md, "Never the crew's"). */
   shellGroups?: Pick<ShellGroups, "add">;
   /** The task browsers, which go with their tasks. */
-  browsers: Pick<HomeBrowsers, "fact" | "closeTask"> | undefined;
+  browsers: Pick<HomeBrowsers, "fact" | "waits" | "forgetWait" | "closeTask"> | undefined;
 }): Promise<AxiChannel | undefined> {
   const { host, tasks, browsers } = options;
   const taskCommands = host.axiProcess
@@ -134,16 +142,21 @@ export async function openTaskChannel(options: {
         taskCommands?.revoke(taskId);
       }
       for (const taskId of change.taskIds) {
+        // A refusal belongs to the computer it was refused on, so a task
+        // that moved away forgets it here, and coming back brings none.
+        if (tasks.get(taskId)?.deviceId) browsers?.forgetWait(taskId);
         // A browser stopped before the close still has a page Open again would
         // start, so its close is heard too; only one the close already ended is not.
         const fact = browsers?.fact(taskId);
         const browserLive = fact !== undefined && (fact.state === "open" || canOpenAgain(fact));
-        if (!browserLive && !taskCommands?.granted(taskId)) continue;
+        // A crewmate the limit refused has no browser yet, but its wait goes with the close.
+        const waits = browsers?.waits(taskId) ?? false;
+        if (!browserLive && !waits && !taskCommands?.granted(taskId)) continue;
         const status = tasks.get(taskId)?.status;
         if (status !== "done" && status !== "dropped") continue;
         // A closed task's key answers nothing more, whatever its browser did.
         taskCommands?.revoke(taskId);
-        if (browserLive) browsers?.closeTask(taskId);
+        if (browserLive || waits) browsers?.closeTask(taskId);
       }
     });
   }

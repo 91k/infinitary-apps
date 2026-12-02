@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "plan-parts-uncapped",
+      "kind": "improvement",
+      "area": "tasks",
+      "title": "A plan can be split into as many parts as it needs",
+      "body": "A crewmate's plan can now name any number of parts for you to approve, and approving it files them all. Before, a plan of more than 12 parts was turned away and had to be cut down.",
+      "noPicture": "This lifts a limit on how many parts a plan holds; no view changes how it looks.",
+      "noDocsSite": "The cards and decisions page never named a count of a plan's parts, so it stays true.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

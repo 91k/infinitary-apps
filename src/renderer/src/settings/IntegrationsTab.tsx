@@ -1,12 +1,13 @@
 import type { AutomationList, AutomationRule } from "@shared/automation";
 import { changeRequestHostAt, isServerIntegration } from "@shared/forgeKinds";
 import { FORGE_CLI_WORDS, FORGE_SECTION_WORDS, type ForgesView } from "@shared/forges";
-import { formatDateTime } from "@shared/i18n/format";
+import { formatDateTime, formatNumber } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import {
   INBOX_WORDS,
   INTEGRATION_EFFECT_WORDS,
   INTEGRATION_KIND_NAMES,
+  INTEGRATION_NAME_MAX,
   INTEGRATION_NOTICES,
   INTEGRATION_RULE_WORDS,
   INTEGRATION_SECRET_WORDS,
@@ -18,17 +19,20 @@ import {
   type IntegrationKind,
   type IntegrationMcpAdd,
   type IntegrationNotice,
+  type IntegrationPlacesView,
   type IntegrationSettingsPatch,
   type IntegrationSignInConsent,
   type IntegrationsView,
   type IntegrationView,
   integrationRenameWords,
+  MCP_RUNS_MAX,
   MCP_SIGN_IN_PICKS,
   NOTICE_ACCEPTED,
 } from "@shared/integrations";
 import type { KeptOutsideData } from "@shared/savedOutsideData";
 import {
   type FormEvent,
+  Fragment,
   type ReactNode,
   useCallback,
   useEffect,
@@ -51,7 +55,14 @@ import "./integrations.css";
 import { appReadExecutor } from "../plugins/reads/appExecutor";
 import { DeviceForgeRows } from "./DeviceForgeRows";
 import { forgeRowView, HostChip, plusIcon, SignInAside, useForgeHostSignIn } from "./ForgeSection";
-import { GoogleClientSetup, type GoogleClientState, googleClientState } from "./GoogleClientSetup";
+import {
+  GoogleClientSetup,
+  type GoogleClientState,
+  googleClientState,
+  googleNextWords,
+  useGoogleReturnCheck,
+} from "./GoogleClientSetup";
+import { ActionPlaces, TaskYeses } from "./IntegrationPlaces";
 import { OutsideDataRow } from "./OutsideDataRow";
 import { PrivateSitesSection } from "./PrivateSitesSection";
 import {
@@ -85,7 +96,7 @@ import "./forges.css";
  * and pushes, with its Sign in, its code and its Sign out
  * (`DeviceForgeRows.tsx`); Settings -> Projects holds no sign-in. Google signs in in the
  * person's browser (`integrations.signIn`), after its notice: what
- * Infinitary uses from Gmail and Calendar and where it goes, which the
+ * Infinitary uses from Google and where it goes, which the
  * person accepts before anything is asked of Google (INF-949). While the
  * app waits for the browser to come back, an aside says so, opens the page
  * again or cancels, and the new row opens once it is back. The Infinitary
@@ -98,7 +109,7 @@ import "./forges.css";
  * captain's word on INF-1214). The switch is the inbox's pause, and its
  * delete is in the Data section (INF-1567, the captain's direction C). The
  * Data section at the foot holds the deletes of what the first mate and
- * crew read, Delete Gmail and Calendar content whether or not Google is
+ * crew read, Delete Google content whether or not Google is
  * connected, and the inbox's notes while it is kept (the captain:
  * "maybe all data deletion stuff gets put into another "Data" section at
  * the bottom of the integrations tab"). Every change here goes through the
@@ -107,6 +118,7 @@ import "./forges.css";
 
 const EMPTY: IntegrationsView = { integrations: [], addable: [] };
 const NO_FORGES: ForgesView = { signIns: [], hosts: [], flow: null, ended: null };
+const NO_PLACES: IntegrationPlacesView = { places: [], tasks: [] };
 
 export function IntegrationsTab() {
   const thisMac = useShellStore((s) => s.thisMac);
@@ -141,6 +153,26 @@ export function IntegrationsTab() {
   const [inboxRules, setInboxRules] = useState<AutomationRule[] | null>(null);
   // Whether another computer's own GitHub row draws in the box, so it is not called empty.
   const [computerRows, setComputerRows] = useState(false);
+  // Always allow here's places and open tasks' yeses, read again after every change of the
+  // connections, since a rule change, Off or a replaced connection ends places.
+  const [places, setPlaces] = useState<IntegrationPlacesView>(NO_PLACES);
+  const connections = view.integrations;
+  useEffect(() => {
+    if (!loaded) return;
+    if (!connections.length) {
+      setPlaces(NO_PLACES);
+      return;
+    }
+    let live = true;
+    window.infinitary.integrations
+      .places()
+      .then((next) => live && setPlaces(next))
+      // An older home has no such request; its Settings then lists no places, as it keeps none.
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [connections, loaded]);
 
   useEffect(() => {
     let live = true;
@@ -388,6 +420,11 @@ export function IntegrationsTab() {
   };
   const configure = (id: string, patch: IntegrationSettingsPatch) =>
     change(() => window.infinitary.integrations.configure(id, patch));
+  const googleRow = view.integrations.find((integration) => integration.kind === "google");
+  const googleState = googleRow && googleClientState(googleRow.client, googleRow.health);
+  const googleReturn = useGoogleReturnCheck(googleState, async () => {
+    if (googleRow) setView(await window.infinitary.integrations.check(googleRow.id));
+  });
 
   const github = forges.signIns.find((row) => row.host === INTEGRATIONS_SIGN_IN_HOST);
   const flowHere = (forges.flow ?? forges.ended)?.host === INTEGRATIONS_SIGN_IN_HOST;
@@ -484,16 +521,22 @@ export function IntegrationsTab() {
           </div>
         )}
         {connected.map((integration) => {
-          const client =
-            integration.kind === "google"
-              ? googleClientState(integration.client, integration.health)
-              : undefined;
+          const client = integration.kind === "google" ? googleState : undefined;
           return (
             <div key={integration.id}>
               <IntegrationRow
                 integration={integration}
                 client={client}
-                onClient={openSetup}
+                onClient={
+                  (client?.next === "open" || client?.next === "turn-on") && client.link
+                    ? () => {
+                        googleReturn.pressed();
+                        void window.infinitary.app.openExternal(client.link ?? "");
+                      }
+                    : client?.next === "sign-in-again"
+                      ? () => beginSignIn(integration.kind)
+                      : openSetup
+                }
                 way={
                   integration.kind === "github" || integration.host
                     ? forges.signIns.find(
@@ -501,6 +544,7 @@ export function IntegrationsTab() {
                       )?.way
                     : undefined
                 }
+                clientChecking={client !== undefined && googleReturn.checking}
                 open={open === integration.id}
                 busy={
                   integration.kind === "github"
@@ -535,12 +579,32 @@ export function IntegrationsTab() {
                   className="fm-integrations-renamed"
                   data-integration-client-detail={integration.id}
                 >
-                  {client.detail}
+                  {googleReturn.detail ?? client.detail}
+                </p>
+              )}
+              {integration.kind === "google" && (
+                <p
+                  className="fm-integrations-renamed"
+                  role="status"
+                  aria-live="polite"
+                  data-integration-client-cleared={integration.id}
+                >
+                  {googleReturn.cleared}
                 </p>
               )}
               {open === integration.id && (
                 <IntegrationActions
                   integration={integration}
+                  places={places}
+                  onForget={(action, scope) => {
+                    setError(null);
+                    window.infinitary.integrations
+                      .forgetPlace(integration.id, action, scope)
+                      .then(setPlaces)
+                      .catch((caught: unknown) =>
+                        setError(caught instanceof Error ? caught.message : String(caught)),
+                      );
+                  }}
                   onRule={(name, allowed) =>
                     change(() => window.infinitary.integrations.rule(integration.id, name, allowed))
                   }
@@ -904,6 +968,7 @@ function IntegrationRow({
   integration,
   client,
   onClient,
+  clientChecking = false,
   way,
   open,
   busy,
@@ -917,6 +982,8 @@ function IntegrationRow({
   /** Google's client state, which outranks the row's health, and its one next step. */
   client?: GoogleClientState | undefined;
   onClient?: () => void;
+  /** The row's return check asks Google again after its Google Cloud step. */
+  clientChecking?: boolean;
   /** The sign-in is GitHub CLI's: signed in again there, so the row offers Check now. */
   way?: "cli" | undefined;
   open: boolean;
@@ -943,9 +1010,22 @@ function IntegrationRow({
     >
       <span className="fm-forges-dot">
         <StatusDot
-          tone={integration.paused ? "idle" : (client?.tone ?? row.tone)}
-          label={integration.paused ? m.settingsIntegrationsPaused() : (client?.words ?? row.label)}
-          nativeTitle={!client && row.label !== row.badge && !row.reauth && row.problem === null}
+          tone={
+            integration.paused ? "idle" : client && client.tone !== "quiet" ? client.tone : row.tone
+          }
+          label={
+            integration.paused
+              ? m.settingsIntegrationsPaused()
+              : client && client.tone !== "quiet"
+                ? client.words
+                : row.label
+          }
+          nativeTitle={
+            (!client || client.tone === "quiet") &&
+            row.label !== row.badge &&
+            !row.reauth &&
+            row.problem === null
+          }
           focusable
         />
       </span>
@@ -996,13 +1076,17 @@ function IntegrationRow({
       <span className="fm-forges-action">
         {client && (
           <Button
-            variant="primary"
+            // A sign-in that left Drive out still works, so its step waits quietly.
+            variant={client.tone === "quiet" ? "secondary" : "primary"}
             size="sm"
-            pending={busy}
-            pendingLabel={m.settingsIntegrationsStarting()}
+            pending={busy || clientChecking}
+            pendingLabel={
+              clientChecking ? m.integrationsGoogleChecking() : m.settingsIntegrationsStarting()
+            }
+            data-integration-client-next={client.next}
             onClick={onClient}
           >
-            {m.integrationsGoogleSetUpAgain()}
+            {googleNextWords(client.next)}
           </Button>
         )}
         {!client && row.reauth && way === "cli" && (
@@ -1063,53 +1147,70 @@ function IntegrationRow({
  */
 function IntegrationActions({
   integration,
+  places,
+  onForget,
   onAction,
   onRule,
 }: {
   integration: IntegrationView;
+  places: IntegrationPlacesView;
+  onForget: (action: string, scope: string) => void;
   onAction: (name: string, enabled: boolean) => void;
   onRule: (name: string, allowed: boolean) => void;
 }) {
   return (
-    <ul
-      className="fm-integrations-actions"
-      aria-label={m.settingsIntegrationsActionsLabel({ name: integration.name })}
-      data-integration-actions={integration.id}
-    >
-      {integration.actions.map((action) => (
-        <li key={action.name} data-integration-action={action.name}>
-          <span className="fm-integrations-action-label">{action.label}</span>
-          <Badge tone="outline">{INTEGRATION_EFFECT_WORDS[action.effect]}</Badge>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="fm-forges-state fm-integration-rule"
-            data-integration-rule={action.rule}
-            aria-label={`${action.label}: ${INTEGRATION_RULE_WORDS[action.rule]}`}
-            off={!action.enabled}
-            note={
-              action.enabled ? m.settingsIntegrationsRuleNote() : m.settingsIntegrationsRuleOff()
-            }
-            onClick={() => action.enabled && onRule(action.name, action.rule !== "allow")}
-          >
-            {INTEGRATION_RULE_WORDS[action.rule]}
-          </Button>
-          <Switch
-            checked={action.enabled}
-            aria-label={`${action.label} on`}
-            onChange={(enabled) => onAction(action.name, enabled)}
-          />
-        </li>
-      ))}
-      {integration.events?.map((event) => (
-        <li key={`event-${event.name}`} data-integration-event={event.name}>
-          <span className="fm-integrations-action-label">{event.label}</span>
-          <Badge tone="outline">{INTEGRATIONS_MCP_WORDS.events}</Badge>
-          <span />
-          <span />
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul
+        className="fm-integrations-actions"
+        aria-label={m.settingsIntegrationsActionsLabel({ name: integration.name })}
+        data-integration-actions={integration.id}
+      >
+        {integration.actions.map((action) => (
+          <Fragment key={action.name}>
+            <li data-integration-action={action.name}>
+              <span className="fm-integrations-action-label">{action.label}</span>
+              <Badge tone="outline">{INTEGRATION_EFFECT_WORDS[action.effect]}</Badge>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="fm-forges-state fm-integration-rule"
+                data-integration-rule={action.rule}
+                aria-label={`${action.label}: ${INTEGRATION_RULE_WORDS[action.rule]}`}
+                off={!action.enabled}
+                note={
+                  action.enabled
+                    ? m.settingsIntegrationsRuleNote()
+                    : m.settingsIntegrationsRuleOff()
+                }
+                onClick={() => action.enabled && onRule(action.name, action.rule !== "allow")}
+              >
+                {INTEGRATION_RULE_WORDS[action.rule]}
+              </Button>
+              <Switch
+                checked={action.enabled}
+                aria-label={`${action.label} on`}
+                onChange={(enabled) => onAction(action.name, enabled)}
+              />
+            </li>
+            <ActionPlaces
+              integration={integration}
+              action={action.name}
+              places={places.places}
+              onForget={onForget}
+            />
+          </Fragment>
+        ))}
+        {integration.events?.map((event) => (
+          <li key={`event-${event.name}`} data-integration-event={event.name}>
+            <span className="fm-integrations-action-label">{event.label}</span>
+            <Badge tone="outline">{INTEGRATIONS_MCP_WORDS.events}</Badge>
+            <span />
+            <span />
+          </li>
+        ))}
+      </ul>
+      <TaskYeses integration={integration} tasks={places.tasks} />
+    </>
   );
 }
 
@@ -1383,6 +1484,8 @@ function IntegrationKeys({
   );
 }
 
+const TOO_LONG_STYLE = { fontSize: "var(--text-sm)", color: "var(--danger)" } as const;
+
 /**
  * The form that adds an MCP server: its name and what it runs. Connect
  * hands both to the core, which starts the server, reads its tools and
@@ -1410,7 +1513,10 @@ function McpAddForm({
   const [problem, setProblem] = useState("");
   const ids = useId();
   const here = useHereAs();
-  const ready = name.trim() !== "" && runs.trim() !== "";
+  // The core's own limits, said under their field before Connect can send.
+  const nameTooLong = name.trim().length > INTEGRATION_NAME_MAX;
+  const runsTooLong = runs.trim().length > MCP_RUNS_MAX;
+  const ready = name.trim() !== "" && runs.trim() !== "" && !nameTooLong && !runsTooLong;
   const connect = async () => {
     if (!ready || connecting) return;
     setConnecting(true);
@@ -1452,8 +1558,15 @@ function McpAddForm({
           placeholder={INTEGRATIONS_MCP_WORDS.namePlaceholder}
           autoComplete="off"
           autoFocus={!preset?.go}
+          aria-invalid={nameTooLong || undefined}
+          aria-describedby={nameTooLong ? `${ids}-name-long` : undefined}
           onChange={(event) => setName(event.target.value)}
         />
+        {nameTooLong && (
+          <span id={`${ids}-name-long`} data-integration-mcp-too-long="name" style={TOO_LONG_STYLE}>
+            {m.integrationsMcpNameTooLong({ max: formatNumber(INTEGRATION_NAME_MAX) })}
+          </span>
+        )}
       </div>
       <div className="fm-forges-field">
         <label htmlFor={`${ids}-runs`}>{INTEGRATIONS_MCP_WORDS.runs}</label>
@@ -1464,9 +1577,15 @@ function McpAddForm({
           placeholder={INTEGRATIONS_MCP_WORDS.runsPlaceholder}
           autoComplete="off"
           spellCheck={false}
-          aria-describedby={`${ids}-hint`}
+          aria-invalid={runsTooLong || undefined}
+          aria-describedby={runsTooLong ? `${ids}-runs-long ${ids}-hint` : `${ids}-hint`}
           onChange={(event) => setRuns(event.target.value)}
         />
+        {runsTooLong && (
+          <span id={`${ids}-runs-long`} data-integration-mcp-too-long="runs" style={TOO_LONG_STYLE}>
+            {m.integrationsMcpRunsTooLong({ max: formatNumber(MCP_RUNS_MAX) })}
+          </span>
+        )}
       </div>
       <div id={`${ids}-hint`} style={{ fontSize: "var(--text-sm)", color: "var(--fg-3)" }}>
         {here(INTEGRATIONS_MCP_WORDS.runsHint)}

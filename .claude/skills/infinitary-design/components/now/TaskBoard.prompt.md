@@ -38,7 +38,7 @@ The surface is the card stack's own, as tall as a card may be, under the panel c
 - **Board**: three columns, Backlog, Queued and Working, `--space-3` apart, each after the first with a `--line-1` rule on its left: a micro label and mono count, then a page of five tiles `--space-2` apart, or one quiet line: "Nothing in the backlog", "Nothing queued", "Nothing working".
   Over a hairline at a column's foot, once it has a second page: its range ("6–10 of 12") in mono `--text-xs` `--fg-3` and Previous and Next.
   Five is a page, never a limit on running work.
-  Columns sort by priority then oldest first.
+  Columns sort by priority then oldest first; Working then lists last the tiles that rest, waiting on others before put off by you, with no sub-line of its own.
   Done · 7d is not a column; its view button opens it as a list, newest first.
   A child sits under its parent, indented `--space-3` per level, only when both are in the same lane.
 - **By tag**: a table of each tag of the project, then No tag, against Waiting on you, Backlog, Queued, Working and Done · 7d, named "Tasks by tag".

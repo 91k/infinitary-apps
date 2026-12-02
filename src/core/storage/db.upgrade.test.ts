@@ -5,7 +5,14 @@ import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { seedTask } from "../tasks/seedTask";
 import { TaskService } from "../tasks/taskService";
 import * as db from "./db";
-import { type AppDatabase, assertSavedDataCompatible, DATABASE_VERSION, openDatabase } from "./db";
+import {
+  type AppDatabase,
+  assertSavedDataCompatible,
+  DATABASE_VERSION,
+  openDatabase,
+  STABLE_WRITE_ASKS_VERSION,
+  schemaHistoryKnown,
+} from "./db";
 import { UnsupportedSavedDataError } from "./savedDataCompatibility";
 
 // Guardrails for the database's split into owners (INF-2625's plan, the
@@ -87,6 +94,19 @@ it("refuses a firstmate.db that is not a database, and leaves its bytes alone", 
   expect(() => assertSavedDataCompatible(dir)).toThrow(UnsupportedSavedDataError);
   expect(() => openDatabase(dir)).toThrow(UnsupportedSavedDataError);
   expect(readFileSync(path)).toEqual(before);
+});
+
+// The captain chose that an older build refuse a profile whose write asks
+// keep a reword's id and a ninth unpruned ask, rather than send or prune them.
+it("leaves a build without the write-ask entry refusing a profile this build opened", () => {
+  const dir = scratchDir("infinitary-db-write-asks-");
+  const before = openDatabase(dir, STABLE_WRITE_ASKS_VERSION - 1);
+  expect(schemaHistoryKnown(before, STABLE_WRITE_ASKS_VERSION - 1)).toBe(true);
+  before.close();
+  const after = openDatabase(dir, STABLE_WRITE_ASKS_VERSION);
+  expect(schemaHistoryKnown(after, STABLE_WRITE_ASKS_VERSION - 1)).toBe(false);
+  expect(schemaHistoryKnown(after, STABLE_WRITE_ASKS_VERSION)).toBe(true);
+  after.close();
 });
 
 it("keeps a version-16 status this build does not know, rather than guessing another", () => {

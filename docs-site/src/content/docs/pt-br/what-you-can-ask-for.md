@@ -1,5 +1,5 @@
 ---
-source: afb4278372520891
+source: b8b844ef6b9ec3e0
 title: O que você pode pedir
 description: Os tipos de pedido que seu imediato e sua tripulação assumem, com um exemplo de cada e o que volta para você.
 ---
@@ -36,9 +36,11 @@ Veja [Cartões e decisões](/pt-br/cards-and-decisions/).
 
 Um tripulante lê seu projeto e traz o plano em um cartão.
 Ele só pergunta as decisões que cabem a você e diz o que ele mesmo decidiu.
+Antes de o cartão aparecer, ele compara o plano com o que seu projeto já faz, com o trabalho concluído ou em andamento e com suas escolhas anteriores, e recolhe o que encontrou em uma parte chamada “Como isto se encaixa”.
 **Aprovar e construir** começa o trabalho, e **Salvar e adiar** guarda o plano para depois.
 
 Peça um protótipo ou um esboço, e o cartão traz uma prévia que você pode experimentar e ajustar antes de qualquer coisa ser construída.
+Para comparar, peça vários protótipos lado a lado e, se quiser, diga o modelo de cada um: “Me mostre duas versões da página de cadastro, uma do Claude e outra do Codex.”
 Seu imediato também planeja primeiro por conta própria quando um pedido não está claro ou mexe em várias telas.
 
 ## Pesquisa {#research}

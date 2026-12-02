@@ -6,13 +6,31 @@ public struct PhoneIntegrations: Decodable, Sendable, Equatable {
     /// What the computer says of the person's own client for a row whose sign-in runs as it (`IntegrationClientView`).
     /// A computer from before INF-6342 sends none, and its sign-in needs no setup.
     public struct Client: Decodable, Sendable, Equatable {
+        /// Google refused the sign-in's calls to its MCP servers, though the sign-in stands: the client is not marked
+        /// for an AI-powered agent (`agent`), or the MCP services of `off` are off (`service`). `link` is the Google
+        /// Cloud page that fixes it. A computer from before Drive names Gmail and Calendar in `services` alone.
+        public struct Mcp: Decodable, Sendable, Equatable {
+            public let refused: String
+            public let services: [String]?
+            public let off: [String]?
+            public let link: String
+            public init(refused: String, services: [String]? = nil, off: [String]? = nil, link: String) {
+                self.refused = refused; self.services = services; self.off = off; self.link = link
+            }
+        }
         public let kept: Bool
         public let refused: String?
         public let runClient: Bool?
         /// When Google ends the sign-in, in milliseconds on the computer's clock.
         public let endsAt: Double?
-        public init(kept: Bool, refused: String? = nil, runClient: Bool? = nil, endsAt: Double? = nil) {
-            self.kept = kept; self.refused = refused; self.runClient = runClient; self.endsAt = endsAt
+        /// A computer from before the move to Google's MCP servers sends none.
+        public let mcp: Mcp?
+        /// The sign-in left out Drive, Docs and Sheets; Gmail and Calendar still work.
+        public let withoutDrive: Bool?
+        public init(kept: Bool, refused: String? = nil, runClient: Bool? = nil, endsAt: Double? = nil, mcp: Mcp? = nil,
+                    withoutDrive: Bool? = nil) {
+            self.kept = kept; self.refused = refused; self.runClient = runClient; self.endsAt = endsAt; self.mcp = mcp
+            self.withoutDrive = withoutDrive
         }
     }
     public struct Row: Decodable, Sendable, Equatable {
@@ -30,31 +48,105 @@ public struct PhoneIntegrations: Decodable, Sendable, Equatable {
     public let addable: [Addable]?
 }
 
-/// What the Google row says of its client when that outranks its health: the computer's `googleClientState`
-/// (src/renderer/src/settings/GoogleClientSetup.tsx), in the same order.
+/// What the Google row says of its client when that outranks its health, and its one next step: the computer's
+/// `googleClientState` (src/renderer/src/settings/GoogleClientSetup.tsx), in the same order.
 public struct PhoneGoogleClientState: Equatable, Sendable {
-    public enum Tone: Sendable { case danger, warning }
+    /// `open` opens the Google Cloud page that marks the client for agents, `turnOn` the one that turns refused services
+    /// on; `signInAgain` signs in to grant what the sign-in left out.
+    public enum Next: Equatable, Sendable {
+        case setUpAgain, open(URL), turnOn(URL), signInAgain
+        /// Google Cloud's page for an `open` or `turnOn` step, which reads nothing on the computer.
+        public var link: URL? {
+            switch self {
+            case .open(let url), .turnOn(let url): url
+            default: nil
+            }
+        }
+    }
+    /// The services Google refused, by name, for the words while it still does and once it stops.
+    public struct Off: Equatable, Sendable {
+        public let count: Int
+        public let services: String
+    }
+    /// `quiet`: the sign-in works, and the line only offers more.
+    public enum Tone: Sendable { case danger, warning, quiet }
     public let words: String
     public let detail: String
     public let tone: Tone
+    public let next: Next
+    public var off: Off? = nil
 
-    public static func of(_ client: PhoneIntegrations.Client?, health: String?) -> PhoneGoogleClientState? {
+    /// Sentences as one line: one ending in a full-width stop, as Chinese and Japanese write it, takes no space after
+    /// (the computer's `sentences`).
+    static func sentences(_ parts: [String]) -> String {
+        parts.filter { !$0.isEmpty }.reduce("") { line, part in
+            line.isEmpty ? part : ["。", "！", "？"].contains(line.last.map(String.init) ?? "") ? line + part : line + " " + part
+        }
+    }
+
+    private static func name(_ service: String) -> String {
+        switch service {
+        case "gmail": PhoneMessages.integrationsGoogleServiceGmail()
+        case "calendar": PhoneMessages.integrationsGoogleServiceCalendar()
+        case "drive": PhoneMessages.integrationsGoogleServiceDrive()
+        case "docs": PhoneMessages.integrationsGoogleServiceDocs()
+        default: PhoneMessages.integrationsGoogleServiceSheets()
+        }
+    }
+
+    /// `computer` is the computer's name, where the sign-in lives.
+    public static func of(_ client: PhoneIntegrations.Client?, health: String?, computer: String) -> PhoneGoogleClientState? {
         guard let client else { return nil }
         if client.refused != nil {
             return .init(words: PhoneMessages.integrationsGoogleStopped(), detail: PhoneMessages.integrationsGoogleStoppedDetail(),
-                         tone: .danger)
+                         tone: .danger, next: .setUpAgain)
         }
         guard let health, health != "needs_reauth" else { return nil }
+        if let mcp = client.mcp, let link = URL(string: mcp.link), link.scheme == "https" {
+            if mcp.refused == "agent" {
+                return .init(words: PhoneMessages.integrationsGoogleAgentRefused(),
+                             detail: PhoneMessages.integrationsGoogleAgentRefusedDetail(), tone: .warning, next: .open(link))
+            }
+            if mcp.refused == "service" {
+                let off = mcp.off ?? mcp.services ?? []
+                let names = PhoneFormats.list(off.map(name))
+                let count = max(off.count, 1)
+                // What still works: the rest, less Drive, Docs and Sheets while the sign-in leaves them out.
+                let works = ["gmail", "calendar", "drive", "docs", "sheets"].filter { service in
+                    !off.contains(service) && !(client.withoutDrive == true && ["drive", "docs", "sheets"].contains(service))
+                }
+                return .init(
+                    words: (1...3).contains(off.count) ? PhoneMessages.integrationsGoogleTurnOn(services: names)
+                        : PhoneMessages.integrationsGoogleTurnOnAll(),
+                    detail: sentences([
+                        works.isEmpty ? "" : PhoneMessages.integrationsGoogleServiceWorks(
+                            count: works.count, services: PhoneFormats.list(works.map(name))),
+                        PhoneMessages.integrationsGoogleServiceOffDetail(count: count, services: names),
+                        PhoneMessages.integrationsGoogleTurnOnSteps(),
+                    ]),
+                    tone: .warning, next: .turnOn(link), off: Off(count: count, services: names))
+            }
+        }
         if let endsAt = client.endsAt {
             let date = Date(timeIntervalSince1970: endsAt / 1000).formatted(date: .abbreviated, time: .omitted)
             return .init(words: PhoneMessages.integrationsGoogleStops(date: date),
-                         detail: PhoneMessages.integrationsGoogleStopsDetail(date: date), tone: .warning)
+                         detail: PhoneMessages.integrationsGoogleStopsDetail(date: date), tone: .warning, next: .setUpAgain)
+        }
+        if client.withoutDrive == true {
+            return .init(words: PhoneMessages.integrationsGoogleWithoutDrive(),
+                         detail: PhoneMessages.phoneGoogleWithoutDriveDetail(computer: computer), tone: .quiet, next: .signInAgain)
         }
         return nil
     }
 
-    /// Every client state's one next step sets the client up again.
-    public var nextWords: String { PhoneMessages.integrationsGoogleSetUpAgain() }
+    public var nextWords: String {
+        switch next {
+        case .setUpAgain: PhoneMessages.integrationsGoogleSetUpAgain()
+        case .open: PhoneMessages.integrationsGoogleOpenCloud()
+        case .turnOn: PhoneMessages.integrationsGoogleTurnOnCloud()
+        case .signInAgain: PhoneMessages.phoneGoogleSignInAgain()
+        }
+    }
 }
 
 private struct PhoneSignedIn: Decodable, Sendable { let id: String; let view: PhoneIntegrations }
@@ -89,11 +181,23 @@ private struct PhoneSignedIn: Decodable, Sendable { let id: String; let view: Ph
     public private(set) var busy = false
     /// The page to show now; the app shows it in a browser inside the app and clears it when that browser closes.
     public var showing: URL?
+    /// The row's Google Cloud step was pressed: the app's return asks the computer to check Google again.
+    public private(set) var returning = false
+    /// The return check runs on the computer.
+    public private(set) var checking = false
+    /// When the return check began: the computer keeps checking for `followUpWindow` after it.
+    public private(set) var checkedAt: Date?
+    /// Said once when Google stops refusing after a return check.
+    public private(set) var cleared: String?
 
     @ObservationIgnored private let session: ReadOnlySession
     @ObservationIgnored private var listener: PhoneSignInReturnListener?
     @ObservationIgnored private var asking = 0
     @ObservationIgnored private var cancelling = false
+    /// The refusal as it stood at the press: the computer's follow-ups clear services one at a time, and the words
+    /// name every one that came back on.
+    @ObservationIgnored private var pressedOn: PhoneGoogleClientState?
+    @ObservationIgnored private var following: Task<Void, Never>?
 
     public init(session: ReadOnlySession) {
         self.session = session
@@ -109,6 +213,7 @@ private struct PhoneSignedIn: Decodable, Sendable { let id: String; let view: Ph
         do {
             let view = try await session.request(.integrations, as: PhoneIntegrations.self)
             take(view); read = true
+            if checkedAt != nil { noteCleared() }
         } catch {
             if case PhoneError.unavailable = error { return }
             read = false
@@ -122,7 +227,64 @@ private struct PhoneSignedIn: Decodable, Sendable { let id: String; let view: Ph
     }
 
     /// The row's client state, when it outranks the row's health.
-    public var clientState: PhoneGoogleClientState? { PhoneGoogleClientState.of(client, health: row?.health) }
+    public var clientState: PhoneGoogleClientState? {
+        PhoneGoogleClientState.of(client, health: row?.health, computer: session.mac.name)
+    }
+
+    /// The row's Google Cloud step was pressed: the next return to the app checks again.
+    /// A phone that only reads cannot ask its computer to check, so nothing is armed and its row stays as it is.
+    public func pressedGoogleCloud() {
+        guard session.canChange else { return }
+        returning = true; cleared = nil; pressedOn = clientState
+    }
+
+    /// Back from Google Cloud: the computer asks Google again (`inf:integrations:check`), and keeps asking for a few
+    /// minutes after (docs/integrations.md, "Google").
+    public func returned(now: Date = Date()) async {
+        guard returning, let row else { return }
+        returning = false
+        checking = true; checkedAt = now; defer { checking = false }
+        do {
+            let view = try await session.request(.integrationCheck, args: [row.id], as: PhoneIntegrations.self)
+            take(view)
+        } catch { problem = error.localizedDescription }
+        noteCleared()
+        if pressedOn != nil { follow(from: now) }
+    }
+
+    /// Nothing tells the phone when the computer's follow-ups clear a refusal, so it reads the connections again on
+    /// the same schedule, a moment after each follow-up (which waits for Google's answer first), and its waiting line
+    /// goes when the schedule ends.
+    private func follow(from start: Date) {
+        following?.cancel()
+        following = Task { [weak self] in
+            for wait in PhoneGoogleWords.followUpWaits {
+                try? await Task.sleep(for: .seconds(wait + 2))
+                guard !Task.isCancelled, let google = self, google.checkedAt == start else { return }
+                await google.refresh()
+            }
+            guard !Task.isCancelled, let google = self, google.checkedAt == start else { return }
+            google.checkedAt = nil
+        }
+    }
+
+    /// The line under the row while Google still refuses services inside the computer's follow-up window.
+    public func waitingDetail(now: Date = Date()) -> String? {
+        guard let checkedAt, now.timeIntervalSince(checkedAt) < Self.followUpWindow,
+              let off = clientState?.off else { return nil }
+        return PhoneMessages.integrationsGoogleNotOnYet(count: off.count)
+    }
+
+    /// How long the computer keeps checking after a check that finds a refusal.
+    public static let followUpWindow: TimeInterval = PhoneGoogleWords.followUpWaits.reduce(0, +)
+
+    private func noteCleared() {
+        guard let pressedOn, pressedOn.next.link != nil, clientState?.next.link == nil else { return }
+        cleared = pressedOn.off.map { PhoneMessages.integrationsGoogleServicesOn(count: $0.count, services: $0.services) }
+            ?? PhoneMessages.integrationsGoogleAgentOn()
+        checkedAt = nil
+        self.pressedOn = nil
+    }
 
     /// Sign in: shows Google's notice first, which must be accepted before anything is asked of the computer; with no
     /// client of the person's kept, the setup comes first.

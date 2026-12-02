@@ -36,6 +36,12 @@ export type CompactedEventData = {
   personal?: unknown;
   /** The highest folded program line number per op (docs/programs.md). */
   programLines?: Partial<Record<"log" | "phase", number>>;
+  /**
+   * Every inbox row a folded note named delivered, so a steer kept for the
+   * next turn, which is never folded, still reads delivered
+   * (`CrewTurns.noteKeptGuidance`).
+   */
+  delivered?: number[];
 };
 
 function asCompacted(data: Record<string, unknown> | null): CompactedEventData | null {
@@ -57,7 +63,14 @@ function asCompacted(data: Record<string, unknown> | null): CompactedEventData |
     ...(data.programLines && typeof data.programLines === "object"
       ? { programLines: data.programLines as CompactedEventData["programLines"] }
       : {}),
+    ...(deliveredOf(data).length > 0 ? { delivered: deliveredOf(data) } : {}),
   };
+}
+
+function deliveredOf(data: Record<string, unknown> | null): number[] {
+  return Array.isArray(data?.delivered)
+    ? data.delivered.filter((id): id is number => typeof id === "number")
+    : [];
 }
 
 function keepLatest(
@@ -97,6 +110,7 @@ export function compactTimeline(events: TaskEventStore, taskId: string): TaskEve
   const folded = upTo.length < compactableCount ? upTo : oldest;
   if (folded.length <= 1) return undefined;
   const data: CompactedEventData = { folded: 0, firstAt: boundary, lastAt: boundary, kinds: {} };
+  const delivered = new Set<number>();
   for (const event of folded) {
     const prior = event.kind === "compacted" ? asCompacted(event.data) : null;
     if (prior) {
@@ -106,6 +120,7 @@ export function compactTimeline(events: TaskEventStore, taskId: string): TaskEve
         data.kinds[kind] = (data.kinds[kind] ?? 0) + n;
       }
       keepLatest(data, prior.plan, prior.planAt ?? 0, prior.programLines);
+      for (const id of prior.delivered ?? []) delivered.add(id);
       if (event.data?.[PERSONAL_READ_FIELD] !== undefined)
         data.personal = event.data[PERSONAL_READ_FIELD];
       continue;
@@ -113,6 +128,7 @@ export function compactTimeline(events: TaskEventStore, taskId: string): TaskEve
     data.folded += 1;
     data.firstAt = Math.min(data.firstAt, event.at);
     data.kinds[event.kind] = (data.kinds[event.kind] ?? 0) + 1;
+    if (event.kind === "note") for (const id of deliveredOf(event.data)) delivered.add(id);
     if (event.data?.[PERSONAL_READ_FIELD] !== undefined)
       data.personal = event.data[PERSONAL_READ_FIELD];
     const line = event.data?.programLine as { op?: unknown; n?: unknown } | undefined;
@@ -125,6 +141,7 @@ export function compactTimeline(events: TaskEventStore, taskId: string): TaskEve
         : undefined,
     );
   }
+  if (delivered.size > 0) data.delivered = [...delivered].sort((a, b) => a - b);
   events.deleteIds(folded.map((event) => event.id));
   const compacted: InsertTaskEvent = {
     taskId,

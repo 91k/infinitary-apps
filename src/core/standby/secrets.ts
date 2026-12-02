@@ -1,11 +1,13 @@
 import { createHash, randomUUID } from "node:crypto";
 import { STANDBY_LOCK_ORDER, type StandbyLock } from "@shared/standby";
+import type { StandbyFiles } from "../secrets/carriedApprovers";
 import type { SecretCustody } from "../secrets/custody";
 import type { RecoveryFiles } from "../secrets/recoveryArchive";
 import { readStandbyLock } from "./lock";
 import {
   isLockKey,
   openKeyWith,
+  readSealedHere,
   readSealedSecrets,
   readStandbyLocks,
   readTakenFile,
@@ -13,11 +15,15 @@ import {
   sealedFileId,
   sealedFor,
   sealKeyTo,
+  writeSealedHere,
   writeSealedSecrets,
   writeStandbyLocks,
   writeTakenFile,
 } from "./sealedSecrets";
 import { STANDBY_WORDS } from "./words";
+
+/** The card a start from a copy or a move raises while its store keeps the values sealed. */
+const WAITING_GROUP = "standby-waiting";
 
 /** How often the home reads a computer's answer while the person there has not confirmed yet. */
 const ASKING_POLL_MS = 2_000;
@@ -30,7 +36,7 @@ export type StandbySecretsOwner = {
     seal: (files: RecoveryFiles, home: string) => T,
   ) => Promise<T | "unavailable">;
   /** Takes the copy's values; `replaceOwn` only on the captain's word over values of this computer's own. */
-  adoptStandby: (files: RecoveryFiles, replaceOwn?: boolean) => Promise<string>;
+  adoptStandby: (files: StandbyFiles, replaceOwn?: boolean) => Promise<string>;
   /** One question on a card, each answer run here when the captain picks it. */
   offer: (
     group: string,
@@ -84,6 +90,8 @@ export class StandbySecrets {
    * build cannot open.
    */
   private holding: "retry" | "run" | null = null;
+  /** The card that says what to do while a locked or busy store keeps the values sealed is up. */
+  private waiting = false;
   /** While the taking runs: the change it announces itself is no reason to try again. */
   private adopting = false;
   private readonly now: () => number;
@@ -236,7 +244,11 @@ export class StandbySecrets {
       )
       .digest("hex");
     const current = readSealedSecrets(userData);
-    if (current?.made === made && current.source === state.home) return;
+    if (current?.made === made && current.source === state.home) {
+      // A file sealed before the marker existed has none beside it, though it is this home's own.
+      writeSealedHere(userData, current);
+      return;
+    }
     const at = this.now();
     const sealed = await secrets.sealForStandbys(
       (files, home): SealedSecrets => ({
@@ -253,6 +265,7 @@ export class StandbySecrets {
       return;
     }
     writeSealedSecrets(userData, sealed);
+    writeSealedHere(userData, sealed);
   }
 
   /**
@@ -274,11 +287,16 @@ export class StandbySecrets {
     const sealed = readSealedSecrets(userData);
     if (!sealed) return;
     const state = await secrets.sealedState();
-    if (state?.home === sealed.source) return;
+    if (state?.home === sealed.source) {
+      writeSealedHere(userData, sealed);
+      return;
+    }
     const held = await readStandbyLock(custody);
     // Its own store locked or refusing: the lock may open them later.
     if (held === "unavailable") {
       this.holding = "retry";
+      // Its own file for the copies holds no key for it: nothing waits for it.
+      if (readSealedHere(userData) !== sealedFileId(sealed)) this.sayWaiting();
       return;
     }
     if (!held) return;
@@ -288,7 +306,12 @@ export class StandbySecrets {
     let result: string;
     this.adopting = true;
     try {
-      result = await secrets.adoptStandby({ archive, key }, replaceOwn);
+      // A move's approving devices, which only the lock it was sealed for takes.
+      const carried = sealed.approvers && { approvers: sealed.approvers, lock: held.publicKey };
+      result = await secrets.adoptStandby(
+        { archive, key, ...(carried ? { carried } : {}) },
+        replaceOwn,
+      );
       this.options.log(`taking the copy's secrets: ${result}`);
     } catch (error) {
       result = `failed: ${messageOf(error)}`;
@@ -310,9 +333,33 @@ export class StandbySecrets {
       this.holding = result === "kept-own" || result === "invalid" ? "run" : "retry";
       // Both sets stay until the captain chooses which this first mate uses.
       if (result === "kept-own") this.askWhich(sealed);
+      if (this.holding === "retry") this.sayWaiting();
       return;
     }
+    // The taking replaced the home of Secrets here, which took the card down.
+    this.waiting = false;
     await this.becomeHome(held.publicKey);
+  }
+
+  /**
+   * Values sealed to this computer's lock that its store was locked or busy
+   * to take: one card says what to do here, and its Try again takes them
+   * then. A later change of Secrets tries again too, and a taking that works
+   * replaces the home of Secrets here, which takes every card it raised down.
+   */
+  private sayWaiting(): void {
+    const secrets = this.options.secrets;
+    if (!secrets || this.waiting) return;
+    this.waiting = true;
+    secrets.offer(WAITING_GROUP, STANDBY_WORDS.waitingTitle, STANDBY_WORDS.waitingBody, [
+      {
+        label: STANDBY_WORDS.waitingRetry,
+        run: () => {
+          this.waiting = false;
+          return this.inTurn(() => this.adoptNow());
+        },
+      },
+    ]);
   }
 
   /** This computer is the home now and keeps no copy of its own: its lock leaves the list, and the values are sealed for the others. */

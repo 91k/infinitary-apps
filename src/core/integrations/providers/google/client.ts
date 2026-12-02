@@ -16,30 +16,59 @@ export type GoogleClient = { id: string; secret?: string };
 export const GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.modify";
 
 /**
- * Every permission the one Google row asks, up front (the captain's q8:
- * "One Google row that signs in once for both, asking every permission up
- * front"): Gmail's, and Calendar's for its events, its calendar list and
- * availability, since an installed app cannot add a permission later.
- * The calendar list and availability take the narrowest scope Google
- * accepts for `calendarList.list` and `freeBusy.query` (INF-953), in place
- * of `calendar.readonly`; a sign-in that granted `calendar.readonly` keeps
- * working, since Google accepts it for both calls.
+ * All of Drive: read, search, download and place files in any folder (the
+ * captain's answer C on INF-6447, "All of Drive, including folders"). The
+ * one permission that also reaches Docs and Sheets.
  */
-export const GOOGLE_SCOPES: readonly string[] = [
+export const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive";
+
+/**
+ * The permissions a sign-in must grant to be kept: Gmail's and Calendar's.
+ * Drive is asked in the same sign-in but may be left unticked (the
+ * captain's answer 2a on INF-6447): the sign-in keeps Gmail and Calendar,
+ * and Drive waits for a new sign-in.
+ */
+export const GOOGLE_REQUIRED_SCOPES: readonly string[] = [
   GMAIL_SCOPE,
   "https://www.googleapis.com/auth/calendar.events",
   "https://www.googleapis.com/auth/calendar.calendarlist.readonly",
   "https://www.googleapis.com/auth/calendar.events.freebusy",
 ];
 
+/**
+ * Every permission the one Google row asks, up front (the captain's q8:
+ * "One Google row that signs in once for both, asking every permission up
+ * front"): Gmail's, Calendar's for its events, its calendar list and
+ * availability, and Drive's, since an installed app cannot add a permission
+ * later.
+ * The calendar list and availability take the narrowest scope Google
+ * accepts for `calendarList.list` and `freeBusy.query` (INF-953), in place
+ * of `calendar.readonly`; a sign-in that granted `calendar.readonly` keeps
+ * working, since Google accepts it for both calls.
+ */
+export const GOOGLE_SCOPES: readonly string[] = [...GOOGLE_REQUIRED_SCOPES, DRIVE_SCOPE];
+
 export type GoogleEndpoints = {
   /** The consent page the person's browser opens. */
   auth: string;
   token: string;
   revoke: string;
-  /** Gmail's API, before `/gmail/v1/`. */
+  /**
+   * Gmail's API, before `/gmail/v1/`: its profile, which names the account
+   * signed in, and an attached file's bytes, which Gmail's MCP server never
+   * hands (`GMAIL_FILES_END`).
+   */
   gmail: string;
-  calendar: string;
+  /** Gmail's MCP server, where every other Gmail action and the look go. */
+  gmailMcp: string;
+  /** Google Calendar's MCP server, where every Calendar action and look goes. */
+  calendarMcp: string;
+  /** Google Drive's MCP server, where every Drive action goes, and where a new doc or sheet is made. */
+  driveMcp: string;
+  /** Google Docs' MCP server, where a doc's text changes. */
+  docsMcp: string;
+  /** Google Sheets' MCP server, where a sheet is read and its cells change. */
+  sheetsMcp: string;
 };
 
 const GOOGLE_ENDPOINTS: GoogleEndpoints = {
@@ -47,7 +76,11 @@ const GOOGLE_ENDPOINTS: GoogleEndpoints = {
   token: "https://oauth2.googleapis.com/token",
   revoke: "https://oauth2.googleapis.com/revoke",
   gmail: "https://gmail.googleapis.com",
-  calendar: "https://www.googleapis.com",
+  gmailMcp: "https://gmailmcp.googleapis.com/mcp/v1",
+  calendarMcp: "https://calendarmcp.googleapis.com/mcp/v1",
+  driveMcp: "https://drivemcp.googleapis.com/mcp/v1",
+  docsMcp: "https://docsmcp.googleapis.com/mcp/v1",
+  sheetsMcp: "https://sheetsmcp.googleapis.com/mcp/v1",
 };
 
 /**
@@ -77,7 +110,11 @@ export function googleSetup(options: { packaged: boolean; env?: NodeJS.ProcessEn
       token: `${root}/token`,
       revoke: `${root}/revoke`,
       gmail: root,
-      calendar: root,
+      gmailMcp: `${root}/gmailmcp/mcp/v1`,
+      calendarMcp: `${root}/calendarmcp/mcp/v1`,
+      driveMcp: `${root}/drivemcp/mcp/v1`,
+      docsMcp: `${root}/docsmcp/mcp/v1`,
+      sheetsMcp: `${root}/sheetsmcp/mcp/v1`,
     },
   };
 }

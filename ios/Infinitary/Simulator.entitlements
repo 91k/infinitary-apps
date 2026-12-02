@@ -5,5 +5,5 @@
 <key>application-identifier</key><string>Y44V95NP6K.com.getinfinitary.app</string>
 <!-- INF-4794: lets the simulator give the push part a push address and deliver its stand-in pushes. -->
 <key>aps-environment</key><string>development</string>
-<key>keychain-access-groups</key><array><string>Y44V95NP6K.com.getinfinitary.app</string><string>Y44V95NP6K.com.getinfinitary.app.push</string></array>
+<key>keychain-access-groups</key><array><string>Y44V95NP6K.com.getinfinitary.app</string><string>Y44V95NP6K.com.getinfinitary.app.push</string><string>Y44V95NP6K.com.getinfinitary.app.glance</string></array>
 </dict></plist>

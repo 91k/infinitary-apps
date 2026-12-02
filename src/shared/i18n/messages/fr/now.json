@@ -160,6 +160,7 @@
   },
   "nowPanelRowFoundOn": "trouvée sur {key}",
   "nowPanelRowHeld": "retenue",
+  "nowPanelRowMaintainers": "mainteneurs",
   "nowPanelRowNewCount": {
     "plural": "count",
     "one": "{count} nouvelle",
@@ -167,6 +168,8 @@
     "other": "{count} nouvelles"
   },
   "nowPanelRowNoNewWork": "n’accepte rien de nouveau",
+  "nowPanelRowPutOff": "reporté",
+  "nowPanelRowRestarting": "en cours de redémarrage",
   "nowPanelRowStart": "Démarrer",
   "nowPanelRowStarting": "démarrage",
   "nowPanelRowTryAgain": "Réessayer",

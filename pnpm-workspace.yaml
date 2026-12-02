@@ -1,5 +1,6 @@
 packages:
   - "."
+  - scripts/x-release-text
 # Universal mac builds need both architectures' native prebuilds present so
 # electron-builder can lipo them together (see docs/architecture.md section 10).
 supportedArchitectures:
@@ -34,10 +35,13 @@ allowBuilds:
   # scripts/ensure-bundled-git.ts (our postinstall) fetches them from
   # dugite's own pinned manifest instead (docs/forge.md "The app's own git").
   dugite: false
+  # The X text parser uses the bundled polyfills, not the core-js postinstall.
+  core-js: false
 minimumReleaseAge: 0
-# The @electron/universal, @vitest/runner, vitest, playwright and
-# electron-updater patches, and the load-clock hunks of the playwright-core
-# one, are ours and stay across upgrades; re-make them on an upgrade. The other patches carry one fix their package's next release
+# The @electron/universal, @vitest/runner, vitest, playwright,
+# electron-updater and @earendil-works/pi-coding-agent patches, and the
+# load-clock hunks of the playwright-core one, are ours and stay across
+# upgrades; re-make them on an upgrade. The other patches carry one fix their package's next release
 # already has; drop it when the package is upgraded to that release.
 # - @electron/universal: ours, kept across upgrades. The
 #   universal merge reads each file's first four bytes and asks `file` only
@@ -49,6 +53,15 @@ minimumReleaseAge: 0
 #   install ID stays the one identifier that leaves for us (INF-4948;
 #   docs/alpha.md "Update channels"). Re-make it on an upgrade;
 #   src/main/host/macUpdateFeed.test.ts fails while it is missing.
+# - @earendil-works/pi-coding-agent: ours, kept across upgrades (1.7.0 still
+#   widens). Rebuilding the model list - a registered provider, a catalog
+#   refresh, a credential change - keeps a provider that narrows its own list
+#   (its filterModels) to the models its last availability check allowed,
+#   instead of listing every model of each signed-in provider until the next
+#   check, so a GitHub Copilot account never lists models outside the ids
+#   stored at its sign-in, nor a Bedrock account models it did not check
+#   (docs/model-lists.md). Re-make it on an upgrade;
+#   src/core/pi/modelRuntime.test.ts fails while it is missing.
 # - @vitest/runner and vitest: ours, kept across upgrades. On an ordinary run a
 #   test's or hook's limit, and an expect.poll or vi.waitFor window, read the
 #   load clock tests/helpers/budgets.ts starts in each worker and end by their
@@ -72,6 +85,7 @@ patchedDependencies:
   '@aws-sdk/credential-provider-sso@3.973.16': patches/@aws-sdk__credential-provider-sso@3.973.16.patch
   '@aws-sdk/token-providers@3.1138.0': patches/@aws-sdk__token-providers@3.1138.0.patch
   '@earendil-works/pi-ai@1.5.0': patches/@earendil-works__pi-ai@1.5.0.patch
+  '@earendil-works/pi-coding-agent@1.5.0': patches/@earendil-works__pi-coding-agent@1.5.0.patch
   '@electron/universal@2.0.3': patches/@electron__universal@2.0.3.patch
   '@vitest/runner@4.1.12': patches/@vitest__runner@4.1.12.patch
   electron-updater@6.8.9: patches/electron-updater@6.8.9.patch
@@ -95,6 +109,8 @@ patchedDependencies:
 #   eslint, @eslint/config-array and @typescript-eslint/typescript-estree ask
 #   for ^11 themselves, and @electron/universal 3 drops minimatch.
 overrides:
+  # Keep the X parser on the same runtime in tests and its isolated release install.
+  'twitter-text@3.1.0>@babel/runtime': 7.29.15
   onnxruntime-node>adm-zip: 0.6.1
   '@huggingface/transformers>sharp': 0.35.5
   '@electron/universal>minimatch': 11.0.8

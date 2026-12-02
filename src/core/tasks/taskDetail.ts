@@ -11,6 +11,7 @@ import { type TaskHold, taskHoldWords } from "@shared/taskHold";
 import { planOf } from "@shared/taskPlan";
 import { effectiveTaskPolicies } from "@shared/taskPolicies";
 import { isUnstartedWork, type TaskDetail, type TaskEventView } from "@shared/tasks";
+import { sameFilesOf } from "../orchestrator/reviewCarry";
 import { askReceipt } from "../storage/askStore";
 import { currentChange, taskPullRequestsOf } from "../storage/changeProjection";
 import type { TaskEvent } from "../storage/taskEventStore";
@@ -98,7 +99,7 @@ export function taskDetailOf(
       kind: event.kind,
       // A receipt reads as the brief it served, not its stored references.
       text: event.kind === "briefed" ? tasks.servedBrief(event) : tasks.capture.eventReceipt(event),
-      data: event.data,
+      data: viewData(event.data),
       ref: event.ref,
       feed: event.feed,
     }));
@@ -153,7 +154,7 @@ export function taskDetailOf(
         actor: event.actor,
         kind: event.kind,
         text: tasks.capture.eventReceipt(event),
-        data: event.data,
+        data: viewData(event.data),
         ref: event.ref,
         feed: event.feed,
         from: {
@@ -171,6 +172,7 @@ export function taskDetailOf(
     record.delivery?.liveValidation,
     record.delivery?.headSha ?? record.delivery?.validationHead,
     Boolean(record.delivery?.prUrl || record.delivery?.changeLabel),
+    sameFilesOf(record.delivery),
   );
   if (proof && options.validationEvidence) {
     for (const row of proof.rows) row.evidence = options.validationEvidence(id, row.evidence);
@@ -423,4 +425,17 @@ function problemOf(events: readonly TaskEventView[]): string | null {
   const error = typeof last.data?.error === "string" ? last.data.error : last.text;
   const words = crewProblem(error, typedFailureOf(last.data ?? {}));
   return `${words.charAt(0).toUpperCase()}${words.slice(1)}.`;
+}
+
+/**
+ * An event's data as a view reads it: the kept picture copies a steer sent,
+ * and those a card choice carried, stay in the core, which serves each
+ * picture through `inf:pictures:sent`.
+ */
+function viewData(data: Record<string, unknown> | null): Record<string, unknown> | null {
+  if (!data) return data;
+  const { pictures: _kept, carried, ...rest } = data;
+  if (!carried || typeof carried !== "object") return "pictures" in data ? rest : data;
+  const { pictures: _carriedKept, ...kept } = carried as Record<string, unknown>;
+  return { ...rest, carried: kept };
 }

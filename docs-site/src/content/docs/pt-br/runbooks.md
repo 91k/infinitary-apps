@@ -1,5 +1,5 @@
 ---
-source: 24d50cb6fd4f7420
+source: 58914135720b7fbc
 title: Manuais
 description: As orientações escritas que seu imediato e sua tripulação seguem em cada tipo de trabalho, e como ativá-las ou desativá-las, lê-las e criar ou adicionar as suas.
 ---
@@ -37,7 +37,7 @@ Um manual desativado não orienta ninguém, mas continua na lista, então você 
 ## Os manuais incluídos {#the-built-in-runbooks}
 
 A maioria dos manuais incluídos começa ativada.
-Quatro começam desativados até você ativá-los: **Batched pull requests**, **Pull request comments**, **Heartbeat** e **Advanced architecture**.
+Cinco começam desativados até você ativá-los: **Batched pull requests**, **Pull request comments**, **Heartbeat**, **Advanced architecture** e **Formal verification**.
 
 - **Common workflows**: como seu imediato encara o planejamento, a construção, as correções e a pesquisa.
 - **Delivery judgment**: como os tripulantes avaliam as verificações, os reparos e quando uma mudança está pronta para ser mesclada, no trabalho que passa por uma solicitação de pull.
@@ -69,6 +69,9 @@ Quatro começam desativados até você ativá-los: **Batched pull requests**, **
 - **Feedback**: digite `/feedback` e algumas palavras em qualquer caixa de mensagem, e um tripulante redige uma issue para o criador do Infinitary que você lê e publica.
   Ela leva fatos sobre o app e o seu sistema, nunca seus nomes, caminhos ou projetos.
 - **Advanced architecture**: mapeia as partes de um projeto e como elas se conectam, e mostra o que uma mudança mexe nesse mapa.
+  É um experimento.
+- **Formal verification**: quando uma mudança cria ou altera uma regra que precisa valer em todos os casos, como quem pode fazer o quê ou em que ordem as coisas podem acontecer, um tripulante verifica essa regra no código real do seu projeto, por padrão em muitos casos gerados, ou com um modelo pequeno ou uma prova quando eles servem, e o cartão de merge dele nomeia a regra, como ela foi verificada e o que ficou sem verificar.
+  Uma mudança sem uma regra assim custa só uma linha no relatório.
   É um experimento.
 
 O Infinitary não deixa você desativar **Batched pull requests** enquanto um projeto usa solicitações de pull em lote, e diz qual é esse projeto.

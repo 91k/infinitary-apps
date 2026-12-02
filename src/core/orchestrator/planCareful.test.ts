@@ -9,6 +9,7 @@
 import { describe, expect, it } from "vitest";
 import { fakeCrewTimersEachTest, tick } from "../../../tests/helpers/crewHarness";
 import { plannerWithPlanCard } from "../../../tests/helpers/planCards";
+import { stampPlanChainTicks } from "../storage/planChainTicks";
 
 fakeCrewTimersEachTest();
 
@@ -137,9 +138,10 @@ describe("careful review on a plan card's part rows", () => {
       );
   });
 
-  // A plan card saved between alphas 91 and 95 offered careful review in a part's own question
-  // (INF-7784's rule); it still files as its captain answered, though emit_card now refuses it.
-  it("files a saved card's part at Careful when its own question's answer holds one of its careful values", async () => {
+  // A plan card saved between alphas 91 and 98 offered careful review in a part's own question
+  // (INF-7784's rule); once its chain took the tick reading (INF-8230's conversion) it still files
+  // as its captain answered, though emit_card now refuses it.
+  it("files a converted saved card's part at Careful when its own question's answer holds one of its careful values", async () => {
     const PHONE = {
       id: "phone",
       title: "Show the chain on the phone",
@@ -176,6 +178,7 @@ describe("careful review on a plan card's part rows", () => {
       ],
     });
     await tick();
+    stampPlanChainTicks(h.db);
     const started = h.supervisor.startPlan(h.taskId);
     if ("refused" in started) throw new Error(started.refused);
     expect(started.careful).toEqual(["guard", "phone"]);
@@ -188,6 +191,7 @@ describe("careful review on a plan card's part rows", () => {
       answers: [{ name: "build-phone", values: ["build"], changed: true }],
     });
     await tick();
+    stampPlanChainTicks(h2.db);
     const plain = h2.supervisor.startPlan(h2.taskId);
     if ("refused" in plain) throw new Error(plain.refused);
     expect(plain.filed.map((entry) => entry.id)).toEqual(["guard", "phone"]);

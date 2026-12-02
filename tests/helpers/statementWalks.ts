@@ -33,6 +33,8 @@ export const ONE_TIME_CALLERS: Record<string, string> = {
   "src/core/storage/db.ts migrate": "each migration runs once, when the record reaches its version",
   "src/core/storage/cardMigrations.ts addAskFileReceipts":
     "runs once, inside the migration that adds card_messages.files_json, which a test also calls alone",
+  "src/core/storage/planChainTicks.ts stampPlanChainTicks":
+    "runs once, as the migration that carries plan chains saved before the careful review ticks, which a test also calls alone",
   "src/core/storage/knowledgeStore.ts migrate":
     "each knowledge migration runs once, when the collection reaches its version",
   "src/core/folderMove/rewrite.ts rewriteDatabases":

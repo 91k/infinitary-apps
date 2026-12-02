@@ -49,10 +49,10 @@ export const planPartSchema = z.object({
   kind: z.enum(["implement", "plan"]).optional(),
   /**
    * Filed only when the captain's answer to this question holds one of these
-   * values. `careful` is read only on cards saved before careful review moved
-   * to each part's row (`review`): such a card filed the part at Careful when
-   * its answer held one of these values, and still does. emit_card refuses
-   * it on a new card (`checkPlanDeclaration`).
+   * values. `careful` is what cards saved before careful review moved to each
+   * part's row (`review`) declared; nothing reads it, since those cards took
+   * the tick reading once (`stampPlanChainTicks`), and emit_card refuses it
+   * on a new card (`checkPlanDeclaration`).
    */
   when: z
     .object({
@@ -111,9 +111,9 @@ export type PlanChain = {
   stepNeeds: Record<string, string[]>;
   /**
    * The app drew a careful review tick on each part's row of the card that
-   * kept this chain (INF-7994), so start_plan reads careful review from their
-   * answer alone. A chain kept before the ticks has none, and its answers are
-   * read as they were.
+   * kept this chain (INF-7994), or `stampPlanChainTicks` carried a chain saved
+   * before them into their answer, so start_plan reads careful review from
+   * that answer alone. A chain without ticks reads no careful part.
    */
   rowTicks?: true;
   /** What start_plan filed: each part's and step's task id, the changes it applied and the parts as filed. */

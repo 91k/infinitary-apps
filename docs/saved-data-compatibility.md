@@ -790,3 +790,17 @@ To undo before any later writes, restore each rule's `event_name` to `task_relea
 The backfill does not reverse a dropped check: its status, close reason, timestamps, status line and resolved cards stay, and the check stays dropped.
 An older build refuses the upgraded profile until that database migration is undone ("Before services start").
 `releaseWaitMigration.test.ts` covers the moved rules, hold and moment, the paused delivered and queued watches with their history through a scheduler tick, a resumed delivered watch staying quiet on its tag, the retargeted, screened, recalled and orphaned watches left waiting, a key saved in lower case, the dropped check and its resolved card, the unchanged first release and the backfill rows; `holdRules.test.ts` ends a migrated hold once, on the tag, in the held task's conversation.
+
+## Plan chains saved before the careful review ticks
+
+A migration (`planChainTicks.ts`) carries each plan chain that `start_plan` has not filed and that a card without careful review ticks kept, so careful review is read from the ticks' `careful` answer alone (`docs/task-graph.md`, "An approved plan's chain").
+On a card the captain answered, what the readings before the ticks made of the answers becomes the card's `careful` answer and the chain records `rowTicks`: the first answer, not a part's condition, whose every value is a part id, and each part whose own condition's answer holds one of its `when.careful` values.
+A part's condition named `careful` moves aside to `careful-answer`, its answer with it, so the ticks' answer never decides whether a part is built.
+On an open card of two or more parts, its own careful checkbox list, the first checkbox group, not a part's condition, whose every value is a part id, is renamed `careful` and the chain records `rowTicks`.
+An open card that offers careful review as an option of a part's question (`when.careful`), or whose careful list would take the name of a part's condition named `careful`, cannot be carried: it is resolved as `obsolete`, and its task gets a status line saying the plan can be asked again with the ticks.
+A chain the readings before the ticks would read as no careful part is left as it is, since a chain without ticks reads none.
+
+`plan_chain_tick_backfill` keeps, keyed by the column and the task or card id with the migration time, each changed offer (`required_action_offer_json`), card answers (`answers_json`) and card body (`body`) as they were saved.
+To undo before any later writes, restore each from that table, drop the table and remove the migration's history row; a retired card stays resolved.
+An older build refuses the upgraded profile until that database migration is undone ("Before services start").
+`planChainTicks.test.ts` covers each kind of saved chain and the backfill rows, and `planCareful.test.ts` files a converted card's part at the Careful level through `start_plan`.

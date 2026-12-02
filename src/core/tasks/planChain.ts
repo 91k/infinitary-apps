@@ -339,40 +339,19 @@ export function partsInOrder(parts: readonly PlanPart[]): PlanPart[] {
 export const CAREFUL_TICKS_NAME = "careful";
 
 /**
- * The careful-review answer. On a chain whose card drew the app's ticks on
+ * The careful-review answer: on a chain whose card drew the app's ticks on
  * its part rows (`rowTicks`) it is their answer alone, empty when the
  * captain cleared every tick, so no technical answer is ever read as careful
- * review (INF-7994). A chain kept before the ticks, or of one part, reads,
- * as it was answered, the first answer whose every value is one of the
- * plan's part ids, never a question a part's `when` names. Each part of a saved card whose own `when` answer holds one
- * of its `careful` values is added; a new card declares none. None ticked
- * means none.
+ * review (INF-7994). A chain without ticks, such as a plan of one part, has
+ * none: chains saved before the ticks took the tick reading once
+ * (`stampPlanChainTicks`).
  */
 export function carefulFromAnswers(
-  { parts, rowTicks }: Pick<PlanChain, "parts" | "rowTicks">,
+  { rowTicks }: Pick<PlanChain, "rowTicks">,
   answers: readonly CardAnswer[],
 ): string[] {
-  const ids = new Set(parts.map((part) => part.id));
-  const gating = new Set(parts.flatMap((part) => (part.when ? [part.when.question] : [])));
-  const ticks = rowTicks
-    ? (answers.find((answer) => answer.name === CAREFUL_TICKS_NAME)?.values ?? [])
-    : undefined;
-  const listed =
-    ticks ??
-    answers.find(
-      (answer) =>
-        !gating.has(answer.name) &&
-        answer.values.length > 0 &&
-        answer.values.every((value) => ids.has(value)),
-    )?.values ??
-    [];
-  const ownAnswer = parts.filter((part) => {
-    const careful = part.when?.careful;
-    if (!careful?.length) return false;
-    const answer = answers.find((entry) => entry.name === part.when?.question);
-    return answer?.values.some((value) => careful.includes(value)) ?? false;
-  });
-  return [...new Set([...listed, ...ownAnswer.map((part) => part.id)])];
+  if (!rowTicks) return [];
+  return [...new Set(answers.find((answer) => answer.name === CAREFUL_TICKS_NAME)?.values ?? [])];
 }
 
 /** One part as plan() files it, by the ids its needs already resolved to. */

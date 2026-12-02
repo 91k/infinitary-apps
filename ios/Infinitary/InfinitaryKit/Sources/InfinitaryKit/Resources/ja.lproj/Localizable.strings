@@ -3031,6 +3031,7 @@
 "refuseCloseTheOpenDialogFirst" = "開いているダイアログを先に閉じてください";
 "refuseCommandSearchIsOpen" = "コマンド検索が開いています";
 "refuseDevicesOn" = "デバイスは %1$@ にあります";
+"refuseEachNewCardWasAlreadyShown" = "新着カードはすべて表示済みです";
 "refuseEveryProjectIsShown" = "すべてのプロジェクトが表示されています";
 "refuseInfinitaryCouldNotConfirmHowThisCopy" = "Infinitary はこのコピーのインストール方法を確認できませんでした";
 "refuseNoCardIsShown" = "カードが表示されていません";

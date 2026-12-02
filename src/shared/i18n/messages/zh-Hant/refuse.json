@@ -7,6 +7,7 @@
   "refuseCloseTheOpenDialogFirst": "請先關閉開啟中的對話框",
   "refuseCommandSearchIsOpen": "指令搜尋已開啟",
   "refuseDevicesOn": "裝置在 {home} 上",
+  "refuseEachNewCardWasAlreadyShown": "每張新卡片都已顯示過",
   "refuseEveryProjectIsShown": "所有專案都已顯示",
   "refuseInfinitaryCouldNotConfirmHowThisCopy": "Infinitary 無法確認這份程式的安裝方式",
   "refuseNoCardIsShown": "目前沒有顯示卡片",

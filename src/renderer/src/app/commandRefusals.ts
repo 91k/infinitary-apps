@@ -73,7 +73,12 @@ export type RefusalState = Pick<
   Partial<
     Pick<
       ShellState,
-      "replyNotes" | "letThroughCardIds" | "letThroughFocus" | "goingAsideCardIds" | "cardAnswers"
+      | "replyNotes"
+      | "letThroughCardIds"
+      | "letThroughFocus"
+      | "goingAsideCardIds"
+      | "cardAnswers"
+      | "newPass"
     >
   >;
 
@@ -349,7 +354,10 @@ const REFUSALS: Readonly<
     if (refused) return refused;
     const shown = stackOf(s);
     const index = Math.min(Math.max(0, s.cardIndex), shown.length - 1);
-    return newCardIndex(shown, index, s.unreadCardIds) < 0 ? m.refuseNoOtherCardIsNew() : null;
+    if (newCardIndex(shown, index, s.unreadCardIds) < 0) return m.refuseNoOtherCardIsNew();
+    return newCardIndex(shown, index, s.unreadCardIds, s.newPass) < 0
+      ? m.refuseEachNewCardWasAlreadyShown()
+      : null;
   },
   "cards.minimize": cardRefusal,
   // Every entry aside, or on an empty stage every card put aside back

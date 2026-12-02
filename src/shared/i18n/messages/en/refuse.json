@@ -7,6 +7,7 @@
   "refuseCloseTheOpenDialogFirst": "Close the open dialog first",
   "refuseCommandSearchIsOpen": "Command search is open",
   "refuseDevicesOn": "Devices is on {home}",
+  "refuseEachNewCardWasAlreadyShown": "Each new card was already shown",
   "refuseEveryProjectIsShown": "Every project is shown",
   "refuseInfinitaryCouldNotConfirmHowThisCopy": "Infinitary could not confirm how this copy was installed",
   "refuseNoCardIsShown": "No card is shown",

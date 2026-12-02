@@ -65995,6 +65995,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Devices is on ${home}`;
   }
+  function refuseEachNewCardWasAlreadyShown() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `سبق عرض كل بطاقة جديدة`;
+      case "de":
+        return `Jede neue Karte wurde schon gezeigt`;
+      case "es":
+        return `Ya se mostró cada tarjeta nueva`;
+      case "fr":
+        return `Chaque nouvelle carte a déjà été affichée`;
+      case "ja":
+        return `新着カードはすべて表示済みです`;
+      case "ko":
+        return `새 카드를 모두 이미 보여 드렸어요`;
+      case "pt-BR":
+        return `Cada cartão novo já foi mostrado`;
+      case "zh-Hans":
+        return `每张新卡片都已显示过`;
+      case "zh-Hant":
+        return `每張新卡片都已顯示過`;
+      case "en-XA":
+        return `[Éáçĥ ñéŵ çáŕð ŵáš áļŕéáðý šĥöŵñ ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Each new card was already shown‬`;
+    }
+    return `Each new card was already shown`;
+  }
   function refuseEveryProjectIsShown() {
     switch (currentLanguage()) {
       case "ar":
@@ -133967,6 +133994,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     refuseCloseTheOpenDialogFirst,
     refuseCommandSearchIsOpen,
     refuseDevicesOn,
+    refuseEachNewCardWasAlreadyShown,
     refuseEveryProjectIsShown,
     refuseInfinitaryCouldNotConfirmHowThisCopy,
     refuseNoCardIsShown,
@@ -138228,6 +138256,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "refuseCloseTheOpenDialogFirst": [],
     "refuseCommandSearchIsOpen": [],
     "refuseDevicesOn": ["home"],
+    "refuseEachNewCardWasAlreadyShown": [],
     "refuseEveryProjectIsShown": [],
     "refuseInfinitaryCouldNotConfirmHowThisCopy": [],
     "refuseNoCardIsShown": [],

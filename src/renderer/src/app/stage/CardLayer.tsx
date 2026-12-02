@@ -249,6 +249,9 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
   // Arrow dots locate other unread cards; the badge also keeps a shown
   // shared update new until its drawn sighting reaches the owner (INF-2022).
   const unread = unreadAround(shown, index, unreadCardIds);
+  const newPass = useShellStore((s) => s.newPass);
+  const noteNewDrawn = useShellStore((s) => s.noteNewDrawn);
+  const newLeft = newCardIndex(shown, index, unreadCardIds, newPass) >= 0;
   // How the pager's last move went, for the page number's slide; it counts
   // only for the entry that move brought up.
   const turned = useRef<{ to: string; dir: 1 | -1 | 0 } | null>(null);
@@ -527,6 +530,11 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
     shownKey !== undefined &&
     drawn.current.get(shownKey) === drawKey(card, view);
   useSeenReport(isHeldEntry(card) ? undefined : card, shownReady && stage.revealed);
+  // The same drawn reading tells "N new" this card was read (`newCardIndex`).
+  const drawnAtRest = shownReady && stage.revealed ? card : undefined;
+  useEffect(() => {
+    if (drawnAtRest) noteNewDrawn(drawnAtRest);
+  }, [drawnAtRest, noteNewDrawn]);
   // A prepared page that drew held comes forward like any prepared card
   // (stageMoves), once it is shown and drew again.
   const shownHeld =
@@ -987,7 +995,7 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
   };
   // "N new" is a jump: the stage crossfades and the number changes at once.
   const showNew = () => {
-    const to = newCardIndex(shown, index, unreadCardIds, useShellStore.getState().newShownIds);
+    const to = newCardIndex(shown, index, unreadCardIds, newPass);
     const entry = shown[to];
     if (!entry) return;
     turned.current = { to: entry.id, dir: 0 };
@@ -1124,6 +1132,7 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
           unreadBefore={unread.before}
           unreadAfter={unread.after}
           unreadCurrent={card !== undefined && unreadCardIds.includes(card.id)}
+          newLeft={newLeft}
           width="100%"
           envelopeHeight={CARD_MAX_HEIGHT}
           onPrev={() => page(-1)}

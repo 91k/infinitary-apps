@@ -7,6 +7,7 @@
   "refuseCloseTheOpenDialogFirst": "أغلق مربع الحوار المفتوح أولًا",
   "refuseCommandSearchIsOpen": "البحث في الأوامر مفتوح",
   "refuseDevicesOn": "الأجهزة على {home}",
+  "refuseEachNewCardWasAlreadyShown": "سبق عرض كل بطاقة جديدة",
   "refuseEveryProjectIsShown": "كل المشاريع معروضة",
   "refuseInfinitaryCouldNotConfirmHowThisCopy": "تعذّر على Infinitary التأكد من طريقة تثبيت هذه النسخة",
   "refuseNoCardIsShown": "لا توجد بطاقة معروضة",

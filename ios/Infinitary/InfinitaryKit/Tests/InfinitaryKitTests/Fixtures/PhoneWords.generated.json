@@ -2205,6 +2205,7 @@
   {"said":{"m":"refuseCloseTheOpenDialogFirst"},"words":"Close the open dialog first"},
   {"said":{"m":"refuseCommandSearchIsOpen"},"words":"Command search is open"},
   {"said":{"m":"refuseDevicesOn","a":{"home":"‹home›"}},"words":"Devices is on ‹home›"},
+  {"said":{"m":"refuseEachNewCardWasAlreadyShown"},"words":"Each new card was already shown"},
   {"said":{"m":"refuseEveryProjectIsShown"},"words":"Every project is shown"},
   {"said":{"m":"refuseInfinitaryCouldNotConfirmHowThisCopy"},"words":"Infinitary could not confirm how this copy was installed"},
   {"said":{"m":"refuseNoCardIsShown"},"words":"No card is shown"},

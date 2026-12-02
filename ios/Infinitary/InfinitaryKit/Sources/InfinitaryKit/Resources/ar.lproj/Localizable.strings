@@ -3031,6 +3031,7 @@
 "refuseCloseTheOpenDialogFirst" = "أغلق مربع الحوار المفتوح أولًا";
 "refuseCommandSearchIsOpen" = "البحث في الأوامر مفتوح";
 "refuseDevicesOn" = "الأجهزة على %1$@";
+"refuseEachNewCardWasAlreadyShown" = "سبق عرض كل بطاقة جديدة";
 "refuseEveryProjectIsShown" = "كل المشاريع معروضة";
 "refuseInfinitaryCouldNotConfirmHowThisCopy" = "تعذّر على Infinitary التأكد من طريقة تثبيت هذه النسخة";
 "refuseNoCardIsShown" = "لا توجد بطاقة معروضة";

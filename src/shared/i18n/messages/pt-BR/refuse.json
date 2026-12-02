@@ -7,6 +7,7 @@
   "refuseCloseTheOpenDialogFirst": "Feche primeiro a caixa de diálogo aberta",
   "refuseCommandSearchIsOpen": "A busca de comandos está aberta",
   "refuseDevicesOn": "Dispositivos está em {home}",
+  "refuseEachNewCardWasAlreadyShown": "Cada cartão novo já foi mostrado",
   "refuseEveryProjectIsShown": "Todos os projetos estão sendo mostrados",
   "refuseInfinitaryCouldNotConfirmHowThisCopy": "O Infinitary não conseguiu confirmar como esta cópia foi instalada",
   "refuseNoCardIsShown": "Nenhum cartão está sendo mostrado",

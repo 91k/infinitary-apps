@@ -7,6 +7,7 @@
   "refuseCloseTheOpenDialogFirst": "열린 대화상자를 먼저 닫으세요",
   "refuseCommandSearchIsOpen": "명령 검색이 열려 있어요",
   "refuseDevicesOn": "기기는 {home}에 있어요",
+  "refuseEachNewCardWasAlreadyShown": "새 카드를 모두 이미 보여 드렸어요",
   "refuseEveryProjectIsShown": "모든 프로젝트가 표시되어 있어요",
   "refuseInfinitaryCouldNotConfirmHowThisCopy": "Infinitary가 이 사본의 설치 방식을 확인하지 못했어요",
   "refuseNoCardIsShown": "표시된 카드가 없어요",

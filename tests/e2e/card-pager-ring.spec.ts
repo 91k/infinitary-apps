@@ -58,7 +58,7 @@ test("the new-card key and badge show each new card, and the arrows go round pas
     // INF-4547 review, the captain's pick: each press reaches a new card it has not shown, never
     // waiting for the owner's seen mark of the one before. The count drops with the window's own
     // sighting (the shown card counts until then), so waiting for it keeps a press from leaving a
-    // card before its sighting forms; presses with no sighting at all are stackActions.test.ts's.
+    // card before its sighting forms; presses with no sighting at all are stackNew.test.ts's.
     await test.step("quick presses of the new-card key and the badge show each new card in the pager's order", async () => {
       await pressWindowKey(app, "]", ["meta", "alt", "shift"]);
       await expect(shownCard(page, titles[1])).toBeVisible();

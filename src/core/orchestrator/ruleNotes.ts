@@ -15,6 +15,7 @@ import type { HandoverFile } from "@shared/work";
 import type { BuildRowStart } from "@shared/writeAsk";
 import type { RuleNotesVersion, ScheduleRecord } from "../storage/scheduleStore";
 import type { TaskService } from "../tasks/taskService";
+import type { WakeRule } from "./rulePointer";
 import { label, type SaysChange } from "./scheduler";
 
 /**
@@ -110,6 +111,12 @@ export class RuleNotes {
   ruleOf(taskId: string): ScheduleRecord | undefined {
     const served = this.servedRule(taskId);
     return served === "gone" ? undefined : served;
+  }
+
+  /** The rule a task serves, as a wake about that task points to it (`rulePointerText`). */
+  pointer(taskId: string): WakeRule | undefined {
+    const rule = this.ruleOf(taskId);
+    return rule ? { id: rule.id, name: ruleName(rule) } : undefined;
   }
 
   /**

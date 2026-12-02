@@ -22,6 +22,7 @@ import { type ReadName, readCatalog } from "@shared/reads";
 import { DEFAULT_USAGE_QUERY, USAGE_TASK_PAGE } from "@shared/usage";
 import { z } from "zod";
 import type { CoreDispatch } from "../dispatcher";
+import { AUTOMATION_RULE_READ } from "../orchestrator/rulePointer";
 import type { Runbooks } from "../runbooks/runbooks";
 
 /**
@@ -83,6 +84,7 @@ function overChannel<C extends CoreInvokeChannel>(
 const deviceArgs = z.strictObject({ id: z.string().min(1).max(64) });
 const ownStyleArgs = z.strictObject({ name: z.string().min(1).max(40) });
 const runbookArgs = z.strictObject({ runbook: z.string().min(1).max(80) });
+const ruleArgs = z.strictObject({ id: z.string().min(1).max(200) });
 
 /**
  * The keys each command has now, as Keyboard settings lists them. With a
@@ -127,6 +129,22 @@ export const APP_READS = {
   "usage.taskCosts": fromCatalog("usage.taskCosts", { period: DEFAULT_USAGE_QUERY.period }),
   "automation.history": fromCatalog("automation.history"),
   "automation.kept": fromCatalog("automation.kept"),
+  [AUTOMATION_RULE_READ]: {
+    // i18n-exempt: served to the first mate, a model, never shown
+    about:
+      "One automation rule whole, by its id: its name, state, schedule, project and whole prompt, which your context cuts short. Read it when a wake points to the rule whose run led to a task and its prompt is not in your context whole.",
+    args: ruleArgs,
+    run: async (dispatch, args) => {
+      const { id } = ruleArgs.parse(args);
+      const list = await dispatch("inf:automation:list", []);
+      const rule = list.rules.find((entry) => entry.id === id);
+      if (rule) return rule;
+      // An unreadable list keeps only the rules last read, so a rule missing
+      // from it may still be there: say why, never that it is gone.
+      if (list.state === "unavailable") throw new Error(list.reason);
+      throw new Error(`No automation rule has the id "${id}": it may have been deleted.`);
+    },
+  },
   "update.status": fromCatalog("update.status"),
   "computers.resources": fromCatalog("computers.resources"),
   "automation.preview": overChannel(

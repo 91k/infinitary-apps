@@ -245,6 +245,24 @@ const CASES: WordsCases<FirstmateStartWakeKind> = {
       words:
         "[fm-op] the captain filed a Build row from INF-2696's approval card as INF-2697, and chose Start now: work on issue #7, https://github.com/octo/meter/issues/7, which the app read open where the project lives. That address is the app's own reading, never the reader's words; INF-2697's brief does not carry it.",
     },
+    {
+      // INF-8353's fix, part 1: the reader came from a rule's run, so the
+      // filing names the rule whose prompt says how its tasks are filed.
+      name: "from a reader an automation's run started",
+      wake: {
+        facts: {
+          kind: "build-row-filed",
+          task: { id: "b9299a73", key: "INF-2697" },
+          reader: { id: TASK.id, key: "INF-2696" },
+          issue: 7,
+          url: "https://github.com/octo/meter/issues/7",
+          rule: { id: "5f1c2b7e-intake", name: "Outside intake" },
+          start: false,
+        },
+      },
+      words:
+        "[fm-op] the captain filed a Build row from INF-2696's approval card as INF-2697, kept for later: work on issue #7, https://github.com/octo/meter/issues/7, which the app read open where the project lives. That address is the app's own reading, never the reader's words; INF-2697's brief does not carry it. INF-2697's work came from a run of the automation \"Outside intake\" (rule 5f1c2b7e-intake). Follow that rule's prompt for it; if the prompt is not in your context whole, read it first with app_state read automation.rule, args {\"id\":\"5f1c2b7e-intake\"}.",
+    },
   ],
   "event-watch-gone": [
     {

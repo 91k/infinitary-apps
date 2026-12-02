@@ -21,6 +21,7 @@ The one other path is a ticked From now on on a reader's Build row, which sets o
 `automation-edit` is Save in Setup and its Turn on, `automation-state` is Pause and Resume, `automation-pause-all` is Pause all and `automation-delete` is Delete.
 The first mate runs them with `app_change`, and its `cancel_schedule` is `automation-delete`.
 What it reads of each rule in `app_state` is `automation.list`'s record, as Settings shows it: its last run (`lastFired`) and an event rule's failing mark (`failing`) among the rest, and `automation-edit`'s line names the `automation.history` read for a rule's runs.
+Its context cuts each rule's prompt to 80 characters; the read `automation.rule` answers one rule whole by its id, its full prompt included ("A rule's pointer on a wake").
 Pausing, resuming, pausing all and deleting are its own judgment at any turn, as making a schedule is (captain decision Q4); it edits a rule, or turns one on, when the captain asks.
 
 ## Who changed it
@@ -338,6 +339,14 @@ Settings → Automation shows a saved rule's notes in its Notes tab, where the c
 The tab reads only the newest version, and Earlier versions reads every version only while it is open, since versions are never pruned.
 A captain's save leaves an operation and an Activity line, as every catalog change does; a rule itself carries no notes, so a view on an older build reads rules unchanged.
 The notes are the rule's own page, not knowledge: they reach only the rule's own crewmates, never the knowledge graph, the first mate or standing directions.
+
+## A rule's pointer on a wake
+
+The first mate reads a rule's whole prompt on that rule's own wake, and a compaction of its session may drop it before the work the run led to comes back.
+A wake about such a task names the rule by its name and id, says to follow the rule's prompt for the task, and says to read the prompt first with `app_state`'s read `automation.rule` when it is not in context whole (`rulePointerText`, `src/core/orchestrator/rulePointer.ts`).
+The pointer never carries the prompt itself, so the context holds at most one copy, read only when it is missing.
+Two wakes carry it: a crewmate's report on a task the run led to (`ReportSorting.reportWake`), and the filing of a Build row from a reader the run started (`build-row-filed`, `BuildRows.file`).
+The rule is the one a task serves, as its notes are read ("A rule's notes"; `RuleNotes.pointer`), so work filed from such a task points to the same rule, and a task whose rule was deleted since points to none.
 
 ## Standing answers to offers to start work
 

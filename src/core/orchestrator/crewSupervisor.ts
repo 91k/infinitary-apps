@@ -661,6 +661,7 @@ export class CrewSupervisor {
       now: this.now,
       standingStart: (taskId, kind) => this.ruleNotes?.standingStart(taskId, kind),
       roundOf: (taskId) => this.ruleNotes?.roundOf(taskId) ?? [taskId],
+      ruleOf: (taskId) => this.ruleNotes?.pointer(taskId),
       keepStandingStart: (taskId, kind, answer) =>
         this.ruleNotes?.keepStandingStart(taskId, kind, answer),
     });

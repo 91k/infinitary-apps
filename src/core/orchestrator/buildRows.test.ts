@@ -52,6 +52,7 @@ function fixture(
   standingStart?: BuildRowsHost["standingStart"],
   roundOf?: BuildRowsHost["roundOf"],
   keepStandingStart?: BuildRowsHost["keepStandingStart"],
+  ruleOf?: BuildRowsHost["ruleOf"],
 ) {
   const db = freshDatabase();
   cleanup.push(() => db.close());
@@ -96,6 +97,7 @@ function fixture(
       ...(standingStart ? { standingStart } : {}),
       ...(roundOf ? { roundOf } : {}),
       ...(keepStandingStart ? { keepStandingStart } : {}),
+      ...(ruleOf ? { ruleOf } : {}),
     },
   );
   const keep = (input: Partial<Parameters<BuildRows["keep"]>[1]> = {}, reader = "reader") =>
@@ -226,6 +228,21 @@ describe("a reader's Build rows", () => {
     expect(brief).not.toContain(ISSUE_URL);
     // The record keeps the reader's goal marked, as every reader follow-up's.
     expect(holdsReaderData(task?.goal ?? "")).toBe(true);
+  });
+
+  // INF-8353's fix, part 1: the filing's wake names the rule whose run
+  // started the reader, since that rule's prompt says how its tasks are filed.
+  it("names the rule whose run started the reader on the filing's wake", async () => {
+    const rule = { id: "5f1c2b7e-intake", name: "Outside intake" };
+    const ruleOf = vi.fn((taskId: string) => (taskId === "reader" ? rule : undefined));
+    const f = fixture(undefined, undefined, undefined, ruleOf);
+    await f.keep();
+    await f.rows.answer("reader", f.kept()[0] as BuildRowAsk, "once", "later");
+    expect(f.notifyOp).toHaveBeenCalledTimes(1);
+    expect(f.notifyOp.mock.calls[0]?.[0].facts).toMatchObject({ kind: "build-row-filed", rule });
+    await f.rows.keep("reader-2", { ...ROW, issue: 7, startAs: "plan" });
+    await f.rows.answer("reader-2", f.kept("reader-2")[0] as BuildRowAsk, "once", "later");
+    expect(f.notifyOp.mock.calls[1]?.[0].facts).not.toHaveProperty("rule");
   });
 
   it("files an idea on Start now as a plan step and asks for its start", async () => {

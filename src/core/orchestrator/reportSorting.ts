@@ -173,6 +173,7 @@ export class ReportSorting {
     const builtOn = wakeBuiltOn(builtOnRows(this.core.options.tasks, task.id));
     const programBranches = startedProgramBranches(this.core.options.tasks, task.id);
     const witnesses = this.core.ladder.witnesses(task.id, this.core.now());
+    const rule = this.core.ruleNotes()?.pointer(task.id);
     // A wait it declared with nothing on the captain's screen to answer is
     // the card the Firstmate owes (INF-11): the wake says what he must decide.
     const unseenWait = witnesses.decisionCardOpen ? undefined : record?.delivery?.captainWait;
@@ -182,6 +183,7 @@ export class ReportSorting {
         task: { id: task.id, title: task.title },
         crewmate: task.crewmate,
         excerpt: capWithOverflow(kept?.text ?? report, "task-report"),
+        ...(rule ? { rule } : {}),
         filed: filed.map(({ key, title, blocks, program }) => ({
           key,
           title,

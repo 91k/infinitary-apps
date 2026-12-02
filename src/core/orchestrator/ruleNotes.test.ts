@@ -522,3 +522,28 @@ describe("a rule's run's round", () => {
     expect(notes.roundOf("asked")).toEqual(["asked"]);
   });
 });
+
+// INF-8353's fix, part 1: a wake about a task a rule's run led to names that
+// rule by id and name, so the first mate can read its whole prompt again.
+describe("the rule a wake about a task points to", () => {
+  it("is the rule whose run led to the task or to the task it was filed from, and none once that rule is deleted", () => {
+    const f = setup();
+    const audit = f.run("audit");
+    const followUp = f.tasks.fileFollowup({
+      id: "follow-up",
+      originId: audit,
+      title: "Fix the stale session reader",
+      goal: "The audit reads every session.",
+      why: "The audit found a gap.",
+      prompt: "Fix the reader.",
+      actor: "captain",
+    }).record.id;
+    seedTask(f.tasks, { id: "own", title: "The captain's own task", status: "running" });
+    const pointer = { id: f.rule.id, name: "Nightly session audit" };
+    expect(f.notes.pointer(audit)).toEqual(pointer);
+    expect(f.notes.pointer(followUp)).toEqual(pointer);
+    expect(f.notes.pointer("own")).toBeUndefined();
+    f.scheduler.cancel(f.rule.id);
+    expect(f.notes.pointer(audit)).toBeUndefined();
+  });
+});

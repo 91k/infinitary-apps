@@ -17,6 +17,7 @@ import { TaskService } from "../tasks/taskService";
 import type { CrewSupervisorOptions, FirstmateHooks } from "./crewSupervisorOptions";
 import type { WriteAskSent } from "./githubGateway";
 import { readerDataAnswer, readerDataLine } from "./readerData";
+import type { WakeRule } from "./rulePointer";
 
 /** What Build rows reach of the supervisor beyond its options. */
 export type BuildRowsHost = {
@@ -39,6 +40,12 @@ export type BuildRowsHost = {
    * is the reader alone.
    */
   roundOf?: (taskId: string) => readonly string[];
+  /**
+   * The rule whose run started the reader, as the filing's wake points to
+   * it (`rulePointerText`); absent, or undefined for a reader no kept rule
+   * started, the wake names none.
+   */
+  ruleOf?: (taskId: string) => WakeRule | undefined;
   /**
    * Keep the captain's pick on a row's ticked From now on as the standing
    * answer of the turned-on rule whose run started the reader; answers the
@@ -445,6 +452,7 @@ export class BuildRows {
     // The answer is kept only once its row is filed, so a refused filing
     // never leaves a standing answer the captain saw nothing come of.
     const kept = keep?.() === true;
+    const rule = this.host.ruleOf?.(origin.id);
     // The first mate hears the filing before the Start's own wake, so the
     // issue's address reaches it from the host, never from the reader's
     // words; the row's title is the reader's, so the wake names keys only.
@@ -456,6 +464,7 @@ export class BuildRows {
           reader: { id: origin.id, key: origin.key || origin.id },
           issue: ask.issue,
           url: ask.issueUrl,
+          ...(rule ? { rule } : {}),
           start: pick === "start",
           ...(standing ? { standing: true as const } : {}),
           ...(kept ? { kept: true as const } : {}),

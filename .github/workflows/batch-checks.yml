@@ -240,7 +240,9 @@ jobs:
 
   mac-retry:
     needs: read-mac-retry
-    if: ${{ needs.read-mac-retry.outputs.lanes != '' && needs.read-mac-retry.outputs.lanes != '[]' }}
+    # Without a status function GitHub reads this as success() && ..., which
+    # fails because the sweep before the reading did not pass.
+    if: ${{ !cancelled() && needs.read-mac-retry.outputs.lanes != '' && needs.read-mac-retry.outputs.lanes != '[]' }}
     name: ${{ format('{0} · Hosted Mac allocation retry', inputs.trigger) }}
     uses: ./.github/workflows/verify.yml
     with:

@@ -97,7 +97,7 @@ on:
         type: boolean
         default: false
       batch_retry_lanes:
-        description: JSON array of hosted Mac lanes the batch is retrying after allocation refusal
+        description: JSON array of hosted Mac lanes a merge batch or an alpha cut is retrying after allocation refusal
         type: string
         default: ''
   workflow_dispatch:

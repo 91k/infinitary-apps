@@ -521,6 +521,8 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     // (INF-6038's plan): the same reading and echoes as the batch's.
     "release.yml:watch",
     "release.yml:stop",
+    // A cut's reading of the hosted Mac lanes GitHub never placed, as the batch's.
+    "release.yml:read-mac-retry",
     // The batch's reading of its Windows-relevant files (INF-4243's pick:
     // "On each combined batch that touches Windows-relevant files").
     "batch-checks.yml:windows-paths",
@@ -1053,6 +1055,7 @@ describe("a release's hosted machines", () => {
       "journeys.yml:linux-overflow",
       "main.yml:verify",
       "release.yml:linux",
+      "release.yml:mac-retry",
       "release.yml:verify",
       "verify.yml:linux-e2e",
     ]);

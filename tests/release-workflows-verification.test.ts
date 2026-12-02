@@ -155,6 +155,8 @@ describe("the signed channel workflow", () => {
       "resolve",
       "notes",
       "verify",
+      "read-mac-retry",
+      "mac-retry",
       "linux",
       "windows",
       "phone",

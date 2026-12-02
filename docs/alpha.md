@@ -390,6 +390,8 @@ The switch lists `alpha` and `stable`; releases of either channel also update th
   The signing job's always-run steps still run after a cancel, so its throwaway keychain is removed by the same path the restore step creates it at.
   A watch that cannot read the run passes and leaves the cut to run on; the upload and the publication are never stopped, since neither starts after a failure.
   Automatic journey retries stay zero, and the cut confirms nothing before it stops.
+  A hosted Mac lane GitHub never placed ran no journey, so it is no failure: the watch does not stop for it, and once the desktop checks end with nothing failed, the cut asks for that lane once more in the same attempt (`docs/testing.md`, "A job GitHub never placed").
+  A passing retry lets the cut publish, though GitHub still ends its run failed.
   When a test fails, the release crewmate gets it fixed on main; its next rolling run that passes starts the next alpha automatically.
   Until the swept batch runs, an untagged journey first fails here, in the run named "Alpha from main run N", since main runs only the tagged ones (INF-2480).
   Only when the failing journey passes alone on the same commit may the failed checks be manually re-run once, keeping the alpha's version; if they still fail, diagnose rather than retry again.

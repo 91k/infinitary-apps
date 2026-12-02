@@ -61,6 +61,7 @@ describe("the signed channel workflow", () => {
       "resolve",
       "notes",
       "verify",
+      "mac-retry",
       "linux",
       "windows",
       "phone",
@@ -152,7 +153,15 @@ describe("the signed channel workflow", () => {
     // The update check runs on the signing job's handoff once it and every
     // check succeeded, only where verification is required.
     const update = jobOf(release, "update");
-    expect(update.needs).toEqual(["resolve", "notes", "verify", "linux", "phone", "release"]);
+    expect(update.needs).toEqual([
+      "resolve",
+      "notes",
+      "verify",
+      "mac-retry",
+      "linux",
+      "phone",
+      "release",
+    ]);
     for (const required of ["true", "false"]) {
       for (const result of ["success", "failure", "skipped"]) {
         const needs = {

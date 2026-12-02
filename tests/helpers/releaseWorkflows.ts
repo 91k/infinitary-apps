@@ -63,6 +63,23 @@ export function workflowValue(
   return JSON.parse(JSON.stringify(result, data.replacer));
 }
 
+/**
+ * Whether a job's `if:` lets it start, as GitHub reads it: a condition that
+ * calls no status function is read as `success() && (condition)`, so it
+ * fails whenever a job before it, even one it does not name, did not pass.
+ */
+export function jobStarts(
+  condition: string,
+  contexts: Record<string, unknown>,
+  status: Record<"success" | "failure" | "always" | "cancelled", boolean>,
+): boolean {
+  const expression = condition.trim().replace(/^\$\{\{\s*([\s\S]*?)\s*\}\}$/, "$1");
+  const checked = /\b(success|failure|always|cancelled)\s*\(/.test(expression)
+    ? expression
+    : `success() && (${expression})`;
+  return Boolean(workflowValue(checked, contexts, status));
+}
+
 /** A string carrying `${{ }}` expressions, interpolated as GitHub Actions does. */
 export function workflowString(template: string, contexts: Record<string, unknown>): string {
   return template.replace(/\$\{\{\s*([\s\S]*?)\s*\}\}/g, (_match, expression: string) => {

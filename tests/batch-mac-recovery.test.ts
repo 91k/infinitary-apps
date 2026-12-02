@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { GitHubChecks } from "../src/core/forge/providers/github/checkReads";
-import { loadYamlFile, workflowValue } from "./helpers/releaseWorkflows";
+import { jobStarts, loadYamlFile, workflowValue } from "./helpers/releaseWorkflows";
 
 const root = "/repos/infinitary-labs/infinitary-apps";
 const repository = "infinitary-labs/infinitary-apps";
@@ -55,6 +55,22 @@ it("reads a hosted refusal when GitHub reports an abandoned dependency (INF-8061
   const status = { success: false, failure: false, always: true, cancelled: false };
   expect(workflowValue(read.if, contexts, status)).toBe(true);
   expect(workflowValue(read.if, contexts, { ...status, cancelled: true })).toBe(false);
+});
+
+// Batch run 46905184066 read two lanes GitHub never placed, yet its retry
+// never started: GitHub read the retry's condition as success() && ...
+it("starts the retry after a refusal, though the sweep before its reading did not pass", () => {
+  const workflow = loadYamlFile(".github/workflows/batch-checks.yml") as {
+    jobs: Record<string, { if: string }>;
+  };
+  const retry = workflow.jobs["mac-retry"];
+  if (!retry) throw new Error("The batch must retry allocation cancellations");
+  const read = (lanes: string) => ({ needs: { "read-mac-retry": { outputs: { lanes } } } });
+  const status = { success: false, failure: false, always: true, cancelled: false };
+  expect(jobStarts(retry.if, read('["parallel-1","parallel-2"]'), status)).toBe(true);
+  expect(jobStarts(retry.if, read("[]"), status)).toBe(false);
+  expect(jobStarts(retry.if, read(""), status)).toBe(false);
+  expect(jobStarts(retry.if, read('["parallel-1"]'), { ...status, cancelled: true })).toBe(false);
 });
 
 it("clears only the verified cancellation replaced in the current batch attempt (INF-8061, fix 3)", async () => {

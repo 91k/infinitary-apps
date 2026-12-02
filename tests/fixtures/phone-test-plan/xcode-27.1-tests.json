@@ -105,6 +105,7 @@
   "InfinitaryUITests/PhoneJourney/testCardNotes",
   "InfinitaryUITests/PhoneJourney/testCardPushes",
   "InfinitaryUITests/PhoneJourney/testCardQuestionSteps",
+  "InfinitaryUITests/PhoneJourney/testCardRowEdges",
   "InfinitaryUITests/PhoneJourney/testCardTopBar",
   "InfinitaryUITests/PhoneJourney/testCharacterAndPastChoices",
   "InfinitaryUITests/PhoneJourney/testComposeAndSend",

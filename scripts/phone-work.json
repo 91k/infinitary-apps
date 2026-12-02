@@ -81,6 +81,12 @@
       "launches": 1
     }
   },
+  "cards-edges": {
+    "iphone": {
+      "reads": 120,
+      "launches": 1
+    }
+  },
   "cards-place": {
     "iphone": {
       "reads": 165,

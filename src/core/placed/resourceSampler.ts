@@ -3,6 +3,7 @@ import { type CpuInfo, cpus } from "node:os";
 import { setTimeout as wait } from "node:timers/promises";
 import type { DiskObservation, DiskReceipt } from "@shared/diskResources";
 import {
+  type FseventsdReading,
   RESOURCE_MAX_SAMPLE_MS,
   RESOURCE_SAMPLE_MS,
   type ResourceMemory,
@@ -27,6 +28,7 @@ export type ResourceSamplerOptions = {
   memory?: () => ResourceMemory | null | Promise<ResourceMemory | null>;
   cpus?: () => CpuInfo[];
   processes?: () => Promise<ProcessReading[] | null>;
+  fseventsd?: () => Promise<FseventsdReading | undefined>;
   /** Monotonic, so a clock correction cannot make an old reading new. */
   now?: () => number;
   /** Wall clock, read beside each process reading so births inside the window count. */
@@ -164,6 +166,27 @@ export class ResourceSampler {
       });
   }
 
+  private daemon?: { reading: FseventsdReading; at: number };
+  private daemonInFlight = false;
+
+  private readDaemon(): void {
+    if (!this.options.fseventsd || this.daemonInFlight) return;
+    this.daemonInFlight = true;
+    void this.options
+      .fseventsd()
+      .then(
+        (reading) => {
+          this.daemon = reading ? { reading, at: performance.now() } : undefined;
+        },
+        () => {
+          this.daemon = undefined;
+        },
+      )
+      .finally(() => {
+        this.daemonInFlight = false;
+      });
+  }
+
   private async sample(): Promise<ResourceObservation> {
     this.lastProcesses = null;
     this.processWindow = undefined;
@@ -178,6 +201,7 @@ export class ResourceSampler {
     try {
       const diskTasks = this.diskTasks();
       void this.refreshDisk(diskTasks);
+      this.readDaemon();
       const readCpus = this.options.cpus ?? cpus;
       const now = this.options.now ?? (() => performance.now());
       const readProcess = this.options.processes;
@@ -258,6 +282,10 @@ export class ResourceSampler {
         total += cpuTotal;
         idle += after.idle - before.idle;
       }
+      const fseventsd =
+        this.daemon && performance.now() - this.daemon.at < 90_000
+          ? this.daemon.reading
+          : undefined;
       this.cpuWindow = { epoch: this.epoch, start, end: at };
       return {
         ...stamp,
@@ -267,6 +295,7 @@ export class ResourceSampler {
         memory,
         ...(disk ? { disk } : {}),
         ...(readProcess ? { processes } : {}),
+        ...(fseventsd ? { fseventsd } : {}),
       };
     } catch {
       return unknown("unavailable");

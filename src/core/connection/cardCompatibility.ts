@@ -5,6 +5,7 @@ import { type CardNote, markNumbers, noteText, noteTexts } from "@shared/cardNot
 import { CHOICE_ATTACHMENTS } from "@shared/choiceCarried";
 import type { Spelling } from "@shared/codeNames";
 import { type DecisionsView, decisionsViewBeforeProviders } from "@shared/decisions";
+import { FSEVENTSD_RESTART_OP } from "@shared/hostOps";
 import { withoutPlanStepsPanel } from "@shared/planStepsInBody";
 import { secretKeepFields } from "@shared/secrets";
 import { contractChange, listsChange } from "./contractChanges";
@@ -314,6 +315,13 @@ function without(appearance: unknown, unread: readonly string[]): unknown {
   );
 }
 
+export const FSEVENTSD_RESOURCE_READING = contractChange("fseventsd-resource-reading");
+
+function withoutFseventsdAction<T>(actions: T): T {
+  if (!Array.isArray(actions)) return actions;
+  return actions.filter((action) => action?.effect?.op !== FSEVENTSD_RESTART_OP) as T;
+}
+
 /** Which added card fields a view's card decoder reads. */
 export type CardReads = {
   updates: boolean;
@@ -336,6 +344,7 @@ export type CardReads = {
   sentFiles?: boolean;
   /** Whether the view leaves out its own steps lead for a body holding the host's (`PLAN_STEPS_IN_BODY`). */
   planSteps?: boolean;
+  fseventsd?: boolean;
 };
 
 /**
@@ -353,12 +362,14 @@ export function legacyCardSnapshot(value: unknown, reads: CardReads): unknown {
       reads: live,
       sql,
       answeredBy,
+      actions,
       ...card
     }) => ({
       ...card,
       ...(!reads.planSteps && typeof card.body === "string"
         ? { body: withoutPlanStepsPanel(card.body) }
         : {}),
+      actions: reads.fseventsd ? actions : withoutFseventsdAction(actions),
       ...(reads.updates ? { currentUpdateId, currentUpdateSeen } : {}),
       ...(reads.ended ? { ended } : {}),
       ...(reads.files && files
@@ -373,7 +384,8 @@ export function legacyCardSnapshot(value: unknown, reads: CardReads): unknown {
       // Such a view draws the card as before, with no reply row: it would put a
       // plain field beside a secret's masked one, whoever answers.
       ...(answeredBy &&
-      (reads.answeredByCrewmate || (answeredBy !== "crewmate" && !secretKeepFields(card)))
+      (reads.answeredByCrewmate ||
+        (answeredBy !== "crewmate" && !secretKeepFields({ ...card, actions })))
         ? { answeredBy }
         : {}),
     }),
@@ -388,7 +400,8 @@ function readsEveryCardField(reads: CardReads): boolean {
     reads.fileOrigins &&
     reads.liveReads &&
     reads.answeredByCrewmate &&
-    reads.planSteps === true
+    reads.planSteps === true &&
+    reads.fseventsd === true
   );
 }
 

@@ -15,6 +15,9 @@ import { settingFrom } from "@shared/envSettings";
  * recorder's gates, and the computer names a test gives.
  */
 export type StandIns = {
+  isolatedResources?: boolean;
+  fseventsdFixture?: string;
+  fseventsdFixturePrompt?: boolean;
   /** The window a launch has to survive before safe mode counts it (`LaunchWatch`). */
   earlyLaunchMs?: number;
   /** The grace between the durable inbox's delivery attempts. */
@@ -94,6 +97,8 @@ export function readStandIns(
   env: Readonly<Record<string, string | undefined>>,
 ): StandIns {
   if (packaged) return PACKAGED;
+  const isolatedResources = Boolean(text(env, "MEMORY_PRESSURE"));
+  const fseventsdFixture = isolatedResources ? text(env, "FSEVENTSD_FIXTURE") : undefined;
   const earlyLaunchMs = count(env, "EARLY_LAUNCH_MS");
   const inboxGraceMs = count(env, "INBOX_GRACE_MS");
   const taskDeltaRows = count(env, "TASK_DELTA_ROWS");
@@ -121,6 +126,11 @@ export function readStandIns(
     bedrockUrl: text(env, "BEDROCK_TEST_URL"),
     awsCli: text(env, "AWS_CLI"),
     placedClaudePolicy: text(env, "PLACED_CLAUDE_POLICY_FIXTURE"),
+    ...(isolatedResources ? { isolatedResources } : {}),
+    ...(fseventsdFixture ? { fseventsdFixture } : {}),
+    ...(settingFrom(env, "FSEVENTSD_FIXTURE_PROMPT") === "1"
+      ? { fseventsdFixturePrompt: true }
+      : {}),
     startersUrl: text(env, "STARTERS_URL"),
     ...(loopbackPort > 0 && loopbackPort < 65_536 ? { loopbackPort } : {}),
     ...(addresses.length > 0 ? { addresses } : {}),

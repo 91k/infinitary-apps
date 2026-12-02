@@ -259,8 +259,7 @@ export class FirstmateAgent {
    * (INF-6115, INF-6769): a card shown for one message is shown for it alone.
    */
   private noteDelivery(entry: DeliveryNote): void {
-    const named = this.asks.namedAsks();
-    this.delivery.note(entry, named.length ? named : [...this.turn.read]);
+    this.delivery.note(entry, this.asks.credited(this.turn.read));
     // The same typed facts choose the reply line (./replyLine).
     if (!this.running || entry.outcome !== "action") return;
     this.turn.replyFacts.acted = true;

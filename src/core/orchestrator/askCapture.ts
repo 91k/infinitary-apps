@@ -196,6 +196,18 @@ export class AskCapture {
   }
 
   /**
+   * The messages the running action's delivery is saved for: those it named,
+   * none when it names an origin and no message, since that work answers the
+   * run, click or report instead (INF-8162), and otherwise every one `read`.
+   */
+  credited(read: Iterable<string>): readonly string[] {
+    const named = this.namedAsks();
+    if (named.length) return named;
+    const scope = this.actionAsk.getStore();
+    return scope?.origin && !scope.askId ? [] : [...read];
+  }
+
+  /**
    * Run a turn outside every action's pin. Work an action starts - a
    * crewmate's run, its report, the wake turn that report drains - goes on
    * in that action's async context, so without this a later turn's tools

@@ -253,6 +253,95 @@ describe("FirstmateAgent capture", () => {
     await tick();
   });
 
+  // INF-8162's turn: the captain's words parked while the first mate was
+  // busy, served in one drain with rule 91e2cfe0's run 1277. The round it
+  // started named neither, so the host took the message as its source and
+  // the round lost its automation.
+  const parkedWords = "where are we on supporting antigravity as first mate seat?";
+  const besideRun = () =>
+    setup({
+      beforeBoot: ({ db, tasks }) => {
+        const ask = tasks.capture.openAsk({ id: "b23eddbc", text: parkedWords });
+        const inbox = new InboxStore(db);
+        inbox.enqueue(
+          FIRSTMATE_RECIPIENT,
+          captainTurn(parkedWords, false, undefined, ask.id),
+          CAPTAIN_TURN_REF,
+          "captain",
+        );
+        inbox.enqueueWake(
+          FIRSTMATE_RECIPIENT,
+          {
+            facts: {
+              kind: "scheduled",
+              prompt: "Read docs/outside-intake.md and run one round by its method.",
+              catchUp: false,
+              rule: { id: "91e2cfe0", name: "Outside intake" },
+              run: 1277,
+            },
+          },
+          "scheduled",
+        );
+      },
+    });
+  const round = {
+    title: "Outside intake round",
+    goal: "Read docs/outside-intake.md in your working copy and run one round by its method.",
+  };
+
+  // A start that names neither is refused; one naming the run keeps it and leaves the message open.
+  it("keeps the run a start names when the turn also read the captain's parked words", async () => {
+    const { agent, session, specs, tasks } = besideRun();
+    agent.pokeInbox();
+    await drained(session, 1);
+    expect(session.prompts[0]).toContain(`[user]\n${parkedWords}`);
+    const spawn = toolsOf(specs).get("spawn_crewmate");
+    const later = { ...round, at_time: new Date(Date.now() + 60_000).toISOString() };
+    await expect(spawn?.execute("unnamed", later)).rejects.toThrow(
+      /message b23eddbc and an automation's run: name the one this work answers, the message with ask_id or the run with origin, one of 91e2cfe0#1277 \("Outside intake"\)/,
+    );
+    expect(tasks.list().some((task) => task.title === round.title)).toBe(false);
+    await spawn?.execute("named", { ...later, origin: "91e2cfe0#1277" });
+    const filed = tasks.list().find((task) => task.title === round.title);
+    expect(tasks.capture.automationStart(filed?.id ?? "")).toMatchObject({
+      ruleId: "91e2cfe0",
+      run: 1277,
+    });
+    expect(tasks.capture.asksFor(filed?.id ?? "")).toEqual([]);
+    expect(tasks.capture.getAsk("b23eddbc")).toMatchObject({ turnState: "open", taskId: null });
+    session.emitTurnEnd("Started the intake round.");
+    session.resolveNextPrompt();
+    await tick();
+  });
+
+  // A start that names the run answers no message, so neither the parked
+  // message's delivery record nor its take back reaches the round: the round
+  // would otherwise be listed for undoing and its start refused.
+  it("credits a start that names the run to no message, so taking the parked words back leaves it", async () => {
+    const { agent, session, specs, tasks } = besideRun();
+    agent.pokeInbox();
+    await drained(session, 1);
+    await toolsOf(specs)
+      .get("create_task")
+      ?.execute("named", { ...round, origin: "91e2cfe0#1277" });
+    const filed = tasks.list().find((task) => task.title === round.title);
+    expect(filed).toBeDefined();
+    const caused = () =>
+      tasks.capture.getAsk("b23eddbc")?.deliveryFacts.entries.map((entry) => entry.ref) ?? [];
+    expect(caused()).not.toContain(filed?.id);
+    expect(agent.takeBack("b23eddbc")).toEqual({ outcome: "stopping" });
+    const started = await toolsOf(specs)
+      .get("spawn_crewmate")
+      ?.execute("started", { ...round, title: "Second intake round", origin: "91e2cfe0" });
+    expect(started?.content[0]?.text).not.toContain("took back");
+    const second = tasks.list().find((task) => task.title === "Second intake round");
+    expect(second).toBeDefined();
+    expect(caused()).not.toContain(second?.id);
+    session.emitTurnEnd("Started the intake round.");
+    session.resolveNextPrompt();
+    await tick();
+  });
+
   // INF-3202: the captain typed "ask first mate to separately investigate
   // and fix this stale picture problem" under INF-3106's plan card, and its
   // crewmate passed the words on; INF-3187 and INF-3188 were filed from that

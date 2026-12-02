@@ -891,24 +891,28 @@ describe("the change's base (ci.yml)", () => {
     git("checkout", "-q", "-b", "main");
     /**
      * Pushes and fetches as the checkout does, then runs the step at HEAD for
-     * the event given: the base it hands later steps, the batch version it
-     * names, if any, and what it wrote to its log.
+     * the event given: the base it hands later steps, the batch or practice
+     * version it names, if any, and what it wrote to its log.
      */
     const changeBase = async (
       api: { url: string } = { url: "http://127.0.0.1:9" },
       event = "push",
       deadlineSeconds = "20",
+      { originAnswers = true } = {},
     ) => {
       git("push", "-q", "--force", "--all", "origin");
       git("fetch", "-q", "--prune", "origin");
+      // A remote that stops answering after the checkout fetched it.
+      if (!originAnswers) git("remote", "set-url", "origin", join(dir, "gone.git"));
       const files = {
         GITHUB_ENV: join(dir, "github-env"),
         GITHUB_OUTPUT: join(dir, "github-output"),
       };
       for (const file of Object.values(files)) writeFileSync(file, "");
+      // GitHub runs a composite step's `shell: bash` as this command.
       const { stdout, stderr } = await promisify(execFile)(
         "bash",
-        ["-e", "-c", step?.run ?? "false"],
+        ["--noprofile", "--norc", "-eo", "pipefail", "-c", step?.run ?? "false"],
         {
           cwd: work,
           env: {
@@ -923,7 +927,7 @@ describe("the change's base (ci.yml)", () => {
             ...files,
           },
         },
-      );
+      ).finally(() => git("remote", "set-url", "origin", join(dir, "origin.git")));
       return {
         env: readFileSync(files.GITHUB_ENV, "utf8").trim(),
         output: readFileSync(files.GITHUB_OUTPUT, "utf8").trim(),
@@ -1127,6 +1131,102 @@ describe("the change's base (ci.yml)", () => {
     expect(result).toMatchObject({ env: `CHANGE_BASE=${left}`, output: "" });
     // The runs were read; the version is simply not on the branch's own line.
     expect(result.log).toMatch(read(0, 0));
+  });
+
+  /**
+   * The practice combine writes each change ahead in line onto the version
+   * given as a commit of its own, keeps no branch, and publishes the result
+   * at a practice ref for the change told to rebuild on it (docs/forge.md, "A
+   * change rebuilt while it waits").
+   */
+  function practiceOn(
+    { git, commit }: ReturnType<typeof scratch>,
+    onto: string,
+    carried: string[],
+    ref = "refs/infinitary/practice/725b77f7",
+  ) {
+    git("checkout", "-q", "--detach", onto);
+    let version = onto;
+    for (const change of carried) version = commit(change);
+    git("push", "-q", "origin", `${version}:${ref}`);
+    return version;
+  }
+
+  // INF-8389: a change told to rebuild on a practice version was measured
+  // from main, so its branch check failed the size headroom on a file only
+  // the changes it carried grew, and listed every one of their release notes.
+  it("starts a branch rebuilt on a practice version at that version, and keeps it there on a later push", async () => {
+    const repo = scratch();
+    const { git, commit, changeBase } = repo;
+    const left = commit("main.txt");
+    const practice = practiceOn(repo, left, ["change-ahead-1.txt", "change-ahead-2.txt"]);
+    git("checkout", "-q", "main");
+    commit("main-later.txt");
+    git("checkout", "-q", "-b", "inf/rebuilt-on-practice", practice);
+    commit("own.txt");
+    const rebuilt = { env: `CHANGE_BASE=${practice}`, output: `batch=${practice}` };
+    const result = await changeBase();
+    expect(result).toMatchObject(rebuilt);
+    expect(result.log).toContain(
+      `::notice title=Checked in the batch::This branch is built on the practice version ${practice}, which carries the changes ahead of it in line`,
+    );
+    commit("own-again.txt");
+    expect(await changeBase()).toMatchObject(rebuilt);
+  });
+
+  it("starts a branch rebuilt on a practice version over an open batch at the practice version", async () => {
+    const repo = scratch();
+    const { git, commit, changeBase } = repo;
+    commit("main.txt");
+    git("checkout", "-q", "-b", "infinitary-batch/f6cd5837");
+    const batch = commit("change-in-batch.txt");
+    const practice = practiceOn(repo, batch, ["change-ahead.txt"]);
+    git("checkout", "-q", "-b", "inf/rebuilt-over-batch", practice);
+    commit("own.txt");
+    expect(await changeBase()).toMatchObject({
+      env: `CHANGE_BASE=${practice}`,
+      output: `batch=${practice}`,
+    });
+  });
+
+  it("starts a branch where it left main beside a practice version told to another change", async () => {
+    const repo = scratch();
+    const { git, commit, changeBase } = repo;
+    const left = commit("main.txt");
+    practiceOn(repo, left, ["change-ahead.txt"]);
+    git("checkout", "-q", "-b", "inf/ordinary", left);
+    commit("own.txt");
+    expect(await changeBase()).toMatchObject({ env: `CHANGE_BASE=${left}`, output: "" });
+  });
+
+  // A failed listing must not end the step, which every job of the check
+  // waits on; the branch then runs every step, as with unread batch runs.
+  it("runs every step when the practice versions cannot be listed", async () => {
+    const repo = scratch();
+    const { git, commit, changeBase } = repo;
+    const left = commit("main.txt");
+    const practice = practiceOn(repo, left, ["change-ahead.txt"]);
+    git("checkout", "-q", "-b", "inf/unlisted", practice);
+    commit("own.txt");
+    const result = await changeBase(undefined, "push", "20", { originAnswers: false });
+    expect(result).toMatchObject({ env: `CHANGE_BASE=${left}`, output: "" });
+    expect(result.log).toContain("::warning title=Practice versions unread::");
+  });
+
+  it("never asks a pull request for practice versions, whose commits a fork may carry", async () => {
+    const repo = scratch();
+    const { git, commit, changeBase } = repo;
+    const left = commit("main.txt");
+    const practice = practiceOn(repo, left, ["change-ahead.txt"]);
+    git("checkout", "-q", "-b", "inf/pull-request", practice);
+    commit("own.txt");
+    // A pull request's merge commit, whose first parent is its base.
+    git("checkout", "-q", "main");
+    git("merge", "-q", "--no-ff", "-m", "merge", "inf/pull-request");
+    expect(await changeBase(undefined, "pull_request")).toMatchObject({
+      env: `CHANGE_BASE=${left}`,
+      output: "",
+    });
   });
 
   it("never asks a pull request's runs, whose commits a fork may carry", async () => {

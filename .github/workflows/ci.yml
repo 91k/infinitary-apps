@@ -99,9 +99,10 @@ concurrency:
 
 # The branch check's four jobs run on every pushed task branch and pull
 # request, including release notes, and each stops after its base step on a
-# branch built on a batch's version. A request runs the code checks and the
-# build; one that names branch_check runs the branch check as a push of its
-# branch does, and is what a diagnostic branch asks for when it needs it.
+# branch built on a batch's or a practice version. A request runs the code
+# checks and the build; one that names branch_check runs the branch check as a
+# push of its branch does, and is what a diagnostic branch asks for when it
+# needs it.
 # Full sweeps run only on a request: a push and a pull request name no
 # sweep, so those jobs skip at the job boundary.
 # Each test step ends at 30 minutes (INF-1083, the captain's choice for unit
@@ -138,14 +139,15 @@ jobs:
       # branch built on a batch's version, as a held batch's repair is,
       # starts at the newest such version instead (INF-5379's plan, piece 2),
       # including an earlier version the batch's runs name after the batch
-      # moved on, and names it as the step's `batch` output. Every later step skips on
-      # it, so the check passes in about a minute: the batch's own run checks
-      # the branch with every change beside it once it joins, its release
-      # notes and phone contract flag included (batch-checks.yml's notes job;
-      # docs/testing.md, "A pushed branch"). The full checkout fetches every
-      # batch branch; a pull request's fetches none and asks for no earlier
-      # version, so it never skips. Plain git and the runner's Python, so it
-      # runs before anything is set up.
+      # moved on, or a practice version the batch line told it to rebuild on
+      # (INF-8389), and names it as the step's `batch` output. Every later
+      # step skips on it, so the check passes in about a minute: the batch's
+      # own run checks the branch with every change beside it once it joins,
+      # its release notes and phone contract flag included (batch-checks.yml's
+      # notes job; docs/testing.md, "A pushed branch"). The full checkout
+      # fetches every batch branch; a pull request's fetches none and asks for
+      # no earlier or practice version, so it never skips. Plain git and the
+      # runner's Python, so it runs before anything is set up.
       - name: Find the change's base
         id: base
         if: ${{ (github.event_name != 'workflow_dispatch' || inputs.branch_check) }}

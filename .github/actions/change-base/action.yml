@@ -1,12 +1,12 @@
 name: Find the change's base
-description: Name the commit a branch's change starts from, and the batch version it is built on, if any.
+description: Name the commit a branch's change starts from, and the batch or practice version it is built on, if any.
 inputs:
   from:
     description: The ref the change left, origin/main for a pushed branch and HEAD^1 for a pull request's merge commit
     required: true
 outputs:
   batch:
-    description: The batch version the branch is built on; empty when it is built on none
+    description: The batch or practice version the branch is built on; empty when it is built on none
     value: ${{ steps.find.outputs.batch }}
 runs:
   using: composite
@@ -20,7 +20,21 @@ runs:
       run: |
         left=$(git merge-base "$FROM" HEAD)
         base=$left
-        for batch in $(git for-each-ref --format='%(objectname)' refs/remotes/origin/infinitary-batch/); do
+        # A practice version, the app's rehearsal of the next batch, is
+        # published at refs/infinitary/practice/<id> only for a change told to
+        # rebuild on it, and goes into the batch behind the changes it carries
+        # (docs/forge.md, "A change rebuilt while it waits"). No checkout
+        # fetches that ref, so the remote lists it; its commit is already here
+        # when the branch holds it. A pull request never asks, as below.
+        practice=
+        if [ "$EVENT" != pull_request ]; then
+          if listed=$(git ls-remote origin 'refs/infinitary/practice/*'); then
+            practice=$(printf '%s\n' "$listed" | cut -f1)
+          else
+            echo "::warning title=Practice versions unread::Could not list the practice versions, so this check treats the branch as built on none."
+          fi
+        fi
+        for batch in $(git for-each-ref --format='%(objectname)' refs/remotes/origin/infinitary-batch/) $practice; do
           if [ "$batch" != "$base" ] && git merge-base --is-ancestor "$base" "$batch" 2>/dev/null && git merge-base --is-ancestor "$batch" HEAD 2>/dev/null; then
             base=$batch
           fi
@@ -43,5 +57,9 @@ runs:
         echo "CHANGE_BASE=$base" >> "$GITHUB_ENV"
         if [ "$base" != "$left" ]; then
           echo "batch=$base" >> "$GITHUB_OUTPUT"
-          echo "::notice title=Checked in the batch::This branch is built on the batch version $base, so the batch's own run checks it with every change beside it once it joins, and this check skips its other steps."
+          if printf '%s\n' "$practice" | grep -qx "$base"; then
+            echo "::notice title=Checked in the batch::This branch is built on the practice version $base, which carries the changes ahead of it in line, so the batch's own run checks it with every change beside it once it joins, and this check skips its other steps."
+          else
+            echo "::notice title=Checked in the batch::This branch is built on the batch version $base, so the batch's own run checks it with every change beside it once it joins, and this check skips its other steps."
+          fi
         fi

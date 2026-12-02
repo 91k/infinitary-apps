@@ -156877,7 +156877,14 @@ ${startersHtml()}`;
     /** A declared forge write is bound to the exact call sent, not merely a permission id. */
     forgeWrite: validationForgeWriteSchema.optional(),
     /** Current consent to use after exact independent review: direction id, standing, or a kept yes card. */
-    allowance: string().min(1).max(200).optional()
+    allowance: string().min(1).max(200).optional(),
+    /**
+     * INF-8125: the id of the finding that blocks in this version's review
+     * whose evidence this effect gathers, such as a check run showing a
+     * repaired test fails. A review that keeps that finding may clear the
+     * effect; that clears neither the finding nor the code.
+     */
+    diagnosticFor: reviewFindingSchema.shape.id.optional()
   });
   const validationGapSchema = object({
     kind: literal("gap"),

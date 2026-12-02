@@ -922,7 +922,7 @@ Required checks, autonomy and separate merge consent are unchanged.
 ### Visible validation effects
 
 The builder declares persistence and audience as typed facts; the host never infers them from a command or report prose.
-A persistent validation effect visible to anyone besides the captain needs an action-specific captain approval after the reviewer clears its code and effects.
+A persistent validation effect visible to anyone besides the captain needs an action-specific captain approval after the reviewer clears its code and effects, or for a diagnostic (below) the effect alone.
 Collaborator-only visibility counts, uncertain visibility asks, and planned deletion is no exemption.
 The request binds its version, scenario, action, destination, audience, purpose, lasting effects, cleanup and required access.
 The approval question covers exactly that recorded action, not follow-on writes described only in its prose.
@@ -936,6 +936,11 @@ At the action gate the app rechecks that the same consent still stands, then rec
 The reviewer leaves an effect that falls outside its named consent out of its clearance, with a reason; the builder submits a new request without an allowance for review and a card.
 The task timeline records each source and the merge card's private Live validation section counts its recorded runs.
 A stale approval refuses through the ordinary unavailable-choice path, shows its card, removes the unusable actions and asks the builder for a fresh request and revised question.
+
+A diagnostic is an effect that gathers the evidence an open review finding asks for, such as a check run showing that a repaired test fails against a deliberately broken copy (INF-8125).
+Its request names that finding's id in `diagnosticFor`; the host refuses one whose finding is not a finding that blocks in the review of this version and its current evidence, and one that is also a prerequisite publication.
+A review with code findings that still holds that finding clears the diagnostic when it names it in `effects`; under code findings no other effect counts as cleared (`validationEffectClearance`).
+Clearing a diagnostic clears neither its finding nor the code: code clearance, accepted proof, publication and the merge read the review's code verdict as before, and the diagnostic still needs the captain's exact click or a named yes that still stands.
 
 A changed version or effect needs a new request and approval.
 For `github_write`, `validationEffect` names that request: the gateway rechecks it when sending, including a previously kept write, and consumes it before the call.

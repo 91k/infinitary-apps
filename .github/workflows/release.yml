@@ -909,7 +909,7 @@ jobs:
       # build` leaves; electron-builder packages it as Resources/release-notes.json
       # and its hero pictures as Resources/release-notes/pictures.
       - name: Fetch the verified release notes catalog
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: release-notes-catalog
           path: ${{ runner.temp }}/release-notes
@@ -1664,10 +1664,11 @@ jobs:
           node-version: 24
 
       # By the immutable id the signing job recorded, never by a name a later
-      # attempt could reuse. The download's own digest check only warns, so
-      # the next step is the gate.
+      # attempt could reuse. The download fails on an archive whose digest
+      # differs from the one GitHub recorded at upload; the next step is
+      # still the gate, holding the files to the signing job's manifest.
       - name: Fetch the checked files
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           artifact-ids: ${{ needs.release.outputs.handoff_id }}
           path: ${{ runner.temp }}/handoff-download
@@ -1804,7 +1805,7 @@ jobs:
       # it never trusts a list from the same download, before anything
       # publishes it.
       - name: Fetch the Windows installer
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: windows-installer
           path: ${{ runner.temp }}/windows-download
@@ -2446,7 +2447,7 @@ jobs:
       # checked against the linux job's SHA256SUMS, as the upload job's are.
       - name: Fetch the checked files
         if: ${{ needs.resolve.outputs.dry_run == 'true' }}
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           artifact-ids: ${{ needs.release.outputs.handoff_id }}
           path: ${{ runner.temp }}/handoff-download
@@ -2469,7 +2470,7 @@ jobs:
 
       - name: Fetch the Windows installer
         if: ${{ needs.resolve.outputs.dry_run == 'true' }}
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: windows-installer
           path: ${{ runner.temp }}/windows-download

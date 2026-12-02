@@ -1293,7 +1293,7 @@ INF-2539 removed the pull request selection from `journeys.yml`, its Linux start
 A request runs `journeys.yml`'s Linux `choose-journeys` job, which installs the locked tools, selects the journey files and writes the reasons and placement in its summary.
 The chooser downloads the journey results from the newest successful `verify.yml` run that kept every one of them unexpired, and sums each journey file's measured Mac durations.
 Since the desktop journeys run in two groups (INF-6249), those are `e2e-results-parallel`, `e2e-results-desktop-1`, `e2e-results-desktop-2` and `e2e-results-mac`, and a run needs all four; a run from before kept `e2e-results-desktop` in place of the two groups, and one from before that (INF-2987) the first two (INF-2779), and an older one a single `e2e-results`.
-Each lands in a folder of its own, and `scripts/journey-budget.ts` reads every `e2e-results.json` under the folder it is given.
+Each lands in a folder of its own, except that a run's lone `e2e-results` lands straight in the folder, as `actions/download-artifact` puts any download of one artifact, and `scripts/journey-budget.ts` reads every `e2e-results.json` under the folder it is given.
 Only a run of every journey keeps those artifacts, so a requested check of the tagged tests alone never becomes the journeys' times.
 It finds that run in the workflow's plain run list, newest first, never through GitHub's search by result, which has answered no run while passing ones were listed.
 It asks for that list without each run's pull requests, which it never reads: working them out has run past GitHub's time limit and answered 502, and leaving them out drops no run.

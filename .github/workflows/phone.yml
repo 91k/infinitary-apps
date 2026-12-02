@@ -408,7 +408,7 @@ jobs:
       - name: Fetch the build this check's first job shared
         if: ${{ steps.scope.outputs.gate == 'true' && matrix.passes && matrix.key != 'job-1' }}
         continue-on-error: true
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           pattern: phone-build-${{ github.run_attempt }}
           merge-multiple: true
@@ -559,10 +559,11 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24
-      # One folder per dealt job's artifact; a pattern that matches none downloads nothing and passes.
+      # A folder per dealt job's artifact, or a lone job's straight in the folder; a pattern that matches none downloads
+      # nothing and passes.
       - name: Fetch the times each dealt job kept
         continue-on-error: true
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           pattern: phone-pass-times-*
           path: ${{ runner.temp }}/phone-pass-times
@@ -590,7 +591,7 @@ jobs:
       contents: read
     steps:
       # Each device job keeps its own phone-results (INF-2582, INF-2970's fix 1).
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           pattern: phone-results*
           merge-multiple: true

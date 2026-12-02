@@ -58,10 +58,10 @@ export function journeyTimes(report: { suites: ReportSuite[] }): Map<string, num
 
 /**
  * The journey times at `path`: one verify result, or a folder of the results
- * the chooser downloaded from one passing verify run, each artifact in a
- * folder of its own - every Mac journey lane's `e2e-results.json` since
- * INF-2779, or the one result of a run from before it. Nothing at `path`
- * reads as no timings.
+ * the chooser downloaded from one passing verify run - every Mac journey
+ * lane's `e2e-results.json` since INF-2779, each artifact in a folder of its
+ * own, or the one result of a run from before it, which download-artifact
+ * puts straight in the folder. Nothing at `path` reads as no timings.
  */
 export function readJourneyTimes(path: string): Map<string, number> {
   if (!existsSync(path)) return new Map();

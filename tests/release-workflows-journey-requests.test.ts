@@ -7,6 +7,7 @@ import { journeyArguments } from "../scripts/journey-runs.ts";
 import { hostEnv } from "../src/core/hostEnv";
 import { ENGINE_SWITCH, installedEngineOrder } from "../src/main/host/engineChoice";
 import { MAC_ONLY_TAG } from "./e2e/tags.ts";
+import { downloadArtifactFolder } from "./helpers/downloadArtifact";
 import {
   githubScript,
   loadYamlFile,
@@ -638,13 +639,14 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
           const pattern = new RegExp(`^${String(step.with?.pattern).replaceAll("*", ".*")}$`);
           const matched = recorded.artifacts.filter((artifact) => pattern.test(artifact.name));
           expect(matched.map((artifact) => artifact.id)).toEqual([13811902893]);
-          // download-artifact makes the folder before it fetches, and puts
-          // each archive matched by a pattern in a folder named after it.
+          // download-artifact makes the folder before it fetches; the run's
+          // lone archive unpacks straight into it.
           mkdirSync(into, { recursive: true });
           ok = download === "whole";
           for (const artifact of ok ? matched : []) {
-            mkdirSync(join(into, artifact.name));
-            writeFileSync(join(into, artifact.name, "journey-timing.json"), archive);
+            const folder = downloadArtifactFolder(step, into, artifact.name, matched.length);
+            mkdirSync(folder, { recursive: true });
+            writeFileSync(join(folder, "journey-timing.json"), archive);
           }
           downloads.push(ok);
         } else {

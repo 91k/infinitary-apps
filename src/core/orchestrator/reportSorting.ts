@@ -275,6 +275,7 @@ export class ReportSorting {
       recovery: stall !== undefined || recoveryWays !== undefined,
       waitedOn: waiting.length > 0,
       closingText: turn.closingText === true,
+      checkBack: declared?.checkBack !== undefined,
       // A builder waiting on its reviewer's question card waits on the
       // captain (INF-5004); a plain report is still re-read.
       reviewReread:

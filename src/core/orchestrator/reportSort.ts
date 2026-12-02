@@ -30,10 +30,13 @@ import type { CarefulReviewOwed } from "./carefulReview";
  *     ends the wait by itself, may be days away. A typed link, never a
  *     reading of words.
  *  0c. The task's open review last returned findings or blocked
- *     (INF-1876): wake, whatever card is up or still moves. The report may
- *     bring the new head, evidence revision or validation state that
- *     re-review needs, and only the Firstmate steers the reviewer; the
- *     verdict is a typed record on the task, never a reading of words.
+ *     (INF-1876): wake, whatever card is up. The report may bring the new
+ *     head, evidence revision or validation state that re-review needs,
+ *     and only the Firstmate steers the reviewer; the verdict is a typed
+ *     record on the task, never a reading of words. Not for a report that
+ *     names a check-back or is a turn's closing text while a row 3 witness
+ *     moves (INF-8303 finding 1): its work still runs, and a builder that
+ *     needs the Firstmate says so through `needs_firstmate`, row 0a.
  *  0d. The task's latest live validation run waits for an independent
  *     reader and no review of the task is open (INF-6536 finding 3): wake,
  *     whatever card is up or still moves. Only the Firstmate starts the
@@ -357,9 +360,9 @@ export type ReportSortFacts = Witnesses & {
   waitedOn?: boolean;
   /**
    * The report is the turn's closing text, not a report call (INF-4667's
-   * finding 2). Under `waitedOn` it wakes nobody while a witness still
-   * moves: the run, job or guidance that moves wakes the crewmate, whose
-   * report call then reaches the first mate.
+   * finding 2). Under `waitedOn` or `reviewReread` it wakes nobody while a
+   * witness still moves: the run, job or guidance that moves wakes the
+   * crewmate again.
    */
   closingText?: boolean;
   /**
@@ -369,6 +372,12 @@ export type ReportSortFacts = Witnesses & {
    * delivery belongs to the host.
    */
   reviewReread?: boolean;
+  /**
+   * The report named a check-back (the report tool's `check_back`): the
+   * crewmate says when it looks again, so its work still runs (INF-8303
+   * finding 1).
+   */
+  checkBack?: boolean;
   /**
    * Whether every way this crewmate's work continues is visible to the
    * host (`ControlProfile.backgroundWork === "host"`). False for a
@@ -432,7 +441,10 @@ export function sortReport(facts: ReportSortFacts): ReportSortResult {
         "started work waits on this task through the first mate's link; the first mate reads the report for it.",
     };
   }
-  if (facts.reviewReread) {
+  // Row 0b's exception, read the same way (INF-4667), plus a check-back:
+  // on one day 69 such wakes during a review with findings ended with no
+  // first mate call in 61 (INF-8303 finding 1).
+  if (facts.reviewReread && !((facts.closingText || facts.checkBack) && stillMoving(facts))) {
     return {
       rule: "review-reread",
       verdict: "captain",

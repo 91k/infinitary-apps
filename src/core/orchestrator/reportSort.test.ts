@@ -486,6 +486,51 @@ describe("sortReport", () => {
     expect(sortReport(facts({ reviewReread: true, waitedOn: true })).rule).toBe("waited-on");
   });
 
+  // INF-8303 finding 1: on one day 69 of a reviewed builder's wakes followed
+  // a report naming a check-back, and 61 of them ended with no first mate
+  // call. Such a report, or a turn's closing text, waits for what moves.
+  it("an open review's findings wake for no check-back or closing text while a witness moves", () => {
+    for (const moving of [
+      "jobsRunning",
+      "deliverable",
+      "pendingSettle",
+      "timedWait",
+      "checksWatched",
+      "mergeInLine",
+      "waitsOnUnderway",
+    ] as const) {
+      for (const quiet of [{ checkBack: true }, { closingText: true }]) {
+        expect(
+          sortReport(facts({ reviewReread: true, ...quiet, [moving]: true })),
+          moving,
+        ).toMatchObject({ rule: "still-moving", wake: false });
+      }
+      expect(sortReport(facts({ reviewReread: true, [moving]: true })).rule, moving).toBe(
+        "review-reread",
+      );
+      expect(
+        sortReport(
+          facts({ reviewReread: true, checkBack: true, needsFirstmate: true, [moving]: true }),
+        ).rule,
+        moving,
+      ).toBe("needs-firstmate");
+    }
+    // Nothing moves, or only a cut-off or an unreachable computer holds it:
+    // the report is all the first mate will hear.
+    for (const held of [{}, { accountHeld: true }, { outOfReach: true }]) {
+      expect(sortReport(facts({ reviewReread: true, checkBack: true, ...held })).rule).toBe(
+        "review-reread",
+      );
+      expect(sortReport(facts({ reviewReread: true, closingText: true, ...held })).rule).toBe(
+        "review-reread",
+      );
+    }
+    // A decision card on the captain's screen still yields to the findings.
+    expect(
+      sortReport(facts({ reviewReread: true, checkBack: true, decisionCardOpen: true })).rule,
+    ).toBe("review-reread");
+  });
+
   // INF-6536 finding 3: the proof's wake sits below an open review's
   // findings, whose reread already reads it, and below the rows that
   // already reach the first mate.

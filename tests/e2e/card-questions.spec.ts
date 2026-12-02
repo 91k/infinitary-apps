@@ -62,6 +62,7 @@ import {
   showCard,
   shownCard,
   shownEntry,
+  stageAtRest,
 } from "./stack";
 import {
   focusOn,
@@ -1410,6 +1411,9 @@ test("the card's one field replies on Chat and goes with whichever choice the ca
       shownEntry(page).locator("[data-card-actions] button").last(),
     ).toHaveAccessibleName(CARD_CHAT_LABEL);
     // Command search goes to it; typing there sends nothing and picks nothing.
+    // The card paged in a moment ago, and Go to the card's reply waits for its
+    // incoming move to end (docs/e2e-contracts.md).
+    await stageAtRest(page);
     await runFromSearch(app, page, "focus.card-reply");
     await expect(field).toBeFocused();
     await typeInto(field, COMMENT);
@@ -1574,6 +1578,9 @@ test("a note's Done and Got it take the words left in the card's field with them
     );
     await expect(shownEntry(page).locator("[data-card-files-first]")).toHaveCount(0);
     await cardReply(page).field.fill(NOTE_WORDS);
+    // The note paged in a moment ago, and ⌘1 waits for its incoming move to end
+    // (docs/e2e-contracts.md).
+    await stageAtRest(page);
     await focusOn(cardReply(page).field);
     await pressWindowKey(app, "1", ["meta"]);
     await expectNoCard(page, NOTE_TITLE);

@@ -848,6 +848,8 @@
 "commandCrewGroupingToggleWords" = "équipage, animation, orbite, projet, ordinateur, grouper";
 "commandDevicesTryAgain" = "Réessayer de joindre vos ordinateurs";
 "commandDevicesTryAgainWords" = "appareils, ssh, reconnecter, connecter, ordinateurs";
+"commandDevicesUpdateNow" = "Mettre à jour maintenant un ordinateur dont la mise à jour a été laissée";
+"commandDevicesUpdateNowWords" = "appareils, mise à jour, maintenant, ordinateurs";
 "commandFeedbackStart" = "Envoyer un avis";
 "commandFeedbackStartWords" = "avis, signaler, problème, bug, idée, suggestion, ticket";
 "commandFirstmateReply" = "Ouvrir la conversation";
@@ -970,6 +972,8 @@
 "commandUpdatesCheckWords" = "mise à jour, version, publication, nouveau";
 "commandUpdatesLater" = "Mettre à jour plus tard";
 "commandUpdatesLaterWords" = "mise à jour, plus tard, annuler, enregistrement, travail";
+"commandUpdatesNow" = "Mettre à jour maintenant";
+"commandUpdatesNowWords" = "mise à jour, maintenant, redémarrer, installer";
 "commandUpdatesShow" = "Afficher la mise à jour disponible";
 "commandUpdatesShowWords" = "mise à jour, redémarrer, stable, alpha";
 "commandUsageUnit" = "Changer les unités d’Utilisation";
@@ -1274,8 +1278,15 @@
 "devicesUpdateLaterFailed" = "Impossible de reporter la mise à jour.";
 "devicesUpdateLaterNamed" = "Mettre à jour %1$@ plus tard";
 "devicesUpdateLetGo" = "%1$@ n’a pas été mis à jour, car vous avez choisi Mettre à jour plus tard. Son travail continue.";
+"devicesUpdateLetGoLimit" = "%1$@ n’a pas été mis à jour : %3$@ tournait encore après %2$@ minutes. Son travail continue, et Mettre à jour maintenant sur sa ligne dans Appareils le met à jour sans attendre.";
+"devicesUpdateLetGoLimitUnnamed" = "%1$@ n’a pas été mis à jour : l’enregistrement de son travail n’était pas terminé après %2$@ minutes. Son travail continue, et Mettre à jour maintenant sur sa ligne dans Appareils le met à jour sans attendre.";
+"devicesUpdateLetGoRow" = "La mise à jour a été abandonnée : %2$@ tournait encore après %1$@ minutes. Mettre à jour maintenant arrête ce travail et met à jour ; il reprend ensuite.";
+"devicesUpdateLetGoRowUnnamed" = "La mise à jour a été abandonnée : l’enregistrement du travail n’y était pas terminé après %1$@ minutes. Mettre à jour maintenant arrête tout travail en cours et met à jour ; il reprend ensuite.";
+"devicesUpdateNow" = "Mettre à jour maintenant";
+"devicesUpdateNowNamed" = "Mettre à jour %1$@ maintenant";
 "devicesUpdateResuming" = "%1$@ reprend le travail que la mise à jour a mis en pause.";
 "devicesUpdateSaving" = "Enregistrement du travail sur %1$@.";
+"devicesUpdateSavingUntil" = "Si du travail tourne encore à %1$@, la mise à jour est abandonnée.";
 "devicesUpdateWaitingFor" = "En attente que %1$@ termine ce qui est en cours.";
 "devicesWorkCopyGone" = "%1$@ n’avait plus la copie d’Infinitary à partir de laquelle son travail démarrait, donc son travail démarre maintenant depuis l’Infinitary installé là-bas.";
 "devicesWorkSavedByNewer" = "Une version plus récente d’Infinitary a enregistré ce travail, donc cette version le laisse tel quel. Installez ici cette version plus récente d’Infinitary pour continuer.";
@@ -3026,6 +3037,7 @@
 "refuseNoReleaseNotesYet" = "Pas encore de notes de version";
 "refuseNoUpdateIsAvailable" = "Aucune mise à jour n’est disponible";
 "refuseNoUpdateIsSavingWorkNow" = "Aucune mise à jour n’enregistre de travail en ce moment";
+"refuseNoUpdateWasLetGo" = "Aucune mise à jour n’a été abandonnée";
 "refuseNothingIsBeingFound" = "Aucune recherche n’est en cours dans cette carte";
 "refuseRunbooksFolderOn" = "Votre dossier de procédures est sur %1$@";
 "refuseSecretsIsNotInThisBuild" = "Secrets n’est pas inclus dans cette version";
@@ -5150,6 +5162,12 @@
 "updateDownloadStopped" = "Le téléchargement s’est arrêté avant la fin. Réessayez.";
 "updateDownloadUnreachable" = "Infinitary n’a pas pu accéder au téléchargement. Vérifiez votre connexion et réessayez.";
 "updateInstallerNoStart" = "Le programme d’installation n’a pas pu démarrer ; rien n’a donc été installé.";
+"updateLetGoFeed" = "Infinitary n’a pas été mis à jour : %2$@ tournait encore après %1$@ minutes. Votre travail continue, et Mettre à jour maintenant dans le panneau de mise à jour met à jour sans attendre.";
+"updateLetGoFeedUnnamed" = "Infinitary n’a pas été mis à jour : du travail tournait encore après %1$@ minutes. Votre travail continue, et Mettre à jour maintenant dans le panneau de mise à jour met à jour sans attendre.";
+"updateLetGoLimit" = "La mise à jour a été abandonnée : %2$@ tournait encore après %1$@ minutes, et votre travail continue. Mettre à jour maintenant arrête ce travail et met à jour ; il reprend après le redémarrage.";
+"updateLetGoLimitUnnamed" = "La mise à jour a été abandonnée : du travail tournait encore après %1$@ minutes, et il continue. Mettre à jour maintenant arrête ce travail et met à jour ; il reprend après le redémarrage.";
+"updateNow" = "Mettre à jour maintenant";
+"updateSavingUntil" = "Si du travail tourne encore à %1$@, la mise à jour est abandonnée et vous attend.";
 "updateSourceAhead" = "Cette copie a des commits que %1$@ n’a pas ; elle ne peut donc pas avancer.";
 "updateSourceAlreadyUpdating" = "Cette copie est déjà en cours de mise à jour.";
 "updateSourceBuildFailed" = "%2$@ n’a pas pu être compilé ; cette copie est donc revenue à %1$@.";
@@ -5176,6 +5194,7 @@
 "viewHomeUpdateConfirmNoTasks" = "Aucun équipier n’exécute de travail là-bas en ce moment.";
 "viewHomeUpdateConfirmNoUndo" = "Si la nouvelle version ne démarre pas, quelqu’un doit être devant %1$@. Impossible d’annuler d’ici.";
 "viewHomeUpdateConfirmTasks" = "Le travail en cours se termine d’abord, puis reprend après le redémarrage : %1$@.";
+"viewHomeUpdateConfirmTasksNow" = "Le travail en cours s’arrête maintenant, puis reprend après le redémarrage : %1$@.";
 "viewHomeUpdateConfirmTitle" = "Mettre à jour %1$@ vers %2$@ ?";
 "viewHomeUpdateCurrent" = "%1$@, à jour.";
 "viewHomeUpdateDownloading" = "Téléchargement de %2$@ sur %1$@.";

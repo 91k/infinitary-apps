@@ -9,10 +9,11 @@ import { STARTER_SLOTS } from "@shared/modelSlots";
 import type { QuotaSnapshotView } from "@shared/quota";
 import type { ComputerForges } from "@shared/signIns";
 import { type PlacedSpec, placedTaskFolders } from "@shared/work";
-import { afterAll, afterEach, beforeAll, expect, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, vi } from "vitest";
 import { DevicePairing } from "../../src/core/devices/pairing";
 import { createForgeResolver, type Forge } from "../../src/core/forge";
 import type { ComputerAccounts } from "../../src/core/helper/accounts";
+import type { BackgroundContext } from "../../src/core/helper/background";
 import { ComputerBrowsers } from "../../src/core/helper/browsers";
 import { cleanUp } from "../../src/core/helper/cleanUp";
 import { computerKnownHosts, type HeldForges } from "../../src/core/helper/forges";
@@ -25,6 +26,7 @@ import { startSignIns } from "../../src/core/helper/signIns";
 import { WorkingCopies } from "../../src/core/helper/workingCopies";
 import { JobManager } from "../../src/core/jobs/jobManager";
 import type { AccountVault } from "../../src/core/pi/accountVault";
+import { CREWMATE_TOOLS } from "../../src/core/pi/crewmateTaskTools";
 import { createPiSessionFactory } from "../../src/core/pi/sessionFactory";
 import type { ModelRuntime } from "../../src/core/pi/types";
 import type { CrewmateTool } from "../../src/core/session/tools";
@@ -93,18 +95,38 @@ let clock: () => number = Date.now;
  */
 export function placedWorldHooks(file: { now: () => number; reset: () => void }): void {
   clock = file.now;
-  beforeAll(async () => {
-    api = await startStubApi(() => true);
-    runtime = await piStubRuntime(api.url, { provider: PROVIDER, id: MODEL }, [OTHER_MODEL]);
-  });
-  afterAll(async () => {
-    await api.close();
-  });
+  beforeAll(startPlacedModel);
+  afterAll(stopPlacedModel);
   afterEach(async () => {
     for (const stop of stops.splice(0).reverse()) await stop();
     file.reset();
     vi.unstubAllEnvs();
   });
+}
+
+/**
+ * Starts the model's stub API and the runtime over it: once for each test
+ * file by its hooks, or by a browser test's trace in its Node process.
+ */
+export async function startPlacedModel(): Promise<void> {
+  api = await startStubApi(() => true);
+  runtime = await piStubRuntime(api.url, { provider: PROVIDER, id: MODEL }, [OTHER_MODEL]);
+}
+
+export async function stopPlacedModel(): Promise<void> {
+  await api.close();
+}
+
+/**
+ * Waits until `holds`, with no vitest wait, so a browser test's trace can
+ * build this world in its Node process; as long as `expect.poll` waits.
+ */
+async function until(holds: () => boolean, what: string, ms = 1_000): Promise<void> {
+  const by = Date.now() + ms;
+  while (!holds()) {
+    if (Date.now() > by) throw new Error(`Timed out waiting for ${what}`);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
 }
 
 /** What the model does on one request: call tools, answer, or answer once a test lets it. */
@@ -167,6 +189,43 @@ export function gate(): { held: Promise<void>; open: () => void } {
   return { held, open };
 }
 
+/** The crewmate's tools there, with `note_progress` held there until the test lets it finish. */
+export function holdingProgress(): {
+  tools: CrewmateTool[];
+  reached: Promise<void>;
+  open: () => void;
+  finished: () => number;
+} {
+  let reach!: () => void;
+  const reached = new Promise<void>((resolve) => {
+    reach = resolve;
+  });
+  const held = gate();
+  let finished = 0;
+  const tools = CREWMATE_TOOLS.map((tool: CrewmateTool): CrewmateTool => {
+    if (tool.name !== "note_progress") return tool;
+    return {
+      ...tool,
+      bind: (delegate) => {
+        const bound = tool.bind(delegate);
+        return (
+          bound && {
+            ...bound,
+            run: async (params, signal) => {
+              reach();
+              await held.held;
+              const result = await bound.run(params, signal);
+              finished += 1;
+              return result;
+            },
+          }
+        );
+      },
+    };
+  });
+  return { tools, reached, open: held.open, finished: () => finished };
+}
+
 export function said(request: StubRequest | undefined): string {
   return JSON.stringify(request?.body.messages ?? []);
 }
@@ -193,6 +252,7 @@ export function startHome(
     | "secrets"
     | "runbooks"
     | "personal"
+    | "build"
   > & {
     /** A task that moves home runs its conversation here on real Pi. */
     runsHere?: boolean;
@@ -230,6 +290,7 @@ export function startHome(
     ...(extra.secrets ? { secrets: extra.secrets } : {}),
     ...(extra.runbooks ? { runbooks: extra.runbooks } : {}),
     ...(extra.personal ? { personal: extra.personal } : {}),
+    ...(extra.build ? { build: extra.build } : {}),
     ...(extra.runsHere
       ? {
           here:
@@ -376,6 +437,19 @@ export async function world(
      * folder, which the computer keeps as the work mode does (`PersonalCopy`).
      */
     personal?: Parameters<typeof startPlacedHome>[0]["personal"];
+    /**
+     * It runs Infinitary from its Ubuntu package, on this version, joined from
+     * another computer: its run takes the package install order with this
+     * stand-in sudo, and this background starts it again once installed
+     * (tests/helpers/ubuntuPackage.ts). `build` is the deb this Mac sends it.
+     */
+    ubuntu?: {
+      app: string;
+      sudo: string;
+      /** The user's background over the computer's work folder. */
+      background: (dataDir: string) => BackgroundContext;
+      build: Parameters<typeof startPlacedHome>[0]["build"];
+    };
   } = {},
 ) {
   const userData = scratchDir("infinitary-placed-home-");
@@ -386,12 +460,14 @@ export async function world(
       onProblem: () => {},
       interfaces: () => ({}),
       ownUid: 501,
+      ...(options.ubuntu ? { joinsFromAnotherMac: true } : {}),
     });
     return pairing;
   };
   stops.push(() => pairing?.dispose());
   const port = await claimedPort();
-  let home = startHome(userData, port, pairingNow, forgeFor, options);
+  const homeOptions = { ...options, ...(options.ubuntu ? { build: options.ubuntu.build } : {}) };
+  let home = startHome(userData, port, pairingNow, forgeFor, homeOptions);
   await home.listen();
   const { link } = pairingNow().invite(
     { kind: "work", at: `127.0.0.1:${port}` },
@@ -422,6 +498,9 @@ export async function world(
   let protocolVersion = options.protocolVersion;
   /** The contract changes the running computer's hello lists. */
   let changes = options.changes;
+  /** The version of Infinitary the running Ubuntu computer's hello names. */
+  let appVersion = options.ubuntu?.app;
+  const ubuntu = options.ubuntu;
   /** Every binding the home asked the computer to resolve with its own sign-ins. */
   const bound: PlacedSpec["binding"][] = [];
   /** Every order the computer was sent, oldest first, by its channel. */
@@ -436,6 +515,16 @@ export async function world(
       retryMs: [20],
       ...(version ? { protocolVersion: version } : {}),
       ...(changes ? { changes } : {}),
+      ...(ubuntu
+        ? {
+            appVersion,
+            systemPackage: true,
+            packageKind: "deb" as const,
+            sudo: ubuntu.sudo,
+            system: { system: "linux" as const, chip: "x64" as const },
+            background: { context: ubuntu.background(dataDir), env: {} },
+          }
+        : {}),
       ...(options.signedInTo
         ? {
             signIns: signedInTo(
@@ -597,10 +686,13 @@ export async function world(
 
   /** Resolves once the computer is in reach and its roster read. */
   const inReach = async (taskId = "none") => {
-    await expect.poll(() => home.placed.ready(deviceId, taskId)).toBe(true);
+    await until(() => home.placed.ready(deviceId, taskId), `${taskId} in reach`);
   };
   if (options.protocolVersion && options.protocolVersion !== PROTOCOL_VERSION)
-    await expect.poll(() => home.devices.version(deviceId)?.contract).toBe(options.protocolVersion);
+    await until(
+      () => home.devices.version(deviceId)?.contract === options.protocolVersion,
+      "the computer's contract",
+    );
   else await inReach();
   return {
     deviceId,
@@ -628,7 +720,8 @@ export async function world(
         ...(repoId ? { repoId } : {}),
       });
       await home.supervisor.starts.dispatchQueuedTask(id);
-      expect(home.tasks.get(id)?.status).toBe("active");
+      const status = home.tasks.get(id)?.status;
+      if (status !== "active") throw new Error(`${id} is ${status}, not active`);
     },
     /**
      * Firstmate on the home quits and starts again over the same folder and
@@ -643,7 +736,7 @@ export async function world(
       pairing?.dispose();
       pairing = undefined;
       await whileStopped?.();
-      home = startHome(userData, port, pairingNow, forgeFor, options);
+      home = startHome(userData, port, pairingNow, forgeFor, homeOptions);
       beforeListen?.(home);
       await home.listen();
     },
@@ -656,9 +749,12 @@ export async function world(
       protocolVersion?: string;
       /** The contract changes its new version lists. */
       changes?: readonly string[];
+      /** The version of Infinitary an Ubuntu computer's new run names. */
+      appVersion?: string;
     }) => {
       if (updated?.protocolVersion) protocolVersion = updated.protocolVersion;
       if (updated?.changes) changes = updated.changes;
+      if (updated?.appVersion) appVersion = updated.appVersion;
       await run?.stop();
       startComputer(updated?.tools);
     },

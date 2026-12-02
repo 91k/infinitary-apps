@@ -1,6 +1,7 @@
 import { formatDate, formatList, formatTime } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import { workSetupWords } from "@shared/workSetupWords";
+import { UPDATE_SAVE_LIMIT_MS } from "@shared/workUpdate";
 import type { DeviceMake } from "../../../shared/deviceArrival";
 import { aDevice, chipWords } from "../../../shared/deviceNames";
 import {
@@ -404,10 +405,30 @@ export function updateWorkLine(device: DeviceView): string | null {
   if (!work) return null;
   const name = deviceLabel(device);
   if (work.state === "resuming") return m.devicesUpdateResuming({ device: name });
-  const saving = m.devicesUpdateSaving({ device: name });
-  return work.tasks.length > 0
-    ? `${saving} ${m.devicesUpdateWaitingFor({ tasks: formatList(work.tasks) })}`
-    : saving;
+  const saving = [
+    m.devicesUpdateSaving({ device: name }),
+    work.tasks.length > 0 ? m.devicesUpdateWaitingFor({ tasks: formatList(work.tasks) }) : null,
+    work.until !== undefined
+      ? m.devicesUpdateSavingUntil({
+          time: formatTime(work.until, { hour: "numeric", minute: "2-digit" }),
+        })
+      : null,
+  ];
+  return saving.filter((line) => line !== null).join(" ");
+}
+
+/**
+ * A computer whose last update's save passed its limit (docs/devices.md,
+ * "Saving work before an update"): the update was let go, naming the tasks
+ * still running then, beside Update now; null while none was.
+ */
+export function updateLetGoLine(device: DeviceView): string | null {
+  const letGo = deviceRunsWork(device.kind) ? device.updateLetGo : undefined;
+  if (!letGo) return null;
+  const minutes = String(UPDATE_SAVE_LIMIT_MS / 60_000);
+  return letGo.tasks.length > 0
+    ? m.devicesUpdateLetGoRow({ tasks: formatList(letGo.tasks), minutes })
+    : m.devicesUpdateLetGoRowUnnamed({ minutes });
 }
 
 /**

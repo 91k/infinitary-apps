@@ -848,6 +848,8 @@
 "commandCrewGroupingToggleWords" = "tripulación, animación, órbita, proyecto, computadora, agrupar";
 "commandDevicesTryAgain" = "Volver a intentar llegar a tus computadoras";
 "commandDevicesTryAgainWords" = "dispositivos, reconectar, conectar, computadoras";
+"commandDevicesUpdateNow" = "Actualizar ahora una computadora con la actualización dejada";
+"commandDevicesUpdateNowWords" = "dispositivos, actualizar, ahora, computadoras";
 "commandFeedbackStart" = "Enviar comentarios";
 "commandFeedbackStartWords" = "comentarios, informe, problema, error, idea, sugerencia, incidencia";
 "commandFirstmateReply" = "Abrir la conversación";
@@ -970,6 +972,8 @@
 "commandUpdatesCheckWords" = "actualizar, versión, lanzamiento, nueva";
 "commandUpdatesLater" = "Actualizar más tarde";
 "commandUpdatesLaterWords" = "actualizar, después, cancelar, guardando, trabajo";
+"commandUpdatesNow" = "Actualizar ahora";
+"commandUpdatesNowWords" = "actualizar, ahora, reiniciar, instalar";
 "commandUpdatesShow" = "Mostrar la actualización disponible";
 "commandUpdatesShowWords" = "actualizar, reiniciar, estable, alfa";
 "commandUsageUnit" = "Cambiar las unidades de Uso";
@@ -1274,8 +1278,15 @@
 "devicesUpdateLaterFailed" = "No se pudo dejar la actualización para más tarde.";
 "devicesUpdateLaterNamed" = "Actualizar %1$@ más tarde";
 "devicesUpdateLetGo" = "%1$@ no se actualizó porque elegiste Actualizar más tarde. Su trabajo continúa.";
+"devicesUpdateLetGoLimit" = "%1$@ no se actualizó: %3$@ seguía ejecutándose después de %2$@ minutos. Su trabajo continúa, y Actualizar ahora en su fila de Dispositivos lo actualiza sin esperar.";
+"devicesUpdateLetGoLimitUnnamed" = "%1$@ no se actualizó: el guardado de su trabajo no había terminado después de %2$@ minutos. Su trabajo continúa, y Actualizar ahora en su fila de Dispositivos lo actualiza sin esperar.";
+"devicesUpdateLetGoRow" = "La actualización se dejó pasar: %2$@ seguía ejecutándose después de %1$@ minutos. Actualizar ahora detiene ese trabajo y actualiza; después continúa.";
+"devicesUpdateLetGoRowUnnamed" = "La actualización se dejó pasar: el guardado del trabajo allí no había terminado después de %1$@ minutos. Actualizar ahora detiene cualquier trabajo allí y actualiza; después continúa.";
+"devicesUpdateNow" = "Actualizar ahora";
+"devicesUpdateNowNamed" = "Actualizar %1$@ ahora";
 "devicesUpdateResuming" = "%1$@ está reanudando el trabajo que pausó la actualización.";
 "devicesUpdateSaving" = "Guardando el trabajo en %1$@.";
+"devicesUpdateSavingUntil" = "Si a las %1$@ sigue habiendo trabajo en curso, la actualización se deja pasar.";
 "devicesUpdateWaitingFor" = "Esperando a que %1$@ termine lo que está ejecutando.";
 "devicesWorkCopyGone" = "%1$@ ya no tenía la copia de Infinitary desde la que empezaba su trabajo, así que ahora su trabajo empieza desde el Infinitary instalado allí.";
 "devicesWorkSavedByNewer" = "Una versión más nueva de Infinitary guardó este trabajo, así que esta versión lo deja como está. Instala aquí esa versión más nueva de Infinitary para continuar.";
@@ -3026,6 +3037,7 @@
 "refuseNoReleaseNotesYet" = "Aún no hay notas de la versión";
 "refuseNoUpdateIsAvailable" = "No hay ninguna actualización disponible";
 "refuseNoUpdateIsSavingWorkNow" = "Ninguna actualización está guardando trabajo ahora";
+"refuseNoUpdateWasLetGo" = "No se dejó pasar ninguna actualización";
 "refuseNothingIsBeingFound" = "No se está buscando nada en esta tarjeta";
 "refuseRunbooksFolderOn" = "Tu carpeta de manuales está en %1$@";
 "refuseSecretsIsNotInThisBuild" = "Secretos no está en esta compilación";
@@ -5150,6 +5162,12 @@
 "updateDownloadStopped" = "La descarga se detuvo antes de terminar. Inténtalo de nuevo.";
 "updateDownloadUnreachable" = "Infinitary no pudo acceder a la descarga. Comprueba tu conexión e inténtalo de nuevo.";
 "updateInstallerNoStart" = "El instalador no pudo iniciarse, así que no se instaló nada.";
+"updateLetGoFeed" = "Infinitary no se actualizó: %2$@ seguía ejecutándose después de %1$@ minutos. Tu trabajo continúa, y Actualizar ahora en el panel de actualización actualiza sin esperar.";
+"updateLetGoFeedUnnamed" = "Infinitary no se actualizó: había trabajo en curso después de %1$@ minutos. Tu trabajo continúa, y Actualizar ahora en el panel de actualización actualiza sin esperar.";
+"updateLetGoLimit" = "La actualización se dejó pasar: %2$@ seguía ejecutándose después de %1$@ minutos, y tu trabajo continúa. Actualizar ahora detiene ese trabajo y actualiza; continúa después del reinicio.";
+"updateLetGoLimitUnnamed" = "La actualización se dejó pasar: había trabajo en curso después de %1$@ minutos, y continúa. Actualizar ahora detiene ese trabajo y actualiza; continúa después del reinicio.";
+"updateNow" = "Actualizar ahora";
+"updateSavingUntil" = "Si a las %1$@ sigue habiendo trabajo en curso, la actualización se deja pasar y te espera.";
 "updateSourceAhead" = "Esta copia tiene confirmaciones que %1$@ no tiene, así que no puede avanzar.";
 "updateSourceAlreadyUpdating" = "Esta copia ya se está actualizando.";
 "updateSourceBuildFailed" = "%2$@ no se pudo compilar, así que esta copia volvió a %1$@.";
@@ -5176,6 +5194,7 @@
 "viewHomeUpdateConfirmNoTasks" = "Ningún tripulante está ejecutando trabajo allí ahora.";
 "viewHomeUpdateConfirmNoUndo" = "Si la nueva versión no arranca, alguien tiene que estar en %1$@. No se puede deshacer desde aquí.";
 "viewHomeUpdateConfirmTasks" = "El trabajo en curso termina primero y sigue después del reinicio: %1$@.";
+"viewHomeUpdateConfirmTasksNow" = "El trabajo en curso se detiene ahora y sigue después del reinicio: %1$@.";
 "viewHomeUpdateConfirmTitle" = "¿Actualizar %1$@ a %2$@?";
 "viewHomeUpdateCurrent" = "%1$@, al día.";
 "viewHomeUpdateDownloading" = "Descargando %2$@ en %1$@.";

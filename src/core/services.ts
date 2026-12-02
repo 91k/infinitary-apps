@@ -145,6 +145,7 @@ import { WorkPresentation } from "./tasks/workPresentation";
 import { createAppTelemetry } from "./telemetry";
 import { DEV_STARTER_SETTING, readStarterSession } from "./update/devStarter";
 import { createInstalledUpdateChecker } from "./update/updateChecker";
+import { sayingLetGo } from "./update/updateWork";
 import { usageReportRoutes } from "./usageReport/usageConnection";
 import { adoptBundledGit } from "./workspace/bundledGit";
 import { ProjectContributions } from "./workspace/projectContributions";
@@ -1630,11 +1631,14 @@ export async function createServices(
     ...(host.endForInstaller ? { endForInstaller: host.endForInstaller } : {}),
     // This computer's crew saves its running work before an update
     // replaces the copy (docs/alpha.md, "Saving work before an update").
-    work: {
-      save: (options) => supervisor.updates.saveForUpdate(options),
-      release: () => supervisor.updates.releaseUpdate(),
-      resuming: () => supervisor.updates.resumingAfterUpdate(),
-    },
+    work: sayingLetGo(
+      {
+        save: (options) => supervisor.updates.saveForUpdate(options),
+        release: () => supervisor.updates.releaseUpdate(),
+        resuming: () => supervisor.updates.resumingAfterUpdate(),
+      },
+      (fact) => broadcastEvent({ type: "firstmate_note", ...saidLine(fact) }),
+    ),
   });
   return {
     paths,

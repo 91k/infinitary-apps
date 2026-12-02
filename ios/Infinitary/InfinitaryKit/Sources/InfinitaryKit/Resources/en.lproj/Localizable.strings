@@ -848,6 +848,8 @@
 "commandCrewGroupingToggleWords" = "crew, animation, orbit, project, computer, group";
 "commandDevicesTryAgain" = "Try again to reach your computers";
 "commandDevicesTryAgainWords" = "devices, ssh, reconnect, connect, macs";
+"commandDevicesUpdateNow" = "Update a let-go computer now";
+"commandDevicesUpdateNowWords" = "devices, update, now, let go, computers";
 "commandFeedbackStart" = "Send feedback";
 "commandFeedbackStartWords" = "feedback, report, problem, bug, idea, suggestion, issue";
 "commandFirstmateReply" = "Open the conversation";
@@ -970,6 +972,8 @@
 "commandUpdatesCheckWords" = "update, version, release, new";
 "commandUpdatesLater" = "Update later";
 "commandUpdatesLaterWords" = "update, later, cancel, saving, work";
+"commandUpdatesNow" = "Update now";
+"commandUpdatesNowWords" = "update, now, restart, install, let go";
 "commandUpdatesShow" = "Show available update";
 "commandUpdatesShowWords" = "update, restart, stable, alpha";
 "commandUsageUnit" = "Switch Usage units";
@@ -1274,8 +1278,15 @@
 "devicesUpdateLaterFailed" = "Could not let the update go.";
 "devicesUpdateLaterNamed" = "Update %1$@ later";
 "devicesUpdateLetGo" = "%1$@ was not updated, since you chose Update later. Its work carries on.";
+"devicesUpdateLetGoLimit" = "%1$@ was not updated: %3$@ still ran after %2$@ minutes. Its work carries on, and Update now on its row in Devices updates it without waiting.";
+"devicesUpdateLetGoLimitUnnamed" = "%1$@ was not updated: saving its work had not finished after %2$@ minutes. Its work carries on, and Update now on its row in Devices updates it without waiting.";
+"devicesUpdateLetGoRow" = "The update was let go: %2$@ still ran after %1$@ minutes. Update now stops that work and updates; it carries on after.";
+"devicesUpdateLetGoRowUnnamed" = "The update was let go: saving the work there had not finished after %1$@ minutes. Update now stops any work there and updates; it carries on after.";
+"devicesUpdateNow" = "Update now";
+"devicesUpdateNowNamed" = "Update %1$@ now";
 "devicesUpdateResuming" = "%1$@ is resuming work the update paused.";
 "devicesUpdateSaving" = "Saving work on %1$@.";
+"devicesUpdateSavingUntil" = "If work still runs at %1$@, the update is let go.";
 "devicesUpdateWaitingFor" = "Waiting for %1$@ to finish what is running.";
 "devicesWorkCopyGone" = "%1$@ no longer had the copy of Infinitary its work started from, so its work now starts from the Infinitary installed there.";
 "devicesWorkSavedByNewer" = "A newer Infinitary saved this work, so this version leaves it as it is. Install that newer Infinitary here to carry on.";
@@ -3026,6 +3037,7 @@
 "refuseNoReleaseNotesYet" = "No release notes yet";
 "refuseNoUpdateIsAvailable" = "No update is available";
 "refuseNoUpdateIsSavingWorkNow" = "No update is saving work now";
+"refuseNoUpdateWasLetGo" = "No update was let go";
 "refuseNothingIsBeingFound" = "Nothing is being found in this card";
 "refuseRunbooksFolderOn" = "Your runbooks folder is on %1$@";
 "refuseSecretsIsNotInThisBuild" = "Secrets is not in this build";
@@ -5150,6 +5162,12 @@
 "updateDownloadStopped" = "The download stopped before it finished. Try again.";
 "updateDownloadUnreachable" = "Infinitary could not reach the download. Check your connection and try again.";
 "updateInstallerNoStart" = "The installer could not start, so nothing was installed.";
+"updateLetGoFeed" = "Infinitary was not updated: %2$@ still ran after %1$@ minutes. Your work carries on, and Update now in the update panel updates without waiting.";
+"updateLetGoFeedUnnamed" = "Infinitary was not updated: work still ran after %1$@ minutes. Your work carries on, and Update now in the update panel updates without waiting.";
+"updateLetGoLimit" = "The update was let go: %2$@ still ran after %1$@ minutes, and your work carries on. Update now stops that work and updates; it carries on after the restart.";
+"updateLetGoLimitUnnamed" = "The update was let go: work still ran after %1$@ minutes, and it carries on. Update now stops that work and updates; it carries on after the restart.";
+"updateNow" = "Update now";
+"updateSavingUntil" = "If work still runs at %1$@, the update is let go and waits for you.";
 "updateSourceAhead" = "This copy has commits that %1$@ does not have, so it cannot move forward.";
 "updateSourceAlreadyUpdating" = "This copy is already updating.";
 "updateSourceBuildFailed" = "%2$@ did not build, so this copy went back to %1$@.";
@@ -5176,6 +5194,7 @@
 "viewHomeUpdateConfirmNoTasks" = "No crewmate is running work there now.";
 "viewHomeUpdateConfirmNoUndo" = "If the new version does not start, someone needs to be at %1$@. It cannot be undone from here.";
 "viewHomeUpdateConfirmTasks" = "Running work finishes first, then carries on after the restart: %1$@.";
+"viewHomeUpdateConfirmTasksNow" = "Running work stops now, then carries on after the restart: %1$@.";
 "viewHomeUpdateConfirmTitle" = "Update %1$@ to %2$@?";
 "viewHomeUpdateCurrent" = "%1$@, up to date.";
 "viewHomeUpdateDownloading" = "Downloading %2$@ on %1$@.";

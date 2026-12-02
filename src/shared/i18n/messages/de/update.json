@@ -6,6 +6,12 @@
   "updateDownloadStopped": "Der Download brach vor dem Ende ab. Versuche es erneut.",
   "updateDownloadUnreachable": "Infinitary konnte den Download nicht erreichen. Prüfe deine Verbindung und versuche es erneut.",
   "updateInstallerNoStart": "Das Installationsprogramm konnte nicht starten, daher wurde nichts installiert.",
+  "updateLetGoFeed": "Infinitary wurde nicht aktualisiert: {tasks} lief nach {minutes} Minuten noch. Deine Arbeit läuft weiter, und „Jetzt aktualisieren“ im Update-Bereich aktualisiert ohne zu warten.",
+  "updateLetGoFeedUnnamed": "Infinitary wurde nicht aktualisiert: Nach {minutes} Minuten lief noch Arbeit. Deine Arbeit läuft weiter, und „Jetzt aktualisieren“ im Update-Bereich aktualisiert ohne zu warten.",
+  "updateLetGoLimit": "Das Update wurde zurückgestellt: {tasks} lief nach {minutes} Minuten noch, und deine Arbeit läuft weiter. „Jetzt aktualisieren“ hält diese Arbeit an und aktualisiert; nach dem Neustart geht sie weiter.",
+  "updateLetGoLimitUnnamed": "Das Update wurde zurückgestellt: Nach {minutes} Minuten lief noch Arbeit, und sie läuft weiter. „Jetzt aktualisieren“ hält diese Arbeit an und aktualisiert; nach dem Neustart geht sie weiter.",
+  "updateNow": "Jetzt aktualisieren",
+  "updateSavingUntil": "Läuft um {time} noch Arbeit, wird das Update zurückgestellt und wartet auf dich.",
   "updateSourceAhead": "Diese Kopie hat Commits, die {branch} nicht hat, und kann daher nicht vorrücken.",
   "updateSourceAlreadyUpdating": "Diese Kopie wird bereits aktualisiert.",
   "updateSourceAvailable": {

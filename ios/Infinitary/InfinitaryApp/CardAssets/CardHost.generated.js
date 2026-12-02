@@ -30575,6 +30575,60 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `devices, ssh, reconnect, connect, macs`;
   }
+  function commandDevicesUpdateNow() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تحديث حاسوب تُرك تحديثه الآن`;
+      case "de":
+        return `Einen zurückgestellten Computer jetzt aktualisieren`;
+      case "es":
+        return `Actualizar ahora una computadora con la actualización dejada`;
+      case "fr":
+        return `Mettre à jour maintenant un ordinateur dont la mise à jour a été laissée`;
+      case "ja":
+        return `見送られたコンピューターを今すぐアップデート`;
+      case "ko":
+        return `미룬 컴퓨터 지금 업데이트`;
+      case "pt-BR":
+        return `Atualizar agora um computador com a atualização deixada`;
+      case "zh-Hans":
+        return `立即更新一台已放弃更新的电脑`;
+      case "zh-Hant":
+        return `立即更新一台已放棄更新的電腦`;
+      case "en-XA":
+        return `[Ûþðáţé á ļéţ-ĝö çöɱþûţéŕ ñöŵ ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Update a let-go computer now‬`;
+    }
+    return `Update a let-go computer now`;
+  }
+  function commandDevicesUpdateNowWords() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أجهزة, تحديث, الآن, حواسيب`;
+      case "de":
+        return `Geräte, Update, jetzt, Computer`;
+      case "es":
+        return `dispositivos, actualizar, ahora, computadoras`;
+      case "fr":
+        return `appareils, mise à jour, maintenant, ordinateurs`;
+      case "ja":
+        return `デバイス, アップデート, 今すぐ, コンピューター`;
+      case "ko":
+        return `기기, 업데이트, 지금, 컴퓨터`;
+      case "pt-BR":
+        return `dispositivos, atualização, agora, computadores`;
+      case "zh-Hans":
+        return `设备, 更新, 立即, 电脑`;
+      case "zh-Hant":
+        return `裝置, 更新, 立即, 電腦`;
+      case "en-XA":
+        return `[ðéṽîçéš, ûþðáţé, ñöŵ, ļéţ ĝö, çöɱþûţéŕš ~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮devices, update, now, let go, computers‬`;
+    }
+    return `devices, update, now, let go, computers`;
+  }
   function commandFeedbackStart() {
     switch (currentLanguage()) {
       case "ar":
@@ -33869,6 +33923,60 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮update, later, cancel, saving, work‬`;
     }
     return `update, later, cancel, saving, work`;
+  }
+  function commandUpdatesNow() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `التحديث الآن`;
+      case "de":
+        return `Jetzt aktualisieren`;
+      case "es":
+        return `Actualizar ahora`;
+      case "fr":
+        return `Mettre à jour maintenant`;
+      case "ja":
+        return `今すぐアップデート`;
+      case "ko":
+        return `지금 업데이트`;
+      case "pt-BR":
+        return `Atualizar agora`;
+      case "zh-Hans":
+        return `立即更新`;
+      case "zh-Hant":
+        return `立即更新`;
+      case "en-XA":
+        return `[Ûþðáţé ñöŵ ~~~~]`;
+      case "ar-XB":
+        return `‮Update now‬`;
+    }
+    return `Update now`;
+  }
+  function commandUpdatesNowWords() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تحديث, الآن, إعادة تشغيل, تثبيت`;
+      case "de":
+        return `Update, jetzt, Neustart, installieren`;
+      case "es":
+        return `actualizar, ahora, reiniciar, instalar`;
+      case "fr":
+        return `mise à jour, maintenant, redémarrer, installer`;
+      case "ja":
+        return `アップデート, 今すぐ, 再起動, インストール`;
+      case "ko":
+        return `업데이트, 지금, 다시 시작, 설치`;
+      case "pt-BR":
+        return `atualização, agora, reiniciar, instalar`;
+      case "zh-Hans":
+        return `更新, 立即, 重启, 安装`;
+      case "zh-Hant":
+        return `更新, 立即, 重新啟動, 安裝`;
+      case "en-XA":
+        return `[ûþðáţé, ñöŵ, ŕéšţáŕţ, îñšţáļļ, ļéţ ĝö ~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮update, now, restart, install, let go‬`;
+    }
+    return `update, now, restart, install, let go`;
   }
   function commandUpdatesShow() {
     switch (currentLanguage()) {
@@ -42881,6 +42989,177 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `${device} was not updated, since you chose Update later. Its work carries on.`;
   }
+  function devicesUpdateLetGoLimit(input2) {
+    const device = input2.device;
+    const minutes = input2.minutes;
+    const tasks = input2.tasks;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يُحدَّث ${device}: كانت ${tasks} لا تزال تعمل بعد ${minutes} دقيقة. يستمر عمله، ويحدّثه «التحديث الآن» في صفه ضمن الأجهزة دون انتظار.`;
+      case "de":
+        return `${device} wurde nicht aktualisiert: ${tasks} lief nach ${minutes} Minuten noch. Die Arbeit dort läuft weiter, und „Jetzt aktualisieren“ in seiner Zeile unter Geräte aktualisiert ohne zu warten.`;
+      case "es":
+        return `${device} no se actualizó: ${tasks} seguía ejecutándose después de ${minutes} minutos. Su trabajo continúa, y Actualizar ahora en su fila de Dispositivos lo actualiza sin esperar.`;
+      case "fr":
+        return `${device} n’a pas été mis à jour : ${tasks} tournait encore après ${minutes} minutes. Son travail continue, et Mettre à jour maintenant sur sa ligne dans Appareils le met à jour sans attendre.`;
+      case "ja":
+        return `${device} はアップデートされませんでした。${minutes} 分たっても ${tasks} が実行中でした。作業はそのまま続きます。デバイスの行にある「今すぐアップデート」で、待たずにアップデートできます。`;
+      case "ko":
+        return `${device}은 업데이트되지 않았어요. ${minutes}분이 지나도 ${tasks}이 실행 중이었어요. 작업은 계속되고, 기기의 해당 행에 있는 지금 업데이트로 기다리지 않고 업데이트할 수 있어요.`;
+      case "pt-BR":
+        return `${device} não foi atualizado: ${tasks} ainda rodava depois de ${minutes} minutos. O trabalho nele continua, e Atualizar agora na linha dele em Dispositivos atualiza sem esperar.`;
+      case "zh-Hans":
+        return `${device} 没有更新：${minutes} 分钟后 ${tasks} 仍在运行。它的工作会继续，在“设备”中它那一行的“立即更新”可以不等待直接更新。`;
+      case "zh-Hant":
+        return `${device} 沒有更新：${minutes} 分鐘後 ${tasks} 仍在執行。它的工作會繼續，在「裝置」中它那一列的「立即更新」可以不等待直接更新。`;
+      case "en-XA":
+        return `[${device} ŵáš ñöţ ûþðáţéð: ${tasks} šţîļļ ŕáñ áƒţéŕ ${minutes} ɱîñûţéš. Îţš ŵöŕķ çáŕŕîéš öñ, áñð Ûþðáţé ñöŵ öñ îţš ŕöŵ îñ Ðéṽîçéš ûþðáţéš îţ ŵîţĥöûţ ŵáîţîñĝ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${device}‮ was not updated: ‬${tasks}‮ still ran after ‬${minutes}‮ minutes. Its work carries on, and Update now on its row in Devices updates it without waiting.‬`;
+    }
+    return `${device} was not updated: ${tasks} still ran after ${minutes} minutes. Its work carries on, and Update now on its row in Devices updates it without waiting.`;
+  }
+  function devicesUpdateLetGoLimitUnnamed(input2) {
+    const device = input2.device;
+    const minutes = input2.minutes;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يُحدَّث ${device}: لم ينتهِ حفظ عمله بعد ${minutes} دقيقة. يستمر عمله، ويحدّثه «التحديث الآن» في صفه ضمن الأجهزة دون انتظار.`;
+      case "de":
+        return `${device} wurde nicht aktualisiert: Das Sichern der Arbeit dort war nach ${minutes} Minuten noch nicht fertig. Sie läuft weiter, und „Jetzt aktualisieren“ in seiner Zeile unter Geräte aktualisiert ohne zu warten.`;
+      case "es":
+        return `${device} no se actualizó: el guardado de su trabajo no había terminado después de ${minutes} minutos. Su trabajo continúa, y Actualizar ahora en su fila de Dispositivos lo actualiza sin esperar.`;
+      case "fr":
+        return `${device} n’a pas été mis à jour : l’enregistrement de son travail n’était pas terminé après ${minutes} minutes. Son travail continue, et Mettre à jour maintenant sur sa ligne dans Appareils le met à jour sans attendre.`;
+      case "ja":
+        return `${device} はアップデートされませんでした。${minutes} 分たっても作業の保存が終わっていませんでした。作業はそのまま続きます。デバイスの行にある「今すぐアップデート」で、待たずにアップデートできます。`;
+      case "ko":
+        return `${device}은 업데이트되지 않았어요. ${minutes}분이 지나도 작업 저장이 끝나지 않았어요. 작업은 계속되고, 기기의 해당 행에 있는 지금 업데이트로 기다리지 않고 업데이트할 수 있어요.`;
+      case "pt-BR":
+        return `${device} não foi atualizado: o salvamento do trabalho nele não tinha terminado depois de ${minutes} minutos. Ele continua, e Atualizar agora na linha dele em Dispositivos atualiza sem esperar.`;
+      case "zh-Hans":
+        return `${device} 没有更新：${minutes} 分钟后它的工作仍未保存完。工作会继续，在“设备”中它那一行的“立即更新”可以不等待直接更新。`;
+      case "zh-Hant":
+        return `${device} 沒有更新：${minutes} 分鐘後它的工作仍未儲存完。工作會繼續，在「裝置」中它那一列的「立即更新」可以不等待直接更新。`;
+      case "en-XA":
+        return `[${device} ŵáš ñöţ ûþðáţéð: šáṽîñĝ îţš ŵöŕķ ĥáð ñöţ ƒîñîšĥéð áƒţéŕ ${minutes} ɱîñûţéš. Îţš ŵöŕķ çáŕŕîéš öñ, áñð Ûþðáţé ñöŵ öñ îţš ŕöŵ îñ Ðéṽîçéš ûþðáţéš îţ ŵîţĥöûţ ŵáîţîñĝ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${device}‮ was not updated: saving its work had not finished after ‬${minutes}‮ minutes. Its work carries on, and Update now on its row in Devices updates it without waiting.‬`;
+    }
+    return `${device} was not updated: saving its work had not finished after ${minutes} minutes. Its work carries on, and Update now on its row in Devices updates it without waiting.`;
+  }
+  function devicesUpdateLetGoRow(input2) {
+    const minutes = input2.minutes;
+    const tasks = input2.tasks;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تُرك التحديث: كانت ${tasks} لا تزال تعمل بعد ${minutes} دقيقة. يوقف «التحديث الآن» هذا العمل ويحدّث، ثم يستمر العمل بعده.`;
+      case "de":
+        return `Das Update wurde zurückgestellt: ${tasks} lief nach ${minutes} Minuten noch. „Jetzt aktualisieren“ hält diese Arbeit an und aktualisiert; danach geht sie weiter.`;
+      case "es":
+        return `La actualización se dejó pasar: ${tasks} seguía ejecutándose después de ${minutes} minutos. Actualizar ahora detiene ese trabajo y actualiza; después continúa.`;
+      case "fr":
+        return `La mise à jour a été abandonnée : ${tasks} tournait encore après ${minutes} minutes. Mettre à jour maintenant arrête ce travail et met à jour ; il reprend ensuite.`;
+      case "ja":
+        return `アップデートを見送りました。${minutes} 分たっても ${tasks} が実行中でした。「今すぐアップデート」はその作業を止めてアップデートし、作業はその後で続きます。`;
+      case "ko":
+        return `업데이트를 미뤘어요. ${minutes}분이 지나도 ${tasks}이 실행 중이었어요. 지금 업데이트는 그 작업을 멈추고 업데이트하며, 작업은 그 뒤에 이어져요.`;
+      case "pt-BR":
+        return `A atualização foi deixada de lado: ${tasks} ainda rodava depois de ${minutes} minutos. Atualizar agora para esse trabalho e atualiza; ele continua depois.`;
+      case "zh-Hans":
+        return `已放弃这次更新：${minutes} 分钟后 ${tasks} 仍在运行。“立即更新”会停下这些工作并更新，之后工作会继续。`;
+      case "zh-Hant":
+        return `已放棄這次更新：${minutes} 分鐘後 ${tasks} 仍在執行。「立即更新」會停下這些工作並更新，之後工作會繼續。`;
+      case "en-XA":
+        return `[Ţĥé ûþðáţé ŵáš ļéţ ĝö: ${tasks} šţîļļ ŕáñ áƒţéŕ ${minutes} ɱîñûţéš. Ûþðáţé ñöŵ šţöþš ţĥáţ ŵöŕķ áñð ûþðáţéš; îţ çáŕŕîéš öñ áƒţéŕ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The update was let go: ‬${tasks}‮ still ran after ‬${minutes}‮ minutes. Update now stops that work and updates; it carries on after.‬`;
+    }
+    return `The update was let go: ${tasks} still ran after ${minutes} minutes. Update now stops that work and updates; it carries on after.`;
+  }
+  function devicesUpdateLetGoRowUnnamed(input2) {
+    const minutes = input2.minutes;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تُرك التحديث: لم ينتهِ حفظ العمل هناك بعد ${minutes} دقيقة. يوقف «التحديث الآن» أي عمل هناك ويحدّث، ثم يستمر العمل بعده.`;
+      case "de":
+        return `Das Update wurde zurückgestellt: Das Sichern der Arbeit dort war nach ${minutes} Minuten noch nicht fertig. „Jetzt aktualisieren“ hält jede Arbeit dort an und aktualisiert; danach geht sie weiter.`;
+      case "es":
+        return `La actualización se dejó pasar: el guardado del trabajo allí no había terminado después de ${minutes} minutos. Actualizar ahora detiene cualquier trabajo allí y actualiza; después continúa.`;
+      case "fr":
+        return `La mise à jour a été abandonnée : l’enregistrement du travail n’y était pas terminé après ${minutes} minutes. Mettre à jour maintenant arrête tout travail en cours et met à jour ; il reprend ensuite.`;
+      case "ja":
+        return `アップデートを見送りました。${minutes} 分たってもそこでの作業の保存が終わっていませんでした。「今すぐアップデート」はそこでの作業を止めてアップデートし、作業はその後で続きます。`;
+      case "ko":
+        return `업데이트를 미뤘어요. ${minutes}분이 지나도 그곳의 작업 저장이 끝나지 않았어요. 지금 업데이트는 그곳의 작업을 멈추고 업데이트하며, 작업은 그 뒤에 이어져요.`;
+      case "pt-BR":
+        return `A atualização foi deixada de lado: o salvamento do trabalho ali não tinha terminado depois de ${minutes} minutos. Atualizar agora para qualquer trabalho ali e atualiza; ele continua depois.`;
+      case "zh-Hans":
+        return `已放弃这次更新：${minutes} 分钟后那里的工作仍未保存完。“立即更新”会停下那里的工作并更新，之后工作会继续。`;
+      case "zh-Hant":
+        return `已放棄這次更新：${minutes} 分鐘後那裡的工作仍未儲存完。「立即更新」會停下那裡的工作並更新，之後工作會繼續。`;
+      case "en-XA":
+        return `[Ţĥé ûþðáţé ŵáš ļéţ ĝö: šáṽîñĝ ţĥé ŵöŕķ ţĥéŕé ĥáð ñöţ ƒîñîšĥéð áƒţéŕ ${minutes} ɱîñûţéš. Ûþðáţé ñöŵ šţöþš áñý ŵöŕķ ţĥéŕé áñð ûþðáţéš; îţ çáŕŕîéš öñ áƒţéŕ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The update was let go: saving the work there had not finished after ‬${minutes}‮ minutes. Update now stops any work there and updates; it carries on after.‬`;
+    }
+    return `The update was let go: saving the work there had not finished after ${minutes} minutes. Update now stops any work there and updates; it carries on after.`;
+  }
+  function devicesUpdateNow() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `التحديث الآن`;
+      case "de":
+        return `Jetzt aktualisieren`;
+      case "es":
+        return `Actualizar ahora`;
+      case "fr":
+        return `Mettre à jour maintenant`;
+      case "ja":
+        return `今すぐアップデート`;
+      case "ko":
+        return `지금 업데이트`;
+      case "pt-BR":
+        return `Atualizar agora`;
+      case "zh-Hans":
+        return `立即更新`;
+      case "zh-Hant":
+        return `立即更新`;
+      case "en-XA":
+        return `[Ûþðáţé ñöŵ ~~~~]`;
+      case "ar-XB":
+        return `‮Update now‬`;
+    }
+    return `Update now`;
+  }
+  function devicesUpdateNowNamed(input2) {
+    const device = input2.device;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تحديث ${device} الآن`;
+      case "de":
+        return `${device} jetzt aktualisieren`;
+      case "es":
+        return `Actualizar ${device} ahora`;
+      case "fr":
+        return `Mettre à jour ${device} maintenant`;
+      case "ja":
+        return `${device} を今すぐアップデート`;
+      case "ko":
+        return `${device} 지금 업데이트`;
+      case "pt-BR":
+        return `Atualizar ${device} agora`;
+      case "zh-Hans":
+        return `立即更新 ${device}`;
+      case "zh-Hant":
+        return `立即更新 ${device}`;
+      case "en-XA":
+        return `[Ûþðáţé ${device} ñöŵ ~~~~]`;
+      case "ar-XB":
+        return `‮Update ‬${device}‮ now‬`;
+    }
+    return `Update ${device} now`;
+  }
   function devicesUpdateResuming(input2) {
     const device = input2.device;
     switch (currentLanguage()) {
@@ -42936,6 +43215,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Saving work on ‬${device}‮.‬`;
     }
     return `Saving work on ${device}.`;
+  }
+  function devicesUpdateSavingUntil(input2) {
+    const time2 = input2.time;
+    switch (currentLanguage()) {
+      case "ar":
+        return `إن بقي عمل يعمل عند ${time2}، يُترك التحديث.`;
+      case "de":
+        return `Läuft um ${time2} noch Arbeit, wird das Update zurückgestellt.`;
+      case "es":
+        return `Si a las ${time2} sigue habiendo trabajo en curso, la actualización se deja pasar.`;
+      case "fr":
+        return `Si du travail tourne encore à ${time2}, la mise à jour est abandonnée.`;
+      case "ja":
+        return `${time2} になっても作業が実行中なら、アップデートは見送られます。`;
+      case "ko":
+        return `${time2}에도 작업이 실행 중이면 업데이트는 미뤄져요.`;
+      case "pt-BR":
+        return `Se ainda houver trabalho rodando às ${time2}, a atualização é deixada de lado.`;
+      case "zh-Hans":
+        return `如果到 ${time2} 仍有工作在运行，这次更新会被放弃。`;
+      case "zh-Hant":
+        return `如果到 ${time2} 仍有工作在執行，這次更新會被放棄。`;
+      case "en-XA":
+        return `[Îƒ ŵöŕķ šţîļļ ŕûñš áţ ${time2}, ţĥé ûþðáţé îš ļéţ ĝö. ~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮If work still runs at ‬${time2}‮, the update is let go.‬`;
+    }
+    return `If work still runs at ${time2}, the update is let go.`;
   }
   function devicesUpdateWaitingFor(input2) {
     const tasks = input2.tasks;
@@ -65541,6 +65848,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮No update is saving work now‬`;
     }
     return `No update is saving work now`;
+  }
+  function refuseNoUpdateWasLetGo() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يُترك أي تحديث`;
+      case "de":
+        return `Kein Update wurde zurückgestellt`;
+      case "es":
+        return `No se dejó pasar ninguna actualización`;
+      case "fr":
+        return `Aucune mise à jour n’a été abandonnée`;
+      case "ja":
+        return `見送られたアップデートはありません`;
+      case "ko":
+        return `미뤄진 업데이트가 없어요`;
+      case "pt-BR":
+        return `Nenhuma atualização foi deixada de lado`;
+      case "zh-Hans":
+        return `没有被放弃的更新`;
+      case "zh-Hant":
+        return `沒有被放棄的更新`;
+      case "en-XA":
+        return `[Ñö ûþðáţé ŵáš ļéţ ĝö ~~~~~~~]`;
+      case "ar-XB":
+        return `‮No update was let go‬`;
+    }
+    return `No update was let go`;
   }
   function refuseNothingIsBeingFound() {
     switch (currentLanguage()) {
@@ -128396,6 +128730,175 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `The installer could not start, so nothing was installed.`;
   }
+  function updateLetGoFeed(input2) {
+    const minutes = input2.minutes;
+    const tasks = input2.tasks;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يُحدَّث Infinitary: كانت ${tasks} لا تزال تعمل بعد ${minutes} دقيقة. يستمر عملك، ويحدّث «التحديث الآن» في لوحة التحديث دون انتظار.`;
+      case "de":
+        return `Infinitary wurde nicht aktualisiert: ${tasks} lief nach ${minutes} Minuten noch. Deine Arbeit läuft weiter, und „Jetzt aktualisieren“ im Update-Bereich aktualisiert ohne zu warten.`;
+      case "es":
+        return `Infinitary no se actualizó: ${tasks} seguía ejecutándose después de ${minutes} minutos. Tu trabajo continúa, y Actualizar ahora en el panel de actualización actualiza sin esperar.`;
+      case "fr":
+        return `Infinitary n’a pas été mis à jour : ${tasks} tournait encore après ${minutes} minutes. Votre travail continue, et Mettre à jour maintenant dans le panneau de mise à jour met à jour sans attendre.`;
+      case "ja":
+        return `Infinitary はアップデートされませんでした。${minutes} 分たっても ${tasks} が実行中でした。作業はそのまま続きます。アップデートパネルの「今すぐアップデート」で、待たずにアップデートできます。`;
+      case "ko":
+        return `Infinitary는 업데이트되지 않았어요. ${minutes}분이 지나도 ${tasks}이 실행 중이었어요. 작업은 계속되고, 업데이트 패널의 지금 업데이트로 기다리지 않고 업데이트할 수 있어요.`;
+      case "pt-BR":
+        return `O Infinitary não foi atualizado: ${tasks} ainda rodava depois de ${minutes} minutos. Seu trabalho continua, e Atualizar agora no painel de atualização atualiza sem esperar.`;
+      case "zh-Hans":
+        return `Infinitary 没有更新：${minutes} 分钟后 ${tasks} 仍在运行。你的工作会继续，更新面板里的“立即更新”可以不等待直接更新。`;
+      case "zh-Hant":
+        return `Infinitary 沒有更新：${minutes} 分鐘後 ${tasks} 仍在執行。你的工作會繼續，更新面板裡的「立即更新」可以不等待直接更新。`;
+      case "en-XA":
+        return `[Îñƒîñîţáŕý ŵáš ñöţ ûþðáţéð: ${tasks} šţîļļ ŕáñ áƒţéŕ ${minutes} ɱîñûţéš. Ýöûŕ ŵöŕķ çáŕŕîéš öñ, áñð Ûþðáţé ñöŵ îñ ţĥé ûþðáţé þáñéļ ûþðáţéš ŵîţĥöûţ ŵáîţîñĝ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Infinitary was not updated: ‬${tasks}‮ still ran after ‬${minutes}‮ minutes. Your work carries on, and Update now in the update panel updates without waiting.‬`;
+    }
+    return `Infinitary was not updated: ${tasks} still ran after ${minutes} minutes. Your work carries on, and Update now in the update panel updates without waiting.`;
+  }
+  function updateLetGoFeedUnnamed(input2) {
+    const minutes = input2.minutes;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يُحدَّث Infinitary: كان عمل لا يزال يعمل بعد ${minutes} دقيقة. يستمر عملك، ويحدّث «التحديث الآن» في لوحة التحديث دون انتظار.`;
+      case "de":
+        return `Infinitary wurde nicht aktualisiert: Nach ${minutes} Minuten lief noch Arbeit. Deine Arbeit läuft weiter, und „Jetzt aktualisieren“ im Update-Bereich aktualisiert ohne zu warten.`;
+      case "es":
+        return `Infinitary no se actualizó: había trabajo en curso después de ${minutes} minutos. Tu trabajo continúa, y Actualizar ahora en el panel de actualización actualiza sin esperar.`;
+      case "fr":
+        return `Infinitary n’a pas été mis à jour : du travail tournait encore après ${minutes} minutes. Votre travail continue, et Mettre à jour maintenant dans le panneau de mise à jour met à jour sans attendre.`;
+      case "ja":
+        return `Infinitary はアップデートされませんでした。${minutes} 分たっても作業が実行中でした。作業はそのまま続きます。アップデートパネルの「今すぐアップデート」で、待たずにアップデートできます。`;
+      case "ko":
+        return `Infinitary는 업데이트되지 않았어요. ${minutes}분이 지나도 작업이 실행 중이었어요. 작업은 계속되고, 업데이트 패널의 지금 업데이트로 기다리지 않고 업데이트할 수 있어요.`;
+      case "pt-BR":
+        return `O Infinitary não foi atualizado: havia trabalho rodando depois de ${minutes} minutos. Seu trabalho continua, e Atualizar agora no painel de atualização atualiza sem esperar.`;
+      case "zh-Hans":
+        return `Infinitary 没有更新：${minutes} 分钟后仍有工作在运行。你的工作会继续，更新面板里的“立即更新”可以不等待直接更新。`;
+      case "zh-Hant":
+        return `Infinitary 沒有更新：${minutes} 分鐘後仍有工作在執行。你的工作會繼續，更新面板裡的「立即更新」可以不等待直接更新。`;
+      case "en-XA":
+        return `[Îñƒîñîţáŕý ŵáš ñöţ ûþðáţéð: ŵöŕķ šţîļļ ŕáñ áƒţéŕ ${minutes} ɱîñûţéš. Ýöûŕ ŵöŕķ çáŕŕîéš öñ, áñð Ûþðáţé ñöŵ îñ ţĥé ûþðáţé þáñéļ ûþðáţéš ŵîţĥöûţ ŵáîţîñĝ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Infinitary was not updated: work still ran after ‬${minutes}‮ minutes. Your work carries on, and Update now in the update panel updates without waiting.‬`;
+    }
+    return `Infinitary was not updated: work still ran after ${minutes} minutes. Your work carries on, and Update now in the update panel updates without waiting.`;
+  }
+  function updateLetGoLimit(input2) {
+    const minutes = input2.minutes;
+    const tasks = input2.tasks;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تُرك التحديث: كانت ${tasks} لا تزال تعمل بعد ${minutes} دقيقة، ويستمر عملك. يوقف «التحديث الآن» هذا العمل ويحدّث، ثم يستمر بعد إعادة التشغيل.`;
+      case "de":
+        return `Das Update wurde zurückgestellt: ${tasks} lief nach ${minutes} Minuten noch, und deine Arbeit läuft weiter. „Jetzt aktualisieren“ hält diese Arbeit an und aktualisiert; nach dem Neustart geht sie weiter.`;
+      case "es":
+        return `La actualización se dejó pasar: ${tasks} seguía ejecutándose después de ${minutes} minutos, y tu trabajo continúa. Actualizar ahora detiene ese trabajo y actualiza; continúa después del reinicio.`;
+      case "fr":
+        return `La mise à jour a été abandonnée : ${tasks} tournait encore après ${minutes} minutes, et votre travail continue. Mettre à jour maintenant arrête ce travail et met à jour ; il reprend après le redémarrage.`;
+      case "ja":
+        return `アップデートを見送りました。${minutes} 分たっても ${tasks} が実行中で、作業はそのまま続いています。「今すぐアップデート」はその作業を止めてアップデートし、作業は再起動後に続きます。`;
+      case "ko":
+        return `업데이트를 미뤘어요. ${minutes}분이 지나도 ${tasks}이 실행 중이었고, 작업은 계속되고 있어요. 지금 업데이트는 그 작업을 멈추고 업데이트하며, 작업은 다시 시작한 뒤에 이어져요.`;
+      case "pt-BR":
+        return `A atualização foi deixada de lado: ${tasks} ainda rodava depois de ${minutes} minutos, e seu trabalho continua. Atualizar agora para esse trabalho e atualiza; ele continua depois do reinício.`;
+      case "zh-Hans":
+        return `已放弃这次更新：${minutes} 分钟后 ${tasks} 仍在运行，你的工作会继续。“立即更新”会停下这些工作并更新，重启后工作会继续。`;
+      case "zh-Hant":
+        return `已放棄這次更新：${minutes} 分鐘後 ${tasks} 仍在執行，你的工作會繼續。「立即更新」會停下這些工作並更新，重新啟動後工作會繼續。`;
+      case "en-XA":
+        return `[Ţĥé ûþðáţé ŵáš ļéţ ĝö: ${tasks} šţîļļ ŕáñ áƒţéŕ ${minutes} ɱîñûţéš, áñð ýöûŕ ŵöŕķ çáŕŕîéš öñ. Ûþðáţé ñöŵ šţöþš ţĥáţ ŵöŕķ áñð ûþðáţéš; îţ çáŕŕîéš öñ áƒţéŕ ţĥé ŕéšţáŕţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The update was let go: ‬${tasks}‮ still ran after ‬${minutes}‮ minutes, and your work carries on. Update now stops that work and updates; it carries on after the restart.‬`;
+    }
+    return `The update was let go: ${tasks} still ran after ${minutes} minutes, and your work carries on. Update now stops that work and updates; it carries on after the restart.`;
+  }
+  function updateLetGoLimitUnnamed(input2) {
+    const minutes = input2.minutes;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تُرك التحديث: كان عمل لا يزال يعمل بعد ${minutes} دقيقة، ويستمر. يوقف «التحديث الآن» هذا العمل ويحدّث، ثم يستمر بعد إعادة التشغيل.`;
+      case "de":
+        return `Das Update wurde zurückgestellt: Nach ${minutes} Minuten lief noch Arbeit, und sie läuft weiter. „Jetzt aktualisieren“ hält diese Arbeit an und aktualisiert; nach dem Neustart geht sie weiter.`;
+      case "es":
+        return `La actualización se dejó pasar: había trabajo en curso después de ${minutes} minutos, y continúa. Actualizar ahora detiene ese trabajo y actualiza; continúa después del reinicio.`;
+      case "fr":
+        return `La mise à jour a été abandonnée : du travail tournait encore après ${minutes} minutes, et il continue. Mettre à jour maintenant arrête ce travail et met à jour ; il reprend après le redémarrage.`;
+      case "ja":
+        return `アップデートを見送りました。${minutes} 分たっても作業が実行中で、そのまま続いています。「今すぐアップデート」はその作業を止めてアップデートし、作業は再起動後に続きます。`;
+      case "ko":
+        return `업데이트를 미뤘어요. ${minutes}분이 지나도 작업이 실행 중이었고, 계속되고 있어요. 지금 업데이트는 그 작업을 멈추고 업데이트하며, 작업은 다시 시작한 뒤에 이어져요.`;
+      case "pt-BR":
+        return `A atualização foi deixada de lado: havia trabalho rodando depois de ${minutes} minutos, e ele continua. Atualizar agora para esse trabalho e atualiza; ele continua depois do reinício.`;
+      case "zh-Hans":
+        return `已放弃这次更新：${minutes} 分钟后仍有工作在运行，工作会继续。“立即更新”会停下这些工作并更新，重启后工作会继续。`;
+      case "zh-Hant":
+        return `已放棄這次更新：${minutes} 分鐘後仍有工作在執行，工作會繼續。「立即更新」會停下這些工作並更新，重新啟動後工作會繼續。`;
+      case "en-XA":
+        return `[Ţĥé ûþðáţé ŵáš ļéţ ĝö: ŵöŕķ šţîļļ ŕáñ áƒţéŕ ${minutes} ɱîñûţéš, áñð îţ çáŕŕîéš öñ. Ûþðáţé ñöŵ šţöþš ţĥáţ ŵöŕķ áñð ûþðáţéš; îţ çáŕŕîéš öñ áƒţéŕ ţĥé ŕéšţáŕţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The update was let go: work still ran after ‬${minutes}‮ minutes, and it carries on. Update now stops that work and updates; it carries on after the restart.‬`;
+    }
+    return `The update was let go: work still ran after ${minutes} minutes, and it carries on. Update now stops that work and updates; it carries on after the restart.`;
+  }
+  function updateNow() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `التحديث الآن`;
+      case "de":
+        return `Jetzt aktualisieren`;
+      case "es":
+        return `Actualizar ahora`;
+      case "fr":
+        return `Mettre à jour maintenant`;
+      case "ja":
+        return `今すぐアップデート`;
+      case "ko":
+        return `지금 업데이트`;
+      case "pt-BR":
+        return `Atualizar agora`;
+      case "zh-Hans":
+        return `立即更新`;
+      case "zh-Hant":
+        return `立即更新`;
+      case "en-XA":
+        return `[Ûþðáţé ñöŵ ~~~~]`;
+      case "ar-XB":
+        return `‮Update now‬`;
+    }
+    return `Update now`;
+  }
+  function updateSavingUntil(input2) {
+    const time2 = input2.time;
+    switch (currentLanguage()) {
+      case "ar":
+        return `إن بقي عمل يعمل عند ${time2}، يُترك التحديث وينتظرك.`;
+      case "de":
+        return `Läuft um ${time2} noch Arbeit, wird das Update zurückgestellt und wartet auf dich.`;
+      case "es":
+        return `Si a las ${time2} sigue habiendo trabajo en curso, la actualización se deja pasar y te espera.`;
+      case "fr":
+        return `Si du travail tourne encore à ${time2}, la mise à jour est abandonnée et vous attend.`;
+      case "ja":
+        return `${time2} になっても作業が実行中なら、アップデートは見送られ、あなたの操作を待ちます。`;
+      case "ko":
+        return `${time2}에도 작업이 실행 중이면 업데이트는 미뤄지고 당신을 기다려요.`;
+      case "pt-BR":
+        return `Se ainda houver trabalho rodando às ${time2}, a atualização é deixada de lado e espera por você.`;
+      case "zh-Hans":
+        return `如果到 ${time2} 仍有工作在运行，这次更新会被放弃，等你再选择。`;
+      case "zh-Hant":
+        return `如果到 ${time2} 仍有工作在執行，這次更新會被放棄，等你再選擇。`;
+      case "en-XA":
+        return `[Îƒ ŵöŕķ šţîļļ ŕûñš áţ ${time2}, ţĥé ûþðáţé îš ļéţ ĝö áñð ŵáîţš ƒöŕ ýöû. ~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮If work still runs at ‬${time2}‮, the update is let go and waits for you.‬`;
+    }
+    return `If work still runs at ${time2}, the update is let go and waits for you.`;
+  }
   function updateSourceAhead(input2) {
     const branch = input2.branch;
     switch (currentLanguage()) {
@@ -129306,6 +129809,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Running work finishes first, then carries on after the restart: ‬${tasks}‮.‬`;
     }
     return `Running work finishes first, then carries on after the restart: ${tasks}.`;
+  }
+  function viewHomeUpdateConfirmTasksNow(input2) {
+    const tasks = input2.tasks;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يتوقف العمل الجاري الآن، ثم يستمر بعد إعادة التشغيل: ${tasks}.`;
+      case "de":
+        return `Laufende Arbeit wird jetzt angehalten und nach dem Neustart fortgesetzt: ${tasks}.`;
+      case "es":
+        return `El trabajo en curso se detiene ahora y sigue después del reinicio: ${tasks}.`;
+      case "fr":
+        return `Le travail en cours s’arrête maintenant, puis reprend après le redémarrage : ${tasks}.`;
+      case "ja":
+        return `実行中の作業はいま止まり、再起動後に続きから再開します：${tasks}。`;
+      case "ko":
+        return `실행 중인 작업이 지금 멈추고, 다시 시작한 뒤 이어서 진행돼요: ${tasks}.`;
+      case "pt-BR":
+        return `O trabalho em andamento para agora e continua depois do reinício: ${tasks}.`;
+      case "zh-Hans":
+        return `正在运行的工作会立即停下，并在重启后继续：${tasks}。`;
+      case "zh-Hant":
+        return `正在執行的工作會立即停下，並在重新啟動後繼續：${tasks}。`;
+      case "en-XA":
+        return `[Ŕûññîñĝ ŵöŕķ šţöþš ñöŵ, ţĥéñ çáŕŕîéš öñ áƒţéŕ ţĥé ŕéšţáŕţ: ${tasks}. ~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Running work stops now, then carries on after the restart: ‬${tasks}‮.‬`;
+    }
+    return `Running work stops now, then carries on after the restart: ${tasks}.`;
   }
   function viewHomeUpdateConfirmTitle(input2) {
     const name = input2.name;
@@ -131758,6 +132289,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     commandCrewGroupingToggleWords,
     commandDevicesTryAgain,
     commandDevicesTryAgainWords,
+    commandDevicesUpdateNow,
+    commandDevicesUpdateNowWords,
     commandFeedbackStart,
     commandFeedbackStartWords,
     commandFirstmateReply,
@@ -131880,6 +132413,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     commandUpdatesCheckWords,
     commandUpdatesLater,
     commandUpdatesLaterWords,
+    commandUpdatesNow,
+    commandUpdatesNowWords,
     commandUpdatesShow,
     commandUpdatesShowWords,
     commandUsageUnit,
@@ -132191,8 +132726,15 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     devicesUpdateLaterFailed,
     devicesUpdateLaterNamed,
     devicesUpdateLetGo,
+    devicesUpdateLetGoLimit,
+    devicesUpdateLetGoLimitUnnamed,
+    devicesUpdateLetGoRow,
+    devicesUpdateLetGoRowUnnamed,
+    devicesUpdateNow,
+    devicesUpdateNowNamed,
     devicesUpdateResuming,
     devicesUpdateSaving,
+    devicesUpdateSavingUntil,
     devicesUpdateWaitingFor,
     devicesWorkCopyGone,
     devicesWorkSavedByNewer,
@@ -132932,6 +133474,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     refuseNoReleaseNotesYet,
     refuseNoUpdateIsAvailable,
     refuseNoUpdateIsSavingWorkNow,
+    refuseNoUpdateWasLetGo,
     refuseNothingIsBeingFound,
     refuseRunbooksFolderOn,
     refuseSecretsIsNotInThisBuild,
@@ -135107,6 +135650,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     updateDownloadStopped,
     updateDownloadUnreachable,
     updateInstallerNoStart,
+    updateLetGoFeed,
+    updateLetGoFeedUnnamed,
+    updateLetGoLimit,
+    updateLetGoLimitUnnamed,
+    updateNow,
+    updateSavingUntil,
     updateSourceAhead,
     updateSourceAlreadyUpdating,
     updateSourceAvailable,
@@ -135135,6 +135684,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     viewHomeUpdateConfirmNoTasks,
     viewHomeUpdateConfirmNoUndo,
     viewHomeUpdateConfirmTasks,
+    viewHomeUpdateConfirmTasksNow,
     viewHomeUpdateConfirmTitle,
     viewHomeUpdateCurrent,
     viewHomeUpdateDownloading,
@@ -135992,6 +136542,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "commandCrewGroupingToggleWords": [],
     "commandDevicesTryAgain": [],
     "commandDevicesTryAgainWords": [],
+    "commandDevicesUpdateNow": [],
+    "commandDevicesUpdateNowWords": [],
     "commandFeedbackStart": [],
     "commandFeedbackStartWords": [],
     "commandFirstmateReply": [],
@@ -136114,6 +136666,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "commandUpdatesCheckWords": [],
     "commandUpdatesLater": [],
     "commandUpdatesLaterWords": [],
+    "commandUpdatesNow": [],
+    "commandUpdatesNowWords": [],
     "commandUpdatesShow": [],
     "commandUpdatesShowWords": [],
     "commandUsageUnit": [],
@@ -136425,8 +136979,15 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "devicesUpdateLaterFailed": [],
     "devicesUpdateLaterNamed": ["device"],
     "devicesUpdateLetGo": ["device"],
+    "devicesUpdateLetGoLimit": ["device", "minutes", "tasks"],
+    "devicesUpdateLetGoLimitUnnamed": ["device", "minutes"],
+    "devicesUpdateLetGoRow": ["minutes", "tasks"],
+    "devicesUpdateLetGoRowUnnamed": ["minutes"],
+    "devicesUpdateNow": [],
+    "devicesUpdateNowNamed": ["device"],
     "devicesUpdateResuming": ["device"],
     "devicesUpdateSaving": ["device"],
+    "devicesUpdateSavingUntil": ["time"],
     "devicesUpdateWaitingFor": ["tasks"],
     "devicesWorkCopyGone": ["device"],
     "devicesWorkSavedByNewer": [],
@@ -137166,6 +137727,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "refuseNoReleaseNotesYet": [],
     "refuseNoUpdateIsAvailable": [],
     "refuseNoUpdateIsSavingWorkNow": [],
+    "refuseNoUpdateWasLetGo": [],
     "refuseNothingIsBeingFound": [],
     "refuseRunbooksFolderOn": ["computer"],
     "refuseSecretsIsNotInThisBuild": [],
@@ -139341,6 +139903,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "updateDownloadStopped": [],
     "updateDownloadUnreachable": [],
     "updateInstallerNoStart": [],
+    "updateLetGoFeed": ["minutes", "tasks"],
+    "updateLetGoFeedUnnamed": ["minutes"],
+    "updateLetGoLimit": ["minutes", "tasks"],
+    "updateLetGoLimitUnnamed": ["minutes"],
+    "updateNow": [],
+    "updateSavingUntil": ["time"],
     "updateSourceAhead": ["branch"],
     "updateSourceAlreadyUpdating": [],
     "updateSourceAvailable": ["branch", "commit", "count"],
@@ -139369,6 +139937,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "viewHomeUpdateConfirmNoTasks": [],
     "viewHomeUpdateConfirmNoUndo": ["name"],
     "viewHomeUpdateConfirmTasks": ["tasks"],
+    "viewHomeUpdateConfirmTasksNow": ["tasks"],
     "viewHomeUpdateConfirmTitle": ["name", "version"],
     "viewHomeUpdateCurrent": ["version"],
     "viewHomeUpdateDownloading": ["name", "version"],
@@ -139672,6 +140241,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     // (docs/devices.md, "Asking the first mate").
     addressForm: literal(true).optional(),
     update: string().min(1).max(64).optional(),
+    // Update now on the card the host raises when a computer's update by itself
+    // was let go at its save's limit (docs/devices.md, "Saving work before an update").
+    updateNow: string().min(1).max(64).optional(),
     privateSite: string().min(1).max(253).optional(),
     signInOn: signInOnSchema.optional(),
     forgeSignInOn: forgeSignInOnSchema.optional(),
@@ -140672,6 +141244,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     add: string().optional(),
     /** Settings -> Devices updates Firstmate on this computer, added by its address, on arrival. */
     update: string().optional(),
+    updateNow: string().optional(),
+    // Update now; an older view only opens Devices.
     /** Settings -> General adds this private site for task browsers on arrival; the add checks it again. */
     privateSite: string().optional(),
     /** Settings -> Intelligence starts this sign-in on that computer on arrival. */
@@ -145584,6 +146158,22 @@ ${FRAME_KEYBOARD_SCRIPT}
         return searchWords(commandUpdatesLaterWords());
       }
     },
+    // The update notice's Update now, chosen by name once an update's save
+    // passed its limit and let it go, and only then (docs/alpha.md,
+    // "Saving work before an update"); a person may give it a key.
+    "updates.now": {
+      get label() {
+        return commandUpdatesNow();
+      },
+      scope: "window",
+      runs: "shell",
+      repeat: false,
+      risk: "navigate",
+      keys: [],
+      get searchWords() {
+        return searchWords(commandUpdatesNowWords());
+      }
+    },
     // INF-2073: Settings → General's Check for updates, chosen by name; a person may give it a key.
     "updates.check": {
       get label() {
@@ -145865,6 +146455,23 @@ ${FRAME_KEYBOARD_SCRIPT}
       get searchWords() {
         return searchWords(commandAllowanceRecheckWords());
       }
+    },
+    // Devices, with the first computer whose update's save passed its limit and
+    // let it go chosen and focus on its Update now (docs/devices.md, "Saving work before an
+    // update"); chosen by name, and only where Devices shows.
+    "devices.update-now": {
+      get label() {
+        return commandDevicesUpdateNow();
+      },
+      scope: "window",
+      runs: "shell",
+      repeat: false,
+      risk: "navigate",
+      keys: [],
+      get searchWords() {
+        return searchWords(commandDevicesUpdateNowWords());
+      },
+      section: "devices"
     },
     // This Mac's own SSH connections to the Macs it added by their address,
     // each it stopped trying tried once more (docs/devices.md, "Through the
@@ -151517,8 +152124,16 @@ ${startersHtml()}`;
      * Saving: each task whose running work the update waits for, by its
      * title. Resuming: each task whose work has not started again.
      */
-    tasks: array(string())
+    tasks: array(string()),
+    /**
+     * Saving: when the save's limit passes (`UPDATE_SAVE_LIMIT_MS`), in
+     * milliseconds since the epoch, after which the update is let go.
+     * Absent from an older core, and from a save with no limit.
+     */
+    until: number().optional()
   });
+  const updateLetGoSchema = object({ tasks: array(string()) });
+  strictObject({ now: literal(true).optional() });
   object({
     currentVersion: string(),
     /** The subscription the status was read for. */
@@ -151557,6 +152172,8 @@ ${startersHtml()}`;
     checkedAt: number().optional(),
     /** The crew's work around this update, while there is any to save or resume. */
     work: updateWorkSchema.optional(),
+    /** The last update's save passed its limit and let it go, until the next install. */
+    letGo: updateLetGoSchema.optional(),
     /**
      * A copy run from source by `pnpm dev`'s starter (docs/alpha.md, "Updates
      * from source"): the branch it follows where the project lives, how many
@@ -151795,6 +152412,12 @@ ${startersHtml()}`;
      * go; `resuming` after it, until each turn it stopped has started again.
      */
     updateWork: updateWorkSchema.optional(),
+    /**
+     * Its last update's save passed its limit and the update was let go
+     * (docs/devices.md, "Saving work before an update"), naming the tasks still
+     * running there then: its row offers Update now, until it is updated again.
+     */
+    updateLetGo: updateLetGoSchema.optional(),
     /**
      * The home follows its update now (docs/devices.md, "Updating"): from its
      * crew's pause until the update ends, while it was heard from in the last
@@ -152501,7 +153124,13 @@ ${startersHtml()}`;
      * (`package-install-order`), not over Remote Login: `address` is then its
      * name, which the question's words name.
      */
-    connection: literal(true).optional()
+    connection: literal(true).optional(),
+    /**
+     * A password asked again past the update's save: its answer sends this
+     * back (`continues`), and cuts again with no wait only past a save Update
+     * now cut, never for an Update now the row offers since.
+     */
+    continues: string().min(1).max(64).optional()
   });
   strictObject({
     refused: remoteLoginRefusalSchema,
@@ -152553,7 +153182,15 @@ ${startersHtml()}`;
      * over the connection (`package-install-order`); the home asks it only of
      * a computer that takes the package install order.
      */
-    connection: literal(true).optional()
+    connection: literal(true).optional(),
+    /**
+     * Update now (docs/devices.md, "Saving work before an update"): its crew's
+     * running turns are cut from here, as for a computer that does not save its
+     * own work, instead of waiting for them.
+     */
+    now: literal(true).optional(),
+    /** The answer to the password question asked again that named it (`continues` on that question). */
+    continues: string().min(1).max(64).optional()
   });
   const remoteLoginDoingSchema = _enum(["add", "update", "remove", "address"]);
   const batchChangeSchema = object({

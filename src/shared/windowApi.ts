@@ -190,7 +190,13 @@ import type {
   TaskBoardRead,
   TaskDetail,
 } from "./tasks";
-import type { PresenceSettings, UpdateChannel, UpdateInstallResult, UpdateStatus } from "./update";
+import type {
+  PresenceSettings,
+  UpdateChannel,
+  UpdateInstallOptions,
+  UpdateInstallResult,
+  UpdateStatus,
+} from "./update";
 import type {
   UsageConnectionSave,
   UsageConnectionSaved,
@@ -1046,7 +1052,8 @@ export type FirstmateApi = {
     check: () => Promise<UpdateStatus>;
     setChannel: (channel: UpdateChannel) => Promise<UpdateStatus>;
     openReleasePage: () => Promise<{ ok: true }>;
-    install: () => Promise<UpdateInstallResult>;
+    /** `now`, Update now: running work is cut rather than waited for. */
+    install: (options?: UpdateInstallOptions) => Promise<UpdateInstallResult>;
     /** Update later: lets an update go while it saves the crew's work. */
     later: () => Promise<UpdateStatus>;
     /** A paired view started this computer's update (`inf:update:asked`): its name. */
@@ -1064,7 +1071,7 @@ export type FirstmateApi = {
      */
     home: {
       status: () => Promise<HomeUpdate>;
-      install: () => Promise<HomeUpdate>;
+      install: (options?: UpdateInstallOptions) => Promise<HomeUpdate>;
       later: () => Promise<HomeUpdate>;
     };
   };

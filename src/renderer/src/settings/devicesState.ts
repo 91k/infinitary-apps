@@ -456,6 +456,13 @@ export type DevicesTabViewProps = {
    */
   onUpdateLater?: (deviceId: string) => void;
   /**
+   * Update now: updates a computer whose last update's save passed its
+   * limit and let it go, cutting its running work rather than waiting
+   * (docs/devices.md, "Saving work before an update"); absent where it
+   * cannot be asked.
+   */
+  onUpdateNow?: (deviceId: string) => void;
+  /**
    * Restart Infinitary on a computer that runs work (docs/devices.md,
    * "Restarting"); absent where it cannot be asked.
    */

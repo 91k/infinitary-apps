@@ -930,6 +930,62 @@ describe("CrewSupervisor", () => {
         },
       );
 
+      // Review INF-8024: the let-go a computer's return asks for speaks only for
+      // the rows and restart record there were when it was asked; a turn Update
+      // now cut while that answer was on its way keeps its carry-on row and the
+      // newer update's restart record, whether its cut turn ends before or after the answer.
+      it.each([
+        ["after", false],
+        ["before", true],
+      ])(
+        "keeps the row and restart record of a turn Update now cut while a returning computer's let-go was answered, the cut turn ending %s the answer",
+        async (_when, endsFirst) => {
+          const crewmate = fakeCrewmate();
+          const h = setup(crewmate);
+          const { taskId } = await h.supervisor.intake.commission({
+            title: "Release notes",
+            intent: intentOf("write the notes"),
+          });
+          await tick();
+          h.tasks.placement.setDevice(taskId, "mac-mini");
+          let answer = () => {};
+          const answered = new Promise<void>((resolve) => {
+            answer = resolve;
+          });
+          const returned = h.supervisor.updates.letGoReturned("mac-mini", {
+            save: async () => ({ stopped: [] }),
+            release: async () => {
+              await answered;
+              return { stopped: [], withdrawn: [taskId] };
+            },
+          });
+          await h.supervisor.updates.pauseForUpdate("mac-mini");
+          const cutRow = [{ kind: "turn-resumed", stopped: "update", computer: "mac-mini" }];
+          expect(updateRows(h, taskId)).toEqual(cutRow);
+          if (endsFirst) {
+            crewmate.finishPrompt();
+            await tick();
+          }
+          answer();
+          await returned;
+          expect(updateRows(h, taskId)).toEqual(cutRow);
+          expect(h.supervisor.facts.crewStatus(taskId)[0]?.restart?.text).toContain(
+            "is being updated",
+          );
+          // The cut turn ends as its pause, and the carried-on request starts: the
+          // record of that newer update says it resumed.
+          if (!endsFirst) {
+            crewmate.finishPrompt();
+            await tick();
+          }
+          crewmate.emit({ type: "request_started" });
+          expect(h.supervisor.facts.crewStatus(taskId)[0]?.restart?.text).toBe(
+            RESTART_RESUMED_WORDS,
+          );
+          await h.supervisor.disposeAll();
+        },
+      );
+
       it("sends a turn's words again when the update holds it before its model takes it", async () => {
         const crewmate = safelyStoppingCrewmate();
         const h = setup(crewmate);

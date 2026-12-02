@@ -32,6 +32,9 @@ What to do next depends on how you installed Infinitary.
 While it waits for running work, **Update later** lets the update go until you choose it again.
 Your work carries on.
 
+If running work still runs after 30 minutes, Infinitary lets the update go by itself and says which work still ran.
+**Update now** then updates without waiting: the running work stops where it is and carries on after the restart.
+
 If Infinitary could not finish restarting, the button reads **Restart**.
 Press it again once your running work stops.
 

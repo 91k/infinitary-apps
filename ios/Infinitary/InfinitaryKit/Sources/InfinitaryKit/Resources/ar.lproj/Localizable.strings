@@ -848,6 +848,8 @@
 "commandCrewGroupingToggleWords" = "طاقم, رسوم متحركة, مدار, مشروع, حاسوب, تجميع";
 "commandDevicesTryAgain" = "محاولة الوصول إلى حواسيبك مجددًا";
 "commandDevicesTryAgainWords" = "أجهزة, إعادة الاتصال, اتصال, حواسيب";
+"commandDevicesUpdateNow" = "تحديث حاسوب تُرك تحديثه الآن";
+"commandDevicesUpdateNowWords" = "أجهزة, تحديث, الآن, حواسيب";
 "commandFeedbackStart" = "إرسال ملاحظات";
 "commandFeedbackStartWords" = "ملاحظات, إبلاغ, مشكلة, خطأ, فكرة, اقتراح, بلاغ";
 "commandFirstmateReply" = "فتح المحادثة";
@@ -970,6 +972,8 @@
 "commandUpdatesCheckWords" = "تحديث, نسخة, إصدار, جديد";
 "commandUpdatesLater" = "التحديث لاحقًا";
 "commandUpdatesLaterWords" = "تحديث, لاحقًا, إلغاء, حفظ, عمل";
+"commandUpdatesNow" = "التحديث الآن";
+"commandUpdatesNowWords" = "تحديث, الآن, إعادة تشغيل, تثبيت";
 "commandUpdatesShow" = "عرض التحديث المتاح";
 "commandUpdatesShowWords" = "تحديث, إعادة تشغيل, مستقر, ألفا";
 "commandUsageUnit" = "تبديل وحدات الاستخدام";
@@ -1274,8 +1278,15 @@
 "devicesUpdateLaterFailed" = "تعذّر إلغاء التحديث.";
 "devicesUpdateLaterNamed" = "تحديث %1$@ لاحقًا";
 "devicesUpdateLetGo" = "لم يُحدَّث %1$@، لأنك اخترت التحديث لاحقًا. يستمر عمله.";
+"devicesUpdateLetGoLimit" = "لم يُحدَّث %1$@: كانت %3$@ لا تزال تعمل بعد %2$@ دقيقة. يستمر عمله، ويحدّثه «التحديث الآن» في صفه ضمن الأجهزة دون انتظار.";
+"devicesUpdateLetGoLimitUnnamed" = "لم يُحدَّث %1$@: لم ينتهِ حفظ عمله بعد %2$@ دقيقة. يستمر عمله، ويحدّثه «التحديث الآن» في صفه ضمن الأجهزة دون انتظار.";
+"devicesUpdateLetGoRow" = "تُرك التحديث: كانت %2$@ لا تزال تعمل بعد %1$@ دقيقة. يوقف «التحديث الآن» هذا العمل ويحدّث، ثم يستمر العمل بعده.";
+"devicesUpdateLetGoRowUnnamed" = "تُرك التحديث: لم ينتهِ حفظ العمل هناك بعد %1$@ دقيقة. يوقف «التحديث الآن» أي عمل هناك ويحدّث، ثم يستمر العمل بعده.";
+"devicesUpdateNow" = "التحديث الآن";
+"devicesUpdateNowNamed" = "تحديث %1$@ الآن";
 "devicesUpdateResuming" = "يستأنف %1$@ العمل الذي أوقفه التحديث مؤقتًا.";
 "devicesUpdateSaving" = "جارٍ حفظ العمل على %1$@.";
+"devicesUpdateSavingUntil" = "إن بقي عمل يعمل عند %1$@، يُترك التحديث.";
 "devicesUpdateWaitingFor" = "في انتظار أن تُنهي %1$@ ما يعمل الآن.";
 "devicesWorkCopyGone" = "لم تعد نسخة Infinitary التي كان عمل %1$@ يبدأ منها موجودة، لذا يبدأ عمله الآن من Infinitary المثبّت هناك.";
 "devicesWorkSavedByNewer" = "حفظ إصدار أحدث من Infinitary هذا العمل، لذا يتركه هذا الإصدار كما هو. ثبّت هنا ذلك الإصدار الأحدث من Infinitary للمتابعة.";
@@ -3026,6 +3037,7 @@
 "refuseNoReleaseNotesYet" = "لا توجد ملاحظات إصدار بعد";
 "refuseNoUpdateIsAvailable" = "لا يوجد تحديث متاح";
 "refuseNoUpdateIsSavingWorkNow" = "لا يوجد تحديث يحفظ العمل الآن";
+"refuseNoUpdateWasLetGo" = "لم يُترك أي تحديث";
 "refuseNothingIsBeingFound" = "لا يجري البحث عن شيء في هذه البطاقة";
 "refuseRunbooksFolderOn" = "مجلد أدلة التشغيل على %1$@";
 "refuseSecretsIsNotInThisBuild" = "الأسرار غير موجودة في هذا الإصدار";
@@ -5150,6 +5162,12 @@
 "updateDownloadStopped" = "توقّف التنزيل قبل أن يكتمل. حاول مرة أخرى.";
 "updateDownloadUnreachable" = "تعذّر على Infinitary الوصول إلى التنزيل. تحقّق من اتصالك وحاول مرة أخرى.";
 "updateInstallerNoStart" = "تعذّر بدء المثبّت، لذا لم يُثبَّت شيء.";
+"updateLetGoFeed" = "لم يُحدَّث Infinitary: كانت %2$@ لا تزال تعمل بعد %1$@ دقيقة. يستمر عملك، ويحدّث «التحديث الآن» في لوحة التحديث دون انتظار.";
+"updateLetGoFeedUnnamed" = "لم يُحدَّث Infinitary: كان عمل لا يزال يعمل بعد %1$@ دقيقة. يستمر عملك، ويحدّث «التحديث الآن» في لوحة التحديث دون انتظار.";
+"updateLetGoLimit" = "تُرك التحديث: كانت %2$@ لا تزال تعمل بعد %1$@ دقيقة، ويستمر عملك. يوقف «التحديث الآن» هذا العمل ويحدّث، ثم يستمر بعد إعادة التشغيل.";
+"updateLetGoLimitUnnamed" = "تُرك التحديث: كان عمل لا يزال يعمل بعد %1$@ دقيقة، ويستمر. يوقف «التحديث الآن» هذا العمل ويحدّث، ثم يستمر بعد إعادة التشغيل.";
+"updateNow" = "التحديث الآن";
+"updateSavingUntil" = "إن بقي عمل يعمل عند %1$@، يُترك التحديث وينتظرك.";
 "updateSourceAhead" = "في هذه النسخة إيداعات ليست في %1$@، لذا لا يمكنها التقدّم.";
 "updateSourceAlreadyUpdating" = "هذه النسخة قيد التحديث بالفعل.";
 "updateSourceBuildFailed" = "تعذّر بناء %2$@، لذا عادت هذه النسخة إلى %1$@.";
@@ -5176,6 +5194,7 @@
 "viewHomeUpdateConfirmNoTasks" = "لا يشغّل أي فرد من الطاقم عملًا هناك الآن.";
 "viewHomeUpdateConfirmNoUndo" = "إذا لم تبدأ النسخة الجديدة، يجب أن يكون أحد عند %1$@. لا يمكن التراجع من هنا.";
 "viewHomeUpdateConfirmTasks" = "ينتهي العمل الجاري أولًا، ثم يستمر بعد إعادة التشغيل: %1$@.";
+"viewHomeUpdateConfirmTasksNow" = "يتوقف العمل الجاري الآن، ثم يستمر بعد إعادة التشغيل: %1$@.";
 "viewHomeUpdateConfirmTitle" = "تحديث %1$@ إلى %2$@؟";
 "viewHomeUpdateCurrent" = "%1$@، محدَّث.";
 "viewHomeUpdateDownloading" = "جارٍ تنزيل %2$@ على %1$@.";

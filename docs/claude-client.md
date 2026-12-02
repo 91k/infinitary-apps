@@ -282,6 +282,7 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
   If neither receipt is available at settlement, the app sends those rows again rather than risk losing unread guidance.
   Already-read guidance can repeat when both receipts arrive late.
   The supervisor re-parks a steer no turn took in on either backend (`docs/inbox.md`).
+  `claudeSession.integration.test.ts` also holds, under a real supervisor, what an update's save does to a foreground command that never ends: at the save's limit the update is let go and the command goes on; Update now then cuts the turn, which ends the command and keeps the lane row that carries it on after the restart.
   A completed call can report its tokens and client-priced cost through the private local export before the turn ends (`docs/usage.md`, "Claude calls during a turn").
   A turn's unrecorded usage remains in its `result`, and an interrupted turn's `result` lands after `abort()` returns (the interrupt's round trip is all it awaits).
   So every teardown that lets go of a crewmate mid-turn - a close (`closeTask`: an answered card, a confirmed discard, a parent retiring its reviewer), an escalation, the retention purge, the quit - hands the session to a usage-only listener (`CrewSessions.releaseSession`) until `closed()`, and the cut turn lands in `usage_events` once; the task's own subscriber is gone, so the closed task's state and feed are untouched.

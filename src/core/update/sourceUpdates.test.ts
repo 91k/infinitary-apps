@@ -234,7 +234,11 @@ describe("a copy run from source", () => {
     const { updates, end, request } = checker(copy, { work });
     const pressed = updates.install();
     await vi.waitFor(() => expect(asked).toBe(true));
-    expect((await updates.getStatus()).work).toEqual({ state: "saving", tasks: ["Release notes"] });
+    expect((await updates.getStatus()).work).toEqual({
+      state: "saving",
+      tasks: ["Release notes"],
+      until: expect.any(Number),
+    });
     await updates.later?.();
     expect(await pressed).toEqual({ ok: false, later: true, problem: UPDATE_LATER });
     expect(request()).toBeNull();

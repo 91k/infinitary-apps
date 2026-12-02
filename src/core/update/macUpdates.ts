@@ -2,7 +2,12 @@ import { mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { AppFollowResult } from "@shared/appFollow";
 import { isAlphaVersion, isNewerVersion, isStableVersion } from "@shared/semver";
-import type { UpdateChannel, UpdateInstallResult, UpdateStatus } from "@shared/update";
+import type {
+  UpdateChannel,
+  UpdateInstallOptions,
+  UpdateInstallResult,
+  UpdateStatus,
+} from "@shared/update";
 import { UPDATE_LATER, UPDATE_NOTICES, UPDATE_PROBLEMS } from "@shared/updateWords";
 import type { ActiveMark, ActiveMarks } from "./activeMark";
 import type { MacInstallation } from "./macInstallation";
@@ -119,6 +124,7 @@ export function createMacUpdateChecker(options: {
   function status(): UpdateStatus {
     const available = offer !== null && isNewerVersion(offer.version, options.currentVersion);
     const work = saving.status();
+    const letGo = saving.letGo(available ? (offer?.version ?? null) : null);
     return {
       currentVersion: options.currentVersion,
       channel,
@@ -142,6 +148,7 @@ export function createMacUpdateChecker(options: {
           }
         : {}),
       ...(work ? { work } : {}),
+      ...(letGo ? { letGo } : {}),
     };
   }
 
@@ -241,9 +248,12 @@ export function createMacUpdateChecker(options: {
   /** The install under way, which Update later waits on to answer where it rests. */
   let inFlight: Promise<UpdateInstallResult> | undefined;
 
-  function install(stillWanted?: () => boolean): Promise<UpdateInstallResult> {
-    if (inFlight) return installOnce(stillWanted);
-    const run = installOnce(stillWanted);
+  function install(
+    stillWanted?: () => boolean,
+    installOptions?: UpdateInstallOptions,
+  ): Promise<UpdateInstallResult> {
+    if (inFlight) return installOnce(stillWanted, installOptions);
+    const run = installOnce(stillWanted, installOptions);
     inFlight = run;
     void run.finally(() => {
       if (inFlight === run) inFlight = undefined;
@@ -251,7 +261,10 @@ export function createMacUpdateChecker(options: {
     return run;
   }
 
-  async function installOnce(stillWanted?: () => boolean): Promise<UpdateInstallResult> {
+  async function installOnce(
+    stillWanted?: () => boolean,
+    installOptions?: UpdateInstallOptions,
+  ): Promise<UpdateInstallResult> {
     if (blocked) return { ok: false, problem: blocked };
     if (isInstalling()) return { ok: false, problem: ALREADY_INSTALLING };
     const consent = generation;
@@ -285,7 +298,7 @@ export function createMacUpdateChecker(options: {
       phase = "installing";
       // The crew's work stops where nothing is lost before the copy is
       // replaced; Update later lets the update go first.
-      if (!(await saving.save())) {
+      if (!(await saving.save({ ...installOptions, target: wanted.version }))) {
         if (consent === generation) phase = alreadyStaged ? "ready" : "idle";
         return { ok: false, later: true, problem: UPDATE_LATER };
       }
@@ -439,7 +452,7 @@ export function createMacUpdateChecker(options: {
     getStatus,
     checkNow,
     setChannel,
-    install: () => install(),
+    install: (installOptions) => install(undefined, installOptions),
     follow,
     installFollowed,
     unfollow,

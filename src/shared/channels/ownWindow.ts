@@ -6,7 +6,7 @@ import {
   ownWindowAskedSchema,
   updateAskedSchema,
 } from "../ownWindow";
-import { updateWorkSchema } from "../update";
+import { updateInstallOptionsSchema, updateLetGoSchema, updateWorkSchema } from "../update";
 import { type ChannelDeclaration, okSchema } from "./common";
 
 /** A built-in runbook's read-only copy, or the folder of the captain's own. */
@@ -24,6 +24,8 @@ export const updateHoldSchema = z.strictObject({
   saved: z.boolean(),
   /** What the crew's work is doing around the update, as the update notice shows it. */
   work: updateWorkSchema.optional(),
+  /** The save passed its limit and let the update go (`UPDATE_SAVE_LIMIT_MS`), naming what still ran. */
+  letGo: updateLetGoSchema.optional(),
 });
 export type UpdateHold = z.infer<typeof updateHoldSchema>;
 
@@ -102,13 +104,14 @@ export const ownWindowChannels = {
    * and answers once it is saved or let go, `later` lets it go, `release`
    * carries the work on when nothing replaced the copy, and `replaced`
    * ends that first mate with its work still saved, for the new copy to
-   * resume. The hold ends when the window's connection drops.
+   * resume. The hold ends when the window's connection drops. `save` with
+   * `now` is Update now, after a save let the update go: running work is cut.
    */
   "inf:update:hold": {
     effect: "change",
     surface: "core",
     reach: "home",
-    request: z.tuple([updateHoldStepSchema]),
+    request: z.tuple([updateHoldStepSchema, updateInstallOptionsSchema.optional()]),
     response: updateHoldSchema,
   },
 } as const satisfies Record<string, ChannelDeclaration>;

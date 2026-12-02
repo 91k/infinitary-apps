@@ -46,12 +46,18 @@ export type ComputersOptions = Pick<RestartHost, "restartOverSsh" | "onNote"> & 
    * docs/devices.md, "Saving work before an update"), resolving `saved`
    * once each running turn there stopped and telling `waiting` meanwhile
    * which tasks' turns it waits for, or once `caughtUp` reads true; `withdrawn`
-   * once `signal` aborts first (Update later). `resumeTasks` carries it on
-   * once the update is over, whatever came of it.
+   * once `signal` aborts first (Update later). With `now` (Update now) its
+   * turns are cut from here, as for a computer that does not save its own
+   * work. `resumeTasks` carries it on once the update is over, whatever came of it.
    */
   pauseTasks?: (
     deviceId: string,
-    options: { signal: AbortSignal; waiting: (tasks: string[]) => void; caughtUp?: () => boolean },
+    options: {
+      signal: AbortSignal;
+      waiting: (tasks: string[]) => void;
+      caughtUp?: () => boolean;
+      now?: boolean;
+    },
   ) => Promise<"saved" | "withdrawn">;
   resumeTasks?: (deviceId: string) => void;
   /**

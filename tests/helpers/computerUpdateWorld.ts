@@ -13,7 +13,7 @@ import type { DeviceChip, DeviceView } from "@shared/devices";
 import { englishOf, type Said } from "@shared/i18n/said";
 import { PROTOCOL_VERSION } from "@shared/ipc";
 import type { SystemPackageKind, UpdateDownload } from "@shared/workUpdate";
-import { assert, expect } from "vitest";
+import { assert } from "vitest";
 import { startConnection } from "../../src/core/connection/connection";
 import { Computers, type DeviceUpdateEvent } from "../../src/core/devices/computers";
 import { DeviceUpdateNudge } from "../../src/core/devices/deviceUpdateNudge";
@@ -97,6 +97,11 @@ export async function world(
      * raises its card (docs/devices.md, "Updating by itself").
      */
     nudge?: boolean;
+    /**
+     * The card stack the nudge raises its cards on, as the home hands it the
+     * crew's own (`homeDevices.ts`), in place of one that only records them.
+     */
+    cards?: ConstructorParameters<typeof DeviceUpdateNudge>[0]["cards"];
     /** What getting this Mac's Firstmate for that computer's system answers before it is asked. */
     prepare?: NonNullable<ConstructorParameters<typeof Computers>[0]["prepare"]>;
     /** How the computer's crew's work is saved before its update, in place of a save done at once. */
@@ -171,6 +176,8 @@ export async function world(
   const pushed: DeviceView[][] = [];
   /** The computer's crew, paused and carried on around its update, in order. */
   const crew: string[] = [];
+  /** Who hears each push of the list. */
+  const listed = new Set<() => void>();
   let nudge: DeviceUpdateNudge | undefined;
   const computers = new Computers({
     pairing,
@@ -227,6 +234,7 @@ export async function world(
     emit: (list) => {
       pushed.push(list);
       nudge?.listChanged(list);
+      for (const heard of [...listed]) heard();
     },
     onProblem: () => {},
     now: Date.now,
@@ -252,7 +260,7 @@ export async function world(
         nudged.updates.push(deviceId);
         return computers.update(deviceId);
       },
-      cards: {
+      cards: options.cards ?? {
         raise: (card) => {
           nudged.standing.add(card.id);
           nudged.raised.push({ id: card.id, body: card.body, actions: card.actions ?? [] });
@@ -283,10 +291,23 @@ export async function world(
   });
   if (!joined.ok) throw new Error(joined.reason);
   const deviceId = joined.grant.deviceId;
-  // The join dialed once to hear the home's name; that connection goes.
-  await expect
-    .poll(() => computers.list().find((device) => device.id === deviceId)?.inReach)
-    .toBe(false);
+  // The join dialed once to hear the home's name; that connection goes. Waited
+  // for on the list's own pushes, with no vitest wait, so a browser test's
+  // command can build this world in its Node process (./letGoCardTrace.ts).
+  await new Promise<void>((resolve, reject) => {
+    const gone = () => {
+      if (computers.list().find((device) => device.id === deviceId)?.inReach !== false) return;
+      listed.delete(gone);
+      clearTimeout(timer);
+      resolve();
+    };
+    const timer = setTimeout(() => {
+      listed.delete(gone);
+      reject(new Error("The join's own connection to the home did not close within 8 s"));
+    }, 8_000);
+    listed.add(gone);
+    gone();
+  });
   // What the join set up there: the copy it kept, and the background.
   const app = options.kept ? keepApp(bundle("the copy it kept"), dataDir) : null;
   writeInstalled(dataDir, {

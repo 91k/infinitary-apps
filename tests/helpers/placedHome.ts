@@ -178,6 +178,8 @@ export function startPlacedHome(options: {
   scheduleRequestLimit?: (ms: number, run: () => void) => () => void;
   /** What every task's account binds to here; the computer binds its own. */
   binding: SessionBinding;
+  /** The package this Mac's connection sends a computer for its system (`startConnection`'s `build`). */
+  build?: Parameters<typeof startConnection>[0]["build"];
   /** The backends' control planes, as this Mac's factories declare them. */
   profiles: { pi: ControlProfile; claude?: ControlProfile; antigravity?: ControlProfile };
   /** Where each project lives, for the crew's change and artifact tools. */
@@ -697,6 +699,7 @@ export function startPlacedHome(options: {
       devices: options.pairing(),
       port: options.port,
       name: () => "MacBook Pro",
+      ...(options.build ? { build: options.build } : {}),
     });
     devices.attach(connection);
     await connection.settled();

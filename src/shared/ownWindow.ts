@@ -23,6 +23,8 @@ export const ownWindowAskSchema = z.discriminatedUnion("kind", [
     kind: z.literal("update"),
     step: z.enum(["status", "install", "later"]),
     from: z.string().min(1).max(200).optional(),
+    /** Install with Update now, after a save let the update go (`update-save-limit.md`). */
+    now: z.literal(true).optional(),
   }),
 ]);
 export type OwnWindowAsk = z.infer<typeof ownWindowAskSchema>;

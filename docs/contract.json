@@ -9149,10 +9149,27 @@
                   "items": {
                     "type": "string"
                   }
+                },
+                "until": {
+                  "type": "number"
                 }
               },
               "required": [
                 "state",
+                "tasks"
+              ]
+            },
+            "updateLetGo": {
+              "type": "object",
+              "properties": {
+                "tasks": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
                 "tasks"
               ]
             },
@@ -9686,10 +9703,27 @@
                     "items": {
                       "type": "string"
                     }
+                  },
+                  "until": {
+                    "type": "number"
                   }
                 },
                 "required": [
                   "state",
+                  "tasks"
+                ]
+              },
+              "updateLetGo": {
+                "type": "object",
+                "properties": {
+                  "tasks": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
                   "tasks"
                 ]
               },
@@ -9940,6 +9974,11 @@
               "connection": {
                 "type": "boolean",
                 "const": true
+              },
+              "continues": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
               }
             },
             "required": [
@@ -10049,6 +10088,11 @@
               "connection": {
                 "type": "boolean",
                 "const": true
+              },
+              "continues": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
               }
             },
             "required": [
@@ -10467,6 +10511,15 @@
               "connection": {
                 "type": "boolean",
                 "const": true
+              },
+              "now": {
+                "type": "boolean",
+                "const": true
+              },
+              "continues": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
               }
             },
             "additionalProperties": false
@@ -10705,10 +10758,27 @@
                     "items": {
                       "type": "string"
                     }
+                  },
+                  "until": {
+                    "type": "number"
                   }
                 },
                 "required": [
                   "state",
+                  "tasks"
+                ]
+              },
+              "updateLetGo": {
+                "type": "object",
+                "properties": {
+                  "tasks": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
                   "tasks"
                 ]
               },
@@ -10971,6 +11041,11 @@
               "connection": {
                 "type": "boolean",
                 "const": true
+              },
+              "continues": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
               }
             },
             "required": [
@@ -11974,10 +12049,27 @@
                 "items": {
                   "type": "string"
                 }
+              },
+              "until": {
+                "type": "number"
               }
             },
             "required": [
               "state",
+              "tasks"
+            ]
+          },
+          "updateLetGo": {
+            "type": "object",
+            "properties": {
+              "tasks": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
               "tasks"
             ]
           },
@@ -12475,10 +12567,27 @@
                 "items": {
                   "type": "string"
                 }
+              },
+              "until": {
+                "type": "number"
               }
             },
             "required": [
               "state",
+              "tasks"
+            ]
+          },
+          "updateLetGo": {
+            "type": "object",
+            "properties": {
+              "tasks": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
               "tasks"
             ]
           },
@@ -12935,10 +13044,27 @@
                 "items": {
                   "type": "string"
                 }
+              },
+              "until": {
+                "type": "number"
               }
             },
             "required": [
               "state",
+              "tasks"
+            ]
+          },
+          "updateLetGo": {
+            "type": "object",
+            "properties": {
+              "tasks": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
               "tasks"
             ]
           },
@@ -13747,10 +13873,27 @@
                     "items": {
                       "type": "string"
                     }
+                  },
+                  "until": {
+                    "type": "number"
                   }
                 },
                 "required": [
                   "state",
+                  "tasks"
+                ]
+              },
+              "updateLetGo": {
+                "type": "object",
+                "properties": {
+                  "tasks": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
                   "tasks"
                 ]
               },
@@ -20050,6 +20193,11 @@
               "connection": {
                 "type": "boolean",
                 "const": true
+              },
+              "continues": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
               }
             },
             "required": [
@@ -20651,6 +20799,11 @@
                             "const": true
                           },
                           "update": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          },
+                          "updateNow": {
                             "type": "string",
                             "minLength": 1,
                             "maxLength": 64
@@ -21608,6 +21761,9 @@
               "update": {
                 "type": "string"
               },
+              "updateNow": {
+                "type": "string"
+              },
               "privateSite": {
                 "type": "string"
               },
@@ -22168,6 +22324,11 @@
                               "const": true
                             },
                             "update": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
+                            },
+                            "updateNow": {
                               "type": "string",
                               "minLength": 1,
                               "maxLength": 64
@@ -50728,10 +50889,27 @@
                 "items": {
                   "type": "string"
                 }
+              },
+              "until": {
+                "type": "number"
               }
             },
             "required": [
               "state",
+              "tasks"
+            ]
+          },
+          "letGo": {
+            "type": "object",
+            "properties": {
+              "tasks": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
               "tasks"
             ]
           },
@@ -50877,10 +51055,27 @@
                 "items": {
                   "type": "string"
                 }
+              },
+              "until": {
+                "type": "number"
               }
             },
             "required": [
               "state",
+              "tasks"
+            ]
+          },
+          "letGo": {
+            "type": "object",
+            "properties": {
+              "tasks": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
               "tasks"
             ]
           },
@@ -51036,10 +51231,27 @@
                 "items": {
                   "type": "string"
                 }
+              },
+              "until": {
+                "type": "number"
               }
             },
             "required": [
               "state",
+              "tasks"
+            ]
+          },
+          "letGo": {
+            "type": "object",
+            "properties": {
+              "tasks": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
               "tasks"
             ]
           },
@@ -51107,8 +51319,20 @@
       "reach": "home",
       "request": {
         "type": "array",
+        "prefixItems": [
+          {
+            "type": "object",
+            "properties": {
+              "now": {
+                "type": "boolean",
+                "const": true
+              }
+            },
+            "additionalProperties": false
+          }
+        ],
         "items": false,
-        "maxItems": 0
+        "maxItems": 1
       },
       "response": {
         "anyOf": [
@@ -51251,10 +51475,27 @@
                 "items": {
                   "type": "string"
                 }
+              },
+              "until": {
+                "type": "number"
               }
             },
             "required": [
               "state",
+              "tasks"
+            ]
+          },
+          "letGo": {
+            "type": "object",
+            "properties": {
+              "tasks": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
               "tasks"
             ]
           },
@@ -51366,6 +51607,23 @@
                 "type": "null"
               }
             ]
+          },
+          "until": {
+            "type": "number"
+          },
+          "letGo": {
+            "type": "object",
+            "properties": {
+              "tasks": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "tasks"
+            ]
           }
         },
         "required": [
@@ -51384,8 +51642,20 @@
       "reach": "views",
       "request": {
         "type": "array",
+        "prefixItems": [
+          {
+            "type": "object",
+            "properties": {
+              "now": {
+                "type": "boolean",
+                "const": true
+              }
+            },
+            "additionalProperties": false
+          }
+        ],
         "items": false,
-        "maxItems": 0
+        "maxItems": 1
       },
       "response": {
         "type": "object",
@@ -51448,6 +51718,23 @@
               {
                 "type": "null"
               }
+            ]
+          },
+          "until": {
+            "type": "number"
+          },
+          "letGo": {
+            "type": "object",
+            "properties": {
+              "tasks": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "tasks"
             ]
           }
         },
@@ -51531,6 +51818,23 @@
               {
                 "type": "null"
               }
+            ]
+          },
+          "until": {
+            "type": "number"
+          },
+          "letGo": {
+            "type": "object",
+            "properties": {
+              "tasks": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "tasks"
             ]
           }
         },
@@ -95514,10 +95818,27 @@
                             "items": {
                               "type": "string"
                             }
+                          },
+                          "until": {
+                            "type": "number"
                           }
                         },
                         "required": [
                           "state",
+                          "tasks"
+                        ]
+                      },
+                      "letGo": {
+                        "type": "object",
+                        "properties": {
+                          "tasks": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "required": [
                           "tasks"
                         ]
                       },
@@ -96143,11 +96464,21 @@
               "replaced",
               "status"
             ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "now": {
+                "type": "boolean",
+                "const": true
+              }
+            },
+            "additionalProperties": false
           }
         ],
         "items": false,
         "minItems": 1,
-        "maxItems": 1
+        "maxItems": 2
       },
       "response": {
         "type": "object",
@@ -96170,10 +96501,27 @@
                 "items": {
                   "type": "string"
                 }
+              },
+              "until": {
+                "type": "number"
               }
             },
             "required": [
               "state",
+              "tasks"
+            ]
+          },
+          "letGo": {
+            "type": "object",
+            "properties": {
+              "tasks": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
               "tasks"
             ]
           }
@@ -96374,6 +96722,11 @@
                                   "const": true
                                 },
                                 "update": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64
+                                },
+                                "updateNow": {
                                   "type": "string",
                                   "minLength": 1,
                                   "maxLength": 64
@@ -114336,6 +114689,11 @@
                             "minLength": 1,
                             "maxLength": 64
                           },
+                          "updateNow": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          },
                           "privateSite": {
                             "type": "string",
                             "minLength": 1,
@@ -125737,10 +126095,27 @@
                   "items": {
                     "type": "string"
                   }
+                },
+                "until": {
+                  "type": "number"
                 }
               },
               "required": [
                 "state",
+                "tasks"
+              ]
+            },
+            "updateLetGo": {
+              "type": "object",
+              "properties": {
+                "tasks": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
                 "tasks"
               ]
             },
@@ -128723,6 +129098,10 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 200
+                  },
+                  "now": {
+                    "type": "boolean",
+                    "const": true
                   }
                 },
                 "required": [

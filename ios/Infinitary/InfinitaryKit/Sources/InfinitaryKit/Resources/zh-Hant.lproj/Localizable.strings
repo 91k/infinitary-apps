@@ -848,6 +848,8 @@
 "commandCrewGroupingToggleWords" = "船員, 動畫, 軌道, 專案, 電腦, 分組";
 "commandDevicesTryAgain" = "再次嘗試連絡你的電腦";
 "commandDevicesTryAgainWords" = "裝置, 重新連線, 連線, 電腦";
+"commandDevicesUpdateNow" = "立即更新一台已放棄更新的電腦";
+"commandDevicesUpdateNowWords" = "裝置, 更新, 立即, 電腦";
 "commandFeedbackStart" = "傳送意見回饋";
 "commandFeedbackStartWords" = "意見回饋, 回報, 問題, 錯誤, 想法, 建議, 議題";
 "commandFirstmateReply" = "開啟對話";
@@ -970,6 +972,8 @@
 "commandUpdatesCheckWords" = "更新, 版本, 發布, 新版";
 "commandUpdatesLater" = "稍後更新";
 "commandUpdatesLaterWords" = "更新, 稍後, 取消, 儲存, 工作";
+"commandUpdatesNow" = "立即更新";
+"commandUpdatesNowWords" = "更新, 立即, 重新啟動, 安裝";
 "commandUpdatesShow" = "顯示可用的更新";
 "commandUpdatesShowWords" = "更新, 重新啟動, 穩定版, 測試版";
 "commandUsageUnit" = "切換用量單位";
@@ -1274,8 +1278,15 @@
 "devicesUpdateLaterFailed" = "無法延後此次更新。";
 "devicesUpdateLaterNamed" = "稍後更新 %1$@";
 "devicesUpdateLetGo" = "你選擇了稍後更新，因此 %1$@ 沒有更新。它的工作會繼續。";
+"devicesUpdateLetGoLimit" = "%1$@ 沒有更新：%2$@ 分鐘後 %3$@ 仍在執行。它的工作會繼續，在「裝置」中它那一列的「立即更新」可以不等待直接更新。";
+"devicesUpdateLetGoLimitUnnamed" = "%1$@ 沒有更新：%2$@ 分鐘後它的工作仍未儲存完。工作會繼續，在「裝置」中它那一列的「立即更新」可以不等待直接更新。";
+"devicesUpdateLetGoRow" = "已放棄這次更新：%1$@ 分鐘後 %2$@ 仍在執行。「立即更新」會停下這些工作並更新，之後工作會繼續。";
+"devicesUpdateLetGoRowUnnamed" = "已放棄這次更新：%1$@ 分鐘後那裡的工作仍未儲存完。「立即更新」會停下那裡的工作並更新，之後工作會繼續。";
+"devicesUpdateNow" = "立即更新";
+"devicesUpdateNowNamed" = "立即更新 %1$@";
 "devicesUpdateResuming" = "%1$@ 正在恢復更新暫停的工作。";
 "devicesUpdateSaving" = "正在 %1$@ 上儲存工作。";
+"devicesUpdateSavingUntil" = "如果到 %1$@ 仍有工作在執行，這次更新會被放棄。";
 "devicesUpdateWaitingFor" = "正在等待 %1$@ 完成正在執行的內容。";
 "devicesWorkCopyGone" = "%1$@ 上已經沒有它的工作原先啟動的那份 Infinitary 副本，所以它的工作現在從那裡安裝的 Infinitary 啟動。";
 "devicesWorkSavedByNewer" = "這份工作由較新版本的 Infinitary 儲存，所以這個版本不會更動它。請在這裡安裝那個較新的 Infinitary 以繼續。";
@@ -3026,6 +3037,7 @@
 "refuseNoReleaseNotesYet" = "還沒有版本說明";
 "refuseNoUpdateIsAvailable" = "沒有可用的更新";
 "refuseNoUpdateIsSavingWorkNow" = "目前沒有更新正在儲存工作";
+"refuseNoUpdateWasLetGo" = "沒有被放棄的更新";
 "refuseNothingIsBeingFound" = "這張卡片中沒有正在尋找的內容";
 "refuseRunbooksFolderOn" = "你的作業手冊資料夾在 %1$@ 上";
 "refuseSecretsIsNotInThisBuild" = "這個版本沒有機密功能";
@@ -5150,6 +5162,12 @@
 "updateDownloadStopped" = "下載在完成前中斷。請再試一次。";
 "updateDownloadUnreachable" = "Infinitary 無法連線到下載位址。請檢查網路連線後再試一次。";
 "updateInstallerNoStart" = "安裝程式無法啟動，因此未安裝任何內容。";
+"updateLetGoFeed" = "Infinitary 沒有更新：%1$@ 分鐘後 %2$@ 仍在執行。你的工作會繼續，更新面板裡的「立即更新」可以不等待直接更新。";
+"updateLetGoFeedUnnamed" = "Infinitary 沒有更新：%1$@ 分鐘後仍有工作在執行。你的工作會繼續，更新面板裡的「立即更新」可以不等待直接更新。";
+"updateLetGoLimit" = "已放棄這次更新：%1$@ 分鐘後 %2$@ 仍在執行，你的工作會繼續。「立即更新」會停下這些工作並更新，重新啟動後工作會繼續。";
+"updateLetGoLimitUnnamed" = "已放棄這次更新：%1$@ 分鐘後仍有工作在執行，工作會繼續。「立即更新」會停下這些工作並更新，重新啟動後工作會繼續。";
+"updateNow" = "立即更新";
+"updateSavingUntil" = "如果到 %1$@ 仍有工作在執行，這次更新會被放棄，等你再選擇。";
 "updateSourceAhead" = "這份副本有 %1$@ 沒有的提交，因此無法往前移。";
 "updateSourceAlreadyUpdating" = "這份副本正在更新。";
 "updateSourceBuildFailed" = "%2$@ 無法建置，因此這份副本已回到 %1$@。";
@@ -5176,6 +5194,7 @@
 "viewHomeUpdateConfirmNoTasks" = "那裡現在沒有船員在執行工作。";
 "viewHomeUpdateConfirmNoUndo" = "如果新版本無法啟動，需要有人在 %1$@ 旁邊處理。無法在這裡復原。";
 "viewHomeUpdateConfirmTasks" = "正在執行的工作會先完成，並在重新啟動後繼續：%1$@。";
+"viewHomeUpdateConfirmTasksNow" = "正在執行的工作會立即停下，並在重新啟動後繼續：%1$@。";
 "viewHomeUpdateConfirmTitle" = "要將 %1$@ 更新到 %2$@ 嗎？";
 "viewHomeUpdateCurrent" = "%1$@，已是最新。";
 "viewHomeUpdateDownloading" = "正在 %1$@ 上下載 %2$@。";

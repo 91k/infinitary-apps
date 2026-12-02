@@ -10,6 +10,7 @@
   "viewHomeUpdateConfirmNoTasks": "Aucun équipier n’exécute de travail là-bas en ce moment.",
   "viewHomeUpdateConfirmNoUndo": "Si la nouvelle version ne démarre pas, quelqu’un doit être devant {name}. Impossible d’annuler d’ici.",
   "viewHomeUpdateConfirmTasks": "Le travail en cours se termine d’abord, puis reprend après le redémarrage : {tasks}.",
+  "viewHomeUpdateConfirmTasksNow": "Le travail en cours s’arrête maintenant, puis reprend après le redémarrage : {tasks}.",
   "viewHomeUpdateConfirmTitle": "Mettre à jour {name} vers {version} ?",
   "viewHomeUpdateCurrent": "{version}, à jour.",
   "viewHomeUpdateDownloading": "Téléchargement de {version} sur {name}.",

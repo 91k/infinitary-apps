@@ -635,6 +635,7 @@ describe("saving the crew's work before an in-app Linux update", () => {
     expect((await f.updates.getStatus()).work).toEqual({
       state: "saving",
       tasks: ["Release notes"],
+      until: expect.any(Number),
     });
     expect((await f.updates.later?.())?.work).toBeUndefined();
     // Update later answers once the install let go, so nothing reads it as still under way.

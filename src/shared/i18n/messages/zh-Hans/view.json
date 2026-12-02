@@ -10,6 +10,7 @@
   "viewHomeUpdateConfirmNoTasks": "那里现在没有船员在运行工作。",
   "viewHomeUpdateConfirmNoUndo": "如果新版本无法启动，需要有人在 {name} 旁边处理。无法在这里撤销。",
   "viewHomeUpdateConfirmTasks": "正在运行的工作会先完成，并在重启后继续：{tasks}。",
+  "viewHomeUpdateConfirmTasksNow": "正在运行的工作会立即停下，并在重启后继续：{tasks}。",
   "viewHomeUpdateConfirmTitle": "将 {name} 更新到 {version}？",
   "viewHomeUpdateCurrent": "{version}，已是最新。",
   "viewHomeUpdateDownloading": "正在 {name} 上下载 {version}。",

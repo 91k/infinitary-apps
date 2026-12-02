@@ -10,6 +10,7 @@
   "viewHomeUpdateConfirmNoTasks": "Dort führt gerade kein Crewmitglied Arbeit aus.",
   "viewHomeUpdateConfirmNoUndo": "Startet die neue Version nicht, muss jemand an {name} sein. Von hier lässt es sich nicht rückgängig machen.",
   "viewHomeUpdateConfirmTasks": "Laufende Arbeit wird zuerst beendet und nach dem Neustart fortgesetzt: {tasks}.",
+  "viewHomeUpdateConfirmTasksNow": "Laufende Arbeit wird jetzt angehalten und nach dem Neustart fortgesetzt: {tasks}.",
   "viewHomeUpdateConfirmTitle": "{name} auf {version} aktualisieren?",
   "viewHomeUpdateCurrent": "{version}, aktuell.",
   "viewHomeUpdateDownloading": "{version} wird auf {name} geladen.",

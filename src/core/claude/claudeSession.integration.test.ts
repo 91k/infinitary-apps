@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import type { ServerResponse } from "node:http";
 import { join } from "node:path";
 import { query } from "@anthropic-ai/claude-agent-sdk";
@@ -71,7 +71,9 @@ import { createClaudeSessionFactory } from "./session";
  * And, under a real supervisor, what a close or a quit owes a turn it cuts:
  * the client reports a turn's tokens and cost only in the result that
  * follows the interrupt, after the abort returned, and that turn still
- * reaches the usage ledger exactly once.
+ * reaches the usage ledger exactly once. And what an update's save does
+ * to a foreground command that never ends: its limit lets the update go,
+ * and Update now cuts the turn, ending the command and keeping its carry-on row.
  */
 
 // Eight-worker Mac remeasurement (docs/test-cohorts.md): continuation
@@ -330,6 +332,7 @@ function crewOn(b: ReturnType<typeof box>, limit?: number, onUsage?: () => void)
   const paths = appPathsFor(scratchDir("infinitary-claude-crew-"));
   const db = freshDatabase();
   const tasks = new TaskService({ db, strict: true });
+  const inbox = new InboxStore(db);
   const usage = new UsageStore(db);
   /** Every session the crew opened on the box's client, so a case can wait for one to close. */
   const opened: ModelSession[] = [];
@@ -377,7 +380,7 @@ function crewOn(b: ReturnType<typeof box>, limit?: number, onUsage?: () => void)
     repos: new RepoRegistry(db, paths.fleetDir),
     tasks,
     cardStore: new CardStore(db),
-    inbox: new InboxStore(db),
+    inbox,
     paths,
     ...(limit !== undefined
       ? { costLimits: { store: new CostLimitStore(db), appLimit: () => ({ usd: limit }) } }
@@ -401,7 +404,7 @@ function crewOn(b: ReturnType<typeof box>, limit?: number, onUsage?: () => void)
       output: number | null;
       cost: number | null;
     }[];
-  return { supervisor, tasks, rows, toolAnnounced, opened };
+  return { supervisor, tasks, inbox, rows, toolAnnounced, opened };
 }
 
 describe("a crewmate's turn a close cuts, on the real client", () => {
@@ -552,7 +555,7 @@ describe("a crewmate's turn a close cuts, on the real client", () => {
    * the client has spent one request (42 in, 7 out), reported only in the
    * result that follows the interrupt.
    */
-  async function midTurn() {
+  async function midTurn(command = (ready: string) => `printf ready > ${ready}; sleep 30`) {
     const b = box(crewApi);
     const ready = "rivet-gauge-ready";
     let finishRequest!: () => void;
@@ -562,7 +565,7 @@ describe("a crewmate's turn a close cuts, on the real client", () => {
         id: `toolu_${request.n}`,
         name: "Bash",
         args: {
-          command: `printf ready > ${ready}; sleep 30`,
+          command: command(ready),
           description: "Wait on the rivet gauge",
         },
       });
@@ -630,5 +633,39 @@ describe("a crewmate's turn a close cuts, on the real client", () => {
     expect(crew.opened).toHaveLength(1);
     await crew.opened[0]?.closed();
     expect(hasActiveSession(b.configDir)).toBe(false);
+  });
+
+  // INF-7992's approved plan: at its limit the update's save lets the update
+  // go and the call goes on; Update now then cuts the turn, which carries on
+  // after the restart. The watch stands in for checks a branch never runs.
+  it("is let go at the save's limit with its call still running, then cut by Update now, keeping its carry-on row", async () => {
+    const beats = "rivet-gauge-beats";
+    const { b, crew, taskId } = await midTurn(
+      (ready) => `printf ready > ${ready}; while true; do echo beat >> ${beats}; sleep 0.2; done`,
+    );
+    const beat = () =>
+      existsSync(join(b.cwd, beats)) ? readFileSync(join(b.cwd, beats), "utf8").length : 0;
+    const waiting: string[][] = [];
+    const letGo = await crew.supervisor.updates.saveForUpdate({
+      waiting: (tasks) => waiting.push(tasks),
+      limitMs: 500,
+    });
+    expect(letGo).toBe("let-go");
+    expect(waiting.at(-1)).toEqual(["Count the rivets"]);
+    // Let go as Update later lets it go: the call still runs, and nothing waits to carry it on.
+    const running = beat();
+    await vi.waitFor(() => expect(beat()).toBeGreaterThan(running), { timeout: 5_000 });
+    expect(crew.inbox.allFor(taskId)).toEqual([]);
+
+    expect(await crew.supervisor.updates.saveForUpdate({ now: true })).toBe("saved");
+    // The cut ended the watch with the turn.
+    const atCut = beat();
+    await new Promise((resolve) => setTimeout(resolve, 1_000));
+    expect(beat() - atCut).toBeLessThanOrEqual("beat\n".length);
+    expect(crew.inbox.allFor(taskId).map((row) => row.facts)).toEqual([
+      { kind: "turn-resumed", stopped: "update" },
+    ]);
+    expect(crew.supervisor.updates.resumingAfterUpdate()).toEqual(["Count the rivets"]);
+    expect(crew.tasks.get(taskId)?.status).toBe("active");
   });
 });

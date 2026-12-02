@@ -848,6 +848,8 @@
 "commandCrewGroupingToggleWords" = "乗組員, アニメーション, 軌道, プロジェクト, コンピューター, グループ";
 "commandDevicesTryAgain" = "コンピューターへの接続を再試行";
 "commandDevicesTryAgainWords" = "デバイス, 再接続, 接続, マック";
+"commandDevicesUpdateNow" = "見送られたコンピューターを今すぐアップデート";
+"commandDevicesUpdateNowWords" = "デバイス, アップデート, 今すぐ, コンピューター";
 "commandFeedbackStart" = "フィードバックを送信";
 "commandFeedbackStartWords" = "フィードバック, 報告, 問題, バグ, アイデア, 提案, Issue";
 "commandFirstmateReply" = "会話を開く";
@@ -970,6 +972,8 @@
 "commandUpdatesCheckWords" = "アップデート, バージョン, リリース, 新しい";
 "commandUpdatesLater" = "後でアップデート";
 "commandUpdatesLaterWords" = "アップデート, 後で, キャンセル, 保存中, 作業";
+"commandUpdatesNow" = "今すぐアップデート";
+"commandUpdatesNowWords" = "アップデート, 今すぐ, 再起動, インストール";
 "commandUpdatesShow" = "利用可能なアップデートを表示";
 "commandUpdatesShowWords" = "アップデート, 再起動, 安定版, アルファ版";
 "commandUsageUnit" = "使用量の単位を切り替える";
@@ -1274,8 +1278,15 @@
 "devicesUpdateLaterFailed" = "アップデートを見送れませんでした。";
 "devicesUpdateLaterNamed" = "%1$@ を後でアップデート";
 "devicesUpdateLetGo" = "「後でアップデート」を選んだため、%1$@ はアップデートされませんでした。作業はそのまま続きます。";
+"devicesUpdateLetGoLimit" = "%1$@ はアップデートされませんでした。%2$@ 分たっても %3$@ が実行中でした。作業はそのまま続きます。デバイスの行にある「今すぐアップデート」で、待たずにアップデートできます。";
+"devicesUpdateLetGoLimitUnnamed" = "%1$@ はアップデートされませんでした。%2$@ 分たっても作業の保存が終わっていませんでした。作業はそのまま続きます。デバイスの行にある「今すぐアップデート」で、待たずにアップデートできます。";
+"devicesUpdateLetGoRow" = "アップデートを見送りました。%1$@ 分たっても %2$@ が実行中でした。「今すぐアップデート」はその作業を止めてアップデートし、作業はその後で続きます。";
+"devicesUpdateLetGoRowUnnamed" = "アップデートを見送りました。%1$@ 分たってもそこでの作業の保存が終わっていませんでした。「今すぐアップデート」はそこでの作業を止めてアップデートし、作業はその後で続きます。";
+"devicesUpdateNow" = "今すぐアップデート";
+"devicesUpdateNowNamed" = "%1$@ を今すぐアップデート";
 "devicesUpdateResuming" = "%1$@ はアップデートで一時停止した作業を再開しています。";
 "devicesUpdateSaving" = "%1$@ で作業を保存しています。";
+"devicesUpdateSavingUntil" = "%1$@ になっても作業が実行中なら、アップデートは見送られます。";
 "devicesUpdateWaitingFor" = "%1$@ が実行中の処理を終えるのを待っています。";
 "devicesWorkCopyGone" = "%1$@ には作業の起動元だった Infinitary のコピーがもうないため、作業はそこにインストールされた Infinitary から起動するようになりました。";
 "devicesWorkSavedByNewer" = "この作業は新しいバージョンの Infinitary が保存したため、このバージョンはそのままにします。続けるには、その新しい Infinitary をここにインストールしてください。";
@@ -3026,6 +3037,7 @@
 "refuseNoReleaseNotesYet" = "リリースノートはまだありません";
 "refuseNoUpdateIsAvailable" = "利用可能なアップデートはありません";
 "refuseNoUpdateIsSavingWorkNow" = "作業を保存中のアップデートはありません";
+"refuseNoUpdateWasLetGo" = "見送られたアップデートはありません";
 "refuseNothingIsBeingFound" = "このカードでは何も検索していません";
 "refuseRunbooksFolderOn" = "ランブックのフォルダは %1$@ にあります";
 "refuseSecretsIsNotInThisBuild" = "このビルドにはシークレットがありません";
@@ -5150,6 +5162,12 @@
 "updateDownloadStopped" = "ダウンロードが途中で止まりました。もう一度お試しください。";
 "updateDownloadUnreachable" = "Infinitary がダウンロード先に接続できませんでした。接続を確認して、もう一度お試しください。";
 "updateInstallerNoStart" = "インストーラーを起動できなかったため、何もインストールしませんでした。";
+"updateLetGoFeed" = "Infinitary はアップデートされませんでした。%1$@ 分たっても %2$@ が実行中でした。作業はそのまま続きます。アップデートパネルの「今すぐアップデート」で、待たずにアップデートできます。";
+"updateLetGoFeedUnnamed" = "Infinitary はアップデートされませんでした。%1$@ 分たっても作業が実行中でした。作業はそのまま続きます。アップデートパネルの「今すぐアップデート」で、待たずにアップデートできます。";
+"updateLetGoLimit" = "アップデートを見送りました。%1$@ 分たっても %2$@ が実行中で、作業はそのまま続いています。「今すぐアップデート」はその作業を止めてアップデートし、作業は再起動後に続きます。";
+"updateLetGoLimitUnnamed" = "アップデートを見送りました。%1$@ 分たっても作業が実行中で、そのまま続いています。「今すぐアップデート」はその作業を止めてアップデートし、作業は再起動後に続きます。";
+"updateNow" = "今すぐアップデート";
+"updateSavingUntil" = "%1$@ になっても作業が実行中なら、アップデートは見送られ、あなたの操作を待ちます。";
 "updateSourceAhead" = "このコピーには %1$@ にないコミットがあるため、先へ進められません。";
 "updateSourceAlreadyUpdating" = "このコピーはすでにアップデート中です。";
 "updateSourceBuildFailed" = "%2$@ をビルドできなかったため、このコピーは %1$@ に戻りました。";
@@ -5176,6 +5194,7 @@
 "viewHomeUpdateConfirmNoTasks" = "いまそこで作業を実行している乗組員はいません。";
 "viewHomeUpdateConfirmNoUndo" = "新しいバージョンが起動しない場合は、%1$@ の前で対応が必要です。ここからは元に戻せません。";
 "viewHomeUpdateConfirmTasks" = "実行中の作業は先に終わり、再起動後に続きから再開します：%1$@。";
+"viewHomeUpdateConfirmTasksNow" = "実行中の作業はいま止まり、再起動後に続きから再開します：%1$@。";
 "viewHomeUpdateConfirmTitle" = "%1$@ を %2$@ にアップデートしますか？";
 "viewHomeUpdateCurrent" = "%1$@、最新です。";
 "viewHomeUpdateDownloading" = "%1$@ で %2$@ をダウンロードしています。";

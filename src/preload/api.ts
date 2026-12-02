@@ -665,13 +665,15 @@ export function createApi(ipc: BridgeIpc, files: BridgeFiles): FirstmateApi {
       setChannel: (channel) =>
         readableRequest("inf:update:channel", () => invoke("inf:update:channel", channel)),
       openReleasePage: () => invoke("inf:update:open-release"),
-      install: () => invoke("inf:update:install"),
+      install: (options) => invoke("inf:update:install", options),
       later: () => invoke("inf:update:later"),
       onAsked: (listener) => subscribe("inf:update:asked", listener),
       unsent: (holds) => invoke("inf:update:unsent", holds),
       home: {
         status: () => invoke("inf:home-update:status"),
-        install: () => invoke("inf:home-update:install"),
+        // Bare when not Update now, as every major's home reads it (`READ_ONLY_ASKS`).
+        install: (options) =>
+          options ? invoke("inf:home-update:install", options) : invoke("inf:home-update:install"),
         later: () => invoke("inf:home-update:later"),
       },
     },

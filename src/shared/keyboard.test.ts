@@ -103,6 +103,7 @@ describe("the command catalog", () => {
       "settings.panels", // INF-2344: Arrange panels is chosen by name.
       "updates.show", // INF-640: the update notice is also chosen by name.
       "updates.later", // INF-2245: Update later is chosen by name while work saves.
+      "updates.now", // INF-7992: Update now is chosen by name once an update's save let it go.
       "updates.check", // INF-2073: Check for updates is chosen by name.
       "updates.home", // INF-4012: the first mate's computer's update row is chosen by name.
       "whats-new.show",
@@ -122,6 +123,7 @@ describe("the command catalog", () => {
       "crew-grouping.toggle", // INF-6955's plan: a command search entry with no default key.
       "usage.unit",
       "allowance.recheck",
+      "devices.update-now", // INF-7992: Update now on Devices is chosen by name.
       "devices.try-again",
     ]);
   });
@@ -213,6 +215,7 @@ describe("the command catalog", () => {
       "settings.panels", // INF-2344: the shell opens Settings → Panels.
       "updates.show",
       "updates.later",
+      "updates.now",
       "updates.check",
       "updates.home",
       "whats-new.show",
@@ -233,6 +236,7 @@ describe("the command catalog", () => {
       "crew-grouping.toggle",
       "usage.unit",
       "allowance.recheck",
+      "devices.update-now",
       "devices.try-again",
     ]);
     expect(MAIN_COMMAND_IDS).toEqual([

@@ -19,6 +19,7 @@
   "refuseNoReleaseNotesYet": "Pas encore de notes de version",
   "refuseNoUpdateIsAvailable": "Aucune mise à jour n’est disponible",
   "refuseNoUpdateIsSavingWorkNow": "Aucune mise à jour n’enregistre de travail en ce moment",
+  "refuseNoUpdateWasLetGo": "Aucune mise à jour n’a été abandonnée",
   "refuseNothingIsBeingFound": "Aucune recherche n’est en cours dans cette carte",
   "refuseRunbooksFolderOn": "Votre dossier de procédures est sur {computer}",
   "refuseSecretsIsNotInThisBuild": "Secrets n’est pas inclus dans cette version",

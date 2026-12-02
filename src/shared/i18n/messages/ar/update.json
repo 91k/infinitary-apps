@@ -6,6 +6,12 @@
   "updateDownloadStopped": "توقّف التنزيل قبل أن يكتمل. حاول مرة أخرى.",
   "updateDownloadUnreachable": "تعذّر على Infinitary الوصول إلى التنزيل. تحقّق من اتصالك وحاول مرة أخرى.",
   "updateInstallerNoStart": "تعذّر بدء المثبّت، لذا لم يُثبَّت شيء.",
+  "updateLetGoFeed": "لم يُحدَّث Infinitary: كانت {tasks} لا تزال تعمل بعد {minutes} دقيقة. يستمر عملك، ويحدّث «التحديث الآن» في لوحة التحديث دون انتظار.",
+  "updateLetGoFeedUnnamed": "لم يُحدَّث Infinitary: كان عمل لا يزال يعمل بعد {minutes} دقيقة. يستمر عملك، ويحدّث «التحديث الآن» في لوحة التحديث دون انتظار.",
+  "updateLetGoLimit": "تُرك التحديث: كانت {tasks} لا تزال تعمل بعد {minutes} دقيقة، ويستمر عملك. يوقف «التحديث الآن» هذا العمل ويحدّث، ثم يستمر بعد إعادة التشغيل.",
+  "updateLetGoLimitUnnamed": "تُرك التحديث: كان عمل لا يزال يعمل بعد {minutes} دقيقة، ويستمر. يوقف «التحديث الآن» هذا العمل ويحدّث، ثم يستمر بعد إعادة التشغيل.",
+  "updateNow": "التحديث الآن",
+  "updateSavingUntil": "إن بقي عمل يعمل عند {time}، يُترك التحديث وينتظرك.",
   "updateSourceAhead": "في هذه النسخة إيداعات ليست في {branch}، لذا لا يمكنها التقدّم.",
   "updateSourceAlreadyUpdating": "هذه النسخة قيد التحديث بالفعل.",
   "updateSourceAvailable": {

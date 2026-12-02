@@ -19,6 +19,7 @@
   "refuseNoReleaseNotesYet": "Noch keine Versionshinweise",
   "refuseNoUpdateIsAvailable": "Kein Update verfügbar",
   "refuseNoUpdateIsSavingWorkNow": "Gerade sichert kein Update Arbeit",
+  "refuseNoUpdateWasLetGo": "Kein Update wurde zurückgestellt",
   "refuseNothingIsBeingFound": "In dieser Karte wird gerade nichts gesucht",
   "refuseRunbooksFolderOn": "Dein Leitfäden-Ordner ist auf {computer}",
   "refuseSecretsIsNotInThisBuild": "Geheimnisse ist in diesem Build nicht enthalten",

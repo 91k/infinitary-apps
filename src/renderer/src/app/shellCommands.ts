@@ -43,6 +43,8 @@ import { type ShellState, useShellStore } from "./store";
 import {
   checkForUpdates,
   checksUpdates,
+  installOfferedUpdate,
+  letGoUpdate,
   savingForUpdate,
   setUpdateNoticeOpen,
   updateLater,
@@ -466,6 +468,11 @@ const SHELL_COMMANDS: Readonly<Record<ShellCommandId, (via: CommandVia) => void>
   "updates.later": () => {
     void updateLater();
   },
+  // The update panel's Update now: the update goes with no wait for running work.
+  "updates.now": () => {
+    setUpdateNoticeOpen(true);
+    void installOfferedUpdate({ now: true });
+  },
   // Settings → General, with focus on Check for updates, which it presses.
   "updates.check": () => {
     openSettingsAt("general", UPDATE_CHECK);
@@ -506,6 +513,22 @@ const SHELL_COMMANDS: Readonly<Record<ShellCommandId, (via: CommandVia) => void>
   // The first mate's recheck: a card paused on a spent allowance says it checks.
   "allowance.recheck": () => {
     void window.infinitary.quota.refresh().catch(() => {});
+  },
+  // Settings → Devices with the first let-go computer chosen and focus on its
+  // Update now: the person's own press updates that one computer with no wait.
+  "devices.update-now": () => {
+    void window.infinitary.devices.list().then(
+      (devices) => {
+        const letGo = devices.find((device) => device.updateLetGo);
+        if (!letGo) {
+          useShellStore.setState({ view: "settings", settingsSection: "devices" });
+          return;
+        }
+        useShellStore.setState({ settingsItem: { section: "devices", item: letGo.id } });
+        openSettingsAt("devices", `[data-device-update-now="${CSS.escape(letGo.id)}"]`);
+      },
+      () => useShellStore.setState({ view: "settings", settingsSection: "devices" }),
+    );
   },
   // Settings → Devices, where each Mac this Mac stopped trying over its own
   // SSH is tried once more and says how it went.
@@ -655,6 +678,7 @@ function windowFacts(s: ShellState): WindowFacts {
     updateAvailable: useUpdateState.getState().status?.updateAvailable ?? false,
     checksUpdates: checksUpdates(useUpdateState.getState().status),
     savingForUpdate: savingForUpdate(useUpdateState.getState().status),
+    letGoUpdate: letGoUpdate(useUpdateState.getState().status),
     computers: {
       page: crewOrbit().page,
       pages: crewOrbit().pages,

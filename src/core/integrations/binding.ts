@@ -62,6 +62,18 @@ export type IntegrationActionSpec = {
   effect: IntegrationEffect;
   /** What it does and how to call it, for the first mate and the crew. */
   description: string;
+  /**
+   * What the place offers for this action right now (an MCP server's
+   * resource addresses), read by the crew after `description`. No yes binds
+   * it (`actionSignature`), so a change in what is on offer keeps them.
+   */
+  offers?: string;
+  /**
+   * The description an earlier build gave this action, worked out from what
+   * the place offers now: a yes kept under it carries over to `description`
+   * (`signatureHolds`), so rewording the action's own text asks nothing again.
+   */
+  earlier?: string;
   /** Its input, checked before the call; its JSON Schema is what `show` lists. */
   input: z.ZodType;
   /**

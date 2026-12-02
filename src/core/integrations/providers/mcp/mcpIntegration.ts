@@ -128,12 +128,15 @@ export type McpIntegrationOptions = {
 export const MCP_RESOURCE_EVENT = "resource_changed";
 /** The action that reads a resource, beside the server's own tools. */
 export const MCP_READ_RESOURCE = "read_resource";
+/** What the read of a resource does, the same whatever the server offers. */
+// i18n-exempt: words served to the crew, which stay English
+export const READ_RESOURCE_DESCRIPTION = "Read one of the server's resources by its address.";
 
 /** Five minutes unused stops a program; a rule that listens looks every minute, so it stays. */
 const IDLE_MS = 5 * 60_000;
 /** Changes kept for looks; a look whose cursor is older starts again from now. */
 const CHANGES_KEPT = 500;
-/** Resources the read action's description names; the event's items name every one. */
+/** Resources the read action's offer names; the event's items name every one. */
 const RESOURCES_NAMED = 20;
 /** Lines of a failed program's own words shown when it stops before answering. */
 const STDERR_LINES = 4;
@@ -1363,6 +1366,8 @@ function keptWords(state: UseState, name: string, keys: IntegrationKeys): string
 async function listed(client: Client): Promise<{
   tools: Tool[];
   resources: Resource[];
+  /** The server declares resources (`capabilities.resources`), whether or not it lists any now. */
+  declared: boolean;
   subscribe: boolean;
 }> {
   const capabilities = client.getServerCapabilities() ?? {};
@@ -1384,7 +1389,12 @@ async function listed(client: Client): Promise<{
       cursor = page.nextCursor;
     } while (cursor);
   }
-  return { tools, resources, subscribe: capabilities.resources?.subscribe === true };
+  return {
+    tools,
+    resources,
+    declared: capabilities.resources !== undefined,
+    subscribe: capabilities.resources?.subscribe === true,
+  };
 }
 
 /**
@@ -1392,10 +1402,10 @@ async function listed(client: Client): Promise<{
  * before, so an action turned off stays off - and each resource.
  */
 function savedLists(
-  lists: { tools: Tool[]; resources: Resource[]; subscribe: boolean },
+  lists: { tools: Tool[]; resources: Resource[]; declared: boolean; subscribe: boolean },
   before?: McpSavedServer,
-): Pick<McpSavedServer, "tools" | "resources" | "subscribe"> {
-  const taken = new Set<string>(lists.resources.length > 0 ? [MCP_READ_RESOURCE] : []);
+): Pick<McpSavedServer, "tools" | "resources" | "subscribe" | "noResources"> {
+  const taken = new Set<string>(lists.declared ? [MCP_READ_RESOURCE] : []);
   const earlier = new Map((before?.tools ?? []).map((tool) => [tool.tool, tool.action]));
   const names = new Map<string, string>();
   for (const tool of lists.tools) {
@@ -1428,6 +1438,9 @@ function savedLists(
       }),
     ),
     subscribe: lists.subscribe,
+    // Set only while it says more than `resources` does: an empty list alone cannot tell
+    // a server that lists none from one that declares no resources.
+    noResources: lists.declared && lists.resources.length === 0 ? true : undefined,
   };
 }
 
@@ -1460,16 +1473,28 @@ function actionsOf(server: McpSavedServer): IntegrationActionSpec[] {
     input: looseInput,
     schema: tool.schema,
   }));
-  if (server.resources.length > 0) {
+  if (server.resources.length > 0 || server.noResources) {
     const named = server.resources
       .slice(0, RESOURCES_NAMED)
       .map((resource) => `${resource.uri} (${titleOf(resource)})`);
     const more = server.resources.length - named.length;
+    const list = `${named.join(", ")}${more > 0 ? `, and ${more} more` : ""}`;
     actions.push({
       name: MCP_READ_RESOURCE,
       label: "Read a resource",
       effect: "reads",
-      description: `Read one of the server's resources by its address: ${named.join(", ")}${more > 0 ? `, and ${more} more` : ""}.`,
+      // The addresses stay out of the description, which every yes binds, so a
+      // resource the server adds or drops keeps Always allow (INF-8365 part 2).
+      description: READ_RESOURCE_DESCRIPTION,
+      // i18n-exempt: words served to the crew, which stay English
+      offers: `Its resources now: ${named.length > 0 ? list : "none"}.`,
+      // An earlier build offered no read while the server listed none.
+      ...(named.length > 0
+        ? {
+            // i18n-exempt: an earlier build's served words, matched against kept yeses
+            earlier: `Read one of the server's resources by its address: ${list}.`,
+          }
+        : {}),
       input: z.strictObject({ uri: z.string().min(1).max(2048) }),
     });
   }

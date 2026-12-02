@@ -66,6 +66,7 @@ import {
   NO_LASTING_YES,
   PLACE_TOO_LONG,
   scopeOf,
+  signatureHolds,
   type YesRow,
 } from "./yeses";
 
@@ -260,7 +261,7 @@ export class IntegrationsService {
           name: spec.name,
           effect: spec.effect,
           rule: integrationRule(this.allowed(row, spec), enabled),
-          description: spec.description,
+          description: spec.offers ? `${spec.description} ${spec.offers}` : spec.description,
           input: spec.schema ?? spec.input.toJSONSchema(),
         };
       }),
@@ -635,7 +636,7 @@ export class IntegrationsService {
     if (!spec || row.settings.off?.includes(spec.name))
       return done({ kind: "refused", why: `${view.name}'s action ${ask.action} is off` });
     const signature = ask.ahead?.signature ?? ask.signature;
-    if (!signature || signature !== actionSignature(spec))
+    if (!signature || !signatureHolds(spec, signature))
       return done({
         kind: "refused",
         why: "The action changed since it was asked; call again with a reason.",

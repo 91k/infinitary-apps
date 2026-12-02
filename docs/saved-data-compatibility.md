@@ -733,6 +733,16 @@ Its `card` names the approval card the person clicked, which several rows of a g
 A task's delivery facts may carry `integrationDeclines`, one connection and action per entry the person turned down a crewmate's ask of, and a refused write ask's outcome may carry `declined`; a decision model never screens a declined connection and action on that task, a close drops the list, and an older build ignores both.
 An ask kept before `always` keeps the whole action's Always allow its card showed; an older build ignores the field, so its card for a removal kept by this build offers Always allow for the whole action, as every card there does.
 
+## Read a resource's fixed description
+
+An MCP server's `read_resource` grant in `action-approvals.json` and a task's allowance bind its description, which named the server's resource addresses before and is now one fixed sentence (`docs/integrations.md`, "MCP servers").
+A grant saved under the earlier wording for the resources the server offers now is saved again under the fixed sentence the first time this build lists the server, and a task's allowance or waiting ask in that wording still holds; a wording for other resources ends as before.
+No file changes shape and nothing asks the person for a step.
+An older build reads the rewritten grant as a changed description and forgets it, so Read a resource asks once there, and once more back on this build.
+A server that declares resources and lists none is named in `integrations/mcp-no-resources.json`, 0600 beside `mcp.json`, which is there only while some server's list is empty; `mcp.json` keeps the shape it had.
+An older build never reads that file, so it still reads `mcp.json` whole, lists every server and keeps every other yes; only such a server's Read a resource is missing there until it lists a resource again.
+This build reads a damaged or missing mark file as marking no server, so such a server's Read a resource is missing until its next listing, which marks it again, and its Always allow is forgotten, so its next read asks once.
+
 ## Asking ahead
 
 An integration ask a crewmate asked ahead of its call carries an optional `ahead`, its action's signature and the request it came in, and no signature at the top (`docs/integrations.md`, "Asking ahead"); a write ask's outcome may read `allowed`, a task yes kept with nothing run.

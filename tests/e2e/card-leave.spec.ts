@@ -27,7 +27,15 @@ import {
   showRecordTab,
 } from "./rails";
 import { readSavedData } from "./savedData";
-import { clickInBody, expectNoCard, noteDone, showCard, shownCard, shownEntry } from "./stack";
+import {
+  clickInBody,
+  expectNoCard,
+  noteDone,
+  showCard,
+  shownCard,
+  shownEntry,
+  stageAtRest,
+} from "./stack";
 import { boardCard } from "./taskBoard";
 import { pressKey, pressWindowKey, runFromSearch } from "./windowKeys";
 
@@ -163,6 +171,8 @@ test("each registered corner puts away without ending work; only Done receipts t
     await pressRow(page, key);
     await expect(shownCard(page, title)).toBeVisible();
     await expect(shownEntry(page)).toBeFocused();
+    // A card's commands wait until it has come forward (docs/keyboard.md).
+    await stageAtRest(page);
   };
   try {
     const rows = {

@@ -49,7 +49,7 @@ import {
   WORDLESS_CLOSE_PROMPT_MARKER,
 } from "./scenarios/lastTurnWords";
 import { REPLY_NOTE_MARKER, REPLY_NOTE_WORDS, replyNote } from "./scenarios/replyNote";
-import { cardSurface, noteDone, shownCard } from "./stack";
+import { cardSurface, noteDone, shownCard, stageAtRest } from "./stack";
 import { setThemeViaSettings } from "./theme";
 import { pressKey, runFromSearch } from "./windowKeys";
 
@@ -447,6 +447,8 @@ test("the reply line opens the conversation with the whole reply, by click, Ente
   });
 
   await test.step("Esc closes it, the strip is back, and nothing was sent", async () => {
+    // Escape closes a held entry only once it has come forward (docs/keyboard.md).
+    await stageAtRest(page);
     await page.keyboard.press("Escape");
     await expect(shown).toHaveCount(0);
     await expect(mateBubble(page)).toBeVisible();
@@ -458,6 +460,7 @@ test("the reply line opens the conversation with the whole reply, by click, Ente
       await pressKey(mateBubble(page), key);
       await expect(shown).toBeVisible();
       expect(await newestReply.textContent()).toBe(REPLY_NOTE_WORDS);
+      await stageAtRest(page);
       await page.keyboard.press("Escape");
       await expect(shown).toHaveCount(0);
     }
@@ -529,6 +532,7 @@ test("the conversation holds a card the captain answered, lists it under Cards, 
     await answered.locator("[data-conversation-card]").click();
     await expect(shownCard(page, BACKLOG_CARD_TITLE)).toBeVisible();
     await expect(conversation(page)).toHaveCount(0);
+    await stageAtRest(page);
     await page.keyboard.press("Escape");
     await expect(conversation(page)).toHaveAttribute("data-conversation", "cards");
   });
@@ -567,6 +571,7 @@ test("a press of a card's button shows on the strip with the card's name, and ev
     await expect(landed).toBeInViewport();
   };
   const closeConversation = async () => {
+    await stageAtRest(page);
     await page.keyboard.press("Escape");
     await expect(conversation(page)).toHaveCount(0);
     await expect(name).toBeVisible();
@@ -608,6 +613,7 @@ test("a press of a card's button shows on the strip with the card's name, and ev
     await landed.locator("[data-conversation-card]").click();
     await expect(shownCard(page, BACKLOG_CARD_TITLE)).toBeVisible();
     await expect(conversation(page)).toHaveCount(0);
+    await stageAtRest(page);
     await page.keyboard.press("Escape");
     await expect(conversation(page)).toBeVisible();
     await closeConversation();
@@ -718,6 +724,7 @@ for (const theme of ["dark", "light"] as const) {
       return result;
     });
     expect(colors.actual).toBe(colors.expected);
+    await stageAtRest(page);
     await page.keyboard.press("Escape");
     await expect(conversation(page)).toHaveCount(0);
     await mateBubble(page, "older").click();
@@ -727,6 +734,7 @@ for (const theme of ["dark", "light"] as const) {
     await expect(replies.first().locator("li")).toHaveCount(0);
     expect(await selectFirstLine(replies.first())).not.toBe("");
     expect(await selectFirstLine(yours.first())).not.toBe("");
+    await stageAtRest(page);
     await page.keyboard.press("Escape");
     await expect(conversation(page)).toHaveCount(0);
     expect(await page.evaluate(() => window.infinitary.conversation.lastTurn())).toEqual(saved);

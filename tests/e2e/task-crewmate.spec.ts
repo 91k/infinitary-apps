@@ -35,7 +35,7 @@ import { SPAWN_PROMPT_MARKER } from "./mockProvider";
 import { encodePng } from "./pictureFixtures";
 import { heroShot, regionShot } from "./pictures";
 import { expandDock, openGroup, pressRow, recordCard, recordFrame, taskKey } from "./rails";
-import { shownCard } from "./stack";
+import { shownCard, stageAtRest } from "./stack";
 import { showTabByKeys, taskTabs } from "./taskBrowser";
 import { setThemeViaSettings } from "./theme";
 import { seedCrewTranscript } from "./transcriptFixtures";
@@ -334,13 +334,18 @@ test("a closed task's Crewmate tab replays its crewmate's session: calls, folds,
     await test.step("the card block shows the card it put up, read-only", async () => {
       await pressKey(crewBlock(view, "card").getByRole("button"), "Enter");
       await expect(page.locator(`[data-past-card="card-${REPLAY}-${CARD.id}"]`)).toBeVisible();
+      // Escape hides a past card only once it has come forward (docs/keyboard.md).
+      await stageAtRest(page);
       await page.keyboard.press("Escape");
       await expect(view).toBeVisible();
     });
 
     await test.step("command search shows Info and the Crewmate tab again", async () => {
+      // Each tab command waits for the card before it to come forward (docs/keyboard.md).
+      await stageAtRest(page);
       await runFromSearch(app, page, "cards.show-info");
       await expect(recordCard(page)).toHaveAttribute("data-task-record", REPLAY);
+      await stageAtRest(page);
       await runFromSearch(app, page, "cards.show-crewmate");
       await expect(view).toBeVisible();
       if (evidence) {

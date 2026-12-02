@@ -37,7 +37,7 @@ import {
 } from "./mockProvider";
 import { failureLines, feedLine } from "./rails";
 import { DOWN_CARD_ANSWER, DOWN_CARD_REPLY, downCardReply } from "./scenarios/downCardReply";
-import { cardReply, closeOpenCards, shownCard } from "./stack";
+import { cardReply, closeOpenCards, shownCard, stageAtRest } from "./stack";
 import { starterFor } from "./starters";
 import { pressWindowKey, runFromSearch } from "./windowKeys";
 
@@ -406,6 +406,8 @@ test("a spent allowance's Recheck allowance, by key, keeps the card on one login
 
   await test.step("the same login: ⌘1 rechecks, and the card comes back with Recheck allowance", async () => {
     const before = await pauseCard(page, title);
+    // A card's choice keys wait until it has come forward (docs/keyboard.md).
+    await stageAtRest(page);
     await pressWindowKey(app, "1", ["meta"]);
     // Closed by the click, the card comes back as a new one once the reading is in.
     await expect
@@ -432,6 +434,8 @@ test("a spent allowance's Recheck allowance, by key, keeps the card on one login
     writeClaudeIdentity(homeDir, "account-b", "kun@example.com");
     remaining = 80;
     mock.cutClaudeSeat(null);
+    // The card came back as a new one, so its keys wait for it again.
+    await stageAtRest(page);
     await pressWindowKey(app, "1", ["meta"]);
     await expect.poll(() => cardTitles(page), { timeout: 45_000 }).toContain(MOCK_ANSWER_TITLE);
     expect(await cardTitles(page)).not.toContain(title);

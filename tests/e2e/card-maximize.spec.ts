@@ -26,6 +26,7 @@ import {
   showCard,
   shownCard,
   shownEntry,
+  stageAtRest,
 } from "./stack";
 import { boardCard, boardEntry, boardFocusOn, boardsOnStage, hideBoard } from "./taskBoard";
 import { focusOn, pressKey, pressWindowKey, runFromSearch } from "./windowKeys";
@@ -275,6 +276,8 @@ test("a task's record, a past card and the task board maximize too, and Escape r
       await expect(recordCard(page)).toBeVisible();
       await sizeControl(page, MAXIMIZE_LABEL).click();
       await expect(promptInput(page)).toBeHidden();
+      // Escape on a record waits until it has come forward (docs/keyboard.md).
+      await stageAtRest(page);
       await page.keyboard.press("Escape");
       await expect(sizeControl(page, MAXIMIZE_LABEL)).toBeFocused();
       await expect(recordCard(page)).toBeVisible();

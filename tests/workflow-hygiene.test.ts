@@ -165,8 +165,10 @@ describe("every workflow", () => {
 
   it("refuses a caller that grants a called job less than it asks for", () => {
     const phone = load("phone.yml");
-    // ios-release.yml's call as run 41761851122 read it.
+    // ios-release.yml's call as run 41761851122 read it. The request job asks actions: read too, for the chooser's
+    // read of the batch workflow's runs (INF-7643).
     expect(permissionGaps({ contents: "read" }, phone)).toEqual([
+      "request asks actions: read, granted none",
       "scene-evidence asks actions: read, granted none",
     ]);
     expect(permissionGaps({ contents: "read", actions: "read" }, phone)).toEqual([]);

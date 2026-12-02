@@ -1039,15 +1039,42 @@ export function requestBase(
 }
 
 /**
+ * The commits of `commits` that GitHub's record names as earlier batch versions, read for a version whose merge point
+ * with its base was committed on `day` (YYYY-MM-DD); none when the record cannot be read.
+ */
+export type EarlierBatchVersions = (commits: readonly string[], day: string) => readonly string[];
+
+/**
+ * INF-7643: the branch check's own reader of GitHub's record of batch versions (`.github/actions/change-base`), so
+ * the phone check trusts exactly the versions that check trusts. It reads `GITHUB_REPOSITORY`, `GITHUB_API_URL` and
+ * `BATCH_RUNS_TOKEN` from `env`, ends its search within its own 20 seconds, and writes its count or its `Batch
+ * versions unread` warning to this process's log.
+ */
+export function recordedBatchVersions(root: string, env: NodeJS.ProcessEnv = process.env): EarlierBatchVersions {
+  const reader = join(root, ".github/actions/change-base/earlier-versions.py");
+  return (commits, day) => {
+    try {
+      return execFileSync("python3", ["-I", reader, day], {
+        input: commits.join("\n"), encoding: "utf8", env, stdio: ["pipe", "pipe", "inherit"],
+      }).split("\n").filter(Boolean);
+    } catch {
+      return [];
+    }
+  };
+}
+
+/**
  * A branch rebuilt on an open batch's version, as a held batch's repair is, starts at the newest version of a batch
  * branch, `infinitary-batch/<id>`, that it holds and that holds its merge point with its base, as
- * `.github/actions/change-base` finds a batch branch's current version for the branch's own check; unlike that step,
- * it does not look up an earlier version no batch branch points at any more. The batch's other changes then count as
- * none of the branch's edits. Each of them ran its own phone check, and the batch runs none (docs/testing.md, "The phone check
+ * `.github/actions/change-base` finds it for the branch's own check. Built on no batch branch's current version, it
+ * starts at the newest earlier version `earlier` names on its own first-parent line, as that step also finds one: a
+ * batch combined again, regenerated or merged with new hashes leaves its earlier version on no batch branch, and a
+ * branch's last passing version is usually built on one (INF-7643). The batch's other changes then count as none of
+ * the branch's edits. Each of them ran its own phone check, and the batch runs none (docs/testing.md, "The phone check
  * on request"). A branch no batch version is under, or a clone whose batch branches cannot be read, keeps its base.
  */
 export function batchBase(
-  base: string, head: string, git: (args: string[]) => string,
+  base: string, head: string, git: (args: string[]) => string, earlier?: EarlierBatchVersions,
 ): { base: string; batch?: string } {
   let refs: string[];
   let left: string;
@@ -1063,6 +1090,17 @@ export function batchBase(
   let from = left;
   for (const batch of refs) {
     if (batch !== from && holds(from, batch) && holds(batch, head)) from = batch;
+  }
+  if (from === left && earlier) {
+    try {
+      // Only the first-parent line counts, as in the branch check: a batch version merged in from the side is not
+      // what the branch is built on.
+      const line = git(["rev-list", "--first-parent", `${left}..${head}`]).split("\n").filter(Boolean);
+      const day = git(["show", "-s", "--format=%cs", left]).trim();
+      for (const version of earlier(line, day)) {
+        if (version !== from && line.includes(version) && holds(from, version)) from = version;
+      }
+    } catch { /* Unread, the branch keeps its base, so its whole change counts. */ }
   }
   return from === left ? { base } : { base: from, batch: from };
 }
@@ -1131,7 +1169,8 @@ function main(): void {
   }
   const merged = requestBase(readable.base, values.head, git);
   if (merged.ignored) console.error(`Phone base ${values.base} is behind this branch's merge point with main; comparing with ${merged.base} instead.`);
-  const onBatch = batchBase(merged.base, values.head, git);
+  const earlier = recordedBatchVersions(root);
+  const onBatch = batchBase(merged.base, values.head, git, earlier);
   const base = { base: onBatch.base, ignored: merged.ignored };
   if (onBatch.batch) console.error(`This branch is built on the batch version ${onBatch.batch}; comparing with it.`);
   const range = `${base.base}...${values.head}`;
@@ -1141,12 +1180,14 @@ function main(): void {
   } catch { /* An unreadable comparison must not silently omit the gate. */ }
   // INF-4071: after a pass, only the files the change's own edits since that version reach count; the others keep
   // the earlier pass as their proof. A last pass that cannot be read leaves the whole change counted.
-  let since: { commit: string; files: string[] } | undefined;
+  let since: { commit: string; files: string[]; batch?: string } | undefined;
   if (values.since && paths) {
     try {
       const edit = (from: string, to: string) => git(["diff", "-U0", "--full-index", "--no-renames", `${from}...${to}`, "--"]);
-      const files = ownEdits(edit(batchBase(requestBase(readable.base, values.since, git).base, values.since, git).base, values.since), edit(base.base, values.head));
-      since = { commit: values.since, files };
+      const last = batchBase(requestBase(readable.base, values.since, git).base, values.since, git, earlier);
+      if (last.batch) console.error(`The last pass ${values.since} was built on the batch version ${last.batch}; reading its edit from it.`);
+      const files = ownEdits(edit(last.base, values.since), edit(base.base, values.head));
+      since = { commit: values.since, files, ...(last.batch ? { batch: last.batch } : {}) };
       paths = files;
     } catch {
       console.error(`Phone last pass ${values.since} could not be read; comparing the whole change with ${base.base}.`);
@@ -1233,14 +1274,14 @@ function main(): void {
   // A request that stops at its first failed pass stops its other jobs too.
   console.log(`stop_early=${requestStopsEarly(selection)}`);
   console.log(`small=${smallPhoneCheck(jobs)}`);
-  if (values.placement) writeFileSync(values.placement, `${JSON.stringify({ run, base: base.base, ...(base.ignored ? { ignoredBase: base.ignored } : {}), ...(onBatch.batch ? { batch: onBatch.batch } : {}), ...(since ? { since: since.commit, ownEdits: since.files } : {}), inputs: decision.reasons, parts: placement, coverage: kept, iphoneOnly, screens, repeats }, null, 2)}\n`);
+  if (values.placement) writeFileSync(values.placement, `${JSON.stringify({ run, base: base.base, ...(base.ignored ? { ignoredBase: base.ignored } : {}), ...(onBatch.batch ? { batch: onBatch.batch } : {}), ...(since ? { since: since.commit, ...(since.batch ? { sinceBatch: since.batch } : {}), ownEdits: since.files } : {}), inputs: decision.reasons, parts: placement, coverage: kept, iphoneOnly, screens, repeats }, null, 2)}\n`);
   const row = (each: Placement) =>
     `- ${each.kept ? "Runs" : "Left"}: ${each.part}, distance ${each.distance}, ${each.minutes === undefined ? "no time" : `${each.minutes.toFixed(1)} minutes`}: ${each.reason}; ${each.why}`;
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY,
     ["### Native phone gate", "",
       ...(base.ignored ? [`The requested base ${base.ignored} is behind this branch's merge point with main, so the change is read from ${merged.base}.`, ""] : []),
       ...(onBatch.batch ? [`This branch is built on the batch version ${onBatch.batch}, so the change is read from it; each of the batch's other changes ran its own phone check.`, ""] : []),
-      ...(since ? [`Only the change's own edits since its last pass at ${since.commit} count; the earlier pass stays the proof for every other part. Edited since: ${since.files.join(", ") || "nothing"}.`, ""] : []),
+      ...(since ? [`Only the change's own edits since its last pass at ${since.commit}${since.batch ? `, read from the batch version ${since.batch} it was built on,` : ""} count; the earlier pass stays the proof for every other part. Edited since: ${since.files.join(", ") || "nothing"}.`, ""] : []),
       ...(decision.run ? decision.reasons.map((reason) => `- ${reason}`) : ["No phone input the gate uses changed beyond the contract version number."]),
       "", `Ordinary coverage: ${kept.join(" ") || "none"}; complete live selection: ${repeats.full}.`,
       `On the iPhone only: ${iphoneOnly.join(" ") || "none"}.`,

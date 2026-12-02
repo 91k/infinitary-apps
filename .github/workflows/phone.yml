@@ -149,6 +149,11 @@ jobs:
     # The phone release's call, which passes its resolved source, runs it on GitHub's hosted Ubuntu. INF-5387's plan,
     # piece 1: a request's chooser takes the fast gate line the journeys' chooser takes, since a phone Mac waits on it.
     runs-on: ${{ inputs.source_commit != '' && 'ubuntu-24.04' || fromJSON(vars.LINUX_QUEUES || '{}').gate || vars.LINUX_RUNNER && format('{0}-gate', vars.LINUX_RUNNER) || 'ubuntu-24.04' }}
+    # INF-7643: the chooser reads GitHub's record of the batch workflow's runs to find an earlier batch version a
+    # branch or its last pass is built on, as the branch check's change-base step does.
+    permissions:
+      actions: read
+      contents: read
     # INF-5387's plan, piece 2: the dealt jobs, each with its key, its name and its passes, and whether the first
     # failed job cancels the others. The chooser's parts, devices and passes stay in its summary and placement.
     # INF-7079's fix 1: `small`, a request dealt into one or two jobs, which waits in the small phone queue.
@@ -214,6 +219,7 @@ jobs:
         env:
           BASE_REF: ${{ inputs.base || 'origin/main' }}
           LAST_PASS: ${{ inputs.last_pass }}
+          BATCH_RUNS_TOKEN: ${{ github.token }}
           DEVICE: ${{ inputs.device }}
           AFFECTED: ${{ inputs.affected }}
           REQUESTED_PARTS: ${{ inputs.parts }}

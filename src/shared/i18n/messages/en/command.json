@@ -31,6 +31,8 @@
   "commandCardsFindNext": "Find next match",
   "commandCardsFindPrevious": "Find previous match",
   "commandCardsFindWords": "search, look for, words, text, match, highlight",
+  "commandCardsGoTo": "Go to a card",
+  "commandCardsGoToWords": "switch, open, jump, list",
   "commandCardsMaximize": "Maximize or restore card",
   "commandCardsMaximizeWords": "full, screen, enlarge, expand, bigger",
   "commandCardsMinimize": "Put card aside",

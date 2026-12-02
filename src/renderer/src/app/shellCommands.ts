@@ -307,11 +307,11 @@ function searchField(): HTMLElement | null {
   return field && available(field) ? field : null;
 }
 
-export function openCommandSearch(): void {
+export function openCommandSearch(cardsOnly = false): void {
   const s = useShellStore.getState();
   if (s.commandSearchOpen) return;
   searchOpener = document.activeElement;
-  s.setCommandSearchOpen(true);
+  s.setCommandSearchOpen(true, cardsOnly);
   // Every opening puts the caret in the field, also one that arrives before
   // the window has drawn the last closing, which leaves the field drawn.
   const open = () => useShellStore.getState().commandSearchOpen;
@@ -402,6 +402,7 @@ const SHELL_COMMANDS: Readonly<Record<ShellCommandId, (via: CommandVia) => void>
   "computers.next": () => crewOrbit().setPage(crewOrbit().page + 1),
   "project-focus.open": () => projectFocus.askOpen(),
   "project-focus.clear": () => projectFocus.pick(null),
+  "cards.go-to": () => openCommandSearch(true),
   "cards.previous": () => onShownCard((stage) => stage.page(-1), true),
   "cards.next": () => onShownCard((stage) => stage.page(1), true),
   "cards.next-new": () => onShownCard((stage) => stage.showNew(), true),

@@ -1,5 +1,5 @@
 ---
-source: 5d928a0d387810c0
+source: 456d5d01e45bac95
 title: Cartes et décisions
 description: Comment votre second et votre équipage vous apportent réponses et décisions sous forme de cartes, et comment y répondre.
 ---
@@ -15,6 +15,10 @@ Une nouvelle carte arrive sans écarter celle que vous lisez.
 
 - **Afficher la carte suivante** : ⇧⌘] (Ctrl+Shift+] sous Linux et Windows).
 - **Afficher la carte précédente** : ⇧⌘[ (Ctrl+Shift+[ sous Linux et Windows).
+
+Pour trouver directement une carte, ouvrez la recherche de commandes avec ⌘K (Ctrl+K sous Linux et Windows) et saisissez une partie de son titre, de son projet ou de sa clé de tâche.
+Sélectionnez la carte sous **Cartes** et appuyez sur Entrée pour la ramener au premier plan, même si vous l’avez mise de côté ou si le projet sélectionné la masque.
+Choisissez **Aller à une carte** dans la recherche de commandes pour afficher toutes les cartes ouvertes sans saisir de filtre.
 
 Une tâche dont une carte vous attend est listée sous En attente de vous dans Tâches.
 Les touches de cette page sont les touches standard ; [Clavier](/fr/keyboard/) liste toutes les touches, pour chaque ensemble de touches que vous pouvez choisir.

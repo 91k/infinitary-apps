@@ -1377,6 +1377,19 @@ export const KEYBOARD_COMMANDS = {
       { key: "0", ctrl: true },
     ],
   },
+  "cards.go-to": {
+    get label() {
+      return m.commandCardsGoTo();
+    },
+    get searchWords() {
+      return searchWords(m.commandCardsGoToWords());
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "navigate",
+    keys: [],
+  },
   "message.delete-to-line-start": {
     get label() {
       return m.commandMessageDeleteToLineStart();

@@ -28,6 +28,7 @@
   "viewHomeUpdateStarting": "جارٍ بدء التحديث على {name}.",
   "viewHomeUpdateTryAgain": "حاول مرة أخرى",
   "viewHomeUpdateWaitingFor": "في انتظار أن تُنهي {tasks} ما يعمل الآن.",
+  "viewPillNewer": "يستخدم {name} إصدارًا أحدث من Infinitary. حدّث Infinitary على هذا الكمبيوتر لإجراء تغييرات.",
   "viewPillNewerHears": "لدى {name} إصدار أحدث من Infinitary. لا يزال نائب القبطان يسمع رسائلك، وستعود الأزرار بعد تحديث Infinitary على هذا الحاسوب.",
   "viewPillOlderHears": "لدى {name} إصدار أقدم من Infinitary. لا يزال نائب القبطان يسمع رسائلك، وستعود الأزرار بعد تحديث Infinitary هناك.",
   "viewReturnPasteLabel": "العنوان الذي انتهى عنده متصفحك بعد {name}",

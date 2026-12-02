@@ -1,5 +1,5 @@
 ---
-source: 5d928a0d387810c0
+source: 456d5d01e45bac95
 title: Cartões e decisões
 description: Como o seu imediato e a sua tripulação trazem respostas e decisões para você em cartões, e como respondê-los.
 ---
@@ -15,6 +15,10 @@ Um cartão novo chega sem tirar do lugar o que você está lendo.
 
 - **Mostrar o próximo cartão**: ⇧⌘] (Ctrl+Shift+] no Linux e no Windows).
 - **Mostrar o cartão anterior**: ⇧⌘[ (Ctrl+Shift+[ no Linux e no Windows).
+
+Para encontrar um cartão diretamente, abra a busca de comandos com ⌘K (Ctrl+K no Linux e no Windows) e digite parte do título, do projeto ou da chave da tarefa.
+Selecione o cartão em **Cartões** e pressione Enter para trazê-lo à frente, mesmo se você o deixou de lado ou se o foco do projeto o mantém oculto.
+Escolha **Ir para um cartão** na busca de comandos para listar todos os cartões abertos sem digitar um filtro.
 
 Uma tarefa com um cartão esperando por você aparece em Aguardando você, em Tarefas.
 As teclas desta página são as padrão; [Teclado](/pt-br/keyboard/) lista todas as teclas, para cada conjunto de teclas que você pode escolher.

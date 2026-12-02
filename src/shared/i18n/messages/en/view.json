@@ -28,6 +28,7 @@
   "viewHomeUpdateStarting": "Starting the update on {name}.",
   "viewHomeUpdateTryAgain": "Try again",
   "viewHomeUpdateWaitingFor": "Waiting for {tasks} to finish what is running.",
+  "viewPillNewer": "{name} has a newer Infinitary. Update Infinitary on this computer to make changes.",
   "viewPillNewerHears": "{name} has a newer Infinitary. Your first mate still hears your messages, and buttons come back once Infinitary on this computer is updated.",
   "viewPillOlderHears": "{name} has an older Infinitary. Your first mate still hears your messages, and buttons come back once Infinitary there is updated.",
   "viewReturnPasteLabel": "The address your browser ended on after {name}",

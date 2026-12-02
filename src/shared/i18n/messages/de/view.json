@@ -28,6 +28,7 @@
   "viewHomeUpdateStarting": "Das Update auf {name} wird gestartet.",
   "viewHomeUpdateTryAgain": "Erneut versuchen",
   "viewHomeUpdateWaitingFor": "Warte darauf, dass {tasks} beendet, was gerade läuft.",
+  "viewPillNewer": "Auf {name} läuft eine neuere Version von Infinitary. Aktualisiere Infinitary auf diesem Computer, um Änderungen vorzunehmen.",
   "viewPillNewerHears": "{name} hat ein neueres Infinitary. Dein erster Offizier hört deine Nachrichten weiterhin, und die Schaltflächen kommen zurück, sobald Infinitary auf diesem Computer aktualisiert ist.",
   "viewPillOlderHears": "{name} hat ein älteres Infinitary. Dein erster Offizier hört deine Nachrichten weiterhin, und die Schaltflächen kommen zurück, sobald Infinitary dort aktualisiert ist.",
   "viewReturnPasteLabel": "Die Adresse, auf der dein Browser nach {name} gelandet ist",

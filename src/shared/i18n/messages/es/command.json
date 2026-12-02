@@ -31,6 +31,8 @@
   "commandCardsFindNext": "Buscar la siguiente coincidencia",
   "commandCardsFindPrevious": "Buscar la coincidencia anterior",
   "commandCardsFindWords": "buscar, encontrar, palabras, texto, coincidencia, resaltar",
+  "commandCardsGoTo": "Ir a una tarjeta",
+  "commandCardsGoToWords": "cambiar, abrir, saltar, listar",
   "commandCardsMaximize": "Maximizar o restaurar la tarjeta",
   "commandCardsMaximizeWords": "completa, pantalla, agrandar, expandir, más grande",
   "commandCardsMinimize": "Apartar la tarjeta",

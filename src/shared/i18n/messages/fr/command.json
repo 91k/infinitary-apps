@@ -31,6 +31,8 @@
   "commandCardsFindNext": "Résultat suivant",
   "commandCardsFindPrevious": "Résultat précédent",
   "commandCardsFindWords": "chercher, trouver, mots, texte, résultat, surligner",
+  "commandCardsGoTo": "Aller à une carte",
+  "commandCardsGoToWords": "basculer, ouvrir, atteindre, lister",
   "commandCardsMaximize": "Agrandir ou restaurer la carte",
   "commandCardsMaximizeWords": "plein, écran, agrandir, développer, plus grand",
   "commandCardsMinimize": "Mettre la carte de côté",

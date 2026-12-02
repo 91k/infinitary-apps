@@ -125,6 +125,7 @@ describe("the command catalog", () => {
       "allowance.recheck",
       "devices.update-now", // INF-7992: Update now on Devices is chosen by name.
       "devices.try-again",
+      "cards.go-to",
     ]);
   });
 
@@ -238,6 +239,7 @@ describe("the command catalog", () => {
       "allowance.recheck",
       "devices.update-now",
       "devices.try-again",
+      "cards.go-to",
     ]);
     expect(MAIN_COMMAND_IDS).toEqual([
       "move.left",

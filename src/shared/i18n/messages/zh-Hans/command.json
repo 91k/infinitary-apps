@@ -31,6 +31,8 @@
   "commandCardsFindNext": "查找下一个匹配",
   "commandCardsFindPrevious": "查找上一个匹配",
   "commandCardsFindWords": "搜索, 查找, 文字, 文本, 匹配, 高亮",
+  "commandCardsGoTo": "前往卡片",
+  "commandCardsGoToWords": "切换, 打开, 跳转, 列表",
   "commandCardsMaximize": "最大化或还原卡片",
   "commandCardsMaximizeWords": "全屏, 屏幕, 放大, 展开, 更大",
   "commandCardsMinimize": "把卡片放到一边",

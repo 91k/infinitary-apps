@@ -15,6 +15,10 @@ A new card arrives without pushing aside the one you are reading.
 - **Show the next card**: ⇧⌘] (Ctrl+Shift+] on Linux and Windows).
 - **Show the previous card**: ⇧⌘[ (Ctrl+Shift+[ on Linux and Windows).
 
+To find a card directly, open command search with ⌘K (Ctrl+K on Linux and Windows) and type part of its title, project or task key.
+Select the card under **Cards** and press Enter to bring it forward, even if you put it aside or your project focus holds it back.
+Choose **Go to a card** in command search to list all open cards without typing a filter.
+
 A task with a card waiting for you is listed under Waiting on you in Tasks.
 The keys on this page are the standard ones; [Keyboard](/keyboard/) lists every key, for each set of keys you can choose.
 

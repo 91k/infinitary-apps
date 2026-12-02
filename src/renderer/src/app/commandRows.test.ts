@@ -10,7 +10,13 @@ import {
 } from "@shared/keyboard";
 import { DEFAULT_SAVED_KEYMAP, resolveBindings } from "@shared/keymap";
 import { describe, expect, it } from "vitest";
-import { commandMatches, commandRows, SEARCHED_COMMANDS, stepSelection } from "./commandRows";
+import {
+  commandMatches,
+  commandRows,
+  SEARCHED_COMMANDS,
+  selectedSearchIndex,
+  stepSelection,
+} from "./commandRows";
 
 describe("command search's list", () => {
   it("lists every window command but search itself, in the catalog's order", () => {
@@ -69,6 +75,13 @@ describe("command search's list", () => {
     expect(commandRows("", () => null, DEFAULT_BINDINGS).map((row) => row.id)).not.toContain(
       "devices.try-again",
     );
+  });
+
+  // INF-7877 part 3: the new alias cannot move an existing command out of first place.
+  it("keeps Next new card first for jump while finding Go to a card", () => {
+    const ids = commandRows("jump", () => null, DEFAULT_BINDINGS).map((row) => row.id);
+    expect(ids[0]).toBe("cards.next-new");
+    expect(ids).toContain("cards.go-to");
   });
 
   it("keeps a command whose words hold every typed word, in any order and case", () => {
@@ -182,6 +195,7 @@ describe("command search's list", () => {
       { id: "browser.card", label: "Back to the card", keys: undefined, refusal: null },
       // INF-6337: the conversation is where a person finds their recent cards.
       { id: "firstmate.reply", label: "Open the conversation", keys: undefined, refusal: null },
+      { id: "cards.go-to", label: "Go to a card", keys: undefined, refusal: null },
     ]);
   });
 
@@ -213,6 +227,7 @@ describe("command search's list", () => {
       ["cards.show-cards", undefined],
       ["browser.card", undefined],
       ["firstmate.reply", undefined],
+      ["cards.go-to", undefined],
     ]);
     expect(commandRows("keyboard", () => null, bindings).map((row) => row.label)).toEqual([
       "Open Keyboard settings",
@@ -344,4 +359,28 @@ describe("a panel's commands in command search (docs/keyboard.md, \"A panel's co
       setCurrentLanguage("en");
     }
   });
+});
+
+// INF-7877 part 3: Enter acts on the selected row across live result updates.
+it("looks up the same selected row ID or no row after list changes", () => {
+  let seed = 7877;
+  const draw = (size: number) => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return Math.floor((seed / 2 ** 32) * size);
+  };
+  for (let i = 0; i < 10_000; i++) {
+    const ids = [
+      "command:cards.next-new",
+      "card:offline-results",
+      "card:pricing-review",
+      "card:release-checklist",
+    ];
+    const selected = ids.splice(draw(ids.length), 1)[0];
+    if (selected === undefined) throw new Error("Draw must select one of the fixture rows");
+    const rows = ids.filter(() => draw(2) === 0);
+    if (draw(2) === 0) rows.push("card:installer-smoke");
+    const expected = draw(2) === 0 ? -1 : draw(rows.length + 1);
+    if (expected !== -1) rows.splice(expected, 0, selected);
+    expect(selectedSearchIndex(rows, selected)).toBe(expected);
+  }
 });

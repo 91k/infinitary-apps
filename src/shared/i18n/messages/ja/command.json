@@ -31,6 +31,8 @@
   "commandCardsFindNext": "次の一致を検索",
   "commandCardsFindPrevious": "前の一致を検索",
   "commandCardsFindWords": "検索, 探す, 言葉, テキスト, 一致, ハイライト",
+  "commandCardsGoTo": "カードに移動",
+  "commandCardsGoToWords": "切り替え, 開く, ジャンプ, 一覧",
   "commandCardsMaximize": "カードを最大化または元に戻す",
   "commandCardsMaximizeWords": "全体, 画面, 拡大, 広げる, 大きく",
   "commandCardsMinimize": "カードを脇に置く",

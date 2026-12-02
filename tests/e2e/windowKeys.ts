@@ -129,7 +129,7 @@ export function commandSearch(page: Page): {
   row: (command: string) => Locator;
   rows: Locator;
 } {
-  const dialog = page.getByRole("dialog", { name: "Search commands" });
+  const dialog = page.getByRole("dialog", { name: "Search commands and cards", exact: true });
   return {
     dialog,
     field: dialog.getByRole("combobox"),

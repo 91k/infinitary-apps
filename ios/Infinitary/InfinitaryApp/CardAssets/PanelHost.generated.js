@@ -29707,6 +29707,60 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `search, look for, words, text, match, highlight`;
   }
+  function commandCardsGoTo() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الانتقال إلى بطاقة`;
+      case "de":
+        return `Zu einer Karte wechseln`;
+      case "es":
+        return `Ir a una tarjeta`;
+      case "fr":
+        return `Aller à une carte`;
+      case "ja":
+        return `カードに移動`;
+      case "ko":
+        return `카드로 이동`;
+      case "pt-BR":
+        return `Ir para um cartão`;
+      case "zh-Hans":
+        return `前往卡片`;
+      case "zh-Hant":
+        return `前往卡片`;
+      case "en-XA":
+        return `[Ĝö ţö á çáŕð ~~~~]`;
+      case "ar-XB":
+        return `‮Go to a card‬`;
+    }
+    return `Go to a card`;
+  }
+  function commandCardsGoToWords() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تبديل, فتح, انتقال, قائمة`;
+      case "de":
+        return `wechseln, öffnen, springen, auflisten`;
+      case "es":
+        return `cambiar, abrir, saltar, listar`;
+      case "fr":
+        return `basculer, ouvrir, atteindre, lister`;
+      case "ja":
+        return `切り替え, 開く, ジャンプ, 一覧`;
+      case "ko":
+        return `전환, 열기, 이동, 목록`;
+      case "pt-BR":
+        return `alternar, abrir, ir, listar`;
+      case "zh-Hans":
+        return `切换, 打开, 跳转, 列表`;
+      case "zh-Hant":
+        return `切換, 開啟, 跳轉, 清單`;
+      case "en-XA":
+        return `[šŵîţçĥ, öþéñ, ĵûɱþ, ļîšţ ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮switch, open, jump, list‬`;
+    }
+    return `switch, open, jump, list`;
+  }
   function commandCardsMaximize() {
     switch (currentLanguage()) {
       case "ar":
@@ -66156,6 +66210,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮No card thread is read above its latest message‬`;
     }
     return `No card thread is read above its latest message`;
+  }
+  function refuseNoCardsAreOpen() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا توجد بطاقات مفتوحة`;
+      case "de":
+        return `Keine Karten sind offen`;
+      case "es":
+        return `No hay tarjetas abiertas`;
+      case "fr":
+        return `Aucune carte ouverte`;
+      case "ja":
+        return `開いているカードはありません`;
+      case "ko":
+        return `열린 카드가 없습니다`;
+      case "pt-BR":
+        return `Não há cartões abertos`;
+      case "zh-Hans":
+        return `没有打开的卡片`;
+      case "zh-Hant":
+        return `沒有開啟的卡片`;
+      case "en-XA":
+        return `[Ñö çáŕðš áŕé öþéñ ~~~~~~]`;
+      case "ar-XB":
+        return `‮No cards are open‬`;
+    }
+    return `No cards are open`;
   }
   function refuseNoMessageToRevert() {
     switch (currentLanguage()) {
@@ -120175,6 +120256,251 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Resize card`;
   }
+  function shellCardSearchAside() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `موضوعة جانبًا`;
+      case "de":
+        return `Beiseitegelegt`;
+      case "es":
+        return `Apartada`;
+      case "fr":
+        return `Mise de côté`;
+      case "ja":
+        return `脇に置いたカード`;
+      case "ko":
+        return `따로 둠`;
+      case "pt-BR":
+        return `Deixado de lado`;
+      case "zh-Hans":
+        return `已搁置`;
+      case "zh-Hant":
+        return `已擱置`;
+      case "en-XA":
+        return `[Þûţ ášîðé ~~~]`;
+      case "ar-XB":
+        return `‮Put aside‬`;
+    }
+    return `Put aside`;
+  }
+  function shellCardSearchGroup() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `البطاقات`;
+      case "de":
+        return `Karten`;
+      case "es":
+        return `Tarjetas`;
+      case "fr":
+        return `Cartes`;
+      case "ja":
+        return `カード`;
+      case "ko":
+        return `카드`;
+      case "pt-BR":
+        return `Cartões`;
+      case "zh-Hans":
+        return `卡片`;
+      case "zh-Hant":
+        return `卡片`;
+      case "en-XA":
+        return `[Çáŕðš ~~]`;
+      case "ar-XB":
+        return `‮Cards‬`;
+    }
+    return `Cards`;
+  }
+  function shellCardSearchHeld() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `مشروع آخر`;
+      case "de":
+        return `Anderes Projekt`;
+      case "es":
+        return `Otro proyecto`;
+      case "fr":
+        return `Autre projet`;
+      case "ja":
+        return `別のプロジェクト`;
+      case "ko":
+        return `다른 프로젝트`;
+      case "pt-BR":
+        return `Outro projeto`;
+      case "zh-Hans":
+        return `其他项目`;
+      case "zh-Hant":
+        return `其他專案`;
+      case "en-XA":
+        return `[Öţĥéŕ þŕöĵéçţ ~~~~~]`;
+      case "ar-XB":
+        return `‮Other project‬`;
+    }
+    return `Other project`;
+  }
+  function shellCardSearchLabel() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `البحث عن البطاقات المفتوحة`;
+      case "de":
+        return `Offene Karten suchen`;
+      case "es":
+        return `Buscar tarjetas abiertas`;
+      case "fr":
+        return `Rechercher les cartes ouvertes`;
+      case "ja":
+        return `開いているカードを検索`;
+      case "ko":
+        return `열린 카드 검색`;
+      case "pt-BR":
+        return `Buscar cartões abertos`;
+      case "zh-Hans":
+        return `搜索打开的卡片`;
+      case "zh-Hant":
+        return `搜尋開啟的卡片`;
+      case "en-XA":
+        return `[Šéáŕçĥ öþéñ çáŕðš ~~~~~~]`;
+      case "ar-XB":
+        return `‮Search open cards‬`;
+    }
+    return `Search open cards`;
+  }
+  function shellCardSearchNew() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `جديدة`;
+      case "de":
+        return `Neu`;
+      case "es":
+        return `Nueva`;
+      case "fr":
+        return `Nouvelle`;
+      case "ja":
+        return `新着`;
+      case "ko":
+        return `새 카드`;
+      case "pt-BR":
+        return `Novo`;
+      case "zh-Hans":
+        return `新卡片`;
+      case "zh-Hant":
+        return `新卡片`;
+      case "en-XA":
+        return `[Ñéŵ ~]`;
+      case "ar-XB":
+        return `‮New‬`;
+    }
+    return `New`;
+  }
+  function shellCardSearchShown() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `معروضة`;
+      case "de":
+        return `Angezeigt`;
+      case "es":
+        return `Visible`;
+      case "fr":
+        return `Affichée`;
+      case "ja":
+        return `表示中`;
+      case "ko":
+        return `표시됨`;
+      case "pt-BR":
+        return `Exibido`;
+      case "zh-Hans":
+        return `已显示`;
+      case "zh-Hant":
+        return `已顯示`;
+      case "en-XA":
+        return `[Šĥöŵñ ~~]`;
+      case "ar-XB":
+        return `‮Shown‬`;
+    }
+    return `Shown`;
+  }
+  function shellCardSearchUpdateHere() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `حدّث Infinitary على هذا الكمبيوتر لإجراء تغييرات`;
+      case "de":
+        return `Aktualisiere Infinitary auf diesem Computer, um Änderungen vorzunehmen`;
+      case "es":
+        return `Actualiza Infinitary en este equipo para hacer cambios`;
+      case "fr":
+        return `Mettez à jour Infinitary sur cet ordinateur pour apporter des modifications`;
+      case "ja":
+        return `変更するにはこのコンピューターの Infinitary を更新してください`;
+      case "ko":
+        return `변경하려면 이 컴퓨터의 Infinitary를 업데이트하세요`;
+      case "pt-BR":
+        return `Atualize o Infinitary neste computador para fazer alterações`;
+      case "zh-Hans":
+        return `更新此电脑上的 Infinitary 后才能进行更改`;
+      case "zh-Hant":
+        return `更新此電腦上的 Infinitary 後才能進行變更`;
+      case "en-XA":
+        return `[Ûþðáţé Îñƒîñîţáŕý öñ ţĥîš çöɱþûţéŕ ţö ɱáķé çĥáñĝéš ~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Update Infinitary on this computer to make changes‬`;
+    }
+    return `Update Infinitary on this computer to make changes`;
+  }
+  function shellCardSearchUpdateThere(input2) {
+    const mac = input2.mac;
+    switch (currentLanguage()) {
+      case "ar":
+        return `حدّث Infinitary على ${mac} لإجراء تغييرات`;
+      case "de":
+        return `Aktualisiere Infinitary auf ${mac}, um Änderungen vorzunehmen`;
+      case "es":
+        return `Actualiza Infinitary en ${mac} para hacer cambios`;
+      case "fr":
+        return `Mettez à jour Infinitary sur ${mac} pour apporter des modifications`;
+      case "ja":
+        return `変更するには ${mac} の Infinitary を更新してください`;
+      case "ko":
+        return `변경하려면 ${mac}의 Infinitary를 업데이트하세요`;
+      case "pt-BR":
+        return `Atualize o Infinitary em ${mac} para fazer alterações`;
+      case "zh-Hans":
+        return `更新 ${mac} 上的 Infinitary 后才能进行更改`;
+      case "zh-Hant":
+        return `更新 ${mac} 上的 Infinitary 後才能進行變更`;
+      case "en-XA":
+        return `[Ûþðáţé Îñƒîñîţáŕý öñ ${mac} ţö ɱáķé çĥáñĝéš ~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Update Infinitary on ‬${mac}‮ to make changes‬`;
+    }
+    return `Update Infinitary on ${mac} to make changes`;
+  }
+  function shellCardSearchWaitForComputer(input2) {
+    const mac = input2.mac;
+    switch (currentLanguage()) {
+      case "ar":
+        return `التغييرات معطلة حتى يعود ${mac}`;
+      case "de":
+        return `Änderungen sind erst wieder möglich, wenn ${mac} zurück ist`;
+      case "es":
+        return `No se pueden hacer cambios hasta que vuelva ${mac}`;
+      case "fr":
+        return `Les modifications sont désactivées jusqu’au retour de ${mac}`;
+      case "ja":
+        return `${mac} が戻るまで変更できません`;
+      case "ko":
+        return `${mac}이(가) 돌아올 때까지 변경할 수 없습니다`;
+      case "pt-BR":
+        return `As alterações ficam desativadas até ${mac} voltar`;
+      case "zh-Hans":
+        return `${mac} 恢复连接前无法进行更改`;
+      case "zh-Hant":
+        return `${mac} 恢復連線前無法進行變更`;
+      case "en-XA":
+        return `[Çĥáñĝéš áŕé öƒƒ ûñţîļ ${mac} îš ƀáçķ ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Changes are off until ‬${mac}‮ is back‬`;
+    }
+    return `Changes are off until ${mac} is back`;
+  }
   function shellCardShowPanels() {
     switch (currentLanguage()) {
       case "ar":
@@ -120259,83 +120585,83 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function shellCommandSearchLabel() {
     switch (currentLanguage()) {
       case "ar":
-        return `البحث في الأوامر`;
+        return `البحث عن الأوامر والبطاقات`;
       case "de":
-        return `Befehle suchen`;
+        return `Befehle und Karten suchen`;
       case "es":
-        return `Buscar comandos`;
+        return `Buscar comandos y tarjetas`;
       case "fr":
-        return `Rechercher des commandes`;
+        return `Rechercher des commandes et des cartes`;
       case "ja":
-        return `コマンドを検索`;
+        return `コマンドとカードを検索`;
       case "ko":
-        return `명령 검색`;
+        return `명령과 카드 검색`;
       case "pt-BR":
-        return `Buscar comandos`;
+        return `Buscar comandos e cartões`;
       case "zh-Hans":
-        return `搜索命令`;
+        return `搜索命令和卡片`;
       case "zh-Hant":
-        return `搜尋指令`;
+        return `搜尋指令和卡片`;
       case "en-XA":
-        return `[Šéáŕçĥ çöɱɱáñðš ~~~~~]`;
+        return `[Šéáŕçĥ çöɱɱáñðš áñð çáŕðš ~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Search commands‬`;
+        return `‮Search commands and cards‬`;
     }
-    return `Search commands`;
+    return `Search commands and cards`;
   }
   function shellCommandSearchList() {
     switch (currentLanguage()) {
       case "ar":
-        return `الأوامر`;
+        return `الأوامر والبطاقات`;
       case "de":
-        return `Befehle`;
+        return `Befehle und Karten`;
       case "es":
-        return `Comandos`;
+        return `Comandos y tarjetas`;
       case "fr":
-        return `Commandes`;
+        return `Commandes et cartes`;
       case "ja":
-        return `コマンド`;
+        return `コマンドとカード`;
       case "ko":
-        return `명령`;
+        return `명령과 카드`;
       case "pt-BR":
-        return `Comandos`;
+        return `Comandos e cartões`;
       case "zh-Hans":
-        return `命令`;
+        return `命令和卡片`;
       case "zh-Hant":
-        return `指令`;
+        return `指令和卡片`;
       case "en-XA":
-        return `[Çöɱɱáñðš ~~~]`;
+        return `[Çöɱɱáñðš áñð çáŕðš ~~~~~~]`;
       case "ar-XB":
-        return `‮Commands‬`;
+        return `‮Commands and cards‬`;
     }
-    return `Commands`;
+    return `Commands and cards`;
   }
   function shellCommandSearchNoMatch() {
     switch (currentLanguage()) {
       case "ar":
-        return `لا يطابق أي أمر`;
+        return `لا توجد نتائج`;
       case "de":
-        return `Kein passender Befehl`;
+        return `Keine Treffer`;
       case "es":
-        return `Ningún comando coincide`;
+        return `No hay coincidencias`;
       case "fr":
-        return `Aucune commande ne correspond`;
+        return `Aucun résultat`;
       case "ja":
-        return `一致するコマンドはありません`;
+        return `一致する項目がありません`;
       case "ko":
-        return `일치하는 명령 없음`;
+        return `일치하는 항목 없음`;
       case "pt-BR":
-        return `Nenhum comando corresponde`;
+        return `Nenhum resultado`;
       case "zh-Hans":
-        return `没有匹配的命令`;
+        return `没有匹配项`;
       case "zh-Hant":
-        return `沒有符合的指令`;
+        return `沒有符合的項目`;
       case "en-XA":
-        return `[Ñö çöɱɱáñð ɱáţçĥéš ~~~~~~]`;
+        return `[Ñö ɱáţçĥéš ~~~~]`;
       case "ar-XB":
-        return `‮No command matches‬`;
+        return `‮No matches‬`;
     }
-    return `No command matches`;
+    return `No matches`;
   }
   function shellComposerNoticeDismiss() {
     switch (currentLanguage()) {
@@ -130839,6 +131165,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Waiting for ${tasks} to finish what is running.`;
   }
+  function viewPillNewer(input2) {
+    const name = input2.name;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يستخدم ${name} إصدارًا أحدث من Infinitary. حدّث Infinitary على هذا الكمبيوتر لإجراء تغييرات.`;
+      case "de":
+        return `Auf ${name} läuft eine neuere Version von Infinitary. Aktualisiere Infinitary auf diesem Computer, um Änderungen vorzunehmen.`;
+      case "es":
+        return `${name} tiene una versión más reciente de Infinitary. Actualiza Infinitary en esta computadora para hacer cambios.`;
+      case "fr":
+        return `${name} utilise une version plus récente d’Infinitary. Mettez Infinitary à jour sur cet ordinateur pour apporter des modifications.`;
+      case "ja":
+        return `${name} では新しいバージョンの Infinitary が使われています。変更するには、このコンピュータの Infinitary を更新してください。`;
+      case "ko":
+        return `${name}에서 더 최신 버전의 Infinitary를 사용하고 있습니다. 변경하려면 이 컴퓨터의 Infinitary를 업데이트하세요.`;
+      case "pt-BR":
+        return `${name} tem uma versão mais recente do Infinitary. Atualize o Infinitary neste computador para fazer alterações.`;
+      case "zh-Hans":
+        return `${name} 上的 Infinitary 版本较新。请更新这台电脑上的 Infinitary 后再进行更改。`;
+      case "zh-Hant":
+        return `${name} 上的 Infinitary 版本較新。請更新這部電腦上的 Infinitary 後再進行變更。`;
+      case "en-XA":
+        return `[${name} ĥáš á ñéŵéŕ Îñƒîñîţáŕý. Ûþðáţé Îñƒîñîţáŕý öñ ţĥîš çöɱþûţéŕ ţö ɱáķé çĥáñĝéš. ~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${name}‮ has a newer Infinitary. Update Infinitary on this computer to make changes.‬`;
+    }
+    return `${name} has a newer Infinitary. Update Infinitary on this computer to make changes.`;
+  }
   function viewPillNewerHears(input2) {
     const name = input2.name;
     switch (currentLanguage()) {
@@ -132774,6 +133128,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     commandCardsFindNext,
     commandCardsFindPrevious,
     commandCardsFindWords,
+    commandCardsGoTo,
+    commandCardsGoToWords,
     commandCardsMaximize,
     commandCardsMaximizeWords,
     commandCardsMinimize,
@@ -134000,6 +134356,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     refuseNoCardIsShown,
     refuseNoCardIsShownOrPutAside,
     refuseNoCardThreadIsReadAboveIts,
+    refuseNoCardsAreOpen,
     refuseNoMessageToRevert,
     refuseNoOtherCardIsNew,
     refuseNoPageToPointAt,
@@ -135871,6 +136228,15 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     shellCardMateAnswering,
     shellCardNotesFirst,
     shellCardResize,
+    shellCardSearchAside,
+    shellCardSearchGroup,
+    shellCardSearchHeld,
+    shellCardSearchLabel,
+    shellCardSearchNew,
+    shellCardSearchShown,
+    shellCardSearchUpdateHere,
+    shellCardSearchUpdateThere,
+    shellCardSearchWaitForComputer,
     shellCardShowPanels,
     shellCardTaskRecord,
     shellCommandSearchHint,
@@ -136236,6 +136602,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     viewHomeUpdateStarting,
     viewHomeUpdateTryAgain,
     viewHomeUpdateWaitingFor,
+    viewPillNewer,
     viewPillNewerHears,
     viewPillOlderHears,
     viewReturnPasteLabel,
@@ -137036,6 +137403,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "commandCardsFindNext": [],
     "commandCardsFindPrevious": [],
     "commandCardsFindWords": [],
+    "commandCardsGoTo": [],
+    "commandCardsGoToWords": [],
     "commandCardsMaximize": [],
     "commandCardsMaximizeWords": [],
     "commandCardsMinimize": [],
@@ -138262,6 +138631,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "refuseNoCardIsShown": [],
     "refuseNoCardIsShownOrPutAside": [],
     "refuseNoCardThreadIsReadAboveIts": [],
+    "refuseNoCardsAreOpen": [],
     "refuseNoMessageToRevert": [],
     "refuseNoOtherCardIsNew": [],
     "refuseNoPageToPointAt": [],
@@ -140133,6 +140503,15 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "shellCardMateAnswering": [],
     "shellCardNotesFirst": [],
     "shellCardResize": [],
+    "shellCardSearchAside": [],
+    "shellCardSearchGroup": [],
+    "shellCardSearchHeld": [],
+    "shellCardSearchLabel": [],
+    "shellCardSearchNew": [],
+    "shellCardSearchShown": [],
+    "shellCardSearchUpdateHere": [],
+    "shellCardSearchUpdateThere": ["mac"],
+    "shellCardSearchWaitForComputer": ["mac"],
     "shellCardShowPanels": [],
     "shellCardTaskRecord": [],
     "shellCommandSearchHint": [],
@@ -140498,6 +140877,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "viewHomeUpdateStarting": ["name"],
     "viewHomeUpdateTryAgain": [],
     "viewHomeUpdateWaitingFor": ["tasks"],
+    "viewPillNewer": ["name"],
     "viewPillNewerHears": ["name"],
     "viewPillOlderHears": ["name"],
     "viewReturnPasteLabel": ["name"],
@@ -141817,6 +142197,19 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         { key: "0", meta: true },
         { key: "0", ctrl: true }
       ]
+    },
+    "cards.go-to": {
+      get label() {
+        return commandCardsGoTo();
+      },
+      get searchWords() {
+        return searchWords(commandCardsGoToWords());
+      },
+      scope: "window",
+      runs: "shell",
+      repeat: false,
+      risk: "navigate",
+      keys: []
     },
     "message.delete-to-line-start": {
       get label() {

@@ -31,6 +31,8 @@
   "commandCardsFindNext": "إيجاد التطابق التالي",
   "commandCardsFindPrevious": "إيجاد التطابق السابق",
   "commandCardsFindWords": "بحث, إيجاد, كلمات, نص, تطابق, تمييز",
+  "commandCardsGoTo": "الانتقال إلى بطاقة",
+  "commandCardsGoToWords": "تبديل, فتح, انتقال, قائمة",
   "commandCardsMaximize": "تكبير البطاقة أو استعادتها",
   "commandCardsMaximizeWords": "كامل, شاشة, تكبير, توسيع, أكبر",
   "commandCardsMinimize": "وضع البطاقة جانبًا",

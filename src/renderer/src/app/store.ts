@@ -212,7 +212,8 @@ type ShellCore = {
   setView: (view: ShellView) => void;
   /** Command search is open over the window (docs/keyboard.md). */
   commandSearchOpen: boolean;
-  setCommandSearchOpen: (open: boolean) => void;
+  commandSearchCardsOnly: boolean;
+  setCommandSearchOpen: (open: boolean, cardsOnly?: boolean) => void;
   clearSettingsSection: () => void;
   clearSettingsItem: () => void;
   clearPendingRestore: () => void;
@@ -563,7 +564,12 @@ export const useShellStore = create<ShellState>()((set, get) => ({
   },
   setView: (view) => set({ view }),
   commandSearchOpen: false,
-  setCommandSearchOpen: (commandSearchOpen) => set({ commandSearchOpen }),
+  commandSearchCardsOnly: false,
+  setCommandSearchOpen: (commandSearchOpen, cardsOnly) =>
+    set({
+      commandSearchOpen,
+      ...(cardsOnly === undefined ? {} : { commandSearchCardsOnly: cardsOnly }),
+    }),
   clearSettingsSection: () => set({ settingsSection: null }),
   clearSettingsItem: () => set({ settingsItem: null }),
   clearPendingRestore: () => set({ pendingRestoreAccountId: null }),

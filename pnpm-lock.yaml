@@ -20,6 +20,7 @@ patchedDependencies:
   '@aws-sdk/token-providers@3.1138.0': 41cda9e99f414770e6ce3a02cde1b3f6a1d9c4b65506bbe90978cd6ab8829e61
   '@earendil-works/pi-ai@1.5.0': b7e3fda2a47ec0780aec61ab1e8e1467e67bed9e93426fefa248e6590d84c666
   '@earendil-works/pi-coding-agent@1.5.0': 7212a7fe3711b8fb5cf9a2ca16884b1e14d4f7baa90e460cee4cf48828cfb568
+  '@electron/osx-sign@1.3.3': 6d13ff15dfb5b11c361a9c1576d03d8c64d5b81afeb2a681a134c58415e31bba
   '@electron/universal@2.0.3': e6c257cc3ea861b496e1101eea127c87ee7602fd26701d2cfdc7ef4369ccacef
   '@vitest/runner@4.1.12': ff8f68e38e62ae9f12ef611db5d01e6ce3a4acc76ba67845768b1ee42e370cd1
   electron-updater@6.8.9: db243dcd24bacaa90e5193bf12c04711afd2e5af0269e86a1d766c4864aaae19
@@ -4783,7 +4784,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@electron/osx-sign@1.3.3':
+  '@electron/osx-sign@1.3.3(patch_hash=6d13ff15dfb5b11c361a9c1576d03d8c64d5b81afeb2a681a134c58415e31bba)':
     dependencies:
       compare-version: 0.1.2
       debug: 4.4.3
@@ -5810,7 +5811,7 @@ snapshots:
       '@electron/fuses': 1.8.0
       '@electron/get': 3.1.0
       '@electron/notarize': 2.5.0
-      '@electron/osx-sign': 1.3.3
+      '@electron/osx-sign': 1.3.3(patch_hash=6d13ff15dfb5b11c361a9c1576d03d8c64d5b81afeb2a681a134c58415e31bba)
       '@electron/rebuild': 4.2.0
       '@electron/universal': 2.0.3(patch_hash=e6c257cc3ea861b496e1101eea127c87ee7602fd26701d2cfdc7ef4369ccacef)
       '@malept/flatpak-bundler': 0.4.0

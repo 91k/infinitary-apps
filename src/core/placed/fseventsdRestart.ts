@@ -31,6 +31,8 @@ const macRestartTools = {
   top: "/usr/bin/top",
   sample: "/usr/bin/sample",
   signal: "/bin/kill",
+  sleep: "/bin/sleep",
+  log: "/usr/bin/log",
   sampleDirectory: "/private/var/tmp/infinitary-fseventsd.XXXXXXXX",
 };
 
@@ -67,6 +69,11 @@ export function fseventsdRestartCommand(
     "umask 077",
     `dir=$(/usr/bin/mktemp -d ${quote(tools.sampleDirectory)}) || { ${failed}; }`,
     `${quote(tools.sample)} ${pid} 10 10 -file "$dir/fseventsd.sample.txt" >/dev/null 2>&1 && [ -s "$dir/fseventsd.sample.txt" ] || { ${failed}; }`,
+    // SIGUSR1 makes fseventsd log its client list: each client's pid, path count, events and bytes held.
+    // It follows the sample so the sample survives a copy without that handler, which the signal would end.
+    // A failed list never holds up the restart.
+    `start=$(/bin/date '+%Y-%m-%d %H:%M:%S')`,
+    `{ ${quote(tools.signal)} -USR1 ${pid} && ${quote(tools.sleep)} 10 && ${quote(tools.log)} show --start "$start" --info --debug --style compact --predicate 'processID == ${pid}' > "$dir/fseventsd.clients.txt"; } >/dev/null 2>&1`,
     `bytes=$(footprint) && check || { ${changed}; }`,
     `${quote(tools.signal)} -TERM ${pid} && printf '%s' "$bytes"`,
   ].join("; ");

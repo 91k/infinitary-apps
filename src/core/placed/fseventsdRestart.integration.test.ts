@@ -12,7 +12,14 @@ const processRow =
   "Tue Dec  1 18:11:29 2026         1     0 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd";
 const identity = { pid: 3385, started: Date.parse("2026-12-01T18:11:29Z") };
 
-function operation(sample: string, after = "75G", nativeResult = false) {
+// One client entry from the list fseventsd logged on SIGUSR1 in a macOS 27.2 virtual Mac.
+const clientList =
+  "2026-12-01 19:03:31.001 E  fseventsd[90:1b58] [com.apple.fsevents:daemon] \t<private> pid 193, flags 0xd80, #paths 1, sinceWhen: Now";
+const listSteps =
+  "-USR1 3385\\nsleep 10\\nshow --start \\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d:\\d\\d --info --debug --style compact --predicate processID == 3385\\n";
+const savesList = `printf '%s\\n' "$*" >> "$TRACE"; printf '%s\\n' '${clientList}'`;
+
+function operation(sample: string, after = "75G", nativeResult = false, log = savesList) {
   const root = scratchDir("infinitary-fseventsd-command-");
   const program = (name: string, script: string) => {
     const path = join(root, name);
@@ -29,6 +36,8 @@ function operation(sample: string, after = "75G", nativeResult = false) {
       ps: program("ps", `printf '%s\\n' '${processRow}'`),
       sample: program("sample", sample),
       signal: program("signal", `printf '%s %s\\n' "$1" "$2" >> "$TRACE"`),
+      sleep: program("sleep", `printf 'sleep %s\\n' "$1" >> "$TRACE"`),
+      log: program("log", log),
       sampleDirectory: join(root, "diagnostic.XXXXXXXX"),
     },
     nativeResult,
@@ -54,7 +63,29 @@ it.skipIf(process.platform === "win32")(
     expect(readFileSync(join(root, folder ?? "", "fseventsd.sample.txt"), "utf8")).toBe(
       "Process: fseventsd [3385]\n",
     );
-    expect(readFileSync(trace, "utf8")).toBe("sample 10 seconds\n-TERM 3385\n");
+    expect(readFileSync(join(root, folder ?? "", "fseventsd.clients.txt"), "utf8")).toBe(
+      `${clientList}\n`,
+    );
+    expect(readFileSync(trace, "utf8")).toMatch(
+      new RegExp(`^sample 10 seconds\\n${listSteps}-TERM 3385\\n$`),
+    );
+  },
+);
+
+// The client list was asked for as an addition to the restart's diagnostic, never as a new condition on it.
+it.skipIf(process.platform === "win32")(
+  "still stops the service when its client list could not be saved",
+  () => {
+    const { run, trace } = operation(
+      `printf 'Process: fseventsd [%s]\\n' "$1" > "$5"\nprintf 'sample %s seconds\\n' "$2" >> "$TRACE"`,
+      "75G",
+      true,
+      `printf 'log failed\\n' >> "$TRACE"; exit 1`,
+    );
+    expect(run().toString()).toBe("80530636800");
+    expect(readFileSync(trace, "utf8")).toBe(
+      "sample 10 seconds\n-USR1 3385\nsleep 10\nlog failed\n-TERM 3385\n",
+    );
   },
 );
 
@@ -82,6 +113,6 @@ it.skipIf(process.platform === "win32").each([false, true])(
     );
     if (native) expect(run().toString()).toBe("changed");
     else expect(run).toThrow();
-    expect(readFileSync(trace, "utf8")).toBe("sample 10 seconds\n");
+    expect(readFileSync(trace, "utf8")).toMatch(new RegExp(`^sample 10 seconds\\n${listSteps}$`));
   },
 );

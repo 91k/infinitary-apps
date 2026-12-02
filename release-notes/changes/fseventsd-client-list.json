@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "fseventsd-client-list",
+      "reason": "The file change service restart also saves the service's client list beside its diagnostic sample on that Mac; the card, its words and its result are unchanged, and the existing note already says a diagnostic is saved first."
+    }
+  ]
+}

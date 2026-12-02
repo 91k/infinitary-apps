@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { emptyTranscript } from "@shared/crewTranscript";
 import { deviceRunsWork } from "@shared/devices";
 import { settingFrom } from "@shared/envSettings";
-import type { KnownForgeHost } from "@shared/forge";
+import { installSshHostName, type KnownForgeHost } from "@shared/forge";
 import { saidLine } from "@shared/i18n/said";
 import { speakChoice } from "@shared/i18n/start";
 import { parseOfferingKey } from "@shared/modelSlots";
@@ -151,6 +151,7 @@ import { usageReportRoutes } from "./usageReport/usageConnection";
 import { adoptBundledGit } from "./workspace/bundledGit";
 import { ProjectContributions } from "./workspace/projectContributions";
 import { RepoRegistry } from "./workspace/repoRegistry";
+import { readProjectSshHosts, readSshHostNames, sshHostName } from "./workspace/sshHostName";
 import { WorkspaceService } from "./workspace/workspaceService";
 
 /**
@@ -245,6 +246,10 @@ export async function createServices(
   // The person's own-server hosts the app knows (GitHub Enterprise), read from the sign-ins below.
   let knownForgeHosts: () => KnownForgeHost[] = () => [];
   const knownHosts = () => knownForgeHosts();
+  // Before any project's address is read: an ssh address through a host alias
+  // of this computer's SSH config lives on the forge the alias names, a known
+  // host included (docs/forge.md, "An SSH host alias").
+  installSshHostName(sshHostName, knownHosts);
   const runbookSource = resolveSelfSourceDir({
     isPackaged: host.app.packaged,
     resourcesPath: host.app.resourcesDir,
@@ -276,9 +281,12 @@ export async function createServices(
     settings,
     appDataDir: paths.userData,
     knownHosts,
+    readSshHosts: readSshHostNames,
     namingRule,
     batchesOffered: () => runbooks.offers().has(BATCHED_PULL_REQUESTS_OFFER),
   });
+  // Before the forges below stamp the projects already here.
+  await readProjectSshHosts(repos.list());
   // Before the runbook is kept on below: that start reads the project list,
   // and the registry would keep the answer it read before the runbook went on.
   runbooks.subscribe(() => repos.runbooksChanged());

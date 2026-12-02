@@ -179,6 +179,7 @@ The app's OAuth App lives on github.com alone and does not exist there, so such 
   `forgeOf(origin, known)` reads a public host by its name, a `<name>.ghe.com` host as GitHub by its name alone, and any other host as the kind `known` names, else a plain Git host.
   `ForgeSignIns.knownHosts()` is every host with a key sign-in on file (its file names its kind) and every host the person's projects are stamped with, for a kind the app offers a sign-in to.
   Nothing is guessed from a host's name beyond `.ghe.com`, and nothing asks a host what it runs: a GitHub Enterprise Server is known once the person signs in to it.
+  An ssh address's host may be an alias of the person's SSH config, read as the host it names ("An SSH host alias" below).
 - **Its projects** (`RepoRegistry`): a new project on a known host is stamped that kind at setup, and `stampKnownHosts` stamps the ones already there - at a key sign-in, and at each start (a `.ghe.com` project an earlier run stamped a plain host, or an unstamped row).
   Nothing is stamped back: after a sign-out the host stays GitHub, as a github.com project does, and asks for its sign-in the same way.
 - **The kinds of server** (`ForgeServer`, `forgeSignInServers` in `src/core/forge/index.ts`): what it is called ("GitHub Enterprise"), the user name git gives it (`x-access-token`), and one host's sign-in check (`createGitHubServer`, `providers/github/oauth.ts`: `GET /user` at the host's API).
@@ -200,6 +201,23 @@ The app's OAuth App lives on github.com alone and does not exist there, so such 
 - **How GitLab fits**: a self-hosted GitLab is one more `ForgeServer` (kind `gitlab`, git user `oauth2`, its own `whoAmI`), one more binding for `gitlab`, and its kind in `forgeAuthRequired`'s list; the known hosts, the stamping, the key form, the store's `kind`/`gitUser`, the helper and the host-keyed waits are already its.
 - **On a computer that runs work**: the same key form signs that computer in to a GitHub Enterprise server with a key of its own ("A computer's own sign-in" below).
 - **Not yet**: a host whose certificate comes from a company's own authority is not trusted by the app's requests; a workflow artifact a server keeps on storage other than its own host or GitHub's is refused as an unsafe download; and only the captain's own words sign the first mate out of github.com, not another host.
+
+### An SSH host alias
+
+A person with two GitHub accounts often reaches one through an alias in their SSH config (`Host gh-work` with `HostName github.com`), so their project's origin is `git@gh-work:owner/name.git`.
+
+- **What it is**: an ssh address (scp-like `git@host:path`, or `ssh://`) whose host reads as a plain Git host is read as the host its alias names, when that host is a forge by the rules above: a public host, a `.ghe.com` host or a known host.
+  The project is then that forge's, and its pull requests, checks and merges go through that forge's API and sign-in like any other project there.
+  An alias naming a plain Git host, an address that is not ssh, and a host already known as a forge keep the host as written.
+- **What git keeps**: the origin stays the address the person wrote, so fetches and pushes keep going through the alias and the key it names.
+  Only where the project lives changes, never how git reaches it.
+- **How it is read**: `readSshHostNames` (`src/core/workspace/sshHostName.ts`) runs `ssh -G <alias>`, which prints the resolved options and connects to nothing, and keeps its `hostname`; it runs off the main thread, before a project is added or its address changes and once at start for every project already here.
+  It reads each alias once per run, so an SSH config edited later is read at the next start.
+  An alias ssh cannot read at start, a failure or the 3-second limit, keeps the forge host its project is already stamped with (`readProjectSshHosts`), as nothing is stamped back.
+  The core installs the kept answers once at start with its known hosts (`installSshHostName`, `src/shared/forge.ts`), so every reading of an address in the core agrees on the host, a known server's alias included, even where a caller passes no known hosts; the window installs none and reads the host as written.
+- **Whose SSH config**: the computer that keeps the task record reads its own SSH config, and only that computer: a project is stamped there when it is added or its address changes, and `stampKnownHosts` re-stamps one an earlier run stamped a plain Git host at each start.
+  The stamp travels with the project, so a task on another computer works on the same forge whatever that computer's SSH config says.
+  That computer's git still reaches the alias through its own SSH config, as it does for any ssh address.
 
 ## GitHub CLI's sign-in
 

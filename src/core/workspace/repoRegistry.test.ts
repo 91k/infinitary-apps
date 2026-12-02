@@ -14,6 +14,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { contributorDisclosureLine } from "@shared/contributorDisclosure";
+import { installSshHostName, sshAliasOf } from "@shared/forge";
 import { AUTOMATIC_COMPUTER } from "@shared/placement";
 import { BATCH_HOST_REFUSAL, BATCHES_OFF_REFUSAL, NO_CHECKS_REFUSAL } from "@shared/repos";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -490,6 +491,96 @@ describe("RepoRegistry on a host on the person's own server", () => {
     known = [];
     expect(registry.stampKnownHosts(known)).toBe(0);
     expect(registry.get(meter.id)?.host?.kind).toBe("github");
+  });
+});
+
+/**
+ * A project whose origin goes through an SSH host alias that names a forge
+ * (`Host gh-work` / `HostName github.com`) is stamped that forge, so its
+ * checks are watched; one stamped a plain Git host by an earlier run moves
+ * at the next start.
+ */
+describe("RepoRegistry on an SSH host alias", () => {
+  // The core's SSH config reading: an alias's host is known only once it was
+  // read, as `readSshHostNames` and `sshHostName` keep it.
+  let read: Map<string, string>;
+  const readSshHosts = async (origins: readonly (string | null | undefined)[]) => {
+    for (const origin of origins)
+      if (sshAliasOf(origin) === "gh-work") read.set("gh-work", "github.com");
+  };
+  beforeEach(() => {
+    read = new Map();
+    installSshHostName((alias) => read.get(alias));
+  });
+  afterEach(() => installSshHostName(undefined));
+  const aliasClone = () => {
+    const dir = join(scratchDir("infinitary-ssh-alias-"), "Hello-World");
+    execFileSync("git", ["init", "-q", "-b", "main", dir]);
+    execFileSync("git", [
+      "-C",
+      dir,
+      "remote",
+      "add",
+      "origin",
+      "git@gh-work:octocat/Hello-World.git",
+    ]);
+    return dir;
+  };
+
+  it("stamps a project added through the alias the forge it names, keeping the address git uses", async () => {
+    const registry = new RepoRegistry(openInMemoryDatabase(), scratchDir("infinitary-fleet-"), {
+      readSshHosts,
+    });
+    const { repo } = await registry.setup({ kind: "adopt", path: aliasClone() });
+    expect(repo.host).toEqual({ kind: "github", name: "github.com" });
+    expect(repo.origin).toBe("git@gh-work:octocat/Hello-World.git");
+  });
+
+  it("shows a folder's alias as the forge it names before it is added", async () => {
+    const registry = new RepoRegistry(openInMemoryDatabase(), scratchDir("infinitary-fleet-"), {
+      readSshHosts,
+    });
+    expect(await registry.check({ kind: "adopt", path: aliasClone() })).toMatchObject({
+      host: { kind: "github", name: "github.com" },
+    });
+  });
+
+  it("moves a batched project's address to the alias, read before its deliveries are judged", async () => {
+    const registry = new RepoRegistry(openInMemoryDatabase(), scratchDir("infinitary-fleet-"), {
+      readSshHosts,
+    });
+    const dir = join(scratchDir("infinitary-ssh-alias-"), "Hello-World");
+    execFileSync("git", ["init", "-q", "-b", "main", dir]);
+    execFileSync("git", [
+      "-C",
+      dir,
+      "remote",
+      "add",
+      "origin",
+      "git@github.com:octocat/Hello-World.git",
+    ]);
+    const { repo } = await registry.setup({ kind: "adopt", path: dir });
+    registry.configure(repo.id, { delivery: "queue-pr" });
+    const origin = "git@gh-work:octocat/Hello-World.git";
+    execFileSync("git", ["-C", dir, "remote", "set-url", "origin", origin]);
+    await registry.checkDetails(repo.id, { origin });
+    expect(registry.configure(repo.id, { origin })).toMatchObject({
+      origin,
+      delivery: "queue-pr",
+      host: { kind: "github", name: "github.com" },
+    });
+  });
+
+  it("stamps a project an earlier run stamped a plain Git host once the next start reads the alias", async () => {
+    const db = openInMemoryDatabase();
+    const fleet = scratchDir("infinitary-fleet-");
+    // An earlier run, which read no SSH config, stamped it a plain Git host.
+    const { repo } = await new RepoRegistry(db, fleet).setup({ kind: "adopt", path: aliasClone() });
+    expect(repo.host).toEqual({ kind: "git", name: "gh-work" });
+    const next = new RepoRegistry(db, fleet, { readSshHosts });
+    await readSshHosts(next.list().map((each) => each.origin));
+    expect(next.stampKnownHosts([])).toBe(1);
+    expect(next.get(repo.id)?.host).toEqual({ kind: "github", name: "github.com" });
   });
 });
 

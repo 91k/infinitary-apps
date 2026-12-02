@@ -594,6 +594,22 @@ test.describe("the real quota sensor, end to end", () => {
     await expect(row).toContainText("alex.one@example.com");
     await expect(row).toContainText("70%");
     expect(stub.seen).toContain("first-token");
+    // INF-7876: the row says it is this computer's
+    // Claude sign-in, and the dimmed Claude chip says why in place and
+    // names the account in use on rest.
+    await expect(row).toContainText(
+      m.settingsSubscriptionsClaudeSignIn({ here: m.placeThisComputer() }),
+    );
+    const claudeChip = app.page.locator(
+      `[data-connect-chips="foot"] [data-connect-provider="${CLAUDE_PROVIDER_ID}"]`,
+    );
+    await expect(claudeChip).toContainText(m.accountsConnectClaudeSignInNote());
+    await expect(claudeChip).toHaveAccessibleDescription(
+      m.accountsConnectClaudeSignInRest({
+        here: m.placeThisComputer(),
+        account: "alex.one@example.com",
+      }),
+    );
 
     claudeHomeWithCredential("second-token", Date.now() + 3600_000)(app.homeDir);
     // e2e-claude-store: mutation -- move the credential stamp backwards to prove every changed stamp refreshes
@@ -606,6 +622,13 @@ test.describe("the real quota sensor, end to end", () => {
     await expect(row).not.toContainText("alex.one@example.com");
     await expect(row).toContainText("70%");
     expect(stub.seen).toContain("second-token");
+    // The switch made outside the app needs no reconnect: the chip names the new account.
+    await expect(claudeChip).toHaveAccessibleDescription(
+      m.accountsConnectClaudeSignInRest({
+        here: m.placeThisComputer(),
+        account: "alex.two@example.com",
+      }),
+    );
     const current = await app.page.evaluate(() => window.infinitary.accounts.list());
     expect(current).toContainEqual(
       expect.objectContaining({

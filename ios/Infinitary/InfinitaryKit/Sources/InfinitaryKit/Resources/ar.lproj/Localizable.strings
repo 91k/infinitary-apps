@@ -44,6 +44,9 @@
 "accountsConnectCancel" = "إلغاء";
 "accountsConnectClaudeLoginOn" = "يستخدم Claude تسجيل الدخول على %1$@";
 "accountsConnectClaudeLoginThere" = "يستخدم Claude تسجيل الدخول هناك";
+"accountsConnectClaudeSignInNote" = "تسجيل دخول واحد لكل كمبيوتر";
+"accountsConnectClaudeSignInRest" = "يستخدم Claude تسجيل الدخول إلى Claude على %2$@: %1$@. لاستخدام حساب Claude آخر، سجّل الدخول إليه في الطرفية، وسيتبعه Infinitary.";
+"accountsConnectClaudeSignInRestThere" = "يستخدم Claude تسجيل الدخول إلى Claude هناك: %1$@. لاستخدام حساب Claude آخر، سجّل الدخول إليه في طرفية هناك، وسيتبعه Infinitary.";
 "accountsConnectConnected" = "%1$@ متصل";
 "accountsConnectConnecting" = "جارٍ الربط...";
 "accountsConnectCrewOnly" = "للطاقم فقط";
@@ -4500,6 +4503,7 @@
 "settingsSubscriptionsAsOfMinutes" = "قبل %1$@ د";
 "settingsSubscriptionsAsOfTime" = "عند %1$@";
 "settingsSubscriptionsClaudeFirstRun" = "سجّل الدخول بـ Claude على %1$@.";
+"settingsSubscriptionsClaudeSignIn" = "تسجيل الدخول إلى Claude على %1$@";
 "settingsSubscriptionsConnecting" = "جارٍ الاتصال...";
 "settingsSubscriptionsCreditsClaudeAvailable" = "الاستخدام الإضافي مفعّل";
 "settingsSubscriptionsCreditsClaudeAvailableUsed" = "الاستخدام الإضافي مفعّل · استُخدم %1$@%% من حدّك الشهري";

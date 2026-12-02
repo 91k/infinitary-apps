@@ -49,6 +49,9 @@ public enum PhoneMessages {
     public static func `accountsConnectCancel`() -> String { PhoneWords.format("accountsConnectCancel", []) }
     public static func `accountsConnectClaudeLoginOn`(`here`: String) -> String { PhoneWords.format("accountsConnectClaudeLoginOn", [`here`]) }
     public static func `accountsConnectClaudeLoginThere`() -> String { PhoneWords.format("accountsConnectClaudeLoginThere", []) }
+    public static func `accountsConnectClaudeSignInNote`() -> String { PhoneWords.format("accountsConnectClaudeSignInNote", []) }
+    public static func `accountsConnectClaudeSignInRest`(`account`: String, `here`: String) -> String { PhoneWords.format("accountsConnectClaudeSignInRest", [`account`, `here`]) }
+    public static func `accountsConnectClaudeSignInRestThere`(`account`: String) -> String { PhoneWords.format("accountsConnectClaudeSignInRestThere", [`account`]) }
     public static func `accountsConnectConnected`(`provider`: String) -> String { PhoneWords.format("accountsConnectConnected", [`provider`]) }
     public static func `accountsConnectConnecting`() -> String { PhoneWords.format("accountsConnectConnecting", []) }
     public static func `accountsConnectCrewOnly`() -> String { PhoneWords.format("accountsConnectCrewOnly", []) }
@@ -4681,6 +4684,7 @@ public enum PhoneMessages {
     public static func `settingsSubscriptionsAsOfMinutes`(`minutes`: String) -> String { PhoneWords.format("settingsSubscriptionsAsOfMinutes", [`minutes`]) }
     public static func `settingsSubscriptionsAsOfTime`(`time`: String) -> String { PhoneWords.format("settingsSubscriptionsAsOfTime", [`time`]) }
     public static func `settingsSubscriptionsClaudeFirstRun`(`here`: String) -> String { PhoneWords.format("settingsSubscriptionsClaudeFirstRun", [`here`]) }
+    public static func `settingsSubscriptionsClaudeSignIn`(`here`: String) -> String { PhoneWords.format("settingsSubscriptionsClaudeSignIn", [`here`]) }
     public static func `settingsSubscriptionsConnecting`() -> String { PhoneWords.format("settingsSubscriptionsConnecting", []) }
     public static func `settingsSubscriptionsCreditsClaudeAvailable`() -> String { PhoneWords.format("settingsSubscriptionsCreditsClaudeAvailable", []) }
     public static func `settingsSubscriptionsCreditsClaudeAvailableUsed`(`percent`: String) -> String { PhoneWords.format("settingsSubscriptionsCreditsClaudeAvailableUsed", [`percent`]) }
@@ -5503,6 +5507,9 @@ extension PhoneWords {
         "accountsConnectCancel": [],
         "accountsConnectClaudeLoginOn": ["here"],
         "accountsConnectClaudeLoginThere": [],
+        "accountsConnectClaudeSignInNote": [],
+        "accountsConnectClaudeSignInRest": ["account", "here"],
+        "accountsConnectClaudeSignInRestThere": ["account"],
         "accountsConnectConnected": ["provider"],
         "accountsConnectConnecting": [],
         "accountsConnectCrewOnly": [],
@@ -10135,6 +10142,7 @@ extension PhoneWords {
         "settingsSubscriptionsAsOfMinutes": ["minutes"],
         "settingsSubscriptionsAsOfTime": ["time"],
         "settingsSubscriptionsClaudeFirstRun": ["here"],
+        "settingsSubscriptionsClaudeSignIn": ["here"],
         "settingsSubscriptionsConnecting": [],
         "settingsSubscriptionsCreditsClaudeAvailable": [],
         "settingsSubscriptionsCreditsClaudeAvailableUsed": ["percent"],

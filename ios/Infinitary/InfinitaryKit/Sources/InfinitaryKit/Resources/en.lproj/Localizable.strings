@@ -44,6 +44,9 @@
 "accountsConnectCancel" = "Cancel";
 "accountsConnectClaudeLoginOn" = "Claude uses the login on %1$@";
 "accountsConnectClaudeLoginThere" = "Claude uses the login there";
+"accountsConnectClaudeSignInNote" = "one sign-in per computer";
+"accountsConnectClaudeSignInRest" = "Claude uses the Claude sign-in on %2$@: %1$@. To use another Claude account, sign in to it in your terminal, and Infinitary follows.";
+"accountsConnectClaudeSignInRestThere" = "Claude uses the Claude sign-in there: %1$@. To use another Claude account, sign in to it in a terminal there, and Infinitary follows.";
 "accountsConnectConnected" = "%1$@ is connected";
 "accountsConnectConnecting" = "Connecting...";
 "accountsConnectCrewOnly" = "crew only";
@@ -4500,6 +4503,7 @@
 "settingsSubscriptionsAsOfMinutes" = "as of %1$@m ago";
 "settingsSubscriptionsAsOfTime" = "as of %1$@";
 "settingsSubscriptionsClaudeFirstRun" = "Sign in with Claude on %1$@.";
+"settingsSubscriptionsClaudeSignIn" = "Claude sign-in on %1$@";
 "settingsSubscriptionsConnecting" = "Connecting...";
 "settingsSubscriptionsCreditsClaudeAvailable" = "Extra usage on";
 "settingsSubscriptionsCreditsClaudeAvailableUsed" = "Extra usage on · %1$@%% of your monthly limit used";

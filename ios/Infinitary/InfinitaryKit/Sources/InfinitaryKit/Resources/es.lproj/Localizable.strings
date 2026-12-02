@@ -44,6 +44,9 @@
 "accountsConnectCancel" = "Cancelar";
 "accountsConnectClaudeLoginOn" = "Claude usa el inicio de sesión de %1$@";
 "accountsConnectClaudeLoginThere" = "Claude usa el inicio de sesión de allí";
+"accountsConnectClaudeSignInNote" = "un inicio de sesión por computadora";
+"accountsConnectClaudeSignInRest" = "Claude usa el inicio de sesión de Claude de %2$@: %1$@. Para usar otra cuenta de Claude, inicia sesión con ella en tu terminal, e Infinitary la sigue.";
+"accountsConnectClaudeSignInRestThere" = "Claude usa el inicio de sesión de Claude de allí: %1$@. Para usar otra cuenta de Claude, inicia sesión con ella en una terminal allí, e Infinitary la sigue.";
 "accountsConnectConnected" = "%1$@ está conectado";
 "accountsConnectConnecting" = "Conectando...";
 "accountsConnectCrewOnly" = "solo tripulación";
@@ -4500,6 +4503,7 @@
 "settingsSubscriptionsAsOfMinutes" = "hace %1$@ min";
 "settingsSubscriptionsAsOfTime" = "a las %1$@";
 "settingsSubscriptionsClaudeFirstRun" = "Inicia sesión con Claude en %1$@.";
+"settingsSubscriptionsClaudeSignIn" = "inicio de sesión de Claude de %1$@";
 "settingsSubscriptionsConnecting" = "Conectando...";
 "settingsSubscriptionsCreditsClaudeAvailable" = "Uso adicional activado";
 "settingsSubscriptionsCreditsClaudeAvailableUsed" = "Uso adicional activado · %1$@ %% de tu límite mensual usado";

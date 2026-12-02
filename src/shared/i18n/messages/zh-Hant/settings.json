@@ -1371,6 +1371,7 @@
   "settingsSubscriptionsAsOfMinutes": "截至 {minutes} 分鐘前",
   "settingsSubscriptionsAsOfTime": "截至 {time}",
   "settingsSubscriptionsClaudeFirstRun": "在 {here} 上使用 Claude 登入。",
+  "settingsSubscriptionsClaudeSignIn": "{here} 上的 Claude 登入",
   "settingsSubscriptionsConnecting": "連結中...",
   "settingsSubscriptionsCreditsClaudeAvailable": "額外用量已開啟",
   "settingsSubscriptionsCreditsClaudeAvailableUsed": "額外用量已開啟 · 已用每月上限的 {percent}%",

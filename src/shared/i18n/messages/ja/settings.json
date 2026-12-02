@@ -1371,6 +1371,7 @@
   "settingsSubscriptionsAsOfMinutes": "{minutes}分前の時点",
   "settingsSubscriptionsAsOfTime": "{time} の時点",
   "settingsSubscriptionsClaudeFirstRun": "{here} で Claude にサインインしてください。",
+  "settingsSubscriptionsClaudeSignIn": "{here} の Claude のサインイン",
   "settingsSubscriptionsConnecting": "接続中...",
   "settingsSubscriptionsCreditsClaudeAvailable": "追加使用量オン",
   "settingsSubscriptionsCreditsClaudeAvailableUsed": "追加使用量オン · 月間上限の{percent}%を使用",

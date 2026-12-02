@@ -1365,6 +1365,7 @@
   "settingsSubscriptionsAsOfMinutes": "{minutes}분 전 기준",
   "settingsSubscriptionsAsOfTime": "{time} 기준",
   "settingsSubscriptionsClaudeFirstRun": "{here}에서 Claude로 로그인하세요.",
+  "settingsSubscriptionsClaudeSignIn": "{here}의 Claude 로그인",
   "settingsSubscriptionsConnecting": "연결 중...",
   "settingsSubscriptionsCreditsClaudeAvailable": "추가 사용량 켜짐",
   "settingsSubscriptionsCreditsClaudeAvailableUsed": "추가 사용량 켜짐 · 월 한도의 {percent}% 사용",

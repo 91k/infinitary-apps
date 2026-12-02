@@ -1431,6 +1431,7 @@
   "settingsSubscriptionsAsOfMinutes": "hace {minutes} min",
   "settingsSubscriptionsAsOfTime": "a las {time}",
   "settingsSubscriptionsClaudeFirstRun": "Inicia sesión con Claude en {here}.",
+  "settingsSubscriptionsClaudeSignIn": "inicio de sesión de Claude de {here}",
   "settingsSubscriptionsConnecting": "Conectando...",
   "settingsSubscriptionsCreditsClaudeAvailable": "Uso adicional activado",
   "settingsSubscriptionsCreditsClaudeAvailableUsed": "Uso adicional activado · {percent} % de tu límite mensual usado",

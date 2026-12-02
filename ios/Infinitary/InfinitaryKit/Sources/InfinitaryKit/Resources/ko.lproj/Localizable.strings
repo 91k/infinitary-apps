@@ -44,6 +44,9 @@
 "accountsConnectCancel" = "취소";
 "accountsConnectClaudeLoginOn" = "Claude는 %1$@의 로그인을 사용해요";
 "accountsConnectClaudeLoginThere" = "Claude는 그곳의 로그인을 사용해요";
+"accountsConnectClaudeSignInNote" = "컴퓨터마다 로그인 하나";
+"accountsConnectClaudeSignInRest" = "Claude는 %2$@의 Claude 로그인을 사용해요: %1$@. 다른 Claude 계정을 쓰려면 터미널에서 그 계정에 로그인하세요. Infinitary가 따라가요.";
+"accountsConnectClaudeSignInRestThere" = "Claude는 그곳의 Claude 로그인을 사용해요: %1$@. 다른 Claude 계정을 쓰려면 그곳의 터미널에서 그 계정에 로그인하세요. Infinitary가 따라가요.";
 "accountsConnectConnected" = "%1$@ 연결됨";
 "accountsConnectConnecting" = "연결 중...";
 "accountsConnectCrewOnly" = "선원 전용";
@@ -4502,6 +4505,7 @@
 "settingsSubscriptionsAsOfMinutes" = "%1$@분 전 기준";
 "settingsSubscriptionsAsOfTime" = "%1$@ 기준";
 "settingsSubscriptionsClaudeFirstRun" = "%1$@에서 Claude로 로그인하세요.";
+"settingsSubscriptionsClaudeSignIn" = "%1$@의 Claude 로그인";
 "settingsSubscriptionsConnecting" = "연결 중...";
 "settingsSubscriptionsCreditsClaudeAvailable" = "추가 사용량 켜짐";
 "settingsSubscriptionsCreditsClaudeAvailableUsed" = "추가 사용량 켜짐 · 월 한도의 %1$@%% 사용";

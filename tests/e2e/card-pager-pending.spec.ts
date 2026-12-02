@@ -186,7 +186,7 @@ test("New and its shortcut jump through unread destinations from the held drawin
       number,
       "New must not skip the first unread note just because an arrow selected it",
     ).toHaveText("2");
-    await pressWindowKey(app, "]", ["meta", "alt", "shift"]);
+    await pressWindowKey(app, "]", ["meta", "alt", "shift"], { whileArriving: true });
     await expect(number).toHaveText("3");
     await expect(held).toHaveCSS("opacity", "1");
     await page.getByRole("button", { name: "Previous card", exact: true }).click();
@@ -231,7 +231,7 @@ test("the New shortcut crossfades to the only unread pending note", async () => 
       });
       Object.assign(window, { pagerNewDelivered: delivered });
     });
-    await pressWindowKey(app, "]", ["meta", "alt", "shift"]);
+    await pressWindowKey(app, "]", ["meta", "alt", "shift"], { whileArriving: true });
     await page.evaluate(() => {
       const { pagerNewDelivered } = window as Window & { pagerNewDelivered?: Promise<void> };
       if (!pagerNewDelivered) throw new Error("New shortcut listener was not installed");
@@ -276,7 +276,7 @@ test("open command search follows the visible note before arrival completes", as
     await next.click();
     await expect(page.locator("[data-stage-shield]")).toHaveCount(1);
     const search = commandSearch(page);
-    await pressWindowKey(app, "k", ["meta"]);
+    await pressWindowKey(app, "k", ["meta"], { whileArriving: true });
     const newRow = search.row("cards.next-new");
     await expect(newRow).toHaveAttribute("aria-disabled", "true");
     await release();

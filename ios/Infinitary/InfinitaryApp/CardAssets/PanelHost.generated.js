@@ -64385,6 +64385,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `The Browser tab shows a picture of a page, so its words cannot be found`;
   }
+  function refuseCardIsComingUp() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `ما زالت البطاقة تظهر`;
+      case "de":
+        return `Die Karte wird noch eingeblendet`;
+      case "es":
+        return `La tarjeta aún está apareciendo`;
+      case "fr":
+        return `La carte est en train de s’afficher`;
+      case "ja":
+        return `カードはまだ表示中です`;
+      case "ko":
+        return `카드가 아직 나타나는 중이에요`;
+      case "pt-BR":
+        return `O cartão ainda está aparecendo`;
+      case "zh-Hans":
+        return `卡片正在显示`;
+      case "zh-Hant":
+        return `卡片正在顯示`;
+      case "en-XA":
+        return `[Ţĥé çáŕð îš šţîļļ çöɱîñĝ ûþ ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The card is still coming up‬`;
+    }
+    return `The card is still coming up`;
+  }
   function refuseCloseTheOpenDialogFirst() {
     switch (currentLanguage()) {
       case "ar":
@@ -132023,6 +132050,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     refuseACardCoversTheProjects,
     refuseARecordingIsRunning,
     refuseBrowserTabCannotBeFound,
+    refuseCardIsComingUp,
     refuseCloseTheOpenDialogFirst,
     refuseCommandSearchIsOpen,
     refuseDevicesOn,
@@ -136218,6 +136246,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "refuseACardCoversTheProjects": [],
     "refuseARecordingIsRunning": [],
     "refuseBrowserTabCannotBeFound": [],
+    "refuseCardIsComingUp": [],
     "refuseCloseTheOpenDialogFirst": [],
     "refuseCommandSearchIsOpen": [],
     "refuseDevicesOn": ["home"],

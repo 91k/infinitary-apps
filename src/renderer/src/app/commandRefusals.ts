@@ -1,7 +1,7 @@
 import { cardTakesReplies, isPlayableBody } from "@shared/cards";
 import * as m from "@shared/i18n/messages.generated";
 import {
-  type CARD_CHOICE_COMMANDS,
+  CARD_CHOICE_COMMANDS,
   isPanelCommandId,
   isShellCommand,
   type PanelCommandId,
@@ -84,6 +84,8 @@ export type WindowFacts = {
   viewerPointAt?: boolean;
   /** The picture viewer is open over a card, with its picture or recording to save. */
   viewerOpen?: boolean;
+  /** The selection is not the stage entry that finished appearing. */
+  cardArriving?: boolean;
   /** The shown Browser tab offers Point at over its page. */
   browserPointAt?: boolean;
   browserControl?: boolean;
@@ -246,6 +248,27 @@ function choiceRefusals(): {
     "cards.choice-4": (s) => choiceRefusal(s, 3),
   };
 }
+
+const WAITS_FOR_CARD = new Set<ShellCommandId>([
+  ...CARD_CHOICE_COMMANDS,
+  "cards.done",
+  "cards.decline",
+  "cards.minimize",
+  "cards.maximize",
+  "cards.thread",
+  "cards.thread-new",
+  "cards.show-info",
+  "cards.show-cards",
+  "cards.show-activity",
+  "cards.show-crewmate",
+  "cards.show-browser",
+  "cards.next-tab",
+  "cards.previous-tab",
+  "cards.find",
+  "cards.find-next",
+  "cards.find-previous",
+  "focus.card-reply",
+]);
 
 const REFUSALS: Readonly<
   Record<ShellCommandId, (s: RefusalState, facts: WindowFacts) => string | null>
@@ -510,5 +533,7 @@ export function commandRefusal(
   if (!s.commandSearchOpen && facts.dialogOpen && !viewerOwn)
     return m.refuseCloseTheOpenDialogFirst();
   if (isPanelCommandId(id)) return facts.panelCommand?.(id, s.recording) ?? null;
+  if (s.view === "home" && facts.cardArriving && WAITS_FOR_CARD.has(id))
+    return m.refuseCardIsComingUp();
   return REFUSALS[id](s, facts);
 }

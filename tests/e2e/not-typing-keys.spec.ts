@@ -27,6 +27,7 @@ import {
   showCard,
   shownCard,
   shownEntry,
+  stageAtRest,
   stagePrepared,
 } from "./stack";
 import { browserView, clickOnPage, closeSite, pageSays, stopTaskBrowsers } from "./taskBrowser";
@@ -407,6 +408,7 @@ test("warned answer keys survive a restart, allow other saves and run their card
     await pressKey(note, "a");
     await expect(shownCard(restarted.page, RISKY_KEYS_TITLES.question)).toHaveCount(0);
     await showCard(restarted.page, RISKY_KEYS_TITLES.note);
+    await stageAtRest(restarted.page);
     await focusOn(shownEntry(restarted.page));
     await pressWindowKey(restarted.app, functionKey);
     await expect(shownCard(restarted.page, RISKY_KEYS_TITLES.note)).toHaveCount(0);

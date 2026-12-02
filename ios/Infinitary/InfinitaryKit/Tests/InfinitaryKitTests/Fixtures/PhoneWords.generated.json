@@ -2146,6 +2146,7 @@
   {"said":{"m":"refuseACardCoversTheProjects"},"words":"A card covers the projects"},
   {"said":{"m":"refuseARecordingIsRunning"},"words":"A recording is running"},
   {"said":{"m":"refuseBrowserTabCannotBeFound"},"words":"The Browser tab shows a picture of a page, so its words cannot be found"},
+  {"said":{"m":"refuseCardIsComingUp"},"words":"The card is still coming up"},
   {"said":{"m":"refuseCloseTheOpenDialogFirst"},"words":"Close the open dialog first"},
   {"said":{"m":"refuseCommandSearchIsOpen"},"words":"Command search is open"},
   {"said":{"m":"refuseDevicesOn","a":{"home":"‹home›"}},"words":"Devices is on ‹home›"},

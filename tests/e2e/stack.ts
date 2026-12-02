@@ -181,7 +181,7 @@ export async function expectNoCard(
   await expect(shownCard(page, title)).toHaveCount(0, options);
 }
 
-/** The shown entry once it is ready to read and act on: until then it is hidden from assistive technology. */
+/** The shown entry once it is ready to read: until then it is hidden from assistive technology. */
 const readyEntry = (page: Page) => page.locator(`${SHOWN_ENTRY}:not([aria-hidden])`);
 
 export const shownCardFrame = (page: Page) => drawnFrame(page, `${SHOWN_ENTRY} iframe`);
@@ -245,7 +245,8 @@ export async function focusFrameAfterStage(
  * wheel turn aimed at it scrolls nothing (docs/renderer.md). A journey whose
  * native press or wheel turn goes into the shown card right after the stage
  * changed waits here, as the captain clicks or scrolls a card once it has
- * come to rest.
+ * come to rest. A card command key right after a stage change waits here too:
+ * the card refuses commands until its incoming move ends.
  */
 export async function stageAtRest(page: Page): Promise<void> {
   await expect(page.locator('[data-card-layer] [data-stage-entry="outgoing"]')).toHaveCount(0);

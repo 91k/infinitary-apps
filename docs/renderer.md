@@ -164,6 +164,9 @@ A prepared page with a script that drew held is ready only once the card is show
 Readiness and the shell's natural height read laid-out sizes, so a card still scaling into place (the arrival, a card coming forward) counts at its own width and height.
 While the shell holds a body that scrolls, its natural height starts from the shown entry's scroll height where that is taller than the shell: a maximized card's floor holds its surface taller than the shell, and a shell measured from its own height would stay short, so the stage would centre it and push the surface past the window's foot (INF-6510).
 A ready entry appears by one move, and the next successor is prepared once the leaving drawing has retired and the incoming reveal and the height easing have both finished.
+The stage lends the ready entry's id to card window commands at incoming completion, including the CSS entrance on an empty stage or fade of an unprepared replacement.
+The selection alone never authorizes a card command, and a cancelled move cannot make a later selection ready.
+In the card overlay, card commands also wait for the overlay window’s own entrance.
 An interrupted reveal releases its pending completion when it is cancelled, so returning to the drawing still held can settle without waiting for a finish event that will never arrive.
 The next selection interrupts the reveal of the one it leaves even when the leaving drawing has already retired, as after a close, whose drop is shorter than the next card's coming forward (INF-1154).
 `cards/stageMoves.ts` decides the move once, when the drawing starts to leave, and plays it (design skill CardStack): an arrow pressed on the drawing's card slides both 32px with the arrow over `--dur-page` (300ms); a card that left the stack drops away over `--dur-quick` (200ms), with a ready next card coming forward from the stack's edge and the peeks moving up one place; anything else crossfades over `--dur-fast` (160ms).

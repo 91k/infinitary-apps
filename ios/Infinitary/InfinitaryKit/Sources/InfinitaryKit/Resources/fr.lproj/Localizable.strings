@@ -2976,6 +2976,7 @@
 "refuseACardCoversTheProjects" = "Une carte recouvre les projets";
 "refuseARecordingIsRunning" = "Un enregistrement est en cours";
 "refuseBrowserTabCannotBeFound" = "L’onglet Navigateur montre une image d’une page, ses mots ne peuvent donc pas être recherchés";
+"refuseCardIsComingUp" = "La carte est en train de s’afficher";
 "refuseCloseTheOpenDialogFirst" = "Fermez d’abord la boîte de dialogue ouverte";
 "refuseCommandSearchIsOpen" = "La recherche de commandes est ouverte";
 "refuseDevicesOn" = "Appareils est sur %1$@";

@@ -357,6 +357,27 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
     if (!id || id !== motion.current.selection) return;
     if (motion.current[part]) return;
     motion.current[part] = true;
+    if (part === "reveal") {
+      const visit = motion.current;
+      const entry = shellRef.current?.querySelector(':scope > [data-stage-entry="shown"]');
+      // A lone entrance and an unprepared replacement can still be moving in CSS
+      // when the stage's paired move is done (or there is no paired move).
+      const css = entry
+        ?.getAnimations()
+        .filter(
+          (animation) =>
+            (animation instanceof CSSAnimation || animation instanceof CSSTransition) &&
+            animation.playState !== "finished" &&
+            Number(animation.effect?.getComputedTiming().endTime) > 0,
+        );
+      const publish = () => {
+        if (motion.current === visit && entry?.isConnected)
+          useShellStore.setState({ readyCardId: id });
+      };
+      if (css?.length)
+        void Promise.allSettled(css.map((animation) => animation.finished)).then(publish);
+      else publish();
+    }
     if (motion.current.reveal && motion.current.height) setSettledSelection(id);
   };
   const noteMotionRef = useRef(noteMotion);
@@ -618,6 +639,20 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
   const arriving = useRef<{ opened: string | null; stop: () => void; arrived: boolean } | null>(
     null,
   );
+  useLayoutEffect(() => {
+    const { readyCardId } = useShellStore.getState();
+    if (readyCardId !== null && (!visibleKey || readyCardId !== cardId))
+      useShellStore.setState({ readyCardId: null });
+  }, [visibleKey, cardId]);
+  useLayoutEffect(
+    () => () => {
+      // Strict Mode replays setup on the same refs. Revoke the old visit so a
+      // visible entry can publish again and a cancelled animation cannot.
+      motion.current = { ...motion.current, reveal: false };
+      useShellStore.setState({ readyCardId: null });
+    },
+    [],
+  );
   const selectionRef = useRef(cardId);
   selectionRef.current = cardId;
   useLayoutEffect(() => {
@@ -653,7 +688,6 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
     const key = leaving ?? emptied;
     if (!key || !shell) {
       if (!cardId) emptiedRef.current();
-      if (!revealFlight.current) noteMotionRef.current("reveal", cardId ?? null);
       return;
     }
     const incoming =
@@ -669,7 +703,6 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
     };
     if (!drawing) {
       finish();
-      noteMotionRef.current("reveal", cardId ?? null);
       return;
     }
     const move = moves.current.get(key) ?? { kind: "swap" };
@@ -686,14 +719,14 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
       drawing,
       incoming,
       finish,
-      comes
-        ? undefined
-        : () => {
+      incoming
+        ? () => {
             flight.arrived = true;
             if (arriving.current === flight) arriving.current = null;
             if (revealFlight.current === opened) revealFlight.current = null;
             noteMotionRef.current("reveal", opened);
-          },
+          }
+        : undefined,
     );
     return () => {
       // The incoming card finishes its own move after the drawing has gone,
@@ -708,6 +741,10 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
       } else if (incoming && !flight.arrived) arriving.current = flight;
     };
   }, [leaving, emptied, cardId]);
+  // A cut or a return to a held drawing starts no incoming animation.
+  useLayoutEffect(() => {
+    if (visibleKey && !revealFlight.current) noteMotionRef.current("reveal", cardId ?? null);
+  }, [visibleKey, cardId]);
   // The next selection cuts short the incoming card of the one it leaves,
   // also once that card's drawing has gone, and releases the reveal's
   // ownership as above: a selection that starts no new move, such as a

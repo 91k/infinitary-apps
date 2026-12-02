@@ -1,0 +1,18 @@
+{
+  "entries": [
+    {
+      "id": "card-command-arrival",
+      "kind": "fix",
+      "area": "cards",
+      "title": "Card shortcuts wait for the card to appear",
+      "body": "When you page to another card, shortcuts that answer it, put it aside or change its view wait until it finishes appearing. You can still page again while it comes in.",
+      "picture": {
+        "dark": "card-command-arrival-dark.webp",
+        "light": "card-command-arrival-light.webp",
+        "alt": "Command search lists card choices with the message ‘The card is still coming up’."
+      },
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

@@ -36,6 +36,14 @@ export type CardStage = {
   thread?: () => void;
 };
 
+/** A card window command waits for both the selected entry and its containing window. */
+export function cardReadyForCommands(
+  stage: { readyCardId: string | null; cardOverlayArriving: boolean },
+  selectedId: string | undefined,
+): boolean {
+  return selectedId !== undefined && stage.readyCardId === selectedId && !stage.cardOverlayArriving;
+}
+
 let lent: (() => CardStage | null) | null = null;
 
 /** The card layer lends its controls while it is mounted; the result takes them back. */

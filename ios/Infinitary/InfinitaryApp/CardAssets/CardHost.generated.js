@@ -58197,6 +58197,60 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Starts when you approve this plan`;
   }
+  function planPartsApproveAxis() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `توافق`;
+      case "de":
+        return `Du gibst frei`;
+      case "es":
+        return `Apruebas`;
+      case "fr":
+        return `Vous approuvez`;
+      case "ja":
+        return `承認`;
+      case "ko":
+        return `승인`;
+      case "pt-BR":
+        return `Você aprova`;
+      case "zh-Hans":
+        return `你批准`;
+      case "zh-Hant":
+        return `你核准`;
+      case "en-XA":
+        return `[Ýöû áþþŕöṽé ~~~~]`;
+      case "ar-XB":
+        return `‮You approve‬`;
+    }
+    return `You approve`;
+  }
+  function planPartsBarsNote() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `كل الأشرطة بالطول نفسه: يعرف التطبيق ترتيب بدء الأجزاء، لا المدة التي يستغرقها كل منها.`;
+      case "de":
+        return `Jeder Balken ist gleich lang: Die App kennt die Reihenfolge, in der Teile starten, nicht wie lange einer dauert.`;
+      case "es":
+        return `Todas las barras miden lo mismo: la app sabe en qué orden empiezan las partes, no cuánto tarda cada una.`;
+      case "fr":
+        return `Chaque barre a la même longueur : l’app connaît l’ordre de démarrage des parties, pas leur durée.`;
+      case "ja":
+        return `どのバーも同じ長さです。アプリはパートが始まる順番を知っていますが、それぞれにかかる時間は知りません。`;
+      case "ko":
+        return `모든 막대는 같은 길이예요. 앱은 부분이 시작되는 순서는 알지만, 각각 얼마나 걸리는지는 몰라요.`;
+      case "pt-BR":
+        return `Todas as barras têm o mesmo tamanho: o app sabe a ordem em que as partes começam, não quanto tempo cada uma leva.`;
+      case "zh-Hans":
+        return `每条横条画得一样长：应用知道各部分开始的顺序，但不知道每部分需要多久。`;
+      case "zh-Hant":
+        return `每條橫條畫得一樣長：應用程式知道各部分開始的順序，但不知道每部分需要多久。`;
+      case "en-XA":
+        return `[Éṽéŕý ƀáŕ îš ðŕáŵñ ţĥé šáɱé ļéñĝţĥ: ţĥé áþþ ķñöŵš ţĥé öŕðéŕ þáŕţš šţáŕţ îñ, ñöţ ĥöŵ ļöñĝ öñé ţáķéš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Every bar is drawn the same length: the app knows the order parts start in, not how long one takes.‬`;
+    }
+    return `Every bar is drawn the same length: the app knows the order parts start in, not how long one takes.`;
+  }
   function planPartsCareful() {
     switch (currentLanguage()) {
       case "ar":
@@ -58223,6 +58277,114 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Careful review‬`;
     }
     return `Careful review`;
+  }
+  function planPartsKeyIf() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `فقط إذا اخترته`;
+      case "de":
+        return `Nur wenn du es wählst`;
+      case "es":
+        return `Solo si lo eliges`;
+      case "fr":
+        return `Seulement si vous le choisissez`;
+      case "ja":
+        return `選んだ場合のみ`;
+      case "ko":
+        return `고른 경우에만`;
+      case "pt-BR":
+        return `Só se você escolher`;
+      case "zh-Hans":
+        return `仅当你选择时`;
+      case "zh-Hant":
+        return `只有在你選擇時`;
+      case "en-XA":
+        return `[Öñļý îƒ ýöû çĥööšé îţ ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Only if you choose it‬`;
+    }
+    return `Only if you choose it`;
+  }
+  function planPartsKeyOutside() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `خارج الخطة`;
+      case "de":
+        return `Außerhalb des Plans`;
+      case "es":
+        return `Fuera del plan`;
+      case "fr":
+        return `Hors du plan`;
+      case "ja":
+        return `計画の外`;
+      case "ko":
+        return `계획 밖`;
+      case "pt-BR":
+        return `Fora do plano`;
+      case "zh-Hans":
+        return `计划之外`;
+      case "zh-Hant":
+        return `計畫之外`;
+      case "en-XA":
+        return `[Öûţšîðé ţĥé þļáñ ~~~~~~]`;
+      case "ar-XB":
+        return `‮Outside the plan‬`;
+    }
+    return `Outside the plan`;
+  }
+  function planPartsKeyTick() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الموافقة على الدمج`;
+      case "de":
+        return `Zum Zusammenführen freigegeben`;
+      case "es":
+        return `Aprobado para fusionar`;
+      case "fr":
+        return `Approuvé pour la fusion`;
+      case "ja":
+        return `マージが承認される`;
+      case "ko":
+        return `병합 승인`;
+      case "pt-BR":
+        return `Aprovado para mesclagem`;
+      case "zh-Hans":
+        return `获准合并`;
+      case "zh-Hant":
+        return `獲准合併`;
+      case "en-XA":
+        return `[Åþþŕöṽéð ţö ɱéŕĝé ~~~~~~]`;
+      case "ar-XB":
+        return `‮Approved to merge‬`;
+    }
+    return `Approved to merge`;
+  }
+  function planPartsKeyWait() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `ينتظر`;
+      case "de":
+        return `Wartet auf`;
+      case "es":
+        return `Espera a`;
+      case "fr":
+        return `Attend`;
+      case "ja":
+        return `待つもの`;
+      case "ko":
+        return `기다리는 것`;
+      case "pt-BR":
+        return `Espera por`;
+      case "zh-Hans":
+        return `等待`;
+      case "zh-Hant":
+        return `等待`;
+      case "en-XA":
+        return `[Ŵáîţš ƒöŕ ~~~]`;
+      case "ar-XB":
+        return `‮Waits for‬`;
+    }
+    return `Waits for`;
   }
   function planPartsLead() {
     switch (currentLanguage()) {
@@ -58332,6 +58494,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Asks you when you approve this plan‬`;
     }
     return `Asks you when you approve this plan`;
+  }
+  function planStepYou() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أنت`;
+      case "de":
+        return `Du`;
+      case "es":
+        return `Tú`;
+      case "fr":
+        return `Vous`;
+      case "ja":
+        return `あなた`;
+      case "ko":
+        return `나`;
+      case "pt-BR":
+        return `Você`;
+      case "zh-Hans":
+        return `你`;
+      case "zh-Hant":
+        return `你`;
+      case "en-XA":
+        return `[Ýöû ~]`;
+      case "ar-XB":
+        return `‮You‬`;
+    }
+    return `You`;
   }
   function policyAsksFirst() {
     switch (currentLanguage()) {
@@ -131180,11 +131369,18 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     planPartStartsAfterAll,
     planPartStartsAfterAllButOne,
     planPartStartsAtApproval,
+    planPartsApproveAxis,
+    planPartsBarsNote,
     planPartsCareful,
+    planPartsKeyIf,
+    planPartsKeyOutside,
+    planPartsKeyTick,
+    planPartsKeyWait,
     planPartsLead,
     planStepAsksAfter,
     planStepAsksAfterAll,
     planStepAsksAtApproval,
+    planStepYou,
     policyAsksFirst,
     policyCareBound,
     policyHelper,
@@ -135358,11 +135554,18 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "planPartStartsAfterAll": [],
     "planPartStartsAfterAllButOne": [],
     "planPartStartsAtApproval": [],
+    "planPartsApproveAxis": [],
+    "planPartsBarsNote": [],
     "planPartsCareful": [],
+    "planPartsKeyIf": [],
+    "planPartsKeyOutside": [],
+    "planPartsKeyTick": [],
+    "planPartsKeyWait": [],
     "planPartsLead": [],
     "planStepAsksAfter": ["need"],
     "planStepAsksAfterAll": [],
     "planStepAsksAtApproval": [],
+    "planStepYou": [],
     "policyAsksFirst": [],
     "policyCareBound": [],
     "policyHelper": [],
@@ -140445,7 +140648,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     var group = list[to];
     form.current = group.name;
     var control = landing(group);
+    // A plan's careful ticks are one group that holds every part's row, so a
+    // step there shows the row it lands in (docs/task-graph.md).
     var box = holderOf(control) || control;
+    var row = control.closest("[data-inf-plan-part]");
+    if (row && box.contains(row)) box = row;
     for (var ancestor = box.parentElement; ancestor; ancestor = ancestor.parentElement) if (ancestor.tagName === "DETAILS") ancestor.open = true;
     if (keyboard) control.focus({ preventScroll: true });
     resize();
@@ -142869,7 +143076,7 @@ ${FRAME_KEYBOARD_SCRIPT}
   }, true);
   post({ type: "ready", reuseReads: true });
 })();`;
-  const FRAME_BRIDGE_SHA256 = "sha256-DnL31JFTF/FHukbttB9ua41uEFWa/OZLZQkAQj+2ENc=";
+  const FRAME_BRIDGE_SHA256 = "sha256-aqk8vZPgiq8AUtX1ql4AjRxBzmjL33trgtfxrTWJ+TY=";
   const APP_FRAME_SCHEME = "app-frame";
   const CARD_PICTURE_HOST = "images";
   const CARD_MEDIA_HOST = "media";
@@ -148682,16 +148889,55 @@ a:hover {
   .inf-followup-title { color: var(--fg-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .inf-followup-word { color: var(--fg-3); white-space: nowrap; }
   .inf-followup[data-followup="hold"] .inf-followup-word { color: var(--warn); }
-  /* When each part and step of a plan starts, drawn by the host at the start of a plan card's body, under the steps lead (planPartsStrip). */
+  /* When each part and step of a plan starts, drawn by the host as a chart after the plan's own words (planPartsStrip):
+     each row's words beside a track, a bar where it starts, and each wait a dashed line drawn row by row, so the rows
+     touch with no gap and every line's place is the row's own: --inf-gantt-y is the middle of a row's first line. */
   .inf-plan-parts { margin: var(--space-3) 0; padding: var(--space-2) var(--space-3); border: 1px solid var(--line-1); border-radius: var(--radius-m); }
   .inf-plan-parts-k { font-size: var(--text-xs); color: var(--fg-3); letter-spacing: var(--tracking-label); text-transform: uppercase; margin-bottom: var(--space-1); }
-  .inf-plan-parts ol { list-style: none; margin: 0; padding: 0; }
-  .inf-plan-parts ol > li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-2); align-items: baseline; }
-  .inf-plan-parts ol > li + li { margin-top: var(--space-2); }
+  /* A list saved before the chart, on a past card, keeps its two columns. */
+  .inf-plan-parts ol:not(.inf-gantt-rows) { list-style: none; margin: 0; padding: 0; }
+  .inf-plan-parts ol:not(.inf-gantt-rows) > li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-2); align-items: baseline; }
+  .inf-plan-parts ol:not(.inf-gantt-rows) > li + li { margin-top: var(--space-2); }
   .inf-plan-part-n { min-width: 2ch; text-align: end; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--fg-3); }
+  .inf-gantt-rows { list-style: none; max-width: none; margin: 0; padding: calc(var(--text-xs) * 1.8) 0 0; display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 0.8fr); column-gap: var(--space-2); }
+  .inf-gantt-rows > li { --inf-gantt-y: calc(var(--space-1) + 0.75em); grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: start; padding: var(--space-1) 0; line-height: 1.5; }
+  .inf-gantt-rows > li + li { border-top: 1px solid var(--line-1); }
+  .inf-gantt-rows .inf-plan-part-n { line-height: calc(1.5 * var(--text-base)); }
+  [data-inf-plan-step] > .inf-plan-part-n { color: var(--captain); text-transform: uppercase; }
   .inf-plan-parts strong { color: var(--fg-1); font-weight: 500; }
+  .inf-gantt-rows > li > div > strong { display: block; }
   .inf-plan-parts p { margin: 0; font-size: var(--text-sm); color: var(--fg-2); }
-  .inf-plan-parts ul { margin: 0; padding-left: var(--space-4); font-size: var(--text-sm); color: var(--fg-2); }
+  .inf-plan-parts ul { margin: 0; padding-inline-start: var(--space-4); font-size: var(--text-sm); color: var(--fg-2); }
+  .inf-plan-parts ul > li { margin: 0; }
+  .inf-plan-part-out { color: var(--fg-3); }
+  .inf-gantt { position: relative; align-self: stretch; margin-block: calc(-1 * var(--space-1)); margin-inline-end: var(--space-1); border-inline-start: 1px solid var(--accent); }
+  .inf-gantt > i { position: absolute; display: block; box-sizing: border-box; }
+  .inf-gantt-axis { position: absolute; inset-inline-start: 0; bottom: 100%; margin-bottom: 2px; font-size: var(--text-xs); line-height: 1.3; color: var(--accent); white-space: nowrap; }
+  .inf-gantt-bar { top: calc(var(--inf-gantt-y) - 5px); height: 10px; border: 1px solid var(--line-2); border-radius: var(--radius-s); background: var(--bg-3); }
+  .inf-gantt-step { border-color: var(--captain); background: var(--captain-dim); }
+  .inf-gantt-if { border-style: dashed; }
+  .inf-gantt-tick { top: calc(var(--inf-gantt-y) - 8px); height: 16px; width: 2px; margin-inline-start: -1px; background: var(--fg-2); }
+  .inf-gantt-mark { top: calc(var(--inf-gantt-y) - 5px); width: 10px; height: 10px; margin-inline-start: -5px; background: var(--fg-2); transform: rotate(45deg); }
+  .inf-gantt-v { width: 0; top: 0; bottom: 0; border-inline-start: 1px dashed var(--fg-3); }
+  .inf-gantt-from { top: calc(var(--inf-gantt-y) + 5px); }
+  .inf-gantt-to { bottom: auto; height: var(--inf-gantt-y); }
+  .inf-gantt-h { top: var(--inf-gantt-y); height: 0; border-top: 1px dashed var(--fg-3); }
+  .inf-gantt-note { margin: var(--space-2) 0 0; font-size: var(--text-xs); color: var(--fg-3); }
+  /* The chart's key: each mark it draws, small, beside its words. */
+  .inf-plan-parts .inf-gantt-key { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin: var(--space-2) 0 0; font-size: var(--text-xs); color: var(--fg-3); }
+  .inf-gantt-key > span { display: inline-flex; align-items: center; gap: var(--space-1); }
+  .inf-gantt-key i { display: inline-block; box-sizing: border-box; }
+  .inf-gantt-key-wait { width: 14px; height: 0; border-top: 1px dashed var(--fg-3); }
+  .inf-gantt-key-tick { width: 2px; height: 12px; background: var(--fg-2); }
+  .inf-gantt-key-if { width: 18px; height: 10px; border: 1px dashed var(--line-2); border-radius: var(--radius-s); background: var(--bg-3); }
+  .inf-gantt-key-outside { width: 8px; height: 8px; margin-inline: 1px; background: var(--fg-2); transform: rotate(45deg); }
+  /* A plan card's steps only the captain can do, beside its chart (planStepsPanel): the after-merge strip's look. */
+  .inf-plan-steps { margin: var(--space-3) 0; padding: var(--space-2) var(--space-3); border: 1px solid var(--line-1); border-radius: var(--radius-m); color: var(--fg-2); }
+  .inf-plan-steps p { margin: 0; }
+  .inf-plan-steps-k { color: var(--warn); }
+  .inf-plan-steps ul { margin: var(--space-1) 0 0; padding-inline-start: var(--space-4); }
+  .inf-plan-steps li + li { margin-top: var(--space-2); }
+  .inf-plan-steps li > span { color: var(--fg-1); }
   /* A part's careful review tick, under its start and condition lines, and the planner's reason for recommending it. */
   .inf-plan-parts .inf-plan-careful { margin-top: var(--space-1); font-size: var(--text-sm); color: var(--fg-2); }
   .inf-plan-parts .inf-plan-careful-why { padding-inline-start: calc(13px + var(--space-2)); color: var(--fg-3); }

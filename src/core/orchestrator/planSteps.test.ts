@@ -50,16 +50,40 @@ const lines = (body: string) =>
   [...body.matchAll(/<(?:p|span|div)[^>]*data-inf-said="[^"]*"[^>]*>([^<]*)</g)].map((hit) =>
     (hit[1] ?? "").replaceAll("&quot;", '"'),
   );
-/** The app's strip of when each part and step starts, at the start of a plan card's body. */
-const section = (body: string) => body.slice(0, body.indexOf("</section>"));
-/** That strip's start lines: its careful ticks and their prompt, which one test owns, left out. */
-const strip = (body: string) =>
-  section(body)
-    .replace(/<span id="inf-plan-careful-prompt"[^>]*>[^<]*<\/span>/, "")
-    .replace(
+/**
+ * The app's strip of when each part and step starts in a plan card's body:
+ * its lead, then each part's words by its number and each step's after them,
+ * as the plan declared them, whichever row the chart draws them on; its
+ * careful ticks, which one test owns, left out.
+ */
+const strip = (body: string) => {
+  const start = body.indexOf('<section class="inf-plan-parts"');
+  if (start < 0) return "";
+  const section = body.slice(start, body.indexOf("</section>", start));
+  const lead = section.match(/<div class="inf-plan-parts-k"[^>]*>[^<]*<\/div>/)?.[0] ?? "";
+  const rows = [
+    ...section.matchAll(
+      /<li data-inf-plan-part="[^"]*"[^>]*><span class="inf-plan-part-n">(.*?)<\/span>(<div>.*?<\/div>)<span class="inf-gantt"/g,
+    ),
+  ].map((row) => ({
+    number: Number(row[1]) || Number.POSITIVE_INFINITY,
+    words: (row[2] ?? "").replace(
       /<label class="inf-plan-careful">[\s\S]*?<\/label>(<p class="inf-plan-careful-why">[^<]*<\/p>)?/g,
       "",
-    );
+    ),
+  }));
+  return (
+    lead +
+    rows
+      .sort((a, b) => a.number - b.number)
+      .map((row) => row.words)
+      .join("")
+  );
+};
+
+/** The chart's key: the words naming each mark it draws, in order. */
+const chartKey = (body: string) =>
+  lines(body.match(/<p class="inf-gantt-key">.*?<\/p>/)?.[0] ?? "");
 
 describe("a plan's steps for the captain", () => {
   const endFirstmateTurn = (h: Awaited<ReturnType<typeof plannerWithPlanCard>>) =>
@@ -608,11 +632,24 @@ describe("an approved plan's chain", () => {
       });
     };
 
-    it("leads the body with each part's and step's start, by the rule the graph starts them by", async () => {
+    it("draws each part's and step's start after the plan's words, by the rule the graph starts them by", async () => {
       const h = await plannerWithPlanCard(CHAIN);
       const body = shownBody(h);
-      expect(body.startsWith('<section class="inf-plan-parts"')).toBe(true);
-      expect(body).toContain("</section><p>Part 1 adds the guard.");
+      // INF-7986's plan, the captain's pick "After the plan's questions, before its folded
+      // sections": a body with nothing folded at its end gets the strip after its last words,
+      // and the captain's steps beside it.
+      expect(body.startsWith("<p>Part 1 adds the guard.")).toBe(true);
+      expect(body).toContain('once Google answers.</p><section class="inf-plan-parts"');
+      expect(body).toContain('</section><section class="inf-plan-steps" data-inf-plan-steps>');
+      // INF-8102 words why only the captain can do a step beside it; the steps drawn in the
+      // body keep that line, in each language the views word it in.
+      const steps = body.slice(body.indexOf('<section class="inf-plan-steps"'));
+      expect(steps).toContain(
+        ">Why only you: The provider requires the account owner to make the verification request.</p>",
+      );
+      expect(inLanguage("de", () => wordSaidMarks(steps))).toContain(
+        ">Warum nur du: The provider requires the account owner to make the verification request.</p>",
+      );
       expect(lines(strip(body))).toEqual([
         "When each part and step starts",
         "Starts when you approve this plan",
@@ -624,12 +661,29 @@ describe("an approved plan's chain", () => {
       ]);
       expect(strip(body)).toContain(`<strong>${SIGN_IN.title}</strong>`);
       expect(strip(body)).toContain(`<strong>${STEP.title}</strong>`);
+      // INF-7986's plan asks the chart's legend words: this chart draws only waits.
+      expect(chartKey(body)).toEqual(["Waits for"]);
       // The same facts in another language, as the Mac and the phone word them.
       expect(lines(inLanguage("de", () => wordSaidMarks(strip(body)))).slice(3)).toEqual([
         "Startet, sobald all das erledigt ist:",
         "du „Ask Google to verify the app's sign-in“ erledigt hast",
         "Teil 2 zusammengeführt ist",
         "Fragt dich, sobald Teil 1 zusammengeführt ist",
+      ]);
+      // INF-7986's plan, the captain's pick "A Gantt chart, each part a bar across moments": each
+      // row's bar, all one length, starts where its last wait clears. The privacy page and the
+      // guard start at once, the step when the privacy page merges, and the sign-in when the step
+      // is done, so the chart is three bars long and the rows run in that order.
+      const bars = [
+        ...body.matchAll(
+          /<li data-inf-plan-part="([^"]*)".*?<i class="inf-gantt-bar[^"]*" style="inset-inline-start: ([^;]*);/g,
+        ),
+      ].map((row) => [row[1], row[2]]);
+      expect(bars).toEqual([
+        ["privacy-page", "0%"],
+        ["guard", "0%"],
+        ["google-request", "33.33%"],
+        ["sign-in", "66.67%"],
       ]);
 
       // What start_plan files starts at exactly those moments.
@@ -725,6 +779,22 @@ describe("an approved plan's chain", () => {
         "part 1 is approved to merge",
         "part 4 is approved to merge",
       ]);
+      // The screen's bar starts where one of its needs is approved and the other merged, never at
+      // both approvals, which the graph refuses: store and sync at 0, the screen at 1, the export
+      // at its approval 1.6 and the share at 2.2, on a chart 3.2 long.
+      const bars = [
+        ...shownBody(h).matchAll(
+          /<li data-inf-plan-part="([^"]*)".*?<i class="inf-gantt-bar[^"]*" style="inset-inline-start: ([^;]*);/g,
+        ),
+      ].map((row) => [row[1], row[2]]);
+      expect(bars).toEqual([
+        ["store", "0%"],
+        ["sync", "0%"],
+        ["screen", "31.25%"],
+        ["export", "50%"],
+        ["share", "68.75%"],
+      ]);
+      expect(chartKey(shownBody(h))).toEqual(["Waits for", "Approved to merge"]);
 
       const filed = await fileChain(h);
       const id = (part: string) => filed.get(part) as string;
@@ -760,8 +830,10 @@ describe("an approved plan's chain", () => {
         });
       const api = existing("api", "Add the export API");
       const docs = existing("docs", "Document the export API");
+      const audit = existing("audit", "Audit the export API");
       approveMerge(h, api.id);
       approveMerge(h, docs.id);
+      approveMerge(h, audit.id);
       h.tasks.placement.setBuiltOn(docs.id, {
         task: api.key,
         branch: "inf/api",
@@ -779,6 +851,7 @@ describe("an approved plan's chain", () => {
           part("client", [{ on: api.key }]),
           part("panel", [{ on: api.key }, { on: "client" }]),
           part("guide", [{ on: api.key }, { on: docs.key }]),
+          part("summary", [{ on: api.key }, { on: audit.key }]),
         ],
         required_actions: [],
       });
@@ -790,7 +863,18 @@ describe("an approved plan's chain", () => {
         "Starts after all of these:",
         `${api.key} “Add the export API” is approved to merge`,
         `${docs.key} “Document the export API” is approved to merge`,
+        "Starts after all of these, once all but one of those approved to merge have merged:",
+        `${api.key} “Add the export API” is approved to merge`,
+        `${audit.key} “Audit the export API” is approved to merge`,
       ]);
+      // Nothing carries the audit's work, so the chart draws the summary where the API is approved
+      // and the audit merged, the audit's row saying it merges: at 1 on a chart 2.2 long, the
+      // panel's bar ending it.
+      const body = shownBody(h);
+      expect(body).toContain(`>${audit.key} “Audit the export API” merges</span></div>`);
+      expect(body).toMatch(
+        /<li data-inf-plan-part="summary".*?<i class="inf-gantt-bar[^"]*" style="inset-inline-start: 45.45%;/,
+      );
 
       const filed = await fileChain(h);
       const id = (piece: string) => filed.get(piece) as string;
@@ -800,6 +884,101 @@ describe("an approved plan's chain", () => {
       approveMerge(h, id("client"));
       // The client's branch carries the API's, so the panel starts at the client's approval.
       expect(startsNow(h, filed)).toEqual(["client", "panel", "guide"]);
+    });
+
+    // The second review of INF-7986's chart: lines from two parts that clear at one place step
+    // apart, and each still reaches the bar it starts, from its own lane to the bar's start.
+    it("joins each of several waits that clear together to the bar they start", async () => {
+      const piece = (id: string, needs: { on: string }[]) => ({
+        id,
+        title: `Build the ${id} piece`,
+        goal: `The ${id} piece works.`,
+        needs,
+      });
+      const h = await plannerWithPlanCard({
+        parts: [
+          piece("store", []),
+          piece("sync", []),
+          piece("screen", [{ on: "store" }, { on: "sync" }]),
+        ],
+        required_actions: [],
+      });
+      // The row's track, after its words.
+      const row =
+        shownBody(h).split('<li data-inf-plan-part="screen"')[1]?.split("</li></ol>")[0] ?? "";
+      const lanes = [
+        ...row.matchAll(/class="inf-gantt-v inf-gantt-to" style="inset-inline-start: ([^"]+)"/g),
+      ].map((hit) => hit[1]);
+      // Both waits clear where the two parts end, at 1 on a chart 2 long.
+      expect(lanes).toEqual([
+        "max(calc(0% + 2px), calc(50% + -2px))",
+        "max(calc(0% + 2px), calc(50% + -6px))",
+      ]);
+      for (const lane of lanes)
+        expect(row).toContain(
+          `<i class="inf-gantt-h" style="inset-inline-start: ${lane}; inline-size: calc(50% - ${lane})"></i>`,
+        );
+      expect(row).toMatch(/<i class="inf-gantt-bar" style="inset-inline-start: 50%;/);
+    });
+
+    // The second review of INF-7986's chart: the graph clears a finished task's wait before it
+    // files the part, so neither a part nor a step waiting on one starts later than approval.
+    it("starts a part and a step that wait on a finished task where the captain approves", async () => {
+      const h = await plannerWithPlanCard({ parts: [GUARD], required_actions: [] });
+      const meter = await batchedProject(h);
+      const api = seedTask(h.tasks, {
+        id: "api",
+        title: "Add the export API",
+        status: "queued",
+        repoId: meter.id,
+        shape: { kind: "implement" },
+      });
+      const docs = seedTask(h.tasks, {
+        id: "docs",
+        title: "Document the export API",
+        status: "queued",
+        repoId: meter.id,
+        shape: { kind: "implement" },
+      });
+      merge(h, api.id);
+      merge(h, docs.id);
+      await h.planCard({
+        parts: [
+          {
+            id: "client",
+            title: "Build the client",
+            goal: "The client works.",
+            repo: meter.name,
+            needs: [{ on: api.key }, { on: docs.key }],
+          },
+        ],
+        required_actions: [{ ...GOOGLE_REQUEST, prerequisites: [api.key] }],
+      });
+      const body = shownBody(h);
+      // The third review: the part and the step share the one row of their wait on the same task.
+      const outsideRows = [...body.matchAll(/<li data-inf-plan-outside>.*?<\/li>/g)].map(
+        (hit) => hit[0],
+      );
+      expect(outsideRows).toHaveLength(2);
+      expect(outsideRows.filter((row) => row.includes(api.key))).toHaveLength(1);
+      expect(outsideRows.filter((row) => row.includes(docs.key))).toHaveLength(1);
+      // Both waits clear at approval, so each line leaves its own mark there, on the track.
+      const lanes = [
+        ...body.matchAll(/class="inf-gantt-v[^"]*" style="inset-inline-start: ([^"]+)"/g),
+      ];
+      expect(lanes.length).toBeGreaterThan(0);
+      for (const lane of lanes) expect(lane[1]).toBe("0%");
+      expect(body).toContain(`>${api.key} “Add the export API” merges</span></div>`);
+      expect(body).toMatch(
+        /<li data-inf-plan-part="client".*?<i class="inf-gantt-bar[^"]*" style="inset-inline-start: 0%;/,
+      );
+      expect(body).toMatch(
+        new RegExp(
+          `<li data-inf-plan-part="${GOOGLE_REQUEST.id}" data-inf-plan-step>.*?<i class="inf-gantt-bar[^"]*" style="inset-inline-start: 0%;`,
+        ),
+      );
+      const filed = await fileChain(h);
+      expect(startsNow(h, filed)).toEqual(["client"]);
     });
 
     it("reads a need on an earlier plan's step as the captain finishing it", async () => {

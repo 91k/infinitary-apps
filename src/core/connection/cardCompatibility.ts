@@ -5,6 +5,7 @@ import { type CardNote, markNumbers, noteText, noteTexts } from "@shared/cardNot
 import { CHOICE_ATTACHMENTS } from "@shared/choiceCarried";
 import type { Spelling } from "@shared/codeNames";
 import { type DecisionsView, decisionsViewBeforeProviders } from "@shared/decisions";
+import { withoutPlanStepsPanel } from "@shared/planStepsInBody";
 import { secretKeepFields } from "@shared/secrets";
 import { contractChange, listsChange } from "./contractChanges";
 import { type JournalEntry, pushFrameIn } from "./journal";
@@ -94,6 +95,9 @@ export const SENT_PICTURES = contractChange("sent-pictures");
 /** A captain's line's text files and their words apart from them (`sent-files.md`). */
 export const SENT_FILES = contractChange("sent-files");
 
+/** A plan card's steps for the captain drawn in its body, beside when each part starts (`plan-steps-in-body.md`). */
+export const PLAN_STEPS_IN_BODY = contractChange("plan-steps-in-body");
+
 /** The replies that may hold a past card. */
 const PAST_CARD_CHANNELS = new Set(["inf:cards:show", "inf:cards:past", "inf:cards:show-past"]);
 
@@ -105,7 +109,9 @@ export const PAST_CARD_TASK_KEY = contractChange("past-card-task-key");
  * `choice-attachments` gets it without what its closing choice carried, one that lists it but not
  * `sent-pictures` gets what was carried without the pictures' `sent`, one that does not list
  * `sent-files` gets it without its text files' `files`, and one that does not list
- * `past-card-task-key` gets it without its task key, which such a window reads for itself.
+ * `past-card-task-key` gets it without its task key, which such a window reads for itself. One that
+ * does not list `plan-steps-in-body` draws a plan's steps above the body itself, so it gets the body
+ * without the host's panel of them.
  */
 export function pastCardFor(
   channel: string,
@@ -118,7 +124,11 @@ export function pastCardFor(
     ...(readsCarried ? [] : ["carried"]),
     ...(listsChange(changes, PAST_CARD_TASK_KEY) ? [] : ["taskKey"]),
   ];
-  const record = value as Record<string, unknown>;
+  const asSent = value as Record<string, unknown>;
+  const record =
+    typeof asSent.body === "string" && !listsChange(changes, PLAN_STEPS_IN_BODY)
+      ? { ...asSent, body: withoutPlanStepsPanel(asSent.body) }
+      : asSent;
   const carried =
     readsCarried && record.carried && typeof record.carried === "object"
       ? (record.carried as Record<string, unknown>)
@@ -127,7 +137,7 @@ export function pastCardFor(
     ...(listsChange(changes, SENT_PICTURES) ? [] : ["sent"]),
     ...(listsChange(changes, SENT_FILES) ? [] : ["files"]),
   ].filter((field) => carried && field in carried);
-  if (!carriedUnread.length && !unread.some((field) => field in record)) return value;
+  if (!carriedUnread.length && !unread.some((field) => field in record)) return record;
   const rest = Object.fromEntries(
     Object.entries(record).filter(([field]) => !unread.includes(field)),
   );
@@ -303,6 +313,8 @@ export type CardReads = {
   sent: boolean;
   /** A captain's line's text files and their own words (`SENT_FILES`). */
   sentFiles?: boolean;
+  /** Whether the view leaves out its own steps lead for a body holding the host's (`PLAN_STEPS_IN_BODY`). */
+  planSteps?: boolean;
 };
 
 /**
@@ -323,6 +335,9 @@ export function legacyCardSnapshot(value: unknown, reads: CardReads): unknown {
       ...card
     }) => ({
       ...card,
+      ...(!reads.planSteps && typeof card.body === "string"
+        ? { body: withoutPlanStepsPanel(card.body) }
+        : {}),
       ...(reads.updates ? { currentUpdateId, currentUpdateSeen } : {}),
       ...(reads.ended ? { ended } : {}),
       ...(reads.files && files
@@ -351,7 +366,8 @@ function readsEveryCardField(reads: CardReads): boolean {
     reads.files &&
     reads.fileOrigins &&
     reads.liveReads &&
-    reads.answeredByCrewmate
+    reads.answeredByCrewmate &&
+    reads.planSteps === true
   );
 }
 

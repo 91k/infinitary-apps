@@ -58405,6 +58405,60 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Starts when you approve this plan`;
   }
+  function planPartsApproveAxis() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `توافق`;
+      case "de":
+        return `Du gibst frei`;
+      case "es":
+        return `Apruebas`;
+      case "fr":
+        return `Vous approuvez`;
+      case "ja":
+        return `承認`;
+      case "ko":
+        return `승인`;
+      case "pt-BR":
+        return `Você aprova`;
+      case "zh-Hans":
+        return `你批准`;
+      case "zh-Hant":
+        return `你核准`;
+      case "en-XA":
+        return `[Ýöû áþþŕöṽé ~~~~]`;
+      case "ar-XB":
+        return `‮You approve‬`;
+    }
+    return `You approve`;
+  }
+  function planPartsBarsNote() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `كل الأشرطة بالطول نفسه: يعرف التطبيق ترتيب بدء الأجزاء، لا المدة التي يستغرقها كل منها.`;
+      case "de":
+        return `Jeder Balken ist gleich lang: Die App kennt die Reihenfolge, in der Teile starten, nicht wie lange einer dauert.`;
+      case "es":
+        return `Todas las barras miden lo mismo: la app sabe en qué orden empiezan las partes, no cuánto tarda cada una.`;
+      case "fr":
+        return `Chaque barre a la même longueur : l’app connaît l’ordre de démarrage des parties, pas leur durée.`;
+      case "ja":
+        return `どのバーも同じ長さです。アプリはパートが始まる順番を知っていますが、それぞれにかかる時間は知りません。`;
+      case "ko":
+        return `모든 막대는 같은 길이예요. 앱은 부분이 시작되는 순서는 알지만, 각각 얼마나 걸리는지는 몰라요.`;
+      case "pt-BR":
+        return `Todas as barras têm o mesmo tamanho: o app sabe a ordem em que as partes começam, não quanto tempo cada uma leva.`;
+      case "zh-Hans":
+        return `每条横条画得一样长：应用知道各部分开始的顺序，但不知道每部分需要多久。`;
+      case "zh-Hant":
+        return `每條橫條畫得一樣長：應用程式知道各部分開始的順序，但不知道每部分需要多久。`;
+      case "en-XA":
+        return `[Éṽéŕý ƀáŕ îš ðŕáŵñ ţĥé šáɱé ļéñĝţĥ: ţĥé áþþ ķñöŵš ţĥé öŕðéŕ þáŕţš šţáŕţ îñ, ñöţ ĥöŵ ļöñĝ öñé ţáķéš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Every bar is drawn the same length: the app knows the order parts start in, not how long one takes.‬`;
+    }
+    return `Every bar is drawn the same length: the app knows the order parts start in, not how long one takes.`;
+  }
   function planPartsCareful() {
     switch (currentLanguage()) {
       case "ar":
@@ -58431,6 +58485,114 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Careful review‬`;
     }
     return `Careful review`;
+  }
+  function planPartsKeyIf() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `فقط إذا اخترته`;
+      case "de":
+        return `Nur wenn du es wählst`;
+      case "es":
+        return `Solo si lo eliges`;
+      case "fr":
+        return `Seulement si vous le choisissez`;
+      case "ja":
+        return `選んだ場合のみ`;
+      case "ko":
+        return `고른 경우에만`;
+      case "pt-BR":
+        return `Só se você escolher`;
+      case "zh-Hans":
+        return `仅当你选择时`;
+      case "zh-Hant":
+        return `只有在你選擇時`;
+      case "en-XA":
+        return `[Öñļý îƒ ýöû çĥööšé îţ ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Only if you choose it‬`;
+    }
+    return `Only if you choose it`;
+  }
+  function planPartsKeyOutside() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `خارج الخطة`;
+      case "de":
+        return `Außerhalb des Plans`;
+      case "es":
+        return `Fuera del plan`;
+      case "fr":
+        return `Hors du plan`;
+      case "ja":
+        return `計画の外`;
+      case "ko":
+        return `계획 밖`;
+      case "pt-BR":
+        return `Fora do plano`;
+      case "zh-Hans":
+        return `计划之外`;
+      case "zh-Hant":
+        return `計畫之外`;
+      case "en-XA":
+        return `[Öûţšîðé ţĥé þļáñ ~~~~~~]`;
+      case "ar-XB":
+        return `‮Outside the plan‬`;
+    }
+    return `Outside the plan`;
+  }
+  function planPartsKeyTick() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الموافقة على الدمج`;
+      case "de":
+        return `Zum Zusammenführen freigegeben`;
+      case "es":
+        return `Aprobado para fusionar`;
+      case "fr":
+        return `Approuvé pour la fusion`;
+      case "ja":
+        return `マージが承認される`;
+      case "ko":
+        return `병합 승인`;
+      case "pt-BR":
+        return `Aprovado para mesclagem`;
+      case "zh-Hans":
+        return `获准合并`;
+      case "zh-Hant":
+        return `獲准合併`;
+      case "en-XA":
+        return `[Åþþŕöṽéð ţö ɱéŕĝé ~~~~~~]`;
+      case "ar-XB":
+        return `‮Approved to merge‬`;
+    }
+    return `Approved to merge`;
+  }
+  function planPartsKeyWait() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `ينتظر`;
+      case "de":
+        return `Wartet auf`;
+      case "es":
+        return `Espera a`;
+      case "fr":
+        return `Attend`;
+      case "ja":
+        return `待つもの`;
+      case "ko":
+        return `기다리는 것`;
+      case "pt-BR":
+        return `Espera por`;
+      case "zh-Hans":
+        return `等待`;
+      case "zh-Hant":
+        return `等待`;
+      case "en-XA":
+        return `[Ŵáîţš ƒöŕ ~~~]`;
+      case "ar-XB":
+        return `‮Waits for‬`;
+    }
+    return `Waits for`;
   }
   function planPartsLead() {
     switch (currentLanguage()) {
@@ -58540,6 +58702,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Asks you when you approve this plan‬`;
     }
     return `Asks you when you approve this plan`;
+  }
+  function planStepYou() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أنت`;
+      case "de":
+        return `Du`;
+      case "es":
+        return `Tú`;
+      case "fr":
+        return `Vous`;
+      case "ja":
+        return `あなた`;
+      case "ko":
+        return `나`;
+      case "pt-BR":
+        return `Você`;
+      case "zh-Hans":
+        return `你`;
+      case "zh-Hant":
+        return `你`;
+      case "en-XA":
+        return `[Ýöû ~]`;
+      case "ar-XB":
+        return `‮You‬`;
+    }
+    return `You`;
   }
   function policyAsksFirst() {
     switch (currentLanguage()) {
@@ -131388,11 +131577,18 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     planPartStartsAfterAll,
     planPartStartsAfterAllButOne,
     planPartStartsAtApproval,
+    planPartsApproveAxis,
+    planPartsBarsNote,
     planPartsCareful,
+    planPartsKeyIf,
+    planPartsKeyOutside,
+    planPartsKeyTick,
+    planPartsKeyWait,
     planPartsLead,
     planStepAsksAfter,
     planStepAsksAfterAll,
     planStepAsksAtApproval,
+    planStepYou,
     policyAsksFirst,
     policyCareBound,
     policyHelper,
@@ -135566,11 +135762,18 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "planPartStartsAfterAll": [],
     "planPartStartsAfterAllButOne": [],
     "planPartStartsAtApproval": [],
+    "planPartsApproveAxis": [],
+    "planPartsBarsNote": [],
     "planPartsCareful": [],
+    "planPartsKeyIf": [],
+    "planPartsKeyOutside": [],
+    "planPartsKeyTick": [],
+    "planPartsKeyWait": [],
     "planPartsLead": [],
     "planStepAsksAfter": ["need"],
     "planStepAsksAfterAll": [],
     "planStepAsksAtApproval": [],
+    "planStepYou": [],
     "policyAsksFirst": [],
     "policyCareBound": [],
     "policyHelper": [],
@@ -142488,7 +142691,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     var group = list[to];
     form.current = group.name;
     var control = landing(group);
+    // A plan's careful ticks are one group that holds every part's row, so a
+    // step there shows the row it lands in (docs/task-graph.md).
     var box = holderOf(control) || control;
+    var row = control.closest("[data-inf-plan-part]");
+    if (row && box.contains(row)) box = row;
     for (var ancestor = box.parentElement; ancestor; ancestor = ancestor.parentElement) if (ancestor.tagName === "DETAILS") ancestor.open = true;
     if (keyboard) control.focus({ preventScroll: true });
     resize();
@@ -144912,7 +145119,7 @@ ${FRAME_KEYBOARD_SCRIPT}
   }, true);
   post({ type: "ready", reuseReads: true });
 })();`;
-  const FRAME_BRIDGE_SHA256 = "sha256-DnL31JFTF/FHukbttB9ua41uEFWa/OZLZQkAQj+2ENc=";
+  const FRAME_BRIDGE_SHA256 = "sha256-aqk8vZPgiq8AUtX1ql4AjRxBzmjL33trgtfxrTWJ+TY=";
   const APP_FRAME_SCHEME = "app-frame";
   const FRAME_LIB_HOST = "lib";
   const FRAME_LIB_BOOT = "boot.mjs";

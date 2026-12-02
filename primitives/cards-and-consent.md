@@ -1,6 +1,7 @@
 # Cards and consent
 
-A card shows the captain an answer, gathers a decision, or requests one exact effect that only the captain's click on host chrome runs.
+A card shows the captain an answer, gathers a decision, or requests one exact effect for the captain to run by clicking host chrome.
+Screen approval requests is a bounded exception for an integration request within a job the captain already allowed (see Authority).
 
 ## Intended use
 
@@ -19,7 +20,8 @@ Never raise a progress, CI-wait or status card: those are feed lines.
 The host raises four cards about work: the run card that lists the questions of the crew's own work an automation rule's runs led to, one per rule (`docs/automation.md`, "A run's card"), the idle ladder's stall card, after two ignored wakes (captain, 2026-09-26; `docs/report-sort.md`), the next-move check's card about a part of begun work that still waits for a start after the first mate was told (`docs/report-sort.md`, "The next-move check"), and the first mate's closing note on started work it closed without the captain's click (INF-547; `docs/card-authoring.md`).
 Every other host moment (a refused settle, a dead gate, a quiet crewmate) is a feed line plus one wake, not a card.
 Do not build a feature-specific button kind, card kind, stamp or runner: a new feature declares actions and, where the host must act, one of the existing effects.
-Do not build a second consent path (a confirm dialog in a panel, a frame-side button that settles, an agent tool that merges): consent is a click on a card's host chrome.
+Do not build a second path for granting consent (a confirm dialog in a panel, a frame-side button that settles, an agent tool that merges): consent is a click on a card's host chrome.
+Screen approval requests uses a prior click, not a new grant.
 A deferral is an action the author offers; there is no automatic Later or park.
 An author's Not until choice names a task's close, a time, an Automation event or the captain's word in its `until` field, and the host keeps the card when the captain clicks it and an Automation rule raises the same card again then ([card-authoring.md](../docs/card-authoring.md), "Not until").
 Any other reminder is `schedule_prompt` (see [automation.md](automation.md)).
@@ -61,7 +63,14 @@ A question that needs a structured answer uses the questions in the body ([decis
 
 ## Authority
 
-- Only the captain's click on host chrome runs an effect.
+- A card effect runs through the host, normally on the captain's click on host chrome.
+- **Screen approval requests** is off by default.
+  While the captain has it on, a decision model may pass one otherwise held crewmate request for an ordinary forge add or change in a single project.
+  The task must already hold a live **Allow for this task** for adds and changes in one project, granted by the captain’s click on the same connection and action.
+  The model must find that the request belongs to the job covered by that yes.
+  The host rechecks the switch, the request and the prior yes before sending it once.
+  The model does not click the card, grant a new yes, or pass a removal, merge or declined request.
+  Requests that do not pass screening still ask ([Inside a job you allowed](../docs/integrations.md#inside-a-job-you-allowed)).
 - Writing on someone else's card needs no grant and moves no responsibility: it never hands the work to the writer, files the card on the writer's task, withdraws or reopens it, or runs, approves, completes or settles anything.
   Another writer's revision is refused on a choice that carries an effect, a saved change story, a closed card's words, a required action's words and the app's own cards, each of which changes only through its own owner.
 - An action carrying an effect is never declared to the body's frame (`bridgeActionIds` in [`src/renderer/src/cards/bridgeActions.ts`](../src/renderer/src/cards/bridgeActions.ts)), so a body's own script cannot settle a task.

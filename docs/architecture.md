@@ -624,13 +624,15 @@ Phases 0-8 were implemented: Pi, then Claude Max, then Cursor; Cursor was remove
 
 ### 16.1 The Claude Max backend (phase 7)
 
-The one non-Pi backend.
+Claude and [Antigravity](antigravity-client.md) are the two non-Pi backends.
 A Claude subscription is reachable only through Claude's own client - its OAuth is refused for third-party clients - so Infinitary runs that client rather than reimplementing it, and hides the fact completely.
 
 - **Two seams, not one abstraction per vendor.**
   `AccountBackend` (`src/core/accounts/accountBackend.ts`) owns what happens *inside* one store (login, logout, `health()`, `renew()`, `status()` as a projection of health, `binding()`); the vault still owns the matrix.
-  The `SessionBinder` (`src/core/session/binding.ts`) turns an account into a binding by its provider's backend, and the binding's backend picks the session factory out of the one `sessionFactories` pair.
-  Adding a backend is a `SessionFactory` registered in `src/core/services.ts` plus a `PROVIDER_CATALOG` entry - no call site changes.
+  The `SessionBinder` (`src/core/session/binding.ts`) turns an account into a binding by its provider's backend, and the binding's backend picks the session factory from `sessionFactories`.
+  Adding a backend requires registering its `SessionFactory` in `src/core/services.ts` and adding a `PROVIDER_CATALOG` entry.
+  Shared call sites branch on the backend where session behavior differs.
+  For example, `crewmateResume` in `src/core/orchestrator/crewSession.ts` reads a Pi session file, a Claude session ID, or a prefixed Antigravity conversation ID.
 - **The catalog carries the routing.**
   `PROVIDER_CATALOG` entries name their `backend` and the `roles` they may serve (`src/shared/providers.ts`).
   Claude is `backend: "claude"`, `roles: ["firstmate", "crewmate"]` (rev-9; `["crewmate"]` before it).

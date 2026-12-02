@@ -49,7 +49,9 @@ Do not build a static parser that tries to understand natural language.
 Ordinary structured and format parsing is unaffected.
 The host carries what the agent declared.
 It does not infer the judgment by parsing the words or by guessing from structure.
-Whether an answer task is an internal step of work the first mate is running, or something the captain asked to see, is that judgment: the instructions teach it, the first mate declares it when it creates the task, and the existing settle tool honours the declaration.
+Whether an answer task is an internal step of work the first mate is running, or something the captain asked to see, is normally that judgment: the instructions teach it, the first mate declares it when it creates the task, and the existing settle tool honours the declaration.
+One typed fact sets the mark by default: the host marks work with an automation origin and none of the captain's words along the way as an internal step.
+The first mate can explicitly pass `internal_step: false` for an answer the captain should see, such as a briefing ([The close rules](task-graph.md#the-close-rules)).
 
 ## Standing product principle (captain, 2026-10-04)
 
@@ -126,6 +128,12 @@ An approved exception is recorded here with its decision.
 
 - **Keeping several computers on one phone (INF-5264's plan, INF-5265).**
   The captain chose "The phone only, recorded as an approved exception to that rule": the phone keeps every computer it joined and switches between them, which the desktop app does not do, because a person's computers behind separate VPNs cannot see each other and one phone is the device that travels between them (`docs/ios.md`, "Several computers").
+- **Home Screen widget (INF-7404's approved plan, piece 1).**
+  The widget shows what is waiting on the captain and what is working ([Home Screen widget](ios.md#the-home-screen-widget)).
+- **Shortcuts (INF-7404's approved plan, piece 2).**
+  Three actions let a person message the first mate, check what is waiting, or open a waiting card from Shortcuts, Siri or Spotlight ([Shortcuts](ios.md#shortcuts)).
+- **Look around a sample (INF-7401's approved plan, piece 2).**
+  The first screen lets a person explore sample cards and tasks without joining a computer ([The sample](ios.md#the-sample)).
 
 ## VoiceOver and accessibility on the iOS app wait for the captain (captain)
 

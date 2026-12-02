@@ -1,10 +1,5 @@
 import { chordLabel } from "@shared/keyboard";
-import {
-  arrangePanels,
-  defaultArrangement,
-  RAIL_SLOTS,
-  sameArrangement,
-} from "@shared/panelArrangement";
+import { arrangePanels, RAIL_SLOTS, resetChangesLayout } from "@shared/panelArrangement";
 import type { RailSide, RailY } from "@shared/plugins/manifest";
 import { isPanelHidden } from "@shared/preferences";
 import { builtinSurface } from "@shared/surfaces";
@@ -154,13 +149,7 @@ export function PanelsTab() {
   const order = groups.flatMap((group) => group.ids);
   const current = focused !== null && order.includes(focused) ? focused : (order[0] ?? null);
 
-  const knownIds = new Set(known.map((panel) => panel.id));
-  const onlyKnown = (ids: readonly string[]) => ids.filter((id) => knownIds.has(id));
-  const reduced = (from: typeof arrangement) => ({
-    left: { top: onlyKnown(from.left.top), bottom: onlyKnown(from.left.bottom) },
-    right: { top: onlyKnown(from.right.top), bottom: onlyKnown(from.right.bottom) },
-  });
-  const atDefaults = sameArrangement(reduced(arrangement), defaultArrangement(known));
+  const atDefaults = !resetChangesLayout(layout, known);
 
   const titleOf = (id: string) => byId.get(id)?.title ?? builtinSurface(id)?.title ?? id;
   const stateOf = (id: string) => {

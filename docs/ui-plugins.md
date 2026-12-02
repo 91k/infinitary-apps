@@ -869,6 +869,7 @@ Every panel's place is one saved arrangement ("Preferences by talking"), and the
 - **Settings → Panels** (`src/renderer/src/settings/PanelsTab.tsx`, the design skill's `components/core/PanelsSettings.prompt.md`) lists each rail's top and bottom groups in order, every panel the app knows among them, with the window's word on why one does not draw (`panelRowState`), a switch that hides or shows it, the keys, and Reset to defaults.
   A row drags as a header does, and the keyboard moves it.
   Reset to defaults asks once more on the same button, then puts every panel where it asks to be in its declared order (`defaultArrangement`), clears the placements and More picks saved before the arrangement, and keeps each panel's collapse and visibility.
+  The button is available whenever a reset would change the saved layout (`resetChangesLayout`): a panel out of its default place, a saved More pick, or a placement or More pick saved before the arrangement.
   On a Mac that controls another, the tab arranges that Mac's own layout and writes nothing to the first mate's computer (`docs/view.md`, "Settings on a view").
 - **The first mate's `panel` action** moves one panel to a slot's middle, or just above or below another, makes one a full rail's More pick, which moves it to its slot's edge, or, with `reset` alone, does what Reset to defaults does (`resetLayout`) ("Preferences by talking").
   A reset is the one first mate change that may move several panels at once, and only while it keeps every panel's visibility and collapse.

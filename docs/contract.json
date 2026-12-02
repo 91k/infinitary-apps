@@ -4418,6 +4418,11 @@
               "type": "string",
               "maxLength": 300
             },
+            "workingBranch": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 250
+            },
             "batchesOffered": {
               "type": "boolean"
             }
@@ -5779,6 +5784,11 @@
                 "type": "string",
                 "maxLength": 300
               },
+              "workingBranch": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 250
+              },
               "batchesOffered": {
                 "type": "boolean"
               }
@@ -6241,6 +6251,18 @@
                   {
                     "type": "string",
                     "maxLength": 300
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "workingBranch": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 250
                   },
                   {
                     "type": "null"
@@ -7487,6 +7509,11 @@
           "contributorDisclosure": {
             "type": "string",
             "maxLength": 300
+          },
+          "workingBranch": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 250
           },
           "batchesOffered": {
             "type": "boolean"
@@ -15779,6 +15806,11 @@
           "contributorDisclosure": {
             "type": "string",
             "maxLength": 300
+          },
+          "workingBranch": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 250
           },
           "batchesOffered": {
             "type": "boolean"

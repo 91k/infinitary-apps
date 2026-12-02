@@ -1,5 +1,5 @@
 ---
-source: 53724ddadd9eadf2
+source: ee67716ce7a5ea69
 title: Projetos
 description: Como adicionar um projeto ao Infinitary, reunir vários repositórios em um só, criar etiquetas para ele, focar a janela em um deles, escolher como as mudanças dele são mescladas e removê-lo.
 ---
@@ -152,6 +152,11 @@ Como no seu computador, os cartões sobre outros projetos esperam fora do **Iní
 ## Como as mudanças chegam ao seu projeto {#how-changes-reach-your-project}
 
 Abra um projeto em **Ajustes → Projetos** para escolher como o trabalho terminado dele é mesclado.
+
+**Branch de trabalho** nomeia o branch de onde o trabalho novo começa, com o qual ele é atualizado e para o qual ele é oferecido.
+Deixe vazio para usar o branch padrão do projeto.
+Um nome que não é um branch onde o projeto vive é recusado, e o trabalho não começa de outro branch.
+Uma pull request que você aponta para outro branch continua apontada para lá.
 **Para onde vão as alterações** oferece:
 
 - **solicitações de pull**: cada mudança é oferecida como uma solicitação de pull no GitHub, no GitLab ou no Bitbucket.

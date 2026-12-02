@@ -1,5 +1,6 @@
 import type { BatchChange, BatchRecord } from "@shared/batches";
 import type { RepoView } from "@shared/repos";
+import { branchWorkGoesInto } from "@shared/workingBranch";
 import type { Forge } from "../forge";
 import type { BatchesOptions } from "./batches";
 import { batchVersionIn, clashesWithBatch, LEFT_OUT_WORDS } from "./combine";
@@ -169,7 +170,10 @@ export class BatchRebuilds {
       rebuildStands(record, change),
     );
     if (standing.length === 0 || !this.host.options.rebuild) return record;
-    const defaultBranch = await forge.defaultBranch().catch(() => undefined);
+    const hostDefault = await forge.defaultBranch().catch(() => undefined);
+    const defaultBranch = hostDefault
+      ? branchWorkGoesInto(repo.workingBranch, hostDefault)
+      : undefined;
     const main = defaultBranch
       ? await forge.branchHead?.(defaultBranch).catch(() => undefined)
       : undefined;

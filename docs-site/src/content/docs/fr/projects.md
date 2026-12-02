@@ -1,5 +1,5 @@
 ---
-source: 53724ddadd9eadf2
+source: ee67716ce7a5ea69
 title: Projets
 description: Comment ajouter un projet à Infinitary, y réunir plusieurs dépôts, lui donner des étiquettes, concentrer la fenêtre sur un seul projet, choisir comment ses changements sont fusionnés et le retirer.
 ---
@@ -152,7 +152,12 @@ Comme sur votre ordinateur, les cartes sur d’autres projets attendent hors de 
 ## Comment les changements arrivent dans votre projet {#how-changes-reach-your-project}
 
 Ouvrez un projet dans **Réglages → Projets** pour choisir comment son travail terminé est fusionné.
-**Où vont les modifications** propose :
+
+**Branche de travail** nomme la branche d'où le nouveau travail part, avec laquelle il est mis à jour, et vers laquelle il est proposé.
+Laissez-la vide pour utiliser la branche par défaut du projet.
+Un nom qui n'est pas une branche là où le projet vit est refusé, et le travail ne part pas d'une autre branche.
+Une demande de fusion que vous visez vers une autre branche y reste visée.
+**Où vont les modifications** propose :
 
 - **demandes de tirage** : chaque changement est proposé en demande de tirage sur GitHub, GitLab ou Bitbucket.
 - **demandes de tirage groupées** : vos changements approuvés sont réunis en une seule demande de tirage groupée, un commit pour chaque changement, et fusionnés une fois ses vérifications réussies.

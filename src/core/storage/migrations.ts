@@ -1667,6 +1667,11 @@ export const MIGRATIONS: readonly Migration[] = [
   // Plan chains saved before the careful review ticks take the tick reading
   // once (docs/saved-data-compatibility.md); its own comment says what and how to undo it.
   stampPlanChainTicks,
+  // A project's working branch (docs/saved-data-compatibility.md). Null on
+  // every existing project, which keeps starting from the host default
+  // branch. RepoRegistry is the only writer; no published view reads it.
+  // Dropping the column reverses it.
+  (db) => addColumn(db, "repos", "working_branch", "TEXT"),
 ];
 
 /**

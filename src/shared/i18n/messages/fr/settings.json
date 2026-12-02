@@ -1224,6 +1224,10 @@
     "other": "{count} tâches"
   },
   "settingsProjectsTasksLabel": "Tâches",
+  "settingsProjectsWorkingBranch": "Branche de travail",
+  "settingsProjectsWorkingBranchDescription": "Le nouveau travail part de cette branche, est mis à jour avec elle et lui est proposé. Laissez vide pour utiliser la branche par défaut du projet.",
+  "settingsProjectsWorkingBranchEmpty": "Branche par défaut",
+  "settingsProjectsWorkingBranchInvalid": "Saisissez un nom de branche, comme staging, ou laissez vide.",
   "settingsProjectsWorkspace": "Espace de travail",
   "settingsProjectsWorkspaceDescription": "Construit sur place : pas de copie de travail ni de demande de tirage.",
   "settingsReasoningAuto": "Automatique",

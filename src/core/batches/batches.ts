@@ -31,6 +31,7 @@ import { formatTime } from "@shared/i18n/format";
 import { englishOf, type Said, wordSaid } from "@shared/i18n/said";
 import type { RepoView } from "@shared/repos";
 import type { NamingRule } from "@shared/runbooks";
+import { branchWorkGoesInto } from "@shared/workingBranch";
 import {
   type Forge,
   ForgeAllowanceSpent,
@@ -840,7 +841,8 @@ export class Batches {
     if (open.number === undefined) {
       // A crash between the push and the pull request's confirmation: read before writing.
       const found = await forge.changeFor(open.branch);
-      const opened = found ? undefined : await this.stories.openRequest(open, forge);
+      const into = branchWorkGoesInto(repo.workingBranch, await forge.defaultBranch());
+      const opened = found ? undefined : await this.stories.openRequest(open, forge, into);
       const change = found ?? (opened as { change: ForgeChange }).change;
       if (change.number === undefined) return record;
       open = { ...open, number: change.number, url: forge.url(change) };
@@ -1252,7 +1254,7 @@ export class Batches {
         : await (this.options.landed ?? landedCommits)({
             repoDir: repo.path,
             ...(repo.origin ? { remote: repo.origin } : {}),
-            defaultBranch: await forge.defaultBranch(),
+            defaultBranch: branchWorkGoesInto(repo.workingBranch, await forge.defaultBranch()),
             members: open.members,
             ...(mergedSha ? { merged: mergedSha } : {}),
             ...(open.generated ? { generated: open.generated } : {}),
@@ -1261,7 +1263,7 @@ export class Batches {
     const lost = await (this.options.creditLost ?? missingCredit)({
       repoDir: repo.path,
       ...(repo.origin ? { remote: repo.origin } : {}),
-      defaultBranch: await forge.defaultBranch(),
+      defaultBranch: branchWorkGoesInto(repo.workingBranch, await forge.defaultBranch()),
       members: open.members,
       landed,
       ...(mergedSha ? { merged: mergedSha } : {}),
@@ -1366,7 +1368,7 @@ export class Batches {
     const retryHead = retry ? ((await this.moved(forge, retry)) ?? retry.head) : undefined;
     const result = await (this.options.combine ?? combineChanges)({
       repoDir: repo.path,
-      defaultBranch: await forge.defaultBranch(),
+      defaultBranch: branchWorkGoesInto(repo.workingBranch, await forge.defaultBranch()),
       ...(repo.origin ? { remote: repo.origin } : {}),
       ...(record.ways ? { mergeCommits: record.ways.merge } : {}),
       changes,

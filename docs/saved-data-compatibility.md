@@ -388,6 +388,14 @@ A profile updated from a version before that gets `computer-cleanup: true` added
 A new profile's fresh database skips it.
 An older build reads the row as before, but refuses the profile on its migration history ("Before services start"); removing that entry, or the row it added, undoes it.
 
+## A project's working branch
+
+`repos.working_branch` stores the branch new work starts from, is brought up to date with, and is offered onto (`docs/forge.md`, "The working branch").
+Null on every existing project, which keeps the host's default branch.
+`RepoRegistry` is the only writer; no published view reads the column.
+Dropping the column reverses it.
+An older build refuses the profile on its migration history ("Before services start").
+
 ## Grouping the crew animation by project
 
 Grouping the crew animation by project (`docs/crew-orbits.md`, "Grouping by project") is the `crew-grouping` settings row, written only while it is on, so a profile with nothing chosen needs no migration and an older build ignores the row and groups by computer.

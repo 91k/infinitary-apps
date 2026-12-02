@@ -20,6 +20,7 @@ import {
 } from "@shared/contributions";
 import { type ForgeKind, forgeOf, type KnownForgeHost } from "@shared/forge";
 import { changeRequestHost } from "@shared/forgeKinds";
+import * as m from "@shared/i18n/messages.generated";
 import { AUTOMATIC_COMPUTER, placementRequirementsSchema } from "@shared/placement";
 import {
   BATCH_HOST_REFUSAL,
@@ -45,6 +46,7 @@ import {
 } from "@shared/repos";
 import type { Rigor } from "@shared/rigor";
 import type { NamingRule } from "@shared/runbooks";
+import { workingBranchSchema } from "@shared/workingBranch";
 import { PERSONAL_WORKSPACE_NAME } from "../paths";
 import { folderLinkType } from "../platform";
 import { CostLimitStore } from "../storage/costLimitStore";
@@ -130,13 +132,14 @@ type Row = {
   no_checks_json?: string | null;
   batch_gap_minutes?: number | null;
   contributor_disclosure?: string | null;
+  working_branch?: string | null;
 };
 
 /** Where a new repository goes: a task key of its own, or the existing project it joins by key. */
 type Into = { key?: string | undefined; project?: string | undefined };
 
 const ROW_COLUMNS =
-  "id, name, path, setup_kind, kind, origin, forge_kind, forge_host, delivery, autonomy, rigor, runs_on, placement_requirements_json, scope, contribution_json, batch_json, no_checks_json, batch_gap_minutes, contributor_disclosure";
+  "id, name, path, setup_kind, kind, origin, forge_kind, forge_host, delivery, autonomy, rigor, runs_on, placement_requirements_json, scope, contribution_json, batch_json, no_checks_json, batch_gap_minutes, contributor_disclosure, working_branch";
 
 function fromRow(
   row: Row,
@@ -175,6 +178,7 @@ function fromRow(
     ...(row.contributor_disclosure != null
       ? { contributorDisclosure: row.contributor_disclosure }
       : {}),
+    ...(row.working_branch ? { workingBranch: row.working_branch } : {}),
   };
 }
 
@@ -771,6 +775,11 @@ export class RepoRegistry {
             // i18n-exempt: SQL, never shown
             .prepare("UPDATE repos SET contributor_disclosure = ? WHERE id = ?")
             .run(changes.contributorDisclosure, id);
+        if (changes.workingBranch !== undefined)
+          this.db
+            // i18n-exempt: SQL, never shown
+            .prepare("UPDATE repos SET working_branch = ? WHERE id = ?")
+            .run(changes.workingBranch, id);
         this.projects.renameForRepo(id, name);
         if (origin !== repo.origin)
           for (const listener of this.addressListeners) listener(repo, origin);
@@ -810,6 +819,8 @@ export class RepoRegistry {
           ? "The personal workspace builds in place; its details and settings cannot change."
           : "The personal workspace builds in place; its delivery, autonomy and rigor cannot change.",
       );
+    if (changes.workingBranch && !workingBranchSchema.safeParse(changes.workingBranch).success)
+      throw new Error(m.settingsProjectsWorkingBranchInvalid());
     const name = changes.name ?? repo.name;
     let ownFolder = repo.path;
     if (changes.path !== undefined) {

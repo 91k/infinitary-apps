@@ -50,5 +50,6 @@
   },
   "projectsMoveTitleInto": "Déplacer {repositories} dans {project} ?",
   "projectsMoveTitleOwn": "Déplacer {repositories} dans un projet à part ?",
-  "projectsSetupLeftFolder": "Son dossier est encore dans votre dossier de projets, donc l’ajouter lie ce dossier au lieu de cloner le projet une deuxième fois."
+  "projectsSetupLeftFolder": "Son dossier est encore dans votre dossier de projets, donc l’ajouter lie ce dossier au lieu de cloner le projet une deuxième fois.",
+  "projectsWorkingBranchMissing": "{branch} n’est pas une branche là où ce projet vit, donc le travail ne peut pas en partir."
 }

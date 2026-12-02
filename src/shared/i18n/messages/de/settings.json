@@ -1194,6 +1194,10 @@
     "other": "{count} Aufgaben"
   },
   "settingsProjectsTasksLabel": "Aufgaben",
+  "settingsProjectsWorkingBranch": "Arbeitsbranch",
+  "settingsProjectsWorkingBranchDescription": "Neue Arbeit beginnt auf diesem Branch, wird mit ihm auf den neuesten Stand gebracht und ihm vorgeschlagen. Leer lassen, um den Standardbranch des Projekts zu verwenden.",
+  "settingsProjectsWorkingBranchEmpty": "Standardbranch",
+  "settingsProjectsWorkingBranchInvalid": "Geben Sie einen Branchnamen ein, zum Beispiel staging, oder lassen Sie das Feld leer.",
   "settingsProjectsWorkspace": "Arbeitsbereich",
   "settingsProjectsWorkspaceDescription": "Baut direkt im Ordner: keine Arbeitskopie und kein Pull Request.",
   "settingsReasoningAuto": "Automatisch",

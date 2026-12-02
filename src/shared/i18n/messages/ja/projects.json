@@ -38,5 +38,6 @@
   },
   "projectsMoveTitleInto": "{repositories} を {project} に移動しますか？",
   "projectsMoveTitleOwn": "{repositories} を単独のプロジェクトに移動しますか？",
-  "projectsSetupLeftFolder": "フォルダがまだプロジェクトのフォルダに残っているので、追加するともう一度クローンせずにそのフォルダをリンクします。"
+  "projectsSetupLeftFolder": "フォルダがまだプロジェクトのフォルダに残っているので、追加するともう一度クローンせずにそのフォルダをリンクします。",
+  "projectsWorkingBranchMissing": "{branch} はこのプロジェクトがある場所のブランチではないため、そこから作業を始められません。"
 }

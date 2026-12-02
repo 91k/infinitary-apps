@@ -2922,6 +2922,7 @@
 "projectsMoveTitleInto" = "¿Mover %2$@ a %1$@?";
 "projectsMoveTitleOwn" = "¿Mover %1$@ a un proyecto propio?";
 "projectsSetupLeftFolder" = "Su carpeta sigue en tu carpeta de proyectos, así que al agregarlo se vincula esa carpeta en lugar de clonar el proyecto otra vez.";
+"projectsWorkingBranchMissing" = "%1$@ no es una rama donde vive este proyecto, así que el trabajo no puede empezar desde ella.";
 "recordAgeJustNow" = "justo ahora";
 "recordAgeShortDays" = "%1$@ d";
 "recordAgeShortHours" = "%1$@ h";
@@ -4300,6 +4301,10 @@
 "settingsProjectsTagsSuggestUnknown" = "Este proyecto ya no existe, así que no se envió nada.";
 "settingsProjectsTagsSuggestWords" = "Sugiere etiquetas para %1$@";
 "settingsProjectsTasksLabel" = "Tareas";
+"settingsProjectsWorkingBranch" = "Rama de trabajo";
+"settingsProjectsWorkingBranchDescription" = "El trabajo nuevo empieza en esta rama, se pone al día con ella y se ofrece hacia ella. Déjala vacía para usar la rama predeterminada del proyecto.";
+"settingsProjectsWorkingBranchEmpty" = "Rama predeterminada";
+"settingsProjectsWorkingBranchInvalid" = "Escribe un nombre de rama, como staging, o déjalo vacío.";
 "settingsProjectsWorkspace" = "Espacio de trabajo";
 "settingsProjectsWorkspaceDescription" = "Se construye en el lugar: sin copia de trabajo y sin solicitud de incorporación de cambios.";
 "settingsReasoningAuto" = "Automático";

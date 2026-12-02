@@ -1,4 +1,4 @@
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { emptyTranscript } from "@shared/crewTranscript";
 import { deviceRunsWork } from "@shared/devices";
 import { settingFrom } from "@shared/envSettings";
@@ -249,7 +249,12 @@ export async function createServices(
     appPath: host.app.appDir,
   });
   const namingRule = () => runbooks.naming();
-  const workspace = new WorkspaceService(paths, { namingRule, knownHosts });
+  const workspace = new WorkspaceService(paths, {
+    namingRule,
+    knownHosts,
+    workingBranch: (repoDir) =>
+      repos.list().find((repo) => resolve(repo.path) === resolve(repoDir))?.workingBranch,
+  });
   const settings = new SettingsStore(db, desktopConventions(host.app.platform).dictationKey);
   const pluginRecords = new PluginRecords(db);
   const runbooks = new Runbooks(
@@ -728,6 +733,7 @@ export async function createServices(
     folderMissing: (repoId, taskId): string =>
       supervisor.inPlaceWork.folderMissing(repoId, "branch-home", tasks.get(taskId)),
     projectOrigin: (repoId) => repos.get(repoId)?.origin,
+    workingBranch: (repoId) => repos.get(repoId)?.workingBranch,
     projects: () => repos.list().map((repo) => repo.id),
     // A task there is routed among that computer's own sign-ins, with the
     // models they say they serve, as this Mac's catalog describes them.

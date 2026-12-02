@@ -85,6 +85,8 @@ export type PlacedCopiesOptions = {
   folderMissing?: (repoId: string, taskId: string) => string;
   /** A project's saved address where it lives, cloned from while its folder here is missing. */
   projectOrigin?: (repoId: string) => string | null | undefined;
+  /** The project's working branch, when set; a local copy there starts on it. */
+  workingBranch?: (repoId: string) => string | null | undefined;
   /** Every project's id, to find the one a leftover working copy there was cloned from. */
   projects: () => readonly string[];
   /** A paired computer's name, as Devices lists it. */
@@ -920,7 +922,16 @@ export class PlacedCopies {
               },
             }
           : input.repoId
-            ? { project: { local: input.repoId, base: await integrationBase(repoDir, input.head) } }
+            ? {
+                project: {
+                  local: input.repoId,
+                  base: await integrationBase(
+                    repoDir,
+                    input.head,
+                    this.options.workingBranch?.(input.repoId),
+                  ),
+                },
+              }
             : {}),
         ...(seed ? { seed } : {}),
         head: input.head,
@@ -1365,8 +1376,12 @@ async function bundledName(
 async function integrationBase(
   repoDir: string,
   head: string,
+  workingBranch?: string | null,
 ): Promise<{ branch: string; sha: string }> {
-  const branch = (await landingBranch(repoDir)) || "main";
+  const named = workingBranch?.trim();
+  const branch = named
+    ? await landingBranch(repoDir, named)
+    : (await landingBranch(repoDir)) || "main";
   const sha = await git(repoDir, ["merge-base", `refs/heads/${branch}`, head]).catch(() => head);
   return { branch, sha };
 }

@@ -38,5 +38,6 @@
   },
   "projectsMoveTitleInto": "把 {repositories} 移入 {project}？",
   "projectsMoveTitleOwn": "把 {repositories} 移入一个单独的项目？",
-  "projectsSetupLeftFolder": "它的文件夹还在你的项目文件夹中，所以添加时会关联这个文件夹，而不是再克隆一份。"
+  "projectsSetupLeftFolder": "它的文件夹还在你的项目文件夹中，所以添加时会关联这个文件夹，而不是再克隆一份。",
+  "projectsWorkingBranchMissing": "{branch} 不是该项目所在位置的分支，因此无法从它开始工作。"
 }

@@ -269,8 +269,8 @@ export class BitbucketForge implements Forge {
   }
 
   /** The main branch's head and the build statuses on it, for the main-failure wake. */
-  async branchChecks(): Promise<{ sha: string; checks: ForgeChecks }> {
-    const branch = await this.defaultBranch();
+  async branchChecks(into?: string): Promise<{ sha: string; checks: ForgeChecks }> {
+    const branch = into ?? (await this.defaultBranch());
     const sha = await this.branchHead(branch);
     return { sha, checks: await this.checks({ branch, headSha: sha, url: null }) };
   }
@@ -763,7 +763,7 @@ export class BitbucketForge implements Forge {
     return change.url;
   }
 
-  async branchPage(branch: string): Promise<string | null> {
+  async branchPage(branch: string, into?: string): Promise<string | null> {
     const { owner, name, source } = this.location;
     if (source || !owner || !name) return null;
     return branchComparePage({
@@ -771,7 +771,7 @@ export class BitbucketForge implements Forge {
       host: this.host,
       owner,
       name,
-      base: await this.defaultBranch(),
+      base: into ?? (await this.defaultBranch()),
       branch,
     });
   }

@@ -2922,6 +2922,7 @@
 "projectsMoveTitleInto" = "%2$@ を %1$@ に移動しますか？";
 "projectsMoveTitleOwn" = "%1$@ を単独のプロジェクトに移動しますか？";
 "projectsSetupLeftFolder" = "フォルダがまだプロジェクトのフォルダに残っているので、追加するともう一度クローンせずにそのフォルダをリンクします。";
+"projectsWorkingBranchMissing" = "%1$@ はこのプロジェクトがある場所のブランチではないため、そこから作業を始められません。";
 "recordAgeJustNow" = "たった今";
 "recordAgeShortDays" = "%1$@日";
 "recordAgeShortHours" = "%1$@時間";
@@ -4300,6 +4301,10 @@
 "settingsProjectsTagsSuggestUnknown" = "このプロジェクトはもうないため、何も送信していません。";
 "settingsProjectsTagsSuggestWords" = "%1$@ のタグを提案して";
 "settingsProjectsTasksLabel" = "タスク";
+"settingsProjectsWorkingBranch" = "作業ブランチ";
+"settingsProjectsWorkingBranchDescription" = "新しい作業はこのブランチから始まり、このブランチに合わせて更新され、このブランチへ提案されます。空のままにすると、プロジェクトのデフォルトブランチを使います。";
+"settingsProjectsWorkingBranchEmpty" = "デフォルトブランチ";
+"settingsProjectsWorkingBranchInvalid" = "staging のようなブランチ名を入力するか、空のままにしてください。";
 "settingsProjectsWorkspace" = "ワークスペース";
 "settingsProjectsWorkspaceDescription" = "その場で作成：作業コピーもプルリクエストもありません。";
 "settingsReasoningAuto" = "自動";

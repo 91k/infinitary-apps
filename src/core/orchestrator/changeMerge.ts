@@ -16,6 +16,7 @@ import {
   samePresentationDestination,
 } from "@shared/presentationDestination";
 import { deliveryForRecord, opensPullRequest, type RepoView } from "@shared/repos";
+import { branchWorkGoesInto } from "@shared/workingBranch";
 import {
   BATCH_WAITING_WORDS,
   type Forge,
@@ -829,8 +830,9 @@ export class ChangeMerge {
         });
       // A pull request stacked on another branch: the combine carries it
       // only once that branch's work is already in.
+      const into = branchWorkGoesInto(located.repo?.workingBranch, await forge.defaultBranch());
       const stacked =
-        change.number !== undefined && change.base && change.base !== (await forge.defaultBranch())
+        change.number !== undefined && change.base && change.base !== into
           ? change.base
           : undefined;
       // A part built on an earlier part's approved version waits in line
@@ -1350,11 +1352,15 @@ export class ChangeMerge {
     | { ok: false; text: string; stop?: MergeStop }
   > {
     const place = forge.place ?? "GitHub";
-    const destination = await forge.defaultBranch().catch(() => undefined);
+    const repoId = this.options.tasks.get(taskId)?.repoId;
+    const work = repoId ? this.options.repos.get(repoId)?.workingBranch : undefined;
+    const hostDefault = await forge.defaultBranch().catch(() => undefined);
+    const destination = hostDefault ? branchWorkGoesInto(work, hostDefault) : undefined;
     if (!destination || pull.base !== destination) {
       return {
         ok: false,
-        text: `pull request ${pull.number} merges into ${pull.base}, not this project's default branch.`,
+        // i18n-exempt: a tool answer, not shown in the window
+        text: `pull request ${pull.number} merges into ${pull.base}, not ${work ? destination : "this project's default branch"}.`,
         stop: "identity",
       };
     }

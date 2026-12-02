@@ -44,5 +44,6 @@
   },
   "projectsMoveTitleInto": "{repositories} in {project} verschieben?",
   "projectsMoveTitleOwn": "{repositories} in ein eigenes Projekt verschieben?",
-  "projectsSetupLeftFolder": "Sein Ordner liegt noch in deinem Projektordner, daher verknüpft das Hinzufügen diesen Ordner, statt das Projekt ein zweites Mal zu klonen."
+  "projectsSetupLeftFolder": "Sein Ordner liegt noch in deinem Projektordner, daher verknüpft das Hinzufügen diesen Ordner, statt das Projekt ein zweites Mal zu klonen.",
+  "projectsWorkingBranchMissing": "{branch} ist kein Branch dort, wo dieses Projekt liegt, daher kann die Arbeit nicht davon ausgehen."
 }

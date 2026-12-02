@@ -167,7 +167,12 @@ export class ChangeChecks {
     try {
       let change = await this.checkChange(record, branch, forge, located.repo);
       if (!change && branch === record.branch && this.context.ownBatch(taskId))
-        change = await this.context.pushedBranch(forge, branch, record.delivery);
+        change = await this.context.pushedBranch(
+          forge,
+          branch,
+          record.delivery,
+          located.repo?.workingBranch,
+        );
       if (!change) {
         const pull = await this.namedPull(forge, current.number);
         this.assertCheckTarget(record);
@@ -298,7 +303,8 @@ export class ChangeChecks {
     )
       return kept;
     try {
-      const main = await forge.branchChecks();
+      const repo = record.repoId ? this.context.options.repos.get(record.repoId) : undefined;
+      const main = await forge.branchChecks(repo?.workingBranch);
       return {
         head: change.headSha,
         sha: main.sha,
@@ -490,7 +496,12 @@ export class ChangeChecks {
       // with no pull request of its own: its checks are read on that branch's
       // commit (docs/forge.md, "Batches of your own").
       if (!change && branch === record.branch && this.context.ownBatch(taskId))
-        change = await this.context.pushedBranch(forge, branch, record.delivery);
+        change = await this.context.pushedBranch(
+          forge,
+          branch,
+          record.delivery,
+          located.repo?.workingBranch,
+        );
       if (!change) {
         // The pull request the task names may have been merged or closed
         // outside the app: read it by its number, never guessed from its

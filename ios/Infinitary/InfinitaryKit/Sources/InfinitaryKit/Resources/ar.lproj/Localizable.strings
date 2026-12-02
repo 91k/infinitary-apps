@@ -2922,6 +2922,7 @@
 "projectsMoveTitleInto" = "هل تنقل %2$@ إلى %1$@؟";
 "projectsMoveTitleOwn" = "هل تنقل %1$@ إلى مشروع مستقل؟";
 "projectsSetupLeftFolder" = "مجلده لا يزال في مجلد مشاريعك، لذا تربط إضافتُه ذلك المجلد بدل استنساخ المشروع مرة أخرى.";
+"projectsWorkingBranchMissing" = "%1$@ ليس فرعًا حيث يعيش هذا المشروع، لذلك لا يمكن أن يبدأ العمل منه.";
 "recordAgeJustNow" = "قبل لحظات";
 "recordAgeShortDays" = "%1$@ ي";
 "recordAgeShortHours" = "%1$@ س";
@@ -4300,6 +4301,10 @@
 "settingsProjectsTagsSuggestUnknown" = "لم يعد هذا المشروع موجودًا، لذا لم يُرسَل شيء.";
 "settingsProjectsTagsSuggestWords" = "اقترح وسومًا لـ %1$@";
 "settingsProjectsTasksLabel" = "المهام";
+"settingsProjectsWorkingBranch" = "فرع العمل";
+"settingsProjectsWorkingBranchDescription" = "يبدأ العمل الجديد من هذا الفرع، ويُحدَّث معه، ويُعرض عليه. اتركه فارغًا لاستخدام الفرع الافتراضي للمشروع.";
+"settingsProjectsWorkingBranchEmpty" = "الفرع الافتراضي";
+"settingsProjectsWorkingBranchInvalid" = "أدخل اسم فرع، مثل staging، أو اتركه فارغًا.";
 "settingsProjectsWorkspace" = "مساحة العمل";
 "settingsProjectsWorkspaceDescription" = "يُبنى في مكانه: لا نسخة عمل ولا طلب سحب.";
 "settingsReasoningAuto" = "تلقائي";

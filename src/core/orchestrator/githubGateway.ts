@@ -52,6 +52,7 @@ import {
   sentOnYesWords,
   standingYes,
 } from "./keptWriteYes";
+import { taskWriteGuard } from "./protectedBranches";
 import { projectReadHeld, publicProjectRead } from "./readerPublicReads";
 
 /** Thrown before a release file is sent, so an ask records it as nothing sent. */
@@ -540,8 +541,9 @@ export class GithubGatewayService {
         if (reader && !route.own) throw new ForgeError("refused", READER_WRITE_REFUSAL);
         // Merges and default-branch moves keep the merge card, asked or not (piece 1).
         const kind = apiDialectAt(forge.kind, forge.host);
+        const guard = taskWriteGuard(this.options, taskId);
         if ((route.own || target.via === "account") && kind) {
-          await guardApiWrite(kind, route, parsed, () => forge.defaultBranch());
+          await guard(kind, route, parsed, () => forge.defaultBranch());
         }
         this.guardPresentationWrite(taskId, forge, route, parsed);
         const keep =
@@ -600,7 +602,9 @@ export class GithubGatewayService {
     const route = this.releaseRoute(api, input.path, located.filename, forge);
     const kind = apiDialectAt(forge.kind, forge.host);
     if ((route.own || target.via === "account") && kind) {
-      await guardApiWrite(kind, route, undefined, () => forge.defaultBranch());
+      await taskWriteGuard(this.options, taskId)(kind, route, undefined, () =>
+        forge.defaultBranch(),
+      );
     }
     const keep = this.askReason(taskId, route, target);
     if (keep)
@@ -772,12 +776,8 @@ export class GithubGatewayService {
       const { forge } = target;
       const kind = apiDialectAt(forge.kind, forge.host);
       if ((route.own || target.via === "account") && kind) {
-        await guardApiWrite(
-          kind,
-          route,
-          ask.body === undefined ? undefined : JSON.parse(ask.body),
-          () => forge.defaultBranch(),
-        );
+        const body = ask.body === undefined ? undefined : JSON.parse(ask.body);
+        await taskWriteGuard(this.options, taskId)(kind, route, body, () => forge.defaultBranch());
       }
       this.guardPresentationWrite(
         taskId,

@@ -1,0 +1,80 @@
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { unclampedQos } from "../../../tests/helpers/unclampedQos";
+import { APP_GIT_EMAIL, APP_GIT_NAME } from "./git";
+import { WorkspaceService } from "./workspaceService";
+
+vi.mock("../utilityQos", async (importOriginal) => unclampedQos(importOriginal));
+
+// Slowest measured case was 260 ms; five times that rounds up to the 5 s floor.
+vi.setConfig({ testTimeout: 5_000 });
+
+const git = (dir: string, args: string[]) =>
+  execFileSync(
+    "git",
+    ["-C", dir, "-c", `user.name=${APP_GIT_NAME}`, "-c", `user.email=${APP_GIT_EMAIL}`, ...args],
+    { encoding: "utf8" },
+  ).trim();
+
+// A task starts from the working branch when one is set, and a missing one
+// refuses the start instead of falling back to the default branch.
+describe("dispatchBase working branch", () => {
+  const dirs: string[] = [];
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+  });
+
+  function isolated() {
+    vi.stubEnv("HOME", scratchDir("working-branch-home-"));
+    vi.stubEnv("GIT_CONFIG_GLOBAL", "/dev/null");
+    vi.stubEnv("GIT_CONFIG_NOSYSTEM", "1");
+    const dir = mkdtempSync(join(tmpdir(), "working-branch-"));
+    dirs.push(dir);
+    return dir;
+  }
+
+  it("starts from staging and refuses a name that is not a branch", async () => {
+    const dir = isolated();
+    git(dir, ["init", "-q", "-b", "main"]);
+    git(dir, ["commit", "-q", "--allow-empty", "-m", "main"]);
+    const main = git(dir, ["rev-parse", "HEAD"]);
+    git(dir, ["checkout", "-q", "-b", "staging"]);
+    git(dir, ["commit", "-q", "--allow-empty", "-m", "staging"]);
+    const staging = git(dir, ["rev-parse", "HEAD"]);
+    expect(staging).not.toBe(main);
+    const at = (name: string | undefined) =>
+      new WorkspaceService({} as never, { pool: false, workingBranch: () => name });
+    expect((await at("staging").dispatchBase(dir)).sha).toBe(staging);
+    expect((await at(undefined).dispatchBase(dir)).sha).toBe(main);
+    await expect(at("absent").dispatchBase(dir)).rejects.toThrow(/absent/);
+  });
+
+  it("uses the last-seen commit when a fetch of a branch already seen fails", async () => {
+    const origin = isolated();
+    git(origin, ["init", "-q", "--bare", "-b", "main"]);
+    const dir = isolated();
+    git(dir, ["init", "-q", "-b", "main"]);
+    git(dir, ["commit", "-q", "--allow-empty", "-m", "main"]);
+    git(dir, ["remote", "add", "origin", origin]);
+    git(dir, ["push", "-q", "origin", "main"]);
+    git(dir, ["checkout", "-q", "-b", "staging"]);
+    git(dir, ["commit", "-q", "--allow-empty", "-m", "staging"]);
+    const staging = git(dir, ["rev-parse", "HEAD"]);
+    git(dir, ["push", "-q", "origin", "staging"]);
+    git(origin, ["branch", "-D", "staging"]);
+    const service = new WorkspaceService({} as never, {
+      pool: false,
+      workingBranch: () => "staging",
+    });
+    const base = await service.dispatchBase(dir);
+    expect(base.sha).toBe(staging);
+    expect(base.fetch).toBe("failed");
+    expect(base.fetchError).toBeTruthy();
+    expect(base.ref).toBe("origin/staging");
+  });
+});

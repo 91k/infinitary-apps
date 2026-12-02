@@ -2922,6 +2922,7 @@
 "projectsMoveTitleInto" = "%2$@ in %1$@ verschieben?";
 "projectsMoveTitleOwn" = "%1$@ in ein eigenes Projekt verschieben?";
 "projectsSetupLeftFolder" = "Sein Ordner liegt noch in deinem Projektordner, daher verknüpft das Hinzufügen diesen Ordner, statt das Projekt ein zweites Mal zu klonen.";
+"projectsWorkingBranchMissing" = "%1$@ ist kein Branch dort, wo dieses Projekt liegt, daher kann die Arbeit nicht davon ausgehen.";
 "recordAgeJustNow" = "gerade eben";
 "recordAgeShortDays" = "%1$@ Tg.";
 "recordAgeShortHours" = "%1$@ Std.";
@@ -4300,6 +4301,10 @@
 "settingsProjectsTagsSuggestUnknown" = "Dieses Projekt gibt es nicht mehr, daher wurde nichts gesendet.";
 "settingsProjectsTagsSuggestWords" = "Schlag Tags für %1$@ vor";
 "settingsProjectsTasksLabel" = "Aufgaben";
+"settingsProjectsWorkingBranch" = "Arbeitsbranch";
+"settingsProjectsWorkingBranchDescription" = "Neue Arbeit beginnt auf diesem Branch, wird mit ihm auf den neuesten Stand gebracht und ihm vorgeschlagen. Leer lassen, um den Standardbranch des Projekts zu verwenden.";
+"settingsProjectsWorkingBranchEmpty" = "Standardbranch";
+"settingsProjectsWorkingBranchInvalid" = "Geben Sie einen Branchnamen ein, zum Beispiel staging, oder lassen Sie das Feld leer.";
 "settingsProjectsWorkspace" = "Arbeitsbereich";
 "settingsProjectsWorkspaceDescription" = "Baut direkt im Ordner: keine Arbeitskopie und kein Pull Request.";
 "settingsReasoningAuto" = "Automatisch";

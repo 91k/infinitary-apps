@@ -493,6 +493,7 @@ export class ChangePresentations {
           branch,
           title,
           body: "",
+          ...(opening?.base ? { base: opening.base } : {}),
           ...(opening?.source ? { source: opening.source } : {}),
         }));
       await this.validateCurrent(story, forge, branch, remoteOnly);

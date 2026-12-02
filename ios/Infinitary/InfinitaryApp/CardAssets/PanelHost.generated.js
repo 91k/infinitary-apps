@@ -61514,6 +61514,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Its folder is still in your projects folder, so adding it links that folder instead of cloning a second copy.`;
   }
+  function projectsWorkingBranchMissing(input2) {
+    const branch = input2.branch;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${branch} ليس فرعًا حيث يعيش هذا المشروع، لذلك لا يمكن أن يبدأ العمل منه.`;
+      case "de":
+        return `${branch} ist kein Branch dort, wo dieses Projekt liegt, daher kann die Arbeit nicht davon ausgehen.`;
+      case "es":
+        return `${branch} no es una rama donde vive este proyecto, así que el trabajo no puede empezar desde ella.`;
+      case "fr":
+        return `${branch} n’est pas une branche là où ce projet vit, donc le travail ne peut pas en partir.`;
+      case "ja":
+        return `${branch} はこのプロジェクトがある場所のブランチではないため、そこから作業を始められません。`;
+      case "ko":
+        return `${branch}은(는) 이 프로젝트가 있는 곳의 브랜치가 아니므로 거기서 작업을 시작할 수 없습니다.`;
+      case "pt-BR":
+        return `${branch} não é um branch onde este projeto vive, então o trabalho não pode começar dele.`;
+      case "zh-Hans":
+        return `${branch} 不是该项目所在位置的分支，因此无法从它开始工作。`;
+      case "zh-Hant":
+        return `${branch} 不是此專案所在位置的分支，因此無法從它開始工作。`;
+      case "en-XA":
+        return `[${branch} îš ñöţ á ƀŕáñçĥ ŵĥéŕé ţĥîš þŕöĵéçţ ļîṽéš, šö ŵöŕķ çáññöţ šţáŕţ ƒŕöɱ îţ. ~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${branch}‮ is not a branch where this project lives, so work cannot start from it.‬`;
+    }
+    return `${branch} is not a branch where this project lives, so work cannot start from it.`;
+  }
   function recordAgeDays(input2) {
     const count = formatNumber(input2.count);
     switch (currentLanguage()) {
@@ -104088,6 +104116,114 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Tasks`;
   }
+  function settingsProjectsWorkingBranch() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `فرع العمل`;
+      case "de":
+        return `Arbeitsbranch`;
+      case "es":
+        return `Rama de trabajo`;
+      case "fr":
+        return `Branche de travail`;
+      case "ja":
+        return `作業ブランチ`;
+      case "ko":
+        return `작업 브랜치`;
+      case "pt-BR":
+        return `Branch de trabalho`;
+      case "zh-Hans":
+        return `工作分支`;
+      case "zh-Hant":
+        return `工作分支`;
+      case "en-XA":
+        return `[Ŵöŕķîñĝ ƀŕáñçĥ ~~~~~]`;
+      case "ar-XB":
+        return `‮Working branch‬`;
+    }
+    return `Working branch`;
+  }
+  function settingsProjectsWorkingBranchDescription() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يبدأ العمل الجديد من هذا الفرع، ويُحدَّث معه، ويُعرض عليه. اتركه فارغًا لاستخدام الفرع الافتراضي للمشروع.`;
+      case "de":
+        return `Neue Arbeit beginnt auf diesem Branch, wird mit ihm auf den neuesten Stand gebracht und ihm vorgeschlagen. Leer lassen, um den Standardbranch des Projekts zu verwenden.`;
+      case "es":
+        return `El trabajo nuevo empieza en esta rama, se pone al día con ella y se ofrece hacia ella. Déjala vacía para usar la rama predeterminada del proyecto.`;
+      case "fr":
+        return `Le nouveau travail part de cette branche, est mis à jour avec elle et lui est proposé. Laissez vide pour utiliser la branche par défaut du projet.`;
+      case "ja":
+        return `新しい作業はこのブランチから始まり、このブランチに合わせて更新され、このブランチへ提案されます。空のままにすると、プロジェクトのデフォルトブランチを使います。`;
+      case "ko":
+        return `새 작업은 이 브랜치에서 시작하고, 이 브랜치에 맞추어 갱신되며, 이 브랜치로 제안됩니다. 비워 두면 프로젝트의 기본 브랜치를 사용합니다.`;
+      case "pt-BR":
+        return `O trabalho novo começa neste branch, é atualizado com ele e é oferecido para ele. Deixe vazio para usar o branch padrão do projeto.`;
+      case "zh-Hans":
+        return `新工作从该分支开始，与它对齐，并提交到该分支。留空则使用项目的默认分支。`;
+      case "zh-Hant":
+        return `新工作從該分支開始，與它對齊，並提交到該分支。留空則使用專案的預設分支。`;
+      case "en-XA":
+        return `[Ñéŵ ŵöŕķ šţáŕţš ƒŕöɱ ţĥîš ƀŕáñçĥ, îš ƀŕöûĝĥţ ûþ ţö ðáţé ŵîţĥ îţ, áñð îš öƒƒéŕéð öñţö îţ. Ļéáṽé îţ éɱþţý ţö ûšé ţĥé þŕöĵéçţ'š ðéƒáûļţ ƀŕáñçĥ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮New work starts from this branch, is brought up to date with it, and is offered onto it. Leave it empty to use the project's default branch.‬`;
+    }
+    return `New work starts from this branch, is brought up to date with it, and is offered onto it. Leave it empty to use the project's default branch.`;
+  }
+  function settingsProjectsWorkingBranchEmpty() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الفرع الافتراضي`;
+      case "de":
+        return `Standardbranch`;
+      case "es":
+        return `Rama predeterminada`;
+      case "fr":
+        return `Branche par défaut`;
+      case "ja":
+        return `デフォルトブランチ`;
+      case "ko":
+        return `기본 브랜치`;
+      case "pt-BR":
+        return `Branch padrão`;
+      case "zh-Hans":
+        return `默认分支`;
+      case "zh-Hant":
+        return `預設分支`;
+      case "en-XA":
+        return `[Ðéƒáûļţ ƀŕáñçĥ ~~~~~]`;
+      case "ar-XB":
+        return `‮Default branch‬`;
+    }
+    return `Default branch`;
+  }
+  function settingsProjectsWorkingBranchInvalid() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أدخل اسم فرع، مثل staging، أو اتركه فارغًا.`;
+      case "de":
+        return `Geben Sie einen Branchnamen ein, zum Beispiel staging, oder lassen Sie das Feld leer.`;
+      case "es":
+        return `Escribe un nombre de rama, como staging, o déjalo vacío.`;
+      case "fr":
+        return `Saisissez un nom de branche, comme staging, ou laissez vide.`;
+      case "ja":
+        return `staging のようなブランチ名を入力するか、空のままにしてください。`;
+      case "ko":
+        return `staging 같은 브랜치 이름을 입력하거나 비워 두세요.`;
+      case "pt-BR":
+        return `Digite um nome de branch, como staging, ou deixe vazio.`;
+      case "zh-Hans":
+        return `输入分支名称，例如 staging，或留空。`;
+      case "zh-Hant":
+        return `輸入分支名稱，例如 staging，或留空。`;
+      case "en-XA":
+        return `[Éñţéŕ á ƀŕáñçĥ ñáɱé, šûçĥ áš šţáĝîñĝ, öŕ ļéáṽé îţ éɱþţý. ~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Enter a branch name, such as staging, or leave it empty.‬`;
+    }
+    return `Enter a branch name, such as staging, or leave it empty.`;
+  }
   function settingsProjectsWorkspace() {
     switch (currentLanguage()) {
       case "ar":
@@ -133869,6 +134005,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     projectsMoveTitleInto,
     projectsMoveTitleOwn,
     projectsSetupLeftFolder,
+    projectsWorkingBranchMissing,
     recordAgeDays,
     recordAgeHours,
     recordAgeJustNow,
@@ -135299,6 +135436,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsProjectsTagsSuggestWords,
     settingsProjectsTagsTasks,
     settingsProjectsTasksLabel,
+    settingsProjectsWorkingBranch,
+    settingsProjectsWorkingBranchDescription,
+    settingsProjectsWorkingBranchEmpty,
+    settingsProjectsWorkingBranchInvalid,
     settingsProjectsWorkspace,
     settingsProjectsWorkspaceDescription,
     settingsReasoningAuto,
@@ -138131,6 +138272,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "projectsMoveTitleInto": ["project", "repositories"],
     "projectsMoveTitleOwn": ["repositories"],
     "projectsSetupLeftFolder": [],
+    "projectsWorkingBranchMissing": ["branch"],
     "recordAgeDays": ["count"],
     "recordAgeHours": ["count"],
     "recordAgeJustNow": [],
@@ -139561,6 +139703,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsProjectsTagsSuggestWords": ["project"],
     "settingsProjectsTagsTasks": ["count"],
     "settingsProjectsTasksLabel": [],
+    "settingsProjectsWorkingBranch": [],
+    "settingsProjectsWorkingBranchDescription": [],
+    "settingsProjectsWorkingBranchEmpty": [],
+    "settingsProjectsWorkingBranchInvalid": [],
     "settingsProjectsWorkspace": [],
     "settingsProjectsWorkspaceDescription": [],
     "settingsReasoningAuto": [],
@@ -151515,6 +151661,18 @@ ${FRAME_KEYBOARD_SCRIPT}
     }).optional(),
     told: literal(true).optional()
   });
+  function isWorkingBranchName(name) {
+    if (name.length < 1 || name.length > 250) return false;
+    if (name.startsWith("-") || name.startsWith("/") || name.endsWith("/") || name.endsWith("."))
+      return false;
+    if (name.includes("..") || name.includes("@{") || name.includes("//") || name.includes("\\"))
+      return false;
+    return /^[\p{L}\p{N}._/-]+$/u.test(name);
+  }
+  const workingBranchSchema = string().trim().min(1).max(250).refine(isWorkingBranchName, {
+    // i18n-exempt: a tool answer, not shown in the window
+    message: "Not a branch name."
+  });
   const repoSetupKindSchema = _enum(["clone", "init", "adopt"]);
   const projectKeyChoiceSchema = string().trim().min(1).max(16);
   const projectJoinSchema = string().trim().min(1).max(16);
@@ -151576,9 +151734,16 @@ ${FRAME_KEYBOARD_SCRIPT}
      * outside contributor, an empty string to post none, or null for the
      * default line.
      */
-    contributorDisclosure: contributorDisclosureSchema.nullable().optional()
+    contributorDisclosure: contributorDisclosureSchema.nullable().optional(),
+    /**
+     * Settings → Projects' Working branch: the branch new work starts from,
+     * is brought up to date with, and is offered onto. Null clears it, and
+     * an empty setting keeps the host's default branch.
+     */
+    workingBranch: workingBranchSchema.nullable().optional()
   }).strict().refine((patch) => Object.values(patch).some((value) => value !== void 0), {
-    message: "pass delivery, autonomy, rigor, costLimit, scope, name, path, origin, requireChecks, batchGap, contributorDisclosure, or several"
+    // i18n-exempt: a tool answer served to the first mate
+    message: "pass delivery, autonomy, rigor, costLimit, scope, name, path, origin, requireChecks, batchGap, contributorDisclosure, workingBranch, or several"
   });
   const noChecksRecordSchema = object({
     at: number(),
@@ -151649,6 +151814,11 @@ ${FRAME_KEYBOARD_SCRIPT}
      * assistance"); absent, the default line.
      */
     contributorDisclosure: contributorDisclosureSchema.optional(),
+    /**
+     * The branch new work starts from, is brought up to date with, and is
+     * offered onto; absent, the host's default branch.
+     */
+    workingBranch: workingBranchSchema.optional(),
     /**
      * Whether a runbook that is on at the home offers batched pull requests,
      * so the project may newly choose them (`deliveryChoices`); absent from an

@@ -1638,7 +1638,7 @@ A source in another repository crosses no code: its branch stays where it is and
 Starting branches and kept work cross to the destination as verified git bundles over the paired connection, into private `refs/infinitary/sources/<destination>-<source>` refs in the destination repository.
 A bundle carries only the commits the destination lacks: the home first asks the destination's working copy which commit it has checked out (`inf:working-copy:status`) and leaves that commit and everything before it out.
 When the destination holds the starting commit already, the bundle carries that one commit, leaving out its parents, so its ref is still named.
-That computer's new working copy starts from the default branch it has just fetched, so when the home lacks that commit it first fetches its own default branch from where the project lives, bounded and never prompting (`WorkspaceService.dispatchBase`).
+That computer's new working copy starts from the branch work goes into, the project's working branch when one is set and otherwise the default branch, which it has just fetched, so when the home lacks that commit it first fetches that same branch from where the project lives, bounded and never prompting (`WorkspaceService.dispatchBase`).
 A destination that cannot say, such as one on an older contract, or a commit the home still lacks, as when that fetch failed, means the whole history crosses as before.
 A destination computer on a contract before 8.4 (`INFINITARY_NAMES_SINCE`) takes only Firstmate 3000's names, so the home names `refs/fm3000/sources/` to it and bundles kept work under a stand-in `refs/fm3000/kept/for-older/` ref it removes after.
 The new working copy is not preloaded: its brief names the imported ref to recover from.

@@ -9,6 +9,7 @@ import { HERE } from "@shared/deviceNames";
 import type { FolderRefreshCause, FolderRefreshRefusal } from "@shared/folderRefresh";
 import type { KnownForgeHost } from "@shared/forge";
 import { forgeOf } from "@shared/forge";
+import * as m from "@shared/i18n/messages.generated";
 import { cutText } from "@shared/textCut";
 import type { NamingRule } from "../../shared/runbooks";
 import { hostEnv } from "../hostEnv";
@@ -117,8 +118,10 @@ export type WorkspaceServiceOptions = {
   deleteTree?: (dir: string) => Promise<void>;
   /** The warm worktree pool's limits; false turns pooling off (every tree is new and deleted). */
   pool?: WorktreePoolOptions | false;
-  /** Bound on the dispatch-time fetch of the default branch. */
+  /** Bound on the dispatch-time fetch of the branch work starts from. */
   fetchTimeoutMs?: number;
+  /** The working branch, read at each start. Empty keeps the host default; a missing name refuses the start. */
+  workingBranch?: (repoDir: string) => string | null | undefined;
   /**
    * The hosts on the person's own server the app signs in to (a GitHub
    * Enterprise host): a fetch refused there waits for that host's sign-in,
@@ -741,22 +744,22 @@ export class WorkspaceService {
 
   /**
    * Where a new task starts (captain's board answer, 2026-09-23: "fetch the
-   * default branch at dispatch"). With an `origin`, its default branch is
-   * fetched - bounded, never prompting - and the base is whichever of the
-   * local branch and `origin/<branch>` is further ahead, `origin` when they
-   * diverged (treehouse's rule). A failed fetch falls back to what this
-   * machine last saw and says so; it never fails the dispatch. Without an
-   * `origin`, the base is the local default branch, whichever branch the
-   * folder has checked out, so a task merges back into the branch it
-   * started from (`landTaskWork`); the checked-out commit only when no
-   * default branch exists.
+   * default branch at dispatch"). The branch is the working branch when one
+   * is set, otherwise the host default. With an `origin`, it is fetched -
+   * bounded, never prompting - and the base is whichever of the local branch
+   * and `origin/<branch>` is further ahead, `origin` when they diverged. A
+   * failed fetch of a branch already seen uses that last commit and says so.
+   * A missing working branch refuses the start. Without an `origin` and
+   * without a working branch, the base is the local default branch.
    */
   async dispatchBase(repo: string, remoteName = "origin"): Promise<DispatchBase> {
+    const configured = this.options.workingBranch?.(repo)?.trim() || undefined;
     const remotes = await git(repo, ["remote"]).catch(() => "");
     if (!remotes.split("\n").some((remote) => remote.trim() === remoteName)) {
-      const name = await defaultBranchName(repo);
+      const name = configured ?? (await defaultBranchName(repo));
       const sha = await resolveCommit(repo, `refs/heads/${name}`);
       if (sha) return { sha, ref: name, fetch: "none" };
+      if (configured) throw new Error(m.projectsWorkingBranchMissing({ branch: configured }));
       return {
         sha: await git(repo, ["rev-parse", "--verify", "HEAD^{commit}"]),
         ref: "HEAD",
@@ -764,7 +767,7 @@ export class WorkspaceService {
       };
     }
     const origin = await git(repo, ["remote", "get-url", remoteName]).catch(() => "");
-    const name = await defaultBranchName(repo);
+    const name = configured ?? (await defaultBranchName(repo));
     let fetch: DispatchBase["fetch"] = "fetched";
     let fetchError: string | undefined;
     try {
@@ -805,6 +808,7 @@ export class WorkspaceService {
     if (remote && !localAhead)
       return { sha: remote, ref: `${remoteName}/${name}`, fetch, ...failure };
     if (local) return { sha: local, ref: name, fetch, ...failure };
+    if (configured) throw new Error(m.projectsWorkingBranchMissing({ branch: configured }));
     return {
       sha: await git(repo, ["rev-parse", "--verify", "HEAD^{commit}"]),
       ref: "HEAD",
@@ -1053,7 +1057,7 @@ export class WorkspaceService {
     const current = await git(repoDir, ["symbolic-ref", "--quiet", "--short", "HEAD"]).catch(
       () => "",
     );
-    const into = await landingBranch(repoDir);
+    const into = await landingBranch(repoDir, this.options.workingBranch?.(repoDir));
     if (!into) throw new Error("The repository is on a detached HEAD; check out a branch first.");
     const target = await git(repoDir, ["rev-parse", `refs/heads/${into}^{commit}`]);
     const base = await git(repoDir, ["merge-base", target, head]);
@@ -1616,7 +1620,16 @@ export function normalizeChangeDiff(diff: string): string {
  * branch, as for a clone whose remote default was never checked out; empty
  * on a detached HEAD with neither.
  */
-export async function landingBranch(repoDir: string): Promise<string> {
+export async function landingBranch(
+  repoDir: string,
+  workingBranch?: string | null,
+): Promise<string> {
+  const configured = workingBranch?.trim();
+  if (configured) {
+    if (!(await resolveCommit(repoDir, `refs/heads/${configured}`)))
+      throw new Error(m.projectsWorkingBranchMissing({ branch: configured }));
+    return configured;
+  }
   const named = await defaultBranchName(repoDir);
   if (await resolveCommit(repoDir, `refs/heads/${named}`)) return named;
   return git(repoDir, ["symbolic-ref", "--quiet", "--short", "HEAD"]).catch(() => "");

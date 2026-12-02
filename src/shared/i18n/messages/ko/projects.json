@@ -38,5 +38,6 @@
   },
   "projectsMoveTitleInto": "{repositories}을(를) {project}(으)로 옮길까요?",
   "projectsMoveTitleOwn": "{repositories}을(를) 별도 프로젝트로 옮길까요?",
-  "projectsSetupLeftFolder": "폴더가 아직 프로젝트 폴더에 남아 있어서, 추가하면 다시 복제하지 않고 그 폴더를 연결해요."
+  "projectsSetupLeftFolder": "폴더가 아직 프로젝트 폴더에 남아 있어서, 추가하면 다시 복제하지 않고 그 폴더를 연결해요.",
+  "projectsWorkingBranchMissing": "{branch}은(는) 이 프로젝트가 있는 곳의 브랜치가 아니므로 거기서 작업을 시작할 수 없습니다."
 }

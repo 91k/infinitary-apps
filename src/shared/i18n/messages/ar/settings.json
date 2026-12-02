@@ -1314,6 +1314,10 @@
     "other": "{count} مهمة"
   },
   "settingsProjectsTasksLabel": "المهام",
+  "settingsProjectsWorkingBranch": "فرع العمل",
+  "settingsProjectsWorkingBranchDescription": "يبدأ العمل الجديد من هذا الفرع، ويُحدَّث معه، ويُعرض عليه. اتركه فارغًا لاستخدام الفرع الافتراضي للمشروع.",
+  "settingsProjectsWorkingBranchEmpty": "الفرع الافتراضي",
+  "settingsProjectsWorkingBranchInvalid": "أدخل اسم فرع، مثل staging، أو اتركه فارغًا.",
   "settingsProjectsWorkspace": "مساحة العمل",
   "settingsProjectsWorkspaceDescription": "يُبنى في مكانه: لا نسخة عمل ولا طلب سحب.",
   "settingsReasoningAuto": "تلقائي",

@@ -2922,6 +2922,7 @@
 "projectsMoveTitleInto" = "將 %2$@ 移入 %1$@？";
 "projectsMoveTitleOwn" = "將 %1$@ 移入一個單獨的專案？";
 "projectsSetupLeftFolder" = "它的資料夾還在你的專案資料夾中，所以加入時會連結這個資料夾，而不是再複製一份。";
+"projectsWorkingBranchMissing" = "%1$@ 不是此專案所在位置的分支，因此無法從它開始工作。";
 "recordAgeJustNow" = "剛剛";
 "recordAgeShortDays" = "%1$@ 天";
 "recordAgeShortHours" = "%1$@ 小時";
@@ -4300,6 +4301,10 @@
 "settingsProjectsTagsSuggestUnknown" = "這個專案已不存在，因此沒有傳送任何內容。";
 "settingsProjectsTagsSuggestWords" = "為 %1$@ 建議標籤";
 "settingsProjectsTasksLabel" = "任務";
+"settingsProjectsWorkingBranch" = "工作分支";
+"settingsProjectsWorkingBranchDescription" = "新工作從該分支開始，與它對齊，並提交到該分支。留空則使用專案的預設分支。";
+"settingsProjectsWorkingBranchEmpty" = "預設分支";
+"settingsProjectsWorkingBranchInvalid" = "輸入分支名稱，例如 staging，或留空。";
 "settingsProjectsWorkspace" = "工作區";
 "settingsProjectsWorkspaceDescription" = "就地建置：沒有工作副本，也沒有 pull request。";
 "settingsReasoningAuto" = "自動";

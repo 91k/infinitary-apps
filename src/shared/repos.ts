@@ -9,6 +9,7 @@ import { changeRequestHost, serverFactsAt } from "./forgeKinds";
 import { englishOf, type Said, type SaidPart, said } from "./i18n/said";
 import { placementRequirementsSchema } from "./placement";
 import { rigorSchema } from "./rigor";
+import { workingBranchSchema } from "./workingBranch";
 
 /**
  * Managed work repos (decision D-8, fleet-root revision). Every repo is set
@@ -347,11 +348,18 @@ export const repoPolicyPatchSchema = z
      * default line.
      */
     contributorDisclosure: contributorDisclosureSchema.nullable().optional(),
+    /**
+     * Settings → Projects' Working branch: the branch new work starts from,
+     * is brought up to date with, and is offered onto. Null clears it, and
+     * an empty setting keeps the host's default branch.
+     */
+    workingBranch: workingBranchSchema.nullable().optional(),
   })
   .strict()
   .refine((patch) => Object.values(patch).some((value) => value !== undefined), {
+    // i18n-exempt: a tool answer served to the first mate
     message:
-      "pass delivery, autonomy, rigor, costLimit, scope, name, path, origin, requireChecks, batchGap, contributorDisclosure, or several",
+      "pass delivery, autonomy, rigor, costLimit, scope, name, path, origin, requireChecks, batchGap, contributorDisclosure, workingBranch, or several",
   });
 export type RepoPolicyPatch = z.infer<typeof repoPolicyPatchSchema>;
 
@@ -445,6 +453,11 @@ export const repoViewSchema = z.object({
    * assistance"); absent, the default line.
    */
   contributorDisclosure: contributorDisclosureSchema.optional(),
+  /**
+   * The branch new work starts from, is brought up to date with, and is
+   * offered onto; absent, the host's default branch.
+   */
+  workingBranch: workingBranchSchema.optional(),
   /**
    * Whether a runbook that is on at the home offers batched pull requests,
    * so the project may newly choose them (`deliveryChoices`); absent from an

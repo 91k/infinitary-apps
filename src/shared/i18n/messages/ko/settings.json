@@ -1158,6 +1158,10 @@
     "other": "작업 {count}개"
   },
   "settingsProjectsTasksLabel": "작업",
+  "settingsProjectsWorkingBranch": "작업 브랜치",
+  "settingsProjectsWorkingBranchDescription": "새 작업은 이 브랜치에서 시작하고, 이 브랜치에 맞추어 갱신되며, 이 브랜치로 제안됩니다. 비워 두면 프로젝트의 기본 브랜치를 사용합니다.",
+  "settingsProjectsWorkingBranchEmpty": "기본 브랜치",
+  "settingsProjectsWorkingBranchInvalid": "staging 같은 브랜치 이름을 입력하거나 비워 두세요.",
   "settingsProjectsWorkspace": "작업 공간",
   "settingsProjectsWorkspaceDescription": "그 자리에서 만들어요: 작업 사본도, 끌어오기 요청도 없어요.",
   "settingsReasoningAuto": "자동",

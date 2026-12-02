@@ -360,7 +360,12 @@ export class ChangePublication {
     const change =
       (await forge.changeFor(branch)) ??
       (!fork && branch === located.record.branch && this.context.ownBatch(taskId)
-        ? await this.context.pushedBranch(located.forge, branch, located.record.delivery)
+        ? await this.context.pushedBranch(
+            located.forge,
+            branch,
+            located.record.delivery,
+            located.repo?.workingBranch,
+          )
         : null);
     if (selectedRequest !== undefined && change && change.number !== selectedRequest)
       // i18n-exempt: a tool refusal served to the crewmate
@@ -751,7 +756,7 @@ export class ChangePublication {
                 }
               : {}),
             ...(selectedRequest !== undefined ? { selectedRequest } : {}),
-            ...(input.base ? { base: input.base } : {}),
+            base: input.base?.trim() || (await this.context.workBranch(located.repo, forge)),
             ...(input.record ? { record: true } : {}),
             ...(located.repo ? { branchOrigin: () => this.context.approvedOrigin(taskId) } : {}),
             ...(read === branch ? {} : { source: read }),
@@ -778,7 +783,7 @@ export class ChangePublication {
           branch,
           title: input.title,
           body: input.body ?? "",
-          ...(input.base ? { base: input.base } : {}),
+          base: input.base?.trim() || (await this.context.workBranch(located.repo, forge)),
           ...(read === branch ? {} : { source: read }),
           ...(prerequisite && hasChangeRequests(forge.kind) ? { draft: true } : {}),
         });
@@ -956,7 +961,7 @@ export class ChangePublication {
           branch,
           title: input.title,
           body: input.body,
-          ...(input.base ? { base: input.base } : {}),
+          base: input.base?.trim() || (await this.context.workBranch(repo, forge)),
         });
       }
       await this.selectOpened(record, forge, change, input.base, repo);

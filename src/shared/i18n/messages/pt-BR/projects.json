@@ -50,5 +50,6 @@
   },
   "projectsMoveTitleInto": "Mover {repositories} para {project}?",
   "projectsMoveTitleOwn": "Mover {repositories} para um projeto próprio?",
-  "projectsSetupLeftFolder": "A pasta dele ainda está na sua pasta de projetos, então adicioná-lo vincula essa pasta em vez de clonar o projeto de novo."
+  "projectsSetupLeftFolder": "A pasta dele ainda está na sua pasta de projetos, então adicioná-lo vincula essa pasta em vez de clonar o projeto de novo.",
+  "projectsWorkingBranchMissing": "{branch} não é um branch onde este projeto vive, então o trabalho não pode começar dele."
 }

@@ -1164,6 +1164,10 @@
     "other": "{count} 項任務"
   },
   "settingsProjectsTasksLabel": "任務",
+  "settingsProjectsWorkingBranch": "工作分支",
+  "settingsProjectsWorkingBranchDescription": "新工作從該分支開始，與它對齊，並提交到該分支。留空則使用專案的預設分支。",
+  "settingsProjectsWorkingBranchEmpty": "預設分支",
+  "settingsProjectsWorkingBranchInvalid": "輸入分支名稱，例如 staging，或留空。",
   "settingsProjectsWorkspace": "工作區",
   "settingsProjectsWorkspaceDescription": "就地建置：沒有工作副本，也沒有 pull request。",
   "settingsReasoningAuto": "自動",

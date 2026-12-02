@@ -2922,6 +2922,7 @@
 "projectsMoveTitleInto" = "Move %2$@ into %1$@?";
 "projectsMoveTitleOwn" = "Move %1$@ into a project of its own?";
 "projectsSetupLeftFolder" = "Its folder is still in your projects folder, so adding it links that folder instead of cloning a second copy.";
+"projectsWorkingBranchMissing" = "%1$@ is not a branch where this project lives, so work cannot start from it.";
 "recordAgeJustNow" = "just now";
 "recordAgeShortDays" = "%1$@d";
 "recordAgeShortHours" = "%1$@h";
@@ -4300,6 +4301,10 @@
 "settingsProjectsTagsSuggestUnknown" = "This project is gone, so nothing was sent.";
 "settingsProjectsTagsSuggestWords" = "Suggest tags for %1$@";
 "settingsProjectsTasksLabel" = "Tasks";
+"settingsProjectsWorkingBranch" = "Working branch";
+"settingsProjectsWorkingBranchDescription" = "New work starts from this branch, is brought up to date with it, and is offered onto it. Leave it empty to use the project's default branch.";
+"settingsProjectsWorkingBranchEmpty" = "Default branch";
+"settingsProjectsWorkingBranchInvalid" = "Enter a branch name, such as staging, or leave it empty.";
 "settingsProjectsWorkspace" = "Workspace";
 "settingsProjectsWorkspaceDescription" = "Builds in place: no working copy and no pull request.";
 "settingsReasoningAuto" = "Auto";

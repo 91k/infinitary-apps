@@ -1,4 +1,5 @@
 {
+  "composerContinueWriting": "Weiterschreiben",
   "composerFolderNotProject": "Dieser Ordner konnte nicht als Projekt hinzugefügt werden.",
   "composerFolderProject": "Dieser Ordner ist schon eines deiner Projekte.",
   "composerHintFeedback": "{command}: dem Macher von Infinitary ein Problem oder eine Idee mitteilen",

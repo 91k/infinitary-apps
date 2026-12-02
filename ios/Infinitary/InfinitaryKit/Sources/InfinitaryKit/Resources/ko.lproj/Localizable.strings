@@ -978,6 +978,7 @@
 "commandViewerSavePictureWords" = "다운로드, 사진, 이미지, 보기";
 "commandWhatsNewShow" = "새로운 기능 보기";
 "commandWhatsNewShowWords" = "릴리스, 노트, 변경, 버전";
+"composerContinueWriting" = "계속 쓰기";
 "composerFolderNotProject" = "이 폴더를 프로젝트로 추가할 수 없어요.";
 "composerFolderProject" = "이 폴더는 이미 내 프로젝트예요.";
 "composerHintFeedback" = "%1$@: Infinitary 제작자에게 문제나 아이디어를 알립니다";
@@ -3984,6 +3985,10 @@
 "settingsKeyboardSaveFailed" = "이 키를 저장할 수 없었어요.";
 "settingsKeyboardSaving" = "저장 중...";
 "settingsKeyboardSearch" = "키 검색";
+"settingsKeyboardTypingMark" = "입력란에 포커스가 없을 때 키 힌트 표시";
+"settingsKeyboardTypingMarkDescription" = "메시지 입력란에 표시와 함께 입력으로 돌아가는 키를 보여 줍니다.";
+"settingsKeyboardTypingMarkDisabled" = "문자 단축키 표시 꺼짐";
+"settingsKeyboardTypingMarkEnabled" = "문자 단축키 표시 켜짐";
 "settingsKeyboardUnknownCommand" = "이 버전의 Infinitary에는 없는 명령이에요. 키는 이 명령이 있는 버전을 위해 저장된 채로 남고, 여기서는 아무것도 실행하지 않아요.";
 "settingsKeyboardUnreadable" = "저장한 키를 읽을 수 없어서 Infinitary의 기본 키를 쓰고 있어요. 키를 바꾸면 그 위에 새로 저장돼요.";
 "settingsKeyboardWhereLabel" = "%1$@의 %2$@ 키가 작동하는 곳";

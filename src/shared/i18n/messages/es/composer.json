@@ -1,4 +1,5 @@
 {
+  "composerContinueWriting": "Seguir escribiendo",
   "composerFolderNotProject": "No se pudo añadir esa carpeta como proyecto.",
   "composerFolderProject": "Esa carpeta ya es uno de tus proyectos.",
   "composerHintFeedback": "{command}: cuéntale al creador de Infinitary un problema o una idea",

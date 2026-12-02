@@ -1,4 +1,5 @@
 {
+  "composerContinueWriting": "Continuer à écrire",
   "composerFolderNotProject": "Impossible d’ajouter ce dossier comme projet.",
   "composerFolderProject": "Ce dossier fait déjà partie de vos projets.",
   "composerHintFeedback": "{command} : signalez un problème ou une idée au créateur d’Infinitary",

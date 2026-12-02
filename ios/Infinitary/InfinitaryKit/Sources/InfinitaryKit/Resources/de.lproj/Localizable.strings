@@ -978,6 +978,7 @@
 "commandViewerSavePictureWords" = "Download, Bild, Foto, Betrachter";
 "commandWhatsNewShow" = "Neuigkeiten anzeigen";
 "commandWhatsNewShowWords" = "Versionshinweise, Neuigkeiten, Änderungen, Version";
+"composerContinueWriting" = "Weiterschreiben";
 "composerFolderNotProject" = "Dieser Ordner konnte nicht als Projekt hinzugefügt werden.";
 "composerFolderProject" = "Dieser Ordner ist schon eines deiner Projekte.";
 "composerHintFeedback" = "%1$@: dem Macher von Infinitary ein Problem oder eine Idee mitteilen";
@@ -3984,6 +3985,10 @@
 "settingsKeyboardSaveFailed" = "Diese Tasten konnten nicht gespeichert werden.";
 "settingsKeyboardSaving" = "Wird gespeichert ...";
 "settingsKeyboardSearch" = "Tasten suchen";
+"settingsKeyboardTypingMark" = "Tastenhinweis anzeigen, wenn das Eingabefeld nicht im Fokus ist";
+"settingsKeyboardTypingMarkDescription" = "Im Nachrichtenfeld erscheint ein Hinweis mit der Taste zum Weiterschreiben.";
+"settingsKeyboardTypingMarkDisabled" = "Hinweis für Buchstaben-Kurzbefehle deaktiviert";
+"settingsKeyboardTypingMarkEnabled" = "Hinweis für Buchstaben-Kurzbefehle aktiviert";
 "settingsKeyboardUnknownCommand" = "Nicht in dieser Version von Infinitary. Seine Tasten bleiben für die Version gespeichert, die ihn kennt, und lösen hier nichts aus.";
 "settingsKeyboardUnreadable" = "Deine gespeicherten Tasten ließen sich nicht lesen, deshalb gelten die Tasten von Infinitary. Änderst du eine Taste, werden sie überschrieben.";
 "settingsKeyboardWhereLabel" = "Wo %2$@ für %1$@ wirkt";

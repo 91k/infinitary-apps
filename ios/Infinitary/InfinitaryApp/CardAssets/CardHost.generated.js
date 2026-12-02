@@ -34086,6 +34086,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `release, notes, changes, version`;
   }
+  function composerContinueWriting() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `متابعة الكتابة`;
+      case "de":
+        return `Weiterschreiben`;
+      case "es":
+        return `Seguir escribiendo`;
+      case "fr":
+        return `Continuer à écrire`;
+      case "ja":
+        return `入力を続ける`;
+      case "ko":
+        return `계속 쓰기`;
+      case "pt-BR":
+        return `Continuar escrevendo`;
+      case "zh-Hans":
+        return `继续输入`;
+      case "zh-Hant":
+        return `繼續輸入`;
+      case "en-XA":
+        return `[Çöñţîñûé ŵŕîţîñĝ ~~~~~~]`;
+      case "ar-XB":
+        return `‮Continue writing‬`;
+    }
+    return `Continue writing`;
+  }
   function composerFolderNotProject() {
     switch (currentLanguage()) {
       case "ar":
@@ -93919,6 +93946,114 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Search keys`;
   }
+  function settingsKeyboardTypingMark() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إظهار تلميح المفتاح عندما لا يكون حقل الإدخال محددًا`;
+      case "de":
+        return `Tastenhinweis anzeigen, wenn das Eingabefeld nicht im Fokus ist`;
+      case "es":
+        return `Mostrar la tecla cuando el campo de entrada no tiene el foco`;
+      case "fr":
+        return `Afficher la touche lorsque le champ de saisie n’a pas le focus`;
+      case "ja":
+        return `入力欄にフォーカスがないときにキーのヒントを表示`;
+      case "ko":
+        return `입력란에 포커스가 없을 때 키 힌트 표시`;
+      case "pt-BR":
+        return `Mostrar a dica de tecla quando o campo de entrada estiver sem foco`;
+      case "zh-Hans":
+        return `输入框失去焦点时显示按键提示`;
+      case "zh-Hant":
+        return `輸入框失去焦點時顯示按鍵提示`;
+      case "en-XA":
+        return `[Šĥöŵ ķéý ĥîñţ ŵĥéñ îñþûţ îš öûţ öƒ ƒöçûš ~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Show key hint when input is out of focus‬`;
+    }
+    return `Show key hint when input is out of focus`;
+  }
+  function settingsKeyboardTypingMarkDescription() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إظهار علامة في مربع الرسالة مع مفتاح العودة إلى الكتابة.`;
+      case "de":
+        return `Im Nachrichtenfeld erscheint ein Hinweis mit der Taste zum Weiterschreiben.`;
+      case "es":
+        return `Muestra un aviso en el cuadro de mensaje con la tecla para volver a escribir.`;
+      case "fr":
+        return `Affiche un repère dans la zone de message avec la touche pour reprendre la saisie.`;
+      case "ja":
+        return `メッセージ欄に、入力に戻るキーと目印を表示します。`;
+      case "ko":
+        return `메시지 입력란에 표시와 함께 입력으로 돌아가는 키를 보여 줍니다.`;
+      case "pt-BR":
+        return `Mostra um aviso na caixa de mensagem com a tecla para voltar a escrever.`;
+      case "zh-Hans":
+        return `在消息框显示提示，并标出返回输入的按键。`;
+      case "zh-Hant":
+        return `在訊息框顯示提示，並標出返回輸入的按鍵。`;
+      case "en-XA":
+        return `[Šĥöŵ á ɱáŕķ îñ ţĥé ɱéššáĝé ƀöẋ ŵîţĥ ţĥé ķéý ţö ŕéţûŕñ ţö ŵŕîţîñĝ. ~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Show a mark in the message box with the key to return to writing.‬`;
+    }
+    return `Show a mark in the message box with the key to return to writing.`;
+  }
+  function settingsKeyboardTypingMarkDisabled() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تم إيقاف علامة اختصارات الحروف`;
+      case "de":
+        return `Hinweis für Buchstaben-Kurzbefehle deaktiviert`;
+      case "es":
+        return `aviso de atajos de letras desactivado`;
+      case "fr":
+        return `repère des raccourcis à une lettre désactivé`;
+      case "ja":
+        return `文字ショートカットの目印をオフにしました`;
+      case "ko":
+        return `문자 단축키 표시 꺼짐`;
+      case "pt-BR":
+        return `aviso de atalhos de letras desativado`;
+      case "zh-Hans":
+        return `已关闭字母快捷键提示`;
+      case "zh-Hant":
+        return `已關閉字母快捷鍵提示`;
+      case "en-XA":
+        return `[ļéţţéŕ šĥöŕţçûţ ɱáŕķ ðîšáƀļéð ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮letter shortcut mark disabled‬`;
+    }
+    return `letter shortcut mark disabled`;
+  }
+  function settingsKeyboardTypingMarkEnabled() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تم تفعيل علامة اختصارات الحروف`;
+      case "de":
+        return `Hinweis für Buchstaben-Kurzbefehle aktiviert`;
+      case "es":
+        return `aviso de atajos de letras activado`;
+      case "fr":
+        return `repère des raccourcis à une lettre activé`;
+      case "ja":
+        return `文字ショートカットの目印をオンにしました`;
+      case "ko":
+        return `문자 단축키 표시 켜짐`;
+      case "pt-BR":
+        return `aviso de atalhos de letras ativado`;
+      case "zh-Hans":
+        return `已开启字母快捷键提示`;
+      case "zh-Hant":
+        return `已開啟字母快捷鍵提示`;
+      case "en-XA":
+        return `[ļéţţéŕ šĥöŕţçûţ ɱáŕķ éñáƀļéð ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮letter shortcut mark enabled‬`;
+    }
+    return `letter shortcut mark enabled`;
+  }
   function settingsKeyboardUnknownCommand() {
     switch (currentLanguage()) {
       case "ar":
@@ -131753,6 +131888,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     commandViewerSavePictureWords,
     commandWhatsNewShow,
     commandWhatsNewShowWords,
+    composerContinueWriting,
     composerFolderNotProject,
     composerFolderProject,
     composerHintFeedback,
@@ -133778,6 +133914,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsKeyboardSaveFailed,
     settingsKeyboardSaving,
     settingsKeyboardSearch,
+    settingsKeyboardTypingMark,
+    settingsKeyboardTypingMarkDescription,
+    settingsKeyboardTypingMarkDisabled,
+    settingsKeyboardTypingMarkEnabled,
     settingsKeyboardUnknownCommand,
     settingsKeyboardUnreadable,
     settingsKeyboardWhereLabel,
@@ -135982,6 +136122,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "commandViewerSavePictureWords": [],
     "commandWhatsNewShow": [],
     "commandWhatsNewShowWords": [],
+    "composerContinueWriting": [],
     "composerFolderNotProject": [],
     "composerFolderProject": [],
     "composerHintFeedback": ["command"],
@@ -138007,6 +138148,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsKeyboardSaveFailed": [],
     "settingsKeyboardSaving": [],
     "settingsKeyboardSearch": [],
+    "settingsKeyboardTypingMark": [],
+    "settingsKeyboardTypingMarkDescription": [],
+    "settingsKeyboardTypingMarkDisabled": [],
+    "settingsKeyboardTypingMarkEnabled": [],
     "settingsKeyboardUnknownCommand": [],
     "settingsKeyboardUnreadable": [],
     "settingsKeyboardWhereLabel": ["command", "key"],
@@ -141565,6 +141710,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     /** A press began in the frame's own window. */
     object({ fm: fmMarker, type: literal("pressed"), document: string() }),
     object({ fm: fmMarker, type: literal("key"), document: string(), press: offeredKeySchema }),
+    object({ fm: fmMarker, type: literal("typing"), document: string(), typing: boolean() }),
     /** An Escape nothing in a card body used: the body asks to be left for its card. */
     object({ fm: fmMarker, type: literal("escape"), document: string() }),
     object({
@@ -144337,11 +144483,27 @@ ${FRAME_FORM_SCRIPT}
   sizeWatch.observe(document.documentElement, { childList: true, subtree: true, attributes: true, characterData: true });
 ${FRAME_LINK_SCRIPT}
 ${FRAME_KEYBOARD_SCRIPT}
+  function typingControl(node) {
+    return node && node.nodeType === 1 && (node.isContentEditable || node.matches(${JSON.stringify(TYPING_CONTROL_SELECTOR)}));
+  }
+  window.addEventListener("focusin", function (event) {
+    post({ type: "typing", typing: event.composedPath().some(typingControl) });
+  }, true);
+  function reportTypingFocus() {
+    if (!document.hasFocus()) return;
+    var active = document.activeElement;
+    while (active && active.shadowRoot && active.shadowRoot.activeElement) active = active.shadowRoot.activeElement;
+    var typing = !active;
+    for (var node = active; node && !typing; node = node.parentNode || node.host) typing = !!typingControl(node);
+    post({ type: "typing", typing: typing });
+  }
+  window.addEventListener("focusout", function () {
+    // Null relatedTarget also occurs when an editing control is blurred into the body.
+    queueMicrotask(reportTypingFocus);
+  }, true);
   // Observe at capture, offer after every handler: a body's own used key stays its own.
   window.addEventListener("keydown", function (event) {
-    var typing = event.composedPath().some(function (node) {
-      return node && node.nodeType === 1 && (node.isContentEditable || node.matches(${JSON.stringify(TYPING_CONTROL_SELECTOR)}));
-    });
+    var typing = event.composedPath().some(typingControl);
     setTimeout(function () {
       if (!event.isTrusted || event.defaultPrevented || event.isComposing || event.keyCode === 229 || !document.hasFocus()) return;
       if (typing) return;
@@ -144365,6 +144527,7 @@ ${FRAME_KEYBOARD_SCRIPT}
     window.addEventListener(type, function (event) {
       if (apply(targetOf, event, []) !== window) return;
       host.postMessage({ fm: VERSION, type: "focused", document: documentId, focused: type === "focus" }, "*");
+      if (type === "focus") reportTypingFocus();
     }, true);
   });
   // A press beginning in the frame passes the page by too: the frame says
@@ -144379,7 +144542,7 @@ ${FRAME_KEYBOARD_SCRIPT}
   }, true);
   post({ type: "ready", reuseReads: true });
 })();`;
-  const FRAME_BRIDGE_SHA256 = "sha256-aqk8vZPgiq8AUtX1ql4AjRxBzmjL33trgtfxrTWJ+TY=";
+  const FRAME_BRIDGE_SHA256 = "sha256-sQueN3A9RrN3fh+p8Ldn9v2FusrHCKSJtpTgDtY8CdY=";
   const APP_FRAME_SCHEME = "app-frame";
   const CARD_PICTURE_HOST = "images";
   const CARD_MEDIA_HOST = "media";

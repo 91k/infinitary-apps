@@ -978,6 +978,7 @@
 "commandViewerSavePictureWords" = "تنزيل, صورة, عارض";
 "commandWhatsNewShow" = "عرض ما الجديد";
 "commandWhatsNewShowWords" = "إصدار, ملاحظات, تغييرات, نسخة";
+"composerContinueWriting" = "متابعة الكتابة";
 "composerFolderNotProject" = "تعذّرت إضافة هذا المجلد كمشروع.";
 "composerFolderProject" = "هذا المجلد من مشاريعك بالفعل.";
 "composerHintFeedback" = "%1$@: أخبر صانع Infinitary بمشكلة أو فكرة";
@@ -3984,6 +3985,10 @@
 "settingsKeyboardSaveFailed" = "تعذّر حفظ هذه المفاتيح.";
 "settingsKeyboardSaving" = "جارٍ الحفظ...";
 "settingsKeyboardSearch" = "البحث في المفاتيح";
+"settingsKeyboardTypingMark" = "إظهار تلميح المفتاح عندما لا يكون حقل الإدخال محددًا";
+"settingsKeyboardTypingMarkDescription" = "إظهار علامة في مربع الرسالة مع مفتاح العودة إلى الكتابة.";
+"settingsKeyboardTypingMarkDisabled" = "تم إيقاف علامة اختصارات الحروف";
+"settingsKeyboardTypingMarkEnabled" = "تم تفعيل علامة اختصارات الحروف";
 "settingsKeyboardUnknownCommand" = "غير موجود في هذا الإصدار من Infinitary. تبقى مفاتيحه محفوظة للإصدار الذي يتضمنه، ولا تشغّل شيئًا هنا.";
 "settingsKeyboardUnreadable" = "تعذّرت قراءة مفاتيحك المحفوظة، لذا تُستخدم مفاتيح Infinitary الأصلية. تغيير أي مفتاح يحفظ فوقها.";
 "settingsKeyboardWhereLabel" = "أين يعمل %2$@ لـ %1$@";

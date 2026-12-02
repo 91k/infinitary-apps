@@ -978,6 +978,7 @@
 "commandViewerSavePictureWords" = "baixar, imagem, foto, visualizador";
 "commandWhatsNewShow" = "Mostrar as novidades";
 "commandWhatsNewShowWords" = "lançamento, notas, novidades, alterações, versão";
+"composerContinueWriting" = "Continuar escrevendo";
 "composerFolderNotProject" = "Não foi possível adicionar essa pasta como projeto.";
 "composerFolderProject" = "Essa pasta já é um dos seus projetos.";
 "composerHintFeedback" = "%1$@: conte ao criador do Infinitary um problema ou uma ideia";
@@ -3984,6 +3985,10 @@
 "settingsKeyboardSaveFailed" = "Não foi possível salvar estas teclas.";
 "settingsKeyboardSaving" = "Salvando...";
 "settingsKeyboardSearch" = "Buscar teclas";
+"settingsKeyboardTypingMark" = "Mostrar a dica de tecla quando o campo de entrada estiver sem foco";
+"settingsKeyboardTypingMarkDescription" = "Mostra um aviso na caixa de mensagem com a tecla para voltar a escrever.";
+"settingsKeyboardTypingMarkDisabled" = "aviso de atalhos de letras desativado";
+"settingsKeyboardTypingMarkEnabled" = "aviso de atalhos de letras ativado";
 "settingsKeyboardUnknownCommand" = "Não está nesta versão do Infinitary. As teclas dele continuam salvas para a versão que o tem e não fazem nada aqui.";
 "settingsKeyboardUnreadable" = "Não foi possível ler suas teclas salvas, então as teclas do próprio Infinitary estão em uso. Mudar uma tecla grava por cima delas.";
 "settingsKeyboardWhereLabel" = "Onde %2$@ funciona para %1$@";

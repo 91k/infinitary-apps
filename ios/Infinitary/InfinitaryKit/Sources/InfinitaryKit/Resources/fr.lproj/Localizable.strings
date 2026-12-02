@@ -978,6 +978,7 @@
 "commandViewerSavePictureWords" = "télécharger, image, photo, visionneuse";
 "commandWhatsNewShow" = "Afficher les nouveautés";
 "commandWhatsNewShowWords" = "version, notes, nouveautés, modifications";
+"composerContinueWriting" = "Continuer à écrire";
 "composerFolderNotProject" = "Impossible d’ajouter ce dossier comme projet.";
 "composerFolderProject" = "Ce dossier fait déjà partie de vos projets.";
 "composerHintFeedback" = "%1$@ : signalez un problème ou une idée au créateur d’Infinitary";
@@ -3984,6 +3985,10 @@
 "settingsKeyboardSaveFailed" = "Impossible d’enregistrer ces raccourcis.";
 "settingsKeyboardSaving" = "Enregistrement...";
 "settingsKeyboardSearch" = "Rechercher des raccourcis";
+"settingsKeyboardTypingMark" = "Afficher la touche lorsque le champ de saisie n’a pas le focus";
+"settingsKeyboardTypingMarkDescription" = "Affiche un repère dans la zone de message avec la touche pour reprendre la saisie.";
+"settingsKeyboardTypingMarkDisabled" = "repère des raccourcis à une lettre désactivé";
+"settingsKeyboardTypingMarkEnabled" = "repère des raccourcis à une lettre activé";
 "settingsKeyboardUnknownCommand" = "Absente de cette version d’Infinitary. Ses raccourcis restent enregistrés pour la version qui la contient, et n’exécutent rien ici.";
 "settingsKeyboardUnreadable" = "Vos raccourcis enregistrés n’ont pas pu être lus, donc ceux d’Infinitary sont utilisés. Modifier un raccourci les remplace.";
 "settingsKeyboardWhereLabel" = "Où %2$@ fonctionne pour %1$@";

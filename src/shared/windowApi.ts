@@ -418,7 +418,10 @@ export type FirstmateApi = {
      * focus is: the catalog's, or a panel's by its id.
      */
     onCommand: (
-      listener: (heard: { command: ShellCommandId | PanelCommandId }) => void,
+      listener: (heard: {
+        command: ShellCommandId | PanelCommandId;
+        letter?: true | undefined;
+      }) => void,
     ) => () => void;
     /** A movement command's key for the frame named, which the page hands to it while it holds focus. */
     onMove: (
@@ -437,13 +440,16 @@ export type FirstmateApi = {
     setPanels: (panels: PanelCommand[]) => Promise<KeymapSnapshot>;
     /** Offers an unused key from the native focused document, never a command. */
     offer: (press: import("./keyboard").KeyPress, frame?: string) => Promise<{ ok: true }>;
+    letterCommandRan: () => Promise<{ ok: true }>;
     /** Records keys in Keyboard settings: the window's keys pass to it until it stops. */
     record: (recording: boolean) => Promise<{ ok: true }>;
     onRecorded: (listener: (key: RecordedKey) => void) => () => void;
     /** The key reminder's switch and the keys pressed (docs/keyboard.md, "The key reminder"). */
     reminders: () => Promise<import("./keyReminders").KeyReminders>;
     onReminders: (listener: (value: import("./keyReminders").KeyReminders) => void) => () => void;
-    setReminders: (on: boolean) => Promise<import("./keyReminders").KeyReminders>;
+    setReminders: (
+      change: import("./keyReminders").KeyReminderChange,
+    ) => Promise<import("./keyReminders").KeyReminders>;
     /** The two-key shortcuts that may finish the first key the window took, or null once it stopped waiting. */
     onNext: (
       listener: (next: readonly import("./keyboard").NextKey[] | null) => void,

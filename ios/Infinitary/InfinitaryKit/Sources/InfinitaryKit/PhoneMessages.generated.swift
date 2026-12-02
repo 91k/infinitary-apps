@@ -1029,6 +1029,7 @@ public enum PhoneMessages {
     public static func `commandViewerSavePictureWords`() -> String { PhoneWords.format("commandViewerSavePictureWords", []) }
     public static func `commandWhatsNewShow`() -> String { PhoneWords.format("commandWhatsNewShow", []) }
     public static func `commandWhatsNewShowWords`() -> String { PhoneWords.format("commandWhatsNewShowWords", []) }
+    public static func `composerContinueWriting`() -> String { PhoneWords.format("composerContinueWriting", []) }
     public static func `composerFolderNotProject`() -> String { PhoneWords.format("composerFolderNotProject", []) }
     public static func `composerFolderProject`() -> String { PhoneWords.format("composerFolderProject", []) }
     public static func `composerHintFeedback`(`command`: String) -> String { PhoneWords.format("composerHintFeedback", [`command`]) }
@@ -4152,6 +4153,10 @@ public enum PhoneMessages {
     public static func `settingsKeyboardSaveFailed`() -> String { PhoneWords.format("settingsKeyboardSaveFailed", []) }
     public static func `settingsKeyboardSaving`() -> String { PhoneWords.format("settingsKeyboardSaving", []) }
     public static func `settingsKeyboardSearch`() -> String { PhoneWords.format("settingsKeyboardSearch", []) }
+    public static func `settingsKeyboardTypingMark`() -> String { PhoneWords.format("settingsKeyboardTypingMark", []) }
+    public static func `settingsKeyboardTypingMarkDescription`() -> String { PhoneWords.format("settingsKeyboardTypingMarkDescription", []) }
+    public static func `settingsKeyboardTypingMarkDisabled`() -> String { PhoneWords.format("settingsKeyboardTypingMarkDisabled", []) }
+    public static func `settingsKeyboardTypingMarkEnabled`() -> String { PhoneWords.format("settingsKeyboardTypingMarkEnabled", []) }
     public static func `settingsKeyboardUnknownCommand`() -> String { PhoneWords.format("settingsKeyboardUnknownCommand", []) }
     public static func `settingsKeyboardUnreadable`() -> String { PhoneWords.format("settingsKeyboardUnreadable", []) }
     public static func `settingsKeyboardWhereLabel`(`command`: String, `key`: String) -> String { PhoneWords.format("settingsKeyboardWhereLabel", [`command`, `key`]) }
@@ -6459,6 +6464,7 @@ extension PhoneWords {
         "commandViewerSavePictureWords": [],
         "commandWhatsNewShow": [],
         "commandWhatsNewShowWords": [],
+        "composerContinueWriting": [],
         "composerFolderNotProject": [],
         "composerFolderProject": [],
         "composerHintFeedback": ["command"],
@@ -9582,6 +9588,10 @@ extension PhoneWords {
         "settingsKeyboardSaveFailed": [],
         "settingsKeyboardSaving": [],
         "settingsKeyboardSearch": [],
+        "settingsKeyboardTypingMark": [],
+        "settingsKeyboardTypingMarkDescription": [],
+        "settingsKeyboardTypingMarkDisabled": [],
+        "settingsKeyboardTypingMarkEnabled": [],
         "settingsKeyboardUnknownCommand": [],
         "settingsKeyboardUnreadable": [],
         "settingsKeyboardWhereLabel": ["command", "key"],

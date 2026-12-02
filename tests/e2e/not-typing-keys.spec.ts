@@ -1,5 +1,9 @@
 import { createServer } from "node:http";
 import { expect, type Locator, test } from "@playwright/test";
+import {
+  composerContinueWriting,
+  settingsKeyboardTypingMark,
+} from "../../src/shared/i18n/messages.generated";
 import { bindingWarning } from "../../src/shared/keymap";
 import { FRAME_BRIDGE_VERSION } from "../../src/shared/plugins/bridge";
 import { TAKE_CONTROL_LABEL } from "../../src/shared/taskBrowser";
@@ -18,6 +22,8 @@ import {
   RISKY_KEYS_MARKER,
   RISKY_KEYS_TITLES,
   riskyKeys,
+  TYPING_MARK_NOTE,
+  typingMarkNote,
 } from "./scenarios/notTypingKeys";
 import {
   cardReply,
@@ -33,6 +39,7 @@ import {
 import { browserView, clickOnPage, closeSite, pageSays, stopTaskBrowsers } from "./taskBrowser";
 import {
   chooseKeyPlace,
+  commandSearch,
   endRecording,
   focusOn,
   frameHoldsWindowFocus,
@@ -412,6 +419,127 @@ test("warned answer keys survive a restart, allow other saves and run their card
     await focusOn(shownEntry(restarted.page));
     await pressWindowKey(restarted.app, functionKey);
     await expect(shownCard(restarted.page, RISKY_KEYS_TITLES.note)).toHaveCount(0);
+  } finally {
+    await launched.close();
+  }
+});
+
+/** INF-7877 part 2: the hint follows focus, and its switch stays off once set. */
+test("the first letter shortcut shows the Continue writing hint until writing resumes or the switch is off", async () => {
+  test.setTimeout(120_000);
+  const cardTitle = TYPING_MARK_NOTE;
+  let launched = await launchApp({
+    withMockProvider: true,
+    scenarios: [typingMarkNote],
+    keys: "vim",
+  });
+  const { userDataDir, homeDir } = launched;
+  const selector = "[data-typing-mark]:visible";
+  const setting = (page: typeof launched.page) =>
+    page.getByRole("switch", { name: settingsKeyboardTypingMark(), exact: true });
+  try {
+    const { app, page } = launched;
+    const prompt = promptInput(page);
+    const mark = page.locator(selector);
+    const draft = "Keep the project note";
+    await runFromSearch(app, page, "settings.keyboard");
+    await expect(setting(page)).not.toBeChecked();
+    await runFromSearch(app, page, "focus.main-message");
+    await pressWindowKey(app, "Escape");
+    await expect(page.locator("[data-stage]")).toBeFocused();
+    await pressWindowKey(app, "x");
+    await pressWindowKey(app, "q");
+    await runFromSearch(app, page, "settings.keyboard");
+    await expect(setting(page)).not.toBeChecked();
+
+    await runFromSearch(app, page, "focus.main-message");
+    await prompt.fill(`${SPAWN_PROMPT_MARKER} ${cardTitle}`);
+    await pressKey(prompt, "Enter");
+    await expect(shownCard(page, cardTitle)).toBeVisible({ timeout: 60_000 });
+    await prompt.fill(draft);
+    await pressWindowKey(app, "Escape");
+    await expect(shownEntry(page)).toBeFocused();
+    await expect(mark).toHaveCount(0);
+    await pressWindowKey(app, "i");
+    await expect(prompt).toBeFocused();
+    await pressWindowKey(app, "Escape");
+    const hint = composerContinueWriting().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const hintWithKey = new RegExp(`^${hint}\\s*[Ii]$`);
+    await expect(mark).toHaveText(hintWithKey);
+    await expect(mark.locator("kbd")).toHaveText(/^i$/i);
+    await expect(prompt).toHaveAccessibleDescription(hintWithKey);
+    await pressWindowKey(app, "k", ["meta"]);
+    await expect(commandSearch(page).field).toBeFocused();
+    await expect(mark).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(mark).toBeVisible();
+    await pressWindowKey(app, "i");
+    await expect(prompt).toBeFocused();
+    await expect(prompt).toHaveValue(draft);
+    await expect(mark).toHaveCount(0);
+
+    await minimizeForLegacyView(page, cardTitle);
+    await expect(shownEntry(page)).toHaveCount(0);
+    const taskKey = await page.evaluate(
+      async (title) =>
+        (await window.infinitary.tasks.board()).tasks.find((task) => task.title === title)?.key,
+      cardTitle,
+    );
+    if (!taskKey) throw new Error("The project note's task did not appear in Tasks");
+    await runFromSearch(app, page, "panel:now/find");
+    const query = nowFrame(page).locator("[data-now-query]");
+    await expect(query).toBeFocused();
+    await expect(mark).toHaveCount(0);
+    const taskRow = nowRow(page, taskKey);
+    await focusOn(taskRow);
+    await frameHoldsWindowFocus(taskRow);
+    await expect(mark).toBeVisible();
+    await pressRow(page, taskKey);
+    await expect(shownCard(page, cardTitle)).toBeVisible();
+
+    await runFromSearch(app, page, "cards.maximize");
+    await stageAtRest(page);
+    const reply = cardReply(page);
+    await reply.field.fill(draft);
+    await pressWindowKey(app, "Escape");
+    await expect(reply.row.locator(selector)).toBeVisible();
+    const body = cardBody(page, cardTitle);
+    await focusOn(shownEntry(page));
+    await focusOn(cardBodyElement(page, cardTitle));
+    const radio = body.getByRole("radio", { name: "Ready for review" });
+    await focusOn(radio);
+    await frameHoldsWindowFocus(radio);
+    await expect(reply.row.locator(selector)).toBeVisible();
+    const field = body.getByRole("textbox", { name: "Note", exact: true });
+    await focusOn(field);
+    await expect(mark).toHaveCount(0);
+    await typeInto(field, "i");
+    await expect(field).toHaveValue("i");
+    await expect(reply.field).toHaveValue(draft);
+    await focusOn(shownEntry(page));
+    const returnKey = reply.row.locator(selector).locator("kbd");
+    await expect(returnKey).toHaveText(/^i$/i);
+    await pressWindowKey(app, "i");
+    await expect(prompt).toBeFocused();
+    await expect(prompt).toHaveValue(draft);
+    await expect(reply.field).toHaveValue(draft);
+    await expect(mark).toHaveCount(0);
+
+    await runFromSearch(app, page, "settings.keyboard");
+    await expect(setting(page)).toBeChecked();
+    await expect(mark).toHaveCount(0);
+    await setting(page).click();
+    await expect(setting(page)).not.toBeChecked();
+    await launched.close();
+    launched = await launchApp({ userDataDir, homeDir, withMockProvider: true, keys: "vim" });
+    await runFromSearch(launched.app, launched.page, "focus.main-message");
+    await pressWindowKey(launched.app, "Escape");
+    await pressWindowKey(launched.app, "i");
+    await expect(promptInput(launched.page)).toBeFocused();
+    await pressWindowKey(launched.app, "Escape");
+    await expect(launched.page.locator(selector)).toHaveCount(0);
+    await runFromSearch(launched.app, launched.page, "settings.keyboard");
+    await expect(setting(launched.page)).not.toBeChecked();
   } finally {
     await launched.close();
   }

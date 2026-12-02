@@ -978,6 +978,7 @@
 "commandViewerSavePictureWords" = "下载, 图片, 图像, 查看器";
 "commandWhatsNewShow" = "显示新功能";
 "commandWhatsNewShowWords" = "发布, 说明, 更新内容, 版本";
+"composerContinueWriting" = "继续输入";
 "composerFolderNotProject" = "无法将该文件夹添加为项目。";
 "composerFolderProject" = "该文件夹已经是你的项目了。";
 "composerHintFeedback" = "%1$@：向 Infinitary 的开发者报告问题或提出想法";
@@ -3984,6 +3985,10 @@
 "settingsKeyboardSaveFailed" = "无法保存这些按键。";
 "settingsKeyboardSaving" = "正在保存...";
 "settingsKeyboardSearch" = "搜索按键";
+"settingsKeyboardTypingMark" = "输入框失去焦点时显示按键提示";
+"settingsKeyboardTypingMarkDescription" = "在消息框显示提示，并标出返回输入的按键。";
+"settingsKeyboardTypingMarkDisabled" = "已关闭字母快捷键提示";
+"settingsKeyboardTypingMarkEnabled" = "已开启字母快捷键提示";
 "settingsKeyboardUnknownCommand" = "这个版本的 Infinitary 中没有此命令。它的按键会为有它的版本保留，在这里不会执行任何操作。";
 "settingsKeyboardUnreadable" = "无法读取你保存的按键，所以现在使用的是 Infinitary 自带的按键。更改任一按键都会覆盖它们。";
 "settingsKeyboardWhereLabel" = "%1$@ 的 %2$@ 在哪里生效";

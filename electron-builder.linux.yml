@@ -63,6 +63,11 @@ linux:
       Comment: A calm first mate for your AI subscriptions
       StartupWMClass: infinitary
   files:
+    # The shared list's app rules first, as electron-builder.yml says why.
+    - out/**/*
+    - package.json
+    - "!**/*.map"
+    - "!**/*.md"
     # Only Linux x64's own native code (glibc, never musl or Arm): the speech
     # library (docs/architecture.md section 8), koffi's addon, the SQLite
     # prebuilds and the terminal helper.

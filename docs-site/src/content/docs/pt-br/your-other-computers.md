@@ -1,5 +1,5 @@
 ---
-source: 003dd9c28ef1e961
+source: e3adaab4360bb2a0
 title: Seus outros computadores
 description: Adicione seus outros computadores para controlar seu imediato de qualquer um deles, deixar que eles rodem o trabalho dos seus projetos e manter uma cópia que possa assumir.
 ---
@@ -96,6 +96,11 @@ Seu imediato sabe quais dos seus computadores ele alcança com sua chave SSH: os
 Um computador em que o Infinitary precisou colocar a própria chave com uma senha não está entre eles.
 Em um deles, ele usa primeiro ações dos Ajustes, como atualizar ou reiniciar.
 Para um passo que nenhuma ação cobre, como ler um registro lá, ele inicia uma tarefa no computador onde mora, que faz só esse passo pelo seu SSH e deixa todo o resto lá como está.
+
+Um computador Linux vinculado que executa o Infinitary a partir de um pacote pode se atualizar sozinho se conseguir executar uma cópia sem desativar a sandbox.
+Em Dispositivos, ele aparece como executando sua própria cópia do Infinitary.
+O pacote e o comando `infinitary` permanecem na versão instalada. Remover o computador apaga a cópia e mantém o pacote.
+Se o computador não puder manter sua própria cópia, atualizar o pacote do Ubuntu ainda exige um clique e a senha da conta.
 
 ## Espaço em disco em um computador que executa tarefas {#disk-space-on-a-computer-that-runs-work}
 

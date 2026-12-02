@@ -14,6 +14,7 @@ import {
   MCP_COMMAND_EDIT,
   OWN_COLOR_THEMES,
   PACKAGE_INSTALL_ORDER,
+  PACKAGE_KEPT_COPY,
   SETTINGS_CURRENT,
   SYSTEM_PACKAGE_HELLO,
   UPDATE_LET_GO_CHANGE,
@@ -109,6 +110,7 @@ export function unreadLook(hello: ViewHello): string[] {
     ...(listsChange(hello.changes, COMPUTER_UPDATING) ? [] : ["updating"]),
     // A device's restart, which an older view's strict device list cannot read.
     ...(listsChange(hello.changes, COMPUTER_RESTARTING) ? [] : ["restarting"]),
+    ...(listsChange(hello.changes, PACKAGE_KEPT_COPY) ? [] : ["keepsOwnCopy"]),
     // A computer on its system package, which an older view's strict device list cannot read.
     ...(listsChange(hello.changes, SYSTEM_PACKAGE_HELLO) ? [] : ["systemPackage"]),
     // A computer's package install order and its line, which an older view's strict device list cannot read.

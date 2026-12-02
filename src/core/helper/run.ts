@@ -42,6 +42,7 @@ import { worktreesDirOf } from "@shared/work";
 import { isBrowserOrderChannel } from "@shared/workBrowsers";
 import {
   downloadOrders,
+  packageCopyCheck,
   packageOrders,
   restartOrders,
   type SystemPackageKind,
@@ -49,6 +50,7 @@ import {
   type UpdateProgress,
   updateOrders,
   WORK_DOWNLOAD_ORDER,
+  WORK_PACKAGE_COPY_CHECK,
   WORK_PACKAGE_ORDER,
   WORK_PROGRESS_ORDER,
   WORK_RESTART_ORDER,
@@ -105,6 +107,7 @@ import { configureComputerGit, holdsForgeSignIn } from "./forges";
 import { homePlace } from "./homePlace";
 import { homeDialAddress } from "./join";
 import { FolderBusyError, folderHolder, lockFolder } from "./lock";
+import { canKeepPackageCopy } from "./packageCopy";
 import { installPackageHere, packageKindHere } from "./packageInstall";
 import { PlacedTasks } from "./placedTasks";
 import { homeDialOptions } from "./route";
@@ -118,7 +121,13 @@ import {
   type UpdatedHere,
   updateHere,
 } from "./update";
-import { endTrial, forgetWentBack, readWentBack } from "./updateTrial";
+import {
+  endTrial,
+  forgetWentBack,
+  packageRollbackWatcher,
+  readWentBack,
+  recoverPackageTrial,
+} from "./updateTrial";
 import { helperWords, homeLabel } from "./words";
 
 /**
@@ -404,6 +413,48 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     return { ok: false, reason: "not-joined" };
   }
   const log = options.log ?? workLog(dataDir);
+  const packageKind = (): SystemPackageKind | null =>
+    options.packageKind !== undefined
+      ? options.packageKind
+      : options.packaged
+        ? packageKindHere(process.resourcesPath)
+        : null;
+  const canKeepCopy = async () => {
+    const installed = readInstalled(dataDir);
+    return Boolean(
+      !installed.app &&
+        installed.service &&
+        options.background &&
+        packageKind() &&
+        (await canKeepPackageCopy(options.background.context, installed.service)),
+    );
+  };
+  const packageBackground = options.background?.context;
+  let checkingRollback: Promise<void> | undefined;
+  const logRecoveryFailure = (error: unknown) => {
+    // i18n-exempt: worker log, not displayed text.
+    log(`could not recover the interrupted AppImage trial: ${String(error)}`);
+  };
+  if (packageKind() && packageBackground && "systemctl" in packageBackground) {
+    try {
+      const { service } = readInstalled(dataDir);
+      const recover = (abandonedRollback = false) => {
+        if (service && recoverPackageTrial(dataDir, service.file, abandonedRollback))
+          return packageBackground.systemctl(["--user", "daemon-reload"]).then(() => {});
+      };
+      const watcher = packageRollbackWatcher(dataDir);
+      if (watcher)
+        checkingRollback = packageBackground
+          .systemctl(["--user", "--quiet", "is-active", watcher])
+          .then(({ ok }) => {
+            if (!ok && !stopped) return recover(true);
+          })
+          .catch(logRecoveryFailure);
+      else void recover()?.catch(logRecoveryFailure);
+    } catch (error) {
+      logRecoveryFailure(error);
+    }
+  }
   // With the folder held, an agent or copy a move left behind goes.
   if (options.background)
     void retireStrays(options.background.context).catch((error) =>
@@ -753,10 +804,11 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
           packageFallback:
             onHomeMac === false && link.state().homeChanges?.includes("joined-ubuntu-update"),
           background: options.background ?? null,
+          fromPackage: packageKind() !== null,
           ...(options.moveDeps ? { moveDeps: options.moveDeps } : {}),
           log,
           signal: stopUpdating.signal,
-          ...(options.trialSeconds ? { trialSeconds: options.trialSeconds } : {}),
+          ...(options.trialSeconds !== undefined ? { trialSeconds: options.trialSeconds } : {}),
           ...(options.sourceRun ? { fromSource: true } : {}),
         }))
     )(dialing, stopUpdating.signal);
@@ -927,12 +979,6 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
   // SHA-256; this computer gets the deb with its own key and root installs it
   // under sudo. Once installed, the answer goes and this run ends, so its
   // service starts the new program. Nothing installed changes nothing here.
-  const packageKind = (): SystemPackageKind | null =>
-    options.packageKind !== undefined
-      ? options.packageKind
-      : options.packaged
-        ? packageKindHere(process.resourcesPath)
-        : null;
   const packageInstall = async (args: unknown): Promise<WorkPackageAnswer> => {
     const [{ password: typed, ...order }] = packageOrders[WORK_PACKAGE_ORDER].request.parse(args);
     if (updating || downloading || building) return { updating: true };
@@ -1003,6 +1049,8 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
         ...(options.sourceRun ? { fromSource: true } : {}),
       }),
     packageKind,
+    canKeepCopy,
+    keepsOwnCopy: () => !packageKind() && !!readInstalled(dataDir).app?.endsWith(".AppImage"),
     // A home that reaches this computer through its own SSH connection is
     // dialed at the route its connection keeps now, never at the grant's
     // address; with no route the dial fails, and the link keeps trying.
@@ -1065,6 +1113,10 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
       if (stopped) throw new Error("This computer is stopping.");
       // Its home is still there: a saved update's wait for it starts over.
       void conversations?.then((held) => held.host.homeAsked()).catch(() => undefined);
+      if (channel === WORK_PACKAGE_COPY_CHECK) {
+        packageCopyCheck.request.parse(args);
+        return canKeepCopy();
+      }
       if (channel === WORK_UPDATE_ORDER) return update(args);
       if (channel === WORK_RESTART_ORDER) return restart(args);
       if (channel === WORK_DOWNLOAD_ORDER) return download(args);
@@ -1155,7 +1207,9 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
         !stopped
       ) {
         try {
-          if (endTrial(dataDir)) log("this copy reached the home, so the previous copy went");
+          // A package restarted before its unit switched cannot accept the AppImage's trial.
+          if (!packageKind() && endTrial(dataDir))
+            log("this copy reached the home, so the previous copy went");
           // The home heard, at this hello, any copy this one went back from.
           forgetWentBack(dataDir);
         } catch (error) {
@@ -1219,7 +1273,11 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     ...(options.now ? { now: options.now } : {}),
   });
   takeOver.start();
-  link.start();
+  if (checkingRollback)
+    void checkingRollback.then(() => {
+      if (!stopped) link.start();
+    });
+  else link.start();
   return {
     ok: true,
     run: {

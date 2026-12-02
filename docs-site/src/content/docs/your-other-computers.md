@@ -86,6 +86,11 @@ Press **+ Running as another user** to make its command.
 
 Removing a computer that runs work brings its unmerged work back first.
 
+A joined Linux computer that runs Infinitary from a package can update by itself if it can run a copy without turning off the sandbox.
+Devices then says it runs a copy of Infinitary of its own.
+The package and the `infinitary` command stay at their installed version; removing the computer deletes the copy and leaves the package.
+A computer that cannot keep its own copy still needs a click and the account password to update the Ubuntu package.
+
 **Restart Infinitary** on a computer's row starts Infinitary there again, as quitting and opening it would, with nothing changed there.
 Its crew's work is saved first, for at most a minute, and **Restart later** lets the restart go while it saves.
 A computer you added by its address restarts over your SSH, which works even when Infinitary there is stuck.

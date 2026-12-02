@@ -823,6 +823,8 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
           takesWork: client.takesWork,
           ...(hello.changes?.length ? { changes: hello.changes } : {}),
           ...(hello.failedUpdate ? { failedUpdate: hello.failedUpdate } : {}),
+          ...(hello.systemPackage && hello.canKeepCopy ? { canKeepCopy: true } : {}),
+          ...(hello.keepsOwnCopy ? { keepsOwnCopy: true } : {}),
           ...(hello.systemPackage ? { systemPackage: hello.systemPackage } : {}),
           ...(hello.systemPackage && hello.packageKind ? { packageKind: hello.packageKind } : {}),
           ...(hello.build ? { build: hello.build } : {}),

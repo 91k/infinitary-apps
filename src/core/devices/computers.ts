@@ -46,6 +46,7 @@ import {
 } from "@shared/workSetup";
 import {
   downloadOrders,
+  packageCopyCheck,
   SOURCE_BUILDS_CHANGE,
   type SourceBuildStep,
   sourceOrders,
@@ -53,6 +54,7 @@ import {
   type UpdateDownload,
   updateOrders,
   WORK_DOWNLOAD_ORDER,
+  WORK_PACKAGE_COPY_CHECK,
   WORK_PROGRESS_ORDER,
   WORK_SOURCE_ORDER,
   WORK_UPDATE_ORDER,
@@ -79,6 +81,7 @@ import { ComputerWorkSaves, UpdateLetGo } from "./computerWorkSaves";
 import { installPackageOverConnection, PackageLines } from "./packageOverConnection";
 import { RemoteLoginRefusedError, type SaveBeforeUpdate } from "./remoteLogin";
 import {
+  canKeepOwnCopy,
   mayKeepNoCopy,
   packageRouteFact,
   systemPackageFact,
@@ -476,15 +479,18 @@ export class Computers {
         if (paused) this.options.resumeTasks?.(deviceId);
       }
     }
-    // A computer that takes the package install order is asked its password
-    // here first, then installs over its connection (docs/devices.md,
-    // "Updating a package over the connection").
-    if (options?.connection && takesPackageOrder(device, this.options.work.version(deviceId)))
+    if (
+      options?.connection &&
+      takesPackageOrder(device, this.options.work.version(deviceId), !!options.password)
+    )
       return this.packageOverConnection(device, options.password, now, options.continues);
     const packageWorker = mayKeepNoCopy(device, this.options.work.version(deviceId));
     const fallback = options?.packageFallback === true && packageWorker;
     const answer = await this.updateOverConnection(device, { fallback, packageWorker, now });
     if (answer !== "package-address") return answer;
+    // The probe can change after the hello. Only an explicit update can ask for a password.
+    if (options?.connection && takesPackageOrder(device, this.options.work.version(deviceId), true))
+      return this.packageOverConnection(device, options.password, now, options.continues);
     const peer = this.options.pairing.packageUpdatePeer(deviceId);
     const address =
       device.packageUpdateAt ??
@@ -910,11 +916,11 @@ export class Computers {
       this.sayRefusal(device, lines, facts);
       throw new RemoteLoginRefusedError(refusal, lines, lines.join(" "));
     };
-    const packageMissing = (): never =>
+    const packageMissing = (retry = false): never =>
       refused(
         "failed",
-        remoteLoginWords.packageCopyMissing(label),
-        remoteLoginWords.packageCopyMissingSaid(label),
+        remoteLoginWords.packageCopyMissing(label, retry),
+        remoteLoginWords.packageCopyMissingSaid(label, retry),
       );
     const refuse = (refusal: RemoteLoginRefusal): never =>
       refused(
@@ -925,9 +931,15 @@ export class Computers {
     if (!version) return refuse("out-of-reach");
     if (!compareOtherVersion(device, version, this.options)) return refuse("current");
     if (!takesUpdate(version.contract)) return refuse("not-updatable");
-    // The update order cannot replace a system package there, so nothing is
-    // saved or asked of it first: the package route, or the refusal that names it.
-    if (packageWorker && version.systemPackage) {
+    // Refuse before pausing if the worker needs a package install.
+    const keptCopyRoute = packageWorker && version.systemPackage && canKeepOwnCopy(version);
+    const packageAfterSave = (): "package-address" => {
+      // The kept-copy attempt has already saved work; it cannot ask for a password now.
+      if (keptCopyRoute)
+        return packageMissing(takesPackageOrder(device, work.version(device.id), true));
+      return fallback ? "package-address" : packageMissing();
+    };
+    if (packageWorker && version.systemPackage && !keptCopyRoute) {
       if (fallback) return "package-address";
       return packageMissing();
     }
@@ -946,10 +958,23 @@ export class Computers {
       }
       return false;
     });
+    let followed = false;
     try {
+      if (keptCopyRoute) {
+        let eligible: boolean;
+        try {
+          eligible = packageCopyCheck.response.parse(
+            await work.ask(device.id, WORK_PACKAGE_COPY_CHECK, [], { anyVersion: true }),
+          );
+        } catch (error) {
+          return refuse(error instanceof DeviceOutOfReachError ? "out-of-reach" : "failed");
+        }
+        if (!eligible) return fallback ? "package-address" : packageMissing();
+      }
       say("updating", remoteLoginWords.updating(device));
       // Its crew's work is saved before anything there stops, and carries on after; from its pause it reads updating.
       this.follow(device.id);
+      followed = true;
       const caughtUp = () => this.runsThisVersion(device);
       const saved = await this.workSaves.save(device, () => refuse("out-of-reach"), {
         caughtUp,
@@ -1037,10 +1062,7 @@ export class Computers {
       }
       // A late answer from an older connection gives way to a newer one on this Mac's version.
       if (this.runsThisVersion(device)) return this.ranThisVersion(device);
-      if (answer.needsPackage) {
-        if (fallback) return "package-address";
-        return packageMissing();
-      }
+      if (answer.needsPackage) return packageAfterSave();
       if (!answer.restarts) {
         say("done", remoteLoginWords.updatedByHand(device));
         return this.viewOf(device.id) ?? device;
@@ -1048,17 +1070,17 @@ export class Computers {
       start();
       if (await back.came()) say("done", remoteLoginWords.updated(device, "running"));
       else if (this.runsThisVersion(device)) return this.ranThisVersion(device);
-      else if (legacyPackage && !sentBytes) {
-        if (fallback) return "package-address";
-        return packageMissing();
-      } else if (work.version(device.id)) say("done", this.updateNotConfirmed(device), "warn");
+      else if (legacyPackage && !sentBytes) return packageAfterSave();
+      else if (work.version(device.id)) say("done", this.updateNotConfirmed(device), "warn");
       else for (const line of remoteLoginWords.notBack(device)) say("done", line, "warn");
       return this.viewOf(device.id) ?? device;
     } finally {
       back.cancel();
       this.updating.delete(device.id);
-      this.unfollow(device.id);
-      this.options.resumeTasks?.(device.id);
+      if (followed) {
+        this.unfollow(device.id);
+        this.options.resumeTasks?.(device.id);
+      }
     }
   }
 

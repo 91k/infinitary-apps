@@ -1,5 +1,5 @@
 ---
-source: 003dd9c28ef1e961
+source: e3adaab4360bb2a0
 title: Tus otras computadoras
 description: Agrega tus otras computadoras para controlar a tu primer oficial desde cualquiera de ellas, dejar que hagan el trabajo de tus proyectos y guardar una copia que pueda tomar el relevo.
 ---
@@ -96,6 +96,11 @@ Tu primer oficial sabe a cuáles de tus computadoras llega con tu clave SSH: las
 Una computadora donde Infinitary tuvo que dejar entrar su propia clave con una contraseña no está entre ellas.
 En una de ellas, usa primero acciones de Configuración, como actualizar o reiniciar.
 Para un paso que ninguna acción cubre, como leer un registro allí, inicia una tarea en la computadora donde vive, que hace ese único paso por tu SSH y deja todo lo demás allí como está.
+
+Un ordenador Linux vinculado que ejecuta Infinitary desde un paquete puede actualizarse solo si puede ejecutar una copia sin desactivar el aislamiento.
+Dispositivos indica entonces que ejecuta su propia copia de Infinitary.
+El paquete y el comando `infinitary` conservan la versión instalada. Al quitar el ordenador se borra la copia y se conserva el paquete.
+Si el ordenador no puede guardar su propia copia, actualizar el paquete de Ubuntu sigue requiriendo un clic y la contraseña de la cuenta.
 
 ## Espacio en disco en un equipo que ejecuta tareas {#disk-space-on-a-computer-that-runs-work}
 

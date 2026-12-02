@@ -131,6 +131,14 @@
                   "type": "boolean",
                   "const": true
                 },
+                "canKeepCopy": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "keepsOwnCopy": {
+                  "type": "boolean",
+                  "const": true
+                },
                 "packageKind": {
                   "type": "string",
                   "enum": [
@@ -9260,6 +9268,10 @@
                 }
               ]
             },
+            "keepsOwnCopy": {
+              "type": "boolean",
+              "const": true
+            },
             "packageOrder": {
               "type": "boolean",
               "const": true
@@ -9813,6 +9825,10 @@
                     "const": "maybe"
                   }
                 ]
+              },
+              "keepsOwnCopy": {
+                "type": "boolean",
+                "const": true
               },
               "packageOrder": {
                 "type": "boolean",
@@ -10868,6 +10884,10 @@
                     "const": "maybe"
                   }
                 ]
+              },
+              "keepsOwnCopy": {
+                "type": "boolean",
+                "const": true
               },
               "packageOrder": {
                 "type": "boolean",
@@ -12160,6 +12180,10 @@
               }
             ]
           },
+          "keepsOwnCopy": {
+            "type": "boolean",
+            "const": true
+          },
           "packageOrder": {
             "type": "boolean",
             "const": true
@@ -12678,6 +12702,10 @@
               }
             ]
           },
+          "keepsOwnCopy": {
+            "type": "boolean",
+            "const": true
+          },
           "packageOrder": {
             "type": "boolean",
             "const": true
@@ -13154,6 +13182,10 @@
                 "const": "maybe"
               }
             ]
+          },
+          "keepsOwnCopy": {
+            "type": "boolean",
+            "const": true
           },
           "packageOrder": {
             "type": "boolean",
@@ -13983,6 +14015,10 @@
                     "const": "maybe"
                   }
                 ]
+              },
+              "keepsOwnCopy": {
+                "type": "boolean",
+                "const": true
               },
               "packageOrder": {
                 "type": "boolean",
@@ -126469,6 +126505,10 @@
                 }
               ]
             },
+            "keepsOwnCopy": {
+              "type": "boolean",
+              "const": true
+            },
             "packageOrder": {
               "type": "boolean",
               "const": true
@@ -143920,6 +143960,22 @@
               ]
             }
           ]
+        }
+      }
+    }
+  },
+  "packageCopyOrders": {
+    "change": "package-kept-copy",
+    "requests": {
+      "inf:package:copy-check": {
+        "effect": "read",
+        "request": {
+          "type": "array",
+          "items": false,
+          "maxItems": 0
+        },
+        "response": {
+          "type": "boolean"
         }
       }
     }

@@ -15,6 +15,7 @@ import {
   stopInBackground,
 } from "./background";
 import { HomeRoute, ROUTE_FILE } from "./route";
+import { cancelTrialForRemoval, trialPathOf } from "./updateTrial";
 import { WorkingCopies } from "./workingCopies";
 
 /**
@@ -129,6 +130,17 @@ export type CleanUpResult = {
 export async function cleanUp(options: CleanUpOptions): Promise<CleanUpResult> {
   const { dataDir } = options;
   const joinedHome = new JoinedHome(dataDir, () => {});
+  const trial = trialPathOf(dataDir);
+  const finishLater = () => {
+    const unremoved = [...new Set([...(joinedHome.unfinished() ?? []), trial])];
+    joinedHome.setUnfinished(unremoved);
+    return { kept: [], unremoved };
+  };
+  try {
+    if (!cancelTrialForRemoval(dataDir)) return finishLater();
+  } catch {
+    return finishLater();
+  }
   const copies = new WorkingCopies(dataDir);
   const kept: string[] = [];
   const unreadable: string[] = [];

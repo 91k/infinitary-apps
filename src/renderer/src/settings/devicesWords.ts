@@ -392,6 +392,7 @@ export function deviceSummary(device: DeviceView, signIns: DeviceSignIns | undef
         ? m.settingsDevicesSignedInTo({ names: namesInWords(names) })
         : m.settingsDevicesNoSignIns(),
     );
+  if (device.keepsOwnCopy) parts.push(m.devicesKeepsOwnCopy());
   return parts.join(" · ");
 }
 

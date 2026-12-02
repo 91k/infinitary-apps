@@ -203,6 +203,8 @@ export type HomeLinkOptions = {
    * hello, which then says it. Unsaid when absent or false.
    */
   systemPackage?: () => boolean;
+  canKeepCopy?: () => Promise<boolean>;
+  keepsOwnCopy?: () => boolean;
   /**
    * Which system package it runs from (`package-install-order`), said beside
    * `systemPackage` only. Unsaid when absent or null.
@@ -550,6 +552,8 @@ export class HomeLink {
     this.attempting = true;
     let ending: Ending = { welcomed: false };
     try {
+      const canKeepCopy = this.options.canKeepCopy ? await this.options.canKeepCopy() : undefined;
+      if (this.stopped) return;
       this.reachedAt = this.grant.at;
       const socket = await this.dial(this.grant, (at) => {
         this.reachedAt = at;
@@ -562,7 +566,7 @@ export class HomeLink {
         socket.terminate();
       } else {
         this.socket = socket;
-        ending = await this.run(socket);
+        ending = await this.run(socket, canKeepCopy);
       }
     } catch {
       // Unreachable, refused, or another computer answered at the address:
@@ -584,7 +588,7 @@ export class HomeLink {
    * result in arrival order, until it closes. One listener reads every frame,
    * so the pushes a welcome replays are handled in the same turn it is.
    */
-  private run(socket: WebSocket): Promise<Ending> {
+  private run(socket: WebSocket, canKeepCopy: boolean | undefined): Promise<Ending> {
     return new Promise((resolve) => {
       let welcomed = false;
       let older = false;
@@ -612,6 +616,8 @@ export class HomeLink {
             ...(this.options.appVersion ? { appVersion: this.options.appVersion } : {}),
             ...failedUpdateOf(this.options.failedUpdate),
             ...systemPackageSaid(this.options),
+            ...(canKeepCopy ? { canKeepCopy: true } : {}),
+            ...(this.options.keepsOwnCopy?.() ? { keepsOwnCopy: true } : {}),
             ...(this.options.build ? { build: this.options.build } : {}),
             ...(this.cursor ? { cursor: this.cursor } : {}),
             ...(this.options.nameOnly ? { nameOnly: true } : {}),

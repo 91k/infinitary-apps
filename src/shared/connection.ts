@@ -430,6 +430,8 @@ export const clientFrameSchema = z.union([
        * (`system-package-hello`; docs/devices.md, "Updating"). Absent from any other.
        */
       systemPackage: z.literal(true).optional(),
+      canKeepCopy: z.literal(true).optional(),
+      keepsOwnCopy: z.literal(true).optional(),
       /**
        * Which system package it runs from, read from that package's
        * `resources/package-type` (`package-install-order`; docs/devices.md,

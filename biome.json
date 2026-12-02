@@ -499,6 +499,7 @@
         "!src/core/devices/packageWorkerUpdate.test.ts",
         "!src/core/devices/packageConnectionUpdate.test.ts",
         "!src/core/devices/computerUpdateLimit.test.ts",
+        "!src/core/devices/packageKeptCopy.test.ts",
         "!src/core/devices/farSystems.test.ts",
         "!src/core/devices/farHome.test.ts",
         "!src/core/devices/phoneDoor.test.ts",

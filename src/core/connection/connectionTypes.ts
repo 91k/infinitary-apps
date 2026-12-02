@@ -159,6 +159,8 @@ export type WorkDeviceVersion = {
   failedUpdate?: true;
   /** It runs on Linux with no copy of its own for the update order to replace, such as Ubuntu's system package (`system-package-hello`). */
   systemPackage?: true;
+  canKeepCopy?: true;
+  keepsOwnCopy?: true;
   /** Which system package it runs from, said beside `systemPackage` (`package-install-order`). */
   packageKind?: SystemPackageKind;
   /** Which build it runs, when its hello said (docs/devices.md, "Matching the home's build"). */

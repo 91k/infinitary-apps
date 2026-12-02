@@ -115,6 +115,9 @@ With no store the install must add GNOME Keyring alone, with KWallet's store or 
 The no-store case is the check's own container, which the journey then runs on, and each other case runs in a throwaway container of the same image.
 On Ubuntu every case's container keeps apt's package lists, the packages it downloads and its mirror list in one folder of the runner's, so the first case downloads them and a later case downloads only the store it puts there first and what that store needs.
 
+The Ubuntu package depends on `libfuse2t64 | libfuse2` so a joined worker that can create a user namespace can run the AppImage it receives from its home.
+The package remains installed when that worker changes to its own copy (`docs/devices.md`, "Keeping a copy on a Linux package computer").
+
 ## The sandbox
 
 Chromium's sandbox stays on in every package: no package, desktop entry or AppImage passes `--no-sandbox`.

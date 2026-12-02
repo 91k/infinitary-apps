@@ -993,13 +993,18 @@ function grantsOf(dataDir: string): string[] {
 export function rewriteInBackground(
   context: BackgroundContext,
   service: Service,
-  options: { launcher: Launcher; env: Readonly<Record<string, string>>; app: string | null },
+  options: {
+    launcher: Launcher;
+    env: Readonly<Record<string, string>>;
+    app: string | null;
+    /** A watcher already armed can restore the record even if the unit never changes. */
+    recordFirst?: true;
+  },
 ): void {
+  const record = () => writeInstalled(context.dataDir, { service, app: options.app });
+  if (options.recordFirst) record();
   adapterOf(context).write(context, service, { launcher: options.launcher, env: options.env });
-  writeInstalled(context.dataDir, {
-    service,
-    app: options.app,
-  });
+  if (!options.recordFirst) record();
 }
 
 /**

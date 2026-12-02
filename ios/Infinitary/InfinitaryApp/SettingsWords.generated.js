@@ -16027,6 +16027,8 @@ ${events}` : prompt;
      * `system-package-hello` is sent the list without it.
      */
     systemPackage: union([literal(true), literal("maybe")]).optional(),
+    /** The joined Linux worker runs the AppImage kept for its home. */
+    keepsOwnCopy: literal(true).optional(),
     /**
      * Its system package takes the package install order over its connection
      * (`package-install-order`; docs/devices.md, "Updating a package over the

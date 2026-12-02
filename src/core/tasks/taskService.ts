@@ -914,8 +914,14 @@ export class TaskService {
    * reference to its event where that is smaller (`./briefReceipt.ts`);
    * `servedBrief` reads it back whole.
    */
-  recordBrief(id: string, brief: readonly BriefPart[]): void {
+  recordBrief(id: string, brief: readonly BriefPart[], row?: number): void {
     const { text, refs } = compactBrief(brief);
+    // The lane row that carries the brief - the first turn's leading row, as `Starts` mints it - so
+    // a turn knows it serves the brief by its rows alone.
+    const data = {
+      ...(refs.length > 0 ? { reports: refs } : {}),
+      ...(row !== undefined ? { row } : {}),
+    };
     const run = this.writer.write(() => {
       this.writer.mustGet(id);
       this.writer.addEvent({
@@ -924,7 +930,7 @@ export class TaskService {
         actor: "host",
         kind: "briefed",
         text,
-        ...(refs.length > 0 ? { data: { reports: refs } } : {}),
+        ...(Object.keys(data).length > 0 ? { data } : {}),
         feed: false,
       });
     });

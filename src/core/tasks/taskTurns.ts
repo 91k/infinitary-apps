@@ -13,6 +13,7 @@ import { withoutOutsideWords } from "../storage/outsideDataScrub";
 import type { TaskEventActor } from "../storage/taskEventStore";
 import type { AppUpdateWait, TaskActivity, TaskRecord } from "../storage/taskRecords";
 import { conversationOf, type TaskSession } from "../storage/taskSessionStore";
+import { promptDigest } from "./crewTranscript";
 import { eventStartWait } from "./queueWait";
 import type { RelayedWords } from "./taskOrigin";
 import type { TaskService } from "./taskService";
@@ -634,6 +635,34 @@ export class TaskTurns {
   }
 
   /**
+   * A prompt that serves the brief - one whose rows include the brief's own lane row: how long what
+   * its turn added after the lane's messages is - directions, pending requests, a review
+   * assignment - and the lane rows it carried, kept on the receipt under that prompt's digest, so
+   * the Crewmate transcript reads that context with the brief, never as a message, matches only
+   * those rows' steers in it, and an attempt the session refused before it
+   * held it never speaks for the prompt it does hold. A receipt that names no row, kept before
+   * receipts named it, takes no length: its transcript reads the first prompt file-safe instead.
+   */
+  notePromptContext(id: string, rows: readonly number[], prompt: string, length: number): void {
+    const run = this.writer.write(() => {
+      const receipt = this.writer.events.latestOfKind(id, "briefed");
+      const row = receipt?.data?.row;
+      if (receipt && typeof row === "number" && rows.includes(row))
+        this.writer.events.setBriefContext(receipt.id, promptDigest(prompt), length, rows);
+    });
+    run();
+  }
+
+  /**
+   * The steers of lane rows `rows` were carried by an input their session read, noted as `note`
+   * (`TaskEventStore.notePromptRows`): how many steered events took the note.
+   */
+  notePromptRows(id: string, rows: readonly number[], note: string): number {
+    const run = this.writer.write(() => this.writer.events.notePromptRows(id, rows, note));
+    return run();
+  }
+
+  /**
    * A steer the crew control plane accepted - delivered into the turn,
    * queued for the next one, recorded for retry, or queued behind a
    * supervision claim (R2 forward capture: this is how a direct steer
@@ -652,7 +681,13 @@ export class TaskTurns {
     const run = this.writer.write((): number | undefined => {
       if (!this.writer.store.get(id)) return undefined;
       this.writer.patch(id, { updatedAt: at });
-      const text = redactObserveText(withoutOutsideWords(input.text, at));
+      const redact = (part: string) => redactObserveText(withoutOutsideWords(part, at));
+      // Each side of the left-out files block is redacted alone, so where it stood holds in the
+      // text kept, which the transcript matches against the prompt around it.
+      const head =
+        input.filesAt === undefined ? undefined : redact(input.text.slice(0, input.filesAt));
+      const text =
+        head === undefined ? redact(input.text) : head + redact(input.text.slice(input.filesAt));
       const data: SteerEventData = {
         outcome: input.outcome,
         via: input.via,
@@ -664,6 +699,8 @@ export class TaskTurns {
         ...(input.actor === "captain" && input.pictures?.length
           ? { pictures: input.pictures }
           : {}),
+        ...(head !== undefined ? { filesAt: head.length } : {}),
+        ...(typeof input.inboxId === "number" ? { prompts: [] } : {}),
         ...(input.actor === "captain" && input.files?.length
           ? {
               files: input.files,

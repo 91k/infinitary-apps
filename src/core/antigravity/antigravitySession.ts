@@ -290,9 +290,14 @@ type Sent = {
 type Running = {
   kind: "running";
   resolve: () => void;
-  /** The turn's own words, for the record and its read acknowledgement. */
+  /** The turn's own words and pictures, for the record and its read acknowledgement. */
   text: string;
+  images?: SessionImage[];
+  /** The order its owner gave the prompt, which its read names. */
+  order?: string;
   read: boolean;
+  /** The record's entry for its words, written once the model answered them. */
+  entry?: string;
   /** Asked to stop; with words, the turn reports them as its failure. */
   cancel?: { cut?: string };
   ended: Set<string>;
@@ -468,7 +473,7 @@ export class AntigravitySession implements ModelSession {
     return () => this.listeners.delete(listener);
   }
 
-  prompt(text: string, images?: SessionImage[]): Promise<void> {
+  prompt(text: string, images?: SessionImage[], order?: string): Promise<void> {
     if (this.life !== "open") return Promise.reject(new Error(ANTIGRAVITY_WORDS.ended));
     if (this.isStreaming()) return Promise.reject(new Error(ANTIGRAVITY_WORDS.busy));
     return new Promise<void>((resolve) => {
@@ -476,6 +481,8 @@ export class AntigravitySession implements ModelSession {
         kind: "running",
         resolve,
         text,
+        ...(images?.length ? { images } : {}),
+        ...(order ? { order } : {}),
         read: false,
         ended: new Set(),
         started: new Set(),
@@ -1026,7 +1033,6 @@ export class AntigravitySession implements ModelSession {
       return;
     }
     if (turn.kind !== "running" || !this.record) return;
-    this.read(turn);
     const taskId = this.spec.owner;
     if (
       update.sessionUpdate === "agent_message_chunk" ||
@@ -1035,10 +1041,12 @@ export class AntigravitySession implements ModelSession {
     ) {
       if (!this.countRequest(turn)) return;
     }
+    // Only the model's own answer - words, thinking or a call - shows it took the prompt.
     switch (update.sessionUpdate) {
       case "agent_message_chunk": {
         const text = contentText(update.content);
         if (!text) return;
+        this.read(turn);
         this.record.text(text);
         this.emit({ type: "assistant_delta", taskId, text });
         this.countOutput(turn, text);
@@ -1047,6 +1055,7 @@ export class AntigravitySession implements ModelSession {
       case "agent_thought_chunk": {
         const text = contentText(update.content);
         if (!text) return;
+        this.read(turn);
         this.record.thinking(text);
         this.emit({ type: "thinking_delta", taskId, text });
         this.countOutput(turn, text);
@@ -1057,11 +1066,13 @@ export class AntigravitySession implements ModelSession {
         const callId = typeof update.toolCallId === "string" ? update.toolCallId : "";
         if (!callId) return;
         if (!turn.started.has(callId)) {
+          // An update for a call the model never began is no answer to this prompt.
           if (update.sessionUpdate !== "tool_call") return;
           if (this.seat && !this.seatAllows(update)) {
             void this.abort(ANTIGRAVITY_WORDS.notIsolated);
             return;
           }
+          this.read(turn);
           turn.started.add(callId);
           const toolName = toolNameOf(update, this.own);
           this.record.toolCall(callId, toolName, toolArgsOf(update));
@@ -1171,7 +1182,6 @@ export class AntigravitySession implements ModelSession {
     const lead = this.instructionsHeld ? undefined : this.instructionsText();
     if (lead) blocks.push({ type: "text", text: lead });
     blocks.push(...promptBlocks(text, images));
-    this.record?.user(text, images);
     this.emit({ type: "request_started" });
     this.sayModel();
     turn.live = live;
@@ -1242,10 +1252,11 @@ export class AntigravitySession implements ModelSession {
   /** Ends a turn on the answer that carries its end. */
   private settle(turn: Running, answer: unknown): void {
     const stop = isRecord(answer) ? answer.stopReason : undefined;
-    this.read(turn);
     const usage = turn.usage;
+    // A cancelled or refused prompt the model never answered is no read of it.
     switch (stop) {
       case "end_turn":
+        this.read(turn);
         // On the seat every answered model request reports usage; a turn
         // the program ended with none ended on a failure it told in words.
         if (this.seat && !usageOf(answer)) {
@@ -1275,6 +1286,8 @@ export class AntigravitySession implements ModelSession {
         });
         return;
       default:
+        // A limit the model reached answered the prompt; an answer with no stop reason says nothing.
+        if (typeof stop === "string") this.read(turn);
         this.finish(turn, {
           usage,
           error: m.accountsAntigravityTurnLimit({
@@ -1343,10 +1356,15 @@ export class AntigravitySession implements ModelSession {
     for (const done of waiting) done();
   }
 
+  /** The model answered the turn's prompt: its record entry is written, and its read told. */
   private read(turn: Running): void {
     if (turn.read) return;
     turn.read = true;
-    this.emitRead(turn.text);
+    turn.entry = this.record?.user(turn.text, turn.images);
+    this.emitRead(turn.text, {
+      ...(turn.entry && this.id ? { entry: `id:${this.id}/${turn.entry}` } : {}),
+      ...(turn.order ? { order: turn.order } : {}),
+    });
   }
 
   private readSteer(steer: { text: string; read: boolean }): void {
@@ -1355,10 +1373,11 @@ export class AntigravitySession implements ModelSession {
     this.emitRead(steer.text);
   }
 
-  private emitRead(text: string): void {
+  private emitRead(text: string, at: { entry?: string; order?: string } = {}): void {
     this.emit({
       type: "input_read",
       textSha256: createHash("sha256").update(text).digest("hex"),
+      ...at,
     });
   }
 

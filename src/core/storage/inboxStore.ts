@@ -84,6 +84,8 @@ export const INBOX_GRACE_MS = 90_000;
 export const WAKE_COALESCE_MS = 3_000;
 /** Attempts before a task-lane row escalates (FM_TASK_INBOX_RING_MAX). */
 export const INBOX_ATTEMPT_MAX = 3;
+/** The most due rows `pending` selects, unless asked for fewer. */
+export const INBOX_PENDING_LIMIT = 50;
 /**
  * The honest retry's backoff after the nth provider failure of a row (the
  * captain's Q1): 90 s, 3 min, 5 min, 10 min, then every 15 min, forever.
@@ -590,7 +592,7 @@ export class InboxStore {
         recipient,
         now,
         ...(options.maxAttempts !== undefined ? [options.maxAttempts] : []),
-        options.limit ?? 50,
+        options.limit ?? INBOX_PENDING_LIMIT,
       ) as Row[];
     return rows.map(fromRow);
   }
@@ -670,6 +672,18 @@ export class InboxStore {
          WHERE id IN (${placeholders(ids)})`,
       )
       .run(this.now(), this.graceMs, ...ids);
+  }
+
+  /**
+   * Its ladder ends at this attempt: a row not in flight counts `maxAttempts` spent, so the next
+   * sweep sets it aside as it does any spent row, whatever retries it had left.
+   */
+  spend(id: number, maxAttempts: number): void {
+    this.changed();
+    // i18n-exempt: SQL, never shown to a person
+    this.db
+      .prepare("UPDATE inbox SET attempts = MAX(attempts, ?) WHERE id = ? AND delivered_at IS NULL")
+      .run(maxAttempts, id);
   }
 
   /**
@@ -986,6 +1000,32 @@ export class InboxStore {
     this.db
       .prepare(
         "UPDATE inbox SET payload = ?, content_hash = ? WHERE id = ? AND delivered_at IS NULL",
+      )
+      .run(encodeWake(body), wakeIdentity(body, originOf(row.origin)), id);
+    return true;
+  }
+
+  /**
+   * A row the lane set aside goes back on it, carrying `body` from now on,
+   * with a fresh ladder in its own place, ahead of anything queued after it.
+   * False when the row is gone, in flight or was never set aside.
+   */
+  putBack(id: number, body: WakeBody): boolean {
+    const row = this.db
+      .prepare(
+        // i18n-exempt: SQL, never shown to a person
+        "SELECT origin FROM inbox WHERE id = ? AND delivered_at IS NULL AND escalated_at IS NOT NULL",
+      )
+      .get(id) as { origin: string | null } | undefined;
+    if (!row) return false;
+    this.changed();
+    this.db
+      .prepare(
+        // i18n-exempt: SQL, never shown to a person
+        `UPDATE inbox SET payload = ?, content_hash = ?, attempts = 0, last_attempt_at = NULL,
+           escalated_at = NULL, failures = 0, failing_since = NULL, next_attempt_at = NULL, cuts = 0,
+           refusal = NULL, refusals = 0, stuck_at = NULL
+         WHERE id = ?`,
       )
       .run(encodeWake(body), wakeIdentity(body, originOf(row.origin)), id);
     return true;

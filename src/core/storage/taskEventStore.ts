@@ -405,6 +405,43 @@ export class TaskEventStore {
       .run(eventId);
   }
 
+  /**
+   * A brief's receipt keeps, per prompt that served it (by `promptDigest`), how long the context
+   * that prompt's turn added after the lane's messages was and which lane rows it carried: the
+   * transcript reads the split of the prompt the session actually holds, whichever attempt that
+   * was, and matches only those rows' steers in it.
+   */
+  setBriefContext(eventId: number, prompt: string, length: number, rows: readonly number[]): void {
+    this.db
+      .prepare(
+        // i18n-exempt: SQL, never shown to a person
+        `UPDATE task_events SET data_json = json_set(coalesce(data_json, '{}'), '$.contexts',
+           json(json_insert(coalesce(json_extract(data_json, '$.contexts'), '{}'), '$."' || ? || '"', json(?))))
+         WHERE id = ? AND kind = 'briefed' AND (data_json IS NULL OR json_valid(data_json))`,
+      )
+      .run(prompt, JSON.stringify({ length, rows }), eventId);
+  }
+
+  /**
+   * The steers of lane rows `rows` were carried by an input their session read, noted as `note`
+   * (`inputNote`): the entry of its session's record that holds it, so the Crewmate transcript
+   * reads that entry as sent with exactly those rows, never by its words. Answers how many
+   * steered events took the note; none means no event holds those rows yet.
+   */
+  notePromptRows(taskId: string, rows: readonly number[], note: string): number {
+    if (rows.length === 0) return 0;
+    return this.db
+      .prepare(
+        // i18n-exempt: SQL, never shown to a person
+        `UPDATE task_events SET data_json = json_set(data_json, '$.prompts',
+           json(json_insert(coalesce(json_extract(data_json, '$.prompts'), '[]'), '$[#]', ?)))
+         WHERE task_id = ? AND kind = 'steered' AND json_valid(data_json)
+           AND json_extract(data_json, '$.inboxId') IN (SELECT value FROM json_each(?))
+           AND NOT EXISTS (SELECT 1 FROM json_each(coalesce(json_extract(data_json, '$.prompts'), '[]')) WHERE value = ?)`,
+      )
+      .run(note, taskId, JSON.stringify(rows), note).changes;
+  }
+
   /** A response request a message asked of the task its `ask` event names. */
   addAskRequest(eventId: number, requestId: string): void {
     this.db

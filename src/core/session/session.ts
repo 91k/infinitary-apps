@@ -328,8 +328,14 @@ export type SessionEvent =
   | { type: "turn_closed"; text?: string }
   /** A model request began: the watched request clock starts over. */
   | { type: "request_started" }
-  /** A prompt or steer entered the model context, not merely the send queue. Owner-only. */
-  | { type: "input_read"; textSha256: string }
+  /**
+   * A prompt or steer entered the model context, not merely the send queue. Owner-only. `entry`
+   * names the session record's entry that holds it, where the backend knows it: `id:<uuid>` for
+   * an id unique to every record, `id:<session id>/<entry id>` for one unique within its session's
+   * record. `order` is the order the owner gave that very prompt or steer, where it gave one, so
+   * of two inputs with the same words the read names the one it took.
+   */
+  | { type: "input_read"; textSha256: string; entry?: string; order?: string }
   /**
    * The backend resumed work on its own (a Claude background continuation),
    * or a conversation on another computer runs a turn this owner did not
@@ -381,6 +387,17 @@ export type ModelSession = {
    * however often it is asked (src/core/placed/); a session here ignores it.
    */
   prompt(text: string, images?: SessionImage[], order?: string): Promise<void>;
+  /**
+   * A session on another computer: a prompt is taken only once its read (`input_read`) names the
+   * prompt's order, since that computer answers a prompt an update stopped before its model too. A
+   * session here takes a prompt as it is called.
+   */
+  readonly answersPrompts?: true;
+  /**
+   * How many bytes past what one order to its computer carries this `prompt` would be, zero or
+   * less when it fits; absent on a session here, where nothing bounds a prompt's size.
+   */
+  promptOverflow?(text: string, images?: SessionImage[], order?: string): number;
   /** Cancellation can finish before the prompt promise settles. */
   hasUnreadPrompt?(): boolean;
   /** A crewmate prompt that may join a client-started turn; returns unread when it did not read the prompt. */

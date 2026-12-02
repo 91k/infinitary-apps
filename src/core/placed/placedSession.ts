@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { join } from "node:path";
+import { CONNECTION_MAX_FRAME_BYTES } from "@shared/connection";
 import { HERE } from "@shared/deviceNames";
 import { CLAUDE_PROVIDER_ID } from "@shared/providers";
 import type { Reasoning } from "@shared/reasoning";
@@ -12,12 +13,14 @@ import type {
 } from "@shared/work";
 import { claudeModelName } from "../claude/claudeModels";
 import { DeviceOutOfReachError } from "../connection/connection";
+import { orderFrameBytes } from "../connection/orderFrame";
 import { crewmateResume } from "../orchestrator/crewSession";
 import type { ServedInstructions, ServedState } from "../orchestrator/seat";
 import {
   type ControlProfile,
   type ModelSession,
   type SessionBackend,
+  type SessionCompaction,
   type SessionEvent,
   type SessionImage,
   type SessionRenewal,
@@ -53,6 +56,8 @@ export type PlacedSessionLink = {
   readonly callbacks: CrewmateToolDelegate | undefined;
   /** Asks the computer one order; refused with `DeviceOutOfReachError` while it is out of reach. */
   order<C extends WorkOrderChannel>(channel: C, args: unknown): Promise<WorkOrderResponse<C>>;
+  /** The home's summary rule as it is now, which each prompt carries (`summary-point.md`). */
+  compaction?(): SessionCompaction | undefined;
   inReach(): boolean;
   /** The computer lists the idle form of the detach order (`idle-let-go.md`). */
   takesIdleLetGo(): boolean;
@@ -80,6 +85,36 @@ type Waiting = {
   resolve: (value: unknown) => void;
   reject: (error: Error) => void;
 };
+
+/**
+ * Room a prompt's frame keeps past what `promptOverflow` measures, as it always has: the
+ * connection's request id is measured at its longest and an older computer's spelling of the
+ * channel is shorter, so this is margin rather than a measured field.
+ */
+const ORDER_ADDED_BYTES = 4 * 1024;
+
+/**
+ * A prompt order as the home sends it to a computer that runs work, and with no summary rule a
+ * steer order: one writer for the order sent and for one weighed without a session
+ * (`candidateFrameBytes`).
+ */
+export function promptOrderArgs(
+  orderId: string,
+  task: string,
+  text: string,
+  images: readonly SessionImage[] | undefined,
+  compaction: SessionCompaction | undefined,
+) {
+  return [
+    {
+      orderId,
+      task,
+      text,
+      ...(images?.length ? { images } : {}),
+      ...(compaction ? { compaction } : {}),
+    },
+  ];
+}
 
 const ENDED_TEXT = `This conversation was let go on ${HERE.this}.`;
 
@@ -190,6 +225,8 @@ export class PlacedSession implements ModelSession {
     };
   }
 
+  readonly answersPrompts = true as const;
+
   async prompt(text: string, images?: SessionImage[], order?: string): Promise<void> {
     await this.promptOrJoin(text, images, order);
   }
@@ -212,9 +249,7 @@ export class PlacedSession implements ModelSession {
         reject,
       };
       this.prompts.set(orderId, asked);
-      this.send("inf:session:prompt", [
-        { orderId, task: this.link.task, text, ...(images?.length ? { images } : {}) },
-      ]).then(
+      this.send("inf:session:prompt", this.promptArgs(orderId, text, images)).then(
         ({ turn }) => {
           if (this.prompts.get(orderId) !== asked) return;
           asked.turn = turn;
@@ -236,16 +271,23 @@ export class PlacedSession implements ModelSession {
     });
   }
 
+  promptOverflow(text: string, images?: SessionImage[], order?: string): number {
+    const args = this.promptArgs(order ?? `prompt:${randomUUID()}`, text, images);
+    return (
+      orderFrameBytes("inf:session:prompt", args) + ORDER_ADDED_BYTES - CONNECTION_MAX_FRAME_BYTES
+    );
+  }
+
+  private promptArgs(orderId: string, text: string, images?: SessionImage[]) {
+    return promptOrderArgs(orderId, this.link.task, text, images, this.link.compaction?.());
+  }
+
   async steer(text: string, images?: SessionImage[], order?: string): Promise<void> {
     if (this.disposed) throw new Error(ENDED_TEXT);
-    const asked = this.send("inf:session:steer", [
-      {
-        orderId: order ?? `steer:${randomUUID()}`,
-        task: this.link.task,
-        text,
-        ...(images?.length ? { images } : {}),
-      },
-    ]).then(({ delivered }) => {
+    const asked = this.send(
+      "inf:session:steer",
+      promptOrderArgs(order ?? `steer:${randomUUID()}`, this.link.task, text, images, undefined),
+    ).then(({ delivered }) => {
       // No turn ran there to take them: the words are left over, newest
       // last, and the turn's end here gives them back.
       if (!delivered) this.undelivered.push(text);

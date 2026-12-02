@@ -108,6 +108,7 @@ import {
   replayOf,
 } from "./journal";
 import { type OpenLocalDoor, openLocalDoor } from "./localDoor";
+import { FIRST_REQUEST_ID, OrderTooLongError } from "./orderFrame";
 
 /** A phone says how long its catch-up took (`catch-up-shown.md`). */
 const CATCH_UP_SHOWN_CHANGE = contractChange(CATCH_UP_SHOWN);
@@ -324,7 +325,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
   let run: Run | null = null;
   let closed = false;
   let tail = Promise.resolve();
-  let nextAsk = 1;
+  let nextAsk = FIRST_REQUEST_ID;
   /** Why changes wait while the first mate moves to another computer; null otherwise. */
   let moving: string | null = null;
   const windowAsked = heldAsks<Client>();
@@ -1609,6 +1610,10 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
       }
       return [...versions.values()];
     },
+    framing: (deviceId, channel) => {
+      const client = workClient(deviceId, false);
+      return client ? { id: nextAsk, spelled: channelIn(channel, client.spelling) } : undefined;
+    },
     ask: (deviceId, channel, args, askOptions) => {
       const client = workClient(deviceId, askOptions?.anyVersion === true);
       if (!client) return Promise.reject(new DeviceOutOfReachError());
@@ -1626,6 +1631,10 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
       } catch (error) {
         return Promise.reject(error instanceof Error ? error : new Error(String(error)));
       }
+      // The computer cuts the link on a longer frame, losing every order on it; this one alone is
+      // refused, and its sender keeps what it carried. A secret's order is framed only as it goes.
+      const bytes = text === undefined ? 0 : Buffer.byteLength(text, "utf8");
+      if (bytes > CONNECTION_MAX_FRAME_BYTES) return Promise.reject(new OrderTooLongError(bytes));
       return new Promise((resolve, reject) => {
         client.asked.set(id, { resolve, reject });
         // An order waits its turn for room rather than piling up behind the

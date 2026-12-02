@@ -467,6 +467,7 @@ export class CrewSupervisor {
       now: this.now,
       tasks: options.tasks,
       inbox: options.inbox,
+      guidanceUnfit: (taskId, row) => this.facts.guidanceUnfit(taskId, row),
       workspace: options.workspace,
       repos: options.repos,
       cards: this.cards,
@@ -588,6 +589,7 @@ export class CrewSupervisor {
       syncCaptainGate: (taskId, at) => this.ladder.syncCaptainGate(taskId, at),
       runtime: (taskId) => this.tasks.get(taskId),
       sweepTaskLane: (taskId, at) => this.watch.sweepTaskLane(taskId, at),
+      captainCaption: (cardId, messageId) => options.cardStore.captainCaption(cardId, messageId),
     });
     // A task that now carries on earlier work reads that work's yeses too (INF-3170 piece 2).
     // The notice writes, so it runs after the change notification, never inside it.
@@ -1511,7 +1513,9 @@ export class CrewSupervisor {
     const card = this.cards.shown(cardId);
     if (card) this.cardActions.refuseNotePictures(card, words);
     // A note's words go after its press: a reply waiting under the note
-    // would keep Done from closing its task.
+    // would keep Done from closing its task. Files that cannot follow refuse the press first.
+    const refused = card && words && this.cardActions.notePressRefusal(card, words);
+    if (refused) throw refused;
     const pressed = card ? this.cards.pressNote(card, submission) : undefined;
     if (!card || !pressed) {
       if (words)

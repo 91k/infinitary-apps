@@ -400,9 +400,10 @@ export class TaskProtocol {
     const { tasks } = this.options;
     const record = tasks.get(id);
     if (!record) throw new Error(`Unknown task "${id}".`);
+    const closed = TaskService.isClosed(record);
+    const served = (receipt: TaskEvent) => tasks.servedBrief(receipt);
     return (
-      this.options.transcript?.of(record, tasks.timeline(id), TaskService.isClosed(record)) ??
-      emptyTranscript(id)
+      this.options.transcript?.of(record, tasks.timeline(id), closed, served) ?? emptyTranscript(id)
     );
   }
 

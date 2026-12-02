@@ -642,7 +642,9 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   },
   "src/shared/connection.ts": {
     PAIR_BODY_MAX_BYTES: physical("answered 413; the app's own pairing body never comes close"),
-    CONNECTION_MAX_FRAME_BYTES: physical("the socket closes on a larger frame; nothing names why"),
+    CONNECTION_MAX_FRAME_BYTES: physical(
+      "the home refuses a longer order in words naming its size; a lane delivery goes in parts",
+    ),
   },
   "src/shared/conversation.ts": {
     // One page's rounds, each read with its card and answer, in one message to the window.
@@ -824,6 +826,12 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
       way: "the captain's approved Cost per task plan; a thinner window reads too few tasks and its count, never 0",
     },
   },
+  "src/shared/sessionOrders.ts": {
+    // The count of pictures a computer that runs work takes in one prompt or steer, by its schema.
+    SESSION_IMAGES_MAX: physical(
+      "never met: one model request takes four pictures (`oneRequestOfRows`); the rest go in the next",
+    ),
+  },
   "src/shared/voice.ts": {
     VOICE_CLIP_MAX_SAMPLES: physical("never met: capture stops at 120 s; past it, refused as too long"),
   },
@@ -901,6 +909,7 @@ export const BASELINE: Record<string, Record<string, string>> = {
   },
   "src/core/storage/inboxStore.ts": {
     INBOX_ATTEMPT_MAX: "set aside; the first mate is told, with the guidance, to act on it",
+    INBOX_PENDING_LIMIT: "batched: the rest stay due and go in the next delivery",
   },
   "src/core/storage/scheduleStore.ts": {
     MIN_INTERVAL_MINUTES: "refused in words naming 15 minutes; choose a longer interval",

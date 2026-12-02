@@ -1506,6 +1506,20 @@ export class CardStore {
     }
   }
 
+  /**
+   * What the captain typed in one thread line, before the files, settings and picture line its
+   * row adds; undefined for a row saved before the caption was.
+   */
+  captainCaption(cardId: string, messageId: number): string | undefined {
+    const row = this.db
+      .prepare(
+        // i18n-exempt: SQL, never shown
+        "SELECT captain_text FROM card_messages WHERE card_id = ? AND id = ? AND who = 'captain'",
+      )
+      .get(cardId, messageId) as { captain_text: string | null } | undefined;
+    return row?.captain_text ?? undefined;
+  }
+
   /** Read only the original captain input named by a newly recorded interaction. */
   captainInput(observationId: string): CaptainCardInput | undefined {
     const observation = this.observationById(observationId);
@@ -1513,16 +1527,10 @@ export class CardStore {
     let caption = "";
     let precedingMessageId: number;
     if (observation.kind === "message_ref") {
-      const row = this.db
-        .prepare(
-          "SELECT captain_text FROM card_messages WHERE card_id = ? AND id = ? AND who = 'captain'",
-        )
-        .get(observation.cardId, observation.payload.messageId) as
-        | { captain_text: string | null }
-        | undefined;
+      const typed = this.captainCaption(observation.cardId, observation.payload.messageId);
       // No reconstruction from old decorated text, which may contain attachment contents.
-      if (row?.captain_text == null) return undefined;
-      caption = row.captain_text;
+      if (typed === undefined) return undefined;
+      caption = typed;
       precedingMessageId = observation.payload.messageId - 1;
     } else if (observation.kind === "action") {
       if (!observation.payload.recognized) return undefined;

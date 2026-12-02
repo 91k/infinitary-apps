@@ -2650,6 +2650,25 @@
                   ],
                   "additionalProperties": false
                 }
+              },
+              "files": {
+                "maxItems": 4,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "maxLength": 120
+                    },
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "text"
+                  ]
+                }
               }
             }
           }
@@ -108896,6 +108915,12 @@
                                   "const": "input_read"
                                 },
                                 "textSha256": {
+                                  "type": "string"
+                                },
+                                "entry": {
+                                  "type": "string"
+                                },
+                                "order": {
                                   "type": "string"
                                 }
                               },

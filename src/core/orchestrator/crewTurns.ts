@@ -3,8 +3,7 @@ import { fileSizeWords } from "@shared/attachments";
 import type { CutOff } from "@shared/authFailure";
 import type { TurnImage } from "@shared/cards";
 import { isRepairAssessment } from "@shared/checkRepair";
-import { type ClaudeAccessSource, claudeAccessRefusedText } from "@shared/claudeAccess";
-import { isCustomApiProvider } from "@shared/customApi";
+import type { ClaudeAccessSource } from "@shared/claudeAccess";
 import type { FmEvent } from "@shared/events";
 import { reportSummary } from "@shared/feed";
 import { offeringKey } from "@shared/modelSlots";
@@ -14,10 +13,9 @@ import {
   type TypedFailure,
   turnRefusalWords,
 } from "@shared/plainProblem";
-import { PROVIDER_CATALOG } from "@shared/providers";
 import type { HandoverFile } from "@shared/work";
 import { ComputerBehindError } from "../connection/contractChanges";
-import { renderDirections } from "../knowledge/directions";
+import { OrderTooLongError } from "../connection/orderFrame";
 import { capWithOverflow } from "../overflow";
 import { crewmateHandoverDir } from "../paths";
 import { NotOpenThere } from "../placed/crewMachines";
@@ -33,9 +31,10 @@ import { installText } from "../workspace/installText";
 import type { DependencyInstall } from "../workspace/workspaceService";
 import { AccountRefusals } from "./accountRefusals";
 import type { CrewCore } from "./crewCore";
-import { handedDirections, servesDirections } from "./crewDirections";
+import { handedDirections } from "./crewDirections";
 import { isStandingNotice } from "./crewFacts";
 import { type MoveAsk, SUPERVISOR_STEER, type TaskRuntime } from "./crewRuntime";
+import { signInCardText } from "./crewSignIn";
 import type { PersonalLiveDelegate } from "./crewSupervisorOptions";
 import { isSignInFailure, signInProvider } from "./crewTurnSignIn";
 import { updatePauseLine } from "./crewUpdates";
@@ -43,11 +42,11 @@ import { JOB_BOUND_MS } from "./idleLadder";
 import { type BriefPart, briefText } from "./intentBrief";
 import { checkBackAsk, checkBackAskOnce } from "./jobWakes";
 import { outageFailedWake, stuckWake } from "./outageWakes";
+import { BACKLOG_STEER_LINE, composePrompt, directionsFor } from "./promptContext";
 import { closingWords } from "./readerData";
 import { implausibleReport } from "./reportPlausibility";
 import { sortReport } from "./reportSort";
 import { ReportSorting, relayRecovery } from "./reportSorting";
-import { PENDING_RESPONSES_END, PENDING_RESPONSES_OPENING } from "./reportWakes";
 import { ModelWaitError, NotAcceptedError, OpenedNothingError } from "./taskMoves";
 import { batchWakeKind, keptReportNote, laneTurnText, type TypedWake, wakeTakenBy } from "./wakes";
 
@@ -81,12 +80,7 @@ const OWN_LANE_KINDS: ReadonlySet<string> = new Set([
  */
 export const QUEUED_GUIDANCE_LINE = "Delivered guidance that waited for its turn to end";
 
-/**
- * What a started task in the backlog hears with words sent to it (INF-2062):
- * it answers them and stays there, since only a Start picks it up again.
- */
-export const BACKLOG_STEER_LINE =
-  "This task waits in the backlog: answer what follows, then stop and wait. Do not carry on with the work until it is started again.";
+export { BACKLOG_STEER_LINE } from "./promptContext";
 
 const QUEUED_GUIDANCE_FOLD = "queued-guidance";
 
@@ -181,7 +175,7 @@ export class CrewTurns {
       this.core.sessions.finish(task, "cancelled");
       return;
     }
-    this.core.options.tasks.recordBrief(task.id, brief);
+    this.core.options.tasks.recordBrief(task.id, brief, inboxIds[0]);
     if (task.turn.takeStop()) {
       this.core.options.inbox.reparkUndelivered(task.turn.takeRows());
       const move = task.turn.rest("stopped");
@@ -193,44 +187,6 @@ export class CrewTurns {
       return;
     }
     await this.runTurn(task, briefText(brief), inboxIds, images);
-  }
-
-  /** What another writer already answered of the thread replies these rows carry. */
-  private answeredWhileQueued(inboxIds: readonly number[]): string[] {
-    return inboxIds.flatMap((id) => {
-      const facts = this.core.options.inbox.get(id)?.facts;
-      if (facts?.kind !== "thread-reply" || facts.card.messageId === undefined) return [];
-      const line = this.core.cards.answeredByContributor(facts.card.id, facts.card.messageId);
-      if (!line?.contributor) return [];
-      return [
-        `On card "${facts.card.title}" (${facts.card.id}), ${line.contributor.label} already answered the captain's message ${facts.card.messageId} (message ${line.id}): "${line.text}" Do not answer it again; write on its thread only with something new, as a comment.`,
-      ];
-    });
-  }
-
-  /**
-   * The project's directions this turn carries, or undefined when its
-   * conversation already holds the current set or the task has no project.
-   * A conversation on a computer that cannot say it folded is served them
-   * on every turn (`CrewMachines.reportsFolds`).
-   */
-  private directionsFor(task: TaskRuntime): string | undefined {
-    const repoId = this.core.options.tasks.get(task.id)?.repoId;
-    if (!this.core.options.knowledge || !repoId) return undefined;
-    const block = renderDirections(
-      this.core.options.knowledge.directions.standing({
-        kind: "crewmate",
-        taskId: task.id,
-        repoId,
-      }),
-    );
-    if (!block) return undefined;
-    const machine = this.core.facts.machineOf(task.id);
-    const foldsHeard =
-      machine === LOCAL_MACHINE_ID || this.core.options.machines?.reportsFolds?.(machine) === true;
-    return servesDirections(task.directions, task.session?.sessionId, block, foldsHeard)
-      ? block
-      : undefined;
   }
 
   /**
@@ -252,45 +208,63 @@ export class CrewTurns {
     text: string,
     inboxIds: number[] = [],
     images?: TurnImage[],
-    options: { announce?: boolean } = {},
+    options: { announce?: boolean; rows?: readonly InboxRow[]; lead?: string } = {},
   ): Promise<void> {
     // A new conversation hears why first, on this turn, even when the row
     // was queued after the message it rides.
     const leading = this.core.sessions.claimConversationRestart(task.id, inboxIds);
-    const ids = [...leading.map((row) => row.id), ...inboxIds];
+    let laneIds = inboxIds;
+    let ids = [...leading.map((row) => row.id), ...laneIds];
     this.beginTurn(task, ids);
-    // The rows it delivers name the turn, so a conversation on another
-    // computer starts it once however often it is asked.
-    const order = laneOrder(ids);
     // A report the last turn made before it stopped short is named once,
     // after a renewed conversation's reason, so the crewmate checks and
     // reports again instead of redoing the work.
     const kept = this.keptReportToTell(task);
-    let served = [leading.length > 0 ? laneTurnText(leading) : undefined, kept, text]
-      .filter((part) => part !== undefined)
-      .join("\n\n");
-    // A captain question someone else answered while this steer waited is
-    // told now, so its answerer does not answer it twice ("Shared cards").
-    for (const answered of this.answeredWhileQueued(inboxIds)) served += `\n\n${answered}`;
+    let laneText = text;
+    let laneImages = images;
+    const compose = (directions?: string, assignment?: string) =>
+      composePrompt(this.core, task.id, {
+        label: task.key || task.id,
+        ...(leading.length > 0 ? { leading: laneTurnText(leading) } : {}),
+        ...(kept !== undefined ? { kept } : {}),
+        lane: laneText,
+        laneIds,
+        ids,
+        directions,
+        assignment,
+      });
     try {
       // The one place a crewmate is told its project's directions: the
       // brief holds none, so a first turn carries them once, and a brief
       // served again to a new conversation carries no stale copy. A later
       // turn carries them only when its conversation does not hold the
       // current set (`crewDirections.ts`).
-      const directions = this.directionsFor(task);
-      if (directions) served += `\n\n${directions}`;
-      // A request already in this prompt's guidance is served there once.
-      // Only other pending requests need the recovery-context snapshot.
-      const servedInboxIds = new Set(ids);
-      const pendingResponses = this.core.options.inbox
-        .pendingResponses(task.id)
-        .filter((request) => !servedInboxIds.has(request.inboxId));
-      if (pendingResponses.length)
-        served += `${PENDING_RESPONSES_OPENING}${task.key || task.id} after context loss):\n${capWithOverflow(pendingResponses.map((request) => `${request.id}: ${request.body}`).join("\n\n"), "pending-responses")}${PENDING_RESPONSES_END}`;
+      const directions = directionsFor(this.core, task.id, task);
       const assignment = await this.core.refreshReview(task);
-      if (assignment)
-        served += `\n\nCurrent review assignment (supersedes earlier heads):\n${assignment}`;
+      task.servedAssignment = assignment;
+      let { served, lane } = compose(directions, assignment);
+      // The rows it delivers name the turn, so a conversation on another
+      // computer starts it once however often it is asked.
+      let order = laneOrder(ids);
+      // A computer that runs work takes one frame of its link per order, this turn's context
+      // included: the lane's last rows that would pass it leave the prompt, unspent, and go in the
+      // next one. The first row always goes; a prompt still too long is refused there.
+      const rows = options.rows ? [...options.rows] : [];
+      while (
+        rows.length > 1 &&
+        (task.session?.promptOverflow?.(served, laneImages, order) ?? 0) > 0
+      ) {
+        const left = rows.pop() as InboxRow;
+        this.core.options.inbox.reparkUndelivered([left.id]);
+        task.turn.leave([left.id]);
+        laneIds = laneIds.filter((id) => id !== left.id);
+        ids = ids.filter((id) => id !== left.id);
+        const lines = laneTurnText(rows);
+        laneText = options.lead ? `${options.lead}\n\n${lines}` : lines;
+        laneImages = this.core.facts.rowPictures(task.id, rows).images;
+        ({ served, lane } = compose(directions, assignment));
+        order = laneOrder(ids);
+      }
       // This computer is being updated: the turn never reaches its model,
       // and its rows go again once the update is over (`saveForUpdate`).
       if (this.core.updates.heldForUpdate(task.id)) {
@@ -301,11 +275,24 @@ export class CrewTurns {
       const conversation = task.session?.sessionId;
       if (directions && conversation)
         task.directions = handedDirections(conversation, directions, served);
-      this.noteKeptGuidance(task.id, ids, options.announce === true);
+      // Kept guidance is noted delivered once the session took it. A session on another computer
+      // took it only when its read names this prompt's order (`CrewSteer.readInput`): its answer
+      // comes for a turn an update stopped before its model, and can come after the turn ended.
+      const taken = () => this.noteKeptGuidance(task.id, ids, options.announce === true);
+      const readsLater = task.session?.answersPrompts === true;
+      if (!readsLater) taken();
+      this.core.steer.handPrompt(
+        task,
+        ids,
+        served,
+        served.length - lane,
+        order,
+        readsLater ? taken : undefined,
+      );
       let promptUnread = false;
       if (task.session?.promptOrJoin)
-        promptUnread = (await task.session.promptOrJoin(served, images, order)) === "unread";
-      else if (images?.length) await task.session?.prompt(served, images, order);
+        promptUnread = (await task.session.promptOrJoin(served, laneImages, order)) === "unread";
+      else if (laneImages?.length) await task.session?.prompt(served, laneImages, order);
       else if (order) await task.session?.prompt(served, undefined, order);
       else await task.session?.prompt(served);
       if (this.core.disposed()) return;
@@ -340,6 +327,14 @@ export class CrewTurns {
           task.turn.hold({ ...task.turn.pause, unstarted: true });
         task.lastTurnError ??= message;
         this.turnComplete(task);
+      } else if (caught instanceof OrderTooLongError) {
+        // Its computer's link refused the prompt as longer than one frame before it was sent: no
+        // model took it. The same words are refused the same way however long a retry waits, so
+        // its rows spend an attempt each time, as a refusal does, and are set aside after the
+        // last one; the task stays open.
+        task.lastTurnError ??= message;
+        task.lastTurnTooLong = caught;
+        this.turnComplete(task);
       } else if (isSignInFailure(task.session?.controlProfile, message)) {
         // A sign-in the provider refused as the turn started (Pi's "No API
         // key found") is the captain's to fix, like one a turn reports: the
@@ -365,6 +360,7 @@ export class CrewTurns {
     task.lastTurnError = undefined;
     task.lastTurnCutOff = undefined;
     task.lastTurnContextOverflow = undefined;
+    task.lastTurnTooLong = undefined;
     task.lastTurnRefused = undefined;
     task.lastEventAt = this.core.now();
     task.clientLetGo = undefined;
@@ -395,36 +391,17 @@ export class CrewTurns {
     this.core.options.browsers?.turn?.(task.id, true);
   }
 
-  /**
-   * The sign-in card's body, in product words from what the host knows - the
-   * crewmate's provider and connection - and never the failure's own text: a
-   * client's words name a terminal command, and Pi's add its sign-in
-   * instructions and paths into the app's files. The raw text stays on the
-   * task's timeline and behind its feed line. A custom connection is named,
-   * with the way to check it again, since a sign-in is not what it needs.
-   */
+  /** The sign-in card's body (`signInCardText`), from what the host knows of the task. */
   private signInCardBody(task: TaskRuntime): string {
-    // A task on another computer runs on that computer's own sign-in, so
-    // that is where the captain signs in again (docs/helper.md, "Its own
-    // sign-ins"); this Mac's own account is not the one that lapsed.
     const record = this.core.options.tasks.get(task.id);
     const device = record?.deviceId;
-    const where = device ? this.core.options.machines?.placeOf(device).where : undefined;
-    const crewmate = where ? `The crewmate ${where}` : "The crewmate";
-    const provider = signInProvider(task.session?.modelRef()?.provider, record?.model);
-    if (provider && isCustomApiProvider(provider)) {
-      const label = task.accountId
-        ? this.core.options.accounts?.labelOf(task.accountId)
-        : undefined;
-      const connection = label ? `${label}, your custom connection` : "its custom connection";
-      return `${crewmate} could not reach ${connection}. In Settings → Intelligence, press Edit on ${label ? "it" : "that connection"}${where ? ` ${where}` : ""}, then Save to check it again.`;
-    }
-    // Claude access set up for Claude Code is renewed where the person
-    // renews it for Claude Code, never with a sign-in here.
-    const access = this.localAccess(task);
-    if (access) return claudeAccessRefusedText(crewmate, access, where);
-    const name = PROVIDER_CATALOG.find((entry) => entry.id === provider)?.name;
-    return `${crewmate} could not reach ${name ?? "its subscription"}, which needs you to sign in again${where ? ` ${where}` : ""}.`;
+    const label = task.accountId ? this.core.options.accounts?.labelOf(task.accountId) : undefined;
+    return signInCardText({
+      where: device ? this.core.options.machines?.placeOf(device).where : undefined,
+      provider: signInProvider(task.session?.modelRef()?.provider, record?.model),
+      label,
+      access: this.localAccess(task),
+    });
   }
 
   /**
@@ -718,6 +695,7 @@ export class CrewTurns {
     // wakes the task next opens another fresh conversation rather than
     // failing in this one again (`contextSpent`).
     const overflowed = providerError !== undefined && task.lastTurnContextOverflow === true;
+    const tooLong = providerError !== undefined ? task.lastTurnTooLong : undefined;
     // The words the stuck count compares a refusal by: the backend's typed
     // refusal of the conversation, whose words name a fresh message each
     // time, else a request refused as malformed, read from its words.
@@ -730,6 +708,7 @@ export class CrewTurns {
     task.lastTurnError = undefined;
     task.lastTurnCutOff = undefined;
     task.lastTurnContextOverflow = undefined;
+    task.lastTurnTooLong = undefined;
     task.lastTurnRefused = undefined;
     task.lastTurnBypassWithheld = undefined;
     const recoverContext = overflowed && !task.contextRecovered;
@@ -826,7 +805,7 @@ export class CrewTurns {
         // They are in the conversation that overflowed, and sending them
         // into it again only fails again: the first mate hears below.
         this.core.options.inbox.ack(inFlight);
-      } else if (providerError && !signInFailure) {
+      } else if (providerError && !signInFailure && !tooLong) {
         // A spent allowance is not asked again before its reset.
         released = this.core.options.inbox.releaseAfterProviderFailure(
           inFlight,
@@ -838,6 +817,8 @@ export class CrewTurns {
                 ? { refusal }
                 : {},
         );
+      } else if (tooLong) {
+        this.core.watch.releaseTooLong(inFlight, tooLong);
       } else if (providerError) {
         this.core.options.inbox.release(inFlight);
       } else if (cutByUpdate) {
@@ -859,7 +840,11 @@ export class CrewTurns {
     // timeline. A failed turn that carried no guidance has no retry, so it
     // is reported as it always was.
     const retrying =
-      providerError !== undefined && !signInFailure && !overflowed && inFlight.length > 0;
+      providerError !== undefined &&
+      !signInFailure &&
+      !tooLong &&
+      !overflowed &&
+      inFlight.length > 0;
     const firstFailure = !retrying || outage.failures === 0;
     const stuckAt = bypassWithheld ? 1 : STUCK_REFUSAL_LIMIT;
     const stuck = retrying && !cutOff && released !== undefined && released.refusals >= stuckAt;
@@ -1537,13 +1522,12 @@ export class CrewTurns {
     }
     const ids = this.deliverRows(task.id, rows);
     const text = laneTurnText(rows);
-    void this.runTurn(
-      task,
-      backlog ? `${BACKLOG_STEER_LINE}\n\n${text}` : text,
-      ids,
-      pictures.images,
-      { announce },
-    );
+    const lead = backlog ? BACKLOG_STEER_LINE : undefined;
+    void this.runTurn(task, lead ? `${lead}\n\n${text}` : text, ids, pictures.images, {
+      announce,
+      rows,
+      ...(lead ? { lead } : {}),
+    });
   }
 
   /**

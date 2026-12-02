@@ -192,6 +192,12 @@ export type CaptainFacts =
       words: string;
       answers?: CardAnswer[];
       notes?: CardNote[];
+      /**
+       * The text files that rode the message, as the crewmate reads them: each one's name, its
+       * start and where its full copy is. Kept apart from the captain's words, which overrides and
+       * the record cite as theirs, so a file's content is never quoted as something they typed.
+       */
+      files?: string;
       /** The computer or phone whose window they wrote from, as `card-choice` names it. */
       from?: string;
       /**
@@ -218,6 +224,12 @@ export type CaptainFacts =
       captainText?: string;
       /** The notes on the task's running page that left with the line (docs/task-browser.md, "Pointing at a page"). */
       notes?: CardNote[];
+      /**
+       * The text files that rode the message, as the crewmate reads them: each one's name, its
+       * start and where its full copy is. Kept apart from the captain's words, which overrides and
+       * the record cite as theirs, so a file's content is never quoted as something they typed.
+       */
+      files?: string;
     }
   | {
       /**
@@ -613,12 +625,15 @@ export const THREAD_BROWSER_HELD =
 
 export const THREAD_APP_CARD_PREAMBLE = appCardThreadPreamble(THIS_CARD_RELAY);
 
+/** The line after which a captain's message to a crewmate carries their words, then what rode them. */
+export const CAPTAIN_WORDS_HEAD = "The captain's words, verbatim:";
+
 export function threadReplyLead(facts: Extract<WakeFacts, { kind: "thread-reply" }>): string {
   return [
     facts.appCard ? THREAD_APP_CARD_PREAMBLE : THREAD_STEER_PREAMBLE,
     ...(facts.browserHeld ? [THREAD_BROWSER_HELD] : []),
     `Card "${facts.card.title}" (${facts.card.id}).${facts.card.messageId !== undefined ? ` This is the captain's message ${facts.card.messageId}${facts.card.lifecycle ? ` in lifecycle ${facts.card.lifecycle}` : ""}; a line on this card answers it only when it names it in answers_message.` : ""}${fromText(facts.from, "wrote it")}`,
-    "The captain's words, verbatim:",
+    CAPTAIN_WORDS_HEAD,
   ].join("\n");
 }
 
@@ -635,8 +650,19 @@ export const CREWMATE_TAB_STEER_LEAD = [
   "Treat it as their direct guidance: do what their words need, and answer through your work and your next report, never with an acknowledgement or a card about having read it.",
   "Putting the change in, discarding it, a stronger model, or unrelated work is not yours: report the captain's words verbatim with needs_firstmate, so the first mate runs it.",
   standingWordsRelay("the Crewmate tab"),
-  "The captain's words, verbatim:",
+  CAPTAIN_WORDS_HEAD,
 ].join("\n");
+
+/**
+ * The first line of each message that carries the captain's words to a crewmate: from the
+ * Crewmate tab, or under a card of theirs or of the app's. A prompt that opens with a brief has
+ * the brief end before any of them, and their files after.
+ */
+export const CAPTAIN_MESSAGE_OPENINGS: readonly string[] = [
+  CREWMATE_TAB_STEER_LEAD,
+  THREAD_STEER_PREAMBLE,
+  THREAD_APP_CARD_PREAMBLE,
+].map((lead) => lead.split("\n")[0] ?? lead);
 
 /** How the answer-delivery retry's wake opens; a scripted stand-in recognizes the retry by it. */
 export const ANSWER_MISSING_OPENING = "Nothing took effect after the captain's message";
@@ -755,12 +781,16 @@ export const CAPTAIN_WORDS: KindWords<CaptainFacts> = {
     `The captain answered the app’s project change card “${facts.title}”: ${facts.outcome}.${facts.reason ? ` ${facts.reason}` : ""} Read the current project values before starting work. This is an outcome, not permission for another change.`,
   "project-setup": (facts) => renderProjectSetup(facts),
   "device-add": (facts) => renderDeviceAdd(facts),
-  "crewmate-tab-line": (facts) => [CREWMATE_TAB_STEER_LEAD, crewmateTabLine(facts)].join("\n"),
+  "crewmate-tab-line": (facts) =>
+    [CREWMATE_TAB_STEER_LEAD, crewmateTabLine(facts), ...(facts.files ? [facts.files] : [])].join(
+      "\n",
+    ),
   "thread-reply": (facts) =>
     [
       threadReplyLead(facts),
       facts.words,
       ...pointedAtLines(facts.notes ?? []),
+      ...(facts.files ? [facts.files] : []),
       ...(facts.answers?.length ? [REPLY_SETTINGS_HEAD, ...cardAnswerLines(facts.answers)] : []),
     ].join("\n"),
   "browser-returned": (facts) => renderBrowserReturned(facts),

@@ -39,6 +39,7 @@ import { keptRecoveryWaySchema, workWaitSchema } from "./recovery";
 import { requiredActionRevisionInputSchema, requiredActionsSchema } from "./requiredActions";
 import { runbookSkillFilesSchema } from "./runbooks";
 import { sourceIdentitySchema } from "./selfSource";
+import { inputReadEventSchema, SESSION_IMAGES_MAX } from "./sessionOrders";
 import { placedCompactionSchema } from "./summaryPoint";
 import { heldSignInSchema, taskBrowserFactSchema, taskBrowserFrameSchema } from "./taskBrowser";
 import { toolObservationSchema } from "./toolCompletion";
@@ -347,7 +348,7 @@ export const placedEventSchema = z.union([
      */
     z.object({ type: z.literal("context_compacted") }),
     z.object({ type: z.literal("request_started") }),
-    z.object({ type: z.literal("input_read"), textSha256: z.string() }),
+    inputReadEventSchema,
     z.object({ type: z.literal("continuation_started") }),
     z.object({
       type: z.literal("continuation_ended"),
@@ -1273,7 +1274,7 @@ export const workOrders = {
     effect: "change",
     request: ordered({
       text: z.string(),
-      images: z.array(sessionImageSchema).max(16).optional(),
+      images: z.array(sessionImageSchema).max(SESSION_IMAGES_MAX).optional(),
       compaction: placedCompactionSchema.optional(),
     }),
     response: z.object({ turn: z.number().int().positive() }),
@@ -1283,7 +1284,7 @@ export const workOrders = {
     effect: "change",
     request: ordered({
       text: z.string(),
-      images: z.array(sessionImageSchema).max(16).optional(),
+      images: z.array(sessionImageSchema).max(SESSION_IMAGES_MAX).optional(),
     }),
     response: z.object({ delivered: z.boolean() }),
   },

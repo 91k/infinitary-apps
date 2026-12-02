@@ -2,6 +2,7 @@ import { resolve as resolvePath } from "node:path";
 import { reportSummary } from "@shared/feed";
 import { formatDurationShort } from "@shared/quotaSignals";
 import { cutText } from "@shared/textCut";
+import { OrderTooLongError } from "../connection/orderFrame";
 import { unstepped } from "../freeze/passSteps";
 import { capWithOverflow } from "../overflow";
 import { errorText } from "../personal/errorText";
@@ -24,12 +25,22 @@ import { SUPERVISOR_STEER, type TaskRuntime } from "./crewRuntime";
 import { JOB_BOUND_MS } from "./idleLadder";
 import { retireLeftoverBranches } from "./leftoverBranches";
 import { MainCheckWatcher } from "./mainCheckWake";
+import { refusedKind } from "./promptContext";
 import { RunWatcher } from "./runWatch";
 import { TAG_LOOK_MS } from "./tagWaits";
 import { ModelWaitError, NotAcceptedError } from "./taskMoves";
 import type { Ticker } from "./ticker";
-import type { OpenCallFact } from "./turnWakes";
-import { laneText, laneTurnText, renderWake, type WakeBody } from "./wakes";
+import { afterAttempts, type OpenCallFact } from "./turnWakes";
+import {
+  guidanceOf,
+  laneText,
+  laneTurnText,
+  markRefused,
+  renderWake,
+  unfitOf,
+  type WakeBody,
+  withoutFiles,
+} from "./wakes";
 import { mergesInOwnBatch } from "./workShape";
 
 /**
@@ -484,6 +495,7 @@ export class CrewWatch {
       } catch (caught) {
         // A conversation that did not open there again: they go back unspent.
         if (caught instanceof NotOpenThere) this.core.options.inbox.reparkUndelivered(ids);
+        else if (caught instanceof OrderTooLongError) this.releaseTooLong(ids, caught);
         else this.core.options.inbox.release(ids);
       }
       return;
@@ -536,7 +548,9 @@ export class CrewWatch {
     const ids = this.core.turns.deliverRows(taskId, due);
     try {
       const resumed = await this.core.sessions.resumeTask(taskId);
-      void this.core.turns.runTurn(resumed, laneTurnText(due), ids, pictures.images);
+      void this.core.turns.runTurn(resumed, laneTurnText(due), ids, pictures.images, {
+        rows: due,
+      });
     } catch (caught) {
       // Waiting for a model is no refused delivery: the rows go back
       // unspent, and the lane holds until a model can take it.
@@ -585,7 +599,8 @@ export class CrewWatch {
     why: string,
     rows: InboxRow[],
   ): void {
-    const guidance = capWithOverflow(laneText(rows), "undelivered-guidance");
+    // A person reads this on the record: the captain's words stay, the files that rode them do not.
+    const guidance = capWithOverflow(laneText(rows.map(withoutFiles)), "undelivered-guidance");
     if (this.core.options.tasks.get(taskId)) {
       this.core.options.tasks.note(taskId, `guidance never delivered - ${why}: ${guidance}`, {
         news: true,
@@ -602,33 +617,87 @@ export class CrewWatch {
   }
 
   /**
+   * Its computer's link refused, as longer than one frame, an order carrying lane rows `ids`: they
+   * go back on the lane with an attempt spent, and a marked row the order carried alone keeps the
+   * refusal (`refused`) for its set-aside and the first mate's next message
+   * (`CrewFacts.guidanceUnfit`). A renewed conversation's reason the prompt led with is its
+   * context, not a row beside it (`CrewTurns.runTurn`); an order of several other rows records
+   * nothing, since fewer can fit. A row the first mate's message put back since (`tried`) spends
+   * the rest of its ladder at once, keeping the attempts it made (`again`), so the next sweep sets
+   * it aside without more sends of an order that fits no better. Both commit together, so a stop
+   * leaves no attempt spent without its refusal.
+   */
+  releaseTooLong(ids: readonly number[], refusal: OrderTooLongError): void {
+    this.core.options.inbox.transaction(() => {
+      this.core.options.inbox.release([...ids]);
+      const carried = ids
+        .map((id) => this.core.options.inbox.get(id))
+        .filter((row) => row?.facts?.kind !== "conversation-restart");
+      const row = carried.length === 1 ? carried[0] : undefined;
+      const marked = row?.facts && guidanceOf(row.facts);
+      if (!row?.facts || !marked) return;
+      const tried = marked.refused?.tried;
+      this.core.options.inbox.revise(row.id, {
+        facts: markRefused(row.facts, {
+          bytes: refusal.bytes,
+          ...(tried ? { again: row.attempts } : {}),
+        }),
+        ...(row.ways ? { ways: row.ways } : {}),
+      });
+      if (tried) this.core.options.inbox.spend(row.id, INBOX_ATTEMPT_MAX);
+    });
+  }
+
+  /**
    * The ladder's loud end for a task lane: budget spent, retries stop, and
    * the stall surfaces - a feed line and an [fm-op] carrying the guidance
    * so the agent can act (the Firstmate decides whether the captain needs
    * a card; the host raises none, cards/tasks/agents P0 WI-3).
    */
   private escalateTaskGuidance(taskId: string, rows: InboxRow[]): void {
-    for (const row of rows) this.core.options.inbox.markEscalated(row.id);
     const title =
       this.core.tasks.get(taskId)?.title ?? this.core.options.tasks.get(taskId)?.title ?? taskId;
-    const excerpt = capWithOverflow(laneText(rows), "escalate-guidance");
+    const excerpt = capWithOverflow(laneText(rows.map(withoutFiles)), "escalate-guidance");
+    // A marked row its computer's link refused (`releaseTooLong`): the first mate's next message
+    // puts it back only if it fits by then (`CrewFacts.guidanceUnfit`). The wake is read later,
+    // so it tells the refusal, which stays so, never whether the row fits now.
+    const unfit = unfitOf(rows.map((row) => refusedKind(this.core, taskId, row.id)));
+    // A row its link refused after a put-back spent the rest of its ladder unsent, so each row tells
+    // the attempts it made; rows that made different numbers tell none.
+    const made = new Set(rows.map((row) => guidanceOf(row.facts)?.refused?.again ?? row.attempts));
+    const attempts = made.size === 1 ? [...made][0] : undefined;
+    // Setting the rows aside, the hold they leave and the first mate's wake commit together, so a
+    // stop between them leaves no row set aside without its hold or its wake.
+    this.core.options.inbox.transaction(() => {
+      for (const row of rows) this.core.options.inbox.markEscalated(row.id);
+      // The captain's guidance under a kept merge approval that cannot reach its crewmate holds
+      // that approval until the first mate puts it back on the lane: no later mark the crewmate
+      // declares can stand for words it never read, and the captain's click still stands.
+      const marked = rows.flatMap((row) => {
+        const mark = guidanceOf(row.facts);
+        return mark ? [{ row: row.id, ...mark }] : [];
+      });
+      const stranded = this.core.settling.approvals.strandGuidance(taskId, marked);
+      this.core.hooks().notifyOp(
+        {
+          facts: {
+            kind: "guidance-set-aside",
+            task: { id: taskId, title },
+            ...(attempts !== undefined ? { attempts } : {}),
+            excerpt,
+            ...(stranded !== undefined ? { stranded } : {}),
+            ...(stranded !== undefined && unfit ? { unfit } : {}),
+          },
+        },
+        "agent",
+        taskId,
+      );
+    });
     this.core.options.broadcastEvent({
       type: "firstmate_note",
-      text: `Guidance for "${title}" could not be delivered after ${INBOX_ATTEMPT_MAX} attempts.`,
+      text: `Guidance for "${title}" could not be delivered${afterAttempts(attempts)}.`,
       taskId,
     });
-    this.core.hooks().notifyOp(
-      {
-        facts: {
-          kind: "guidance-set-aside",
-          task: { id: taskId, title },
-          attempts: INBOX_ATTEMPT_MAX,
-          excerpt,
-        },
-      },
-      "agent",
-      taskId,
-    );
   }
 
   /**
@@ -775,7 +844,7 @@ export class CrewWatch {
   }
 
   /** Whether a steer reaches the running turn, as `CrewSteer.steerCrewmate` decides it. */
-  private takesSteersMidTurn(task: TaskRuntime): boolean {
+  takesSteersMidTurn(task: TaskRuntime): boolean {
     return !this.isReview(task) && task.session?.controlProfile.steer !== "followup-queue";
   }
 

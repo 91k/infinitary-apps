@@ -225,17 +225,19 @@ export class CardActions {
         throw new Error(CARD_ANSWERS_TOO_LONG);
       }
     }
-    // A note its closed task kept has no crewmate left to answer: the
-    // Firstmate takes the reply, as it does on its own card.
     const feedback = isFeedbackRequest(typed);
     const toFirstmate = this.replyToFirstmate(card, typed, pressed?.closesTask === true);
+    // Files a task's computer cannot take refuse the reply before its thread records it.
+    const cannotCross = this.filesRefusal(card, typed, files, pressed?.closesTask === true);
+    if (cannotCross) throw cannotCross;
     const messageFiles: MessageFile[] = [];
-    const text = withPastedFiles(
-      typed,
+    const attached = withPastedFiles(
+      "",
       files,
       messageFiles,
       toFirstmate ? "firstmate" : "crewmate",
     );
+    const text = [typed, attached].filter(Boolean).join("\n\n");
     const context = replyWithSettings(cardMessageText({ text, notes }), answers);
     // The thread names what rode along: a picture is a line, never markup.
     // The row keeps the text as the author read it; the thread reads the
@@ -298,7 +300,7 @@ export class CardActions {
         type: "firstmate_note",
         text: askedUnderCardLine(crewmate, card.title),
       });
-      const reply: TypedWake = {
+      const reply = (given?: string): TypedWake => ({
         facts: {
           kind: "thread-reply",
           card: {
@@ -307,31 +309,41 @@ export class CardActions {
             messageId: asked.id,
             ...(card.lifecycleId ? { lifecycle: card.lifecycleId } : {}),
           },
-          words: text,
+          words: typed,
           answers,
           notes,
           ...this.captainFrom(),
           ...(this.browsers.browserHeldFor(card) ? { browserHeld: true as const } : {}),
           ...(card.author === "host" ? { appCard: true as const } : {}),
+          // A reply's files reach its crewmate apart from the captain's words.
+          ...(given ? { files: given } : {}),
         },
-      };
-      void this.core.steer
-        .steerCrewmate(taskId, reply, "captain", {
-          via: "thread",
-          cardId: id,
-          images: hasImages ? images : undefined,
-          attachments: kept,
-          // The Crewmate tab draws each file as a row beside their words, never its preview.
-          ...(messageFiles.length ? { files: messageFiles, typedLength: typed.length } : {}),
-        })
-        .catch((caught: unknown) => {
-          const message = caught instanceof Error ? caught.message : String(caught);
-          this.core.options.broadcastEvent({
-            type: "firstmate_note",
-            text: `Could not deliver the reply on "${card.title}": ${message}`,
-            taskId,
-          });
+      });
+      const failed = (message: string) =>
+        this.core.options.broadcastEvent({
+          type: "firstmate_note",
+          text: `Could not deliver the reply on "${card.title}": ${message}`,
+          taskId,
         });
+      void this.core.steer
+        .steerReplyWithFiles(
+          taskId,
+          reply,
+          attached,
+          messageFiles,
+          {
+            via: "thread",
+            cardId: id,
+            images: hasImages ? images : undefined,
+            attachments: kept,
+            // The Crewmate tab draws each file as a row beside their words, never its preview.
+            ...(messageFiles.length ? { files: messageFiles } : {}),
+          },
+          failed,
+        )
+        .catch((caught: unknown) =>
+          failed(caught instanceof Error ? caught.message : String(caught)),
+        );
     }
     return this.core.cards.thread(id);
   }
@@ -1400,6 +1412,30 @@ export class CardActions {
       carried?.files,
       carried?.notes,
     );
+  }
+
+  /**
+   * Why text files given with a reply on this card cannot reach its task's computer, asked before
+   * anything is recorded, a note's press included, which would otherwise close the note first.
+   */
+  filesRefusal(
+    card: Card,
+    words: string,
+    files: readonly unknown[] | undefined,
+    closesTask: boolean,
+  ): Error | undefined {
+    if (!files?.length || !card.taskId) return undefined;
+    if (this.replyToFirstmate(card, words.trim(), closesTask)) return undefined;
+    return this.core.steer.filesRefusal(card.taskId);
+  }
+
+  /** Why what a note's press carries cannot follow it, asked before the press closes the note. */
+  notePressRefusal(card: Card, press: NotePress): Error | undefined {
+    // Done on a saved answer closes its task, so the first mate takes its words (`pressNote`).
+    const done = Boolean(
+      card.taskId && this.core.cards.answerNoteForTask(card.taskId)?.id === card.id,
+    );
+    return this.filesRefusal(card, press.words, press.carried?.files, done);
   }
 
   /** What a note's press carried, sent after that press closed the note. */

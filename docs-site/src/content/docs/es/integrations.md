@@ -1,5 +1,5 @@
 ---
-source: 686c0903317ca238
+source: a43b7d24f4331dce
 title: Integraciones
 description: Conecta GitHub, GitLab, Bitbucket, Google y servidores MCP para que tu primer oficial y tu tripulación puedan alcanzarlos, y elige lo que cada uno puede hacer sin preguntarte.
 ---
@@ -24,6 +24,7 @@ El menú al final de una fila tiene:
 
 - **En pausa**: mientras su interruptor está activado, nadie la alcanza.
 - **Comprobar ahora**, que comprueba que la conexión sigue funcionando.
+- **Editar comando**, disponible para un servidor MCP local.
 - **Cerrar sesión y quitar**, o **Quitar** para un servidor MCP.
 
 Los botones debajo de la lista conectan algo nuevo, como **GitHub**, **Google** o **Servidor MCP**.
@@ -148,6 +149,14 @@ Infinitary pasa la clave a [Secretos](/es/secrets/), y la línea solo conserva u
 El servidor recibe la clave cada vez que se inicia, sin preguntarte.
 Tu primer oficial y tu tripulación nunca la ven.
 Quitar el servidor olvida sus claves.
+
+Para cambiar el comando de un servidor local, abre el menú al final de su fila y elige **Editar comando** y luego **Guardar**.
+Infinitary conserva las claves guardadas, comprueba las acciones del nuevo programa y solo borra las aprobaciones anteriores cuando el programa responde.
+Si el nuevo programa no puede conectarse, el comando guardado no cambia.
+También puedes pedirle a tu primer oficial que lo cambie; dale el nuevo comando sin las claves.
+
+Si se interrumpe el guardado, Infinitary solo restaura las aprobaciones anteriores al reiniciarse si puede comprobar que el comando original sigue guardado.
+Si ves los ajustes desde una app enlazada antigua, actualízala antes de elegir **Permitir siempre** para un comando MCP local. Puedes quitar aprobaciones sin actualizarla.
 
 ### Un servidor que te pide iniciar sesión {#a-server-that-asks-you-to-sign-in}
 

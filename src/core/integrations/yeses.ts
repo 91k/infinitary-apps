@@ -246,7 +246,7 @@ export class IntegrationYeses {
         );
         if (kept.length) valid[row.ref] = { ...(valid[row.ref] ?? {}), [spec.name]: kept };
       }
-    if (JSON.stringify(all) !== JSON.stringify(valid)) this.store.writePlaces(valid);
+    this.store.pruneGrants(all, valid, () => this.store.writePlaces(valid));
   }
 
   /**

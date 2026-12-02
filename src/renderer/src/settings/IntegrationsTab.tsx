@@ -63,6 +63,7 @@ import {
   useGoogleReturnCheck,
 } from "./GoogleClientSetup";
 import { ActionPlaces, TaskYeses } from "./IntegrationPlaces";
+import { McpCommandEditor } from "./McpCommandEditor";
 import { OutsideDataRow } from "./OutsideDataRow";
 import { PrivateSitesSection } from "./PrivateSitesSection";
 import {
@@ -126,6 +127,7 @@ export function IntegrationsTab() {
   const [forges, setForges] = useState<ForgesView>(NO_FORGES);
   const [loaded, setLoaded] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
+  const [editing, setEditing] = useState<{ id: string; trigger: HTMLButtonElement } | null>(null);
   const [starting, setStarting] = useState(false);
   const [adding, setAdding] = useState(false);
   const addChip = useRef<HTMLButtonElement>(null);
@@ -250,6 +252,7 @@ export function IntegrationsTab() {
           if (browserRun.current !== run) return;
           setBrowser(null);
           setView(next);
+          setEditing(null);
           setOpen(id);
         })
         .catch((caught: unknown) => {
@@ -553,8 +556,17 @@ export function IntegrationsTab() {
                       ? mcpWait === integration.id
                       : browser === integration.kind
                 }
-                onToggle={() =>
-                  setOpen((current) => (current === integration.id ? null : integration.id))
+                onToggle={() => {
+                  setEditing(null);
+                  setOpen((current) => (current === integration.id ? null : integration.id));
+                }}
+                onEditCommand={
+                  integration.runsRevision && integration.runs && editing?.id !== integration.id
+                    ? (trigger) => {
+                        setEditing({ id: integration.id, trigger });
+                        setOpen(integration.id);
+                      }
+                    : undefined
                 }
                 onSignIn={
                   integration.kind === "github"
@@ -592,6 +604,27 @@ export function IntegrationsTab() {
                   {googleReturn.cleared}
                 </p>
               )}
+              {open === integration.id &&
+                editing?.id === integration.id &&
+                integration.runsRevision &&
+                integration.runs && (
+                  <McpCommandEditor
+                    runs={integration.runs}
+                    revision={integration.runsRevision}
+                    onClose={() => {
+                      setEditing(null);
+                      focusWithRing(editing.trigger);
+                    }}
+                    onSave={async (runs, expected) => {
+                      const next = await window.infinitary.integrations.configure(integration.id, {
+                        runs,
+                        expected,
+                      });
+                      if (!next.refreshPending) setView(next);
+                      setError(next.refreshPending ? m.integrationsMcpEditRefreshPending() : null);
+                    }}
+                  />
+                )}
               {open === integration.id && (
                 <IntegrationActions
                   integration={integration}
@@ -606,7 +639,14 @@ export function IntegrationsTab() {
                       );
                   }}
                   onRule={(name, allowed) =>
-                    change(() => window.infinitary.integrations.rule(integration.id, name, allowed))
+                    change(() =>
+                      window.infinitary.integrations.rule(
+                        integration.id,
+                        name,
+                        allowed,
+                        integration.runsRevision,
+                      ),
+                    )
                   }
                   onAction={(name, enabled) =>
                     configure(integration.id, { actions: { [name]: enabled } })
@@ -713,6 +753,7 @@ export function IntegrationsTab() {
                 }
                 onAdded={(id) => {
                   setAdding(false);
+                  setEditing(null);
                   setOpen(id);
                 }}
                 onCancel={() => {
@@ -977,6 +1018,7 @@ function IntegrationRow({
   onCheck,
   onPause,
   onRemove,
+  onEditCommand,
 }: {
   integration: IntegrationView;
   /** Google's client state, which outranks the row's health, and its one next step. */
@@ -993,8 +1035,10 @@ function IntegrationRow({
   onCheck: () => void;
   onPause: (paused: boolean) => void;
   onRemove: () => void;
+  onEditCommand?: ((trigger: HTMLButtonElement) => void) | undefined;
 }) {
   const row = integrationRowView(integration, way);
+  const menu = useRef<HTMLSpanElement>(null);
   return (
     <div
       className="fm-forges-row"
@@ -1106,7 +1150,7 @@ function IntegrationRow({
           </Button>
         )}
       </span>
-      <span className="fm-forges-menu">
+      <span className="fm-forges-menu" ref={menu}>
         <RowMenu
           label={m.settingsIntegrationsActionsLabel({ name: integration.name })}
           items={[
@@ -1123,6 +1167,20 @@ function IntegrationRow({
               ? [{ id: "sign-in", label: m.settingsIntegrationsSignInAgain(), onSelect: onSignIn }]
               : []),
             { id: "check", label: m.settingsIntegrationsCheckNow(), onSelect: onCheck },
+            ...(onEditCommand
+              ? [
+                  {
+                    id: "edit-command",
+                    label: m.integrationsMcpEditCommand(),
+                    onSelect: () => {
+                      const trigger = menu.current?.querySelector<HTMLButtonElement>(
+                        'button[aria-haspopup="menu"]',
+                      );
+                      if (trigger) onEditCommand(trigger);
+                    },
+                  },
+                ]
+              : []),
             { separator: true },
             {
               id: "remove",

@@ -66,11 +66,16 @@ How the shapes are written:
 Every change to the contract adds one Markdown file to `src/shared/contract-changes/`, named for the change and never for a number; that folder's README says how to write one.
 
 - **Minor**: additive - a new request, a new push, a new optional field, a new capability, a new order.
-  Nothing a client already sends or reads changes meaning.
+  Nothing a client already sends or reads changes meaning, except for the narrow local MCP grant exception below.
   A minor change adds its file and moves no number, so two changes open at once each add a file of their own and merge cleanly.
 - **Major**: anything a client written against an older version could not survive - a request, push or field removed or renamed, a field made required, a new member of a closed set, a meaning changed.
   A major change replaces the folder's one major file, `major-<N>.md`, with `major-<N+1>.md`, removes every minor file, and sets `PROTOCOL_VERSION` to `<N+1>.0.0`.
   Its file says on a line of its own whether it broke views: `Views: keep.` or `Views: break.`
+
+The local MCP grant exception refuses a new Always allow grant from a Settings view that cannot send the displayed command revision with `inf:integrations:rule`.
+The refusal asks the person to update that view.
+Revoking a grant and changing approvals for integrations without editable local commands still work without a revision.
+The exception does not change the view floor.
 
 The minor stays where it is until the next major: major 10 keeps 10.1, the last minor typed before changes had names, and every later major stays at its first minor, 0.
 `src/core/connection/contractChanges.test.ts` holds `PROTOCOL_VERSION` to the version the folder allows, so two majors open at once both add the same file and conflict on purpose, and the one that merges second takes the next number.

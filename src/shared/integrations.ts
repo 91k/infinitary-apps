@@ -340,6 +340,7 @@ export const integrationViewSchema = z
      * so the first mate and the crew never read it.
      */
     runs: z.string().max(2048).optional(),
+    runsRevision: z.string().length(64).optional(),
     /** An MCP server lists every tool it has, so a row may carry many. */
     actions: z.array(integrationActionViewSchema),
     /** What it can tell a listening rule; absent where it tells of nothing. */
@@ -362,6 +363,13 @@ export type IntegrationView = z.infer<typeof integrationViewSchema>;
 export const integrationsViewSchema = z
   .object({
     integrations: z.array(integrationViewSchema).max(64),
+    refreshPending: z
+      .strictObject({
+        id: integrationIdSchema,
+        name: integrationNameSchema,
+        revision: z.string().length(64),
+      })
+      .optional(),
     /** The kinds that can be connected now, each once: the tab's add chips. */
     addable: z
       .array(
@@ -489,6 +497,15 @@ export type IntegrationSettingsPatch = z.infer<typeof integrationSettingsPatchSc
 
 /** The longest MCP server Runs, in characters once trimmed; Settings' MCP form holds to it too. */
 export const MCP_RUNS_MAX = 2048;
+
+export const integrationConfigureSchema = z.union([
+  integrationSettingsPatchSchema,
+  z.strictObject({
+    runs: z.string().trim().min(1).max(MCP_RUNS_MAX),
+    expected: z.string().length(64).optional(),
+  }),
+]);
+export type IntegrationConfigure = z.infer<typeof integrationConfigureSchema>;
 
 /**
  * An MCP server to add (docs/integrations.md, "MCP servers"): the person's

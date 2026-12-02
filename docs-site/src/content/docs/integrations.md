@@ -23,6 +23,7 @@ The menu at the end of a row has:
 
 - **Paused**: while its switch is on, nobody reaches it.
 - **Check now**, which checks that the connection still works.
+- **Edit command**, available for a local MCP server.
 - **Sign out and remove**, or **Remove** for an MCP server.
 
 The buttons under the list connect something new, such as **GitHub**, **Google** or **MCP server**.
@@ -147,6 +148,14 @@ Infinitary moves the key into [Secrets](/secrets/), and the line keeps only a re
 The server gets the key each time it starts, without asking you.
 Your first mate and your crew never see it.
 Removing the server forgets its keys.
+
+To change a local server’s command, open the menu at the end of its row, choose **Edit command**, then **Save**.
+Infinitary keeps the saved keys, checks the new program’s actions, and clears previous approvals only once the new program answers.
+If the new program cannot connect, the saved command stays in place.
+You can also ask your first mate to make the change; give it the new command without the keys.
+
+If a save is interrupted, Infinitary restores the previous approvals on restart only when it can verify that the original command is still saved.
+If you use an older paired app to view Settings, update that app before granting **Always allow** for a local MCP command. You can still remove approvals without updating.
 
 ### A server that asks you to sign in
 

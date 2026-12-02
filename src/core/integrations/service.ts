@@ -39,6 +39,7 @@ import {
   IntegrationOutcomeUnknown,
   type PanelCaller,
 } from "./binding";
+import { checkGrant, commandRevision, reconcileRows, replaceCommand } from "./connectionRows";
 import { type AskedCall, confirmAgain, keepAsk, keepConfirm } from "./keptAsks";
 import { FIRSTMATE_READER } from "./outsideReads";
 import {
@@ -105,7 +106,7 @@ type Row = {
 /** A placed call (`IntegrationsService.insideJob`) with its connection and action as checked again. */
 type Placed = PlacedCall & { row: Row; view: IntegrationView; spec: IntegrationActionSpec };
 
-/** A connection's reference as `referenceConnections` gives it. */
+/** A connection's reference as `reconcileRows` gives it. */
 const CONNECTION_REF = /^c-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /** What holds a name now (`IntegrationsService.holder`). */
@@ -449,6 +450,7 @@ export class IntegrationsService {
         text: `${this.viewOf(row).name} is paused. The captain resumes it in Settings → Integrations.`,
         refused: "refused",
       };
+    const ref = row.ref;
     try {
       await row.binding.prepare?.(row.connection.id);
     } catch (error) {
@@ -458,6 +460,7 @@ export class IntegrationsService {
     }
     row = this.find(name);
     if (!("connection" in row)) return row;
+    if (row.ref !== ref) return { text: m.integrationsMcpEditChanged(), refused: "refused" };
     const view = this.viewOf(row);
     if (view.paused)
       return {
@@ -745,6 +748,11 @@ export class IntegrationsService {
     // stand-in label are not.
     const noted = !row.connection.fence && row.binding.fence !== undefined;
     try {
+      if (
+        row.connection.canEditRuns &&
+        this.options.store.connections()[row.connection.id]?.ref !== row.ref
+      )
+        return { answer: { text: m.integrationsMcpEditChanged(), refused: "refused" } };
       const called = await (confirmed
         ? row.binding.call(row.connection.id, action, input, caller, confirmed)
         : row.binding.call(row.connection.id, action, input, caller));
@@ -1009,8 +1017,9 @@ Do not repeat this call; read ${name} to check what happened first.`
   }
 
   /** Captain-only action-catalog setting, separate from agents' rename/pause changes. */
-  setRule(id: string, action: string, allowed: boolean): IntegrationsView {
+  setRule(id: string, action: string, allowed: boolean, expected?: string): IntegrationsView {
     const row = this.byId(id);
+    if (allowed) checkGrant(row, expected);
     const spec = row.connection.actions.find((entry) => entry.name === action);
     if (!spec) throw new IntegrationRefusal(`${this.viewOf(row).name} has no action ${action}.`);
     this.grant(row, spec, allowed);
@@ -1395,6 +1404,33 @@ Do not repeat this call; read ${name} to check what happened first.`
     await Promise.all(this.options.bindings.map((binding) => binding.close?.()));
   }
 
+  async editRuns(id: string, runs: string, expected?: string): Promise<IntegrationsView> {
+    const row = this.byId(id);
+    if (!row.binding.editRuns || !row.connection.canEditRuns)
+      throw new IntegrationRefusal(m.integrationsMcpEditUnavailable());
+    if (expected !== undefined && expected !== commandRevision(row))
+      throw new IntegrationRefusal(m.integrationsMcpEditChanged());
+    let saved: Row | undefined;
+    await row.binding.editRuns(id, runs, (save) => {
+      const ref = replaceCommand(this.options.store, row, save);
+      const connection = row.binding.connections().find((entry) => entry.id === id);
+      if (connection)
+        saved = { ...row, connection, ref, settings: this.options.store.read()[id] ?? {} };
+    });
+    try {
+      return this.changed();
+    } catch (error) {
+      if (!saved || !(error instanceof Error) || !("code" in error)) throw error;
+      // A receipt must not replace a list or row a caller has read more recently.
+      const revision = commandRevision(saved);
+      return {
+        integrations: [],
+        addable: [],
+        refreshPending: { id, name: this.rowName(saved), revision },
+      };
+    }
+  }
+
   configure(id: string, patch: IntegrationSettingsPatch): IntegrationsView {
     const row = this.byId(id);
     const all = this.options.store.read();
@@ -1501,47 +1537,9 @@ Do not repeat this call; read ${name} to check what happened first.`
         })),
       );
     this.repairNames(rows, settings);
-    this.referenceConnections(rows);
-    // Forget invalidated grants, not just ignore them: changing a tool back must ask again.
-    const all = this.options.store.approvals();
-    const valid: Record<string, Record<string, string>> = {};
-    for (const row of rows)
-      for (const spec of row.connection.actions) {
-        if (all[row.ref]?.[spec.name] === actionSignature(spec)) {
-          const actions = valid[row.ref] ?? {};
-          actions[spec.name] = actionSignature(spec);
-          valid[row.ref] = actions;
-        }
-      }
-    if (JSON.stringify(all) !== JSON.stringify(valid)) this.options.store.writeApprovals(valid);
+    reconcileRows(this.options.store, rows);
     this.yeses.prune(rows.map(yesRow));
     return rows;
-  }
-
-  /**
-   * Which connection each id stands for (docs/integrations.md, "Which
-   * connection"), so a kept request or rule never follows a reused id to
-   * another connection (INF-947). A connection first seen gets a new
-   * reference; a rename or a renewal keeps it, and a removal through this
-   * service forgets it. A connection that answers for an account other
-   * than the one it was first signed in as is another connection.
-   */
-  private referenceConnections(rows: Row[]): void {
-    const refs = this.options.store.connections();
-    let changed = false;
-    for (const row of rows) {
-      const { id, account } = row.connection;
-      const known = refs[id];
-      if (!known || (known.account !== null && account !== null && known.account !== account)) {
-        refs[id] = { ref: `c-${randomUUID()}`, account };
-        changed = true;
-      } else if (known.account === null && account !== null) {
-        refs[id] = { ...known, account };
-        changed = true;
-      }
-      row.ref = refs[id]?.ref ?? "";
-    }
-    if (changed) this.options.store.writeConnections(refs);
   }
 
   /**
@@ -1630,6 +1628,7 @@ Do not repeat this call; read ${name} to check what happened first.`
       health: row.connection.health,
       paused: row.settings.paused === true,
       ...(row.connection.runs !== undefined ? { runs: row.connection.runs } : {}),
+      ...(row.connection.canEditRuns ? { runsRevision: commandRevision(row) } : {}),
       ...(row.connection.door ? { door: row.connection.door } : {}),
       ...(row.connection.signIn ? { signIn: true as const } : {}),
       ...(row.binding.client ? { client: row.binding.client() } : {}),

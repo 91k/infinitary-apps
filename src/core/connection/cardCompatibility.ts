@@ -43,6 +43,9 @@ export const COMPUTER_RESTARTING = contractChange("computer-restarting");
 /** The answers and push of where devices find a home, which an older desktop reads strictly. */
 const ADDRESS_CHANNELS = new Set(["inf:devices:addresses", "inf:devices:address:set"]);
 
+/** A view that can edit a local MCP command reads the row’s capability flag. */
+export const MCP_COMMAND_EDIT = contractChange("mcp-command-edit");
+
 /** A computer that runs work saves its own crew's work before its update (`work-update-saving.md`). */
 export const WORK_UPDATE_SAVING = contractChange("work-update-saving");
 /** A Linux computer on its system package says so, and the device list carries it (`system-package-hello.md`). */
@@ -263,6 +266,17 @@ export function lookFor(channel: string, value: unknown, unread: readonly string
   if (channel === "inf:plugins:personal:list" || channel === "inf:plugins:personal") {
     return unread.includes(SETTINGS_READ) ? panelsWithoutSettingsRead(value) : value;
   }
+  if (integrationRowsRead(channel, unread)) {
+    const view = value as { integrations?: object[]; view?: { integrations: object[] } };
+    const strip = (rows: object[]) => rows.map((row) => without(row, ["runsRevision"]));
+    if (Array.isArray(view.integrations))
+      return {
+        ...(without(view, ["refreshPending"]) as object),
+        integrations: strip(view.integrations),
+      };
+    if (Array.isArray(view.view?.integrations))
+      return { ...view, view: { ...view.view, integrations: strip(view.view.integrations) } };
+  }
   if (channel !== "inf:shell:preferences") return value;
   const look = value as Record<string, unknown>;
   return { ...look, appearance: without(look.appearance, unread) };
@@ -284,6 +298,13 @@ function panelsWithoutSettingsRead(value: object): unknown {
 /** A device list's answer or push, or a device's, holding a field the view cannot read. */
 function devicesRead(channel: string, unread: readonly string[]): boolean {
   return channel.startsWith("inf:devices") && DEVICE_FIELDS.some((field) => unread.includes(field));
+}
+
+function integrationRowsRead(channel: string, unread: readonly string[]): boolean {
+  return (
+    (channel === "inf:integrations" || channel.startsWith("inf:integrations:")) &&
+    unread.includes("runsRevision")
+  );
 }
 
 function without(appearance: unknown, unread: readonly string[]): unknown {
@@ -446,6 +467,7 @@ function lookPushFor(entry: JournalEntry, spelling: Spelling, unread: readonly s
     entry.channel === "inf:shell:preferences" ||
     entry.channel === "inf:plugins:personal" ||
     ADDRESS_CHANNELS.has(entry.channel) ||
+    integrationRowsRead(entry.channel, unread) ||
     devicesRead(entry.channel, unread);
   if (unread.length === 0 || !looks) return spelled;
   const frame = JSON.parse(spelled);

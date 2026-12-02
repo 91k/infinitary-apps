@@ -27,6 +27,7 @@ import {
   integrationActionNameSchema,
   integrationAddHowSchema,
   integrationClientFileSchema,
+  integrationConfigureSchema,
   integrationIdSchema,
   integrationKindSchema,
   integrationMcpAddSchema,
@@ -34,7 +35,6 @@ import {
   integrationPlacesViewSchema,
   integrationSecretNameSchema,
   integrationSecretValueSchema,
-  integrationSettingsPatchSchema,
   integrationSignInConsentSchema,
   integrationsViewSchema,
 } from "../integrations";
@@ -369,14 +369,19 @@ export const signInChannels = {
     effect: "change",
     surface: "core",
     reach: "views",
-    request: z.tuple([integrationIdSchema, integrationSettingsPatchSchema]),
+    request: z.tuple([integrationIdSchema, integrationConfigureSchema]),
     response: integrationsViewSchema,
   },
   "inf:integrations:rule": {
     effect: "change",
     surface: "core",
     reach: "views",
-    request: z.tuple([integrationIdSchema, integrationActionNameSchema, z.boolean()]),
+    request: z.tuple([
+      integrationIdSchema,
+      integrationActionNameSchema,
+      z.boolean(),
+      z.string().length(64).optional(),
+    ]),
     response: integrationsViewSchema,
   },
   // Always allow here's saved places and open tasks' yeses (INF-7339 piece

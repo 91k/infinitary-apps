@@ -78,10 +78,10 @@ import type { HomeMoveProgress, HomeMoveReady } from "./homeMove";
 import type { HomeUpdate } from "./homeUpdate";
 import type {
   IntegrationAddHow,
+  IntegrationConfigure,
   IntegrationKind,
   IntegrationMcpAdd,
   IntegrationPlacesView,
-  IntegrationSettingsPatch,
   IntegrationSignInConsent,
   IntegrationsView,
 } from "./integrations";
@@ -1231,8 +1231,13 @@ export type FirstmateApi = {
     signInReturn: (id: string, address: string) => Promise<{ status: number; page: string }>;
     /** Link the inbox's command into /usr/local/bin, where that is free and writable. */
     linkInbox: () => Promise<IntegrationsView>;
-    configure: (id: string, patch: IntegrationSettingsPatch) => Promise<IntegrationsView>;
-    rule: (id: string, action: string, allowed: boolean) => Promise<IntegrationsView>;
+    configure: (id: string, patch: IntegrationConfigure) => Promise<IntegrationsView>;
+    rule: (
+      id: string,
+      action: string,
+      allowed: boolean,
+      expected?: string,
+    ) => Promise<IntegrationsView>;
     /** Always allow here's saved places and open tasks' yeses (INF-7339 piece 2). */
     places: () => Promise<IntegrationPlacesView>;
     /** The captain's Remove on one saved place; the next call there asks. */

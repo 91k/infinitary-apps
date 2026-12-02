@@ -1,9 +1,10 @@
 import { execFile } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmdirSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { join, resolve } from "node:path";
 import { promisify } from "node:util";
+import { integrationLines } from "@shared/integrationActions";
 import { integrationsViewSchema } from "@shared/integrations";
 import { fencedSpans } from "@shared/outsideData";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -75,7 +76,10 @@ function serviceIn(
   root: string,
   keys?: IntegrationKeys,
   signIn?: Pick<Parameters<typeof mcpIntegration>[0], "open" | "now">,
-  reads?: Pick<ConstructorParameters<typeof IntegrationsService>[0], "reads" | "panelReads">,
+  reads?: Pick<
+    ConstructorParameters<typeof IntegrationsService>[0],
+    "reads" | "panelReads" | "push"
+  >,
 ): {
   service: IntegrationsService;
   tasks: TaskService;
@@ -777,7 +781,12 @@ describe.each(["legacy", "modern"] as const)("a large %s notes workspace", (era)
       opened.push({ service, http, close });
       const { id } = await service.add("mcp", { name: "Notebooks", runs: http.url });
       service.configure(id, { actions: { get_note: false } });
-      service.setRule(id, "list_notes", true);
+      service.setRule(
+        id,
+        "list_notes",
+        true,
+        service.view().integrations.find((row) => row.id === id)?.runsRevision,
+      );
       names = notebooks;
       await service.check(id);
 
@@ -899,6 +908,259 @@ describe("an MCP server's key", () => {
       await service.remove(id);
       expect(await secrets.entries()).toEqual([]);
     });
+  });
+
+  it("keeps a local server’s key on a command edit and refuses an approval for the old program", async () => {
+    const root = scratchDir("mcp-command-edit-");
+    const secrets = integrationKeys();
+    const { service, tasks, close } = serviceIn(root, secrets.keys);
+    opened.push({ service, close });
+    const program = keyedNotes(root, "modern");
+    const { id } = await service.add("mcp", {
+      name: "Notes",
+      runs: `${NOTES_KEY_VARIABLE}=${KEY} ${program}`,
+    });
+    const [entry] = await secrets.entries();
+    const nextFile = join(root, "studio-notes.json");
+    const nextNote = "Order the frames before Friday's installation";
+    publishNotes(nextFile, { notes: [nextNote], key: KEY });
+    const updated = `'${process.execPath}' '${STAND_IN}' stdio modern '${nextFile}'`;
+    service.setRule(
+      id,
+      "list_notes",
+      true,
+      service.view().integrations.find((row) => row.id === id)?.runsRevision,
+    );
+    service.configure(id, { actions: { get_note: false } });
+    await service.call(task, "Notes", "add_note", { text: "Call the framer" }, "Keep a reminder.");
+    const ask = tasks.get(task.taskId)?.delivery?.writeAsks?.[0];
+    if (!ask) throw new Error("The old program’s write must wait for approval.");
+
+    const baseline = service.view();
+    const [, queued] = integrationLines["integration-settings"].toRequest(
+      { id, changes: { runs: program } },
+      baseline,
+    ) as [string, { runs: string; expected: string }];
+    const reference = new IntegrationSettingsStore(root).connections()[id]?.ref;
+    const blocked = join(root, `action-approvals.json.${process.pid}.tmp`);
+    mkdirSync(blocked);
+    const view = await service
+      .editRuns(id, updated, baseline.integrations[0]?.runsRevision)
+      .finally(() => rmdirSync(blocked));
+    // Older builds check this saved reference before honoring a held approval.
+    expect(new IntegrationSettingsStore(root).connections()[id]?.ref).not.toBe(reference);
+    await expect(service.editRuns(id, queued.runs, queued.expected)).rejects.toThrow();
+    expect(service.view()).toEqual(view);
+    expect(view.integrations).toHaveLength(1);
+    expect(view.integrations[0]).toMatchObject({
+      id,
+      runs: `${NOTES_KEY_VARIABLE}={secret:${entry?.ref}} ${updated}`,
+      actions: expect.arrayContaining([
+        expect.objectContaining({ name: "list_notes", rule: "ask" }),
+        expect.objectContaining({ name: "get_note", enabled: false }),
+      ]),
+    });
+    expect((await secrets.entries()).map(({ ref }) => ref)).toEqual([entry?.ref]);
+    expect((await service.sendAsk(task.taskId, ask.id)).outcome).toMatchObject({ kind: "refused" });
+    const store = new IntegrationSettingsStore(root);
+    const grants = store.approvals();
+    expect(() => service.setRule(id, "list_notes", true, queued.expected)).toThrow(
+      "Reopen the Integrations tab",
+    );
+    expect(() => service.setRule(id, "list_notes", true)).toThrow(
+      "Update the app showing Settings",
+    );
+    expect(store.approvals()).toEqual(grants);
+    service.setRule(
+      id,
+      "list_notes",
+      true,
+      service.view().integrations.find((row) => row.id === id)?.runsRevision,
+    );
+    expect((await service.call(task, "Notes", "list_notes", {}, "Read the new book.")).text).toBe(
+      `1. ${nextNote}`,
+    );
+  });
+
+  it("leaves the current command and keys in place if the replacement cannot start", async () => {
+    const root = scratchDir("mcp-command-refusal-");
+    const secrets = integrationKeys();
+    const { service, close } = serviceIn(root, secrets.keys);
+    opened.push({ service, close });
+    const program = keyedNotes(root, "modern");
+    const { id } = await service.add("mcp", {
+      name: "Notes",
+      runs: `${NOTES_KEY_VARIABLE}=${KEY} ${program}`,
+    });
+    service.setRule(
+      id,
+      "list_notes",
+      true,
+      service.view().integrations.find((row) => row.id === id)?.runsRevision,
+    );
+    const before = service.view().integrations[0];
+    const [entry] = await secrets.entries();
+    await expect(
+      service.editRuns(id, `${NOTES_KEY_VARIABLE}='expired key' ${program}`),
+    ).rejects.toThrow();
+    expect(service.view().integrations[0]).toEqual(before);
+    expect((await secrets.entries()).map(({ ref }) => ref)).toEqual([entry?.ref]);
+    expect(
+      (await service.call(task, "Notes", "list_notes", {}, "Read the original book.")).text,
+    ).toContain(SAMPLE_NOTES[0]);
+  });
+
+  it("returns a receipt instead of a whole list when the saved command cannot refresh", async () => {
+    const root = scratchDir("mcp-command-refresh-");
+    let blockRefresh = false;
+    const blocked = join(root, "refresh-output");
+    mkdirSync(blocked);
+    const { service, close } = serviceIn(root, undefined, undefined, {
+      push: () => {
+        if (blockRefresh) writeFileSync(blocked, "refresh");
+      },
+    });
+    const other = await serveNotesHttp("modern");
+    opened.push({ service, http: other, close });
+    const original = await serve("modern", "stdio", root);
+    const { id } = await service.add("mcp", { name: "Notes", runs: original.runs });
+    await service.add("mcp", { name: "Shared notes", runs: other.url });
+    const before = service.view();
+    const nextFile = join(root, "installation-notes.json");
+    publishNotes(nextFile, { notes: ["Order frames for the installation"] });
+    const runs = `'${process.execPath}' '${STAND_IN}' stdio modern '${nextFile}'`;
+    blockRefresh = true;
+    const result = await service.editRuns(id, runs);
+    expect(result).toEqual({
+      integrations: [],
+      addable: [],
+      refreshPending: {
+        id,
+        name: "Notes",
+        revision: service.view().integrations.find((row) => row.id === id)?.runsRevision,
+      },
+    });
+    expect(new McpServerStore(root).read()?.find((row) => row.id === id)?.runs).toBe(runs);
+    const line = integrationLines["integration-settings"];
+    expect(line.trailOf([id, { runs }], result, before)).toEqual({ id: "Notes" });
+    expect(line.answers(result)).toEqual({
+      saved: true,
+      integration: { id, name: "Notes" },
+      refreshPending: true,
+    });
+  });
+
+  it("does not defer grant invalidation for an action that disappears on a live connection", async () => {
+    const root = scratchDir("mcp-live-grant-cleanup-");
+    const { service, close } = serviceIn(root);
+    const action = "installation_notes";
+    let names = [action];
+    const http = await serveNotesHttp("modern", () => names);
+    opened.push({ service, http, close });
+    const { id } = await service.add("mcp", { name: "Notes", runs: http.url });
+    service.setRule(id, action, true);
+    const blocked = join(root, `action-approvals.json.${process.pid}.tmp`);
+    mkdirSync(blocked);
+    names = [];
+    try {
+      await expect(service.check(id)).rejects.toMatchObject({ code: "EISDIR" });
+    } finally {
+      rmdirSync(blocked);
+    }
+    expect(service.view().integrations[0]?.actions.some((tool) => tool.name === action)).toBe(
+      false,
+    );
+    names = [action];
+    await service.check(id);
+    expect(service.view().integrations[0]?.actions.find((tool) => tool.name === action)?.rule).toBe(
+      "ask",
+    );
+  });
+
+  it("keeps the original grant when the replacement's command file cannot be written", async () => {
+    const root = scratchDir("mcp-command-save-");
+    const { service, close } = serviceIn(root);
+    opened.push({ service, close });
+    const original = await serve("modern", "stdio", root);
+    const { id } = await service.add("mcp", { name: "Notes", runs: original.runs });
+    service.setRule(
+      id,
+      "list_notes",
+      true,
+      service.view().integrations.find((row) => row.id === id)?.runsRevision,
+    );
+    const before = service.view().integrations[0];
+    const nextFile = join(root, "installation-notes.json");
+    publishNotes(nextFile, { notes: ["Order the frames for the installation"] });
+    const updated = `'${process.execPath}' '${STAND_IN}' stdio modern '${nextFile}'`;
+    const blocked = join(root, `mcp.json.${process.pid}.tmp`);
+    mkdirSync(blocked);
+    try {
+      await expect(service.editRuns(id, updated)).rejects.toThrow();
+    } finally {
+      rmdirSync(blocked);
+    }
+    expect(service.view().integrations[0]).toEqual(before);
+    expect(
+      (await service.call(task, "Notes", "list_notes", {}, "Read the original book.")).text,
+    ).toContain(SAMPLE_NOTES[0]);
+  });
+
+  it("recovers approvals on restart only for the verified original MCP command", async () => {
+    const root = scratchDir("mcp-command-restart-");
+    const original = serviceIn(root);
+    opened.push(original);
+    const { runs } = await serve("modern", "stdio", root);
+    const { id } = await original.service.add("mcp", { name: "Notes", runs });
+    const revision = original.service.view().integrations[0]?.runsRevision;
+    original.service.setRule(id, "list_notes", true, revision);
+    const commandFile = join(root, "mcp.json");
+    const oldCommand = readFileSync(commandFile);
+    const store = new IntegrationSettingsStore(root);
+    const oldGrants = store.approvals();
+    const write = IntegrationSettingsStore.prototype.writeConnections;
+    let witness = store.commandRecovery();
+    let commandAtRotation: Buffer | undefined;
+    const record = vi.spyOn(IntegrationSettingsStore.prototype, "writeConnections");
+    record.mockImplementation(function (this: IntegrationSettingsStore, refs) {
+      witness = this.commandRecovery();
+      commandAtRotation = readFileSync(commandFile);
+      write.call(this, refs);
+    });
+    const nextFile = join(root, "installation-notes.json");
+    publishNotes(nextFile, { notes: ["Order the frames for the installation"] });
+    const replacement = `'${process.execPath}' '${STAND_IN}' stdio modern '${nextFile}'`;
+    await original.service.editRuns(id, replacement, revision).finally(() => record.mockRestore());
+    await original.service.dispose();
+    const rotated = store.connections();
+    const newCommand = readFileSync(commandFile);
+    const pending = witness[id];
+    expect(commandAtRotation).toEqual(oldCommand);
+    expect(pending?.rotated).toBe(rotated[id]?.ref);
+    if (!pending) throw new Error("The rotation needs a saved recovery record.");
+    const blocked = join(root, `command-recovery.json.${process.pid}.tmp`);
+    for (const [command, expectedRuns, proof, rule] of [
+      [oldCommand, runs, pending, "allow"],
+      [newCommand, replacement, pending, "ask"],
+      [oldCommand, runs, { ...pending, rotated: pending.before }, "ask"],
+    ] as const) {
+      writeFileSync(commandFile, command);
+      store.writeConnections(rotated);
+      store.writeApprovals(oldGrants);
+      store.writeCommandRecovery({ [id]: proof });
+      const restarted = serviceIn(root);
+      opened.push(restarted);
+      mkdirSync(blocked);
+      try {
+        const row = restarted.service.view().integrations.find((entry) => entry.id === id);
+        expect(row?.runs).toBe(expectedRuns);
+        expect(row?.actions.find((action) => action.name === "list_notes")?.rule).toBe(rule);
+      } finally {
+        rmdirSync(blocked);
+      }
+      restarted.service.view();
+      expect(store.commandRecovery()).toEqual({});
+    }
   });
 
   // INF-3984's review: every value on a line moves, not only the first.

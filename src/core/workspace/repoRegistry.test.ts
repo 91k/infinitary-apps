@@ -176,6 +176,46 @@ describe("RepoRegistry.setup initial history", () => {
     expect(readFileSync(join(dir, "notes.txt"), "utf8")).toBe("unstaged notes\n");
   });
 
+  // INF-8428: a task's working copy is the whole repository, so adding a
+  // folder below a checkout's top answers the project added at the top, by
+  // Settings (setup) and the setup card (check) alike, with or without an
+  // origin; with none added there, both refuse it.
+  it.each([
+    ["no origin", undefined],
+    ["an origin", "https://github.com/example/lab.git"],
+  ])(
+    "answers a subfolder of an added checkout with %s as the project at its top",
+    async (_, origin) => {
+      const top = scratchDir("infinitary-checkout-top-");
+      await git(top, ["init", "-q", "-b", "main"]);
+      mkdirSync(join(top, "picked"));
+      writeFileSync(join(top, "picked", "inside.txt"), "inside\n");
+      await git(top, ["add", "."]);
+      await git(top, [...APP_GIT_IDENTITY, "commit", "-m", "chore: seed"]);
+      if (origin) await git(top, ["remote", "add", "origin", origin]);
+      const picked = join(top, "picked");
+
+      await expect(registry.check({ kind: "adopt", path: picked })).rejects.toThrow(
+        "Choose the git project's main folder, not a folder inside it.",
+      );
+      await expect(registry.setup({ kind: "adopt", path: picked })).rejects.toThrow(
+        "Choose the git project's main folder, not a folder inside it.",
+      );
+      expect(registry.list().filter((repo) => repo.kind === "project")).toEqual([]);
+
+      const { repo: added } = await registry.setup({ kind: "adopt", path: top });
+      const atTop = { id: added.id, path: top };
+      expect(await registry.check({ kind: "adopt", path: picked })).toMatchObject({
+        existing: atTop,
+      });
+      expect(await registry.setup({ kind: "adopt", path: picked })).toMatchObject({
+        repo: atTop,
+        created: false,
+      });
+      expect(registry.list().filter((repo) => repo.kind === "project")).toMatchObject([atTop]);
+    },
+  );
+
   it.each(["init", "clone"] as const)("seeds empty history for %s too", async (kind) => {
     const source = scratchDir("infinitary-empty-remote-");
     await git(source, ["init", "--bare", "-q", "-b", "main"]);

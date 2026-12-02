@@ -21,6 +21,12 @@ That wake skips the inbox's coalescing window, so the first mate answers the cli
 Settings' own Add project adds at once and shows no card.
 A folder dropped on the main message box puts up the same card with today's defaults, opening with the folder the captain dropped instead of the first mate's ask (`ProjectSetups.offerFolder`, `docs/composer.md` "Files"); the first mate never asked, so it hears nothing of that card's answer.
 
+## A folder inside a git checkout
+
+A task's working copy is always a whole repository, so a folder below the top of a git checkout is never a project of its own.
+Adding one, in Settings or through the first mate's `adopt`, answers the project already added at the checkout's top, and the setup card's check names that project as already on the list (`RepoRegistry.insideCheckout`, `src/core/workspace/repoRegistry.ts`).
+With none added there, both refuse it with the words a changed project folder gets, asking for the git project's main folder instead.
+
 ## A folder that is not there
 
 An `adopt` path reads from the home folder unless it is absolute, and `~` is the home folder, so "projects/meter" means the folder the captain would say.

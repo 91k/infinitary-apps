@@ -589,6 +589,8 @@ export class RepoRegistry {
     const left = this.inFleetRoot(abs);
     const here = left ? this.ownerOf(left) : this.atPath(abs);
     if (here) return { existing: here };
+    const top = await this.insideCheckout(left ?? abs);
+    if (top) return { existing: top };
     const startsGit = !(await isGitRepo(abs));
     const origin = startsGit
       ? null
@@ -890,7 +892,7 @@ export class RepoRegistry {
         !(await isGitRepo(path)) ||
         realpathSync(await git(path, ["rev-parse", "--show-toplevel"])) !== realpathSync(path)
       )
-        throw new Error("Choose the git project's main folder, not a folder inside it.");
+        throw insideCheckoutRefusal();
     }
     if (changes.origin !== undefined) {
       if (changes.origin?.includes("://")) {
@@ -1231,6 +1233,8 @@ export class RepoRegistry {
     const left = this.inFleetRoot(abs);
     const existing = left ? this.ownerOf(left) : this.atPath(abs);
     if (existing) return { repo: existing, created: false };
+    const top = await this.insideCheckout(left ?? abs);
+    if (top) return { repo: top, created: false };
     const place = this.placeOf(into);
     const path = left ?? abs;
 
@@ -1277,6 +1281,22 @@ export class RepoRegistry {
     if (!roots.includes(dirname(abs)) || name === PERSONAL_WORKSPACE_NAME || !isRealFolder(abs))
       throw new Error(`${abs} is already inside the fleet root; it needs no adoption.`);
     return join(this.fleetRoot, name);
+  }
+
+  /**
+   * The project registered at the top of the git checkout a folder sits
+   * inside (INF-8428). A task's working copy is always the whole repository,
+   * so a folder below the top is never a project of its own: it answers the
+   * project at the top, or is refused when none is registered there.
+   * Undefined for a folder that is the top of its own repository, or in none.
+   */
+  private async insideCheckout(path: string): Promise<RepoView | undefined> {
+    if (!(await isGitRepo(path))) return undefined;
+    const top = await git(path, ["rev-parse", "--show-toplevel"]);
+    if (realPath(top) === realPath(path)) return undefined;
+    const owner = this.ownerOf(top);
+    if (!owner) throw insideCheckoutRefusal();
+    return owner;
   }
 
   /** The registered repository at exactly `path`. */
@@ -1461,6 +1481,11 @@ function exists(path: string): boolean {
   } catch {
     return false;
   }
+}
+
+/** Why a folder inside a git checkout, below its top, is refused as a project's folder. */
+function insideCheckoutRefusal(): Error {
+  return new Error("Choose the git project's main folder, not a folder inside it.");
 }
 
 /** The remote a folder's own git repository names as origin; undefined inside another repository. */

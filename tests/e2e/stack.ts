@@ -245,8 +245,8 @@ export async function focusFrameAfterStage(
  * wheel turn aimed at it scrolls nothing (docs/renderer.md). A journey whose
  * native press or wheel turn goes into the shown card right after the stage
  * changed waits here, as the captain clicks or scrolls a card once it has
- * come to rest. A card command key right after a stage change waits here too:
- * the card refuses commands until its incoming move ends.
+ * come to rest. A key needs no wait here: every journey key waits for a
+ * card still arriving on its own (`cardArrived`, `cardArrival.ts`).
  */
 export async function stageAtRest(page: Page): Promise<void> {
   await expect(page.locator('[data-card-layer] [data-stage-entry="outgoing"]')).toHaveCount(0);

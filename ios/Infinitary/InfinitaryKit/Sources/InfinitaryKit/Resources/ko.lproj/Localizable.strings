@@ -4404,7 +4404,7 @@
 "settingsSoundPauseWhenAway" = "자리를 비우면 일시 정지";
 "settingsSoundPauseWhenAwayDescription" = "화면이 꺼지거나 잠겨 있는 동안 일시 정지해, 음악 때문에 컴퓨터가 잠자기에 들지 못하는 일이 없어요. 돌아오면 다시 재생해요.";
 "settingsSoundStyle" = "스타일";
-"settingsSoundStyleColdSleep" = "냉동 수면";
+"settingsSoundStyleColdSleep" = "Infinitary";
 "settingsSoundStyleColdSleepDescription" = "피아노가 중심입니다. 넓고 차가운 방에 울리는 부드러운 펠트 피아노가 낮은 지속음과 느린 심장 박동, 잔잔한 바람 위에서 흐릅니다.";
 "settingsSoundStyleDeepDrift" = "깊은 표류";
 "settingsSoundStyleDeepDriftDescription" = "드럼 없이 느리고 넓은 화음과 긴 메아리가 남는 높은 음이 가끔 울립니다.";

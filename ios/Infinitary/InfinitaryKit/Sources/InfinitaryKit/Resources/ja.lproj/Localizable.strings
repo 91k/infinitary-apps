@@ -4402,7 +4402,7 @@
 "settingsSoundPauseWhenAway" = "離席中は一時停止";
 "settingsSoundPauseWhenAwayDescription" = "画面がオフまたはロックされている間は一時停止するので、音楽のせいでコンピューターがスリープできなくなることはありません。戻ると再び再生します。";
 "settingsSoundStyle" = "スタイル";
-"settingsSoundStyleColdSleep" = "冷凍睡眠";
+"settingsSoundStyleColdSleep" = "Infinitary";
 "settingsSoundStyleColdSleepDescription" = "ピアノが中心。広く冷たい部屋に響くやわらかなフェルトピアノが、低い持続音とゆっくりした鼓動、かすかな風の上で鳴ります。";
 "settingsSoundStyleDeepDrift" = "深宇宙の漂流";
 "settingsSoundStyleDeepDriftDescription" = "ドラムなし。ゆっくり広がる和音と、長く響く高い音がときどき鳴ります。";

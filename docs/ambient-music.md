@@ -2,14 +2,15 @@
 
 The desktop window can play calm music it composes itself, following the crew, in one of ten styles or a style of the person's own ("Your own styles" below).
 It is the captain's choice from INF-4741: rules in the app, off until someone turns it on, and the desktop app only.
-Nine styles are the ones the captain kept from INF-5056's prototypes; the tenth, Cold sleep, is the piano style the captain kept from INF-4749's, and the default.
+Nine styles are the ones the captain kept from INF-5056's prototypes; the tenth, Infinitary, is the piano style the captain kept from INF-4749's, and the default.
+Its id is `cold-sleep`, its earlier name, so a pick saved under that name keeps playing, and the first mate is told the app names that id Infinitary.
 Nothing is downloaded and no recorded sample plays: every sound is an oscillator made on the computer, and nothing leaves it.
 
 ## Turning it on
 
-Settings → Appearance has a Sound group: an Ambient music switch, off on a fresh install, a Style picker on Cold sleep, and a Volume slider at 40%.
+Settings → Appearance has a Sound group: an Ambient music switch, off on a fresh install, a Style picker on Infinitary, and a Volume slider at 40%.
 Both are part of the window's look (`ambientMusic` and `ambientVolume` in `src/shared/preferences.ts`), which the core keeps in a row of their own, `ambient-music`, so an older build never meets them (`src/core/storage/settingsStore.ts`).
-The style is `ambientStyle`, kept in its own row, `ambient-style`, for the same reason; a style this build does not know, saved by a newer one, is kept and plays as Cold sleep.
+The style is `ambientStyle`, kept in its own row, `ambient-style`, for the same reason; a style this build does not know, saved by a newer one, is kept and plays as Infinitary.
 A Mac controlling another keeps its own, as it keeps the rest of its look (`docs/view.md`), and a view from before the change is never sent them (`src/shared/contract-changes/ambient-music.md`, `ambient-style.md`).
 A 32 px sound button sits 6 px before Settings on the main screen, on or off; the Settings screen does not show it.
 The button, its key and the switch are one on/off: pressing the button turns the switch on or off, and the switch shows what the button did.
@@ -40,7 +41,7 @@ The picker lists them under the four kinds of journey they come from (`src/rende
 | --- | --- | --- |
 | Space | Star cruise | A soft repeating pattern echoing left and right over a slow low pulse |
 | Space | Deep drift | No drums: slow wide chords and high pings with long echoes |
-| Space | Cold sleep | Mostly piano: a felt piano in a vast, cold room over a low drone and soft wind; a slow heartbeat and a broken chord as the crew works, a high answer with three or more; the default |
+| Space | Infinitary | Mostly piano: a felt piano in a vast, cold room over a low drone and soft wind; a slow heartbeat and a broken chord as the crew works, a high answer with three or more; the default |
 | Pirate | Quiet cove | A slow rocking rhythm: concertina, plucked lute, a whistle tune |
 | Pirate | Tavern embers | A quiet minor-key waltz: plucked strings, accordion, a fiddle tune, soft rain outside |
 | Pirate | Moonlit deck | A low drone, a music box tune, a slow harp, a distant whistle, a night wind |
@@ -52,7 +53,7 @@ The picker lists them under the four kinds of journey they come from (`src/rende
 Picking another style while it plays fades the old one out and starts the new one from its first bar.
 Every style was rendered one layer at a time and each layer's level set in dB, so all ten play as loud as each other.
 The pirate, nautical and island styles play soft waves under the music, at 40% of the wave level the prototypes allowed.
-Three add soft rain or wind where it fits the scene, the captain's choice for INF-5569: Tavern embers rain at 50%, outside the one indoor scene, and Cold sleep and Moonlit deck wind at 60%.
+Three add soft rain or wind where it fits the scene, the captain's choice for INF-5569: Tavern embers rain at 50%, outside the one indoor scene, and Infinitary and Moonlit deck wind at 60%.
 
 ## How it plays
 
@@ -62,7 +63,7 @@ From a seed and the crew level the composer gives each bar's chord, the pad's no
 Each session starts from a new seed, so the music does not loop; one seed gives the same bars.
 `src/renderer/src/ambient/player.ts` turns the bars into sound with Web Audio, about a second ahead, in any audio context, so the same code renders offline for a check; `instruments.ts` holds the instruments, each made of oscillators alone.
 Its piano is three voices per note: a bright strike that fades first, and a pair of string tones a few cents apart, one falling fast and one ringing on, through a filter that closes as the note rings.
-A style may tilt its whole mix darker or brighter above 1.4 kHz (`tilt`); Cold sleep is 6 dB darker, the tone the captain set.
+A style may tilt its whole mix darker or brighter above 1.4 kHz (`tilt`); Infinitary is 6 dB darker, the tone the captain set.
 The window plays it at 24 kHz, half the usual rate, which halves what it costs; the mix is cut at 11 kHz, so nothing it plays is lost.
 A bar whose start already passed, after a stalled window or slowed timers, is skipped, leaving a short gap rather than starting its notes all at once.
 `src/renderer/src/ambient/ambient.ts` follows the switch, the style and the volume and runs the player in the window, marking where it stands on the document as `data-ambient-music`: `off`, `away`, `playing` or `hushed`, and `playing` or `hushed` only once its audio context runs; while its player runs, `data-ambient-style` names the style.
@@ -109,7 +110,7 @@ The app sets the loudness, never the model (`src/renderer/src/ambient/balance.ts
 The first time a style plays in a session, the window renders it silently, faster than it plays: each layer alone at the crew level where it plays loudest, moved to that layer's median across the shipped styles, and then the whole mix at level 1 moved to theirs and lowered if its loudest moment at level 2 would pass -1 dB.
 A style that brings no voices of its own keeps the shipped style's layers and has only its whole mix measured.
 The meter is the broadcast standard's (ITU-R BS.1770, `loudness.ts`), so each crew level plays within about 1 LUFS of the shipped medians, -18.1, -16.8 and -16.0.
-The measurement takes one to nine seconds in the window, and the music starts once it ends; a style that cannot be read or measured plays Cold sleep.
+The measurement takes one to nine seconds in the window, and the music starts once it ends; a style that cannot be read or measured plays Infinitary.
 The person's own `mix` tilts a layer louder or quieter on top of the balance, and -60 silences it.
 
 Rain is a dark, pink hush with many faint, rounded drops, some ringing as they land in water, kept between 250 Hz and 4.2 kHz, and wind a band of noise whose pitch and loudness drift in slow gusts (`player.ts`).
@@ -119,7 +120,7 @@ The styles are `ambientOwnStyles` in the look, as many as the person saves, kept
 A view from before the change, or from before the look could hold more than 12, is never sent them (`src/shared/contract-changes/ambient-own-styles.md`, `ambient-own-styles-uncapped.md`).
 Each has an id made from its name, `own-` and a few lowercase words, which `ambientStyle` names while it plays.
 Settings lists them under Yours in the Style picker, with the person's own words as the chosen style's description.
-The Your own music row below it has Describe your own, which goes home and starts the ask to the first mate in the message box, and Remove while a style of the person's own is chosen, which deletes it and plays Cold sleep.
+The Your own music row below it has Describe your own, which goes home and starts the ask to the first mate in the message box, and Remove while a style of the person's own is chosen, which deletes it and plays Infinitary.
 
 ## When it goes quiet
 

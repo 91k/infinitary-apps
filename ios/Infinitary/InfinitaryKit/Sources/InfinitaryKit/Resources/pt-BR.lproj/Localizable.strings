@@ -4402,7 +4402,7 @@
 "settingsSoundPauseWhenAway" = "Pausar quando você sair";
 "settingsSoundPauseWhenAwayDescription" = "Pausa enquanto sua tela está desligada ou bloqueada, para que a música não mantenha seu computador acordado, e volta a tocar quando você retorna.";
 "settingsSoundStyle" = "Estilo";
-"settingsSoundStyleColdSleep" = "Sono criogênico";
+"settingsSoundStyleColdSleep" = "Infinitary";
 "settingsSoundStyleColdSleepDescription" = "Principalmente piano: um piano suave com feltro em uma sala enorme e fria, sobre um bordão grave, um batimento lento e um vento suave.";
 "settingsSoundStyleDeepDrift" = "Deriva profunda";
 "settingsSoundStyleDeepDriftDescription" = "Sem bateria: acordes lentos e amplos e algumas notas agudas com ecos longos.";

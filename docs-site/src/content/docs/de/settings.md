@@ -1,5 +1,5 @@
 ---
-source: f07505723c04a6f8
+source: f3d8d07e8e905fce
 title: Einstellungen
 description: Was jeder Bereich der Einstellungen enthält – Allgemein und Erscheinungsbild hier erklärt, für den Rest ein Link.
 ---
@@ -101,7 +101,7 @@ Sie folgt der Crew und läutet, wenn etwas auf dich wartet.
 Sie ist aus, bis du sie einschaltest.
 
 - **Stil** wählt die Musik aus zehn Stilen in vier Arten: **Weltraum**, **Piraten**, **Seefahrt** und **Insel**.
-  Am Anfang steht er auf **Kälteschlaf**.
+  Am Anfang steht er auf **Infinitary**.
 - **Deine eigene Musik** hat **Eigene beschreiben**, das eine Nachricht an deinen ersten Offizier beginnt.
   Beschreib die Musik, die du möchtest, und dein erster Offizier schreibt sie als Stil, aufgeführt unter **Deine** in **Stil**.
   **Entfernen** erscheint, solange einer deiner eigenen Stile gewählt ist, und nimmt ihn von der Liste.

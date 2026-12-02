@@ -100,7 +100,7 @@ It follows the crew, and chimes when something waits for you.
 It is off until you turn it on.
 
 - **Style** chooses the music, from ten styles in four kinds: **Space**, **Pirate**, **Nautical** and **Island**.
-  It starts on **Cold sleep**.
+  It starts on **Infinitary**.
 - **Your own music** has **Describe your own**, which starts a message to your first mate.
   Describe the music you want, and your first mate writes it as a style, listed under **Yours** in **Style**.
   **Remove** shows while one of your own styles is chosen, and takes it off the list.

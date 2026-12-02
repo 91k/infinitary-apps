@@ -4402,7 +4402,7 @@
 "settingsSoundPauseWhenAway" = "إيقاف مؤقت عند ابتعادك";
 "settingsSoundPauseWhenAwayDescription" = "تتوقف الموسيقى مؤقتًا ما دامت شاشتك مطفأة أو مقفلة، حتى لا تُبقي حاسوبك مستيقظًا، ثم تعود عند رجوعك.";
 "settingsSoundStyle" = "النمط";
-"settingsSoundStyleColdSleep" = "نوم بارد";
+"settingsSoundStyleColdSleep" = "Infinitary";
 "settingsSoundStyleColdSleepDescription" = "بيانو في الغالب: بيانو ناعم مكتوم في غرفة واسعة باردة فوق نغمة منخفضة ممتدة ونبض قلب بطيء وريح هادئة.";
 "settingsSoundStyleDeepDrift" = "انجراف عميق";
 "settingsSoundStyleDeepDriftDescription" = "بلا طبول: أوتار بطيئة واسعة وبضع نغمات عالية بأصداء طويلة.";

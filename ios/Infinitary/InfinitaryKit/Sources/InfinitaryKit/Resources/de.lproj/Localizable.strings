@@ -4402,7 +4402,7 @@
 "settingsSoundPauseWhenAway" = "Pausieren, wenn du weg bist";
 "settingsSoundPauseWhenAwayDescription" = "Pausiert, solange dein Bildschirm aus oder gesperrt ist, damit die Musik deinen Computer nicht wach hält, und spielt weiter, sobald du zurück bist.";
 "settingsSoundStyle" = "Stil";
-"settingsSoundStyleColdSleep" = "Kälteschlaf";
+"settingsSoundStyleColdSleep" = "Infinitary";
 "settingsSoundStyleColdSleepDescription" = "Vor allem Klavier: ein sanftes Filzklavier in einem weiten, kalten Raum über einem tiefen Bordun, einem langsamen Herzschlag und leisem Wind.";
 "settingsSoundStyleDeepDrift" = "Tiefer Drift";
 "settingsSoundStyleDeepDriftDescription" = "Ohne Schlagzeug: langsame, weite Akkorde und ein paar hohe Töne mit langem Echo.";

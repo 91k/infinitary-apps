@@ -1,5 +1,5 @@
 ---
-source: f07505723c04a6f8
+source: f3d8d07e8e905fce
 title: Ajustes
 description: O que cada seção dos Ajustes contém, com Geral e Aparência explicadas aqui e um link para as demais.
 ---
@@ -101,7 +101,7 @@ Ela acompanha a tripulação e soa um sininho quando algo espera por você.
 Ela fica desligada até você ligá-la.
 
 - **Estilo** escolhe a música, entre dez estilos de quatro tipos: **Espaço**, **Piratas**, **Náutico** e **Ilha**.
-  Ele começa em **Sono criogênico**.
+  Ele começa em **Infinitary**.
 - **Sua própria música** tem **Descrever a sua**, que começa uma mensagem para o seu imediato.
   Descreva a música que você quer, e seu imediato a escreve como um estilo, listado em **Seus**, em **Estilo**.
   **Remover** aparece enquanto um dos seus próprios estilos está escolhido, e o tira da lista.

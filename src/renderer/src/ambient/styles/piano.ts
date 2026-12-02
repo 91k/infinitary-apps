@@ -1,4 +1,4 @@
-// The piano style (docs/ambient-music.md): Cold sleep, mostly piano and
+// The piano style (docs/ambient-music.md): Infinitary, mostly piano and
 // futuristic in the way recent science-fiction film scores are - a cold
 // felt piano in a very large room, over a low synth drone, with glass and a
 // slow pulse around it. The captain kept it from four prototypes (INF-4749)
@@ -51,9 +51,10 @@ function lowHand(k: BarContext, voice: string, lo: number, vel: number, octave =
 }
 
 /**
- * Cold sleep: a felt piano alone in a very large, cold room, over a low
- * drone. With the crew working a slow heartbeat and a broken chord come
- * in; with three or more, a high answer and a little glass.
+ * Infinitary (id cold-sleep): a felt piano alone in a very large, cold
+ * room, over a low drone. With the crew working a slow heartbeat and a
+ * broken chord come in; with three or more, a high answer and a little
+ * glass.
  */
 export const COLD_SLEEP: Style = {
   bpm: 54,

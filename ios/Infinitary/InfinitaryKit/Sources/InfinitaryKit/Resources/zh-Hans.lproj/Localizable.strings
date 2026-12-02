@@ -4402,7 +4402,7 @@
 "settingsSoundPauseWhenAway" = "离开时暂停";
 "settingsSoundPauseWhenAwayDescription" = "屏幕关闭或锁定时暂停，以免音乐让你的电脑无法睡眠；你回来后继续播放。";
 "settingsSoundStyle" = "风格";
-"settingsSoundStyleColdSleep" = "冷冻休眠";
+"settingsSoundStyleColdSleep" = "Infinitary";
 "settingsSoundStyleColdSleepDescription" = "以钢琴为主：空旷寒冷的房间里，柔和的毛毡钢琴伴着低沉的持续音、缓慢的心跳和轻柔的风声。";
 "settingsSoundStyleDeepDrift" = "深空漂流";
 "settingsSoundStyleDeepDriftDescription" = "没有鼓：缓慢宽广的和弦，偶尔几声带长回声的高音。";

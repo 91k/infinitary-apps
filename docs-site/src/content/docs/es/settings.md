@@ -1,5 +1,5 @@
 ---
-source: f07505723c04a6f8
+source: f3d8d07e8e905fce
 title: Configuración
 description: Lo que contiene cada sección de Configuración, con General y Apariencia explicadas aquí y un enlace para el resto.
 ---
@@ -101,7 +101,7 @@ Sigue a la tripulación, y suena cuando algo te espera.
 Está desactivada hasta que la activas.
 
 - **Estilo** elige la música, entre diez estilos de cuatro tipos: **Espacio**, **Piratas**, **Náutico** e **Isla**.
-  Empieza en **Sueño criogénico**.
+  Empieza en **Infinitary**.
 - **Tu propia música** tiene **Describe la tuya**, que empieza un mensaje para tu primer oficial.
   Describe la música que quieres, y tu primer oficial la escribe como un estilo, en la lista **Tuyos** de **Estilo**.
   **Quitar** aparece mientras está elegido uno de tus propios estilos, y lo saca de la lista.

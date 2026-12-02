@@ -106765,29 +106765,29 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function settingsSoundStyleColdSleep() {
     switch (currentLanguage()) {
       case "ar":
-        return `نوم بارد`;
+        return `Infinitary`;
       case "de":
-        return `Kälteschlaf`;
+        return `Infinitary`;
       case "es":
-        return `Sueño criogénico`;
+        return `Infinitary`;
       case "fr":
-        return `Sommeil cryogénique`;
+        return `Infinitary`;
       case "ja":
-        return `冷凍睡眠`;
+        return `Infinitary`;
       case "ko":
-        return `냉동 수면`;
+        return `Infinitary`;
       case "pt-BR":
-        return `Sono criogênico`;
+        return `Infinitary`;
       case "zh-Hans":
-        return `冷冻休眠`;
+        return `Infinitary`;
       case "zh-Hant":
-        return `冷凍休眠`;
+        return `Infinitary`;
       case "en-XA":
-        return `[Çöļð šļééþ ~~~~]`;
+        return `[Îñƒîñîţáŕý ~~~~]`;
       case "ar-XB":
-        return `‮Cold sleep‬`;
+        return `‮Infinitary‬`;
     }
-    return `Cold sleep`;
+    return `Infinitary`;
   }
   function settingsSoundStyleColdSleepDescription() {
     switch (currentLanguage()) {

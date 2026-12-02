@@ -1,5 +1,5 @@
 ---
-source: f07505723c04a6f8
+source: f3d8d07e8e905fce
 title: Réglages
 description: Ce que contient chaque section des Réglages, avec Général et Apparence expliqués ici et un lien pour le reste.
 ---
@@ -101,7 +101,7 @@ Elle suit l’équipage, et sonne quand quelque chose vous attend.
 Elle est désactivée jusqu’à ce que vous l’activiez.
 
 - **Style** choisit la musique, parmi dix styles de quatre genres : **Espace**, **Pirates**, **Marine** et **Île**.
-  Il commence sur **Sommeil cryogénique**.
+  Il commence sur **Infinitary**.
 - **Votre propre musique** comporte **Décrire la vôtre**, qui commence un message pour votre second.
   Décrivez la musique que vous voulez, et votre second l’écrit comme un style, listé sous **Les vôtres** dans **Style**.
   **Supprimer** s’affiche tant que l’un de vos propres styles est choisi, et le retire de la liste.

@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "ambient-infinitary-name",
+      "kind": "improvement",
+      "area": "settings",
+      "title": "The piano ambient music is now called Infinitary",
+      "body": "The default ambient music style, the soft felt piano called Cold sleep until now, is named Infinitary in the Style choice in Settings → Appearance and in the sound button's list. The music is the same, and if you picked it before, it keeps playing.",
+      "picture": {
+        "dark": "ambient-infinitary-name-dark.webp",
+        "light": "ambient-infinitary-name-light.webp",
+        "alt": "The Sound group in Settings → Appearance, with Ambient music on and the Style choice on Infinitary, described as mostly piano"
+      },
+      "docsSite": ["settings"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

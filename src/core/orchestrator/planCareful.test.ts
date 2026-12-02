@@ -9,6 +9,7 @@
 import { describe, expect, it } from "vitest";
 import { fakeCrewTimersEachTest, tick } from "../../../tests/helpers/crewHarness";
 import { plannerWithPlanCard } from "../../../tests/helpers/planCards";
+import { KeptTaskRecords } from "../storage/keptTaskRecords";
 import { stampPlanChainTicks } from "../storage/planChainTicks";
 
 fakeCrewTimersEachTest();
@@ -178,7 +179,9 @@ describe("careful review on a plan card's part rows", () => {
       ],
     });
     await tick();
+    // The migration runs at a start, before anything reads the saved rows it writes.
     stampPlanChainTicks(h.db);
+    KeptTaskRecords.of(h.db).forgetAll();
     const started = h.supervisor.startPlan(h.taskId);
     if ("refused" in started) throw new Error(started.refused);
     expect(started.careful).toEqual(["guard", "phone"]);
@@ -192,6 +195,7 @@ describe("careful review on a plan card's part rows", () => {
     });
     await tick();
     stampPlanChainTicks(h2.db);
+    KeptTaskRecords.of(h2.db).forgetAll();
     const plain = h2.supervisor.startPlan(h2.taskId);
     if ("refused" in plain) throw new Error(plain.refused);
     expect(plain.filed.map((entry) => entry.id)).toEqual(["guard", "phone"]);

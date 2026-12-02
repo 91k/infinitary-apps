@@ -10,6 +10,7 @@ import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { DECISION_RECORD_SCHEMA, type DecisionRecord } from "../../shared/provenance";
 import type { WorkShape } from "../../shared/routingPolicy";
 import { initOverflowDir, MESSAGE_EXCERPT_LIMIT } from "../overflow";
+import { KeptTaskRecords } from "../storage/keptTaskRecords";
 import { savedDeliveryReader } from "../storage/taskDeliveryFields";
 import type { TaskRecord } from "../storage/taskRecords";
 import { seedProject } from "../workspace/seedProject";
@@ -307,6 +308,8 @@ describe("recovering a basis before implementation starts", () => {
     db.prepare(
       "UPDATE tasks SET status = 'open', activity = NULL, assignee = NULL WHERE id = 'started'",
     ).run();
+    // This version reads that row after a start, which keeps no record.
+    KeptTaskRecords.of(db).forgetAll();
     expect(tasks.get("started")).toMatchObject({ status: "open", startedAt: expect.any(Number) });
     expect(() => tasks.updateFields("started", { basis: plan.key }, "firstmate")).toThrow(
       "has not started",
@@ -1206,12 +1209,19 @@ describe("reading many tasks (INF-940)", () => {
     ];
     for (const [name, read, oldestFirst] of reads) {
       let rows: TaskRecord[] = [];
+      // Each read runs cold, building every record from its statements.
+      KeptTaskRecords.of(db).forgetAll();
       const ran = statementsRun(db, () => {
         rows = read();
       });
       expect(
         rows.map((row) => row.id),
         name,
+      ).toEqual(oldestFirst);
+      // Read again from the kept records, in the same order.
+      expect(
+        read().map((row) => row.id),
+        `${name}, kept`,
       ).toEqual(oldestFirst);
       expect(ran, name).not.toHaveLength(0);
       for (const { source, args } of ran) {

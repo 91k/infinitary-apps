@@ -28,9 +28,31 @@ The ready sweep (`CrewWatch.sweepGates`, after every close and every minute) rea
 A posture's blocker reads (`liveBlocks`, `waitingOn`, `blockersHoldingClose`) select the blockers in the statuses they need before composing records, leaving finished blockers' retained payloads unread (`TaskStore.getAmong`).
 The unanswered-request witness seeks the first real first-mate action and child activity times instead of decoding the task's timeline or its children's records.
 Task writes suspend the task and relationship reads and clear them, including derived facts, on success or rollback.
-Completing the synchronous projection drops its shared facts, rather than keeping operational facts across turns.
+Completing the synchronous projection drops its shared facts and derived facts; the task records it built stay in the kept copy below.
 Recent supervision outcomes seek the newest sort ids through their ledger index before reading payloads, rather than sorting the retained history.
 The former public `recordDelivery` field bag is private; fixture injection of older mixed records lives only in the test helper.
+
+## The kept copy
+
+`TaskStore` keeps each task record it built between reads, so a pass that reads the same tasks again builds only what changed (`src/core/storage/keptTaskRecords.ts`).
+The rule: a task record read at any moment equals a fresh build of that task's saved rows at that moment, delivery facts included.
+It keeps every live task's record and the 256 most recently read closed ones (`KEPT_CLOSED`).
+The live lists (`listByStatus`, `listLive`, `listOpen`, `listActive`, `listChildren`, `listLiveChildren`) and `getMany` select ids in their usual order and build only the records the copy lacks, in one read of their rows; `getAmong` answers held records from it.
+A record's delivery facts are still composed on first read, and the composed value stays with the kept record until a write drops it.
+
+There is one copy per database connection, shared by every `TaskStore` and `TaskWriter` on it, and these drop records from it:
+
+- `TaskWriter.write` drops, after its commit and before any listener reads, each task its change names and each task it removed.
+- A row write through the writer outside any `write()`, such as a graph move called on its own, has committed already, so `TaskWriter.touch` drops its task at once.
+- A reset drops everything; a presentation republish alone wrote no row and drops nothing.
+- `interruptLeftRunning`, which writes past the writer when `TaskService` is built, drops everything, so a service starts with an empty copy.
+- Another connection's commit drops everything: the copy compares SQLite's `PRAGMA data_version` before it serves, once per synchronous projection.
+
+The copy is never read or filled inside a transaction, so every read inside a write is fresh and nothing a rollback takes back is kept.
+Only the task writer's store serves from it; a `TaskStore` built on its own keeps nothing and reads afresh.
+In strict mode (`TaskServiceOptions.strict`, every unpackaged build) a kept record is frozen through every nested object, delivery facts included, so a caller that changes a record it read fails instead of changing every later reader's copy.
+A test that writes task rows with raw SQL or a `TaskStore` of its own on the same connection models a write past the app, so it drops the copy (`KeptTaskRecords.of(db).forgetAll()`) or reads through a newly built `TaskService`, as a start would.
+`src/core/tasks/keptTaskRecords.test.ts` checks the rule over fixed-seed sequences of real `TaskService` writes, another connection's write, refused writes and resets, each followed by every read kind compared with a store that keeps nothing.
 
 ## A task's title
 

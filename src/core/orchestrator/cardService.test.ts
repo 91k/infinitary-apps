@@ -13,6 +13,7 @@ import { fencedSpans } from "@shared/outsideData";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setup } from "../../../tests/helpers/cardServiceHarness";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
+import { KeptTaskRecords } from "../storage/keptTaskRecords";
 import { TaskExecutionStore } from "../storage/taskExecutionStore";
 import { seedTask } from "../tasks/seedTask";
 import { queryTasksAsync } from "../tasks/taskQuery";
@@ -325,6 +326,9 @@ describe("CardService", () => {
       taskId: "footer",
       aboutTask: true,
     });
+    // The first snapshot after a start builds every task it reads: the
+    // records the seeding writes kept are dropped, as a restart drops them.
+    KeptTaskRecords.of(db).forgetAll();
     const composed = vi.spyOn(TaskExecutionStore.prototype, "get");
     const first = new Map(cards.snapshot().map((card) => [card.id, card]));
     const composedTasks = composed.mock.calls.map(([taskId]) => taskId);

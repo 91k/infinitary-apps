@@ -527,7 +527,9 @@ export class TaskCapture {
           const carried = choiceCarriedRecordSchema.safeParse(event.data?.carried);
           return carried.success ? (carried.data.pictures ?? []) : [];
         }
-        return event.kind === "ask" && event.ref
+        // A message only a refused steer attached is about the task, but its
+        // pictures were never sent there.
+        return event.kind === "ask" && event.ref && event.data?.refused !== true
           ? (this.writer.asks.get(event.ref)?.attachments ?? [])
           : [];
       })
@@ -764,6 +766,7 @@ export class TaskCapture {
     via: AskAttachedVia,
     starts?: boolean,
     tie?: boolean,
+    refused?: boolean,
   ): boolean {
     const at = this.writer.now();
     const run = this.writer.write((): boolean => {
@@ -796,6 +799,7 @@ export class TaskCapture {
           // that did (`taskOrigin.ts`, `startedBy`).
           ...(starts === undefined ? {} : { starts }),
           ...(tie ? { tie: true } : {}),
+          ...(refused ? { refused: true } : {}),
           ...(ask.images.length > 0 ? { images: ask.images.length } : {}),
         },
         ref: askId,
@@ -804,6 +808,22 @@ export class TaskCapture {
       return true;
     });
     return run();
+  }
+
+  /**
+   * A steer naming these messages was recorded on the task: a refused mark
+   * an earlier steer's attachment left clears, so their pictures join the
+   * task's (`pictures`). Only an accepted steer clears it; another tool's
+   * attachment, made before its own checks, never does.
+   */
+  acceptAsks(taskId: string, askIds: readonly string[]): void {
+    const run = this.writer.write(() => {
+      for (const askId of askIds) {
+        const event = this.writer.events.askEvent(taskId, askId);
+        if (event?.data?.refused === true) this.writer.events.clearAskRefused(event.id);
+      }
+    });
+    run();
   }
 
   /**

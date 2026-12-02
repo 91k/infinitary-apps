@@ -379,6 +379,17 @@ export class TaskEventStore {
       .run(eventId);
   }
 
+  /** A steer naming a message is recorded on the task: the refused mark leaves its `ask` event. */
+  clearAskRefused(eventId: number): void {
+    this.db
+      .prepare(
+        // i18n-exempt: SQL, never shown to a person
+        `UPDATE task_events SET data_json = json_remove(data_json, '$.refused')
+         WHERE id = ? AND kind = 'ask' AND json_valid(data_json)`,
+      )
+      .run(eventId);
+  }
+
   /**
    * The one-time step to one thread per message kept this attachment as the
    * message's work (INF-6115): it counts as acted, whatever attached it first.

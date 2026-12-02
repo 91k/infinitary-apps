@@ -39,14 +39,16 @@ const ANSWER_ASK_IDS = Type.Optional(
 // The answering tool, whose ask_id may list several messages.
 const ANSWERING_TOOL = "emit_card";
 
-// Work started or filed may name several messages too: one task can be the
-// work for a question and its correction, and a message left without it
-// counts as having no work running and is forced to a second answer (INF-7157).
+// Work started, filed or steered may name several messages too: one task can
+// be the work for a question and its correction, and a message left without it
+// counts as having no work running and is forced to a second answer
+// (INF-7157). The work carries every named message's pictures, so a set sent
+// over several messages reaches the crewmate whole.
 // i18n-exempt: a tool description served to the first mate
 const WORK_ASK_IDS = Type.Optional(
   Type.Union([Type.String(), Type.Array(Type.String(), { minItems: 1 })], {
     description:
-      "The open_asks id this work answers, or a list of every one it answers, such as a question and its correction.",
+      "The open_asks id this work answers, or a list of every one it answers, such as a question and its correction. The work carries every named message's pictures.",
   }),
 );
 
@@ -55,6 +57,9 @@ const UNREAD = "ask_id must name a message this turn has read.";
 
 // These file or start work, so they may name the wake they answer (INF-2326).
 const FILING_TOOLS = new Set(["spawn_crewmate", "create_task"]);
+
+// The tools whose ask_id may list every message the work answers.
+const WORK_TOOLS = new Set([...FILING_TOOLS, "steer_crewmate"]);
 
 // i18n-exempt: a tool description served to the first mate
 const ORIGIN = Type.Optional(
@@ -114,7 +119,7 @@ type AttributedTool<Tool> =
             Params["properties"] & {
               ask_id: Name extends typeof ANSWERING_TOOL
                 ? typeof ANSWER_ASK_IDS
-                : Name extends "spawn_crewmate" | "create_task"
+                : Name extends "spawn_crewmate" | "create_task" | "steer_crewmate"
                   ? typeof WORK_ASK_IDS
                   : typeof ASK_ID;
             } & (Name extends "spawn_crewmate" | "create_task"
@@ -144,7 +149,7 @@ export function withAskAttribution<Tool extends BoundTool>(
       ask_id:
         tool.name === ANSWERING_TOOL
           ? ANSWER_ASK_IDS
-          : FILING_TOOLS.has(tool.name)
+          : WORK_TOOLS.has(tool.name)
             ? WORK_ASK_IDS
             : ASK_ID,
       ...(FILING_TOOLS.has(tool.name)
@@ -161,7 +166,8 @@ export function withAskAttribution<Tool extends BoundTool>(
       const filing = FILING_TOOLS.has(tool.name);
       const { origin, ...input } = rest;
       const named = filing ? origin : undefined;
-      const list = Array.isArray(given) && (tool.name === ANSWERING_TOOL || filing);
+      const list =
+        Array.isArray(given) && (tool.name === ANSWERING_TOOL || WORK_TOOLS.has(tool.name));
       if (
         given !== undefined &&
         typeof given !== "string" &&

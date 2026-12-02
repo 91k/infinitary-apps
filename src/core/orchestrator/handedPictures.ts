@@ -28,6 +28,15 @@ export function pendingPicturesLine(count: number, afterHanded = false): string 
 }
 
 /**
+ * The line under a steer's words for its pictures past those that ride, left to the brief of a
+ * task not yet placed for its start, which delivers each where it starts. Served to a model, so English.
+ */
+export function briefedPicturesLine(count: number): string {
+  // i18n-exempt: served to a model, never shown to a person
+  return `This message carries ${count === 1 ? "1 more picture" : `${count} more pictures`} than ride with it. Your brief's pictures section names each by its path in your hand-over folder.`;
+}
+
+/**
  * The line under the captain's words in the first mate's copy of a message
  * that carried more pictures than ride with it. The first mate has no file
  * reads, and a crewmate started or steered from the message gets every

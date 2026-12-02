@@ -349,6 +349,35 @@ export class AskCapture {
     return this.current()?.attachments ?? [];
   }
 
+  /**
+   * The messages the running action acts on: its own, then the others its
+   * `ask_id` named, when it names several.
+   */
+  actionAsks(): AskRecord[] {
+    const current = this.current();
+    if (!current) return [];
+    const also = (this.actionAsk.getStore()?.also ?? []).flatMap(
+      (id) => this.tasks.capture.getAsk(id) ?? [],
+    );
+    return [current, ...also];
+  }
+
+  /**
+   * The copies of the pictures of every message the action acts on, in
+   * order, each picture once by its digest: what a tool acting on them
+   * carries along.
+   */
+  actionPictures(): AttachmentRef[] {
+    const seen = new Set<string>();
+    return this.actionAsks()
+      .flatMap((ask) => ask.attachments ?? [])
+      .filter((ref) => {
+        if (seen.has(ref.sha256)) return false;
+        seen.add(ref.sha256);
+        return true;
+      });
+  }
+
   /** The task the current ask's card or panel pointed at, if it still exists. */
   hintedTask(): TaskRecord | undefined {
     const ask = this.current();
@@ -362,7 +391,7 @@ export class AskCapture {
    * task its work: a question asked there, or a change before it takes
    * effect (attached again without `tie` once it does).
    */
-  attach(taskId: string, tool: string, starts?: boolean, tie?: "tie"): boolean {
+  attach(taskId: string, tool: string, starts?: boolean, tie?: "tie", refused?: true): boolean {
     this.onAttach?.(taskId, tool);
     const ask = this.current();
     if (!this.tasks.get(taskId)) return false;
@@ -379,6 +408,7 @@ export class AskCapture {
       `tool:${tool}` as AskAttachedVia,
       starts,
       tie === "tie",
+      refused,
     );
     for (const id of this.actionAsk.getStore()?.also ?? []) {
       if (this.tasks.capture.getAsk(id))
@@ -388,6 +418,7 @@ export class AskCapture {
           `tool:${tool}` as AskAttachedVia,
           starts,
           tie === "tie",
+          refused,
         );
     }
     return attached;

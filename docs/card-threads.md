@@ -80,10 +80,12 @@ Three facts carry the answer to the agent that might ask again, and one refusal 
 Captain-approved on a board in two rounds on 2026-09-27 ("ship it", verdict "Ship it as recommended"; the decided design is sections 0, 6 and R2 of `fm3000-card-return-closeout-r1/design-excerpt.md`).
 **One rule for every crewmate card** (the captain's Q1 A and Q5 A): a crewmate's card - new, revised, or answered in its thread - reaches the stage at the crewmate's CLOSE-OUT after its last write.
 A new card's close-out is its next `report`, or its idle (its resumable turn ending), whichever comes first.
+A crewmate's card rules say so, and tell it to report right after a card it raises mid-turn that the captain needs now (INF-8284).
+Showing a card is its arrival too: `show-card` (`inf:cards:show`, `CardService.showOpenCard`) on a new card held off the stage for its close-out, or on a card already on the stage that the stage still draws at an earlier version while its crewmate's edit waits (the captain's choice on INF-8285's review), brings the newest write up at once with its revision lines, recorded as an idle close-out, unless it is a story note waiting for its merge; a card on the stage in a wait of its own, one the captain replied under or a reworked merge card, keeps its wait.
 Two exceptions wait for something other than their crewmate.
 The story note of a task that merges on its own stays in its close-out wait until the merge has a result, and shows once with its merged or close line (INF-2533; `docs/card-authoring.md`, "Work that closed without the captain's click").
 A merge card the captain replied under whose change moved to a newer version stays in its close-out wait until that version's checks end ("A reworked merge card" below).
-A card the stage has already shown in its lifecycle - one the captain replied under, put aside, or is reading while its crewmate revises it - waits for its crewmate's idle, so it comes back or redraws once, with the last write, never at a report while its crewmate works on (INF-926; INF-797: "it should come back when the crewmate's turn is finished").
+A card the stage has already shown in its lifecycle - one the captain replied under, put aside, or is reading while its crewmate revises it - waits for its crewmate's idle, so it comes back or redraws once, with the last write, never at a report while its crewmate works on (INF-926; INF-797: "it should come back when the crewmate's turn is finished"), and `show-card` brings a held edit up early only on a card in no wait of its own.
 Cancellation and terminal session failure close the task and retire all its open cards, including hidden replies and pending revisions, without releasing them onto the stage.
 Card rows, revisions and threads remain on the record; they do not return after restart.
 A recoverable provider-failed turn or interruption is still an idle boundary, not a task close.
@@ -471,9 +473,9 @@ The phone's card back keeps the same rule, with the same words.
 ## Ready decisions and choice admission
 
 Task waiting follows the version the stage shows, not the durable head (`docs/task-record.md`, "Ready waiting is a presentation projection").
-New crewmate cards still release at report or idle, whichever comes first; report can release a decision while its author keeps working.
+New crewmate cards still release at report or idle, whichever comes first, or when `show-card` shows them; report can release a decision while its author keeps working.
 A reply hides it at once.
-Acknowledgement or an unreleased revision does not redraw it, and neither does a later report: the crewmate's turn end does (INF-926).
+Acknowledgement or an unreleased revision does not redraw it, and neither does a later report: the crewmate's turn end does (INF-926), or `show-card` on a card in no wait of its own ("When a card reaches the stage").
 An unanswered reply keeps its send-time visibility across restart; restart releases close-out.
 These release and durable-gate policies are unchanged.
 

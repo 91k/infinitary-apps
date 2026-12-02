@@ -31,7 +31,11 @@ name: Batch checks
 # at the real failure (scripts/batch-stop.mjs). A confirm that failed before
 # it ran a test file, its failed job's log naming none, never stops it. The
 # critical path, the startup fixtures, the release notes check and the
-# confirms end in a few minutes and run on.
+# confirms end in a few minutes and run on. The stops and the stopped job
+# act only on the watch of their own run attempt: GitHub's Re-run failed
+# jobs runs again only the failed and cancelled jobs and those after them,
+# so it keeps the passed watch and its outputs, and a rerun of a stopped
+# batch is judged by its own checks, unwatched.
 #
 # Before any of that, its first job regenerates the phone's generated files,
 # the app parts list and the published contract on the batch's version; when they changed, it pushes them as one commit,
@@ -343,7 +347,9 @@ jobs:
   # Reads this run until every other job ended, and names a stop: the
   # sweep's code checks failed, or a confirm failed again on the test files
   # it named. It never fails the batch itself: a watch that cannot read the
-  # run leaves the batch to run on.
+  # run leaves the batch to run on. Its output `attempt` is the run attempt
+  # it read, written by its step as `stop` is, so a later attempt that
+  # GitHub started without it reads a different one.
   watch:
     needs: batch
     name: ${{ format('{0} · Watch for a stop', inputs.trigger) }}
@@ -357,6 +363,7 @@ jobs:
     outputs:
       stop: ${{ steps.watch.outputs.stop }}
       failed: ${{ steps.watch.outputs.failed }}
+      attempt: ${{ steps.watch.outputs.attempt }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -368,6 +375,7 @@ jobs:
         with:
           script: |
             const {pathToFileURL} = require('node:url');
+            core.setOutput('attempt', process.env.GITHUB_RUN_ATTEMPT);
             const {watch} = await import(pathToFileURL(`${process.env.GITHUB_WORKSPACE}/scripts/batch-stop.mjs`).href);
             await watch({github, context, core});
 
@@ -376,9 +384,11 @@ jobs:
   # groups) and each Windows job's (windows.yml's build and check), entered with cancel-in-progress, which cancels that job, queued
   # or running. Each stop passes, so the stops add no red line of their own
   # beside the real failure; the stopped job below holds the batch failed.
+  # Only on this attempt's watch: a stop an earlier attempt read would enter
+  # this attempt's groups and cancel the checks it runs again.
   stop:
     needs: watch
-    if: ${{ !cancelled() && (needs.watch.outputs.stop == 'code-checks' || needs.watch.outputs.stop == 'confirm') }}
+    if: ${{ !cancelled() && needs.watch.outputs.attempt == github.run_attempt && (needs.watch.outputs.stop == 'code-checks' || needs.watch.outputs.stop == 'confirm') }}
     name: ${{ format('{0} · Stop after {1} ({2})', inputs.trigger, needs.watch.outputs.stop == 'confirm' && 'a failed confirm' || 'failed code checks', matrix.job) }}
     strategy:
       fail-fast: false
@@ -431,10 +441,12 @@ jobs:
   # batch's own verdict. A cancelled job is no verdict on the batch, so
   # without a failed job of its own the batch would read only as its failed
   # check among the jobs the stops cancelled; this one says which check
-  # failed and where its reason is.
+  # failed and where its reason is. Only on this attempt's watch, so a rerun
+  # of the failed jobs, which runs this job again, never fails on the stop an
+  # earlier attempt read.
   stopped:
     needs: [watch, stop]
-    if: ${{ !cancelled() && (needs.watch.outputs.stop == 'code-checks' || needs.watch.outputs.stop == 'confirm') }}
+    if: ${{ !cancelled() && needs.watch.outputs.attempt == github.run_attempt && (needs.watch.outputs.stop == 'code-checks' || needs.watch.outputs.stop == 'confirm') }}
     name: ${{ format('{0} · Batch stopped because {1}', inputs.trigger, needs.watch.outputs.stop == 'confirm' && 'a confirm failed again' || 'the code checks failed') }}
     runs-on: ubuntu-24.04
     steps:

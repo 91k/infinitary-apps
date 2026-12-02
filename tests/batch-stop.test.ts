@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 import { failedLine, roundLine } from "../scripts/batch-confirm.ts";
 import {
@@ -11,7 +12,13 @@ import {
   WATCH,
   watch,
 } from "../scripts/batch-stop.mjs";
-import { loadYamlFile, workflowString, workflowValue } from "./helpers/releaseWorkflows.ts";
+import {
+  githubScript,
+  loadYamlFile,
+  root,
+  workflowString,
+  workflowValue,
+} from "./helpers/releaseWorkflows.ts";
 
 // The captain's pick on INF-3925: "Stop a batch at its first code-check
 // failure, in both today's batch checks and the per-person batch checks"
@@ -366,16 +373,17 @@ describe("batch-checks.yml stops at a failed code check", () => {
       expect(jobs[id]!.concurrency, id).toBeUndefined();
   });
 
-  // The watch's output `stop`: what it found, or `none`.
+  // The watch's output `stop`: what it found, or `none`, read in this run attempt.
   const needsFor = (stop: string) => ({
-    watch: { result: "success", outputs: { stop } },
+    watch: { result: "success", outputs: { stop, attempt: github.run_attempt } },
     stop: { result: "success" },
   });
 
   it("stops only after failed code checks or a confirm that failed again", () => {
     const stop = jobs.stop!;
     expect(stop.needs).toBe("watch");
-    const runs = (watched: string) => workflowValue(stop.if!, { inputs, needs: needsFor(watched) });
+    const runs = (watched: string) =>
+      workflowValue(stop.if!, { inputs, github, needs: needsFor(watched) });
     expect(runs("code-checks")).toBe(true);
     expect(runs("confirm")).toBe(true);
     expect(runs("none")).toBe(false);
@@ -399,7 +407,7 @@ describe("batch-checks.yml stops at a failed code check", () => {
     const stopped = jobs.stopped!;
     expect(stopped.needs).toEqual(["watch", "stop"]);
     const runs = (watched: string) =>
-      workflowValue(stopped.if!, { inputs, needs: needsFor(watched) });
+      workflowValue(stopped.if!, { inputs, github, needs: needsFor(watched) });
     expect(runs("code-checks")).toBe(true);
     expect(runs("confirm")).toBe(true);
     expect(runs("none")).toBe(false);
@@ -418,6 +426,70 @@ describe("batch-checks.yml stops at a failed code check", () => {
     expect(watcher.outputs).toEqual({
       stop: "${{ steps.watch.outputs.stop }}",
       failed: "${{ steps.watch.outputs.failed }}",
+      attempt: "${{ steps.watch.outputs.attempt }}",
     });
+  });
+
+  // A held batch's repair reruns the failed checks for a flake, and the batch
+  // merges once the rerun passes (docs/testing.md, "A held batch's repair").
+  // GitHub's Re-run failed jobs runs again only the failed and cancelled jobs
+  // and the jobs after them, so a rerun keeps the watch that passed and its
+  // outputs: batch run 46852374253's second attempt failed its stopped job two
+  // seconds in on the first attempt's confirm, while its Browser tests passed
+  // and its journeys ran on.
+  it("judges a rerun of a stopped batch's failed jobs by its own checks, never by the stop an earlier attempt's watch read", async () => {
+    const watcher = jobs.watch!;
+    const run1790 = batchRun("batch-run-1790.json");
+    const steps: Record<string, string> = {};
+    // The watch's own step in the run's first attempt, on PR #1790's reading
+    // once its first confirm failed again, so it stops on its first reading.
+    await githubScript(watcher.steps![1]!.with!.script!, [
+      "github",
+      "context",
+      "core",
+      "process",
+      "require",
+    ])(
+      {
+        rest: {
+          actions: {
+            listJobsForWorkflowRun: "jobs",
+            downloadJobLogsForWorkflowRun: async ({ job_id }: { job_id: number }) => ({
+              data: confirmLogs[String(job_id)]!,
+            }),
+          },
+        },
+        paginate: async () => watchedAt(run1790, "2026-11-19T05:40:00Z"),
+      },
+      { repo: { owner: "infinitary-labs", repo: "infinitary-apps" }, runId: 1 },
+      {
+        setOutput: (name: string, value: string) => {
+          steps[name] = value;
+        },
+        notice: () => {},
+        warning: () => {},
+      },
+      { ...process, env: { ...process.env, GITHUB_WORKSPACE: root, GITHUB_RUN_ATTEMPT: "1" } },
+      createRequire(import.meta.url),
+    );
+    const outputs = Object.fromEntries(
+      Object.entries(watcher.outputs!).map(([name, value]) => [
+        name,
+        workflowString(value, { steps: { watch: { outputs: steps } } }),
+      ]),
+    );
+    expect(outputs).toMatchObject({ stop: "confirm", attempt: "1" });
+    const needs = { watch: { result: "success", outputs }, stop: { result: "success" } };
+    for (const id of ["stop", "stopped"]) {
+      const runs = (attempt: string) =>
+        workflowValue(jobs[id]!.if!, {
+          inputs,
+          github: { ...github, run_attempt: attempt },
+          needs,
+        });
+      expect(runs("1"), id).toBe(true);
+      // The rerun: a later attempt that GitHub started without the watch.
+      expect(runs("2"), id).toBe(false);
+    }
   });
 });

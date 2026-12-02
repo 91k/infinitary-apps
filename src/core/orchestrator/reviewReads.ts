@@ -1,0 +1,150 @@
+import { isRepairAssessment } from "@shared/checkRepair";
+import {
+  validationAssignment,
+  validationRevision,
+  validationStateRevision,
+} from "@shared/liveValidation";
+import type { TaskRecord } from "../storage/taskRecords";
+import { TaskService } from "../tasks/taskService";
+import type { CrewFacts } from "./crewFacts";
+import type { PlacementRecord, TaskRuntime } from "./crewRuntime";
+import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
+import { renderReviewBrief } from "./intentBrief";
+import type { WakeOpenReview } from "./reportWakes";
+import { storeFilesTree } from "./reviewCarry";
+import type { Reviews } from "./reviews";
+
+/** What the review owner reads from the supervisor that builds it. */
+export interface ReviewReadsHost {
+  readonly options: CrewSupervisorOptions;
+  reviewFacts: Reviews["reviewFacts"];
+  taskDelivery: CrewFacts["taskDelivery"];
+}
+
+/**
+ * The reads of a builder and its independent review (delivery rigor phase 2):
+ * which review is open, whether its next turn re-reads, which builder it
+ * reads, and the brief a review turn starts from.
+ */
+export class ReviewReads {
+  constructor(private readonly host: ReviewReadsHost) {}
+
+  /**
+   * The live review task of a builder, if one is open (delivery rigor phase
+   * 2). A repair assessment (FI3-663) is not its review.
+   */
+  openReviewOf(builderId: string): TaskRecord | undefined {
+    return this.host.options.tasks.graph
+      .openChildren(builderId)
+      .find(
+        (record) =>
+          !TaskService.isClosed(record) &&
+          record.shape?.kind === "review" &&
+          !isRepairAssessment(record.shape),
+      );
+  }
+
+  /**
+   * A builder's open review whose last verdict - recorded from that very
+   * review - was findings or blocked, while no cap holds its re-reviews:
+   * the builder's next report may bring the head it re-reviews.
+   */
+  reviewToReread(builder: TaskRecord): WakeOpenReview | undefined {
+    const verdict = builder.delivery?.reviewVerdict;
+    if (verdict !== "findings" && verdict !== "blocked") return undefined;
+    const open = this.openReviewOf(builder.id);
+    if (!open || this.host.options.tasks.graph.verdictReviewOf(builder)?.id !== open.id)
+      return undefined;
+    const head = builder.delivery?.reviewSha;
+    return {
+      key: open.key || open.id,
+      verdict,
+      ...(head ? { head } : {}),
+      ...(builder.delivery?.liveValidation
+        ? {
+            evidenceRevision: open.delivery?.validationAssignment?.revision ?? 0,
+            currentEvidenceRevision: validationRevision(builder.delivery.liveValidation),
+            stateRevision: open.delivery?.validationAssignment?.stateRevision ?? 0,
+            currentStateRevision: validationStateRevision(builder.delivery.liveValidation),
+          }
+        : {}),
+    };
+  }
+
+  /** The builder a review task reads: its parent, the one stored join. */
+  reviewBuilderOf(record: PlacementRecord | undefined): TaskRecord | undefined {
+    if (record?.shape?.kind !== "review" || isRepairAssessment(record.shape) || !record.parentId)
+      return undefined;
+    return this.host.options.tasks.get(record.parentId);
+  }
+
+  /** Refresh only between review turns; never move a checkout under a running reviewer. */
+  async refreshReview(task: TaskRuntime): Promise<string | undefined> {
+    const review = this.host.options.tasks.get(task.id);
+    const builder = this.reviewBuilderOf(review);
+    if (!review || !builder) return undefined;
+    if ((review.deviceId ?? null) !== (builder.deviceId ?? null))
+      throw new Error(
+        "This review started on another computer. Close it and commission a new review on the builder's computer.",
+      );
+    // The first assignment is already prepared and briefed at commission.
+    // Keep it through retries while the builder's head is still that one;
+    // a turn after a first turn that ended with no report, such as a
+    // provider failure, takes the builder's newer commit like any later
+    // turn (INF-3141). A head that cannot be read then keeps the prepared one.
+    const firstAssignment = Boolean(review.delivery?.headSha && !review.outcome);
+    const facts = await this.host.reviewFacts(builder).catch((caught: unknown) => {
+      if (firstAssignment) return undefined;
+      throw caught;
+    });
+    if (!facts || (firstAssignment && facts.headSha === review.delivery?.headSha)) return undefined;
+    this.host.options.tasks.delivery.recordChangeEvidence(review.id, {
+      validationAssignment: validationAssignment(builder.delivery?.liveValidation, facts.headSha),
+    });
+    const previousHead = review.delivery?.headSha;
+    if (!review.intent) throw new Error("The review has no recorded brief to refresh.");
+    if (facts.headSha !== previousHead) {
+      const base = {
+        task: builder.id,
+        headSha: facts.headSha,
+        ...(previousHead ? { previousHead } : {}),
+      };
+      if (review.deviceId) {
+        await this.host.options.machines?.prepare(review.deviceId, review.id, review.repoId, base);
+      } else {
+        task.workspace = await this.host.options.workspace.createTaskWorktree(
+          review.id,
+          review.repoDir,
+          base,
+          undefined,
+          review.branch || undefined,
+        );
+      }
+      this.host.options.tasks.delivery.recordChangeEvidence(
+        review.id,
+        {
+          headSha: facts.headSha,
+          ...(facts.changeReading
+            ? { reviewChange: facts.changeReading }
+            : { reviewChange: undefined }),
+        },
+        {
+          kind: "review",
+          text: `review assigned at ${facts.headSha.slice(0, 7)}`,
+          feed: false,
+        },
+      );
+      storeFilesTree(this.host.options.tasks, builder.id, facts.headSha, facts.filesTree);
+    }
+    // The scope set at commission holds for every turn (INF-401).
+    const passedHead = review.delivery?.passedHead;
+    const brief = renderReviewBrief(
+      review.intent,
+      this.host.taskDelivery(builder.id) ?? "local-only",
+      passedHead ? { ...facts, passedHead } : facts,
+    );
+    // Re-send the assignment even when the head stayed put: a previous
+    // prompt may have failed after preparation but before the model read it.
+    return brief;
+  }
+}

@@ -94,9 +94,13 @@ The window lives in memory: a run first in line restored after a restart counts 
 A macOS warning or critical pressure reading suspends new admissions, passing ones included; normal pressure and fresh capacity allow the same line to advance.
 The resource-pressure Activity and first-mate wake carry the [file change service footprint](fseventsd.md) separately from resident memory when the Mac reports it.
 Each memory warning is one thing with an ID: memory, the computer, and when the warning began on the home's clock (`memory-warning:<computer or home>:<began, ms>`).
-A warning begins at the first fresh warning or critical reading on a computer with no open warning; the home then writes one Activity line and queues one first-mate wake whose once-name is the ID (`src/core/placed/resourcePressure.ts`).
+A warning opens only on sustained pressure, the captain's numbers (INF-8213): a computer with no open warning opens one at a fresh warning or critical reading that comes at least 2 minutes after the first high reading of its stretch, or at a fresh critical reading at least 1 minute after the stretch's first critical one.
+A stretch is the fresh warning and critical readings since the last fresh normal one; missing or stale readings neither end nor extend it.
+The warning began at the stretch's first high reading, which gives its ID and the wake's since, and the wake says pressure has held since then; it is critical only when critical readings held their minute.
+A stretch that has not opened lives in memory, so a restart starts it over.
+On opening, the home writes one Activity line and queues one first-mate wake whose once-name is the ID (`src/core/placed/resourcePressure.ts`).
 While it is open, later readings tell nothing: not a newly seen task, not new process use, not a newly recorded close report, not byte counts, not a flip to normal and back, not a restart.
-The one exception is the first critical reading in it, which writes one more line and queues one more wake under the same ID (`<id>:critical`).
+The one exception is its first turn to critical: a fresh critical reading at least 1 minute after the first critical reading since the last normal one writes one more line and queues one more wake under the same ID (`<id>:critical`).
 A warning ends when the computer reads normal after 30 minutes without a warning or critical reading, the captain's number; the check runs on each reading, and missing or stale readings never count as normal.
 Its end queues one first-mate wake that asks for no card (`memory-warning-ended`, once-name `memory-clear:<computer or home>:<began, ms>`) and writes one Activity line without the warning tone.
 A line is written only when its wake was queued, so a restart cannot repeat one.

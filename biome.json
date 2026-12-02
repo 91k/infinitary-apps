@@ -534,6 +534,7 @@
         "!src/core/workspace/workspaceService.test.ts",
         "!src/core/workspace/workingBranchDispatch.test.ts",
         "!src/core/orchestrator/workingBranchRange.test.ts",
+        "!src/core/batches/workingBranchCombine.test.ts",
         "!src/core/workspace/naming.test.ts",
         "!tests/naming-replacement.test.ts",
         "!tests/catalog-merges.test.ts",

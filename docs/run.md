@@ -136,7 +136,8 @@ The file is the starter's, as the account and the start are: the app never write
 ## Reading status
 
 `<app> status` prints the command's status in words; `<app> status --json` prints one JSON object and exits without opening a window or starting the core (INF-1228's approved plan, piece 2).
-It uses the same data-folder selection as `run`, including the installed release/development distinction and isolated development overrides, but creates no folder, takes no lock, performs no move and reads no database or credential.
+It uses the same data-folder selection as `run`, including the installed release/development distinction and isolated development overrides, but itself creates no folder, takes no lock, performs no move and reads no database or credential.
+Electron's `--user-data-dir` switch is the exception: Electron creates the folder it names, empty and with any missing parent folders, as the app starts and before status runs, so status cannot leave that folder absent.
 It works on Linux without a display or Xvfb.
 An ordinary result, running or stopped, exits 0; an unreadable record or unconfirmed lock holder exits 1, and any arguments other than the optional `--json` exit 2.
 

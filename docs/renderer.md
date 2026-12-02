@@ -143,6 +143,9 @@ A task’s populated Info document can also stay parked while its Crewmate or Br
 That document remains invisible, inert and in birth order, with live subscriptions; leaving the task releases it.
 Any other destination mounts afresh.
 Paging and replacements retain the leaving drawing while the selected card gets ready, with a shield taking clicks meant for the held drawing.
+The pager updates its position at the press and dims that numeral to 40% opacity while it holds the previous drawing, restoring it to full opacity at reveal.
+The unread dots, New badge and New jump use the held entry’s position until reveal; repeated New jumps keep their one-pass order and undrawn return.
+Arrows still step from the latest selection and the total updates immediately.
 A card that leaves the stack starts its drop immediately, independently of the next body’s readiness; choices, confirmed closes and withdrawals share this path.
 An unready successor stays invisible and unavailable to interaction until its body draws or its wait ends (below), then fades in; retiring a departed drawing never reveals empty chrome.
 Decorative peeks belong inside each entry drawing (`CardPeeks`), sharing its opacity, transform and lifetime; the stack envelope owns only placement and the pager, never a separately painted border.
@@ -170,7 +173,10 @@ The selection alone never authorizes a card command, and a cancelled move cannot
 In the card overlay, card commands also wait for the overlay window’s own entrance.
 An interrupted reveal releases its pending completion when it is cancelled, so returning to the drawing still held can settle without waiting for a finish event that will never arrive.
 The next selection interrupts the reveal of the one it leaves even when the leaving drawing has already retired, as after a close, whose drop is shorter than the next card's coming forward (INF-1154).
-`cards/stageMoves.ts` decides the move once, when the drawing starts to leave, and plays it (design skill CardStack): an arrow pressed on the drawing's card slides both 32px with the arrow over `--dur-page` (300ms); a card that left the stack drops away over `--dur-quick` (200ms), with a ready next card coming forward from the stack's edge and the peeks moving up one place; anything else crossfades over `--dur-fast` (160ms).
+During a hold, a pager move belongs to the destination that control selected; an unrelated jump cannot inherit its slide.
+The outgoing drawing keeps its move once motion starts.
+A departure starts immediately.
+`cards/stageMoves.ts` plays the move (design skill CardStack): an arrow slides both drawings 32px with the arrow over `--dur-page` (300ms); a card that left the stack drops away over `--dur-quick` (200ms), with a ready next card coming forward from the stack's edge and the peeks moving up one place; anything else crossfades over `--dur-fast` (160ms).
 A prepared card that drew held comes forward the same way, starting when it is ready rather than with the drop (`playIncoming`); a next card that was not prepared, or had not drawn, fades in when it is ready.
 At an outgoing animation’s finish, React removes or parks its drawing synchronously before the filled effect is cancelled, so no connected outgoing drawing regains its original opacity or transform.
 The cancellation still releases the effect before a retained Info document returns.

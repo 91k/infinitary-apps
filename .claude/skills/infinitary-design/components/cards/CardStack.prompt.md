@@ -5,7 +5,7 @@ Wraps the one visible ResponseCard; ghost edges peek above when more cards wait,
 The default stack width is 800px; each card keeps its own width while paging.
 The arrows' labels carry the keys that page the same way from anywhere in the window (`prevKeys`, `nextKeys`: `⇧⌘[` and `⇧⌘]`).
 The arrows go round past either end (INF-4541): while two or more entries are on the pager, neither is ever greyed out, › on the last entry shows the first and ‹ on the first shows the last.
-Going round is an arrow page: the card slides in from the arrow's side, and the page number slides the arrow's way (`turn`), so 20 → 1 by › slides as a step forward.
+Going round is an arrow page: the card slides in from the arrow's side, and the page number slides the arrow's way (`turn`) at the press, so 20 → 1 by › slides as a step forward.
 An arrow that holds keyboard focus keeps it at either end.
 Cards are prioritized by importance; only one is ever shown.
 The stack is as wide as the shown card (`ResponseCard.prompt.md`, widths): its peeks follow that card, while the stage pager occupies a stable lane below the maximum-height envelope, with separate room for the last turn above the input.
@@ -42,9 +42,11 @@ A revision, resize or unread push never restarts it, and the shared reduced-moti
 Replacing one shown entry with another is one move, never an empty card (FI3-596; the moves are FI3-747's).
 While the captain reads, the stage prepares the card a close would bring up - invisibly, at its final width, its body only - and a close promotes that same drawn body in place.
 Any other destination is drawn first while the previous card stays in sight, inert, in exactly the rectangle it had; a click on that leaving drawing does nothing.
+During that hold, the numerator previews the selected position at 40% opacity, while the total stays full strength and the dots and New badge describe the visible card.
+At reveal the numerator returns to full opacity and the unread cues use the incoming card's position.
 Once the incoming card has drawn, it appears by the move that took the previous card away, and the shell height eases to the incoming card's natural height over `--dur-med` / `--ease-out`, centre fixed:
 
-- An arrow: the incoming card slides in from the arrow's side as the leaving drawing slides out the other way, both `--move-page` (32px) over `--dur-page` (300ms), and the page number slides the same way.
+- An arrow: the incoming card slides in from the arrow's side as the leaving drawing slides out the other way, both `--move-page` (32px) over `--dur-page` (300ms).
 - A card that left the stack (a close, a closing action, a withdrawal): the leaving drawing drops `--move-drop` (10px) to `--scale-stack` (97%) and fades over `--dur-quick` (200ms), drawn over the incoming card, which comes forward from `--move-stack` (8px) up and `--scale-stack` at half opacity over `--dur-page`, while the peeks move up one place.
   The last card drops away the same way before the stage is empty.
 - Anything else (a jump to a record): one crossfade over `--dur-fast`.

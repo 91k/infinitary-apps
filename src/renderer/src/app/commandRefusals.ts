@@ -28,6 +28,7 @@ import {
 } from "../devices/viewWords";
 import { secretsMoveRefusal } from "../settings/secretsMove";
 import { searchableCard } from "./cardSearchRows";
+import { cardStage } from "./cardStage";
 import { mainMessageRefusal } from "./composer";
 import {
   cardFindable,
@@ -356,8 +357,14 @@ const REFUSALS: Readonly<
     if (refused) return refused;
     const shown = stackOf(s);
     const index = Math.min(Math.max(0, s.cardIndex), shown.length - 1);
-    if (newCardIndex(shown, index, s.unreadCardIds) < 0) return m.refuseNoOtherCardIsNew();
-    return newCardIndex(shown, index, s.unreadCardIds, s.newPass) < 0
+    const stage = cardStage();
+    const visible =
+      stage?.shownId === shown[index]?.id
+        ? shown.findIndex((entry) => entry.id === stage?.visibleId)
+        : -1;
+    const at = visible >= 0 ? visible : index;
+    if (newCardIndex(shown, at, s.unreadCardIds) < 0) return m.refuseNoOtherCardIsNew();
+    return newCardIndex(shown, at, s.unreadCardIds, s.newPass) < 0
       ? m.refuseEachNewCardWasAlreadyShown()
       : null;
   },

@@ -1,4 +1,10 @@
 {
+  "projectsContributionBuildLocally": {
+    "plural": "count",
+    "one": "{count} tarefa em {project} agora é feita localmente, sem solicitação de pull.",
+    "many": "{count} tarefas em {project} agora são feitas localmente, sem solicitação de pull.",
+    "other": "{count} tarefas em {project} agora são feitas localmente, sem solicitação de pull."
+  },
   "projectsHost": "o host do projeto",
   "projectsMoveAfterNew": "Um projeto próprio ({key})",
   "projectsMoveAfterRevive": "Seu próprio projeto de novo ({key})",

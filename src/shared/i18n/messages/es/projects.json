@@ -1,4 +1,10 @@
 {
+  "projectsContributionBuildLocally": {
+    "plural": "count",
+    "one": "{count} tarea de {project} ahora se hace en local, sin solicitud de incorporación de cambios.",
+    "many": "{count} tareas de {project} ahora se hacen en local, sin solicitud de incorporación de cambios.",
+    "other": "{count} tareas de {project} ahora se hacen en local, sin solicitud de incorporación de cambios."
+  },
   "projectsHost": "el sitio que aloja el proyecto",
   "projectsMoveAfterNew": "Un proyecto propio ({key})",
   "projectsMoveAfterRevive": "De nuevo su propio proyecto ({key})",

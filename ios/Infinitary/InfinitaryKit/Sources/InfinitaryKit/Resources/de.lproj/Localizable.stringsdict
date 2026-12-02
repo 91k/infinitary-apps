@@ -1907,6 +1907,22 @@
       <string>%1$ld arbeiten</string>
     </dict>
   </dict>
+  <key>projectsContributionBuildLocally</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld Aufgabe in %2$@ wird jetzt lokal erledigt, ohne Pull Request.</string>
+      <key>other</key>
+      <string>%1$ld Aufgaben in %2$@ werden jetzt lokal erledigt, ohne Pull Request.</string>
+    </dict>
+  </dict>
   <key>projectsMoveAsks</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

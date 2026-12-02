@@ -1,4 +1,8 @@
 {
+  "projectsContributionBuildLocally": {
+    "plural": "count",
+    "other": "{project} 中的 {count} 个任务现在改为在本地构建，不创建拉取请求。"
+  },
   "projectsHost": "项目的托管平台",
   "projectsMoveAfterNew": "单独的项目（{key}）",
   "projectsMoveAfterRevive": "重新成为单独的项目（{key}）",

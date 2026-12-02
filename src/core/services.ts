@@ -1184,7 +1184,10 @@ export async function createServices(
       if (ProjectContributions.ownsOffer(arg)) void projectContributions.answer(arg);
       else void projectChanges.apply(arg);
     },
-    decline: (arg) => projectChanges.decline(arg),
+    decline: (arg) => {
+      if (ProjectContributions.ownsOffer(arg)) projectContributions.decline(arg);
+      else projectChanges.decline(arg);
+    },
     inspect: (repoId) => projectChanges.inspect(repoId),
   });
   // A sign-in where projects live, as the captain meets it (PR 1.2), and

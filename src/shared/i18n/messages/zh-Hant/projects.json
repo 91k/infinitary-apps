@@ -1,4 +1,8 @@
 {
+  "projectsContributionBuildLocally": {
+    "plural": "count",
+    "other": "{project} 中的 {count} 個任務現在改為在本機建置，不建立 pull request。"
+  },
   "projectsHost": "專案的主機",
   "projectsMoveAfterNew": "單獨的專案（{key}）",
   "projectsMoveAfterRevive": "重新成為單獨的專案（{key}）",

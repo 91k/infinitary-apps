@@ -2859,6 +2859,30 @@
       <string>%1$ld قيد العمل</string>
     </dict>
   </dict>
+  <key>projectsContributionBuildLocally</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>لا مهام في %2$@ تُنفَّذ الآن محليًا، دون طلب سحب.</string>
+      <key>one</key>
+      <string>مهمة واحدة في %2$@ تُنفَّذ الآن محليًا، دون طلب سحب.</string>
+      <key>two</key>
+      <string>مهمتان في %2$@ تُنفَّذان الآن محليًا، دون طلب سحب.</string>
+      <key>few</key>
+      <string>%1$ld مهام في %2$@ تُنفَّذ الآن محليًا، دون طلب سحب.</string>
+      <key>many</key>
+      <string>%1$ld مهمةً في %2$@ تُنفَّذ الآن محليًا، دون طلب سحب.</string>
+      <key>other</key>
+      <string>%1$ld مهمة في %2$@ تُنفَّذ الآن محليًا، دون طلب سحب.</string>
+    </dict>
+  </dict>
   <key>projectsMoveAsks</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

@@ -61126,6 +61126,101 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `This task`;
   }
+  function projectsContributionBuildLocally(input2) {
+    const count = formatNumber(input2.count);
+    const project = input2.project;
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `لا مهام في ${project} تُنفَّذ الآن محليًا، دون طلب سحب.`;
+          case "one":
+            return `مهمة واحدة في ${project} تُنفَّذ الآن محليًا، دون طلب سحب.`;
+          case "two":
+            return `مهمتان في ${project} تُنفَّذان الآن محليًا، دون طلب سحب.`;
+          case "few":
+            return `${count} مهام في ${project} تُنفَّذ الآن محليًا، دون طلب سحب.`;
+          case "many":
+            return `${count} مهمةً في ${project} تُنفَّذ الآن محليًا، دون طلب سحب.`;
+          default:
+            return `${count} مهمة في ${project} تُنفَّذ الآن محليًا، دون طلب سحب.`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} Aufgabe in ${project} wird jetzt lokal erledigt, ohne Pull Request.`;
+          default:
+            return `${count} Aufgaben in ${project} werden jetzt lokal erledigt, ohne Pull Request.`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} tarea de ${project} ahora se hace en local, sin solicitud de incorporación de cambios.`;
+          case "many":
+            return `${count} tareas de ${project} ahora se hacen en local, sin solicitud de incorporación de cambios.`;
+          default:
+            return `${count} tareas de ${project} ahora se hacen en local, sin solicitud de incorporación de cambios.`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} tâche de ${project} se fait désormais en local, sans demande de tirage.`;
+          case "many":
+            return `${count} tâches de ${project} se font désormais en local, sans demande de tirage.`;
+          default:
+            return `${count} tâches de ${project} se font désormais en local, sans demande de tirage.`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${project} のタスク${count}件は、プルリクエストを作らずにローカルで作業するようになりました。`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${project}의 작업 ${count}개는 이제 끌어오기 요청 없이 로컬에서 진행됩니다.`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} tarefa em ${project} agora é feita localmente, sem solicitação de pull.`;
+          case "many":
+            return `${count} tarefas em ${project} agora são feitas localmente, sem solicitação de pull.`;
+          default:
+            return `${count} tarefas em ${project} agora são feitas localmente, sem solicitação de pull.`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${project} 中的 ${count} 个任务现在改为在本地构建，不创建拉取请求。`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${project} 中的 ${count} 個任務現在改為在本機建置，不建立 pull request。`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[${count} ţášķ îñ ${project} ñöŵ ƀûîļðš ļöçáļļý, ŵîţĥöûţ á þûļļ ŕéǫûéšţ. ~~~~~~~~~~~~~~~~~~]`;
+          default:
+            return `[${count} ţášķš îñ ${project} ñöŵ ƀûîļð ļöçáļļý, ŵîţĥöûţ á þûļļ ŕéǫûéšţ. ~~~~~~~~~~~~~~~~~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `${count}‮ task in ‬${project}‮ now builds locally, without a pull request.‬`;
+          default:
+            return `${count}‮ tasks in ‬${project}‮ now build locally, without a pull request.‬`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `${count} task in ${project} now builds locally, without a pull request.`;
+      default:
+        return `${count} tasks in ${project} now build locally, without a pull request.`;
+    }
+  }
   function projectsHost() {
     switch (currentLanguage()) {
       case "ar":
@@ -134904,6 +134999,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     policySourceParent,
     policySourceProject,
     policySourceTask,
+    projectsContributionBuildLocally,
     projectsHost,
     projectsMoveAfterNew,
     projectsMoveAfterRevive,
@@ -139211,6 +139307,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "policySourceParent": [],
     "policySourceProject": [],
     "policySourceTask": [],
+    "projectsContributionBuildLocally": ["count", "project"],
     "projectsHost": [],
     "projectsMoveAfterNew": ["key"],
     "projectsMoveAfterRevive": ["key"],

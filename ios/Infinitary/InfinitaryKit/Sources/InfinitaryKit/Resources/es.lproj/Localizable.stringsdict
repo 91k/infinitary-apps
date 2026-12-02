@@ -2145,6 +2145,24 @@
       <string>%1$ld trabajando</string>
     </dict>
   </dict>
+  <key>projectsContributionBuildLocally</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld tarea de %2$@ ahora se hace en local, sin solicitud de incorporación de cambios.</string>
+      <key>many</key>
+      <string>%1$ld tareas de %2$@ ahora se hacen en local, sin solicitud de incorporación de cambios.</string>
+      <key>other</key>
+      <string>%1$ld tareas de %2$@ ahora se hacen en local, sin solicitud de incorporación de cambios.</string>
+    </dict>
+  </dict>
   <key>projectsMoveAsks</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

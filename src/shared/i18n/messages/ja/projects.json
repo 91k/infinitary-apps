@@ -1,4 +1,8 @@
 {
+  "projectsContributionBuildLocally": {
+    "plural": "count",
+    "other": "{project} のタスク{count}件は、プルリクエストを作らずにローカルで作業するようになりました。"
+  },
   "projectsHost": "プロジェクトのホスト",
   "projectsMoveAfterNew": "単独のプロジェクト（{key}）",
   "projectsMoveAfterRevive": "再び単独のプロジェクト（{key}）",

@@ -10,6 +10,7 @@ import {
 } from "@shared/contributions";
 import type { FmEvent } from "@shared/events";
 import { forgeOf } from "@shared/forge";
+import { type Said, said } from "@shared/i18n/said";
 import { deliveryForRecord, opensPullRequest, type RepoView } from "@shared/repos";
 import { type Forge, ForgeAllowanceSpent, ForgeError, ForgeWriteError } from "../forge";
 import { escapeCardText } from "../orchestrator/cardText";
@@ -20,6 +21,8 @@ import type { RepoRegistry } from "./repoRegistry";
 type HostCard = Omit<Card, "author" | "priority" | "status" | "createdAt">;
 const stamp = (route: ContributionRoute) =>
   createHash("sha256").update(JSON.stringify(route)).digest("hex");
+
+const offerCardId = (repoId: string) => `card-project-contribution-${repoId}`;
 
 /** Project-owned fork routing, with creation reachable only from an app-authored consent card. */
 export class ProjectContributions {
@@ -35,7 +38,8 @@ export class ProjectContributions {
       broadcastEvent?: (event: FmEvent) => void;
       forgeFor: (repo: RepoView) => Pick<Forge, "contributions" | "defaultBranch">;
       raise: (card: HostCard) => void;
-      note: (text: string, outcome: "applied" | "failed") => void;
+      withdraw?: (id: string, reason: string) => void;
+      note: (text: string | Said, outcome: "applied" | "failed") => void;
       /** A later destination change waits for the project's current code tasks. */
       hasWorkingCopy?: (repoId: string) => boolean;
     },
@@ -101,7 +105,8 @@ export class ProjectContributions {
     if (!repo?.origin || repo.kind !== "project") return;
     if (!repo.contribution && repo.contributionChecked) return;
     if (repo.contribution) {
-      if (repo.contribution.destination === null || !repo.contribution.fork) this.offer(repo);
+      if (!repo.contribution.fork && (await this.canPushNow(repo))) this.release(repo);
+      else if (repo.contribution.destination === null || !repo.contribution.fork) this.offer(repo);
       else {
         const project =
           repo.contribution.destination === "upstream"
@@ -133,6 +138,25 @@ export class ProjectContributions {
     const saved = this.saveRoute(repo.id, route);
     if (route.destination && route.fork) await this.choose(repo.id, route.destination);
     else this.offer(saved);
+  }
+
+  /**
+   * A route without a fork holds every start until the captain answers, so it
+   * reads push access again: a sign-in granted push since the add needs no fork.
+   * A host that cannot be read keeps the hold the saved route already makes.
+   */
+  private async canPushNow(repo: RepoView): Promise<boolean> {
+    const facts = await this.options
+      .forgeFor(repo)
+      .contributions?.inspect()
+      .catch(() => undefined);
+    return facts?.canPush === true && !(facts.owned && facts.parent);
+  }
+
+  private release(repo: RepoView): void {
+    const updated = this.options.repos.markContributionChecked(repo.id);
+    this.options.withdraw?.(offerCardId(repo.id), "push-access-granted");
+    this.announce(updated);
   }
 
   private checkHost(repo: RepoView, raw: ContributionRoute): void {
@@ -177,7 +201,7 @@ export class ProjectContributions {
       effect: { kind: "host" as const, op: "apply-project-change" as const, arg: arg(picked) },
     });
     this.options.raise({
-      id: `card-project-contribution-${repo.id}`,
+      id: offerCardId(repo.id),
       title: choice
         ? CONTRIBUTION_WORDS.destinationTitle(repo.name)
         : CONTRIBUTION_WORDS.consentTitle(repo.name),
@@ -191,7 +215,16 @@ export class ProjectContributions {
         ? [
             action("contribute-upstream", CONTRIBUTION_WORDS.contribute, "upstream", true),
             action("keep-fork", CONTRIBUTION_WORDS.keepFork, "fork"),
-            { id: "not-now", label: "Not now", declines: true },
+            {
+              id: "not-now",
+              label: "Not now",
+              declines: true,
+              effect: {
+                kind: "host" as const,
+                op: "decline-project-change" as const,
+                arg: arg("local"),
+              },
+            },
           ]
         : [
             action(
@@ -200,7 +233,16 @@ export class ProjectContributions {
               "create",
               true,
             ),
-            { id: "not-now", label: "Not now", declines: true },
+            {
+              id: "not-now",
+              label: "Not now",
+              declines: true,
+              effect: {
+                kind: "host" as const,
+                op: "decline-project-change" as const,
+                arg: arg("local"),
+              },
+            },
           ],
     });
   }
@@ -258,6 +300,42 @@ export class ProjectContributions {
         "failed",
       );
     }
+  }
+
+  /**
+   * Not now on the host's card: the change tasks it holds build as local
+   * branches instead of waiting for the captain's choice. The route stays, so
+   * a later task asks again.
+   */
+  decline(raw: string | undefined): void {
+    const ask = JSON.parse(raw?.slice("contribution:".length) ?? "null") as {
+      repo: string;
+      action: string;
+      before: string;
+    } | null;
+    const repo = ask ? this.options.repos.get(ask.repo) : undefined;
+    const tasks = this.options.tasks;
+    if (ask?.action !== "local" || !repo?.contribution || !tasks) return;
+    if (stamp(repo.contribution) !== ask.before) return;
+    // Only a row with a delivery policy can change it: the first mate's decision
+    // rows, reviews and folder repairs in the project have none, and updateFields refuses them.
+    const held = tasks
+      .listLive()
+      .filter(
+        (record) =>
+          record.repoId === repo.id &&
+          opensPullRequest(tasks.policiesOf(record)?.delivery.value) &&
+          !record.branch &&
+          !record.worktreeDir &&
+          record.delivery?.prNumber === undefined,
+      );
+    for (const record of held)
+      tasks.updateFields(record.id, { policies: { delivery: "local-only" } }, "captain");
+    if (held.length > 0)
+      this.options.note(
+        said("projectsContributionBuildLocally", { count: held.length, project: repo.name }),
+        "applied",
+      );
   }
 
   private announce(repo: RepoView): void {

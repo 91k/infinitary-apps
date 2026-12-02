@@ -1,4 +1,13 @@
 {
+  "projectsContributionBuildLocally": {
+    "plural": "count",
+    "zero": "لا مهام في {project} تُنفَّذ الآن محليًا، دون طلب سحب.",
+    "one": "مهمة واحدة في {project} تُنفَّذ الآن محليًا، دون طلب سحب.",
+    "two": "مهمتان في {project} تُنفَّذان الآن محليًا، دون طلب سحب.",
+    "few": "{count} مهام في {project} تُنفَّذ الآن محليًا، دون طلب سحب.",
+    "many": "{count} مهمةً في {project} تُنفَّذ الآن محليًا، دون طلب سحب.",
+    "other": "{count} مهمة في {project} تُنفَّذ الآن محليًا، دون طلب سحب."
+  },
   "projectsHost": "مستضيف المشروع",
   "projectsMoveAfterNew": "مشروع مستقل ({key})",
   "projectsMoveAfterRevive": "مشروعه المستقل مجددًا ({key})",

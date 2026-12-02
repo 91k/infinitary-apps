@@ -1,0 +1,23 @@
+{
+  "fseventsdAfter": "Служба изменений файлов: было {before}, стало {after}. Infinitary заново откроет затронутые разговоры Claude Code при их следующем ходе.",
+  "fseventsdAsking": "Подтвердите перезапуск в запросе macOS на этом компьютере.",
+  "fseventsdCancelled": "Вы отменили перезапуск.",
+  "fseventsdChecking": "Я попросил macOS перезапустить службу. Проверю, сколько памяти занимает новый экземпляр.",
+  "fseventsdCompressed": "{size} сжатой памяти",
+  "fseventsdCpu": "{percent} % одного ядра процессора",
+  "fseventsdHeld": "памяти занято службой изменений файлов macOS (fseventsd).",
+  "fseventsdLater": "Не сейчас",
+  "fseventsdOffer": "Перезапуск должен вернуть бóльшую часть этой памяти. macOS запросит разрешение администратора, а Infinitary сначала сохранит 10-секундный диагностический снимок. Приложения, которые следят за файлами, возможно, придётся открыть заново.",
+  "fseventsdPressureLine": "{heading} · fseventsd: занято {size} ГБ",
+  "fseventsdReadingChanged": "Показания изменились. Перезапуск от Infinitary не запрашивался.",
+  "fseventsdRecovered": "Освобождено {size} на компьютере {computer}",
+  "fseventsdReplaced": "Служба изменений файлов перезапущена на компьютере {computer}",
+  "fseventsdRestart": "Перезапустить службу изменений файлов",
+  "fseventsdSizeGB": "{size} ГБ",
+  "fseventsdSizeMB": "{size} МБ",
+  "fseventsdSwap": "{size} в подкачке",
+  "fseventsdTerminal": "Запрос администратора появляется только на компьютере {computer}. Если вы не за ним, откройте Терминал на том компьютере и выполните там эту строку.",
+  "fseventsdTerminalTitle": "Перезапуск из Терминала",
+  "fseventsdTitle": "Я нашёл проблему с памятью на компьютере {computer}",
+  "fseventsdUnconfirmed": "Мне не удалось подтвердить перезапуск. Проверьте последние показания, прежде чем пробовать снова."
+}

@@ -1,0 +1,14 @@
+{
+  "settleBranchOpenElsewhere": "ветка, в которую выполняется слияние, открыта в другой папке — сначала переключите ту папку на другую ветку",
+  "settleCannotMerge": "Невозможно слить: {problem}",
+  "settleCouldNotDiscard": "Не удалось отбросить: {problem}",
+  "settleDiscardedPullOpen": "Отброшено. Пул-реквест всё ещё открыт там, где размещён проект: {problem}",
+  "settleDiscardedPullOpenThen": "Отброшено. Пул-реквест всё ещё открыт там, где размещён проект: {problem}. {followup}",
+  "settleDiscarding": "Отбрасывается",
+  "settleDiscardingAfterTurn": "Будет отброшено, когда член экипажа закончит текущую работу",
+  "settleMerging": "Идёт слияние",
+  "settleMergingAfterTurn": "Слияние выполнится, когда член экипажа закончит текущую работу",
+  "settleMergingChange": "Идёт слияние {change}",
+  "settleMergingChangeAfterTurn": "Слияние {change} выполнится, когда член экипажа закончит текущую работу",
+  "settleProjectAddressChanged": "Адрес проекта изменился. Покажите новую карточку слияния."
+}

@@ -1,0 +1,11 @@
+{
+  "placeAs": "как {user}",
+  "placeHere": "здесь",
+  "placeOn": "на компьютере {computer}",
+  "placeOnOther": "на другом компьютере",
+  "placeOther": "Другой компьютер",
+  "placePremiumModelWait": "Ожидание: модель {model}, указанная для этой задачи, теперь на уровне «Премиум», а премиум не запрашивался. Уже начатая работа остаётся там, где началась.",
+  "placeRunningAs": "Работает как {user}",
+  "placeTaskWait": "«{title}»: {wait}",
+  "placeThisComputer": "этот компьютер"
+}

@@ -1,0 +1,15 @@
+{
+  "mergedAt": "Слито в {at}",
+  "mergedChangeNewerOn": "Слит {change} на {place}, вместе с отправкой, сделанной после одобренной версии",
+  "mergedChangeOn": "Слит {change} на {place}",
+  "mergedChangeOnHost": "Слит {change} на хостинге проекта",
+  "mergedChangeWhereItLives": "Слит {change} там, где размещён проект",
+  "mergedInCommit": "Слито в коммите {commit}",
+  "mergedInPull": "Слито в пул-реквесте {change}",
+  "mergedOn": "Слито на {place}",
+  "mergedOnItsOwnAt": "Слито автоматически в {at}",
+  "mergedOutsideNewerOpen": "На {place} слита одобренная версия {change}; пул-реквест остаётся открытым с более поздней отправкой, которой нужно новое ревью",
+  "mergedWhereItLives": "Слито там, где размещён проект",
+  "mergedWithBatchOn": "Слито в составе пакета {change} на {place}",
+  "mergedWithBatchWhereItLives": "Слито в составе пакета {change} там, где размещён проект"
+}

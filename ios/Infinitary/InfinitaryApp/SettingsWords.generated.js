@@ -6575,6 +6575,8 @@ ${events}` : prompt;
         return `Google FAQ`;
       case "pt-BR":
         return `Perguntas frequentes do Google`;
+      case "ru":
+        return `FAQ Google`;
       case "zh-Hans":
         return `Google 常见问题`;
       case "zh-Hant":
@@ -6602,6 +6604,8 @@ ${events}` : prompt;
         return `Google 약관`;
       case "pt-BR":
         return `Termos do Google`;
+      case "ru":
+        return `Условия Google`;
       case "zh-Hans":
         return `Google 条款`;
       case "zh-Hant":
@@ -6629,6 +6633,8 @@ ${events}` : prompt;
         return `나중에`;
       case "pt-BR":
         return `Agora não`;
+      case "ru":
+        return `Не сейчас`;
       case "zh-Hans":
         return `暂不`;
       case "zh-Hant":
@@ -6656,6 +6662,8 @@ ${events}` : prompt;
         return `Google로 로그인`;
       case "pt-BR":
         return `Fazer login com o Google`;
+      case "ru":
+        return `Войти через Google`;
       case "zh-Hans":
         return `使用 Google 登录`;
       case "zh-Hant":
@@ -6683,6 +6691,8 @@ ${events}` : prompt;
         return `Google 약관은 다른 앱이 Antigravity를 수정하지 않고 실행하는 것을 허용해요. 예를 들어 하위 에이전트로 쓰는 방식이고, Infinitary가 이렇게 사용해요.`;
       case "pt-BR":
         return `Os termos do Google permitem que outros apps executem o Antigravity sem modificações, por exemplo como subagente, que é como o Infinitary o usa.`;
+      case "ru":
+        return `Условия Google разрешают другим приложениям запускать Antigravity без изменений, например как субагента, — именно так его использует Infinitary.`;
       case "zh-Hans":
         return `Google 的条款允许其他应用原样运行 Antigravity，例如作为子代理，Infinitary 就是这样使用它的。`;
       case "zh-Hant":
@@ -6710,6 +6720,8 @@ ${events}` : prompt;
         return `Google FAQ에는 아직 다른 앱이 Antigravity 로그인을 쓰면 안 된다고 적혀 있고, 새 약관이 반영되지 않았어요.`;
       case "pt-BR":
         return `As perguntas frequentes do Google ainda dizem que outros apps não podem usar um login do Antigravity, e ainda não acompanham os novos termos.`;
+      case "ru":
+        return `В FAQ Google всё ещё сказано, что другие приложения не могут использовать вход в Antigravity: FAQ пока не обновили под новые условия.`;
       case "zh-Hans":
         return `Google 的常见问题仍然说其他应用不能使用 Antigravity 登录，还没有跟上新条款。`;
       case "zh-Hant":
@@ -6738,6 +6750,8 @@ ${events}` : prompt;
         return `선원들은 ${here}의 Antigravity와 본인의 Google 로그인을 통해 요금제의 Gemini 모델로 일해요.`;
       case "pt-BR":
         return `Os tripulantes usam os modelos Gemini do seu plano, pelo Antigravity em ${here} e com o seu próprio login do Google.`;
+      case "ru":
+        return `Члены экипажа работают на моделях Gemini из вашего тарифа — через Antigravity на ${here} и ваш собственный вход в Google.`;
       case "zh-Hans":
         return `船员通过 ${here} 上的 Antigravity 和你自己的 Google 登录，使用你套餐中的 Gemini 模型。`;
       case "zh-Hant":
@@ -6765,6 +6779,8 @@ ${events}` : prompt;
         return `로그인은 Google의 프로그램이 직접 처리하고, Infinitary는 비밀번호나 토큰을 절대 보지 않아요.`;
       case "pt-BR":
         return `O próprio programa do Google faz o seu login, e o Infinitary nunca vê sua senha nem seus tokens.`;
+      case "ru":
+        return `Вход выполняет собственная программа Google, и Infinitary никогда не видит ваш пароль или токены.`;
       case "zh-Hans":
         return `由 Google 自己的程序为你登录，Infinitary 永远看不到你的密码或令牌。`;
       case "zh-Hant":
@@ -6792,6 +6808,8 @@ ${events}` : prompt;
         return `Google이 약관 위반이라고 판단하면 Antigravity 접근을 정지할 수 있고, 이의를 제기할 수 있어요. Google 계정에는 영향이 없어요.`;
       case "pt-BR":
         return `Se o Google decidir que um uso viola os termos, pode suspender seu acesso ao Antigravity, e você pode recorrer. Sua conta do Google não é afetada.`;
+      case "ru":
+        return `Если Google решит, что какое-то использование нарушает его условия, он может приостановить ваш доступ к Antigravity, а вы сможете это обжаловать. Ваш аккаунт Google при этом не затрагивается.`;
       case "zh-Hans":
         return `如果 Google 认定某种使用违反其条款，可能会暂停你的 Antigravity 访问权限，你可以申诉。你的 Google 账号不受影响。`;
       case "zh-Hant":
@@ -6819,6 +6837,8 @@ ${events}` : prompt;
         return `Google AI 요금제 사용하기`;
       case "pt-BR":
         return `Use seu plano do Google AI`;
+      case "ru":
+        return `Использование тарифа Google AI`;
       case "zh-Hans":
         return `使用你的 Google AI 套餐`;
       case "zh-Hant":
@@ -6846,6 +6866,8 @@ ${events}` : prompt;
         return `건너뛴 이벤트`;
       case "pt-BR":
         return `Eventos ignorados`;
+      case "ru":
+        return `Пропущенные события`;
       case "zh-Hans":
         return `已跳过的事件`;
       case "zh-Hant":
@@ -6874,6 +6896,8 @@ ${events}` : prompt;
         return `${since}부터 새 이벤트 확인이 모두 실패해 일등항해사에게 새로운 내용이 전달되지 않습니다. 확인이 성공하면 자동으로 다시 실행됩니다.`;
       case "pt-BR":
         return `Toda verificação de novos eventos falha desde ${since}, então nada novo chega ao seu imediato. Ela volta a funcionar sozinha assim que uma verificação der certo.`;
+      case "ru":
+        return `С ${since} все попытки найти новые события не удаются, поэтому до вашего старпома ничего нового не доходит. Автоматизация снова заработает сама, как только попытка удастся.`;
       case "zh-Hans":
         return `自 ${since} 起，每次查看新事件都失败了，因此大副收不到任何新内容。一旦查看成功，它会自动恢复运行。`;
       case "zh-Hant":
@@ -6902,6 +6926,8 @@ ${events}` : prompt;
         return `최근 응답: ${reason}`;
       case "pt-BR":
         return `A resposta mais recente: ${reason}`;
+      case "ru":
+        return `Последний ответ: ${reason}`;
       case "zh-Hans":
         return `最新的回答：${reason}`;
       case "zh-Hant":
@@ -6930,6 +6956,8 @@ ${events}` : prompt;
         return `${count}개 건너뜀`;
       case "pt-BR":
         return `${count} ignorados`;
+      case "ru":
+        return `пропущено: ${count}`;
       case "zh-Hans":
         return `已跳过 ${count} 个`;
       case "zh-Hant":
@@ -7004,6 +7032,17 @@ ${events}` : prompt;
           default:
             return `${count} eventos, ${date2}`;
         }
+      case "ru":
+        switch (pluralCategory(input.count)) {
+          case "one":
+            return `${count} событие, ${date2}`;
+          case "few":
+            return `${count} события, ${date2}`;
+          case "many":
+            return `${count} событий, ${date2}`;
+          default:
+            return `${count} события, ${date2}`;
+        }
       case "zh-Hans":
         switch (pluralCategory(input.count)) {
           default:
@@ -7052,6 +7091,8 @@ ${events}` : prompt;
         return `건너뜀`;
       case "pt-BR":
         return `Ignorado`;
+      case "ru":
+        return `Пропущен`;
       case "zh-Hans":
         return `已跳过`;
       case "zh-Hant":
@@ -7079,6 +7120,8 @@ ${events}` : prompt;
         return `일등항해사에게 보내지 않았어요. 결정 모델이 이 이벤트들은 이 자동화의 조건에 분명히 맞지 않는다고 판단했어요.`;
       case "pt-BR":
         return `Não enviado ao seu imediato: o modelo de decisão leu estes eventos como claramente fora da condição Somente se desta automação.`;
+      case "ru":
+        return `Не отправлено вашему старпому: модель решений сочла, что эти события явно не соответствуют условию «Только если» этой автоматизации.`;
       case "zh-Hans":
         return `未发送给你的大副：决定模型认为这些事件明显不符合此自动化的“仅当”条件。`;
       case "zh-Hant":
@@ -7106,6 +7149,8 @@ ${events}` : prompt;
         return `실패 중`;
       case "pt-BR":
         return `Com falha`;
+      case "ru":
+        return `Сбои`;
       case "zh-Hans":
         return `失败中`;
       case "zh-Hant":
@@ -7133,6 +7178,8 @@ ${events}` : prompt;
         return `조건`;
       case "pt-BR":
         return `Somente se`;
+      case "ru":
+        return `Только если`;
       case "zh-Hans":
         return `仅当`;
       case "zh-Hant":
@@ -7160,6 +7207,8 @@ ${events}` : prompt;
         return `일등항해사는 이 조건에 맞는 이벤트에만 대응해요. 설정에서 이벤트 선별이 켜져 있는 동안, 이 조건에 분명히 맞지 않는 이벤트는 일등항해사에게 가지 않고 이 자동화의 기록에는 남아요.`;
       case "pt-BR":
         return `Seu imediato só age nos eventos que atendem a isto. Enquanto o filtro de eventos estiver ativado nos Ajustes, um evento que claramente não atende a isto não chega ao seu imediato e continua no histórico desta automação.`;
+      case "ru":
+        return `Ваш старпом реагирует только на события, которые этому соответствуют. Пока в Настройках включён отбор событий, событие, которое явно этому не соответствует, минует вашего старпома, но всё равно попадает в историю этой автоматизации.`;
       case "zh-Hans":
         return `你的大副只会处理符合此条件的事件。在设置中开启事件筛选时，明显不符合此条件的事件不会交给你的大副，但仍列在此自动化的记录中。`;
       case "zh-Hant":
@@ -7187,6 +7236,8 @@ ${events}` : prompt;
         return `다시 시작하는 중`;
       case "pt-BR":
         return `reiniciando`;
+      case "ru":
+        return `перезапускается`;
       case "zh-Hans":
         return `正在重启`;
       case "zh-Hant":
@@ -7214,6 +7265,8 @@ ${events}` : prompt;
         return `업데이트 중`;
       case "pt-BR":
         return `atualizando`;
+      case "ru":
+        return `обновляется`;
       case "zh-Hans":
         return `正在更新`;
       case "zh-Hant":
@@ -7242,6 +7295,8 @@ ${events}` : prompt;
         return `${user}(으)로`;
       case "pt-BR":
         return `como ${user}`;
+      case "ru":
+        return `как ${user}`;
       case "zh-Hans":
         return `以 ${user} 身份`;
       case "zh-Hant":
@@ -7270,6 +7325,8 @@ ${events}` : prompt;
         return `${computer}에서`;
       case "pt-BR":
         return `em ${computer}`;
+      case "ru":
+        return `на компьютере ${computer}`;
       case "zh-Hans":
         return `在 ${computer} 上`;
       case "zh-Hant":
@@ -7297,6 +7354,8 @@ ${events}` : prompt;
         return `다른 컴퓨터에서`;
       case "pt-BR":
         return `no outro computador`;
+      case "ru":
+        return `на другом компьютере`;
       case "zh-Hans":
         return `在另一台电脑上`;
       case "zh-Hant":
@@ -7324,6 +7383,8 @@ ${events}` : prompt;
         return `다른 컴퓨터`;
       case "pt-BR":
         return `O outro computador`;
+      case "ru":
+        return `Другой компьютер`;
       case "zh-Hans":
         return `另一台电脑`;
       case "zh-Hant":
@@ -7352,6 +7413,8 @@ ${events}` : prompt;
         return `${user}(으)로 실행`;
       case "pt-BR":
         return `Rodando como ${user}`;
+      case "ru":
+        return `Работает как ${user}`;
       case "zh-Hans":
         return `以 ${user} 身份运行`;
       case "zh-Hant":
@@ -7424,6 +7487,17 @@ ${events}` : prompt;
             return `${count} contas`;
           default:
             return `${count} contas`;
+        }
+      case "ru":
+        switch (pluralCategory(input.count)) {
+          case "one":
+            return `${count} аккаунт`;
+          case "few":
+            return `${count} аккаунта`;
+          case "many":
+            return `${count} аккаунтов`;
+          default:
+            return `${count} аккаунта`;
         }
       case "zh-Hans":
         switch (pluralCategory(input.count)) {
@@ -7520,6 +7594,17 @@ ${events}` : prompt;
           default:
             return `${accounts} · ${count} precisam de login`;
         }
+      case "ru":
+        switch (pluralCategory(input.count)) {
+          case "one":
+            return `${accounts} · ${count} ждёт входа`;
+          case "few":
+            return `${accounts} · ${count} ждут входа`;
+          case "many":
+            return `${accounts} · ${count} ждут входа`;
+          default:
+            return `${accounts} · ${count} ждут входа`;
+        }
       case "zh-Hans":
         switch (pluralCategory(input.count)) {
           default:
@@ -7568,6 +7653,8 @@ ${events}` : prompt;
         return `뒤로`;
       case "pt-BR":
         return `Voltar`;
+      case "ru":
+        return `Назад`;
       case "zh-Hans":
         return `返回`;
       case "zh-Hant":
@@ -7595,6 +7682,8 @@ ${events}` : prompt;
         return `일등항해사가 이것을 읽기 전에 일등항해사의 대화가 지워졌어요.`;
       case "pt-BR":
         return `A conversa do seu imediato foi apagada antes que ele lesse isto.`;
+      case "ru":
+        return `Разговор вашего старпома был очищен раньше, чем он это прочитал.`;
       case "zh-Hans":
         return `你的大副读到这条之前，它的对话已被清空。`;
       case "zh-Hant":
@@ -7622,6 +7711,8 @@ ${events}` : prompt;
         return `자동화가 바뀌어서 일등항해사가 읽기 전에 거둬들였어요.`;
       case "pt-BR":
         return `Retirada antes que seu imediato a lesse, porque a automação foi alterada.`;
+      case "ru":
+        return `Отозвано до того, как старпом это прочитал: автоматизацию изменили.`;
       case "zh-Hans":
         return `在你的大副读到之前已收回，因为这项自动化被更改了。`;
       case "zh-Hant":
@@ -7649,6 +7740,8 @@ ${events}` : prompt;
         return `자동화가 일시 정지되어서 일등항해사가 읽기 전에 거둬들였어요.`;
       case "pt-BR":
         return `Retirada antes que seu imediato a lesse, porque a automação foi pausada.`;
+      case "ru":
+        return `Отозвано до того, как старпом это прочитал: автоматизацию поставили на паузу.`;
       case "zh-Hans":
         return `在你的大副读到之前已收回，因为这项自动化被暂停了。`;
       case "zh-Hant":
@@ -7677,6 +7770,8 @@ ${events}` : prompt;
         return `카드: ${title}`;
       case "pt-BR":
         return `Cartão: ${title}`;
+      case "ru":
+        return `Карточка: ${title}`;
       case "zh-Hans":
         return `卡片：${title}`;
       case "zh-Hant":
@@ -7704,6 +7799,8 @@ ${events}` : prompt;
         return `이 컴퓨터의 시계`;
       case "pt-BR":
         return `O relógio deste computador`;
+      case "ru":
+        return `Часы этого компьютера`;
       case "zh-Hans":
         return `这台电脑的时钟`;
       case "zh-Hant":
@@ -7732,6 +7829,8 @@ ${events}` : prompt;
         return `${where}의 시계`;
       case "pt-BR":
         return `O relógio de ${where}`;
+      case "ru":
+        return `Часы компьютера ${where}`;
       case "zh-Hans":
         return `${where} 上的时钟`;
       case "zh-Hant":
@@ -7759,6 +7858,8 @@ ${events}` : prompt;
         return `취소됨`;
       case "pt-BR":
         return `Cancelada`;
+      case "ru":
+        return `Отменено`;
       case "zh-Hans":
         return `已取消`;
       case "zh-Hant":
@@ -7786,6 +7887,8 @@ ${events}` : prompt;
         return `처리됨`;
       case "pt-BR":
         return `Tratada`;
+      case "ru":
+        return `Обработано`;
       case "zh-Hans":
         return `已处理`;
       case "zh-Hant":
@@ -7813,6 +7916,8 @@ ${events}` : prompt;
         return `다시 시도 중`;
       case "pt-BR":
         return `Tentando de novo`;
+      case "ru":
+        return `Повтор`;
       case "zh-Hans":
         return `正在重试`;
       case "zh-Hant":
@@ -7840,6 +7945,8 @@ ${events}` : prompt;
         return `보냄`;
       case "pt-BR":
         return `Enviada`;
+      case "ru":
+        return `Отправлено`;
       case "zh-Hans":
         return `已发送`;
       case "zh-Hant":
@@ -7867,6 +7974,8 @@ ${events}` : prompt;
         return `대기 중`;
       case "pt-BR":
         return `Aguardando`;
+      case "ru":
+        return `Ожидает`;
       case "zh-Hans":
         return `等待中`;
       case "zh-Hant":
@@ -7894,6 +8003,8 @@ ${events}` : prompt;
         return `초안은 실행되지 않아요. 확인하고 켜려면 켜기를 고르세요.`;
       case "pt-BR":
         return `Um rascunho nunca roda. Escolha Ativar para verificá-lo e ligá-lo.`;
+      case "ru":
+        return `Черновик никогда не запускается. Нажмите «Включить…», чтобы проверить и включить его.`;
       case "zh-Hans":
         return `草稿从不运行。选择“打开”来检查并打开它。`;
       case "zh-Hant":
@@ -7921,6 +8032,8 @@ ${events}` : prompt;
         return `켜기…`;
       case "pt-BR":
         return `Ativar…`;
+      case "ru":
+        return `Включить…`;
       case "zh-Hans":
         return `打开…`;
       case "zh-Hant":
@@ -7948,6 +8061,8 @@ ${events}` : prompt;
         return `- (도착한 각 이벤트의 요약)`;
       case "pt-BR":
         return `- (um resumo de cada evento que chegou)`;
+      case "ru":
+        return `- (сводка по каждому пришедшему событию)`;
       case "zh-Hans":
         return `- （每个到达事件的摘要）`;
       case "zh-Hant":
@@ -7975,6 +8090,8 @@ ${events}` : prompt;
         return `일등항해사가 받는 것`;
       case "pt-BR":
         return `Seu imediato recebe`;
+      case "ru":
+        return `Ваш старпом получит`;
       case "zh-Hans":
         return `你的大副会收到`;
       case "zh-Hant":
@@ -8002,6 +8119,8 @@ ${events}` : prompt;
         return `기록`;
       case "pt-BR":
         return `Histórico`;
+      case "ru":
+        return `История`;
       case "zh-Hans":
         return `历史`;
       case "zh-Hant":
@@ -8029,6 +8148,8 @@ ${events}` : prompt;
         return `결과`;
       case "pt-BR":
         return `Resultou em`;
+      case "ru":
+        return `Результат`;
       case "zh-Hans":
         return `带来了`;
       case "zh-Hant":
@@ -8056,6 +8177,8 @@ ${events}` : prompt;
         return `이 자동화는 이 컴퓨터의 시계를 따르므로, 선장님이 이동하면 시각도 바뀌어요. 고정하려면 시간대를 고르세요.`;
       case "pt-BR":
         return `Esta automação segue o relógio deste computador, então muda quando você viaja. Escolha um fuso horário para mantê-la fixa.`;
+      case "ru":
+        return `Эта автоматизация идёт по часам этого компьютера, поэтому её время сдвигается, когда вы путешествуете. Выберите часовой пояс, чтобы время не менялось.`;
       case "zh-Hans":
         return `这项自动化跟随这台电脑的时钟，所以你出行时它会跟着变。选择一个时区可以让它保持固定。`;
       case "zh-Hant":
@@ -8084,6 +8207,8 @@ ${events}` : prompt;
         return `이 자동화는 ${where}의 시계를 따르므로, 그 컴퓨터가 이동하면 시각도 바뀌어요. 고정하려면 시간대를 고르세요.`;
       case "pt-BR":
         return `Esta automação segue o relógio de ${where}, então muda quando esse computador viaja. Escolha um fuso horário para mantê-la fixa.`;
+      case "ru":
+        return `Эта автоматизация идёт по часам компьютера ${where}, поэтому её время сдвигается, когда тот компьютер оказывается в другом часовом поясе. Выберите часовой пояс, чтобы время не менялось.`;
       case "zh-Hans":
         return `这项自动化跟随 ${where} 上的时钟，所以那台电脑出行时它会跟着变。选择一个时区可以让它保持固定。`;
       case "zh-Hant":
@@ -8111,6 +8236,8 @@ ${events}` : prompt;
         return `Infinitary가 닫혀 있거나 컴퓨터가 잠자기 상태이면, 그동안 온 것은 돌아왔을 때 한 번에 보내요.`;
       case "pt-BR":
         return `Se o Infinitary estiver fechado ou o computador estiver em repouso, o que chegou nesse meio-tempo é enviado uma vez quando ele voltar.`;
+      case "ru":
+        return `Если приложение Infinitary закрыто или компьютер спит, всё, что пришло за это время, будет отправлено разом, когда работа возобновится.`;
       case "zh-Hans":
         return `如果 Infinitary 已关闭或电脑处于睡眠状态，期间到达的内容会在它恢复后一次性发送。`;
       case "zh-Hant":
@@ -8139,6 +8266,8 @@ ${events}` : prompt;
         return `${where}에서 Infinitary가 닫혀 있거나 컴퓨터가 잠자기 상태이면, 그동안 온 것은 돌아왔을 때 한 번에 보내요.`;
       case "pt-BR":
         return `Se o Infinitary estiver fechado em ${where} ou o computador estiver em repouso, o que chegou nesse meio-tempo é enviado uma vez quando ele voltar.`;
+      case "ru":
+        return `Если приложение Infinitary на компьютере ${where} закрыто или компьютер спит, всё, что пришло за это время, будет отправлено разом, когда работа возобновится.`;
       case "zh-Hans":
         return `如果 ${where} 上的 Infinitary 已关闭或电脑处于睡眠状态，期间到达的内容会在它恢复后一次性发送。`;
       case "zh-Hant":
@@ -8166,6 +8295,8 @@ ${events}` : prompt;
         return `그 시간에 Infinitary가 닫혀 있으면, Infinitary가 열릴 때 한 번 실행해요.`;
       case "pt-BR":
         return `Se o Infinitary estiver fechado nesse horário, ela roda assim que o Infinitary abrir.`;
+      case "ru":
+        return `Если в это время приложение Infinitary закрыто, запуск произойдёт, как только оно откроется.`;
       case "zh-Hans":
         return `如果当时 Infinitary 已关闭，它会在 Infinitary 打开后运行一次。`;
       case "zh-Hant":
@@ -8194,6 +8325,8 @@ ${events}` : prompt;
         return `그 시간에 ${where}에서 Infinitary가 닫혀 있으면, Infinitary가 열릴 때 한 번 실행해요.`;
       case "pt-BR":
         return `Se o Infinitary estiver fechado em ${where} nesse horário, ela roda assim que o Infinitary abrir.`;
+      case "ru":
+        return `Если в это время приложение Infinitary на компьютере ${where} закрыто, запуск произойдёт, как только оно откроется.`;
       case "zh-Hans":
         return `如果当时 ${where} 上的 Infinitary 已关闭，它会在 Infinitary 打开后运行一次。`;
       case "zh-Hant":
@@ -8221,6 +8354,8 @@ ${events}` : prompt;
         return `Infinitary가 닫혀 있거나 컴퓨터가 잠자기 상태이면, 놓친 실행은 돌아왔을 때 몇 번 놓쳤는지와 함께 한 번 실행해요.`;
       case "pt-BR":
         return `Se o Infinitary estiver fechado ou o computador estiver em repouso, as execuções perdidas acontecem uma vez quando ele voltar, informando quantas foram perdidas.`;
+      case "ru":
+        return `Если приложение Infinitary закрыто или компьютер спит, вместо пропущенных запусков, когда работа возобновится, будет один запуск с указанием, сколько их пропущено.`;
       case "zh-Hans":
         return `如果 Infinitary 已关闭或电脑处于睡眠状态，错过的运行会在它恢复后合并运行一次，并注明错过了几次。`;
       case "zh-Hant":
@@ -8249,6 +8384,8 @@ ${events}` : prompt;
         return `${where}에서 Infinitary가 닫혀 있거나 컴퓨터가 잠자기 상태이면, 놓친 실행은 돌아왔을 때 몇 번 놓쳤는지와 함께 한 번 실행해요.`;
       case "pt-BR":
         return `Se o Infinitary estiver fechado em ${where} ou o computador estiver em repouso, as execuções perdidas acontecem uma vez quando ele voltar, informando quantas foram perdidas.`;
+      case "ru":
+        return `Если приложение Infinitary на компьютере ${where} закрыто или компьютер спит, вместо пропущенных запусков, когда работа возобновится, будет один запуск с указанием, сколько их пропущено.`;
       case "zh-Hans":
         return `如果 ${where} 上的 Infinitary 已关闭或电脑处于睡眠状态，错过的运行会在它恢复后合并运行一次，并注明错过了几次。`;
       case "zh-Hant":
@@ -8276,6 +8413,8 @@ ${events}` : prompt;
         return `놓친 시간`;
       case "pt-BR":
         return `Uma execução perdida`;
+      case "ru":
+        return `Если время пропущено`;
       case "zh-Hans":
         return `错过的时间`;
       case "zh-Hant":
@@ -8303,6 +8442,8 @@ ${events}` : prompt;
         return `다음 실행`;
       case "pt-BR":
         return `Próximas execuções`;
+      case "ru":
+        return `Следующие запуски`;
       case "zh-Hans":
         return `接下来的运行`;
       case "zh-Hant":
@@ -8330,6 +8471,8 @@ ${events}` : prompt;
         return `프로젝트 없음`;
       case "pt-BR":
         return `Sem projeto`;
+      case "ru":
+        return `Без проекта`;
       case "zh-Hans":
         return `无项目`;
       case "zh-Hant":
@@ -8357,6 +8500,8 @@ ${events}` : prompt;
         return `지정 안 됨`;
       case "pt-BR":
         return `Não especificado`;
+      case "ru":
+        return `Не указано`;
       case "zh-Hans":
         return `未指定`;
       case "zh-Hant":
@@ -8384,6 +8529,8 @@ ${events}` : prompt;
         return `일등항해사가 읽기 전에 거둬들였어요.`;
       case "pt-BR":
         return `Retirada antes que seu imediato a lesse.`;
+      case "ru":
+        return `Отозвано до того, как старпом это прочитал.`;
       case "zh-Hans":
         return `在你的大副读到之前已收回。`;
       case "zh-Hant":
@@ -8412,6 +8559,8 @@ ${events}` : prompt;
         return `일등항해사가 ${time2}에 처리했어요.`;
       case "pt-BR":
         return `Seu imediato tratou dela às ${time2}.`;
+      case "ru":
+        return `Ваш старпом обработал это в ${time2}.`;
       case "zh-Hans":
         return `你的大副已在 ${time2} 处理。`;
       case "zh-Hant":
@@ -8440,6 +8589,8 @@ ${events}` : prompt;
         return `일등항해사가 ${date2}에 처리했어요.`;
       case "pt-BR":
         return `Seu imediato tratou dela em ${date2}.`;
+      case "ru":
+        return `Ваш старпом обработал это ${date2}.`;
       case "zh-Hans":
         return `你的大副已在 ${date2} 处理。`;
       case "zh-Hant":
@@ -8467,6 +8618,8 @@ ${events}` : prompt;
         return `일등항해사가 아직 받을 수 없었어요. 다시 시도하고 있어요.`;
       case "pt-BR":
         return `Seu imediato ainda não conseguiu recebê-la. Uma nova tentativa está em andamento.`;
+      case "ru":
+        return `Ваш старпом пока не смог это принять. Идёт повторная попытка.`;
       case "zh-Hans":
         return `你的大副暂时无法接收，正在再次尝试。`;
       case "zh-Hant":
@@ -8494,6 +8647,8 @@ ${events}` : prompt;
         return `일등항해사가 아직 처리하지 않았어요.`;
       case "pt-BR":
         return `Seu imediato ainda não tratou dela.`;
+      case "ru":
+        return `Ваш старпом ещё не обработал это.`;
       case "zh-Hans":
         return `你的大副还没有处理它。`;
       case "zh-Hant":
@@ -8521,6 +8676,8 @@ ${events}` : prompt;
         return `아직 실행된 것이 없어요.`;
       case "pt-BR":
         return `Nada foi executado ainda.`;
+      case "ru":
+        return `Запусков ещё не было.`;
       case "zh-Hans":
         return `还没有运行过。`;
       case "zh-Hant":
@@ -8548,6 +8705,8 @@ ${events}` : prompt;
         return `그 시간은 이미 지났어요.`;
       case "pt-BR":
         return `Esse horário já passou.`;
+      case "ru":
+        return `Это время уже прошло.`;
       case "zh-Hans":
         return `那个时间已经过去了。`;
       case "zh-Hant":
@@ -8576,6 +8735,8 @@ ${events}` : prompt;
         return `지난 카드: ${title}`;
       case "pt-BR":
         return `Cartão anterior: ${title}`;
+      case "ru":
+        return `Прошлая карточка: ${title}`;
       case "zh-Hans":
         return `过去的卡片：${title}`;
       case "zh-Hant":
@@ -8603,6 +8764,8 @@ ${events}` : prompt;
         return `일시 정지`;
       case "pt-BR":
         return `Pausar`;
+      case "ru":
+        return `Поставить на паузу`;
       case "zh-Hans":
         return `暂停`;
       case "zh-Hant":
@@ -8630,6 +8793,8 @@ ${events}` : prompt;
         return `모두 일시 정지`;
       case "pt-BR":
         return `Pausar todas`;
+      case "ru":
+        return `Поставить все на паузу`;
       case "zh-Hans":
         return `全部暂停`;
       case "zh-Hant":
@@ -8657,6 +8822,8 @@ ${events}` : prompt;
         return `프로젝트`;
       case "pt-BR":
         return `Projeto`;
+      case "ru":
+        return `Проект`;
       case "zh-Hans":
         return `项目`;
       case "zh-Hant":
@@ -8684,6 +8851,8 @@ ${events}` : prompt;
         return `보낸 그대로의 메시지`;
       case "pt-BR":
         return `Pedido como foi enviado`;
+      case "ru":
+        return `Отправленное сообщение`;
       case "zh-Hans":
         return `发送时的提示`;
       case "zh-Hant":
@@ -8711,6 +8880,8 @@ ${events}` : prompt;
         return `제거된 프로젝트`;
       case "pt-BR":
         return `Um projeto removido`;
+      case "ru":
+        return `Удалённый проект`;
       case "zh-Hans":
         return `已移除的项目`;
       case "zh-Hant":
@@ -8738,6 +8909,8 @@ ${events}` : prompt;
         return `재개`;
       case "pt-BR":
         return `Retomar`;
+      case "ru":
+        return `Возобновить`;
       case "zh-Hans":
         return `恢复`;
       case "zh-Hant":
@@ -8765,6 +8938,8 @@ ${events}` : prompt;
         return `이 메시지와 일정 정보는 AI 구독으로 전달되고 일등항해사의 대화에 남아요. 그 밖에 새로 접근 권한을 얻는 것은 없어요.`;
       case "pt-BR":
         return `Este pedido e os detalhes do agendamento vão para sua assinatura de IA e ficam na conversa do seu imediato. Nada mais ganha novo acesso.`;
+      case "ru":
+        return `Это сообщение и данные расписания уходят в вашу подписку на ИИ и остаются в разговоре старпома. Больше ничто не получает нового доступа.`;
       case "zh-Hans":
         return `这条提示及其计划详情会发送到你的 AI 订阅，并保留在大副的对话中。不会有其他内容获得新的访问权限。`;
       case "zh-Hant":
@@ -8792,6 +8967,8 @@ ${events}` : prompt;
         return `이 메시지와 각 이벤트의 짧은 요약은 AI 구독으로 전달되고 일등항해사의 대화에 남아요. 그 밖에 새로 접근 권한을 얻는 것은 없어요.`;
       case "pt-BR":
         return `Este pedido e um breve resumo de cada evento vão para sua assinatura de IA e ficam na conversa do seu imediato. Nada mais ganha novo acesso.`;
+      case "ru":
+        return `Это сообщение и краткая сводка по каждому событию уходят в вашу подписку на ИИ и остаются в разговоре старпома. Больше ничто не получает нового доступа.`;
       case "zh-Hans":
         return `这条提示和每个事件的简短摘要会发送到你的 AI 订阅，并保留在大副的对话中。不会有其他内容获得新的访问权限。`;
       case "zh-Hant":
@@ -8821,6 +8998,8 @@ ${events}` : prompt;
         return `${planned} 예정, ${sent}에 보냄, 앱이 닫혀 있던 동안의 실행 따라잡는 중`;
       case "pt-BR":
         return `Prevista ${planned}, enviada ${sent}, recuperando depois que o app foi fechado`;
+      case "ru":
+        return `Запланировано: ${planned}, отправлено: ${sent}, наверстывается после закрытия приложения`;
       case "zh-Hans":
         return `计划于 ${planned}，发送于 ${sent}，在应用关闭后补上`;
       case "zh-Hant":
@@ -8895,6 +9074,17 @@ ${events}` : prompt;
             return `Prevista ${planned}, enviada ${sent}, recuperando ${count} execuções perdidas`;
           default:
             return `Prevista ${planned}, enviada ${sent}, recuperando ${count} execuções perdidas`;
+        }
+      case "ru":
+        switch (pluralCategory(input.count)) {
+          case "one":
+            return `Запланировано: ${planned}, отправлено: ${sent}, наверстывается ${count} пропущенный запуск`;
+          case "few":
+            return `Запланировано: ${planned}, отправлено: ${sent}, наверстываются ${count} пропущенных запуска`;
+          case "many":
+            return `Запланировано: ${planned}, отправлено: ${sent}, наверстываются ${count} пропущенных запусков`;
+          default:
+            return `Запланировано: ${planned}, отправлено: ${sent}, наверстываются ${count} пропущенных запуска`;
         }
       case "zh-Hans":
         switch (pluralCategory(input.count)) {
@@ -8991,6 +9181,17 @@ ${events}` : prompt;
           default:
             return `${count} eventos, enviados ${sent}`;
         }
+      case "ru":
+        switch (pluralCategory(input.count)) {
+          case "one":
+            return `${count} событие, отправлено: ${sent}`;
+          case "few":
+            return `${count} события, отправлено: ${sent}`;
+          case "many":
+            return `${count} событий, отправлено: ${sent}`;
+          default:
+            return `${count} события, отправлено: ${sent}`;
+        }
       case "zh-Hans":
         switch (pluralCategory(input.count)) {
           default:
@@ -9041,6 +9242,8 @@ ${events}` : prompt;
         return `${planned} 예정, ${sent}에 보냄`;
       case "pt-BR":
         return `Prevista ${planned}, enviada ${sent}`;
+      case "ru":
+        return `Запланировано: ${planned}, отправлено: ${sent}`;
       case "zh-Hans":
         return `计划于 ${planned}，发送于 ${sent}`;
       case "zh-Hant":
@@ -9068,6 +9271,8 @@ ${events}` : prompt;
         return `실행`;
       case "pt-BR":
         return `Execuções`;
+      case "ru":
+        return `Запуски`;
       case "zh-Hans":
         return `运行`;
       case "zh-Hant":
@@ -9095,6 +9300,8 @@ ${events}` : prompt;
         return `새 이벤트가 올 때마다.`;
       case "pt-BR":
         return `Sempre que chegam novos eventos.`;
+      case "ru":
+        return `Каждый раз, когда приходят новые события.`;
       case "zh-Hans":
         return `每次有新事件到达时。`;
       case "zh-Hant":
@@ -9168,6 +9375,17 @@ ${events}` : prompt;
           default:
             return `Sempre que chegam novos eventos. O Infinitary verifica a cada ${count} minutos.`;
         }
+      case "ru":
+        switch (pluralCategory(input.count)) {
+          case "one":
+            return `Каждый раз, когда приходят новые события. Infinitary проверяет их раз в ${count} минуту.`;
+          case "few":
+            return `Каждый раз, когда приходят новые события. Infinitary проверяет их раз в ${count} минуты.`;
+          case "many":
+            return `Каждый раз, когда приходят новые события. Infinitary проверяет их раз в ${count} минут.`;
+          default:
+            return `Каждый раз, когда приходят новые события. Infinitary проверяет их раз в ${count} минуты.`;
+        }
       case "zh-Hans":
         switch (pluralCategory(input.count)) {
           default:
@@ -9216,6 +9434,8 @@ ${events}` : prompt;
         return `연동이 다시 선택되기를 기다리는 중`;
       case "pt-BR":
         return `Aguardando a integração ser escolhida de novo`;
+      case "ru":
+        return `Ждёт, пока её интеграцию снова выберут`;
       case "zh-Hans":
         return `正在等待重新选择它的集成`;
       case "zh-Hant":
@@ -9243,6 +9463,8 @@ ${events}` : prompt;
         return `시간대`;
       case "pt-BR":
         return `Fuso horário`;
+      case "ru":
+        return `Часовой пояс`;
       case "zh-Hans":
         return `时区`;
       case "zh-Hant":
@@ -9270,6 +9492,8 @@ ${events}` : prompt;
         return `켜기`;
       case "pt-BR":
         return `Ativar`;
+      case "ru":
+        return `Включить`;
       case "zh-Hans":
         return `打开`;
       case "zh-Hant":
@@ -9297,6 +9521,8 @@ ${events}` : prompt;
         return `이 자동화를 켤까요?`;
       case "pt-BR":
         return `Ativar esta automação?`;
+      case "ru":
+        return `Включить эту автоматизацию?`;
       case "zh-Hans":
         return `打开这项自动化？`;
       case "zh-Hant":
@@ -9325,6 +9551,8 @@ ${events}` : prompt;
         return `버전 ${version2}`;
       case "pt-BR":
         return `versão ${version2}`;
+      case "ru":
+        return `версия ${version2}`;
       case "zh-Hans":
         return `版本 ${version2}`;
       case "zh-Hant":
@@ -9352,6 +9580,8 @@ ${events}` : prompt;
         return `보내는 것`;
       case "pt-BR":
         return `O que ela envia`;
+      case "ru":
+        return `Что отправляется`;
       case "zh-Hans":
         return `发送的内容`;
       case "zh-Hant":
@@ -9379,6 +9609,8 @@ ${events}` : prompt;
         return `언제`;
       case "pt-BR":
         return `Quando`;
+      case "ru":
+        return `Когда`;
       case "zh-Hans":
         return `时间`;
       case "zh-Hant":
@@ -9406,6 +9638,8 @@ ${events}` : prompt;
         return `이 컴퓨터가 어디에 있든 고른 시간대의 이 시각에 실행돼요. 자동화는 Infinitary가 열려 있고 컴퓨터가 깨어 있을 때만 실행돼요. 그동안 놓친 실행은 돌아왔을 때 한 번 실행해요.`;
       case "pt-BR":
         return `Roda neste horário no fuso que você escolher, onde quer que este computador esteja. A automação só roda enquanto o Infinitary estiver aberto e o computador estiver ativo; uma execução perdida nesse meio-tempo acontece uma vez quando ele voltar.`;
+      case "ru":
+        return `Запускается в это время в выбранном часовом поясе, где бы ни был этот компьютер. Автоматизация работает, только пока приложение Infinitary открыто и компьютер не спит; пропущенный за это время запуск выполнится один раз, когда работа возобновится.`;
       case "zh-Hans":
         return `按你选择的时区在这个时间运行，无论这台电脑身在何处。自动化仅在 Infinitary 打开且电脑未睡眠时运行；期间错过的运行会在它恢复后运行一次。`;
       case "zh-Hant":
@@ -9434,6 +9668,8 @@ ${events}` : prompt;
         return `고른 시간대의 이 시각에 실행돼요. 자동화는 ${where}에서 실행되며, 그곳에서 Infinitary가 열려 있고 컴퓨터가 깨어 있을 때만 실행돼요. 그동안 놓친 실행은 돌아왔을 때 한 번 실행해요.`;
       case "pt-BR":
         return `Roda neste horário no fuso que você escolher. A automação roda em ${where}, só enquanto o Infinitary estiver aberto lá e o computador estiver ativo; uma execução perdida nesse meio-tempo acontece uma vez quando ele voltar.`;
+      case "ru":
+        return `Запускается в это время в выбранном часовом поясе. Автоматизация работает на компьютере ${where}, только пока там открыто приложение Infinitary и компьютер не спит; пропущенный за это время запуск выполнится один раз, когда работа возобновится.`;
       case "zh-Hans":
         return `按你选择的时区在这个时间运行。自动化在 ${where} 上运行，仅在那里的 Infinitary 打开且电脑未睡眠时运行；期间错过的运行会在它恢复后运行一次。`;
       case "zh-Hant":
@@ -9462,6 +9698,8 @@ ${events}` : prompt;
         return `${time2} 기준`;
       case "pt-BR":
         return `às ${time2}`;
+      case "ru":
+        return `данные на ${time2}`;
       case "zh-Hans":
         return `截至 ${time2}`;
       case "zh-Hant":
@@ -9489,6 +9727,8 @@ ${events}` : prompt;
         return `아직 로그인이 없어요.`;
       case "pt-BR":
         return `Nenhum login ainda.`;
+      case "ru":
+        return `Входов пока нет.`;
       case "zh-Hans":
         return `尚无登录。`;
       case "zh-Hant":
@@ -9517,6 +9757,8 @@ ${events}` : prompt;
         return `전용 로그인이에요. ${where} 실행되는 작업은 이 로그인만 써요.`;
       case "pt-BR":
         return `Os logins próprios dele. Uma tarefa que roda ${where} usa só estes.`;
+      case "ru":
+        return `Собственные входы. Задача, работающая ${where}, использует только их.`;
       case "zh-Hans":
         return `它自己的登录。${where}运行的任务只使用这些登录。`;
       case "zh-Hant":
@@ -9546,6 +9788,8 @@ ${events}` : prompt;
         return `${who}이(가) 어디에 로그인되어 있는지 알려 주지 않았어요. ${home}의 Infinitary 버전이 필요할 수 있어요.`;
       case "pt-BR":
         return `${who} não disse em que está com login. Talvez precise da versão do Infinitary de ${home}.`;
+      case "ru":
+        return `${who} не сообщает, куда выполнен вход. Возможно, ему нужна та же версия Infinitary, что у компьютера старпома (${home}).`;
       case "zh-Hans":
         return `${who} 没有说明它登录了什么。它可能需要与 ${home} 相同版本的 Infinitary。`;
       case "zh-Hant":
@@ -9573,6 +9817,8 @@ ${events}` : prompt;
         return `사용자 지정 API`;
       case "pt-BR":
         return `API personalizada`;
+      case "ru":
+        return `Свой API`;
       case "zh-Hans":
         return `自定义 API`;
       case "zh-Hant":
@@ -9601,6 +9847,8 @@ ${events}` : prompt;
         return `로그인은 ${home}에 보관돼요. 계정 추가, 일시 정지, 제거는 그곳에서 하세요.`;
       case "pt-BR":
         return `Os logins ficam em ${home}. Adicione, pause ou remova uma conta lá.`;
+      case "ru":
+        return `Входы хранятся на компьютере ${home}. Добавить аккаунт, поставить его на паузу или удалить можно там.`;
       case "zh-Hans":
         return `登录保留在 ${home} 上。请在那里添加、暂停或移除账户。`;
       case "zh-Hant":
@@ -9628,6 +9876,8 @@ ${events}` : prompt;
         return `일정에 따라 일등항해사가 받는 메시지예요.`;
       case "pt-BR":
         return `Pedidos que seu imediato recebe em horários agendados.`;
+      case "ru":
+        return `Сообщения, которые ваш старпом получает по расписанию.`;
       case "zh-Hans":
         return `按计划发给你的大副的提示。`;
       case "zh-Hant":
@@ -9656,6 +9906,8 @@ ${events}` : prompt;
         return `자동화를 만들거나 바꾸거나 삭제하려면 ${home}에서 설정 → 자동화를 여세요.`;
       case "pt-BR":
         return `Para criar, alterar ou apagar uma automação, abra Ajustes → Automação em ${home}.`;
+      case "ru":
+        return `Чтобы создать, изменить или удалить автоматизацию, откройте «Настройки → Автоматизация» на компьютере ${home}.`;
       case "zh-Hans":
         return `要创建、更改或删除自动化，请在 ${home} 上打开“设置” → “自动化”。`;
       case "zh-Hant":
@@ -9683,6 +9935,8 @@ ${events}` : prompt;
         return `일등항해사가 설정함`;
       case "pt-BR":
         return `Configurada pelo seu imediato`;
+      case "ru":
+        return `Настроил ваш старпом`;
       case "zh-Hans":
         return `由你的大副设置`;
       case "zh-Hant":
@@ -9710,6 +9964,8 @@ ${events}` : prompt;
         return `마지막 실행`;
       case "pt-BR":
         return `Última execução`;
+      case "ru":
+        return `Последний запуск`;
       case "zh-Hans":
         return `上次运行`;
       case "zh-Hant":
@@ -9737,6 +9993,8 @@ ${events}` : prompt;
         return `다음 실행`;
       case "pt-BR":
         return `Próxima execução`;
+      case "ru":
+        return `Следующий запуск`;
       case "zh-Hans":
         return `下次运行`;
       case "zh-Hant":
@@ -9764,6 +10022,8 @@ ${events}` : prompt;
         return `아직 계정이 없어요.`;
       case "pt-BR":
         return `Ainda não há contas.`;
+      case "ru":
+        return `Аккаунтов пока нет.`;
       case "zh-Hans":
         return `还没有账户。`;
       case "zh-Hant":
@@ -9792,6 +10052,8 @@ ${events}` : prompt;
         return `아직 자동화가 없어요. ${home}에서 만들거나, 일등항해사에게 무엇을 언제 실행할지 말해 주세요.`;
       case "pt-BR":
         return `Ainda não há automações. Crie uma em ${home} ou diga ao seu imediato o que executar e quando.`;
+      case "ru":
+        return `Автоматизаций пока нет. Создайте автоматизацию на компьютере ${home} или скажите старпому, что и когда запускать.`;
       case "zh-Hans":
         return `还没有自动化。在 ${home} 上创建一个，或者告诉你的大副要运行什么、何时运行。`;
       case "zh-Hant":
@@ -9820,6 +10082,8 @@ ${events}` : prompt;
         return `아직 프로젝트가 없어요. ${home}의 설정 → 프로젝트에서 추가하세요.`;
       case "pt-BR":
         return `Ainda não há projetos. Adicione um em Ajustes → Projetos em ${home}.`;
+      case "ru":
+        return `Проектов пока нет. Добавьте проект в разделе «Настройки → Проекты» на компьютере ${home}.`;
       case "zh-Hans":
         return `还没有项目。请在 ${home} 上的“设置” → “项目”中添加一个。`;
       case "zh-Hant":
@@ -9893,6 +10157,17 @@ ${events}` : prompt;
           default:
             return `Pausar todas as ${count} automações em execução?`;
         }
+      case "ru":
+        switch (pluralCategory(input.count)) {
+          case "one":
+            return `Поставить на паузу ${count} действующую автоматизацию?`;
+          case "few":
+            return `Поставить на паузу все ${count} действующие автоматизации?`;
+          case "many":
+            return `Поставить на паузу все ${count} действующих автоматизаций?`;
+          default:
+            return `Поставить на паузу все ${count} действующие автоматизации?`;
+        }
       case "zh-Hans":
         switch (pluralCategory(input.count)) {
           default:
@@ -9942,6 +10217,8 @@ ${events}` : prompt;
         return `프로젝트를 추가하거나 제거하거나 폴더를 바꾸려면 ${home}에서 설정 → 프로젝트를 여세요.`;
       case "pt-BR":
         return `Para adicionar ou remover um projeto, ou mudar a pasta dele, abra Ajustes → Projetos em ${home}.`;
+      case "ru":
+        return `Чтобы добавить или удалить проект либо сменить его папку, откройте «Настройки → Проекты» на компьютере ${home}.`;
       case "zh-Hans":
         return `要添加或移除项目，或更改它的文件夹，请在 ${home} 上打开“设置” → “项目”。`;
       case "zh-Hant":
@@ -9969,6 +10246,8 @@ ${events}` : prompt;
         return `일등항해사와 선원들이 따르는 안내예요. 하나를 끄면 그 안내 없이 일해요.`;
       case "pt-BR":
         return `Orientações que seu imediato e a tripulação seguem. Desative uma para trabalhar sem ela.`;
+      case "ru":
+        return `Руководства, которым следуют ваш старпом и экипаж. Выключите любое из них, чтобы работать без него.`;
       case "zh-Hans":
         return `你的大副和船员们遵循的指南。关闭其中一份，工作时就不再使用它。`;
       case "zh-Hant":
@@ -9996,6 +10275,8 @@ ${events}` : prompt;
         return `저장`;
       case "pt-BR":
         return `Salvar`;
+      case "ru":
+        return `Сохранить`;
       case "zh-Hans":
         return `保存`;
       case "zh-Hant":
@@ -10025,6 +10306,8 @@ ${events}` : prompt;
         return `${where} ${action}.`;
       case "pt-BR":
         return `${action} ${where}.`;
+      case "ru":
+        return `${action} ${where}.`;
       case "zh-Hans":
         return `${where}${action}。`;
       case "zh-Hant":
@@ -10052,6 +10335,8 @@ ${events}` : prompt;
         return `로그인하세요`;
       case "pt-BR":
         return `Faça login`;
+      case "ru":
+        return `Войдите`;
       case "zh-Hans":
         return `登录`;
       case "zh-Hant":
@@ -10081,6 +10366,8 @@ ${events}` : prompt;
         return `${reason} ${home}의 설정 → 자동화에서 연동을 다시 고르세요.`;
       case "pt-BR":
         return `${reason} Escolha a integração dela de novo em Ajustes → Automação em ${home}.`;
+      case "ru":
+        return `${reason} Снова выберите интеграцию этой автоматизации в разделе «Настройки → Автоматизация» на компьютере ${home}.`;
       case "zh-Hans":
         return `${reason} 请在 ${home} 上的“设置” → “自动化”中重新选择它的集成。`;
       case "zh-Hant":
@@ -10108,6 +10395,8 @@ ${events}` : prompt;
         return `오늘은 아직 진행 중`;
       case "pt-BR":
         return `Hoje está incompleto`;
+      case "ru":
+        return `Данные за сегодня неполные`;
       case "zh-Hans":
         return `今天尚未结束`;
       case "zh-Hant":
@@ -10136,6 +10425,8 @@ ${events}` : prompt;
         return `최근 작업과 모델별 세부 정보는 ${home}의 설정 → 사용량에 있어요.`;
       case "pt-BR":
         return `As tarefas recentes e os detalhes de cada modelo estão em Ajustes → Uso em ${home}.`;
+      case "ru":
+        return `Недавние задачи и подробности по каждой модели — в разделе «Настройки → Использование» на компьютере ${home}.`;
       case "zh-Hans":
         return `最近的任务和各模型的明细在 ${home} 上的“设置” → “用量”中。`;
       case "zh-Hant":
@@ -10163,6 +10454,8 @@ ${events}` : prompt;
         return `끝난 작업은 선장님의 말을 기다려요.`;
       case "pt-BR":
         return `O trabalho concluído espera sua palavra.`;
+      case "ru":
+        return `Готовая работа ждёт вашего слова.`;
       case "zh-Hans":
         return `完成的工作会等你确认。`;
       case "zh-Hant":
@@ -10190,6 +10483,8 @@ ${events}` : prompt;
         return `검사를 통과한 작업은 묻지 않고 병합될 수 있어요.`;
       case "pt-BR":
         return `O trabalho que passa nas verificações pode ser mesclado sem perguntar a você.`;
+      case "ru":
+        return `Работа, которая прошла проверки, может сливаться, не спрашивая вас.`;
       case "zh-Hans":
         return `通过检查的工作可以不经询问直接合并。`;
       case "zh-Hant":
@@ -10217,6 +10512,8 @@ ${events}` : prompt;
         return `그 자리에서 만들어요. 검사를 통과한 작업은 끝나는 즉시 기록돼요.`;
       case "pt-BR":
         return `Feito no local. O trabalho que passa nas verificações é gravado assim que fica pronto.`;
+      case "ru":
+        return `Собирается прямо в папке. Работа, которая прошла проверки, записывается сразу, как только готова.`;
       case "zh-Hans":
         return `就地构建。通过检查的工作一完成就会写入。`;
       case "zh-Hant":
@@ -10244,6 +10541,8 @@ ${events}` : prompt;
         return `여기서는 일괄 끌어오기 요청을 쓸 수 없어요: 이 프로젝트 호스트에서는 Infinitary가 일괄 끌어오기 요청을 열고 병합할 수 없어요.`;
       case "pt-BR":
         return `Solicitações de pull em lote não são oferecidas aqui: o Infinitary não consegue abrir e mesclar uma solicitação de pull em lote onde este projeto fica.`;
+      case "ru":
+        return `Пакетные пул-реквесты здесь недоступны: Infinitary не может открыть и слить пакетный пул-реквест там, где размещён этот проект.`;
       case "zh-Hans":
         return `这里不提供批量拉取请求：Infinitary 无法在这个项目的托管平台上创建并合并批量拉取请求。`;
       case "zh-Hant":
@@ -10271,6 +10570,8 @@ ${events}` : prompt;
         return `주의 수준`;
       case "pt-BR":
         return `Cuidado`;
+      case "ru":
+        return `Тщательность`;
       case "zh-Hans":
         return `把关`;
       case "zh-Hant":
@@ -10298,6 +10599,8 @@ ${events}` : prompt;
         return `없음`;
       case "pt-BR":
         return `nenhum`;
+      case "ru":
+        return `нет`;
       case "zh-Hans":
         return `无`;
       case "zh-Hant":
@@ -10325,6 +10628,8 @@ ${events}` : prompt;
         return `여기서는 어떤 관문도 거치지 않아요.`;
       case "pt-BR":
         return `Nada aqui passa por uma etapa de controle.`;
+      case "ru":
+        return `Здесь ничего не проходит через контроль.`;
       case "zh-Hans":
         return `这里的内容不经过任何把关。`;
       case "zh-Hant":
@@ -10352,6 +10657,8 @@ ${events}` : prompt;
         return `프로젝트 비용 한도(예상 달러)`;
       case "pt-BR":
         return `Limite de custo do projeto em dólares estimados`;
+      case "ru":
+        return `Лимит затрат проекта, оценка в долларах`;
       case "zh-Hans":
         return `项目费用上限（预估美元）`;
       case "zh-Hant":
@@ -10379,6 +10686,8 @@ ${events}` : prompt;
         return `각 작업과 그 모든 부분에 드는 예상 비용(달러)이에요. 지능에 있는 앱의 한도를 따르거나, 금액을 정하거나, 한도 없음을 고르세요.`;
       case "pt-BR":
         return `Dólares estimados para cada tarefa e todas as suas partes. Siga o limite do app em Inteligência, defina um valor ou escolha sem limite.`;
+      case "ru":
+        return `Оценка в долларах на каждую задачу со всеми её частями. Следуйте лимиту приложения в разделе «Интеллект», задайте сумму или выберите «Без лимита».`;
       case "zh-Hans":
         return `每个任务及其所有部分的预估费用（美元）。可跟随“智能”中的应用上限、设定金额，或选择不设上限。`;
       case "zh-Hant":
@@ -10406,6 +10715,8 @@ ${events}` : prompt;
         return `앱 설정 따르기`;
       case "pt-BR":
         return `Seguir o app`;
+      case "ru":
+        return `Как в приложении`;
       case "zh-Hans":
         return `跟随应用`;
       case "zh-Hant":
@@ -10433,6 +10744,8 @@ ${events}` : prompt;
         return `한도 없음`;
       case "pt-BR":
         return `Sem limite`;
+      case "ru":
+        return `Без лимита`;
       case "zh-Hans":
         return `不设上限`;
       case "zh-Hant":
@@ -10460,6 +10773,8 @@ ${events}` : prompt;
         return `직접 정한 금액`;
       case "pt-BR":
         return `Valor próprio`;
+      case "ru":
+        return `Своя сумма`;
       case "zh-Hans":
         return `自定金额`;
       case "zh-Hant":
@@ -10487,6 +10802,8 @@ ${events}` : prompt;
         return `비용 한도`;
       case "pt-BR":
         return `Limite de custo`;
+      case "ru":
+        return `Лимит затрат`;
       case "zh-Hans":
         return `费用上限`;
       case "zh-Hant":
@@ -10560,6 +10877,17 @@ ${events}` : prompt;
           default:
             return `${count} projetos`;
         }
+      case "ru":
+        switch (pluralCategory(input.count)) {
+          case "one":
+            return `${count} проект`;
+          case "few":
+            return `${count} проекта`;
+          case "many":
+            return `${count} проектов`;
+          default:
+            return `${count} проекта`;
+        }
       case "zh-Hans":
         switch (pluralCategory(input.count)) {
           default:
@@ -10608,6 +10936,8 @@ ${events}` : prompt;
         return `프로젝트가 있는 곳에 끌어오기 요청으로 올리거나, 승인된 다른 변경과 함께 하나의 일괄 끌어오기 요청으로 병합하거나, 끌어오기 요청 없이 로컬에서 병합해요.`;
       case "pt-BR":
         return `Oferecido como solicitação de pull onde o projeto fica, mesclado junto com suas outras alterações aprovadas como uma única solicitação de pull em lote, ou mesclado localmente sem solicitação de pull.`;
+      case "ru":
+        return `Предлагаются как пул-реквест там, где размещён проект, сливаются вместе с другими вашими одобренными изменениями одним пакетным пул-реквестом или сливаются локально, без пул-реквеста.`;
       case "zh-Hans":
         return `在项目托管处以拉取请求提交、与你其他已批准的改动一起合成一个批量拉取请求合并，或不经拉取请求本地合并。`;
       case "zh-Hant":
@@ -10635,6 +10965,8 @@ ${events}` : prompt;
         return `프로젝트가 있는 곳에 끌어오기 요청으로 올리거나, 끌어오기 요청 없이 로컬에서 병합해요.`;
       case "pt-BR":
         return `Oferecido como solicitação de pull onde o projeto fica, ou mesclado localmente sem solicitação de pull.`;
+      case "ru":
+        return `Предлагаются как пул-реквест там, где размещён проект, или сливаются локально, без пул-реквеста.`;
       case "zh-Hans":
         return `在项目托管处以拉取请求提交，或不经拉取请求本地合并。`;
       case "zh-Hant":
@@ -10662,6 +10994,8 @@ ${events}` : prompt;
         return `변경이 가는 곳`;
       case "pt-BR":
         return `Para onde vão as alterações`;
+      case "ru":
+        return `Куда идут изменения`;
       case "zh-Hans":
         return `改动去向`;
       case "zh-Hant":
@@ -10689,6 +11023,8 @@ ${events}` : prompt;
         return `AI 도움 밝히기`;
       case "pt-BR":
         return `Informar a ajuda de IA`;
+      case "ru":
+        return `Сообщать о помощи ИИ`;
       case "zh-Hans":
         return `说明 AI 协助`;
       case "zh-Hant":
@@ -10716,6 +11052,8 @@ ${events}` : prompt;
         return `밝히는 줄`;
       case "pt-BR":
         return `Linha de aviso`;
+      case "ru":
+        return `Строка о помощи ИИ`;
       case "zh-Hans":
         return `说明行`;
       case "zh-Hant":
@@ -10743,6 +11081,8 @@ ${events}` : prompt;
         return `다른 사람이 이 프로젝트에 연 끌어오기 요청을 선원이 검토해도, 남기는 댓글에 AI가 작성을 도왔다는 말이 없어요.`;
       case "pt-BR":
         return `Quando um tripulante revisa uma solicitação de pull que outra pessoa abriu neste projeto, o comentário dele não diz que a IA ajudou a escrever.`;
+      case "ru":
+        return `Когда член экипажа делает ревью пул-реквеста, который в этом проекте открыл кто-то другой, в его комментарии не сказано, что при написании помогал ИИ.`;
       case "zh-Hans":
         return `船员审阅他人在此项目中打开的拉取请求时，所发评论不会说明有 AI 协助撰写。`;
       case "zh-Hant":
@@ -10770,6 +11110,8 @@ ${events}` : prompt;
         return `다른 사람이 이 프로젝트에 연 끌어오기 요청을 선원이 검토하면, 남기는 댓글이 이 줄로 시작해요.`;
       case "pt-BR":
         return `Quando um tripulante revisa uma solicitação de pull que outra pessoa abriu neste projeto, o comentário dele começa com esta linha.`;
+      case "ru":
+        return `Когда член экипажа делает ревью пул-реквеста, который в этом проекте открыл кто-то другой, его комментарий начинается с этой строки.`;
       case "zh-Hans":
         return `船员审阅他人在此项目中打开的拉取请求时，所发评论以这一行开头。`;
       case "zh-Hant":
@@ -10797,6 +11139,8 @@ ${events}` : prompt;
         return `아직 프로젝트 없음`;
       case "pt-BR":
         return `Ainda não há projetos`;
+      case "ru":
+        return `Проектов пока нет`;
       case "zh-Hans":
         return `还没有项目`;
       case "zh-Hant":
@@ -10870,6 +11214,17 @@ ${events}` : prompt;
           default:
             return `${count} repositórios`;
         }
+      case "ru":
+        switch (pluralCategory(input.count)) {
+          case "one":
+            return `${count} репозиторий`;
+          case "few":
+            return `${count} репозитория`;
+          case "many":
+            return `${count} репозиториев`;
+          default:
+            return `${count} репозитория`;
+        }
       case "zh-Hans":
         switch (pluralCategory(input.count)) {
           default:
@@ -10918,6 +11273,8 @@ ${events}` : prompt;
         return `끌어오기 요청 검사 요구`;
       case "pt-BR":
         return `Exigir verificações nas solicitações de pull`;
+      case "ru":
+        return `Требовать проверки пул-реквестов`;
       case "zh-Hans":
         return `要求拉取请求检查`;
       case "zh-Hant":
@@ -10947,6 +11304,8 @@ ${events}` : prompt;
         return `${date2}부터 꺼짐. ${task}의 선원이 검사가 없음을 확인했어요.`;
       case "pt-BR":
         return `Desativado desde ${date2}, quando o tripulante de ${task} não encontrou verificações.`;
+      case "ru":
+        return `Выключено с ${date2}, когда член экипажа задачи ${task} не нашёл проверок.`;
       case "zh-Hans":
         return `自 ${date2} 起关闭：${task} 的船员发现没有检查。`;
       case "zh-Hant":
@@ -10974,6 +11333,8 @@ ${events}` : prompt;
         return `이 프로젝트는 검사를 실행하지 않아서 변경이 기다리지 않고 병합돼요. 검사가 처음 실행되면 이 설정이 다시 켜져요.`;
       case "pt-BR":
         return `Este projeto não roda verificações, então suas alterações são mescladas sem esperar. A primeira verificação que rodar volta a ativar isto.`;
+      case "ru":
+        return `В этом проекте нет проверок, поэтому его изменения сливаются, ничего не дожидаясь. Первая же запущенная проверка снова включит этот параметр.`;
       case "zh-Hans":
         return `这个项目不运行检查，所以改动不用等待就会合并。第一次有检查运行时，这一项会重新打开。`;
       case "zh-Hant":
@@ -11001,6 +11362,8 @@ ${events}` : prompt;
         return `변경은 검사를 통과한 뒤에만 병합돼요.`;
       case "pt-BR":
         return `Uma alteração só é mesclada depois que suas verificações passam.`;
+      case "ru":
+        return `Изменение сливается, только когда его проверки пройдены.`;
       case "zh-Hans":
         return `改动要等检查通过后才会合并。`;
       case "zh-Hant":
@@ -11029,6 +11392,8 @@ ${events}` : prompt;
         return `${date2}부터 꺼짐.`;
       case "pt-BR":
         return `Desativado desde ${date2}.`;
+      case "ru":
+        return `Выключено с ${date2}.`;
       case "zh-Hans":
         return `自 ${date2} 起关闭。`;
       case "zh-Hant":
@@ -11056,6 +11421,8 @@ ${events}` : prompt;
         return `여기서 하는 작업을 얼마나 꼼꼼하게 확인할지 정해요.`;
       case "pt-BR":
         return `Com que rigor o trabalho daqui é verificado.`;
+      case "ru":
+        return `Насколько тщательно проверяется работа здесь.`;
       case "zh-Hans":
         return `这里的工作要检查得多仔细。`;
       case "zh-Hant":
@@ -11084,6 +11451,8 @@ ${events}` : prompt;
         return `주의 수준: ${care}`;
       case "pt-BR":
         return `Cuidado ${care}`;
+      case "ru":
+        return `Тщательность: ${care}`;
       case "zh-Hans":
         return `把关：${care}`;
       case "zh-Hant":
@@ -11111,6 +11480,8 @@ ${events}` : prompt;
         return `연결됨`;
       case "pt-BR":
         return `vinculado`;
+      case "ru":
+        return `связан`;
       case "zh-Hans":
         return `已关联`;
       case "zh-Hant":
@@ -11138,6 +11509,8 @@ ${events}` : prompt;
         return `검사 없음`;
       case "pt-BR":
         return `sem verificações`;
+      case "ru":
+        return `без проверок`;
       case "zh-Hans":
         return `无检查`;
       case "zh-Hant":
@@ -11165,6 +11538,8 @@ ${events}` : prompt;
         return `그 자리에서 만듦`;
       case "pt-BR":
         return `feito no local`;
+      case "ru":
+        return `собирается прямо в папке`;
       case "zh-Hans":
         return `就地构建`;
       case "zh-Hant":
@@ -11193,6 +11568,8 @@ ${events}` : prompt;
         return `${where} 실행`;
       case "pt-BR":
         return `roda ${where}`;
+      case "ru":
+        return `работает ${where}`;
       case "zh-Hans":
         return `${where}运行`;
       case "zh-Hant":
@@ -11220,6 +11597,8 @@ ${events}` : prompt;
         return `작업 공간`;
       case "pt-BR":
         return `Espaço de trabalho`;
+      case "ru":
+        return `Рабочее пространство`;
       case "zh-Hans":
         return `工作区`;
       case "zh-Hant":
@@ -11247,6 +11626,8 @@ ${events}` : prompt;
         return `그 자리에서 만들어요: 작업 사본도, 끌어오기 요청도 없어요.`;
       case "pt-BR":
         return `Feito no local: sem cópia de trabalho e sem solicitação de pull.`;
+      case "ru":
+        return `Собирается прямо в папке: без рабочей копии и без пул-реквеста.`;
       case "zh-Hans":
         return `就地构建：没有工作副本，也没有拉取请求。`;
       case "zh-Hant":
@@ -11274,6 +11655,8 @@ ${events}` : prompt;
         return `기본 제공`;
       case "pt-BR":
         return `Incluídos`;
+      case "ru":
+        return `Встроенные`;
       case "zh-Hans":
         return `内置`;
       case "zh-Hant":
@@ -11302,6 +11685,8 @@ ${events}` : prompt;
         return `런북 폴더는 ${computer}에 있어요. 런북은 그곳에서 열어 보세요.`;
       case "pt-BR":
         return `Sua pasta de manuais está em ${computer}. Abra e veja os manuais lá.`;
+      case "ru":
+        return `Ваша папка руководств находится на компьютере ${computer}. Открывайте и просматривайте руководства там.`;
       case "zh-Hans":
         return `你的操作手册文件夹在 ${computer} 上。请在那里打开和查看操作手册。`;
       case "zh-Hant":
@@ -11329,6 +11714,8 @@ ${events}` : prompt;
         return `내 런북`;
       case "pt-BR":
         return `Seus`;
+      case "ru":
+        return `Ваши`;
       case "zh-Hans":
         return `你的`;
       case "zh-Hant":
@@ -11356,6 +11743,8 @@ ${events}` : prompt;
         return `직접 추가하거나 일등항해사와 함께 만든 런북이 여기에 나타나요.`;
       case "pt-BR":
         return `Os manuais que você adicionar ou criar com o imediato aparecem aqui.`;
+      case "ru":
+        return `Здесь появятся руководства, которые вы добавите или создадите вместе со старпомом.`;
       case "zh-Hans":
         return `你添加的或与大副一起制作的操作手册会显示在这里。`;
       case "zh-Hant":
@@ -11383,6 +11772,8 @@ ${events}` : prompt;
         return `자동`;
       case "pt-BR":
         return `automaticamente`;
+      case "ru":
+        return `автоматически`;
       case "zh-Hans":
         return `自动`;
       case "zh-Hant":
@@ -11411,6 +11802,8 @@ ${events}` : prompt;
         return `${apiKey} 설정됨`;
       case "pt-BR":
         return `${apiKey} definida`;
+      case "ru":
+        return `${apiKey} задан`;
       case "zh-Hans":
         return `${apiKey} 已设置`;
       case "zh-Hant":
@@ -11439,6 +11832,8 @@ ${events}` : prompt;
         return `${days}일 전 기준`;
       case "pt-BR":
         return `há ${days} d`;
+      case "ru":
+        return `данные на ${days} дн. назад`;
       case "zh-Hans":
         return `截至 ${days} 天前`;
       case "zh-Hant":
@@ -11467,6 +11862,8 @@ ${events}` : prompt;
         return `${hours}시간 전 기준`;
       case "pt-BR":
         return `há ${hours} h`;
+      case "ru":
+        return `данные на ${hours} ч назад`;
       case "zh-Hans":
         return `截至 ${hours} 小时前`;
       case "zh-Hant":
@@ -11494,6 +11891,8 @@ ${events}` : prompt;
         return `방금 기준`;
       case "pt-BR":
         return `agora mesmo`;
+      case "ru":
+        return `данные актуальны`;
       case "zh-Hans":
         return `截至刚才`;
       case "zh-Hant":
@@ -11522,6 +11921,8 @@ ${events}` : prompt;
         return `${minutes}분 전 기준`;
       case "pt-BR":
         return `há ${minutes} min`;
+      case "ru":
+        return `данные на ${minutes} мин назад`;
       case "zh-Hans":
         return `截至 ${minutes} 分钟前`;
       case "zh-Hant":
@@ -11550,6 +11951,8 @@ ${events}` : prompt;
         return `${time2} 기준`;
       case "pt-BR":
         return `às ${time2}`;
+      case "ru":
+        return `данные на ${time2}`;
       case "zh-Hans":
         return `截至 ${time2}`;
       case "zh-Hant":
@@ -11578,6 +11981,8 @@ ${events}` : prompt;
         return `${here}에서 Claude로 로그인하세요.`;
       case "pt-BR":
         return `Faça login com o Claude em ${here}.`;
+      case "ru":
+        return `Войдите в Claude, чтобы им пользовался ${here}.`;
       case "zh-Hans":
         return `在 ${here} 上用 Claude 登录。`;
       case "zh-Hant":
@@ -11659,6 +12064,8 @@ ${events}` : prompt;
         return `추가 사용량 켜짐`;
       case "pt-BR":
         return `Uso extra ativado`;
+      case "ru":
+        return `Дополнительное использование включено`;
       case "zh-Hans":
         return `额外用量已开启`;
       case "zh-Hant":
@@ -11687,6 +12094,8 @@ ${events}` : prompt;
         return `추가 사용량 켜짐 · 월 한도의 ${percent}% 사용`;
       case "pt-BR":
         return `Uso extra ativado · ${percent}% do seu limite mensal usado`;
+      case "ru":
+        return `Дополнительное использование включено · израсходовано ${percent} % месячного лимита`;
       case "zh-Hans":
         return `额外用量已开启 · 已用每月上限的 ${percent}%`;
       case "zh-Hant":
@@ -11714,6 +12123,8 @@ ${events}` : prompt;
         return `지금 추가 사용량으로 응답 중`;
       case "pt-BR":
         return `Respondendo agora com uso extra`;
+      case "ru":
+        return `Сейчас ответы идут за счёт дополнительного использования`;
       case "zh-Hans":
         return `正在使用额外用量回答`;
       case "zh-Hant":
@@ -11742,6 +12153,8 @@ ${events}` : prompt;
         return `지금 추가 사용량으로 응답 중 · 월 한도의 ${percent}% 사용`;
       case "pt-BR":
         return `Respondendo agora com uso extra · ${percent}% do seu limite mensal usado`;
+      case "ru":
+        return `Сейчас ответы идут за счёт дополнительного использования · израсходовано ${percent} % месячного лимита`;
       case "zh-Hans":
         return `正在使用额外用量回答 · 已用每月上限的 ${percent}%`;
       case "zh-Hant":
@@ -11769,6 +12182,8 @@ ${events}` : prompt;
         return `추가 사용량 꺼짐`;
       case "pt-BR":
         return `Uso extra desativado`;
+      case "ru":
+        return `Дополнительное использование выключено`;
       case "zh-Hans":
         return `额外用量已关闭`;
       case "zh-Hant":
@@ -11796,6 +12211,8 @@ ${events}` : prompt;
         return `추가 사용량 소진`;
       case "pt-BR":
         return `Uso extra esgotado`;
+      case "ru":
+        return `Дополнительное использование исчерпано`;
       case "zh-Hans":
         return `额外用量已用完`;
       case "zh-Hant":
@@ -11823,6 +12240,8 @@ ${events}` : prompt;
         return `크레딧 있음`;
       case "pt-BR":
         return `Créditos disponíveis`;
+      case "ru":
+        return `Кредиты доступны`;
       case "zh-Hans":
         return `有可用点数`;
       case "zh-Hant":
@@ -11851,6 +12270,8 @@ ${events}` : prompt;
         return `크레딧: ${balance} 남음`;
       case "pt-BR":
         return `Créditos: restam ${balance}`;
+      case "ru":
+        return `Кредиты: осталось ${balance}`;
       case "zh-Hans":
         return `点数：剩余 ${balance}`;
       case "zh-Hant":
@@ -11878,6 +12299,8 @@ ${events}` : prompt;
         return `크레딧 없음`;
       case "pt-BR":
         return `Sem créditos`;
+      case "ru":
+        return `Нет кредитов`;
       case "zh-Hans":
         return `没有点数`;
       case "zh-Hant":
@@ -11905,6 +12328,8 @@ ${events}` : prompt;
         return `크레딧 지출 한도 도달`;
       case "pt-BR":
         return `Limite de gasto de créditos atingido`;
+      case "ru":
+        return `Достигнут лимит расхода кредитов`;
       case "zh-Hans":
         return `已达到点数支出上限`;
       case "zh-Hant":
@@ -11932,6 +12357,8 @@ ${events}` : prompt;
         return `크레딧: 한도 없음`;
       case "pt-BR":
         return `Créditos: sem limite`;
+      case "ru":
+        return `Кредиты: без лимита`;
       case "zh-Hans":
         return `点数：无上限`;
       case "zh-Hant":
@@ -11959,6 +12386,8 @@ ${events}` : prompt;
         return `유료 프리미엄 요청 켜짐`;
       case "pt-BR":
         return `Solicitações premium pagas ativadas`;
+      case "ru":
+        return `Платные премиум-запросы включены`;
       case "zh-Hans":
         return `付费高级请求已开启`;
       case "zh-Hant":
@@ -11986,6 +12415,8 @@ ${events}` : prompt;
         return `유료 프리미엄 요청 꺼짐`;
       case "pt-BR":
         return `Solicitações premium pagas desativadas`;
+      case "ru":
+        return `Платные премиум-запросы выключены`;
       case "zh-Hans":
         return `付费高级请求已关闭`;
       case "zh-Hant":
@@ -12013,6 +12444,8 @@ ${events}` : prompt;
         return `크레딧으로 계속함`;
       case "pt-BR":
         return `continua com créditos`;
+      case "ru":
+        return `продолжает за счёт кредитов`;
       case "zh-Hans":
         return `用点数继续`;
       case "zh-Hant":
@@ -12095,6 +12528,8 @@ ${events}` : prompt;
         return `${site}에서 변경`;
       case "pt-BR":
         return `altere em ${site}`;
+      case "ru":
+        return `изменить можно на сайте ${site}`;
       case "zh-Hans":
         return `在 ${site} 更改`;
       case "zh-Hant":
@@ -12122,6 +12557,8 @@ ${events}` : prompt;
         return `선원들의 작업은 이 계정을 우선해요`;
       case "pt-BR":
         return `O trabalho da tripulação prefere esta conta`;
+      case "ru":
+        return `Экипаж предпочитает этот аккаунт`;
       case "zh-Hans":
         return `船员工作优先使用这个账户`;
       case "zh-Hant":
@@ -12150,6 +12587,8 @@ ${events}` : prompt;
         return `${signedIn} · 읽은 사용 한도 없음`;
       case "pt-BR":
         return `${signedIn} · sem leitura da franquia`;
+      case "ru":
+        return `${signedIn} · лимит не прочитан`;
       case "zh-Hans":
         return `${signedIn} · 没有额度读数`;
       case "zh-Hant":
@@ -12177,6 +12616,8 @@ ${events}` : prompt;
         return `아직 로그인 안 함`;
       case "pt-BR":
         return `login ainda não feito`;
+      case "ru":
+        return `вход ещё не выполнен`;
       case "zh-Hans":
         return `尚未登录`;
       case "zh-Hant":
@@ -12205,6 +12646,8 @@ ${events}` : prompt;
         return `${signedIn} · 읽는 중…`;
       case "pt-BR":
         return `${signedIn} · lendo…`;
+      case "ru":
+        return `${signedIn} · чтение…`;
       case "zh-Hans":
         return `${signedIn} · 正在读取…`;
       case "zh-Hant":
@@ -12232,6 +12675,8 @@ ${events}` : prompt;
         return `다시 로그인`;
       case "pt-BR":
         return `faça login de novo`;
+      case "ru":
+        return `нужно войти снова`;
       case "zh-Hans":
         return `重新登录`;
       case "zh-Hant":
@@ -12260,6 +12705,8 @@ ${events}` : prompt;
         return `${signedIn} · 마지막으로 읽은 값이 오래됨`;
       case "pt-BR":
         return `${signedIn} · a última leitura está desatualizada`;
+      case "ru":
+        return `${signedIn} · данные устарели`;
       case "zh-Hans":
         return `${signedIn} · 上次读取已过时`;
       case "zh-Hant":
@@ -12288,6 +12735,8 @@ ${events}` : prompt;
         return `${duration2} 후 소진`;
       case "pt-BR":
         return `esgota em ${duration2}`;
+      case "ru":
+        return `исчерпан через ${duration2}`;
       case "zh-Hans":
         return `${duration2} 后用完`;
       case "zh-Hant":
@@ -12315,6 +12764,8 @@ ${events}` : prompt;
         return `아직 읽은 사용 한도가 없어요.`;
       case "pt-BR":
         return `Ainda não há leitura da franquia.`;
+      case "ru":
+        return `Лимит ещё не прочитан.`;
       case "zh-Hans":
         return `还没有读取到额度。`;
       case "zh-Hant":
@@ -12342,6 +12793,8 @@ ${events}` : prompt;
         return `지금 소진됨`;
       case "pt-BR":
         return `esgotada`;
+      case "ru":
+        return `исчерпан сейчас`;
       case "zh-Hans":
         return `已用完`;
       case "zh-Hant":
@@ -12369,6 +12822,8 @@ ${events}` : prompt;
         return `사용 한도를 보려면 다시 로그인하세요.`;
       case "pt-BR":
         return `Faça login de novo para ver sua franquia.`;
+      case "ru":
+        return `Войдите снова, чтобы увидеть лимит.`;
       case "zh-Hans":
         return `重新登录以查看你的额度。`;
       case "zh-Hant":
@@ -12396,6 +12851,8 @@ ${events}` : prompt;
         return `지금은 사용 한도를 읽을 수 없어요 - 제공자가 요청 속도를 늦춰 달라고 했어요.`;
       case "pt-BR":
         return `Não dá para ler sua franquia agora - o provedor pediu para irmos mais devagar.`;
+      case "ru":
+        return `Сейчас лимит не прочитать — провайдер попросил обращаться реже.`;
       case "zh-Hans":
         return `暂时无法读取你的额度 - 服务商要求我们放慢速度。`;
       case "zh-Hant":
@@ -12423,6 +12880,8 @@ ${events}` : prompt;
         return `지금은 사용 한도를 읽을 수 없었어요.`;
       case "pt-BR":
         return `Não foi possível ler sua franquia agora.`;
+      case "ru":
+        return `Сейчас не удалось прочитать лимит.`;
       case "zh-Hans":
         return `暂时无法读取你的额度。`;
       case "zh-Hant":
@@ -12450,6 +12909,8 @@ ${events}` : prompt;
         return `일등항해사`;
       case "pt-BR":
         return `imediato`;
+      case "ru":
+        return `старпом`;
       case "zh-Hans":
         return `大副`;
       case "zh-Hant":
@@ -12477,6 +12938,8 @@ ${events}` : prompt;
         return `일등항해사가 이 계정에서 실행돼요`;
       case "pt-BR":
         return `Seu imediato roda nesta conta`;
+      case "ru":
+        return `Ваш старпом работает на этом аккаунте`;
       case "zh-Hans":
         return `你的大副在这个账户上运行`;
       case "zh-Hant":
@@ -12504,6 +12967,8 @@ ${events}` : prompt;
         return `구독`;
       case "pt-BR":
         return `assinatura`;
+      case "ru":
+        return `подписка`;
       case "zh-Hans":
         return `订阅`;
       case "zh-Hant":
@@ -12531,6 +12996,8 @@ ${events}` : prompt;
         return `Infinitary는 이 제공자의 사용 한도를 읽지 않아요.`;
       case "pt-BR":
         return `O Infinitary não lê a franquia deste provedor.`;
+      case "ru":
+        return `Infinitary не читает лимит этого провайдера.`;
       case "zh-Hans":
         return `Infinitary 不读取这个服务商的额度。`;
       case "zh-Hant":
@@ -12559,6 +13026,8 @@ ${events}` : prompt;
         return `${apiKey} 설정됨 · Infinitary는 이 제공자의 사용 한도를 읽지 않아요.`;
       case "pt-BR":
         return `${apiKey} definida · O Infinitary não lê a franquia deste provedor.`;
+      case "ru":
+        return `${apiKey} задан · Infinitary не читает лимит этого провайдера.`;
       case "zh-Hans":
         return `${apiKey} 已设置 · Infinitary 不读取这个服务商的额度。`;
       case "zh-Hant":
@@ -12586,6 +13055,8 @@ ${events}` : prompt;
         return `준비 안 됨`;
       case "pt-BR":
         return `não está pronta`;
+      case "ru":
+        return `не готов`;
       case "zh-Hans":
         return `未就绪`;
       case "zh-Hant":
@@ -12613,6 +13084,8 @@ ${events}` : prompt;
         return `속도 적정`;
       case "pt-BR":
         return `no ritmo`;
+      case "ru":
+        return `в норме`;
       case "zh-Hans":
         return `正常`;
       case "zh-Hant":
@@ -12640,6 +13113,8 @@ ${events}` : prompt;
         return `속도 적정 ✓`;
       case "pt-BR":
         return `no ritmo ✓`;
+      case "ru":
+        return `в норме ✓`;
       case "zh-Hans":
         return `正常 ✓`;
       case "zh-Hant":
@@ -12667,6 +13142,8 @@ ${events}` : prompt;
         return `일시 정지됨`;
       case "pt-BR":
         return `pausada`;
+      case "ru":
+        return `на паузе`;
       case "zh-Hans":
         return `已暂停`;
       case "zh-Hant":
@@ -12694,6 +13171,8 @@ ${events}` : prompt;
         return `읽는 중…`;
       case "pt-BR":
         return `lendo…`;
+      case "ru":
+        return `чтение…`;
       case "zh-Hans":
         return `正在读取…`;
       case "zh-Hant":
@@ -12721,6 +13200,8 @@ ${events}` : prompt;
         return `거부 중`;
       case "pt-BR":
         return `recusado`;
+      case "ru":
+        return `вход отклоняется`;
       case "zh-Hans":
         return `被拒绝`;
       case "zh-Hant":
@@ -12748,6 +13229,8 @@ ${events}` : prompt;
         return `이 로그인이 거부되고 있어요.`;
       case "pt-BR":
         return `Este login está sendo recusado.`;
+      case "ru":
+        return `Этот вход отклоняется.`;
       case "zh-Hans":
         return `这个登录正在被拒绝。`;
       case "zh-Hant":
@@ -12822,6 +13305,17 @@ ${events}` : prompt;
           default:
             return `${count} redefinições salvas · use uma em ${site}`;
         }
+      case "ru":
+        switch (pluralCategory(input.count)) {
+          case "one":
+            return `${count} сохранённый сброс · используйте его на сайте ${site}`;
+          case "few":
+            return `${count} сохранённых сброса · используйте один на сайте ${site}`;
+          case "many":
+            return `${count} сохранённых сбросов · используйте один на сайте ${site}`;
+          default:
+            return `${count} сохранённых сброса · используйте один на сайте ${site}`;
+        }
       case "zh-Hans":
         switch (pluralCategory(input.count)) {
           default:
@@ -12871,6 +13365,8 @@ ${events}` : prompt;
         return `${host}을(를) 거쳐 전송`;
       case "pt-BR":
         return `enviado por ${host}`;
+      case "ru":
+        return `отправляется через ${host}`;
       case "zh-Hans":
         return `经由 ${host} 发送`;
       case "zh-Hant":
@@ -12898,6 +13394,8 @@ ${events}` : prompt;
         return `다시 로그인하세요.`;
       case "pt-BR":
         return `Faça login de novo.`;
+      case "ru":
+        return `Войдите снова.`;
       case "zh-Hans":
         return `请重新登录。`;
       case "zh-Hant":
@@ -12925,6 +13423,8 @@ ${events}` : prompt;
         return `로그인됨`;
       case "pt-BR":
         return `login feito`;
+      case "ru":
+        return `вход выполнен`;
       case "zh-Hans":
         return `已登录`;
       case "zh-Hant":
@@ -12952,6 +13452,8 @@ ${events}` : prompt;
         return `보류 중`;
       case "pt-BR":
         return `em espera`;
+      case "ru":
+        return `в ожидании`;
       case "zh-Hans":
         return `已暂停`;
       case "zh-Hant":
@@ -12979,6 +13481,8 @@ ${events}` : prompt;
         return `다시 로그인할 때까지 작업이 일시 정지돼요.`;
       case "pt-BR":
         return `O trabalho está pausado até você fazer login de novo.`;
+      case "ru":
+        return `Работа на паузе, пока вы не войдёте снова.`;
       case "zh-Hans":
         return `工作已暂停，直到你重新登录。`;
       case "zh-Hant":
@@ -13006,6 +13510,8 @@ ${events}` : prompt;
         return `오래됨`;
       case "pt-BR":
         return `desatualizada`;
+      case "ru":
+        return `данные устарели`;
       case "zh-Hans":
         return `已过时`;
       case "zh-Hant":
@@ -13033,6 +13539,8 @@ ${events}` : prompt;
         return `일별 사용량`;
       case "pt-BR":
         return `Uso diário`;
+      case "ru":
+        return `Использование по дням`;
       case "zh-Hans":
         return `每日用量`;
       case "zh-Hant":
@@ -13060,6 +13568,8 @@ ${events}` : prompt;
         return `일등항해사나 선원이 모델 응답을 하나 끝내면 사용량이 나타나요.`;
       case "pt-BR":
         return `O uso aparece depois que o imediato ou um tripulante termina uma resposta de um modelo.`;
+      case "ru":
+        return `Данные об использовании появятся, когда старпом или член экипажа получит ответ модели.`;
       case "zh-Hans":
         return `大副或船员完成一次模型回复后，这里会显示用量。`;
       case "zh-Hant":
@@ -13087,6 +13597,8 @@ ${events}` : prompt;
         return `기록된 활동 없음`;
       case "pt-BR":
         return `Nenhuma atividade registrada`;
+      case "ru":
+        return `Нет записанной активности`;
       case "zh-Hans":
         return `没有记录的活动`;
       case "zh-Hant":
@@ -13114,6 +13626,8 @@ ${events}` : prompt;
         return `유지 관리`;
       case "pt-BR":
         return `Manutenção`;
+      case "ru":
+        return `Обслуживание`;
       case "zh-Hans":
         return `维护`;
       case "zh-Hant":
@@ -13141,6 +13655,8 @@ ${events}` : prompt;
         return `수정`;
       case "pt-BR":
         return `Correções`;
+      case "ru":
+        return `Исправления`;
       case "zh-Hans":
         return `修复`;
       case "zh-Hant":
@@ -13168,6 +13684,8 @@ ${events}` : prompt;
         return `구현`;
       case "pt-BR":
         return `Implementação`;
+      case "ru":
+        return `Реализация`;
       case "zh-Hans":
         return `实现`;
       case "zh-Hant":
@@ -13195,6 +13713,8 @@ ${events}` : prompt;
         return `운영`;
       case "pt-BR":
         return `Operações`;
+      case "ru":
+        return `Операции`;
       case "zh-Hans":
         return `运维`;
       case "zh-Hant":
@@ -13222,6 +13742,8 @@ ${events}` : prompt;
         return `기타 작업`;
       case "pt-BR":
         return `Outro trabalho de tarefas`;
+      case "ru":
+        return `Прочая работа над задачами`;
       case "zh-Hans":
         return `其他任务工作`;
       case "zh-Hant":
@@ -13249,6 +13771,8 @@ ${events}` : prompt;
         return `계획`;
       case "pt-BR":
         return `Planos`;
+      case "ru":
+        return `Планы`;
       case "zh-Hans":
         return `计划`;
       case "zh-Hant":
@@ -13276,6 +13800,8 @@ ${events}` : prompt;
         return `문제 재현`;
       case "pt-BR":
         return `Reprodução de problemas`;
+      case "ru":
+        return `Воспроизведение issue`;
       case "zh-Hans":
         return `问题复现`;
       case "zh-Hant":
@@ -13303,6 +13829,8 @@ ${events}` : prompt;
         return `조사`;
       case "pt-BR":
         return `Pesquisa`;
+      case "ru":
+        return `Исследования`;
       case "zh-Hans":
         return `调研`;
       case "zh-Hant":
@@ -13330,6 +13858,8 @@ ${events}` : prompt;
         return `찾아보기와 설명`;
       case "pt-BR":
         return `Consultas e explicações`;
+      case "ru":
+        return `Справки и пояснения`;
       case "zh-Hans":
         return `查询与解释`;
       case "zh-Hant":
@@ -13357,6 +13887,8 @@ ${events}` : prompt;
         return `검토`;
       case "pt-BR":
         return `Revisões`;
+      case "ru":
+        return `Ревью`;
       case "zh-Hans":
         return `审查`;
       case "zh-Hant":
@@ -13385,6 +13917,8 @@ ${events}` : prompt;
         return `작업 ${count}개 완료`;
       case "pt-BR":
         return `${count} tarefas concluídas`;
+      case "ru":
+        return `Завершено задач: ${count}`;
       case "zh-Hans":
         return `已完成 ${count} 个任务`;
       case "zh-Hant":
@@ -13412,6 +13946,8 @@ ${events}` : prompt;
         return `작업 1개 완료`;
       case "pt-BR":
         return `1 tarefa concluída`;
+      case "ru":
+        return `Завершена 1 задача`;
       case "zh-Hans":
         return `已完成 1 个任务`;
       case "zh-Hant":
@@ -13439,6 +13975,8 @@ ${events}` : prompt;
         return `첫 이정표는 1개`;
       case "pt-BR":
         return `Primeiro marco em 1`;
+      case "ru":
+        return `Первая веха — 1`;
       case "zh-Hans":
         return `第一个里程碑是 1`;
       case "zh-Hant":
@@ -13467,6 +14005,8 @@ ${events}` : prompt;
         return `다음 이정표는 ${count}개`;
       case "pt-BR":
         return `Próximo marco em ${count}`;
+      case "ru":
+        return `Следующая веха — ${count}`;
       case "zh-Hans":
         return `下一个里程碑是 ${count}`;
       case "zh-Hant":
@@ -13494,6 +14034,8 @@ ${events}` : prompt;
         return `아직 완료된 작업 없음`;
       case "pt-BR":
         return `Nenhuma tarefa concluída ainda`;
+      case "ru":
+        return `Пока нет завершённых задач`;
       case "zh-Hans":
         return `还没有完成的任务`;
       case "zh-Hant":
@@ -13521,6 +14063,8 @@ ${events}` : prompt;
         return `보관된 전체 기록이에요. 진행은 토큰을 더 쓰는 것이 아니라 완료한 작업에서 나와요.`;
       case "pt-BR":
         return `Todo o histórico guardado. O progresso vem do trabalho concluído, não de mais tokens.`;
+      case "ru":
+        return `Вся сохранённая история. Прогресс измеряется завершённой работой, а не числом токенов.`;
       case "zh-Hans":
         return `全部保留的历史。进展来自完成的工作，而不是更多的 token。`;
       case "zh-Hant":
@@ -13549,6 +14093,8 @@ ${events}` : prompt;
         return `${count}개 달성`;
       case "pt-BR":
         return `Alcançado: ${count}`;
+      case "ru":
+        return `Достигнуто: ${count}`;
       case "zh-Hans":
         return `已达到 ${count}`;
       case "zh-Hant":
@@ -13578,6 +14124,8 @@ ${events}` : prompt;
         return `${finished} · ${where}`;
       case "pt-BR":
         return `${finished} · ${where}`;
+      case "ru":
+        return `${finished} · ${where}`;
       case "zh-Hans":
         return `${finished} · ${where}`;
       case "zh-Hant":
@@ -13606,6 +14154,8 @@ ${events}` : prompt;
         return `${provider} · 기록된 모델`;
       case "pt-BR":
         return `${provider} · Modelo registrado`;
+      case "ru":
+        return `${provider} · Записанная модель`;
       case "zh-Hans":
         return `${provider} · 已记录的模型`;
       case "zh-Hant":
@@ -13633,6 +14183,8 @@ ${events}` : prompt;
         return `모델이 기록되지 않음`;
       case "pt-BR":
         return `Modelo não registrado`;
+      case "ru":
+        return `Модель не записана`;
       case "zh-Hans":
         return `未记录模型`;
       case "zh-Hant":
@@ -13660,6 +14212,8 @@ ${events}` : prompt;
         return `모델별 토큰`;
       case "pt-BR":
         return `Tokens por modelo`;
+      case "ru":
+        return `Токены по моделям`;
       case "zh-Hans":
         return `每个模型的 token`;
       case "zh-Hant":
@@ -13687,6 +14241,8 @@ ${events}` : prompt;
         return `모델별 추정 달러`;
       case "pt-BR":
         return `Dólares estimados por modelo`;
+      case "ru":
+        return `Оценка в долларах по моделям`;
       case "zh-Hans":
         return `每个模型的估算美元`;
       case "zh-Hant":
@@ -13714,6 +14270,8 @@ ${events}` : prompt;
         return `활동 없음`;
       case "pt-BR":
         return `Sem atividade`;
+      case "ru":
+        return `Нет активности`;
       case "zh-Hans":
         return `没有活动`;
       case "zh-Hant":
@@ -13741,6 +14299,8 @@ ${events}` : prompt;
         return `알 수 없음`;
       case "pt-BR":
         return `Indisponível`;
+      case "ru":
+        return `Нет данных`;
       case "zh-Hans":
         return `不可用`;
       case "zh-Hant":
@@ -13768,6 +14328,8 @@ ${events}` : prompt;
         return `아직 기록된 것이 없음`;
       case "pt-BR":
         return `Nada registrado ainda`;
+      case "ru":
+        return `Пока ничего не записано`;
       case "zh-Hans":
         return `尚无记录`;
       case "zh-Hant":
@@ -13795,6 +14357,8 @@ ${events}` : prompt;
         return `지난 30일`;
       case "pt-BR":
         return `Últimos 30 dias`;
+      case "ru":
+        return `Последние 30 дней`;
       case "zh-Hans":
         return `过去 30 天`;
       case "zh-Hant":
@@ -13822,6 +14386,8 @@ ${events}` : prompt;
         return `지난 7일`;
       case "pt-BR":
         return `Últimos 7 dias`;
+      case "ru":
+        return `Последние 7 дней`;
       case "zh-Hans":
         return `过去 7 天`;
       case "zh-Hant":
@@ -13849,6 +14415,8 @@ ${events}` : prompt;
         return `기록된 전체 기간`;
       case "pt-BR":
         return `Todo o período registrado`;
+      case "ru":
+        return `Всё записанное время`;
       case "zh-Hans":
         return `全部记录时间`;
       case "zh-Hant":
@@ -13878,6 +14446,8 @@ ${events}` : prompt;
         return `${first}–${last} · 현지 날짜`;
       case "pt-BR":
         return `${first}–${last} · Datas locais`;
+      case "ru":
+        return `${first}–${last} · Местные даты`;
       case "zh-Hans":
         return `${first}–${last} · 本地日期`;
       case "zh-Hant":
@@ -13906,6 +14476,8 @@ ${events}` : prompt;
         return `${date2}부터 · 현지 날짜`;
       case "pt-BR":
         return `Desde ${date2} · Datas locais`;
+      case "ru":
+        return `С ${date2} · Местные даты`;
       case "zh-Hans":
         return `自 ${date2} 起 · 本地日期`;
       case "zh-Hant":
@@ -13935,6 +14507,8 @@ ${events}` : prompt;
         return `기록 ${records}개 중 ${priced}개에 가격 있음`;
       case "pt-BR":
         return `Registros com preço: ${priced} de ${records}`;
+      case "ru":
+        return `Записей с ценой: ${priced} из ${records}`;
       case "zh-Hans":
         return `${records} 条记录中有 ${priced} 条已定价`;
       case "zh-Hant":
@@ -13962,6 +14536,8 @@ ${events}` : prompt;
         return `프로젝트를 알 수 없음`;
       case "pt-BR":
         return `Projeto indisponível`;
+      case "ru":
+        return `Проект недоступен`;
       case "zh-Hans":
         return `项目不可用`;
       case "zh-Hant":
@@ -13989,6 +14565,8 @@ ${events}` : prompt;
         return `제공자가 기록되지 않음`;
       case "pt-BR":
         return `Provedor não registrado`;
+      case "ru":
+        return `Провайдер не записан`;
       case "zh-Hans":
         return `未记录服务商`;
       case "zh-Hant":
@@ -14016,6 +14594,8 @@ ${events}` : prompt;
         return `추정 금액 · USD`;
       case "pt-BR":
         return `Valor estimado · USD`;
+      case "ru":
+        return `Оценка · USD`;
       case "zh-Hans":
         return `估算值 · 美元`;
       case "zh-Hant":
@@ -14043,6 +14623,8 @@ ${events}` : prompt;
         return `완료된 작업`;
       case "pt-BR":
         return `Tarefas concluídas`;
+      case "ru":
+        return `Завершено задач`;
       case "zh-Hans":
         return `已完成的任务`;
       case "zh-Hant":
@@ -14070,6 +14652,8 @@ ${events}` : prompt;
         return `이 기간과 작업 범위에서`;
       case "pt-BR":
         return `Neste período e trabalho`;
+      case "ru":
+        return `За этот период и по этой работе`;
       case "zh-Hans":
         return `在此时段和工作范围内`;
       case "zh-Hant":
@@ -14097,6 +14681,8 @@ ${events}` : prompt;
         return `확인된 추정 · USD`;
       case "pt-BR":
         return `Estimativa conhecida · USD`;
+      case "ru":
+        return `Известная оценка · USD`;
       case "zh-Hans":
         return `已知估算 · 美元`;
       case "zh-Hant":
@@ -14124,6 +14710,8 @@ ${events}` : prompt;
         return `선택한 작업 전체에서`;
       case "pt-BR":
         return `Em todo o trabalho selecionado`;
+      case "ru":
+        return `По выбранной работе`;
       case "zh-Hans":
         return `所选工作范围内`;
       case "zh-Hant":
@@ -14151,6 +14739,8 @@ ${events}` : prompt;
         return `사용한 모델`;
       case "pt-BR":
         return `Modelos usados`;
+      case "ru":
+        return `Использовано моделей`;
       case "zh-Hans":
         return `使用过的模型`;
       case "zh-Hant":
@@ -14178,6 +14768,8 @@ ${events}` : prompt;
         return `기록된 모델`;
       case "pt-BR":
         return `Modelos registrados`;
+      case "ru":
+        return `Записанные модели`;
       case "zh-Hans":
         return `已记录的模型`;
       case "zh-Hant":
@@ -14205,6 +14797,8 @@ ${events}` : prompt;
         return `기록된 토큰`;
       case "pt-BR":
         return `Tokens registrados`;
+      case "ru":
+        return `Записанные токены`;
       case "zh-Hans":
         return `已记录的 token`;
       case "zh-Hant":
@@ -14232,6 +14826,8 @@ ${events}` : prompt;
         return `입력, 출력, 캐시`;
       case "pt-BR":
         return `Entrada, saída e cache`;
+      case "ru":
+        return `Ввод, вывод и кэш`;
       case "zh-Hans":
         return `输入、输出和缓存`;
       case "zh-Hant":
@@ -14259,6 +14855,8 @@ ${events}` : prompt;
         return `보고된 항목만`;
       case "pt-BR":
         return `Só as categorias informadas`;
+      case "ru":
+        return `Только сообщённые категории`;
       case "zh-Hans":
         return `仅已报告的类别`;
       case "zh-Hant":
@@ -14286,6 +14884,8 @@ ${events}` : prompt;
         return `일등항해사`;
       case "pt-BR":
         return `Imediato`;
+      case "ru":
+        return `Старпом`;
       case "zh-Hans":
         return `大副`;
       case "zh-Hant":
@@ -14313,6 +14913,8 @@ ${events}` : prompt;
         return `기타 작업`;
       case "pt-BR":
         return `Outro trabalho`;
+      case "ru":
+        return `Прочая работа`;
       case "zh-Hans":
         return `其他工作`;
       case "zh-Hant":
@@ -14342,6 +14944,8 @@ ${events}` : prompt;
         return `${tokens} 토큰 · ${period}`;
       case "pt-BR":
         return `${tokens} tokens · ${period}`;
+      case "ru":
+        return `Токенов: ${tokens} · ${period}`;
       case "zh-Hans":
         return `${tokens} token · ${period}`;
       case "zh-Hant":
@@ -14369,6 +14973,8 @@ ${events}` : prompt;
         return `토큰`;
       case "pt-BR":
         return `Tokens`;
+      case "ru":
+        return `Токены`;
       case "zh-Hans":
         return `Token`;
       case "zh-Hant":
@@ -14396,6 +15002,8 @@ ${events}` : prompt;
         return `추정 $`;
       case "pt-BR":
         return `$ estimados`;
+      case "ru":
+        return `Оценка, $`;
       case "zh-Hans":
         return `估算 $`;
       case "zh-Hant":
@@ -14423,6 +15031,8 @@ ${events}` : prompt;
         return `어디에 쓰였는지`;
       case "pt-BR":
         return `Para onde foi`;
+      case "ru":
+        return `Куда ушло`;
       case "zh-Hans":
         return `用在了哪里`;
       case "zh-Hant":
@@ -14450,6 +15060,8 @@ ${events}` : prompt;
         return `각 소계에는 해당 작업을 위해 호출한 모델 사용량이 포함돼요.`;
       case "pt-BR":
         return `Cada subtotal inclui as chamadas de modelo feitas para as tarefas dele.`;
+      case "ru":
+        return `Каждый промежуточный итог включает вызовы моделей, сделанные для его задач.`;
       case "zh-Hans":
         return `每个小计都包含为其任务发起的模型调用。`;
       case "zh-Hant":

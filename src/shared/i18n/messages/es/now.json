@@ -177,9 +177,9 @@
   "nowPanelRowWaiting": "esperando",
   "nowPanelSummaryFailed": {
     "plural": "count",
-    "one": "no se pudieron iniciar: {count}",
-    "many": "no se pudieron iniciar: {count}",
-    "other": "no se pudieron iniciar: {count}"
+    "one": "inicio fallido: {count}",
+    "many": "inicios fallidos: {count}",
+    "other": "inicios fallidos: {count}"
   },
   "nowPanelSummaryWaiting": {
     "plural": "count",

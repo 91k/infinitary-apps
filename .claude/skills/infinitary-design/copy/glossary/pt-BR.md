@@ -47,6 +47,7 @@ The plural forms are "one", "many" and "other"; "many" repeats the "other" wordi
 | connection file | arquivo de conexões | The file in Pi's models.json format that Settings → Intelligence reads custom connections from. |
 | conversation | conversa | Also used for a card's thread. |
 | cost limit | limite de custo | A project's estimated-dollar cap, never the plan's allowance ("franquia"). |
+| could not start (the Tasks count) | início falhou | "2 inícios falharam": short enough for the collapsed Tasks header at the narrowest rail; a task's own status keeps its longer words. |
 | credits (a provider's, paid past the allowance) | créditos | ChatGPT's Codex credits; Claude's are called extra usage. |
 | crew | tripulação | |
 | crew's browser (a task's own browser) | navegador da tripulação | |

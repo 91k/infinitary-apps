@@ -46,7 +46,10 @@ A button that names one of the panel's cards puts it up at the front of the stac
 
 **The collapsed summary.**
 A collapsed panel keeps running and says what it holds, from its own code; the host draws it as its own chrome in the header, after the title, its status mark and the maker's name and before the buttons, exactly where the Tasks panel's counts sit.
-Mono `--text-xs` `--fg-3`, right-aligned, one line that gives way with an ellipsis, at most three short parts joined by ` · `, and the part that needs the captain in `--fg-1` - "2 waiting · 1 working", with the waiting count lit only while it is not zero.
+Mono `--text-xs` `--fg-3`, right-aligned, one line of at most three short parts joined by a `·` with 4 px each side, and the part that needs the captain in `--fg-1` - "2 waiting · 1 working", with the waiting count lit only while it is not zero.
+The header draws whole parts only, in the panel's order: a part that does not fit is left out whole with every part after it, and only a lone first part too long for the room ends in an ellipsis (`SaidParts.tsx`).
+A part the panel marks `onRest` is never drawn, such as a zero that would push the news off a narrow rail.
+While any part is left out, resting on the summary, or Tab to it, shows every part whole in the app's own label, and Esc lets it go; with every part in view no label shows and the summary is no Tab stop; assistive technology always reads every part.
 A count or two, never a sentence; nothing at all rather than "0 items".
 A panel whose news is a stream (Activity) may instead say its newest line, which takes the title's place: a `FeedLine` row - a 5 px dot in its tone, the task key in mono `--fg-3`, the words in `--text-sm` `--fg-2` cut with an ellipsis - and the short parts after it at the right.
 The header stays one row tall; the line is a chromeless button that opens the panel, and resting the pointer reads it whole.

@@ -48,6 +48,7 @@ A no-break space sits between a number and its unit or the percent sign ("1,6 Go
 | connection file | fichier de connexions | The file in Pi's models.json format that Settings → Intelligence reads custom connections from. |
 | conversation | conversation | Never "session" or "transcription" for a crewmate's notes. |
 | cost limit | plafond de coût | A project's estimated-dollar cap; "plafond" keeps it apart from the plan's allowance. |
+| could not start (the Tasks count) | démarrage échoué | "2 démarrages échoués": short enough for the collapsed Tasks header at the narrowest rail; a task's own status keeps its longer words. |
 | credits (a provider's, paid past the allowance) | crédits | ChatGPT's Codex credits; Claude's are called extra usage. |
 | crew | équipage | |
 | crewmate | équipier | Masculine; shorter than "membre d’équipage" and natural for one member of a crew. |

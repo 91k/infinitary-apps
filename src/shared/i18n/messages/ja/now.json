@@ -163,7 +163,7 @@
   "nowPanelRowWaiting": "待機中",
   "nowPanelSummaryFailed": {
     "plural": "count",
-    "other": "{count}件が開始できませんでした"
+    "other": "{count}件が開始できず"
   },
   "nowPanelSummaryWaiting": {
     "plural": "count",

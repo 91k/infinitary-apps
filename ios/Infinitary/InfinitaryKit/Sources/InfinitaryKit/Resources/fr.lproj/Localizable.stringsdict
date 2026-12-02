@@ -1562,11 +1562,11 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>one</key>
-      <string>%1$ld n’a pas pu démarrer</string>
+      <string>%1$ld démarrage échoué</string>
       <key>many</key>
-      <string>%1$ld n’ont pas pu démarrer</string>
+      <string>%1$ld démarrages échoués</string>
       <key>other</key>
-      <string>%1$ld n’ont pas pu démarrer</string>
+      <string>%1$ld démarrages échoués</string>
     </dict>
   </dict>
   <key>nowPanelSummaryWaiting</key>

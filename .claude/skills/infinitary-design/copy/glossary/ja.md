@@ -51,6 +51,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | connection (between concepts) | つながり | Plain word for a graph link. |
 | connection file | 接続ファイル | The file in Pi's models.json format that Settings → Intelligence reads custom connections from. |
 | conversation | 会話 | Replaces session and transcript. |
+| could not start (the Tasks count) | 開始できず | 「1件が開始できず」: short enough for the collapsed Tasks header at the narrowest rail; a task's own status keeps its longer words. |
 | credits (a provider's, paid past the allowance) | クレジット | ChatGPT's Codex credits; Claude's are called extra usage. |
 | crew | 乗組員 | The native ship word reads warmer than クルー and works for one or many. |
 | crewmate | 乗組員 | Same word as crew; 担当の乗組員 when it means the crewmate assigned to a task. |

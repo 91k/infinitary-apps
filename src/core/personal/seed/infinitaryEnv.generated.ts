@@ -1507,9 +1507,15 @@ declare module "@infinitary/contracts" {
 
   /**
    * One part of what a collapsed panel says it holds: short words, the one
-   * that matters strong, or a line (\`PanelSummaryLine\`).
+   * that matters strong, or a line (\`PanelSummaryLine\`). The header draws
+   * whole parts only, in order, and leaves out whole each part that does not
+   * fit; an \`onRest\` part it never draws, such as a zero that would push the
+   * news out. Resting on the summary, or its keyboard focus, reads every part
+   * whole while any is left out, and assistive technology always does.
    */
-  export type PanelSummaryPart = { text: string; strong?: boolean } | PanelSummaryLine;
+  export type PanelSummaryPart =
+    | { text: string; strong?: boolean; onRest?: boolean }
+    | PanelSummaryLine;
 
   /**
    * The newest thing a collapsed panel holds, as one line that takes its

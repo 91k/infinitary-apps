@@ -47,6 +47,7 @@ const summarySchema = z
       z.strictObject({
         text: z.string().min(1).max(PANEL_SUMMARY_TEXT_MAX),
         strong: z.boolean().optional(),
+        onRest: z.boolean().optional(),
       }),
       z.strictObject({
         line: z.string().min(1).max(PANEL_SUMMARY_LINE_MAX),

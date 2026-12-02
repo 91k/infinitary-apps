@@ -177,9 +177,9 @@
   "nowPanelRowWaiting": "en attente",
   "nowPanelSummaryFailed": {
     "plural": "count",
-    "one": "{count} n’a pas pu démarrer",
-    "many": "{count} n’ont pas pu démarrer",
-    "other": "{count} n’ont pas pu démarrer"
+    "one": "{count} démarrage échoué",
+    "many": "{count} démarrages échoués",
+    "other": "{count} démarrages échoués"
   },
   "nowPanelSummaryWaiting": {
     "plural": "count",

@@ -655,6 +655,8 @@ The captain chose "Its own code, in a page kept running while it is collapsed".
 Every panel of the one shape keeps its body mounted while its dock is collapsed (`SidePanelBinding.rail`, `SidePanelChrome` `keepBody`), so its page runs on, and `PanelProps.rail` (the panel itself, never a card view) carries `collapsed` and three calls (`panelRail.ts`):
 
 - `rail.summarize(parts | null)`: at most three parts of at most 32 characters, drawn by the app in the collapsed header as its own chrome (`[data-panel-summary]`), a `strong` part in the primary color as the Tasks panel's waiting count is.
+  The header draws whole parts only, in order, and leaves out whole each part that does not fit with every part after it; an `onRest` part it never draws (`SaidParts.tsx`).
+  While any part is left out the summary is a Tab stop, and resting on it or its focus reads every part whole in the app's own label; assistive technology reads every part from the page, where a part left out stays out of sight (`[data-left-out]`).
   One part may be a line instead (`PanelSummaryLine`: `line` of at most 500 characters, a `lead` of at most 32 such as a task key, and a `tone` from the feed's own five).
   The line takes the title's place while it shows (`SaidLine.tsx`, `[data-panel-summary-line]`), drawn as the activity feed draws a row: a dot in its tone, the lead in mono, the words cut with an ellipsis, the short parts after it at the right.
   The section keeps its title as its name, and the chevron still reads Expand and the title.

@@ -7,7 +7,7 @@ Queued is open work that starts by itself when nothing holds it (start policy wh
 A blocker or a hold never moves a row between them: it is the row's one dim word and its status reason.
 The task board opened from the panel (`TaskBoard.prompt.md`) names its row and columns with the same five words.
 Empty groups are absent.
-When collapsed, the host header draws what the panel says it holds, `N waiting · N working` (`Panel.prompt.md`, "The collapsed summary"), and Open task board beside the chevron; Search tasks and Group tasks are drawn only while the panel is expanded.
+When collapsed, the host header draws what the panel says it holds, in order of who moves next, `N waiting · N could not start · N working`, the middle part only while a task could not start and `0 waiting` then said only on rest, so "1 could not start" shows whole on the narrowest rail (`Panel.prompt.md`, "The collapsed summary"), and Open task board beside the chevron; Search tasks and Group tasks are drawn only while the panel is expanded.
 
 Waiting on you means a live task has a reachable ready decision: `waitingCardId`, not the broader `flags.needsYou` attention flag.
 Hidden replies, Working cards, ordinary notes, no-card holds, dead dependencies and closed tasks do not create a waiting row or compact count unless they have a minimized card.
@@ -186,7 +186,7 @@ Their shared base reason remains unchanged for lists; the permitted desktop deta
 A row, a board tile, the summary and the record header do not add a second tooltip for that status, because the words are already shown; a standalone mark still names itself.
 The words are Backlog, Queued, Starting, Working, Idle, Interrupted, Waiting on you, Done and Dropped.
 Starting is the still open cyan ring, used only while a start is being prepared, and it is not Working.
-A confirmed start that did not begin, whether you started it or the queue did, reads Backlog · Could not start, and the Tasks row adds the dim word could not start.
+A confirmed start that did not begin, whether you started it or the queue did, reads Backlog · Could not start, and the Tasks row adds the dim word could not start; it lists first in Backlog, and a folded Backlog group still lists it.
 Open work reads by its start policy, as the panel groups it: Backlog waits for Start, Queued starts by itself.
 A blocker or a hold is the reason beside the word, never another word: `Queued · Blocked by another task`, `Queued · Held`; so are a queued parent's or a program's parts, `Queued · Its 2 parts do the work`.
 A backlog parent that runs no program and nothing blocks never runs itself, so its word follows its open parts: the most pressing among them, in the order Waiting on you, Interrupted, Working, Starting, Idle, Queued, Backlog, with its own reason beside it, as `Working · Waiting for its parts · since Nov 17, 4:44 PM` (INF-6805, the captain's "Working while a part works, Waiting on you while a part's card waits").

@@ -1390,9 +1390,9 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>one</key>
-      <string>%1$ld konnte nicht starten</string>
+      <string>%1$ld Start gescheitert</string>
       <key>other</key>
-      <string>%1$ld konnten nicht starten</string>
+      <string>%1$ld Starts gescheitert</string>
     </dict>
   </dict>
   <key>nowPanelSummaryWaiting</key>

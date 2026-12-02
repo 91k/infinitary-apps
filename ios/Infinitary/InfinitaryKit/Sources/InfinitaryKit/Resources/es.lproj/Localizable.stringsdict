@@ -1562,11 +1562,11 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>one</key>
-      <string>no se pudieron iniciar: %1$ld</string>
+      <string>inicio fallido: %1$ld</string>
       <key>many</key>
-      <string>no se pudieron iniciar: %1$ld</string>
+      <string>inicios fallidos: %1$ld</string>
       <key>other</key>
-      <string>no se pudieron iniciar: %1$ld</string>
+      <string>inicios fallidos: %1$ld</string>
     </dict>
   </dict>
   <key>nowPanelSummaryWaiting</key>

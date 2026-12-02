@@ -45,6 +45,7 @@ A count in a message without a plural form sits after a colon ("nuevos: 3", "eli
 | connection file | archivo de conexiones | The file in Pi's models.json format that Settings → Intelligence reads custom connections from. |
 | conversation | conversación | A crewmate's session is "las notas del tripulante". |
 | cost limit | límite de costo | A project's estimated-dollar cap; kept apart from the plan's allowance, which never says "límite". |
+| could not start (the Tasks count) | inicio fallido | "inicios fallidos: 2": short enough for the collapsed Tasks header at the narrowest rail; a task's own status keeps its longer words. |
 | credits (a provider's, paid past the allowance) | créditos | ChatGPT's Codex credits; Claude's are called extra usage. |
 | crew | tripulación | |
 | crewmate | tripulante | Masculine by default ("el tripulante", "los tripulantes"). |

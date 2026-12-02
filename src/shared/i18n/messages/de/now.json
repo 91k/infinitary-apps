@@ -170,8 +170,8 @@
   "nowPanelRowWaiting": "wartet",
   "nowPanelSummaryFailed": {
     "plural": "count",
-    "one": "{count} konnte nicht starten",
-    "other": "{count} konnten nicht starten"
+    "one": "{count} Start gescheitert",
+    "other": "{count} Starts gescheitert"
   },
   "nowPanelSummaryWaiting": {
     "plural": "count",

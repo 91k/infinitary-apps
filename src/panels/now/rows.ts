@@ -114,6 +114,24 @@ function startMarks(task: PanelTaskRow): StartMarks {
   return task as PanelTaskRow & StartMarks;
 }
 
+/** Whether the task's last start failed (Could not start), so it waits in Backlog for Try again. */
+export function startFailed(task: PanelTaskRow): boolean {
+  return startMarks(task).startNotice != null;
+}
+
+/**
+ * Backlog's order (INF-8181's plan, the captain's answer "First in
+ * Backlog"): tasks whose start failed first, since someone already pressed
+ * Start on them, then by priority, then oldest first.
+ */
+export function backlogOrder(a: PanelTaskRow, b: PanelTaskRow): number {
+  return (
+    Number(startFailed(b)) - Number(startFailed(a)) ||
+    a.priority - b.priority ||
+    a.createdAt - b.createdAt
+  );
+}
+
 /**
  * The one dim word a row may carry. A crew filing reads "found on X"; work
  * waiting on its checks reads "checks", or "batch" for a pending batch status;
@@ -297,8 +315,9 @@ export function rowControlsOf(
 }
 
 /**
- * Rows per group: sorted by priority then age (landed newest first), a
- * child placed under its parent when both are in the same group. A pinned
+ * Rows per group: sorted by priority then age (landed newest first, and
+ * Backlog's failed starts first, `backlogOrder`), a child placed under its
+ * parent when both are in the same group. A pinned
  * task lists in Pinned, whatever its state or age, in the order it was
  * pinned, newest last (INF-3127), and its parts move there with it, under
  * it (INF-3512, `pinnedRowsOf`); each task lists once.
@@ -323,7 +342,9 @@ export function rowsOf(board: PanelTaskBoard, filter: NowFilter): Map<PanelGroup
     tasks.sort((a, b) =>
       group === "landed"
         ? (b.closedAt ?? 0) - (a.closedAt ?? 0)
-        : a.priority - b.priority || a.createdAt - b.createdAt,
+        : group === "backlog"
+          ? backlogOrder(a, b)
+          : a.priority - b.priority || a.createdAt - b.createdAt,
     );
     const childrenOf = new Map<string, PanelTaskRow[]>();
     const roots: PanelTaskRow[] = [];
@@ -636,6 +657,18 @@ export function foldedTagRowsOf(rows: readonly NowRow[]): NowRow[] {
 }
 
 /**
+ * The rows a folded group still lists: a tag group's tasks waiting on you
+ * (`foldedTagRowsOf`), and Backlog's tasks whose start failed (INF-8181's
+ * plan, the captain's answer "First in Backlog: the board's column and
+ * list, and the panel's group even while folded"), so the count the
+ * collapsed header says is a row the panel shows.
+ */
+export function foldedRowsOf(group: ListGroup, rows: readonly NowRow[]): NowRow[] {
+  if (isTagGroup(group)) return foldedTagRowsOf(rows);
+  return group === "backlog" ? rows.filter((row) => startFailed(row.task)) : [];
+}
+
+/**
  * Tasks' groups by tag, from its groups by status: Pinned, the tag groups,
  * then Done and Earlier matches. Waiting on you has no group of its own; its
  * tasks list in their tag groups (`tagGroupsOf`).
@@ -697,8 +730,11 @@ export function leftOutDone(board: PanelTaskBoard, projectId: string | null = nu
 }
 
 /**
- * What the collapsed panel says it holds: how many tasks wait on the
- * captain, the part that matters while any do, and how many are working.
+ * What the collapsed panel says it holds, in order of who moves next
+ * (INF-8181's plan): how many tasks wait on the captain, the part that
+ * matters while any do, how many could not start while any could not, and
+ * how many are working. A zero waiting count is said only on rest while
+ * any task could not start, so the narrowest rail still draws that news.
  * Each task counts by its own state (`nowGroupOf`): a parent the Working
  * group shows only beside a working child is not working itself (FI3-1049),
  * and a task resting at Working's end is not working (`countsAsWorking`).
@@ -706,7 +742,7 @@ export function leftOutDone(board: PanelTaskBoard, projectId: string | null = nu
  * them (src/shared/projectFocus.ts).
  */
 export function failedStartCount(tasks: readonly PanelTaskRow[]): number {
-  return tasks.filter((task) => startMarks(task).startNotice != null).length;
+  return tasks.filter(startFailed).length;
 }
 
 export function summaryOf(
@@ -725,10 +761,10 @@ export function summaryOf(
   return [
     {
       text: m.nowPanelSummaryWaiting({ count: waiting }),
-      ...(waiting > 0 ? { strong: true } : {}),
+      ...(waiting > 0 ? { strong: true } : failed > 0 ? { onRest: true } : {}),
     },
-    { text: m.nowPanelSummaryWorking({ count: working }) },
     ...(failed > 0 ? [{ text: m.nowPanelSummaryFailed({ count: failed }) }] : []),
+    { text: m.nowPanelSummaryWorking({ count: working }) },
   ];
 }
 

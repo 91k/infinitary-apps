@@ -44,7 +44,7 @@ It reads the whole board, the week's closed rows included, so while it shows the
 Each ordinary task appears once, under its own shared group (`nowGroupOf`, `src/shared/nowPanel.ts`), named with the panel's words, in one of its lanes:
 
 - Waiting on you, with "Decisions, not another stage" beside its label.
-- Backlog, Queued, Working and Done · 7d; Backlog also counts crew filings the captain has not opened (`· N new`).
+- Backlog, Queued, Working and Done · 7d; Backlog also counts crew filings the captain has not opened (`· N new`) and tasks that could not start (`· N could not start`).
 - Dropped · 7d: work dropped in the board's seven days, read-only.
 
 Pinned work closed before the seven days is on the board only for the Tasks panel's Pinned (`pinnedPastWeek`, `src/shared/taskPin.ts`): it is in no lane, list or count here, and it brings no old closed parent with it.
@@ -56,6 +56,7 @@ A program occupies one tile in its own lane, with its total parts and finished c
 Find reaches a part by its key or title, and each part keeps its full record.
 Ordinary parent/child tasks keep the lane and nesting rules above.
 Lanes sort by priority, then oldest first; Done and Dropped newest first.
+Backlog leads with the tasks that could not start, by priority then oldest among them, since someone already pressed Start on them (`backlogOrder` in `src/panels/now/rows.ts`); the Tasks panel's Backlog group and the phone's Backlog list them first too, and a folded Backlog group still lists them.
 Working lists last the tasks resting at its end, waiting on others and then put off by you, as the panel does (`restingLast`), and their tiles read the posture's words, such as Waiting for the maintainers.
 An empty lane says so in its place ("Nothing queued").
 Unstarted list rows name their wait and its recorded time from the shared `queueWait`; kanban tiles use the optional grouped wait projection described below.
@@ -70,7 +71,7 @@ The row is one Tab stop: ← and → move along it, Home and End go to its ends,
 
 ### The views
 
-Under that row are the views, a row of buttons: Board, Backlog with its count (and `· N new`), Done · 7d with its count, By tag while one project's tags apply, and Earlier matches with its count only while Find has words.
+Under that row are the views, a row of buttons: Board, Backlog with its count (and `· N new`, then `· N could not start`), Done · 7d with its count, By tag while one project's tags apply, and Earlier matches with its count only while Find has words.
 The pressed one is the view shown; Board opens first.
 Every view but By tag draws Waiting on you above it, at most three of its tasks as one-line rows, and Show all N when there are more, which opens Waiting on you as a list of its own.
 
@@ -107,7 +108,7 @@ A Starting tile in Queued refuses Back to backlog and Start now with "It is star
 Dragging a tile to Queued that nothing holds is a Start.
 A Start tells the first mate first (`captain-start`, `docs/inbox.md`): it applies the standing directions that bear on the task, then starts it.
 Dragging a task that waits to Queued tells the first mate the same way and starts nothing; the ready sweep starts it when its wait ends.
-A confirmed failure returns it to Backlog with Could not start, and the Backlog header counts those tasks.
+A confirmed failure returns it to Backlog with Could not start, first in Backlog, and the Backlog header and the Backlog view's button count those tasks, as the collapsed Tasks header does.
 Every start that began no crewmate ends in one place (`TaskStarts.returnStart`), whoever started it: the captain's Start, the ready sweep, or the first mate.
 It leaves the task open and never started, so its record always offers Drop task: Could not start in Backlog, which Start tries again, or, when a sign-in refused it, queued behind that sign-in until it is back.
 The record says Could not start and its reason in its bar, between Drop task and Try again, never in its title row.

@@ -1218,7 +1218,7 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>other</key>
-      <string>%1$ld件が開始できませんでした</string>
+      <string>%1$ld件が開始できず</string>
     </dict>
   </dict>
   <key>nowPanelSummaryWaiting</key>

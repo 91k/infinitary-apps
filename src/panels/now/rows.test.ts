@@ -5,6 +5,7 @@ import { taskMovesOf } from "../../shared/taskMoves";
 import {
   byTagGroupsOf,
   earlierRowsOf,
+  foldedRowsOf,
   foldRows,
   groupingOf,
   hasSingleRegisteredRepoProject,
@@ -633,6 +634,29 @@ describe("what the collapsed panel says it holds", () => {
     ).toEqual([{ text: "2 waiting", strong: true }, { text: "1 working" }]);
   });
 
+  // INF-8181's plan: who moves next comes first, and a zero waiting count
+  // never pushes a start that failed off the narrowest rail.
+  it("says what could not start before what works, a zero waiting count only on rest", () => {
+    const failed = (id: string) =>
+      ({
+        ...task({ id, status: "open", activity: null, startPolicy: "on-request" }),
+        startNotice: { reason: "its working copy could not be made" },
+      }) as PanelTaskRow;
+    const working = task({ id: "w" });
+    expect(summaryOf(board({ tasks: [failed("f"), working] }))).toEqual([
+      { text: "0 waiting", onRest: true },
+      { text: "1 could not start" },
+      { text: "1 working" },
+    ]);
+    expect(
+      summaryOf(board({ tasks: [failed("f"), working, task({ id: "a", waitingCardId: "c" })] })),
+    ).toEqual([
+      { text: "1 waiting", strong: true },
+      { text: "1 could not start" },
+      { text: "1 working" },
+    ]);
+  });
+
   it("counts working by each task's own state, not the tree the Working group shows (FI3-1049)", () => {
     const parent = task({ id: "p", key: "FI3-20", status: "open", activity: null });
     const child = task({ id: "c", key: "FI3-21", parentId: "p", activity: "running" });
@@ -738,6 +762,40 @@ describe("what a row says after its title about its computer", () => {
     const caught = rowTrailing(task({ place }));
     expect(caught).toMatchObject({ outOfReach: false });
     expect(caught).not.toHaveProperty("catchingUp");
+  });
+});
+
+describe("where a task that could not start lists (INF-8181)", () => {
+  // The captain's answer "First in Backlog: the board's column and list, and
+  // the panel's group even while folded".
+  const failed = (overrides: Partial<PanelTaskRow>) =>
+    ({
+      ...task({ status: "open", activity: null, startPolicy: "on-request", ...overrides }),
+      startNotice: { reason: "its working copy could not be made" },
+    }) as PanelTaskRow;
+  const waits = (overrides: Partial<PanelTaskRow>) =>
+    task({ status: "open", activity: null, startPolicy: "on-request", ...overrides });
+  const current = board({
+    tasks: [
+      waits({ id: "a", key: "FI3-1", priority: 0, createdAt: 1 }),
+      failed({ id: "b", key: "FI3-2", priority: 3, createdAt: 5 }),
+      waits({ id: "c", key: "FI3-3", priority: 2, createdAt: 0 }),
+      failed({ id: "d", key: "FI3-4", priority: 1, createdAt: 9 }),
+    ],
+  });
+
+  it("leads Backlog, by priority then oldest among them", () => {
+    expect(
+      rowsOf(current, noFilter)
+        .get("backlog")
+        ?.map((row) => row.task.key),
+    ).toEqual(["FI3-4", "FI3-2", "FI3-1", "FI3-3"]);
+  });
+
+  it("still lists in Backlog while the group is folded, and nothing else does", () => {
+    const rows = rowsOf(current, noFilter).get("backlog") ?? [];
+    expect(foldedRowsOf("backlog", rows).map((row) => row.task.key)).toEqual(["FI3-4", "FI3-2"]);
+    expect(foldedRowsOf("queued", rows)).toEqual([]);
   });
 });
 

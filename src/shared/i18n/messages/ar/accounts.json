@@ -276,6 +276,15 @@
   "accountsCustomApiRefused": "رفض الخادم الطلب. تحقّق من إعدادات هذا الاتصال لدى مزوّده.",
   "accountsCustomApiRefusedSaid": "رفض الخادم الطلب. قال: «{reason}»",
   "accountsCustomApiRemoveCertificate": "إزالة الشهادة",
+  "accountsCustomApiRemoveFailing": {
+    "plural": "count",
+    "zero": "إزالة النماذج التي لم تنجح",
+    "one": "إزالة النموذج الذي لم ينجح",
+    "two": "إزالة النموذجين اللذين لم ينجحا",
+    "few": "إزالة {count} نماذج لم تنجح",
+    "many": "إزالة {count} نموذجًا لم تنجح",
+    "other": "إزالة {count} نموذج لم تنجح"
+  },
   "accountsCustomApiRemoveHeader": "إزالة الترويسة",
   "accountsCustomApiRemoveModel": "إزالة {name}",
   "accountsCustomApiRemoveSavedKey": "إزالة المفتاح المحفوظ",
@@ -290,6 +299,25 @@
   "accountsCustomApiSave": "حفظ",
   "accountsCustomApiSaveFailed": "تعذّر حفظ هذا الاتصال.",
   "accountsCustomApiSavePaused": "الحفظ متوقفًا مؤقتًا دون فحص",
+  "accountsCustomApiSavePlanAll": {
+    "plural": "count",
+    "zero": "لن يفحص «حفظ» أي نموذج.",
+    "one": "يفحص «حفظ» نموذجًا واحدًا.",
+    "two": "يفحص «حفظ» النموذجين كليهما.",
+    "few": "يفحص «حفظ» النماذج الـ{count} كلها.",
+    "many": "يفحص «حفظ» النماذج الـ{count} كلها.",
+    "other": "يفحص «حفظ» النماذج الـ{count} كلها."
+  },
+  "accountsCustomApiSavePlanNone": "لن يفحص «حفظ» أي نموذج. الفحوص المحفوظة: {kept}.",
+  "accountsCustomApiSavePlanSome": {
+    "plural": "count",
+    "zero": "لن يفحص «حفظ» أي نموذج. الفحوص المحفوظة: {kept}.",
+    "one": "يفحص «حفظ» نموذجًا واحدًا. الفحوص المحفوظة: {kept}.",
+    "two": "يفحص «حفظ» نموذجين. الفحوص المحفوظة: {kept}.",
+    "few": "يفحص «حفظ» {count} نماذج. الفحوص المحفوظة: {kept}.",
+    "many": "يفحص «حفظ» {count} نموذجًا. الفحوص المحفوظة: {kept}.",
+    "other": "يفحص «حفظ» {count} نموذج. الفحوص المحفوظة: {kept}."
+  },
   "accountsCustomApiSavedKeyKept": "المفتاح المحفوظ باقٍ · اكتب لاستبداله",
   "accountsCustomApiSavedReasoning": "إعداد الاستدلال المحفوظ",
   "accountsCustomApiSavedValueKept": "القيمة المحفوظة باقية؛ اكتب لاستبدالها",

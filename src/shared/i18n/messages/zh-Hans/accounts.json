@@ -266,6 +266,10 @@
   "accountsCustomApiRefused": "服务器拒绝了请求。请在提供方处检查此连接的设置。",
   "accountsCustomApiRefusedSaid": "服务器拒绝了请求。它的回复：“{reason}”",
   "accountsCustomApiRemoveCertificate": "移除证书",
+  "accountsCustomApiRemoveFailing": {
+    "plural": "count",
+    "other": "移除 {count} 个未通过的模型"
+  },
   "accountsCustomApiRemoveHeader": "移除请求头",
   "accountsCustomApiRemoveModel": "移除 {name}",
   "accountsCustomApiRemoveSavedKey": "移除已保存的密钥",
@@ -280,6 +284,15 @@
   "accountsCustomApiSave": "保存",
   "accountsCustomApiSaveFailed": "无法保存此连接。",
   "accountsCustomApiSavePaused": "保存为暂停，不检查",
+  "accountsCustomApiSavePlanAll": {
+    "plural": "count",
+    "other": "“保存”会检查全部 {count} 个模型。"
+  },
+  "accountsCustomApiSavePlanNone": "“保存”不会检查任何模型。保留的检查：{kept}。",
+  "accountsCustomApiSavePlanSome": {
+    "plural": "count",
+    "other": "“保存”会检查 {count} 个模型。保留的检查：{kept}。"
+  },
   "accountsCustomApiSavedKeyKept": "已保留保存的密钥 · 输入即可替换",
   "accountsCustomApiSavedReasoning": "已保存的推理设置",
   "accountsCustomApiSavedValueKept": "已保留保存的值；输入即可替换",

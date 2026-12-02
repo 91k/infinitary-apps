@@ -268,6 +268,11 @@
   "accountsCustomApiRefused": "The server refused the request. Check this connection's settings with its provider.",
   "accountsCustomApiRefusedSaid": "The server refused the request. It said: “{reason}”",
   "accountsCustomApiRemoveCertificate": "Remove certificate",
+  "accountsCustomApiRemoveFailing": {
+    "plural": "count",
+    "one": "Remove the failing model",
+    "other": "Remove the {count} failing models"
+  },
   "accountsCustomApiRemoveHeader": "Remove header",
   "accountsCustomApiRemoveModel": "Remove {name}",
   "accountsCustomApiRemoveSavedKey": "Remove saved key",
@@ -282,6 +287,17 @@
   "accountsCustomApiSave": "Save",
   "accountsCustomApiSaveFailed": "This connection could not be saved.",
   "accountsCustomApiSavePaused": "Save paused without checking",
+  "accountsCustomApiSavePlanAll": {
+    "plural": "count",
+    "one": "Save checks {count} model.",
+    "other": "Save checks all {count} models."
+  },
+  "accountsCustomApiSavePlanNone": "Save checks no models. Checks kept: {kept}.",
+  "accountsCustomApiSavePlanSome": {
+    "plural": "count",
+    "one": "Save checks {count} model. Checks kept: {kept}.",
+    "other": "Save checks {count} models. Checks kept: {kept}."
+  },
   "accountsCustomApiSavedKeyKept": "Saved key kept · type to replace",
   "accountsCustomApiSavedReasoning": "Saved reasoning setting",
   "accountsCustomApiSavedValueKept": "Saved value kept; type to replace it",

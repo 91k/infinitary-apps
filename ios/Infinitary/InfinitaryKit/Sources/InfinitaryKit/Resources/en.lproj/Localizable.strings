@@ -272,6 +272,7 @@
 "accountsCustomApiSave" = "Save";
 "accountsCustomApiSaveFailed" = "This connection could not be saved.";
 "accountsCustomApiSavePaused" = "Save paused without checking";
+"accountsCustomApiSavePlanNone" = "Save checks no models. Checks kept: %1$@.";
 "accountsCustomApiSavedKeyKept" = "Saved key kept · type to replace";
 "accountsCustomApiSavedReasoning" = "Saved reasoning setting";
 "accountsCustomApiSavedValueKept" = "Saved value kept; type to replace it";

@@ -270,6 +270,12 @@
   "accountsCustomApiRefused": "El servidor rechazó la solicitud. Revisa la configuración de esta conexión con su proveedor.",
   "accountsCustomApiRefusedSaid": "El servidor rechazó la solicitud. Dijo: «{reason}»",
   "accountsCustomApiRemoveCertificate": "Quitar certificado",
+  "accountsCustomApiRemoveFailing": {
+    "plural": "count",
+    "one": "Quitar el modelo que falló",
+    "many": "Quitar los {count} de modelos que fallaron",
+    "other": "Quitar los {count} modelos que fallaron"
+  },
   "accountsCustomApiRemoveHeader": "Quitar encabezado",
   "accountsCustomApiRemoveModel": "Quitar {name}",
   "accountsCustomApiRemoveSavedKey": "Quitar la clave guardada",
@@ -284,6 +290,19 @@
   "accountsCustomApiSave": "Guardar",
   "accountsCustomApiSaveFailed": "No se pudo guardar esta conexión.",
   "accountsCustomApiSavePaused": "Guardar en pausa sin comprobar",
+  "accountsCustomApiSavePlanAll": {
+    "plural": "count",
+    "one": "Guardar comprueba {count} modelo.",
+    "many": "Guardar comprueba los {count} de modelos.",
+    "other": "Guardar comprueba los {count} modelos."
+  },
+  "accountsCustomApiSavePlanNone": "Guardar no comprueba ningún modelo. Comprobaciones que se mantienen: {kept}.",
+  "accountsCustomApiSavePlanSome": {
+    "plural": "count",
+    "one": "Guardar comprueba {count} modelo. Comprobaciones que se mantienen: {kept}.",
+    "many": "Guardar comprueba {count} de modelos. Comprobaciones que se mantienen: {kept}.",
+    "other": "Guardar comprueba {count} modelos. Comprobaciones que se mantienen: {kept}."
+  },
   "accountsCustomApiSavedKeyKept": "Clave guardada conservada · escribe para reemplazarla",
   "accountsCustomApiSavedReasoning": "Ajuste de razonamiento guardado",
   "accountsCustomApiSavedValueKept": "Valor guardado conservado; escribe para reemplazarlo",

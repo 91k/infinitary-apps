@@ -266,6 +266,10 @@
   "accountsCustomApiRefused": "サーバーがリクエストを拒否しました。この接続の設定をプロバイダー側で確認してください。",
   "accountsCustomApiRefusedSaid": "サーバーがリクエストを拒否しました。理由:「{reason}」",
   "accountsCustomApiRemoveCertificate": "証明書を削除",
+  "accountsCustomApiRemoveFailing": {
+    "plural": "count",
+    "other": "通らなかった{count}個のモデルを削除"
+  },
   "accountsCustomApiRemoveHeader": "ヘッダーを削除",
   "accountsCustomApiRemoveModel": "{name} を削除",
   "accountsCustomApiRemoveSavedKey": "保存したキーを削除",
@@ -280,6 +284,15 @@
   "accountsCustomApiSave": "保存",
   "accountsCustomApiSaveFailed": "この接続を保存できませんでした。",
   "accountsCustomApiSavePaused": "チェックせずに一時停止で保存",
+  "accountsCustomApiSavePlanAll": {
+    "plural": "count",
+    "other": "「保存」で{count}個すべてのモデルをチェックします。"
+  },
+  "accountsCustomApiSavePlanNone": "「保存」ではどのモデルもチェックしません。残るチェック：{kept}。",
+  "accountsCustomApiSavePlanSome": {
+    "plural": "count",
+    "other": "「保存」で{count}個のモデルをチェックします。残るチェック：{kept}。"
+  },
   "accountsCustomApiSavedKeyKept": "保存したキーを保持 · 入力すると置き換え",
   "accountsCustomApiSavedReasoning": "保存済みの推論設定",
   "accountsCustomApiSavedValueKept": "保存した値を保持。入力すると置き換えます",

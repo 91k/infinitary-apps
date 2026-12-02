@@ -35,6 +35,54 @@
       <string>Dieser Server listet %1$ld Modelle auf. Wähl die aus, die du verwenden möchtest:</string>
     </dict>
   </dict>
+  <key>accountsCustomApiRemoveFailing</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Das fehlgeschlagene Modell entfernen</string>
+      <key>other</key>
+      <string>Die %1$ld fehlgeschlagenen Modelle entfernen</string>
+    </dict>
+  </dict>
+  <key>accountsCustomApiSavePlanAll</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Speichern prüft %1$ld Modell.</string>
+      <key>other</key>
+      <string>Speichern prüft alle %1$ld Modelle.</string>
+    </dict>
+  </dict>
+  <key>accountsCustomApiSavePlanSome</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Speichern prüft %1$ld Modell. Behaltene Prüfungen: %2$@.</string>
+      <key>other</key>
+      <string>Speichern prüft %1$ld Modelle. Behaltene Prüfungen: %2$@.</string>
+    </dict>
+  </dict>
   <key>accountsSavedResetUsed</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

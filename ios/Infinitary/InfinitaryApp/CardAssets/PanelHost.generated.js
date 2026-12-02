@@ -13972,6 +13972,100 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Remove certificate`;
   }
+  function accountsCustomApiRemoveFailing(input2) {
+    const count = formatNumber(input2.count);
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `إزالة النماذج التي لم تنجح`;
+          case "one":
+            return `إزالة النموذج الذي لم ينجح`;
+          case "two":
+            return `إزالة النموذجين اللذين لم ينجحا`;
+          case "few":
+            return `إزالة ${count} نماذج لم تنجح`;
+          case "many":
+            return `إزالة ${count} نموذجًا لم تنجح`;
+          default:
+            return `إزالة ${count} نموذج لم تنجح`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Das fehlgeschlagene Modell entfernen`;
+          default:
+            return `Die ${count} fehlgeschlagenen Modelle entfernen`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Quitar el modelo que falló`;
+          case "many":
+            return `Quitar los ${count} de modelos que fallaron`;
+          default:
+            return `Quitar los ${count} modelos que fallaron`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Retirer le modèle en échec`;
+          case "many":
+            return `Retirer les ${count} modèles en échec`;
+          default:
+            return `Retirer les ${count} modèles en échec`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `通らなかった${count}個のモデルを削除`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `통과하지 못한 모델 ${count}개 제거`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Remover o modelo que falhou`;
+          case "many":
+            return `Remover os ${count} modelos que falharam`;
+          default:
+            return `Remover os ${count} modelos que falharam`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `移除 ${count} 个未通过的模型`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `移除 ${count} 個未通過的模型`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[Ŕéɱöṽé ţĥé ƒáîļîñĝ ɱöðéļ ~~~~~~~~]`;
+          default:
+            return `[Ŕéɱöṽé ţĥé ${count} ƒáîļîñĝ ɱöðéļš ~~~~~~~~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `‮Remove the failing model‬`;
+          default:
+            return `‮Remove the ‬${count}‮ failing models‬`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `Remove the failing model`;
+      default:
+        return `Remove the ${count} failing models`;
+    }
+  }
   function accountsCustomApiRemoveHeader() {
     switch (currentLanguage()) {
       case "ar":
@@ -14352,6 +14446,223 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Save paused without checking‬`;
     }
     return `Save paused without checking`;
+  }
+  function accountsCustomApiSavePlanAll(input2) {
+    const count = formatNumber(input2.count);
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `لن يفحص «حفظ» أي نموذج.`;
+          case "one":
+            return `يفحص «حفظ» نموذجًا واحدًا.`;
+          case "two":
+            return `يفحص «حفظ» النموذجين كليهما.`;
+          case "few":
+            return `يفحص «حفظ» النماذج الـ${count} كلها.`;
+          case "many":
+            return `يفحص «حفظ» النماذج الـ${count} كلها.`;
+          default:
+            return `يفحص «حفظ» النماذج الـ${count} كلها.`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Speichern prüft ${count} Modell.`;
+          default:
+            return `Speichern prüft alle ${count} Modelle.`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Guardar comprueba ${count} modelo.`;
+          case "many":
+            return `Guardar comprueba los ${count} de modelos.`;
+          default:
+            return `Guardar comprueba los ${count} modelos.`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Enregistrer vérifie ${count} modèle.`;
+          case "many":
+            return `Enregistrer vérifie les ${count} modèles.`;
+          default:
+            return `Enregistrer vérifie les ${count} modèles.`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `「保存」で${count}個すべてのモデルをチェックします。`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `저장하면 모델 ${count}개를 모두 확인해요.`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Salvar verifica ${count} modelo.`;
+          case "many":
+            return `Salvar verifica todos os ${count} modelos.`;
+          default:
+            return `Salvar verifica todos os ${count} modelos.`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `“保存”会检查全部 ${count} 个模型。`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `「儲存」會檢查全部 ${count} 個模型。`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[Šáṽé çĥéçķš ${count} ɱöðéļ. ~~~~~~~]`;
+          default:
+            return `[Šáṽé çĥéçķš áļļ ${count} ɱöðéļš. ~~~~~~~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `‮Save checks ‬${count}‮ model.‬`;
+          default:
+            return `‮Save checks all ‬${count}‮ models.‬`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `Save checks ${count} model.`;
+      default:
+        return `Save checks all ${count} models.`;
+    }
+  }
+  function accountsCustomApiSavePlanNone(input2) {
+    const kept = input2.kept;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لن يفحص «حفظ» أي نموذج. الفحوص المحفوظة: ${kept}.`;
+      case "de":
+        return `Speichern prüft kein Modell. Behaltene Prüfungen: ${kept}.`;
+      case "es":
+        return `Guardar no comprueba ningún modelo. Comprobaciones que se mantienen: ${kept}.`;
+      case "fr":
+        return `Enregistrer ne vérifie aucun modèle. Vérifications conservées : ${kept}.`;
+      case "ja":
+        return `「保存」ではどのモデルもチェックしません。残るチェック：${kept}。`;
+      case "ko":
+        return `저장해도 확인하는 모델이 없어요. 유지되는 확인: ${kept}.`;
+      case "pt-BR":
+        return `Salvar não verifica nenhum modelo. Verificações mantidas: ${kept}.`;
+      case "zh-Hans":
+        return `“保存”不会检查任何模型。保留的检查：${kept}。`;
+      case "zh-Hant":
+        return `「儲存」不會檢查任何模型。保留的檢查：${kept}。`;
+      case "en-XA":
+        return `[Šáṽé çĥéçķš ñö ɱöðéļš. Çĥéçķš ķéþţ: ${kept}. ~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Save checks no models. Checks kept: ‬${kept}‮.‬`;
+    }
+    return `Save checks no models. Checks kept: ${kept}.`;
+  }
+  function accountsCustomApiSavePlanSome(input2) {
+    const count = formatNumber(input2.count);
+    const kept = input2.kept;
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `لن يفحص «حفظ» أي نموذج. الفحوص المحفوظة: ${kept}.`;
+          case "one":
+            return `يفحص «حفظ» نموذجًا واحدًا. الفحوص المحفوظة: ${kept}.`;
+          case "two":
+            return `يفحص «حفظ» نموذجين. الفحوص المحفوظة: ${kept}.`;
+          case "few":
+            return `يفحص «حفظ» ${count} نماذج. الفحوص المحفوظة: ${kept}.`;
+          case "many":
+            return `يفحص «حفظ» ${count} نموذجًا. الفحوص المحفوظة: ${kept}.`;
+          default:
+            return `يفحص «حفظ» ${count} نموذج. الفحوص المحفوظة: ${kept}.`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Speichern prüft ${count} Modell. Behaltene Prüfungen: ${kept}.`;
+          default:
+            return `Speichern prüft ${count} Modelle. Behaltene Prüfungen: ${kept}.`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Guardar comprueba ${count} modelo. Comprobaciones que se mantienen: ${kept}.`;
+          case "many":
+            return `Guardar comprueba ${count} de modelos. Comprobaciones que se mantienen: ${kept}.`;
+          default:
+            return `Guardar comprueba ${count} modelos. Comprobaciones que se mantienen: ${kept}.`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Enregistrer vérifie ${count} modèle. Vérifications conservées : ${kept}.`;
+          case "many":
+            return `Enregistrer vérifie ${count} modèles. Vérifications conservées : ${kept}.`;
+          default:
+            return `Enregistrer vérifie ${count} modèles. Vérifications conservées : ${kept}.`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `「保存」で${count}個のモデルをチェックします。残るチェック：${kept}。`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `저장하면 모델 ${count}개를 확인해요. 유지되는 확인: ${kept}.`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Salvar verifica ${count} modelo. Verificações mantidas: ${kept}.`;
+          case "many":
+            return `Salvar verifica ${count} modelos. Verificações mantidas: ${kept}.`;
+          default:
+            return `Salvar verifica ${count} modelos. Verificações mantidas: ${kept}.`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `“保存”会检查 ${count} 个模型。保留的检查：${kept}。`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `「儲存」會檢查 ${count} 個模型。保留的檢查：${kept}。`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[Šáṽé çĥéçķš ${count} ɱöðéļ. Çĥéçķš ķéþţ: ${kept}. ~~~~~~~~~~~~]`;
+          default:
+            return `[Šáṽé çĥéçķš ${count} ɱöðéļš. Çĥéçķš ķéþţ: ${kept}. ~~~~~~~~~~~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `‮Save checks ‬${count}‮ model. Checks kept: ‬${kept}‮.‬`;
+          default:
+            return `‮Save checks ‬${count}‮ models. Checks kept: ‬${kept}‮.‬`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `Save checks ${count} model. Checks kept: ${kept}.`;
+      default:
+        return `Save checks ${count} models. Checks kept: ${kept}.`;
+    }
   }
   function accountsCustomApiSavedKeyKept() {
     switch (currentLanguage()) {
@@ -133670,6 +133981,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     accountsCustomApiRefused,
     accountsCustomApiRefusedSaid,
     accountsCustomApiRemoveCertificate,
+    accountsCustomApiRemoveFailing,
     accountsCustomApiRemoveHeader,
     accountsCustomApiRemoveModel,
     accountsCustomApiRemoveSavedKey,
@@ -133684,6 +133996,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     accountsCustomApiSave,
     accountsCustomApiSaveFailed,
     accountsCustomApiSavePaused,
+    accountsCustomApiSavePlanAll,
+    accountsCustomApiSavePlanNone,
+    accountsCustomApiSavePlanSome,
     accountsCustomApiSavedKeyKept,
     accountsCustomApiSavedReasoning,
     accountsCustomApiSavedValueKept,
@@ -137980,6 +138295,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "accountsCustomApiRefused": [],
     "accountsCustomApiRefusedSaid": ["reason"],
     "accountsCustomApiRemoveCertificate": [],
+    "accountsCustomApiRemoveFailing": ["count"],
     "accountsCustomApiRemoveHeader": [],
     "accountsCustomApiRemoveModel": ["name"],
     "accountsCustomApiRemoveSavedKey": [],
@@ -137994,6 +138310,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "accountsCustomApiSave": [],
     "accountsCustomApiSaveFailed": [],
     "accountsCustomApiSavePaused": [],
+    "accountsCustomApiSavePlanAll": ["count"],
+    "accountsCustomApiSavePlanNone": ["kept"],
+    "accountsCustomApiSavePlanSome": ["count", "kept"],
     "accountsCustomApiSavedKeyKept": [],
     "accountsCustomApiSavedReasoning": [],
     "accountsCustomApiSavedValueKept": [],

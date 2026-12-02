@@ -39,6 +39,60 @@
       <string>Este servidor lista %1$ld modelos. Escolha os que você quer usar:</string>
     </dict>
   </dict>
+  <key>accountsCustomApiRemoveFailing</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Remover o modelo que falhou</string>
+      <key>many</key>
+      <string>Remover os %1$ld modelos que falharam</string>
+      <key>other</key>
+      <string>Remover os %1$ld modelos que falharam</string>
+    </dict>
+  </dict>
+  <key>accountsCustomApiSavePlanAll</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Salvar verifica %1$ld modelo.</string>
+      <key>many</key>
+      <string>Salvar verifica todos os %1$ld modelos.</string>
+      <key>other</key>
+      <string>Salvar verifica todos os %1$ld modelos.</string>
+    </dict>
+  </dict>
+  <key>accountsCustomApiSavePlanSome</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Salvar verifica %1$ld modelo. Verificações mantidas: %2$@.</string>
+      <key>many</key>
+      <string>Salvar verifica %1$ld modelos. Verificações mantidas: %2$@.</string>
+      <key>other</key>
+      <string>Salvar verifica %1$ld modelos. Verificações mantidas: %2$@.</string>
+    </dict>
+  </dict>
   <key>accountsSavedResetUsed</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

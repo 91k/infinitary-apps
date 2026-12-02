@@ -272,6 +272,7 @@
 "accountsCustomApiSave" = "حفظ";
 "accountsCustomApiSaveFailed" = "تعذّر حفظ هذا الاتصال.";
 "accountsCustomApiSavePaused" = "الحفظ متوقفًا مؤقتًا دون فحص";
+"accountsCustomApiSavePlanNone" = "لن يفحص «حفظ» أي نموذج. الفحوص المحفوظة: %1$@.";
 "accountsCustomApiSavedKeyKept" = "المفتاح المحفوظ باقٍ · اكتب لاستبداله";
 "accountsCustomApiSavedReasoning" = "إعداد الاستدلال المحفوظ";
 "accountsCustomApiSavedValueKept" = "القيمة المحفوظة باقية؛ اكتب لاستبدالها";

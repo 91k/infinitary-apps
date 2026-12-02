@@ -80,6 +80,13 @@ type Draft = Stored & {
   running: boolean;
   failures: Map<string, CustomApiError>;
   checking?: string;
+  /**
+   * The checks an unchanged Save set aside to check every model again. Fetch
+   * prepares a draft too, so until this draft runs a check, the next Save from
+   * it builds on these; once it has, a check that failed or never ran here
+   * must not count again on its old proof.
+   */
+  setAside?: Pick<Stored, "credentialRevision" | "storageRevision" | "proofs">;
 };
 type Live = {
   stored: Stored;
@@ -191,7 +198,7 @@ export class CustomApiAccountOwner {
     try {
       const listed = await this.discover(draft.id);
       if (this.drafts.get(draft.id) !== draft) throw new CustomApiError("cancelled");
-      // A fresh draft has no proof yet, so its limits may still be filled in.
+      // Only a blank limit is filled, and a line with a blank limit holds no check that counts.
       draft.input.models = withListedLimits(draft.input.models, listed);
       return { view: this.viewStored(draft, false, undefined, draft), listed };
     } catch (error) {
@@ -320,32 +327,58 @@ export class CustomApiAccountOwner {
       }
     }
     const catalog = this.catalog();
+    // What this Save builds on: the draft it retries, else the connection it
+    // edits, and only at the same address. Its checks are the ones that may
+    // still count.
+    const basis: Stored | undefined =
+      source && sameAddress(source.input)
+        ? source.setAside
+          ? { ...source, ...source.setAside }
+          : source
+        : original && input.replaceAccountId
+          ? original.stored
+          : undefined;
     if (!input.file && !input.home) {
       for (const model of input.models) {
         if (!model.statedReasoning?.discovered) continue;
+        // Reasoning a check discovered comes back only as that check found it.
         const saved =
-          original &&
-          sameAddress(original.stored.input) &&
-          original.stored.input.protocol === input.protocol
-            ? original.stored.input.models.find((entry) => entry.id === model.id)
+          basis && basis.input.protocol === input.protocol
+            ? basis.input.models.find((entry) => entry.id === model.id)
             : undefined;
         if (JSON.stringify(saved?.statedReasoning) !== JSON.stringify(model.statedReasoning))
           delete model.statedReasoning;
       }
     }
-    // An edit that changes nothing but model names and prices keeps the saved
-    // checks, since neither reaches the server. Any other Save, one with no
-    // change included, checks every model again: Save is how a person retries
-    // a refused or timed-out check.
-    const kept =
-      original && input.replaceAccountId && onlyNamesOrPrices(original.stored.input, input)
-        ? original.stored
-        : undefined;
+    const proofs: Record<string, CustomModelProof> = {};
+    for (const model of input.models) {
+      const before = basis?.input.models.find((entry) => entry.id === model.id);
+      const proof = basis?.proofs[model.id];
+      // The fingerprint leaves out a line's reasoning choice and a stated
+      // picture setting that still sends one, so a line that changed what it
+      // checks drops its proof here; customModelProofMatches decides the rest.
+      if (
+        basis &&
+        before &&
+        proof &&
+        checkedLine(basis.input.protocol, before) === checkedLine(input.protocol, model)
+      )
+        proofs[model.id] = proof;
+    }
+    // A revision stands for one key or one storage consent: it carries over
+    // only while that stays as it was, so a check made under an earlier one
+    // never counts for a new key, token command, secret value or storage choice.
     const draft: Draft = {
       input,
-      credentialRevision: kept?.credentialRevision ?? revision(),
-      storageRevision: kept?.storageRevision ?? revision(),
-      proofs: kept ? { ...kept.proofs } : {},
+      credentialRevision:
+        basis && credentialOf(basis.input) === credentialOf(input)
+          ? basis.credentialRevision
+          : revision(),
+      storageRevision:
+        basis && basis.input.allowStorageDefault === input.allowStorageDefault
+          ? basis.storageRevision
+          : revision(),
+      proofs,
       capabilities: Object.fromEntries(
         input.models.flatMap((model) => {
           const snapshot = capabilitiesOf(input.protocol, model, catalog);
@@ -360,6 +393,18 @@ export class CustomApiAccountOwner {
       failures: new Map(),
       running: false,
     };
+    // A Save that changes nothing on a connection whose every check counts
+    // checks every model again: Save is how a person retries a check.
+    if (basis && this.allChecked(draft) && namedLinesOf(basis.input) === namedLinesOf(input)) {
+      draft.setAside = {
+        credentialRevision: draft.credentialRevision,
+        storageRevision: draft.storageRevision,
+        proofs: draft.proofs,
+      };
+      draft.credentialRevision = revision();
+      draft.storageRevision = revision();
+      draft.proofs = {};
+    }
     if (source) this.cancel(source.id);
     input.sourceDraftId = undefined;
     this.drafts.set(draft.id, draft);
@@ -371,6 +416,7 @@ export class CustomApiAccountOwner {
     if (draft.running) throw new Error("A connection check is already running.");
     draft.running = true;
     draft.checking = modelId;
+    draft.setAside = undefined;
     draft.failures.delete(modelId);
     try {
       const candidate = this.candidate(draft, modelId);
@@ -970,38 +1016,50 @@ export class CustomApiAccountOwner {
     }
   }
 }
-/** True when the edit changed some model's name or prices and nothing else a check or request reads. */
-function onlyNamesOrPrices(saved: CustomApiInput, next: CustomApiInput): boolean {
-  const checked = (input: CustomApiInput) =>
-    JSON.stringify([
-      input.key,
-      input.noKey,
-      input.tokenCommand ?? null,
-      input.headers.map(({ name, value, secret }) => [name, value, secret]),
-      input.protocol,
-      input.allowStorageDefault,
-      input.models.map((model) => [
-        model.id,
-        model.context,
-        model.output,
-        model.reasoningProfile ?? null,
-        model.reasoningChoice === "own" ? "own" : null,
-        model.cacheRetention ?? customDefaultCacheRetention(input.protocol),
-        model.input ?? null,
-        model.statedReasoning ?? null,
-      ]),
-    ]);
-  // Compaction is the session's own budget, sent nowhere, so it joins names and prices.
-  const described = (input: CustomApiInput) =>
-    JSON.stringify([
-      input.compaction ?? null,
-      input.models.map(({ name, cost, compaction }) => [
-        name ?? null,
-        cost ?? null,
-        compaction ?? null,
-      ]),
-    ]);
-  return checked(saved) === checked(next) && described(saved) !== described(next);
+/**
+ * The credential a check was sent with: the key, the no-key choice, the token
+ * command and every secret header's value. A visible header is part of the
+ * fingerprint itself.
+ */
+function credentialOf(input: CustomApiInput): string {
+  return JSON.stringify([
+    input.key,
+    input.noKey,
+    input.tokenCommand ?? null,
+    input.headers
+      .filter((header) => header.secret)
+      .map((header) => [header.name.toLowerCase(), header.value])
+      .sort(([a = ""], [b = ""]) => a.localeCompare(b)),
+  ]);
+}
+/** What a model line sends in its check: its sizes, reasoning, cache and pictures. */
+function checkedLine(
+  protocol: CustomApiInput["protocol"],
+  model: CustomApiInput["models"][number],
+): string {
+  return JSON.stringify([
+    model.id,
+    model.context,
+    model.output,
+    model.reasoningProfile ?? null,
+    model.reasoningChoice === "own" ? "own" : null,
+    model.cacheRetention ?? customDefaultCacheRetention(protocol),
+    model.input ?? null,
+    model.statedReasoning ?? null,
+  ]);
+}
+/** The connection's name, compaction and every model line with its name and prices. */
+function namedLinesOf(input: CustomApiInput): string {
+  return JSON.stringify([
+    input.label,
+    input.compaction ?? null,
+    input.models.map((model) => [
+      checkedLine(input.protocol, model),
+      model.name ?? null,
+      model.cost ?? null,
+      model.compaction ?? null,
+    ]),
+  ]);
 }
 /** A capability snapshot for a model line: its catalog profile's, the file's stated reasoning, or none. */
 function capabilitiesOf(

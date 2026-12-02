@@ -51,6 +51,78 @@
       <string>يعرض هذا الخادم %1$ld نموذج. اختر ما تريد استخدامه:</string>
     </dict>
   </dict>
+  <key>accountsCustomApiRemoveFailing</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>إزالة النماذج التي لم تنجح</string>
+      <key>one</key>
+      <string>إزالة النموذج الذي لم ينجح</string>
+      <key>two</key>
+      <string>إزالة النموذجين اللذين لم ينجحا</string>
+      <key>few</key>
+      <string>إزالة %1$ld نماذج لم تنجح</string>
+      <key>many</key>
+      <string>إزالة %1$ld نموذجًا لم تنجح</string>
+      <key>other</key>
+      <string>إزالة %1$ld نموذج لم تنجح</string>
+    </dict>
+  </dict>
+  <key>accountsCustomApiSavePlanAll</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>لن يفحص «حفظ» أي نموذج.</string>
+      <key>one</key>
+      <string>يفحص «حفظ» نموذجًا واحدًا.</string>
+      <key>two</key>
+      <string>يفحص «حفظ» النموذجين كليهما.</string>
+      <key>few</key>
+      <string>يفحص «حفظ» النماذج الـ%1$ld كلها.</string>
+      <key>many</key>
+      <string>يفحص «حفظ» النماذج الـ%1$ld كلها.</string>
+      <key>other</key>
+      <string>يفحص «حفظ» النماذج الـ%1$ld كلها.</string>
+    </dict>
+  </dict>
+  <key>accountsCustomApiSavePlanSome</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>لن يفحص «حفظ» أي نموذج. الفحوص المحفوظة: %2$@.</string>
+      <key>one</key>
+      <string>يفحص «حفظ» نموذجًا واحدًا. الفحوص المحفوظة: %2$@.</string>
+      <key>two</key>
+      <string>يفحص «حفظ» نموذجين. الفحوص المحفوظة: %2$@.</string>
+      <key>few</key>
+      <string>يفحص «حفظ» %1$ld نماذج. الفحوص المحفوظة: %2$@.</string>
+      <key>many</key>
+      <string>يفحص «حفظ» %1$ld نموذجًا. الفحوص المحفوظة: %2$@.</string>
+      <key>other</key>
+      <string>يفحص «حفظ» %1$ld نموذج. الفحوص المحفوظة: %2$@.</string>
+    </dict>
+  </dict>
   <key>accountsSavedResetUsed</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

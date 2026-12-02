@@ -270,6 +270,12 @@
   "accountsCustomApiRefused": "O servidor recusou a solicitação. Verifique as configurações desta conexão com o provedor.",
   "accountsCustomApiRefusedSaid": "O servidor recusou a solicitação. Ele disse: “{reason}”",
   "accountsCustomApiRemoveCertificate": "Remover certificado",
+  "accountsCustomApiRemoveFailing": {
+    "plural": "count",
+    "one": "Remover o modelo que falhou",
+    "many": "Remover os {count} modelos que falharam",
+    "other": "Remover os {count} modelos que falharam"
+  },
   "accountsCustomApiRemoveHeader": "Remover cabeçalho",
   "accountsCustomApiRemoveModel": "Remover {name}",
   "accountsCustomApiRemoveSavedKey": "Remover chave salva",
@@ -284,6 +290,19 @@
   "accountsCustomApiSave": "Salvar",
   "accountsCustomApiSaveFailed": "Não foi possível salvar esta conexão.",
   "accountsCustomApiSavePaused": "Salvar pausada sem verificar",
+  "accountsCustomApiSavePlanAll": {
+    "plural": "count",
+    "one": "Salvar verifica {count} modelo.",
+    "many": "Salvar verifica todos os {count} modelos.",
+    "other": "Salvar verifica todos os {count} modelos."
+  },
+  "accountsCustomApiSavePlanNone": "Salvar não verifica nenhum modelo. Verificações mantidas: {kept}.",
+  "accountsCustomApiSavePlanSome": {
+    "plural": "count",
+    "one": "Salvar verifica {count} modelo. Verificações mantidas: {kept}.",
+    "many": "Salvar verifica {count} modelos. Verificações mantidas: {kept}.",
+    "other": "Salvar verifica {count} modelos. Verificações mantidas: {kept}."
+  },
   "accountsCustomApiSavedKeyKept": "Chave salva mantida · digite para substituir",
   "accountsCustomApiSavedReasoning": "Configuração de raciocínio salva",
   "accountsCustomApiSavedValueKept": "Valor salvo mantido; digite para substituí-lo",

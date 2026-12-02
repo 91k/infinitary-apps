@@ -272,6 +272,7 @@
 "accountsCustomApiSave" = "저장";
 "accountsCustomApiSaveFailed" = "이 연결을 저장할 수 없었어요.";
 "accountsCustomApiSavePaused" = "확인 없이 일시 정지 상태로 저장";
+"accountsCustomApiSavePlanNone" = "저장해도 확인하는 모델이 없어요. 유지되는 확인: %1$@.";
 "accountsCustomApiSavedKeyKept" = "저장된 키 유지됨 · 바꾸려면 입력";
 "accountsCustomApiSavedReasoning" = "저장된 추론 설정";
 "accountsCustomApiSavedValueKept" = "저장된 값 유지됨, 바꾸려면 입력";

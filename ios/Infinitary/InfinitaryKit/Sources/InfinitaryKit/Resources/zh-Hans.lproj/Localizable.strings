@@ -272,6 +272,7 @@
 "accountsCustomApiSave" = "保存";
 "accountsCustomApiSaveFailed" = "无法保存此连接。";
 "accountsCustomApiSavePaused" = "保存为暂停，不检查";
+"accountsCustomApiSavePlanNone" = "“保存”不会检查任何模型。保留的检查：%1$@。";
 "accountsCustomApiSavedKeyKept" = "已保留保存的密钥 · 输入即可替换";
 "accountsCustomApiSavedReasoning" = "已保存的推理设置";
 "accountsCustomApiSavedValueKept" = "已保留保存的值；输入即可替换";

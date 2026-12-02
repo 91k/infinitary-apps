@@ -266,6 +266,10 @@
   "accountsCustomApiRefused": "伺服器拒絕了要求。請到提供者那裡確認這個連線的設定。",
   "accountsCustomApiRefusedSaid": "伺服器拒絕了要求。它的回覆：「{reason}」",
   "accountsCustomApiRemoveCertificate": "移除憑證",
+  "accountsCustomApiRemoveFailing": {
+    "plural": "count",
+    "other": "移除 {count} 個未通過的模型"
+  },
   "accountsCustomApiRemoveHeader": "移除標頭",
   "accountsCustomApiRemoveModel": "移除 {name}",
   "accountsCustomApiRemoveSavedKey": "移除已儲存的金鑰",
@@ -280,6 +284,15 @@
   "accountsCustomApiSave": "儲存",
   "accountsCustomApiSaveFailed": "無法儲存這個連線。",
   "accountsCustomApiSavePaused": "儲存為暫停，不檢查",
+  "accountsCustomApiSavePlanAll": {
+    "plural": "count",
+    "other": "「儲存」會檢查全部 {count} 個模型。"
+  },
+  "accountsCustomApiSavePlanNone": "「儲存」不會檢查任何模型。保留的檢查：{kept}。",
+  "accountsCustomApiSavePlanSome": {
+    "plural": "count",
+    "other": "「儲存」會檢查 {count} 個模型。保留的檢查：{kept}。"
+  },
   "accountsCustomApiSavedKeyKept": "已保留儲存的金鑰 · 輸入即可取代",
   "accountsCustomApiSavedReasoning": "已儲存的推理設定",
   "accountsCustomApiSavedValueKept": "已保留儲存的值；輸入即可取代",

@@ -272,6 +272,7 @@
 "accountsCustomApiSave" = "Guardar";
 "accountsCustomApiSaveFailed" = "No se pudo guardar esta conexión.";
 "accountsCustomApiSavePaused" = "Guardar en pausa sin comprobar";
+"accountsCustomApiSavePlanNone" = "Guardar no comprueba ningún modelo. Comprobaciones que se mantienen: %1$@.";
 "accountsCustomApiSavedKeyKept" = "Clave guardada conservada · escribe para reemplazarla";
 "accountsCustomApiSavedReasoning" = "Ajuste de razonamiento guardado";
 "accountsCustomApiSavedValueKept" = "Valor guardado conservado; escribe para reemplazarlo";

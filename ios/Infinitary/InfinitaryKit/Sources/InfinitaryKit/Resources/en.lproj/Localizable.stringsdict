@@ -35,6 +35,54 @@
       <string>This server lists %1$ld models. Pick the ones you would like to use:</string>
     </dict>
   </dict>
+  <key>accountsCustomApiRemoveFailing</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Remove the failing model</string>
+      <key>other</key>
+      <string>Remove the %1$ld failing models</string>
+    </dict>
+  </dict>
+  <key>accountsCustomApiSavePlanAll</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Save checks %1$ld model.</string>
+      <key>other</key>
+      <string>Save checks all %1$ld models.</string>
+    </dict>
+  </dict>
+  <key>accountsCustomApiSavePlanSome</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Save checks %1$ld model. Checks kept: %2$@.</string>
+      <key>other</key>
+      <string>Save checks %1$ld models. Checks kept: %2$@.</string>
+    </dict>
+  </dict>
   <key>accountsSavedResetUsed</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

@@ -31,6 +31,48 @@
       <string>このサーバーには%1$ld個のモデルがあります。使いたいモデルを選んでください：</string>
     </dict>
   </dict>
+  <key>accountsCustomApiRemoveFailing</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>通らなかった%1$ld個のモデルを削除</string>
+    </dict>
+  </dict>
+  <key>accountsCustomApiSavePlanAll</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>「保存」で%1$ld個すべてのモデルをチェックします。</string>
+    </dict>
+  </dict>
+  <key>accountsCustomApiSavePlanSome</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>「保存」で%1$ld個のモデルをチェックします。残るチェック：%2$@。</string>
+    </dict>
+  </dict>
   <key>accountsSavedResetUsed</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

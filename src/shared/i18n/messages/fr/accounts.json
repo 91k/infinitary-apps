@@ -270,6 +270,12 @@
   "accountsCustomApiRefused": "Le serveur a refusé la requête. Vérifiez les réglages de cette connexion auprès de son fournisseur.",
   "accountsCustomApiRefusedSaid": "Le serveur a refusé la requête. Il a répondu : « {reason} »",
   "accountsCustomApiRemoveCertificate": "Retirer le certificat",
+  "accountsCustomApiRemoveFailing": {
+    "plural": "count",
+    "one": "Retirer le modèle en échec",
+    "many": "Retirer les {count} modèles en échec",
+    "other": "Retirer les {count} modèles en échec"
+  },
   "accountsCustomApiRemoveHeader": "Retirer l’en-tête",
   "accountsCustomApiRemoveModel": "Retirer {name}",
   "accountsCustomApiRemoveSavedKey": "Retirer la clé enregistrée",
@@ -284,6 +290,19 @@
   "accountsCustomApiSave": "Enregistrer",
   "accountsCustomApiSaveFailed": "Cette connexion n’a pas pu être enregistrée.",
   "accountsCustomApiSavePaused": "Enregistrer en pause sans vérifier",
+  "accountsCustomApiSavePlanAll": {
+    "plural": "count",
+    "one": "Enregistrer vérifie {count} modèle.",
+    "many": "Enregistrer vérifie les {count} modèles.",
+    "other": "Enregistrer vérifie les {count} modèles."
+  },
+  "accountsCustomApiSavePlanNone": "Enregistrer ne vérifie aucun modèle. Vérifications conservées : {kept}.",
+  "accountsCustomApiSavePlanSome": {
+    "plural": "count",
+    "one": "Enregistrer vérifie {count} modèle. Vérifications conservées : {kept}.",
+    "many": "Enregistrer vérifie {count} modèles. Vérifications conservées : {kept}.",
+    "other": "Enregistrer vérifie {count} modèles. Vérifications conservées : {kept}."
+  },
   "accountsCustomApiSavedKeyKept": "Clé enregistrée conservée · saisissez pour la remplacer",
   "accountsCustomApiSavedReasoning": "Réglage de raisonnement enregistré",
   "accountsCustomApiSavedValueKept": "Valeur enregistrée conservée ; saisissez pour la remplacer",

@@ -272,6 +272,7 @@
 "accountsCustomApiSave" = "Salvar";
 "accountsCustomApiSaveFailed" = "Não foi possível salvar esta conexão.";
 "accountsCustomApiSavePaused" = "Salvar pausada sem verificar";
+"accountsCustomApiSavePlanNone" = "Salvar não verifica nenhum modelo. Verificações mantidas: %1$@.";
 "accountsCustomApiSavedKeyKept" = "Chave salva mantida · digite para substituir";
 "accountsCustomApiSavedReasoning" = "Configuração de raciocínio salva";
 "accountsCustomApiSavedValueKept" = "Valor salvo mantido; digite para substituí-lo";

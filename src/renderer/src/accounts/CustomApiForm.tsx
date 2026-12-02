@@ -41,11 +41,12 @@ import {
   CustomReasoningPicker,
   canFindCustomReasoning,
 } from "./CustomReasoningStatus";
+import { asPrepared, RemoveFailing, useSavePlan } from "./customSavePlan";
 import { FormInput } from "./FormInput";
 
 type RowState = "run" | "ok" | "bad";
 const emptyModel = (): FormModel => ({ id: "", context: 0, output: 0, uiId: crypto.randomUUID() });
-type FormModel = {
+export type FormModel = {
   id: string;
   context: number;
   output: number;
@@ -137,10 +138,10 @@ const aroundPart = (text: string): [string, string] => {
 };
 
 /**
- * Add and Edit, in one dialog at every entry point. Save checks everything:
- * it reads the address's network, reaches the server, fills blank sizes from
- * its model list and tests each model, then saves checked. A failure stays on
- * the form beside the field at fault. No key or header enters the shell store.
+ * Add and Edit, in one dialog at every entry point. Save reads the address's
+ * network, reaches the server, fills blank sizes from its model list, tests
+ * each model whose check no longer counts and saves. A failure stays on the
+ * form beside the field at fault. No key or header enters the shell store.
  */
 /** The calls the form makes. This Mac's client is the default; a computer's forwards there. */
 export type CustomApiClient = {
@@ -395,6 +396,8 @@ export function CustomApiForm({
   const draftId = useRef<string | undefined>(undefined);
   // Cancelled or gone: a draft that answers after that is let go, never saved.
   const closed = useRef(false);
+  const saveButton = useRef<HTMLButtonElement>(null);
+  const savePlan = useSavePlan(label, models, busy);
 
   useEffect(() => {
     closed.current = false;
@@ -681,6 +684,7 @@ export function CustomApiForm({
         }
         const result = await api.connect(connectInput(models, read.destination));
         if (!keep(result.view)) return;
+        if (result.view) savePlan.prepared();
         if (result.failure) {
           const placed = placeCustomApiFailure(result.failure.category, {
             address: read.destination,
@@ -773,6 +777,7 @@ export function CustomApiForm({
         }
         const result = await api.connect(connectInput(models, read.destination));
         if (!keep(result.view)) return;
+        if (result.view) savePlan.prepared();
         failedDraft = result.view?.draftId;
         if (result.listed) setListed(result.listed);
         const context: Omit<FailureContext, "stage"> = {
@@ -804,7 +809,7 @@ export function CustomApiForm({
           found.save = m.accountsCustomApiPrepareFailed();
           return stop();
         }
-        let current = filled(models, view);
+        let current = asPrepared(filled(models, view), view);
         const mark = (uiId: string, state: RowState, checked?: CustomApiView["models"][number]) => {
           current = current.map((row) =>
             row.uiId === uiId
@@ -834,7 +839,7 @@ export function CustomApiForm({
           }
           tested = true;
           const modelId = row.id.trim();
-          // A saved check that still counts, such as after a name or price edit, is not sent again.
+          // A check that still counts, such as one on a line this edit left alone, is not sent again.
           const saved = view.models.find((model) => model.id === modelId);
           if (saved?.checked) {
             mark(row.uiId, "ok", saved);
@@ -923,6 +928,19 @@ export function CustomApiForm({
       : []),
     m.accountsCustomApiSentTest(),
   ];
+  const failing = models.filter((model) => model.state === "bad");
+  // Offered whenever no field is marked: a failure a field owns, such as the key, is not fixed
+  // by removing a line.
+  const lineFailure = Object.keys(errors).every((field) => field === "save");
+  const removeFailing = () => {
+    const kept = (uiId: string) => !failing.some((model) => model.uiId === uiId);
+    edited("models");
+    setRowErrors((current) =>
+      Object.fromEntries(Object.entries(current).filter(([at]) => kept(at))),
+    );
+    setModels((current) => current.filter((model) => kept(model.uiId)));
+    if (saveButton.current) focusWithRing(saveButton.current);
+  };
   const footHint = progress || m.accountsCustomApiFootHint({ sent: formatList(sent) });
   const [sendsBefore, sendsAfter] = aroundPart(
     m.accountsCustomApiSendsTo({ destination: PART_MARK }),
@@ -1690,6 +1708,9 @@ export function CustomApiForm({
             </p>
           )}
           {summary && <span>{summary}</span>}
+          {summary && failing.length > 0 && lineFailure && !busy && !locked && (
+            <RemoveFailing count={failing.length} onPress={removeFailing} />
+          )}
           {pausedDraft && !sameAddressEdit && (
             <button
               type="button"
@@ -1716,6 +1737,7 @@ export function CustomApiForm({
           {m.accountsCustomApiCancel()}
         </Button>
         <Button
+          ref={saveButton}
           variant="primary"
           size="sm"
           pending={busy === "save"}
@@ -1726,6 +1748,11 @@ export function CustomApiForm({
           {m.accountsCustomApiSave()}
         </Button>
       </div>
+      {savePlan.text && busy !== "save" && (
+        <p className="fm-custom-hint fm-custom-save-plan" data-custom-save-plan>
+          {savePlan.text}
+        </p>
+      )}
     </section>
   );
 }

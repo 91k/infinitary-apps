@@ -272,6 +272,7 @@
 "accountsCustomApiSave" = "Enregistrer";
 "accountsCustomApiSaveFailed" = "Cette connexion n’a pas pu être enregistrée.";
 "accountsCustomApiSavePaused" = "Enregistrer en pause sans vérifier";
+"accountsCustomApiSavePlanNone" = "Enregistrer ne vérifie aucun modèle. Vérifications conservées : %1$@.";
 "accountsCustomApiSavedKeyKept" = "Clé enregistrée conservée · saisissez pour la remplacer";
 "accountsCustomApiSavedReasoning" = "Réglage de raisonnement enregistré";
 "accountsCustomApiSavedValueKept" = "Valeur enregistrée conservée ; saisissez pour la remplacer";

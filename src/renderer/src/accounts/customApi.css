@@ -273,6 +273,11 @@
   flex: 1;
   min-width: 200px;
 }
+/* Under Save, at its end: how many models Save will check. */
+.fm-custom-save-plan {
+  margin: 0;
+  text-align: end;
+}
 .fm-custom-choices {
   display: flex;
   flex-wrap: wrap;

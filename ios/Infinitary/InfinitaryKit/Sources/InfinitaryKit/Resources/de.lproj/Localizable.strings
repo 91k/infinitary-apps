@@ -272,6 +272,7 @@
 "accountsCustomApiSave" = "Speichern";
 "accountsCustomApiSaveFailed" = "Diese Verbindung konnte nicht gespeichert werden.";
 "accountsCustomApiSavePaused" = "Pausiert speichern, ohne zu prüfen";
+"accountsCustomApiSavePlanNone" = "Speichern prüft kein Modell. Behaltene Prüfungen: %1$@.";
 "accountsCustomApiSavedKeyKept" = "Gespeicherter Schlüssel bleibt · zum Ersetzen tippen";
 "accountsCustomApiSavedReasoning" = "Gespeicherte Denkaufwand-Einstellung";
 "accountsCustomApiSavedValueKept" = "Gespeicherter Wert bleibt; zum Ersetzen tippen";

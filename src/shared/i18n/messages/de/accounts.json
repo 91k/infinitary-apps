@@ -268,6 +268,11 @@
   "accountsCustomApiRefused": "Der Server hat die Anfrage abgelehnt. Prüfe die Einstellungen dieser Verbindung bei ihrem Anbieter.",
   "accountsCustomApiRefusedSaid": "Der Server hat die Anfrage abgelehnt. Er sagt: „{reason}“",
   "accountsCustomApiRemoveCertificate": "Zertifikat entfernen",
+  "accountsCustomApiRemoveFailing": {
+    "plural": "count",
+    "one": "Das fehlgeschlagene Modell entfernen",
+    "other": "Die {count} fehlgeschlagenen Modelle entfernen"
+  },
   "accountsCustomApiRemoveHeader": "Header entfernen",
   "accountsCustomApiRemoveModel": "{name} entfernen",
   "accountsCustomApiRemoveSavedKey": "Gespeicherten Schlüssel entfernen",
@@ -282,6 +287,17 @@
   "accountsCustomApiSave": "Speichern",
   "accountsCustomApiSaveFailed": "Diese Verbindung konnte nicht gespeichert werden.",
   "accountsCustomApiSavePaused": "Pausiert speichern, ohne zu prüfen",
+  "accountsCustomApiSavePlanAll": {
+    "plural": "count",
+    "one": "Speichern prüft {count} Modell.",
+    "other": "Speichern prüft alle {count} Modelle."
+  },
+  "accountsCustomApiSavePlanNone": "Speichern prüft kein Modell. Behaltene Prüfungen: {kept}.",
+  "accountsCustomApiSavePlanSome": {
+    "plural": "count",
+    "one": "Speichern prüft {count} Modell. Behaltene Prüfungen: {kept}.",
+    "other": "Speichern prüft {count} Modelle. Behaltene Prüfungen: {kept}."
+  },
   "accountsCustomApiSavedKeyKept": "Gespeicherter Schlüssel bleibt · zum Ersetzen tippen",
   "accountsCustomApiSavedReasoning": "Gespeicherte Denkaufwand-Einstellung",
   "accountsCustomApiSavedValueKept": "Gespeicherter Wert bleibt; zum Ersetzen tippen",

@@ -39,6 +39,60 @@
       <string>Ce serveur liste %1$ld modèles. Choisissez ceux que vous souhaitez utiliser :</string>
     </dict>
   </dict>
+  <key>accountsCustomApiRemoveFailing</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Retirer le modèle en échec</string>
+      <key>many</key>
+      <string>Retirer les %1$ld modèles en échec</string>
+      <key>other</key>
+      <string>Retirer les %1$ld modèles en échec</string>
+    </dict>
+  </dict>
+  <key>accountsCustomApiSavePlanAll</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Enregistrer vérifie %1$ld modèle.</string>
+      <key>many</key>
+      <string>Enregistrer vérifie les %1$ld modèles.</string>
+      <key>other</key>
+      <string>Enregistrer vérifie les %1$ld modèles.</string>
+    </dict>
+  </dict>
+  <key>accountsCustomApiSavePlanSome</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Enregistrer vérifie %1$ld modèle. Vérifications conservées : %2$@.</string>
+      <key>many</key>
+      <string>Enregistrer vérifie %1$ld modèles. Vérifications conservées : %2$@.</string>
+      <key>other</key>
+      <string>Enregistrer vérifie %1$ld modèles. Vérifications conservées : %2$@.</string>
+    </dict>
+  </dict>
   <key>accountsSavedResetUsed</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

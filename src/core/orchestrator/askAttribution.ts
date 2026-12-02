@@ -60,15 +60,18 @@ const FILING_TOOLS = new Set(["spawn_crewmate", "create_task"]);
 const ORIGIN = Type.Optional(
   Type.String({
     description:
-      "When this turn read several automation runs, card choices or crewmate reports and no captain message: the one answered, by automation id, card id or reporting task key.",
+      "When this turn read several automation runs, card choices or crewmate reports, or one beside a captain message: the one answered, by automation id, card id or reporting task key, in place of a message.",
   }),
 );
 
 /** Names each read run once, by a name `origin` accepts for it and the name it ran under, so the retry can copy one. */
+function runList(runs: ReturnType<AskCapture["runNames"]>): string {
+  return runs.map(({ id, run }) => (run.name ? `${id} ("${run.name}")` : id)).join(", ");
+}
+
 function severalRunsRefusal(runs: ReturnType<AskCapture["runNames"]>): string {
-  const named = runs.map(({ id, run }) => (run.name ? `${id} ("${run.name}")` : id));
   // i18n-exempt: a refusal served to the first mate, never shown to a person
-  return `This turn read several automation runs: name the one this work answers with origin, one of ${named.join(", ")}, or name the captain's message with ask_id.`;
+  return `This turn read several automation runs: name the one this work answers with origin, one of ${runList(runs)}, or name the captain's message with ask_id.`;
 }
 
 /** Names each source read beside an automation's run by a name `origin` accepts. */
@@ -76,6 +79,24 @@ function unnamedRunRefusal(names: string[]): string {
   // i18n-exempt: a refusal served to the first mate, never shown to a person
   return `This turn read several sources, an automation's run among them: name the one this work answers with origin, one of ${names.join(", ")}, or name the captain's message with ask_id.`;
 }
+
+/**
+ * A captain's message the call left to the turn, read beside an automation's
+ * run: work filed by omission would take the message as its source and lose
+ * the run, its rule's notes and standing answers (INF-8162), and the host
+ * never picks which one it answers.
+ */
+function messageBesideRunRefusal(askId: string, runs: ReturnType<AskCapture["runNames"]>): string {
+  // i18n-exempt: a refusal served to the first mate, never shown to a person
+  return `This turn read the captain's message ${askId} and ${runs.length > 1 ? "automation runs" : "an automation's run"}: name the one this work answers, the message with ask_id or the run with origin, one of ${runList(runs)}.`;
+}
+
+// Work keeps one source: a message makes it the captain's, a run its rule's,
+// and the host never keeps one and drops the other. A click or a report named
+// beside a message keeps the message, as the core's ask_id line asks.
+// i18n-exempt: a refusal served to the first mate, never shown to a person
+const BOTH_NAMED =
+  "Name one source this work answers: ask_id for a captain's message, or origin for an automation run, not both.";
 
 // spawn_crewmate's points at create_task's, as its title does, so the rule is said once.
 // i18n-exempt: a tool description served to the first mate
@@ -154,13 +175,21 @@ export function withAskAttribution<Tool extends BoundTool>(
         if (refusal) throw new Error(refusal);
       }
       const [first, ...also] = declaredIds;
-      const askId = given === undefined ? capture.current()?.id : first;
+      const namesOrigin = named !== undefined && named !== "";
+      const answered = typeof named === "string" && named ? capture.readOrigin(named) : undefined;
+      if (answered?.origin.kind === "automation" && declaredIds.length > 0)
+        throw new Error(BOTH_NAMED);
+      // A named origin is the work's source in place of the turn's latest message.
+      const askId = given === undefined && !namesOrigin ? capture.current()?.id : first;
       const declares = declaredIds.length > 0;
-      if (named === undefined || named === "") {
+      if (!namesOrigin) {
         const runs = filing && !askId ? capture.severalRuns() : [];
         if (runs.length > 0) throw new Error(severalRunsRefusal(capture.runNames()));
         const sources = filing && !askId ? capture.unnamedRunSources() : [];
         if (sources.length > 0) throw new Error(unnamedRunRefusal(sources));
+        const besideRun = filing && askId && given === undefined ? capture.runNames() : [];
+        if (askId && besideRun.length > 0)
+          throw new Error(messageBesideRunRefusal(askId, besideRun));
         return capture.withAsk(
           askId,
           () => tool.run(filing ? input : rest, signal),
@@ -169,7 +198,6 @@ export function withAskAttribution<Tool extends BoundTool>(
           also,
         );
       }
-      const answered = typeof named === "string" ? capture.readOrigin(named) : undefined;
       const runs = answered || !filing ? [] : capture.severalRuns();
       if (runs.length > 0) throw new Error(severalRunsRefusal(capture.runNames()));
       if (!answered)

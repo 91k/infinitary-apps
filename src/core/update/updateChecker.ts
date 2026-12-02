@@ -1,7 +1,12 @@
 import type { AppFollowReason, AppFollowResult } from "@shared/appFollow";
 import { settingFrom } from "@shared/envSettings";
 import { isAlphaVersion, isNewerVersion, isStableVersion, parseSemver } from "@shared/semver";
-import type { UpdateChannel, UpdateInstallResult, UpdateStatus } from "@shared/update";
+import type {
+  UpdateChannel,
+  UpdateInstallOptions,
+  UpdateInstallResult,
+  UpdateStatus,
+} from "@shared/update";
 import { UPDATE_LATER, UPDATE_NOTICES, UPDATE_PROBLEMS } from "@shared/updateWords";
 import type { HostAppInfo } from "../host";
 import { hostEnv } from "../hostEnv";
@@ -93,7 +98,7 @@ export type UpdateChecker = {
    * Installs the offered version where the app installs its own updates,
    * then starts it; answers only when it could not.
    */
-  install: () => Promise<UpdateInstallResult>;
+  install: (options?: UpdateInstallOptions) => Promise<UpdateInstallResult>;
   /**
    * Update later (docs/alpha.md, "Saving work before an update"): lets an
    * update go while it saves the crew's work, so nothing is replaced and
@@ -477,9 +482,9 @@ export function createUpdateChecker(options: CreateUpdateCheckerOptions): Update
   /** The install under way, which Update later waits on to answer once it let go. */
   let inFlight: Promise<UpdateInstallResult> | undefined;
 
-  function install(): Promise<UpdateInstallResult> {
-    if (inFlight) return installOnce();
-    const run = installOnce();
+  function install(asked?: UpdateInstallOptions): Promise<UpdateInstallResult> {
+    if (inFlight) return installOnce(asked);
+    const run = installOnce(asked);
     inFlight = run;
     void run.finally(() => {
       if (inFlight === run) inFlight = undefined;
@@ -516,7 +521,7 @@ export function createUpdateChecker(options: CreateUpdateCheckerOptions): Update
     return null;
   }
 
-  async function installOnce(): Promise<UpdateInstallResult> {
+  async function installOnce(asked?: UpdateInstallOptions): Promise<UpdateInstallResult> {
     const status = await readBeforeInstall();
     const offer = lastOffer.get(keyOf(status.channel, TAP));
     const installer = status.install ? installerFor(offer, status.channel) : null;
@@ -529,7 +534,7 @@ export function createUpdateChecker(options: CreateUpdateCheckerOptions): Update
     let later = false;
     try {
       await installer(async () => {
-        if (await saving.save()) return;
+        if (await saving.save({ ...asked, target: status.latestVersion })) return;
         later = true;
         throw new UpdateInstallProblem(UPDATE_LATER);
       });

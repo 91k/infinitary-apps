@@ -49,6 +49,7 @@ import {
   dispatchBaseSchema,
   keptWorkSchema,
   readableRefSchema,
+  unpushedSchema,
 } from "./workCopies";
 import { asked, commitSchema, placedTaskIdSchema, workingCopyBaseSchema } from "./workIdentity";
 import { knowledgeReadInputSchema, recordKnowledgeInputSchema } from "./workKnowledge";
@@ -1602,7 +1603,11 @@ export const workOrders = {
   /** Whether the working copy holds edits or commits that never merged. */
   "inf:working-copy:status": {
     effect: "read",
-    request: z.tuple([z.object({ task: placedTaskIdSchema })]),
+    /**
+     * `pushed`: the version where the project lives, which the answer's
+     * `unpushed` is read against; absent asks nothing of it.
+     */
+    request: z.tuple([z.object({ task: placedTaskIdSchema, pushed: commitSchema.optional() })]),
     response: z.object({
       present: z.boolean(),
       dirty: z.boolean(),
@@ -1615,6 +1620,12 @@ export const workOrders = {
       origin: z.string().max(4096).nullable().optional(),
       /** Its checkout; absent from a computer on an older contract, and when no copy is there. */
       checkedOut: checkedOutSchema.optional(),
+      /**
+       * The commits its checkout holds past `pushed`; absent when none are,
+       * when `pushed` is not in the working copy or was not asked, and from
+       * a computer on an older contract.
+       */
+      unpushed: unpushedSchema.optional(),
     }),
   },
   /**

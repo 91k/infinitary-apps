@@ -7,7 +7,7 @@ import { notSignedInText } from "@shared/forges";
 import { acceptedValidation } from "@shared/liveValidation";
 import { MERGE_REVIEW_CAP, type MergeReview } from "@shared/mergeReview";
 import { deliveryForRecord, opensPullRequest, type RepoView } from "@shared/repos";
-import type { CheckedOut } from "@shared/workCopies";
+import type { CheckedOut, Unpushed } from "@shared/workCopies";
 import type { NamingRule } from "../../shared/runbooks";
 import type { Batches } from "../batches/batches";
 import { fixBase } from "../batches/combine";
@@ -106,6 +106,11 @@ export type ChangeDeliveryOptions = {
    * commit; null when that computer is out of reach or cannot say.
    */
   checkedOut?: (taskId: string) => Promise<CheckedOut | null>;
+  /**
+   * The commits the task's working copy on another computer holds past
+   * `pushed` (`CrewMachines.unpushed`); absent, none are read there.
+   */
+  unpushed?: (taskId: string, pushed: string) => Promise<Unpushed | undefined | null>;
 };
 
 /** Where a sign-in was missing, and the project it was for. */

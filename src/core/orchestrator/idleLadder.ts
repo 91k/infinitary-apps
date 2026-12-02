@@ -45,7 +45,7 @@ import {
   stillDownOnce,
   stillDownWake,
 } from "./outageWakes";
-import { type IdleRule, type IdleTurn, idleTurn, type Witnesses } from "./reportSort";
+import { type IdleRule, type IdleTurn, idleTurn, reworking, type Witnesses } from "./reportSort";
 import { wakeBuiltOn } from "./reportWakes";
 import { asksAbout } from "./reviewCard";
 import { proofAwaitingReaderOf } from "./reviewCarry";
@@ -194,6 +194,8 @@ export type IdleLadderHost = {
   answerNoteForTask?(taskId: string): Card | undefined;
   /** The task's open cards whose captain reply waits on their author, oldest first. */
   threadsAwaitingAuthor(taskId: string): WakeNote[];
+  /** A merge card of its task's own change, and whether its interim line is posted (`ownMergeThread`). */
+  ownMergeCard?(cardId: string): { interim: boolean } | undefined;
   /** A review task bypasses supervision; its builder is sorted like any task (INF-1876). */
   bypassesSupervision(taskId: string): boolean;
   notifyOp(wake: TypedWake, origin: ServedWakeOrigin, taskId?: string): void;
@@ -336,8 +338,10 @@ export class IdleLadder {
     const finishedCardUp = finished && this.ownCardFor(taskId);
     const proofUnread = record ? this.proofUnread(record) : undefined;
     const carefulUnreviewed = record ? this.carefulUnreviewed(record) : undefined;
+    const waiting = this.host.threadsAwaitingAuthor(taskId);
     return {
-      threadAwaitingAuthor: this.host.threadsAwaitingAuthor(taskId).length > 0,
+      threadAwaitingAuthor: waiting.length > 0,
+      ...(reworking(waiting, this.host.ownMergeCard) ? { threadReworking: true } : {}),
       decisionCardOpen: cardUp || gateCardUp || captainWait || browserWithCaptain,
       captainWait,
       answerReady,
@@ -1365,6 +1369,7 @@ export class IdleLadder {
       declaredStep(record),
       waiting,
       deliversAnswer(record),
+      waiting.some((card) => this.host.ownMergeCard?.(card.id) !== undefined),
     );
     this.host.tasks.turns.recordRecovery(record.id, { rung: 1, count: 0, at: now });
     this.host.recordSort(

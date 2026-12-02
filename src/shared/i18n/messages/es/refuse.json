@@ -19,6 +19,7 @@
   "refuseNoReleaseNotesYet": "Aún no hay notas de la versión",
   "refuseNoUpdateIsAvailable": "No hay ninguna actualización disponible",
   "refuseNoUpdateIsSavingWorkNow": "Ninguna actualización está guardando trabajo ahora",
+  "refuseNoUpdateWasLetGo": "No se dejó pasar ninguna actualización",
   "refuseNothingIsBeingFound": "No se está buscando nada en esta tarjeta",
   "refuseRunbooksFolderOn": "Tu carpeta de manuales está en {computer}",
   "refuseSecretsIsNotInThisBuild": "Secretos no está en esta compilación",

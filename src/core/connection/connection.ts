@@ -73,6 +73,7 @@ import {
   CARD_NOTE_PLACES,
   cardPushFor,
   decisionsFor,
+  FSEVENTSD_RESOURCE_READING,
   legacyCardSnapshot,
   lookFor,
   MERGE_CARD_FILES,
@@ -708,6 +709,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
         sent: listsChange(hello.changes, SENT_PICTURES),
         sentFiles: listsChange(hello.changes, SENT_FILES),
         planSteps: listsChange(hello.changes, PLAN_STEPS_IN_BODY),
+        fseventsd: listsChange(hello.changes, FSEVENTSD_RESOURCE_READING),
       };
       client.sharedCards =
         hello.system === "ios" || readsSharedCards(hello.protocolVersion, hello.changes);

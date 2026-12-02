@@ -19,6 +19,7 @@
   "refuseNoReleaseNotesYet": "아직 릴리스 노트가 없어요",
   "refuseNoUpdateIsAvailable": "사용 가능한 업데이트가 없어요",
   "refuseNoUpdateIsSavingWorkNow": "지금 작업을 저장 중인 업데이트가 없어요",
+  "refuseNoUpdateWasLetGo": "미뤄진 업데이트가 없어요",
   "refuseNothingIsBeingFound": "이 카드에서 찾고 있는 것이 없어요",
   "refuseRunbooksFolderOn": "런북 폴더는 {computer}에 있어요",
   "refuseSecretsIsNotInThisBuild": "이 빌드에는 비밀 정보가 없어요",

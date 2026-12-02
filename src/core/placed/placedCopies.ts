@@ -17,9 +17,9 @@ import {
   type WorkOrderResponse,
   workOrders,
 } from "@shared/work";
-import type { BundledRef, CheckedOut, ReadableRef } from "@shared/workCopies";
+import type { BundledRef, CheckedOut, ReadableRef, Unpushed } from "@shared/workCopies";
 import { DeviceOutOfReachError } from "../connection/connection";
-import { ComputerBehindError, listsChange } from "../connection/contractChanges";
+import { ComputerBehindError, contractChange, listsChange } from "../connection/contractChanges";
 import { type AppPaths, crewmatePlacedDir } from "../paths";
 import { TaskService } from "../tasks/taskService";
 import { ARTIFACTS_FOLDER, artifactPath, OLDER_ARTIFACTS_FOLDER } from "../workspace/artifacts";
@@ -110,6 +110,9 @@ export type PlacedCopiesOptions = {
 
 /** The most commits the home names as ones it has when it asks for a bundle. */
 const HAVE_MAX = 64;
+
+/** A working copy there reads its unpushed commits (`working-copy-unpushed.md`). */
+const WORKING_COPY_UNPUSHED = contractChange("working-copy-unpushed");
 
 export class PreparationUnknown extends Error {}
 export class PreparationFailed extends Error {}
@@ -588,6 +591,23 @@ export class PlacedCopies {
     if (!deviceId || !this.options.devices.inReach(deviceId) || !this.sendsCheckedOut(deviceId))
       return null;
     return this.checkoutAt(deviceId, taskId);
+  }
+
+  /**
+   * The commits the task's working copy there holds past `pushed`
+   * (`working-copy-unpushed.md`): undefined when none are, and null when
+   * that computer is out of reach or cannot say.
+   */
+  async unpushedThere(taskId: string, pushed: string): Promise<Unpushed | undefined | null> {
+    const deviceId = this.options.tasks.get(taskId)?.deviceId;
+    if (
+      !deviceId ||
+      !this.options.devices.inReach(deviceId) ||
+      !listsChange(this.options.devices.version(deviceId)?.changes, WORKING_COPY_UNPUSHED)
+    )
+      return null;
+    const status = await this.ask(deviceId, "inf:working-copy:status", [{ task: taskId, pushed }]);
+    return status.present ? status.unpushed : null;
   }
 
   private sendsCheckedOut(deviceId: string): boolean {

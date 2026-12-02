@@ -10,6 +10,7 @@
   "viewHomeUpdateConfirmNoTasks": "Nenhum tripulante está rodando trabalho lá agora.",
   "viewHomeUpdateConfirmNoUndo": "Se a nova versão não iniciar, alguém precisa estar em {name}. Não dá para desfazer daqui.",
   "viewHomeUpdateConfirmTasks": "O trabalho em andamento termina primeiro e continua depois do reinício: {tasks}.",
+  "viewHomeUpdateConfirmTasksNow": "O trabalho em andamento para agora e continua depois do reinício: {tasks}.",
   "viewHomeUpdateConfirmTitle": "Atualizar {name} para a {version}?",
   "viewHomeUpdateCurrent": "{version}, atualizado.",
   "viewHomeUpdateDownloading": "Baixando a {version} em {name}.",

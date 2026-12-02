@@ -786,7 +786,7 @@ export class BesideWindow {
         if (ask.set !== undefined) login.set(ask.set);
         answer = { kind: "start-at-login", enabled: login.get() };
       } else if (ask.kind === "update")
-        answer = { kind: "update", status: await this.ownUpdate(ask.step, ask.from) };
+        answer = { kind: "update", status: await this.ownUpdate(ask.step, ask.from, ask.now) };
       else answer = { kind: "choose-files", paths: await chooseFiles({ multiple: ask.multiple }) };
     } catch (error) {
       answer = { kind: "failed", message: (error as Error).message };
@@ -807,9 +807,10 @@ export class BesideWindow {
   private async ownUpdate(
     step: "status" | "install" | "later",
     from: string | undefined,
+    now?: true,
   ): Promise<UpdateStatus> {
     if (step === "install") {
-      this.asked.start(from);
+      this.asked.start(from, now ? { now } : undefined);
       if (from) this.options.broadcast("inf:update:asked", { from });
     }
     if (step === "later") await this.asked.later();

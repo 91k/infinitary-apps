@@ -228,6 +228,18 @@ export function recordValidation(
         fail(
           "Prerequisite publication needs its own approval. Omit allowance and ask through emit_card.validation_request after exact review.",
         );
+      if (request.kind === "effect" && request.diagnosticFor !== undefined) {
+        if (request.prerequisitePublication)
+          // i18n-exempt: served only to the crewmate as its report tool's refusal
+          fail(
+            "A diagnostic gathers evidence for a finding and never publishes the change. Ask for prerequisite publication without diagnosticFor.",
+          );
+        if (!holdsOpen(currentReview(state, context.head), request.diagnosticFor))
+          // i18n-exempt: served only to the crewmate as its report tool's refusal
+          fail(
+            `diagnosticFor names a finding that blocks in the review of this version and its current evidence; that review holds no such finding ${request.diagnosticFor}.`,
+          );
+      }
       if (request.kind === "effect" && unresolvedWrite(state, request))
         fail(
           "An earlier identical write has an unknown outcome; reconcile it before asking again.",
@@ -324,17 +336,18 @@ export function recordValidation(
         fail("One decision approves only one validation request, or the gaps of one version.");
       if (permission.request.kind === "gap" && !currentGap(state, permission, context.head))
         fail("The required gap changed; report and ask about the current gap.");
-      if (permission.request.kind === "effect" && !permission.request.preChange) {
-        const clearance = validationCodeClearance(state, context.head);
-        if (clearance?.code !== "clear" || !clearance.effects.includes(permission.request.id))
-          fail(
-            "The reviewer must clear the code and this exact effect before the captain is asked.",
-          );
-      }
+      if (
+        permission.request.kind === "effect" &&
+        !permission.request.preChange &&
+        !validationEffectClearance(state, context.head, permission.request)
+      )
+        fail(
+          "The reviewer must clear the code, or keep open the finding a diagnostic serves, and clear this exact effect before the captain is asked.",
+        );
       if (
         permission.request.kind === "effect" &&
         currentAllowance(permission) &&
-        validationCodeClearance(state, context.head)?.effects.includes(permission.request.id)
+        validationEffectClearance(state, context.head, permission.request)
       )
         fail(
           "Current consent already covers this reviewed action. Start the exact action without a card.",
@@ -362,10 +375,9 @@ export function recordValidation(
           fail(
             "An earlier identical write has an unknown outcome; reconcile it instead of repeating it.",
           );
-        const clearance = validationCodeClearance(state, context.head);
         if (
           (named !== undefined || !permission.request.preChange) &&
-          !clearance?.effects.includes(permission.request.id)
+          !validationEffectClearance(state, context.head, permission.request)
         )
           fail(
             "The reviewer must clear this exact action at the current version before it starts. Without coverage, record a new request without the allowance for review and a card.",
@@ -458,7 +470,7 @@ export function decideValidation(
       if (
         permission.request.kind === "effect" &&
         !permission.request.preChange &&
-        !validationCodeClearance(next, input.head)?.effects.includes(permission.request.id)
+        !validationEffectClearance(next, input.head, permission.request)
       )
         throw new StaleValidationDecisionError(
           "Code clearance for this exact effect changed; ask again after review.",
@@ -574,17 +586,54 @@ function currentGap(
   );
 }
 
-export function validationCodeClearance(
+/** The latest review of this version, its current evidence and its current scenarios. */
+function currentReview(
   state: LiveValidation | undefined,
   head: string,
 ): ValidationReview | undefined {
-  const review = state?.reviews.findLast(
+  return state?.reviews.findLast(
     (review) =>
       review.head === head &&
       review.revision === validationRevision(state) &&
       review.scenarioRevision === state.scenarioRevision,
   );
+}
+
+export function validationCodeClearance(
+  state: LiveValidation | undefined,
+  head: string,
+): ValidationReview | undefined {
+  const review = currentReview(state, head);
   return review?.code === "clear" ? review : undefined;
+}
+
+/** Whether a review holds this finding as one that blocks. */
+function holdsOpen(review: ValidationReview | undefined, finding: string): boolean {
+  return (review?.findings ?? []).some((item) => item.id === finding && findingsBlock([item]));
+}
+
+/**
+ * INF-8125: the review that clears this exact effect at this version. A
+ * review that clears the code clears every effect it names. A review with
+ * code findings clears only a diagnostic it names whose finding it still
+ * holds as one that blocks, so the evidence that answers a finding can be
+ * gathered while the finding, and with it the code, stays uncleared:
+ * nothing that reads code clearance, such as accepted proof, publication
+ * or the merge, changes.
+ */
+export function validationEffectClearance(
+  state: LiveValidation | undefined,
+  head: string,
+  request: Extract<ValidationPermission["request"], { kind: "effect" }>,
+): ValidationReview | undefined {
+  const review = currentReview(state, head);
+  if (!review?.effects.includes(request.id)) return undefined;
+  if (review.code === "clear") return review;
+  return review.code === "findings" &&
+    request.diagnosticFor !== undefined &&
+    holdsOpen(review, request.diagnosticFor)
+    ? review
+    : undefined;
 }
 export function earlyPublication(
   state: LiveValidation | undefined,

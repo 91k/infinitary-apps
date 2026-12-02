@@ -33,9 +33,11 @@ import {
 } from "../../../tests/helpers/placedWorld";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
+import { CONTRACT_CHANGES } from "../connection/contractChanges";
 import { pathsOf } from "../folderMove/due";
 import { rewriteDatabases } from "../folderMove/rewrite";
 import { PlacedTasks } from "../helper/placedTasks";
+import { recordUnpushed, unpushedCommits } from "../orchestrator/checkedOutHead";
 import { crewmateCardPicturesDir, crewmateSessionsDir } from "../paths";
 import { seedTask } from "../tasks/seedTask";
 import { git } from "../workspace/git";
@@ -658,6 +660,78 @@ describe("a task that runs on a computer that runs work", () => {
       dirty: false,
       renamedFrom: [branch],
     });
+  });
+
+  // Intent: INF-8206's goal, a bug being fixed: on INF-8100 a crewmate there committed the
+  // captain's revision and pushed nothing, and this Mac, which read unpushed commits only in a
+  // working copy here, kept Merge on at the version the card showed.
+  it("reads the commits a working copy there holds past the pushed version", async () => {
+    const project = await gitProject();
+    const at = await world(() => project.forge(Buffer.from("")));
+    const home = at.home();
+    const { repo } = await adoptHere(home.repos, project.home);
+    model([{ text: "Started on the units fix." }]);
+    await at.start("t-unpushed", "Keep the units with the meter.", repo.id);
+    await expect.poll(() => home.tasks.get("t-unpushed")?.activity).toBe("idle");
+    const work = at.folders("t-unpushed").work;
+    writeFileSync(join(work, "units.ts"), "export const unit = 'mWh';\n");
+    const pushed = await commit(work, "fix: keep the units");
+    writeFileSync(join(work, "scale.ts"), "export const scale = 1000;\n");
+    const head = await commit(work, "fix: scale the units");
+    const record = home.tasks.get("t-unpushed");
+    if (!record) throw new Error("no task");
+    expect(await unpushedCommits(record, pushed, home.placed)).toEqual({
+      pushed,
+      head,
+      commits: [head],
+    });
+    expect(await unpushedCommits(record, head, home.placed)).toBeUndefined();
+  });
+
+  // Intent: INF-8206's review: a read taken while that computer is out of reach, as a home
+  // waking before its paired connection returns does, cleared the saved reading and so ended
+  // the merge card's tip hold, bringing the card back at its old version. A computer on a
+  // version without the unpushed answer must not read as having nothing ahead either.
+  it("keeps the saved unpushed reading while the computer there cannot answer it", async () => {
+    const project = await gitProject();
+    const at = await world(() => project.forge(Buffer.from("")));
+    const home = at.home();
+    const { repo } = await adoptHere(home.repos, project.home);
+    model([{ text: "Started on the units fix." }]);
+    await at.start("t-away", "Keep the units with the meter.", repo.id);
+    await expect.poll(() => home.tasks.get("t-away")?.activity).toBe("idle");
+    const work = at.folders("t-away").work;
+    writeFileSync(join(work, "units.ts"), "export const unit = 'mWh';\n");
+    const pushed = await commit(work, "fix: keep the units");
+    writeFileSync(join(work, "scale.ts"), "export const scale = 1000;\n");
+    const head = await commit(work, "fix: scale the units");
+    seedDelivery(home.tasks, "t-away", { headSha: pushed });
+    await recordUnpushed(home.tasks, "t-away", home.placed);
+    const saved = { pushed, head, commits: [head] };
+    expect(home.tasks.get("t-away")?.delivery?.unpushed).toEqual(saved);
+
+    const older = CONTRACT_CHANGES.names.filter((name) => name !== "working-copy-unpushed");
+    await at.restartComputer({ changes: older });
+    await expect
+      .poll(
+        () =>
+          home.devices.inReach(at.deviceId) &&
+          !home.devices.version(at.deviceId)?.changes?.includes("working-copy-unpushed"),
+      )
+      .toBe(true);
+    const onOlder = home.tasks.get("t-away");
+    if (!onOlder) throw new Error("no task");
+    expect(await unpushedCommits(onOlder, pushed, home.placed)).toBeNull();
+    await recordUnpushed(home.tasks, "t-away", home.placed);
+    expect(home.tasks.get("t-away")?.delivery?.unpushed).toEqual(saved);
+
+    await home.drop();
+    await expect.poll(() => home.devices.inReach(at.deviceId)).toBe(false);
+    const record = home.tasks.get("t-away");
+    if (!record) throw new Error("no task");
+    expect(await unpushedCommits(record, pushed, home.placed)).toBeNull();
+    await recordUnpushed(home.tasks, "t-away", home.placed);
+    expect(home.tasks.get("t-away")?.delivery?.unpushed).toEqual(saved);
   });
 
   // R3: prepared contribution routing survives the actual move/pack owners in both directions.

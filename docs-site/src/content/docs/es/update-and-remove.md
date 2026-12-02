@@ -1,5 +1,5 @@
 ---
-source: ef5bb091529f56f5
+source: 9d4a1acd91fab44f
 title: Actualizar y quitar Infinitary
 description: Cómo recibe cada tipo de instalación una nueva versión estable, y cómo quitar Infinitary conservando tu trabajo guardado.
 ---
@@ -32,6 +32,9 @@ Lo que hay que hacer a continuación depende de cómo instalaste Infinitary.
 
 Mientras espera al trabajo en curso, **Actualizar más tarde** deja la actualización para cuando vuelvas a elegirla.
 Tu trabajo sigue adelante.
+
+Si después de 30 minutos sigue habiendo trabajo en curso, Infinitary deja pasar la actualización por sí solo y dice qué trabajo seguía en curso.
+**Actualizar ahora** actualiza entonces sin esperar: el trabajo en curso se detiene donde está y continúa después del reinicio.
 
 Si Infinitary no pudo terminar de reiniciarse, el botón dice **Reiniciar**.
 Vuelve a presionarlo cuando se detenga tu trabajo en curso.

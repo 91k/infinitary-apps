@@ -18,8 +18,27 @@ export const updateWorkSchema = z.object({
    * title. Resuming: each task whose work has not started again.
    */
   tasks: z.array(z.string()),
+  /**
+   * Saving: when the save's limit passes (`UPDATE_SAVE_LIMIT_MS`), in
+   * milliseconds since the epoch, after which the update is let go.
+   * Absent from an older core, and from a save with no limit.
+   */
+  until: z.number().optional(),
 });
 export type UpdateWork = z.infer<typeof updateWorkSchema>;
+
+/**
+ * An update its save let go at its limit (`UPDATE_SAVE_LIMIT_MS`; docs/alpha.md,
+ * "Saving work before an update"): nothing was replaced, and each task whose
+ * running work it still waited for then, by its title. Update now updates with
+ * no wait, cutting that work, which carries on after the update.
+ */
+export const updateLetGoSchema = z.object({ tasks: z.array(z.string()) });
+export type UpdateLetGo = z.infer<typeof updateLetGoSchema>;
+
+/** How an install is asked: `now`, Update now, cuts running work instead of waiting for it. */
+export const updateInstallOptionsSchema = z.strictObject({ now: z.literal(true).optional() });
+export type UpdateInstallOptions = z.infer<typeof updateInstallOptionsSchema>;
 
 export const updateStatusSchema = z.object({
   currentVersion: z.string(),
@@ -61,6 +80,8 @@ export const updateStatusSchema = z.object({
   checkedAt: z.number().optional(),
   /** The crew's work around this update, while there is any to save or resume. */
   work: updateWorkSchema.optional(),
+  /** The last update's save passed its limit and let it go, until the next install. */
+  letGo: updateLetGoSchema.optional(),
   /**
    * A copy run from source by `pnpm dev`'s starter (docs/alpha.md, "Updates
    * from source"): the branch it follows where the project lives, how many

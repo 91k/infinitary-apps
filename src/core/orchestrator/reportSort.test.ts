@@ -743,6 +743,20 @@ describe("idleTurn: the same witnesses, read the same way, for an idle crewmate"
     expect(idle({ outOfReach: true })).toBe("moving");
   });
 
+  // INF-8206: the nudge made crewmates answer under their merge card while rework ran, and the
+  // answer returned the card before its revised version was ready.
+  it("leaves a merge card's thread under rework to the work in flight, and nudges once nothing is", () => {
+    const reworking = { threadAwaitingAuthor: true, threadReworking: true, decisionCardOpen: true };
+    for (const flight of ["jobsRunning", "checksWatched", "reviewOpen", "timedWait"] as const) {
+      expect(idle({ ...reworking, [flight]: true }), flight).toBe("captain");
+    }
+    expect(idle(reworking)).toBe("thread");
+    // Any other card waiting on an answer, or no interim line, keeps the nudge.
+    expect(idle({ threadAwaitingAuthor: true, decisionCardOpen: true, jobsRunning: true })).toBe(
+      "thread",
+    );
+  });
+
   it("a wait on unstarted work leaves the idle turn as it was: the report's wake carries it", () => {
     expect(idle({ waitsOnUnstarted: true })).toBe("nobody");
     expect(idle({ waitsOnUnstarted: true, jobsRunning: true })).toBe("moving");

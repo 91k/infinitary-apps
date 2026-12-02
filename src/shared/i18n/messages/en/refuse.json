@@ -19,6 +19,7 @@
   "refuseNoReleaseNotesYet": "No release notes yet",
   "refuseNoUpdateIsAvailable": "No update is available",
   "refuseNoUpdateIsSavingWorkNow": "No update is saving work now",
+  "refuseNoUpdateWasLetGo": "No update was let go",
   "refuseNothingIsBeingFound": "Nothing is being found in this card",
   "refuseRunbooksFolderOn": "Your runbooks folder is on {computer}",
   "refuseSecretsIsNotInThisBuild": "Secrets is not in this build",

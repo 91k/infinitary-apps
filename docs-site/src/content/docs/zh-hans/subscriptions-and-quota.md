@@ -1,5 +1,5 @@
 ---
-source: 06ba66629c286e00
+source: bf01661660f5d1b2
 title: 订阅和额度
 description: 如何添加你的 AI 订阅、查看你的套餐额度还剩多少，以及额度用完时你的船员们会怎么做。
 ---
@@ -27,6 +27,24 @@ description: 如何添加你的 AI 订阅、查看你的套餐额度还剩多少
 Claude 账户有所不同。
 它跟随你电脑上的 Claude Code 登录，所以它的行显示的是当前在那里登录的人。
 它没有 **重命名**，如果你切换 Claude Code 的登录，这一行也会随之改变。
+
+## 多个 Claude 订阅 {#more-than-one-claude-subscription}
+
+Infinitary 在每台电脑上使用一个 Claude 账户：那里的 Claude Code 登录的账户，也就是你终端里 Claude Code 使用的同一个登录。
+Claude 这一行会在名称下方写明 **这台电脑 上的 Claude 登录**。
+连接后，**添加账户** 下的 **Claude** 按钮会变暗，并显示 **每台电脑一个登录**。
+把指针停在上面，或用 Tab 移到它上面，就能看到正在使用哪个账户。
+
+要切换到另一个 Claude 账户，请在 Claude Code 中用 `/login` 登录该账户。
+Infinitary 会随之切换：Claude 这一行会在下次读取时显示新账户，按 **刷新** 则会立即显示。
+你不需要断开 Claude 再重新连接。
+
+要同时使用两个 Claude 账户，请让另一台电脑为你运行工作。
+每台运行工作的电脑，包括在这台电脑上以另一个用户身份运行的那台，都有自己的 Claude Code 登录，在那里运行的任务使用它的账户。
+请参阅[运行工作的电脑](/zh-hans/your-other-computers/#a-computer-that-runs-work)。
+
+每个 Claude 账户都必须是你自己的订阅。
+Anthropic 的条款不允许共享登录，其套餐限额也以普通的个人使用为前提。
 
 ## 通过 Antigravity 使用 Google AI 套餐 {#your-google-ai-plan-through-antigravity}
 

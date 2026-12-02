@@ -6,7 +6,7 @@ import { COMPUTER, HERE } from "./deviceNames";
 import { inLanguage } from "./i18n/current.ts";
 import { SOURCE_LANGUAGE } from "./i18n/languages.ts";
 import * as m from "./i18n/messages.generated.ts";
-import { updateWorkSchema } from "./update";
+import { updateLetGoSchema, updateWorkSchema } from "./update";
 import { deviceWorkSetupSchema } from "./workSetup";
 
 /**
@@ -704,6 +704,12 @@ export const deviceViewSchema = z.strictObject({
    * go; `resuming` after it, until each turn it stopped has started again.
    */
   updateWork: updateWorkSchema.optional(),
+  /**
+   * Its last update's save passed its limit and the update was let go
+   * (docs/devices.md, "Saving work before an update"), naming the tasks still
+   * running there then: its row offers Update now, until it is updated again.
+   */
+  updateLetGo: updateLetGoSchema.optional(),
   /**
    * The home follows its update now (docs/devices.md, "Updating"): from its
    * crew's pause until the update ends, while it was heard from in the last

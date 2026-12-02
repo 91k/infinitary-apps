@@ -19,6 +19,7 @@
   "refuseNoReleaseNotesYet": "لا توجد ملاحظات إصدار بعد",
   "refuseNoUpdateIsAvailable": "لا يوجد تحديث متاح",
   "refuseNoUpdateIsSavingWorkNow": "لا يوجد تحديث يحفظ العمل الآن",
+  "refuseNoUpdateWasLetGo": "لم يُترك أي تحديث",
   "refuseNothingIsBeingFound": "لا يجري البحث عن شيء في هذه البطاقة",
   "refuseRunbooksFolderOn": "مجلد أدلة التشغيل على {computer}",
   "refuseSecretsIsNotInThisBuild": "الأسرار غير موجودة في هذا الإصدار",

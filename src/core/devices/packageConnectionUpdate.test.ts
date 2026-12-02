@@ -1,20 +1,28 @@
-import { execFileSync } from "node:child_process";
-import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { escapeHtml } from "@shared/cardBodyMarkup";
 import type { DeviceGrant, DeviceView } from "@shared/devices";
 import * as m from "@shared/i18n/messages.generated";
 import { said, saidMark } from "@shared/i18n/said";
 import { type RemoteLoginPasswordQuestion, remoteLoginWords } from "@shared/remoteLogin";
-import { type SystemPackageKind, WORK_PACKAGE_ORDER } from "@shared/workUpdate";
+import {
+  type SystemPackageKind,
+  UPDATE_SAVE_LIMIT_MS,
+  WORK_PACKAGE_ORDER,
+  WORK_PROGRESS_ORDER,
+} from "@shared/workUpdate";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { HOME_APP, stops, world } from "../../../tests/helpers/computerUpdateWorld";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import {
+  type Account,
+  debFile,
+  PASSWORD,
+  standInSudo,
+  userSystemd,
+} from "../../../tests/helpers/ubuntuPackage";
 import { CONTRACT_CHANGES } from "../connection/contractChanges";
-import type { BackgroundContext } from "../helper/background";
 import { installPackageHere, packageKindHere } from "../helper/packageInstall";
-import { hostEnv } from "../hostEnv";
 import * as platform from "../platform";
 import { PACKAGE_TYPE_FILE } from "../update/linuxInstall";
 import { RemoteLoginRefusedError } from "./remoteLogin";
@@ -37,121 +45,10 @@ afterEach(async () => {
 });
 
 const OLD = "0.1.20";
-const PASSWORD = "correct horse 7713";
 const LINE =
   "curl -fsSL https://example.invalid/infinitary.deb -o /tmp/i.deb && sudo apt install /tmp/i.deb";
 const RPM_LINE =
   "curl -fsSL https://example.invalid/infinitary.rpm -o /tmp/i.rpm && sudo dnf install /tmp/i.rpm";
-
-/** A real Debian package, as `ar` makes one: small unless it carries `extra` bytes that do not compress. */
-function debFile(at: string, extra = 0): Buffer {
-  const control = join(at, "control");
-  const data = join(at, "data");
-  mkdirSync(control);
-  mkdirSync(data);
-  writeFileSync(
-    join(control, "control"),
-    "Package: infinitary-test\nVersion: 0.1.29\nArchitecture: amd64\nMaintainer: Test <test@example.invalid>\nDescription: Package install order fixture\n",
-  );
-  writeFileSync(join(data, "payload"), "Infinitary package install order fixture\n");
-  if (extra) writeFileSync(join(data, "extra"), randomBytes(extra));
-  writeFileSync(join(at, "debian-binary"), "2.0\n");
-  const options = { cwd: at, env: hostEnv() };
-  execFileSync("tar", ["-czf", "control.tar.gz", "-C", control, "."], options);
-  execFileSync("tar", ["-czf", "data.tar.gz", "-C", data, "."], options);
-  execFileSync(
-    "ar",
-    ["-qcS", "infinitary.deb", "debian-binary", "control.tar.gz", "data.tar.gz"],
-    options,
-  );
-  return readFileSync(join(at, "infinitary.deb"));
-}
-
-/**
- * A stand-in `sudo` for an account that is asked its password (`password`),
- * that sudo lets install nothing once it typed it (`not-a-sudoer`), whose
- * root step waits until the test lets it go (`held`), or that sudo lets run
- * root's step with no password (`no-password`), or whose root step starts
- * reading its input only a second after the password (`slow-reader`). It
- * reads the password as `sudo -S` does, then runs root's step with
- * stand-in `apt-get`, `loginctl`, `mktemp` and, on a Mac, `sha256sum`.
- */
-function standInSudo(account: Account) {
-  const at = scratchDir("infinitary-package-order-");
-  const bin = join(at, "bin");
-  mkdirSync(bin);
-  const q = (path: string) => `'${path}'`;
-  const tool = (name: string, lines: string[]) =>
-    writeFileSync(join(bin, name), ["#!/bin/sh", ...lines, ""].join("\n"), { mode: 0o755 });
-  tool("mktemp", [`exec /usr/bin/mktemp -d ${q(join(at, "root-XXXXXX"))}`]);
-  if (process.platform === "darwin")
-    tool("sha256sum", [
-      'if [ "$1" = -c ]; then exec shasum -a 256 -c -s; fi',
-      'exec shasum -a 256 "$@"',
-    ]);
-  tool("apt-get", [
-    'for arg in "$@"; do deb="$arg"; done',
-    `cp "$deb" ${q(join(at, "installed.deb"))}`,
-  ]);
-  tool("loginctl", ["exit 0"]);
-  const sudo = join(at, "sudo");
-  writeFileSync(
-    sudo,
-    [
-      "#!/bin/sh",
-      `PATH=${q(`${bin}:/usr/bin:/bin`)}; export PATH`,
-      `printf '%s\\n' "$*" >> ${q(join(at, "asked"))}`,
-      '[ "$1 $2" = "-k -S" ] || exit 1',
-      "shift 5",
-      // sudo asks nothing of an account let run root's step with no password.
-      ...(account === "no-password"
-        ? [`tee ${q(join(at, "input"))} | SUDO_USER=sam "$@"`, "exit $?"]
-        : []),
-      'printf "%s" "infinitary%password:" >&2',
-      "IFS= read -r typed || exit 1",
-      `if [ "$typed" != ${q(PASSWORD)} ]; then echo "Sorry, try again." >&2; exit 1; fi`,
-      ...(account === "held"
-        ? [
-            `n=0; while [ ! -f ${q(join(at, "go"))} ] && [ $n -lt 200 ]; do sleep 0.05; n=$((n+1)); done; exit 1`,
-          ]
-        : []),
-      account === "not-a-sudoer"
-        ? 'echo "sam is not in the sudoers file." >&2; exit 1'
-        : account === "slow-reader"
-          ? '(sleep 1; cat) | SUDO_USER=sam "$@"'
-          : 'SUDO_USER=sam exec "$@"',
-      "",
-    ].join("\n"),
-    { mode: 0o755 },
-  );
-  return {
-    sudo,
-    release: () => writeFileSync(join(at, "go"), ""),
-    installed: () =>
-      existsSync(join(at, "installed.deb")) ? readFileSync(join(at, "installed.deb")) : null,
-    /** Everything root's step was given on its input, for an account sudo asks no password of. */
-    input: () => (existsSync(join(at, "input")) ? readFileSync(join(at, "input")) : null),
-    /** Each root step sudo was asked to run, as its arguments. */
-    asked: () =>
-      existsSync(join(at, "asked")) ? readFileSync(join(at, "asked"), "utf8").trim() : "",
-  };
-}
-
-type Account = "password" | "not-a-sudoer" | "held" | "no-password" | "slow-reader";
-
-/** The user's own systemd, which starts the work's service again once its run ends. */
-function userSystemd(dataDir: string, homeDir: string): BackgroundContext {
-  return {
-    homeDir,
-    dataDir,
-    configHome: join(homeDir, ".config"),
-    uid: 1000,
-    flavor: "dev",
-    runtime: () => "systemd",
-    systemctl: async (args: readonly string[]) =>
-      args.includes("show") ? { ok: true, output: "active\n" } : { ok: true, output: "" },
-  } as BackgroundContext;
-}
 
 /** Every file under these folders that holds these bytes. */
 function filesHolding(text: string, ...folders: string[]): string[] {
@@ -169,6 +66,8 @@ function filesHolding(text: string, ...folders: string[]): string[] {
   return found;
 }
 
+type ByAddress = NonNullable<NonNullable<Parameters<typeof world>[0]>["updateByAddress"]>;
+
 async function ubuntuComputer(
   account: Account,
   options: {
@@ -182,6 +81,9 @@ async function ubuntuComputer(
     extra?: number;
     /** Remote Login reaches it at an address, and updates it there. */
     sshServer?: boolean;
+    /** The crew's save there, and the home's timers, in place of the world's. */
+    pauseTasks?: NonNullable<Parameters<typeof world>[0]>["pauseTasks"];
+    schedule?: NonNullable<Parameters<typeof world>[0]>["schedule"];
   } = {},
 ) {
   vi.spyOn(platform, "hostPlatform").mockReturnValue("linux");
@@ -191,7 +93,7 @@ async function ubuntuComputer(
   // Without an SSH server, no Remote Login reaches it. With one, Remote
   // Login installs this Mac's package there (remoteLoginUbuntu.test.ts) and
   // its service starts the new program.
-  const updateByAddress = vi.fn(async (_id: string, asked: { address?: string } | undefined) => {
+  const updateByAddress = vi.fn<ByAddress>(async (_id, asked) => {
     if (!options.sshServer)
       throw new RemoteLoginRefusedError("unreachable", [
         `Could not reach ${asked?.address}.`,
@@ -206,6 +108,8 @@ async function ubuntuComputer(
     waitMs: 5_000,
     ...(options.nudge ? { nudge: true } : {}),
     updateByAddress,
+    ...(options.pauseTasks ? { pauseTasks: options.pauseTasks } : {}),
+    ...(options.schedule ? { schedule: options.schedule } : {}),
     deb: {
       bytes,
       lines: { deb: LINE, rpm: RPM_LINE },
@@ -268,6 +172,320 @@ describe("a joined Ubuntu package computer with no SSH server", () => {
     const said = JSON.stringify([at.said, at.notes(), at.lines, at.pushed]);
     expect(said).not.toContain(PASSWORD);
     expect(filesHolding(PASSWORD, at.dataDir, at.appData, at.userData)).toEqual([]);
+  });
+
+  // INF-7992's approved plan: an update's save is let go at 30 minutes on every
+  // route a computer is updated by, and only then Update now updates it with no wait.
+  it("lets the update go when its save passes 30 minutes, installs nothing, and Update now then installs with no wait", async () => {
+    const limits: (() => void)[] = [];
+    const saves: (boolean | undefined)[] = [];
+    const { at, there, bytes, run, runOn } = await ubuntuComputer("password", {
+      schedule: (ms, fire) => {
+        if (ms !== UPDATE_SAVE_LIMIT_MS) {
+          const timer = setTimeout(fire, ms);
+          return () => clearTimeout(timer);
+        }
+        limits.push(fire);
+        return () => {};
+      },
+      pauseTasks: async (_deviceId, { signal, waiting, now }) => {
+        saves.push(now);
+        if (now) return "saved";
+        if (saves.length > 1) throw new Error("Update now asked the crew to save with a wait");
+        return new Promise((resolve) => {
+          waiting(["Fix the footer"]);
+          signal.addEventListener("abort", () => resolve("withdrawn"), { once: true });
+        });
+      },
+    });
+    const asked = { password: PASSWORD, packageFallback: true, connection: true } as const;
+
+    const first = at.computers.update(at.deviceId, asked);
+    await expect.poll(() => limits.length).toBe(1);
+    await expect.poll(() => at.view()?.updateWork?.tasks).toEqual(["Fix the footer"]);
+    limits[0]?.();
+    await expect(first).resolves.toMatchObject({ id: at.deviceId });
+    expect(at.view()?.updateLetGo).toEqual({ tasks: ["Fix the footer"] });
+    expect(saves).toEqual([undefined]);
+    expect(there.installed()).toBeNull();
+    expect(at.work.version(at.deviceId)?.app).toBe(OLD);
+
+    void run.ended.then(() => runOn(HOME_APP));
+    await expect(at.computers.update(at.deviceId, { ...asked, now: true })).resolves.toMatchObject({
+      id: at.deviceId,
+    });
+    expect(saves).toEqual([undefined, true]);
+    expect(there.installed()).toEqual(bytes);
+    expect(at.work.version(at.deviceId)?.app).toBe(HOME_APP);
+    expect(at.view()?.updateLetGo).toBeUndefined();
+  });
+
+  // Review INF-8139: Update now stays a cut with no wait through the password
+  // Devices asks again - one sudo did not take, then one asked after a drop
+  // left the computer on its old version - as Devices answers each with `now`.
+  it("keeps Update now's cut with no wait through a password sudo did not take and one asked after a drop, then installs", async () => {
+    const limits: (() => void)[] = [];
+    const saves: (boolean | undefined)[] = [];
+    const { at, there, bytes, run, runOn } = await ubuntuComputer("held", {
+      schedule: (ms, fire) => {
+        if (ms !== UPDATE_SAVE_LIMIT_MS) {
+          const timer = setTimeout(fire, ms);
+          return () => clearTimeout(timer);
+        }
+        limits.push(fire);
+        return () => {};
+      },
+      pauseTasks: async (_deviceId, { signal, waiting, now }) => {
+        saves.push(now);
+        if (now) return "saved";
+        if (saves.length > 1) throw new Error("Update now asked the crew to save with a wait");
+        return new Promise((resolve) => {
+          waiting(["Fix the footer"]);
+          signal.addEventListener("abort", () => resolve("withdrawn"), { once: true });
+        });
+      },
+    });
+    const sent = vi.spyOn(at.work, "ask");
+    const orders = () =>
+      sent.mock.calls.filter(([, order]) => order === "inf:package:install").length;
+    // What Devices sends for each answer to this route's password question
+    // (DevicesTab's onPassword), with what the question it answers named.
+    let continues: string | undefined;
+    const answer = async (password: string, now?: true) => {
+      const answered = await at.computers.update(at.deviceId, {
+        password,
+        packageFallback: true,
+        connection: true,
+        ...(now ? { now } : {}),
+        ...(continues ? { continues } : {}),
+      });
+      continues = (answered as RemoteLoginPasswordQuestion).continues;
+      return answered;
+    };
+
+    const first = answer(PASSWORD);
+    await expect.poll(() => limits.length).toBe(1);
+    limits[0]?.();
+    await expect(first).resolves.toMatchObject({ id: at.deviceId });
+    expect(at.view()?.updateLetGo).toEqual({ tasks: ["Fix the footer"] });
+    expect(orders()).toBe(0);
+
+    await expect(answer("not the password", true)).resolves.toMatchObject({
+      asks: "password",
+      wrong: true,
+    });
+    expect(saves).toEqual([undefined, true]);
+
+    const held = answer(PASSWORD, true);
+    await expect.poll(() => saves.length).toBe(3);
+    expect(saves).toEqual([undefined, true, true]);
+    await expect.poll(() => there.holding()).toBe(true);
+    await at.drop();
+    await expect(held).resolves.toMatchObject({ asks: "password", connection: true });
+    there.release();
+    expect(there.installed()).toBeNull();
+    // Answered while the held install still runs there, the computer would say it is updating.
+    await expect
+      .poll(async () => {
+        const progress = await at.work.ask(at.deviceId, WORK_PROGRESS_ORDER, [], {
+          anyVersion: true,
+        });
+        return (progress as { state: string }).state;
+      })
+      .toBe("idle");
+
+    void run.ended.then(() => runOn(HOME_APP));
+    await expect(answer(PASSWORD, true)).resolves.toMatchObject({ id: at.deviceId });
+    expect(saves).toEqual([undefined, true, true, true]);
+    expect(orders()).toBe(3);
+    expect(there.installed()).toEqual(bytes);
+    expect(at.work.version(at.deviceId)?.app).toBe(HOME_APP);
+  });
+
+  // Review INF-8139: the cut kept for a password asked again is that answer's
+  // alone. Update now by another route there, past the abandoned question,
+  // saves as Update does, and so does the package route's answer after it.
+  it("keeps a password question's cut for its own answer alone, never for Update now by another route", async () => {
+    const limits: (() => void)[] = [];
+    const saves: (boolean | undefined)[] = [];
+    const { at, there, run, runOn, updateByAddress } = await ubuntuComputer("password", {
+      schedule: (ms, fire) => {
+        if (ms !== UPDATE_SAVE_LIMIT_MS) {
+          const timer = setTimeout(fire, ms);
+          return () => clearTimeout(timer);
+        }
+        limits.push(fire);
+        return () => {};
+      },
+      pauseTasks: async (_deviceId, { signal, waiting, now }) => {
+        saves.push(now);
+        if (saves.length > 1) return "saved";
+        return new Promise((resolve) => {
+          waiting(["Fix the footer"]);
+          signal.addEventListener("abort", () => resolve("withdrawn"), { once: true });
+        });
+      },
+    });
+    let continues: string | undefined;
+    const answer = async (password: string, now?: true) => {
+      const answered = await at.computers.update(at.deviceId, {
+        password,
+        packageFallback: true,
+        connection: true,
+        ...(now ? { now } : {}),
+        ...(continues ? { continues } : {}),
+      });
+      continues = (answered as RemoteLoginPasswordQuestion).continues;
+      return answered;
+    };
+    const first = answer(PASSWORD);
+    await expect.poll(() => limits.length).toBe(1);
+    limits[0]?.();
+    await expect(first).resolves.toMatchObject({ id: at.deviceId });
+    await expect(answer("not the password", true)).resolves.toMatchObject({ wrong: true });
+    expect(saves).toEqual([undefined, true]);
+
+    // The question is left unanswered; Update now goes by the computer's address instead.
+    updateByAddress.mockImplementationOnce(async (_id, asked) => {
+      await asked?.pause?.(() => {
+        throw new Error("That computer is out of reach.");
+      });
+      throw new RemoteLoginRefusedError("unreachable", [
+        "Could not reach sam@ubuntu.local.",
+        "Choose another address.",
+      ]);
+    });
+    await expect(
+      at.computers.update(at.deviceId, { address: "sam@ubuntu.local", now: true }),
+    ).rejects.toThrow("Could not reach sam@ubuntu.local.");
+    expect(saves).toEqual([undefined, true, undefined]);
+
+    void run.ended.then(() => runOn(HOME_APP));
+    await expect(answer(PASSWORD, true)).resolves.toMatchObject({ id: at.deviceId });
+    expect(saves).toEqual([undefined, true, undefined, undefined]);
+    expect(there.installed()).not.toBeNull();
+  });
+
+  // Review INF-8139: the kept cut is redeemed only by the answer to the
+  // question that kept it - not by another window's answer to a question
+  // asked before, nor by an answer to a question that save dropped.
+  it("keeps a password question's cut from another answer by the same route", async () => {
+    const limits: (() => void)[] = [];
+    const saves: (boolean | undefined)[] = [];
+    const { at } = await ubuntuComputer("password", {
+      schedule: (ms, fire) => {
+        if (ms !== UPDATE_SAVE_LIMIT_MS) {
+          const timer = setTimeout(fire, ms);
+          return () => clearTimeout(timer);
+        }
+        limits.push(fire);
+        return () => {};
+      },
+      pauseTasks: async (_deviceId, { signal, waiting, now }) => {
+        saves.push(now);
+        if (saves.length > 1) return "saved";
+        return new Promise((resolve) => {
+          waiting(["Fix the footer"]);
+          signal.addEventListener("abort", () => resolve("withdrawn"), { once: true });
+        });
+      },
+    });
+    const answer = async (continues?: string) =>
+      (await at.computers.update(at.deviceId, {
+        password: "not the password",
+        packageFallback: true,
+        connection: true,
+        now: true,
+        ...(continues ? { continues } : {}),
+      })) as RemoteLoginPasswordQuestion;
+    const first = at.computers.update(at.deviceId, {
+      password: PASSWORD,
+      packageFallback: true,
+      connection: true,
+    });
+    await expect.poll(() => limits.length).toBe(1);
+    limits[0]?.();
+    await expect(first).resolves.toMatchObject({ id: at.deviceId });
+
+    const asked = await answer();
+    expect(asked).toMatchObject({ wrong: true, continues: expect.any(String) });
+    const again = await answer(asked.continues);
+    expect(saves).toEqual([undefined, true, true]);
+    expect(again.continues).toEqual(expect.any(String));
+    expect(again.continues).not.toBe(asked.continues);
+
+    // Another window answers the question it was asked before the cut.
+    const other = await answer();
+    expect(saves).toEqual([undefined, true, true, undefined]);
+    // Asked again past a save that cut nothing, it is named all the same, and carries no cut.
+    expect(other).toMatchObject({ wrong: true, continues: expect.any(String) });
+
+    // The question that other answer's save dropped no longer cuts either.
+    await answer(again.continues);
+    expect(saves).toEqual([undefined, true, true, undefined, undefined]);
+  });
+
+  // Review INF-8139: a let-go since a question was asked again is no one's
+  // click yet - that question's late answer saves as Update does and leaves
+  // it offered, and only a fresh Update now cuts for it.
+  it("leaves a let-go since a password was asked again to a fresh Update now, not that question's answer", async () => {
+    const limits: (() => void)[] = [];
+    const saves: (boolean | undefined)[] = [];
+    const { at } = await ubuntuComputer("password", {
+      schedule: (ms, fire) => {
+        if (ms !== UPDATE_SAVE_LIMIT_MS) {
+          const timer = setTimeout(fire, ms);
+          return () => clearTimeout(timer);
+        }
+        limits.push(fire);
+        return () => {};
+      },
+      pauseTasks: async (_deviceId, { signal, waiting, now }) => {
+        saves.push(now);
+        // The first Update and another window's Update wait on running work.
+        if (saves.length !== 1 && saves.length !== 3) return "saved";
+        return new Promise((resolve) => {
+          waiting(["Fix the footer"]);
+          signal.addEventListener("abort", () => resolve("withdrawn"), { once: true });
+        });
+      },
+    });
+    const update = async (now?: true, continues?: string) =>
+      (await at.computers.update(at.deviceId, {
+        password: "not the password",
+        packageFallback: true,
+        connection: true,
+        ...(now ? { now } : {}),
+        ...(continues ? { continues } : {}),
+      })) as RemoteLoginPasswordQuestion;
+    const first = update();
+    await expect.poll(() => limits.length).toBe(1);
+    limits[0]?.();
+    await expect(first).resolves.toMatchObject({ id: at.deviceId });
+    const asked = await update(true);
+    expect(asked).toMatchObject({ wrong: true, continues: expect.any(String) });
+
+    // Meanwhile another window's Update waits, and is let go at its limit.
+    const other = update();
+    await expect.poll(() => saves.length).toBe(3);
+    limits.at(-1)?.();
+    await expect(other).resolves.toMatchObject({ id: at.deviceId });
+    expect(at.view()?.updateLetGo).toEqual({ tasks: ["Fix the footer"] });
+
+    // The question asked before is answered late: it saves as Update does.
+    const late = await update(true, asked.continues);
+    expect(late).toMatchObject({ wrong: true, continues: expect.any(String) });
+    expect(saves).toEqual([undefined, true, undefined, undefined]);
+    expect(at.view()?.updateLetGo).toEqual({ tasks: ["Fix the footer"] });
+
+    // The question that answer was asked again is answered with Devices' now too: it still waits.
+    await expect(update(true, late.continues)).resolves.toMatchObject({ wrong: true });
+    expect(saves).toEqual([undefined, true, undefined, undefined, undefined]);
+    expect(at.view()?.updateLetGo).toEqual({ tasks: ["Fix the footer"] });
+
+    // Update now pressed on that let-go cuts.
+    await update(true);
+    expect(saves).toEqual([undefined, true, undefined, undefined, undefined, true]);
   });
 
   it("asks the password again when sudo did not take it, and installs nothing", async () => {

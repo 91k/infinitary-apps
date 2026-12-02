@@ -7,6 +7,7 @@ import { saidLine } from "@shared/i18n/said";
 import { speakChoice } from "@shared/i18n/start";
 import { parseOfferingKey } from "@shared/modelSlots";
 import { desktopConventions } from "@shared/platform";
+import { FSEVENTSD_RESTART_ORDER, fseventsdRestartResultSchema } from "@shared/resources";
 import { BATCHED_PULL_REQUESTS_OFFER } from "@shared/runbooks";
 import { runsForAnotherFirstmate } from "@shared/sshConnection";
 import type { TaskBrowserFact } from "@shared/taskBrowser";
@@ -21,6 +22,8 @@ import type { WorkPosture } from "@shared/workPosture";
 import { CredentialHealthService } from "./accounts/credentialHealthService";
 import { buildProviderViews } from "./accounts/providerViews";
 import { AntigravityHome } from "./antigravity/antigravityHome";
+import { askedFromAView, askingView } from "./askedFromAView";
+import { askedFromTheCommand } from "./askedFromTheCommand";
 import { initAttachmentsDir } from "./attachments";
 import { recoverAtBoot } from "./bootRecovery";
 import { openTaskChannel, startTaskBrowsers } from "./browser/homeTaskBrowsers";
@@ -88,6 +91,8 @@ import { readKeptValidationEvidence } from "./pi/validationEvidence";
 import { AutomaticPlacement } from "./placed/automaticPlacement";
 import { computerChooser } from "./placed/computerChoice";
 import { attachComputerNotices } from "./placed/computerNotices";
+import { FseventsdCards } from "./placed/fseventsdCards";
+import { requestFseventsdRestart } from "./placed/fseventsdRestart";
 import type { PlacedBrowsers } from "./placed/placedBrowsers";
 import { PlacedSessions } from "./placed/placedSessions";
 import { shellGroupsOf } from "./placed/shellGroups";
@@ -140,6 +145,7 @@ import { WorkPresentation } from "./tasks/workPresentation";
 import { createAppTelemetry } from "./telemetry";
 import { DEV_STARTER_SETTING, readStarterSession } from "./update/devStarter";
 import { createInstalledUpdateChecker } from "./update/updateChecker";
+import { sayingLetGo } from "./update/updateWork";
 import { usageReportRoutes } from "./usageReport/usageConnection";
 import { adoptBundledGit } from "./workspace/bundledGit";
 import { ProjectContributions } from "./workspace/projectContributions";
@@ -1344,12 +1350,50 @@ export async function createServices(
     firstmate.notifyOp(wake, "agent");
   });
   homeDevices.cardAdds.attach((wake) => firstmate.notifyOp(wake, "agent"));
+  const fileEvents = new FseventsdCards({
+    homeName: sourceComputer,
+    raise: (card, options) => supervisor.cards.hostCards.raiseHostCard(card, options),
+    chosen: (id) => supervisor.cards.chosenAction(id),
+    pending: (id) => settings.fseventsdRestartPending(id),
+    keepPending: (id, incident) => settings.setFseventsdRestartPending(id, incident),
+    withdraw: (id) => supervisor.cards.hostCards.withdrawHostCard(id, "fseventsd-reading-ended"),
+    inFrontOf: (computerId) => {
+      if (
+        askedFromTheCommand() ||
+        (computerId === null && standIns.isolatedResources && !standIns.fseventsdFixture)
+      )
+        return false;
+      const view = askingView();
+      const device = view
+        ? homeDevices.pairing.list().find((entry) => entry.id === view)
+        : undefined;
+      if (computerId === null)
+        return !askedFromAView() || (device?.system === "macos" && device.onThisMac === true);
+      return device?.system === "macos" && view === computerId;
+    },
+    restart: async (computerId, { pid, started }) => {
+      if (computerId === null) {
+        if (standIns.isolatedResources && !standIns.fseventsdFixture) return "failed";
+        return requestFseventsdRestart(
+          { pid, started },
+          standIns.fseventsdFixture,
+          standIns.fseventsdFixturePrompt,
+        );
+      }
+      const raw = await workDevices.ask(computerId, FSEVENTSD_RESTART_ORDER, [{ pid, started }]);
+      return fseventsdRestartResultSchema.parse(raw);
+    },
+  });
+  fileEvents.restore(supervisor.cards.values());
+  supervisor.hostOps.setFseventsd(fileEvents);
   attachComputerNotices(homeDevices, {
     tasks,
     here: leftBehind,
     work: workDevices,
     notify: (wake) => notifyFirstmate(wake, "scheduled"),
     inbox,
+    observeDaemon: (view) => fileEvents.observe(view),
+    onHomeMac: (id) => homeDevices.pairing.onThisMac(id),
     broadcast: broadcastEvent,
   });
   // The freeze recorder, in alpha builds only (docs/freeze-recorder.md).
@@ -1587,11 +1631,14 @@ export async function createServices(
     ...(host.endForInstaller ? { endForInstaller: host.endForInstaller } : {}),
     // This computer's crew saves its running work before an update
     // replaces the copy (docs/alpha.md, "Saving work before an update").
-    work: {
-      save: (options) => supervisor.updates.saveForUpdate(options),
-      release: () => supervisor.updates.releaseUpdate(),
-      resuming: () => supervisor.updates.resumingAfterUpdate(),
-    },
+    work: sayingLetGo(
+      {
+        save: (options) => supervisor.updates.saveForUpdate(options),
+        release: () => supervisor.updates.releaseUpdate(),
+        resuming: () => supervisor.updates.resumingAfterUpdate(),
+      },
+      (fact) => broadcastEvent({ type: "firstmate_note", ...saidLine(fact) }),
+    ),
   });
   return {
     paths,

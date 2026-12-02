@@ -24,6 +24,8 @@ An answer given while the first mate handles a crewmate's report saves that repo
    Which message work serves is the first mate's to declare: its description tells it to name the message on work that comes from a click on its card or a report on its work.
    The host checks only typed facts (`AskEnding.nameRefusal`): a message still waiting for its own step is refused as unread, and one that has ended - answered, or its notice closed - is refused with a reason saying it ended.
    Omission uses the latest read message for ordinary direct-request calls.
+   Work filed or started with `spawn_crewmate` or `create_task` keeps one source: naming `origin` (an automation run, card choice or crewmate report the turn read) makes that its source in place of the latest message, and a call naming both a message and an automation run's `origin` is refused; a card choice or report named beside a message keeps the message.
+   When the turn read the captain's message and an automation's run, a filing that names neither is refused, naming the message and each run, so the work keeps the run it answers, with its rule's notes and standing answers, or takes the message by name (INF-8162: a round served beside parked captain words took the message and lost its automation).
    A turn itself runs outside every action's selection (`AskCapture.outsideActions`), so a turn woken by work an earlier action started attaches only the messages it reads.
    The host pins that selection for the action's whole asynchronous execution (`withAskAttribution` and `AskCapture.withAsk`), including pictures and complete text files carried in a brief, and attaches only that selected ask, or with `emit_card`, `spawn_crewmate` or `create_task` every message its `ask_id` list names, with `attached_via = tool:<name>`:
    - `spawn_crewmate` -> the new task; `steer_crewmate`, `interrupt_crewmate`, `settle_task`, `update_task` (including `start_now`) -> the named task.
@@ -242,8 +244,8 @@ The answer names how far the message had got, and the first mate's agent runs ea
 
 - **Not read yet** (`withdrawn`): its words leave the lane (`InboxStore.withdraw`, `docs/inbox.md`) and the message closes on the capture floor; no wake follows.
   Its reply line becomes the typed `withdrawn` line, sent with its `askId`, since no turn will write one.
-- **Being read** (`stopping`): the running turn is told at once, and from then on every work-changing tool credited to the message is refused, beside the answer-only gate in `firstmateTools.ts`: a call whose `ask_id` names it, or a call naming no message in a turn that read it.
-  A call naming another message, or `ask_id` "", goes through.
+- **Being read** (`stopping`): the running turn is told at once, and from then on every work-changing tool credited to the message is refused, beside the answer-only gate in `firstmateTools.ts`: a call whose `ask_id` names it, or a call naming no message and no `origin` in a turn that read it.
+  A call naming another message, `ask_id` "", or a filing's `origin` with no message goes through (`creditedAsks`); such a filing answers its run, click or report, so the message's delivery record leaves it out too (`AskCapture.credited`).
   The steer into the turn is best effort; the refusal holds without it.
 - **Already acted on** (`undoing`): once no turn holds the message, one wake of origin captain, `taken-back`, asks the first mate to undo what the message caused, listed from its delivery record by tool, and each task by the id its tools take and its key, and to close with one line saying what it undid and what it cannot undo.
   Its once-name, `taken-back:<askId>`, keeps it to one wake per message, across a restart too.

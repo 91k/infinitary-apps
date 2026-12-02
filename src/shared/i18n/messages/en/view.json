@@ -10,6 +10,7 @@
   "viewHomeUpdateConfirmNoTasks": "No crewmate is running work there now.",
   "viewHomeUpdateConfirmNoUndo": "If the new version does not start, someone needs to be at {name}. It cannot be undone from here.",
   "viewHomeUpdateConfirmTasks": "Running work finishes first, then carries on after the restart: {tasks}.",
+  "viewHomeUpdateConfirmTasksNow": "Running work stops now, then carries on after the restart: {tasks}.",
   "viewHomeUpdateConfirmTitle": "Update {name} to {version}?",
   "viewHomeUpdateCurrent": "{version}, up to date.",
   "viewHomeUpdateDownloading": "Downloading {version} on {name}.",

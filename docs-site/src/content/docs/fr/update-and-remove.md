@@ -1,5 +1,5 @@
 ---
-source: ef5bb091529f56f5
+source: 9d4a1acd91fab44f
 title: Mettre à jour et supprimer Infinitary
 description: Comment chaque type d’installation reçoit une nouvelle version stable, et comment supprimer Infinitary en gardant votre travail enregistré.
 ---
@@ -32,6 +32,9 @@ La suite dépend de la façon dont vous avez installé Infinitary.
 
 Pendant qu’il attend le travail en cours, **Mettre à jour plus tard** laisse la mise à jour de côté jusqu’à ce que vous la choisissiez de nouveau.
 Votre travail continue.
+
+Si du travail tourne encore après 30 minutes, Infinitary abandonne la mise à jour de lui-même et dit quel travail tournait encore.
+**Mettre à jour maintenant** met alors à jour sans attendre : le travail en cours s’arrête là où il en est et reprend après le redémarrage.
 
 Si Infinitary n’a pas pu finir de redémarrer, le bouton indique **Redémarrer**.
 Appuyez de nouveau dessus une fois votre travail en cours arrêté.

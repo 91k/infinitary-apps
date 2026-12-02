@@ -38,6 +38,7 @@ struct PhoneTasks: View {
     @State private var swiping: (id: String, x: CGFloat)?
     /// The list's width, which a long press's summary takes up to the Mac's own width for it.
     @State private var columnWidth: CGFloat = 0
+    @State private var position = ScrollPosition()
 
     /// INF-2764: whether this list is on screen. The tab controller keeps a tab that is away, so a hidden list keeps
     /// its last reading and reads nothing from the session: a board update while another tab shows rebuilds nothing.
@@ -86,6 +87,33 @@ struct PhoneTasks: View {
         return notice.words
     }
 
+    /// One stable lazy item per header, task or card, including when a task moves between groups.
+    private enum ListItem: Identifiable {
+        case header(PhoneTaskList.Part)
+        case task(PhoneTaskList.Row, PhoneTaskList.Part)
+        case aside(PhoneCard, last: Bool)
+
+        var id: String {
+            switch self {
+            case .header(let part): "group-\(part.id)"
+            case .task(let row, _): "task-\(row.id)"
+            case .aside(let card, _): "aside-\(card.id)"
+            }
+        }
+    }
+
+    private func listItems(_ list: PhoneTaskList) -> [ListItem] {
+        var items: [ListItem] = []
+        for part in list.parts {
+            items.append(.header(part))
+            if !part.section.folds || searching || expanded.contains(part.section) {
+                items += part.rows.map { .task($0, part) }
+                items += part.aside.map { .aside($0, last: $0.id == part.aside.last?.id) }
+            }
+        }
+        return items
+    }
+
     var body: some View {
         let reading = reading()
         let list = reading.list
@@ -96,24 +124,26 @@ struct PhoneTasks: View {
                     if !list.tagChips.isEmpty { tagRow(list) }
                 }
                 if let problem = problem ?? reading.asideLine ?? sideNotice { Text(problem).foregroundStyle(PhoneTheme.warning).accessibilityIdentifier("tasks-problem") }
-                LazyVStack(alignment: .leading, spacing: PhoneTheme.space2) {
+                LazyVStack(alignment: .leading, spacing: 0) {
                     // INF-3750: In reach comes before the board's first read, so an empty list says nothing until it is read.
                     if list.isEmpty, !query.isEmpty || list.board != nil {
                         Text(query.isEmpty && list.tag == nil ? PhoneMessages.phoneTasksEmpty() : PhoneMessages.phoneTasksNoMatch()).foregroundStyle(PhoneTheme.secondary)
                     }
                     // INF-2928 piece 1: only the groups with rows show, as on the Mac, and a search opens every one.
-                    ForEach(list.parts) { part in
-                        let open = !part.section.folds || searching || expanded.contains(part.section)
-                        VStack(spacing: 0) {
-                            groupHeader(part, open: open)
-                            if open {
-                                ForEach(part.rows) { row in
-                                    if let rest = part.restStart(of: row) { restSubline(rest) }
-                                    taskRow(row, in: part, list: list, last: part.aside.isEmpty && row.id == part.rows.last?.id)
-                                }
-                                // A card put aside with no task is a row of its own under Waiting on you.
-                                ForEach(part.aside) { card in asideRow(card, last: card.id == part.aside.last?.id) }
+                    ForEach(listItems(list)) { item in
+                        switch item {
+                        case .header(let part):
+                            groupHeader(part, open: !part.section.folds || searching || expanded.contains(part.section))
+                                .padding(.top, part.id == list.parts.first?.id ? 0 : PhoneTheme.space2)
+                        case .task(let row, let part):
+                            // A rest sub-line rides in the item of the row that starts its run, so the item list needs no case for it.
+                            VStack(alignment: .leading, spacing: 0) {
+                                if let rest = part.restStart(of: row) { restSubline(rest) }
+                                taskRow(row, in: part, list: list, last: part.aside.isEmpty && row.id == part.rows.last?.id)
                             }
+                        case .aside(let card, let last):
+                            // A card put aside with no task is a row of its own under Waiting on you.
+                            asideRow(card, last: last)
                         }
                     }
                 }.onGeometryChange(for: CGFloat.self) { $0.size.width } action: { columnWidth = $0 }
@@ -123,6 +153,16 @@ struct PhoneTasks: View {
                 .padding(PhoneTheme.space4).frame(maxWidth: PhoneColumn.width).frame(maxWidth: .infinity)
         }
         .scrollBounceBehavior(.always, axes: .vertical)
+        .scrollPosition($position)
+        .onScrollGeometryChange(for: ScrollGeometry.self) { $0 } action: { old, geometry in
+            // Correct only an out-of-range viewport after a shrink. Following every size change also follows growth
+            // when a group opens, moving its header and newest rows out of view.
+            if geometry.contentSize.height < old.contentSize.height,
+               geometry.contentOffset.y > -geometry.contentInsets.top,
+               geometry.visibleRect.maxY > geometry.contentSize.height + geometry.contentInsets.bottom {
+                position.scrollTo(edge: .bottom)
+            }
+        }
         .onScrollGeometryChange(for: Bool.self) { geometry in
             geometry.contentOffset.y + geometry.contentInsets.top < -PhoneTheme.space5 * 2
         } action: { _, pulled in

@@ -817,11 +817,18 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
     RENAMED_FROM_LIMIT: physical(
       "names past the 32 oldest are left out of the reading; the task's own branch, its first name, stays in it",
     ),
+    UNPUSHED_LIMIT: physical(
+      "commits past the newest 50 are left out of the reading; the tip and the count that holds Merge stay in it",
+    ),
   },
   "src/shared/workUpdate.ts": {
     // The same bound as the update's own password field (`src/shared/remoteLogin.ts`).
     PACKAGE_ORDER_PASSWORD_MAX: physical(
       "the update's password field takes no longer one; a longer password is refused by the order's schema",
+    ),
+    // The captain picked 30 minutes, and letting the update go at it, on the plan that bounded the save.
+    UPDATE_SAVE_LIMIT_MS: record(
+      "the update is let go as Update later lets it go; Update now updates at once, and the carry-on row resumes each cut turn",
     ),
   },
   "src/shared/writeAsk.ts": {

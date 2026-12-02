@@ -1053,6 +1053,27 @@ describe("Settings -> Devices", () => {
     expect(during).not.toContain(`>${m.devicesUpdateLater()}<`);
   });
 
+  // INF-8000's review: a home without the update-save-limit change refuses
+  // `now` among a computer's update options, so the view offers Update now
+  // only on a row whose home said that computer's update was let go.
+  it("offers Update now only where the home said the computer's update was let go", () => {
+    const label = deviceLabel(BUILDER);
+    const letGo: DeviceView = { ...BUILDER, updateLetGo: { tasks: ["Fix the login"] } };
+    const html = render({ devices: [letGo], onUpdateNow: noop });
+    expect(html).toMatch(
+      new RegExp(
+        `<button[^>]*aria-label="${m.devicesUpdateNowNamed({ device: label })}"[^>]*data-device-update-now="builder"[^>]*>${m.devicesUpdateNow()}<`,
+      ),
+    );
+    expect(words(html)).toContain(
+      m.devicesUpdateLetGoRow({ tasks: "Fix the login", minutes: "30" }),
+    );
+    // An older home sends no `updateLetGo`: nothing there asks it for `now`.
+    expect(render({ devices: [BUILDER], onUpdateNow: noop })).not.toContain(
+      "data-device-update-now",
+    );
+  });
+
   // A joined Linux computer that keeps no copy of its own, or may not
   // (docs/devices.md, "Updating"): its row names the routes Match takes.
   it("says which routes Match takes on a Linux computer that keeps no copy, or may not", () => {

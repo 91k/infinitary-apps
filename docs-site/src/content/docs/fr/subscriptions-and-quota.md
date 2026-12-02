@@ -1,5 +1,5 @@
 ---
-source: 06ba66629c286e00
+source: bf01661660f5d1b2
 title: Abonnements et allocation
 description: Comment ajouter vos abonnements d’IA, voir ce qui reste de l’allocation de votre forfait, et ce que fait votre équipage quand elle est épuisée.
 ---
@@ -27,6 +27,24 @@ Pour le changer plus tard, ouvrez le menu du compte et choisissez **Renommer**.
 Un compte Claude est différent.
 Il suit la connexion de Claude Code sur votre ordinateur, donc sa ligne affiche la personne qui y est connectée en ce moment.
 Il n’a pas de **Renommer**, et si vous changez la connexion de Claude Code, la ligne suit.
+
+## Plus d’un abonnement Claude {#more-than-one-claude-subscription}
+
+Infinitary utilise un compte Claude sur chaque ordinateur : celui auquel Claude Code y est connecté, la même connexion que celle de Claude Code dans votre terminal.
+La ligne Claude le dit, avec **connexion Claude de cet ordinateur** sous son nom.
+Une fois connecté, le bouton **Claude** sous **Ajouter un compte** est grisé et indique **une connexion par ordinateur**.
+Laissez le pointeur dessus, ou atteignez-le avec Tab, pour voir quel compte est utilisé.
+
+Pour passer à un autre compte Claude, connectez Claude Code à ce compte avec `/login`.
+Infinitary suit : la ligne Claude nomme le nouveau compte à sa prochaine lecture, ou tout de suite quand vous appuyez sur **Actualiser**.
+Vous n’avez pas besoin de déconnecter Claude puis de le reconnecter.
+
+Pour utiliser deux comptes Claude en même temps, laissez un autre ordinateur exécuter du travail pour vous.
+Chaque ordinateur qui exécute le travail, y compris un qui tourne sous un autre utilisateur de cet ordinateur, a sa propre connexion Claude Code, et une tâche qui s’y exécute utilise son compte.
+Voir [Un ordinateur qui exécute le travail](/fr/your-other-computers/#a-computer-that-runs-work).
+
+Chaque compte Claude doit être votre propre abonnement.
+Les conditions d’Anthropic n’autorisent pas le partage d’une connexion, et les limites de ses forfaits supposent un usage ordinaire et individuel.
 
 ## Votre forfait Google AI via Antigravity {#your-google-ai-plan-through-antigravity}
 

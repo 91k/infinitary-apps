@@ -38,6 +38,7 @@ import { ComputerLoads } from "../placed/computerLoads";
 import { ComputerResourceFeed } from "../placed/computerResourceFeed";
 import { ComputerResources } from "../placed/computerResources";
 import type { DiskComputerSample } from "../placed/diskWarning";
+import { fseventsdFixture, fseventsdSampler } from "../placed/fseventsdReading";
 import { LoadLine } from "../placed/loadLine";
 import type { PlacedSessions } from "../placed/placedSessions";
 import { readProcesses } from "../placed/processResources";
@@ -77,7 +78,7 @@ import { PhoneDoor } from "./phoneDoor";
 import { PublishedBuilds, standInTapFetch } from "./publishedBuilds";
 import { RemoteLogin } from "./remoteLogin";
 import { ResetFarewells, removeThereOverSsh } from "./resetFarewells";
-import { saveThereFor } from "./saveThere";
+import { pauseTasksFor } from "./saveThere";
 import { systemSsh } from "./ssh";
 import { SshConnections } from "./sshConnections";
 import { runWindowsAnnouncement, windowsAnnounceArgs } from "./windowsAnnounce";
@@ -204,6 +205,11 @@ export async function startHomeDevices(options: {
     work: workDevices,
     local: new ResourceSampler({
       memory: host.resourceMemory,
+      fseventsd: standIns.fseventsdFixture
+        ? fseventsdFixture(standIns.fseventsdFixture)
+        : standIns.isolatedResources
+          ? undefined
+          : fseventsdSampler(),
       processes: readProcesses,
       disk: {
         discovery: host.diskDiscovery,
@@ -687,16 +693,7 @@ export async function startHomeDevices(options: {
         // move off a computer out of reach, leaving behind what only it holds.
         carryTask: (taskId, to) =>
           supervisor.moves.requestComputerMove(taskId, to, "captain", [], true),
-        // Its crew pauses for its update and carries on after (docs/helper.md,
-        // "Updated by its home"); one that saves its own work stops each turn
-        // there where nothing is lost ("Saving its work before an update").
-        pauseTasks: (deviceId, { caughtUp, ...pause }) => {
-          const there = saveThereFor(workDevices, deviceId, undefined, caughtUp);
-          return supervisor.updates.pauseForUpdate(deviceId, {
-            ...pause,
-            ...(there ? { there } : {}),
-          });
-        },
+        pauseTasks: pauseTasksFor(workDevices, supervisor.updates),
         resumeTasks: (deviceId) => supervisor.updates.resumeAfterUpdate(deviceId),
         resumingTasks: () => supervisor.updates.resumingByComputer(),
         removeThere: (device) => remoteLogin.removeThere(device),
@@ -787,6 +784,21 @@ export async function startHomeDevices(options: {
       };
       // The connecting limit is read when reach is read. The host clock asks
       // whether that read moved, and pushes only then.
+      if (!standIns.isolatedResources) {
+        ticker.register("mac-file-events", TICK_PERIOD_MS, () => {
+          const macs = list
+            .list()
+            .filter(
+              (device) =>
+                device.inReach && device.system === "macos" && deviceRunsWork(device.kind),
+            );
+          const ids: (string | null)[] = macs.map((mac) => mac.id);
+          if (hostPlatform() === "darwin") ids.push(null);
+          void Promise.all(ids.map((id) => computerResources.refresh(id))).then(() =>
+            observePressure(computerResourceFeed.snapshot()),
+          );
+        });
+      }
       ticker.register("device-reach", TICK_PERIOD_MS, () => {
         // The first minute's connecting ends once, and every reader reads it again.
         const started = startingUp && Date.now() - startedAt >= STARTUP_CONNECTING_MS;

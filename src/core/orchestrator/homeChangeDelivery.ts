@@ -56,7 +56,7 @@ export function startHomeChangeDelivery({
   accountForge: ConstructorParameters<typeof GithubGatewayService>[0]["accountForge"];
   /** The standing directions, whose heard captain-origin rows a kept write may name as its yes. */
   directions: Pick<StandingDirections, "standing">;
-  placed: Pick<PlacedSessions, "copies" | "bringBranchHome" | "checkedOut">;
+  placed: Pick<PlacedSessions, "copies" | "bringBranchHome" | "checkedOut" | "unpushed">;
   paths: AppPaths;
   namingRule: () => ReturnType<Runbooks["naming"]>;
   runbooks: Pick<Runbooks, "mapPart" | "wakes" | "subscribe">;
@@ -144,6 +144,7 @@ export function startHomeChangeDelivery({
     commentsWatched: () => runbooks.wakes().has(PULL_REQUEST_COMMENTS_WAKE),
     bringBranchHome: (taskId, strict, branch) => placed.bringBranchHome(taskId, strict, branch),
     checkedOut: (taskId) => placed.checkedOut(taskId),
+    unpushed: (taskId, pushed) => placed.unpushed(taskId, pushed),
     verifyValidationEvidence: (taskId) =>
       later.supervisor().reportIntake.verifyValidationEvidence(taskId),
     proofDir: (taskId) => crewmateCardPicturesDir(paths, taskId),

@@ -10,6 +10,7 @@
   "viewHomeUpdateConfirmNoTasks": "いまそこで作業を実行している乗組員はいません。",
   "viewHomeUpdateConfirmNoUndo": "新しいバージョンが起動しない場合は、{name} の前で対応が必要です。ここからは元に戻せません。",
   "viewHomeUpdateConfirmTasks": "実行中の作業は先に終わり、再起動後に続きから再開します：{tasks}。",
+  "viewHomeUpdateConfirmTasksNow": "実行中の作業はいま止まり、再起動後に続きから再開します：{tasks}。",
   "viewHomeUpdateConfirmTitle": "{name} を {version} にアップデートしますか？",
   "viewHomeUpdateCurrent": "{version}、最新です。",
   "viewHomeUpdateDownloading": "{name} で {version} をダウンロードしています。",

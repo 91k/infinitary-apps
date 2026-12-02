@@ -27,6 +27,24 @@ A Claude account is different.
 It follows the Claude Code sign-in on your computer, so its row shows whoever is signed in there now.
 It has no **Rename**, and if you switch the Claude Code sign-in, the row follows.
 
+## More than one Claude subscription
+
+Infinitary uses one Claude account on each computer: the one Claude Code is signed in to there, the same sign-in Claude Code in your terminal uses.
+The Claude row says so, with **Claude sign-in on this computer** under its name.
+Once it is connected, the **Claude** button under **Add account** is dimmed and reads **one sign-in per computer**.
+Rest the pointer on it, or move to it with Tab, to see which account is in use.
+
+To switch to another Claude account, sign Claude Code in to it with `/login`.
+Infinitary follows: the Claude row names the new account at its next reading, or at once when you press **Refresh**.
+You don't need to disconnect Claude and connect it again.
+
+To use two Claude accounts at the same time, let another computer run work for you.
+Each computer that runs work, including one running as another user on this computer, has its own Claude Code sign-in, and a task that runs there uses its account.
+See [A computer that runs work](/your-other-computers/#a-computer-that-runs-work).
+
+Each Claude account must be your own subscription.
+Anthropic's terms don't allow sharing a sign-in, and its plan limits assume ordinary, individual use.
+
 ## Your Google AI plan through Antigravity
 
 If Google's Antigravity is installed on your computer, **Add account** also offers **Antigravity**, so your crewmates can work on the Gemini models in your Google AI plan.

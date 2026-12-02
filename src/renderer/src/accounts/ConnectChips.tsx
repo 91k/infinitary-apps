@@ -15,7 +15,7 @@ import type React from "react";
 import { useId, useState } from "react";
 import { Button, Input } from "../design";
 import { useRestLabel } from "../design/core/restLabel";
-import { useFirstMatePlace } from "../devices/useFirstMatePlace";
+import { useFirstMateName, useFirstMatePlace } from "../devices/useFirstMatePlace";
 import { CopyCodeButton, useCopyCode } from "./CopyCode";
 import { CustomApiDialog, CustomApiForm } from "./CustomApiForm";
 import "./connectChips.css";
@@ -183,6 +183,7 @@ export function ProviderChips({
 }: ProviderChipsProps) {
   const [customOpen, setCustomOpen] = useState(false);
   const home = useFirstMatePlace();
+  const firstMateName = useFirstMateName();
   const groups = groupProviders(providers);
   const connected = new Map<string, AccountView>();
   for (const account of accounts) {
@@ -223,10 +224,16 @@ export function ProviderChips({
     // Claude and Antigravity each run on the one login their program keeps
     // on the computer, so a second account of either cannot be added.
     const loginTaken = ONE_LOGIN_PROVIDERS.has(provider.id) && account !== undefined;
+    const claudeTaken = loginTaken && provider.id === CLAUDE_PROVIDER_ID;
+    // Claude's chip says in place why it is off; its rest label names the
+    // account the sign-in holds and how to change it, since signing in to
+    // another account in the terminal is the one way to another Claude account
+    // and the row follows it (docs/quota.md, "A changed login"). Neither names
+    // the client behind Claude (tests/e2e/phase5-quota.spec.ts).
     const note =
       unavailable && provider.id === CLAUDE_PROVIDER_ID && place === "there"
         ? CONNECT_CHIP_NOTES.installClaudeThere
-        : unavailable?.note;
+        : (unavailable?.note ?? (claudeTaken ? m.accountsConnectClaudeSignInNote() : undefined));
     const name = loginTaken
       ? place === "there"
         ? provider.id === ANTIGRAVITY_PROVIDER_ID
@@ -241,11 +248,20 @@ export function ProviderChips({
     // Why the chip cannot be pressed: what the backend said (F14), or the
     // login Claude already uses; a provider with no way in and no word why
     // says that it cannot be added.
+    const claudeRest =
+      claudeTaken && account && !account.access
+        ? place === "there"
+          ? m.accountsConnectClaudeSignInRestThere({ account: account.label })
+          : m.accountsConnectClaudeSignInRest({
+              here: firstMateName ?? m.placeThisComputer(),
+              account: account.label,
+            })
+        : undefined;
     const reason =
       provider.authTypes.length === 0
         ? (unavailable?.detail ?? name)
         : loginTaken
-          ? name
+          ? (claudeRest ?? name)
           : undefined;
     return (
       <ProviderChip

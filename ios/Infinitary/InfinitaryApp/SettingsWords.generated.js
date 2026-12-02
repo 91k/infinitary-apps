@@ -15647,8 +15647,16 @@ ${events}` : prompt;
      * Saving: each task whose running work the update waits for, by its
      * title. Resuming: each task whose work has not started again.
      */
-    tasks: array(string())
+    tasks: array(string()),
+    /**
+     * Saving: when the save's limit passes (`UPDATE_SAVE_LIMIT_MS`), in
+     * milliseconds since the epoch, after which the update is let go.
+     * Absent from an older core, and from a save with no limit.
+     */
+    until: number().optional()
   });
+  const updateLetGoSchema = object({ tasks: array(string()) });
+  strictObject({ now: literal(true).optional() });
   object({
     currentVersion: string(),
     /** The subscription the status was read for. */
@@ -15687,6 +15695,8 @@ ${events}` : prompt;
     checkedAt: number().optional(),
     /** The crew's work around this update, while there is any to save or resume. */
     work: updateWorkSchema.optional(),
+    /** The last update's save passed its limit and let it go, until the next install. */
+    letGo: updateLetGoSchema.optional(),
     /**
      * A copy run from source by `pnpm dev`'s starter (docs/alpha.md, "Updates
      * from source"): the branch it follows where the project lives, how many
@@ -15930,6 +15940,12 @@ ${events}` : prompt;
      * go; `resuming` after it, until each turn it stopped has started again.
      */
     updateWork: updateWorkSchema.optional(),
+    /**
+     * Its last update's save passed its limit and the update was let go
+     * (docs/devices.md, "Saving work before an update"), naming the tasks still
+     * running there then: its row offers Update now, until it is updated again.
+     */
+    updateLetGo: updateLetGoSchema.optional(),
     /**
      * The home follows its update now (docs/devices.md, "Updating"): from its
      * crew's pause until the update ends, while it was heard from in the last
@@ -16641,6 +16657,18 @@ ${events}` : prompt;
     /** Absent when macOS did not report a pressure level with this sample. */
     memoryPressure: macMemoryPressureSchema.optional()
   });
+  const fseventsdReadingSchema = object({
+    pid: number().int().min(2).max(2 ** 31 - 1),
+    started: number().int().positive().max(864e13),
+    footprintBytes: bytes,
+    compressedBytes: bytes,
+    cpuPercent: number().nonnegative()
+  });
+  const FSEVENTSD_RESTART_ORDER = "inf:computer:fseventsd-restart";
+  union([
+    object({ status: literal("requested"), footprintBytes: bytes }),
+    _enum(["changed", "cancelled", "failed", "unknown"])
+  ]);
   const processShareSchema = object({
     processCount: number().int().nonnegative(),
     residentBytes: bytes,
@@ -16671,9 +16699,11 @@ ${events}` : prompt;
       idleFraction: number().min(0).max(1)
     }),
     memory: resourceMemorySchema,
-    /** Absent on older computers. Process identifiers never cross the connection. */
+    /** Absent on older computers. Task process identifiers do not cross the connection. */
     processes: processResourcesSchema.optional(),
-    disk: diskResourcesSchema.optional()
+    disk: diskResourcesSchema.optional(),
+    /** macOS system daemon only; absent elsewhere or when its reading is unavailable. */
+    fseventsd: fseventsdReadingSchema.optional()
   });
   discriminatedUnion("status", [
     sampledResourceObservationSchema,
@@ -16722,6 +16752,9 @@ ${events}` : prompt;
     [DISK_ORDER]: {
       request: union([tuple([]), tuple([diskReceiptSchema])]),
       response: diskObservationSchema.nullable()
+    },
+    [FSEVENTSD_RESTART_ORDER]: {
+      request: tuple([fseventsdReadingSchema.pick({ pid: true, started: true })])
     },
     [RESOURCE_ORDER]: {
       request: union([tuple([]), tuple([diskReceiptSchema])])
@@ -18440,7 +18473,13 @@ ${events}` : prompt;
      * (`package-install-order`), not over Remote Login: `address` is then its
      * name, which the question's words name.
      */
-    connection: literal(true).optional()
+    connection: literal(true).optional(),
+    /**
+     * A password asked again past the update's save: its answer sends this
+     * back (`continues`), and cuts again with no wait only past a save Update
+     * now cut, never for an Update now the row offers since.
+     */
+    continues: string().min(1).max(64).optional()
   });
   strictObject({
     refused: remoteLoginRefusalSchema,
@@ -18492,7 +18531,15 @@ ${events}` : prompt;
      * over the connection (`package-install-order`); the home asks it only of
      * a computer that takes the package install order.
      */
-    connection: literal(true).optional()
+    connection: literal(true).optional(),
+    /**
+     * Update now (docs/devices.md, "Saving work before an update"): its crew's
+     * running turns are cut from here, as for a computer that does not save its
+     * own work, instead of waiting for them.
+     */
+    now: literal(true).optional(),
+    /** The answer to the password question asked again that named it (`continues` on that question). */
+    continues: string().min(1).max(64).optional()
   });
   const remoteLoginDoingSchema = _enum(["add", "update", "remove", "address"]);
   const accountHoldSchema = object({

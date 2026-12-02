@@ -3,7 +3,7 @@ import { createWriteStream } from "node:fs";
 import { appendFile, open, readFile, realpath, rename, rm, stat } from "node:fs/promises";
 import { pipeline } from "node:stream/promises";
 import { cutText } from "@shared/textCut";
-import { RENAMED_FROM_LIMIT } from "@shared/workCopies";
+import { RENAMED_FROM_LIMIT, UNPUSHED_LIMIT, type Unpushed } from "@shared/workCopies";
 import { bundledGit, gitHelperResetParameters, hostEnv } from "../hostEnv";
 import { atUtilityQos } from "../utilityQos";
 import { runGitProcess } from "./gitProcess";
@@ -413,6 +413,27 @@ export async function checkoutOf(
     head,
     dirty: lines.some((line) => !line.startsWith("# ")),
   };
+}
+
+/**
+ * The commits `head` holds past `pushed` in a working copy (INF-7438): the
+ * newest `UNPUSHED_LIMIT` of them. Undefined when nothing is ahead, and
+ * when `pushed` is not in that working copy, since then nothing says the
+ * tip is ahead of it.
+ */
+export async function unpushedPast(
+  cwd: string,
+  pushed: string,
+  head: string,
+): Promise<Unpushed | undefined> {
+  if (head === pushed) return undefined;
+  const listed = await git(cwd, [
+    "rev-list",
+    `--max-count=${UNPUSHED_LIMIT}`,
+    `${pushed}..${head}`,
+  ]).catch(() => "");
+  const commits = listed.split("\n").filter(Boolean);
+  return commits.length > 0 ? { head, commits } : undefined;
 }
 
 /**

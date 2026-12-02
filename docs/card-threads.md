@@ -183,6 +183,7 @@ Every message the card was shown for takes it as its answer, where `close_card` 
 The captain never reads an outdated merge card as if it were current (INF-4031).
 When a push or another pull request leaves an open merge card behind, the app revises that card in place: it takes Merge off and writes one line at the top saying a newer version is coming, with no author turn and no thread message.
 Commits the crewmate made past the card's version without pushing them hold the card the same way, and its line says the crewmate must push them and show the card again (INF-7438).
+The line follows its reason while Merge stays off: once those commits are pushed it says a newer version is coming instead.
 The card keeps its place, its thread and its other choices.
 When a published story at the new version exists, the app redraws the same card from it and Merge returns; otherwise the card's author is woken once and its next merge card revises the same card.
 The rules and the click are in `docs/delivery-rigor.md`, "A card behind its change".
@@ -190,22 +191,24 @@ The rules and the click are in `docs/delivery-rigor.md`, "A card behind its chan
 ## A reworked merge card
 
 INF-6241, the captain's words on INF-6224: "ideally, i want it to come back only after the update has been made, new checks passed, and the card content is already updated".
-A crewmate's merge card for its task's own change, answered under a captain's reply, stays in its close-out wait while its crewmate still works on it, and then while its change is at a newer version than the one the card showed and a fact below holds (`reworkHold` in `reworkHold.ts`, `StageHold.forChecks`):
+A crewmate's merge card for its task's own change, answered under a captain's reply, stays in its close-out wait while its crewmate still works on it, while its working copy holds commits past the card's version that were never pushed, and then while its change is at a newer version than the one the card showed and a fact below holds (`reworkHold` in `reworkHold.ts`, `StageHold.forChecks`):
 
 - `job`: a background job of the crewmate's runs;
 - `turn`: the crewmate's turn is running;
 - `read`: the change has not been read since the crewmate's turn and background jobs ended, so a push from its shell is not known yet; the hold starts that read at once (`CheckWatcher.readAfterTurn`), which starts no second read while one is out;
+- `tip`: the working copy's checked-out tip holds commits past the version where the project lives that were never pushed (`TaskDelivery.unpushed`), and that tip is not the version the card shows (INF-8206); the reading comes from the working copy on this computer or from the computer the task runs on, and a read that computer cannot answer keeps the last reading;
 - `checks`: a check watch or a run watch stands on the task;
 - `wake`: a wake waits for the crewmate on a lane that can deliver it.
 
 `job` and `turn` hold before the version is compared: a push may still come from that work, and a read taken while it runs can miss it, so only the read after that work ends decides whether the change moved.
 The job hold ends at the background-job bound (`JOB_BOUND_MS`, two hours), as the idle ladder's does: past it, a card with no newer version returns while the job still runs.
+The `tip` hold ends at the same bound counted from the captain's reply, so a crewmate that never pushes cannot keep the card away for good; past it, the card returns with Merge held for the unpushed commits.
 
 The version the card showed is the offer the stage last showed (`CardStore.lastAvailableOffer`); a revision written while the card is held, which INF-834 still takes while checks run, reaches the stage only with its return.
-While held, the stage keeps that version beside its thread, with the host's live facts: Merge off and the line saying a newer version was pushed ("A merge card behind its change"), and the fact strip reading the new version's checks.
+While held, the stage keeps that version beside its thread, with the host's live facts: Merge off and the line saying why ("A merge card behind its change"), which follows its reason while it holds: commits never pushed under the `tip` hold, then a newer version pushed once the push lands, and the fact strip reading the new version's checks.
 A held card the captain put aside stays aside while it is held, whether he put it aside before its author's answer or between later turns, a restart included: the close-out reads the hold before it brings the card back, and saves a card the stage kept aside (`StageHold.aside`) as aside again; only a restart between its author's line and that turn's end brings it back, as above.
 `CardService.recheckHeld` returns the card once nothing holds it - after a record change, after the read, and on every tick - once, unread, with no crewmate turn needed; its `card_raised` event carries `heldFor`, the fact that last held it, and the task's timeline carries one note once the record shows the newer version with its checks watched, never for the crewmate's work or the read alone.
-A reply that pushed nothing returns once the crewmate's turn and background jobs end, within one read of the change; when that reply committed without pushing, the card returns with Merge held for the unpushed commits.
+A reply that changed nothing returns once the crewmate's turn and background jobs end, within one read of the change; one that committed without pushing stays away until the push, or until the `tip` hold's bound (INF-8206, the captain's words on INF-8100: "the card would come back before the card content was even updated, and before the change is actually ready for me to review").
 A wake the lane cannot deliver holds nothing: a held account, a lane stuck at its provider, a computer out of reach or waiting for its update.
 A project with no checks, or only checks a person starts, arms no watch, so the card returns when the crewmate's turn and background jobs end.
 A failed read holds nothing.

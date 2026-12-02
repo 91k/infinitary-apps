@@ -54,7 +54,7 @@ import {
   TASK_BROWSER_TAKE_MARKER,
   taskBrowserJourneys,
 } from "./scenarios/taskBrowserJourneys";
-import { SHOWN_ENTRY, showCard, shownCard } from "./stack";
+import { SHOWN_ENTRY, showCard, shownCard, stageAtRest } from "./stack";
 import {
   canvasReading,
   clickOnPage,
@@ -361,6 +361,9 @@ test("a crewmate asks the captain to sign in, and he takes its browser, signs in
       const field = view(page, task.id).locator(
         "[data-browser-request] [data-card-reply] textarea",
       );
+      // The view opened from the record a moment ago, and the card's key waits
+      // for its incoming move to end (docs/e2e-contracts.md).
+      await stageAtRest(page);
       await focusOn(returnControl);
       await pressWindowKey(launched.app, "l", ["meta", "shift"]);
       await expect(field).toBeFocused();

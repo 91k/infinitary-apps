@@ -8,6 +8,7 @@ import { keptOutsideDataSchema, outsideDataDeletedSchema } from "../savedOutside
 import {
   presenceSettingsSchema,
   updateChannelSchema,
+  updateInstallOptionsSchema,
   updateInstallResultSchema,
   updateStatusSchema,
 } from "../update";
@@ -90,12 +91,13 @@ export const upkeepChannels = {
   // Installs the offered version where the app installs its own updates (a
   // deb, an rpm or an AppImage on Linux), then starts it; answers only when
   // it could not (docs/alpha.md "Updates on Linux"). An app controlling
-  // another computer installs its own, never the other's.
+  // another computer installs its own, never the other's. `now` is Update
+  // now, after a save let the update go: running work is cut, not waited for.
   "inf:update:install": {
     effect: "change",
     surface: "core",
     reach: "home",
-    request: z.tuple([]),
+    request: z.tuple([updateInstallOptionsSchema.optional()]),
     response: updateInstallResultSchema,
   },
   // Update later (docs/alpha.md, "Saving work before an update"): lets an
@@ -132,11 +134,12 @@ export const upkeepChannels = {
     request: z.tuple([]),
     response: homeUpdateSchema,
   },
+  // `now` is Update now, once the home's save let its update go (`update-save-limit.md`).
   "inf:home-update:install": {
     effect: "change",
     surface: "core",
     reach: "views",
-    request: z.tuple([]),
+    request: z.tuple([updateInstallOptionsSchema.optional()]),
     response: homeUpdateSchema,
   },
   "inf:home-update:later": {

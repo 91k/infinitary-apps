@@ -419,6 +419,32 @@ describe("the working copies a computer that runs work keeps", () => {
     });
   });
 
+  // Intent: INF-8206's goal, a bug being fixed: a crewmate on another computer committed the
+  // captain's revision and pushed nothing, and the home, which could not read that working
+  // copy's unpushed commits, kept Merge on at the version the card showed.
+  it("names the commits its checkout holds past the pushed version the home asks about", async () => {
+    const { origin } = await project();
+    const { copies } = computer();
+    const { dir } = await copies.prepare("t-unpushed", { origin });
+    writeFileSync(join(dir, "footer.html"), "<footer></footer>\n");
+    const pushed = await commitAll(dir, "feat: add the footer");
+    writeFileSync(join(dir, "menu.html"), "<menu></menu>\n");
+    const first = await commitAll(dir, "fix: move Edit command into the menu");
+    writeFileSync(join(dir, "menu.html"), "<menu><li>Edit command</li></menu>\n");
+    const tip = await commitAll(dir, "fix: name Edit command in the menu");
+    expect((await copies.status("t-unpushed", pushed)).unpushed).toEqual({
+      head: tip,
+      commits: [tip, first],
+    });
+    // At the pushed version, nothing is ahead; nor when the home asks nothing.
+    expect((await copies.status("t-unpushed", tip)).unpushed).toBeUndefined();
+    expect((await copies.status("t-unpushed")).unpushed).toBeUndefined();
+    // A pushed version this working copy lacks says nothing about its tip.
+    expect(
+      (await copies.status("t-unpushed", "0123456789abcdef0123456789abcdef01234567")).unpushed,
+    ).toBeUndefined();
+  });
+
   // DOP-121: a reviewer checks out the version it reads, so its checkout
   // leaves its task's branch. On Kun's Mac mini 34 closed tasks' working
   // copies stayed for good, every one with its checkout off its branch.

@@ -1,7 +1,9 @@
+import { formatNumber } from "@shared/i18n/format";
+import * as m from "@shared/i18n/messages.generated";
 import type { LeftoversReport } from "@shared/leftoverPrograms";
 import { leftoversKept } from "@shared/leftoverPrograms";
-import type { ComputerResourcesView, ProcessResources } from "@shared/resources";
-import { taskResourceWords } from "@shared/resources";
+import type { ComputerResourcesView, FseventsdReading, ProcessResources } from "@shared/resources";
+import { FSEVENTSD_NOTICE_BYTES, taskResourceWords } from "@shared/resources";
 import type { TypedWake } from "../orchestrator/wakes";
 import type { LeftBehindFacts } from "./leftBehindNotices";
 
@@ -186,6 +188,7 @@ export class ResourcePressure {
           pressure,
           warning: { id: warning.id, since: new Date(warning.since).toISOString() },
           tasks,
+          ...(observation.fseventsd ? { fseventsd: observation.fseventsd } : {}),
           ...(recorded.length
             ? { recordedLeftovers: recorded, leftoverUse: "unknown" as const }
             : {}),
@@ -208,7 +211,7 @@ export class ResourcePressure {
         computerId,
         label,
         pressure,
-        text: pressureLine(label, pressure, tasks, other, recorded),
+        text: pressureLine(label, pressure, tasks, other, recorded, observation.fseventsd),
       });
     };
     const listing = this.options.leftBehind?.(computerId);
@@ -239,8 +242,16 @@ export function pressureLine(
   tasks: PressureTaskShare[],
   other: ProcessShare | undefined,
   recordedLeftovers: PressureLeftover[] = [],
+  daemon?: FseventsdReading,
 ): string {
-  const heading = `${label} · Memory pressure ${pressure}`;
+  const pressureHeading = `${label} · Memory pressure ${pressure}`;
+  const runaway = daemon && daemon.footprintBytes > FSEVENTSD_NOTICE_BYTES;
+  const heading = runaway
+    ? m.fseventsdPressureLine({
+        heading: pressureHeading,
+        size: formatNumber(daemon.footprintBytes / 1024 ** 3, { maximumFractionDigits: 2 }),
+      })
+    : pressureHeading;
   if (recordedLeftovers.length) {
     const names = recordedLeftovers.map((leftover) => {
       const kept = leftoversKept(leftover.report);
@@ -255,12 +266,12 @@ export function pressureLine(
     });
     return `${heading} · Leftovers recorded at close: ${names.join("; ")} · Current use unknown`;
   }
-  if (!other) return `${heading} · Task use unavailable`;
   const top = tasks.reduce<PressureTaskShare | undefined>(
     (most, task) => (most && most.residentBytes >= task.residentBytes ? most : task),
     undefined,
   );
-  if (other.residentBytes > (top?.residentBytes ?? 0))
+  if (!other) return `${heading} · Task use unavailable`;
+  if (!runaway && other.residentBytes > (top?.residentBytes ?? 0))
     return `${heading} · Programs not linked to open tasks use the most: ${taskResourceWords(other)}`;
   if (!top) return heading;
   const who = tasks.length === 1 ? top.key : `${top.key} uses the most of ${tasks.length} tasks`;

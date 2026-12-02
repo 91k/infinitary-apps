@@ -1271,8 +1271,10 @@ export async function answerOwnApp(
     case "inf:update:open-release":
       await updates.openReleasePage();
       return { ok: true };
-    case "inf:update:install":
-      return updates.install();
+    case "inf:update:install": {
+      const [options] = parseInvokeRequest("inf:update:install", rawArgs);
+      return updates.install(options);
+    }
     case "inf:update:later":
       return updates.later?.() ?? updates.getStatus();
     default:

@@ -1,5 +1,5 @@
 ---
-source: 06ba66629c286e00
+source: bf01661660f5d1b2
 title: Abos und Kontingent
 description: Wie du deine KI-Abos hinzufügst, das Kontingent deines Tarifs ablesen kannst und was deine Crew tut, wenn es aufgebraucht ist.
 ---
@@ -27,6 +27,24 @@ Um ihn später zu ändern, öffne das Menü des Kontos und wähl **Umbenennen**.
 Ein Claude-Konto ist anders.
 Es folgt der Claude-Code-Anmeldung auf deinem Computer, daher zeigt seine Zeile, wer dort gerade angemeldet ist.
 Es hat kein **Umbenennen**, und wenn du die Claude-Code-Anmeldung wechselst, folgt die Zeile.
+
+## Mehr als ein Claude-Abo {#more-than-one-claude-subscription}
+
+Infinitary nutzt auf jedem Computer ein Claude-Konto: das, bei dem Claude Code dort angemeldet ist, dieselbe Anmeldung, die Claude Code in deinem Terminal nutzt.
+Die Claude-Zeile sagt das mit **Claude-Anmeldung auf diesem Computer** unter ihrem Namen.
+Sobald es verbunden ist, ist die Schaltfläche **Claude** unter **Konto hinzufügen** gedimmt und zeigt **eine Anmeldung pro Computer**.
+Lass den Mauszeiger darauf ruhen oder geh mit Tab dorthin, um zu sehen, welches Konto genutzt wird.
+
+Um zu einem anderen Claude-Konto zu wechseln, melde Claude Code mit `/login` daran an.
+Infinitary folgt: Die Claude-Zeile nennt das neue Konto bei ihrer nächsten Ablesung, oder sofort, wenn du **Aktualisieren** drückst.
+Du musst Claude nicht trennen und neu verbinden.
+
+Um zwei Claude-Konten gleichzeitig zu nutzen, lass einen anderen Computer Arbeit für dich ausführen.
+Jeder Computer, der Arbeit ausführt, auch einer, der als anderer Benutzer auf diesem Computer läuft, hat seine eigene Claude-Code-Anmeldung, und eine Aufgabe, die dort läuft, nutzt dessen Konto.
+Siehe [Ein Computer, der Arbeit ausführt](/de/your-other-computers/#a-computer-that-runs-work).
+
+Jedes Claude-Konto muss dein eigenes Abo sein.
+Die Bedingungen von Anthropic erlauben nicht, eine Anmeldung zu teilen, und seine Tariflimits setzen eine gewöhnliche, persönliche Nutzung voraus.
 
 ## Dein Google-AI-Tarif über Antigravity {#your-google-ai-plan-through-antigravity}
 

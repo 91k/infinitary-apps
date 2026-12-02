@@ -320,8 +320,8 @@ function createMainWindow(
       run: (action) => (action === "quit" ? app.quit() : win.close()),
     },
     (id) => keyReminders?.pressed(id, shell.keymap.bindings()),
+    () => keyReminders?.letterCommandRan(),
   );
-
   win.once("ready-to-show", () => {
     // E2E runs (isolated userData) stay hidden: the tests only need the
     // page, DOM, and IPC, and a flashing window disrupts the desktop.
@@ -1486,7 +1486,7 @@ export async function startApp(
           // that first mate to save its crew's work, and holds it saved meanwhile.
           ...(besideRun && host.macUpdates
             ? {
-                work: crewWorkHeldThere((step) => shell.dispatch("inf:update:hold", [step])),
+                work: crewWorkHeldThere((...args) => shell.dispatch("inf:update:hold", args)),
               }
             : {}),
         }),

@@ -1,5 +1,5 @@
 ---
-source: 06ba66629c286e00
+source: bf01661660f5d1b2
 title: 구독과 사용 한도
 description: AI 구독을 추가하는 방법, 요금제의 사용 한도가 얼마나 남았는지 읽는 방법, 그리고 다 썼을 때 선원들이 하는 일이에요.
 ---
@@ -27,6 +27,24 @@ description: AI 구독을 추가하는 방법, 요금제의 사용 한도가 얼
 Claude 계정은 달라요.
 컴퓨터의 Claude Code 로그인을 따라가므로, 그 줄에는 지금 그곳에 로그인한 사람이 보여요.
 **이름 바꾸기**가 없고, Claude Code 로그인을 바꾸면 그 줄도 따라 바뀌어요.
+
+## Claude 구독 여러 개 {#more-than-one-claude-subscription}
+
+Infinitary는 컴퓨터마다 Claude 계정 하나를 써요. 그곳의 Claude Code가 로그인한 계정으로, 터미널의 Claude Code가 쓰는 것과 같은 로그인이에요.
+Claude 줄의 이름 아래에 **이 컴퓨터의 Claude 로그인**이라고 보여요.
+연결하고 나면 **계정 추가**의 **Claude** 버튼이 흐리게 보이고 **컴퓨터마다 로그인 하나**라고 보여요.
+포인터를 올려 두거나 Tab으로 이동하면 어떤 계정을 쓰고 있는지 볼 수 있어요.
+
+다른 Claude 계정으로 바꾸려면 Claude Code에서 `/login`으로 그 계정에 로그인하세요.
+Infinitary가 따라가요. Claude 줄은 다음 읽기 때 새 계정을 보여 주고, **새로 고침**을 누르면 바로 보여 줘요.
+Claude 연결을 끊었다가 다시 연결할 필요는 없어요.
+
+Claude 계정 두 개를 동시에 쓰려면 다른 컴퓨터가 일을 실행하게 하세요.
+일을 실행하는 컴퓨터는 이 컴퓨터에서 다른 사용자로 실행되는 것까지 각자 자기 Claude Code 로그인이 있고, 그곳에서 실행되는 작업은 그 계정을 써요.
+[일을 실행하는 컴퓨터](/ko/your-other-computers/#a-computer-that-runs-work)를 보세요.
+
+각 Claude 계정은 본인의 구독이어야 해요.
+Anthropic 약관은 로그인 공유를 허용하지 않고, 요금제 한도는 일반적인 개인 사용을 전제로 해요.
 
 ## Antigravity를 통한 Google AI 요금제 {#your-google-ai-plan-through-antigravity}
 

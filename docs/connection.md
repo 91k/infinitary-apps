@@ -113,7 +113,8 @@ These waits are sequential, not a single 10-second first-connection limit.
 A pairing's request and a fetch of Infinitary on the pinned socket end once that socket has been quiet for the dial's limit, or for an update's own quiet stretch of a minute, each with its own words (`src/core/devices/dial.ts`): Node arms a request's own limit only on a socket it makes itself, so the request arms it on the pinned socket.
 A journey waiting for first contact allows both phases, rather than failing a still-pending attempt after the default 5-second poll.
 
-Either way the device's cursor is then the welcome's `epoch` with the newest `seq` it holds.
+After a reload the device's cursor is the welcome's `epoch` and `seq`.
+After a replay it stays at the push the device held and moves with each replayed push, so a connection that drops mid-replay replays the rest.
 
 `access` is `full` when the hello's major is the home's own.
 A `view` connection is also `full` from the home's view floor (`VIEW_FLOOR`) up to the home's major, and on an older home when the `viewFloor` its hello said reaches that home's major, provided its hello says a floor or it is a phone (`system: ios`); a `work` connection is `read` on any other major (`contractAccess`, `docs/contract.md`).
@@ -134,6 +135,13 @@ A card list (`inf:cards`) is pushed whole, so a later card list in the same repl
 A whole board (`inf:tasks`) replaces every earlier board and every change to one (`inf:tasks:delta`).
 Each replaced push goes as an empty push under its own number, on `inf:replaced` (`REPLACED_PUSH_CHANNEL`, `src/shared/connection.ts`) with a null payload, so a device's numbering stays whole, as the phone requires, and it reads nothing from it.
 A device from before the change ignores that push, as it does any push on a channel it does not read.
+
+A device counts the numbers: a push whose `seq` skips one after the place it holds was lost on the way.
+The phone reconnects and reads everything again (`ReadOnlySession.swift`).
+A computer's link (`HomeLink`, `src/core/devices/homeLink.ts`) logs the hole, hands on nothing more from that connection and dials again at once from its place, so the home replays what it missed or answers `reload` by the weighing below; the drop never says the home is out of reach.
+A replay that itself skips a number would skip it again, so the link drops its place and the next welcome is a reload.
+A push outside the numbering, which a view that reads only numbered ones gets under the newest number again ("Live pushes"), skips nothing and leaves its place where it is.
+A replay from a home before major 16 is not counted, since such a home left a replaced whole list out; its live pushes are.
 
 The home then weighs the replay against a reload and answers `reload` when the replay would send more bytes.
 A reload is weighed by what a view reads first on one (`RELOAD_READS`, `src/core/connection/connection.ts`): the card list, Activity, the whole board, the last reply, the conversation's state and the computers in reach.
@@ -343,7 +351,7 @@ The names are open strings: a client ignores one it does not know, and a newer h
 - `src/core/connection/outbox.test.ts`: the outbox's pieces, window and marks on their own, and the parts it sends a device that reads them; `frameParts.test.ts`: parts joined back into frames, and parts past their length refused; `connection.pacing.test.ts`, "pacing and liveness": a device receiving a long push through a slow link kept on one connection, one that stops reading still cut, and a long push sent in parts to a current device or an older one that lists `frame-parts`.
 - `src/core/core.connection.test.ts`, "the connection serves the core to paired devices": the real core, two devices, a dropped one caught up exactly, and every no-argument read a view may ask parsed against its own schema after the wire.
 - `src/core/core.contract.test.ts`, "a client that knows only the published contract": `scripts/contract-client.ts`, which reads only `docs/contract.json`, answers a card and reads the feed over the connection, and the version rule's window from both sides (`docs/contract.md`).
-- `src/core/devices/homeLink.test.ts`: the device's own side as the app as a view runs it (`docs/view.md`): catching up, refusing while out of reach, Remove and Leave, a long push read whole from its parts, a message longer than a frame sent as several to a home that reads them and refused whole to one that does not, and strings sent ahead read only into the one marked request that names them, from a view; and a home and a device on two sides of the Infinitary rename, read on the wire.
+- `src/core/devices/homeLink.test.ts`: the device's own side as the app as a view runs it (`docs/view.md`): catching up, a push lost on the way caught up before the next is handed on, a replay that keeps skipping a number ending in a reload, a major-15 home's replay followed and its rest replayed after a drop partway through, a seeded loop of lost pushes and drops that checks each push is handed on once and in order, refusing while out of reach, Remove and Leave, a long push read whole from its parts, a message longer than a frame sent as several to a home that reads them and refused whole to one that does not, and strings sent ahead read only into the one marked request that names them, from a view; and a home and a device on two sides of the Infinitary rename, read on the wire.
 - `tests/helpers/connectionClient.ts`: a device written against the wire alone (`connectClient`), dialing with a real grant through the device's own side of pairing (`src/core/devices/dial.ts`), at any target, and able to change its upgrade for refusal tests.
 - `src/core/devices/dialAnswerEnd.test.ts`: a Firstmate fetch whose sink closes after the first piece, as tar's input does once tar has the whole app, still reads the home's answer to its end.
 - `src/core/devices/dialTarget.test.ts`: the same join and connection through a private socket, and a grant that reaches its home only through the home's SSH never dialing its address.

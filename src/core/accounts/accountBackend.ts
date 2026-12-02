@@ -26,13 +26,17 @@ import type { CredentialHealth, RenewalOutcome, RenewReason } from "./credential
 /**
  * The one value the vault produces for a spawn or attach. Locations only.
  * `pi-runtime` is in-process (one ModelRuntime per account's auth file);
- * `default-login` is Claude's machine-default login (CD-1=B) - no
- * per-account store, CLAUDE_CONFIG_DIR left unset so the client uses the
- * bare Keychain item. `antigravity-login` is the sign-in the installed
- * Antigravity program keeps for this user, which only the program reads.
+ * `own-folder` is a Claude account's own Claude Code config folder in the
+ * person's home folder, which its client runs in through CLAUDE_CONFIG_DIR;
+ * `default-login` is a Claude account connected before accounts had folders
+ * of their own, which runs in the terminal's login (`~/.claude`, the
+ * variable unset) until its one sign-in moves it. `antigravity-login` is the
+ * sign-in the installed Antigravity program keeps for this user, which only
+ * the program reads.
  */
 export type AccountBinding =
   | { via: "pi-runtime"; authPath: string; modelsPath: string }
+  | { via: "own-folder"; configDir: string }
   | { via: "default-login" }
   | { via: "antigravity-login" };
 
@@ -44,13 +48,16 @@ export type AccountStatus = {
    * when the backend has one. Claude reports an email address and a plan;
    * Pi reports a Copilot account's GitHub username, read when it signs in.
    */
-  identity?: { label?: string; plan?: string };
+  /** `side`: whether the plan is a work seat or personal, and `organization`: which organization the login signs in under, when the backend can say (Claude). */
+  identity?: { label?: string; plan?: string; side?: "work" | "personal"; organization?: string };
   /** Where a Claude account's access comes from, when not a subscription (CredentialHealth). */
   access?: ClaudeAccessSource;
   /** Who set the address a Claude subscription's requests go to (CredentialHealth). */
   gateway?: ClaudeAccessSource;
   /** The organization address's host a Bedrock account sends through (CredentialHealth). */
   sentThrough?: string;
+  /** Which login a Claude subscription uses (CredentialHealth). */
+  claudeLogin?: "own-folder" | "terminal";
   /**
    * Why connectedness could not be confirmed by the client's own status
    * read. Present only when this is not a positive client determination.
@@ -94,8 +101,18 @@ export type AccountLoginRequest = AccountRef & {
    * used once more. Absent on a first connect (`AccountVault.add`).
    */
   again?: boolean;
-  /** Other stores of this provider, for sign-ins that replace a shared local identity. */
+  /**
+   * Other stores of this provider: for sign-ins that replace a shared local
+   * identity, and for a Claude sign-in that must not repeat another
+   * account's login.
+   */
   relatedAccounts?: readonly AccountRef[];
+  /**
+   * The login this account's store last named (`AccountRecord.login`), on a
+   * Claude sign-in: an account moving from the terminal's login into its own
+   * folder must come back as the same person.
+   */
+  formerLogin?: string;
   onRelatedRechecked?: (accountId: string) => Promise<void>;
 };
 
@@ -169,6 +186,7 @@ export function statusFromHealth(health: CredentialHealth): AccountStatus {
     ...(health.access ? { access: health.access } : {}),
     ...(health.gateway ? { gateway: health.gateway } : {}),
     ...(health.sentThrough ? { sentThrough: health.sentThrough } : {}),
+    ...(health.claudeLogin ? { claudeLogin: health.claudeLogin } : {}),
     ...(health.reason ? { reason: health.reason } : {}),
     ...(health.detail ? { detail: health.detail } : {}),
   };

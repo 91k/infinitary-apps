@@ -127,7 +127,7 @@ The move runs in this order, and writes its record, `folder-move.json`, before e
    Opening the copied database replays its committed write-ahead log, so work the older app had not folded in comes over; the move then folds it in and checks every table keeps its rows and SQLite's own check passes.
 7. It writes the record `verified`, writes `retired-profile.json` into the older folder, and renames the staged copy into place in one rename.
    A folder already there with no saved work - an installer's channel marker, a word's profile and its record, and nothing else - hands them over first as they are, so the newer install's marker and the word's profile are kept, never removed.
-8. After that commit it changes git's links in repositories kept outside both folders, keeping each file's earlier text in the record, copies Claude's session folders under the new working folders' names (`~/.claude/projects/<encoded folder>`, beside the old ones, never changing them), and writes the record `done`.
+8. After that commit it changes git's links in repositories kept outside both folders, keeping each file's earlier text in the record, copies Claude's session folders under the new working folders' names, in the Terminal's `~/.claude/projects/<encoded folder>` and in each Claude account's own `~/.claude-infinitary-<id>/projects/<encoded folder>`, beside the old ones, never changing them, and writes the record `done`.
    The working folders are read from the new folder, two levels down from it and from its `work/`: the home's `worktrees/<task>`, and the `work/worktrees/<task>` a computer that runs work keeps (`src/core/folderMove/claudeSessions.ts`).
 
 The older folder stays as it was, with only the marker added: it is the recovery copy, and nothing deletes it.

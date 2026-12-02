@@ -71,7 +71,16 @@ export type AccountCandidate = {
    */
   onCredits?: boolean;
   charge?: ChargeFact;
+  /**
+   * Which side of the person's life the account's plan serves, as its
+   * client last said (a Claude Team or Enterprise seat is work, any other
+   * plan personal); undefined = unknown, which keeps it in the running.
+   */
+  side?: PlanSide;
 };
+
+/** A work seat or a personal plan (docs/claude-client.md, "Work and personal plans"). */
+export type PlanSide = "work" | "personal";
 
 export type AccountSelectionInput = {
   /** Pi provider id, for the reasons record only. */
@@ -86,6 +95,11 @@ export type AccountSelectionInput = {
    * model; absent, the decision models keep the three spend groups.
    */
   bands?: boolean;
+  /**
+   * The side work stays on: an account whose plan sits on the other side
+   * is never picked by itself, only by the captain's own move.
+   */
+  side?: PlanSide;
 };
 
 export type AccountSelectionDecision = {
@@ -96,6 +110,11 @@ export type AccountSelectionDecision = {
   /** The provider's account pin chose it. */
   pinned?: true;
 };
+
+/** A known plan on the other side from the one work stays on. */
+function keptApart(candidate: AccountCandidate, input: AccountSelectionInput): boolean {
+  return input.side !== undefined && candidate.side !== undefined && candidate.side !== input.side;
+}
 
 /** Headroom within this many points counts as a tie for tiebreak purposes. */
 const TIE_DELTA = 3;
@@ -135,6 +154,8 @@ function statusOf(
   if (!candidate.enabled) return "skipped: disabled";
   if (candidate.connected === false) return "skipped: needs sign in";
   if (candidate.withheld) return `skipped: withheld (${candidate.withheld})`;
+  // i18n-exempt: a record word the decision is searched by, never shown as is.
+  if (keptApart(candidate, input)) return `skipped: kept apart (${candidate.side} plan)`;
   if (isExhausted(candidate)) return "skipped: exhausted";
   if (candidate.accountId === input.protect?.accountId)
     return "skipped: reserved for the first mate";
@@ -155,6 +176,11 @@ function choose(input: AccountSelectionInput): Omit<AccountSelectionDecision, "c
     }
     if (candidate.withheld) {
       reasons.push(`skipped ${candidate.label}: withheld (${candidate.withheld})`);
+      continue;
+    }
+    if (keptApart(candidate, input)) {
+      // i18n-exempt: a routing record's reason, read by the first mate's model, never shown as is.
+      reasons.push(`skipped ${candidate.label}: kept apart (${candidate.side} plan)`);
       continue;
     }
     eligible.push(candidate);

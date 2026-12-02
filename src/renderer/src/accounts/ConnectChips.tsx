@@ -15,7 +15,7 @@ import type React from "react";
 import { useId, useState } from "react";
 import { Button, Input } from "../design";
 import { useRestLabel } from "../design/core/restLabel";
-import { useFirstMateName, useFirstMatePlace } from "../devices/useFirstMatePlace";
+import { useFirstMatePlace } from "../devices/useFirstMatePlace";
 import { CopyCodeButton, useCopyCode } from "./CopyCode";
 import { CustomApiDialog, CustomApiForm } from "./CustomApiForm";
 import "./connectChips.css";
@@ -127,7 +127,10 @@ function ProviderChip({
   );
 }
 
-/** The providers whose program keeps one login for the whole computer (`MACHINE_LOGINS`). */
+/**
+ * The providers whose program keeps one login for the whole computer
+ * (`MACHINE_LOGINS`): Antigravity everywhere, Claude on a computer that runs work.
+ */
 const ONE_LOGIN_PROVIDERS = new Set([CLAUDE_PROVIDER_ID, ANTIGRAVITY_PROVIDER_ID]);
 
 export type ProviderGroups = { firstmate: ProviderView[]; crew: ProviderView[] };
@@ -183,7 +186,6 @@ export function ProviderChips({
 }: ProviderChipsProps) {
   const [customOpen, setCustomOpen] = useState(false);
   const home = useFirstMatePlace();
-  const firstMateName = useFirstMateName();
   const groups = groupProviders(providers);
   const connected = new Map<string, AccountView>();
   for (const account of accounts) {
@@ -221,15 +223,20 @@ export function ProviderChips({
         </ConnectedAccount>
       );
     }
-    // Claude and Antigravity each run on the one login their program keeps
-    // on the computer, so a second account of either cannot be added.
-    const loginTaken = ONE_LOGIN_PROVIDERS.has(provider.id) && account !== undefined;
+    // Antigravity runs on the one login its program keeps on the computer,
+    // and so does Claude on a computer that runs work, so a second account
+    // cannot be added there. Each Claude account here keeps its login in a
+    // folder of its own (docs/claude-client.md).
+    const loginTaken =
+      ONE_LOGIN_PROVIDERS.has(provider.id) &&
+      account !== undefined &&
+      (provider.id !== CLAUDE_PROVIDER_ID || place === "there");
+    // There, Claude's chip says in place why it is off; its rest label names
+    // the account the sign-in holds and how to change it, since signing in to
+    // another account in a terminal there is the one way to another Claude
+    // account and the row follows it (docs/quota.md, "A changed login").
+    // Neither names the client behind Claude (tests/e2e/phase5-quota.spec.ts).
     const claudeTaken = loginTaken && provider.id === CLAUDE_PROVIDER_ID;
-    // Claude's chip says in place why it is off; its rest label names the
-    // account the sign-in holds and how to change it, since signing in to
-    // another account in the terminal is the one way to another Claude account
-    // and the row follows it (docs/quota.md, "A changed login"). Neither names
-    // the client behind Claude (tests/e2e/phase5-quota.spec.ts).
     const note =
       unavailable && provider.id === CLAUDE_PROVIDER_ID && place === "there"
         ? CONNECT_CHIP_NOTES.installClaudeThere
@@ -239,9 +246,7 @@ export function ProviderChips({
         ? provider.id === ANTIGRAVITY_PROVIDER_ID
           ? m.accountsConnectAntigravityLoginThere()
           : m.accountsConnectClaudeLoginThere()
-        : provider.id === ANTIGRAVITY_PROVIDER_ID
-          ? m.accountsConnectAntigravityLoginOn({ here: home.this })
-          : m.accountsConnectClaudeLoginOn({ here: home.this })
+        : m.accountsConnectAntigravityLoginOn({ here: home.this })
       : account
         ? m.accountsConnectAddAnother({ provider: provider.name })
         : m.accountsConnectProvider({ provider: provider.name });
@@ -250,12 +255,7 @@ export function ProviderChips({
     // says that it cannot be added.
     const claudeRest =
       claudeTaken && account && !account.access
-        ? place === "there"
-          ? m.accountsConnectClaudeSignInRestThere({ account: account.label })
-          : m.accountsConnectClaudeSignInRest({
-              here: firstMateName ?? m.placeThisComputer(),
-              account: account.label,
-            })
+        ? m.accountsConnectClaudeSignInRestThere({ account: account.label })
         : undefined;
     const reason =
       provider.authTypes.length === 0
@@ -612,6 +612,11 @@ export function AuthAside({
           style={{ fontSize: "var(--text-sm)", color: "var(--fg-2)" }}
         >
           {notice.message}
+          {notice.providerId === CLAUDE_PROVIDER_ID && notice.kind !== "info" && (
+            <div data-claude-own-subscription="" style={{ marginTop: 6 }}>
+              {m.accountsConnectClaudeOwnSubscription()}
+            </div>
+          )}
           {notice.url && (
             <div style={{ marginTop: 8 }}>
               <Button

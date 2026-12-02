@@ -1,5 +1,5 @@
 ---
-source: 3ff1247190fde004
+source: 3eade0cd514657b8
 title: Abonnements et allocation
 description: Comment ajouter vos abonnements d’IA, voir ce qui reste de l’allocation de votre forfait, et ce que fait votre équipage quand elle est épuisée.
 ---
@@ -25,22 +25,30 @@ Quand la connexion ne nomme pas le compte, un champ s’ouvre pour que vous en t
 Pour le changer plus tard, ouvrez le menu du compte et choisissez **Renommer**.
 
 Un compte Claude est différent.
-Il suit la connexion de Claude Code sur votre ordinateur, donc sa ligne affiche la personne qui y est connectée en ce moment.
-Il n’a pas de **Renommer**, et si vous changez la connexion de Claude Code, la ligne suit.
+Chacun se connecte avec la connexion de Claude Code dans votre navigateur, dans un dossier Claude Code à lui dans votre dossier de départ, à côté de celui de Claude Code, vous pouvez donc en ajouter plusieurs.
+Sa ligne affiche la personne connectée et son forfait, et il n’a pas de **Renommer**.
+Sa ligne indique aussi quelle connexion il utilise : une connexion pour Infinitary uniquement, ou la connexion Claude de votre terminal.
+Les limites d’un abonnement supposent un usage ordinaire par une seule personne.
+Chacun doit être votre propre abonnement Claude, et le même compte Claude ne peut pas être ajouté deux fois.
+Un compte Claude ajouté avant cela continue d’utiliser la connexion Claude de votre Terminal jusqu’à ce qu’il se reconnecte ; une carte vous le demande, et la connexion de votre Terminal reste telle quelle.
+Votre propre configuration de Claude Code, comme vos instructions, vos skills et vos plugins, vient toujours de votre dossier Claude Code.
+
+Quand un compte Claude épuise son allocation au milieu d’une tâche, cette tâche attend sa réinitialisation.
+Si un autre compte Claude a de l’allocation, votre second vous propose sur une carte d’y déplacer le travail en attente, et la conversation continue.
+Un poste professionnel, comme un forfait Claude Team ou Enterprise, et un forfait personnel restent séparés : votre équipage ne passe jamais de l’un à l’autre de lui-même.
 
 ## Plus d’un abonnement Claude {#more-than-one-claude-subscription}
 
-Infinitary utilise un compte Claude sur chaque ordinateur : celui auquel Claude Code y est connecté, la même connexion que celle de Claude Code dans votre terminal.
-La ligne Claude le dit, avec **connexion Claude de cet ordinateur** sous son nom.
-Une fois connecté, le bouton **Claude** sous **Ajouter un compte** est grisé et indique **une connexion par ordinateur**.
+Sur cet ordinateur, ajoutez un compte Claude pour chaque abonnement Claude que vous avez : chacun se connecte dans un dossier qui lui est propre, comme ci-dessus, pour que votre équipage puisse les utiliser côte à côte.
+
+Un ordinateur qui exécute le travail pour vous utilise un compte Claude : celui auquel Claude Code y est connecté, la même connexion que celle d’un terminal sur cet ordinateur.
+Sa ligne Claude le dit, avec **connexion Claude de** et le nom de cet ordinateur sous son nom.
+Une fois le compte connecté, le bouton **Claude** de cet ordinateur sous **Ajouter un compte** est grisé et affiche **une connexion par ordinateur**.
 Laissez le pointeur dessus, ou atteignez-le avec Tab, pour voir quel compte est utilisé.
 
-Pour passer à un autre compte Claude, connectez Claude Code à ce compte avec `/login`.
+Pour faire passer cet ordinateur à un autre compte Claude, connectez Claude Code à ce compte avec `/login` dans un terminal sur cet ordinateur.
 Infinitary suit : la ligne Claude nomme le nouveau compte à sa prochaine lecture, ou tout de suite quand vous appuyez sur **Actualiser**.
 Vous n’avez pas besoin de déconnecter Claude puis de le reconnecter.
-
-Pour utiliser deux comptes Claude en même temps, laissez un autre ordinateur exécuter du travail pour vous.
-Chaque ordinateur qui exécute le travail, y compris un qui tourne sous un autre utilisateur de cet ordinateur, a sa propre connexion Claude Code, et une tâche qui s’y exécute utilise son compte.
 Voir [Un ordinateur qui exécute le travail](/fr/your-other-computers/#a-computer-that-runs-work).
 
 Chaque compte Claude doit être votre propre abonnement.

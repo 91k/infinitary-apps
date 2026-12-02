@@ -98,16 +98,34 @@ export type HomeQuota = {
 };
 
 /**
- * The machine's default Claude config root when this account is Claude,
- * or nothing. Locations only - never a credential. CD-1=B: not the vault
- * account directory, which is bookkeeping only.
+ * The Claude Code config folder this Claude account's login lives in, or
+ * nothing for another provider: its own folder, or the terminal's
+ * `~/.claude` for an account connected before accounts had folders.
+ * Locations only - never a credential. Not the vault account directory,
+ * which is bookkeeping only.
  */
 export function claudeStoreDirOf(vault: AccountVault, accountId: string): string | undefined {
   const account = vault.list().find((row) => row.id === accountId);
   if (!account || quotaEntryForPiProvider(account.providerId)?.quotaId !== "claude") {
     return undefined;
   }
-  return defaultClaudeConfigDir();
+  const binding = vault.binding(accountId);
+  return binding.via === "own-folder" ? binding.configDir : defaultClaudeConfigDir();
+}
+
+/**
+ * Every folder Claude sessions live in: the Terminal's, and each Claude
+ * account's own (docs/claude-client.md, "Each Claude account's own folder").
+ */
+export function claudeLoginFoldersOf(vault: AccountVault): string[] {
+  return [
+    ...new Set([
+      defaultClaudeConfigDir(),
+      ...vault
+        .list(CLAUDE_PROVIDER_ID)
+        .flatMap((account) => claudeStoreDirOf(vault, account.id) ?? []),
+    ]),
+  ];
 }
 
 export function startHomeQuota(options: {
@@ -155,9 +173,10 @@ export function startHomeQuota(options: {
     ...servedCatalogModels(ANTIGRAVITY_PROVIDER_ID, ANTIGRAVITY_MODELS),
   ];
   const resolveQuotaAuth = async (accountId: string, resolve?: { allowPrompt?: boolean }) => {
-    // A Claude account's usage credential is the machine's default
-    // login (bare Keychain item / ~/.claude). Every other sensed account
-    // resolves through its Pi runtime. Infinitary never mints Anthropic OAuth.
+    // A Claude account's usage credential is the login in its own config
+    // folder, read by that folder's exact Keychain name (`keychainServiceFor`).
+    // Every other sensed account resolves through its Pi runtime. Infinitary
+    // never mints Anthropic OAuth.
     const claudeDir = claudeStoreDirOf(vault, accountId);
     if (claudeDir !== undefined) {
       // Access set up for Claude Code serves no subscription allowance, and

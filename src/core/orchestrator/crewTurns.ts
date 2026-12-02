@@ -29,6 +29,7 @@ import { modelMoveWords } from "../tasks/recordActivity";
 import { TaskService } from "../tasks/taskService";
 import type { ReportDeclaration } from "../tasks/taskTurns";
 import { gitFailure } from "../workspace/git";
+import { installText } from "../workspace/installText";
 import type { DependencyInstall } from "../workspace/workspaceService";
 import { AccountRefusals } from "./accountRefusals";
 import type { CrewCore } from "./crewCore";
@@ -47,7 +48,7 @@ import { implausibleReport } from "./reportPlausibility";
 import { sortReport } from "./reportSort";
 import { ReportSorting, relayRecovery } from "./reportSorting";
 import { PENDING_RESPONSES_END, PENDING_RESPONSES_OPENING } from "./reportWakes";
-import { installText, ModelWaitError, NotAcceptedError, OpenedNothingError } from "./taskMoves";
+import { ModelWaitError, NotAcceptedError, OpenedNothingError } from "./taskMoves";
 import { batchWakeKind, keptReportNote, laneTurnText, type TypedWake, wakeTakenBy } from "./wakes";
 
 /**

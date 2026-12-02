@@ -24,22 +24,30 @@ When the sign-in does not name the account, a name box opens so you can type one
 To change it later, open the account's menu and choose **Rename**.
 
 A Claude account is different.
-It follows the Claude Code sign-in on your computer, so its row shows whoever is signed in there now.
-It has no **Rename**, and if you switch the Claude Code sign-in, the row follows.
+Each one signs in through Claude Code's own sign-in in your browser, into a Claude Code folder of its own in your home folder, beside Claude Code's own, so you can add more than one.
+Its row shows who is signed in and their plan, and it has no **Rename**.
+Its row also says which login it uses: one signed in for Infinitary only, or the Claude sign-in your terminal uses.
+A subscription's limits assume ordinary use by one person.
+Each must be your own Claude subscription, and the same Claude account cannot be added twice.
+A Claude account added before this keeps using your Terminal's Claude login until it signs in once more; a card asks for that sign-in, and your Terminal's login stays as it is.
+Your own Claude Code setup, such as your instructions, skills and plugins, still comes from your Claude Code folder.
+
+When a Claude account runs out of allowance in the middle of a task, that task waits for the reset.
+If another Claude account has allowance, your first mate offers on a card to move the waiting work there, and the conversation carries on.
+A work seat, such as a Claude Team or Enterprise plan, and a personal plan are kept apart: your crew never moves between them by itself.
 
 ## More than one Claude subscription
 
-Infinitary uses one Claude account on each computer: the one Claude Code is signed in to there, the same sign-in Claude Code in your terminal uses.
-The Claude row says so, with **Claude sign-in on this computer** under its name.
-Once it is connected, the **Claude** button under **Add account** is dimmed and reads **one sign-in per computer**.
+On this computer, add one Claude account for each Claude subscription you have: each signs in to a folder of its own, as above, so your crew can use them side by side.
+
+A computer that runs work for you uses one Claude account: the one Claude Code is signed in to there, the same sign-in a terminal there uses.
+Its Claude row says so, with **Claude sign-in on** and that computer's name under its name.
+Once it is connected, that computer's **Claude** button under **Add account** is dimmed and reads **one sign-in per computer**.
 Rest the pointer on it, or move to it with Tab, to see which account is in use.
 
-To switch to another Claude account, sign Claude Code in to it with `/login`.
+To switch that computer to another Claude account, sign Claude Code in to it with `/login` in a terminal there.
 Infinitary follows: the Claude row names the new account at its next reading, or at once when you press **Refresh**.
 You don't need to disconnect Claude and connect it again.
-
-To use two Claude accounts at the same time, let another computer run work for you.
-Each computer that runs work, including one running as another user on this computer, has its own Claude Code sign-in, and a task that runs there uses its account.
 See [A computer that runs work](/your-other-computers/#a-computer-that-runs-work).
 
 Each Claude account must be your own subscription.

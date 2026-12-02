@@ -54,7 +54,7 @@ import {
 import { UsageConnectionRow } from "./UsageConnectionRow";
 import { useSettingSave } from "./useSettingSave";
 import "./subscriptions.css";
-import { useFirstMateName, useFirstMatePlace, useHereAs } from "../devices/useFirstMatePlace";
+import { useFirstMatePlace, useHereAs } from "../devices/useFirstMatePlace";
 
 /** The row rules live in `accountRows.ts`, which the phone runs too; this tab draws what they answer. */
 export { rowView };
@@ -436,20 +436,15 @@ export function AccountRow({
     if (renaming) setRenameValue(account.label);
   }, [renaming, account.label]);
   const here = useHereAs();
-  const firstMateName = useFirstMateName();
   const view = rowView(account, quotaRow, Date.now());
   // Its words say "this computer" of the computer the account is on.
   if (view.stateText)
     view.stateText = place === undefined ? here(view.stateText) : hereAs(view.stateText, place);
-  // A Claude row is the computer's own Claude sign-in, which the
-  // terminal shares, so it says so: switching that sign-in switches the row.
-  if (account.providerId === CLAUDE_PROVIDER_ID && !account.access) {
-    view.sub = [
-      view.sub,
-      m.settingsSubscriptionsClaudeSignIn({
-        here: place ?? firstMateName ?? m.placeThisComputer(),
-      }),
-    ]
+  // On a computer that runs work, a Claude row is that computer's one Claude
+  // sign-in, which its terminal shares, so it says so: switching that sign-in
+  // switches the row. Here the row says which login it uses (`claudeLogin`).
+  if (account.providerId === CLAUDE_PROVIDER_ID && !account.access && place !== undefined) {
+    view.sub = [view.sub, m.settingsSubscriptionsClaudeSignIn({ here: place })]
       .filter(Boolean)
       .join(" · ");
   }

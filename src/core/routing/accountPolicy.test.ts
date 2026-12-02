@@ -257,3 +257,57 @@ describe("selectAccount - crew allowance bands (INF-1714)", () => {
     expect(decision.accountId).toBe("personal");
   });
 });
+
+// The captain's claude-seat-mix answer: a work seat and a personal plan stay
+// apart by themselves; only the captain's own move crosses.
+describe("selectAccount keeps work and personal plans apart", () => {
+  it("never picks an account on the other side, even with more headroom", () => {
+    const decision = selectAccount({
+      providerId: "anthropic-claude",
+      candidates: [
+        candidate({
+          accountId: "seat",
+          label: "Work seat",
+          side: "work",
+          effectivePercentRemaining: 90,
+        }),
+        candidate({
+          accountId: "max",
+          label: "Own Max",
+          side: "personal",
+          effectivePercentRemaining: 20,
+        }),
+      ],
+      side: "personal",
+    });
+    expect(decision.accountId).toBe("max");
+    expect(decision.reasons).toContain("skipped Work seat: kept apart (work plan)");
+    expect(decision.candidates.find((row) => row.accountId === "seat")?.status).toBe(
+      "skipped: kept apart (work plan)",
+    );
+  });
+
+  it("waits rather than crossing when its own side is spent", () => {
+    const decision = selectAccount({
+      providerId: "anthropic-claude",
+      candidates: [
+        candidate({ accountId: "seat", side: "work", effectivePercentRemaining: 80 }),
+        candidate({ accountId: "max", side: "personal", effectivePercentRemaining: 0 }),
+      ],
+      side: "personal",
+    });
+    expect(decision.accountId).toBeUndefined();
+  });
+
+  it("keeps an account whose plan is not known yet in the running", () => {
+    const decision = selectAccount({
+      providerId: "anthropic-claude",
+      candidates: [
+        candidate({ accountId: "seat", side: "work", effectivePercentRemaining: 90 }),
+        candidate({ accountId: "new", effectivePercentRemaining: 50 }),
+      ],
+      side: "personal",
+    });
+    expect(decision.accountId).toBe("new");
+  });
+});

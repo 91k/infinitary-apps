@@ -371,7 +371,7 @@ Persistence:
   A temporary folder the app provisioned, `crewmates/<taskId>/temp/`, goes when the task closes, after its writers stop; evidence keeps the week (FI3-1701, `docs/task-retention.md`).
   The purge in Settings is the ONE control that deletes the record: every task, event, link, ask, card, lane and session directory; projects stay.
   Those session directories are each crewmate's `sessions/`, `firstmate/sessions/`, `firstmate/claude/` and a retired `supervision/sessions/` if one remains.
-  The Claude client's own copies under `~/.claude/projects/` stay.
+  The Claude client's own copies under `~/.claude/projects/` and each Claude account's own folder stay.
   The purge itself then leaves one fresh captain-attributed operation and feed line, as every act in the catalog does.
   Session JSONL is the one unbounded store by choice - `pnpm measure:sessions` sizes it by byte class and `docs/task-retention.md` scopes the scrubbing pass the captain may one day order; nothing prunes on its own.
   The record leaves the box only on request: `pnpm export:tasks` (JSONL, round-trip tested).
@@ -637,25 +637,27 @@ A Claude subscription is reachable only through Claude's own client - its OAuth 
   `PROVIDER_CATALOG` entries name their `backend` and the `roles` they may serve (`src/shared/providers.ts`).
   Claude is `backend: "claude"`, `roles: ["firstmate", "crewmate"]` (rev-9; `["crewmate"]` before it).
 - **Eligibility, asserted at every binding path.**
-  `Flagship.isEligible` checks three things no single edit can widen - the catalog role lists `firstmate`, the provider's backend has a seat (`SEAT_BINDINGS`), and the vault binding is the one that seat stands on (`pi-runtime` for Pi, `default-login` for Claude, `antigravity-login` for Antigravity) - plus the one serveability predicate (a cut-off or a missing client withholds the account).
+  `Flagship.isEligible` checks three things no single edit can widen - the catalog role lists `firstmate`, the provider's backend has a seat (`SEAT_BINDINGS`), and the vault binding is one that seat stands on (`pi-runtime` for Pi, `own-folder` or `default-login` for Claude, `antigravity-login` for Antigravity) - plus the one serveability predicate (a cut-off or a missing client withholds the account).
   `deriveForProvider`, a persisted pin, both exhaustion-ladder rungs, and both IPC setters (`firstmate-account`, and `firstmate-model` through `Flagship.servesFirstmate`) go through it, refusing with a user-facing reason.
   `resolveModel` (`firstmateModelPick.ts`) derives only a model that can answer the first mate (its role, and an account the seat can stand on), and ranks high → medium → premium → low across Pi, Claude and Antigravity without provider preference; within a level a model whose description says it reads pictures goes first, so a pasted picture reaches a first mate that can read it, while the level still outranks pictures.
   An Auto derivation may choose Claude or Antigravity, while a later cross-provider move still asks the captain.
   The first-run gate counts the same models, and stays down while an account the seat could stand on is only paused by a typed cut-off (`Flagship.standsOnCutOff`): the pause card speaks for it.
   Before rev-9 the same gate made Claude crewmate-only.
   Asserted in `flagship.test.ts` and e2e.
-- **Direct injection, no proxy**: Claude's `binding()` is `{ via: "default-login" }` (CD-1=B).
-  The transport leaves `CLAUDE_CONFIG_DIR` unset so the client uses the bare Keychain item `Claude Code-credentials` and `~/.claude`; a set variable would hash a suffix onto the service name and miss the everyday login (`docs/claude-client.md`).
+- **Direct injection, no proxy**: each Claude account on this computer has its own Claude Code folder, `~/.claude-infinitary-<account>`, beside Claude Code's own and never inside Infinitary's data, and its `binding()` is `{ via: "own-folder", configDir }` (amended 2026-12-01; `docs/claude-client.md`, "Each Claude account's own folder").
+  The transport sets `CLAUDE_CONFIG_DIR` to that folder, so the client keeps the account's login under the suffixed Keychain item it names for the folder; Connect signs in afresh through the client's own browser sign-in there and never copies the Terminal's login.
+  An account connected before the amendment has no folder record and keeps `{ via: "default-login" }`: `CLAUDE_CONFIG_DIR` unset, the bare item `Claude Code-credentials` and `~/.claude`, until one sign-in the first mate asks for on a card moves it.
   Infinitary never mints Anthropic OAuth.
-  The vault still keeps a bookkeeping directory per registry row; it is not the credential store.
-  One Claude account ever; unbind does not run `claude auth logout`, but for a login the first mate made on a computer that runs work from a pasted code (`docs/helper.md`, "Its own sign-ins").
+  The vault keeps a bookkeeping directory per registry row, which holds the folder record; it is not the credential store.
+  Several Claude accounts may connect, the same Claude account never twice; disconnecting an own-folder account signs that folder out and removes it, and a `default-login` account's unbind does not run `claude auth logout`, but for a login the first mate made on a computer that runs work from a pasted code (`docs/helper.md`, "Its own sign-ins").
+  Before the amendment the decision was one Claude account ever, on the machine's default login (CD-1=B, 2026-09-10); the captain amended it so a person with more than one subscription of their own can use each.
 - **Control contract, measured**: native mid-turn steer, turn-granular interrupt, deltas, resume.
   Two behaviours the code exists to absorb: cost arrives cumulative per session (the ledger stores deltas), and a steer rides `priority: "next"` and folds into the running turn after the tool in flight, so a turn settles when the client says it is idle, never on a result.
   One Claude session serves all three presets - the seat's and the crewmate's rolling session and the question's one-shot - behind one factory (`createClaudeSessionFactory`, `src/core/claude/session.ts`, `docs/claude-client.md`); a rolling session's record is the app's copy of the client's transcript (`SessionRecordStore`), in the seat's or the task's folder.
   See `docs/claude-client.md`.
-- **Quota is sensed, with pushed readings laid over**: the sensor reads the machine's default login and asks the vendor's usage endpoint (`src/core/claude/claudeQuota.ts`, `docs/quota.md`); the plan windows a session pushes are stored per account (`src/core/quota/pushedQuota.ts`, `pushed_quota` table), and a `rejected` reading is a zero window until its reset, laid over the sensed row.
+- **Quota is sensed, with pushed readings laid over**: the sensor reads each account's own login, by its exact Keychain item name, and asks the vendor's usage endpoint (`src/core/claude/claudeQuota.ts`, `docs/quota.md`); the plan windows a session pushes are stored per account (`src/core/quota/pushedQuota.ts`, `pushed_quota` table), and a `rejected` reading is a zero window until its reset, laid over the sensed row.
 - **The first mate on Claude** (rev-9; `docs/claude-client.md`): the composition root injects `createClaudeSessionFactory` beside Pi's factory, and `Flagship.resolveBinding` binds a Claude account as `{backend: "claude", accountId}`, never building a runtime for it.
-  The seat runs the client the person installed on the machine's default login; its durable record is the app's own copy under `userData/firstmate/claude/`.
+  The seat runs the client the person installed on its account's own login; its durable record is the app's own copy under `userData/firstmate/claude/`.
   It lets go of the client (`detach`) before a sign-in or sign-out rewrites the store and whenever it pauses.
   An attach that fails for a fact on its account - no Claude Code to run it - pauses through the ladder with the client's own sentence rather than raising the failure card.
   A Pi seat that runs out may be offered "Move your first mate to Claude" as its rung-2 card, which still asks (the owner's Q6 a).
@@ -675,6 +677,23 @@ Infinitary runs the unmodified client the person installed, never holds a token,
 The seat changes the blast radius (a first mate that stops is the app) and the usage shape (always on); the concern sharpens at the public beta, when Infinitary is the developer.
 A paused repricing (announced 2026-05-14, paused 2026-06-15 "for now") would, if it returned, meter the seat and the crewmates together.
 The mitigation is the cut-off contract (§16.8); the standing clean exit is a first-party Anthropic API key through Pi.
+
+#### The terms, as read on 2026-12-01
+
+Re-read when the captain amended the one-login decision so each Claude account keeps its own Claude Code folder (above); quoted as read.
+
+- The Agent SDK overview (code.claude.com/docs/en/agent-sdk/overview): "Unless previously approved, Anthropic does not allow third party developers to offer claude.ai login or rate limits for their products, including agents built on the Claude Agent SDK."
+- The legal and compliance page (code.claude.com/docs/en/legal-and-compliance) does not prevent "an end user from signing in to the unmodified Claude Code binary with their own Claude subscription".
+  It adds: "Anthropic does not permit third-party developers to offer Claude.ai login into their own applications, or to route requests through Free, Pro, Max, or Ultra plan credentials on behalf of their users", "developers may not collect, store, or intermediate Claude.ai credentials or session tokens", and "Advertised usage limits for Pro, Max, and Ultra plans assume ordinary, individual usage of Claude Code and the Agent SDK."
+  It still reserves enforcement "without prior notice".
+- The Consumer Terms (anthropic.com/legal/consumer-terms): "You may not share your Account login information, Anthropic API key, or Account credentials with anyone else." and "You also may not make your Account available to anyone else."
+  They say nothing about one person holding more than one account.
+- The Help Center ("Use Claude Code with your Pro, Max, or Ultra plan"): "These limits are shared across Claude and Claude Code, meaning all activity in both tools counts against the same limits."
+  The article no longer names third-party app usage.
+
+Each folder is signed in by the person through the unmodified client's own browser sign-in, and the client keeps its own login there; the app does not copy, store or send a credential, and the meter's read of a login asks only Anthropic's usage endpoint with it.
+The docs say each account must be the person's own subscription, never one shared with or borrowed from someone else (`docs/claude-client.md`), since the Consumer Terms forbid making an account available to anyone else.
+The exposure the 2026-09-26 entry names is unchanged in kind; more than one subscription of one person's widens the always-on usage across accounts, which the "ordinary, individual usage" sentence speaks to.
 
 ### 16.2 The Cursor backend
 
@@ -723,7 +742,7 @@ Spec: `fm3000-claude-meter-stale-refresh-s1` §11.2.
   Claude reports a readable store as healthy regardless of advisory expiry and makes no proactive renewal or status request on this tick.
   A degraded no-interactive-session block has no in-process remedy and is explicitly not terminal.
 - **Ceilings stay honest.**
-  Unifying the seam does not rewrite shipped CD decisions: Claude is still one default login (CD-1=B), Keychain VALUE still rides the host capability (the read order is amended in the host section), and the needs_reauth card is still proof-gated (CD-3=A).
+  Unifying the seam does not rewrite shipped CD decisions: Claude was one default login (CD-1=B, amended 2026-12-01 in §16.1 to one folder per account), Keychain VALUE still rides the host capability (the read order is amended in the host section), and the needs_reauth card is still proof-gated (CD-3=A).
 
 ### 16.5 One macOS grant carries a session (2026-09-14)
 
@@ -985,7 +1004,7 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
   Never read `~/.pi`; e2e proves it via a HOME override.
   User-turn images ride Pi's `PromptOptions.images` / `steer(text, images)` as flat `{ type, data, mimeType }` parts, never as a content array in the text position - Pi's `prompt()` does string work on `text` and crashes on an array (`firstmateSession.realSession.test.ts` pins the shape).
 - A provider is served by the backend its `PROVIDER_CATALOG` entry names (`src/shared/providers.ts`), and may only serve the `roles` it lists.
-  Claude Max rides its own first-party client because Pi's Anthropic OAuth is refused for third-party clients, serves both roles since rev-9 (it was `crewmate`-only before), and uses the machine's default `claude login` as its one credential (CD-1=B: one Claude account ever, `binding()` is `{ via: "default-login" }`, `CLAUDE_CONFIG_DIR` left unset so the client uses the bare Keychain item, unbind does not run `claude auth logout` but for a login the first mate made on a computer that runs work); the bare `anthropic` Pi provider is still not offered, and leftover Anthropic auth/sessions must not crash the app.
+  Claude Max rides its own first-party client because Pi's Anthropic OAuth is refused for third-party clients, serves both roles since rev-9 (it was `crewmate`-only before), and signs each Claude account in through the client into its own Claude Code folder (§16.1, amended 2026-12-01: `binding()` is `{ via: "own-folder", configDir }`, `CLAUDE_CONFIG_DIR` names that folder; an account connected before then keeps `{ via: "default-login" }` on the bare Keychain item until one sign-in moves it; the same Claude account never connects twice); the bare `anthropic` Pi provider is still not offered, and leftover Anthropic auth/sessions must not crash the app.
   Cursor was removed (on 2026-09-24, under the 2026-09-24 standing product principle in `docs/principles.md`): a stored account for a retired id is skipped on load (`isRetiredProvider`), its files stay, and a task that ran on Cursor is never resumed into another transport (`CrewSessions.retiredProviderOf`).
   A backend is a catalog entry plus a registration in `src/core/services.ts` - see `docs/architecture.md` section 16.1.
 - Crewmate isolation is social (system prompt + git worktree), not a filesystem jail.

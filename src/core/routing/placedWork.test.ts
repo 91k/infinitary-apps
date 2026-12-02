@@ -713,3 +713,88 @@ describe("INF-443 learned placed-work ranking", () => {
     w.db.close();
   });
 });
+
+// The captain's keep-apart answer ("work moves by itself only between plans of
+// one kind, and a card offers the switch across") and review finding F4: a
+// task whose project's plan side is spent waits on that side, never taking
+// the other side's room.
+describe("a task whose project's plan side has no room", () => {
+  function sidedRouter(onSpentAt: (providers: string[], deviceId?: string) => void) {
+    const w = world();
+    const rows = [row("grok", "home-grok", 84), row("grok", "mini-grok", 0)];
+    const catalog = buildModelsCatalog([GROK], rows, new Date(AT).toISOString(), AT);
+    const sides: Record<string, "work" | "personal"> = {
+      "home-grok": "work",
+      "mini-grok": "personal",
+    };
+    const accounts = new AccountSelector({
+      decisions: w.decisions,
+      placedWork: w.scores,
+      quota: { latest: () => snapshot(AT, rows) },
+      flagshipAccountId: () => null,
+      pool: {
+        list: () =>
+          ["home-grok", "mini-grok"].map((id) => ({
+            id,
+            providerId: "xai",
+            label: id,
+            enabled: true,
+          })),
+        connectedSync: () => true,
+        withheldReason: () => undefined,
+        pinnedAccount: () => undefined,
+        markSelected: () => {},
+        planSideSync: (id) => sides[id],
+      },
+      // The project last ran on the personal plan, now spent.
+      projectSide: () => "personal",
+      projectAccount: () => "mini-grok",
+    });
+    const router = new Router({
+      settings: w.settings,
+      decisions: w.decisions,
+      placedWork: w.scores,
+      quota: { latestModels: () => catalog, latest: () => snapshot(AT, rows) } as QuotaService,
+      availableModels: () => [GROK],
+      crewAccount: (provider, model, placed, taskId) =>
+        accounts.crewAccount(provider, model, placed, taskId),
+      onSpentAt,
+    });
+    return { w, accounts, router };
+  }
+
+  it("waits on its own side's spent allowance and binds no account on the other side", async () => {
+    const onSpentAt = vi.fn();
+    const { w, accounts, router } = sidedRouter(onSpentAt);
+    w.seed("waiting");
+    const routed = router.decide(
+      "waiting",
+      "Build",
+      { kind: "implement", basis: "plan", basis_verified: true },
+      { placed: w.scores.data(AT) },
+    );
+    // The model reads its side's spent allowance: nothing is chosen, and the
+    // run-out path hears which provider's allowance holds the work.
+    expect(routed.choice).toBeUndefined();
+    expect(onSpentAt).toHaveBeenCalledWith(["xai"], undefined);
+    expect(await accounts.selectForSpawn("waiting", "xai", { model: GROK.id })).toBeUndefined();
+    expect(accounts.waitsApartOn("waiting", "mini-grok")).toBe(true);
+    w.db.close();
+  });
+
+  it("starts on the other side's account once the captain's switch card moves it", async () => {
+    const { w, accounts, router } = sidedRouter(() => {});
+    w.seed("waiting");
+    accounts.cross("waiting", "home-grok");
+    expect(accounts.waitsApartOn("waiting", "mini-grok")).toBe(false);
+    const routed = router.decide(
+      "waiting",
+      "Build",
+      { kind: "implement", basis: "plan", basis_verified: true },
+      { placed: w.scores.data(AT) },
+    );
+    expect(routed.choice?.id).toBe(GROK.id);
+    expect(await accounts.selectForSpawn("waiting", "xai", { model: GROK.id })).toBe("home-grok");
+    w.db.close();
+  });
+});

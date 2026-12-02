@@ -78,8 +78,8 @@ export type SavedOutsideDataOptions = {
   kept: () => readonly KeptOutsideData[];
   /** The names an unfenced call reached each kind by. */
   legacy: () => readonly LegacyCalls[];
-  /** Where the Claude client keeps its transcripts (`~/.claude`). */
-  claudeConfigDir: () => string;
+  /** Every folder the Claude client keeps transcripts in: `~/.claude` and each Claude account's own. */
+  claudeConfigDirs: () => readonly string[];
   /** The first mate's Claude session ids, the current one before its first copy included. */
   firstmateClaudeSessions: () => readonly string[];
   /** The live conversations' owners: the supervisor's crewmates and the first mate. */
@@ -212,7 +212,7 @@ export class SavedOutsideData {
       })),
       legacy: this.options.legacy(),
     };
-    const claude = new ClaudeFiles(this.options.claudeConfigDir(), mode.full);
+    const claude = new ClaudeFiles(this.options.claudeConfigDirs(), mode.full);
     const visits: Visit[] = [];
     for (const reader of readers) {
       let visit: Visit;

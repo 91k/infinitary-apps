@@ -1,5 +1,13 @@
-import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, join } from "node:path";
 import { CLAUDE_ACCESS_ACCOUNT_LABEL } from "@shared/claudeAccess";
 import type { AuthNotice, AuthPromptView } from "@shared/providers";
 import { CLAUDE_PROVIDER_ID } from "@shared/providers";
@@ -12,9 +20,9 @@ import { appPathsFor } from "../paths";
 import type { AuthInteractionBridge } from "../pi/piAuth";
 
 /**
- * Claude accounts inside the vault: one Claude account ever, bound to the
- * machine's default login (CD-1=B), sitting next to Pi accounts that still
- * get a per-account store. The Pi runtime is faked the same way
+ * Claude accounts inside the vault: each signs in into a Claude Code folder
+ * of its own beside the terminal's, sitting next to Pi accounts that get a
+ * per-account store. The Pi runtime is faked the same way
  * accountVault.test.ts fakes it.
  */
 
@@ -36,7 +44,9 @@ vi.mock("@earendil-works/pi-coding-agent", () => ({
 }));
 
 const { AccountVault } = await import("../pi/accountVault");
-const { claudeLoginUnreadableText, ClaudeAuthBackend } = await import("../claude/claudeAuth");
+const { CLAUDE_LOGIN_UNREADABLE_THERE_TEXT, ClaudeAuthBackend } = await import(
+  "../claude/claudeAuth"
+);
 const { claudeAvailableModels } = await import("../claude/claudeModels");
 const { PiAccountBackend } = await import("../pi/piAccountBackend");
 
@@ -78,9 +88,24 @@ const fileStore = async (configDir: string): Promise<ClaudeStoreRead> => {
     : { state: "absent" };
 };
 
+/**
+ * The terminal's Claude folder, nested so each account's own folder, which
+ * goes beside it, lands inside the scratch directory and is removed with it.
+ */
+function terminalFolder(): string {
+  const dir = join(scratchDir("infinitary-claude-default-"), ".claude");
+  mkdirSync(dir, { mode: 0o700 });
+  return dir;
+}
+
+/** Where a vault account's own folder goes, from its id (`acct_<rest>`). */
+function ownFolderOf(store: string, accountId: string): string {
+  return join(dirname(store), `.claude-infinitary-${accountId.slice("acct_".length)}`);
+}
+
 function vault(access: () => Promise<ClaudeAccessRead> = async () => ({})) {
   const paths = appPathsFor(scratchDir("infinitary-claude-vault-"));
-  const store = scratchDir("infinitary-claude-default-");
+  const store = terminalFolder();
   return {
     paths,
     store,
@@ -128,9 +153,11 @@ describe("Claude accounts in the vault", () => {
     expect((await subject.status(account.id)).connected).toBe(true);
   });
 
-  it("binds as the machine's default login - never a credential, never a vault config dir", async () => {
+  it("binds an account still on the terminal's login as the machine's default login - never a credential, never a vault config dir", async () => {
     const { paths, vault: subject } = vault();
     const account = await subject.add(CLAUDE_PROVIDER_ID, "oauth", bridge());
+    // As an account connected before accounts had folders of their own.
+    rmSync(join(paths.accountsDir, CLAUDE_PROVIDER_ID, account.id, "claude-folder.json"));
 
     const binding = subject.binding(account.id);
     expect(binding).toEqual({ via: "default-login" });
@@ -141,20 +168,63 @@ describe("Claude accounts in the vault", () => {
     );
   });
 
-  it("refuses a second Claude account, and removal does not sign the machine out", async () => {
+  it("connects a second Claude account into a folder of its own, and removing one signs out only its folder", async () => {
     const { paths, store, vault: subject } = vault();
+    writeFileSync(join(store, "credential"), "the-terminal-login");
     const first = await subject.add(CLAUDE_PROVIDER_ID, "oauth", bridge());
-    await expect(subject.add(CLAUDE_PROVIDER_ID, "oauth", bridge())).rejects.toThrow(
-      /login already on this computer/,
-    );
+    const second = await subject.add(CLAUDE_PROVIDER_ID, "oauth", bridge());
+    expect(subject.list(CLAUDE_PROVIDER_ID).map((row) => row.id)).toEqual([first.id, second.id]);
+    expect(subject.binding(first.id)).toEqual({
+      via: "own-folder",
+      configDir: ownFolderOf(store, first.id),
+    });
+    expect(subject.binding(second.id)).toEqual({
+      via: "own-folder",
+      configDir: ownFolderOf(store, second.id),
+    });
 
     const firstDir = join(paths.accountsDir, CLAUDE_PROVIDER_ID, first.id);
     await subject.remove(first.id);
 
     expect(existsSync(firstDir)).toBe(false);
-    expect(subject.list(CLAUDE_PROVIDER_ID)).toEqual([]);
-    // Unbind only: the vendor login the fake wrote is still there.
-    expect(existsSync(join(store, "credential"))).toBe(true);
+    expect(existsSync(ownFolderOf(store, first.id))).toBe(false);
+    expect(subject.list(CLAUDE_PROVIDER_ID).map((row) => row.id)).toEqual([second.id]);
+    expect(readFileSync(join(ownFolderOf(store, second.id), "credential"), "utf8")).toBe("opaque");
+    expect(readFileSync(join(store, "credential"), "utf8")).toBe("the-terminal-login");
+  });
+
+  it("refuses the same Claude login twice, and removes the folder it signed in to", async () => {
+    const paths = appPathsFor(scratchDir("infinitary-claude-vault-"));
+    const store = terminalFolder();
+    const subject = AccountVault.create(paths, {
+      pi: new PiAccountBackend(),
+      backends: [
+        new ClaudeAuthBackend({
+          run: fakeClaudeClient,
+          available: () => true,
+          configDir: () => store,
+          // Every sign-in lands on the one Claude account the stamp names.
+          readStore: async (configDir) => {
+            const read = await fileStore(configDir);
+            return read.state === "present"
+              ? { ...read, identity: { ...read.identity, accountUuid: "account-a" } }
+              : read;
+          },
+        }),
+      ],
+    });
+    const first = await subject.add(CLAUDE_PROVIDER_ID, "oauth", bridge());
+
+    await expect(subject.add(CLAUDE_PROVIDER_ID, "oauth", bridge())).rejects.toThrow(
+      "This Claude account is already connected. To add another, sign in to a different Claude account.",
+    );
+    expect(subject.list(CLAUDE_PROVIDER_ID).map((row) => row.id)).toEqual([first.id]);
+    const firstFolder = ownFolderOf(store, first.id);
+    expect(readFileSync(join(firstFolder, "credential"), "utf8")).toBe("opaque");
+    const folders = readdirSync(dirname(store)).filter((name) =>
+      name.startsWith(".claude-infinitary-"),
+    );
+    expect(folders.map((name) => join(dirname(store), name))).toEqual([firstFolder]);
   });
 
   it("keeps a Claude account out of Pi's runtime and out of the quota sensor", async () => {
@@ -183,7 +253,7 @@ describe("Claude accounts in the vault", () => {
 
   it("leaves nothing behind when a sign-in fails", async () => {
     const paths = appPathsFor(scratchDir("infinitary-claude-vault-"));
-    const store = scratchDir("infinitary-claude-default-");
+    const store = terminalFolder();
     const failing = AccountVault.create(paths, {
       pi: new PiAccountBackend(),
       backends: [
@@ -266,10 +336,12 @@ describe("an existing Claude account when Claude Code's settings set up access",
  * Anthropic refused the saved sign-in, so it runs Claude's own login
  * whether or not the store reads now (INF-2319).
  */
-describe("signing in over a login Infinitary cannot read", () => {
+describe("signing in over a login Infinitary cannot read, on a computer that runs work", () => {
+  // Only there do accounts still stand on the default login; on this
+  // computer each signs in into a new folder of its own.
   function unreadableVault(options: { clientSignedIn?: boolean } = {}) {
     const paths = appPathsFor(scratchDir("infinitary-claude-vault-"));
-    const store = scratchDir("infinitary-claude-default-");
+    const store = terminalFolder();
     const calls: string[][] = [];
     const keychain: HostKeychain & { presence: HostKeychainOutcome } = {
       presence: { kind: "failed", code: -25308, message: "User interaction is not allowed." },
@@ -300,6 +372,7 @@ describe("signing in over a login Infinitary cannot read", () => {
           available: () => true,
           configDir: () => store,
           keychain,
+          pasteCode: true,
         }),
       ],
     });
@@ -311,7 +384,7 @@ describe("signing in over a login Infinitary cannot read", () => {
     const { paths, store, subject, vendorSignIns } = unreadableVault();
 
     await expect(subject.add(CLAUDE_PROVIDER_ID, "oauth", bridge())).rejects.toThrow(
-      claudeLoginUnreadableText(),
+      CLAUDE_LOGIN_UNREADABLE_THERE_TEXT,
     );
     expect(vendorSignIns()).toBe(0);
     expect(existsSync(join(store, "credential"))).toBe(false);
@@ -354,7 +427,7 @@ describe("status reads from the current store", () => {
   it("INF-2320: polling and explicit status refresh read the store without a refreshing client", async () => {
     let calls = 0;
     const paths = appPathsFor(scratchDir("infinitary-claude-vault-"));
-    const store = scratchDir("infinitary-claude-default-");
+    const store = terminalFolder();
     const counting = AccountVault.create(paths, {
       pi: new PiAccountBackend(),
       backends: [

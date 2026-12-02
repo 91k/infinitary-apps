@@ -840,3 +840,112 @@ export function claudeBypassWithheldCard(): HostCard {
 export function systemNoteCard(id: string, title: string, body: string): HostCard {
   return hostCard({ id, title, meta: FIRSTMATE_CARD_META, body, actions: [] }, { note: true });
 }
+
+/** The card asking an account connected before per-account folders to sign in once (`claudeOwnFolderCard`). */
+export function claudeOwnFolderCardId(accountId: string): string {
+  return `card-claude-own-folder-${accountId}`;
+}
+
+/**
+ * The one sign-in a Claude account connected before each account kept its
+ * own Claude Code folder is asked for (docs/claude-client.md, "Accounts
+ * connected before the update"): until then it keeps the Terminal's login,
+ * and its Sign in moves it into a folder of its own.
+ */
+export function claudeOwnFolderCard(input: {
+  accountId: string;
+  label: string;
+  /** The organization the login signs in under, when its client named one. */
+  organization?: string;
+}): HostCard {
+  const account = input.label;
+  const organization = input.organization;
+  return hostCard({
+    id: claudeOwnFolderCardId(input.accountId),
+    title: m.cardClaudeOwnFolderTitle({ account }),
+    meta: FIRSTMATE_CARD_META,
+    body: [
+      `<p>${escapeHtml(m.cardClaudeOwnFolderBody({ account }))}</p>`,
+      `<p>${escapeHtml(m.cardClaudeOwnFolderKeeps({ account }))}</p>`,
+      ...(organization
+        ? [`<p>${escapeHtml(m.cardClaudeOwnFolderWho({ account, organization }))}</p>`]
+        : []),
+    ].join(""),
+    actions: [
+      {
+        id: "sign-in",
+        label: m.cardClaudeOwnFolderSignIn(),
+        variant: "primary",
+        default: true,
+        effect: restoreAccountEffect(input.accountId),
+      },
+    ],
+  });
+}
+
+/** The switch card for work waiting on one Claude account (`claudeSwitchCard`). */
+export function claudeSwitchCardId(fromAccountId: string): string {
+  return `card-claude-switch-${fromAccountId}`;
+}
+
+/** The switch op's argument: the account work leaves and the one it moves to. */
+export function claudeSwitchArg(from: string, to: string): string {
+  return `${from}:${to}`;
+}
+
+/**
+ * The offer to move work waiting on a spent Claude account to another one
+ * with allowance (docs/claude-client.md, "Moving work between Claude
+ * accounts"): a running conversation never moves by itself, so the
+ * captain's click is the move. `starting` is work not yet started that
+ * waits because its project's plan side, last run on `from`, has no room.
+ * `across` says the two accounts sit on different sides, work and
+ * personal, which the app keeps apart.
+ */
+export function claudeSwitchCard(input: {
+  from: { id: string; label: string };
+  to: { id: string; label: string };
+  tasks: string[];
+  starting?: string[];
+  across: boolean;
+}): HostCard {
+  const from = input.from.label;
+  const to = input.to.label;
+  const list = (titles: string[]) =>
+    `<ul>${titles.map((title) => `<li>${escapeHtml(title)}</li>`).join("")}</ul>`;
+  const starting = input.starting ?? [];
+  return hostCard({
+    id: claudeSwitchCardId(input.from.id),
+    title: m.cardClaudeSwitchTitle({ to }),
+    meta: FIRSTMATE_CARD_META,
+    body: [
+      ...(input.tasks.length > 0
+        ? [`<p>${escapeHtml(m.cardClaudeSwitchBody({ from }))}</p>`, list(input.tasks)]
+        : []),
+      ...(starting.length > 0
+        ? [`<p>${escapeHtml(m.cardClaudeSwitchStarting({ from }))}</p>`, list(starting)]
+        : []),
+      `<p>${escapeHtml(input.tasks.length > 0 ? m.cardClaudeSwitchRoom({ to }) : m.cardClaudeSwitchRoomStart({ to }))}</p>`,
+      ...(input.across ? [`<p>${escapeHtml(m.cardClaudeSwitchAcross({ to }))}</p>`] : []),
+    ].join(""),
+    actions: [
+      {
+        id: "move",
+        label: m.cardClaudeSwitchMove({ to }),
+        variant: "primary",
+        default: true,
+        effect: {
+          kind: "host",
+          op: "switch-claude-account",
+          arg: claudeSwitchArg(input.from.id, input.to.id),
+        },
+      },
+      {
+        id: "keep-waiting",
+        label: m.cardClaudeSwitchKeepWaiting(),
+        variant: "secondary",
+        declines: true,
+      },
+    ],
+  });
+}

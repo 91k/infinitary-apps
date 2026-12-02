@@ -13,6 +13,7 @@ import {
   CLAUDE_MODEL_PROVIDER,
   ClaudeQueryCore,
   type ClaudeSessionDeps,
+  configDirFor,
   MessageQueue,
   userMessage,
 } from "./claudeQueryCore";
@@ -103,6 +104,7 @@ export class ClaudeOneShotSession extends ClaudeQueryCore<SessionEvent> implemen
       const options = claudeSessionOptions({
         spec: this.spec,
         env: this.env,
+        configDir: configDirFor(this.deps, this.accountId),
         executable: resolveClaudeExecutable(this.env),
         stderr: (data) => this.deps.log?.(data.trimEnd()),
         exit,

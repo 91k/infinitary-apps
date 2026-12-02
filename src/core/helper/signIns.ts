@@ -90,7 +90,9 @@ export class SignInHost {
     const { accounts, forges } = this.options;
     return {
       providers: accounts.providers(),
-      accounts: await accounts.vault.views(),
+      // Which login a Claude account uses speaks of this computer's terminal
+      // (`AccountView.claudeLogin`); the home's row says whose sign-in it is.
+      accounts: (await accounts.vault.views()).map(({ claudeLogin: _here, ...view }) => view),
       quota: accounts.allowance(),
       forges: forges.view(),
       // Always present, so a home can tell this computer from one too old to say.

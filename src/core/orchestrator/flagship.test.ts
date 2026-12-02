@@ -258,6 +258,36 @@ describe("Flagship", () => {
     expect(flagship.sibling("acct_a")).toEqual({ id: "acct_b", label: "Work #2" });
   });
 
+  // The captain's claude-seat-mix answer: the seat never moves by itself
+  // between a work seat and a personal plan.
+  it("never moves the seat by itself to a sibling on the other side, work or personal", () => {
+    const sides: Record<string, "work" | "personal"> = {
+      acct_a: "personal",
+      acct_b: "work",
+      acct_c: "personal",
+    };
+    const vault = {
+      ...vaultOf([
+        { id: "acct_a", providerId: "openai-codex", label: "Own Max", enabled: true },
+        { id: "acct_b", providerId: "openai-codex", label: "Work seat", enabled: true },
+        { id: "acct_c", providerId: "openai-codex", label: "Own Pro", enabled: true },
+      ]),
+      planSideSync: (accountId: string) => sides[accountId],
+    };
+    const quota = (c: number) => ({
+      latest: () =>
+        snapshot([
+          { accountId: "acct_a", percent: 0 },
+          { accountId: "acct_b", percent: 90 },
+          { accountId: "acct_c", percent: c },
+        ]),
+    });
+    const flagship = (c: number) =>
+      new Flagship({ vault, settings: settingsOf("acct_a"), quota: quota(c), baseRuntime });
+    expect(flagship(20).sibling("acct_a")).toEqual({ id: "acct_c", label: "Own Pro" });
+    expect(flagship(0).sibling("acct_a", "measured")).toBeUndefined();
+  });
+
   it("offers another provider for rung 2 only when one has measured headroom", () => {
     const flagship = new Flagship({
       vault: vaultOf([

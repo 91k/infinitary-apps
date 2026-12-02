@@ -428,6 +428,28 @@ describe("a computer that runs work signs in to its own subscriptions from its h
     expect(live.claude.browser).toEqual([]);
   });
 
+  // The row's login words speak of this computer's terminal (AccountView.claudeLogin), so
+  // a computer that runs work keeps them to itself: its home's row would point at the
+  // wrong terminal beside the words that already say whose sign-in it is.
+  it("keeps which login its Claude account uses to itself when its home lists it", async () => {
+    const live = await joined({ claudeLogin: "live" });
+    const adopted = await live.signIns.start(live.deviceId, "anthropic-claude", "oauth");
+    expect(await live.ended(adopted.signInId)).toMatchObject({ outcome: "signed-in" });
+    const there = await (await live.held()).accounts.vault.views();
+    expect(there.find((row) => row.providerId === CLAUDE_PROVIDER_ID)?.claudeLogin).toBe(
+      "terminal",
+    );
+    await expect
+      .poll(() =>
+        live.group()?.signIns?.accounts.find((row) => row.providerId === CLAUDE_PROVIDER_ID),
+      )
+      .toMatchObject({ connected: true });
+    const listed = live
+      .group()
+      ?.signIns?.accounts.find((row) => row.providerId === CLAUDE_PROVIDER_ID);
+    expect(listed).not.toHaveProperty("claudeLogin");
+  });
+
   it("offers an Automatic start there the Claude models it serves once signed in to Claude", async () => {
     const world = await joined({ claudeLogin: "live" });
     const { signInId } = await world.signIns.start(world.deviceId, "anthropic-claude", "oauth");

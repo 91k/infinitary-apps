@@ -7716,6 +7716,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Use your Google AI plan`;
   }
+  function accountsClaudeAlreadyConnected() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `حساب Claude هذا متصل بالفعل. لإضافة حساب آخر، سجّل الدخول إلى حساب Claude مختلف.`;
+      case "de":
+        return `Dieses Claude-Konto ist bereits verbunden. Um ein weiteres hinzuzufügen, melde dich bei einem anderen Claude-Konto an.`;
+      case "es":
+        return `Esta cuenta de Claude ya está conectada. Para añadir otra, inicia sesión en una cuenta de Claude distinta.`;
+      case "fr":
+        return `Ce compte Claude est déjà connecté. Pour en ajouter un autre, connectez-vous à un autre compte Claude.`;
+      case "ja":
+        return `この Claude アカウントはすでに接続されています。別のアカウントを追加するには、別の Claude アカウントにサインインしてください。`;
+      case "ko":
+        return `이 Claude 계정은 이미 연결되어 있습니다. 다른 계정을 추가하려면 다른 Claude 계정으로 로그인하세요.`;
+      case "pt-BR":
+        return `Esta conta do Claude já está conectada. Para adicionar outra, entre em uma conta do Claude diferente.`;
+      case "zh-Hans":
+        return `此 Claude 账户已连接。要添加另一个，请登录其他 Claude 账户。`;
+      case "zh-Hant":
+        return `此 Claude 帳號已連接。若要新增另一個，請登入其他 Claude 帳號。`;
+      case "en-XA":
+        return `[Ţĥîš Çļáûðé áççöûñţ îš áļŕéáðý çöññéçţéð. Ţö áðð áñöţĥéŕ, šîĝñ îñ ţö á ðîƒƒéŕéñţ Çļáûðé áççöûñţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This Claude account is already connected. To add another, sign in to a different Claude account.‬`;
+    }
+    return `This Claude account is already connected. To add another, sign in to a different Claude account.`;
+  }
   function accountsClaudeLoginUnreadable(input2) {
     const here = input2.here;
     switch (currentLanguage()) {
@@ -7771,6 +7798,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Infinitary couldn't read the Claude login on ‬${here}‮, so it didn't start a new sign-in over it. Try again - if it keeps happening, quit Infinitary and open it again.‬`;
     }
     return `Infinitary couldn't read the Claude login on ${here}, so it didn't start a new sign-in over it. Try again - if it keeps happening, quit Infinitary and open it again.`;
+  }
+  function accountsClaudeNotThisAccount() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `هذا حساب Claude مختلف عن الحساب الذي كان لهذا الاشتراك. سجّل الدخول إلى الحساب نفسه، أو افصل هذا الاشتراك وأضف الحساب الآخر.`;
+      case "de":
+        return `Das ist ein anderes Claude-Konto als das, das dieses Abo hatte. Melde dich beim selben Konto an, oder trenne dieses Abo und füge das andere Konto hinzu.`;
+      case "es":
+        return `Esa cuenta de Claude no es la que tenía esta suscripción. Inicia sesión en la misma cuenta, o desconecta esta suscripción y añade la otra cuenta.`;
+      case "fr":
+        return `Ce compte Claude n’est pas celui de cet abonnement. Connectez-vous au même compte, ou déconnectez cet abonnement et ajoutez l’autre compte.`;
+      case "ja":
+        return `このサブスクリプションのものとは別の Claude アカウントです。同じアカウントにサインインするか、このサブスクリプションの接続を解除してもう一方のアカウントを追加してください。`;
+      case "ko":
+        return `이 구독에 연결되어 있던 Claude 계정과 다른 계정입니다. 같은 계정으로 로그인하거나, 이 구독의 연결을 해제하고 다른 계정을 추가하세요.`;
+      case "pt-BR":
+        return `Essa não é a conta do Claude que esta assinatura tinha. Entre na mesma conta, ou desconecte esta assinatura e adicione a outra conta.`;
+      case "zh-Hans":
+        return `这不是此订阅原来的 Claude 账户。请登录同一个账户，或断开此订阅并添加另一个账户。`;
+      case "zh-Hant":
+        return `這不是此訂閱原本的 Claude 帳號。請登入同一個帳號，或中斷此訂閱的連接並新增另一個帳號。`;
+      case "en-XA":
+        return `[Ţĥáţ îš á ðîƒƒéŕéñţ Çļáûðé áççöûñţ ƒŕöɱ ţĥé öñé ţĥîš šûƀšçŕîþţîöñ ĥáð. Šîĝñ îñ ţö ţĥé šáɱé áççöûñţ, öŕ ðîšçöññéçţ ţĥîš šûƀšçŕîþţîöñ áñð áðð ţĥé öţĥéŕ áççöûñţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮That is a different Claude account from the one this subscription had. Sign in to the same account, or disconnect this subscription and add the other account.‬`;
+    }
+    return `That is a different Claude account from the one this subscription had. Sign in to the same account, or disconnect this subscription and add the other account.`;
   }
   function accountsConnectAddAnother(input2) {
     const provider = input2.provider;
@@ -7909,34 +7963,6 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Cancel`;
   }
-  function accountsConnectClaudeLoginOn(input2) {
-    const here = input2.here;
-    switch (currentLanguage()) {
-      case "ar":
-        return `يستخدم Claude تسجيل الدخول على ${here}`;
-      case "de":
-        return `Claude nutzt die Anmeldung auf ${here}`;
-      case "es":
-        return `Claude usa el inicio de sesión de ${here}`;
-      case "fr":
-        return `Claude utilise la connexion de ${here}`;
-      case "ja":
-        return `Claude は ${here} のログインを使います`;
-      case "ko":
-        return `Claude는 ${here}의 로그인을 사용해요`;
-      case "pt-BR":
-        return `O Claude usa o login de ${here}`;
-      case "zh-Hans":
-        return `Claude 使用 ${here} 上的登录`;
-      case "zh-Hant":
-        return `Claude 使用 ${here} 上的登入`;
-      case "en-XA":
-        return `[Çļáûðé ûšéš ţĥé ļöĝîñ öñ ${here} ~~~~~~~~~]`;
-      case "ar-XB":
-        return `‮Claude uses the login on ‬${here}`;
-    }
-    return `Claude uses the login on ${here}`;
-  }
   function accountsConnectClaudeLoginThere() {
     switch (currentLanguage()) {
       case "ar":
@@ -7964,6 +7990,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Claude uses the login there`;
   }
+  function accountsConnectClaudeOwnSubscription() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يجب أن يكون كل حساب Claude اشتراكك الخاص. تفترض حدوده استخدامًا عاديًا من شخص واحد.`;
+      case "de":
+        return `Jedes Claude-Konto muss dein eigenes Abonnement sein. Seine Limits gehen von normaler Nutzung durch eine Person aus.`;
+      case "es":
+        return `Cada cuenta de Claude debe ser tu propia suscripción. Sus límites suponen un uso normal por una sola persona.`;
+      case "fr":
+        return `Chaque compte Claude doit être votre propre abonnement. Ses limites supposent un usage ordinaire par une seule personne.`;
+      case "ja":
+        return `Claude アカウントはどれもご自身のサブスクリプションである必要があります。その上限は 1 人による通常の利用を前提としています。`;
+      case "ko":
+        return `각 Claude 계정은 본인의 구독이어야 합니다. 한도는 한 사람의 일반적인 사용을 전제로 합니다.`;
+      case "pt-BR":
+        return `Cada conta do Claude precisa ser a sua própria assinatura. Os limites dela pressupõem o uso comum por uma pessoa.`;
+      case "zh-Hans":
+        return `每个 Claude 账户都必须是你自己的订阅。其额度按一个人的日常使用设定。`;
+      case "zh-Hant":
+        return `每個 Claude 帳號都必須是你自己的訂閱。其額度以一個人的日常使用為前提。`;
+      case "en-XA":
+        return `[Éáçĥ Çļáûðé áççöûñţ ɱûšţ ƀé ýöûŕ öŵñ šûƀšçŕîþţîöñ. Îţš ļîɱîţš áššûɱé öŕðîñáŕý ûšé ƀý öñé þéŕšöñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Each Claude account must be your own subscription. Its limits assume ordinary use by one person.‬`;
+    }
+    return `Each Claude account must be your own subscription. Its limits assume ordinary use by one person.`;
+  }
   function accountsConnectClaudeSignInNote() {
     switch (currentLanguage()) {
       case "ar":
@@ -7990,35 +8043,6 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮one sign-in per computer‬`;
     }
     return `one sign-in per computer`;
-  }
-  function accountsConnectClaudeSignInRest(input2) {
-    const account = input2.account;
-    const here = input2.here;
-    switch (currentLanguage()) {
-      case "ar":
-        return `يستخدم Claude تسجيل الدخول إلى Claude على ${here}: ${account}. لاستخدام حساب Claude آخر، سجّل الدخول إليه في الطرفية، وسيتبعه Infinitary.`;
-      case "de":
-        return `Claude nutzt die Claude-Anmeldung auf ${here}: ${account}. Um ein anderes Claude-Konto zu nutzen, melde dich in deinem Terminal damit an, und Infinitary folgt.`;
-      case "es":
-        return `Claude usa el inicio de sesión de Claude de ${here}: ${account}. Para usar otra cuenta de Claude, inicia sesión con ella en tu terminal, e Infinitary la sigue.`;
-      case "fr":
-        return `Claude utilise la connexion Claude de ${here} : ${account}. Pour utiliser un autre compte Claude, connectez-vous à ce compte dans votre terminal, et Infinitary suit.`;
-      case "ja":
-        return `Claude は ${here} の Claude のサインインを使います: ${account}。別の Claude アカウントを使うには、ターミナルでそのアカウントにサインインしてください。Infinitary はそれに従います。`;
-      case "ko":
-        return `Claude는 ${here}의 Claude 로그인을 사용해요: ${account}. 다른 Claude 계정을 쓰려면 터미널에서 그 계정에 로그인하세요. Infinitary가 따라가요.`;
-      case "pt-BR":
-        return `O Claude usa o login do Claude em ${here}: ${account}. Para usar outra conta do Claude, faça login nela no seu terminal, e o Infinitary acompanha.`;
-      case "zh-Hans":
-        return `Claude 使用 ${here} 上的 Claude 登录：${account}。要使用另一个 Claude 账户，请在终端中登录该账户，Infinitary 会随之切换。`;
-      case "zh-Hant":
-        return `Claude 使用 ${here} 上的 Claude 登入：${account}。要使用另一個 Claude 帳號，請在終端機中登入該帳號，Infinitary 會隨之切換。`;
-      case "en-XA":
-        return `[Çļáûðé ûšéš ţĥé Çļáûðé šîĝñ-îñ öñ ${here}: ${account}. Ţö ûšé áñöţĥéŕ Çļáûðé áççöûñţ, šîĝñ îñ ţö îţ îñ ýöûŕ ţéŕɱîñáļ, áñð Îñƒîñîţáŕý ƒöļļöŵš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
-      case "ar-XB":
-        return `‮Claude uses the Claude sign-in on ‬${here}‮: ‬${account}‮. To use another Claude account, sign in to it in your terminal, and Infinitary follows.‬`;
-    }
-    return `Claude uses the Claude sign-in on ${here}: ${account}. To use another Claude account, sign in to it in your terminal, and Infinitary follows.`;
   }
   function accountsConnectClaudeSignInRestThere(input2) {
     const account = input2.account;
@@ -20065,6 +20089,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${items} go with your choice`;
     }
   }
+  function cardClaudeAccountRemoved() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أُزيل الحساب`;
+      case "de":
+        return `Das Konto wurde entfernt`;
+      case "es":
+        return `Se quitó la cuenta`;
+      case "fr":
+        return `Le compte a été supprimé`;
+      case "ja":
+        return `アカウントは削除されました`;
+      case "ko":
+        return `계정이 제거됐어요`;
+      case "pt-BR":
+        return `A conta foi removida`;
+      case "zh-Hans":
+        return `该账户已被移除`;
+      case "zh-Hant":
+        return `該帳號已被移除`;
+      case "en-XA":
+        return `[Ţĥé áççöûñţ ŵáš ŕéɱöṽéð ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The account was removed‬`;
+    }
+    return `The account was removed`;
+  }
   function cardClaudeBypassBody() {
     switch (currentLanguage()) {
       case "ar":
@@ -20173,6 +20224,423 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮To keep Claude, ask the policy's administrator to allow permission bypass, or at least ‬${rule}‮ for your first mate. Otherwise, choose a model that is not Claude for your first mate and crew in Settings.‬`;
     }
     return `To keep Claude, ask the policy's administrator to allow permission bypass, or at least ${rule} for your first mate. Otherwise, choose a model that is not Claude for your first mate and crew in Settings.`;
+  }
+  function cardClaudeOwnFolderBody(input2) {
+    const account = input2.account;
+    switch (currentLanguage()) {
+      case "ar":
+        return `أصبح لكل حساب Claude الآن مجلد Claude Code خاص به، لذا يمكن ربط عدة حسابات في وقت واحد. لا يزال ${account} يستخدم تسجيل دخول Claude في الطرفية.`;
+      case "de":
+        return `Jedes Claude-Konto hat jetzt seinen eigenen Claude-Code-Ordner, daher können mehrere gleichzeitig verbunden sein. ${account} nutzt noch die Claude-Anmeldung deines Terminals.`;
+      case "es":
+        return `Cada cuenta de Claude tiene ahora su propia carpeta de Claude Code, así que puedes conectar varias a la vez. ${account} todavía usa el inicio de sesión de Claude de tu Terminal.`;
+      case "fr":
+        return `Chaque compte Claude a désormais son propre dossier Claude Code, vous pouvez donc en connecter plusieurs à la fois. ${account} utilise encore la connexion Claude de votre Terminal.`;
+      case "ja":
+        return `Claude アカウントごとに専用の Claude Code フォルダを持つようになり、複数のアカウントを同時に接続できます。${account} はまだ「ターミナル」の Claude ログインを使っています。`;
+      case "ko":
+        return `이제 Claude 계정마다 자체 Claude Code 폴더가 있어서 여러 계정을 한 번에 연결할 수 있어요. ${account}은(는) 아직 터미널의 Claude 로그인을 쓰고 있어요.`;
+      case "pt-BR":
+        return `Cada conta do Claude agora tem sua própria pasta do Claude Code, então várias podem ficar conectadas ao mesmo tempo. ${account} ainda usa o login do Claude do seu Terminal.`;
+      case "zh-Hans":
+        return `每个 Claude 账户现在都有自己的 Claude Code 文件夹，所以可以同时连接多个账户。${account} 仍在使用“终端”的 Claude 登录。`;
+      case "zh-Hant":
+        return `每個 Claude 帳號現在都有自己的 Claude Code 資料夾，所以可以同時連接多個帳號。${account} 仍在使用「終端機」的 Claude 登入。`;
+      case "en-XA":
+        return `[Éáçĥ Çļáûðé áççöûñţ ñöŵ ķééþš îţš öŵñ Çļáûðé Çöðé ƒöļðéŕ, šö šéṽéŕáļ çáñ ƀé çöññéçţéð áţ öñçé. ${account} šţîļļ ûšéš ţĥé Çļáûðé ļöĝîñ ýöûŕ Ţéŕɱîñáļ ûšéš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Each Claude account now keeps its own Claude Code folder, so several can be connected at once. ‬${account}‮ still uses the Claude login your Terminal uses.‬`;
+    }
+    return `Each Claude account now keeps its own Claude Code folder, so several can be connected at once. ${account} still uses the Claude login your Terminal uses.`;
+  }
+  function cardClaudeOwnFolderKeeps(input2) {
+    const account = input2.account;
+    switch (currentLanguage()) {
+      case "ar":
+        return `سجّل الدخول مرة واحدة فينتقل ${account} إلى مجلده الخاص. يبقى تسجيل دخول Claude في الطرفية كما هو.`;
+      case "de":
+        return `Melde dich einmal an, dann zieht ${account} in seinen eigenen Ordner. Die Claude-Anmeldung deines Terminals bleibt, wie sie ist.`;
+      case "es":
+        return `Inicia sesión una vez y ${account} pasa a su propia carpeta. El inicio de sesión de Claude de tu Terminal queda como está.`;
+      case "fr":
+        return `Connectez-vous une fois et ${account} passe dans son propre dossier. La connexion Claude de votre Terminal reste telle quelle.`;
+      case "ja":
+        return `一度サインインすると、${account} は専用のフォルダに移ります。「ターミナル」の Claude ログインはそのまま残ります。`;
+      case "ko":
+        return `한 번 로그인하면 ${account}이(가) 자체 폴더로 옮겨 가요. 터미널의 Claude 로그인은 그대로 남아요.`;
+      case "pt-BR":
+        return `Entre uma vez e ${account} passa para a própria pasta. O login do Claude do seu Terminal continua como está.`;
+      case "zh-Hans":
+        return `登录一次，${account} 就会移到自己的文件夹。“终端”的 Claude 登录保持不变。`;
+      case "zh-Hant":
+        return `登入一次，${account} 就會移到自己的資料夾。「終端機」的 Claude 登入維持不變。`;
+      case "en-XA":
+        return `[Šîĝñ îñ öñçé áñð ${account} ɱöṽéš îñţö îţš öŵñ ƒöļðéŕ. Ýöûŕ Ţéŕɱîñáļ'š Çļáûðé ļöĝîñ šţáýš áš îţ îš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Sign in once and ‬${account}‮ moves into its own folder. Your Terminal's Claude login stays as it is.‬`;
+    }
+    return `Sign in once and ${account} moves into its own folder. Your Terminal's Claude login stays as it is.`;
+  }
+  function cardClaudeOwnFolderMoved() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أصبح له الآن مجلد Claude Code خاص به`;
+      case "de":
+        return `Es hat jetzt einen eigenen Claude-Code-Ordner`;
+      case "es":
+        return `Ahora tiene su propia carpeta de Claude Code`;
+      case "fr":
+        return `Il a maintenant son propre dossier Claude Code`;
+      case "ja":
+        return `専用の Claude Code フォルダができました`;
+      case "ko":
+        return `이제 자체 Claude Code 폴더가 있어요`;
+      case "pt-BR":
+        return `Agora ela tem a própria pasta do Claude Code`;
+      case "zh-Hans":
+        return `它现在有了自己的 Claude Code 文件夹`;
+      case "zh-Hant":
+        return `它現在有了自己的 Claude Code 資料夾`;
+      case "en-XA":
+        return `[Îţ ĥáš îţš öŵñ Çļáûðé Çöðé ƒöļðéŕ ñöŵ ~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮It has its own Claude Code folder now‬`;
+    }
+    return `It has its own Claude Code folder now`;
+  }
+  function cardClaudeOwnFolderSignIn() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تسجيل الدخول`;
+      case "de":
+        return `Anmelden`;
+      case "es":
+        return `Iniciar sesión`;
+      case "fr":
+        return `Se connecter`;
+      case "ja":
+        return `サインイン`;
+      case "ko":
+        return `로그인`;
+      case "pt-BR":
+        return `Entrar`;
+      case "zh-Hans":
+        return `登录`;
+      case "zh-Hant":
+        return `登入`;
+      case "en-XA":
+        return `[Šîĝñ îñ ~~~]`;
+      case "ar-XB":
+        return `‮Sign in‬`;
+    }
+    return `Sign in`;
+  }
+  function cardClaudeOwnFolderTitle(input2) {
+    const account = input2.account;
+    switch (currentLanguage()) {
+      case "ar":
+        return `سجّل الدخول إلى ${account} مرة أخرى`;
+      case "de":
+        return `Melde dich noch einmal bei ${account} an`;
+      case "es":
+        return `Inicia sesión en ${account} una vez más`;
+      case "fr":
+        return `Connectez-vous encore une fois à ${account}`;
+      case "ja":
+        return `${account} にもう一度サインインしてください`;
+      case "ko":
+        return `${account}에 한 번 더 로그인하세요`;
+      case "pt-BR":
+        return `Entre em ${account} mais uma vez`;
+      case "zh-Hans":
+        return `再登录一次 ${account}`;
+      case "zh-Hant":
+        return `再登入一次 ${account}`;
+      case "en-XA":
+        return `[Šîĝñ îñ ţö ${account} öñçé ɱöŕé ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Sign in to ‬${account}‮ once more‬`;
+    }
+    return `Sign in to ${account} once more`;
+  }
+  function cardClaudeOwnFolderWho(input2) {
+    const account = input2.account;
+    const organization = input2.organization;
+    switch (currentLanguage()) {
+      case "ar":
+        return `سجّل الدخول باسم ${account} في ${organization}، ليبقى الحساب على تسجيل الدخول نفسه.`;
+      case "de":
+        return `Melde dich als ${account} in ${organization} an, damit das Konto dieselbe Anmeldung behält.`;
+      case "es":
+        return `Inicia sesión como ${account} en ${organization}, para que la cuenta conserve el mismo inicio de sesión.`;
+      case "fr":
+        return `Connectez-vous en tant que ${account} dans ${organization}, pour que le compte garde la même connexion.`;
+      case "ja":
+        return `同じログインのままにするため、${organization} の ${account} としてサインインしてください。`;
+      case "ko":
+        return `계정이 같은 로그인을 유지하도록 ${organization}의 ${account}(으)로 로그인하세요.`;
+      case "pt-BR":
+        return `Entre como ${account} em ${organization}, para que a conta mantenha o mesmo login.`;
+      case "zh-Hans":
+        return `请以 ${organization} 中的 ${account} 登录，让该账户保持同一登录。`;
+      case "zh-Hant":
+        return `請以 ${organization} 中的 ${account} 登入，讓該帳號保持同一登入。`;
+      case "en-XA":
+        return `[Šîĝñ îñ áš ${account} îñ ${organization}, šö ţĥé áççöûñţ ķééþš ţĥé šáɱé ļöĝîñ. ~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Sign in as ‬${account}‮ in ‬${organization}‮, so the account keeps the same login.‬`;
+    }
+    return `Sign in as ${account} in ${organization}, so the account keeps the same login.`;
+  }
+  function cardClaudeSwitchAcross(input2) {
+    const to = input2.to;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${to} على نوع مختلف من الباقات، للعمل أو شخصية. يُبقي Infinitary هذين النوعين منفصلين، لذا لا ينقل العمل بينهما إلا عندما تختار ذلك.`;
+      case "de":
+        return `${to} hat eine andere Art von Tarif, beruflich oder privat. Infinitary hält diese getrennt und verschiebt Arbeit nur dann hinüber, wenn du es wählst.`;
+      case "es":
+        return `${to} tiene otro tipo de plan, de trabajo o personal. Infinitary los mantiene separados, así que solo mueve trabajo entre ellos cuando tú lo eliges.`;
+      case "fr":
+        return `${to} a un autre type de forfait, professionnel ou personnel. Infinitary les garde séparés et n'y déplace du travail que si vous le choisissez.`;
+      case "ja":
+        return `${to} は仕事用と個人用の別の種類のプランです。Infinitary はこれらを分けているので、あなたが選んだときだけ作業を移します。`;
+      case "ko":
+        return `${to}은(는) 업무용 또는 개인용으로 요금제 종류가 달라요. Infinitary는 둘을 분리해 두기 때문에 선장님이 고를 때만 작업을 옮겨요.`;
+      case "pt-BR":
+        return `${to} tem outro tipo de plano, de trabalho ou pessoal. O Infinitary os mantém separados e só move trabalho entre eles quando você escolhe.`;
+      case "zh-Hans":
+        return `${to} 的套餐类型不同，分为工作和个人。Infinitary 会把它们分开，只有在你选择时才把工作移过去。`;
+      case "zh-Hant":
+        return `${to} 的方案類型不同，分為工作和個人。Infinitary 會把它們分開，只有在你選擇時才把工作移過去。`;
+      case "en-XA":
+        return `[${to} îš öñ á ðîƒƒéŕéñţ ķîñð öƒ þļáñ, ŵöŕķ öŕ þéŕšöñáļ. Îñƒîñîţáŕý ķééþš ţĥöšé áþáŕţ, šö îţ ɱöṽéš ŵöŕķ áçŕöšš öñļý ŵĥéñ ýöû çĥööšé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${to}‮ is on a different kind of plan, work or personal. Infinitary keeps those apart, so it moves work across only when you choose.‬`;
+    }
+    return `${to} is on a different kind of plan, work or personal. Infinitary keeps those apart, so it moves work across only when you choose.`;
+  }
+  function cardClaudeSwitchBody(input2) {
+    const from = input2.from;
+    switch (currentLanguage()) {
+      case "ar":
+        return `نفدت حصة ${from}، لذا ينتظر هذا العمل إعادة تعيينها:`;
+      case "de":
+        return `Das Kontingent von ${from} ist aufgebraucht, daher wartet diese Arbeit, bis es zurückgesetzt wird:`;
+      case "es":
+        return `${from} agotó su asignación, así que este trabajo espera a que se restablezca:`;
+      case "fr":
+        return `${from} a épuisé son allocation, ce travail attend donc sa réinitialisation :`;
+      case "ja":
+        return `${from} の利用枠を使い切ったため、この作業はリセットを待っています：`;
+      case "ko":
+        return `${from}의 사용 한도를 다 써서 이 작업은 재설정을 기다리고 있어요:`;
+      case "pt-BR":
+        return `${from} esgotou a franquia, então este trabalho espera ela ser redefinida:`;
+      case "zh-Hans":
+        return `${from} 的额度已用完，所以这些工作在等待额度重置：`;
+      case "zh-Hant":
+        return `${from} 的額度已用完，所以這些工作在等待額度重設：`;
+      case "en-XA":
+        return `[${from} ŕáñ öûţ öƒ áļļöŵáñçé, šö ţĥîš ŵöŕķ ŵáîţš ƒöŕ îţ ţö ŕéšéţ: ~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${from}‮ ran out of allowance, so this work waits for it to reset:‬`;
+    }
+    return `${from} ran out of allowance, so this work waits for it to reset:`;
+  }
+  function cardClaudeSwitchKeepWaiting() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `متابعة الانتظار`;
+      case "de":
+        return `Weiter warten`;
+      case "es":
+        return `Seguir esperando`;
+      case "fr":
+        return `Continuer d'attendre`;
+      case "ja":
+        return `このまま待つ`;
+      case "ko":
+        return `계속 기다리기`;
+      case "pt-BR":
+        return `Continuar esperando`;
+      case "zh-Hans":
+        return `继续等待`;
+      case "zh-Hant":
+        return `繼續等待`;
+      case "en-XA":
+        return `[Ķééþ ŵáîţîñĝ ~~~~]`;
+      case "ar-XB":
+        return `‮Keep waiting‬`;
+    }
+    return `Keep waiting`;
+  }
+  function cardClaudeSwitchMove(input2) {
+    const to = input2.to;
+    switch (currentLanguage()) {
+      case "ar":
+        return `النقل إلى ${to}`;
+      case "de":
+        return `Zu ${to} verschieben`;
+      case "es":
+        return `Mover a ${to}`;
+      case "fr":
+        return `Déplacer vers ${to}`;
+      case "ja":
+        return `${to} に移す`;
+      case "ko":
+        return `${to}(으)로 옮기기`;
+      case "pt-BR":
+        return `Mover para ${to}`;
+      case "zh-Hans":
+        return `移到 ${to}`;
+      case "zh-Hant":
+        return `移到 ${to}`;
+      case "en-XA":
+        return `[Ṁöṽé ţö ${to} ~~~]`;
+      case "ar-XB":
+        return `‮Move to ‬${to}`;
+    }
+    return `Move to ${to}`;
+  }
+  function cardClaudeSwitchNothingWaits() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يعد هناك عمل ينتظره`;
+      case "de":
+        return `Nichts wartet mehr darauf`;
+      case "es":
+        return `Ya no hay nada esperando por ella`;
+      case "fr":
+        return `Plus rien ne l’attend`;
+      case "ja":
+        return `待っている作業はもうありません`;
+      case "ko":
+        return `이제 기다리는 작업이 없어요`;
+      case "pt-BR":
+        return `Nada mais espera por ela`;
+      case "zh-Hans":
+        return `现在没有工作在等待它`;
+      case "zh-Hant":
+        return `現在沒有工作在等待它`;
+      case "en-XA":
+        return `[Ñöţĥîñĝ ŵáîţš öñ îţ ñöŵ ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Nothing waits on it now‬`;
+    }
+    return `Nothing waits on it now`;
+  }
+  function cardClaudeSwitchRoom(input2) {
+    const to = input2.to;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لدى ${to} حصة الآن. تستمر كل محادثة هناك.`;
+      case "de":
+        return `${to} hat jetzt Kontingent. Jede Unterhaltung geht dort weiter.`;
+      case "es":
+        return `${to} tiene asignación ahora. Cada conversación continúa allí.`;
+      case "fr":
+        return `${to} a de l'allocation maintenant. Chaque conversation continue là-bas.`;
+      case "ja":
+        return `${to} には利用枠があります。それぞれの会話はそこで続きます。`;
+      case "ko":
+        return `${to}에는 지금 사용 한도가 남아 있어요. 각 대화는 그곳에서 이어져요.`;
+      case "pt-BR":
+        return `${to} tem franquia agora. Cada conversa continua lá.`;
+      case "zh-Hans":
+        return `${to} 现在有额度。每个对话都会在那里继续。`;
+      case "zh-Hant":
+        return `${to} 現在有額度。每個對話都會在那裡繼續。`;
+      case "en-XA":
+        return `[${to} ĥáš áļļöŵáñçé ñöŵ. Éáçĥ çöñṽéŕšáţîöñ çáŕŕîéš öñ ţĥéŕé. ~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${to}‮ has allowance now. Each conversation carries on there.‬`;
+    }
+    return `${to} has allowance now. Each conversation carries on there.`;
+  }
+  function cardClaudeSwitchRoomStart(input2) {
+    const to = input2.to;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لدى ${to} حصة الآن. تبدأ كل مهمة هناك.`;
+      case "de":
+        return `${to} hat jetzt Kontingent. Jede Aufgabe beginnt dort.`;
+      case "es":
+        return `${to} tiene asignación ahora. Cada tarea empieza allí.`;
+      case "fr":
+        return `${to} a de l'allocation maintenant. Chaque tâche commence là-bas.`;
+      case "ja":
+        return `${to} には利用枠があります。それぞれのタスクはそこで始まります。`;
+      case "ko":
+        return `${to}에는 지금 사용 한도가 남아 있어요. 각 작업은 그곳에서 시작돼요.`;
+      case "pt-BR":
+        return `${to} tem franquia agora. Cada tarefa começa lá.`;
+      case "zh-Hans":
+        return `${to} 现在有额度。每个任务都会在那里开始。`;
+      case "zh-Hant":
+        return `${to} 現在有額度。每個任務都會在那裡開始。`;
+      case "en-XA":
+        return `[${to} ĥáš áļļöŵáñçé ñöŵ. Éáçĥ ţášķ šţáŕţš ţĥéŕé. ~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${to}‮ has allowance now. Each task starts there.‬`;
+    }
+    return `${to} has allowance now. Each task starts there.`;
+  }
+  function cardClaudeSwitchStarting(input2) {
+    const from = input2.from;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يبدأ هذا العمل بعد. يعمل مشروعه على نفس نوع الباقة الذي عليه ${from}، ولا متسع فيه الآن، لذا ينتظر:`;
+      case "de":
+        return `Diese Arbeit hat noch nicht begonnen. Ihr Projekt läuft auf derselben Art von Tarif wie ${from}, die gerade keinen Platz hat, daher wartet sie:`;
+      case "es":
+        return `Este trabajo aún no ha empezado. Su proyecto usa el mismo tipo de plan que ${from}, que ahora no tiene espacio, así que espera:`;
+      case "fr":
+        return `Ce travail n'a pas encore commencé. Son projet tourne sur le même type de forfait que ${from}, qui n'a plus de place pour l'instant, il attend donc :`;
+      case "ja":
+        return `この作業はまだ始まっていません。プロジェクトは ${from} と同じ種類のプランで動いていて、今は空きがないため待っています：`;
+      case "ko":
+        return `이 작업은 아직 시작하지 않았어요. 프로젝트가 ${from}과(와) 같은 종류의 요금제에서 실행되는데 지금은 여유가 없어서 기다리고 있어요:`;
+      case "pt-BR":
+        return `Este trabalho ainda não começou. O projeto dele roda no mesmo tipo de plano que ${from}, que está sem espaço agora, então ele espera:`;
+      case "zh-Hans":
+        return `这些工作还没有开始。它们的项目使用与 ${from} 相同类型的套餐，现在没有余量，所以在等待：`;
+      case "zh-Hant":
+        return `這些工作還沒有開始。它們的專案使用與 ${from} 相同類型的方案，現在沒有餘量，所以在等待：`;
+      case "en-XA":
+        return `[Ţĥîš ŵöŕķ ĥáš ñöţ šţáŕţéð ýéţ. Îţš þŕöĵéçţ ŕûñš öñ ţĥé šáɱé ķîñð öƒ þļáñ áš ${from}, ŵĥîçĥ ĥáš ñö ŕööɱ ñöŵ, šö îţ ŵáîţš: ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This work has not started yet. Its project runs on the same kind of plan as ‬${from}‮, which has no room now, so it waits:‬`;
+    }
+    return `This work has not started yet. Its project runs on the same kind of plan as ${from}, which has no room now, so it waits:`;
+  }
+  function cardClaudeSwitchTitle(input2) {
+    const to = input2.to;
+    switch (currentLanguage()) {
+      case "ar":
+        return `هل تنقل عمل Claude المنتظر إلى ${to}؟`;
+      case "de":
+        return `Wartende Claude-Arbeit zu ${to} verschieben?`;
+      case "es":
+        return `¿Mover el trabajo de Claude en espera a ${to}?`;
+      case "fr":
+        return `Déplacer le travail Claude en attente vers ${to} ?`;
+      case "ja":
+        return `待機中の Claude の作業を ${to} に移しますか？`;
+      case "ko":
+        return `기다리는 Claude 작업을 ${to}(으)로 옮길까요?`;
+      case "pt-BR":
+        return `Mover o trabalho do Claude em espera para ${to}?`;
+      case "zh-Hans":
+        return `把等待中的 Claude 工作移到 ${to}？`;
+      case "zh-Hant":
+        return `把等待中的 Claude 工作移到 ${to}？`;
+      case "en-XA":
+        return `[Ṁöṽé ŵáîţîñĝ Çļáûðé ŵöŕķ ţö ${to}? ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Move waiting Claude work to ‬${to}‮?‬`;
+    }
+    return `Move waiting Claude work to ${to}?`;
   }
   function cardConsentChanges() {
     switch (currentLanguage()) {
@@ -35669,6 +36137,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Pull request`;
   }
+  function crewmateClaudeSwitched(input2) {
+    const account = input2.account;
+    switch (currentLanguage()) {
+      case "ar":
+        return `نقلت هذه المهمة إلى حساب Claude ${account}؛ وتحتفظ بمحادثتها`;
+      case "de":
+        return `Du hast diese Aufgabe auf das Claude-Konto ${account} verschoben; die Unterhaltung bleibt erhalten`;
+      case "es":
+        return `Moviste esta tarea a la cuenta de Claude ${account}; conserva su conversación`;
+      case "fr":
+        return `Vous avez déplacé cette tâche vers le compte Claude ${account} ; elle garde sa conversation`;
+      case "ja":
+        return `このタスクを Claude アカウント ${account} に移しました。会話はそのまま続きます`;
+      case "ko":
+        return `이 작업을 Claude 계정 ${account}(으)로 옮겼어요. 대화는 그대로 이어져요`;
+      case "pt-BR":
+        return `Você moveu esta tarefa para a conta do Claude ${account}; ela mantém a conversa`;
+      case "zh-Hans":
+        return `你已把这项任务移到 Claude 账户 ${account}；它保留原来的对话`;
+      case "zh-Hant":
+        return `你已把這項任務移到 Claude 帳號 ${account}；它保留原來的對話`;
+      case "en-XA":
+        return `[Ýöû ɱöṽéð ţĥîš ţášķ ţö ţĥé Çļáûðé áççöûñţ ${account}; îţ ķééþš îţš çöñṽéŕšáţîöñ ~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮You moved this task to the Claude account ‬${account}‮; it keeps its conversation‬`;
+    }
+    return `You moved this task to the Claude account ${account}; it keeps its conversation`;
+  }
   function crewmateClosed() {
     switch (currentLanguage()) {
       case "ar":
@@ -37026,6 +37522,202 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Stopping…‬`;
     }
     return `Stopping…`;
+  }
+  function crewmateSwitchAlreadyThere(input2) {
+    const task = input2.task;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعمل ${task} على ذلك الحساب بالفعل.`;
+      case "de":
+        return `${task} läuft bereits mit diesem Konto.`;
+      case "es":
+        return `${task} ya usa esa cuenta.`;
+      case "fr":
+        return `${task} utilise déjà ce compte.`;
+      case "ja":
+        return `${task} はすでにそのアカウントで実行されています。`;
+      case "ko":
+        return `${task}은(는) 이미 그 계정으로 실행 중이에요.`;
+      case "pt-BR":
+        return `${task} já usa essa conta.`;
+      case "zh-Hans":
+        return `${task} 已经在使用那个账户。`;
+      case "zh-Hant":
+        return `${task} 已經在使用那個帳號。`;
+      case "en-XA":
+        return `[${task} áļŕéáðý ŕûñš öñ ţĥáţ áççöûñţ. ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${task}‮ already runs on that account.‬`;
+    }
+    return `${task} already runs on that account.`;
+  }
+  function crewmateSwitchBusy(input2) {
+    const task = input2.task;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعمل ${task} الآن، لذا تبقى على حسابها حتى ينتهي دورها.`;
+      case "de":
+        return `${task} arbeitet gerade und bleibt deshalb bei seinem Konto, bis sein Zug endet.`;
+      case "es":
+        return `${task} está trabajando, así que se queda en su cuenta hasta que termine su turno.`;
+      case "fr":
+        return `${task} travaille, donc il reste sur son compte jusqu’à la fin de son tour.`;
+      case "ja":
+        return `${task} は作業中のため、ターンが終わるまで今のアカウントのままです。`;
+      case "ko":
+        return `${task}은(는) 작업 중이라 차례가 끝날 때까지 지금 계정에 머물러요.`;
+      case "pt-BR":
+        return `${task} está trabalhando, então fica na conta dela até o turno terminar.`;
+      case "zh-Hans":
+        return `${task} 正在工作，所以在这一轮结束前继续使用当前账户。`;
+      case "zh-Hant":
+        return `${task} 正在工作，所以在這一輪結束前繼續使用目前的帳號。`;
+      case "en-XA":
+        return `[${task} îš ŵöŕķîñĝ, šö îţ šţáýš öñ îţš áççöûñţ ûñţîļ îţš ţûŕñ éñðš. ~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${task}‮ is working, so it stays on its account until its turn ends.‬`;
+    }
+    return `${task} is working, so it stays on its account until its turn ends.`;
+  }
+  function crewmateSwitchDone(input2) {
+    const account = input2.account;
+    const task = input2.task;
+    switch (currentLanguage()) {
+      case "ar":
+        return `نُقلت ${task} إلى ${account}؛ وتحتفظ بمحادثتها.`;
+      case "de":
+        return `${task} wurde auf ${account} verschoben; die Unterhaltung bleibt erhalten.`;
+      case "es":
+        return `${task} pasó a ${account}; conserva su conversación.`;
+      case "fr":
+        return `${task} est passé à ${account} ; il garde sa conversation.`;
+      case "ja":
+        return `${task} を ${account} に移しました。会話はそのまま続きます。`;
+      case "ko":
+        return `${task}을(를) ${account}(으)로 옮겼어요. 대화는 그대로 이어져요.`;
+      case "pt-BR":
+        return `${task} passou para ${account}; ela mantém a conversa.`;
+      case "zh-Hans":
+        return `${task} 已移到 ${account}；它保留原来的对话。`;
+      case "zh-Hant":
+        return `${task} 已移到 ${account}；它保留原來的對話。`;
+      case "en-XA":
+        return `[${task} ɱöṽéð ţö ${account}; îţ ķééþš îţš çöñṽéŕšáţîöñ. ~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${task}‮ moved to ‬${account}‮; it keeps its conversation.‬`;
+    }
+    return `${task} moved to ${account}; it keeps its conversation.`;
+  }
+  function crewmateSwitchElsewhere(input2) {
+    const task = input2.task;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعمل ${task} على حاسوب آخر، لذا تحتفظ بحساب ذلك الحاسوب.`;
+      case "de":
+        return `${task} läuft auf einem anderen Computer und behält deshalb dessen Konto.`;
+      case "es":
+        return `${task} se ejecuta en otra computadora, así que conserva la cuenta de esa computadora.`;
+      case "fr":
+        return `${task} s’exécute sur un autre ordinateur, donc il garde le compte de cet ordinateur.`;
+      case "ja":
+        return `${task} は別のコンピューターで実行されているため、そのコンピューターのアカウントのままです。`;
+      case "ko":
+        return `${task}은(는) 다른 컴퓨터에서 실행되므로 그 컴퓨터의 계정을 그대로 써요.`;
+      case "pt-BR":
+        return `${task} roda em outro computador, então mantém a conta desse computador.`;
+      case "zh-Hans":
+        return `${task} 在另一台电脑上运行，所以继续使用那台电脑的账户。`;
+      case "zh-Hant":
+        return `${task} 在另一台電腦上執行，所以繼續使用那台電腦的帳號。`;
+      case "en-XA":
+        return `[${task} ŕûñš öñ áñöţĥéŕ çöɱþûţéŕ, šö îţ ķééþš ţĥáţ çöɱþûţéŕ'š áççöûñţ. ~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${task}‮ runs on another computer, so it keeps that computer's account.‬`;
+    }
+    return `${task} runs on another computer, so it keeps that computer's account.`;
+  }
+  function crewmateSwitchMoving(input2) {
+    const task = input2.task;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يجري نقل ${task} بالفعل.`;
+      case "de":
+        return `${task} wird bereits verschoben.`;
+      case "es":
+        return `${task} ya se está moviendo.`;
+      case "fr":
+        return `${task} est déjà en cours de déplacement.`;
+      case "ja":
+        return `${task} はすでに移動中です。`;
+      case "ko":
+        return `${task}은(는) 이미 옮겨지는 중이에요.`;
+      case "pt-BR":
+        return `${task} já está sendo movida.`;
+      case "zh-Hans":
+        return `${task} 已经在移动中。`;
+      case "zh-Hant":
+        return `${task} 已經在移動中。`;
+      case "en-XA":
+        return `[${task} îš áļŕéáðý ɱöṽîñĝ. ~~~~~~~]`;
+      case "ar-XB":
+        return `${task}‮ is already moving.‬`;
+    }
+    return `${task} is already moving.`;
+  }
+  function crewmateSwitchNoModel(input2) {
+    const task = input2.task;
+    switch (currentLanguage()) {
+      case "ar":
+        return `ليس لدى ${task} نموذج تُعاد فتحها عليه.`;
+      case "de":
+        return `${task} hat kein Modell, mit dem es wieder geöffnet werden kann.`;
+      case "es":
+        return `${task} no tiene un modelo en el que volver a abrirse.`;
+      case "fr":
+        return `${task} n’a aucun modèle sur lequel se rouvrir.`;
+      case "ja":
+        return `${task} には再開できるモデルがありません。`;
+      case "ko":
+        return `${task}을(를) 다시 열 모델이 없어요.`;
+      case "pt-BR":
+        return `${task} não tem um modelo para reabrir.`;
+      case "zh-Hans":
+        return `${task} 没有可以重新打开的模型。`;
+      case "zh-Hant":
+        return `${task} 沒有可以重新開啟的模型。`;
+      case "en-XA":
+        return `[${task} ĥáš ñö ɱöðéļ ţö ŕéöþéñ öñ. ~~~~~~~~~]`;
+      case "ar-XB":
+        return `${task}‮ has no model to reopen on.‬`;
+    }
+    return `${task} has no model to reopen on.`;
+  }
+  function crewmateSwitchNotRunning() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تلك المهمة لا تعمل.`;
+      case "de":
+        return `Diese Aufgabe läuft nicht.`;
+      case "es":
+        return `Esa tarea no está en marcha.`;
+      case "fr":
+        return `Cette tâche n’est pas en cours.`;
+      case "ja":
+        return `そのタスクは実行中ではありません。`;
+      case "ko":
+        return `그 작업은 실행 중이 아니에요.`;
+      case "pt-BR":
+        return `Essa tarefa não está em andamento.`;
+      case "zh-Hans":
+        return `那项任务没有在运行。`;
+      case "zh-Hant":
+        return `那項任務沒有在執行。`;
+      case "en-XA":
+        return `[Ţĥáţ ţášķ îš ñöţ ŕûññîñĝ. ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮That task is not running.‬`;
+    }
+    return `That task is not running.`;
   }
   function crewmateUndelivered() {
     switch (currentLanguage()) {
@@ -109815,6 +110507,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Sign in with Claude on ${here}.`;
   }
+  function settingsSubscriptionsClaudeOwnLogin() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `مسجّل الدخول لـ Infinitary فقط`;
+      case "de":
+        return `nur für Infinitary angemeldet`;
+      case "es":
+        return `sesión iniciada solo para Infinitary`;
+      case "fr":
+        return `connecté pour Infinitary uniquement`;
+      case "ja":
+        return `Infinitary 専用にサインイン済み`;
+      case "ko":
+        return `Infinitary 전용으로 로그인됨`;
+      case "pt-BR":
+        return `conectado só para o Infinitary`;
+      case "zh-Hans":
+        return `仅为 Infinitary 登录`;
+      case "zh-Hant":
+        return `僅為 Infinitary 登入`;
+      case "en-XA":
+        return `[šîĝñéð îñ ƒöŕ Îñƒîñîţáŕý öñļý ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮signed in for Infinitary only‬`;
+    }
+    return `signed in for Infinitary only`;
+  }
   function settingsSubscriptionsClaudeSignIn(input2) {
     const here = input2.here;
     switch (currentLanguage()) {
@@ -109842,6 +110561,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Claude sign-in on ‬${here}`;
     }
     return `Claude sign-in on ${here}`;
+  }
+  function settingsSubscriptionsClaudeTerminalLogin() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تسجيل دخول Claude في الطرفية لديك`;
+      case "de":
+        return `die Claude-Anmeldung deines Terminals`;
+      case "es":
+        return `el inicio de sesión de Claude de tu terminal`;
+      case "fr":
+        return `la connexion Claude de votre terminal`;
+      case "ja":
+        return `ターミナルの Claude サインイン`;
+      case "ko":
+        return `터미널의 Claude 로그인`;
+      case "pt-BR":
+        return `o login do Claude do seu terminal`;
+      case "zh-Hans":
+        return `你终端里的 Claude 登录`;
+      case "zh-Hant":
+        return `你終端機裡的 Claude 登入`;
+      case "en-XA":
+        return `[ţĥé Çļáûðé šîĝñ-îñ ýöûŕ ţéŕɱîñáļ ûšéš ~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮the Claude sign-in your terminal uses‬`;
+    }
+    return `the Claude sign-in your terminal uses`;
   }
   function settingsSubscriptionsConnecting() {
     switch (currentLanguage()) {
@@ -132410,17 +133156,18 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     accountsAntigravityWarningSignIn,
     accountsAntigravityWarningSuspend,
     accountsAntigravityWarningTitle,
+    accountsClaudeAlreadyConnected,
     accountsClaudeLoginUnreadable,
     accountsClaudeLoginUnreadableReopen,
+    accountsClaudeNotThisAccount,
     accountsConnectAddAnother,
     accountsConnectAntigravityLoginOn,
     accountsConnectAntigravityLoginThere,
     accountsConnectBrowser,
     accountsConnectCancel,
-    accountsConnectClaudeLoginOn,
     accountsConnectClaudeLoginThere,
+    accountsConnectClaudeOwnSubscription,
     accountsConnectClaudeSignInNote,
-    accountsConnectClaudeSignInRest,
     accountsConnectClaudeSignInRestThere,
     accountsConnectConnected,
     accountsConnectConnecting,
@@ -132829,10 +133576,26 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardCarriedNotes,
     cardCarriedPictures,
     cardCarriedWithChoice,
+    cardClaudeAccountRemoved,
     cardClaudeBypassBody,
     cardClaudeBypassCrew,
     cardClaudeBypassTitle,
     cardClaudeBypassWays,
+    cardClaudeOwnFolderBody,
+    cardClaudeOwnFolderKeeps,
+    cardClaudeOwnFolderMoved,
+    cardClaudeOwnFolderSignIn,
+    cardClaudeOwnFolderTitle,
+    cardClaudeOwnFolderWho,
+    cardClaudeSwitchAcross,
+    cardClaudeSwitchBody,
+    cardClaudeSwitchKeepWaiting,
+    cardClaudeSwitchMove,
+    cardClaudeSwitchNothingWaits,
+    cardClaudeSwitchRoom,
+    cardClaudeSwitchRoomStart,
+    cardClaudeSwitchStarting,
+    cardClaudeSwitchTitle,
     cardConsentChanges,
     cardConsentChangesDetail,
     cardConsentChangesLine,
@@ -133346,6 +134109,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     crewmateBrief,
     crewmateCard,
     crewmateChange,
+    crewmateClaudeSwitched,
     crewmateClosed,
     crewmateCompacted,
     crewmateCut,
@@ -133386,6 +134150,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     crewmateStoppedCaptain,
     crewmateStoppedFirstmate,
     crewmateStopping,
+    crewmateSwitchAlreadyThere,
+    crewmateSwitchBusy,
+    crewmateSwitchDone,
+    crewmateSwitchElsewhere,
+    crewmateSwitchMoving,
+    crewmateSwitchNoModel,
+    crewmateSwitchNotRunning,
     crewmateUndelivered,
     crewmateUnreadable,
     crewmateWaiting,
@@ -135863,7 +136634,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsSubscriptionsAsOfMinutes,
     settingsSubscriptionsAsOfTime,
     settingsSubscriptionsClaudeFirstRun,
+    settingsSubscriptionsClaudeOwnLogin,
     settingsSubscriptionsClaudeSignIn,
+    settingsSubscriptionsClaudeTerminalLogin,
     settingsSubscriptionsConnecting,
     settingsSubscriptionsCreditsClaudeAvailable,
     settingsSubscriptionsCreditsClaudeAvailableUsed,
@@ -136685,17 +137458,18 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "accountsAntigravityWarningSignIn": [],
     "accountsAntigravityWarningSuspend": [],
     "accountsAntigravityWarningTitle": [],
+    "accountsClaudeAlreadyConnected": [],
     "accountsClaudeLoginUnreadable": ["here"],
     "accountsClaudeLoginUnreadableReopen": ["here"],
+    "accountsClaudeNotThisAccount": [],
     "accountsConnectAddAnother": ["provider"],
     "accountsConnectAntigravityLoginOn": ["here"],
     "accountsConnectAntigravityLoginThere": [],
     "accountsConnectBrowser": [],
     "accountsConnectCancel": [],
-    "accountsConnectClaudeLoginOn": ["here"],
     "accountsConnectClaudeLoginThere": [],
+    "accountsConnectClaudeOwnSubscription": [],
     "accountsConnectClaudeSignInNote": [],
-    "accountsConnectClaudeSignInRest": ["account", "here"],
     "accountsConnectClaudeSignInRestThere": ["account"],
     "accountsConnectConnected": ["provider"],
     "accountsConnectConnecting": [],
@@ -137104,10 +137878,26 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardCarriedNotes": ["count"],
     "cardCarriedPictures": ["count"],
     "cardCarriedWithChoice": ["count", "items"],
+    "cardClaudeAccountRemoved": [],
     "cardClaudeBypassBody": [],
     "cardClaudeBypassCrew": [],
     "cardClaudeBypassTitle": [],
     "cardClaudeBypassWays": ["rule"],
+    "cardClaudeOwnFolderBody": ["account"],
+    "cardClaudeOwnFolderKeeps": ["account"],
+    "cardClaudeOwnFolderMoved": [],
+    "cardClaudeOwnFolderSignIn": [],
+    "cardClaudeOwnFolderTitle": ["account"],
+    "cardClaudeOwnFolderWho": ["account", "organization"],
+    "cardClaudeSwitchAcross": ["to"],
+    "cardClaudeSwitchBody": ["from"],
+    "cardClaudeSwitchKeepWaiting": [],
+    "cardClaudeSwitchMove": ["to"],
+    "cardClaudeSwitchNothingWaits": [],
+    "cardClaudeSwitchRoom": ["to"],
+    "cardClaudeSwitchRoomStart": ["to"],
+    "cardClaudeSwitchStarting": ["from"],
+    "cardClaudeSwitchTitle": ["to"],
     "cardConsentChanges": [],
     "cardConsentChangesDetail": [],
     "cardConsentChangesLine": ["setting"],
@@ -137621,6 +138411,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "crewmateBrief": [],
     "crewmateCard": [],
     "crewmateChange": [],
+    "crewmateClaudeSwitched": ["account"],
     "crewmateClosed": [],
     "crewmateCompacted": [],
     "crewmateCut": ["count"],
@@ -137661,6 +138452,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "crewmateStoppedCaptain": [],
     "crewmateStoppedFirstmate": [],
     "crewmateStopping": [],
+    "crewmateSwitchAlreadyThere": ["task"],
+    "crewmateSwitchBusy": ["task"],
+    "crewmateSwitchDone": ["account", "task"],
+    "crewmateSwitchElsewhere": ["task"],
+    "crewmateSwitchMoving": ["task"],
+    "crewmateSwitchNoModel": ["task"],
+    "crewmateSwitchNotRunning": [],
     "crewmateUndelivered": [],
     "crewmateUnreadable": [],
     "crewmateWaiting": [],
@@ -140138,7 +140936,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsSubscriptionsAsOfMinutes": ["minutes"],
     "settingsSubscriptionsAsOfTime": ["time"],
     "settingsSubscriptionsClaudeFirstRun": ["here"],
+    "settingsSubscriptionsClaudeOwnLogin": [],
     "settingsSubscriptionsClaudeSignIn": ["here"],
+    "settingsSubscriptionsClaudeTerminalLogin": [],
     "settingsSubscriptionsConnecting": [],
     "settingsSubscriptionsCreditsClaudeAvailable": [],
     "settingsSubscriptionsCreditsClaudeAvailableUsed": ["percent"],
@@ -143074,6 +143874,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "continue-task",
     "backlog-task",
     "move-task",
+    "switch-claude-account",
     "stop-task",
     "start-task",
     "ask-again",
@@ -148518,6 +149319,13 @@ ${FRAME_KEYBOARD_SCRIPT}
     identity: string().optional(),
     /** The plan the provider reports ("Max", "Pro"), when it reports one. */
     plan: string().optional(),
+    /**
+     * Which login a Claude subscription on this computer uses: its own Claude
+     * Code folder, signed in for Infinitary only, or the Terminal's login an
+     * account connected before each kept its own folder still uses
+     * (docs/claude-client.md). Absent for other accounts.
+     */
+    claudeLogin: _enum(["own-folder", "terminal"]).optional(),
     /**
      * Where a Claude account's access comes from when it is not a
      * subscription sign-in: a token command set up for Claude Code by an

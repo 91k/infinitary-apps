@@ -372,6 +372,11 @@ export type CoreServices = {
    */
   setKeepGoingOnCredits: (accountId: string, on: boolean, deviceId?: string) => Promise<void>;
   /**
+   * A row's sign-in ended, done or not: a Claude account it left on the
+   * Terminal's login is asked for its one sign-in again (`ClaudeAccountCards.signInEnded`).
+   */
+  claudeSignInEnded: (accountId: string) => void;
+  /**
    * Uses one of a Codex account's saved resets (docs/codex-client.md) and
    * says what it came to in the feed; with `deviceId` on that computer that
    * runs work. With a bridge, Codex may sign in to the account through it.

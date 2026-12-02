@@ -305,7 +305,7 @@ A session runs turns when it names a session (`--session-id=`, `--resume=`) or a
 `tests/e2e/claude-crew-turn.spec.ts` is the first spec on it: a Claude crewmate's `emit_card` becomes a card, and a steer lands mid-turn.
 
 - **The box.**
-  The client runs with `CLAUDE_CONFIG_DIR` and `TMPDIR` inside the run's throwaway HOME, the dummy `MOCK_CLAUDE_API_KEY`, `ANTHROPIC_BASE_URL` at the mock provider, nonessential traffic and the updater off, and a Keychain shim first on its `PATH`.
+  The client runs with `CLAUDE_CONFIG_DIR` and `TMPDIR` inside the run's throwaway HOME - the account's own folder when the app names one, else that HOME's `.claude`, and a folder outside HOME is refused - the dummy `MOCK_CLAUDE_API_KEY`, `ANTHROPIC_BASE_URL` at the mock provider, nonessential traffic and the updater off, and a Keychain shim first on its `PATH`.
   Neither the client nor the app inherits the session that ran the tests: the e2e global setup drops its `CLAUDECODE`, `AI_AGENT`, `CLAUDE_*` and `ANTHROPIC_*`, and `tests/e2e/launch.ts` builds the app's environment without them (`tests/helpers/runnerSession.ts`).
   A run from a Claude crewmate therefore hands the client no messaging socket, token, session id or effort, and the client's entrypoint and SDK version are the SDK's own, as in CI; every `CLAUDE_*` it sees is the app's or the box's.
   The shim records each lookup and answers "not found" (exit 44).
@@ -392,5 +392,5 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
   The port comes from `claimedPort` (`tests/helpers/claimedPort.ts`): it lies below every ephemeral range, so the system never hands it to a listener that asks for port 0, and the worker holds a claim on it until it exits, so no other worker or run on the computer hands it out.
   A launched home never takes a port that a port-0 listener found and closed again: that port can go to any other port-0 listener in the run, and a probe would then read that listener as the home.
   `connectionPort` on the launched app names that port, so a probe of whether a home listens dials that home and no other process.
-  Claude credentials seed into that HOME's `.claude` (`prepareHome`), never a per-account vault store.
+  Claude credentials seed into each account's own folder in that HOME, `.claude-infinitary-<id>`, with the record naming it in the account's vault directory (`claudeOwnFolderHome`, `claudeOwnFolderLogins`); that HOME's `.claude` holds a login (`signedInClaudeHome`) only for a computer that runs work, which signs in there, or a journey about the Terminal's login, which then expects the card asking that account to sign in once more.
   Context/fixture maintenance and the shared request decoder: `docs/e2e-contracts.md`; current snapshots must never be unioned with conversation history.

@@ -608,7 +608,7 @@ export function startPlacedHome(options: {
           tasks: () => tasks.list(),
           kept: () => composed.kept(),
           legacy: () => composed.legacyCalls(),
-          claudeConfigDir: () => join(options.userData, "claude"),
+          claudeConfigDirs: () => [join(options.userData, "claude")],
           firstmateClaudeSessions: () => [],
           conversations: {
             busy: (reader) =>

@@ -9,8 +9,8 @@ import type { AuthInteractionBridge } from "../pi/piAuth";
 import {
   CLAUDE_LOGIN_UNFINISHED_TEXT,
   CLAUDE_LOGIN_UNFINISHED_THERE_TEXT,
+  CLAUDE_LOGIN_UNREADABLE_THERE_TEXT,
   ClaudeAuthBackend,
-  claudeLoginUnreadableText,
 } from "./claudeAuth";
 import type { RunClaude } from "./claudeCli";
 import { keychainAccountName, readClaudeStore } from "./claudeQuota";
@@ -21,7 +21,9 @@ import { resetStoreLeasesForTest, runExclusiveStoreTask } from "./claudeStoreLea
  * only from current, consistent evidence. These cases exercise that decision
  * through the account backend and the evidence reader, with injected clients
  * and Keychain answers under a scratch home. They never touch a real
- * credential or Keychain.
+ * credential or Keychain. Only a computer that runs work (`pasteCode`) still
+ * stands its accounts on the default login; on this computer each account
+ * signs in into a new folder of its own, so there is nothing to adopt.
  */
 
 const ENV = { HOME: "", USER: "kun" };
@@ -117,12 +119,13 @@ function backendFor(
     available: () => true,
     keychain: passwords,
     configDir: () => dir,
+    pasteCode: true,
     readStore: (configDir, options) =>
       readClaudeStore(configDir, { ...options, keychain: passwords, env }),
   });
 }
 
-describe("Claude connect adopts a usable default login", () => {
+describe("Claude connect on a computer that runs work adopts a usable default login", () => {
   it("asks Claude before a lookup miss and adopts a signed-in answer", async () => {
     const { dir, env } = home();
     const passwords = keychain({ kind: "absent" });
@@ -192,7 +195,7 @@ describe("Claude connect adopts a usable default login", () => {
     const signedOut = client(false);
     await expect(
       loginOf(backendFor(dir, env, keychain({ kind: "absent" }), signedOut.run), bridge()),
-    ).rejects.toThrow(claudeLoginUnreadableText());
+    ).rejects.toThrow(CLAUDE_LOGIN_UNREADABLE_THERE_TEXT);
     expect(signedOut.calls.some((args) => args[1] === "login")).toBe(false);
   });
 
@@ -343,64 +346,78 @@ describe("Claude connect adopts a usable default login", () => {
     );
   });
 
-  describe.each([false, true])("INF-2400: current login evidence (pasteCode=%s)", (pasteCode) => {
-    it.each([false, true])(
-      "compares the actual Keychain credentials across login when its date stays equal (changed=%s)",
-      async (changed) => {
-        const { dir, env } = home();
-        let token = "cached-before-sign-in";
-        const passwords: HostKeychain = {
-          findGenericPassword: async () => ({
-            kind: "found",
-            account: env.USER,
-            modifiedAt: "20261102190000Z",
-          }),
-          readGenericPassword: async (query) => {
-            expect(query.interactive).not.toBe(true);
-            return {
-              kind: "value",
-              value: JSON.stringify({ claudeAiOauth: { accessToken: token } }),
-            };
-          },
-        };
-        // A background read remembers a credential, then the vendor changes it
-        // within the same modification-date tick, before Sign in takes its lease.
-        await readClaudeStore(dir, { keychain: passwords, env });
-        token = "current-before-sign-in";
-        const calls: string[][] = [];
-        const backend = new ClaudeAuthBackend({
-          available: () => true,
-          configDir: () => dir,
-          pasteCode,
-          readStore: (configDir, options) =>
-            readClaudeStore(configDir, { ...options, keychain: passwords, env }),
-          run: async (args) => {
-            calls.push(args);
-            if (changed) token = "saved-during-sign-in";
-            return { code: 0, stdout: "", stderr: "" };
-          },
-        });
-        const pending = backend.login({
-          providerId: CLAUDE_PROVIDER_ID,
-          accountId: "acct_adopt",
-          dir: scratchDir("infinitary-claude-adopt-vault-"),
-          type: "oauth",
-          bridge: bridge(),
-          again: true,
-        });
-        if (changed) await pending;
-        else
-          await expect(pending).rejects.toThrow(
-            pasteCode ? CLAUDE_LOGIN_UNFINISHED_THERE_TEXT : CLAUDE_LOGIN_UNFINISHED_TEXT,
-          );
-        expect(calls).toEqual([["auth", "login", "--claudeai"]]);
-        expect(await readClaudeStore(dir, { keychain: passwords, env })).toMatchObject({
-          state: "present",
-          auth: { accessToken: token },
-        });
-      },
-    );
-  });
+  // On this computer the account's Sign in runs in its own folder; on a
+  // computer that runs work, in the default one.
+  describe.each([false, true])(
+    "INF-2400: current login evidence in the account's folder (pasteCode=%s)",
+    (pasteCode) => {
+      it.each([false, true])(
+        "compares the actual Keychain credentials across login when its date stays equal (changed=%s)",
+        async (changed) => {
+          const { home: root, dir: terminal, env } = home();
+          const vault = scratchDir("infinitary-claude-adopt-vault-");
+          const dir = pasteCode ? terminal : join(root, ".claude-infinitary-adopt");
+          if (!pasteCode) {
+            mkdirSync(dir, { mode: 0o700 });
+            writeFileSync(
+              join(vault, "claude-folder.json"),
+              JSON.stringify({ version: 1, configDir: dir }),
+            );
+          }
+          let token = "cached-before-sign-in";
+          const passwords: HostKeychain = {
+            findGenericPassword: async () => ({
+              kind: "found",
+              account: env.USER,
+              modifiedAt: "20261102190000Z",
+            }),
+            readGenericPassword: async (query) => {
+              expect(query.interactive).not.toBe(true);
+              return {
+                kind: "value",
+                value: JSON.stringify({ claudeAiOauth: { accessToken: token } }),
+              };
+            },
+          };
+          // A background read remembers a credential, then the vendor changes it
+          // within the same modification-date tick, before Sign in takes its lease.
+          await readClaudeStore(dir, { keychain: passwords, env });
+          token = "current-before-sign-in";
+          const calls: string[][] = [];
+          const backend = new ClaudeAuthBackend({
+            available: () => true,
+            configDir: () => terminal,
+            pasteCode,
+            readStore: (configDir, options) =>
+              readClaudeStore(configDir, { ...options, keychain: passwords, env }),
+            run: async (args) => {
+              calls.push(args);
+              if (changed) token = "saved-during-sign-in";
+              return { code: 0, stdout: "", stderr: "" };
+            },
+          });
+          const pending = backend.login({
+            providerId: CLAUDE_PROVIDER_ID,
+            accountId: "acct_adopt",
+            dir: vault,
+            type: "oauth",
+            bridge: bridge(),
+            again: true,
+          });
+          if (changed) await pending;
+          else
+            await expect(pending).rejects.toThrow(
+              pasteCode ? CLAUDE_LOGIN_UNFINISHED_THERE_TEXT : CLAUDE_LOGIN_UNFINISHED_TEXT,
+            );
+          expect(calls).toEqual([["auth", "login", "--claudeai"]]);
+          expect(await readClaudeStore(dir, { keychain: passwords, env })).toMatchObject({
+            state: "present",
+            auth: { accessToken: token },
+          });
+        },
+      );
+    },
+  );
 
   it("does not start a sign-in when the store becomes unreadable while it waits", async () => {
     resetStoreLeasesForTest();
@@ -416,12 +433,13 @@ describe("Claude connect adopts a usable default login", () => {
       run: claude.run,
       available: () => true,
       configDir: () => dir,
+      pasteCode: true,
       readStore: async () => (unreadable ? { state: "unreadable" } : { state: "absent" }),
     });
     const pending = loginOf(backend, bridge());
     unreadable = true;
     release();
-    await expect(pending).rejects.toThrow(claudeLoginUnreadableText());
+    await expect(pending).rejects.toThrow(CLAUDE_LOGIN_UNREADABLE_THERE_TEXT);
     expect(claude.calls.some((args) => args[1] === "login")).toBe(false);
     await blocker;
   });

@@ -19,6 +19,7 @@ import { AccountSelector } from "./accountRouter";
 import { computerBoardModels } from "./computerPool";
 import { ModelSlots } from "./modelSlots";
 import type { PlacedWorkScores } from "./placedWork";
+import { type ProjectTasks, projectAccounts, projectSides } from "./projectSide";
 import { Router } from "./router";
 
 /**
@@ -54,6 +55,8 @@ export function startHomeRouting(options: {
   placedWork: PlacedWorkScores;
   /** The one decision ledger (P6). */
   ledger: DecisionStore;
+  /** The task record a project's plan side is read from (`projectSides`). */
+  tasks: ProjectTasks;
   ticker: Ticker;
   /** A committed crew decision dropped a level or waits on these providers' spent allowance. */
   onSpentAt?: (piProviders: string[], deviceId?: string) => void;
@@ -197,6 +200,7 @@ export function startHomeRouting(options: {
    */
   const decisionNamedModels = () =>
     availableModels().filter((model) => model.provider !== "anthropic");
+  const projectAccount = projectAccounts(options.tasks, vault);
   const accounts = new AccountSelector({
     pool: vault,
     placedWork,
@@ -204,6 +208,8 @@ export function startHomeRouting(options: {
     flagshipAccountId: () => settings.getFirstmateAccount(),
     decisions: ledger,
     accountModels: () => vault.availableModelsByAccount(),
+    projectSide: projectSides(options.tasks, vault, projectAccount),
+    projectAccount,
   });
   const router = new Router({
     quota,
@@ -215,7 +221,8 @@ export function startHomeRouting(options: {
     slots,
     capabilityFor,
     withheldModels: () => vault.withheldModels(),
-    crewAccount: (provider, model, placed) => accounts.crewAccount(provider, model, placed),
+    crewAccount: (provider, model, placed, taskId) =>
+      accounts.crewAccount(provider, model, placed, taskId),
     ...(options.onSpentAt ? { onSpentAt: options.onSpentAt } : {}),
     ...(options.onCreditsAt ? { onCreditsAt: options.onCreditsAt } : {}),
   });

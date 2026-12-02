@@ -3,6 +3,7 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
+import { claudeOwnFolderCardId } from "../../src/core/orchestrator/hostCards";
 import { claudeWindowLabel } from "../../src/core/quota/providers/claude";
 import { COPILOT_PLAN, COPILOT_PREMIUM_LABEL } from "../../src/core/quota/providers/copilot";
 import {
@@ -440,6 +441,11 @@ function seedCopilotAccounts(userDataDir: string, signIns: Record<string, string
   );
 }
 
+/**
+ * A Claude account connected before each account kept its own folder: it
+ * runs on the Terminal's `~/.claude` login, which these readings are about,
+ * so it has no folder record and the first mate asks once to move it.
+ */
 function seedAccounts(userDataDir: string) {
   seedAccountStore(userDataDir, "anthropic-claude", CLAUDE_PERSONAL, {
     recursive: true,
@@ -561,6 +567,13 @@ test.describe("the real quota sensor, end to end", () => {
     await expect(row.getByText(claudeWindowLabel(UNRELEASED_WINDOW))).toHaveCount(0);
     // The request really carried the account's own stored token.
     expect(stub.seen).toContain("live-token");
+    // On the Terminal's login, the account is asked once to move into its own folder.
+    const { page } = app;
+    await expect
+      .poll(async () =>
+        (await page.evaluate(() => window.infinitary.cards.list())).map((card) => card.id),
+      )
+      .toContain(claudeOwnFolderCardId(CLAUDE_PERSONAL));
   });
 
   // INF-2318, approved slim step 2: one reading owns the current identity
@@ -594,22 +607,17 @@ test.describe("the real quota sensor, end to end", () => {
     await expect(row).toContainText("alex.one@example.com");
     await expect(row).toContainText("70%");
     expect(stub.seen).toContain("first-token");
-    // INF-7876: the row says it is this computer's
-    // Claude sign-in, and the dimmed Claude chip says why in place and
-    // names the account in use on rest.
-    await expect(row).toContainText(
-      m.settingsSubscriptionsClaudeSignIn({ here: m.placeThisComputer() }),
-    );
+    // INF-7876: an account from before own folders says it still uses the
+    // Terminal's login, which an outside switch moves, and the Claude chip
+    // stays a live way to add another account in a folder of its own.
+    await expect(row).toContainText(m.settingsSubscriptionsClaudeTerminalLogin());
     const claudeChip = app.page.locator(
       `[data-connect-chips="foot"] [data-connect-provider="${CLAUDE_PROVIDER_ID}"]`,
     );
-    await expect(claudeChip).toContainText(m.accountsConnectClaudeSignInNote());
-    await expect(claudeChip).toHaveAccessibleDescription(
-      m.accountsConnectClaudeSignInRest({
-        here: m.placeThisComputer(),
-        account: "alex.one@example.com",
-      }),
+    await expect(claudeChip).toHaveAccessibleName(
+      m.accountsConnectAddAnother({ provider: "Claude" }),
     );
+    await expect(claudeChip).not.toContainText(m.accountsConnectClaudeSignInNote());
 
     claudeHomeWithCredential("second-token", Date.now() + 3600_000)(app.homeDir);
     // e2e-claude-store: mutation -- move the credential stamp backwards to prove every changed stamp refreshes
@@ -622,13 +630,9 @@ test.describe("the real quota sensor, end to end", () => {
     await expect(row).not.toContainText("alex.one@example.com");
     await expect(row).toContainText("70%");
     expect(stub.seen).toContain("second-token");
-    // The switch made outside the app needs no reconnect: the chip names the new account.
-    await expect(claudeChip).toHaveAccessibleDescription(
-      m.accountsConnectClaudeSignInRest({
-        here: m.placeThisComputer(),
-        account: "alex.two@example.com",
-      }),
-    );
+    // The switch made outside the app needs no reconnect: the row still says
+    // it follows the Terminal's login.
+    await expect(row).toContainText(m.settingsSubscriptionsClaudeTerminalLogin());
     const current = await app.page.evaluate(() => window.infinitary.accounts.list());
     expect(current).toContainEqual(
       expect.objectContaining({

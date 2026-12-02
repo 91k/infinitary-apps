@@ -19,6 +19,7 @@ import {
   type TaskView,
 } from "@shared/tasks";
 import type { WorkPosture } from "@shared/workPosture";
+import { startClaudeAccountCards } from "./accounts/claudeAccountCardsHost";
 import { CredentialHealthService } from "./accounts/credentialHealthService";
 import { buildProviderViews } from "./accounts/providerViews";
 import { AntigravityHome } from "./antigravity/antigravityHome";
@@ -102,7 +103,7 @@ import { PluginRecords } from "./plugins/pluginRecords";
 import { ShellPreferencesService } from "./preferences/shellPreferences";
 import { startProgramQuestions } from "./program/programQuestions";
 import { startHomeCredits } from "./quota/homeCredits";
-import { claudeStoreDirOf, startHomeQuota } from "./quota/homeQuota";
+import { claudeLoginFoldersOf, claudeStoreDirOf, startHomeQuota } from "./quota/homeQuota";
 import { RecordReader } from "./recordReads/recordReader";
 import { DecisionKindClassifier } from "./routing/decisionKindClassifier";
 import { startHomeRouting } from "./routing/homeRouting";
@@ -226,6 +227,7 @@ export async function createServices(
   });
   await vault.warm();
   await loginPath;
+  const claudeLoginFolders = () => claudeLoginFoldersOf(vault);
   // Checked at the top of this start, before anything could write to it.
   const db = openCheckedDatabase(paths.userData);
   // The one decision ledger (P6): routing, account and whose-turn sort rows,
@@ -584,6 +586,7 @@ export async function createServices(
     quota,
     placedWork,
     ledger,
+    tasks,
     ticker,
   });
   const {
@@ -622,6 +625,8 @@ export async function createServices(
     claude: bounds.factory(
       createClaudeSessionFactory({
         configDir: defaultClaudeConfigDir(),
+        configDirOf: (accountId) => claudeStoreDirOf(vault, accountId) ?? defaultClaudeConfigDir(),
+        loginFolders: claudeLoginFolders,
         clock: ticker,
         onRateLimit: (accountId, reading) => recordClaudeRateLimit(accountId, reading),
         onServed: (accountId) => vault.noteAccepted(accountId),
@@ -1418,7 +1423,7 @@ export async function createServices(
     tasks: () => tasks.list(),
     kept: () => integrations.kept(),
     legacy: () => integrations.legacyCalls(),
-    claudeConfigDir: () => defaultClaudeConfigDir(),
+    claudeConfigDirs: claudeLoginFolders,
     firstmateClaudeSessions: () => {
       const current = settings.getFirstmateClaudeSession();
       return current ? [current] : [];
@@ -1473,6 +1478,17 @@ export async function createServices(
       now: ticker.now,
       broadcastEvent,
     });
+  // The Claude accounts' own cards (docs/claude-client.md): the one sign-in
+  // an account connected before the update is asked for, and the offer to
+  // move work waiting on a spent Claude account to one with allowance.
+  const claudeCards = startClaudeAccountCards({
+    vault,
+    tasks,
+    accounts,
+    cards: supervisor.cards.hostCards,
+    ticker,
+  });
+  const syncClaudeCards = claudeCards.sync;
   // A cut-off recorded or cleared is heard now, not at the next tick: a
   // held lane goes on the moment its account serves again, and so does a
   // paused seat.
@@ -1480,6 +1496,7 @@ export async function createServices(
     scheduleWorkPresentation();
     supervisor.reconcileCutOffs();
     firstmate.onCutOffChanged();
+    syncClaudeCards();
   });
   // A changed login (the machine's Claude login switched, say): what the old
   // login was refused or read is not this account's any more, so its saved
@@ -1532,6 +1549,7 @@ export async function createServices(
     if (snapshot) homeQuota.syncNeedsReauthCards(snapshot, supervisor.cards);
     creditsCards.readHere(snapshot);
     autoSavedResets.read();
+    syncClaudeCards();
     firstmate.onQuotaRefreshed();
     // A refresh may clear a quota-reset gate (R1).
     void supervisor.watch.sweepGates(ticker.now());
@@ -1652,6 +1670,7 @@ export async function createServices(
     auth,
     vault,
     setKeepGoingOnCredits: (...args) => setKeepGoingOnCredits(...args),
+    claudeSignInEnded: claudeCards.signInEnded,
     redeemSavedReset: (accountId, options) => {
       if (!savedResets) throw new Error("Infinitary is still starting.");
       return savedResets.use(accountId, options);

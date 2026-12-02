@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { basename, dirname, isAbsolute, join } from "node:path";
 import type { MachineLoginOutcome } from "@shared/accounts";
-import { CLAUDE_ACCESS_IN_USE_TEXT } from "@shared/claudeAccess";
+import { CLAUDE_ACCESS_IN_USE_TEXT, type ClaudeAccessSource } from "@shared/claudeAccess";
 import { CLAUDE_CHIP_INSTALL_NOTE, CLAUDE_CLIENT_MISSING_TEXT } from "@shared/claudeClient";
 import { HERE } from "@shared/deviceNames";
 import * as m from "@shared/i18n/messages.generated";
@@ -45,14 +45,21 @@ import {
   readClaudeStore,
 } from "./claudeQuota";
 import { runExclusiveStoreTask, tryExclusiveStoreTask } from "./claudeStoreLease";
+import { OWN_FOLDER_PREFIX } from "./claudeTranscript";
 
 /**
- * The Claude account backend (account-broker phase 7, CD-1=B). One Claude
- * account, ever: Infinitary reads the machine's default `claude login` and never
- * mints or refreshes Anthropic OAuth. The vault still keeps a bookkeeping
- * directory per account row; that directory is not CLAUDE_CONFIG_DIR and is
- * not a credential store. Login, status, quota and crewmate runs all target
- * the vendor's own default store (`~/.claude` + the bare Keychain item).
+ * The Claude account backend (account-broker phase 7). Each Claude account
+ * signs in through Claude Code's own browser sign-in into a Claude Code
+ * config folder of its own in the person's home folder, beside the
+ * terminal's `~/.claude` (`ownFolderFor`), and its client runs there through
+ * CLAUDE_CONFIG_DIR. Infinitary never mints or refreshes Anthropic OAuth and
+ * never copies the terminal's login. The vault keeps a bookkeeping directory
+ * per account row, which records the account's folder (`CLAUDE_FOLDER_FILE`)
+ * and is not itself a credential store. An account connected before
+ * accounts had folders has no record and runs in the terminal's own login
+ * (`~/.claude` + the bare Keychain item) until its next sign-in moves it
+ * into a folder of its own. The same Claude login cannot back two accounts
+ * (`refuseRepeatedLogin`).
  *
  * The client those runs spawn is the one installed on the machine (F14):
  * Infinitary ships none. A missing or too-old client is a fact about the
@@ -61,12 +68,52 @@ import { runExclusiveStoreTask, tryExclusiveStoreTask } from "./claudeStoreLease
  * credential is still never a sign-out, and the account serves no model
  * until the client is there (`src/shared/claudeClient.ts`).
  *
- * Removing the Infinitary account does not run `claude auth logout` - that would
- * sign the user out of Claude Code. Disconnect is unbind only, but for one
- * login: the one Firstmate made on a computer that runs work from a code the
- * captain pasted (`pasteCode`), which it records when it makes it
- * (`MADE_LOGIN_FILE`) and signs out again (`signOutMadeLogin`).
+ * Removing an account with a folder of its own signs that folder's login
+ * out with the vendor's `claude auth logout` and deletes the folder. Removing
+ * one that runs in the terminal's login does not - that would sign the user
+ * out of Claude Code - but for the one login Firstmate made on a computer
+ * that runs work from a code the captain pasted (`pasteCode`), which it
+ * records when it makes it (`MADE_LOGIN_FILE`) and signs out again
+ * (`signOutMadeLogin`).
  */
+
+/**
+ * The record in the account's vault directory naming the Claude Code config
+ * folder its login lives in. Written once the folder holds the account's
+ * login; an account without one runs in the terminal's own `~/.claude`.
+ */
+export const CLAUDE_FOLDER_FILE = "claude-folder.json";
+
+/**
+ * Where an account's own Claude Code folder goes: beside the terminal's
+ * `~/.claude`, named after the account so a person can tell whose it is.
+ */
+export function ownFolderFor(terminalFolder: string, accountId: string): string {
+  const name = accountId.replace(/^acct_/, "").replace(/[^A-Za-z0-9-]/g, "");
+  return join(dirname(terminalFolder), `${OWN_FOLDER_PREFIX}${name}`);
+}
+
+/**
+ * The folder an account's record names, or nothing when it has none or it is
+ * not one. Only a folder named as `ownFolderFor` names one counts: signing an
+ * account out deletes its folder, so a damaged or restored record naming
+ * `~/.claude` or any other folder must never reach that.
+ */
+export function readOwnFolder(accountDir: string): string | undefined {
+  try {
+    const parsed: unknown = JSON.parse(readFileSync(join(accountDir, CLAUDE_FOLDER_FILE), "utf8"));
+    if (!parsed || typeof parsed !== "object") return undefined;
+    const { version, configDir } = parsed as Record<string, unknown>;
+    return version === 1 &&
+      typeof configDir === "string" &&
+      isAbsolute(configDir) &&
+      basename(configDir).startsWith(OWN_FOLDER_PREFIX)
+      ? configDir
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 /**
  * The record a sign-in with a pasted code keeps in the account's own folder:
@@ -155,8 +202,9 @@ export type ClaudeAuthBackendOptions = {
    */
   keychain?: HostKeychain;
   /**
-   * The vendor's default config root. Production is `~/.claude`; tests pass
-   * a throwaway dir so they never touch the developer's login.
+   * The terminal's own config folder, beside which each account's own
+   * folder goes. Production is `~/.claude`; tests pass a throwaway dir so
+   * they never touch the developer's login.
    */
   configDir?: () => string;
   /** Injectable clock for the pasted-code login record; production is `Date.now`. */
@@ -245,25 +293,29 @@ export class ClaudeAuthBackend implements AccountBackend {
   }
 
   /**
-   * Attach the machine's default Claude login, or sign it in again.
+   * Sign a Claude account in through the vendor's own `claude auth login`.
    *
-   * A first connect (`AccountVault.add`) uses a login already here, with no
-   * browser bounce. Otherwise it runs the vendor's own `claude auth login`
-   * with CLAUDE_CONFIG_DIR unset, so it writes the everyday item - not a
-   * private Infinitary store. That sign-in starts only from current,
-   * consistent evidence that a new login is needed, decided under the store
-   * lease after any wait. A lookup miss is not a sign-out until the client
-   * says it is signed out. A store we cannot read, or one that becomes
-   * unreadable while we wait, is used only on the client's own word that it
-   * is signed in, and is otherwise refused in a sentence - a new vendor
-   * sign-in replaces the stored login and can sign out every Claude Code
-   * session already running.
+   * On this computer a first connect (`AccountVault.add`), and the next
+   * sign-in of an account that runs in the terminal's login, sign in into a
+   * new folder of the account's own (`signInIntoOwnFolder`): the terminal's
+   * login is neither used nor replaced. An account with a folder signs in
+   * again into that folder.
    *
-   * The row's Sign in on an account that exists (`again`) never uses the
-   * login the store holds once more: that is the login Anthropic refused,
-   * so the vendor's own login runs over it, whether or not Infinitary can
-   * read it now (INF-2319). Only a store with nothing in it goes the first
-   * connect's way. The sign-in counts only when the store then holds a
+   * On a computer that runs work (`pasteCode`) the account stands on that
+   * computer's default login, as before: a first connect uses a login
+   * already there. That sign-in starts only from current, consistent
+   * evidence that a new login is needed, decided under the store lease after
+   * any wait. A lookup miss is not a sign-out until the client says it is
+   * signed out. A store we cannot read, or one that becomes unreadable while
+   * we wait, is used only on the client's own word that it is signed in,
+   * and is otherwise refused in a sentence - a new vendor sign-in replaces
+   * the stored login and can sign out every Claude Code session already
+   * running.
+   *
+   * Sign in on an account that exists (`again`) never uses the login the
+   * store holds once more: that is the login Anthropic refused, so the
+   * vendor's own login runs over it, whether or not Infinitary can read it
+   * now (INF-2319). The sign-in counts only when the store then holds a
    * different login (`newLogin`).
    */
   async login(request: AccountLoginRequest): Promise<void> {
@@ -287,13 +339,129 @@ export class ClaudeAuthBackend implements AccountBackend {
       });
       return;
     }
-    const dir = this.configDir();
-    mkdirSync(dir, { recursive: true, mode: 0o700 });
     if (this.pasteCode) {
+      // Where work runs, every account stands on the one terminal folder, so
+      // a second account would be the same login: one allowance, two rows.
+      if ((request.relatedAccounts ?? []).length > 0) {
+        // i18n-exempt: the start of an Error the sign-in throws, as the machine-login refusal
+        throw new Error(`Claude uses the login already on ${HERE.this}.`);
+      }
+      const dir = this.configDir();
+      mkdirSync(dir, { recursive: true, mode: 0o700 });
       await this.loginWithPastedCode(request, dir);
       return;
     }
-    await this.loginWithBrowser(request, dir);
+    const own = readOwnFolder(request.dir);
+    if (own === undefined) {
+      await this.signInIntoOwnFolder(request);
+      return;
+    }
+    mkdirSync(own, { recursive: true, mode: 0o700 });
+    await this.loginWithBrowser(request, own, false);
+    await this.refuseRepeatedLogin(request, own, false);
+  }
+
+  /**
+   * The account's first sign-in into a folder of its own. The folder is
+   * new, so Claude's browser sign-in always runs; the folder is recorded
+   * only once it holds a login no other account has and, for an account
+   * moving from the terminal's login, the login it had (`formerLogin`), so
+   * the row stays the person it names. Otherwise it is signed out and
+   * deleted, leaving the account as it was; a row moves to another person
+   * by Disconnect and Add.
+   */
+  private async signInIntoOwnFolder(request: AccountLoginRequest): Promise<void> {
+    const folder = ownFolderFor(this.configDir(), request.accountId);
+    mkdirSync(folder, { recursive: true, mode: 0o700 });
+    try {
+      await this.loginWithBrowser(request, folder, true);
+      if (request.formerLogin !== undefined) {
+        const { login } = claudeCredentialStamp(
+          await this.readStore(folder, { bypassCache: true }).catch(
+            (): ClaudeStoreRead => ({ state: "unreadable" }),
+          ),
+        );
+        if (login !== request.formerLogin) throw new Error(m.accountsClaudeNotThisAccount());
+      }
+      await this.refuseRepeatedLogin(request, folder, true);
+      writeFileSync(
+        join(request.dir, CLAUDE_FOLDER_FILE),
+        `${JSON.stringify({ version: 1, configDir: folder })}\n`,
+        { mode: 0o600 },
+      );
+    } catch (caught) {
+      await this.signOutOwnFolder(folder);
+      throw caught;
+    }
+  }
+
+  /**
+   * The same Claude login cannot back two accounts: their allowance is one
+   * allowance, and routing between them would move work nowhere. The login
+   * is the digest of its account and organization (`claudeCredentialStamp`),
+   * so a work seat and a personal plan under one email address stay two
+   * logins. A repeat is signed out of the folder it was just written to
+   * (a new folder by `signInIntoOwnFolder`, which also deletes it) and
+   * refused in a sentence.
+   * Another account's store that cannot be read now is not compared.
+   */
+  private async refuseRepeatedLogin(
+    request: AccountLoginRequest,
+    folder: string,
+    fresh: boolean,
+  ): Promise<void> {
+    const { login } = claudeCredentialStamp(
+      await this.readStore(folder, { bypassCache: true }).catch(
+        (): ClaudeStoreRead => ({ state: "unreadable" }),
+      ),
+    );
+    if (login === undefined) return;
+    for (const other of request.relatedAccounts ?? []) {
+      const theirs = this.folderOf(other);
+      if (theirs === folder) continue;
+      const read = await this.readStore(theirs).catch(
+        (): ClaudeStoreRead => ({ state: "unreadable" }),
+      );
+      if (claudeCredentialStamp(read).login !== login) continue;
+      // A new folder is signed out and deleted by its caller's catch.
+      if (!fresh) await this.signOutFolderLogin(folder);
+      throw new Error(m.accountsClaudeAlreadyConnected());
+    }
+  }
+
+  /** The folder an account's login lives in: its own, or the terminal's. */
+  private folderOf(account: AccountRef): string {
+    return readOwnFolder(account.dir) ?? this.configDir();
+  }
+
+  /** The vendor's own sign-out of one folder's login, under its store lease. */
+  private async signOutFolderLogin(folder: string): Promise<MachineLoginOutcome> {
+    const outcome = await runExclusiveStoreTask(folder, async (): Promise<MachineLoginOutcome> => {
+      try {
+        await this.run(["auth", "logout"], folder);
+      } catch {
+        return "not-signed-out";
+      }
+      return (await this.statusNow(folder))?.connected === false ? "signed-out" : "not-signed-out";
+    });
+    clearKeychainLock(folder);
+    clearClaudeCredentialCache(folder);
+    return outcome;
+  }
+
+  /**
+   * Sign an account's own folder out and delete it. The client removes the
+   * folder's Keychain item on sign-out; a sign-out that fails leaves that
+   * item, which names only this folder, so nothing else ever reads it.
+   */
+  private async signOutOwnFolder(folder: string): Promise<MachineLoginOutcome> {
+    const outcome = await this.signOutFolderLogin(folder);
+    try {
+      rmSync(folder, { recursive: true, force: true });
+    } catch {
+      // The folder holds no login once signed out; a leftover is only files.
+    }
+    return outcome;
   }
 
   /**
@@ -361,7 +529,11 @@ export class ClaudeAuthBackend implements AccountBackend {
    * same page as success; that page is not the sign-in, and a run that
    * stops after saving a new login is still a new login.
    */
-  private async loginWithBrowser(request: AccountLoginRequest, dir: string): Promise<void> {
+  private async loginWithBrowser(
+    request: AccountLoginRequest,
+    dir: string,
+    fresh: boolean,
+  ): Promise<void> {
     const started = Date.now();
     const { bridge } = request;
     const fromAView = askedFromAView();
@@ -381,8 +553,11 @@ export class ClaudeAuthBackend implements AccountBackend {
     try {
       const outcome = await runExclusiveStoreTask(dir, async (): Promise<LoginOutcome> => {
         // A login the sign-in in front saved is used even after a long wait;
-        // only a new browser sign-in needs time left.
-        const decision = await this.loginDecision(dir, request.again === true);
+        // only a new browser sign-in needs time left. A new folder has no
+        // login to use, so its sign-in always runs.
+        const decision: LoginDecision = fresh
+          ? { kind: "login", before: await this.readStore(dir, { bypassCache: true }) }
+          : await this.loginDecision(dir, true);
         if (decision.kind !== "login") return decision;
         const left = LOGIN_TIMEOUT_MS - (Date.now() - started);
         if (left <= 0) throw timedOut();
@@ -555,12 +730,16 @@ export class ClaudeAuthBackend implements AccountBackend {
   }
 
   /**
-   * Unbind, and sign out the login only when Firstmate made it here from a
-   * pasted code (`signOutMadeLogin`). Any other login is the user's own
-   * Claude Code login, which Infinitary does not own: running `claude auth
-   * logout` over it would sign them out of Claude Code.
+   * An account with a folder of its own signs that folder out and deletes
+   * it. One that runs in the terminal's login is unbound, and its login is
+   * signed out only when Firstmate made it here from a pasted code
+   * (`signOutMadeLogin`). Any other login there is the user's own Claude
+   * Code login, which Infinitary does not own: running `claude auth logout`
+   * over it would sign them out of Claude Code.
    */
   async logout(account: AccountRef): Promise<LogoutOutcome> {
+    const own = readOwnFolder(account.dir);
+    if (own !== undefined) return { login: await this.signOutOwnFolder(own) };
     const login = await this.signOutMadeLogin(join(account.dir, MADE_LOGIN_FILE));
     clearKeychainLock(this.configDir());
     clearClaudeCredentialCache(this.configDir());
@@ -604,12 +783,12 @@ export class ClaudeAuthBackend implements AccountBackend {
    * once and observe its store; no proactive refresh, command ladder or wait.
    * This keeps AccountBackend.renew as the one recovery seam for every provider.
    */
-  async renew(_account: AccountRef, reason: RenewReason): Promise<RenewalOutcome> {
+  async renew(account: AccountRef, reason: RenewReason): Promise<RenewalOutcome> {
     if (reason !== "vendor_rejected") return { outcome: "unsupported" };
     // The client runs the token command again itself after a refusal; the
     // app has nothing of its own to renew.
     if (await this.access()) return { outcome: "unsupported" };
-    const dir = this.configDir();
+    const dir = this.folderOf(account);
     const claimed = await tryExclusiveStoreTask(dir, async (): Promise<RenewalOutcome> => {
       const options = { preferKeychain: true, bypassCache: true };
       const before = await this.readStore(dir, options);
@@ -635,12 +814,11 @@ export class ClaudeAuthBackend implements AccountBackend {
   }
 
   /**
-   * Health reads the default store, never a refreshing client status poll.
+   * Health reads the account's store, never a refreshing client status poll.
    * Its modification-date cache follows the live client's writes. Saved expiry
    * remains advisory; only an absent store is unsigned, unreadable is degraded.
    */
-  async health(_account: AccountRef): Promise<CredentialHealth> {
-    void _account;
+  async health(account: AccountRef): Promise<CredentialHealth> {
     const client = await this.client();
     const version = client.state === "missing" ? undefined : client.version;
     const { access, gateway } = await this.readAccess();
@@ -655,7 +833,7 @@ export class ClaudeAuthBackend implements AccountBackend {
           access: access.source,
           stamp: { login: `access:${access.digest}`, ...(version ? { client: version } : {}) },
         }
-      : { ...(await this.storeHealth(version)), ...(gateway ? { gateway } : {}) };
+      : await this.subscriptionHealth(account, version, gateway);
     // The client is a fact beside the credential (F14): a live login with
     // no client to run it is degraded with the sentence, never a sign-out,
     // and a sign-out stays a sign-out whatever the client's state.
@@ -667,9 +845,26 @@ export class ClaudeAuthBackend implements AccountBackend {
     return { ...health, state: "degraded", reason: issue, ...(detail ? { detail } : {}) };
   }
 
+  /** A subscription's health, saying which login it is when it has one (`AccountView.claudeLogin`). */
+  private async subscriptionHealth(
+    account: AccountRef,
+    version: string | undefined,
+    gateway: ClaudeAccessSource | undefined,
+  ): Promise<CredentialHealth> {
+    const health = {
+      ...(await this.storeHealth(this.folderOf(account), version)),
+      ...(gateway ? { gateway } : {}),
+    };
+    if (health.state === "unsigned") return health;
+    return { ...health, claudeLogin: readOwnFolder(account.dir) ? "own-folder" : "terminal" };
+  }
+
   /** Health, identity and the real-refusal stamp from one silent read of the store. */
-  private async storeHealth(version: string | undefined): Promise<CredentialHealth> {
-    const read = await this.readStore(this.configDir());
+  private async storeHealth(
+    folder: string,
+    version: string | undefined,
+  ): Promise<CredentialHealth> {
+    const read = await this.readStore(folder);
     const credential = this.credentialHealth(read);
     const stamp = { ...claudeCredentialStamp(read), ...(version ? { client: version } : {}) };
     return Object.keys(stamp).length > 0 ? { ...credential, stamp } : credential;
@@ -680,7 +875,13 @@ export class ClaudeAuthBackend implements AccountBackend {
     if (read.state === "present") {
       const identity = {
         ...(read.identity.label ? { label: read.identity.label } : {}),
-        ...(read.auth.subscriptionType ? { plan: planLabel(read.auth.subscriptionType) } : {}),
+        ...(read.identity.organization ? { organization: read.identity.organization } : {}),
+        ...(read.auth.subscriptionType
+          ? {
+              plan: planLabel(read.auth.subscriptionType),
+              side: planSide(read.auth.subscriptionType),
+            }
+          : {}),
       };
       return {
         state: "healthy",
@@ -707,8 +908,9 @@ export class ClaudeAuthBackend implements AccountBackend {
     }
   }
 
-  binding(_account: AccountRef): AccountBinding {
-    return { via: "default-login" };
+  binding(account: AccountRef): AccountBinding {
+    const own = readOwnFolder(account.dir);
+    return own === undefined ? { via: "default-login" } : { via: "own-folder", configDir: own };
   }
 }
 
@@ -733,10 +935,17 @@ function parseJsonStatus(stdout: string): AccountStatus | undefined {
   if (typeof record.loggedIn !== "boolean") return undefined;
   if (!record.loggedIn) return { connected: false };
   const email = typeof record.email === "string" ? record.email : undefined;
-  const plan =
-    typeof record.subscriptionType === "string" ? planLabel(record.subscriptionType) : undefined;
+  const subscription =
+    typeof record.subscriptionType === "string" ? record.subscriptionType : undefined;
+  const organization = typeof record.orgName === "string" && record.orgName ? record.orgName : "";
   const identity =
-    email || plan ? { ...(email ? { label: email } : {}), ...(plan ? { plan } : {}) } : undefined;
+    email || subscription
+      ? {
+          ...(email ? { label: email } : {}),
+          ...(organization ? { organization } : {}),
+          ...(subscription ? { plan: planLabel(subscription), side: planSide(subscription) } : {}),
+        }
+      : undefined;
   return {
     connected: true,
     authType: record.authMethod === "apiKey" ? "api_key" : "oauth",
@@ -753,6 +962,15 @@ function planLabel(subscriptionType: string): string {
     enterprise: "Enterprise",
   };
   return known[subscriptionType] ?? subscriptionType;
+}
+
+/**
+ * Which side of the person's life a plan serves (docs/claude-client.md,
+ * "Work and personal plans"): an organization's Team or Enterprise seat is
+ * work, and every plan a person buys for themselves is personal.
+ */
+function planSide(subscriptionType: string): "work" | "personal" {
+  return subscriptionType === "team" || subscriptionType === "enterprise" ? "work" : "personal";
 }
 
 /**

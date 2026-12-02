@@ -241,7 +241,10 @@ export class AutomaticPlacement {
               facts.generation !== (this.generations.get(id) ?? 0)))
         )
           return undefined;
-        const preview = this.options.router.preview(prompt, shape, prepared);
+        const preview = this.options.router.preview(prompt, shape, {
+          ...prepared,
+          taskId: record.id,
+        });
         // The computer it chose no longer serves the model the captain named:
         // it waits there for it, as a new start waits, and never swaps.
         if (preview?.named && !preview.named.served)
@@ -342,7 +345,8 @@ export class AutomaticPlacement {
         const prepared = routingOptions[index];
         const model =
           valid && prepared && (computer.computerId === null || read.pool)
-            ? (this.options.router.preview(prompt, shape, prepared) ?? null)
+            ? (this.options.router.preview(prompt, shape, { ...prepared, taskId: record.id }) ??
+              null)
             : null;
         // An explicit start_now already owns acceptance of the existing fallback.
         if (model && options.ignoreAsk) model.requiresReasoningWait = false;

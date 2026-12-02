@@ -9,6 +9,7 @@ import type {
 import { softHoldWords } from "@shared/holds";
 import { FSEVENTSD_RESTART_OP } from "@shared/hostOps";
 import * as m from "@shared/i18n/messages.generated";
+import { saidLine } from "@shared/i18n/said";
 import { TASK_CARD_VIA } from "@shared/provenance";
 import {
   closeDoneClosedRefusal,
@@ -108,6 +109,15 @@ export class HostOps {
   /** The event screen's offer card turns the screen on (docs/automation.md, "Offering the screen"). */
   setEventScreen(turnOn: (arg: string | undefined) => void): void {
     this.eventScreen = turnOn;
+  }
+
+  /** A move that threw, said on the task's own row. */
+  private couldNotMove(taskId: string, error: unknown): void {
+    this.core.options.broadcastEvent({
+      type: "firstmate_note",
+      text: `The task could not move: ${error instanceof Error ? error.message : String(error)}`,
+      taskId,
+    });
   }
 
   /** Only an app-authored Secrets card can spend its private, one-use offer. */
@@ -246,13 +256,34 @@ export class HostOps {
           if (!answer.ok)
             this.core.options.broadcastEvent({ type: "firstmate_note", text: answer.text, taskId });
         };
-        void moved.then(answered).catch((error) => {
-          this.core.options.broadcastEvent({
-            type: "firstmate_note",
-            text: `The task could not move: ${error instanceof Error ? error.message : String(error)}`,
-            taskId,
-          });
-        });
+        void moved.then(answered).catch((error) => this.couldNotMove(taskId, error));
+        return {};
+      }
+      case "switch-claude-account": {
+        // The Claude switch card's Move: every idle task of this Mac still
+        // on the spent account reopens its conversation on the other one.
+        const [from, to] = effect.arg?.split(":") ?? [];
+        if (!from || !to) return {};
+        for (const record of this.core.options.tasks.listActive()) {
+          if (record.accountId !== from || record.deviceId) continue;
+          void this.core.moves
+            .switchAccount(record.id, to)
+            .then((answer) => {
+              if (!answer.ok)
+                this.core.options.broadcastEvent({
+                  type: "firstmate_note",
+                  ...saidLine(answer.said),
+                  taskId: record.id,
+                });
+            })
+            .catch((error) => this.couldNotMove(record.id, error));
+        }
+        // Work that has not started yet, held because its project's plan
+        // side has no room, crosses to the other account and starts there.
+        const accounts = this.core.options.accounts;
+        const starting = accounts?.waitingApart?.(from) ?? [];
+        for (const taskId of starting) accounts?.cross?.(taskId, to);
+        if (starting.length > 0) void this.core.watch.sweepGates(this.core.now());
         return {};
       }
       case "continue-task":

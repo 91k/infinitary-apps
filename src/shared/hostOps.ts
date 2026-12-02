@@ -17,6 +17,9 @@
  * crewmate to carry on or stop its task, or park it in the backlog with its
  * work kept (`arg` = task id; idle crew recovery, INF-3143), move a started task off the provider that failed it to the
  * app's pick (`arg` = task id and that provider, joined by a colon; INF-849),
+ * move the idle work waiting on a spent Claude account to another Claude
+ * account (`arg` = the two account ids, joined by a colon;
+ * docs/claude-client.md, "Moving work between Claude accounts"),
  * start a charted task now (`arg` = task id), answer a task's cost limit
  * card - Allow more, No limit for this task or Stop here (`arg` = task id;
  * docs/usage.md, "The cost limit") - and send a message
@@ -64,6 +67,7 @@ export const HOST_OPS = [
   "continue-task",
   "backlog-task",
   "move-task",
+  "switch-claude-account",
   "stop-task",
   "start-task",
   "ask-again",

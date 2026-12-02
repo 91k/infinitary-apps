@@ -46,6 +46,7 @@ import {
   CLAUDE_MODEL_PROVIDER,
   ClaudeQueryCore,
   type ClaudeSessionDeps,
+  configDirFor,
   MessageQueue,
   noteTo,
   refuseMissingClient,
@@ -680,7 +681,7 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
     // This client holds the account's store for as long as it runs: it
     // refreshes its own login inside the run, and the refresh token behind
     // it is single use. A sign-in in progress is waited out first.
-    const release = await acquireSessionLease(this.deps.configDir);
+    const release = await acquireSessionLease(configDirFor(this.deps, this.config.accountId));
     // Every exit before the connection holds the lease hands it back: a
     // resume reads its transcript copy here, and that read can fail.
     const input = new MessageQueue();
@@ -728,6 +729,7 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
       const options = claudeSessionOptions({
         spec: this.spec,
         env,
+        configDir: configDirFor(this.deps, this.config.accountId),
         executable: resolveClaudeExecutable(env),
         stderr: (data) => this.note((costReports?.redact(data) ?? data).trimEnd()),
         exit,

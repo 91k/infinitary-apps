@@ -41,6 +41,12 @@ import {
  * `SubscriptionsTab.tsx` only draws what this answers.
  */
 
+/** Which login a Claude subscription's row says it uses (`AccountView.claudeLogin`). */
+const CLAUDE_LOGIN_WORDS = {
+  "own-folder": m.settingsSubscriptionsClaudeOwnLogin,
+  terminal: m.settingsSubscriptionsClaudeTerminalLogin,
+} as const;
+
 function kindCopy(kind: AccountView["kind"]): string {
   return kind === "api_key" ? API_KEY_LABEL : m.settingsSubscriptionsKindSubscription();
 }
@@ -230,6 +236,7 @@ export function rowView(
     : [
         plan ?? kindCopy(account.kind),
         identity,
+        account.claudeLogin ? CLAUDE_LOGIN_WORDS[account.claudeLogin]() : undefined,
         account.gateway ? CLAUDE_GATEWAY_LABEL[account.gateway] : undefined,
         account.sentThrough
           ? m.settingsSubscriptionsSentThrough({ host: account.sentThrough })

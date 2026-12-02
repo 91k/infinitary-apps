@@ -181,7 +181,7 @@ async function world() {
     tasks: () => tasks.list(),
     kept: () => service.kept(),
     legacy: () => service.legacyCalls(),
-    claudeConfigDir: () => claudeConfigDir,
+    claudeConfigDirs: () => [claudeConfigDir],
     firstmateClaudeSessions: () => [],
     conversations: {
       busy: (reader) => busy.has(reader),

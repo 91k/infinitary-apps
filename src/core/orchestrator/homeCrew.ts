@@ -32,6 +32,7 @@ import type { RecordReader } from "../recordReads/recordReader";
 import type { DecisionKindClassifier } from "../routing/decisionKindClassifier";
 import type { HomeRouting } from "../routing/homeRouting";
 import type { ModelSlots } from "../routing/modelSlots";
+import { waitingApart } from "../routing/projectSide";
 import { quotaGateCleared, quotaGateRefValid } from "../routing/quotaGate";
 import type { Runbooks } from "../runbooks/runbooks";
 import type { SecretBrings } from "../secrets/bring";
@@ -274,6 +275,13 @@ export function startHomeCrew({
       accessOf: (accountId) => vault.accessSync(accountId),
       servingState: () => accounts.servingState(),
       serves: (accountId, model) => accounts.servesNow(accountId, model),
+      waitingApart: (from) =>
+        waitingApart(
+          tasks.listOpen(),
+          (taskId, account) => accounts.waitsApartOn(taskId, account),
+          from,
+        ).map((record) => record.id),
+      cross: (taskId, accountId) => accounts.cross(taskId, accountId),
     },
     taskSelection: host.recordProcess ? (input) => recordReader.tasks(input) : undefined,
     // Whoever observes a typed cut-off records it on the account.

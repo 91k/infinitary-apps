@@ -216,6 +216,14 @@ export type AccountAttachment = {
    * names it - so a conversation bound to it opens on that model.
    */
   serves?(accountId: string, model: { provider: string; id: string }): boolean;
+  /**
+   * The ids of this Mac's work waiting to start because its project's plan
+   * side, last run on the account, has no room (`waitingApart`), which the
+   * switch card offers to move across.
+   */
+  waitingApart?(fromAccountId: string): string[];
+  /** The switch card's click moves that work to the account (`AccountSelector.cross`). */
+  cross?(taskId: string, accountId: string): void;
 };
 
 export type CrewSupervisorOptions = {

@@ -14,6 +14,7 @@ import {
 } from "@shared/signIns";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { ProviderChips } from "../accounts/ConnectChips";
 import { DeviceSignInAside, type Flow, OutOfReachNote } from "./DeviceSignIns";
 import { AccountRow } from "./SubscriptionsTab";
 
@@ -253,10 +254,16 @@ describe("a computer's Claude account row", () => {
     detail,
     windows: [],
   });
-  const row = (quotaRow: QuotaProviderView, onRetry?: () => void) =>
+  const row = (
+    quotaRow: QuotaProviderView | undefined,
+    onRetry?: () => void,
+    account = claude,
+    place?: string,
+  ) =>
     renderToStaticMarkup(
       <AccountRow
-        account={claude}
+        account={account}
+        {...(place ? { place } : {})}
         providerName="Claude"
         quotaRow={quotaRow}
         isFlagship={false}
@@ -284,6 +291,38 @@ describe("a computer's Claude account row", () => {
     );
     expect(html).not.toContain("reading…");
     expect(html).not.toContain(">Retry<");
+  });
+
+  // INF-7876: a computer that runs work has one Claude sign-in, which its terminal shares,
+  // so its row and its dimmed Claude chip say so, and the chip names the account in use.
+  it("says it is that computer's one Claude sign-in, on its row and its Claude chip", () => {
+    const signedIn = { ...claude, label: "alex@example.com", identity: "alex@example.com" };
+    expect(row(undefined, undefined, signedIn, "Mac mini")).toContain(
+      "alex@example.com · Claude sign-in on Mac mini",
+    );
+    const chips = renderToStaticMarkup(
+      <ProviderChips
+        providers={[
+          {
+            id: "anthropic-claude",
+            name: "Claude",
+            tier: "subscription",
+            authTypes: ["oauth"],
+            connected: true,
+            billedPerToken: false,
+          },
+        ]}
+        accounts={[signedIn]}
+        busyProviderId={null}
+        onConnect={noop}
+        variant="foot"
+        place="there"
+      />,
+    );
+    expect(chips).toContain("one sign-in per computer");
+    expect(chips).toContain(
+      'aria-description="Claude uses the Claude sign-in there: alex@example.com. To use another Claude account, sign in to it in a terminal there, and Infinitary follows."',
+    );
   });
 
   it("keeps this Mac's own Retry, which asks macOS here", () => {

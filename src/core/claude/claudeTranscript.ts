@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { access, readdir } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { FILE_TIME_SLACK_MS, SIDECAR_SUFFIX, sessionFilesIn } from "../storage/sessionReader";
 
 /**
@@ -8,9 +8,9 @@ import { FILE_TIME_SLACK_MS, SIDECAR_SUFFIX, sessionFilesIn } from "../storage/s
  *
  * A Claude crewmate's `tasks.session_file` is the session id Infinitary minted
  * for the resume token (session.ts), not a file. The client writes
- * the transcript itself, as JSONL, under the machine's default config root:
- * `~/.claude/projects/<encoded cwd>/<session id>.jsonl` (CD-1=B leaves
- * CLAUDE_CONFIG_DIR unset so the client uses that store). Measured against the vendored client
+ * the transcript itself, as JSONL, under the account's config folder:
+ * `<folder>/projects/<encoded cwd>/<session id>.jsonl`, the folder being
+ * `~/.claude` for an account that runs in the terminal's own login. Measured against the vendored client
  * (2026-09-05): the file appears with the first user line, before the
  * first API call.
  *
@@ -19,6 +19,30 @@ import { FILE_TIME_SLACK_MS, SIDECAR_SUFFIX, sessionFilesIn } from "../storage/s
  * stat; the fallback walks `projects/` for the id, so a future encoding
  * change degrades to a directory scan rather than to a blank pane.
  */
+/** How each Claude account's own folder beside the terminal's is named (`ownFolderFor`). */
+export const OWN_FOLDER_PREFIX = ".claude-infinitary-";
+
+/**
+ * Every Claude Code folder that may hold this computer's sessions: the
+ * terminal's own, and each Claude account's own folder beside it.
+ */
+export function claudeSessionFolders(terminalFolder: string): string[] {
+  const parent = dirname(terminalFolder);
+  let names: string[];
+  try {
+    names = readdirSync(parent);
+  } catch {
+    names = [];
+  }
+  return [
+    terminalFolder,
+    ...names
+      .filter((name) => name.startsWith(OWN_FOLDER_PREFIX))
+      .sort()
+      .map((name) => join(parent, name)),
+  ];
+}
+
 export function encodeClaudeProjectDir(cwd: string): string {
   return cwd.replace(/[^A-Za-z0-9-]/g, "-");
 }
@@ -55,11 +79,14 @@ export class ClaudeTranscriptLookup {
     private readonly cwd: string,
   ) {}
 
+  /** Where the client writes a new session's transcript in this folder. */
+  expectedPath(sessionId: string): string {
+    return join(this.configDir, "projects", encodeClaudeProjectDir(this.cwd), `${sessionId}.jsonl`);
+  }
+
   /** The client can write after an earlier miss; misses are never cached. */
   read(sessionId: string): string | null {
-    const path =
-      this.located.get(sessionId) ??
-      join(this.configDir, "projects", encodeClaudeProjectDir(this.cwd), `${sessionId}.jsonl`);
+    const path = this.located.get(sessionId) ?? this.expectedPath(sessionId);
     if (existsSync(path)) return path;
     this.located.delete(sessionId);
     return null;
@@ -116,6 +143,32 @@ async function exists(path: string): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+/**
+ * The live copy of a session's transcript across every Claude Code folder
+ * (`claudeSessionFolders`). A conversation moved to another account leaves
+ * its earlier copy in the folder it left (`carryTranscript`), frozen there,
+ * so the copy written last is the one that holds the conversation now.
+ */
+export function newestClientTranscript(
+  terminalFolder: string,
+  cwd: string,
+  sessionId: string,
+): string | null {
+  let newest: { path: string; at: number } | null = null;
+  for (const folder of claudeSessionFolders(terminalFolder)) {
+    const path = clientTranscriptAt(folder, cwd, sessionId);
+    if (!path) continue;
+    let at: number;
+    try {
+      at = statSync(path).mtimeMs;
+    } catch {
+      continue;
+    }
+    if (!newest || at > newest.at) newest = { path, at };
+  }
+  return newest?.path ?? null;
 }
 
 /**

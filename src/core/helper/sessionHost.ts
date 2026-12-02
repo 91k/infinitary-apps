@@ -1145,7 +1145,7 @@ export class SessionHost {
     const claude = this.options.claudeConfigDir?.();
     const files = conversationFiles(
       { dir: folders.sessions, ...(token ? { token } : {}), cwd: folders.work },
-      claude ? new ClaudeFiles(claude, true) : undefined,
+      claude ? new ClaudeFiles([claude], true) : undefined,
     );
     const due: string[] = [];
     for (const file of files) if (await dueIn(file, rule, asked.legacy, undefined)) due.push(file);

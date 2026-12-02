@@ -26,9 +26,11 @@ import { LOCAL_MACHINE_ID } from "../session/session";
 import type { TaskRecord } from "../storage/taskRecords";
 import { HANDOVER_IN_DIR_NAME } from "../tasks/handoverFiles";
 import { TaskService } from "../tasks/taskService";
+import { installText } from "../workspace/installText";
 import { defaultTaskBranch } from "../workspace/taskBranches";
 import { type MovedFolders, packHomeCopy, packWork, unpackWork } from "../workspace/workMove";
 import type { DependencyInstall } from "../workspace/workspaceService";
+import { switchTaskAccount } from "./accountSwitch";
 import { ANSWER_BOUND, ComputerMoveEligibility } from "./computerMoveEligibility";
 import { briefCarriesPictures } from "./crewBrief";
 import type { MoveAsk, MoveTarget, TaskRuntime } from "./crewRuntime";
@@ -37,19 +39,6 @@ import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
 import { describeStatus } from "./settleService";
 import { SourceConfirmations } from "./sourceConfirmations";
 import type { TaskPlacement } from "./taskPlacement";
-
-/** The timeline line for a dependency install: a commission's (WI-7), or a moved task's where it runs now. */
-export function installText(install: Exclude<DependencyInstall, { outcome: "skipped" }>): string {
-  const seconds = `${Math.max(1, Math.round(install.ms / 1000))}s`;
-  switch (install.outcome) {
-    case "offline":
-      return `the project's dependencies are installed (${seconds})`;
-    case "online":
-      return `dependencies installed; the shared pnpm store was missing packages, so they were fetched (${seconds})`;
-    case "failed":
-      return `could not install the project's dependencies - ${install.error}; the crewmate can do it itself`;
-  }
-}
 
 /** A move step that threw past its own handling; the next tick tries it again. */
 function warnMove(caught: unknown): void {
@@ -334,7 +323,7 @@ export class TaskMoves {
       source.record.shape ?? undefined,
     );
     const prepared = await this.options.router?.prepare({ ...(pool ? { pool } : {}), images });
-    return this.preparedMove(taskId, model, prepared);
+    return this.preparedMove(taskId, model, prepared && { ...prepared, taskId });
   }
 
   async requestMove(taskId: string, ask: MoveAsk) {
@@ -542,6 +531,16 @@ export class TaskMoves {
     }
   }
 
+  switchAccount(taskId: string, accountId: string): ReturnType<typeof switchTaskAccount> {
+    const { options, host, moving } = this;
+    const effortFor = this.effortFor.bind(this);
+    return switchTaskAccount(
+      { options, host, moving, effortFor, providerName: this.providerName.bind(this) },
+      taskId,
+      accountId,
+    );
+  }
+
   /**
    * A task's next conversation when the model it routed to left every level
    * (docs/routing.md, "A model that left every level"): before a reopen or a
@@ -742,7 +741,7 @@ export class TaskMoves {
         !passed.has(offeringKey(model)) &&
         failed?.has(offeringKey(model)) !== true;
       const look = (on = prepared) => {
-        const preview = router.preview(record.prompt, shape, { ...on, only });
+        const preview = router.preview(record.prompt, shape, { ...on, only, taskId });
         const choice = preview.result.choice;
         if (!choice || preview.requiresReasoningWait) return undefined;
         if (offeringKey(choice) === offeringKey(from)) return undefined;

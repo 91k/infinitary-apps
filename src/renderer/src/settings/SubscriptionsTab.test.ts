@@ -227,6 +227,21 @@ describe("Subscriptions rowView: the machine has no Claude Code (F14)", () => {
   });
 });
 
+// The approved plan: each Claude row says which login it uses, so a person
+// can tell an account signed in for Infinitary only from one still on the
+// Terminal's login (docs/claude-client.md).
+describe("Subscriptions rowView: which login a Claude row uses", () => {
+  it("names an own folder's login and the Terminal's after the plan and email", () => {
+    const own = { ...account, plan: "Max", identity: "alex@example.com" };
+    expect(rowView({ ...own, claudeLogin: "own-folder" }, undefined, 0).sub).toBe(
+      "Max · alex@example.com · signed in for Infinitary only",
+    );
+    expect(rowView({ ...own, claudeLogin: "terminal" }, undefined, 0).sub).toBe(
+      "Max · alex@example.com · the Claude sign-in your terminal uses",
+    );
+  });
+});
+
 describe("Subscriptions rowView: Claude first-run", () => {
   const unsigned: AccountView = { ...account, connected: false };
 

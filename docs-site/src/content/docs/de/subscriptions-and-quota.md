@@ -1,5 +1,5 @@
 ---
-source: 3ff1247190fde004
+source: 3eade0cd514657b8
 title: Abos und Kontingent
 description: Wie du deine KI-Abos hinzufügst, das Kontingent deines Tarifs ablesen kannst und was deine Crew tut, wenn es aufgebraucht ist.
 ---
@@ -25,22 +25,30 @@ Nennt die Anmeldung das Konto nicht, öffnet sich ein Namensfeld, in das du eine
 Um ihn später zu ändern, öffne das Menü des Kontos und wähl **Umbenennen**.
 
 Ein Claude-Konto ist anders.
-Es folgt der Claude-Code-Anmeldung auf deinem Computer, daher zeigt seine Zeile, wer dort gerade angemeldet ist.
-Es hat kein **Umbenennen**, und wenn du die Claude-Code-Anmeldung wechselst, folgt die Zeile.
+Jedes meldet sich über die eigene Anmeldung von Claude Code in deinem Browser an, in einem eigenen Claude-Code-Ordner in deinem Benutzerordner neben dem von Claude Code, daher kannst du mehrere hinzufügen.
+Seine Zeile zeigt, wer angemeldet ist und mit welchem Tarif, und es hat kein **Umbenennen**.
+Seine Zeile sagt auch, welche Anmeldung es nutzt: eine nur für Infinitary oder die Claude-Anmeldung deines Terminals.
+Die Limits eines Abonnements gehen von normaler Nutzung durch eine Person aus.
+Jedes muss dein eigenes Claude-Abo sein, und dasselbe Claude-Konto lässt sich nicht zweimal hinzufügen.
+Ein Claude-Konto, das du vorher hinzugefügt hast, nutzt weiter die Claude-Anmeldung deines Terminals, bis es sich noch einmal anmeldet; eine Karte bittet darum, und die Anmeldung deines Terminals bleibt, wie sie ist.
+Deine eigene Claude-Code-Einrichtung, etwa deine Anweisungen, Skills und Plugins, kommt weiter aus deinem Claude-Code-Ordner.
+
+Ist das Kontingent eines Claude-Kontos mitten in einer Aufgabe aufgebraucht, wartet diese Aufgabe, bis es zurückgesetzt wird.
+Hat ein anderes Claude-Konto Kontingent, bietet dir dein erster Offizier auf einer Karte an, die wartende Arbeit dorthin zu verschieben, und die Unterhaltung geht weiter.
+Ein beruflicher Platz, etwa ein Claude-Team- oder Enterprise-Tarif, und ein privater Tarif werden getrennt gehalten: Deine Crew wechselt nie von selbst zwischen ihnen.
 
 ## Mehr als ein Claude-Abo {#more-than-one-claude-subscription}
 
-Infinitary nutzt auf jedem Computer ein Claude-Konto: das, bei dem Claude Code dort angemeldet ist, dieselbe Anmeldung, die Claude Code in deinem Terminal nutzt.
-Die Claude-Zeile sagt das mit **Claude-Anmeldung auf diesem Computer** unter ihrem Namen.
-Sobald es verbunden ist, ist die Schaltfläche **Claude** unter **Konto hinzufügen** gedimmt und zeigt **eine Anmeldung pro Computer**.
+Auf diesem Computer fügst du für jedes Claude-Abo, das du hast, ein Claude-Konto hinzu: Jedes meldet sich wie oben in einem eigenen Ordner an, sodass deine Crew sie nebeneinander nutzen kann.
+
+Ein Computer, der Arbeit für dich ausführt, nutzt ein Claude-Konto: das, bei dem Claude Code dort angemeldet ist, dieselbe Anmeldung, die ein Terminal dort nutzt.
+Seine Claude-Zeile sagt das mit **Claude-Anmeldung auf** und dem Namen dieses Computers unter ihrem Namen.
+Sobald es verbunden ist, ist die Schaltfläche **Claude** dieses Computers unter **Konto hinzufügen** gedimmt und zeigt **eine Anmeldung pro Computer**.
 Lass den Mauszeiger darauf ruhen oder geh mit Tab dorthin, um zu sehen, welches Konto genutzt wird.
 
-Um zu einem anderen Claude-Konto zu wechseln, melde Claude Code mit `/login` daran an.
+Um diesen Computer zu einem anderen Claude-Konto zu wechseln, melde Claude Code in einem Terminal dort mit `/login` daran an.
 Infinitary folgt: Die Claude-Zeile nennt das neue Konto bei ihrer nächsten Ablesung, oder sofort, wenn du **Aktualisieren** drückst.
 Du musst Claude nicht trennen und neu verbinden.
-
-Um zwei Claude-Konten gleichzeitig zu nutzen, lass einen anderen Computer Arbeit für dich ausführen.
-Jeder Computer, der Arbeit ausführt, auch einer, der als anderer Benutzer auf diesem Computer läuft, hat seine eigene Claude-Code-Anmeldung, und eine Aufgabe, die dort läuft, nutzt dessen Konto.
 Siehe [Ein Computer, der Arbeit ausführt](/de/your-other-computers/#a-computer-that-runs-work).
 
 Jedes Claude-Konto muss dein eigenes Abo sein.

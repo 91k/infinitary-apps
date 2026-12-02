@@ -1,6 +1,17 @@
-import { chmodSync, existsSync, mkdirSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
+import { CLAUDE_FOLDER_FILE, ownFolderFor } from "../../src/core/claude/claudeAuth";
+import { OWN_FOLDER_PREFIX } from "../../src/core/claude/claudeTranscript";
+import { CLAUDE_PROVIDER_ID } from "../../src/shared/providers";
 import { scratchDir } from "../helpers/scratchDirs";
 
 /**
@@ -22,8 +33,9 @@ import { scratchDir } from "../helpers/scratchDirs";
  * own co-released client from node_modules - never the client the machine
  * has installed - so a Claude crewmate's turn runs the real stream-json and
  * in-process tool protocol at the version the SDK ships with. That client
- * is boxed in: its config dir and temp dir live in the run's throwaway
- * HOME, it holds a dummy key and talks only to the e2e mock provider, and
+ * is boxed in: its config dir - the account's own folder the app names,
+ * or `$HOME/.claude` when it names none - and its temp dir live in the
+ * run's throwaway HOME, it holds a dummy key and talks only to the e2e mock provider, and
  * the one Keychain tool on its path is a shim that records the lookup and
  * answers "not found". A set CLAUDE_CONFIG_DIR already suffixes the
  * Keychain service name (docs/claude-client.md), so the machine's
@@ -207,7 +219,7 @@ function writeClientScript(dir: string, initialization: string): string {
     `#!/usr/bin/env node
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
-import { delimiter, join } from "node:path";
+import { delimiter, isAbsolute, join, relative } from "node:path";
 import { createInterface } from "node:readline";
 
 ${initialization}
@@ -228,7 +240,15 @@ if (turns !== null && runsTurns) {
     process.stderr.write("no HOME\\n");
     process.exit(2);
   }
-  const configDir = join(home, ".claude");
+  // The folder the app names is the account's own; with none named the
+  // client keeps the Terminal's. One outside the run's HOME is never the
+  // box's, so it is refused rather than handed a person's real folder.
+  const configDir = process.env.CLAUDE_CONFIG_DIR || join(home, ".claude");
+  const within = relative(home, configDir);
+  if (within === "" || within.startsWith("..") || isAbsolute(within)) {
+    process.stderr.write("config folder outside HOME\\n");
+    process.exit(2);
+  }
   const tmp = join(home, ".claude-client-tmp");
   mkdirSync(configDir, { recursive: true, mode: 0o700 });
   mkdirSync(tmp, { recursive: true });
@@ -307,19 +327,43 @@ if (args[0] === "auth" && args[1] === "login") {
   process.stdout.write("Opening browser to sign in...\\n");
   process.stdout.write("If the browser didn't open, visit: https://claude.com/cai/oauth/authorize?stub=1\\n");
   writeFileSync(marker, "stub", { mode: 0o600 });
+  // Where no Keychain item serves this run's user, the client keeps the
+  // login in the folder's plain file, as it does on Linux. A wrapper that
+  // wrote its own login first keeps it.
+  const credentials = join(dir, ".credentials.json");
+  if (!existsSync(credentials)) {
+    writeFileSync(
+      credentials,
+      JSON.stringify({
+        claudeAiOauth: {
+          accessToken: "stub-login-access",
+          refreshToken: "stub-login-refresh",
+          expiresAt: 4000000000000,
+          refreshTokenExpiresAt: 4000000000000,
+          subscriptionType: plan,
+        },
+      }),
+      { mode: 0o600 },
+    );
+  }
   process.exit(0);
 }
 
 if (args[0] === "auth" && args[1] === "logout") {
   rmSync(marker, { force: true });
+  rmSync(join(dir, ".credentials.json"), { force: true });
   process.exit(0);
 }
 
 const loggedIn = existsSync(marker);
+// A folder may name its own login (seedClaudeFolderLogin), so two Claude
+// accounts in two folders answer as two people, as the real client does.
+let own = {};
+try { own = JSON.parse(readFileSync(join(dir, "stub-identity.json"), "utf8")); } catch {}
 process.stdout.write(
   JSON.stringify(
     loggedIn
-      ? { loggedIn: true, authMethod: "claude.ai", apiProvider: "firstParty", email: email, subscriptionType: plan }
+      ? { loggedIn: true, authMethod: "claude.ai", apiProvider: "firstParty", email: own.email ?? email, subscriptionType: own.plan ?? plan }
       : { loggedIn: false, authMethod: "none", apiProvider: "firstParty" },
   ) + "\\n",
 );
@@ -380,7 +424,14 @@ for arg in "$@"; do
   esac
 done
 if [ "$input" = 1 ] && [ "$turn" = 1 ]; then
-  export CLAUDE_CONFIG_DIR="$HOME/.claude"
+  # The same folder rule as the Node path.
+  if [ -z "$CLAUDE_CONFIG_DIR" ]; then CLAUDE_CONFIG_DIR="$HOME/.claude"; fi
+  case "$CLAUDE_CONFIG_DIR" in
+    */../*|*/..) printf 'config folder outside HOME\\n' >&2; exit 2 ;;
+    "$HOME"/?*) ;;
+    *) printf 'config folder outside HOME\\n' >&2; exit 2 ;;
+  esac
+  export CLAUDE_CONFIG_DIR
   export TMPDIR="$HOME/.claude-client-tmp"
   mkdir -p "$CLAUDE_CONFIG_DIR" "$TMPDIR" || exit 2
   chmod 700 "$CLAUDE_CONFIG_DIR" || exit 2
@@ -488,6 +539,151 @@ export function uncompactedClaudeHome(homeDir: string): void {
   const config = claudeDefaultStore(homeDir);
   mkdirSync(config, { recursive: true });
   writeFileSync(join(config, ".claude.json"), JSON.stringify({ autoCompactEnabled: false }));
+}
+
+/**
+ * Sign the stand-in client in inside one Claude account's own folder, laid
+ * out as the client leaves a folder named by CLAUDE_CONFIG_DIR: the
+ * credential with its plan, and `.claude.json` inside the folder, not in
+ * HOME. The stand-in's status answers the same email and plan.
+ */
+export function seedClaudeFolderLogin(
+  folder: string,
+  login: { email: string; plan: string; accountUuid: string; accessToken?: string },
+): void {
+  seedSignedInClaudeStore(folder);
+  seedClaudeCredentialFile(folder, {
+    accessToken: login.accessToken ?? "fake-access",
+    refreshToken: "fake-refresh",
+    expiresAt: 4_000_000_000_000,
+    refreshTokenExpiresAt: 4_000_000_000_000,
+    subscriptionType: login.plan,
+  });
+  writeFolderIdentity(folder, login);
+}
+
+/** Who the folder's login is, as both its `.claude.json` and the stand-in's status name it. */
+function writeFolderIdentity(
+  folder: string,
+  login: { email: string; plan?: string; accountUuid: string; organizationUuid?: string },
+): void {
+  writeClaudeIdentity(folder, login.accountUuid, login.email, undefined, login.organizationUuid);
+  writeFileSync(
+    join(folder, "stub-identity.json"),
+    JSON.stringify({ email: login.email, ...(login.plan ? { plan: login.plan } : {}) }),
+    { mode: 0o600 },
+  );
+}
+
+/** The Claude Code folder an account connected on this computer signs in inside. */
+export function claudeAccountFolder(homeDir: string, accountId: string): string {
+  return ownFolderFor(claudeDefaultStore(homeDir), accountId);
+}
+
+/**
+ * Every Claude Code folder in `homeDir` a client may keep transcripts in:
+ * the Terminal's and each account's own.
+ */
+export function claudeLoginFolders(homeDir: string): string[] {
+  const own = readdirSync(homeDir).filter((name) => name.startsWith(OWN_FOLDER_PREFIX));
+  return [claudeDefaultStore(homeDir), ...own.map((name) => join(homeDir, name))];
+}
+
+function recordOwnFolder(userDataDir: string, accountId: string, folder: string): void {
+  writeFileSync(
+    join(userDataDir, "accounts", CLAUDE_PROVIDER_ID, accountId, CLAUDE_FOLDER_FILE),
+    `${JSON.stringify({ version: 1, configDir: folder })}\n`,
+    { mode: 0o600 },
+  );
+}
+
+/**
+ * What a finished sign-in leaves for each Claude account on this computer:
+ * its login inside the account's own folder beside the Terminal's, and the
+ * account's record naming that folder. `terminal` also signs the
+ * Terminal's own `~/.claude` in, as a person who uses Claude Code there has
+ * it. Returned as a `prepareHome` callback.
+ */
+export function claudeOwnFolderLogins(
+  userDataDir: string,
+  logins: readonly {
+    id: string;
+    email: string;
+    plan: string;
+    accountUuid: string;
+    accessToken?: string;
+  }[],
+  terminal?: { accessToken: string; email: string; accountUuid: string },
+): (home: string) => void {
+  return (home) => {
+    for (const login of logins) {
+      const folder = claudeAccountFolder(home, login.id);
+      seedClaudeFolderLogin(folder, login);
+      recordOwnFolder(userDataDir, login.id, folder);
+    }
+    if (terminal) {
+      claudeHomeWithCredential(terminal.accessToken, 4_000_000_000_000)(home);
+      writeClaudeIdentity(home, terminal.accountUuid, terminal.email);
+    }
+  };
+}
+
+/**
+ * Every Claude account seeded in `userDataDir`, signed in inside its own
+ * folder as Connect leaves it: the stand-in's login and plain-file
+ * credential there, and the record naming the folder. The status names the
+ * stand-in's own identity unless a spec names one (`claudeFolderIdentity`).
+ * `preserveCredentials` keeps a credential a relaunched journey changed;
+ * `signedIn: false` leaves each folder with no login in it, as one whose
+ * login was lost.
+ */
+export function claudeOwnFolderHome(
+  userDataDir: string,
+  options: { preserveCredentials?: boolean; signedIn?: boolean } = {},
+): (home: string) => void {
+  return (home) => {
+    let accounts: string[] = [];
+    try {
+      accounts = readdirSync(join(userDataDir, "accounts", CLAUDE_PROVIDER_ID));
+    } catch {}
+    for (const accountId of accounts) {
+      const folder = claudeAccountFolder(home, accountId);
+      if (options.signedIn === false) mkdirSync(folder, { recursive: true, mode: 0o700 });
+      else {
+        seedSignedInClaudeStore(folder);
+        if (!options.preserveCredentials) seedClaudeCredentialFile(folder);
+      }
+      recordOwnFolder(userDataDir, accountId, folder);
+    }
+  };
+}
+
+/** Name who an account's own folder is signed in as, as a sign-in inside it leaves it. */
+export function claudeFolderIdentity(
+  homeDir: string,
+  accountId: string,
+  login: { email: string; accountUuid: string; organizationUuid?: string },
+): void {
+  writeFolderIdentity(claudeAccountFolder(homeDir, accountId), login);
+}
+
+/** `claudeFolderIdentity` as a `prepareHome` callback. */
+export function claudeFolderIdentityHome(
+  accountId: string,
+  login: { email: string; accountUuid: string; organizationUuid?: string },
+): (homeDir: string) => void {
+  return (homeDir) => claudeFolderIdentity(homeDir, accountId, login);
+}
+
+/** A new sign-in inside an account's own folder rewrites its credential while the app is closed. */
+export function rewrittenClaudeFolder(accountId: string): (homeDir: string) => void {
+  return (homeDir) => {
+    const folder = claudeAccountFolder(homeDir, accountId);
+    seedSignedInClaudeStore(folder);
+    seedClaudeCredentialFile(folder);
+    const later = new Date(Date.now() + 60_000);
+    utimesSync(join(folder, ".credentials.json"), later, later);
+  };
 }
 
 export function quotaIdentityHome(

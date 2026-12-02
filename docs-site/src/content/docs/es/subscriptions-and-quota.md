@@ -1,5 +1,5 @@
 ---
-source: 3ff1247190fde004
+source: 3eade0cd514657b8
 title: Suscripciones y asignación
 description: Cómo agregar tus suscripciones de IA, leer cuánto queda de la asignación de tu plan y qué hace tu tripulación cuando se agota.
 ---
@@ -25,22 +25,30 @@ Cuando el inicio de sesión no nombra la cuenta, se abre un cuadro de nombre par
 Para cambiarlo más adelante, abre el menú de la cuenta y elige **Cambiar nombre**.
 
 Una cuenta de Claude es distinta.
-Sigue el inicio de sesión de Claude Code en tu computadora, así que su fila muestra a quien tenga la sesión iniciada ahí ahora.
-No tiene **Cambiar nombre**, y si cambias el inicio de sesión de Claude Code, la fila lo sigue.
+Cada una inicia sesión con el propio inicio de sesión de Claude Code en tu navegador, en una carpeta de Claude Code propia dentro de tu carpeta de inicio, junto a la de Claude Code, así que puedes añadir más de una.
+Su fila muestra quién tiene la sesión iniciada y con qué plan, y no tiene **Cambiar nombre**.
+Su fila también dice qué inicio de sesión usa: uno solo para Infinitary o el inicio de sesión de Claude de tu terminal.
+Los límites de una suscripción suponen un uso normal por una sola persona.
+Cada una debe ser tu propia suscripción de Claude, y no se puede añadir dos veces la misma cuenta de Claude.
+Una cuenta de Claude añadida antes de esto sigue usando el inicio de sesión de Claude de tu Terminal hasta que vuelva a iniciar sesión; una tarjeta te lo pide, y el inicio de sesión de tu Terminal queda como está.
+Tu propia configuración de Claude Code, como tus instrucciones, habilidades y plugins, sigue saliendo de tu carpeta de Claude Code.
+
+Cuando una cuenta de Claude agota su asignación a mitad de una tarea, esa tarea espera a que se restablezca.
+Si otra cuenta de Claude tiene asignación, tu primer oficial te ofrece en una tarjeta mover allí el trabajo en espera, y la conversación continúa.
+Un puesto de trabajo, como un plan Team o Enterprise de Claude, y un plan personal se mantienen separados: tu tripulación nunca pasa de uno a otro por sí sola.
 
 ## Más de una suscripción de Claude {#more-than-one-claude-subscription}
 
-Infinitary usa una cuenta de Claude en cada computadora: aquella con la que Claude Code tiene la sesión iniciada ahí, el mismo inicio de sesión que usa Claude Code en tu terminal.
-La fila de Claude lo dice, con **inicio de sesión de Claude de esta computadora** bajo su nombre.
-Una vez conectada, el botón **Claude** en **Agregar cuenta** se ve atenuado y dice **un inicio de sesión por computadora**.
+En esta computadora, agrega una cuenta de Claude por cada suscripción de Claude que tengas: cada una inicia sesión en una carpeta propia, como se explica arriba, así tu tripulación puede usarlas a la vez.
+
+Una computadora que hace trabajo para ti usa una cuenta de Claude: aquella con la que Claude Code tiene la sesión iniciada ahí, el mismo inicio de sesión que usa una terminal ahí.
+Su fila de Claude lo dice, con **inicio de sesión de Claude de** y el nombre de esa computadora bajo su nombre.
+Una vez conectada, el botón **Claude** de esa computadora en **Agregar cuenta** aparece atenuado y dice **un inicio de sesión por computadora**.
 Deja el puntero sobre él, o llega a él con Tab, para ver qué cuenta se está usando.
 
-Para cambiar a otra cuenta de Claude, inicia sesión con ella en Claude Code con `/login`.
+Para cambiar esa computadora a otra cuenta de Claude, inicia sesión con ella en Claude Code con `/login` en una terminal ahí.
 Infinitary la sigue: la fila de Claude nombra la nueva cuenta en su siguiente lectura, o al instante cuando pulsas **Actualizar**.
 No necesitas desconectar Claude y volver a conectarlo.
-
-Para usar dos cuentas de Claude a la vez, deja que otra computadora haga trabajo por ti.
-Cada computadora que hace trabajo, incluida una que se ejecuta como otro usuario en esta computadora, tiene su propio inicio de sesión de Claude Code, y una tarea que se ejecuta ahí usa esa cuenta.
 Consulta [Una computadora que hace trabajo](/es/your-other-computers/#a-computer-that-runs-work).
 
 Cada cuenta de Claude debe ser tu propia suscripción.

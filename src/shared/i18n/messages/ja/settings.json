@@ -1389,6 +1389,8 @@
   "settingsSubscriptionsCreditsCopilotAvailable": "有料プレミアムリクエストオン",
   "settingsSubscriptionsCreditsCopilotOff": "有料プレミアムリクエストオフ",
   "settingsSubscriptionsCreditsKeepsGoing": "クレジットで続行",
+  "settingsSubscriptionsCreditsRefusedHoldLabel": "クレジットが必要",
+  "settingsSubscriptionsCreditsRefusedHoldText": "このサインインのクレジット残高が足りません。",
   "settingsSubscriptionsCreditsWhere": "{site} で変更",
   "settingsSubscriptionsCrewPreferredMarkTitle": "乗組員の作業はこのアカウントを優先します",
   "settingsSubscriptionsDotNoReading": "{signedIn} · 利用枠の読み取りなし",

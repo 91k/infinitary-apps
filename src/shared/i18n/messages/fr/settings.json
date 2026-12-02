@@ -1449,6 +1449,8 @@
   "settingsSubscriptionsCreditsCopilotAvailable": "Requêtes premium payantes activées",
   "settingsSubscriptionsCreditsCopilotOff": "Requêtes premium payantes désactivées",
   "settingsSubscriptionsCreditsKeepsGoing": "continue avec les crédits",
+  "settingsSubscriptionsCreditsRefusedHoldLabel": "crédits requis",
+  "settingsSubscriptionsCreditsRefusedHoldText": "Le solde de crédits de cette connexion est insuffisant.",
   "settingsSubscriptionsCreditsWhere": "modifiable sur {site}",
   "settingsSubscriptionsCrewPreferredMarkTitle": "Le travail de l’équipage privilégie ce compte",
   "settingsSubscriptionsDotNoReading": "{signedIn} · aucune lecture de l’allocation",

@@ -33,6 +33,13 @@ export const SUBSCRIPTIONS_WORDS = {
   get refusedHoldText() {
     return m.settingsSubscriptionsRefusedHoldText();
   },
+  /** The row while the provider refuses for want of usage credits. */
+  get creditsRefusedHoldLabel() {
+    return m.settingsSubscriptionsCreditsRefusedHoldLabel();
+  },
+  get creditsRefusedHoldText() {
+    return m.settingsSubscriptionsCreditsRefusedHoldText();
+  },
   /** The tag on the one row whose account Firstmate runs on, and its tooltip. */
   get firstmateAccountTag() {
     return m.settingsSubscriptionsFirstmateAccountTag();

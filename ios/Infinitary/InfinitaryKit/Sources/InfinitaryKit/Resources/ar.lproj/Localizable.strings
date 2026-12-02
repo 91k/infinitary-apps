@@ -4556,6 +4556,8 @@
 "settingsSubscriptionsCreditsCopilotAvailable" = "طلبات مميزة مدفوعة مفعّلة";
 "settingsSubscriptionsCreditsCopilotOff" = "طلبات مميزة مدفوعة متوقفة";
 "settingsSubscriptionsCreditsKeepsGoing" = "يواصل على الاعتمادات";
+"settingsSubscriptionsCreditsRefusedHoldLabel" = "يحتاج إلى اعتمادات";
+"settingsSubscriptionsCreditsRefusedHoldText" = "رصيد الاعتمادات لتسجيل الدخول هذا غير كافٍ.";
 "settingsSubscriptionsCreditsWhere" = "غيّره على %1$@";
 "settingsSubscriptionsCrewPreferredMarkTitle" = "يفضّل عمل الطاقم هذا الحساب";
 "settingsSubscriptionsDotNoReading" = "%1$@ · لا قراءة للرصيد";

@@ -1419,6 +1419,8 @@
   "settingsSubscriptionsCreditsCopilotAvailable": "Bezahlte Premium-Anfragen an",
   "settingsSubscriptionsCreditsCopilotOff": "Bezahlte Premium-Anfragen aus",
   "settingsSubscriptionsCreditsKeepsGoing": "macht mit Guthaben weiter",
+  "settingsSubscriptionsCreditsRefusedHoldLabel": "braucht Guthaben",
+  "settingsSubscriptionsCreditsRefusedHoldText": "Das Guthaben dieser Anmeldung reicht nicht aus.",
   "settingsSubscriptionsCreditsWhere": "ändern auf {site}",
   "settingsSubscriptionsCrewPreferredMarkTitle": "Crew-Arbeit bevorzugt dieses Konto",
   "settingsSubscriptionsDotNoReading": "{signedIn} · kein Kontingent gelesen",

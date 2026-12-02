@@ -1419,6 +1419,8 @@
   "settingsSubscriptionsCreditsCopilotAvailable": "Paid premium requests on",
   "settingsSubscriptionsCreditsCopilotOff": "Paid premium requests off",
   "settingsSubscriptionsCreditsKeepsGoing": "keeps going on credits",
+  "settingsSubscriptionsCreditsRefusedHoldLabel": "needs credits",
+  "settingsSubscriptionsCreditsRefusedHoldText": "This sign-in's credit balance is too low.",
   "settingsSubscriptionsCreditsWhere": "change it on {site}",
   "settingsSubscriptionsCrewPreferredMarkTitle": "Crew work prefers this account",
   "settingsSubscriptionsDotNoReading": "{signedIn} · no allowance reading",

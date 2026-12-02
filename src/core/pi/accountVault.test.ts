@@ -1179,6 +1179,21 @@ describe("a typed cut-off on the account", () => {
     expect(reopened.availableModels()).toEqual([]);
   });
 
+  // INF-8330: the Settings row names a credits refusal only if the vault
+  // keeps that it was one, across a restart, on the view it sends.
+  it("keeps that a refusal asked for credits, across a restart and on the account view", async () => {
+    const world = claudeWorld();
+    const { vault, id } = await signedInClaude(world);
+    vault.noteCutOff(id, { class: "refused", credits: true });
+    await vault.health(id, { refresh: true });
+
+    const reopened = world.open();
+    expect(reopened.withheldReason(id)).toBe("refused");
+    expect(reopened.cutOff(id)).toMatchObject({ class: "refused", credits: true });
+    const [view] = await reopened.views();
+    expect(view?.cutOff).toEqual({ class: "refused", since: world.facts.now, credits: true });
+  });
+
   it("reads a registry an older build wrote as no cut-off, and drops a shape it cannot read", () => {
     const world = claudeWorld();
     mkdirSync(world.paths.accountsDir, { recursive: true });

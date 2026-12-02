@@ -16098,6 +16098,10 @@
                               },
                               "resetsAt": {
                                 "type": "number"
+                              },
+                              "credits": {
+                                "type": "boolean",
+                                "const": true
                               }
                             },
                             "required": [
@@ -35402,6 +35406,10 @@
                 },
                 "resetsAt": {
                   "type": "number"
+                },
+                "credits": {
+                  "type": "boolean",
+                  "const": true
                 }
               },
               "required": [
@@ -35550,6 +35558,10 @@
               },
               "resetsAt": {
                 "type": "number"
+              },
+              "credits": {
+                "type": "boolean",
+                "const": true
               }
             },
             "required": [
@@ -35676,6 +35688,10 @@
               },
               "resetsAt": {
                 "type": "number"
+              },
+              "credits": {
+                "type": "boolean",
+                "const": true
               }
             },
             "required": [
@@ -110727,6 +110743,10 @@
                         },
                         "resetsAt": {
                           "type": "number"
+                        },
+                        "credits": {
+                          "type": "boolean",
+                          "const": true
                         }
                       },
                       "required": [
@@ -127930,6 +127950,10 @@
                               },
                               "resetsAt": {
                                 "type": "number"
+                              },
+                              "credits": {
+                                "type": "boolean",
+                                "const": true
                               }
                             },
                             "required": [
@@ -129782,6 +129806,10 @@
                               },
                               "resetsAt": {
                                 "type": "number"
+                              },
+                              "credits": {
+                                "type": "boolean",
+                                "const": true
                               }
                             },
                             "required": [
@@ -134182,6 +134210,10 @@
                       },
                       "resetsAt": {
                         "type": "number"
+                      },
+                      "credits": {
+                        "type": "boolean",
+                        "const": true
                       }
                     },
                     "required": [

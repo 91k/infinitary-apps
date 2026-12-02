@@ -116,8 +116,10 @@ export type CutOffClass = (typeof CUT_OFF_CLASSES)[number];
  * `model` rides a `no_headroom` the provider gave one model alone: it needs
  * usage credits, which are spent, while the plan's own allowance may have
  * room (a Claude credits-only model). It is held on that model, not the account.
+ * `credits` rides a `refused` the provider gave because this sign-in has too
+ * few usage credits for what it sent, not because it declines the sign-in.
  */
-export type CutOff = { class: CutOffClass; resetsAt?: number; model?: string };
+export type CutOff = { class: CutOffClass; resetsAt?: number; model?: string; credits?: true };
 
 /** Bedrock's named refusal, never its HTTP status or message. */
 export function classifyBedrockCode(code: string | undefined): { error: string; cutOff?: CutOff } {
@@ -184,7 +186,12 @@ export type ClaudeOutcome =
 /** The typed errors that mean the sign-in is no longer accepted. */
 const SIGNED_OUT_ERRORS: ReadonlySet<string> = new Set(["authentication_failed"]);
 /** The typed errors that mean the provider declines this sign-in here. */
-const REFUSED_ERRORS: ReadonlySet<string> = new Set(["oauth_org_not_allowed", "billing_error"]);
+const REFUSED_ERRORS: ReadonlySet<string> = new Set(["oauth_org_not_allowed"]);
+/**
+ * The typed errors that mean the provider declines for want of usage
+ * credits: the client types "Credit balance is too low" as `billing_error`.
+ */
+const CREDITS_REFUSED_ERRORS: ReadonlySet<string> = new Set(["billing_error"]);
 /** The loop stopped because it was cut short: a steer or an interrupt landed. */
 const ABORTED_REASONS: ReadonlySet<string> = new Set(["aborted_streaming", "aborted_tools"]);
 /**
@@ -252,6 +259,9 @@ export function classifyClaudeSignal(signal: ClaudeSignal): ClaudeOutcome {
   // A refusal needs the client's own word for one; a bare 403 is not it.
   if (error && REFUSED_ERRORS.has(error)) {
     return { kind: "cut-off", cutOff: { class: "refused" } };
+  }
+  if (error && CREDITS_REFUSED_ERRORS.has(error)) {
+    return { kind: "cut-off", cutOff: { class: "refused", credits: true } };
   }
   const onExtraUsage =
     signal.overageStatus === "allowed" || signal.overageStatus === "allowed_warning";

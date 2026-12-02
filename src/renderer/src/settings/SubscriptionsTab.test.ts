@@ -539,6 +539,22 @@ describe("Subscriptions rowView: a withholding cut-off", () => {
     expect(view.signIn).toBe(false);
     expect(view.meters).toHaveLength(1);
   });
+
+  // INF-8330: Claude's "Credit balance is too low" read as "This sign-in is
+  // being refused." beside "Extra usage off", naming neither credits nor
+  // extra usage.
+  it("names a credits refusal as credits, not as a refused sign-in", () => {
+    const view = rowView(
+      { ...account, cutOff: { class: "refused", since: 1, credits: true } },
+      ok,
+      Date.now(),
+    );
+    expect(view.dotLabel).toBe("needs credits");
+    expect(view.stateText).toBe("This sign-in's credit balance is too low.");
+    expect(view.stateTone).toBe("danger");
+    expect(view.signIn).toBe(false);
+    expect(view.meters).toHaveLength(1);
+  });
 });
 
 /**

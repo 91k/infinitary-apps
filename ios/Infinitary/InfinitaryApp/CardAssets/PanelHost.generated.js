@@ -111078,6 +111078,60 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `keeps going on credits`;
   }
+  function settingsSubscriptionsCreditsRefusedHoldLabel() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يحتاج إلى اعتمادات`;
+      case "de":
+        return `braucht Guthaben`;
+      case "es":
+        return `necesita créditos`;
+      case "fr":
+        return `crédits requis`;
+      case "ja":
+        return `クレジットが必要`;
+      case "ko":
+        return `크레딧 필요`;
+      case "pt-BR":
+        return `precisa de créditos`;
+      case "zh-Hans":
+        return `需要点数`;
+      case "zh-Hant":
+        return `需要點數`;
+      case "en-XA":
+        return `[ñééðš çŕéðîţš ~~~~~]`;
+      case "ar-XB":
+        return `‮needs credits‬`;
+    }
+    return `needs credits`;
+  }
+  function settingsSubscriptionsCreditsRefusedHoldText() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `رصيد الاعتمادات لتسجيل الدخول هذا غير كافٍ.`;
+      case "de":
+        return `Das Guthaben dieser Anmeldung reicht nicht aus.`;
+      case "es":
+        return `El saldo de créditos de este inicio de sesión es insuficiente.`;
+      case "fr":
+        return `Le solde de crédits de cette connexion est insuffisant.`;
+      case "ja":
+        return `このサインインのクレジット残高が足りません。`;
+      case "ko":
+        return `이 로그인의 크레딧 잔액이 부족해요.`;
+      case "pt-BR":
+        return `O saldo de créditos deste login está baixo demais.`;
+      case "zh-Hans":
+        return `这个登录的点数余额不足。`;
+      case "zh-Hant":
+        return `這個登入的點數餘額不足。`;
+      case "en-XA":
+        return `[Ţĥîš šîĝñ-îñ'š çŕéðîţ ƀáļáñçé îš ţöö ļöŵ. ~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This sign-in's credit balance is too low.‬`;
+    }
+    return `This sign-in's credit balance is too low.`;
+  }
   function settingsSubscriptionsCreditsWhere(input2) {
     const site = input2.site;
     switch (currentLanguage()) {
@@ -136736,6 +136790,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsSubscriptionsCreditsCopilotAvailable,
     settingsSubscriptionsCreditsCopilotOff,
     settingsSubscriptionsCreditsKeepsGoing,
+    settingsSubscriptionsCreditsRefusedHoldLabel,
+    settingsSubscriptionsCreditsRefusedHoldText,
     settingsSubscriptionsCreditsWhere,
     settingsSubscriptionsCrewPreferredMarkTitle,
     settingsSubscriptionsDotNoReading,
@@ -141041,6 +141097,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsSubscriptionsCreditsCopilotAvailable": [],
     "settingsSubscriptionsCreditsCopilotOff": [],
     "settingsSubscriptionsCreditsKeepsGoing": [],
+    "settingsSubscriptionsCreditsRefusedHoldLabel": [],
+    "settingsSubscriptionsCreditsRefusedHoldText": [],
     "settingsSubscriptionsCreditsWhere": ["site"],
     "settingsSubscriptionsCrewPreferredMarkTitle": [],
     "settingsSubscriptionsDotNoReading": ["signedIn"],
@@ -149443,11 +149501,13 @@ ${FRAME_KEYBOARD_SCRIPT}
      * (epoch ms). A computer that runs work tells its home this with its
      * sign-ins, so a task there waits as one on the home's own accounts does
      * (docs/helper.md, "Its own sign-ins"). Absent when none stands.
+     * `credits` marks a refusal for want of usage credits (`CutOff.credits`).
      */
     cutOff: object({
       class: _enum(CUT_OFF_CLASSES),
       since: number(),
-      resetsAt: number().optional()
+      resetsAt: number().optional(),
+      credits: literal(true).optional()
     }).optional()
   });
   const machineLoginOutcomeSchema = _enum(["signed-out", "kept", "not-signed-out"]);

@@ -4738,6 +4738,8 @@ public enum PhoneMessages {
     public static func `settingsSubscriptionsCreditsCopilotAvailable`() -> String { PhoneWords.format("settingsSubscriptionsCreditsCopilotAvailable", []) }
     public static func `settingsSubscriptionsCreditsCopilotOff`() -> String { PhoneWords.format("settingsSubscriptionsCreditsCopilotOff", []) }
     public static func `settingsSubscriptionsCreditsKeepsGoing`() -> String { PhoneWords.format("settingsSubscriptionsCreditsKeepsGoing", []) }
+    public static func `settingsSubscriptionsCreditsRefusedHoldLabel`() -> String { PhoneWords.format("settingsSubscriptionsCreditsRefusedHoldLabel", []) }
+    public static func `settingsSubscriptionsCreditsRefusedHoldText`() -> String { PhoneWords.format("settingsSubscriptionsCreditsRefusedHoldText", []) }
     public static func `settingsSubscriptionsCreditsWhere`(`site`: String) -> String { PhoneWords.format("settingsSubscriptionsCreditsWhere", [`site`]) }
     public static func `settingsSubscriptionsCrewPreferredMarkTitle`() -> String { PhoneWords.format("settingsSubscriptionsCrewPreferredMarkTitle", []) }
     public static func `settingsSubscriptionsDotNoReading`(`signedIn`: String) -> String { PhoneWords.format("settingsSubscriptionsDotNoReading", [`signedIn`]) }
@@ -10244,6 +10246,8 @@ extension PhoneWords {
         "settingsSubscriptionsCreditsCopilotAvailable": [],
         "settingsSubscriptionsCreditsCopilotOff": [],
         "settingsSubscriptionsCreditsKeepsGoing": [],
+        "settingsSubscriptionsCreditsRefusedHoldLabel": [],
+        "settingsSubscriptionsCreditsRefusedHoldText": [],
         "settingsSubscriptionsCreditsWhere": ["site"],
         "settingsSubscriptionsCrewPreferredMarkTitle": [],
         "settingsSubscriptionsDotNoReading": ["signedIn"],

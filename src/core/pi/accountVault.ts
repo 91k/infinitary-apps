@@ -180,6 +180,8 @@ export type AccountCutOff = {
   since: number;
   /** When a spent allowance returns, epoch ms (`no_headroom` only). */
   resetsAt?: number;
+  /** The refusal asked for usage credits (`refused` only, `CutOff.credits`). */
+  credits?: true;
   /**
    * The lowest percent left the sensor read since a spent allowance was
    * observed (`noteCutOff`, then `noteReading`): a later reading that shows
@@ -386,6 +388,7 @@ export class AccountVault {
                   class: cutOff.class,
                   since: cutOff.since,
                   ...(cutOff.resetsAt !== undefined ? { resetsAt: cutOff.resetsAt } : {}),
+                  ...(cutOff.credits === true ? { credits: true as const } : {}),
                 },
               }
             : {}),
@@ -884,6 +887,7 @@ export class AccountVault {
       ...(cutOff.class === "no_headroom" && seen?.leftPercent !== undefined
         ? { leftPercent: seen.leftPercent }
         : {}),
+      ...(cutOff.class === "refused" && cutOff.credits === true ? { credits: true as const } : {}),
       stamp: {},
     };
     this.saveRegistry();
@@ -1783,6 +1787,7 @@ function withReadableCutOff(account: AccountRecord): AccountRecord {
     typeof cutOff.since === "number" &&
     (cutOff.resetsAt === undefined || typeof cutOff.resetsAt === "number") &&
     (cutOff.leftPercent === undefined || typeof cutOff.leftPercent === "number") &&
+    (cutOff.credits === undefined || cutOff.credits === true) &&
     cutOff.stamp !== null &&
     typeof cutOff.stamp === "object";
   if (!known) return rest;

@@ -3874,6 +3874,8 @@
   {"said":{"m":"settingsSubscriptionsCreditsCopilotAvailable"},"words":"Paid premium requests on"},
   {"said":{"m":"settingsSubscriptionsCreditsCopilotOff"},"words":"Paid premium requests off"},
   {"said":{"m":"settingsSubscriptionsCreditsKeepsGoing"},"words":"keeps going on credits"},
+  {"said":{"m":"settingsSubscriptionsCreditsRefusedHoldLabel"},"words":"needs credits"},
+  {"said":{"m":"settingsSubscriptionsCreditsRefusedHoldText"},"words":"This sign-in's credit balance is too low."},
   {"said":{"m":"settingsSubscriptionsCreditsWhere","a":{"site":"‹site›"}},"words":"change it on ‹site›"},
   {"said":{"m":"settingsSubscriptionsCrewPreferredMarkTitle"},"words":"Crew work prefers this account"},
   {"said":{"m":"settingsSubscriptionsDotNoReading","a":{"signedIn":"‹signedIn›"}},"words":"‹signedIn› · no allowance reading"},

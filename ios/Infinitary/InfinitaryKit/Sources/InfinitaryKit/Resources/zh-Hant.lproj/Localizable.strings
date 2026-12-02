@@ -4556,6 +4556,8 @@
 "settingsSubscriptionsCreditsCopilotAvailable" = "付費進階請求已開啟";
 "settingsSubscriptionsCreditsCopilotOff" = "付費進階請求已關閉";
 "settingsSubscriptionsCreditsKeepsGoing" = "用點數繼續";
+"settingsSubscriptionsCreditsRefusedHoldLabel" = "需要點數";
+"settingsSubscriptionsCreditsRefusedHoldText" = "這個登入的點數餘額不足。";
 "settingsSubscriptionsCreditsWhere" = "在 %1$@ 變更";
 "settingsSubscriptionsCrewPreferredMarkTitle" = "船員工作優先使用這個帳號";
 "settingsSubscriptionsDotNoReading" = "%1$@ · 沒有方案額度讀數";

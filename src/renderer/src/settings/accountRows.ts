@@ -367,11 +367,15 @@ function withHold(view: RowView, account: AccountView, now: number): RowView {
   view.dotLabel =
     hold.class === "signed_out"
       ? SUBSCRIPTIONS_WORDS.signedOutHoldLabel
-      : SUBSCRIPTIONS_WORDS.refusedHoldLabel;
+      : hold.credits
+        ? SUBSCRIPTIONS_WORDS.creditsRefusedHoldLabel
+        : SUBSCRIPTIONS_WORDS.refusedHoldLabel;
   view.stateText =
     hold.class === "signed_out"
       ? SUBSCRIPTIONS_WORDS.signedOutHoldText
-      : SUBSCRIPTIONS_WORDS.refusedHoldText;
+      : hold.credits
+        ? SUBSCRIPTIONS_WORDS.creditsRefusedHoldText
+        : SUBSCRIPTIONS_WORDS.refusedHoldText;
   view.stateTone = "danger";
   if (hold.class === "signed_out") {
     view.signIn = true;

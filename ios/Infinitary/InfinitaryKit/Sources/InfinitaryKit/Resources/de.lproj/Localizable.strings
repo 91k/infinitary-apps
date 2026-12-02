@@ -4556,6 +4556,8 @@
 "settingsSubscriptionsCreditsCopilotAvailable" = "Bezahlte Premium-Anfragen an";
 "settingsSubscriptionsCreditsCopilotOff" = "Bezahlte Premium-Anfragen aus";
 "settingsSubscriptionsCreditsKeepsGoing" = "macht mit Guthaben weiter";
+"settingsSubscriptionsCreditsRefusedHoldLabel" = "braucht Guthaben";
+"settingsSubscriptionsCreditsRefusedHoldText" = "Das Guthaben dieser Anmeldung reicht nicht aus.";
 "settingsSubscriptionsCreditsWhere" = "ändern auf %1$@";
 "settingsSubscriptionsCrewPreferredMarkTitle" = "Crew-Arbeit bevorzugt dieses Konto";
 "settingsSubscriptionsDotNoReading" = "%1$@ · kein Kontingent gelesen";

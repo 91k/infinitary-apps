@@ -1449,6 +1449,8 @@
   "settingsSubscriptionsCreditsCopilotAvailable": "Solicitudes premium de pago activadas",
   "settingsSubscriptionsCreditsCopilotOff": "Solicitudes premium de pago desactivadas",
   "settingsSubscriptionsCreditsKeepsGoing": "sigue con créditos",
+  "settingsSubscriptionsCreditsRefusedHoldLabel": "necesita créditos",
+  "settingsSubscriptionsCreditsRefusedHoldText": "El saldo de créditos de este inicio de sesión es insuficiente.",
   "settingsSubscriptionsCreditsWhere": "cámbialo en {site}",
   "settingsSubscriptionsCrewPreferredMarkTitle": "El trabajo de la tripulación prefiere esta cuenta",
   "settingsSubscriptionsDotNoReading": "{signedIn} · sin lectura de la asignación",

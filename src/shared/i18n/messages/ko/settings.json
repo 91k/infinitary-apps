@@ -1383,6 +1383,8 @@
   "settingsSubscriptionsCreditsCopilotAvailable": "유료 프리미엄 요청 켜짐",
   "settingsSubscriptionsCreditsCopilotOff": "유료 프리미엄 요청 꺼짐",
   "settingsSubscriptionsCreditsKeepsGoing": "크레딧으로 계속함",
+  "settingsSubscriptionsCreditsRefusedHoldLabel": "크레딧 필요",
+  "settingsSubscriptionsCreditsRefusedHoldText": "이 로그인의 크레딧 잔액이 부족해요.",
   "settingsSubscriptionsCreditsWhere": "{site}에서 변경",
   "settingsSubscriptionsCrewPreferredMarkTitle": "선원들의 작업은 이 계정을 우선해요",
   "settingsSubscriptionsDotNoReading": "{signedIn} · 읽은 사용 한도 없음",

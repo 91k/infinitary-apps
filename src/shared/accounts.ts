@@ -94,12 +94,14 @@ export const accountViewSchema = z.object({
    * (epoch ms). A computer that runs work tells its home this with its
    * sign-ins, so a task there waits as one on the home's own accounts does
    * (docs/helper.md, "Its own sign-ins"). Absent when none stands.
+   * `credits` marks a refusal for want of usage credits (`CutOff.credits`).
    */
   cutOff: z
     .object({
       class: z.enum(CUT_OFF_CLASSES),
       since: z.number(),
       resetsAt: z.number().optional(),
+      credits: z.literal(true).optional(),
     })
     .optional(),
 });

@@ -4556,6 +4556,8 @@
 "settingsSubscriptionsCreditsCopilotAvailable" = "Solicitações premium pagas ativadas";
 "settingsSubscriptionsCreditsCopilotOff" = "Solicitações premium pagas desativadas";
 "settingsSubscriptionsCreditsKeepsGoing" = "continua com créditos";
+"settingsSubscriptionsCreditsRefusedHoldLabel" = "precisa de créditos";
+"settingsSubscriptionsCreditsRefusedHoldText" = "O saldo de créditos deste login está baixo demais.";
 "settingsSubscriptionsCreditsWhere" = "altere em %1$@";
 "settingsSubscriptionsCrewPreferredMarkTitle" = "O trabalho da tripulação prefere esta conta";
 "settingsSubscriptionsDotNoReading" = "%1$@ · sem leitura da franquia";

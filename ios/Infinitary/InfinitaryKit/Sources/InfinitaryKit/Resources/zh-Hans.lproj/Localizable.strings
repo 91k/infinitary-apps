@@ -4556,6 +4556,8 @@
 "settingsSubscriptionsCreditsCopilotAvailable" = "付费高级请求已开启";
 "settingsSubscriptionsCreditsCopilotOff" = "付费高级请求已关闭";
 "settingsSubscriptionsCreditsKeepsGoing" = "用点数继续";
+"settingsSubscriptionsCreditsRefusedHoldLabel" = "需要点数";
+"settingsSubscriptionsCreditsRefusedHoldText" = "这个登录的点数余额不足。";
 "settingsSubscriptionsCreditsWhere" = "在 %1$@ 更改";
 "settingsSubscriptionsCrewPreferredMarkTitle" = "船员工作优先使用这个账户";
 "settingsSubscriptionsDotNoReading" = "%1$@ · 没有额度读数";

@@ -48,6 +48,7 @@ Product vision and interaction model: `.claude/skills/infinitary-design/readme.m
 6. An edited test file needs three passing runs with no retries: unit files locally, journeys and phone parts through the requests in `docs/testing.md`, "What a task branch requests", made once at the final version.
 7. This project merges in batches: a change is a task's pushed branch with no pull request of its own (`docs/testing.md`, "The swept batch").
 8. Commit subjects are `type(scope): summary` (`CONTRIBUTING.md`). Final reports carry Intent, What changed, Verified, Risk, Not done (`docs/delivery-rigor.md`).
+9. When proposing changes (plans, merge cards, reports), label each piece plainly as a repo rule (only how we work in our own repositories) or an app change (exposed to all Infinitary users).
 
 ## Where the ground truth lives
 

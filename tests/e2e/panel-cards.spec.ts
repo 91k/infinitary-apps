@@ -17,7 +17,7 @@ import {
 } from "./panelCards";
 import { promptInput } from "./prompt";
 import { ADD_PANEL_PROMPT_MARKER, installPanel } from "./scenarios/installPanel";
-import { clickInBody, pager } from "./stack";
+import { clickInBody, pager, stageAtRest } from "./stack";
 import {
   commandSearch,
   keyboardSettings,
@@ -129,6 +129,10 @@ test.describe("a panel of the captain's own puts cards on the stack", () => {
       const note = shownPanelCardBody(page, PANEL, "notes-notes-on-focus").locator(
         "[data-fixture-note]",
       );
+      // The card refuses Escape until its incoming move ends (docs/keyboard.md),
+      // and `locator.press` does not wait for it: an Escape during the move
+      // leaves the card up whatever the field did.
+      await stageAtRest(page);
       await clickInBody(note);
       await note.fill("a thought");
       await note.press("Escape");
@@ -266,6 +270,9 @@ test.describe("a panel from elsewhere draws its cards walled off", () => {
 
     await test.step("an Escape its field uses keeps the card, and one nothing used hides it", async () => {
       const note = shownPanelCardFrame(page).locator("[data-fixture-note]");
+      // The card refuses Escape until its incoming move ends, and `locator.press`
+      // does not wait for it.
+      await stageAtRest(page);
       await clickInBody(note);
       await note.fill("a thought");
       await note.press("Escape");

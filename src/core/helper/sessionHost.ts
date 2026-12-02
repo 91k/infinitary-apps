@@ -35,9 +35,11 @@ import { hostEnv } from "../hostEnv";
 import {
   ClaudeFiles,
   conversationFiles,
+  type DueFile,
   dueIn,
   dueRule,
-  rewriteOutsideData,
+  keptWrites,
+  rewriteDueOutsideData,
   type TaskIntegrations,
 } from "../integrations";
 import type { JobExit } from "../jobs/jobManager";
@@ -1147,8 +1149,12 @@ export class SessionHost {
       { dir: folders.sessions, ...(token ? { token } : {}), cwd: folders.work },
       claude ? new ClaudeFiles([claude], true) : undefined,
     );
-    const due: string[] = [];
-    for (const file of files) if (await dueIn(file, rule, asked.legacy, undefined)) due.push(file);
+    const due: DueFile[] = [];
+    const kept = keptWrites();
+    for (const file of files) {
+      const found = await dueIn(file, rule, asked.legacy, undefined, kept);
+      if (found) due.push(found);
+    }
     if (due.length === 0) return { status: "unchanged", files: [] };
     // A turn may have started while the files were read.
     if (this.working(held)) return { status: "waiting", files: [] };
@@ -1160,11 +1166,11 @@ export class SessionHost {
     if (session) await this.releaseConversation(held);
     const changed: string[] = [];
     let replaced = 0;
-    for (const file of due) {
-      const count = rewriteOutsideData(file, rule, asked.legacy);
+    for (const found of due) {
+      const count = rewriteDueOutsideData(found, rule, asked.legacy);
       if (count === 0) continue;
       replaced += count;
-      const name = relative(folders.sessions, file);
+      const name = relative(folders.sessions, found.file);
       if (name && !name.startsWith("..") && !isAbsolute(name))
         changed.push(name.split(sep).join("/"));
     }

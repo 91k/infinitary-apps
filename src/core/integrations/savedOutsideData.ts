@@ -17,10 +17,12 @@ import { HANDOVER_IN_DIR_NAME } from "../tasks/handoverFiles";
 import {
   ClaudeFiles,
   conversationFiles,
+  type DueFile,
   type DueKind,
   dueIn,
   dueRule,
-  rewrite,
+  keptWrites,
+  rewriteDue,
   sessionIdsIn,
   textFilesUnder,
 } from "./outsideDataFiles";
@@ -283,17 +285,18 @@ export class SavedOutsideData {
     }
     if (this.options.conversations.busy(reader)) return "waiting";
     const since = full ? undefined : this.options.reads.earliestDue(reader, cutoff);
-    const dueFiles: string[] = [];
+    const dueFiles: DueFile[] = [];
+    const kept = keptWrites();
     for (const file of files) {
-      const found = await dueIn(file, rule, legacy, since);
-      if (found) dueFiles.push(file);
+      const found = await dueIn(file, rule, legacy, since, kept);
+      if (found) dueFiles.push(found);
     }
     let changed = records;
     if (dueFiles.length > 0) {
       if (!(await this.options.conversations.release(reader))) return "waiting";
       // From here to the last rename nothing yields, so no turn opens these files between them.
       if (this.options.conversations.held(reader)) return "waiting";
-      for (const file of dueFiles) changed += rewrite(file, rule, legacy);
+      for (const found of dueFiles) changed += rewriteDue(found, rule, legacy);
     }
     return changed ? "changed" : "unchanged";
   }

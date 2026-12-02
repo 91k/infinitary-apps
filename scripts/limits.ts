@@ -321,6 +321,11 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   "src/core/integrations/insideJob.ts": {
     JOB_REASON_MAX: physical("a yes with a longer reason is never screened against, so its call raises the ordinary card"),
   },
+  "src/core/integrations/outsideDataFiles.ts": {
+    KEPT_WRITES_MAX_BYTES: physical(
+      "a due file past it is read and replaced again when the pass writes it, as it was before the pass kept any",
+    ),
+  },
   "src/core/integrations/readerReach.ts": {
     READER_INTEGRATION_ANSWER_MAX: outside(
       "not served, in words naming the length and asking for fewer items, one item or a narrower query",

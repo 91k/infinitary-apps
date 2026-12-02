@@ -1227,6 +1227,7 @@ The step is dispatched from main with the version twice and one mode, and each d
 1. **verify** checks the record against the listing and pictures, and the evidence, with no App Store Connect key.
 2. **create-version** creates the version in App Store Connect and writes its build, listing in every language, pictures and review notes; it never submits.
    The first version skips it: the tool refuses create-version for a first release, and assemble creates that version with the same listing, pictures and review notes.
+   App Store Connect refuses What's New on an app's first version, so there the tool neither writes nor checks it in any language; the record and the language files still carry it, and the record's digests still cover it.
 3. **assemble** attaches the version to a review submission and stops.
 4. **submit** submits it for Apple's review, then records `submission_completed` in its public journal to arm the watch.
 

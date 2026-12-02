@@ -110,19 +110,29 @@ patchedDependencies:
 # - sharp: @huggingface/transformers 4.2.0 asks for ^0.34.5, and only 0.35.5
 #   fixes its open alerts. Nothing here loads it: the main build stands it in
 #   (src/main/voice/noSharp.ts) and the renderer's build does no image work.
-# - minimatch: these five ask for ^9 or ^10, and its alerts are fixed only in
-#   11; 11.0.8 is the first release its maintainer lists as fixing every
-#   advisory against 11.0.1 to 11.0.7 as well. All five are build or lint
-#   tools that match the project's own globs; none ships in the app. Newer
-#   eslint, @eslint/config-array and @typescript-eslint/typescript-estree ask
-#   for ^11 themselves, and @electron/universal 3 drops minimatch.
+# - minimatch: five build or lint tools ask for ^9 or ^10, and its alerts are
+#   fixed only in 11; none of them ships in the app. Newer eslint,
+#   @eslint/config-array and @typescript-eslint/typescript-estree ask for ^11
+#   themselves, and @electron/universal 3 drops minimatch.
+#   @earendil-works/pi-coding-agent pins 11.0.3 exactly (1.7.0 still does).
+#   11.0.10 is the first release its maintainer lists as fixing every
+#   advisory against 11.x, up to the one against 11.0.6 to 11.0.9.
+# - cross-spawn: @earendil-works/pi-coding-agent and @earendil-works/pi-mcp
+#   pin 7.0.6 exactly (1.7.0 still does); the other parents' ranges take the
+#   fix through the lockfile. 7.1.0 fixes the alert and 7.1.1 a second
+#   advisory, but both run a batch file found on PATH by a quoted name, so on
+#   Windows a batch file such as npx.cmd looks for its own files in the
+#   working folder; 7.1.2 runs it by its resolved path again.
 overrides:
   # Keep the X parser on the same runtime in tests and its isolated release install.
   'twitter-text@3.1.0>@babel/runtime': 7.29.15
   onnxruntime-node>adm-zip: 0.6.1
   '@huggingface/transformers>sharp': 0.35.5
-  '@electron/universal>minimatch': 11.0.8
-  '@eslint/config-array>minimatch': 11.0.8
-  '@typescript-eslint/typescript-estree>minimatch': 11.0.8
-  app-builder-lib>minimatch: 11.0.8
-  eslint>minimatch: 11.0.8
+  '@earendil-works/pi-coding-agent>minimatch': 11.0.10
+  '@electron/universal>minimatch': 11.0.10
+  '@eslint/config-array>minimatch': 11.0.10
+  '@typescript-eslint/typescript-estree>minimatch': 11.0.10
+  app-builder-lib>minimatch: 11.0.10
+  eslint>minimatch: 11.0.10
+  '@earendil-works/pi-coding-agent>cross-spawn': 7.1.2
+  '@earendil-works/pi-mcp>cross-spawn': 7.1.2

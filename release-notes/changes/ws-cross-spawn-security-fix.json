@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "ws-cross-spawn-security-fix",
+      "reason": "Library upgrade: ws, cross-spawn, minimatch and tar move to releases that fix their open security alerts; nothing a person does in the app changes."
+    }
+  ]
+}

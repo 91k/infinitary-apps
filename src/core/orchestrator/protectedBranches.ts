@@ -44,20 +44,32 @@ export function routeWorkingBranches(
 ): () => Promise<readonly string[]> {
   return async () => {
     const named = repoNamedIn(path);
-    if (!named) return [];
-    const askedOwner = named.owner.toLowerCase();
-    const askedName = named.name.toLowerCase();
     const names = repos.list().flatMap((repo) => {
       const branch = repo.workingBranch?.trim();
       if (!branch) return [];
       const parsed = forgeOf(repo.origin);
-      if (!parsed.name || parsed.name.toLowerCase() !== askedName) return [];
-      const owner = parsed.owner?.toLowerCase() ?? "";
-      const same = owner === askedOwner || owner.endsWith(`/${askedOwner}`);
-      return same ? [branch] : [];
+      if (named) {
+        if (!parsed.name || parsed.name.toLowerCase() !== named.name.toLowerCase()) return [];
+        const owner = parsed.owner?.toLowerCase() ?? "";
+        const askedOwner = named.owner.toLowerCase();
+        const same = owner === askedOwner || owner.endsWith(`/${askedOwner}`);
+        return same ? [branch] : [];
+      }
+      // A GitLab route can name the project by number. That number is not the
+      // origin path, and this guard does not read the project, so every
+      // registered GitLab working branch is protected on that write.
+      return gitlabProjectNumber(path) && parsed.kind === "gitlab" ? [branch] : [];
     });
     return [...new Set(names)];
   };
+}
+
+/** GitLab's `/projects/123/...`, not Bitbucket Data Center's `/projects/{key}/repos/{slug}`. */
+function gitlabProjectNumber(path: string): boolean {
+  const parts = path.split("?")[0]?.split("/").filter(Boolean).map(decodePart) ?? [];
+  const at = parts.findIndex((part) => part.toLowerCase() === "projects");
+  const id = at >= 0 ? parts[at + 1] : undefined;
+  return Boolean(id && /^\d+$/.test(id) && parts[at + 2]?.toLowerCase() !== "repos");
 }
 
 function repoNamedIn(path: string): { owner: string; name: string } | undefined {

@@ -44,4 +44,42 @@ describe("routeWorkingBranches", () => {
       ),
     ).resolves.toBeUndefined();
   });
+
+  it("protects a registered GitLab working branch when the route names the project by number", async () => {
+    const protect = routeWorkingBranches(
+      {
+        list: () => [
+          { origin: "https://gitlab.com/examples/meter.git", workingBranch: "staging" },
+          { origin: "https://github.com/examples/meter.git", workingBranch: "release" },
+        ],
+      },
+      "/projects/123/repository/branches/staging",
+    );
+    const numbered = (rest: string): ApiRoute => ({
+      method: "DELETE",
+      write: true,
+      path: `/projects/123/${rest}`,
+      rest,
+      rerun: false,
+      own: false,
+    });
+    await expect(
+      guardApiWrite(
+        "gitlab",
+        numbered("repository/branches/staging"),
+        undefined,
+        () => Promise.resolve("main"),
+        protect,
+      ),
+    ).rejects.toMatchObject({ failure: "refused", message: MERGE_WRITE_REFUSAL });
+    await expect(
+      guardApiWrite(
+        "gitlab",
+        numbered("repository/branches/release"),
+        undefined,
+        () => Promise.resolve("main"),
+        protect,
+      ),
+    ).resolves.toBeUndefined();
+  });
 });

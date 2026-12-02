@@ -400,6 +400,7 @@ test("warned answer keys survive a restart, allow other saves and run their card
     await pressKey(promptInput(restarted.page), "Enter");
     await expect(pager(restarted.page, 2)).toBeVisible({ timeout: 60_000 });
     await showCard(restarted.page, RISKY_KEYS_TITLES.question);
+    await stageAtRest(restarted.page);
     await focusFrameAfterStage(
       restarted.page,
       cardBodyElement(restarted.page, RISKY_KEYS_TITLES.question),
@@ -496,6 +497,7 @@ test("the first letter shortcut shows the Continue writing hint until writing re
     await expect(mark).toBeVisible();
     await pressRow(page, taskKey);
     await expect(shownCard(page, cardTitle)).toBeVisible();
+    await stageAtRest(page);
 
     await runFromSearch(app, page, "cards.maximize");
     await stageAtRest(page);

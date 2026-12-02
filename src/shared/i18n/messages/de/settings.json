@@ -1259,7 +1259,7 @@
   "settingsSecretsCrewOffNix": "Installiere Infinitary in deiner NixOS-Systemkonfiguration statt in einem Benutzerprofil: Das installiert die Bestätigung.",
   "settingsSecretsCrewOffNote": "Aus, bis dieser Computer bestätigen kann, dass du es bist",
   "settingsSecretsCrewOffOther": "Starte Infinitary aus deiner eigenen angemeldeten Desktop-Sitzung, wo es bestätigen kann, dass du es bist.",
-  "settingsSecretsCrewOffPackage": "Installiere das Paket von Infinitary neu oder starte polkit, das diese Bestätigung braucht.",
+  "settingsSecretsCrewOffPackage": "Starte Infinitary aus der Desktop-Sitzung an diesem Computer, wo polkit dich fragen kann: Es lehnt Remote-Desktop, SSH und eine Sitzung im Hintergrund ab. Läuft es schon dort, installiere das Paket von Infinitary neu oder starte polkit.",
   "settingsSecretsCrewOffTitle": "Dieser Computer kann keine neuen Nutzungen von Geheimnissen erlauben",
   "settingsSecretsCustodyLinux": "Auf diesem Computer aufbewahrt. Deine Crew nutzt sie nur mit deiner Freigabe, aber jedes Programm, das du startest, kann sie erreichen, solange der Geheimnisspeicher deines Systems entsperrt ist.",
   "settingsSecretsCustodyMac": "Auf diesem Computer aufbewahrt. Deine Crew nutzt sie, sieht sie aber nie, außer du kopierst eines.",

@@ -4396,7 +4396,7 @@
 "settingsSecretsCrewOffNix" = "請把 Infinitary 安裝在 NixOS 系統設定中，而不是使用者設定檔中：這樣會安裝這項確認。";
 "settingsSecretsCrewOffNote" = "在這台電腦能確認是你本人之前保持關閉";
 "settingsSecretsCrewOffOther" = "請從你自己已登入的桌面工作階段啟動 Infinitary，在那裡它可以確認是你本人。";
-"settingsSecretsCrewOffPackage" = "請重新安裝 Infinitary 的安裝套件，或啟動這項確認所需的 polkit。";
+"settingsSecretsCrewOffPackage" = "請從這台電腦本機的桌面工作階段啟動 Infinitary，polkit 在那裡才能詢問你：它會拒絕遠端桌面、SSH 或在背景的工作階段。如果它已經在那裡執行，請重新安裝 Infinitary 的安裝套件，或啟動 polkit。";
 "settingsSecretsCrewOffTitle" = "這台電腦無法允許新的機密使用";
 "settingsSecretsCustodyLinux" = "保存在這台電腦上。船員只有在你核准後才會使用它們，但在系統的機密儲存區解鎖期間，你執行的任何程式都能讀取它們。";
 "settingsSecretsCustodyMac" = "保存在這台電腦上。船員會使用它們，但看不到它們，除非你複製其中一項。";

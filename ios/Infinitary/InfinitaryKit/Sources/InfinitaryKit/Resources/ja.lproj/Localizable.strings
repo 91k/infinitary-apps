@@ -4396,7 +4396,7 @@
 "settingsSecretsCrewOffNix" = "ユーザープロファイルではなく、NixOSのシステム設定にInfinitaryを入れてください。そうすると確認が入ります。";
 "settingsSecretsCrewOffNote" = "このコンピュータでご本人の確認ができるまでオフです";
 "settingsSecretsCrewOffOther" = "ご本人の確認ができるよう、サインイン済みのご自身のデスクトップセッションからInfinitaryを起動してください。";
-"settingsSecretsCrewOffPackage" = "Infinitaryのパッケージを入れ直すか、この確認に必要なpolkitを起動してください。";
+"settingsSecretsCrewOffPackage" = "polkitが確認できるよう、このコンピュータ自体のデスクトップセッションからInfinitaryを起動してください。リモートデスクトップ、SSH、バックグラウンドのセッションでは確認できません。すでにそこで動いている場合は、Infinitaryのパッケージを入れ直すか、polkitを起動してください。";
 "settingsSecretsCrewOffTitle" = "このコンピュータではシークレットの新しい使用を許可できません";
 "settingsSecretsCustodyLinux" = "このコンピュータに保管されます。乗組員はあなたの承認がある場合だけ使いますが、システムのシークレットストアのロックが解除されている間は、あなたが実行するどのプログラムからも読み取れます。";
 "settingsSecretsCustodyMac" = "このコンピュータに保管されます。乗組員は使いますが、あなたがコピーしない限り値を見ることはありません。";

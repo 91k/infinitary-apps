@@ -83,6 +83,7 @@ The Ubuntu and Fedora packages own `app.infinitary.secrets.approve.policy` under
 The Linux packager's `beforePack` hook (`packaging/linux/prepare-policy.mjs`) stages the policy with mode `0644` before either package reads it, so the checkout's permissions cannot grant group or other write access.
 Both packages install it as root; the installed-package check verifies that ownership and rejects group or other write access.
 Its active-session default is `auth_self`, never a retained authorization; inactive and other sessions receive `no`.
+Secrets reads that `no` without a dialog, so an install used from a remote desktop, over SSH or in a background session counts as unable to confirm ([Secrets](secrets.md), "On a computer that cannot confirm you").
 The policy adds no password-free approval and changes no system lock behavior.
 The Ubuntu, Fedora and Arch packages require polkit, and the Fedora package also names libsecret explicitly; the Nix wrapper puts libsecret and GLib on the native module’s library search path, not only the executable’s runtime dependency list.
 On NixOS, `security.polkit.enable` and Infinitary in `environment.systemPackages` make the action available through the system profile; installing only into a user profile does not register the system action.

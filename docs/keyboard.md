@@ -623,7 +623,7 @@ One finding runs at a time, in whichever entry the stage shows: a card, a past c
 
 - ⌘F, or the magnifying glass just before Maximize in the head, opens a find field in the head in place of the meta line, the task's key and the model chip, so nothing under the head moves (`CardFindField.tsx`).
   Focus goes into the field with its words selected; ⌘F while it is open selects them again.
-- Matching starts as the person types and ignores case, accents and curly quotes (`findMatches` in `src/shared/cardFind.ts`); the field counts "2 of 7" in reading order, title, body, facts strip and thread, or says there are no matches.
+- Matching starts as the person types and ignores case, accents and curly quotes, and reads a run of spaces, in the words and in what was typed, as the one space a page draws (`findMatches` in `src/shared/cardFind.ts`); the field counts "2 of 7" in reading order, title, body, facts strip and thread, or says there are no matches.
 - What is read is the words shown: prose, code, tables, a figure's labels, a folded section's summary and its words while it is closed; never a script, a style, a field's value, a picture's description or words hidden on their own (`visibility`, `display: none`, `hidden`), which no opening shows.
 - Enter or ⌘G goes to the next match and Shift+Enter or ⇧⌘G to the previous one, round past either end; the current match comes into the part of each scroller holding it that a person reads, clear of what an outer box or the window cuts off, and a closed folded section that holds it opens and stays open.
 - A new revision, a task record's update, a new message in the thread, another tab and another card shown find again; a page that redraws itself on its own is not read again until one of these.

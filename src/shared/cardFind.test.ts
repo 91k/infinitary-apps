@@ -31,4 +31,14 @@ describe("findMatches", () => {
     expect(found("   ")).toEqual([]);
     expect(found("")).toEqual([]);
   });
+
+  // INF-8431: a page draws a run of spaces in its source as one space, so
+  // the phrase a person reads there is found, and its match covers the run.
+  it("reads a run of spaces as the one space a page draws", () => {
+    const paragraph = "Save    changes";
+    const spans = findMatches(paragraph, "Save changes");
+    expect(spans.map((span) => paragraph.slice(span.start, span.end))).toEqual(["Save    changes"]);
+    expect(findMatches(paragraph, "Save  changes")).toEqual(spans);
+    expect(findMatches(paragraph, "changes")).toEqual([{ start: 8, end: 15 }]);
+  });
 });

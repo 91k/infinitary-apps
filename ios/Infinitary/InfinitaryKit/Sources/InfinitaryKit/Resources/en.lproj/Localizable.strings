@@ -450,6 +450,9 @@
 "bedrockSignInStraightToAws" = "Straight to AWS";
 "bedrockSignInWhere" = "Where should Amazon Bedrock requests go?";
 "bedrockUnreachable" = "%1$@ could not be reached. Check your network and the address.";
+"bootOffRunAgain" = "Run this again to stop it.";
+"bootOffStopRefusedLinux" = "Infinitary no longer starts at boot as %2$@, but systemd did not stop the run going now: %1$@";
+"bootOffStopRefusedMac" = "launchd did not stop Infinitary's run, so it still starts at boot as %2$@: %1$@";
 "cardAfterMergeDoerCrewmate" = "A crewmate does this in a working copy";
 "cardAfterMergeDoerFirstmate" = "Your first mate does this in the app; no crewmate starts";
 "cardAfterMergeLead" = "After merging, the crew starts";

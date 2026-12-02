@@ -474,6 +474,9 @@ public enum PhoneMessages {
     public static func `bedrockSignInStraightToAws`() -> String { PhoneWords.format("bedrockSignInStraightToAws", []) }
     public static func `bedrockSignInWhere`() -> String { PhoneWords.format("bedrockSignInWhere", []) }
     public static func `bedrockUnreachable`(`host`: String) -> String { PhoneWords.format("bedrockUnreachable", [`host`]) }
+    public static func `bootOffRunAgain`() -> String { PhoneWords.format("bootOffRunAgain", []) }
+    public static func `bootOffStopRefusedLinux`(`reason`: String, `user`: String) -> String { PhoneWords.format("bootOffStopRefusedLinux", [`reason`, `user`]) }
+    public static func `bootOffStopRefusedMac`(`reason`: String, `user`: String) -> String { PhoneWords.format("bootOffStopRefusedMac", [`reason`, `user`]) }
     public static func `cardAfterMergeDoerCrewmate`() -> String { PhoneWords.format("cardAfterMergeDoerCrewmate", []) }
     public static func `cardAfterMergeDoerFirstmate`() -> String { PhoneWords.format("cardAfterMergeDoerFirstmate", []) }
     public static func `cardAfterMergeLead`() -> String { PhoneWords.format("cardAfterMergeLead", []) }
@@ -5989,6 +5992,9 @@ extension PhoneWords {
         "bedrockSignInStraightToAws": [],
         "bedrockSignInWhere": [],
         "bedrockUnreachable": ["host"],
+        "bootOffRunAgain": [],
+        "bootOffStopRefusedLinux": ["reason", "user"],
+        "bootOffStopRefusedMac": ["reason", "user"],
         "cardAfterMergeDoerCrewmate": [],
         "cardAfterMergeDoerFirstmate": [],
         "cardAfterMergeLead": [],

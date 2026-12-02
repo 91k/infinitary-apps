@@ -450,6 +450,9 @@
 "bedrockSignInStraightToAws" = "AWS に直接";
 "bedrockSignInWhere" = "Amazon Bedrock のリクエストをどこに送りますか？";
 "bedrockUnreachable" = "%1$@ に接続できませんでした。ネットワークとアドレスを確認してください。";
+"bootOffRunAgain" = "停止するには、もう一度実行してください。";
+"bootOffStopRefusedLinux" = "Infinitary は %2$@ として起動時に開始しなくなりましたが、systemd は実行中の処理を停止しませんでした：%1$@";
+"bootOffStopRefusedMac" = "launchd が Infinitary の実行を停止しなかったため、引き続き %2$@ として起動時に開始します：%1$@";
 "cardAfterMergeDoerCrewmate" = "担当の乗組員が作業コピーで行います";
 "cardAfterMergeDoerFirstmate" = "一等航海士がアプリ内で行います。乗組員は開始しません";
 "cardAfterMergeLead" = "マージ後、乗組員が開始します";

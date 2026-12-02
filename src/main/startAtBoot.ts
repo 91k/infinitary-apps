@@ -11,7 +11,12 @@ import {
   wantedBy,
 } from "@core/helper/background";
 import { type SystemdRuntime, systemdRuntime } from "@core/helper/linuxStartup";
-import { loginAgentFile, sessionAgentFile } from "@core/helper/runAgent";
+import {
+  launchdKeeps,
+  loginAgentFile,
+  sessionAgentFile,
+  systemdKeeps,
+} from "@core/helper/runAgent";
 import {
   registerRunTask,
   removeRunTask,
@@ -76,6 +81,16 @@ export const BOOT_WORDS = {
   macLog: (file: string) => `What it says: ${file}`,
   off: (user: string) => [`Infinitary no longer starts at boot as ${user}.`],
   wasOff: (user: string) => [`Infinitary was not set to start at boot as ${user}.`],
+  /** Linux's --off: the service and its link are gone, and systemd would not stop the run going now. */
+  linuxStopRefused: (user: string, reason: string) => [
+    m.bootOffStopRefusedLinux({ user, reason }),
+    m.bootOffRunAgain(),
+  ],
+  /** A Mac's --off: launchd would not stop the agent's run, so the agent stays and still starts it. */
+  macStopRefused: (user: string, reason: string) => [
+    m.bootOffStopRefusedMac({ user, reason }),
+    m.bootOffRunAgain(),
+  ],
   /** No systemctl to ask, or systemd does not run here: nothing can start the service. */
   noSystemd: [
     `${HERE.This} has no systemd for this user, so Infinitary cannot start at boot here.`,
@@ -247,7 +262,12 @@ export async function runStartAtBoot(asked: BootAsked, context: BootContext): Pr
     rmSync(wants, { force: true });
     rmSync(file, { force: true });
     await user(["daemon-reload"]);
-    await user(["stop", `${context.label}.service`]);
+    // The stop is asked whether or not the unit was there, so running this
+    // again stops a run a refused stop left going. The unit goes first: a
+    // shell that cannot reach this user's systemd (`su`) still takes it away.
+    const stopped = await user(["stop", `${context.label}.service`]);
+    if (await systemdKeeps(user, `${context.label}.service`, stopped))
+      return fail(1, BOOT_WORDS.linuxStopRefused(context.user, stopped.output));
     const lines = was ? BOOT_WORDS.off(context.user) : BOOT_WORDS.wasOff(context.user);
     return {
       code: 0,
@@ -347,11 +367,22 @@ async function macStartAtBoot(asked: BootAsked, context: BootContext): Promise<B
   if (asked.off) {
     const loaded = existsSync(agent);
     const was = loaded || existsSync(prepared);
+    // Its run stops with it. A run started another way keeps running, the one
+    // the window's agent in the data folder started under this same label too,
+    // so only the agent in place says the job is this command's to stop: it
+    // stays while launchd refuses, so running this again asks launchd again.
+    if (launchctl && loaded) {
+      const job = `${domain}/${context.label}`;
+      const out = await launchctl(["bootout", job]);
+      if (await launchdKeeps(launchctl, job, out))
+        return {
+          code: 1,
+          out: "",
+          error: said(BOOT_WORDS.macStopRefused(context.user, out.output)),
+        };
+    }
     rmSync(agent, { force: true });
     rmSync(prepared, { force: true });
-    // Its run stops with it. A run started another way keeps running, the one
-    // the window's agent in the data folder started under this same label too.
-    if (launchctl && loaded) await launchctl(["bootout", `${domain}/${context.label}`]);
     const lines = existsSync(placed)
       ? BOOT_WORDS.macOff(context.user, removal)
       : was

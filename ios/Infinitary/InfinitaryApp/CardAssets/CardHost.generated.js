@@ -17162,6 +17162,91 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `${host} could not be reached. Check your network and the address.`;
   }
+  function bootOffRunAgain() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `شغّل هذا مرة أخرى لإيقافه.`;
+      case "de":
+        return `Führe dies erneut aus, um es zu beenden.`;
+      case "es":
+        return `Vuelve a ejecutar esto para detenerla.`;
+      case "fr":
+        return `Relancez cette commande pour l’arrêter.`;
+      case "ja":
+        return `停止するには、もう一度実行してください。`;
+      case "ko":
+        return `중지하려면 이 명령을 다시 실행하세요.`;
+      case "pt-BR":
+        return `Execute isto de novo para pará-la.`;
+      case "zh-Hans":
+        return `再运行一次即可停止它。`;
+      case "zh-Hant":
+        return `再執行一次即可停止它。`;
+      case "en-XA":
+        return `[Ŕûñ ţĥîš áĝáîñ ţö šţöþ îţ. ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Run this again to stop it.‬`;
+    }
+    return `Run this again to stop it.`;
+  }
+  function bootOffStopRefusedLinux(input2) {
+    const reason = input2.reason;
+    const user = input2.user;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يعد Infinitary يبدأ عند تشغيل الكمبيوتر باسم ${user}، لكن systemd لم يوقف التشغيل الجاري الآن: ${reason}`;
+      case "de":
+        return `Infinitary startet nicht mehr beim Hochfahren als ${user}, aber systemd hat den laufenden Durchlauf nicht beendet: ${reason}`;
+      case "es":
+        return `Infinitary ya no se inicia al arrancar como ${user}, pero systemd no detuvo la ejecución en curso: ${reason}`;
+      case "fr":
+        return `Infinitary ne démarre plus au démarrage en tant que ${user}, mais systemd n’a pas arrêté l’exécution en cours : ${reason}`;
+      case "ja":
+        return `Infinitary は ${user} として起動時に開始しなくなりましたが、systemd は実行中の処理を停止しませんでした：${reason}`;
+      case "ko":
+        return `Infinitary가 더 이상 ${user}(으)로 부팅 시 시작되지 않지만, systemd가 지금 실행 중인 작업을 중지하지 않았습니다: ${reason}`;
+      case "pt-BR":
+        return `O Infinitary não inicia mais ao ligar como ${user}, mas o systemd não parou a execução em andamento: ${reason}`;
+      case "zh-Hans":
+        return `Infinitary 不再以 ${user} 身份在开机时启动，但 systemd 没有停止正在进行的运行：${reason}`;
+      case "zh-Hant":
+        return `Infinitary 不再以 ${user} 身分在開機時啟動，但 systemd 沒有停止正在進行的執行：${reason}`;
+      case "en-XA":
+        return `[Îñƒîñîţáŕý ñö ļöñĝéŕ šţáŕţš áţ ƀööţ áš ${user}, ƀûţ šýšţéɱð ðîð ñöţ šţöþ ţĥé ŕûñ ĝöîñĝ ñöŵ: ${reason} ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Infinitary no longer starts at boot as ‬${user}‮, but systemd did not stop the run going now: ‬${reason}`;
+    }
+    return `Infinitary no longer starts at boot as ${user}, but systemd did not stop the run going now: ${reason}`;
+  }
+  function bootOffStopRefusedMac(input2) {
+    const reason = input2.reason;
+    const user = input2.user;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يوقف launchd تشغيل Infinitary، لذا ما زال يبدأ عند تشغيل الكمبيوتر باسم ${user}: ${reason}`;
+      case "de":
+        return `launchd hat den Durchlauf von Infinitary nicht beendet, daher startet es weiterhin beim Hochfahren als ${user}: ${reason}`;
+      case "es":
+        return `launchd no detuvo la ejecución de Infinitary, así que sigue iniciándose al arrancar como ${user}: ${reason}`;
+      case "fr":
+        return `launchd n’a pas arrêté l’exécution d’Infinitary, il démarre donc toujours au démarrage en tant que ${user} : ${reason}`;
+      case "ja":
+        return `launchd が Infinitary の実行を停止しなかったため、引き続き ${user} として起動時に開始します：${reason}`;
+      case "ko":
+        return `launchd가 Infinitary 실행을 중지하지 않아 여전히 ${user}(으)로 부팅 시 시작됩니다: ${reason}`;
+      case "pt-BR":
+        return `O launchd não parou a execução do Infinitary, então ele ainda inicia ao ligar como ${user}: ${reason}`;
+      case "zh-Hans":
+        return `launchd 没有停止 Infinitary 的运行，因此它仍会以 ${user} 身份在开机时启动：${reason}`;
+      case "zh-Hant":
+        return `launchd 沒有停止 Infinitary 的執行，因此它仍會以 ${user} 身分在開機時啟動：${reason}`;
+      case "en-XA":
+        return `[ļáûñçĥð ðîð ñöţ šţöþ Îñƒîñîţáŕý'š ŕûñ, šö îţ šţîļļ šţáŕţš áţ ƀööţ áš ${user}: ${reason} ~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮launchd did not stop Infinitary's run, so it still starts at boot as ‬${user}‮: ‬${reason}`;
+    }
+    return `launchd did not stop Infinitary's run, so it still starts at boot as ${user}: ${reason}`;
+  }
   function cardAfterMergeDoerCrewmate() {
     switch (currentLanguage()) {
       case "ar":
@@ -133882,6 +133967,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     bedrockSignInStraightToAws,
     bedrockSignInWhere,
     bedrockUnreachable,
+    bootOffRunAgain,
+    bootOffStopRefusedLinux,
+    bootOffStopRefusedMac,
     cardAfterMergeDoerCrewmate,
     cardAfterMergeDoerFirstmate,
     cardAfterMergeLead,
@@ -138196,6 +138284,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "bedrockSignInStraightToAws": [],
     "bedrockSignInWhere": [],
     "bedrockUnreachable": ["host"],
+    "bootOffRunAgain": [],
+    "bootOffStopRefusedLinux": ["reason", "user"],
+    "bootOffStopRefusedMac": ["reason", "user"],
     "cardAfterMergeDoerCrewmate": [],
     "cardAfterMergeDoerFirstmate": [],
     "cardAfterMergeLead": [],

@@ -8,6 +8,7 @@ import {
   bootUnit,
   jobRunsOf,
   type Launchctl,
+  type LaunchctlResult,
   type Launcher,
   launchctlOf,
   loadAgent,
@@ -366,13 +367,7 @@ export async function stopRunAgent(
     const launchctl = launchctlOf(context);
     const service = `gui/${context.uid}/${context.label}`;
     const out = await launchctl(["bootout", service]);
-    // Only a job launchd says it does not hold is let go quietly; one it still
-    // holds may start its run again, and one it cannot say about may too.
-    if (
-      checked &&
-      !out.ok &&
-      (await launchctl(["print", service])).code !== LAUNCHD_NO_SUCH_SERVICE
-    )
+    if (checked && (await launchdKeeps(launchctl, service, out)))
       throw new Error(`launchd did not stop the agent: ${out.output}`);
     return;
   }
@@ -383,13 +378,37 @@ export async function stopRunAgent(
     await systemctl(["daemon-reload"]);
   }
   const out = await systemctl(["stop", context.label]);
-  if (checked && !out.ok) {
-    // As background.ts reads a service's state: by its ActiveState, which says
-    // a unit waiting to start again is activating, never by is-active's status.
-    const state = await systemctl(["show", "--property=ActiveState", "--value", context.label]);
-    if (!state.ok || !SYSTEMD_STOPPED.has(state.output.trim()))
-      throw new Error(`systemd did not stop the agent: ${out.output}`);
-  }
+  if (checked && (await systemdKeeps(systemctl, context.label, out)))
+    throw new Error(`systemd did not stop the agent: ${out.output}`);
+}
+
+/**
+ * Whether launchd may still hold a job its `bootout` answered: only a job
+ * launchd says it does not hold is let go; one it still holds may start its
+ * run again, and one it cannot say about may too.
+ */
+export async function launchdKeeps(
+  launchctl: Launchctl,
+  service: string,
+  bootout: LaunchctlResult,
+): Promise<boolean> {
+  return !bootout.ok && (await launchctl(["print", service])).code !== LAUNCHD_NO_SUCH_SERVICE;
+}
+
+/**
+ * Whether a unit may still run after its `stop` answered, `systemctl` asking
+ * this user's own systemd. As background.ts reads a service's state: by its
+ * ActiveState, which says a unit waiting to start again is activating, never
+ * by is-active's status.
+ */
+export async function systemdKeeps(
+  systemctl: Launchctl,
+  unit: string,
+  stop: LaunchctlResult,
+): Promise<boolean> {
+  if (stop.ok) return false;
+  const state = await systemctl(["show", "--property=ActiveState", "--value", unit]);
+  return !state.ok || !SYSTEMD_STOPPED.has(state.output.trim());
 }
 
 /** launchctl's exit status for a service its domain does not hold (`launchctl print`). */

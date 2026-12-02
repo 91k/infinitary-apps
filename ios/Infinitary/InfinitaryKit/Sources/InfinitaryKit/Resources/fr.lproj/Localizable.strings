@@ -450,6 +450,9 @@
 "bedrockSignInStraightToAws" = "Directement à AWS";
 "bedrockSignInWhere" = "Où envoyer les requêtes Amazon Bedrock ?";
 "bedrockUnreachable" = "%1$@ est injoignable. Vérifiez votre réseau et l’adresse.";
+"bootOffRunAgain" = "Relancez cette commande pour l’arrêter.";
+"bootOffStopRefusedLinux" = "Infinitary ne démarre plus au démarrage en tant que %2$@, mais systemd n’a pas arrêté l’exécution en cours : %1$@";
+"bootOffStopRefusedMac" = "launchd n’a pas arrêté l’exécution d’Infinitary, il démarre donc toujours au démarrage en tant que %2$@ : %1$@";
 "cardAfterMergeDoerCrewmate" = "Un équipier s’en charge dans une copie de travail";
 "cardAfterMergeDoerFirstmate" = "Votre second s’en charge dans l’app ; aucun équipier ne démarre";
 "cardAfterMergeLead" = "Après la fusion, l’équipage démarre";

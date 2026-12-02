@@ -453,6 +453,7 @@ The service starts the run again ten seconds after a failure, so an update's exi
 It starts the service now, unless another Infinitary holds the data folder (the window, or a run started by hand): then it says the service starts the next time instead, so it never fails beside it; a run of the service itself restarts with the new file.
 `--settings <file>` names a settings file ("A settings file" above) for the service's run, by its full path; a file it cannot use is said now with the run's own words and exit 78, and nothing is written.
 `--off` takes the service and its link away and stops it; when the user lingers it also prints how an administrator turns that off (`lingerStays`), since the app never turns linger off itself.
+When systemd refuses the stop and the service may still run, `--off` says so with systemd's words and exits 1, with the service and its link already gone; it asks for the stop every time, so running it again stops the run once systemd lets it (`systemdKeeps`, `src/core/helper/runAgent.ts`).
 Before it writes anything it asks the facts the Linux join asks (`systemdRuntime`, `src/core/helper/linuxStartup.ts`; `docs/helper.md`, "In the background"), because a systemctl on the search path does not mean systemd runs: a container started with a shell has one and no systemd (INF-1601).
 Where this user's own systemd answers, or systemd runs here (`/run/systemd/system`) while this shell cannot reach the user's own, as with nobody logged in or in `su`, it sets the service up as above, since their login, or linger, starts it.
 With no systemctl, or where systemd does not run, it says this computer has no systemd for this user and exits 1, writing nothing and asking for no linger, since no login and no administrator's line starts it there.
@@ -476,6 +477,7 @@ An earlier version wrote a system job for an administrator to copy into `/Librar
 The command takes that version's own copy in `~/Library/LaunchDaemons` away; one still in place starts first at boot and holds the data folder, so the command prints the line that takes it away, `sudo launchctl bootout system/<label> 2>/dev/null; sudo rm -f /Library/LaunchDaemons/<label>.plist`.
 `--settings <file>` and its refusal are as on Linux.
 `--off` takes the agent away and stops its run; while an earlier version's system job is in place, it prints that same line.
+It stops the run first: when launchd refuses and may still hold the job, `--off` says so with launchd's words, exits 1 and keeps the agent, so the run still starts at log in and running it again asks launchd again (`launchdKeeps`); a job launchd says it does not hold, as with nobody logged in, counts as stopped.
 An earlier `help run` showed how to save a login agent by hand as `~/Library/LaunchAgents/infinitary.run.plist`; it starts the same run, so while that file is there the command says so, setting up and with `--off`, and leaves the file alone.
 
 ### On Windows

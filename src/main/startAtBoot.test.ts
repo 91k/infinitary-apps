@@ -45,15 +45,26 @@ function system(options: {
   linger: "allowed" | "refused" | "on";
   mainPid?: number;
   manager?: "answers" | "not-reached";
+  stop?: StopAnswer;
 }) {
   const calls: string[] = [];
   let lingers = options.linger === "on";
+  let active = false;
   const systemctl: Launchctl = async (args) => {
     calls.push(`systemctl ${args.join(" ")}`);
     if (options.manager === "not-reached")
       return { ok: false, output: "Failed to connect to bus: No medium found" };
     if (args.includes("MainPID") || args.includes("--property=MainPID"))
       return { ok: true, output: String(options.mainPid ?? 0) };
+    if (args.includes("--property=ActiveState"))
+      return { ok: true, output: active ? "active\n" : "inactive\n" };
+    if (args[1] === "restart") active = true;
+    if (args[1] === "stop") {
+      // As systemctl answers a stop polkit or the manager refuses: exit 1, the unit still active.
+      if (options.stop?.refuses && active)
+        return { ok: false, output: `Failed to stop ${args[2]}: Access denied`, code: 1 };
+      active = false;
+    }
     return { ok: true, output: "" };
   };
   const loginctl: Launchctl = async (args) => {
@@ -73,8 +84,8 @@ function context(
   more: Partial<BootContext> & Omit<Parameters<typeof system>[0], "linger"> = {},
 ) {
   const root = scratchDir("start-at-boot-");
-  const { mainPid, manager, ...rest } = more;
-  const fake = system({ linger, mainPid, manager });
+  const { mainPid, manager, stop, ...rest } = more;
+  const fake = system({ linger, mainPid, manager, stop });
   const value: BootContext = {
     platform: "linux",
     user: "fm",
@@ -97,6 +108,9 @@ function context(
 }
 
 const lines = (text: string) => text.trimEnd().split("\n");
+
+/** Whether the service manager refuses to stop a running job now; a test flips it between runs. */
+type StopAnswer = { refuses: boolean };
 
 type PlistValue = string | boolean | PlistValue[] | { [key: string]: PlistValue };
 
@@ -231,6 +245,31 @@ describe("starting at boot on Linux", () => {
     expect(lines(again.out)[0]).toBe(BOOT_WORDS.wasOff("fm")[0]);
   });
 
+  // INF-8426's reproduction: a refused stop exited 0 and said the run was gone.
+  it("fails --off while systemd refuses to stop the running service, and a retry stops it", async () => {
+    const stop = { refuses: true };
+    const { calls, context: c, unit } = context("refused", { stop });
+    await runStartAtBoot({ off: false }, c);
+    const refused = await runStartAtBoot({ off: true }, c);
+    expect(refused.code).toBe(1);
+    expect(refused.out).toBe("");
+    expect(lines(refused.error)).toEqual([
+      ...BOOT_WORDS.linuxStopRefused("fm", `Failed to stop ${SERVICE}: Access denied`),
+    ]);
+    // The service and its link are gone, so it no longer starts at the next login or boot.
+    expect(existsSync(unit)).toBe(false);
+
+    stop.refuses = false;
+    const before = calls.length;
+    const retry = await runStartAtBoot({ off: true }, c);
+    expect(retry.code).toBe(0);
+    expect(calls.slice(before)).toContain(`systemctl --user stop ${SERVICE}`);
+    expect(
+      (await c.systemctl?.(["--user", "show", "--property=ActiveState", "--value", SERVICE]))
+        ?.output,
+    ).toBe("inactive\n");
+  });
+
   it("says so with no systemd for this user", async () => {
     const { context: c, unit } = context("on", { systemctl: null });
     const result = await runStartAtBoot({ off: false }, c);
@@ -299,14 +338,34 @@ describe("starting at boot on Linux", () => {
 });
 
 /** launchd as it answers this user: logged in or not, the agent loaded or not, and whether it starts it. */
-function launchd(options: { session: boolean; loaded?: boolean; starts?: boolean }) {
+function launchd(options: {
+  session: boolean;
+  loaded?: boolean;
+  starts?: boolean;
+  stop?: StopAnswer;
+}) {
   const calls: string[] = [];
+  let loaded = Boolean(options.loaded);
   const launchctl: Launchctl = async (args) => {
     calls.push(`launchctl ${args.join(" ")}`);
     const [verb, target] = args;
-    if (verb === "print")
-      return { ok: target === "gui/501" ? options.session : Boolean(options.loaded), output: "" };
-    if (verb === "bootstrap") return { ok: options.starts ?? true, output: "" };
+    if (verb === "print") {
+      if (target === "gui/501") return { ok: options.session, output: "" };
+      // launchctl print's exit status for a service its domain does not hold.
+      return loaded ? { ok: true, output: "", code: 0 } : { ok: false, output: "", code: 113 };
+    }
+    if (verb === "bootstrap") {
+      const starts = options.starts ?? true;
+      if (starts && options.stop) loaded = true;
+      return { ok: starts, output: "" };
+    }
+    if (verb === "bootout" && options.stop) {
+      // The reported refusal: launchctl's stderr and exit status, the job still loaded.
+      if (options.stop.refuses && loaded)
+        return { ok: false, output: "Boot-out failed: 5: Input/output error", code: 5 };
+      if (!loaded) return { ok: false, output: "Boot-out failed: 113", code: 113 };
+      loaded = false;
+    }
     return { ok: true, output: "" };
   };
   return { calls, launchctl };
@@ -536,6 +595,53 @@ describe("starting at boot on a Mac", () => {
       ),
     ]);
     expect(existsSync(prepared)).toBe(false);
+  });
+});
+
+describe("a Mac's --off when launchd refuses the stop", () => {
+  // INF-8426's reproduction: launchd refused the bootout, --off exited 0 and
+  // took the agent away, so a retry asked launchd nothing and the run went on.
+  it("fails, keeps the agent so it is still said to start, and a retry stops the run", async () => {
+    const stop = { refuses: true };
+    const fake = launchd({ session: true, stop });
+    const { context: c } = context("on", {
+      platform: "darwin",
+      launcher: { executable: "/Applications/Infinitary.app/Contents/MacOS/Infinitary", args: [] },
+      launchctl: fake.launchctl,
+    });
+    const agent = loginAgentFile(c);
+    const job = `gui/501/${LABEL}`;
+    await runStartAtBoot({ off: false }, c);
+
+    const refused = await runStartAtBoot({ off: true }, c);
+    expect(refused.code).toBe(1);
+    expect(refused.out).toBe("");
+    expect(lines(refused.error)).toEqual([
+      ...BOOT_WORDS.macStopRefused("fm", "Boot-out failed: 5: Input/output error"),
+    ]);
+    expect(existsSync(agent)).toBe(true);
+    expect((await fake.launchctl(["print", job])).ok).toBe(true);
+
+    stop.refuses = false;
+    const retry = await runStartAtBoot({ off: true }, c);
+    expect(retry.code).toBe(0);
+    expect(lines(retry.out)).toEqual([...BOOT_WORDS.off("fm")]);
+    expect(existsSync(agent)).toBe(false);
+    expect((await fake.launchctl(["print", job])).code).toBe(113);
+  });
+
+  it("takes the agent away when launchd holds no such job, as with nobody logged in", async () => {
+    const fake = launchd({ session: false, stop: { refuses: true } });
+    const { context: c } = context("on", {
+      platform: "darwin",
+      launcher: { executable: "/Applications/Infinitary.app/Contents/MacOS/Infinitary", args: [] },
+      launchctl: fake.launchctl,
+    });
+    await runStartAtBoot({ off: false }, c);
+    const off = await runStartAtBoot({ off: true }, c);
+    expect(off.code).toBe(0);
+    expect(lines(off.out)).toEqual([...BOOT_WORDS.off("fm")]);
+    expect(existsSync(loginAgentFile(c))).toBe(false);
   });
 });
 

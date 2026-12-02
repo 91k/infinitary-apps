@@ -450,6 +450,9 @@
 "bedrockSignInStraightToAws" = "AWS로 바로";
 "bedrockSignInWhere" = "Amazon Bedrock 요청을 어디로 보낼까요?";
 "bedrockUnreachable" = "%1$@에 연결할 수 없습니다. 네트워크와 주소를 확인하세요.";
+"bootOffRunAgain" = "중지하려면 이 명령을 다시 실행하세요.";
+"bootOffStopRefusedLinux" = "Infinitary가 더 이상 %2$@(으)로 부팅 시 시작되지 않지만, systemd가 지금 실행 중인 작업을 중지하지 않았습니다: %1$@";
+"bootOffStopRefusedMac" = "launchd가 Infinitary 실행을 중지하지 않아 여전히 %2$@(으)로 부팅 시 시작됩니다: %1$@";
 "cardAfterMergeDoerCrewmate" = "선원이 작업 사본에서 해요";
 "cardAfterMergeDoerFirstmate" = "일등항해사가 앱에서 해요. 선원은 시작하지 않아요";
 "cardAfterMergeLead" = "병합 후 선원들이 시작해요";

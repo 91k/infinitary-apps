@@ -450,6 +450,9 @@
 "bedrockSignInStraightToAws" = "直接傳送到 AWS";
 "bedrockSignInWhere" = "Amazon Bedrock 要求應傳送到哪裡？";
 "bedrockUnreachable" = "無法連線到 %1$@。請檢查你的網路和位址。";
+"bootOffRunAgain" = "再執行一次即可停止它。";
+"bootOffStopRefusedLinux" = "Infinitary 不再以 %2$@ 身分在開機時啟動，但 systemd 沒有停止正在進行的執行：%1$@";
+"bootOffStopRefusedMac" = "launchd 沒有停止 Infinitary 的執行，因此它仍會以 %2$@ 身分在開機時啟動：%1$@";
 "cardAfterMergeDoerCrewmate" = "由一位船員在工作副本中進行";
 "cardAfterMergeDoerFirstmate" = "由你的大副在程式中進行；不會啟動船員";
 "cardAfterMergeLead" = "合併後，船員會開始";

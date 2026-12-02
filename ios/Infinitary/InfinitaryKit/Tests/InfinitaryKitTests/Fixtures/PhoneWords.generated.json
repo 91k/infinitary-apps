@@ -2033,6 +2033,7 @@
   {"said":{"m":"projectsMoveTitleOwn","a":{"repositories":"‹repositories›"}},"words":"Move ‹repositories› into a project of its own?"},
   {"said":{"m":"projectsSetupLeftFolder"},"words":"Its folder is still in your projects folder, so adding it links that folder instead of cloning a second copy."},
   {"said":{"m":"projectsWorkingBranchMissing","a":{"branch":"‹branch›"}},"words":"‹branch› is not a branch where this project lives, so work cannot start from it."},
+  {"said":{"m":"projectsWorkingBranchUpdate","a":{"branch":"‹branch›","name":"‹name›"}},"words":"‹name› must be updated before new work can start from ‹branch›."},
   {"said":{"m":"recordAgeDays","a":{"count":0}},"words":"0 days ago"},
   {"said":{"m":"recordAgeDays","a":{"count":1}},"words":"1 day ago"},
   {"said":{"m":"recordAgeDays","a":{"count":2}},"words":"2 days ago"},

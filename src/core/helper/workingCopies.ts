@@ -205,6 +205,7 @@ export class WorkingCopies {
     seed?: string,
     base?: WorkingCopyBase,
     branch?: string,
+    workingBranch?: string,
   ): Promise<PreparedCopy> {
     return this.serial(task, async () => {
       if (base?.task === task) throw new Error("A working copy must be separate from its source.");
@@ -263,6 +264,7 @@ export class WorkingCopies {
         base ?? startAt,
         project?.pushOrigin ? project : undefined,
         branch,
+        workingBranch,
       );
       const host = project ? forgeOf(project.origin).host : null;
       return {

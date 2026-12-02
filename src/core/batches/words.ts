@@ -91,9 +91,9 @@ export const BATCH_WORDS = {
     said("feedBatchSentBack", { project, title, reason }),
   leftOut: (reason: string) =>
     `This change was left out of its batch because ${reason}. Bring the branch up to date and show a new version; the other changes went on.`,
-  /** Left out for a clash with a change ahead only: the default branch does not hold that change yet. */
+  /** Left out for a clash with a change ahead only: the branch work goes into does not hold that change yet. */
   leftOutAhead: (reason: string) =>
-    `This change was left out of its batch because ${reason}. Nothing can be done yet, since the default branch does not hold that change: its merge goes on once that batch merges or that change leaves it.`,
+    `This change was left out of its batch because ${reason}. Nothing can be done yet, since the branch work goes into does not hold that change: its merge goes on once that batch merges or that change leaves it.`,
   /**
    * Its crewmate was told to rebuild the change on the open batch's version
    * (docs/forge.md, "A change rebuilt on an open batch"), as a line on its task.
@@ -108,13 +108,13 @@ export const BATCH_WORDS = {
   // i18n-exempt: a task line beside the left-out lines here, which carry the batch's English reasons
   rebuildWaiting: (reason: string, head: string) =>
     `This change clashes with the changes waiting ahead of it for the next batch: ${reason}. Its crewmate was told to rebuild it now on ${head}, a practice version of the next batch, so it goes in line right behind them.`,
-  /** Its crewmate was told, while the change waited in line, to bring it up to date with the default branch. */
+  /** Its crewmate was told, while the change waited in line, to bring it up to date with the branch work goes into. */
   // i18n-exempt: a task line beside the left-out lines here, which carry the batch's English reasons
   rebuildMain: (reason: string, head: string) =>
-    `This change waits in line for the next batch, but ${reason}. Its crewmate was told to bring it up to date with the default branch at ${head} now.`,
+    `This change waits in line for the next batch, but ${reason}. Its crewmate was told to bring it up to date with the branch work goes into at ${head} now.`,
   /** The change ahead that a left-out change clashed with merged with its batch. */
   clashMerged:
-    "The change this one clashed with merged with its batch, so this change can be brought up to date with the default branch now.",
+    "The change this one clashed with merged with its batch, so this change can be brought up to date with the branch work goes into now.",
   /** The change ahead that a left-out change clashed with left its batch. */
   clashLeft:
     "The change this one clashed with left its batch, so this change goes back in line at the version approved.",

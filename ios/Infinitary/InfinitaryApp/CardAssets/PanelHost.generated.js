@@ -61542,6 +61542,35 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `${branch} is not a branch where this project lives, so work cannot start from it.`;
   }
+  function projectsWorkingBranchUpdate(input2) {
+    const branch = input2.branch;
+    const name = input2.name;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يجب تحديث ${name} قبل أن يبدأ العمل الجديد من ${branch}.`;
+      case "de":
+        return `${name} muss aktualisiert werden, bevor neue Arbeit von ${branch} starten kann.`;
+      case "es":
+        return `${name} debe actualizarse antes de que el trabajo nuevo pueda empezar desde ${branch}.`;
+      case "fr":
+        return `${name} doit être mis à jour avant qu’un nouveau travail puisse partir de ${branch}.`;
+      case "ja":
+        return `新しい作業を ${branch} から始める前に、${name} を更新する必要があります。`;
+      case "ko":
+        return `새 작업을 ${branch}에서 시작하기 전에 ${name}을(를) 업데이트해야 합니다.`;
+      case "pt-BR":
+        return `${name} precisa ser atualizado antes que o trabalho novo possa começar de ${branch}.`;
+      case "zh-Hans":
+        return `必须先更新 ${name}，新工作才能从 ${branch} 开始。`;
+      case "zh-Hant":
+        return `必須先更新 ${name}，新工作才能從 ${branch} 開始。`;
+      case "en-XA":
+        return `[${name} ɱûšţ ƀé ûþðáţéð ƀéƒöŕé ñéŵ ŵöŕķ çáñ šţáŕţ ƒŕöɱ ${branch}. ~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${name}‮ must be updated before new work can start from ‬${branch}‮.‬`;
+    }
+    return `${name} must be updated before new work can start from ${branch}.`;
+  }
   function recordAgeDays(input2) {
     const count = formatNumber(input2.count);
     switch (currentLanguage()) {
@@ -134006,6 +134035,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     projectsMoveTitleOwn,
     projectsSetupLeftFolder,
     projectsWorkingBranchMissing,
+    projectsWorkingBranchUpdate,
     recordAgeDays,
     recordAgeHours,
     recordAgeJustNow,
@@ -138273,6 +138303,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "projectsMoveTitleOwn": ["repositories"],
     "projectsSetupLeftFolder": [],
     "projectsWorkingBranchMissing": ["branch"],
+    "projectsWorkingBranchUpdate": ["branch", "name"],
     "recordAgeDays": ["count"],
     "recordAgeHours": ["count"],
     "recordAgeJustNow": [],

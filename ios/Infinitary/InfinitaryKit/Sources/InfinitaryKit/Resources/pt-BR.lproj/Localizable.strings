@@ -2923,6 +2923,7 @@
 "projectsMoveTitleOwn" = "Mover %1$@ para um projeto próprio?";
 "projectsSetupLeftFolder" = "A pasta dele ainda está na sua pasta de projetos, então adicioná-lo vincula essa pasta em vez de clonar o projeto de novo.";
 "projectsWorkingBranchMissing" = "%1$@ não é um branch onde este projeto vive, então o trabalho não pode começar dele.";
+"projectsWorkingBranchUpdate" = "%2$@ precisa ser atualizado antes que o trabalho novo possa começar de %1$@.";
 "recordAgeJustNow" = "agora mesmo";
 "recordAgeShortDays" = "%1$@ d";
 "recordAgeShortHours" = "%1$@ h";

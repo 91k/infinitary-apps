@@ -8,7 +8,7 @@ import { acceptedValidation } from "@shared/liveValidation";
 import { MERGE_REVIEW_CAP, type MergeReview } from "@shared/mergeReview";
 import { deliveryForRecord, opensPullRequest, type RepoView } from "@shared/repos";
 import type { CheckedOut, Unpushed } from "@shared/workCopies";
-import { branchWorkGoesInto } from "@shared/workingBranch";
+import { resolvedWorkBranch } from "@shared/workingBranch";
 import type { NamingRule } from "../../shared/runbooks";
 import type { Batches } from "../batches/batches";
 import { fixBase } from "../batches/combine";
@@ -204,7 +204,7 @@ export class ChangeContext {
     repo: { workingBranch?: string | null } | undefined,
     forge: Forge,
   ): Promise<string> {
-    return branchWorkGoesInto(repo?.workingBranch, await forge.defaultBranch());
+    return resolvedWorkBranch(repo?.workingBranch, () => forge.defaultBranch());
   }
 
   now(): number {

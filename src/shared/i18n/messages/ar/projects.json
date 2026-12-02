@@ -69,5 +69,6 @@
   "projectsMoveTitleInto": "هل تنقل {repositories} إلى {project}؟",
   "projectsMoveTitleOwn": "هل تنقل {repositories} إلى مشروع مستقل؟",
   "projectsSetupLeftFolder": "مجلده لا يزال في مجلد مشاريعك، لذا تربط إضافتُه ذلك المجلد بدل استنساخ المشروع مرة أخرى.",
-  "projectsWorkingBranchMissing": "{branch} ليس فرعًا حيث يعيش هذا المشروع، لذلك لا يمكن أن يبدأ العمل منه."
+  "projectsWorkingBranchMissing": "{branch} ليس فرعًا حيث يعيش هذا المشروع، لذلك لا يمكن أن يبدأ العمل منه.",
+  "projectsWorkingBranchUpdate": "يجب تحديث {name} قبل أن يبدأ العمل الجديد من {branch}."
 }

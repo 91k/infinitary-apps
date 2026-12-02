@@ -1,5 +1,5 @@
 ---
-source: ee67716ce7a5ea69
+source: 458c58f92fdb7b2c
 title: Projets
 description: Comment ajouter un projet à Infinitary, y réunir plusieurs dépôts, lui donner des étiquettes, concentrer la fenêtre sur un seul projet, choisir comment ses changements sont fusionnés et le retirer.
 ---
@@ -154,6 +154,8 @@ Comme sur votre ordinateur, les cartes sur d’autres projets attendent hors de 
 Ouvrez un projet dans **Réglages → Projets** pour choisir comment son travail terminé est fusionné.
 
 **Branche de travail** nomme la branche d'où le nouveau travail part, avec laquelle il est mis à jour, et vers laquelle il est proposé.
+Le dossier du projet est mis à jour sur cette branche après une fusion.
+Un ordinateur jumelé est invité à se mettre à jour avant que le nouveau travail de ce projet n'y commence.
 Laissez-la vide pour utiliser la branche par défaut du projet.
 Un nom qui n'est pas une branche là où le projet vit est refusé, et le travail ne part pas d'une autre branche.
 Une demande de fusion que vous visez vers une autre branche y reste visée.

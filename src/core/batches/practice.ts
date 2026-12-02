@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import type { BatchChange, BatchRecord } from "@shared/batches";
 import type { RepoView } from "@shared/repos";
-import { branchWorkGoesInto } from "@shared/workingBranch";
+import { resolvedWorkBranch } from "@shared/workingBranch";
 import type { BatchesOptions } from "./batches";
 import {
   combine as combineChanges,
@@ -78,7 +78,7 @@ export class BatchPractice {
     );
     if (line.length === 0) return;
     const forge = this.host.options.forgeFor(repo);
-    const defaultBranch = branchWorkGoesInto(repo.workingBranch, await forge.defaultBranch());
+    const defaultBranch = await resolvedWorkBranch(repo.workingBranch, () => forge.defaultBranch());
     const remote = repo.origin ? { remote: repo.origin } : {};
     const main = await fetchDefault({
       repoDir: repo.path,

@@ -16,7 +16,7 @@ import {
   samePresentationDestination,
 } from "@shared/presentationDestination";
 import { deliveryForRecord, opensPullRequest, type RepoView } from "@shared/repos";
-import { branchWorkGoesInto } from "@shared/workingBranch";
+import { resolvedWorkBranch } from "@shared/workingBranch";
 import {
   BATCH_WAITING_WORDS,
   type Forge,
@@ -828,9 +828,9 @@ export class ChangeMerge {
           repoDir: dir,
           head: change.headSha,
         });
-      // A pull request stacked on another branch: the combine carries it
-      // only once that branch's work is already in.
-      const into = branchWorkGoesInto(located.repo?.workingBranch, await forge.defaultBranch());
+      // A stacked pull request joins the combine only once that branch's work is in.
+      const work = located.repo?.workingBranch;
+      const into = await resolvedWorkBranch(work, () => forge.defaultBranch());
       const stacked =
         change.number !== undefined && change.base && change.base !== into
           ? change.base
@@ -1354,8 +1354,9 @@ export class ChangeMerge {
     const place = forge.place ?? "GitHub";
     const repoId = this.options.tasks.get(taskId)?.repoId;
     const work = repoId ? this.options.repos.get(repoId)?.workingBranch : undefined;
-    const hostDefault = await forge.defaultBranch().catch(() => undefined);
-    const destination = hostDefault ? branchWorkGoesInto(work, hostDefault) : undefined;
+    const destination = await resolvedWorkBranch(work, () => forge.defaultBranch()).catch(
+      () => undefined,
+    );
     if (!destination || pull.base !== destination) {
       return {
         ok: false,

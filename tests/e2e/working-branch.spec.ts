@@ -3,7 +3,7 @@ import { openDatabase } from "../../src/core/storage/db";
 import { scratchDir } from "../helpers/scratchDirs";
 import { seedRepo } from "./githubStub";
 import { launchApp } from "./launch";
-
+import { heroShot } from "./pictures";
 import { seedHostedOrigins, seedProject } from "./projectSeed";
 import { projectLine, projectSettings } from "./projects";
 import { readSavedData } from "./savedData";
@@ -61,51 +61,15 @@ test("a project's working branch is saved by keys and a space is refused", async
     expect(await saved()).toBeNull();
 
     const changesLabel = row.locator("[data-project-group-label]").filter({ hasText: "Changes" });
-    await changesLabel.scrollIntoViewIfNeeded();
-    const evidence = process.env.WORKING_BRANCH_EVIDENCE;
-    if (evidence) {
-      const clip = await row.evaluate((panel) => {
-        const text = (node: Element) => (node.textContent ?? "").trim();
-        const groups = [...panel.querySelectorAll("[data-project-group-label]")];
-        const changes = groups.find((node) => text(node) === "CHANGES" || text(node) === "Changes");
-        const tasks = groups.find((node) => text(node) === "TASKS" || text(node) === "Tasks");
-        if (!changes || !tasks) throw new Error("the Changes group is not on the project page");
-        const top = changes.getBoundingClientRect();
-        const bottom = tasks.getBoundingClientRect();
-        return { x: top.x, y: top.y, width: top.width, height: bottom.y - top.y };
-      });
-      await page.screenshot({ path: `${evidence}/project-settings-after.png`, clip });
-    }
     const save = row.getByRole("button", { name: "Save" }).first();
-    const clipOf = () =>
-      row.evaluate((panel) => {
-        const text = (node: Element) => (node.textContent ?? "").trim();
-        const groups = [...panel.querySelectorAll("[data-project-group-label]")];
-        const changes = groups.find((node) => text(node) === "CHANGES" || text(node) === "Changes");
-        const tasks = groups.find((node) => text(node) === "TASKS" || text(node) === "Tasks");
-        if (!changes || !tasks) throw new Error("the Changes group is not on the project page");
-        const top = changes.getBoundingClientRect();
-        const bottom = tasks.getBoundingClientRect();
-        return { x: top.x, y: top.y, width: top.width, height: bottom.y - top.y };
-      });
-    const savedTheme = await page.evaluate(() => window.infinitary.settings.getPreferences());
-    for (const theme of ["dark", "light"] as const) {
-      const shown = { ...savedTheme, appearance: { ...savedTheme.appearance, theme } };
-      const windowId = await (await app.browserWindow(page)).evaluate((window) => window.id);
-      await app.evaluate(
-        ({ BrowserWindow, nativeTheme }, { shown, windowId }) => {
-          const appWindow = BrowserWindow.fromId(windowId);
-          if (!appWindow) throw new Error("No window to show the theme in");
-          nativeTheme.themeSource = shown.appearance.theme;
-          appWindow.webContents.send("inf:shell:preferences", shown);
+    if (test.info().repeatEachIndex === 0 && process.env.INFINITARY_TASK_EVIDENCE_DIR) {
+      await heroShot(app, page, {
+        region: field,
+        anchors: [save, changesLabel],
+        name: "working-branch",
+        ready: async () => {
+          await changesLabel.scrollIntoViewIfNeeded();
         },
-        { shown, windowId },
-      );
-      await expect.poll(() => page.evaluate(() => document.body.dataset.theme)).toBe(theme);
-      await changesLabel.evaluate((node) => node.scrollIntoView({ block: "start" }));
-      await page.screenshot({
-        path: `release-notes/pictures/working-branch-${theme}.png`,
-        clip: await clipOf(),
       });
     }
     await field.fill("staging");
@@ -120,6 +84,15 @@ test("a project's working branch is saved by keys and a space is refused", async
     await pressKey(field, "Enter");
     await expect(row.getByRole("alert")).toContainText("branch name");
     await expect.poll(saved).toBe("staging");
+
+    await field.fill("");
+    await pressKey(field, "Enter");
+    await expect.poll(saved).toBeNull();
+
+    await field.fill("-staging");
+    await pressKey(field, "Enter");
+    await expect(row.getByRole("alert")).toContainText("branch name");
+    await expect.poll(saved).toBeNull();
   } finally {
     await launched.close();
   }

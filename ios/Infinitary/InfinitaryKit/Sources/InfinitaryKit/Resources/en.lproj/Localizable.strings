@@ -2923,6 +2923,7 @@
 "projectsMoveTitleOwn" = "Move %1$@ into a project of its own?";
 "projectsSetupLeftFolder" = "Its folder is still in your projects folder, so adding it links that folder instead of cloning a second copy.";
 "projectsWorkingBranchMissing" = "%1$@ is not a branch where this project lives, so work cannot start from it.";
+"projectsWorkingBranchUpdate" = "%2$@ must be updated before new work can start from %1$@.";
 "recordAgeJustNow" = "just now";
 "recordAgeShortDays" = "%1$@d";
 "recordAgeShortHours" = "%1$@h";

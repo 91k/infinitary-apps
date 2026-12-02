@@ -30,3 +30,16 @@ export function branchWorkGoesInto(
   const name = workingBranch?.trim();
   return name ? name : hostDefault;
 }
+
+/**
+ * The branch work goes into, reading the host default only when the setting
+ * is empty. A failed host read must not stop a project that already named one.
+ */
+export async function resolvedWorkBranch(
+  workingBranch: string | null | undefined,
+  hostDefault: () => Promise<string>,
+): Promise<string> {
+  const name = workingBranch?.trim();
+  if (name) return name;
+  return hostDefault();
+}

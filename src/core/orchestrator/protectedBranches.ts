@@ -1,3 +1,4 @@
+import { forgeOf } from "@shared/forge";
 import type { ApiRoute } from "../forge";
 import type { ApiDialect } from "../forge/api";
 import { guardApiWrite } from "../forge/apiWriteGuard";
@@ -32,4 +33,53 @@ export function taskWriteGuard(
   const extra = protectedBranches(options, taskId);
   return (kind, route, body, defaultBranch) =>
     guardApiWrite(kind, route, body, defaultBranch, extra);
+}
+
+type NamedRepo = { origin?: string | null; workingBranch?: string | null };
+
+/** Working branches of registered projects the route names, protected as the default branch is. */
+export function routeWorkingBranches(
+  repos: { list(): readonly NamedRepo[] },
+  path: string,
+): () => Promise<readonly string[]> {
+  return async () => {
+    const named = repoNamedIn(path);
+    if (!named) return [];
+    const askedOwner = named.owner.toLowerCase();
+    const askedName = named.name.toLowerCase();
+    const names = repos.list().flatMap((repo) => {
+      const branch = repo.workingBranch?.trim();
+      if (!branch) return [];
+      const parsed = forgeOf(repo.origin);
+      if (!parsed.name || parsed.name.toLowerCase() !== askedName) return [];
+      const owner = parsed.owner?.toLowerCase() ?? "";
+      const same = owner === askedOwner || owner.endsWith(`/${askedOwner}`);
+      return same ? [branch] : [];
+    });
+    return [...new Set(names)];
+  };
+}
+
+function repoNamedIn(path: string): { owner: string; name: string } | undefined {
+  const parts = path.split("?")[0]?.split("/").filter(Boolean).map(decodePart) ?? [];
+  const lead = parts[0]?.toLowerCase();
+  if ((lead === "repos" || lead === "repositories") && parts[1] && parts[2])
+    return { owner: parts[1], name: parts[2] };
+  if (lead === "projects" && parts[1]?.includes("/")) {
+    const slash = parts[1].lastIndexOf("/");
+    return { owner: parts[1].slice(0, slash), name: parts[1].slice(slash + 1) };
+  }
+  const projectsAt = parts.findIndex((part) => part.toLowerCase() === "projects");
+  const reposAt = parts.findIndex((part) => part.toLowerCase() === "repos");
+  if (projectsAt >= 0 && reposAt === projectsAt + 2 && parts[reposAt + 1])
+    return { owner: parts[projectsAt + 1] ?? "", name: parts[reposAt + 1] ?? "" };
+  return undefined;
+}
+
+function decodePart(part: string): string {
+  try {
+    return decodeURIComponent(part);
+  } catch {
+    return part;
+  }
 }

@@ -944,7 +944,7 @@ export class ChangePublication {
     if (!existsSync(repo.path)) return `${repo.name}'s folder is gone; cannot open a change there.`;
     try {
       requireNamed(input.title, "pull request title", this.options.namingRule?.() ?? null);
-      await this.validateElsewhere(record.id, repo.path, branch, forge);
+      await this.validateElsewhere(record.id, repo, branch, forge);
       const existing = await forge.changeFor(branch);
       let change: ForgeChange;
       let described = "";
@@ -985,15 +985,16 @@ export class ChangePublication {
    */
   private async validateElsewhere(
     taskId: string,
-    dir: string,
+    repo: { path: string; workingBranch?: string | null },
     branch: string,
     forge: Forge,
   ): Promise<void> {
+    const dir = repo.path;
     if (this.options.validateRange) {
       await this.options.validateRange(dir, branch, forge, branch);
       return;
     }
-    const name = await forge.defaultBranch();
+    const name = await this.context.workBranch(repo, forge);
     const head = `refs/infinitary/opened/${taskId}`;
     try {
       await git(

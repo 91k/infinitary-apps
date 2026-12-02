@@ -39,5 +39,6 @@
   "projectsMoveTitleInto": "將 {repositories} 移入 {project}？",
   "projectsMoveTitleOwn": "將 {repositories} 移入一個單獨的專案？",
   "projectsSetupLeftFolder": "它的資料夾還在你的專案資料夾中，所以加入時會連結這個資料夾，而不是再複製一份。",
-  "projectsWorkingBranchMissing": "{branch} 不是此專案所在位置的分支，因此無法從它開始工作。"
+  "projectsWorkingBranchMissing": "{branch} 不是此專案所在位置的分支，因此無法從它開始工作。",
+  "projectsWorkingBranchUpdate": "必須先更新 {name}，新工作才能從 {branch} 開始。"
 }

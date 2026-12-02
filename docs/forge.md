@@ -34,6 +34,8 @@ Bitbucket is Bitbucket Cloud at bitbucket.org ("Bitbucket sign-in and projects" 
 ## The working branch
 
 Settings → Projects' Working branch names the branch new work starts from, is brought up to date with, and is offered onto.
+The project's folder is brought up to date on that branch after a merge.
+A paired computer that does not list `working-branch-prepare` is asked to update before new work in that project starts there.
 Empty keeps the host's default branch: a task starts from it, a pull request with no named base targets it, the commit range is measured from it, and a batch combines onto it.
 A name that is not a branch where the project lives refuses the start.
 Nothing falls back to the default branch.

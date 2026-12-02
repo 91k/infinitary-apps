@@ -1474,6 +1474,11 @@ export const workOrders = {
        * `fm/task-<task>` without one. The answer's `branch` is the one made.
        */
       branch: taskBranchSchema.optional(),
+      /**
+       * The branch new work starts from, when the project names one
+       * (`working-branch-prepare.md`). An older computer never receives it.
+       */
+      workingBranch: z.string().min(1).max(250).optional(),
     }),
     response: z.union([
       z.object({ refused: z.literal("preparation-unknown") }),

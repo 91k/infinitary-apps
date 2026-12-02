@@ -52,7 +52,7 @@ import {
   sentOnYesWords,
   standingYes,
 } from "./keptWriteYes";
-import { taskWriteGuard } from "./protectedBranches";
+import { routeWorkingBranches, taskWriteGuard } from "./protectedBranches";
 import { projectReadHeld, publicProjectRead } from "./readerPublicReads";
 
 /** Thrown before a release file is sent, so an ask records it as nothing sent. */
@@ -413,7 +413,14 @@ export class GithubGatewayService {
         if (!route.write)
           throw new ForgeError("refused", "A change sends POST, PATCH, PUT or DELETE only.");
         const kind = apiDialectAt(forge.kind, forge.host);
-        if (kind) await guardApiWrite(kind, route, parsed, () => forge.defaultBranch());
+        if (kind)
+          await guardApiWrite(
+            kind,
+            route,
+            parsed,
+            () => forge.defaultBranch(),
+            routeWorkingBranches(this.options.repos, route.path),
+          );
         const response = await this.send(
           calls,
           api,

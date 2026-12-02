@@ -624,6 +624,7 @@ export class WorkspaceService {
     startAt?: DispatchBase | { headSha: string; previousHead?: string },
     remote?: { origin: string; pushOrigin?: string },
     named?: string | TaskBranchStem,
+    fromBranch?: string,
   ): Promise<TaskWorkspace> {
     const started = Date.now();
     const at = startAt && "headSha" in startAt ? startAt : undefined;
@@ -676,7 +677,7 @@ export class WorkspaceService {
           ? { sha: existingHead ?? "", ref: branch, fetch: "none" }
           : startAt && "sha" in startAt
             ? startAt
-            : await this.dispatchBase(repo, remote ? taskRemoteName(branch) : "origin");
+            : await this.dispatchBase(repo, remote ? taskRemoteName(branch) : "origin", fromBranch);
       const checkout = existing ? [branch] : ["-b", branch, base.sha];
       const add = existing ? [cwd, branch] : ["-b", branch, cwd, base.sha];
       let source: WorktreeAcquisition["source"] = "new";
@@ -752,8 +753,8 @@ export class WorkspaceService {
    * A missing working branch refuses the start. Without an `origin` and
    * without a working branch, the base is the local default branch.
    */
-  async dispatchBase(repo: string, remoteName = "origin"): Promise<DispatchBase> {
-    const configured = this.options.workingBranch?.(repo)?.trim() || undefined;
+  async dispatchBase(repo: string, remoteName = "origin", named?: string): Promise<DispatchBase> {
+    const configured = named?.trim() || this.options.workingBranch?.(repo)?.trim() || undefined;
     const remotes = await git(repo, ["remote"]).catch(() => "");
     if (!remotes.split("\n").some((remote) => remote.trim() === remoteName)) {
       const name = configured ?? (await defaultBranchName(repo));
@@ -819,8 +820,8 @@ export class WorkspaceService {
 
   /**
    * Best-effort refresh for a registered managed checkout after host merge.
-   * Only the clean checked-out default branch may fast-forward from origin;
-   * every other state is refused with its typed cause (INF-549).
+   * Only a clean folder on the branch work goes into may fast-forward from
+   * origin; every other state is refused with its typed cause (INF-549).
    */
   async refreshManagedCheckout(
     repoDir: string,
@@ -844,7 +845,7 @@ export class WorkspaceService {
     const remotes = await git(repoDir, ["remote"]).catch(() => null);
     if (remotes === null) return { refreshed: false, cause: "unreadable" };
     if (!remotes.split("\n").includes("origin")) return { refreshed: false, cause: "no-origin" };
-    const branch = await this.originDefaultBranch(repoDir);
+    const branch = await this.branchWorkFollows(repoDir);
     if (!branch) return { refreshed: false, cause: "no-default-branch" };
     const fail = (cause: FolderRefreshCause, remote?: string | null): FolderRefreshRefusal => ({
       refreshed: false,
@@ -887,14 +888,9 @@ export class WorkspaceService {
   }
 
   /**
-   * The check at each app start (INF-572, the captain's answers): one fetch
-   * of the folder's default branch from where the project lives, then the
-   * same rule as after a merge - only a clean folder on its default branch
-   * moves forward, by fast-forward. A folder on another branch or on none
-   * is left alone without a fetch; a folder at or past origin's is left as
-   * it is; one that is behind with edits or its own commits is refused
-   * with its cause, for its repair. Anything that cannot be read is
-   * `unread`, and the next start reads it again.
+   * The check at each app start (INF-572): fetch the branch work goes into,
+   * then fast-forward only a clean folder on it. Anything else is left or
+   * refused with its cause. Anything that cannot be read is `unread`.
    */
   async refreshAtStart(repoDir: string): Promise<FolderStartReading> {
     const prior = this.refreshQueues.get(repoDir) ?? Promise.resolve();
@@ -911,7 +907,7 @@ export class WorkspaceService {
     if (!existsSync(repoDir)) return { outcome: "missing" };
     const remotes = await git(repoDir, ["remote"]).catch(() => "");
     if (!remotes.split("\n").includes("origin")) return { outcome: "unread" };
-    const branch = await this.originDefaultBranch(repoDir);
+    const branch = await this.branchWorkFollows(repoDir);
     if (!branch) return { outcome: "unread" };
     const onBranch = async () =>
       (await git(repoDir, ["symbolic-ref", "--quiet", "--short", "HEAD"]).catch(() => "")) ===
@@ -950,9 +946,16 @@ export class WorkspaceService {
     }
   }
 
-  /** The default branch the folder's origin declares, or "" when it declares none or is gone. */
+  /** The branch work goes into, or "" when the folder is gone or names none. */
   async folderDefaultBranch(repoDir: string): Promise<string> {
-    return existsSync(repoDir) ? this.originDefaultBranch(repoDir) : "";
+    return existsSync(repoDir) ? this.branchWorkFollows(repoDir) : "";
+  }
+
+  /** The working branch when set, otherwise the default branch origin declares. */
+  private async branchWorkFollows(repoDir: string): Promise<string> {
+    return (
+      this.options.workingBranch?.(repoDir)?.trim() || (await this.originDefaultBranch(repoDir))
+    );
   }
 
   /** The default branch origin declares, or "" when it declares none. */
@@ -1038,15 +1041,13 @@ export class WorkspaceService {
   }
 
   /**
-   * Lands a finished task's branch into the project's default branch
-   * (`defaultBranchName`), whichever branch the folder has checked out: the
-   * branch its task started from (INF-7250's finding 4, replacing captain
-   * decision Q5's "the branch checked out"). Deliberately forge-agnostic:
-   * pure local git - fast-forward when possible, a merge commit otherwise -
-   * and never a forge API. With the default branch checked out the merge
-   * runs in the folder, which must be clean; on any other branch the folder
-   * is never touched (`landBesideFolder`). A conflict refuses with the
-   * concrete reason and leaves the project exactly as found.
+   * Lands a finished task's branch into the branch work goes into, whichever
+   * branch the folder has checked out. Deliberately forge-agnostic: pure
+   * local git, fast-forward when possible, a merge commit otherwise, and
+   * never a forge API. With that branch checked out the merge runs in the
+   * folder, which must be clean; on any other branch the folder is never
+   * touched (`landBesideFolder`). A conflict refuses with the concrete reason
+   * and leaves the project exactly as found.
    */
   async landTaskWork(
     workspace: TaskWorkspace,
@@ -1615,10 +1616,9 @@ export function normalizeChangeDiff(diff: string): string {
 }
 
 /**
- * The branch a local merge lands in (`landTaskWork`): the default branch
- * (`defaultBranchName`) when it is a local branch here, else the checked-out
- * branch, as for a clone whose remote default was never checked out; empty
- * on a detached HEAD with neither.
+ * The branch a local merge lands in (`landTaskWork`): the working branch when
+ * one is set, else the host default when it is a local branch here, else the
+ * checked-out branch; empty on a detached HEAD with neither.
  */
 export async function landingBranch(
   repoDir: string,
@@ -1636,9 +1636,9 @@ export async function landingBranch(
 }
 
 /**
- * The branch a new task starts from: `origin`'s declared default when git
- * knows it, else `main` or `master` where either exists, else whatever the
- * repository has checked out.
+ * The host default a new task starts from when no working branch is set:
+ * `origin`'s declared default when git knows it, else `main` or `master`
+ * where either exists, else whatever the repository has checked out.
  */
 async function defaultBranchName(repo: string): Promise<string> {
   try {

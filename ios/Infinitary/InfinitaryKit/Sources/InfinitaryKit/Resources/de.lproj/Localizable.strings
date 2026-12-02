@@ -2923,6 +2923,7 @@
 "projectsMoveTitleOwn" = "%1$@ in ein eigenes Projekt verschieben?";
 "projectsSetupLeftFolder" = "Sein Ordner liegt noch in deinem Projektordner, daher verknüpft das Hinzufügen diesen Ordner, statt das Projekt ein zweites Mal zu klonen.";
 "projectsWorkingBranchMissing" = "%1$@ ist kein Branch dort, wo dieses Projekt liegt, daher kann die Arbeit nicht davon ausgehen.";
+"projectsWorkingBranchUpdate" = "%2$@ muss aktualisiert werden, bevor neue Arbeit von %1$@ starten kann.";
 "recordAgeJustNow" = "gerade eben";
 "recordAgeShortDays" = "%1$@ Tg.";
 "recordAgeShortHours" = "%1$@ Std.";

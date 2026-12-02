@@ -6,7 +6,7 @@ import { changeNumberLabel, forgeOf, hasChangeRequests } from "@shared/forge";
 import { changePageUrl } from "@shared/forgeKinds";
 import { fixedHoldWords, overridePasses } from "@shared/holds";
 import type { AbsentChecksDeclaration, MergeReview } from "@shared/mergeReview";
-import { branchWorkGoesInto } from "@shared/workingBranch";
+import { resolvedWorkBranch } from "@shared/workingBranch";
 import { NEVER_SENT_AGAIN } from "@shared/writeAsk";
 import {
   type Forge,
@@ -185,7 +185,9 @@ export class MergeReviews {
     if (!pull.headRepo || pull.headRepo.toLowerCase() === project.toLowerCase()) return false;
     if (!mergesInOwnBatch(record, repo, "own")) return false;
     try {
-      if (pull.base !== branchWorkGoesInto(repo?.workingBranch, await forge.defaultBranch()))
+      if (
+        pull.base !== (await resolvedWorkBranch(repo?.workingBranch, () => forge.defaultBranch()))
+      )
         return false;
       return (await forge.mergeWays()).merge;
     } catch {

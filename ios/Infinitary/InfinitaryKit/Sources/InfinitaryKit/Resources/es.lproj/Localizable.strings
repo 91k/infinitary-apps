@@ -2923,6 +2923,7 @@
 "projectsMoveTitleOwn" = "¿Mover %1$@ a un proyecto propio?";
 "projectsSetupLeftFolder" = "Su carpeta sigue en tu carpeta de proyectos, así que al agregarlo se vincula esa carpeta en lugar de clonar el proyecto otra vez.";
 "projectsWorkingBranchMissing" = "%1$@ no es una rama donde vive este proyecto, así que el trabajo no puede empezar desde ella.";
+"projectsWorkingBranchUpdate" = "%2$@ debe actualizarse antes de que el trabajo nuevo pueda empezar desde %1$@.";
 "recordAgeJustNow" = "justo ahora";
 "recordAgeShortDays" = "%1$@ d";
 "recordAgeShortHours" = "%1$@ h";

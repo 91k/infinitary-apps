@@ -66,6 +66,43 @@ describe("toolCallbacks", () => {
     expect(createHash("sha256").update(Buffer.concat(received)).digest("hex")).toBe(sha256);
   });
 
+  // story-sections.md (INF-8259): an older home's strict story schema
+  // refuses the whole story, so a story carrying sections goes only to a
+  // home that lists the change, and the crewmate hears how to say it instead.
+  it("sends a story's sections only to a home that draws them", async () => {
+    const tasks = new PlacedTasks(scratchDir("infinitary-tool-callbacks-"));
+    const folders = tasks.ensure(TASK);
+    const asked: Record<string, unknown>[] = [];
+    const asks: TaskAsks = {
+      task: TASK,
+      call: async (_channel, fields) => {
+        asked.push(fields as Record<string, unknown>);
+        return { text: "prepared" };
+      },
+      withDeadline: (_channel, run, toolSignal) => run(toolSignal ?? new AbortController().signal),
+      log: () => {},
+    };
+    const story = {
+      title: "fix: name the sign in button",
+      views: [],
+      pictures: [],
+      assets: [],
+      sections: [{ id: "screen-reader", data: { pages: [{ page: "Sign in", result: "passed" }] } }],
+    } as unknown as Parameters<NonNullable<ReturnType<typeof toolCallbacks>["onPrepareChange"]>>[0];
+    const older = toolCallbacks(asks, folders, { tasks, homeChanges: () => ["merge-card-files"] });
+    expect(await older.onPrepareChange?.(story)).toBe(
+      "Refused: the computer where your first mate lives runs an older Infinitary whose story cannot carry sections. Nothing was sent; say what each section would show in checked facts instead, or report the gap to the first mate.",
+    );
+    expect(asked).toEqual([]);
+
+    const newer = toolCallbacks(asks, folders, {
+      tasks,
+      homeChanges: () => ["story-sections"],
+    });
+    expect(await newer.onPrepareChange?.(story)).toBe("prepared");
+    expect(asked.map((fields) => fields.input)).toEqual([story]);
+  });
+
   // github-read-fields.md: an older home drops fields it does not know and
   // answers whole, so a read that keeps only some fields goes only to a home
   // that lists the change.

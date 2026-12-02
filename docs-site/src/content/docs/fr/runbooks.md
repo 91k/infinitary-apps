@@ -1,5 +1,5 @@
 ---
-source: fea8f0596c3c765e
+source: a8ceb0826cd4b7a4
 title: Procédures
 description: Les consignes écrites que suivent votre second et votre équipage pour certains types de travail, et comment les activer ou les désactiver, les lire, créer les vôtres ou en ajouter.
 ---
@@ -72,6 +72,7 @@ Six restent désactivées jusqu’à ce que vous les activiez : **Demandes de t
 - **Architecture avancée** : cartographie les parties d’un projet et leurs liens, et montre ce qu’une modification déplace sur cette carte.
   C’est une expérimentation.
 - **Vérification formelle** : quand une modification crée ou change une règle qui doit tenir dans tous les cas, comme qui peut faire quoi ou dans quel ordre les choses peuvent arriver, un membre d’équipage vérifie cette règle sur le vrai code de votre projet, par défaut à travers de nombreux cas générés, ou avec un petit modèle ou une preuve quand ils conviennent, et sa carte de fusion nomme la règle, la manière dont elle a été vérifiée et ce qui reste non vérifié.
+  La carte les montre dans un bloc intitulé en anglais Formal verification qui dit en anglais la force de chaque vérification, par exemple Tried 2,000 generated cases · not a proof, et n’écrit Proved for all inputs que pour une vraie preuve ; le pied de la carte compte les règles vérifiées.
   Une modification sans règle de ce genre ne coûte qu’une ligne dans son rapport.
   C’est une expérimentation.
 
@@ -96,6 +97,11 @@ Elle est listée sous **Les vôtres** et activée aussitôt, sauf si vous avez d
 
 **Ouvrir le dossier** ouvre **Votre dossier de procédures** sur votre ordinateur.
 Une modification d’une procédure dans ce dossier atteint votre second et votre équipage de la même façon qu’un interrupteur.
+
+Une procédure peut aussi ajouter sa propre section aux cartes de fusion.
+Elle garde dans son propre dossier un schéma de ce que donne le membre d’équipage, et un modèle pour la carte et un autre pour la pull request.
+Demandez-en une à votre second, par exemple : « Crée une procédure qui ajoute une section Lecteur d’écran aux cartes de fusion, listant chaque page lue à voix haute. »
+La carte de fusion suivante affiche la section, sans mise à jour d’Infinitary.
 
 ## Faire d’une procédure intégrée la vôtre {#make-a-built-in-runbook-yours}
 

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { cardSectionAskSchema, cardSectionDeclarationSchema } from "./cardSections";
 import { RUNBOOK_WAKES } from "./pullComments";
 
 /**
@@ -63,6 +64,13 @@ export type NamingRule = z.infer<typeof namingRuleSchema>;
 export const runbookSectionSchema = z.strictObject({
   file: z.string(),
   when: runbookMatchSchema.optional(),
+  /**
+   * The card sections every story of a crewmate served this section gives
+   * (docs/runbooks.md, "Card sections"): once a conversation was served it,
+   * the host refuses a story without one, so the ask is kept as a fact and
+   * never parsed from the section's words.
+   */
+  asks: z.array(cardSectionAskSchema).max(8).optional(),
 });
 export type RunbookSection = z.infer<typeof runbookSectionSchema>;
 export const runbookManifestSchema = z.strictObject({
@@ -88,6 +96,8 @@ export const runbookManifestSchema = z.strictObject({
   wakes: z.array(z.enum(RUNBOOK_WAKES)).optional(),
   /** The choices this runbook offers while it is on (`RUNBOOK_OFFERS`). */
   offers: z.array(z.enum(RUNBOOK_OFFERS)).optional(),
+  /** The merge card sections this runbook declares in its own files (docs/runbooks.md, "Card sections"). */
+  cardSections: z.array(cardSectionDeclarationSchema).max(8).optional(),
 });
 export type RunbookManifest = z.infer<typeof runbookManifestSchema>;
 export const runbookViewSchema = z.strictObject({

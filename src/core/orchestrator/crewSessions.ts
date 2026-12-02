@@ -12,6 +12,7 @@ import { type PlacementWait, placementPremiumModelWait } from "@shared/placement
 import type { InterruptEventData, TASK_CARD_VIA } from "@shared/provenance";
 import { isRetiredProvider } from "@shared/providers";
 import { isFolderRepair, levelDefaultReasoning } from "@shared/routingPolicy";
+import { contractChange } from "../connection/contractChanges";
 import { capWithOverflow } from "../overflow";
 import { crewmateHandoverDir, crewmateSessionsDir, crewmateTempDir } from "../paths";
 import { NeedsNewConversation, NothingOpenedThere } from "../placed/crewMachines";
@@ -53,6 +54,9 @@ import { CrewTurn } from "./crewTurn";
 import { describeStatus } from "./settleService";
 import { ModelWaitError, NotAcceptedError, OpenedNothingError } from "./taskMoves";
 import { conversationRestartWake } from "./turnWakes";
+
+/** A story's card sections (`story-sections.md`). */
+const STORY_SECTIONS = contractChange("story-sections");
 
 /**
  * A crewmate's session and its conversation (docs/architecture.md section 2):
@@ -208,6 +212,18 @@ export class CrewSessions {
       if (before.join("\n") !== served.wakes.join("\n"))
         this.core.options.tasks.delivery.recordChangeEvidence(task.id, {
           servedWakes: served.wakes,
+        });
+      // A card section is asked of a crewmate only where its prepare_change
+      // can give it: a computer before the sections' change refuses the field.
+      const sectionAsks =
+        crewmate.machineId === LOCAL_MACHINE_ID ||
+        this.core.options.machines?.listsChange?.(crewmate.machineId, STORY_SECTIONS)
+          ? served.sectionAsks
+          : [];
+      const told = this.core.options.tasks.get(task.id)?.delivery?.servedSectionAsks ?? [];
+      if (JSON.stringify(told) !== JSON.stringify(sectionAsks))
+        this.core.options.tasks.delivery.recordChangeEvidence(task.id, {
+          servedSectionAsks: sectionAsks,
         });
     }
     const spec = this.core.options.sessionSpec

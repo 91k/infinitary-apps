@@ -151740,6 +151740,7 @@ ${REVISION_HIGHLIGHT_STYLE}`;
     }
     return items.length ? formatList(items) : void 0;
   }
+  const SAID_WORDS = "[words]";
   function saidPart(m, ...args) {
     const [a] = args;
     return a && Object.keys(a).length ? { m, a } : { m };
@@ -151754,6 +151755,10 @@ ${REVISION_HIGHLIGHT_STYLE}`;
     return wordSaid(value);
   }
   function wordSaid(fact) {
+    if (fact.m === SAID_WORDS) {
+      const words2 = fact.a?.[currentLanguage()] ?? fact.a?.[SOURCE_LANGUAGE];
+      return typeof words2 === "string" ? words2 : void 0;
+    }
     if (!isMessage(fact.m)) return void 0;
     const given = fact.a ?? {};
     const input2 = {};

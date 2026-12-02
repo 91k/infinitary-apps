@@ -1,4 +1,11 @@
-import { type Card, SETTLE_FACT_VALUE_CLASS, type TaskFactsPart } from "@shared/cards";
+import {
+  type Card,
+  RISK_DIMENSIONS,
+  type RiskDeclaration,
+  SETTLE_FACT_VALUE_CLASS,
+  type TaskFactsPart,
+} from "@shared/cards";
+import type { ChangePresentation } from "@shared/changePresentation";
 import { checkSnapshotState, checkSnapshotSummary } from "@shared/checkSnapshot";
 import {
   checksDuration,
@@ -7,9 +14,12 @@ import {
   checksSpanOf,
   checksSpanWords,
 } from "@shared/checksSpan";
+import { inLanguage } from "@shared/i18n/current";
 import * as m from "@shared/i18n/messages.generated";
+import { wordSaidBody } from "@shared/i18n/said";
 import { BATCH_CHECK_WORDS, REVIEW_WORDS, RUN_WATCH_WORDS } from "@shared/vocabulary";
 import { describe, expect, it } from "vitest";
+import { screenReaderLookup } from "../../../tests/helpers/cardSectionRunbook";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import type { WorkflowJobLine } from "../forge";
 import { openInMemoryDatabase } from "../storage/db";
@@ -25,6 +35,7 @@ import {
   SettleFacts,
   settleCardFacts,
 } from "./settleCardFacts";
+import { filledSections } from "./storySections";
 
 /**
  * INF-3220: a merge card's Checks state read passed while the crewmate held
@@ -523,5 +534,87 @@ describe("a held merge card's line", () => {
     expect(card.body).toContain(why);
     expect(card.actions).toEqual(held.actions);
     expect(settled(null, card).actions).toEqual([merge, ...held.actions]);
+  });
+});
+
+/**
+ * INF-8259's approved plan, the captain's answer: a section may add a state
+ * to the merge card's foot, its runbook giving the words in each language.
+ * The state counts the list its runbook names in the offered change's
+ * story, and shows nothing for a section without a foot or a story written
+ * for another version.
+ */
+describe("a merge card's section state", () => {
+  const lookup = screenReaderLookup();
+  const pages = [
+    { page: "Sign in", result: "passed" },
+    { page: "Settings", result: "passed" },
+  ];
+  const story = (head: string, sections: Parameters<typeof filledSections>[0]) =>
+    ({
+      version: 2,
+      taskId: "t1",
+      revision: 1,
+      title: "fix: name the sign in button",
+      base: EARLIER,
+      head,
+      destination: { kind: "branch", origin: "https://github.com/example-studio/sign-in" },
+      why: ["A screen reader read the sign in button only as button."],
+      whatChanged: ["The sign in button has a name."],
+      before: ["The screen reader said button."],
+      after: ["It says Sign in, button."],
+      views: [],
+      noPicture: "Nothing on screen changed.",
+      checked: [],
+      cardSections: filledSections(sections, lookup),
+      verification: [],
+      risk: Object.fromEntries(
+        RISK_DIMENSIONS.map((dimension) => [dimension, { level: "low", why: "One label" }]),
+      ) as RiskDeclaration,
+      requiredActions: [],
+      unfinished: [],
+      projectText: "",
+      pictures: [],
+      assets: [],
+    }) as ChangePresentation;
+  const strip = (saved: ChangePresentation) => {
+    const db = openInMemoryDatabase();
+    const tasks = new TaskService({ db, strict: true, now: () => 0 });
+    seedTask(tasks, { id: "t1", title: "Name the sign in button", status: "completed" });
+    seedDelivery(tasks, "t1", { mode: "local-only", headSha: HEAD });
+    tasks.delivery.updateChangePresentation("t1", () => ({ revisions: [saved], receipts: [] }));
+    const facts = new SettleFacts(
+      { tasks, repos: { get: () => undefined } } as unknown as CrewSupervisorOptions,
+      { now: () => 0, taskDelivery: () => "local-only", reviewOpen: () => false },
+    );
+    return facts.strip("t1") ?? "";
+  };
+  const section = (body: string) =>
+    body.match(
+      /<span class="inf-foot-state[^"]*" data-fact="section".*?class="inf-foot-v">.*?<\/span><\/span>/,
+    )?.[0];
+
+  it("counts the list its runbook names, worded in the window's language", () => {
+    const state = section(strip(story(HEAD, [{ id: "screen-reader", data: { pages } }]))) ?? "";
+    expect(state).toContain('data-section="screen-reader"');
+    expect(inLanguage("en", () => wordSaidBody(state).body)).toContain(">Screen reader<");
+    expect(inLanguage("en", () => wordSaidBody(state).body)).toContain(">2 pages<");
+    expect(inLanguage("de", () => wordSaidBody(state).body)).toContain(">Bildschirmleser<");
+    expect(inLanguage("de", () => wordSaidBody(state).body)).toContain(">2 Seiten<");
+    // A language the runbook does not word falls back to its English.
+    expect(inLanguage("fr", () => wordSaidBody(state).body)).toContain(">2 pages<");
+  });
+
+  it("shows nothing for the crewmate's own section, or a story written for another version", () => {
+    const own = {
+      title: "Load test",
+      place: "checked" as const,
+      card: "<p>Held 200 sign ins a second.</p>",
+      text: ["Held 200 sign ins a second."],
+    };
+    expect(section(strip(story(HEAD, [own])))).toBeUndefined();
+    expect(
+      section(strip(story(EARLIER, [{ id: "screen-reader", data: { pages } }]))),
+    ).toBeUndefined();
   });
 });

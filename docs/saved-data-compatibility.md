@@ -317,6 +317,14 @@ An older build reads a card's files with `origin` as unreadable, because its sch
 An older build refuses to show or republish a saved story with `files` for the same reason, so a change prepared with files waits for a build that knows the field, or for a new story revision without them.
 The format revision therefore stays at 1.
 
+## Sections on a story
+
+A saved change story may carry optional `cardSections` (`docs/forge.md`, "A section"): each section filled once when the story was saved, with its card markup, its pull request Markdown, its data and any foot words by language.
+The story is saved in the task's delivery JSON, so no migration adds it, and stories saved before it read the same.
+A task's delivery may also carry `servedSectionAsks`, the card sections its crewmate's served guidance asks for, each as the ids any one of which answers it; a task without it is never refused for a missing section.
+An older build refuses to show or republish a saved story with `cardSections`, because its schema is strict, so such a change waits for a build that knows the field, or for a new story revision without it.
+The format revision therefore stays at 1.
+
 ## Text files a card's choice sent
 
 What a card's field sent with a choice (`ChoiceCarriedRecord`) may carry an optional `sentFiles`: each text file by name, size and whether it was pasted (docs/composer.md, "Files you sent").

@@ -402,6 +402,7 @@ It checks each draft:
 It sends each draft that passes every check and that the intake direction's words cover once with `github_write`, naming the direction by its `d:` id as `allowance` ("The intake direction"); it sends nothing the follow-up does not list.
 A round's reply that fails the every-write check or the check of a claim it makes, or that the send task cannot tell, is not sent and raises no card: the send task names the mismatch in its report, and since nothing reached GitHub, an item still owed a reply comes back next round, which drafts it again from the record as it then stands.
 A reply saying a fix is under way whose fix is already in a published release is dropped the same way, since the thank-you send task thanks the reporter for both.
+A draft this method says should not be sent, such as a first reply for an issue that an accepted pull request closes, is dropped the same way, with no card: the send task names it in its report, and the next round decides again from the record.
 It sends each other draft with no allowance, so it waits on the send task's approval card for the maintainer's tick, and its report says why each waits: a reply with anything odd about it ("What is odd"), a reply that says no or answers a dispute, and a run approval that fails its check.
 It never sends a reply it rewrote without the maintainer's click.
 The 8 drafts a follow-up holds and the one pull request's check starts a round are this method's numbers, not the app's, and the follow-up holds no more.

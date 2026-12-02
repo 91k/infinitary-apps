@@ -156,6 +156,7 @@ The build job restores the tools electron-builder downloads from GitHub's releas
 It keeps the packages, the two rendered recipes and `SHA256SUMS` as the run's `linux-packages` artifact, for one day on request and three days in a release; the workflow itself uploads them nowhere else, and only a release's upload job, once every check passed, uploads the files it checked, which its publication job fetches back and checks before switching anything.
 `SHA256SUMS` lists the packages and both recipes, and the build job also passes that list on as its `sums` output.
 Each check job fetches the artifact through `.github/actions/linux-packages`, which compares its copy with the build's own list before anything is installed (`scripts/linux-package-sums.ts`).
+The action fetches an earlier run's artifact instead when a job names that run and a token that reads it, as the WSL computer below does.
 A copy with a missing or differing file is fetched once more, and a second damaged copy fails the job, naming each file and whether the download step stopped before it finished, rather than leaving apt or dnf to fail on a cut-short package.
 A release's upload job, and a rehearsal's publication job, fetch the artifact through the same action, against the list `linux-packages.yml` hands its caller as its own `sums` output, before they render or publish anything, so a cut-short download never publishes with a `SHA256SUMS` made from it.
 They take the action and its script from the workflow's own commit, as they take the launch gate (`docs/alpha.md`), since a stable checks out an older alpha's commit.
@@ -185,6 +186,70 @@ On each, `tests/installed/installed-package.spec.ts` opens the installed app as 
 The release's fuses turn off the Node inspector Playwright's Electron launcher needs, so it reaches the window through Chromium's debugging port (`tests/installed/installedApp.ts`).
 It checks that no process of the app runs with `--no-sandbox`, that the app reports the package's version, and that a crewmate takes a task on a project in a worktree the system's git made and reports.
 Each job keeps its pictures, the app's output and the results as its own artifact.
+
+## A WSL computer
+
+`wsl.yml` makes a disposable WSL 2 computer on request, for a check that needs the Ubuntu package under Windows' own Linux kernel: Ubuntu 24.04 with systemd, where the app's sandbox and the AppImage meet WSL's user namespaces and FUSE.
+No pull request, push or release starts it.
+It runs on GitHub's hosted Windows Server 2025, which runs WSL 2 with nested virtualization; the PC's Windows 11 machines have neither.
+It imports Ubuntu's own WSL image of 24.04, pinned by its SHA-256, turns systemd on with one standard user, `worker`, as the default, keeps that user's services running after logout, and installs the Ubuntu package with apt as a person would, so apt brings what the package depends on and nothing more.
+The package comes from the `linux-packages` artifact of the run `packages_run` names, which must be a run of `linux-packages.yml` or `release.yml` requested in this project and must still keep it (one day on request).
+The computer reads that run's `SHA256SUMS` from a download of its own, then fetches the artifact through `.github/actions/linux-packages`, which checks the copy against that list, as a check job's against the build's.
+`scripts/wsl-computer.sh` does each step inside the computer, and the run's log prints only facts that name no home.
+
+With `check`, the run's own source plays the home on the same computer: `check` names a file under `tests/wsl` without `.spec.ts`, which `playwright.wsl.config.ts` runs as root inside the computer, for at most `minutes`.
+Once apt has installed the package, the computer clones the run's checkout into `/opt/infinitary-home` and installs its packages there with its own Node, pinned by its SHA-256, and the pnpm `package.json` names, which the worker's PATH never reaches, so the package meets only what apt installed.
+Linux's Electron for that install comes from the Actions cache through `.github/actions/electron-download`, as every install's does.
+`tests/wsl/wslComputer.ts` gives a check the stand-in home: the real pairing and connection on the computer's loopback, which pair the worker as a computer that runs work, as the Mac app pairs it, and list each contact that reaches it.
+It also runs the script's `join` and `sample` phases as `worker`, and names the packages run's files, the Ubuntu package and the AppImage among them.
+`tests/wsl/wsl-home.spec.ts`, the computer's own check, joins the package to that home by its one-use link, sees its work reach the home through the worker's own systemd with the sandbox on, and sees it leave once the home removes it; a check of the home's own part, such as an update, starts from the same steps.
+The stand-in home is this computer's own loopback, so the run keeps the check's results and the computer's evidence as they are, as its `wsl-evidence` artifact, unless the request gives `evidence_key`.
+
+With `home_link`, the package's own program joins the home that made the one-use link, answering the join's question with yes, and the computer keeps the work running and looks at it every 20 seconds: whether the service runs, whether it starts the package's program or a copy in the user's own folder, whether an AppImage is mounted, whether any process runs with `--no-sandbox`, and the package's version.
+The wait ends when the home removes the computer (three looks in a row find no work after one that found it), when `minutes` run out (30 unless set, at most 180), or when the run is cancelled; the computer is recorded and removed either way.
+`namespaces: blocked` makes a computer where no program can make a user namespace, by setting `user.max_user_namespaces` to 0 before the package installs: WSL's kernel runs no AppArmor, so Ubuntu's restriction is not there to turn on, and no namespace at all is what an unconfined program meets under it.
+
+Joined by a link, what the computer keeps names the home, its name and addresses among it, and this project's run logs and artifacts are public.
+So a run that joins needs `evidence_key`, the link is masked and read from the event file rather than written into a script, and the evidence leaves the computer only sealed for that key, as the run's `wsl-evidence` artifact, kept three days.
+`scripts/wsl-evidence.sh key <folder>` makes the key on the computer that will open the evidence and prints its public half as the one line `evidence_key` takes; `scripts/wsl-evidence.sh open <private key> <artifact folder> <out folder>` opens the artifact there.
+The evidence holds the join's words, every look at the work, and at the end the work's `installed.json` and its service's own `service.log`, the user's units, `work status`, the user's and the system's journals, apt's and dpkg's logs, the processes, and every AppImage and `installed.json` in the user's folder.
+
+A check that needs one:
+
+1. adds its file under `tests/wsl`, playing the home through `tests/wsl/wslComputer.ts`;
+2. requests `linux-packages.yml` on its branch, and takes that run's ID;
+3. requests `wsl.yml` on the same branch with `packages_run` and `check`, and `namespaces` or `minutes` when it needs them;
+4. downloads `wsl-evidence`.
+
+A check whose home must be a computer elsewhere, which this machine reaches, instead makes a throwaway home and its link for an Ubuntu package computer there, runs `scripts/wsl-evidence.sh key` in a folder of its own evidence, requests `wsl.yml` with `packages_run`, `home_link` and `evidence_key`, does the home's part while the run waits, and downloads `wsl-evidence` and opens it.
+
+## A WSL computer on a PC of your own
+
+`scripts/wsl-over-ssh.sh` makes the same computer on a Windows PC that runs WSL 2, from a computer that reaches the PC over SSH, such as a Mac on the same private network, so the home can be the Mac app itself and the evidence stays on the two computers.
+It signs in as one standard user of the PC, with WSL already installed, and keeps everything in a folder `infinitary-wsl` in that user's own folder and a distribution of the same name, both of which `remove` deletes.
+`INF_WSL_SSH_CONFIG` names an SSH config file to read instead of your own, such as one naming that user and its key.
+
+- `check` says whether WSL 2 runs on the PC.
+- `make` imports the Ubuntu image `wsl.yml` pins, checked by its SHA-256, and runs `scripts/wsl-computer.sh`'s `first` phase there.
+- `hold` starts the computer and holds it running: WSL stops a distribution once no `wsl.exe` holds it, and the work's service with it.
+- `install <folder>`, while `hold` runs, runs the `boot` and `install` phases, with the Ubuntu package and `SHA256SUMS` from a `linux-packages` artifact downloaded into `<folder>`.
+- `join` reads the home's one-use link from standard input and hands it to the worker as a file only the PC's user can read, deleted once the join is done.
+- `sample` looks at the work as a `wsl.yml` run does, and exits 3 once the home removed it.
+- `fetch <folder>` records the computer and copies its evidence into `<folder>`.
+
+The PC's SSH server may start cmd or Windows PowerShell, so each step there is one plain command line that both read alike.
+Files cross with scp, since Windows PowerShell passes neither standard input nor an exit code unchanged.
+The worker's phases start from root's session with `runuser`, as a `wsl.yml` check's do: WSLg mounts a folder of its own over a user's runtime directory at that user's first `wsl.exe` session, which hides the user's systemd from it.
+WSL 2's own network reaches what Windows reaches.
+
+The Mac app as the home is the isolated app `tests/e2e/launch.ts` starts, with `INFINITARY_STAND_IN_ADDRESSES` set to the Mac's address on the network the PC reaches, so its links name that address and it listens there (`docs/devices.md`).
+A check there:
+
+1. runs `check` and `make`;
+2. keeps `hold` running until the end, and runs `install` with the packages run's artifact;
+3. launches the isolated app and gives its link for a computer that runs work to `join`;
+4. does the home's part, with `sample` for the computer's side;
+5. runs `fetch` into its own evidence, then `remove`.
 
 ## Automatic startup for joined work
 

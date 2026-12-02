@@ -1,0 +1,306 @@
+name: wsl
+
+# A disposable WSL 2 Ubuntu 24.04 computer with systemd, on request
+# (docs/linux-packages.md, "A WSL computer"). GitHub's hosted Windows Server
+# 2025 imports Ubuntu's own WSL image and installs a linux-packages run's
+# Ubuntu package for one standard user. A check under tests/wsl then plays a
+# stand-in home on the same computer from the run's own source; or the
+# package joins a throwaway home by its one-use link and the work runs until
+# that home removes it or the minutes run out. The run keeps what it saw as
+# its wsl-evidence artifact, sealed for the key the request names when one
+# does. No pull request, push or release starts it.
+
+on:
+  workflow_dispatch:
+    inputs:
+      packages_run:
+        description: ID of a linux-packages run of this project whose Ubuntu package the computer installs
+        required: true
+        type: string
+      check:
+        description: A check under tests/wsl, by its file name without .spec.ts (such as wsl-home), run against a stand-in home on the computer from this run's own source; empty runs none
+        required: false
+        type: string
+        default: ''
+      home_link:
+        description: One-use link from a throwaway home elsewhere, read from the event file and masked; empty joins nothing
+        required: false
+        type: string
+        default: ''
+      evidence_key:
+        description: The line scripts/wsl-evidence.sh key prints, the public key the evidence is sealed for; needed with a link, and a check's evidence is kept as it is without one
+        required: false
+        type: string
+        default: ''
+      namespaces:
+        description: open, or blocked for a computer where no program can make a user namespace
+        required: false
+        type: choice
+        options: [open, blocked]
+        default: open
+      minutes:
+        description: How long a check, or the joined work, may run before the computer records what it has and ends (1 to 180)
+        required: false
+        type: number
+        default: 30
+
+permissions:
+  contents: read
+  # The packages run's artifact.
+  actions: read
+
+jobs:
+  computer:
+    name: Manual request · WSL 2 Ubuntu 24.04 package computer (Windows Server 2025)
+    # GitHub's hosted Windows runs WSL 2 with nested virtualization; the PC's
+    # Windows 11 machines have neither WSL nor nested virtualization.
+    runs-on: windows-2025
+    timeout-minutes: 210
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      DISTRO: infinitary-wsl
+      # The stand-in home's Node, pinned by its SHA-256.
+      INF_WSL_NODE_URL: https://nodejs.org/dist/v24.13.1/node-v24.13.1-linux-x64.tar.xz
+      INF_WSL_NODE_SHA256: 30215f90ea3cd04dfbc06e762c021393fa173a1d392974298bbc871a8e461089
+      # wsl.exe writes UTF-16 to a pipe unless told otherwise.
+      WSL_UTF8: '1'
+      INF_WSL_NAMESPACES: ${{ inputs.namespaces }}
+      # Ubuntu's own WSL image of 24.04, pinned by its SHA-256.
+      UBUNTU_WSL_IMAGE: https://releases.ubuntu.com/24.04/ubuntu-24.04.5-wsl-amd64.wsl
+      UBUNTU_WSL_SHA256: bb415d824822c4b878125729af451a5d18fb13d1cf5cbed9a7393ad64ac6039e
+    steps:
+      # The link and the key come from the event file, never an expression,
+      # so neither is written into a script, and the link is masked before
+      # any step could print it.
+      - name: Read the request
+        id: request
+        env:
+          PACKAGES_RUN: ${{ inputs.packages_run }}
+          MINUTES: ${{ inputs.minutes }}
+          CHECK: ${{ inputs.check }}
+        run: |
+          $request = (Get-Content -Raw $env:GITHUB_EVENT_PATH | ConvertFrom-Json).inputs
+          $link = "$($request.home_link)".Trim()
+          if ($link) { "::add-mask::$link" }
+          $key = "$($request.evidence_key)".Trim()
+          if ($link -and -not $key) {
+            "::error title=No evidence key::A run that joins a home needs evidence_key: its evidence names the home, and this project's run artifacts are public."
+            exit 1
+          }
+          $check = "$env:CHECK".Trim()
+          if ($check -and $check -cnotmatch '^[a-z0-9][a-z0-9-]*$') {
+            "::error title=Not a check's name::check is a file name under tests/wsl without .spec.ts, such as wsl-home, not $check."
+            exit 1
+          }
+          if ($check -and $link) {
+            "::error title=Two homes::A check plays its own home on the computer; a run takes check or home_link, not both."
+            exit 1
+          }
+          if ($env:PACKAGES_RUN -notmatch '^\d+$') {
+            "::error title=No packages run::packages_run is a linux-packages run's ID, a whole number, not $env:PACKAGES_RUN."
+            exit 1
+          }
+          $minutes = 0
+          if (-not [int]::TryParse("$env:MINUTES", [ref]$minutes) -or $minutes -lt 1 -or $minutes -gt 180) {
+            "::error title=Minutes out of range::minutes is a whole number from 1 to 180, not $env:MINUTES."
+            exit 1
+          }
+          "joins=$(([bool]$link).ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          "checks=$(([bool]$check).ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          "check=$check" >> $env:GITHUB_OUTPUT
+          "seals=$(([bool]$key).ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          # A stand-in home is this computer's own loopback, so a check's
+          # evidence names nothing a public artifact should not.
+          "keeps=$(([bool]($check -and -not $key)).ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          "minutes=$minutes" >> $env:GITHUB_OUTPUT
+          $sealed = Join-Path $env:RUNNER_TEMP 'wsl-sealed'
+          New-Item -ItemType Directory -Force $sealed | Out-Null
+          "INF_WSL_SEALED=$sealed" >> $env:GITHUB_ENV
+          $kept = Join-Path $env:RUNNER_TEMP 'wsl-kept'
+          New-Item -ItemType Directory -Force $kept | Out-Null
+          "INF_WSL_KEPT=$kept" >> $env:GITHUB_ENV
+          "INF_WSL_PACKAGES=$(Join-Path $env:RUNNER_TEMP 'packages')" >> $env:GITHUB_ENV
+          # wsl.exe hands these to the distribution, each folder as its own path there.
+          "WSLENV=INF_WSL_SEALED/p:INF_WSL_KEPT/p:INF_WSL_PACKAGES/p:INF_WSL_NAMESPACES/u" >> $env:GITHUB_ENV
+      # A pull request from another copy of the project runs its own
+      # workflows in this project and could keep an artifact by the same
+      # name, so only a package this project's own request or release built
+      # is installed. The run's SHA256SUMS is read from a download of its
+      # own, so the fetch below checks its copy against a list that did not
+      # come down with it (docs/linux-packages.md, "The checks").
+      - name: Read the packages run's list
+        id: packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGES_RUN: ${{ inputs.packages_run }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          $run = gh api "repos/$env:REPOSITORY/actions/runs/$env:PACKAGES_RUN" | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or -not $run) { "::error title=No packages run::Run $env:PACKAGES_RUN is not a run of $env:REPOSITORY."; exit 1 }
+          $made = $run.path -like '.github/workflows/linux-packages.yml*' -or $run.path -like '.github/workflows/release.yml*'
+          if (-not $made -or $run.event -ne 'workflow_dispatch' -or $run.head_repository.full_name -ne $env:REPOSITORY) {
+            "::error title=Not this project's packages::Run $env:PACKAGES_RUN is $($run.path) on $($run.event) from $($run.head_repository.full_name); the computer installs only a package linux-packages.yml or release.yml built on request here."
+            exit 1
+          }
+          "Ubuntu package from $($run.name) run $env:PACKAGES_RUN on $($run.head_branch) at $($run.head_sha)."
+          $artifact = (gh api "repos/$env:REPOSITORY/actions/runs/$env:PACKAGES_RUN/artifacts?name=linux-packages" | ConvertFrom-Json).artifacts | Select-Object -First 1
+          if (-not $artifact -or $artifact.expired) {
+            "::error title=No packages to fetch::Run $env:PACKAGES_RUN keeps no linux-packages artifact; a request keeps it one day, so request linux-packages.yml again."
+            exit 1
+          }
+          $zip = Join-Path $env:RUNNER_TEMP 'packages-list.zip'
+          # curl sends the token to GitHub's API only, never to the storage address it redirects to.
+          curl.exe --fail --silent --show-error --location --retry 3 --output $zip `
+            --header "Authorization: Bearer $env:GH_TOKEN" `
+            "$env:GITHUB_API_URL/repos/$env:REPOSITORY/actions/artifacts/$($artifact.id)/zip"
+          if ($LASTEXITCODE -ne 0) { "::error title=No packages list::The packages run's artifact did not download."; exit 1 }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $archive = [IO.Compression.ZipFile]::OpenRead($zip)
+          $entry = $archive.GetEntry('SHA256SUMS')
+          if (-not $entry) { "::error title=No packages list::The packages run's artifact holds no SHA256SUMS."; exit 1 }
+          $reader = [IO.StreamReader]::new($entry.Open())
+          $list = $reader.ReadToEnd().Trim()
+          $reader.Dispose()
+          $archive.Dispose()
+          Remove-Item $zip
+          $list
+          # With LF line ends, since the fetch's check holds the copy's
+          # SHA256SUMS to this text exactly, and pwsh's >> ends lines with CRLF.
+          $end = "LIST_$([guid]::NewGuid().ToString('N'))"
+          [IO.File]::AppendAllText($env:GITHUB_OUTPUT, "sums<<$end`n$list`n$end`n")
+      - if: steps.request.outputs.checks != 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            .gitattributes
+            .github/actions/linux-packages/
+            scripts/linux-package-sums.ts
+            scripts/wsl-computer.sh
+      # A check's stand-in home runs from the whole source, which the
+      # computer clones from this checkout.
+      - if: steps.request.outputs.checks == 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      # The fetch's check runs as plain Node 24 TypeScript.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Fetch the packages
+        uses: ./.github/actions/linux-packages
+        with:
+          sums: ${{ steps.packages.outputs.sums }}
+          path: ${{ runner.temp }}/packages
+          run-id: ${{ inputs.packages_run }}
+          github-token: ${{ github.token }}
+      - name: Make the computer
+        id: make
+        run: |
+          $ProgressPreference = 'SilentlyContinue'
+          $image = Join-Path $env:RUNNER_TEMP 'ubuntu-wsl.tar.gz'
+          Invoke-WebRequest -UseBasicParsing -Uri $env:UBUNTU_WSL_IMAGE -OutFile $image
+          $sum = (Get-FileHash $image -Algorithm SHA256).Hash.ToLower()
+          if ($sum -ne $env:UBUNTU_WSL_SHA256) { "::error title=Ubuntu's WSL image changed::Its SHA-256 is $sum."; exit 1 }
+          wsl.exe --import $env:DISTRO (Join-Path $env:RUNNER_TEMP $env:DISTRO) $image --version 2
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          wsl.exe -d $env:DISTRO -u root --cd $env:GITHUB_WORKSPACE -- bash scripts/wsl-computer.sh first
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          # WSL reads wsl.conf as it starts the distribution, which then starts with systemd.
+          wsl.exe --terminate $env:DISTRO
+          # WSL stops a distribution once no wsl.exe holds it; this one holds it until the job ends.
+          Start-Process -WindowStyle Hidden wsl.exe -ArgumentList '-d', $env:DISTRO, '-u', 'root', '--', 'sleep', 'infinity'
+          wsl.exe -d $env:DISTRO -u root --cd $env:GITHUB_WORKSPACE -- bash scripts/wsl-computer.sh boot
+          exit $LASTEXITCODE
+      - name: Install the Ubuntu package
+        run: |
+          wsl.exe -d $env:DISTRO -u root --cd $env:GITHUB_WORKSPACE -- bash scripts/wsl-computer.sh install
+          exit $LASTEXITCODE
+      # The stand-in home's install downloads Linux's Electron, kept in the
+      # Actions cache as every install's is (docs/testing.md, "Downloads
+      # from GitHub's release server").
+      - if: steps.request.outputs.checks == 'true'
+        uses: ./.github/actions/electron-download
+        with:
+          zips: linux-x64
+      # After the package, so apt installed it on a computer with nothing of the home's.
+      - name: Set up the stand-in home
+        if: steps.request.outputs.checks == 'true'
+        run: |
+          $env:INF_WSL_SOURCE = $env:GITHUB_WORKSPACE
+          $env:WSLENV = "$($env:WSLENV):INF_WSL_SOURCE/p:electron_config_cache/p:INF_WSL_NODE_URL/u:INF_WSL_NODE_SHA256/u"
+          wsl.exe -d $env:DISTRO -u root --cd $env:GITHUB_WORKSPACE -- bash scripts/wsl-computer.sh home
+          exit $LASTEXITCODE
+      - name: Run the check
+        if: steps.request.outputs.checks == 'true'
+        env:
+          INF_WSL_CHECK: ${{ steps.request.outputs.check }}
+          INF_WSL_MINUTES: ${{ steps.request.outputs.minutes }}
+        run: |
+          $env:WSLENV = "$($env:WSLENV):INF_WSL_CHECK/u:INF_WSL_MINUTES/u"
+          wsl.exe -d $env:DISTRO -u root --cd $env:GITHUB_WORKSPACE -- bash scripts/wsl-computer.sh check
+          exit $LASTEXITCODE
+      - name: Join the home
+        if: steps.request.outputs.joins == 'true'
+        run: |
+          $env:INF_WSL_LINK = "$((Get-Content -Raw $env:GITHUB_EVENT_PATH | ConvertFrom-Json).inputs.home_link)".Trim()
+          $env:WSLENV = "$($env:WSLENV):INF_WSL_LINK/u"
+          wsl.exe -d $env:DISTRO -u worker --cd $env:GITHUB_WORKSPACE -- bash scripts/wsl-computer.sh join
+          exit $LASTEXITCODE
+      # Cancelling the run ends this wait; the steps after it still record,
+      # seal and remove the computer.
+      - name: Keep the work running until the home removes it
+        if: steps.request.outputs.joins == 'true'
+        env:
+          MINUTES: ${{ steps.request.outputs.minutes }}
+        run: |
+          $until = (Get-Date).AddMinutes([int]$env:MINUTES)
+          while ((Get-Date) -lt $until) {
+            wsl.exe -d $env:DISTRO -u worker --cd $env:GITHUB_WORKSPACE -- bash scripts/wsl-computer.sh sample
+            if ($LASTEXITCODE -eq 3) { exit 0 }
+            Start-Sleep -Seconds 20
+          }
+          "The $env:MINUTES minutes ran out with the work still on this computer."
+      - name: Record the computer
+        if: ${{ always() && steps.make.outcome != 'skipped' }}
+        run: |
+          wsl.exe -d $env:DISTRO -u worker --cd $env:GITHUB_WORKSPACE -- bash scripts/wsl-computer.sh record-user
+          $user = $LASTEXITCODE
+          wsl.exe -d $env:DISTRO -u root --cd $env:GITHUB_WORKSPACE -- bash scripts/wsl-computer.sh record-root
+          if ($user -ne 0 -or $LASTEXITCODE -ne 0) { exit 1 }
+      - name: Seal the evidence
+        if: ${{ always() && steps.make.outcome != 'skipped' && steps.request.outputs.seals == 'true' }}
+        run: |
+          $env:INF_WSL_KEY = "$((Get-Content -Raw $env:GITHUB_EVENT_PATH | ConvertFrom-Json).inputs.evidence_key)".Trim()
+          $env:WSLENV = "$($env:WSLENV):INF_WSL_KEY/u"
+          wsl.exe -d $env:DISTRO -u root --cd $env:GITHUB_WORKSPACE -- bash scripts/wsl-computer.sh seal
+          exit $LASTEXITCODE
+      - name: Keep the sealed evidence
+        if: ${{ always() && steps.request.outputs.seals == 'true' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: wsl-evidence
+          path: ${{ runner.temp }}/wsl-sealed/
+          if-no-files-found: error
+          retention-days: 3
+      - name: Copy out the evidence
+        if: ${{ always() && steps.make.outcome != 'skipped' && steps.request.outputs.keeps == 'true' }}
+        run: |
+          wsl.exe -d $env:DISTRO -u root --cd $env:GITHUB_WORKSPACE -- bash scripts/wsl-computer.sh keep
+          exit $LASTEXITCODE
+      - name: Keep the evidence
+        if: ${{ always() && steps.request.outputs.keeps == 'true' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: wsl-evidence
+          path: ${{ runner.temp }}/wsl-kept/
+          if-no-files-found: error
+          retention-days: 3
+      - name: Remove the computer
+        if: always()
+        run: |
+          wsl.exe --unregister $env:DISTRO
+          exit 0

@@ -559,6 +559,8 @@
         "!tests/detach-disk-image.test.ts",
         "!tests/apt-install.test.ts",
         "!tests/on-screen.test.ts",
+        "!tests/wsl-evidence.test.ts",
+        "!tests/wsl-over-ssh.test.ts",
         "!tests/installer-reuse.test.ts",
         "!tests/e2e-contract-lint.test.ts",
         "!tests/e2e-lanes.test.ts",

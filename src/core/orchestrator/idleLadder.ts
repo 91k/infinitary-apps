@@ -22,6 +22,7 @@ import { raiseStallCard } from "./idleStallCard";
 import { stallCardId, stallCardTitle } from "./idleStallCardNames";
 import { finishedOpenOnce, finishedOpenWake, idleNudge, type WakeNote } from "./idleWakes";
 import {
+  type BoundJob,
   CHECK_BACK_BOUND,
   checkBackBoundOnce,
   checkBackBoundWake,
@@ -189,6 +190,7 @@ export type IdleLadderHost = {
     | undefined;
   hasRunningJobs?: (taskId: string) => boolean;
   oldestRunningJob?: (taskId: string) => RunningJob | undefined;
+  oldestBoundJob?: (taskId: string, now: number) => BoundJob | undefined;
   openCards(): Iterable<Card>;
   /** A saved marked answer waits for explicit Done even after it was read. */
   answerNoteForTask?(taskId: string): Card | undefined;
@@ -719,7 +721,7 @@ export class IdleLadder {
   /** A background job of the task runs inside its bound (`JOB_BOUND_MS`). */
   jobInBound(taskId: string, now: number): boolean {
     if (this.host.hasRunningJobs?.(taskId) !== true) return false;
-    const job = this.host.oldestRunningJob?.(taskId);
+    const job = this.host.oldestBoundJob?.(taskId, now) ?? this.host.oldestRunningJob?.(taskId);
     return !job || now - job.startedAt < JOB_BOUND_MS;
   }
 
@@ -851,16 +853,11 @@ export class IdleLadder {
    */
   private checkJobBound(record: TaskRecord, now: number): void {
     if (this.host.hasRunningJobs?.(record.id) !== true) return;
-    const job = this.host.oldestRunningJob?.(record.id);
+    const job =
+      this.host.oldestBoundJob?.(record.id, now) ?? this.host.oldestRunningJob?.(record.id);
     if (!job || now - job.startedAt < JOB_BOUND_MS) return;
     if (this.host.inbox.woken(record.id, jobBoundOnce(job))) return;
-    // The command's excerpt spills to an overflow file: computed once, here,
-    // and carried as the fact.
-    const wake = jobBoundWake(
-      record,
-      { ...job, command: capWithOverflow(job.command, "job-bound-command") },
-      now,
-    );
+    const wake = jobBoundWake(record, job, now);
     this.host.recordSort(
       record.id,
       record.title,

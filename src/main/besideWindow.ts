@@ -639,11 +639,11 @@ export class BesideWindow {
       // so a held size key steps from the size just set.
       case "inf:settings:appearance:set": {
         const appearance = await this.ask("inf:settings:appearance:set", rawArgs);
-        return this.look.setAppearance(appearance) as InvokeResponse<C>;
+        return this.look.followAppearance(appearance) as InvokeResponse<C>;
       }
       case "inf:settings:layout:set": {
         const layout = await this.ask("inf:settings:layout:set", rawArgs);
-        return this.look.setLayout(layout) as InvokeResponse<C>;
+        return this.look.followLayout(layout) as InvokeResponse<C>;
       }
       default:
     }

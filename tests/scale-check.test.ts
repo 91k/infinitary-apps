@@ -6,6 +6,8 @@ import { AnswerDeliveryCheck } from "@core/orchestrator/answerDeliveryCheck";
 import { folderTagReader, linkedIssuesSection } from "@core/orchestrator/buildRows";
 import { CrewSupervisor } from "@core/orchestrator/crewSupervisor";
 import { FirstmateAgent } from "@core/orchestrator/firstmateAgent";
+import { RuleNotes } from "@core/orchestrator/ruleNotes";
+import { Scheduler } from "@core/orchestrator/scheduler";
 import { TICK_PERIOD_MS, Ticker } from "@core/orchestrator/ticker";
 import { appPathsFor } from "@core/paths";
 import { PI_CONTROL_PROFILE } from "@core/pi/controlProfile";
@@ -14,6 +16,7 @@ import { PlacedSessions } from "@core/placed/placedSessions";
 import { WorkDevices } from "@core/placed/workDevices";
 import { CardStore } from "@core/storage/cardStore";
 import { InboxStore } from "@core/storage/inboxStore";
+import { ScheduleStore } from "@core/storage/scheduleStore";
 import { SettingsStore } from "@core/storage/settingsStore";
 import { TaskEventStore } from "@core/storage/taskEventStore";
 import { ClosedTaskFiles } from "@core/tasks/closedTaskFiles";
@@ -38,7 +41,8 @@ import { outsideCensus } from "./helpers/statementCheck";
 // answer-delivery sweep, one minute pass, a task board update, the first
 // launch's crew facts, a task's close with the closed-task file passes
 // watching, a merged close that files a required action (INF-4224), a
-// work computer's contact and an outside reader's brief - must
+// work computer's contact, an outside reader's brief and the round of
+// the automation run that started a task (INF-8306 part 1) - must
 // not grow with closed history. Five main thread freezes (INF-703, INF-940,
 // INF-1348, INF-1956, INF-2059) were synchronous SQLite whose cost grew
 // with the saved record while the tests used a few rows. This seeds a
@@ -75,6 +79,13 @@ const WORK_COMPUTER = "work-computer";
  */
 const READER = { id: "reader", repoId: "reader-project" };
 const ISSUE_LINKED = 3;
+/**
+ * The rule whose runs filed work: one closed task in this many came from an
+ * earlier run of it, and the running round is the reader with its queued
+ * neighbours and a program's part (`RuleNotes.roundOf`).
+ */
+const RUN_FILED_EVERY = 10;
+const ROUND_QUEUED = 2;
 
 /** Closed tasks seeded per transaction; see addClosedHistory. */
 const SEED_BATCH = 200;
@@ -227,6 +238,26 @@ async function buildRecord() {
   const inbox = new InboxStore(db, { now });
   const settings = new SettingsStore(db);
   const taskEvents = new TaskEventStore(db);
+  const scheduler = new Scheduler({
+    store: new ScheduleStore(db),
+    notify: () => {},
+    broadcastEvent: () => {},
+    now,
+  });
+  const rule = scheduler.create(
+    { kind: "daily", hour: 9, minute: 0, timeZone: "America/New_York" },
+    "Triage the waiting issues.",
+    true,
+    "Issue triage",
+  );
+  const ruleNotes = new RuleNotes(
+    tasks,
+    scheduler,
+    async () => {
+      throw new Error("The round's read hands out no file");
+    },
+    () => {},
+  );
 
   let closedSeeded = 0;
   /**
@@ -260,6 +291,8 @@ async function buildRecord() {
           tasks.capture.openAsk({ id: askId, text: `Please do closed work ${index}.` });
           tasks.capture.attachAsk(askId, id, "tool:spawn_task");
           tasks.capture.closeAsk(askId, "closed");
+          if (index % RUN_FILED_EVERY === 0)
+            tasks.capture.saveOrigin(id, { kind: "automation", ruleId: rule.id, run: 2 + index });
           // Seeding wrote about five events; the rest are the crewmate's notes.
           for (let event = 5; event < EVENTS_PER_TASK - 1; event += 1)
             taskEvents.insert({
@@ -341,6 +374,27 @@ async function buildRecord() {
     startPolicy: "on-request",
     repoId: READER.repoId,
     shape: { kind: "research", deliverable: "answer", unsafe_data_reader: true },
+  });
+  // The running round: run 1 filed the reader and its queued neighbours,
+  // and the reader started a program whose part came from the same run.
+  tasks.capture.saveOrigin(READER.id, { kind: "automation", ruleId: rule.id, run: 1 });
+  for (let index = 0; index < ROUND_QUEUED; index += 1) {
+    const id = `round-${index}`;
+    seedTask(tasks, {
+      id,
+      title: `Round work ${index}`,
+      status: "queued",
+      startPolicy: "on-request",
+    });
+    tasks.capture.saveOrigin(id, { kind: "automation", ruleId: rule.id, run: 1 });
+  }
+  seedTask(tasks, {
+    id: "round-part",
+    title: "Check one waiting issue",
+    status: "queued",
+    startPolicy: "on-request",
+    parentId: "round-0",
+    shape: { kind: "research", program_part: { call: 0, hash: "round-part", label: "issue" } },
   });
   for (let index = 0; index < QUEUED; index += 1)
     seedTask(tasks, {
@@ -575,6 +629,10 @@ async function buildRecord() {
         // linked to an issue, as `CrewBrief.mintBrief` reads them.
         "outside reader's brief": await counted("outside reader's brief", async () => {
           await linkedIssuesSection(tasks, READER, folderTagReader(readerFolder));
+        }),
+        // A Build row's standing answer counts what the reader's round filed.
+        "run's round": await counted("run's round", () => {
+          expect(ruleNotes.roundOf(READER.id)).toHaveLength(ROUND_QUEUED + 2);
         }),
       };
       const closing = `closing-${closes++}`;

@@ -458,11 +458,67 @@ describe("a rule's run's round", () => {
     // The rule's run history holds neither run, as after its settled history
     // is trimmed: the round still rests on the runs the origins saved.
     expect(f.scheduler.history(f.rule.id).map((one) => one.id)).not.toContain(1);
+    // INF-8306 part 1: the round is one seek of the saved run notes and
+    // program parents. A program run 1's reader reported into keeps the run
+    // beside its report origin; its parts, filed with no note, come from it
+    // at any depth, unless a part saved a run of its own; a closed task of
+    // the run still counts.
+    const program = "run-1-program";
+    seedTask(f.tasks, { id: program, title: "Check each waiting issue", status: "running" });
+    f.tasks.capture.saveOrigin(program, { kind: "report", taskId: late });
+    const part = (id: string, parentId: string) =>
+      seedTask(f.tasks, {
+        id,
+        title: `Check issue ${id}`,
+        status: "running",
+        parentId,
+        shape: { kind: "research", program_part: { call: 0, hash: id, label: id } },
+      });
+    part("run-1-part", program);
+    part("run-1-part-of-part", "run-1-part");
+    part("run-2-part", program);
+    f.tasks.capture.saveOrigin("run-2-part", { kind: "automation", ruleId: f.rule.id, run: 2 });
+    seedTask(f.tasks, {
+      id: "run-1-child",
+      title: "Not a part",
+      status: "running",
+      parentId: program,
+    });
+    seedTask(f.tasks, { id: "run-1-closed-reader", title: "Read issues", status: "completed" });
+    f.tasks.capture.saveOrigin("run-1-closed-reader", {
+      kind: "automation",
+      ruleId: f.rule.id,
+      run: 1,
+    });
+    // Start again's fresh row keeps run 2 from its first note; an origin
+    // saved after it names run 1, and the first note still stands.
+    seedTask(f.tasks, { id: "run-2-again", title: "Read the waiting issues", status: "running" });
+    f.tasks.capture.carryStartAgain(newer, "run-2-again");
+    f.tasks.capture.saveOrigin("run-2-again", { kind: "automation", ruleId: f.rule.id, run: 1 });
     const notes = f.notes;
-    expect(notes.roundOf(late)).toEqual([late, other]);
-    expect(notes.roundOf(newer)).toEqual([newer]);
+    const round = (id: string) => {
+      const [first, ...rest] = notes.roundOf(id);
+      return [first, ...rest.sort()];
+    };
+    expect(round(late)).toEqual([
+      late,
+      "run-1-closed-reader",
+      other,
+      "run-1-part",
+      "run-1-part-of-part",
+      program,
+    ]);
+    expect(round("run-1-part-of-part")).toEqual([
+      "run-1-part-of-part",
+      "run-1-closed-reader",
+      late,
+      other,
+      "run-1-part",
+      program,
+    ]);
+    expect(round(newer)).toEqual([newer, "run-2-again", "run-2-part"]);
     expect(notes.roundOf(unnamed)).toEqual([unnamed]);
-    seedTask(f.tasks, { id: "asked", title: "Fix the meter", status: "running" });
+    expect(notes.roundOf("run-1-child")).toEqual(["run-1-child"]);
     expect(notes.roundOf("asked")).toEqual(["asked"]);
   });
 });

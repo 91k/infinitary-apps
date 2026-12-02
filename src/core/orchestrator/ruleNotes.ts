@@ -94,7 +94,7 @@ function ruleName(rule: ScheduleRecord): string {
 
 export class RuleNotes {
   constructor(
-    private readonly tasks: Pick<TaskService, "capture" | "get" | "list" | "note">,
+    private readonly tasks: Pick<TaskService, "capture" | "get" | "note">,
     private readonly rules: RuleNotesRules,
     private readonly deliver: DeliverHandover,
     private readonly broadcast: (event: FmEvent) => void,
@@ -174,19 +174,15 @@ export class RuleNotes {
    * task the turn answering that run's wake filed or started, by the run its
    * origin saved, so a delivery handled after a newer run still counts as
    * its own round, and trimming the rule's run history never starts a new
-   * one. A task whose origin names no run is a round of its own.
+   * one. A task whose origin names no run is a round of its own. One seek of
+   * the run's notes, never every task's record or timeline (INF-8306).
    */
   roundOf(taskId: string): string[] {
     const started = this.tasks.capture.automationStart(taskId);
     if (started?.run === undefined) return [taskId];
-    const sameRun = this.tasks
-      .list()
-      .filter((task) => task.id !== taskId)
-      .filter((task) => {
-        const by = this.tasks.capture.automationStart(task.id);
-        return by?.ruleId === started.ruleId && by.run === started.run;
-      })
-      .map((task) => task.id);
+    const sameRun = this.tasks.capture
+      .tasksOfRun(started.ruleId, started.run)
+      .filter((id) => id !== taskId);
     return [taskId, ...sameRun];
   }
 

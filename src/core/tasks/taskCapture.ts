@@ -246,6 +246,14 @@ export class TaskCapture {
       : undefined;
   }
 
+  /**
+   * The tasks whose `automationStart` names this run, in one seek of the
+   * saved run notes and program parents: never every task's timeline.
+   */
+  tasksOfRun(ruleId: string, run: number): string[] {
+    return this.writer.events.runTaskIds(ruleId, run, this.writer.store.shapes.exists());
+  }
+
   /** The automation run this task's work came from and when that was saved, in one read. */
   automationRunKept(id: string): { run: AutomationOrigin; at: number } | undefined {
     return this.savedRun(id);

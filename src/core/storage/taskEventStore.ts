@@ -1,5 +1,6 @@
 import type { AppDatabase } from "./db";
 import { feedGroups } from "./feedProjection";
+import { runTaskIds } from "./runTasks";
 import { prepared } from "./statements";
 import { COMPACTION_CANDIDATE } from "./taskEventCompaction";
 import { taskReadTable } from "./taskRecordFields";
@@ -755,6 +756,11 @@ export class TaskEventStore {
     const marks = ids.map(() => "?").join(", ");
     this.db.prepare(`DELETE FROM task_event_concerns WHERE event_id IN (${marks})`).run(...ids);
     this.db.prepare(`DELETE FROM task_events WHERE id IN (${marks})`).run(...ids);
+  }
+
+  /** The tasks run `run` of rule `ruleId` started, as each one's first run note and program parent say (`runTaskIds`). */
+  runTaskIds(ruleId: string, run: number, partsInProgramTable: boolean): string[] {
+    return runTaskIds(this.db, ruleId, run, partsInProgramTable);
   }
 
   listFor(taskId: string): TaskEvent[] {

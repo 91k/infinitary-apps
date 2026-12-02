@@ -1,4 +1,5 @@
 import type { AppDatabase } from "./db";
+import { RUN_INDEXES } from "./runTasks";
 import { UNFILED_CHAIN, UNRESOLVED_SEND } from "./taskDeliveryStore";
 import { COMPACTION_CANDIDATE } from "./taskEventCompaction";
 import { ORIGIN_EVENT, STOP_LINE } from "./taskEventStore";
@@ -68,6 +69,10 @@ import { EVERY_STATUS, MISSING_INVARIANTS } from "./taskInvariants";
  * moves up to the newest task whenever nothing is owed, and the
  * decision model's rows waiting to be asked again (tagWork.ts), at each
  * task filed, moved or reworded, instead of walking every task.
+ * The run indexes seek the tasks one automation run started by the run
+ * their notes name, and a task's run notes in order, which a rule's round
+ * reads for each Build row a standing answer files, instead of building
+ * every task and reading every timeline (`runTaskIds`, INF-8306 part 1).
  * `migrate` (db.ts) creates them once a database reaches the newest migration.
  */
 export function createQueryIndexes(db: AppDatabase): void {
@@ -103,6 +108,7 @@ export function createQueryIndexes(db: AppDatabase): void {
       WHERE ${ORIGIN_EVENT};
     CREATE INDEX IF NOT EXISTS task_events_stop_line ON task_events (task_id, at DESC, id DESC)
       WHERE ${STOP_LINE};
+    ${RUN_INDEXES}
     CREATE INDEX IF NOT EXISTS schedule_runs_last_fire
       ON schedule_runs (schedule_id, id DESC, fired_at);
     CREATE INDEX IF NOT EXISTS task_events_leftovers ON task_events (

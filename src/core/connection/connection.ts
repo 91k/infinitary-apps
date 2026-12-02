@@ -129,6 +129,7 @@ const SECRETS_PAGE: ReadonlySet<CoreInvokeChannel> = new Set<CoreInvokeChannel>(
 const LOCAL_DOOR_NAME = "Infinitary local door";
 
 import { Outbox } from "./outbox";
+import { holdStaged, readRequest } from "./stagedText";
 import { actionReadsFor, withoutUnreadActions } from "./taskAllow";
 import {
   COMPUTER_READINGS_LIVE,
@@ -830,8 +831,8 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
     };
 
     const answer = async (client: Client, asked: Extract<ClientFrame, { t: "invoke" }>) => {
-      // Read in this home's own spelling, whichever the device wrote.
-      const frame = { ...asked, channel: ownChannel(asked.channel) };
+      // Read in this home's own spelling, whichever the device wrote, with each string sent ahead in place.
+      const { frame, refused } = readRequest(client, asked, ownChannel, CORE_CHANNELS);
       const reply = (outcome: { ok: true; value: unknown } | { ok: false; error: string }) => {
         let text: string;
         try {
@@ -851,10 +852,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
         send(client, text);
         if (client.catchUp?.answered(frame.channel, text)) settleCatchUp(client);
       };
-      if (!CORE_CHANNELS.has(frame.channel)) {
-        reply({ ok: false, error: `${frame.channel} is not a request this home answers.` });
-        return;
-      }
+      if (refused) return reply({ ok: false, error: refused });
       const channel = frame.channel as CoreInvokeChannel;
       const actor = client.role
         ? askerOf(client.device, client.role, channel, client.changes, client.speaks, client.phone)
@@ -1086,6 +1084,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
         } else if (!client.welcomed) cut(client, CONNECTION_CLOSE.protocol, "hello first");
         else if (frame.t === "leave") leave(client);
         else if (frame.t === "shown") client.catchUp?.shown(frame.ms);
+        else if (frame.t === "stage") holdStaged(client, client.role === "view", frame);
         else if (frame.t === "result") {
           // The answer to something the home asked; one it did not ask is ignored.
           const waiting = client.asked.get(Number(frame.id));

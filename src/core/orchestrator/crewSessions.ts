@@ -478,7 +478,7 @@ export class CrewSessions {
 
   /**
    * Delivers one file into a task's hand-over folder on the computer it
-   * runs on, verified and 0600, named by its sha256 and its own name
+   * runs on, verified against `sha256` and 0600, named by it and its own name
    * (`handoverFileName`): a copy here, or the source-file order there.
    * Answers its kept name and its path there.
    */
@@ -497,12 +497,16 @@ export class CrewSessions {
           path,
           join(crewmateTempDir(this.core.options.paths, taskId), HANDOVER_IN_DIR_NAME),
           file,
+          sha256,
         ),
       };
     const machines = this.core.options.machines;
     if (!machines?.sourceFile)
       throw new Error("The work computer cannot receive this message’s attachments.");
-    return { file, path: await machines.sourceFile(machine, taskId, file, path, "handover") };
+    return {
+      file,
+      path: await machines.sourceFile(machine, taskId, file, path, "handover", sha256),
+    };
   }
 
   /**
@@ -1159,9 +1163,10 @@ export class CrewSessions {
     // A start that runs behind the first mate's answer (INF-3060) has no
     // crewmate to stop until it has run: the stop or cancel waits for it,
     // then reaches the crewmate it started, or the record it left.
-    const behind = this.core.starts.startingBehind(
-      this.core.options.tasks.resolve(taskId)?.id ?? taskId,
-    );
+    const id = this.core.options.tasks.resolve(taskId)?.id ?? taskId;
+    // What an earlier send let through waits for Start or the next send (`CrewFacts.admit`).
+    this.core.facts.revokeSends(id);
+    const behind = this.core.starts.startingBehind(id);
     if (behind && !this.core.tasks.get(taskId)) await behind.catch(() => undefined);
     const task = this.core.tasks.get(taskId);
     // A stop or a cancel reaches the crewmate: its spark flies first.

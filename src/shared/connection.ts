@@ -283,6 +283,15 @@ export const COMMAND_PATH = "/command";
  */
 export const CONNECTION_MAX_FRAME_BYTES = 64 * 1024 * 1024;
 
+/**
+ * The words a view's link refuses a request with when one of its frames would pass
+ * `CONNECTION_MAX_FRAME_BYTES` (docs/connection.md, "A request longer than a frame"); the
+ * window shows its own words in their place for a message refused with them.
+ */
+// i18n-exempt: a connection refusal, as every other refusal the link answers is English
+export const FRAME_REFUSAL =
+  "This message is too long to send to the other computer at once, so nothing was sent. Send fewer pictures or shorter files with it, or update Infinitary there.";
+
 const versionSchema = z.string().regex(/^\d+\.\d+\.\d+$/);
 
 /**
@@ -345,6 +354,11 @@ const invokeFrameSchema = z.object({
   id: requestIdSchema,
   channel: z.string().min(1).max(128),
   args: z.unknown(),
+  /**
+   * A view's request sent in parts (docs/connection.md, "A request longer than a frame"): its
+   * long strings came first in `stage` frames naming its id. Absent, the request is read as it came.
+   */
+  staged: z.literal(true).optional(),
 });
 
 /**
@@ -385,7 +399,10 @@ const resultFrameSchemas = [
  * `removal-notice` (docs/devices.md, "Leave"). A
  * computer that runs work also answers what the home asks it, with one
  * `result` per request id (src/shared/work.ts). A phone whose home lists
- * `CATCH_UP_SHOWN` sends one `shown` once its catch-up shows.
+ * `CATCH_UP_SHOWN` sends one `shown` once its catch-up shows. A view whose
+ * home lists `message-picture-sets` sends a request longer than a frame as
+ * `stage` frames, one per long string, then the request naming each by its
+ * key (docs/connection.md, "A request longer than a frame").
  */
 export const clientFrameSchema = z.union([
   z.discriminatedUnion("t", [
@@ -470,6 +487,16 @@ export const clientFrameSchema = z.union([
      * its own clock. Sent once per connection.
      */
     z.object({ t: z.literal("shown"), ms: z.number().int().nonnegative() }),
+    /**
+     * A view's long string sent ahead of request `id`, which is marked `staged` and names it
+     * by `key` (docs/connection.md, "A request longer than a frame").
+     */
+    z.object({
+      t: z.literal("stage"),
+      id: requestIdSchema,
+      key: z.string().min(1).max(64),
+      text: z.string(),
+    }),
   ]),
   ...resultFrameSchemas,
 ]);

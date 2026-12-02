@@ -991,7 +991,9 @@
 "composerHintFeedback" = "%1$@: أخبر صانع Infinitary بمشكلة أو فكرة";
 "composerHintReplaces" = "يستبدل ·";
 "composerHintSendsAsNew" = "يرسل كرسالة جديدة";
+"composerPicturesBudget" = "تحمل الرسالة حتى %1$@ ميغابايت من الصور معًا.";
 "composerReplacesLast" = "تحل محل آخر رسالة لك";
+"composerTooLargeForHome" = "هذه الرسالة أطول من أن تُرسل إلى الحاسوب الآخر دفعة واحدة. أرسل معها صورًا أقل أو ملفات أقصر، أو حدّث Infinitary هناك.";
 "composerTooLongShorten" = "النص أطول من أن يُرسل. اختصره أولًا.";
 "composerWordsOnly" = "يمكن إرسال الكلمات فقط حتى يتم تحديث Infinitary. أزل الصور والملفات لإرسال هذه الرسالة.";
 "crewAPart" = "جزء";

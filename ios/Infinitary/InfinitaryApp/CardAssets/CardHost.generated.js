@@ -34535,6 +34535,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${count} lines`;
     }
   }
+  function composerPicturesBudget(input2) {
+    const max = input2.max;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تحمل الرسالة حتى ${max} ميغابايت من الصور معًا.`;
+      case "de":
+        return `Eine Nachricht nimmt Bilder bis zu ${max} MB zusammen auf.`;
+      case "es":
+        return `Un mensaje lleva hasta ${max} MB de imágenes en total.`;
+      case "fr":
+        return `Un message porte jusqu’à ${max} Mo d’images au total.`;
+      case "ja":
+        return `1 件のメッセージに付けられる画像は合計 ${max} MB までです。`;
+      case "ko":
+        return `메시지 하나에는 사진을 합쳐서 ${max}MB까지 담을 수 있어요.`;
+      case "pt-BR":
+        return `Uma mensagem leva até ${max} MB de imagens no total.`;
+      case "zh-Hans":
+        return `一条消息的图片合计最多 ${max} MB。`;
+      case "zh-Hant":
+        return `一則訊息的圖片合計最多 ${max} MB。`;
+      case "en-XA":
+        return `[Å ɱéššáĝé ţáķéš ûþ ţö ${max} ṀƁ öƒ þîçţûŕéš ţöĝéţĥéŕ. ~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮A message takes up to ‬${max}‮ MB of pictures together.‬`;
+    }
+    return `A message takes up to ${max} MB of pictures together.`;
+  }
   function composerReplacesLast() {
     switch (currentLanguage()) {
       case "ar":
@@ -34561,6 +34589,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Replaces your last message‬`;
     }
     return `Replaces your last message`;
+  }
+  function composerTooLargeForHome() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `هذه الرسالة أطول من أن تُرسل إلى الحاسوب الآخر دفعة واحدة. أرسل معها صورًا أقل أو ملفات أقصر، أو حدّث Infinitary هناك.`;
+      case "de":
+        return `Diese Nachricht ist zu lang, um sie auf einmal an den anderen Computer zu senden. Sende weniger Bilder oder kürzere Dateien mit, oder aktualisiere Infinitary dort.`;
+      case "es":
+        return `Este mensaje es demasiado largo para enviarlo de una vez a la otra computadora. Envía menos imágenes o archivos más cortos con él, o actualiza Infinitary allí.`;
+      case "fr":
+        return `Ce message est trop long pour partir d’un coup vers l’autre ordinateur. Joignez-y moins d’images ou des fichiers plus courts, ou mettez à jour Infinitary là-bas.`;
+      case "ja":
+        return `このメッセージは長すぎて、別のコンピューターに一度に送れません。添える画像を減らすかファイルを短くするか、そちらの Infinitary を更新してください。`;
+      case "ko":
+        return `이 메시지는 너무 길어서 다른 컴퓨터에 한 번에 보낼 수 없어요. 함께 보내는 사진을 줄이거나 파일을 짧게 하거나, 그쪽의 Infinitary를 업데이트해 주세요.`;
+      case "pt-BR":
+        return `Esta mensagem é longa demais para ir de uma vez ao outro computador. Envie menos imagens ou arquivos mais curtos com ela, ou atualize o Infinitary lá.`;
+      case "zh-Hans":
+        return `这条消息太长，无法一次发送到另一台电脑。请少附一些图片或缩短文件，或者更新那边的 Infinitary。`;
+      case "zh-Hant":
+        return `這則訊息太長，無法一次傳送到另一台電腦。請少附一些圖片或縮短檔案，或者更新那邊的 Infinitary。`;
+      case "en-XA":
+        return `[Ţĥîš ɱéššáĝé îš ţöö ļöñĝ ţö šéñð ţö ţĥé öţĥéŕ çöɱþûţéŕ áţ öñçé. Šéñð ƒéŵéŕ þîçţûŕéš öŕ šĥöŕţéŕ ƒîļéš ŵîţĥ îţ, öŕ ûþðáţé Îñƒîñîţáŕý ţĥéŕé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This message is too long to send to the other computer at once. Send fewer pictures or shorter files with it, or update Infinitary there.‬`;
+    }
+    return `This message is too long to send to the other computer at once. Send fewer pictures or shorter files with it, or update Infinitary there.`;
   }
   function composerTooLongShorten() {
     switch (currentLanguage()) {
@@ -36179,6 +36234,101 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Show smaller‬`;
     }
     return `Show smaller`;
+  }
+  function crewmatePicturesMissing(input2) {
+    const count = formatNumber(input2.count);
+    const crewmate = input2.crewmate;
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `الرسالة إلى ${crewmate} محفوظة، لكن ${count} صورة بعد الصور الأربع الأولى لم تصل إلى مجلده. أعد إرسالها إن احتاج إليها.`;
+          case "one":
+            return `الرسالة إلى ${crewmate} محفوظة، لكن ${count} صورة بعد الصور الأربع الأولى لم تصل إلى مجلده. أعد إرسالها إن احتاج إليها.`;
+          case "two":
+            return `الرسالة إلى ${crewmate} محفوظة، لكن ${count} صورتين بعد الصور الأربع الأولى لم تصلا إلى مجلده. أعد إرسالهما إن احتاج إليهما.`;
+          case "few":
+            return `الرسالة إلى ${crewmate} محفوظة، لكن ${count} صور بعد الصور الأربع الأولى لم تصل إلى مجلده. أعد إرسالها إن احتاج إليها.`;
+          case "many":
+            return `الرسالة إلى ${crewmate} محفوظة، لكن ${count} صورة بعد الصور الأربع الأولى لم تصل إلى مجلده. أعد إرسالها إن احتاج إليها.`;
+          default:
+            return `الرسالة إلى ${crewmate} محفوظة، لكن ${count} صورة بعد الصور الأربع الأولى لم تصل إلى مجلده. أعد إرسالها إن احتاج إليها.`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Die Nachricht an ${crewmate} ist gespeichert, aber ${count} Bild nach den ersten vier hat seinen Ordner nicht erreicht. Sende es erneut, falls es gebraucht wird.`;
+          default:
+            return `Die Nachricht an ${crewmate} ist gespeichert, aber ${count} Bilder nach den ersten vier haben seinen Ordner nicht erreicht. Sende sie erneut, falls sie gebraucht werden.`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `El mensaje para ${crewmate} está guardado, pero ${count} imagen después de las cuatro primeras no llegó a su carpeta. Vuelve a enviarla si hace falta.`;
+          case "many":
+            return `El mensaje para ${crewmate} está guardado, pero ${count} de imágenes después de las cuatro primeras no llegaron a su carpeta. Vuelve a enviarlas si hacen falta.`;
+          default:
+            return `El mensaje para ${crewmate} está guardado, pero ${count} imágenes después de las cuatro primeras no llegaron a su carpeta. Vuelve a enviarlas si hacen falta.`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Le message pour ${crewmate} est conservé, mais ${count} image après les quatre premières n’a pas atteint son dossier. Renvoyez-la si elle est utile.`;
+          case "many":
+            return `Le message pour ${crewmate} est conservé, mais ${count} d’images après les quatre premières n’ont pas atteint son dossier. Renvoyez-les si elles sont utiles.`;
+          default:
+            return `Le message pour ${crewmate} est conservé, mais ${count} images après les quatre premières n’ont pas atteint son dossier. Renvoyez-les si elles sont utiles.`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${crewmate} へのメッセージは保存されましたが、最初の4枚より後の画像のうち ${count} 枚がフォルダに届きませんでした。必要なら送り直してください。`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${crewmate}에게 보낸 메시지는 저장됐지만, 처음 4장 이후의 그림 중 ${count}장이 폴더에 도착하지 않았어요. 필요하면 다시 보내세요.`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `A mensagem para ${crewmate} foi guardada, mas ${count} imagem depois das quatro primeiras não chegou à sua pasta. Envie-a de novo se for necessária.`;
+          case "many":
+            return `A mensagem para ${crewmate} foi guardada, mas ${count} de imagens depois das quatro primeiras não chegaram à sua pasta. Envie-as de novo se forem necessárias.`;
+          default:
+            return `A mensagem para ${crewmate} foi guardada, mas ${count} imagens depois das quatro primeiras não chegaram à sua pasta. Envie-as de novo se forem necessárias.`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `发给 ${crewmate} 的消息已保存，但前四张之后有 ${count} 张图片没有到达它的文件夹。如有需要，请重新发送。`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `傳給 ${crewmate} 的訊息已保存，但前四張之後有 ${count} 張圖片沒有送達它的資料夾。如有需要，請重新傳送。`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[Ţĥé ɱéššáĝé ţö ${crewmate} îš ķéþţ, ƀûţ ${count} þîçţûŕé þášţ ţĥé ƒîŕšţ ƒöûŕ ðîð ñöţ ŕéáçĥ îţš ƒöļðéŕ. Šéñð îţ áĝáîñ îƒ îţ îš ñééðéð. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+          default:
+            return `[Ţĥé ɱéššáĝé ţö ${crewmate} îš ķéþţ, ƀûţ ${count} þîçţûŕéš þášţ ţĥé ƒîŕšţ ƒöûŕ ðîð ñöţ ŕéáçĥ îţš ƒöļðéŕ. Šéñð ţĥéɱ áĝáîñ îƒ ţĥéý áŕé ñééðéð. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `‮The message to ‬${crewmate}‮ is kept, but ‬${count}‮ picture past the first four did not reach its folder. Send it again if it is needed.‬`;
+          default:
+            return `‮The message to ‬${crewmate}‮ is kept, but ‬${count}‮ pictures past the first four did not reach its folder. Send them again if they are needed.‬`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `The message to ${crewmate} is kept, but ${count} picture past the first four did not reach its folder. Send it again if it is needed.`;
+      default:
+        return `The message to ${crewmate} is kept, but ${count} pictures past the first four did not reach its folder. Send them again if they are needed.`;
+    }
   }
   function crewmatePlaceholderIdle() {
     switch (currentLanguage()) {
@@ -132545,7 +132695,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     composerHintReplaces,
     composerHintSendsAsNew,
     composerLines,
+    composerPicturesBudget,
     composerReplacesLast,
+    composerTooLargeForHome,
     composerTooLongShorten,
     composerWordsOnly,
     crewAPart,
@@ -132598,6 +132750,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     crewmatePicture,
     crewmatePictureLarger,
     crewmatePictureSmaller,
+    crewmatePicturesMissing,
     crewmatePlaceholderIdle,
     crewmatePlaceholderWorking,
     crewmatePlan,
@@ -136802,7 +136955,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "composerHintReplaces": [],
     "composerHintSendsAsNew": [],
     "composerLines": ["count"],
+    "composerPicturesBudget": ["max"],
     "composerReplacesLast": [],
+    "composerTooLargeForHome": [],
     "composerTooLongShorten": [],
     "composerWordsOnly": [],
     "crewAPart": [],
@@ -136855,6 +137010,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "crewmatePicture": [],
     "crewmatePictureLarger": [],
     "crewmatePictureSmaller": [],
+    "crewmatePicturesMissing": ["count", "crewmate"],
     "crewmatePlaceholderIdle": [],
     "crewmatePlaceholderWorking": [],
     "crewmatePlan": [],
@@ -141299,13 +141455,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     carried: pastCarriedSchema.optional(),
     messages: array(cardMessageSchema)
   });
-  strictObject({
+  const turnImageSchema = strictObject({
     mimeType: _enum(["image/png", "image/jpeg", "image/gif", "image/webp"]),
     data: string().min(1).max(75e5),
     /** The file's display name, when the picture came from a file; text, never markup. */
     name: string().max(120).optional()
   });
-  const TURN_IMAGES_MAX = 4;
   function settleEffectOf(action) {
     return action.effect?.kind === "settle" ? action.effect : void 0;
   }
@@ -141444,7 +141599,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   const choiceCarriedRecordSchema = strictObject({
     notes: cardNotesSchema.optional(),
     files: string().max(64 * 1024).optional(),
-    pictures: array(attachmentRefSchema).max(TURN_IMAGES_MAX).optional(),
+    pictures: array(attachmentRefSchema).optional(),
     /** The text files in `files` by name and size alone, drawn as rows; absent from a choice saved before. */
     sentFiles: sentLineFields.files
   });
@@ -152839,6 +152994,12 @@ ${startersHtml()}`;
        * change), so Settings → General offers that row (docs/reset.md).
        */
       homeResets: literal(true).optional(),
+      /**
+       * The first mate takes a whole set of pictures in one message (the
+       * `message-picture-sets` contract change), so a message from this Mac may
+       * carry more than four (docs/composer.md, "Paste and limits").
+       */
+      pictureSets: literal(true).optional(),
       heardAt: number().int().nonnegative().nullable(),
       caughtUp: number().int().nonnegative(),
       /**
@@ -157897,7 +158058,12 @@ ${startersHtml()}`;
     t: literal("invoke"),
     id: requestIdSchema,
     channel: string().min(1).max(128),
-    args: unknown()
+    args: unknown(),
+    /**
+     * A view's request sent in parts (docs/connection.md, "A request longer than a frame"): its
+     * long strings came first in `stage` frames naming its id. Absent, the request is read as it came.
+     */
+    staged: literal(true).optional()
   });
   const resultFrameSchemas = [
     object({
@@ -157995,7 +158161,17 @@ ${startersHtml()}`;
        * a re-read's first reads were answered, `ms` after it sent its hello by
        * its own clock. Sent once per connection.
        */
-      object({ t: literal("shown"), ms: number().int().nonnegative() })
+      object({ t: literal("shown"), ms: number().int().nonnegative() }),
+      /**
+       * A view's long string sent ahead of request `id`, which is marked `staged` and names it
+       * by `key` (docs/connection.md, "A request longer than a frame").
+       */
+      object({
+        t: literal("stage"),
+        id: requestIdSchema,
+        key: string().min(1).max(64),
+        text: string()
+      })
     ]),
     ...resultFrameSchemas
   ]);
@@ -159608,6 +159784,19 @@ ${startersHtml()}`;
     object({ ok: literal(true), sites: array(privateSiteSchema) }),
     object({ ok: literal(false), text: string() })
   ]);
+  const MESSAGE_PICTURES_MAX_BYTES = 25 * 1024 * 1024;
+  function base64Bytes(data) {
+    const padding = data.endsWith("==") ? 2 : data.endsWith("=") ? 1 : 0;
+    return Math.max(0, Math.floor(data.length * 3 / 4) - padding);
+  }
+  function picturesBytes(images) {
+    return images.reduce((sum, image) => sum + base64Bytes(image.data), 0);
+  }
+  function picturesFit(images) {
+    return picturesBytes(images) <= MESSAGE_PICTURES_MAX_BYTES;
+  }
+  const PICTURE_SET_REFUSAL = `A message takes pictures up to ${MESSAGE_PICTURES_MAX_BYTES / (1024 * 1024)} MB together.`;
+  array(turnImageSchema).refine(picturesFit, { message: PICTURE_SET_REFUSAL });
   const PASTE_FILE_MAX_BYTES = 5 * 1024 * 1024;
   const PASTE_FILES_MAX = 4;
   array(

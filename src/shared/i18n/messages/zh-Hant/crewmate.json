@@ -36,6 +36,10 @@
   "crewmatePicture": "船員的呼叫所回傳的圖片",
   "crewmatePictureLarger": "放大顯示",
   "crewmatePictureSmaller": "縮小顯示",
+  "crewmatePicturesMissing": {
+    "plural": "count",
+    "other": "傳給 {crewmate} 的訊息已保存，但前四張之後有 {count} 張圖片沒有送達它的資料夾。如有需要，請重新傳送。"
+  },
   "crewmatePlaceholderIdle": "告訴船員接下來要做什麼",
   "crewmatePlaceholderWorking": "對船員說些話；它會在下一步聽到",
   "crewmatePlan": "計畫",

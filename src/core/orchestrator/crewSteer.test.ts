@@ -529,13 +529,15 @@ describe("a crewmate's steer, as CrewSteer delivers it", () => {
 
     takesOutsideFiles = true;
     expect(h.supervisor.sessions.outsideFileRefusal(h.taskId)).toBeUndefined();
-    const file = handoverFileName("invoice.pdf", createHash("sha256").update(bytes).digest("hex"));
+    const sha256 = createHash("sha256").update(bytes).digest("hex");
+    const file = handoverFileName("invoice.pdf", sha256);
     expect(await h.supervisor.sessions.saveOutsideFile(h.taskId, "invoice.pdf", bytes)).toEqual({
       file,
       path: `/mini/temp/${h.taskId}/${file}`,
     });
     expect(sourceFile.mock.calls).toEqual([
-      [MINI, h.taskId, file, expect.stringContaining("infinitary-outside-"), "handover"],
+      // Verified there against the digest the file was named by.
+      [MINI, h.taskId, file, expect.stringContaining("infinitary-outside-"), "handover", sha256],
     ]);
   });
 });

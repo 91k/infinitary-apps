@@ -1203,6 +1203,30 @@
       <string>+%1$ld سطر</string>
     </dict>
   </dict>
+  <key>crewmatePicturesMissing</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>الرسالة إلى %2$@ محفوظة، لكن %1$ld صورة بعد الصور الأربع الأولى لم تصل إلى مجلده. أعد إرسالها إن احتاج إليها.</string>
+      <key>one</key>
+      <string>الرسالة إلى %2$@ محفوظة، لكن %1$ld صورة بعد الصور الأربع الأولى لم تصل إلى مجلده. أعد إرسالها إن احتاج إليها.</string>
+      <key>two</key>
+      <string>الرسالة إلى %2$@ محفوظة، لكن %1$ld صورتين بعد الصور الأربع الأولى لم تصلا إلى مجلده. أعد إرسالهما إن احتاج إليهما.</string>
+      <key>few</key>
+      <string>الرسالة إلى %2$@ محفوظة، لكن %1$ld صور بعد الصور الأربع الأولى لم تصل إلى مجلده. أعد إرسالها إن احتاج إليها.</string>
+      <key>many</key>
+      <string>الرسالة إلى %2$@ محفوظة، لكن %1$ld صورة بعد الصور الأربع الأولى لم تصل إلى مجلده. أعد إرسالها إن احتاج إليها.</string>
+      <key>other</key>
+      <string>الرسالة إلى %2$@ محفوظة، لكن %1$ld صورة بعد الصور الأربع الأولى لم تصل إلى مجلده. أعد إرسالها إن احتاج إليها.</string>
+    </dict>
+  </dict>
   <key>devicesCarryStayed</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

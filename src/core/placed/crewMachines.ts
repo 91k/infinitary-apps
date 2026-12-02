@@ -276,6 +276,8 @@ export type CrewMachines = {
   /**
    * Copy a source file to the task folder, returning its verified path
    * there; `handover` keeps it in the task's hand-over folder instead.
+   * `sha256`, when given, is the digest the delivered bytes must match,
+   * such as the one a message recorded when it kept the file.
    */
   sourceFile?(
     machine: string,
@@ -283,6 +285,7 @@ export type CrewMachines = {
     name: string,
     file: string,
     into?: "handover",
+    sha256?: string,
   ): Promise<string>;
   /**
    * Whether the computer takes files one task hands another

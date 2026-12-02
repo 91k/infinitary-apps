@@ -9,6 +9,7 @@ import type { TurnTrigger } from "@shared/diagnostics";
 import { AUTOMATIC_EMOTE_WORDS, type HostReplyEmote } from "@shared/emotes";
 import { PROGRESS_TOOL_NAMES } from "@shared/events";
 import type { LastTurnReply } from "@shared/lastTurn";
+import { ridingAndMore } from "@shared/pictureSets";
 import { plainProblem } from "@shared/plainProblem";
 import type { QuotaSnapshotView } from "@shared/quota";
 import {
@@ -525,8 +526,10 @@ export class FirstmateAgent {
     // the next context complete.
     const contextNow = () =>
       this.context.forTurn(visibleCardId, hintTaskId, typedUnder, pastCardId, sourceFacts);
+    // Only the first pictures ride to the model; the words say how many more came.
+    const riding = images ? ridingAndMore(images).riding : undefined;
     const userBody = renderWake(
-      captainTurn(trimmed, false, undefined, undefined, ask.through, tagSuggestion),
+      captainTurn(trimmed, false, attachments, undefined, ask.through, tagSuggestion),
     );
     const userSegment: ServedSegmentInput = { kind: "user", body: userBody, origin: "captain" };
     const captainOnly = (context: string): ServedInput => ({
@@ -551,7 +554,7 @@ export class FirstmateAgent {
       // level even when it began as a low operational drain (WI-13).
       if (images && this.pictures.holds(session, () => this.park(accepted))) return;
       session.setThinkingLevel(FIRSTMATE_CAPTAIN_THINKING_LEVEL);
-      await this.steerRecorded(session, captainOnly(contextNow()), accepted, images);
+      await this.steerRecorded(session, captainOnly(contextNow()), accepted, riding);
       return;
     }
     // The pre-turn admission check: the flagship binding is re-decided only
@@ -571,7 +574,7 @@ export class FirstmateAgent {
     if (admitted.isStreaming() || this.running) {
       if (images && this.pictures.holds(admitted, () => this.park(accepted))) return;
       admitted.setThinkingLevel(FIRSTMATE_CAPTAIN_THINKING_LEVEL);
-      await this.steerRecorded(admitted, captainOnly(contextNow()), accepted, images);
+      await this.steerRecorded(admitted, captainOnly(contextNow()), accepted, riding);
       return;
     }
     if (images && this.pictures.holds(admitted, () => this.park(accepted))) {
@@ -603,7 +606,7 @@ export class FirstmateAgent {
       admitted,
     );
     const pending = served.rows;
-    const turnImages = [...(images ?? []), ...(served.images ?? [])];
+    const turnImages = [...(riding ?? []), ...(served.images ?? [])];
     const context = contextNow();
     const input =
       pending.length > 0 ? this.servedTurn(context, pending, userSegment) : captainOnly(context);

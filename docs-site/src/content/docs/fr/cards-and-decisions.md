@@ -1,5 +1,5 @@
 ---
-source: be6e17fdd81e4779
+source: 5d928a0d387810c0
 title: Cartes et décisions
 description: Comment votre second et votre équipage vous apportent réponses et décisions sous forme de cartes, et comment y répondre.
 ---
@@ -96,7 +96,7 @@ Là, appuyez sur **Désigner** pour marquer un endroit sur l’image.
 
 Chaque repère reçoit un numéro, et sa note attend dans le fil avec une petite copie de l’image.
 Quand vous envoyez, l’auteur reçoit l’image avec chaque repère dessiné dessus.
-Une réponse porte jusqu’à quatre images.
+Une réponse porte des images jusqu’à 25 Mo au total.
 
 ## Mettre une carte de côté {#putting-a-card-aside}
 

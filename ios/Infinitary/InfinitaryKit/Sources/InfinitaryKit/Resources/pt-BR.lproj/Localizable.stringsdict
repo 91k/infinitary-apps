@@ -903,6 +903,24 @@
       <string>+%1$ld linhas</string>
     </dict>
   </dict>
+  <key>crewmatePicturesMissing</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>A mensagem para %2$@ foi guardada, mas %1$ld imagem depois das quatro primeiras não chegou à sua pasta. Envie-a de novo se for necessária.</string>
+      <key>many</key>
+      <string>A mensagem para %2$@ foi guardada, mas %1$ld de imagens depois das quatro primeiras não chegaram à sua pasta. Envie-as de novo se forem necessárias.</string>
+      <key>other</key>
+      <string>A mensagem para %2$@ foi guardada, mas %1$ld imagens depois das quatro primeiras não chegaram à sua pasta. Envie-as de novo se forem necessárias.</string>
+    </dict>
+  </dict>
   <key>devicesCarryStayed</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

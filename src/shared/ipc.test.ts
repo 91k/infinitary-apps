@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CONVERSE_TEXT_MAX_CHARS, TURN_IMAGES_MAX } from "./cards";
+import { CONVERSE_TEXT_MAX_CHARS } from "./cards";
 import {
   CHANGE_PRESENTATIONS_SINCE,
   contractAccess,
@@ -104,9 +104,46 @@ describe("ipc contract", () => {
     expect(parseInvokeRequest("inf:converse", [at])).toEqual([at]);
     expect(() => parseInvokeRequest("inf:converse", [`${at}x`])).toThrow();
     expect(() => parseInvokeRequest("inf:converse", [{ text: `${at}x` }])).toThrow();
-    const full = Array.from({ length: TURN_IMAGES_MAX }, () => image);
-    expect(parseInvokeRequest("inf:converse", [{ images: full }])).toEqual([{ images: full }]);
-    expect(() => parseInvokeRequest("inf:converse", [{ images: [...full, image] }])).toThrow();
+    // A message takes a whole set, up to 25 MB of pictures together (docs/composer.md, "Paste and limits").
+    const nine = Array.from({ length: 9 }, () => image);
+    expect(parseInvokeRequest("inf:converse", [{ images: nine }])).toEqual([{ images: nine }]);
+    const large = { mimeType: "image/png" as const, data: "A".repeat(6 * 1024 * 1024) };
+    const fits = Array.from({ length: 5 }, () => large);
+    expect(parseInvokeRequest("inf:converse", [{ images: fits }])).toEqual([{ images: fits }]);
+    expect(() => parseInvokeRequest("inf:converse", [{ images: [...fits, large] }])).toThrow();
+  });
+
+  // The main message lent to the card overlay and handed back (docs/card-overlay.md, "The message
+  // box") holds what the main box holds: a whole set, within the same 25 MB.
+  it("lends a whole set of pictures to the card overlay and takes it back, within the budget", () => {
+    const large = Buffer.alloc(4.5 * 1024 * 1024).toString("base64");
+    const picture = (i: number, data: string) => ({
+      id: `picture-${i}`,
+      mimeType: "image/png" as const,
+      data,
+      name: `screen-${i + 1}.png`,
+      preview: `data:image/png;base64,${data.slice(0, 16)}`,
+    });
+    const draftOf = (attachments: ReturnType<typeof picture>[]) => ({
+      ask: 1,
+      draft: {
+        text: "Match all of these",
+        pastes: [],
+        attachments,
+        lastSent: null,
+        replacing: null,
+      },
+    });
+    const nine = draftOf(Array.from({ length: 9 }, (_, i) => picture(i, "iVBORw0KGgo=")));
+    // Five of 4.5 MB fit; a sixth takes them to 27 MB.
+    const five = draftOf(Array.from({ length: 5 }, (_, i) => picture(i, large)));
+    const six = draftOf(Array.from({ length: 6 }, (_, i) => picture(i, large)));
+    for (const channel of ["inf:composer:lent", "inf:overlay:hand-back"] as const) {
+      const request = invokeContract[channel].request;
+      expect(request.parse([nine])).toEqual([nine]);
+      expect(request.parse([five])).toEqual([five]);
+      expect(request.safeParse([six]).success).toBe(false);
+    }
   });
 
   it("allows four file pastes in turns and replies but refuses a fifth or oversized UTF-8 text", () => {

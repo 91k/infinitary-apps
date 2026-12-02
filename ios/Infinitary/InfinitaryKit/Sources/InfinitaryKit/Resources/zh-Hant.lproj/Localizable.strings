@@ -991,7 +991,9 @@
 "composerHintFeedback" = "%1$@：向 Infinitary 的開發者回報問題或提出想法";
 "composerHintReplaces" = "取代 ·";
 "composerHintSendsAsNew" = "作為新訊息送出";
+"composerPicturesBudget" = "一則訊息的圖片合計最多 %1$@ MB。";
 "composerReplacesLast" = "取代你的上一則訊息";
+"composerTooLargeForHome" = "這則訊息太長，無法一次傳送到另一台電腦。請少附一些圖片或縮短檔案，或者更新那邊的 Infinitary。";
 "composerTooLongShorten" = "太長了，無法傳送。請先縮短。";
 "composerWordsOnly" = "在 Infinitary 更新之前只能傳送文字。請移除圖片和檔案後再傳送。";
 "crewAPart" = "一個部分";

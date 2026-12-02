@@ -1149,3 +1149,18 @@ it("sends a project's rename and tag change to a home that has the change, and s
     expect(invoke).toHaveBeenCalledExactlyOnceWith(channel, [...args]);
   }
 });
+
+// A message takes a whole set of pictures only from a home that lists the change (docs/composer.md,
+// "Paste and limits"): this Mac's window reads it from the welcome there, and keeps four otherwise.
+it("tells the window a whole set of pictures may go only while the home's welcome lists it", () => {
+  let changes: HomeLinkState["homeChanges"] = null;
+  const view = pressView("view-picture-sets-", () => changes, vi.fn());
+  expect(view.thisMac()).not.toHaveProperty("pictureSets");
+  changes = ["home-reset"];
+  expect(view.thisMac()).not.toHaveProperty("pictureSets");
+  changes = ["home-reset", "message-picture-sets"];
+  expect(view.thisMac()).toMatchObject({ pictureSets: true });
+  // A welcome from an older home, after an update there was undone, takes it back.
+  changes = [];
+  expect(view.thisMac()).not.toHaveProperty("pictureSets");
+});

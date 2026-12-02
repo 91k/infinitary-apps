@@ -1656,7 +1656,7 @@ export const choiceCarriedRecordSchema = z.strictObject({
     .string()
     .max(64 * 1024)
     .optional(),
-  pictures: z.array(attachmentRefSchema).max(TURN_IMAGES_MAX).optional(),
+  pictures: z.array(attachmentRefSchema).optional(),
   /** The text files in `files` by name and size alone, drawn as rows; absent from a choice saved before. */
   sentFiles: sentLineFields.files,
 });

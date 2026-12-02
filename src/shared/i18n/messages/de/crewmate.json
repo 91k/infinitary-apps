@@ -39,6 +39,11 @@
   "crewmatePicture": "Ein Bild, mit dem der Aufruf des Crewmitglieds beantwortet wurde",
   "crewmatePictureLarger": "Größer anzeigen",
   "crewmatePictureSmaller": "Kleiner anzeigen",
+  "crewmatePicturesMissing": {
+    "plural": "count",
+    "one": "Die Nachricht an {crewmate} ist gespeichert, aber {count} Bild nach den ersten vier hat seinen Ordner nicht erreicht. Sende es erneut, falls es gebraucht wird.",
+    "other": "Die Nachricht an {crewmate} ist gespeichert, aber {count} Bilder nach den ersten vier haben seinen Ordner nicht erreicht. Sende sie erneut, falls sie gebraucht werden."
+  },
   "crewmatePlaceholderIdle": "Sag dem Crewmitglied, was es als Nächstes tun soll",
   "crewmatePlaceholderWorking": "Sag dem Crewmitglied etwas; es hört es bei seinem nächsten Schritt",
   "crewmatePlan": "Plan",

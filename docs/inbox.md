@@ -171,7 +171,7 @@ Nothing routes on the kept copy: it wakes nobody, closes nothing and is not the 
 ## A lane of a started task in the backlog
 
 A started task that went back to the backlog (INF-2062; `docs/task-board.md`, "A started task in the backlog") keeps its lane until Start (`CrewFacts.inBacklog`).
-The host's own rows - a job's result, a check's, a timed wait's end, a closed dependency, a cut turn's carry-on - wait there: a host steer answers `recorded-held`, the sweep skips the lane, and the reopen does not announce or carry its turn on.
+The host's own rows - a job's result, a check's, a timed wait's end, a closed dependency, a cut turn's carry-on - wait there: a host steer answers `recorded-held`, the sweep serves the lane only up to what a send let through (`CrewFacts.admit`), and the reopen does not announce or carry its turn on.
 A steer the captain or the first mate sends still goes out, as a turn that opens with a line that the task waits in the backlog, and carries what waited with it.
 Start delivers what waited, with one line that the task left the backlog, in the same conversation.
 
@@ -183,6 +183,10 @@ A task that has not started takes the files once it has, and one whose start fai
 A task whose start has claimed it, its crewmate's conversation still opening, takes them in its folder at once, as a started task does.
 Once they arrive, the line is revised to say where they are (`InboxStore.revise`), and the lane goes on: the crewmate reads the line, the message and every first mate message recorded behind it (`after-files`) together, in the order sent.
 A failed hand-over leaves the line as it is and wakes the first mate once (`handover-failed`).
+
+A steer whose message carried more pictures than ride with it crosses the same way (`CrewSteer.steerInternal`): it is recorded when it is accepted, with its place on the lane and any mark that holds the captain's kept merge, saying its other pictures did not reach the hand-over folder, and it holds the lane while their copies cross.
+Once they cross, its row is revised to name each copy that arrived by its path and to count those that did not (`withHandedNamed`); the send stays accepted, and the feed says once that the message is kept and how many did not arrive.
+While any hand-over holds the lane, every steer to the task is recorded behind it and read after it, whoever sent it.
 
 ## A lane on a withheld account
 
@@ -369,6 +373,12 @@ An accepted captain message with pictures (main turn or card reply) owns copies 
 The inbox row stores the references (id, name, type, size, SHA-256 and a path under the attachments folder), never the bytes.
 When the row is served - a prompt, a steer, a resumed task, a drained parked turn - the host reads each copy back and rides it as a Pi `PromptOptions.images` / steer image or a Claude image block.
 A crewmate's brief row keeps the captain's pictures its task came with the same way (`docs/task-capture.md`, "Pictures stay with the task").
+A row rides at most `TURN_IMAGES_MAX` pictures; a steer's pictures past them are delivered into the task's hand-over folder while the row holds the lane, and named on it by path once they arrive, so a queued or retried row carries them as words.
+One turn or steer serves the lane's due rows in order only as far as their pictures fit one model request (`oneRequestOfRows`, read by `CrewFacts.deliverableRows`); the rest wait, in order, for the next turn or the lane's sweep.
+A send admits its row and every row before it when it is recorded (`CrewFacts.admit`): a task in the backlog or stopped takes turns for those rows, across the bound's batches, a hand-over's wait and a reopened conversation, and for no row added after them, such as the host's own wake.
+A newer send extends what is admitted, and a stop or a move to the backlog ends it, leaving the rows for Start.
+The lane's sweep serves those rows on a task in the backlog too, such as once its computer is back in reach, and nothing after them.
+A new steer to a running turn waits behind due rows still on the lane rather than passing them.
 A copy that is missing or changed does not become words alone: the row stays on its lane, the feed says once that the message is waiting and which picture is unavailable, and it is served when the copy is back.
 Delivery is at least once per app message (the row is the one message; a retry never makes a second), with no promise of exactly-once provider inference.
 A model that says it takes no pictures refuses them by name (`refuseUnreadablePictures`), keeping the words and the row.

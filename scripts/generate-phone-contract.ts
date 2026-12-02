@@ -66,7 +66,8 @@ const changes = Object.entries(requests).filter(([, channel]) => contract.reques
   .map(([name]) => `.${name}`).join(", ");
 const requestEnum = `\npublic enum PhoneRequest: String, Sendable {\n${requestCases}\n    public var changes: Bool {\n        switch self { case ${changes}: true; default: false }\n    }\n}\n`;
 const imageSchema = contract.requests[requests.converse].request.prefixItems[0].anyOf[1].properties;
-const limits = `\npublic enum PhoneLimits {\n    public static let images = ${imageSchema.images.maxItems}\n    public static let imageBase64 = ${imageSchema.images.items.properties.data.maxLength}\n    public static let text = ${imageSchema.text.maxLength}\n    public static let steer = ${contract.requests[requests.steer].request.prefixItems[1].maxLength}\n    public static let reply = ${contract.requests["inf:cards:reply"].request.prefixItems[1].anyOf.find((part: { type: string }) => part.type === "object").properties.text.maxLength}\n}\n`;
+// The phone offers the riding count per message until it offers whole sets (`message-picture-sets.md`).
+const phoneLimits = (images: number) => `\npublic enum PhoneLimits {\n    public static let images = ${images}\n    public static let imageBase64 = ${imageSchema.images.items.properties.data.maxLength}\n    public static let text = ${imageSchema.text.maxLength}\n    public static let steer = ${contract.requests[requests.steer].request.prefixItems[1].maxLength}\n    public static let reply = ${contract.requests["inf:cards:reply"].request.prefixItems[1].anyOf.find((part: { type: string }) => part.type === "object").properties.text.maxLength}\n}\n`;
 const cardRequests = {
   act: "inf:cards:act", close: "inf:cards:close", seen: "inf:cards:seen", seenUpdate: "inf:cards:seen-update",
   thread: "inf:cards:thread", past: "inf:cards:past", reply: "inf:cards:reply",
@@ -105,6 +106,8 @@ const diagnosticsEnum = `\npublic enum PhoneDiagnosticEvent: String, Sendable, C
 // The Mac's word owners load with each catalog message answering its mark, so a word from the catalog becomes a
 // `PhoneMessages` call worded in the phone's language (scripts/phone-word-marks.ts, docs/i18n.md "On the phone").
 const runner = await openMarkingRunner();
+const { TURN_IMAGES_MAX } = await runner.import<typeof import("../src/shared/cards.ts")>(join(REPO_ROOT, "src/shared/cards.ts"));
+const limits = phoneLimits(TURN_IMAGES_MAX);
 /** Words a heading leads with a capital, as the Mac's lowercase group names read on the phone. */
 const capitalized = (words: string) =>
   isMarked(words) ? `PhoneWords.sentence(${swiftWords(words)})` : JSON.stringify(words.charAt(0).toUpperCase() + words.slice(1));

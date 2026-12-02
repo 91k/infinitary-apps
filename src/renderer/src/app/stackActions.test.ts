@@ -18,7 +18,7 @@ import {
   visibleStack,
 } from "./stack";
 import { useShellStore } from "./store";
-import { card, DECIDE, gesture, picture, resetShell } from "./storeTestKit";
+import { card, DECIDE, gesture, picture, resetShell, viewOfOlderHome } from "./storeTestKit";
 
 /**
  * The window's project focus, as the stack reads it: the focused project and
@@ -182,7 +182,8 @@ describe("stack visibility (WI-18)", () => {
     expect(state().closedThreadIds).toEqual([]);
   });
 
-  it("refuses excess reply pictures with a notice on that card only", () => {
+  it("refuses excess reply pictures on that card only, from a view of an older home", () => {
+    useShellStore.setState(viewOfOlderHome);
     state().attachReplyImages(
       "a",
       Array.from({ length: TURN_IMAGES_MAX + 1 }, (_, i) => picture(`${i}`)),

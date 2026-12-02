@@ -21,6 +21,7 @@ import * as m from "@shared/i18n/messages.generated";
 import type { TaskBrowserFrame, TaskBrowserPlace } from "@shared/taskBrowser";
 import type React from "react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { takesPictureSets } from "../app/composer";
 import { useCommandKeys } from "../app/keyHints";
 import { useShellStore } from "../app/store";
 import { IconButton } from "../design";
@@ -151,7 +152,9 @@ export function usePagePointAt(taskId: string, watch: WatchedPage): PagePointAt 
 function useFull(owner: string, held: HeldPage | null): boolean {
   const notes = useShellStore((s) => s.replyNotes[owner] ?? NO_NOTES);
   const attached = useShellStore((s) => s.replyImages[owner]?.length ?? 0);
-  if (!held) return false;
+  // With a whole set, a mark is weighed only once drawn, at the send (`sendReply`).
+  const sets = useShellStore(takesPictureSets);
+  if (!held || sets) return false;
   const groups = markedGroups(owner, notes);
   return (
     !groups.some((group) => group.source.src === held.src) &&

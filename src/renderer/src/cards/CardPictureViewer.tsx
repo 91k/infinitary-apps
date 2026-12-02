@@ -5,6 +5,7 @@ import { TURN_IMAGES_MAX } from "@shared/cards";
 import { formatNumber } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import { useEffect, useMemo, useState } from "react";
+import { takesPictureSets } from "../app/composer";
 import { useCommandKeys } from "../app/keyHints";
 import { useShellStore } from "../app/store";
 import type { MarkTool } from "../design/cards/PictureMarks";
@@ -60,6 +61,8 @@ export function CardPictureViewer({
   const attached = useShellStore((s) =>
     noteCardId ? (s.replyImages[noteCardId]?.length ?? 0) : 0,
   );
+  // With a whole set, a mark is weighed only once drawn, at the send (`sendReply`).
+  const sets = useShellStore(takesPictureSets);
   const keys = useCommandKeys("cards.point-at");
   const { keys: saveKeys, "aria-keyshortcuts": saveShortcuts } =
     useCommandKeys("viewer.save-picture");
@@ -107,6 +110,7 @@ export function CardPictureViewer({
     // Each marked picture rides the reply as one picture, beside the ones attached to it.
     const groups = markedGroups(noteCardId, notes);
     const full =
+      !sets &&
       !groups.some((group) => group.source.src === picture.src) &&
       groups.length + attached >= TURN_IMAGES_MAX;
     return {

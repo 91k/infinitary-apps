@@ -1,3 +1,4 @@
+import { createHash, randomBytes } from "node:crypto";
 import { cpSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { cardSchema } from "@shared/cards";
@@ -22,6 +23,7 @@ import {
   readContractChanges,
 } from "../connection/contractChanges";
 import { FramePartsReader } from "../connection/frameParts";
+import { STAGED_MISSING } from "../connection/stagedText";
 import type { CoreDispatch } from "../dispatcher";
 import { CoreEventBus } from "../events";
 import { PLACED_REQUEST_WAIT_MS, PLACED_TOOL_WAIT_MS } from "../helper/toolWait";
@@ -66,6 +68,16 @@ function standInCore() {
     if (channel === "inf:accounts:add" || channel === "inf:task:run")
       return { added: parseInvokeRequest(channel, args) };
     if (channel === "inf:work:progress") return held.then(() => ({ text: "Noted." }));
+    // A message the home reads against its real contract, answered by what it read.
+    if (channel === "inf:converse") {
+      const [said] = parseInvokeRequest(channel, args) as [
+        { files?: { text: string }[]; images?: { data: string }[] },
+      ];
+      return {
+        files: (said.files ?? []).map((file) => digest(file.text)),
+        images: (said.images ?? []).map((image) => digest(image.data)),
+      };
+    }
     throw new Error(`Rejected ${channel}: malformed request`);
   }) as CoreDispatch;
   let answer: () => void = () => {};
@@ -84,6 +96,8 @@ function standInCore() {
     },
   };
 }
+
+const digest = (text: string) => createHash("sha256").update(text).digest("hex");
 
 const stops: (() => Promise<void> | void)[] = [];
 afterEach(async () => {
@@ -452,6 +466,113 @@ describe("the device's side of the connection", () => {
     await older.until(() => older.pushes.length === 1);
     expect(older.pushes[0]).toEqual({ channel: "inf:cards", payload: [card] });
     expect(channelsOf(older.wire.heardInParts, "push")).toEqual([]);
+  });
+
+  // A message's whole set of pictures and four pasted files behind one Send
+  // (docs/connection.md, "A request longer than a frame"; the captain's pick on
+  // the review of the change that takes whole sets of pictures): 25 MB of
+  // pictures are about 33 MB as base64, and four 5 MB files of quotes and
+  // backslashes about 40 MB as JSON, together past the 64 MB a frame takes.
+  it("sends a message longer than a frame in several to a home that reads them, and refuses it whole to one that does not", async () => {
+    const pictures = Array.from({ length: 5 }, () => ({
+      mimeType: "image/png" as const,
+      data: Buffer.concat([
+        Buffer.from("89504e470d0a1a0a", "hex"),
+        randomBytes(5 * 1024 * 1024 - 8),
+      ]).toString("base64"),
+    }));
+    // A Windows build's log whose lines quote the JSON a tool printed, which
+    // quoted its own: every path and quote in it escaped twice over.
+    const entry = { path: "C:\\agent\\_work\\out\\app.log", said: '"done"' };
+    const line = `${JSON.stringify(JSON.stringify(JSON.stringify(entry)))}\n`;
+    const files = Array.from({ length: 4 }, (_, i) => ({
+      name: `build-${i + 1}.log`,
+      text: line.repeat(Math.floor((5 * 1024 * 1024) / line.length)),
+    }));
+    const message = { text: "Every screen and log from the failed build", images: pictures, files };
+    expect(Buffer.byteLength(JSON.stringify(message))).toBeGreaterThan(64 * 1024 * 1024);
+
+    const at = await home();
+    const air = follow(await at.join());
+    air.link.start();
+    await air.until(() => air.link.state().contact === "in-reach");
+    await expect(air.link.invoke("inf:converse", [message])).resolves.toEqual({
+      files: files.map((file) => digest(file.text)),
+      images: pictures.map((picture) => digest(picture.data)),
+    });
+    expect(air.wire.sent.filter((frame) => frame.t === "stage")).toHaveLength(9);
+    expect(air.link.state().contact).toBe("in-reach");
+
+    // A home from before the change takes one frame: the view refuses the
+    // message before sending it, and the connection and the home stay as they were.
+    const older = await home({ changes: [] });
+    const view = follow(await older.join());
+    view.link.start();
+    await view.until(() => view.link.state().contact === "in-reach");
+    await expect(view.link.invoke("inf:converse", [message])).rejects.toThrow(
+      "This message is too long to send to the other computer at once, so nothing was sent.",
+    );
+    expect(older.asked.map((asked) => asked.channel)).not.toContain("inf:converse");
+    await expect(view.link.invoke("inf:app:healthcheck", [])).resolves.toMatchObject({ ok: true });
+    expect(view.sockets).toHaveLength(1);
+  }, 60_000);
+
+  // INF-8051's review: a string sent ahead is read only into the one request marked as sent in
+  // parts that names it, on a request that carries a message, and only from a view.
+  it("reads strings sent ahead only into the one marked request that names them", async () => {
+    const at = await home();
+    const air = follow(await at.join());
+    air.link.start();
+    await air.until(() => air.link.state().contact === "in-reach");
+    const socket = air.sockets[0] as WebSocket;
+    const ask = async (frame: Record<string, unknown>) => {
+      const from = air.wire.heard.length;
+      const answer = () => air.wire.heard.slice(from).find((heard) => heard.id === frame.id);
+      socket.send(JSON.stringify(frame));
+      await air.until(() => answer() !== undefined);
+      return answer();
+    };
+    const said = (id: number) => ({ t: "invoke", id, channel: "inf:converse" });
+    const placeholder = [{ text: { $staged: "0" } }];
+    const argsOf = () => at.asked.filter((asked) => asked.channel === "inf:converse").at(-1)?.args;
+    socket.send(JSON.stringify({ t: "stage", id: 9001, key: "0", text: "Every screen" }));
+    // An unmarked request is read as it came, even under the id the string named, and the
+    // string is gone with it.
+    await ask({ ...said(9001), args: placeholder });
+    expect(argsOf()).toEqual(placeholder);
+    socket.send(JSON.stringify({ t: "stage", id: 9002, key: "0", text: "Every screen" }));
+    await expect(ask({ ...said(9001), args: placeholder, staged: true })).resolves.toMatchObject({
+      ok: false,
+      error: STAGED_MISSING,
+    });
+    // The marked request it names reads it back, once.
+    await expect(ask({ ...said(9002), args: placeholder, staged: true })).resolves.toMatchObject({
+      ok: true,
+    });
+    expect(argsOf()).toEqual([{ text: "Every screen" }]);
+    await expect(ask({ ...said(9003), args: placeholder, staged: true })).resolves.toMatchObject({
+      ok: false,
+      error: STAGED_MISSING,
+    });
+    // A request that carries no message is never read in parts.
+    socket.send(JSON.stringify({ t: "stage", id: 9004, key: "0", text: "card-1" }));
+    await expect(
+      ask({ t: "invoke", id: 9004, channel: "inf:cards:close", args: placeholder, staged: true }),
+    ).resolves.toMatchObject({ ok: false, error: STAGED_MISSING });
+    expect(at.asked.map((asked) => asked.channel)).not.toContain("inf:cards:close");
+
+    // A computer that runs work sends nothing in parts: its strings are never kept.
+    const work = follow(await at.joinWork());
+    work.link.start();
+    await work.until(() => work.link.state().contact === "in-reach");
+    const worker = work.sockets[0] as WebSocket;
+    worker.send(JSON.stringify({ t: "stage", id: 7, key: "0", text: "Every screen" }));
+    worker.send(JSON.stringify({ ...said(7), args: placeholder, staged: true }));
+    await work.until(() => work.wire.heard.some((heard) => heard.id === 7));
+    expect(work.wire.heard.find((heard) => heard.id === 7)).toMatchObject({
+      ok: false,
+      error: STAGED_MISSING,
+    });
   });
 
   // A home on major 15 that does not name `every-view-asks` still says a command started it, and a view reads on.

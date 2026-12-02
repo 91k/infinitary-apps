@@ -169,6 +169,17 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
       way: "the client stops the command; the crewmate starts it again with a fresh limit",
     },
   },
+  "src/core/connection/stagedText.ts": {
+    STAGED_TEXT_MIN_BYTES: physical(
+      "a shorter string rides in the request's own frame; a longer one goes ahead in its own",
+    ),
+    STAGED_MAX_BYTES: physical(
+      "a string past it is dropped and its request refused, so nothing is sent; the view says to send it again",
+    ),
+    STAGED_MAX: physical(
+      "a string past it is dropped and its request refused, so nothing is sent; the view says to send it again",
+    ),
+  },
   "src/core/connection/journal.ts": {
     DEFAULT_JOURNAL_LIMITS: physical("the oldest pushes drop; a device behind them is told to reload"),
   },
@@ -610,9 +621,16 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
     CARD_QUESTION_LABEL_MAX: physical("clipped; the definition records the gap label-truncated"),
     CARD_QUESTIONS_MAX_BYTES: physical("definitions not sent, gap too-large; the answers still go"),
     REVISION_TARGETS_MAX: physical("past it the revision offers one Whole card target"),
-    TURN_IMAGES_MAX: physical("refused out loud: up to 4 per message; briefs name extras by path"),
+    TURN_IMAGES_MAX: physical(
+      "the first 4 ride with the words; a crewmate gets the rest in its hand-over folder, named by path, and the first mate a line saying how many more came",
+    ),
     TURN_IMAGE_MAX_BYTES: physical("refused out loud naming 5 MB; the picture is not added"),
     CARD_OBSERVATION_NOTE_MAX: physical("clipped in the observation; the card's resolution keeps the reason"),
+  },
+  "src/shared/pictureSets.ts": {
+    MESSAGE_PICTURES_MAX_BYTES: physical(
+      "pictures that do not fit are refused out loud naming 25 MB and not added; those held stay",
+    ),
   },
   "src/shared/composer.ts": {
     PASTE_FILE_MAX_BYTES: physical("refused in a notice beside the field; held files stay"),

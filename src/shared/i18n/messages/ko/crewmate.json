@@ -36,6 +36,10 @@
   "crewmatePicture": "선원의 호출에 대한 답으로 온 그림",
   "crewmatePictureLarger": "크게 보기",
   "crewmatePictureSmaller": "작게 보기",
+  "crewmatePicturesMissing": {
+    "plural": "count",
+    "other": "{crewmate}에게 보낸 메시지는 저장됐지만, 처음 4장 이후의 그림 중 {count}장이 폴더에 도착하지 않았어요. 필요하면 다시 보내세요."
+  },
   "crewmatePlaceholderIdle": "선원에게 다음에 할 일을 알려 주세요",
   "crewmatePlaceholderWorking": "선원에게 말을 전하세요. 다음 단계에서 들어요",
   "crewmatePlan": "계획",

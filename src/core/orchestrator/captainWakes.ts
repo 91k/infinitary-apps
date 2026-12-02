@@ -13,7 +13,12 @@ import { type CardNote, pointedAtLines } from "@shared/cardNotes";
 import { attachmentWords } from "@shared/attachments";
 import { cardAnswerLines, REPLY_SETTINGS_HEAD } from "@shared/cardAnswerLines";
 import { DECLINE_ACTION_ID, NOTE_GOT_IT_LABEL } from "@shared/cardLeave";
-import type { CardAnswer, CardEffect, ChoiceCarriedRecord } from "@shared/cards";
+import {
+  type CardAnswer,
+  type CardEffect,
+  type ChoiceCarriedRecord,
+  TURN_IMAGES_MAX,
+} from "@shared/cards";
 import { COMPUTER, HERE } from "@shared/deviceNames";
 import type { ProjectSetupOutcome } from "@shared/projectSetup";
 import { SAVED_SIGN_IN_FAILED_WORDS, UNKNOWN_OUTCOME_WORDS } from "@shared/taskBrowser";
@@ -36,6 +41,7 @@ import {
   CARRIED_WITH_CHOICE_LEAD,
 } from "../prompts/choiceCarried";
 import { pageUnansweredWords } from "../prompts/pageUnanswered";
+import { morePicturesOnChoiceHint } from "./handedPictures";
 import { readerSavedLine, withReaderDataReminder } from "./readerData";
 import type { KindWords, TypedWake, WakeFacts, WakeLane } from "./wakes";
 
@@ -411,8 +417,14 @@ export type WakeChoice = {
  * reads it: the files as a reply carries them, each note with where it
  * points, and the pictures by name. Served to a model, so English.
  */
-export function carriedText(carried: ChoiceCarriedRecord | undefined): string {
+export function carriedText(
+  carried: ChoiceCarriedRecord | undefined,
+  reader: "firstmate" | "crewmate" = "crewmate",
+): string {
   const lines = carriedLines(carried);
+  // The first mate is served only the first pictures (`rowAttachments`); a crewmate gets the rest by path.
+  const more = (carried?.pictures?.length ?? 0) - TURN_IMAGES_MAX;
+  if (reader === "firstmate" && more > 0) lines.push(morePicturesOnChoiceHint(more));
   return lines.length ? `\n${CARRIED_WITH_CHOICE_LEAD}\n${lines.join("\n")}` : "";
 }
 
@@ -718,7 +730,7 @@ export const CAPTAIN_WORDS: KindWords<CaptainFacts> = {
           arguments: { key: facts.handoff.task.key || facts.handoff.task.id },
         },
         next: `This receipt is not the plan. For any choice that files, starts or saves work, use read to recover the full report, closing offer and submitted answers before acting. Judge the choice by meaning, not its label: ${APPROVE_AND_BUILD}, ${START_THE_NEXT_STEP} and ${SAVE_AND_DEFER} are examples, not an allowlist. Routine acknowledgements and choices that abandon work (for example, ${ABANDON}) need no read. Follow HANDOFF: reuse an existing successor for authorized work, save deferred work unstarted, and keep design-only and later gates.`,
-      })}${carriedText(facts.carried)}`,
+      })}${carriedText(facts.carried, "firstmate")}`,
     );
   },
   "card-choice": (facts) => {
@@ -728,7 +740,7 @@ export const CAPTAIN_WORDS: KindWords<CaptainFacts> = {
       const about = `card "${facts.card.title}"${facts.card.id ? ` (${facts.card.id})` : ""}${facts.card.taskId ? ` on task ${facts.card.taskId}` : ""}`;
       return facts.source === "frame"
         ? `[fm-op] a script chose "${facts.choice.label}" (${facts.choice.id}) on ${about}.${valueText(facts.choice)}${answersText(facts.choice, facts.source)}`
-        : `[user]\n${facts.choice.label}\nChoice on ${about}${facts.through ? `, ${FROM_THE_COMMAND}` : ""}.${declined}${declinedStepText(facts.declinedStep)}${facts.carriedOut ? ` ${CARRIED_OUT_WORDS}` : ""}${standingText(facts)}${valueText(facts.choice)}${answersText(facts.choice)}${carriedText(facts.choice.carried)}`;
+        : `[user]\n${facts.choice.label}\nChoice on ${about}${facts.through ? `, ${FROM_THE_COMMAND}` : ""}.${declined}${declinedStepText(facts.declinedStep)}${facts.carriedOut ? ` ${CARRIED_OUT_WORDS}` : ""}${standingText(facts)}${valueText(facts.choice)}${answersText(facts.choice)}${carriedText(facts.choice.carried, "firstmate")}`;
     }
     if (facts.browserGone) return renderBrowserGone(facts);
     return `Card "${facts.card.title}": ${facts.source === "frame" ? "a script" : "the user"} chose "${facts.choice.label}" (${facts.choice.id}).${fromText(facts.from, "chose it")}${declined}${facts.carriedOut ? ` ${CARRIED_OUT_ASKER_WORDS}` : ""}${valueText(facts.choice)}${answersText(facts.choice, facts.source)}${carriedText(facts.choice.carried)}`;

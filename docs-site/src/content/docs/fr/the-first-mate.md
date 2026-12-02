@@ -1,5 +1,5 @@
 ---
-source: b68f88c9d65a0527
+source: 17add309e1496974
 title: Le second
 description: Qui est votre second, ce qu’il fait et ne fait pas, comment lui parler et comment choisir le modèle avec lequel il répond.
 ---
@@ -58,7 +58,8 @@ Maintenez le doigt sur le message pour **Annuler votre dernier message** ou **Mo
 ### Ajouter des images et des fichiers {#add-pictures-and-files}
 
 Faites glisser des fichiers sur la zone de message, ou appuyez sur **Ajouter des fichiers**.
-Les images et les fichiers texte partent avec votre message, jusqu’à quatre de chaque.
+Les images partent avec votre message jusqu’à 25 Mo au total, 5 Mo chacune, et les fichiers texte jusqu’à quatre.
+Le second voit les quatre premières images ; un équipier qu’il lance ou oriente depuis votre message les reçoit toutes.
 Pour les autres types de fichiers, comme un PDF, la zone ajoute l’emplacement du fichier sur votre ordinateur sous forme de texte, pour qu’un équipier puisse l’ouvrir là.
 
 ### Parler au lieu de taper {#talk-instead-of-typing}

@@ -1372,7 +1372,7 @@ export class CrewTurns {
    * there instead. The earlier conversation's file stays. A reopen that fails is a note on the task, and the first mate
    * hears it as the failed turn it is.
    */
-  private async recoverContext(task: TaskRuntime, deliver: { sent?: boolean } = {}): Promise<void> {
+  private async recoverContext(task: TaskRuntime): Promise<void> {
     if (this.core.tasks.get(task.id) !== task) return;
     const from = this.core.options.tasks.get(task.id)?.sessionFile;
     this.core.options.tasks.note(task.id, CONTEXT_RENEWED_NOTE, { news: false });
@@ -1388,7 +1388,7 @@ export class CrewTurns {
       // The failed turn held only the brief, which the restart serves: the
       // new conversation still takes its turn, on the restart's words.
       if (this.core.facts.deliverableRows(task.id, this.core.now()).length > 0)
-        this.deliverPendingToTask(resumed, deliver);
+        this.deliverPendingToTask(resumed);
       else if (!resumed.turn.busy && !resumed.turn.closing)
         void this.runTurn(resumed, CONTEXT_CONTINUE_TEXT);
     } catch (caught) {
@@ -1510,20 +1510,17 @@ export class CrewTurns {
    * newest (`QUEUED_GUIDANCE_FOLD`, INF-1137). Rows are marked in-flight
    * here and acknowledged at the turn's end (runTurn -> turnComplete).
    */
-  deliverPendingToTask(
-    task: TaskRuntime,
-    options: { announce?: boolean; sent?: boolean } = {},
-  ): void {
+  deliverPendingToTask(task: TaskRuntime, options: { announce?: boolean } = {}): void {
     // A runtime let go as its turn ended takes no more turns.
     if (this.core.tasks.get(task.id) !== task) return;
     if (task.turn.closing || !task.session || task.turn.busy) return;
-    if (task.turn.stage === "stopped" && !options.sent) return;
     if (this.core.facts.laneHeld(task.id)) return;
-    // A started task in the backlog (INF-2062) takes a turn only for words
-    // the captain or the first mate sent, told it stays there.
+    // In the backlog or stopped, only rows a send let through go (`CrewFacts.admit`), none after.
+    const admitted = this.core.facts.admitted(task.id);
+    // A started task in the backlog (INF-2062) takes a turn only for words sent to it, told so.
     const backlog = this.core.facts.inBacklog(task.id);
-    if (backlog && !options.sent) return;
-    const rows = this.core.facts.deliverableRows(task.id, this.core.now());
+    const through = backlog || task.turn.stage === "stopped" ? (admitted ?? -1) : undefined;
+    const rows = this.core.facts.deliverableRows(task.id, this.core.now(), through);
     if (rows.length === 0) return;
     const pictures = this.core.facts.rowPictures(task.id, rows);
     if (pictures.blocked) return;
@@ -1534,7 +1531,7 @@ export class CrewTurns {
     // goes there as its first turn.
     if (task.contextSpent) {
       if (announce) this.noteQueuedGuidance(task.id, true, []);
-      void this.recoverContext(task, { sent: options.sent });
+      void this.recoverContext(task);
       return;
     }
     const ids = this.deliverRows(task.id, rows);

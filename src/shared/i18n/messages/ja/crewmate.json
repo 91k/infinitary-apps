@@ -36,6 +36,10 @@
   "crewmatePicture": "乗組員の呼び出しが返した画像",
   "crewmatePictureLarger": "拡大",
   "crewmatePictureSmaller": "縮小",
+  "crewmatePicturesMissing": {
+    "plural": "count",
+    "other": "{crewmate} へのメッセージは保存されましたが、最初の4枚より後の画像のうち {count} 枚がフォルダに届きませんでした。必要なら送り直してください。"
+  },
   "crewmatePlaceholderIdle": "乗組員に次の作業を伝える",
   "crewmatePlaceholderWorking": "乗組員に伝えます。次のステップで届きます",
   "crewmatePlan": "プラン",

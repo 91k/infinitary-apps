@@ -699,7 +699,8 @@ A note whose picture a revision replaced reads “This part is no longer in the 
 On send, the author reads the Pointed at line with the mark's number and place, as `mark 1, box 40,133 47×18 in the 1280×800 picture`, then one sentence saying each numbered mark is drawn on an attached picture, and to go by each line's place when none is attached.
 The reply carries one picture per marked picture, the picture at its own size with its numbered marks drawn in, on the reply's own picture path beside any the captain attached.
 The window draws that picture at the moment of sending, from the picture as it was marked: a card's own picture is asked of the core by its minted name (`inf:cards:picture`), since the frame's copy belongs to another origin.
-A message carries at most `TURN_IMAGES_MAX` pictures, so once the queued marks fill it, Point at on a picture not yet marked is off and says why, and a reply whose attached pictures would pass it is refused in words before anything is sent.
+A message takes pictures up to 25 MB together (`docs/composer.md`, "Paste and limits"), and a marked picture's size is known only once it is drawn: a reply whose attached and marked pictures pass it is refused in words at the send, and the field gets everything back.
+From a view whose home has not listed `message-picture-sets`, a message still carries at most `TURN_IMAGES_MAX`, so once the queued marks fill it, Point at on a picture not yet marked is off and says why.
 The card's frame still never receives the captain's comments, and no marked picture is made or kept before the send.
 
 A queued note's place follows the card's draft to every other window and across a restart, as its words do (`docs/card-authoring.md`, "Unsent picks follow you"), and the viewer there draws the mark from the note alone.

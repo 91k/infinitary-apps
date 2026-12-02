@@ -11,7 +11,9 @@ import {
 } from "@shared/codeNames";
 import {
   CONNECTION_CLOSE,
+  CONNECTION_MAX_FRAME_BYTES,
   type ConnectionCursor,
+  FRAME_REFUSAL,
   type HomeFrame,
   homeFrameSchema,
   invokeArgs,
@@ -38,9 +40,15 @@ import {
 } from "@shared/standby";
 import type { SystemPackageKind } from "@shared/workUpdate";
 import type { WebSocket } from "ws";
-import { CONTRACT_CHANGES } from "../connection/contractChanges";
+import { CONTRACT_CHANGES, contractChange, listsChange } from "../connection/contractChanges";
 import { FramePartsReader } from "../connection/frameParts";
 import { type LocalDoorRun, localDoorRunOf } from "../connection/localDoor";
+import {
+  STAGE_ABOVE_BYTES,
+  STAGED_CHANNELS,
+  type StageFrame,
+  stagedArgs,
+} from "../connection/stagedText";
 import { thisDeviceSystem } from "../platform";
 import { dialHome } from "./dial";
 import { FIRST_HOME_NUMBER, type HeardTakeOver } from "./homeNumber";
@@ -67,6 +75,9 @@ const STANDBY_OTHER_HOME = "inf:standby:other-home";
  * again on every new connection until the home answers or its caller
  * withdraws it. It also answers what the home asks it (`onInvoke`).
  */
+
+/** A home that lists it reads a request longer than a frame sent as several (`stagedText.ts`). */
+const PICTURE_SETS = contractChange("message-picture-sets");
 
 /**
  * Whether the device hears the home: `reaching` before it has heard anything
@@ -1062,17 +1073,29 @@ export class HomeLink {
 
   private send(socket: WebSocket, channel: string, args: unknown): Promise<unknown> {
     const id = this.nextId++;
+    const asked = { t: "invoke", id, channel: channelIn(channel, this.spelling) };
+    let text = JSON.stringify({ ...asked, args: invokeArgs(args) });
+    // A message longer than a frame goes as several to a home that reads them
+    // (`stagedText.ts`); the strings go first, and the request marked after them.
+    let ahead: StageFrame[] = [];
+    if (
+      Buffer.byteLength(text, "utf8") > STAGE_ABOVE_BYTES &&
+      STAGED_CHANNELS.has(channel) &&
+      listsChange(this.current.homeChanges, PICTURE_SETS)
+    ) {
+      const split = stagedArgs(id, invokeArgs(args));
+      ahead = split.staged;
+      text = JSON.stringify({ ...asked, args: split.args, staged: true });
+    }
+    // A frame past the home's limit would end the connection, every request on it included,
+    // so such a request is refused here before any of it goes.
+    const frames = [...ahead.map((frame) => JSON.stringify(frame)), text];
+    if (frames.some((frame) => Buffer.byteLength(frame, "utf8") > CONNECTION_MAX_FRAME_BYTES))
+      return Promise.reject(new Error(FRAME_REFUSAL));
     return new Promise((resolve, reject) => {
       this.pending.set(id, { resolve, reject });
       try {
-        socket.send(
-          JSON.stringify({
-            t: "invoke",
-            id,
-            channel: channelIn(channel, this.spelling),
-            args: invokeArgs(args),
-          }),
-        );
+        for (const frame of frames) socket.send(frame);
       } catch {
         this.pending.delete(id);
         reject(new HomeOutOfReachError());

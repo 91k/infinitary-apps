@@ -42,6 +42,12 @@
   "crewmatePicture": "Une image renvoyée en réponse à l’appel de l’équipier",
   "crewmatePictureLarger": "Agrandir",
   "crewmatePictureSmaller": "Réduire",
+  "crewmatePicturesMissing": {
+    "plural": "count",
+    "one": "Le message pour {crewmate} est conservé, mais {count} image après les quatre premières n’a pas atteint son dossier. Renvoyez-la si elle est utile.",
+    "many": "Le message pour {crewmate} est conservé, mais {count} d’images après les quatre premières n’ont pas atteint son dossier. Renvoyez-les si elles sont utiles.",
+    "other": "Le message pour {crewmate} est conservé, mais {count} images après les quatre premières n’ont pas atteint son dossier. Renvoyez-les si elles sont utiles."
+  },
   "crewmatePlaceholderIdle": "Dites à l’équipier quoi faire ensuite",
   "crewmatePlaceholderWorking": "Dites quelque chose à l’équipier ; il l’entendra à sa prochaine étape",
   "crewmatePlan": "Plan",

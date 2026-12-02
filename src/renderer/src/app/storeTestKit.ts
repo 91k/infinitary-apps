@@ -37,6 +37,24 @@ export const picture = (id: string) => ({
   data: id,
 });
 
+/**
+ * This window as a view whose home's welcome did not list `message-picture-sets`, so a
+ * message from it keeps the count of four pictures (docs/composer.md, "Paste and limits").
+ */
+export const viewOfOlderHome = {
+  thisMac: {
+    role: "view" as const,
+    // i18n-exempt: a test's stand-in computer name, never drawn for a person
+    name: "Studio",
+    address: "studio.local",
+    joinedAt: 1_000,
+    contact: "in-reach" as const,
+    readOnly: null,
+    heardAt: 2_000,
+    caughtUp: 0,
+  },
+};
+
 /** Puts the whole store back as it was created: every slice's state and actions. */
 export function resetShell(): void {
   useShellStore.setState(useShellStore.getInitialState(), true);

@@ -95,7 +95,7 @@ There, press **Point at** to mark a place on it.
 
 Each mark gets a number, and its note waits in the thread with a small copy of the picture.
 When you send, the author gets the picture with every mark drawn on it.
-A reply carries up to four pictures.
+A reply carries pictures up to 25 MB together.
 
 ## Putting a card aside
 

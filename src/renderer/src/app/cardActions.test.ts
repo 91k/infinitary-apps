@@ -4,7 +4,10 @@ import {
   CARD_ANSWER_TEXT_MAX,
   CARD_ANSWERS_TOO_LONG,
   type ShellEffect,
+  type TurnImage,
 } from "@shared/cards";
+import { CHOICE_ATTACHMENTS } from "@shared/choiceCarried";
+import { COMPOSER_NOTICE_WORDS } from "@shared/composer";
 import { ENDED_CLOSE, ENDED_CORNER, endedLineWords } from "@shared/endedCard";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ImageAttachment } from "../design";
@@ -12,11 +15,30 @@ import { railStore } from "../plugins/railStore";
 import { projectFocus } from "./projectFocus";
 import { project, showBoard } from "./projectFocusTestKit";
 import { useShellStore } from "./store";
-import { card, DECIDE, gesture, resetShell } from "./storeTestKit";
+import { card, DECIDE, gesture, resetShell, viewOfOlderHome } from "./storeTestKit";
 
 vi.mock("../plugins/reads/appExecutor", () =>
   import("./projectFocusTestKit").then((kit) => kit.appExecutorStandIn()),
 );
+
+/** What drawing a field's marked pictures gives, when a case sets it; else the real drawing. */
+const drawing = vi.hoisted(() => ({
+  pictures: undefined as TurnImage[] | undefined,
+  /** What happens while they draw, after the press's first check. */
+  during: undefined as (() => void) | undefined,
+}));
+vi.mock("../cards/markedPictures", async (importOriginal) => {
+  const real = await importOriginal<typeof import("../cards/markedPictures")>();
+  return {
+    ...real,
+    markedPictures: (owner: string, notes: readonly CardNote[]) => {
+      drawing.during?.();
+      return drawing.pictures
+        ? Promise.resolve(drawing.pictures)
+        : real.markedPictures(owner, notes);
+    },
+  };
+});
 
 /** A note queued in a card's field, as point-at makes one. */
 const NOTE: CardNote = {
@@ -594,6 +616,103 @@ describe("card action receipts", () => {
     expect(useShellStore.getState().replyNotes.choice).toBeUndefined();
     expect(useShellStore.getState().replyImages.choice).toBeUndefined();
     useShellStore.setState({ records: [] });
+  });
+
+  // INF-8051's review of the change that takes whole sets of pictures: a marked picture weighs
+  // what it is drawn to, so a press whose drawn marks take its pictures past 25 MB is refused
+  // in the shared words before it goes (docs/composer.md, "Paste and limits").
+  it("refuses a choice and a note's press whose drawn marks take the pictures past 25 MB, keeping the field", async () => {
+    const ipc = request();
+    const noteDone = vi.fn(async () => undefined);
+    vi.stubGlobal("window", { infinitary: { cards: { act: ipc.act, noteDone } } });
+    // Five pasted pictures of 4.5 MB (22.5 MB), and one marked picture drawn to 4.5 MB more.
+    const large = Buffer.alloc(4.5 * 1024 * 1024).toString("base64");
+    const pasted = Array.from({ length: 5 }, (_, i) => ({
+      ...PICTURE,
+      id: `picture-${i}`,
+      name: `screen-${i}.png`,
+      data: large,
+    }));
+    drawing.pictures = [{ mimeType: "image/png", data: large, name: "marked-1" }];
+    const note = card({ id: "note", status: "ready", body: "Drawn.", actions: [] });
+    useShellStore.setState({
+      cards: [useShellStore.getState().cards[0] as never, note],
+      replyNotes: { choice: [NOTE], note: [NOTE] },
+      replyImages: { choice: pasted, note: pasted },
+    });
+    try {
+      await useShellStore
+        .getState()
+        .actOnCard("choice", "land", "chrome", undefined, async () => undefined);
+      await useShellStore.getState().pressNote("note");
+    } finally {
+      drawing.pictures = undefined;
+    }
+    expect(ipc.act).not.toHaveBeenCalled();
+    expect(noteDone).not.toHaveBeenCalled();
+    for (const id of ["choice", "note"]) {
+      expect(useShellStore.getState().cardActionErrors[id]).toBe(
+        COMPOSER_NOTICE_WORDS["pictures-budget"],
+      );
+      expect(useShellStore.getState().replyImages[id]).toEqual(pasted);
+      expect(useShellStore.getState().replyNotes[id]).toEqual([NOTE]);
+    }
+  });
+
+  // INF-8051's review: the home can change while a press's marks draw, so the send is checked
+  // again by the rule the home takes when it goes, here a count of four.
+  it("keeps a reply, a choice and a note's press whose home became older while drawing", async () => {
+    const ipc = request();
+    const noteDone = vi.fn(async () => undefined);
+    const reply = vi.fn(async () => ({ cardId: "choice", messages: [] }));
+    // The older home takes a choice's attachments, from before whole sets of pictures.
+    const healthcheck = async () => ({ changes: [CHOICE_ATTACHMENTS] });
+    vi.stubGlobal("window", {
+      infinitary: { cards: { act: ipc.act, noteDone, reply }, app: { healthcheck } },
+    });
+    // Four pasted pictures and one marked: a set the newer home takes and an older one does not.
+    const pasted = Array.from({ length: 4 }, (_, i) => ({
+      ...PICTURE,
+      id: `picture-${i}`,
+      name: `screen-${i}.png`,
+    }));
+    drawing.pictures = [{ mimeType: "image/png", data: PICTURE.data, name: "marked-1" }];
+    drawing.during = () => useShellStore.setState(viewOfOlderHome);
+    const note = card({ id: "note", status: "ready", body: "Drawn.", actions: [] });
+    const held = () =>
+      useShellStore.setState({
+        thisMac: { ...viewOfOlderHome.thisMac, pictureSets: true },
+        cards: [ready, note],
+        replyNotes: { choice: [NOTE], note: [NOTE] },
+        replyImages: { choice: pasted, note: pasted },
+      });
+    const kept = (id: string, errors: "cardActionErrors" | "replyErrors") => {
+      const state = useShellStore.getState();
+      expect(state[errors][id]).toBe(COMPOSER_NOTICE_WORDS["pictures-max"]);
+      expect(state.replyImages[id]).toEqual(pasted);
+      expect(state.replyNotes[id]).toEqual([NOTE]);
+    };
+    try {
+      held();
+      useShellStore.getState().setReplyDraft("choice", "Match these");
+      await useShellStore.getState().sendReply("choice");
+      kept("choice", "replyErrors");
+      expect(useShellStore.getState().replyDrafts.choice).toBe("Match these");
+      held();
+      await useShellStore
+        .getState()
+        .actOnCard("choice", "land", "chrome", undefined, async () => undefined);
+      kept("choice", "cardActionErrors");
+      held();
+      await useShellStore.getState().pressNote("note");
+      kept("note", "cardActionErrors");
+    } finally {
+      drawing.pictures = undefined;
+      drawing.during = undefined;
+    }
+    expect(reply).not.toHaveBeenCalled();
+    expect(ipc.act).not.toHaveBeenCalled();
+    expect(noteDone).not.toHaveBeenCalled();
   });
 
   it("keeps an unaccepted card with an honest error and enables a fresh attempt", async () => {

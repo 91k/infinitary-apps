@@ -543,12 +543,22 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
     name: string,
     file: string,
     into?: "handover",
+    sha256?: string,
   ): Promise<string> {
     if (statSync(file).size === 0 && !this.options.devices.takesCurrentWork(machine))
       throw new Error(
         "Update Infinitary on the work computer before it can receive an empty attached file.",
       );
-    return sendSourceFile(this.options.devices, machine, taskId, name, file, into);
+    return sendSourceFile(
+      this.options.devices,
+      machine,
+      taskId,
+      name,
+      file,
+      into,
+      undefined,
+      sha256,
+    );
   }
 
   takesHandover(machine: string): boolean {

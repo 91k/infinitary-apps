@@ -803,6 +803,22 @@
       <string>+%1$ld lines</string>
     </dict>
   </dict>
+  <key>crewmatePicturesMissing</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>The message to %2$@ is kept, but %1$ld picture past the first four did not reach its folder. Send it again if it is needed.</string>
+      <key>other</key>
+      <string>The message to %2$@ is kept, but %1$ld pictures past the first four did not reach its folder. Send them again if they are needed.</string>
+    </dict>
+  </dict>
   <key>devicesCarryStayed</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

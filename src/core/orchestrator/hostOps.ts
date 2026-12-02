@@ -590,10 +590,11 @@ export class HostOps {
     });
     if (!left) return `${handle} is not in the backlog.`;
     this.core.steer.announceReach(record.id);
-    this.core.options.inbox.enqueue(record.id, backlogLeftLine(actor));
+    const line = this.core.options.inbox.enqueue(record.id, backlogLeftLine(actor));
+    this.core.facts.admit(record.id, line);
     const task = this.core.tasks.get(record.id);
     if (task?.session && !task.turn.closing) {
-      this.core.turns.deliverPendingToTask(task, { sent: true });
+      this.core.turns.deliverPendingToTask(task);
     } else {
       const now = this.core.options.tasks.get(record.id);
       if (

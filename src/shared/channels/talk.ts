@@ -6,14 +6,13 @@ import {
   CARD_REPLY_MAX_CHARS,
   CONVERSE_TEXT_MAX_CHARS,
   dropTaskReviewSchema,
-  TURN_IMAGES_MAX,
   taskLifecycleOpSchema,
   taskMoveFromSchema,
-  turnImageSchema,
 } from "../cards";
 import { conversationPageRequestSchema, conversationPageSchema } from "../conversation";
 import { crewSendResultSchema } from "../crewTranscript";
 import { lastTurnSchema } from "../lastTurn";
+import { messagePicturesSchema, picturesFit } from "../pictureSets";
 import {
   folderOfferSchema,
   projectsFolderViewSchema,
@@ -51,7 +50,8 @@ export const talkChannels = {
                 name: z.string().max(120).optional(),
               }),
             )
-            .max(TURN_IMAGES_MAX)
+            // A whole set to a home that lists `message-picture-sets`; the first four ride.
+            .refine(picturesFit)
             .optional(),
           /** The card currently on screen, if any. A hint, not the topic. */
           visibleCardId: z.string().min(1).max(128).optional(),
@@ -170,7 +170,7 @@ export const talkChannels = {
       z
         .object({
           notes: cardNotesSchema.optional(),
-          images: z.array(turnImageSchema).max(TURN_IMAGES_MAX).optional(),
+          images: messagePicturesSchema.optional(),
         })
         .optional(),
     ]),

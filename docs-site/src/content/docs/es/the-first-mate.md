@@ -1,5 +1,5 @@
 ---
-source: b68f88c9d65a0527
+source: 17add309e1496974
 title: El primer oficial
 description: Quién es tu primer oficial, qué hace y qué no hace, cómo hablarle y cómo elegir el modelo con el que responde.
 ---
@@ -58,7 +58,8 @@ Mantén pulsado el mensaje para **Revertir tu último mensaje** o **Editar tu ú
 ### Agregar imágenes y archivos {#add-pictures-and-files}
 
 Arrastra archivos al cuadro de mensaje, o presiona **Agregar archivos**.
-Las imágenes y los archivos de texto van con tu mensaje, hasta cuatro de cada tipo.
+Las imágenes van con tu mensaje hasta 25 MB en total, 5 MB cada una, y los archivos de texto hasta cuatro.
+El primer oficial ve las primeras cuatro imágenes; un tripulante que inicie o dirija desde tu mensaje las recibe todas.
 Para otros tipos de archivo, como un PDF, el cuadro agrega como texto la ubicación del archivo en tu computadora, para que un tripulante pueda abrirlo ahí.
 
 ### Hablar en lugar de escribir {#talk-instead-of-typing}

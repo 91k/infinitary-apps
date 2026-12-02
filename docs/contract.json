@@ -265,7 +265,11 @@
                   "minLength": 1,
                   "maxLength": 128
                 },
-                "args": {}
+                "args": {},
+                "staged": {
+                  "type": "boolean",
+                  "const": true
+                }
               },
               "required": [
                 "t",
@@ -302,6 +306,43 @@
               "required": [
                 "t",
                 "ms"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "t": {
+                  "type": "string",
+                  "const": "stage"
+                },
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    }
+                  ]
+                },
+                "key": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "t",
+                "id",
+                "key",
+                "text"
               ]
             }
           ]
@@ -678,7 +719,11 @@
               "minLength": 1,
               "maxLength": 128
             },
-            "args": {}
+            "args": {},
+            "staged": {
+              "type": "boolean",
+              "const": true
+            }
           },
           "required": [
             "t",
@@ -1021,7 +1066,6 @@
                     }
                   },
                   "images": {
-                    "maxItems": 4,
                     "type": "array",
                     "items": {
                       "type": "object",
@@ -2577,7 +2621,6 @@
                 }
               },
               "images": {
-                "maxItems": 4,
                 "type": "array",
                 "items": {
                   "type": "object",
@@ -29923,7 +29966,6 @@
                     }
                   },
                   "images": {
-                    "maxItems": 4,
                     "type": "array",
                     "items": {
                       "type": "object",

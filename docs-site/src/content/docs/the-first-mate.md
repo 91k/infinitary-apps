@@ -57,7 +57,8 @@ Touch and hold the message for **Revert your last message** or **Edit your last 
 ### Add pictures and files
 
 Drag files onto the message box, or press **Add files**.
-Pictures and text files go with your message, up to four of each.
+Pictures go with your message up to 25 MB together, 5 MB each, and text files up to four.
+The first mate sees the first four pictures; a crewmate it starts or steers from your message gets every one.
 For other kinds of file, such as a PDF, the box adds the file's location on your computer as text, so a crewmate can open it there.
 
 ### Talk instead of typing

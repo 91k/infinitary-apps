@@ -276,7 +276,7 @@ The `tasks` query by key lists them by name and copy (`pictures`).
 
 The crewmate that takes the task is briefed with them (`CrewBrief.briefPictures` in `crewBrief.ts`): the task's own pictures, then those of the work its brief carries forward - its basis, the task it was discovered or escalated from, the attempt it replaces - each picture once by digest.
 Routing reads the same sources first, so that crewmate runs on a model that reads pictures (`docs/routing.md`, "Pictures").
-As many as one message may carry (`TURN_IMAGES_MAX`) ride the first turn as images; the brief's pictures section, right under the captain's words, names every copy by its path in the task’s `temp/handover/` folder on the computer running it, says how many did not fit, and counts a copy that is gone instead of sending its name as if it were there.
+The first `TURN_IMAGES_MAX`, the most one model request carries, ride the first turn as images, split as a steer's are (`ridingAndMore`), and every copy delivered into the task's folder is verified against the digest its message recorded; the brief's pictures section, right under the captain's words, names every copy by its path in the task’s `temp/handover/` folder on the computer running it, says how many did not fit, and counts a copy that is gone instead of sending its name as if it were there.
 When a copy is gone, the section tells the crewmate to say so plainly and ask the captain to send it again, rather than answer without it.
 The brief's inbox row keeps the riding copies (`attachments-kept`), so a retried or re-presented first turn carries them again (`docs/inbox.md`, "Pictures ride the row by reference").
 `spawn_crewmate` hands the action's selected message's pictures to the brief directly, because the brief goes out before the message attaches to the new task; a planned task reads them from its record whenever it starts, after a relaunch too.
@@ -287,6 +287,11 @@ Both pictures and complete text files go through the existing verified hand-over
 A remote computer that cannot receive handed files refuses the start with an update request; a missing or changed text copy refuses the start rather than supplying only its preview.
 No helper task is filed, and unsupported files that the composer enters as ordinary path text are not attachments and are not copied.
 A `steer_crewmate` carries the action's selected message's pictures with the first mate's guidance, kept on its row the same way; a copy that is gone leaves the guidance to go as words, since they are the first mate's own.
+Every steer splits its pictures the brief's way (`ridingAndMore`, then `handOverMore` in `pictureHandover.ts`): the first `TURN_IMAGES_MAX` ride with the words, and each one past them is delivered into the task's `temp/handover/` folder and named by its path at the end of the guidance - a `steer_crewmate`, a reply under a crewmate's card, a choice and a Crewmate tab line alike.
+The row keeps the riding copies and the named paths, so a queued or retried steer carries every picture; the steer's record keeps them all.
+A steer is recorded on the task's lane when it is accepted, and holds the lane while its pictures past those that ride cross, as a hand-over of files does (`docs/inbox.md`, "A lane behind a hand-over of files").
+A remote computer that cannot receive handed files refuses a steer with more than four pictures with the same update request, and nothing is sent.
+The first mate's own copy of a message rides the first four and one line saying how many more came: starting or steering a crewmate from that message gives the crewmate every picture.
 A reply under a crewmate's card already goes straight to that crewmate with its copies (`docs/card-threads.md`), and a reply under a first mate card is a captain message like any other.
 
 ## What capture does not do

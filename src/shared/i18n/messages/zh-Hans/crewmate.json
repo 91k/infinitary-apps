@@ -36,6 +36,10 @@
   "crewmatePicture": "船员的调用返回的图片",
   "crewmatePictureLarger": "放大",
   "crewmatePictureSmaller": "缩小",
+  "crewmatePicturesMissing": {
+    "plural": "count",
+    "other": "发给 {crewmate} 的消息已保存，但前四张之后有 {count} 张图片没有到达它的文件夹。如有需要，请重新发送。"
+  },
   "crewmatePlaceholderIdle": "告诉船员接下来做什么",
   "crewmatePlaceholderWorking": "告诉船员一些事；它会在下一步时听到",
   "crewmatePlan": "计划",

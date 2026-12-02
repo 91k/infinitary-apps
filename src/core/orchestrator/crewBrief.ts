@@ -2,8 +2,9 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { AttachmentRef } from "@shared/attachments";
 import { alreadyAllowedWords } from "@shared/captainAllowances";
-import { TURN_IMAGES_MAX, type TurnImage } from "@shared/cards";
+import type { TurnImage } from "@shared/cards";
 import { inheritedOverrideWords } from "@shared/holds";
+import { ridingAndMore } from "@shared/pictureSets";
 import type { Rigor } from "@shared/rigor";
 import type { RunbookFacts } from "@shared/runbooks";
 import type { EffectiveTaskPolicies } from "@shared/taskPolicies";
@@ -49,6 +50,12 @@ import {
   withoutOriginReadLine,
 } from "./intentBrief";
 import { lostComputer, SourceOutOfReach } from "./lostStarts";
+import {
+  HANDOVER_UPDATE_REFUSAL,
+  handOverPicture,
+  handOverRead,
+  handoverHost,
+} from "./pictureHandover";
 import { renderSideEffectSection } from "./sideEffectBrief";
 import {
   basisFacts,
@@ -169,40 +176,37 @@ export class CrewBrief {
     const sources = briefSources(tasks, taskId, basis);
     const refs = briefPictureRefs(tasks, sources, extra);
     const files = [...sources.flatMap((id) => tasks.capture.messageFiles(id)), ...extraFiles];
-    const here = this.host.machineOf(taskId) === LOCAL_MACHINE_ID;
-    const machines = this.options.machines;
-    if (
-      !here &&
-      (refs.length || files.length) &&
-      (!machines?.sourceFile || !machines.takesHandover?.(this.host.machineOf(taskId)))
-    )
-      throw new Error(
-        "Update Infinitary on the work computer before it can receive this message’s attachments.",
-      );
-    const deliver = async (path: string, name: string, sha256: string) =>
-      (await this.host.deliverHandover(taskId, path, name, sha256)).path;
+    const host = handoverHost(
+      this.host.machineOf(taskId),
+      this.options.machines,
+      (path, name, sha256) =>
+        this.host.deliverHandover(taskId, path, name, sha256).then((delivered) => delivered.path),
+    );
+    if (!host.receives && (refs.length || files.length)) throw new Error(HANDOVER_UPDATE_REFUSAL);
+    const deliver = host.deliver;
     const facts: BriefPictures = { riding: [], more: [], missing: 0 };
     const riding: AttachmentRef[] = [];
     const images: TurnImage[] = [];
-    for (const ref of refs) {
-      let image: TurnImage | undefined;
+    // The first pictures ride, split as a steer's are (`ridingAndMore`), each read and a copy
+    // delivered; each one past them is only delivered. Every delivered copy is verified against
+    // the digest its message recorded.
+    const split = ridingAndMore(refs);
+    for (const ref of split.riding) {
+      let read: TurnImage[];
       try {
-        [image] = loadImages([ref]);
+        read = loadImages([ref]);
       } catch {
         facts.missing += 1;
         continue;
       }
-      const named = {
-        name: ref.name,
-        path: await deliver(attachmentPath(ref), ref.name, ref.sha256),
-      };
-      if (image && riding.length < TURN_IMAGES_MAX) {
-        riding.push(ref);
-        images.push(image);
-        facts.riding.push(named);
-      } else {
-        facts.more.push(named);
-      }
+      riding.push(ref);
+      images.push(...read);
+      facts.riding.push(await handOverRead(host, ref));
+    }
+    for (const ref of split.more) {
+      const named = await handOverPicture(host, ref);
+      if (named) facts.more.push(named);
+      else facts.missing += 1;
     }
     return {
       section: [

@@ -39,6 +39,11 @@
   "crewmatePicture": "A picture the crewmate's call answered with",
   "crewmatePictureLarger": "Show larger",
   "crewmatePictureSmaller": "Show smaller",
+  "crewmatePicturesMissing": {
+    "plural": "count",
+    "one": "The message to {crewmate} is kept, but {count} picture past the first four did not reach its folder. Send it again if it is needed.",
+    "other": "The message to {crewmate} is kept, but {count} pictures past the first four did not reach its folder. Send them again if they are needed."
+  },
   "crewmatePlaceholderIdle": "Tell the crewmate what to do next",
   "crewmatePlaceholderWorking": "Tell the crewmate something; it hears it at its next step",
   "crewmatePlan": "Plan",

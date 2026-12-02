@@ -46,7 +46,6 @@ import { answersForUse, withoutKept } from "./answersForUse";
 import {
   checkedFacts,
   type SecretAsk,
-  type SecretIdentities,
   secretAllowsWhere,
   secretApprovalBody,
   secretAskOf,
@@ -86,6 +85,7 @@ import {
   type UseState,
   validInjection,
 } from "./requests";
+import { identitiesOf, savedIdentities, withUse } from "./settingsUseView";
 import { UseCards } from "./useCards";
 
 export type SecretsSettingsOptions = {
@@ -1750,34 +1750,4 @@ export class SecretsSettings {
   forgetHidden(ref: string): Promise<boolean> {
     return this.appServices.forgetHidden(ref);
   }
-}
-
-/** Secrets as a sentence tells them apart: name, place (empty when none) and reference. */
-function identitiesOf(
-  entries: readonly { ref: string; label: string; environment?: string }[],
-): SecretIdentities {
-  return entries.map(({ ref, label, environment }) => ({
-    ref,
-    label,
-    environment: environment ?? "",
-  }));
-}
-
-/** Every saved secret, to name a use's secrets among as Settings does; an unreadable list names none. */
-async function savedIdentities(owner: Owner): Promise<SecretIdentities> {
-  return identitiesOf(await owner.protected.metadata().catch(() => []));
-}
-
-/**
- * The use's own secrets as it prepared them, never a later replacement's name
- * or place, among every other saved secret.
- */
-function withUse(
-  saved: SecretIdentities,
-  secrets: readonly { ref: string; label: string; environment?: string }[],
-): SecretIdentities {
-  return [
-    ...identitiesOf(secrets),
-    ...saved.filter((one) => !secrets.some((secret) => secret.ref === one.ref)),
-  ];
 }

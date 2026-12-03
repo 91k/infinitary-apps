@@ -8,5 +8,6 @@
   "dialogOnceClosedDetail": "Используйте его окно. Если окно не появилось, приложение, возможно, ещё завершает работу — тогда откройте Infinitary здесь, когда оно закроется.",
   "dialogOpenInDock": "Приложение Infinitary уже открыто.",
   "dialogOpenInDockDetail": "Нажмите значок Infinitary в Dock, чтобы показать его окно.",
-  "dialogOpenOnceClosed": "Открыть здесь после закрытия"
+  "dialogOpenOnceClosed": "Открыть здесь после закрытия",
+  "dialogSandboxOffPackageDetail": "Песочница отделяет веб-страницы и карточки от остального компьютера. Эта система не позволяет Infinitary создать её, например в контейнере, поэтому Infinitary работает без неё."
 }

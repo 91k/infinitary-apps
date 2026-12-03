@@ -1,4 +1,11 @@
 {
+  "projectsContributionBuildLocally": {
+    "plural": "count",
+    "one": "{count} задача в проекте {project} теперь собирается локально, без пул-реквеста.",
+    "few": "{count} задачи в проекте {project} теперь собираются локально, без пул-реквеста.",
+    "many": "{count} задач в проекте {project} теперь собираются локально, без пул-реквеста.",
+    "other": "{count} задачи в проекте {project} теперь собираются локально, без пул-реквеста."
+  },
   "projectsHost": "хостинг проекта",
   "projectsMoveAfterNew": "Отдельный проект ({key})",
   "projectsMoveAfterRevive": "Снова отдельный проект ({key})",

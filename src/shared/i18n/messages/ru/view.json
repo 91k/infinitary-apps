@@ -28,6 +28,7 @@
   "viewHomeUpdateStarting": "Запуск обновления на компьютере {name}.",
   "viewHomeUpdateTryAgain": "Попробовать снова",
   "viewHomeUpdateWaitingFor": "Ожидание, пока завершится текущая работа: {tasks}.",
+  "viewPillNewer": "На компьютере {name} более новая версия Infinitary. Обновите Infinitary на этом компьютере, чтобы вносить изменения.",
   "viewPillNewerHears": "На компьютере {name} более новая версия Infinitary. Ваш старпом по-прежнему получает ваши сообщения, а кнопки вернутся, когда Infinitary на этом компьютере обновится.",
   "viewPillOlderHears": "На компьютере {name} более старая версия Infinitary. Ваш старпом по-прежнему получает ваши сообщения, а кнопки вернутся, когда Infinitary там обновится.",
   "viewReturnPasteLabel": "Адрес, на котором остановился браузер после страницы {name}",

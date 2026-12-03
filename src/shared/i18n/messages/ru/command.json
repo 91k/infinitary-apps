@@ -31,6 +31,8 @@
   "commandCardsFindNext": "Найти следующее совпадение",
   "commandCardsFindPrevious": "Найти предыдущее совпадение",
   "commandCardsFindWords": "поиск, искать, слова, текст, совпадение, выделить",
+  "commandCardsGoTo": "Перейти к карточке",
+  "commandCardsGoToWords": "переключить, открыть, перейти, список",
   "commandCardsMaximize": "Развернуть или восстановить карточку",
   "commandCardsMaximizeWords": "полный, экран, увеличить, развернуть, больше",
   "commandCardsMinimize": "Свернуть карточку",

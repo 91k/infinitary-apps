@@ -616,6 +616,7 @@
   "phoneSessionRequestRefused": "Ваш компьютер отклонил этот запрос.",
   "phoneSessionUpdateComputer": "Чтобы вносить изменения, обновите Infinitary на вашем компьютере.",
   "phoneSessionUpdatePhone": "Чтобы вносить изменения, обновите Infinitary на этом телефоне.",
+  "phoneSettingsAppStore": "Infinitary в App Store",
   "phoneSettingsAppearance": "Оформление",
   "phoneSettingsApprovalCode": "Код {code}",
   "phoneSettingsApprovalCodesDiffer": "Если коды не совпадают, выберите там «Не сейчас».",

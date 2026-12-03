@@ -12010,6 +12010,8 @@ ${events}` : prompt;
         return `Infinitary 전용으로 로그인됨`;
       case "pt-BR":
         return `conectado só para o Infinitary`;
+      case "ru":
+        return `вход только для Infinitary`;
       case "zh-Hans":
         return `仅为 Infinitary 登录`;
       case "zh-Hant":
@@ -12037,6 +12039,8 @@ ${events}` : prompt;
         return `터미널의 Claude 로그인`;
       case "pt-BR":
         return `o login do Claude do seu terminal`;
+      case "ru":
+        return `вход в Claude, которым пользуется ваш терминал`;
       case "zh-Hans":
         return `你终端里的 Claude 登录`;
       case "zh-Hant":
@@ -12473,6 +12477,8 @@ ${events}` : prompt;
         return `크레딧 필요`;
       case "pt-BR":
         return `precisa de créditos`;
+      case "ru":
+        return `нужны кредиты`;
       case "zh-Hans":
         return `需要点数`;
       case "zh-Hant":
@@ -12500,6 +12506,8 @@ ${events}` : prompt;
         return `이 로그인의 크레딧 잔액이 부족해요.`;
       case "pt-BR":
         return `O saldo de créditos deste login está baixo demais.`;
+      case "ru":
+        return `На балансе кредитов этого входа слишком мало.`;
       case "zh-Hans":
         return `这个登录的点数余额不足。`;
       case "zh-Hant":

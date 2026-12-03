@@ -59,6 +59,7 @@ import { refuseStepDone } from "./doneClose";
 import { premiumCanServe } from "./firstmateModelPick";
 import { type FirstmateTaskToolsHost, firstmateTaskTools } from "./firstmateTaskTools";
 import { readOpenWork } from "./openWork";
+import { servedTaskTitle } from "./readerData";
 import { startedReply } from "./replyLine";
 import { writeStartedLine } from "./startedFromCard";
 import { creditedAsks, takenBackOf, takenBackRefusalText } from "./takeBack";
@@ -187,16 +188,23 @@ export function buildFirstmateTools(host: FirstmateToolHost) {
       });
       // Attach first (P1): the ask that caused the spawn is about the new task.
       host.asks.attach(handle.taskId, "spawn_crewmate", true);
-      const started = host.options.tasks.get(handle.taskId)?.title;
-      if (started) host.turn.replyFacts.app = startedReply(started);
+      const record = host.options.tasks.get(handle.taskId);
+      if (record?.title) host.turn.replyFacts.app = startedReply(record.title);
       host.noteDelivery({
         outcome: "action",
         kind: "work",
         tool: "spawn_crewmate",
         ref: handle.taskId,
       });
-      return handle;
+      if (!record) return handle;
+      const title = servedTaskTitle(
+        record,
+        host.options.tasks.graph.discoveredOrigins(record.id),
+        "line",
+      );
+      return { ...handle, ...(record.key ? { key: record.key } : {}), title };
     },
+    taskId: (ref) => host.options.tasks.resolve(ref.trim())?.id ?? ref,
     startedFrom: (cardId, taskId, queued) => {
       const task = host.options.tasks.get(taskId);
       if (!task) return "";

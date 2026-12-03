@@ -361,7 +361,7 @@ describe("the graph tools at the Firstmate boundary (task-system P2)", () => {
     // it (INF-3060), so the model reaches the first mate when it runs.
     const started = tasks.list().find((task) => task.title === "Teach working colors");
     expect(answer).toBe(
-      `Recorded task ${started?.id}; it is starting now, and its tile shows any wait, such as for room on its computer. You hear an [fm-op] if it cannot start or waits for something its tile does not name, and which model took it once it runs.`,
+      `Recorded task ${started?.id}, key ${started?.key}, titled "Teach working colors"; it is starting now, and its tile shows any wait, such as for room on its computer. You hear an [fm-op] if it cannot start or waits for something its tile does not name, and which model took it once it runs.`,
     );
     await startedBehind(tasks, started?.id ?? "");
     expect(tasks.get(started?.id ?? "")).toMatchObject({ status: "active", model: null });
@@ -399,7 +399,9 @@ describe("the graph tools at the Firstmate boundary (task-system P2)", () => {
       user_words: "start the color work",
     });
     const audit = tasks.list().find((task) => task.title === "Color audit");
-    expect(spawned).toContain(`Recorded task ${audit?.id}; it is starting now`);
+    expect(spawned).toContain(
+      `Recorded task ${audit?.id}, key ${audit?.key}, titled "Color audit"; it is starting now`,
+    );
     await vi.waitFor(() => expect(supervisor.starts.startTask).toHaveBeenCalled());
     // Its tile reads Starting for as long as the start runs.
     expect(tasks.starts.startAttemptOf(audit?.id ?? "")?.phase).toBe("preparing");

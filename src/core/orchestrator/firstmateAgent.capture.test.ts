@@ -808,6 +808,39 @@ describe("FirstmateAgent capture", () => {
     expect(tasks.list().filter((record) => record.kind === "question")).toHaveLength(0);
   });
 
+  // INF-8592 finding 5: the first mate named tasks by key eight times in a
+  // day and steer and interrupt refused each one.
+  it("a steer and an interrupt that name a task by its key reach that task", async () => {
+    const { agent, session, specs, supervisor, tasks } = setup({
+      seedTasks: [
+        { id: "t1", title: "Add pagination", status: "idle" },
+        { id: "t2", title: "Fix the flaky test", status: "idle" },
+      ],
+    });
+    // This harness runs no crewmate session to deliver into.
+    const steer = vi.spyOn(supervisor.steer, "steerCrewmate").mockResolvedValue("mid-turn");
+    const pagination = tasks.get("t1")?.key ?? "";
+    const flaky = tasks.get("t2")?.key ?? "";
+    expect(pagination).not.toBe("");
+    await agent.converse("tell pagination to use cursors, and stop the flaky-test work");
+    const tools = toolsOf(specs);
+    const steered = await tools
+      .get("steer_crewmate")
+      ?.execute("s1", { task_id: pagination.toLowerCase(), message: "use cursors" });
+    expect(steered?.content[0]?.text).toBe(`Steered task ${pagination.toLowerCase()}.`);
+    expect(steer.mock.calls[0]?.[0]).toBe("t1");
+    const interrupted = await tools.get("interrupt_crewmate")?.execute("i1", {
+      task_id: flaky,
+      mode: "cancel",
+      closing_sentence: "The captain stopped the flaky-test work.",
+    });
+    expect(interrupted?.content[0]?.text).toBe(`Cancelled task ${flaky}.`);
+    expect(tasks.get("t2")?.status).toBe("dropped");
+    session.emitTurnEnd("Done.");
+    session.resolveNextPrompt();
+    await tick();
+  });
+
   // A merge batch failed tests/e2e/dev-observe.spec.ts once: the captain's
   // "finish" message was steered into the turn a crewmate's report woke, and
   // settle_task closed the task, yet the message was filed as its own

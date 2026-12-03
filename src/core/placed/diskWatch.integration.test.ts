@@ -1,24 +1,45 @@
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
+import { subscribe, unsubscribe } from "node:diagnostics_channel";
 import { once } from "node:events";
 import { mkdir, stat, statfs, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
+import { Worker } from "node:worker_threads";
 import { expect, it, vi } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { hostEnv } from "../hostEnv";
 import { diskFolders, readDiskFolderSizes } from "./diskFolders";
 import { folderGrowth, openFileGrowth, ownedDiskFiles } from "./diskGrowth";
 import { readDiskOpenFiles } from "./diskOpenFiles";
-import { DiskVolumeReader } from "./diskVolumes";
+import { READ_VOLUME } from "./diskVolumeProbe";
+import { type DiskDiscovery, DiskVolumeReader, type PathReading } from "./diskVolumes";
 import { DiskWatch } from "./diskWatch";
 import { ProcessAttribution, readProcesses } from "./processResources";
 import { ResourceSampler } from "./resourceSampler";
 import { folderOwners, readWorkingFolders } from "./workingFolders";
 
+/**
+ * The reader stops waiting for a path at its 150 ms round deadline, and a busy runner can start a
+ * probe worker slower than that. These cases test what the reader and the watch do with real
+ * mount readings, not how fast a worker starts, so each reading comes from the reader's own probe,
+ * awaited to its answer, and reaches the reader through its discovery seam.
+ */
+async function realMounts(paths: readonly string[]): Promise<DiskDiscovery> {
+  const readings = new Map<string, PathReading>();
+  for (const path of paths) {
+    const probe = new Worker(READ_VOLUME, { eval: true, workerData: path, env: hostEnv() });
+    const [reading] = await once(probe, "message");
+    if (!reading) throw new Error(`The probe did not read ${path}`);
+    readings.set(path, reading);
+  }
+  return async (path) => readings.get(path);
+}
+
 it("samples real work volumes without CPU or memory on an idle disk read", async () => {
   // The disk-watch review enables checks while idle without requiring a resource window.
   const root = scratchDir("infinitary-idle-disk-");
   const { blocks, bsize } = await statfs(root, { bigint: true });
+  const discovery = await realMounts([root]);
   let resourceReads = 0;
   const sampler = new ResourceSampler({
     cpus: () => {
@@ -29,7 +50,7 @@ it("samples real work volumes without CPU or memory on an idle disk read", async
       resourceReads++;
       return null;
     },
-    disk: { roots: [{ path: root, location: { kind: "app-data" } }], tasks: () => [] },
+    disk: { roots: [{ path: root, location: { kind: "app-data" } }], tasks: () => [], discovery },
   });
   const reading = await sampler.readDisk();
   expect(reading?.disk).toMatchObject({
@@ -45,7 +66,7 @@ it.skipIf(process.platform !== "darwin")(
     // The approved idle check keeps outside-writer attribution but does not poll processes at rest.
     const root = scratchDir("infinitary-idle-writer-");
     const roots = [{ path: root, location: { kind: "app-data" as const } }];
-    const space = await new DiskVolumeReader().read(roots);
+    const space = await new DiskVolumeReader(await realMounts([root])).read(roots);
     expect(space.incomplete).toBe(false);
     const volume = space.volumes[0];
     if (!volume) throw new Error("Native scratch volume did not report");
@@ -95,7 +116,7 @@ it("reports work locations on the same real filesystem once, in bytes", async ()
     .update(`${metadata.dev}:${metadata.ino}:${metadata.birthtimeNs}`)
     .digest("hex");
   const before = await statfs(root, { bigint: true });
-  const actual = await new DiskVolumeReader().read([
+  const actual = await new DiskVolumeReader(await realMounts([root, work])).read([
     { path: root, location: { kind: "app-data" } },
     { path: work, location: { kind: "work-area" } },
     { path: root, location: { kind: "app-data" } },
@@ -121,11 +142,48 @@ it("reports work locations on the same real filesystem once, in bytes", async ()
   expect(actual.volumes[0]?.freeBytes).toBeLessThanOrEqual(Math.max(...free) + tolerance);
 });
 
+it("delivers a real mount reading from the reader's own worker when its first answer misses the round", async () => {
+  // INF-8438: the reader's worker can answer after its round's 150 ms deadline on a busy runner;
+  // the next round still delivers that late answer.
+  const root = scratchDir("infinitary-disk-late-answer-");
+  const roots = [{ path: root, location: { kind: "app-data" as const } }];
+  const metadata = await stat(root, { bigint: true });
+  const identity = createHash("sha256")
+    .update(`${metadata.dev}:${metadata.ino}:${metadata.birthtimeNs}`)
+    .digest("hex");
+  const workers: Worker[] = [];
+  const started = (message: unknown) => workers.push((message as { worker: Worker }).worker);
+  const reader = new DiskVolumeReader();
+  // A late answer stays collectable for 150 ms by performance.now. Holding that clock, and only
+  // that clock, keeps a runner's pause between the answer and the next round from ageing it out,
+  // while the round's own deadline still runs on real time.
+  vi.useFakeTimers({ toFake: ["performance"] });
+  try {
+    subscribe("worker_threads", started);
+    const round = reader.read(roots);
+    unsubscribe("worker_threads", started);
+    const [worker] = workers;
+    if (!worker || workers.length !== 1) throw new Error("The reader did not start one worker");
+    const exited = once(worker, "exit");
+    const first = await round;
+    await exited;
+    // A quiet runner answers within the first round; a busy one leaves it for the next.
+    const delivered = first.incomplete ? await reader.read(roots) : first;
+    expect(delivered).toMatchObject({
+      incomplete: false,
+      volumes: [{ device: metadata.dev, volumeIdentity: identity, location: roots[0]?.location }],
+    });
+  } finally {
+    unsubscribe("worker_threads", started);
+    vi.useRealTimers();
+  }
+});
+
 it("delivers a steady-low warning after the only work root disappears", async () => {
   // INF-7973: a steady-low disk warns even if the helper’s first answer never reaches the home.
   const root = scratchDir("infinitary-disk-disconnected-");
   const roots = [{ path: root, location: { kind: "app-data" as const } }];
-  const watch = new DiskWatch({ roots, tasks: () => [] });
+  const watch = new DiskWatch({ roots, tasks: () => [], discovery: await realMounts([root]) });
   const native = await watch.space([]);
   const volume = native.volumes[0];
   if (!volume) throw new Error("The native work volume was not read");
@@ -148,7 +206,7 @@ it("retains five minutes of rates and its cleanup selector across two roots on o
   await mkdir(work);
   const original = { path: root, location: { kind: "app-data" as const } };
   const alternate = { path: work, location: { kind: "work-area" as const } };
-  const reader = new DiskVolumeReader();
+  const reader = new DiskVolumeReader(await realMounts([root, work]));
   const before = await reader.read([original]);
   const after = await reader.read([alternate]);
   const first = before.volumes[0];
@@ -193,7 +251,7 @@ it.skipIf(process.platform !== "linux" && process.platform !== "darwin")(
     const root = scratchDir("infinitary-disk-replacement-");
     const original = { path: root, location: { kind: "app-data" as const } };
     const next = { path: "/dev", location: { kind: "work-area" as const } };
-    const reader = new DiskVolumeReader();
+    const reader = new DiskVolumeReader(await realMounts([root, next.path]));
     const before = await reader.read([original]);
     const after = await reader.read([next]);
     const first = before.volumes[0];

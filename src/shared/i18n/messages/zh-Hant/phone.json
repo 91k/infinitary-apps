@@ -556,6 +556,7 @@
   "phoneSessionRequestRefused": "你的電腦拒絕了這項要求。",
   "phoneSessionUpdateComputer": "請更新你電腦上的 Infinitary 才能進行變更。",
   "phoneSessionUpdatePhone": "請更新這支手機上的 Infinitary 才能進行變更。",
+  "phoneSettingsAppStore": "App Store 上的 Infinitary",
   "phoneSettingsAppearance": "外觀",
   "phoneSettingsApprovalCode": "代碼 {code}",
   "phoneSettingsApprovalCodesDiffer": "如果代碼不同，請在那裡選擇「暫時不要」。",

@@ -576,6 +576,7 @@
   "phoneSessionRequestRefused": "Dein Computer hat diese Anfrage abgelehnt.",
   "phoneSessionUpdateComputer": "Aktualisiere Infinitary auf deinem Computer, um Änderungen vorzunehmen.",
   "phoneSessionUpdatePhone": "Aktualisiere Infinitary auf diesem Telefon, um Änderungen vorzunehmen.",
+  "phoneSettingsAppStore": "Infinitary im App Store",
   "phoneSettingsAppearance": "Erscheinungsbild",
   "phoneSettingsApprovalCode": "Code {code}",
   "phoneSettingsApprovalCodesDiffer": "Wenn die Codes abweichen, wähle dort „Nicht jetzt“.",

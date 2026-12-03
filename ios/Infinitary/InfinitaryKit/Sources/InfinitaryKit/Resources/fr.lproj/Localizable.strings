@@ -2692,6 +2692,7 @@
 "phoneSessionRequestRefused" = "Votre ordinateur a refusé cette demande.";
 "phoneSessionUpdateComputer" = "Mettez à jour Infinitary sur votre ordinateur pour faire des modifications.";
 "phoneSessionUpdatePhone" = "Mettez à jour Infinitary sur ce téléphone pour faire des modifications.";
+"phoneSettingsAppStore" = "Infinitary dans l’App Store";
 "phoneSettingsAppearance" = "Apparence";
 "phoneSettingsApprovalCode" = "Code %1$@";
 "phoneSettingsApprovalCodesDiffer" = "Si les codes diffèrent, choisissez Pas maintenant sur cet ordinateur.";
@@ -3737,11 +3738,18 @@
 "settingsDevicesPanelCopyCommand" = "Copier la commande";
 "settingsDevicesPanelCopyLink" = "Copier le lien";
 "settingsDevicesPanelLinkLabel" = "Nouveau lien";
+"settingsDevicesPanelPhoneAppScan" = "Scannez ce code avec l’appareil photo de votre téléphone pour obtenir Infinitary dans l’App Store.";
+"settingsDevicesPanelPhoneAppStore" = "Téléchargez Infinitary pour iPhone et iPad dans l’App Store.";
+"settingsDevicesPanelPhoneHaveApp" = "J’ai l’app";
 "settingsDevicesPanelPhoneLabel" = "Nouveau lien · un téléphone";
+"settingsDevicesPanelPhoneStepApp" = "Obtenir l’app";
+"settingsDevicesPanelPhoneStepJoin" = "Rejoindre";
+"settingsDevicesPanelPhoneSteps" = "Étapes pour ajouter un téléphone";
 "settingsDevicesPanelUserCommandLabel" = "Nouvelle commande · sous un autre utilisateur";
 "settingsDevicesPanelUserCommandLogIn" = "Ouvrez une session avec l’utilisateur qui doit exécuter le travail, et exécutez-la une fois dans Terminal.";
 "settingsDevicesPanelUserCommandLogInWindows" = "Ouvrez une session Windows avec l’utilisateur qui doit exécuter le travail, installez-y Infinitary, et exécutez ceci une fois dans PowerShell.";
 "settingsDevicesPanelUserCommandSwitchBack" = "Revenez à votre session quand elle indique qu’il a rejoint.";
+"settingsDevicesPhoneAppCodeLabel" = "Scannez ce code avec l’appareil photo de votre téléphone pour ouvrir Infinitary dans l’App Store";
 "settingsDevicesPhoneCodeLabel" = "Scannez ce code dans Infinitary sur votre téléphone";
 "settingsDevicesPreferredAddress" = "Adresse préférée";
 "settingsDevicesRemoveAway" = "Retirer %1$@ ? Il est %2$@.";

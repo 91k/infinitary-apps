@@ -2692,6 +2692,7 @@
 "phoneSessionRequestRefused" = "Your computer refused this request.";
 "phoneSessionUpdateComputer" = "Update Infinitary on your computer to make changes.";
 "phoneSessionUpdatePhone" = "Update Infinitary on this phone to make changes.";
+"phoneSettingsAppStore" = "Infinitary on the App Store";
 "phoneSettingsAppearance" = "Appearance";
 "phoneSettingsApprovalCode" = "Code %1$@";
 "phoneSettingsApprovalCodesDiffer" = "If the codes differ, choose Not now there.";
@@ -3737,11 +3738,18 @@
 "settingsDevicesPanelCopyCommand" = "Copy command";
 "settingsDevicesPanelCopyLink" = "Copy link";
 "settingsDevicesPanelLinkLabel" = "New link";
+"settingsDevicesPanelPhoneAppScan" = "Scan this code with your phone’s camera to get Infinitary from the App Store.";
+"settingsDevicesPanelPhoneAppStore" = "Get Infinitary for iPhone and iPad on the App Store.";
+"settingsDevicesPanelPhoneHaveApp" = "I have the app";
 "settingsDevicesPanelPhoneLabel" = "New link · a phone";
+"settingsDevicesPanelPhoneStepApp" = "Get the app";
+"settingsDevicesPanelPhoneStepJoin" = "Join";
+"settingsDevicesPanelPhoneSteps" = "Steps to add a phone";
 "settingsDevicesPanelUserCommandLabel" = "New command · running as another user";
 "settingsDevicesPanelUserCommandLogIn" = "Log in as the user who should run the work, and run this once in Terminal.";
 "settingsDevicesPanelUserCommandLogInWindows" = "Sign in to Windows as the user who should run the work, install Infinitary there, and run this once in PowerShell.";
 "settingsDevicesPanelUserCommandSwitchBack" = "Switch back when it says it joined.";
+"settingsDevicesPhoneAppCodeLabel" = "Scan this code with your phone’s camera to open Infinitary on the App Store";
 "settingsDevicesPhoneCodeLabel" = "Scan this code inside Infinitary on your phone";
 "settingsDevicesPreferredAddress" = "Preferred address";
 "settingsDevicesRemoveAway" = "Remove %1$@? It is %2$@.";

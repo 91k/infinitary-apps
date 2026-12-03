@@ -1,7 +1,7 @@
 ---
-source: 4912d179a1caf0db
+source: d99dd9896f4175d6
 title: iPhone과 iPad
-description: iPhone과 iPad용 Infinitary의 비공개 TestFlight 초대를 요청하고, 컴퓨터에 연결해 카드를 읽고 메시지를 보내세요.
+description: App Store에서 iPhone과 iPad용 Infinitary를 받고, 컴퓨터에 연결해 카드를 읽고 메시지를 보내세요.
 ---
 
 iPhone과 iPad용 Infinitary는 컴퓨터에 있는 일등항해사를 보여 줘요.
@@ -12,13 +12,14 @@ iOS 18 이상이 필요해요.
 
 ## 받기 {#getting-it}
 
-iPhone과 iPad용 Infinitary는 비공개 TestFlight로 제공돼요.
-[help@getinfinitary.com으로 메일을 보내 초대를 요청하세요](mailto:help@getinfinitary.com?subject=Infinitary%20TestFlight%20request).
+iPhone과 iPad용 Infinitary는 [App Store](https://apps.apple.com/app/infinitary/id6838484382)에서 받을 수 있어요.
+새 버전을 먼저 써 보려면 [help@getinfinitary.com으로 메일을 보내 TestFlight에 참여하세요](mailto:help@getinfinitary.com?subject=Infinitary%20TestFlight%20request).
 
 ## 컴퓨터에 연결하기 {#join-your-computer}
 
 1. 컴퓨터에서 설정 → **기기**를 열고 **+ 휴대폰**을 누르세요.
-   스캔할 코드가 링크와 함께 나타나요.
+   아직 연결된 휴대폰이 없으면 먼저 App Store를 여는 코드가 나타나요. 휴대폰 카메라로 스캔해 Infinitary를 받으세요.
+   그다음 **앱이 있어요**를 누르면 스캔할 코드가 링크와 함께 나타나요.
 2. 휴대폰에서 Infinitary를 여세요.
    **코드 스캔**, **링크 붙여 넣기**, **주소로 연결**, 세 가지 방법으로 맞이해요.
 3. **코드 스캔**을 고르고 카메라를 컴퓨터의 코드에 비추세요.

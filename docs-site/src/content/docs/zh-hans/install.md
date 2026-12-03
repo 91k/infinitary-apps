@@ -1,7 +1,7 @@
 ---
-source: 7d5e8f937191909c
+source: e2741e4d23f81a07
 title: 安装
-description: 下载适用于 Mac、Linux 或 Windows 的 Infinitary 稳定版，或申请 iPhone 和 iPad 版的 TestFlight 私密邀请。
+description: 下载适用于 Mac、Linux 或 Windows 的 Infinitary 稳定版，或在 App Store 获取 iPhone 和 iPad 版。
 ---
 
 下载适用于 [Mac](https://getinfinitary.com/downloads/#macos)、[Linux](https://getinfinitary.com/downloads/#linux) 或 [Windows](https://getinfinitary.com/downloads/#windows) 的 Infinitary 稳定版。
@@ -38,8 +38,8 @@ Windows 版 Infinitary 是实验版。
 
 ## 在 iPhone 和 iPad 上 {#on-iphone-and-ipad}
 
-iPhone 和 iPad 版 Infinitary 正处于 TestFlight 私密测试阶段。
-[发送邮件至 help@getinfinitary.com 申请邀请](mailto:help@getinfinitary.com?subject=Infinitary%20TestFlight%20request)。
+在 [App Store](https://apps.apple.com/app/infinitary/id6838484382) 获取 iPhone 和 iPad 版 Infinitary。
+想提前试用新版本，请[发邮件到 help@getinfinitary.com 加入 TestFlight](mailto:help@getinfinitary.com?subject=Infinitary%20TestFlight%20request)。
 如何连接你的电脑，请参阅 [iPhone 和 iPad](/zh-hans/iphone-and-ipad/)。
 
 ## 你需要什么 {#what-you-need}

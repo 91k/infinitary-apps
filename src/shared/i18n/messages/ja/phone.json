@@ -556,6 +556,7 @@
   "phoneSessionRequestRefused": "コンピューターはこのリクエストを拒否しました。",
   "phoneSessionUpdateComputer": "変更を行うには、コンピューターの Infinitary をアップデートしてください。",
   "phoneSessionUpdatePhone": "変更を行うには、このスマートフォンの Infinitary をアップデートしてください。",
+  "phoneSettingsAppStore": "App Store の Infinitary",
   "phoneSettingsAppearance": "外観",
   "phoneSettingsApprovalCode": "コード {code}",
   "phoneSettingsApprovalCodesDiffer": "コードが異なる場合は、そこで「今はしない」を選んでください。",

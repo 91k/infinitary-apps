@@ -86993,6 +86993,87 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `New link`;
   }
+  function settingsDevicesPanelPhoneAppScan() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `امسح هذا الرمز بكاميرا هاتفك للحصول على Infinitary من App Store.`;
+      case "de":
+        return `Scanne diesen Code mit der Kamera deines Telefons, um Infinitary aus dem App Store zu holen.`;
+      case "es":
+        return `Escanea este código con la cámara de tu teléfono para conseguir Infinitary en el App Store.`;
+      case "fr":
+        return `Scannez ce code avec l’appareil photo de votre téléphone pour obtenir Infinitary dans l’App Store.`;
+      case "ja":
+        return `スマートフォンのカメラでこのコードを読み取ると、App Store で Infinitary を入手できます。`;
+      case "ko":
+        return `휴대폰 카메라로 이 코드를 스캔해 App Store에서 Infinitary를 받으세요.`;
+      case "pt-BR":
+        return `Escaneie este código com a câmera do celular para baixar o Infinitary na App Store.`;
+      case "zh-Hans":
+        return `用手机相机扫描此二维码，从 App Store 获取 Infinitary。`;
+      case "zh-Hant":
+        return `用手機相機掃描這個條碼，從 App Store 取得 Infinitary。`;
+      case "en-XA":
+        return `[Šçáñ ţĥîš çöðé ŵîţĥ ýöûŕ þĥöñé’š çáɱéŕá ţö ĝéţ Îñƒîñîţáŕý ƒŕöɱ ţĥé Åþþ Šţöŕé. ~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Scan this code with your phone’s camera to get Infinitary from the App Store.‬`;
+    }
+    return `Scan this code with your phone’s camera to get Infinitary from the App Store.`;
+  }
+  function settingsDevicesPanelPhoneAppStore() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `احصل على Infinitary لـ iPhone وiPad من App Store.`;
+      case "de":
+        return `Hol dir Infinitary für iPhone und iPad im App Store.`;
+      case "es":
+        return `Consigue Infinitary para iPhone y iPad en el App Store.`;
+      case "fr":
+        return `Téléchargez Infinitary pour iPhone et iPad dans l’App Store.`;
+      case "ja":
+        return `iPhone・iPad 版の Infinitary は App Store で入手できます。`;
+      case "ko":
+        return `iPhone 및 iPad용 Infinitary는 App Store에서 받을 수 있어요.`;
+      case "pt-BR":
+        return `Baixe o Infinitary para iPhone e iPad na App Store.`;
+      case "zh-Hans":
+        return `在 App Store 获取 iPhone 和 iPad 版 Infinitary。`;
+      case "zh-Hant":
+        return `在 App Store 取得 iPhone 和 iPad 版 Infinitary。`;
+      case "en-XA":
+        return `[Ĝéţ Îñƒîñîţáŕý ƒöŕ îÞĥöñé áñð îÞáð öñ ţĥé Åþþ Šţöŕé. ~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Get Infinitary for iPhone and iPad on the App Store.‬`;
+    }
+    return `Get Infinitary for iPhone and iPad on the App Store.`;
+  }
+  function settingsDevicesPanelPhoneHaveApp() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لدي التطبيق`;
+      case "de":
+        return `Ich habe die App`;
+      case "es":
+        return `Ya tengo la app`;
+      case "fr":
+        return `J’ai l’app`;
+      case "ja":
+        return `アプリを入手済み`;
+      case "ko":
+        return `앱이 있어요`;
+      case "pt-BR":
+        return `Já tenho o app`;
+      case "zh-Hans":
+        return `我已有 App`;
+      case "zh-Hant":
+        return `我已有 App`;
+      case "en-XA":
+        return `[Î ĥáṽé ţĥé áþþ ~~~~~]`;
+      case "ar-XB":
+        return `‮I have the app‬`;
+    }
+    return `I have the app`;
+  }
   function settingsDevicesPanelPhoneLabel() {
     switch (currentLanguage()) {
       case "ar":
@@ -87019,6 +87100,87 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮New link · a phone‬`;
     }
     return `New link · a phone`;
+  }
+  function settingsDevicesPanelPhoneStepApp() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `احصل على التطبيق`;
+      case "de":
+        return `App holen`;
+      case "es":
+        return `Consigue la app`;
+      case "fr":
+        return `Obtenir l’app`;
+      case "ja":
+        return `アプリを入手`;
+      case "ko":
+        return `앱 받기`;
+      case "pt-BR":
+        return `Baixe o app`;
+      case "zh-Hans":
+        return `获取 App`;
+      case "zh-Hant":
+        return `取得 App`;
+      case "en-XA":
+        return `[Ĝéţ ţĥé áþþ ~~~~]`;
+      case "ar-XB":
+        return `‮Get the app‬`;
+    }
+    return `Get the app`;
+  }
+  function settingsDevicesPanelPhoneStepJoin() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الانضمام`;
+      case "de":
+        return `Verbinden`;
+      case "es":
+        return `Unirse`;
+      case "fr":
+        return `Rejoindre`;
+      case "ja":
+        return `接続`;
+      case "ko":
+        return `연결`;
+      case "pt-BR":
+        return `Conectar`;
+      case "zh-Hans":
+        return `连接`;
+      case "zh-Hant":
+        return `加入`;
+      case "en-XA":
+        return `[Ĵöîñ ~~]`;
+      case "ar-XB":
+        return `‮Join‬`;
+    }
+    return `Join`;
+  }
+  function settingsDevicesPanelPhoneSteps() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `خطوات إضافة هاتف`;
+      case "de":
+        return `Schritte, um ein Telefon hinzuzufügen`;
+      case "es":
+        return `Pasos para añadir un teléfono`;
+      case "fr":
+        return `Étapes pour ajouter un téléphone`;
+      case "ja":
+        return `スマートフォンを追加する手順`;
+      case "ko":
+        return `휴대폰을 추가하는 단계`;
+      case "pt-BR":
+        return `Etapas para adicionar um celular`;
+      case "zh-Hans":
+        return `添加手机的步骤`;
+      case "zh-Hant":
+        return `新增手機的步驟`;
+      case "en-XA":
+        return `[Šţéþš ţö áðð á þĥöñé ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Steps to add a phone‬`;
+    }
+    return `Steps to add a phone`;
   }
   function settingsDevicesPanelUserCommandLabel() {
     switch (currentLanguage()) {
@@ -87127,6 +87289,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Switch back when it says it joined.‬`;
     }
     return `Switch back when it says it joined.`;
+  }
+  function settingsDevicesPhoneAppCodeLabel() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `امسح هذا الرمز بكاميرا هاتفك لفتح Infinitary على App Store`;
+      case "de":
+        return `Scanne diesen Code mit der Kamera deines Telefons, um Infinitary im App Store zu öffnen`;
+      case "es":
+        return `Escanea este código con la cámara de tu teléfono para abrir Infinitary en el App Store`;
+      case "fr":
+        return `Scannez ce code avec l’appareil photo de votre téléphone pour ouvrir Infinitary dans l’App Store`;
+      case "ja":
+        return `スマートフォンのカメラでこのコードを読み取ると、App Store の Infinitary が開きます`;
+      case "ko":
+        return `휴대폰 카메라로 이 코드를 스캔해 App Store의 Infinitary를 여세요`;
+      case "pt-BR":
+        return `Escaneie este código com a câmera do celular para abrir o Infinitary na App Store`;
+      case "zh-Hans":
+        return `用手机相机扫描此二维码，在 App Store 打开 Infinitary`;
+      case "zh-Hant":
+        return `用手機相機掃描這個條碼，在 App Store 開啟 Infinitary`;
+      case "en-XA":
+        return `[Šçáñ ţĥîš çöðé ŵîţĥ ýöûŕ þĥöñé’š çáɱéŕá ţö öþéñ Îñƒîñîţáŕý öñ ţĥé Åþþ Šţöŕé ~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Scan this code with your phone’s camera to open Infinitary on the App Store‬`;
+    }
+    return `Scan this code with your phone’s camera to open Infinitary on the App Store`;
   }
   function settingsDevicesPhoneCodeLabel() {
     switch (currentLanguage()) {
@@ -136735,11 +136924,18 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsDevicesPanelCopyCommand,
     settingsDevicesPanelCopyLink,
     settingsDevicesPanelLinkLabel,
+    settingsDevicesPanelPhoneAppScan,
+    settingsDevicesPanelPhoneAppStore,
+    settingsDevicesPanelPhoneHaveApp,
     settingsDevicesPanelPhoneLabel,
+    settingsDevicesPanelPhoneStepApp,
+    settingsDevicesPanelPhoneStepJoin,
+    settingsDevicesPanelPhoneSteps,
     settingsDevicesPanelUserCommandLabel,
     settingsDevicesPanelUserCommandLogIn,
     settingsDevicesPanelUserCommandLogInWindows,
     settingsDevicesPanelUserCommandSwitchBack,
+    settingsDevicesPhoneAppCodeLabel,
     settingsDevicesPhoneCodeLabel,
     settingsDevicesPreferredAddress,
     settingsDevicesRemoveAway,
@@ -141058,11 +141254,18 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsDevicesPanelCopyCommand": [],
     "settingsDevicesPanelCopyLink": [],
     "settingsDevicesPanelLinkLabel": [],
+    "settingsDevicesPanelPhoneAppScan": [],
+    "settingsDevicesPanelPhoneAppStore": [],
+    "settingsDevicesPanelPhoneHaveApp": [],
     "settingsDevicesPanelPhoneLabel": [],
+    "settingsDevicesPanelPhoneStepApp": [],
+    "settingsDevicesPanelPhoneStepJoin": [],
+    "settingsDevicesPanelPhoneSteps": [],
     "settingsDevicesPanelUserCommandLabel": [],
     "settingsDevicesPanelUserCommandLogIn": [],
     "settingsDevicesPanelUserCommandLogInWindows": [],
     "settingsDevicesPanelUserCommandSwitchBack": [],
+    "settingsDevicesPhoneAppCodeLabel": [],
     "settingsDevicesPhoneCodeLabel": [],
     "settingsDevicesPreferredAddress": [],
     "settingsDevicesRemoveAway": ["device", "state"],

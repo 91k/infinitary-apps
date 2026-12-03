@@ -1,7 +1,7 @@
 ---
-source: 4912d179a1caf0db
+source: d99dd9896f4175d6
 title: iPhone 和 iPad
-description: 申請 iPhone 和 iPad 版 Infinitary 的私人 TestFlight 邀請，然後加入你的電腦來讀卡片、傳訊息。
+description: 在 App Store 取得 iPhone 和 iPad 版 Infinitary，然後加入你的電腦來讀卡片、傳訊息。
 ---
 
 iPhone 和 iPad 上的 Infinitary 會顯示你電腦上的大副。
@@ -12,13 +12,14 @@ iPhone 和 iPad 上的 Infinitary 會顯示你電腦上的大副。
 
 ## 取得它 {#getting-it}
 
-iPhone 和 iPad 版 Infinitary 目前在私人 TestFlight 中。
-[寫信到 help@getinfinitary.com 申請邀請](mailto:help@getinfinitary.com?subject=Infinitary%20TestFlight%20request)。
+在 [App Store](https://apps.apple.com/app/infinitary/id6838484382) 取得 iPhone 和 iPad 版 Infinitary。
+想搶先試用新版本，請[寫信到 help@getinfinitary.com 加入 TestFlight](mailto:help@getinfinitary.com?subject=Infinitary%20TestFlight%20request)。
 
 ## 加入你的電腦 {#join-your-computer}
 
 1. 在電腦上打開設定 → **裝置**，按 **+ 手機**。
-   畫面上會出現一個要掃描的條碼，旁邊附上它的連結。
+   如果還沒有手機加入，會先顯示一個開啟 App Store 的條碼：用手機相機掃描它來取得 Infinitary。
+   然後按 **我已有 App**，畫面上會出現一個要掃描的條碼，旁邊附上它的連結。
 2. 在手機上打開 Infinitary。
    它會用三種方式歡迎你加入：**掃描條碼**、**貼上它的連結** 和 **用位址加入**。
 3. 選擇 **掃描條碼**，把相機對準電腦上的條碼。

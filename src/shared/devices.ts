@@ -1563,7 +1563,6 @@ export const LINK_SAY = {
   phone: [
     `Your first mate stays on ${HERE.this}. Your phone shows its cards and Activity.`,
     "Scan the code inside Infinitary on your phone, or paste this link there.",
-    "For now the phone app comes from TestFlight, only to people asked to test it; it is not in the App Store yet.",
   ],
 } as const;
 

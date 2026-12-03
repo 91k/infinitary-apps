@@ -2692,6 +2692,7 @@
 "phoneSessionRequestRefused" = "Seu computador recusou este pedido.";
 "phoneSessionUpdateComputer" = "Atualize o Infinitary no seu computador para fazer alterações.";
 "phoneSessionUpdatePhone" = "Atualize o Infinitary neste celular para fazer alterações.";
+"phoneSettingsAppStore" = "Infinitary na App Store";
 "phoneSettingsAppearance" = "Aparência";
 "phoneSettingsApprovalCode" = "Código %1$@";
 "phoneSettingsApprovalCodesDiffer" = "Se os códigos forem diferentes, escolha Agora não lá.";
@@ -3737,11 +3738,18 @@
 "settingsDevicesPanelCopyCommand" = "Copiar comando";
 "settingsDevicesPanelCopyLink" = "Copiar link";
 "settingsDevicesPanelLinkLabel" = "Novo link";
+"settingsDevicesPanelPhoneAppScan" = "Escaneie este código com a câmera do celular para baixar o Infinitary na App Store.";
+"settingsDevicesPanelPhoneAppStore" = "Baixe o Infinitary para iPhone e iPad na App Store.";
+"settingsDevicesPanelPhoneHaveApp" = "Já tenho o app";
 "settingsDevicesPanelPhoneLabel" = "Novo link · um celular";
+"settingsDevicesPanelPhoneStepApp" = "Baixe o app";
+"settingsDevicesPanelPhoneStepJoin" = "Conectar";
+"settingsDevicesPanelPhoneSteps" = "Etapas para adicionar um celular";
 "settingsDevicesPanelUserCommandLabel" = "Novo comando · rodando como outro usuário";
 "settingsDevicesPanelUserCommandLogIn" = "Faça login como o usuário que deve rodar o trabalho e execute isto uma vez no Terminal.";
 "settingsDevicesPanelUserCommandLogInWindows" = "Entre no Windows como o usuário que deve rodar o trabalho, instale o Infinitary nele e execute isto uma vez no PowerShell.";
 "settingsDevicesPanelUserCommandSwitchBack" = "Volte para o seu usuário quando ele disser que entrou.";
+"settingsDevicesPhoneAppCodeLabel" = "Escaneie este código com a câmera do celular para abrir o Infinitary na App Store";
 "settingsDevicesPhoneCodeLabel" = "Escaneie este código dentro do Infinitary no seu celular";
 "settingsDevicesPreferredAddress" = "Endereço preferencial";
 "settingsDevicesRemoveAway" = "Remover %1$@? Ele está %2$@.";

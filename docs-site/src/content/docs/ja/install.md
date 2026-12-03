@@ -1,7 +1,7 @@
 ---
-source: 7d5e8f937191909c
+source: e2741e4d23f81a07
 title: インストール
-description: Mac、Linux、Windows 用の安定版 Infinitary をダウンロードするか、iPhone と iPad 用の非公開 TestFlight への招待をリクエストします。
+description: Mac、Linux、Windows 用の安定版 Infinitary をダウンロードするか、iPhone と iPad 用を App Store で入手します。
 ---
 
 [Mac](https://getinfinitary.com/downloads/#macos)、[Linux](https://getinfinitary.com/downloads/#linux)、[Windows](https://getinfinitary.com/downloads/#windows) 用の Infinitary 安定版をダウンロードしてください。
@@ -38,8 +38,8 @@ PC に Git for Windows がない場合、乗組員に必要なため、Infinitar
 
 ## iPhone と iPad の場合 {#on-iphone-and-ipad}
 
-iPhone と iPad 用の Infinitary は、非公開の TestFlight で提供しています。
-[招待をリクエストするには help@getinfinitary.com にメールしてください](mailto:help@getinfinitary.com?subject=Infinitary%20TestFlight%20request)。
+iPhone と iPad 版の Infinitary は [App Store](https://apps.apple.com/app/infinitary/id6838484382) で入手できます。
+新しいバージョンをいち早く試すには、[help@getinfinitary.com にメールして TestFlight に参加してください](mailto:help@getinfinitary.com?subject=Infinitary%20TestFlight%20request)。
 コンピューターに接続する方法は、[iPhone と iPad](/ja/iphone-and-ipad/) を参照してください。
 
 ## 必要なもの {#what-you-need}

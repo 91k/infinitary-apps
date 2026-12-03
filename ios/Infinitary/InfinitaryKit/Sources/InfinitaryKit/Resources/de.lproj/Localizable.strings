@@ -2692,6 +2692,7 @@
 "phoneSessionRequestRefused" = "Dein Computer hat diese Anfrage abgelehnt.";
 "phoneSessionUpdateComputer" = "Aktualisiere Infinitary auf deinem Computer, um Änderungen vorzunehmen.";
 "phoneSessionUpdatePhone" = "Aktualisiere Infinitary auf diesem Telefon, um Änderungen vorzunehmen.";
+"phoneSettingsAppStore" = "Infinitary im App Store";
 "phoneSettingsAppearance" = "Erscheinungsbild";
 "phoneSettingsApprovalCode" = "Code %1$@";
 "phoneSettingsApprovalCodesDiffer" = "Wenn die Codes abweichen, wähle dort „Nicht jetzt“.";
@@ -3737,11 +3738,18 @@
 "settingsDevicesPanelCopyCommand" = "Befehl kopieren";
 "settingsDevicesPanelCopyLink" = "Link kopieren";
 "settingsDevicesPanelLinkLabel" = "Neuer Link";
+"settingsDevicesPanelPhoneAppScan" = "Scanne diesen Code mit der Kamera deines Telefons, um Infinitary aus dem App Store zu holen.";
+"settingsDevicesPanelPhoneAppStore" = "Hol dir Infinitary für iPhone und iPad im App Store.";
+"settingsDevicesPanelPhoneHaveApp" = "Ich habe die App";
 "settingsDevicesPanelPhoneLabel" = "Neuer Link · ein Telefon";
+"settingsDevicesPanelPhoneStepApp" = "App holen";
+"settingsDevicesPanelPhoneStepJoin" = "Verbinden";
+"settingsDevicesPanelPhoneSteps" = "Schritte, um ein Telefon hinzuzufügen";
 "settingsDevicesPanelUserCommandLabel" = "Neuer Befehl · als anderer Benutzer";
 "settingsDevicesPanelUserCommandLogIn" = "Melde dich als der Benutzer an, der die Arbeit ausführen soll, und führ dies einmal im Terminal aus.";
 "settingsDevicesPanelUserCommandLogInWindows" = "Melde dich bei Windows als der Benutzer an, der die Arbeit ausführen soll, installiere dort Infinitary und führ dies einmal in PowerShell aus.";
 "settingsDevicesPanelUserCommandSwitchBack" = "Wechsle zurück, sobald dort steht, dass er beigetreten ist.";
+"settingsDevicesPhoneAppCodeLabel" = "Scanne diesen Code mit der Kamera deines Telefons, um Infinitary im App Store zu öffnen";
 "settingsDevicesPhoneCodeLabel" = "Scanne diesen Code in Infinitary auf deinem Telefon";
 "settingsDevicesPreferredAddress" = "Bevorzugte Adresse";
 "settingsDevicesRemoveAway" = "%1$@ entfernen? Er ist %2$@.";

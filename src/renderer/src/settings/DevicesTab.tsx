@@ -5,6 +5,7 @@ import {
   type DeviceView,
   deviceLabel,
   deviceRunsWork,
+  isPhone,
 } from "@shared/devices";
 import { formatNumber } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
@@ -55,6 +56,7 @@ import {
   joinedNoticeClears,
   type LinkPanel,
   type PackageLineShown,
+  type PhoneStep,
   type ReachRefusal,
   reachRefusalAfter,
   reachRefusalOf,
@@ -394,6 +396,20 @@ function HomeDevicesTab() {
       }
     },
     [show],
+  );
+
+  // The phone panel's steps (components/devices/PhoneView): joining makes
+  // the link; going back to getting the app stops the link it showed, so a
+  // later join starts a fresh clock.
+  const phoneStep = useCallback(
+    async (step: PhoneStep) => {
+      if (step === "join") return make("phone");
+      const open = usePanel.getState().panel;
+      usePanel.getState().showApp();
+      if (open?.state === "open")
+        await window.infinitary.devices.stop(open.invite.id).catch(() => {});
+    },
+    [make],
   );
 
   const remove = useCallback(
@@ -819,7 +835,7 @@ function HomeDevicesTab() {
       shell.clearPendingDeviceArrival();
       return true;
     };
-    if ("make" in arrival) {
+    if ("make" in arrival && arrival.make !== "phone") {
       if (takeArrival()) void make(arrival.make);
       return;
     }
@@ -849,6 +865,17 @@ function HomeDevicesTab() {
           void update(arrival.update, now ? { now } : {});
         },
       );
+    } else if ("make" in arrival) {
+      // The phone card follows + A phone's rule: a first phone gets the app
+      // before its link exists.
+      void window.infinitary.devices.list().then(
+        (listed) => {
+          if (takeArrival()) void phoneStep(listed.some(isPhone) ? "join" : "app");
+        },
+        () => {
+          if (takeArrival()) void phoneStep("app");
+        },
+      );
     } else {
       const gone = arrival.remove;
       void window.infinitary.devices.list().then(
@@ -871,6 +898,7 @@ function HomeDevicesTab() {
   }, [
     arrival,
     make,
+    phoneStep,
     remove,
     addAt,
     openAddressForm,
@@ -988,6 +1016,7 @@ function HomeDevicesTab() {
       onLeaveAndAdd={(address) => void addAt(address, { leave: true })}
       onCancelLeave={() => setLeaving(null)}
       onMake={(what) => void make(what)}
+      onPhoneStep={(step) => void phoneStep(step)}
       onStop={() => void stop()}
       onDone={clear}
       onAskRemove={setRemoving}
@@ -1315,7 +1344,7 @@ export function DevicesTabView(
             className="fm-connect-chip"
             data-device-add="phone"
             disabled={busy === "link" || !!packageOwner}
-            onClick={() => props.onMake("phone")}
+            onClick={() => props.onPhoneStep(props.devices.some(isPhone) ? "join" : "app")}
           >
             {plusIcon}
             <span>{m.settingsDevicesAddPhone()}</span>

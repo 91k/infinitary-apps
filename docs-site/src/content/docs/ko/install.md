@@ -1,7 +1,7 @@
 ---
-source: 7d5e8f937191909c
+source: e2741e4d23f81a07
 title: 설치
-description: Mac, Linux 또는 Windows용 Infinitary 안정 버전을 내려받거나, iPhone과 iPad용 비공개 TestFlight 초대를 요청하세요.
+description: Mac, Linux 또는 Windows용 Infinitary 안정 버전을 내려받거나, iPhone과 iPad용을 App Store에서 받으세요.
 ---
 
 [Mac](https://getinfinitary.com/downloads/#macos), [Linux](https://getinfinitary.com/downloads/#linux) 또는 [Windows](https://getinfinitary.com/downloads/#windows)용 Infinitary 안정 릴리스를 내려받으세요.
@@ -38,8 +38,8 @@ PC에 Git for Windows가 없으면 선원들에게 필요하기 때문에 Infini
 
 ## iPhone과 iPad에서 {#on-iphone-and-ipad}
 
-iPhone과 iPad용 Infinitary는 비공개 TestFlight로 제공돼요.
-[help@getinfinitary.com으로 메일을 보내 초대를 요청하세요](mailto:help@getinfinitary.com?subject=Infinitary%20TestFlight%20request).
+iPhone과 iPad용 Infinitary는 [App Store](https://apps.apple.com/app/infinitary/id6838484382)에서 받을 수 있어요.
+새 버전을 먼저 써 보려면 [help@getinfinitary.com으로 메일을 보내 TestFlight에 참여하세요](mailto:help@getinfinitary.com?subject=Infinitary%20TestFlight%20request).
 컴퓨터에 연결하는 방법은 [iPhone과 iPad](/ko/iphone-and-ipad/)를 보세요.
 
 ## 필요한 것 {#what-you-need}

@@ -2692,6 +2692,7 @@
 "phoneSessionRequestRefused" = "رفض حاسوبك هذا الطلب.";
 "phoneSessionUpdateComputer" = "حدّث Infinitary على حاسوبك لإجراء التغييرات.";
 "phoneSessionUpdatePhone" = "حدّث Infinitary على هذا الهاتف لإجراء التغييرات.";
+"phoneSettingsAppStore" = "Infinitary على App Store";
 "phoneSettingsAppearance" = "المظهر";
 "phoneSettingsApprovalCode" = "الرمز %1$@";
 "phoneSettingsApprovalCodesDiffer" = "إذا اختلف الرمزان، فاختر «ليس الآن» هناك.";
@@ -3737,11 +3738,18 @@
 "settingsDevicesPanelCopyCommand" = "نسخ الأمر";
 "settingsDevicesPanelCopyLink" = "نسخ الرابط";
 "settingsDevicesPanelLinkLabel" = "رابط جديد";
+"settingsDevicesPanelPhoneAppScan" = "امسح هذا الرمز بكاميرا هاتفك للحصول على Infinitary من App Store.";
+"settingsDevicesPanelPhoneAppStore" = "احصل على Infinitary لـ iPhone وiPad من App Store.";
+"settingsDevicesPanelPhoneHaveApp" = "لدي التطبيق";
 "settingsDevicesPanelPhoneLabel" = "رابط جديد · هاتف";
+"settingsDevicesPanelPhoneStepApp" = "احصل على التطبيق";
+"settingsDevicesPanelPhoneStepJoin" = "الانضمام";
+"settingsDevicesPanelPhoneSteps" = "خطوات إضافة هاتف";
 "settingsDevicesPanelUserCommandLabel" = "أمر جديد · التشغيل باسم مستخدم آخر";
 "settingsDevicesPanelUserCommandLogIn" = "سجّل الدخول باسم المستخدم الذي يجب أن يشغّل العمل، وشغّل هذا مرة واحدة في Terminal.";
 "settingsDevicesPanelUserCommandLogInWindows" = "سجّل الدخول إلى Windows باسم المستخدم الذي يجب أن يشغّل العمل، وثبّت Infinitary له، ثم شغّل هذا مرة واحدة في PowerShell.";
 "settingsDevicesPanelUserCommandSwitchBack" = "عُد عندما يظهر أنه انضم.";
+"settingsDevicesPhoneAppCodeLabel" = "امسح هذا الرمز بكاميرا هاتفك لفتح Infinitary على App Store";
 "settingsDevicesPhoneCodeLabel" = "امسح هذا الرمز داخل Infinitary على هاتفك";
 "settingsDevicesPreferredAddress" = "العنوان المفضل";
 "settingsDevicesRemoveAway" = "إزالة %1$@؟ حالته: %2$@.";

@@ -1,7 +1,7 @@
 ---
-source: 4912d179a1caf0db
+source: d99dd9896f4175d6
 title: iPhone وiPad
-description: اطلب دعوة خاصة عبر TestFlight إلى Infinitary على iPhone وiPad، ثم انضم إلى حاسوبك لقراءة البطاقات وإرسال الرسائل.
+description: احصل على Infinitary لـ iPhone وiPad من App Store، ثم انضم إلى حاسوبك لقراءة البطاقات وإرسال الرسائل.
 ---
 
 يعرض Infinitary على iPhone وiPad نائب القبطان الموجود على حاسوبك.
@@ -12,13 +12,14 @@ description: اطلب دعوة خاصة عبر TestFlight إلى Infinitary عل
 
 ## الحصول عليه {#getting-it}
 
-يتوفر Infinitary لـ iPhone وiPad عبر TestFlight بشكل خاص.
-[راسل help@getinfinitary.com لطلب دعوة](mailto:help@getinfinitary.com?subject=Infinitary%20TestFlight%20request).
+احصل على Infinitary لـ iPhone وiPad من [App Store](https://apps.apple.com/app/infinitary/id6838484382).
+لتجربة الإصدارات الجديدة مبكرًا، [راسل help@getinfinitary.com للانضمام إلى TestFlight](mailto:help@getinfinitary.com?subject=Infinitary%20TestFlight%20request).
 
 ## الانضمام إلى حاسوبك {#join-your-computer}
 
 1. على حاسوبك، افتح الإعدادات ← **الأجهزة** واضغط **+ هاتف**.
-   يظهر رمز للمسح، ورابطه بجانبه.
+   إذا لم ينضم أي هاتف بعد، يعرض أولًا رمزًا يفتح App Store: امسحه بكاميرا هاتفك للحصول على Infinitary.
+   ثم اضغط **لدي التطبيق**، فيظهر رمز للمسح، ورابطه بجانبه.
 2. افتح Infinitary على هاتفك.
    يرحّب بك بثلاث طرق للدخول: **مسح الرمز** و**لصق رابطه** و**الانضمام بعنوانه**.
 3. اختر **مسح الرمز** ووجّه الكاميرا نحو الرمز على حاسوبك.

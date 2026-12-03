@@ -1,7 +1,7 @@
 ---
-source: 4912d179a1caf0db
+source: d99dd9896f4175d6
 title: iPhone e iPad
-description: Peça um convite privado do TestFlight para o Infinitary no iPhone e no iPad e depois conecte-se ao seu computador para ler cartões e enviar mensagens.
+description: Baixe o Infinitary para iPhone e iPad na App Store e depois conecte-se ao seu computador para ler cartões e enviar mensagens.
 ---
 
 O Infinitary no iPhone e no iPad mostra o imediato que está no seu computador.
@@ -12,13 +12,14 @@ Ele precisa do iOS 18 ou posterior.
 
 ## Como obter {#getting-it}
 
-O Infinitary para iPhone e iPad está no TestFlight privado.
-[Envie um e-mail para help@getinfinitary.com para pedir um convite](mailto:help@getinfinitary.com?subject=Infinitary%20TestFlight%20request).
+Baixe o Infinitary para iPhone e iPad na [App Store](https://apps.apple.com/app/infinitary/id6838484382).
+Para experimentar as versões novas antes, [envie um e-mail para help@getinfinitary.com para entrar no TestFlight](mailto:help@getinfinitary.com?subject=Infinitary%20TestFlight%20request).
 
 ## Conectar-se ao seu computador {#join-your-computer}
 
 1. No seu computador, abra Ajustes → **Dispositivos** e aperte **+ Um celular**.
-   Aparece um código para ler, com o link dele ao lado.
+   Se nenhum celular se conectou ainda, primeiro aparece um código que abre a App Store: leia-o com a câmera do celular para baixar o Infinitary.
+   Depois aperte **Já tenho o app**, e aparece um código para ler, com o link dele ao lado.
 2. Abra o Infinitary no seu celular.
    Ele dá as boas-vindas com três formas de entrar: **Ler o código**, **Colar o link** e **Conectar pelo endereço**.
 3. Escolha **Ler o código** e aponte a câmera para o código no seu computador.

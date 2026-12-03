@@ -2692,6 +2692,7 @@
 "phoneSessionRequestRefused" = "你的電腦拒絕了這項要求。";
 "phoneSessionUpdateComputer" = "請更新你電腦上的 Infinitary 才能進行變更。";
 "phoneSessionUpdatePhone" = "請更新這支手機上的 Infinitary 才能進行變更。";
+"phoneSettingsAppStore" = "App Store 上的 Infinitary";
 "phoneSettingsAppearance" = "外觀";
 "phoneSettingsApprovalCode" = "代碼 %1$@";
 "phoneSettingsApprovalCodesDiffer" = "如果代碼不同，請在那裡選擇「暫時不要」。";
@@ -3737,11 +3738,18 @@
 "settingsDevicesPanelCopyCommand" = "複製指令";
 "settingsDevicesPanelCopyLink" = "複製連結";
 "settingsDevicesPanelLinkLabel" = "新連結";
+"settingsDevicesPanelPhoneAppScan" = "用手機相機掃描這個條碼，從 App Store 取得 Infinitary。";
+"settingsDevicesPanelPhoneAppStore" = "在 App Store 取得 iPhone 和 iPad 版 Infinitary。";
+"settingsDevicesPanelPhoneHaveApp" = "我已有 App";
 "settingsDevicesPanelPhoneLabel" = "新連結 · 手機";
+"settingsDevicesPanelPhoneStepApp" = "取得 App";
+"settingsDevicesPanelPhoneStepJoin" = "加入";
+"settingsDevicesPanelPhoneSteps" = "新增手機的步驟";
 "settingsDevicesPanelUserCommandLabel" = "新指令 · 以另一位使用者身分執行";
 "settingsDevicesPanelUserCommandLogIn" = "以要執行工作的使用者身分登入，然後在「終端機」中執行一次。";
 "settingsDevicesPanelUserCommandLogInWindows" = "以要執行工作的使用者身分登入 Windows，在該使用者下安裝 Infinitary，然後在 PowerShell 中執行一次。";
 "settingsDevicesPanelUserCommandSwitchBack" = "等它顯示已加入後再切換回來。";
+"settingsDevicesPhoneAppCodeLabel" = "用手機相機掃描這個條碼，在 App Store 開啟 Infinitary";
 "settingsDevicesPhoneCodeLabel" = "在手機上的 Infinitary 中掃描這個條碼";
 "settingsDevicesPreferredAddress" = "優先位址";
 "settingsDevicesRemoveAway" = "要移除 %1$@ 嗎？它目前 %2$@。";

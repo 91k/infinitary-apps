@@ -3027,6 +3027,42 @@
       <string>%1$ld computadoras</string>
     </dict>
   </dict>
+  <key>settingsGeneralKeptFilesHeld</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Conservados ahora: %2$@ de %1$ld tarea.</string>
+      <key>many</key>
+      <string>Conservados ahora: %2$@ de %1$ld de tareas.</string>
+      <key>other</key>
+      <string>Conservados ahora: %2$@ de %1$ld tareas.</string>
+    </dict>
+  </dict>
+  <key>settingsGeneralKeptFilesShorterQuestion</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%2$@ elimina ahora, para siempre, los archivos conservados de %1$ld tarea.</string>
+      <key>many</key>
+      <string>%2$@ elimina ahora, para siempre, los archivos conservados de %1$ld de tareas.</string>
+      <key>other</key>
+      <string>%2$@ elimina ahora, para siempre, los archivos conservados de %1$ld tareas.</string>
+    </dict>
+  </dict>
   <key>settingsGeneralResetOpenTasks</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -3475,6 +3511,42 @@
       <string>%1$ld de proyectos más</string>
       <key>other</key>
       <string>%1$ld proyectos más</string>
+    </dict>
+  </dict>
+  <key>taskLeftoversEvidenceAnd</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>la carpeta de pruebas y %1$ld cosa más que dejó su tripulante, %2$@</string>
+      <key>many</key>
+      <string>la carpeta de pruebas y %1$ld de cosas más que dejó su tripulante, %2$@</string>
+      <key>other</key>
+      <string>la carpeta de pruebas y %1$ld cosas más que dejó su tripulante, %2$@</string>
+    </dict>
+  </dict>
+  <key>taskLeftoversOthers</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld cosa que dejó su tripulante, %2$@</string>
+      <key>many</key>
+      <string>%1$ld de cosas que dejó su tripulante, %2$@</string>
+      <key>other</key>
+      <string>%1$ld cosas que dejó su tripulante, %2$@</string>
     </dict>
   </dict>
   <key>uiCardStackNew</key>

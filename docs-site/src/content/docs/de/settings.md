@@ -1,5 +1,5 @@
 ---
-source: 45d40eff87505e7d
+source: edb0f95fc8a30dcd
 title: Einstellungen
 description: Was jeder Bereich der Einstellungen enthält – Allgemein und Erscheinungsbild hier erklärt, für den Rest ein Link.
 ---
@@ -10,14 +10,14 @@ Die Pfeiltasten nach oben und unten wechseln zwischen ihnen, und Escape oder **Z
 
 Du kannst deinen ersten Offizier auch bitten, eine Einstellung für dich zu ändern, etwa „Wechsle zum hellen Design“ oder „Schalte Ambient-Musik ein“.
 
-<img class="picture-dark" src="/pictures/settings-dark.webp" alt="Die Einstellungen sind auf „Allgemein“ geöffnet: links die zwölf Bereiche von „Allgemein“ bis „Geräte“, daneben die Zeilen „Bei Anmeldung starten“, „Im Dock anzeigen“, Benachrichtigung, „Diktat“, „Deine Panels“, „Aufgabendaten endgültig löschen“ und „Infinitary zurücksetzen“." width="1040" height="661" />
-<img class="picture-light" src="/pictures/settings-light.webp" alt="Die Einstellungen sind auf „Allgemein“ geöffnet: links die zwölf Bereiche von „Allgemein“ bis „Geräte“, daneben die Zeilen „Bei Anmeldung starten“, „Im Dock anzeigen“, Benachrichtigung, „Diktat“, „Deine Panels“, „Aufgabendaten endgültig löschen“ und „Infinitary zurücksetzen“." width="1040" height="661" />
+<img class="picture-dark" src="/pictures/settings-dark.webp" alt="Die Einstellungen sind auf „Allgemein“ geöffnet: links die Bereiche von „Allgemein“ bis „Geräte“, darunter „Beobachten“, daneben die Zeilen „Bei Anmeldung starten“, „Im Dock anzeigen“, Benachrichtigung, „Diktat“, „Deine Panels“, „Arbeitsdateien abgeschlossener Aufgaben behalten“, „Aufgabendaten endgültig löschen“ und „Infinitary zurücksetzen“." width="1100" height="764" />
+<img class="picture-light" src="/pictures/settings-light.webp" alt="Die Einstellungen sind auf „Allgemein“ geöffnet: links die Bereiche von „Allgemein“ bis „Geräte“, darunter „Beobachten“, daneben die Zeilen „Bei Anmeldung starten“, „Im Dock anzeigen“, Benachrichtigung, „Diktat“, „Deine Panels“, „Arbeitsdateien abgeschlossener Aufgaben behalten“, „Aufgabendaten endgültig löschen“ und „Infinitary zurücksetzen“." width="1100" height="764" />
 
 ## Die Bereiche {#the-sections}
 
 | Bereich | Was er enthält | Mehr |
 | --- | --- | --- |
-| **Allgemein** | Start bei Anmeldung, Benachrichtigungen, Diktat, deine Panels, Teilen und die Version, die du nutzt | [Unten](#general) |
+| **Allgemein** | Start bei Anmeldung, Benachrichtigungen, Diktat, deine Panels, wie lange die Arbeitsdateien abgeschlossener Aufgaben bleiben, Teilen und die Version, die du nutzt | [Unten](#general) |
 | **Erscheinungsbild** | Größe, Karten, Design, Schriften, Sprache und Ambient-Musik | [Unten](#appearance) |
 | **Panels** | Wo jedes Panel an den Seiten des Fensters sitzt und welche angezeigt werden | [Panels](/de/panels/#arrange-your-panels) |
 | **Tastatur** | Deine Tastenbelegung und die Tasten für jeden Befehl und **Tastenhinweis anzeigen, wenn das Eingabefeld nicht im Fokus ist** | [Tastatur](/de/keyboard/) |
@@ -42,7 +42,13 @@ Siehe [Deine anderen Computer](/de/your-other-computers/).
   Aus lässt die Taste und das Mikrofon anderen Apps.
   Siehe [Der erste Offizier](/de/the-first-mate/#talk-instead-of-typing).
 - **Deine Panels** nimmt jedes Panel weg, das dein erster Offizier für dich gebaut hat, und die, die du hinzugefügt hast, bis du es wieder einschaltest.
-- **Aufgabendaten endgültig löschen** entfernt jede Aufgabe mit ihrer Arbeitskopie, ihren Notizen und ihren Karten sowie das Wissen, das deine Crew festgehalten hat.
+- **Arbeitsdateien abgeschlossener Aufgaben behalten** legt fest, wie lange die Belege, der temporäre Ordner und die Entwürfe eines Crewmitglieds nach dem Abschluss seiner Aufgabe bleiben: **Eine Woche**, **30 Tage**, **90 Tage**, **Ein Jahr** oder **Bis ich sie entferne**.
+  Eine längere Zeit verschiebt sie in einen Ordner für behaltene Arbeitsdateien, getrennt vom Verlauf der Aufgabe, und löscht sie, wenn die Zeit abläuft.
+  **Ordner öffnen** zeigt sie, und **Entfernen** löscht sie nach einer Rückfrage alle; eine kürzere Zeit sagt, von wie vielen Aufgaben sie Dateien löscht, und fragt vorher.
+  Auf einem Computer, der Arbeit ausführt, geht der temporäre Ordner einer Aufgabe weiterhin beim Abschluss, und ihre übrigen Dateien warten auf diesem Computer, statt verschoben zu werden.
+  Manche Dateien gehen nach ihrer eigenen Regel, egal was du wählst: Dateien von Google nach 30 Tagen, die Arbeitskopie einer Aufgabe beim Abschluss und Dateien, die Infinitary für sich selbst erzeugt.
+  Andere liegen außerhalb der Reichweite von Infinitary: die eigenen Dateien der KI-Programme, Entwürfe, die sie im temporären Ordner deines Computers lassen, was KI-Anbieter aufbewahren, Protokolle beim Host deines Projekts und deine Backups.
+- **Aufgabendaten endgültig löschen** entfernt jede Aufgabe mit ihrer Arbeitskopie, ihren Notizen, ihren Karten und ihren behaltenen Arbeitsdateien sowie das Wissen, das deine Crew festgehalten hat.
   Deine Projekte, Anmeldungen und Einstellungen bleiben.
   Drück auf **Endgültig löschen** und dann auf **Löschen bestätigen**.
 - **Infinitary zurücksetzen** setzt Infinitary auf diesem Computer in den Zustand direkt nach der Installation zurück.

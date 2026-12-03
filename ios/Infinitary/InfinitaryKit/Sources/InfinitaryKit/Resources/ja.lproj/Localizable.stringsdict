@@ -2355,6 +2355,34 @@
       <string>%1$ld台のコンピューター</string>
     </dict>
   </dict>
+  <key>settingsGeneralKeptFilesHeld</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>残しているファイル：%1$ld件のタスクから%2$@。</string>
+    </dict>
+  </dict>
+  <key>settingsGeneralKeptFilesShorterQuestion</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>「%2$@」にすると、%1$ld件のタスクの残したファイルを今すぐ完全に削除します。</string>
+    </dict>
+  </dict>
   <key>settingsGeneralResetOpenTasks</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -2703,6 +2731,34 @@
       <string>ld</string>
       <key>other</key>
       <string>ほか%1$ld件のプロジェクト</string>
+    </dict>
+  </dict>
+  <key>taskLeftoversEvidenceAnd</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>証拠フォルダと、乗組員が残したほかの%1$ld件、%2$@</string>
+    </dict>
+  </dict>
+  <key>taskLeftoversOthers</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>乗組員が残した%1$ld件、%2$@</string>
     </dict>
   </dict>
   <key>uiCardStackNew</key>

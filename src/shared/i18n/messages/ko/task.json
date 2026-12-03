@@ -29,6 +29,25 @@
   "taskHoldRetired": "더 이상 없는 보류",
   "taskHoldStory": "저장된 스토리",
   "taskHoldWaits": "다른 작업 대기",
+  "taskKeptAboutClosed": "작업은 {closed}에 끝났어요.",
+  "taskKeptAboutForever": "Infinitary는 설정, 일반, 끝난 작업의 작업 파일 보관에서 직접 지울 때까지 이 파일을 보관해요.",
+  "taskKeptAboutRecord": "작업 기록이 아니에요. 보고서, 카드, 대화는 Infinitary에 남아 있어요.",
+  "taskKeptAboutUntil": "Infinitary는 이 파일을 {until}까지 보관한 뒤 지워요. 설정, 일반, 끝난 작업의 작업 파일 보관에서 바꿀 수 있어요.",
+  "taskKeptAboutWhat": "선원이 남긴 작업 파일이에요: 증거, 임시 폴더, 초안.",
+  "taskKeptLeftovers": "남은 파일을 {until}까지 따로 보관함: {what}",
+  "taskKeptLeftoversForever": "남은 파일을 직접 지울 때까지 따로 보관함: {what}",
+  "taskKeptRemoved": "보관한 작업 파일 삭제함, {size}",
+  "taskKeptTemp": "임시 파일을 {until}까지 따로 보관함, {size}",
+  "taskKeptTempForever": "임시 파일을 직접 지울 때까지 따로 보관함, {size}",
+  "taskLeftoversEvidence": "증거 폴더, {size}",
+  "taskLeftoversEvidenceAnd": {
+    "plural": "count",
+    "other": "증거 폴더와 선원이 남긴 다른 항목 {count}개, {size}"
+  },
+  "taskLeftoversOthers": {
+    "plural": "count",
+    "other": "선원이 남긴 항목 {count}개, {size}"
+  },
   "taskMoveWithFirstmate": "일등항해사가 맡고 있어요.",
   "taskNoteReworkHeld": "새 버전의 검사가 끝날 때까지 병합 카드 “{title}”을(를) 보내지 않고 두었어요.",
   "taskNoteSameFiles": "{head}은(는) {reviewed}와(과) 파일이 같아서, 그곳의 검토와 증명이 이 버전에도 적용돼요.",

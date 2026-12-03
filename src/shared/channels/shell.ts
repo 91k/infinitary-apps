@@ -85,6 +85,14 @@ export const shellChannels = {
     request: z.tuple([runbookFolderRequestSchema]),
     response: okSchema,
   },
+  // The Kept working files folder (docs/task-retention.md), shown only by a
+  // window on the first mate's own computer, where the folder is.
+  "inf:app:open-kept-files": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([]),
+    response: okSchema,
+  },
   // The notice over the window opened beside Infinitary started by a command
   // that stopped (docs/run.md, "When the command stops"): Start it here
   // starts the app again as this computer's own first mate, and answers

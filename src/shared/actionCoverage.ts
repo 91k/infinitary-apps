@@ -71,6 +71,10 @@ export const ACTION_EXCEPTIONS: Partial<Record<CoreInvokeChannel, ActionExceptio
     "not-a-setting",
     "The person opening Subscriptions, which reads an allowance read only on a press; the asked refresh-usage reads it all",
   ],
+  "inf:retention:kept-files:remove": [
+    "destructive",
+    "Deletes every kept working file for good, on the captain's Remove in Settings → General",
+  ],
   "inf:automation:kept-forget": [
     "destructive",
     "Takes a kept job whose remove did not finish off the list on the captain's click in Settings, running nothing",
@@ -605,6 +609,10 @@ export const HOST_ACTION_EXCEPTIONS: Partial<Record<HostInvokeChannel, ActionExc
   "inf:app:open-external": [
     "window",
     "Opens a page in the browser of the computer whose window asked; the first mate puts a link on a card",
+  ],
+  "inf:app:open-kept-files": [
+    "window",
+    "Shows the Kept working files folder on the first mate's computer whose window asked",
   ],
   "inf:app:open-runbook-folder": [
     "window",

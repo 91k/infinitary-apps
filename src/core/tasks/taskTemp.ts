@@ -5,6 +5,7 @@ import { fileSizeWords } from "@shared/attachments";
 import type { AppPaths } from "../paths";
 import { lstat, mkdir, readdir, readFile, rename, rm } from "../plainFs";
 import type { TaskRetentionFields } from "../storage/taskRecords";
+import { type KeptWorkingFiles, keptTempNote } from "./keptWorkingFiles";
 import { TaskService } from "./taskService";
 
 /**
@@ -37,6 +38,7 @@ const MARKERS = [
 
 export type TempRemoval =
   | { status: "removed"; bytes: number }
+  | { status: "kept"; bytes: number }
   | { status: "absent"; bytes: 0 }
   | { status: "pending"; bytes: 0; reason: string };
 
@@ -165,6 +167,12 @@ export async function removeOwnedTempFolder(
   trashDir: string,
   taskId: string,
   deleteInBackground: (dir: string) => void,
+  /**
+   * Moves the verified folder apart instead of into the trash, while the
+   * person keeps working files longer (`KeptWorkingFiles.keepTemp`);
+   * answers whether it moved.
+   */
+  keepApart?: (temp: string) => Promise<boolean>,
 ): Promise<TempRemoval> {
   const root = await lstat(taskFolder).catch(() => undefined);
   // A missing folder, or one that is itself a link, is left alone. The app
@@ -185,14 +193,19 @@ export async function removeOwnedTempFolder(
     return pending("a volume is still mounted");
   }
   const bytes = await sizeOf(temp);
-  await mkdir(trashDir, { recursive: true }).catch(() => undefined);
   const aside = join(trashDir, `${taskId}-temp-${randomUUID().slice(0, 8)}`);
-  const moved = await rename(temp, aside).then(
-    () => true,
-    () => false,
-  );
+  const moved = keepApart
+    ? await keepApart(temp)
+    : await mkdir(trashDir, { recursive: true })
+        .catch(() => undefined)
+        .then(() => rename(temp, aside))
+        .then(
+          () => true,
+          () => false,
+        );
   if (!moved) return pending("safe removal is uncertain");
   await rm(marker, { force: true }).catch(() => undefined);
+  if (keepApart) return { status: "kept", bytes };
   deleteInBackground(aside);
   return { status: "removed", bytes };
 }
@@ -214,6 +227,15 @@ export type TaskTempFilesOptions = {
    * holding the folder before it goes (docs/leftover-programs.md); resolved when none began.
    */
   leftoversSettled?: (taskId: string) => Promise<void>;
+  /**
+   * The person's Keep a closed task's working files (docs/task-retention.md,
+   * "Keeping working files longer"): longer than a week, a local task's
+   * folder moves apart at the close instead of going. A task on another
+   * computer still gets its cleanup order at the close: that computer's
+   * folder may hold long tool answers and files from outside, which go at
+   * the close whatever the setting, and only clean-temp reaches them there.
+   */
+  keep?: Pick<KeptWorkingFiles, "keptUntil" | "keepTemp">;
 };
 
 /**
@@ -305,6 +327,7 @@ export class TaskTempFiles {
         }
         if (result.status === "removed" && result.bytes > 0)
           this.noteRemoved(record.id, record.closedAt, result.bytes);
+        if (result.status === "kept") this.noteKept(record.id, record.closedAt, result.bytes);
         this.cleared.add(key);
         this.retry.delete(record.id);
       } catch (caught) {
@@ -323,11 +346,15 @@ export class TaskTempFiles {
         return Promise.resolve(pending("its computer is out of reach"));
       return this.options.removePlaced(record);
     }
+    const keep = this.options.keep;
+    const closedAt = record.closedAt;
+    const keeping = keep && closedAt !== null && keep.keptUntil(closedAt) !== null;
     return removeOwnedTempFolder(
       join(this.options.paths.crewmatesDir, record.id),
       this.options.paths.worktreeTrashDir,
       record.id,
       this.options.deleteInBackground,
+      keeping ? (temp) => keep.keepTemp(record.id, closedAt, temp) : undefined,
     );
   }
 
@@ -338,6 +365,21 @@ export class TaskTempFiles {
     this.options.tasks.note(taskId, `temporary files removed, ${fileSizeWords(bytes)}`, {
       news: false,
       data: { tempRemoved: closedAt, bytes },
+    });
+  }
+
+  private noteKept(taskId: string, closedAt: number, bytes: number): void {
+    if (this.options.tasks.hasNoteWith(taskId, "tempKept", closedAt)) return;
+    const until = this.options.keep?.keptUntil(closedAt) ?? Number.POSITIVE_INFINITY;
+    const line = keptTempNote(until, bytes);
+    this.options.tasks.note(taskId, line.text, {
+      news: false,
+      data: {
+        said: line.said,
+        tempKept: closedAt,
+        bytes,
+        keptUntil: Number.isFinite(until) ? until : null,
+      },
     });
   }
 

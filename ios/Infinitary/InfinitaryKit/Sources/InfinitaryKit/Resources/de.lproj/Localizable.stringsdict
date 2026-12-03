@@ -2691,6 +2691,38 @@
       <string>%1$ld Computer</string>
     </dict>
   </dict>
+  <key>settingsGeneralKeptFilesHeld</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Jetzt behalten: %2$@ aus %1$ld Aufgabe.</string>
+      <key>other</key>
+      <string>Jetzt behalten: %2$@ aus %1$ld Aufgaben.</string>
+    </dict>
+  </dict>
+  <key>settingsGeneralKeptFilesShorterQuestion</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%2$@ löscht jetzt die behaltenen Dateien von %1$ld Aufgabe, endgültig.</string>
+      <key>other</key>
+      <string>%2$@ löscht jetzt die behaltenen Dateien von %1$ld Aufgaben, endgültig.</string>
+    </dict>
+  </dict>
   <key>settingsGeneralResetOpenTasks</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -3089,6 +3121,38 @@
       <string>%1$ld weiteres Projekt</string>
       <key>other</key>
       <string>%1$ld weitere Projekte</string>
+    </dict>
+  </dict>
+  <key>taskLeftoversEvidenceAnd</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>der Belegordner und %1$ld weiteres Element, das sein Crewmitglied hinterlassen hat, %2$@</string>
+      <key>other</key>
+      <string>der Belegordner und %1$ld weitere Elemente, die sein Crewmitglied hinterlassen hat, %2$@</string>
+    </dict>
+  </dict>
+  <key>taskLeftoversOthers</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld Element, das sein Crewmitglied hinterlassen hat, %2$@</string>
+      <key>other</key>
+      <string>%1$ld Elemente, die sein Crewmitglied hinterlassen hat, %2$@</string>
     </dict>
   </dict>
   <key>uiCardStackNew</key>

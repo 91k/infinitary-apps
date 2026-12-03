@@ -302,6 +302,16 @@ export function registerIpc(options: IpcOptions): void {
     return { ok: true as const };
   });
 
+  handleInvoke("inf:app:open-kept-files", rendererSource, async () => {
+    // The Kept working files folder is on the first mate's computer, so only a window there opens it.
+    const services = shell.core()?.services;
+    if (shell.thisMac().role === "view" || !services)
+      throw new Error("Open this folder on the computer where your first mate lives.");
+    const error = await systemShell.openPath(services.keptFiles.folder());
+    if (error) throw new Error("The system could not open this folder. Try again.");
+    return { ok: true as const };
+  });
+
   // The notice over a window whose command stopped (docs/run.md, "When the command stops").
   handleInvoke("inf:app:start-here", rendererSource, () => shell.startHere());
   handleInvoke("inf:app:restart-command", rendererSource, () => shell.restartCommand());

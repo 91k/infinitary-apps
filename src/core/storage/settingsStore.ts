@@ -15,6 +15,11 @@ import {
 } from "@shared/dictation";
 import { EMPTY_FIRST_RUN, type FirstRunRecord, firstRunRecordSchema } from "@shared/firstRun";
 import { fontChoicesSchema } from "@shared/fonts";
+import {
+  DEFAULT_KEPT_FILES_LENGTH,
+  type KeptFilesLength,
+  keptFilesLengthSchema,
+} from "@shared/keptFiles";
 import { readSavedKeymap, type SavedKeymap, type SavedKeymapRead } from "@shared/keymap";
 import {
   DEFAULT_LOCAL_ORCHESTRATOR_SETTING,
@@ -693,6 +698,21 @@ export class SettingsStore {
 
   setSummaryPoint(point: SummaryPoint): void {
     this.set("summary-point", summaryPointSchema.parse(point));
+  }
+
+  /**
+   * How long a closed task's working files stay after its close (Settings →
+   * General; docs/task-retention.md, "Keeping working files longer"): a
+   * week until the person picks a longer time. A value this build does not
+   * offer reads as a week, the rule it had before.
+   */
+  getKeptFilesLength(): KeptFilesLength {
+    const parsed = keptFilesLengthSchema.safeParse(this.get("kept-files-length"));
+    return parsed.success ? parsed.data : DEFAULT_KEPT_FILES_LENGTH;
+  }
+
+  setKeptFilesLength(length: KeptFilesLength): void {
+    this.set("kept-files-length", keptFilesLengthSchema.parse(length));
   }
 
   /**

@@ -712,6 +712,28 @@
   "settingsGeneralFirstMateModel": "一等航海士のモデル",
   "settingsGeneralFirstMateModelAccount": "一等航海士のモデルとアカウント",
   "settingsGeneralHeading": "一般",
+  "settingsGeneralKeptFiles": "終了したタスクの作業ファイルを残す期間",
+  "settingsGeneralKeptFiles30Days": "30日",
+  "settingsGeneralKeptFiles90Days": "90日",
+  "settingsGeneralKeptFilesDescription": "乗組員の証拠、一時フォルダ、下書きです。各タスクの終了から数えます。長い期間を選ぶと、タスクの記録とは別の「残した作業ファイル」フォルダに移します。すでに削除されたファイルは戻りません。",
+  "settingsGeneralKeptFilesForever": "自分で削除するまで",
+  "settingsGeneralKeptFilesHeld": {
+    "plural": "count",
+    "other": "残しているファイル：{count}件のタスクから{size}。"
+  },
+  "settingsGeneralKeptFilesKeep": "残す",
+  "settingsGeneralKeptFilesLength": "作業ファイルを残す期間",
+  "settingsGeneralKeptFilesOpen": "フォルダを開く",
+  "settingsGeneralKeptFilesRemove": "削除",
+  "settingsGeneralKeptFilesRemoveConfirm": "完全に削除",
+  "settingsGeneralKeptFilesRemoveQuestion": "残した作業ファイルをすべて完全に削除しますか？",
+  "settingsGeneralKeptFilesShorterConfirm": "削除して保存",
+  "settingsGeneralKeptFilesShorterQuestion": {
+    "plural": "count",
+    "other": "「{length}」にすると、{count}件のタスクの残したファイルを今すぐ完全に削除します。"
+  },
+  "settingsGeneralKeptFilesWeek": "1週間",
+  "settingsGeneralKeptFilesYear": "1年",
   "settingsGeneralModelAccountDescription": "一等航海士自身が応答に使うモデルと、応答に使う {provider} のアカウントです。乗組員の作業はそれぞれ優先のアカウントを使います。「自動」はサブスクリプション全体で、難しいタスク向け、普通、プレミアム、簡単の順にモデルを試します。変更は次に手が空いたときに反映されます。",
   "settingsGeneralModelAuto": "自動（サブスクリプションから）",
   "settingsGeneralModelByName": "ほかのモデルを名前で指定…",
@@ -723,8 +745,8 @@
   "settingsGeneralPurge": "タスクのデータを消去",
   "settingsGeneralPurgeButton": "消去",
   "settingsGeneralPurgeConfirm": "消去を確定",
-  "settingsGeneralPurgeDescription": "すべてのタスクを、その作業コピー、メモ、カードとともに削除します。プロジェクト、サインイン、設定は残ります。",
-  "settingsGeneralPurgeDescriptionKnowledge": "すべてのタスクを、その作業コピー、メモ、カードとともに削除し、乗組員が記録したナレッジもすべて削除します。プロジェクト、サインイン、設定は残ります。",
+  "settingsGeneralPurgeDescription": "すべてのタスクを、その作業コピー、メモ、カード、残した作業ファイルとともに削除します。プロジェクト、サインイン、設定は残ります。",
+  "settingsGeneralPurgeDescriptionKnowledge": "すべてのタスクを、その作業コピー、メモ、カード、残した作業ファイルとともに削除し、乗組員が記録したナレッジもすべて削除します。プロジェクト、サインイン、設定は残ります。",
   "settingsGeneralPurging": "消去中...",
   "settingsGeneralReset": "Infinitary をリセット",
   "settingsGeneralResetButton": "リセット",
@@ -734,6 +756,7 @@
   "settingsGeneralResetDescriptionBoth": "{home} とこのコンピューターの Infinitary を、インストールした直後の状態に戻します。",
   "settingsGeneralResetKeep": "すべて残す",
   "settingsGeneralResetKeeps": "ご自身のフォルダにあるプロジェクトは、すべてのファイルとコミットがそのまま残ります。タスクだけを消すには「タスクのデータを消去」を使ってください。",
+  "settingsGeneralResetKeptFiles": "終了したタスクの残した作業ファイル（{size}）も削除されます。",
   "settingsGeneralResetOpenTasks": {
     "plural": "count",
     "other": "進行中の{count}件のタスクが停止します。"

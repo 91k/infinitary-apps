@@ -29,6 +29,25 @@
   "taskHoldRetired": "廃止された項目",
   "taskHoldStory": "保存したストーリー",
   "taskHoldWaits": "ほかの作業の待ち",
+  "taskKeptAboutClosed": "タスクは{closed}に終了しました。",
+  "taskKeptAboutForever": "Infinitary はこれらのファイルを、設定の一般にある「終了したタスクの作業ファイルを残す期間」で削除するまで残します。",
+  "taskKeptAboutRecord": "これはタスクの記録ではありません。レポート、カード、会話は Infinitary に残ります。",
+  "taskKeptAboutUntil": "Infinitary はこれらのファイルを{until}まで残し、その後削除します。設定の一般にある「終了したタスクの作業ファイルを残す期間」で変更できます。",
+  "taskKeptAboutWhat": "これは乗組員が残した作業ファイルです：証拠、一時フォルダ、下書き。",
+  "taskKeptLeftovers": "残りのファイルを{until}まで別に残しました：{what}",
+  "taskKeptLeftoversForever": "残りのファイルを削除するまで別に残しました：{what}",
+  "taskKeptRemoved": "残した作業ファイルを削除しました、{size}",
+  "taskKeptTemp": "一時ファイルを{until}まで別に残しました、{size}",
+  "taskKeptTempForever": "一時ファイルを削除するまで別に残しました、{size}",
+  "taskLeftoversEvidence": "証拠フォルダ、{size}",
+  "taskLeftoversEvidenceAnd": {
+    "plural": "count",
+    "other": "証拠フォルダと、乗組員が残したほかの{count}件、{size}"
+  },
+  "taskLeftoversOthers": {
+    "plural": "count",
+    "other": "乗組員が残した{count}件、{size}"
+  },
   "taskMoveWithFirstmate": "一等航海士が担当しています。",
   "taskNoteReworkHeld": "新しいバージョンのチェックが終わるまで、マージカード「{title}」をあなたに戻さずにおきました。",
   "taskNoteSameFiles": "{head} は {reviewed} と同じファイルなので、そこでのレビューと証明がこのバージョンにも適用されます。",

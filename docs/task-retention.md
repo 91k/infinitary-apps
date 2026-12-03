@@ -40,7 +40,7 @@ This document is what keeps that durable record honest at scale: what is bounded
 ## Export (JSONL)
 
 `pnpm export:tasks --out tasks.jsonl` writes the record - projects, tasks, timeline events, links, captain asks - as one JSONL file: a header line (`format: infinitary-tasks/1`, counts; an export with Firstmate 3000's `fm3000-tasks/1` still imports) and one line per row in the stores' own field vocabulary, keys in one canonical order (`src/core/tasks/taskExport.ts`).
-Nothing derived rides along (no flags, views or feed lines) and nothing from outside the record does either: session JSONL stays where it is, knowledge (`docs/knowledge.md`) is not exported, and worktree and session paths are exported as the machine-local strings they are.
+Nothing derived rides along (no flags, views or feed lines) and nothing from outside the record does either: session JSONL stays where it is, knowledge (`docs/knowledge.md`) is not exported, kept working files ("Keeping working files longer") are not exported, and worktree and session paths are exported as the machine-local strings they are.
 Timeline event ids are storage-local and left out.
 
 `pnpm export:tasks --import tasks.jsonl --user-data <dir>` reloads an export through the one writer (`TaskService.archive.importRecords`): one transaction, every row verbatim, refused before anything is written when a task id or key is already taken, a project key belongs to another id, or a row references a task that is neither in the file nor in the database.
@@ -64,6 +64,7 @@ Everything else there is the crewmate's: its evidence folder and whatever scratc
 A temporary folder the app provisioned is not part of that week: it goes when the task closes, as the next section says.
 
 A week after a task closes (done or dropped), the app removes those leftover files (the captain's FI3-1199 answer).
+A person who keeps working files longer moves them apart at that moment instead ("Keeping working files longer" below).
 A closed task's files stay while a live task builds on it (its `basis`), was filed from it (`discovered-from`), waits on it (`blocks`), carries its work on (`replaced-by`) or retries it on a stronger model (its `retry-of` reference, or the `escalated` row an older move wrote), directly or through any number of earlier tasks, including closed intermediates.
 An open task that has not started protects the entire upstream chain too, so a successor can read every earlier task's evidence where it is instead of copying accumulated histories forward.
 Once no live task reaches it, the week counts from the task's own close; the hold does not restart the clock.
@@ -108,6 +109,7 @@ The folder stays while the task is working, idle, paused, or waiting for review 
 A failure that leaves the task resumable does not remove it.
 When the task is done or dropped, including a merge, a discard, an answered task, or a cancellation or failure that closes the record, removal starts after the task's writers have stopped.
 There is no seven-day wait, and a live task built on this one does not hold the folder: anything a successor needs has to be in evidence before the close.
+A person who keeps working files longer gets the folder moved apart at the close instead ("Keeping working files longer" below); a successor still reads evidence, never that copy.
 A cancellation or a terminal failure can remove the folder without a last chance to copy files out; the instructions say so.
 
 Removal renames the folder into `worktree-trash/` and deletes it in the background, the same way leftover files go.
@@ -130,6 +132,37 @@ The Settings purge still removes the whole folder with the record.
 The same purge removes the first mate's own transcripts: `firstmate/sessions/`, `firstmate/claude/` (the Claude seat's copies and sidecars) and a retired `supervision/sessions/` directory if one remains.
 The Claude client's own copies under `~/.claude/projects/`, and under `projects/` in each Claude account's own folder, stay; the client sweeps those after 30 days (`docs/claude-client.md`).
 `src/core/tasks/closedTaskFiles.test.ts` holds the rule over a scratch userData.
+
+## Keeping working files longer
+
+Settings → General → Keep a closed task's working files chooses how long a closed task's working files stay, counted from its close: a week (the default, the rule above), 30 days, 90 days, a year, or until the person removes them (INF-8658's approved plan; `src/shared/keptFiles.ts`).
+The choice is saved in the settings table (`kept-files-length`) and read at each decision, so a change applies at the next pass.
+
+While the choice is longer than a week and its time has not ended, the two moments that delete a closed task's files on the first mate's computer move them instead, one rename per part, into `kept-files/<task key>/` inside the app's data (`KeptWorkingFiles` in `src/core/tasks/keptWorkingFiles.ts`):
+- the temporary folder at the close, kept as `temp`;
+- evidence and the crewmate's other leftovers, after the week and any live hold.
+  The folder and each task's folder in it are owner-only.
+  Each task's folder holds a note, `ABOUT THESE FILES.txt`, saying whose files they are, that they are not the task's record, and until when they stay.
+  The timeline says what moved and until when, in one quiet note per moment (`keptFiles` or `tempKept` in its data, with `keptUntil`).
+  When a pass comes after the chosen time already ended, such as after the app was off, the files go as above.
+
+Three things are never kept:
+- the app's own parts of the task folder (`APP_KEPT_PARTS`), which never move;
+- what the app derives there: the completions journal and its SQLite sidecars, the task browser's `browser.json` and `stops.json` (`NEVER_KEPT_PARTS`), which go at that moment as today;
+- words from outside: each hand-over file the outside-data ledger names is deleted and leaves the ledger, and `temp/answers/` goes, at the moment the folder would have gone, so no pass over words from outside has to reach the kept folder ("Words from outside" below).
+
+`KeptWorkingFiles` is the folder's one writer.
+It keeps `kept-files/index.json`, each kept task's close and bytes, so the Settings row and the expiry pass read one file; each task's `.kept.json` holds the same entry, so an unreadable index is rebuilt from them.
+A pass at start-up and once an hour deletes each task's kept folder once its close plus the chosen length has passed, through `worktree-trash/` as leftovers go, and notes on its timeline what went (`keptRemoved`).
+A task closed again keeps its earlier kept files under its newest close.
+
+The Settings row shows what is kept now, Open folder in the first mate's own window, and Remove, which deletes every kept file after one question.
+Choosing a shorter time that ends some kept files says how many tasks' files go and asks once; the kept question's Keep them is focused, so Enter never deletes.
+The purge deletes the whole kept folder with the record, and Reset's question names kept files and their size.
+Kept files are not part of the record: the export leaves them out, and nothing reads them as a task's evidence.
+
+For a task on another computer, the home sends no `inf:session:clean-files` order before the task's close plus the chosen length, so its evidence and leftovers wait in place on that computer; a shorter choice frees the order at the next pass.
+Its `inf:session:clean-temp` still goes at the close, as with a week: that temporary folder may hold long tool answers and files the outside-data ledger names, which go at the close whatever the setting, and only that order reaches them there.
 
 ## The session footprint (measured, not pruned)
 

@@ -19,6 +19,7 @@ import { thisDesktop } from "../design/core/desktop";
 import { isView } from "../devices/viewWords";
 import { purgedTasksText, YOUR_PANELS_WORDS } from "./generalWords";
 import { HomeUpdateRow } from "./HomeUpdateRow";
+import { KeptFilesRow } from "./KeptFilesRow";
 import { LocalSeatSection } from "./LocalSeatSection";
 import { ResetRow } from "./ResetRow";
 import { SharingSection } from "./SharingSection";
@@ -528,6 +529,7 @@ export function GeneralTab() {
   const [purgeArmed, setPurgeArmed] = useState(false);
   const [purgedNote, setPurgedNote] = useState<string | null>(null);
   const [purging, setPurging] = useState(false);
+  const [purges, setPurges] = useState(0);
   const purgeInFlight = useRef(false);
   // Knowledge, where this build keeps it, goes with a purge: the row says so
   // before the first click (docs/knowledge.md).
@@ -583,6 +585,7 @@ export function GeneralTab() {
         purgeInFlight.current = false;
         setPurging(false);
         setPurgeArmed(false);
+        setPurges((count) => count + 1);
       });
   };
 
@@ -645,6 +648,7 @@ export function GeneralTab() {
         />
         {!remote && <DictationRow />}
         {!remote && <YourPanelsRow />}
+        <KeptFilesRow remote={remote} purges={purges} />
         <SettingRow
           id="purge-task-data"
           title={m.settingsGeneralPurge()}

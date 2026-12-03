@@ -29,6 +29,25 @@
   "taskHoldRetired": "已停用的項目",
   "taskHoldStory": "已儲存的變更說明",
   "taskHoldWaits": "對其他工作的等待",
+  "taskKeptAboutClosed": "任務於 {closed} 關閉。",
+  "taskKeptAboutForever": "Infinitary 會保留這些檔案，直到你在「設定」>「一般」>「保留已關閉任務的工作檔案」中移除。",
+  "taskKeptAboutRecord": "它們不是任務的紀錄。任務的報告、卡片和對話保留在 Infinitary 中。",
+  "taskKeptAboutUntil": "Infinitary 會保留這些檔案至 {until}，然後刪除。可在「設定」>「一般」>「保留已關閉任務的工作檔案」中變更。",
+  "taskKeptAboutWhat": "這些是船員留下的工作檔案：它的證據、暫存資料夾和草稿。",
+  "taskKeptLeftovers": "剩餘檔案已另外保留至 {until}：{what}",
+  "taskKeptLeftoversForever": "剩餘檔案已另外保留，直到你移除：{what}",
+  "taskKeptRemoved": "已移除保留的工作檔案，{size}",
+  "taskKeptTemp": "暫存檔案已另外保留至 {until}，{size}",
+  "taskKeptTempForever": "暫存檔案已另外保留，直到你移除，{size}",
+  "taskLeftoversEvidence": "證據資料夾，{size}",
+  "taskLeftoversEvidenceAnd": {
+    "plural": "count",
+    "other": "證據資料夾和船員留下的其他 {count} 項，{size}"
+  },
+  "taskLeftoversOthers": {
+    "plural": "count",
+    "other": "船員留下的 {count} 項，{size}"
+  },
   "taskMoveWithFirstmate": "它在你的大副手上。",
   "taskNoteReworkHeld": "在新版本的檢查結束前，暫不把合併卡片「{title}」交給你。",
   "taskNoteSameFiles": "{head} 與 {reviewed} 檔案相同，因此那裡的審查和證明也涵蓋它。",

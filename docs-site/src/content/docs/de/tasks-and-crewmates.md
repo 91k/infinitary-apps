@@ -1,12 +1,13 @@
 ---
-source: e53ac83aa8a666fb
+source: 1697944468ddfaa0
 title: Aufgaben und Crewmitglieder
 description: Was eine Aufgabe ist, wie sie vom Backlog bis zu „Fertig“ wandert, wo du sie verfolgst und wie du das Crewmitglied lenkst, das sie bearbeitet.
 ---
 
 Eine Aufgabe ist ein Stück Arbeit, das dein erster Offizier im Blick behält, mit einem Kürzel wie `WEB-12`.
 Ein Crewmitglied ist der KI-Helfer, der die Arbeit einer Aufgabe erledigt, in seiner eigenen Arbeitskopie deines Projekts.
-Jede Aufgabe führt ein Protokoll darüber, worum du gebeten hast, was sich geändert hat, welche Belege es gibt und was du entschieden hast.
+Jede Aufgabe führt ein Protokoll darüber, worum du gebeten hast, was sich geändert hat und was du entschieden hast.
+Die Belege und anderen Arbeitsdateien eines Crewmitglieds bleiben eine Woche nach dem Abschluss der Aufgabe, oder länger, wenn du es in den [Einstellungen](/de/settings/#general) so wählst.
 
 ## Wo eine Aufgabe steht {#where-a-task-stands}
 

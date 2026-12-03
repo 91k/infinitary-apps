@@ -4035,6 +4035,54 @@
       <string>%1$ld حاسوب</string>
     </dict>
   </dict>
+  <key>settingsGeneralKeptFilesHeld</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>محتفظ به الآن: %2$@ من %1$ld مهمة.</string>
+      <key>one</key>
+      <string>محتفظ به الآن: %2$@ من مهمة واحدة.</string>
+      <key>two</key>
+      <string>محتفظ به الآن: %2$@ من مهمتين.</string>
+      <key>few</key>
+      <string>محتفظ به الآن: %2$@ من %1$ld مهام.</string>
+      <key>many</key>
+      <string>محتفظ به الآن: %2$@ من %1$ld مهمةً.</string>
+      <key>other</key>
+      <string>محتفظ به الآن: %2$@ من %1$ld مهمة.</string>
+    </dict>
+  </dict>
+  <key>settingsGeneralKeptFilesShorterQuestion</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>%2$@ يحذف الآن نهائيًا الملفات المحتفظ بها لـ %1$ld مهمة.</string>
+      <key>one</key>
+      <string>%2$@ يحذف الآن نهائيًا الملفات المحتفظ بها لمهمة واحدة.</string>
+      <key>two</key>
+      <string>%2$@ يحذف الآن نهائيًا الملفات المحتفظ بها لمهمتين.</string>
+      <key>few</key>
+      <string>%2$@ يحذف الآن نهائيًا الملفات المحتفظ بها لـ %1$ld مهام.</string>
+      <key>many</key>
+      <string>%2$@ يحذف الآن نهائيًا الملفات المحتفظ بها لـ %1$ld مهمةً.</string>
+      <key>other</key>
+      <string>%2$@ يحذف الآن نهائيًا الملفات المحتفظ بها لـ %1$ld مهمة.</string>
+    </dict>
+  </dict>
   <key>settingsGeneralResetOpenTasks</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -4633,6 +4681,54 @@
       <string>%1$ld مشروعًا آخر</string>
       <key>other</key>
       <string>%1$ld مشروع آخر</string>
+    </dict>
+  </dict>
+  <key>taskLeftoversEvidenceAnd</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>مجلد الأدلة و%1$ld شيء آخر تركه فرد الطاقم، %2$@</string>
+      <key>one</key>
+      <string>مجلد الأدلة وشيء آخر تركه فرد الطاقم، %2$@</string>
+      <key>two</key>
+      <string>مجلد الأدلة وشيئان آخران تركهما فرد الطاقم، %2$@</string>
+      <key>few</key>
+      <string>مجلد الأدلة و%1$ld أشياء أخرى تركها فرد الطاقم، %2$@</string>
+      <key>many</key>
+      <string>مجلد الأدلة و%1$ld شيئًا آخر تركه فرد الطاقم، %2$@</string>
+      <key>other</key>
+      <string>مجلد الأدلة و%1$ld شيء آخر تركه فرد الطاقم، %2$@</string>
+    </dict>
+  </dict>
+  <key>taskLeftoversOthers</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>%1$ld شيء تركه فرد الطاقم، %2$@</string>
+      <key>one</key>
+      <string>شيء واحد تركه فرد الطاقم، %2$@</string>
+      <key>two</key>
+      <string>شيئان تركهما فرد الطاقم، %2$@</string>
+      <key>few</key>
+      <string>%1$ld أشياء تركها فرد الطاقم، %2$@</string>
+      <key>many</key>
+      <string>%1$ld شيئًا تركه فرد الطاقم، %2$@</string>
+      <key>other</key>
+      <string>%1$ld شيء تركه فرد الطاقم، %2$@</string>
     </dict>
   </dict>
   <key>uiCardStackNew</key>

@@ -4242,6 +4242,22 @@ public enum PhoneMessages {
     public static func `settingsGeneralFirstMateModel`() -> String { PhoneWords.format("settingsGeneralFirstMateModel", []) }
     public static func `settingsGeneralFirstMateModelAccount`() -> String { PhoneWords.format("settingsGeneralFirstMateModelAccount", []) }
     public static func `settingsGeneralHeading`() -> String { PhoneWords.format("settingsGeneralHeading", []) }
+    public static func `settingsGeneralKeptFiles`() -> String { PhoneWords.format("settingsGeneralKeptFiles", []) }
+    public static func `settingsGeneralKeptFiles30Days`() -> String { PhoneWords.format("settingsGeneralKeptFiles30Days", []) }
+    public static func `settingsGeneralKeptFiles90Days`() -> String { PhoneWords.format("settingsGeneralKeptFiles90Days", []) }
+    public static func `settingsGeneralKeptFilesDescription`() -> String { PhoneWords.format("settingsGeneralKeptFilesDescription", []) }
+    public static func `settingsGeneralKeptFilesForever`() -> String { PhoneWords.format("settingsGeneralKeptFilesForever", []) }
+    public static func `settingsGeneralKeptFilesHeld`(`count`: Int, `size`: String) -> String { PhoneWords.format("settingsGeneralKeptFilesHeld", [`count`, `size`]) }
+    public static func `settingsGeneralKeptFilesKeep`() -> String { PhoneWords.format("settingsGeneralKeptFilesKeep", []) }
+    public static func `settingsGeneralKeptFilesLength`() -> String { PhoneWords.format("settingsGeneralKeptFilesLength", []) }
+    public static func `settingsGeneralKeptFilesOpen`() -> String { PhoneWords.format("settingsGeneralKeptFilesOpen", []) }
+    public static func `settingsGeneralKeptFilesRemove`() -> String { PhoneWords.format("settingsGeneralKeptFilesRemove", []) }
+    public static func `settingsGeneralKeptFilesRemoveConfirm`() -> String { PhoneWords.format("settingsGeneralKeptFilesRemoveConfirm", []) }
+    public static func `settingsGeneralKeptFilesRemoveQuestion`() -> String { PhoneWords.format("settingsGeneralKeptFilesRemoveQuestion", []) }
+    public static func `settingsGeneralKeptFilesShorterConfirm`() -> String { PhoneWords.format("settingsGeneralKeptFilesShorterConfirm", []) }
+    public static func `settingsGeneralKeptFilesShorterQuestion`(`count`: Int, `length`: String) -> String { PhoneWords.format("settingsGeneralKeptFilesShorterQuestion", [`count`, `length`]) }
+    public static func `settingsGeneralKeptFilesWeek`() -> String { PhoneWords.format("settingsGeneralKeptFilesWeek", []) }
+    public static func `settingsGeneralKeptFilesYear`() -> String { PhoneWords.format("settingsGeneralKeptFilesYear", []) }
     public static func `settingsGeneralModelAccountDescription`(`provider`: String) -> String { PhoneWords.format("settingsGeneralModelAccountDescription", [`provider`]) }
     public static func `settingsGeneralModelAuto`() -> String { PhoneWords.format("settingsGeneralModelAuto", []) }
     public static func `settingsGeneralModelByName`() -> String { PhoneWords.format("settingsGeneralModelByName", []) }
@@ -4264,6 +4280,7 @@ public enum PhoneMessages {
     public static func `settingsGeneralResetDescriptionBoth`(`home`: String) -> String { PhoneWords.format("settingsGeneralResetDescriptionBoth", [`home`]) }
     public static func `settingsGeneralResetKeep`() -> String { PhoneWords.format("settingsGeneralResetKeep", []) }
     public static func `settingsGeneralResetKeeps`() -> String { PhoneWords.format("settingsGeneralResetKeeps", []) }
+    public static func `settingsGeneralResetKeptFiles`(`size`: String) -> String { PhoneWords.format("settingsGeneralResetKeptFiles", [`size`]) }
     public static func `settingsGeneralResetOpenTasks`(`count`: Int) -> String { PhoneWords.format("settingsGeneralResetOpenTasks", [`count`]) }
     public static func `settingsGeneralResetQuestion`() -> String { PhoneWords.format("settingsGeneralResetQuestion", []) }
     public static func `settingsGeneralResetQuestionBoth`(`home`: String) -> String { PhoneWords.format("settingsGeneralResetQuestionBoth", [`home`]) }
@@ -5491,6 +5508,19 @@ public enum PhoneMessages {
     public static func `taskHoldRetired`() -> String { PhoneWords.format("taskHoldRetired", []) }
     public static func `taskHoldStory`() -> String { PhoneWords.format("taskHoldStory", []) }
     public static func `taskHoldWaits`() -> String { PhoneWords.format("taskHoldWaits", []) }
+    public static func `taskKeptAboutClosed`(`closed`: String) -> String { PhoneWords.format("taskKeptAboutClosed", [`closed`]) }
+    public static func `taskKeptAboutForever`() -> String { PhoneWords.format("taskKeptAboutForever", []) }
+    public static func `taskKeptAboutRecord`() -> String { PhoneWords.format("taskKeptAboutRecord", []) }
+    public static func `taskKeptAboutUntil`(`until`: String) -> String { PhoneWords.format("taskKeptAboutUntil", [`until`]) }
+    public static func `taskKeptAboutWhat`() -> String { PhoneWords.format("taskKeptAboutWhat", []) }
+    public static func `taskKeptLeftovers`(`until`: String, `what`: String) -> String { PhoneWords.format("taskKeptLeftovers", [`until`, `what`]) }
+    public static func `taskKeptLeftoversForever`(`what`: String) -> String { PhoneWords.format("taskKeptLeftoversForever", [`what`]) }
+    public static func `taskKeptRemoved`(`size`: String) -> String { PhoneWords.format("taskKeptRemoved", [`size`]) }
+    public static func `taskKeptTemp`(`size`: String, `until`: String) -> String { PhoneWords.format("taskKeptTemp", [`size`, `until`]) }
+    public static func `taskKeptTempForever`(`size`: String) -> String { PhoneWords.format("taskKeptTempForever", [`size`]) }
+    public static func `taskLeftoversEvidence`(`size`: String) -> String { PhoneWords.format("taskLeftoversEvidence", [`size`]) }
+    public static func `taskLeftoversEvidenceAnd`(`count`: Int, `size`: String) -> String { PhoneWords.format("taskLeftoversEvidenceAnd", [`count`, `size`]) }
+    public static func `taskLeftoversOthers`(`count`: Int, `size`: String) -> String { PhoneWords.format("taskLeftoversOthers", [`count`, `size`]) }
     public static func `taskMoveWithFirstmate`() -> String { PhoneWords.format("taskMoveWithFirstmate", []) }
     public static func `taskNoteReworkHeld`(`title`: String) -> String { PhoneWords.format("taskNoteReworkHeld", [`title`]) }
     public static func `taskNoteSameFiles`(`head`: String, `reviewed`: String) -> String { PhoneWords.format("taskNoteSameFiles", [`head`, `reviewed`]) }
@@ -9992,6 +10022,22 @@ extension PhoneWords {
         "settingsGeneralFirstMateModel": [],
         "settingsGeneralFirstMateModelAccount": [],
         "settingsGeneralHeading": [],
+        "settingsGeneralKeptFiles": [],
+        "settingsGeneralKeptFiles30Days": [],
+        "settingsGeneralKeptFiles90Days": [],
+        "settingsGeneralKeptFilesDescription": [],
+        "settingsGeneralKeptFilesForever": [],
+        "settingsGeneralKeptFilesHeld": ["count", "size"],
+        "settingsGeneralKeptFilesKeep": [],
+        "settingsGeneralKeptFilesLength": [],
+        "settingsGeneralKeptFilesOpen": [],
+        "settingsGeneralKeptFilesRemove": [],
+        "settingsGeneralKeptFilesRemoveConfirm": [],
+        "settingsGeneralKeptFilesRemoveQuestion": [],
+        "settingsGeneralKeptFilesShorterConfirm": [],
+        "settingsGeneralKeptFilesShorterQuestion": ["count", "length"],
+        "settingsGeneralKeptFilesWeek": [],
+        "settingsGeneralKeptFilesYear": [],
         "settingsGeneralModelAccountDescription": ["provider"],
         "settingsGeneralModelAuto": [],
         "settingsGeneralModelByName": [],
@@ -10014,6 +10060,7 @@ extension PhoneWords {
         "settingsGeneralResetDescriptionBoth": ["home"],
         "settingsGeneralResetKeep": [],
         "settingsGeneralResetKeeps": [],
+        "settingsGeneralResetKeptFiles": ["size"],
         "settingsGeneralResetOpenTasks": ["count"],
         "settingsGeneralResetQuestion": [],
         "settingsGeneralResetQuestionBoth": ["home"],
@@ -11241,6 +11288,19 @@ extension PhoneWords {
         "taskHoldRetired": [],
         "taskHoldStory": [],
         "taskHoldWaits": [],
+        "taskKeptAboutClosed": ["closed"],
+        "taskKeptAboutForever": [],
+        "taskKeptAboutRecord": [],
+        "taskKeptAboutUntil": ["until"],
+        "taskKeptAboutWhat": [],
+        "taskKeptLeftovers": ["until", "what"],
+        "taskKeptLeftoversForever": ["what"],
+        "taskKeptRemoved": ["size"],
+        "taskKeptTemp": ["size", "until"],
+        "taskKeptTempForever": ["size"],
+        "taskLeftoversEvidence": ["size"],
+        "taskLeftoversEvidenceAnd": ["count", "size"],
+        "taskLeftoversOthers": ["count", "size"],
         "taskMoveWithFirstmate": [],
         "taskNoteReworkHeld": ["title"],
         "taskNoteSameFiles": ["head", "reviewed"],
@@ -11671,6 +11731,8 @@ extension PhoneWords {
         "settingsDevicesTasks": "count",
         "settingsDevicesTasksWait": "count",
         "settingsDevicesWayCount": "count",
+        "settingsGeneralKeptFilesHeld": "count",
+        "settingsGeneralKeptFilesShorterQuestion": "count",
         "settingsGeneralResetOpenTasks": "count",
         "settingsGeneralTasksPurged": "count",
         "settingsIntegrationsActionCount": "count",
@@ -11696,6 +11758,8 @@ extension PhoneWords {
         "settingsUsageCostPointTooFew": "count",
         "shellGateFreshCheckLine": "count",
         "shellProjectMoreCount": "count",
+        "taskLeftoversEvidenceAnd": "count",
+        "taskLeftoversOthers": "count",
         "uiCardStackNew": "count",
         "uiTaskFactsFoldedDone": "count",
         "uiTaskFactsFoldedMore": "count",

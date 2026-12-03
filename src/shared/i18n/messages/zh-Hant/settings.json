@@ -712,6 +712,28 @@
   "settingsGeneralFirstMateModel": "大副的模型",
   "settingsGeneralFirstMateModelAccount": "大副的模型和帳號",
   "settingsGeneralHeading": "一般",
+  "settingsGeneralKeptFiles": "保留已關閉任務的工作檔案",
+  "settingsGeneralKeptFiles30Days": "30 天",
+  "settingsGeneralKeptFiles90Days": "90 天",
+  "settingsGeneralKeptFilesDescription": "船員留下的證據、暫存資料夾和草稿，從每項任務關閉時算起。選擇更長的時間會把它們移到「保留的工作檔案」資料夾，與任務的記錄分開。已經刪除的檔案無法找回。",
+  "settingsGeneralKeptFilesForever": "直到我移除",
+  "settingsGeneralKeptFilesHeld": {
+    "plural": "count",
+    "other": "目前保留：{count} 項任務的 {size}。"
+  },
+  "settingsGeneralKeptFilesKeep": "保留它們",
+  "settingsGeneralKeptFilesLength": "工作檔案保留多久",
+  "settingsGeneralKeptFilesOpen": "打開資料夾",
+  "settingsGeneralKeptFilesRemove": "移除",
+  "settingsGeneralKeptFilesRemoveConfirm": "永久刪除",
+  "settingsGeneralKeptFilesRemoveQuestion": "永久刪除所有保留的工作檔案？",
+  "settingsGeneralKeptFilesShorterConfirm": "刪除並儲存",
+  "settingsGeneralKeptFilesShorterQuestion": {
+    "plural": "count",
+    "other": "改為「{length}」會立即永久刪除 {count} 項任務保留的檔案。"
+  },
+  "settingsGeneralKeptFilesWeek": "一週",
+  "settingsGeneralKeptFilesYear": "一年",
   "settingsGeneralModelAccountDescription": "你的大副自己回覆時使用的模型，以及它使用的 {provider} 帳號；船員的工作仍使用各自偏好的帳號。「自動」會在你的訂閱方案中依序嘗試用於困難任務的模型，接著是普通、頂級，最後是簡單；變更會在下一次閒置時生效。",
   "settingsGeneralModelAuto": "自動（依訂閱方案）",
   "settingsGeneralModelByName": "依名稱指定其他模型…",
@@ -723,8 +745,8 @@
   "settingsGeneralPurge": "清除任務資料",
   "settingsGeneralPurgeButton": "清除",
   "settingsGeneralPurgeConfirm": "確認清除",
-  "settingsGeneralPurgeDescription": "移除每一項任務，連同它的工作副本、筆記和卡片。你的專案、登入和設定會保留。",
-  "settingsGeneralPurgeDescriptionKnowledge": "移除每一項任務，連同它的工作副本、筆記和卡片，以及船員記錄的所有知識。你的專案、登入和設定會保留。",
+  "settingsGeneralPurgeDescription": "移除每一項任務，連同它的工作副本、筆記、卡片和保留的工作檔案。你的專案、登入和設定會保留。",
+  "settingsGeneralPurgeDescriptionKnowledge": "移除每一項任務，連同它的工作副本、筆記、卡片和保留的工作檔案，以及船員記錄的所有知識。你的專案、登入和設定會保留。",
   "settingsGeneralPurging": "清除中…",
   "settingsGeneralReset": "重設 Infinitary",
   "settingsGeneralResetButton": "重設",
@@ -734,6 +756,7 @@
   "settingsGeneralResetDescriptionBoth": "讓 {home} 和這台電腦上的 Infinitary 回到剛安裝時的樣子。",
   "settingsGeneralResetKeep": "全部保留",
   "settingsGeneralResetKeeps": "你自己資料夾中的專案會保留所有檔案和提交。如果只想清除任務，請使用「清除任務資料」。",
+  "settingsGeneralResetKeptFiles": "已關閉任務保留的工作檔案（{size}）也會刪除。",
   "settingsGeneralResetOpenTasks": {
     "plural": "count",
     "other": "{count} 項進行中的任務會停止。"

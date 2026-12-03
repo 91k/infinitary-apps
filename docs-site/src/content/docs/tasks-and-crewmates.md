@@ -5,7 +5,8 @@ description: What a task is, how it moves from backlog to done, where to follow 
 
 A task is one piece of work your first mate is tracking, with a key such as `WEB-12`.
 A crewmate is the AI helper that does a task's work, in its own working copy of your project.
-Every task keeps a record of what you asked, what changed, the evidence and what you decided.
+Every task keeps a record of what you asked, what changed and what you decided.
+A crewmate's evidence and other working files stay a week after the task closes, or longer if you choose so in [Settings](/settings/#general).
 
 ## Where a task stands
 

@@ -6464,6 +6464,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     contribution: ["consent", "Contribution is the captain's consent to share"],
     "sharing-ask": ["consent", "The sharing ask is the captain's own answer"],
     purge: ["destructive", "Erases this conversation"],
+    "kept-files": ["destructive", "A shorter time deletes kept working files at once"],
     "panels-switch": ["consent", "The panels switch is the captain's consent to run panels at all"],
     dictation: true,
     "firstmate-model": true,
@@ -96386,6 +96387,574 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `General`;
   }
+  function settingsGeneralKeptFiles() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الاحتفاظ بملفات عمل المهمة المغلقة`;
+      case "de":
+        return `Arbeitsdateien abgeschlossener Aufgaben behalten`;
+      case "es":
+        return `Conservar los archivos de trabajo de una tarea cerrada`;
+      case "fr":
+        return `Garder les fichiers de travail d’une tâche close`;
+      case "ja":
+        return `終了したタスクの作業ファイルを残す期間`;
+      case "ko":
+        return `끝난 작업의 작업 파일 보관`;
+      case "pt-BR":
+        return `Manter os arquivos de trabalho de uma tarefa fechada`;
+      case "zh-Hans":
+        return `保留已关闭任务的工作文件`;
+      case "zh-Hant":
+        return `保留已關閉任務的工作檔案`;
+      case "en-XA":
+        return `[Ķééþ á çļöšéð ţášķ'š ŵöŕķîñĝ ƒîļéš ~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Keep a closed task's working files‬`;
+    }
+    return `Keep a closed task's working files`;
+  }
+  function settingsGeneralKeptFiles30Days() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `30 يومًا`;
+      case "de":
+        return `30 Tage`;
+      case "es":
+        return `30 días`;
+      case "fr":
+        return `30 jours`;
+      case "ja":
+        return `30日`;
+      case "ko":
+        return `30일`;
+      case "pt-BR":
+        return `30 dias`;
+      case "zh-Hans":
+        return `30 天`;
+      case "zh-Hant":
+        return `30 天`;
+      case "en-XA":
+        return `[30 ðáýš ~~~]`;
+      case "ar-XB":
+        return `‮30 days‬`;
+    }
+    return `30 days`;
+  }
+  function settingsGeneralKeptFiles90Days() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `90 يومًا`;
+      case "de":
+        return `90 Tage`;
+      case "es":
+        return `90 días`;
+      case "fr":
+        return `90 jours`;
+      case "ja":
+        return `90日`;
+      case "ko":
+        return `90일`;
+      case "pt-BR":
+        return `90 dias`;
+      case "zh-Hans":
+        return `90 天`;
+      case "zh-Hant":
+        return `90 天`;
+      case "en-XA":
+        return `[90 ðáýš ~~~]`;
+      case "ar-XB":
+        return `‮90 days‬`;
+    }
+    return `90 days`;
+  }
+  function settingsGeneralKeptFilesDescription() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أدلة أحد أفراد الطاقم ومجلده المؤقت ومسوداته، محسوبة من إغلاق كل مهمة. المدة الأطول تنقلها إلى مجلد ملفات العمل المحتفظ بها، بعيدًا عن سجل المهمة. الملفات المحذوفة بالفعل لا تعود.`;
+      case "de":
+        return `Belege, temporärer Ordner und Entwürfe eines Crewmitglieds, gezählt ab dem Abschluss jeder Aufgabe. Eine längere Zeit verschiebt sie in einen Ordner für behaltene Arbeitsdateien, getrennt vom Verlauf der Aufgabe. Bereits gelöschte Dateien kommen nicht zurück.`;
+      case "es":
+        return `Las pruebas, la carpeta temporal y los borradores de un tripulante, contados desde el cierre de cada tarea. Un tiempo más largo los mueve a una carpeta de archivos de trabajo conservados, aparte del registro de la tarea. Los archivos ya eliminados no se pueden recuperar.`;
+      case "fr":
+        return `Les preuves, le dossier temporaire et les brouillons d’un membre d’équipage, comptés depuis la clôture de chaque tâche. Une durée plus longue les déplace dans un dossier de fichiers de travail gardés, à part de l’historique de la tâche. Les fichiers déjà supprimés ne reviennent pas.`;
+      case "ja":
+        return `乗組員の証拠、一時フォルダ、下書きです。各タスクの終了から数えます。長い期間を選ぶと、タスクの記録とは別の「残した作業ファイル」フォルダに移します。すでに削除されたファイルは戻りません。`;
+      case "ko":
+        return `선원의 증거, 임시 폴더, 초안이에요. 각 작업이 끝난 때부터 세요. 더 긴 기간을 고르면 작업 기록과 따로 보관한 작업 파일 폴더로 옮겨요. 이미 삭제된 파일은 되돌릴 수 없어요.`;
+      case "pt-BR":
+        return `As evidências, a pasta temporária e os rascunhos de um tripulante, contados a partir do fechamento de cada tarefa. Um tempo maior os move para uma pasta de arquivos de trabalho mantidos, separada do registro da tarefa. Arquivos já excluídos não voltam.`;
+      case "zh-Hans":
+        return `船员留下的证据、临时文件夹和草稿，从每个任务关闭时算起。选择更长的时间会把它们移到“保留的工作文件”文件夹，与任务的记录分开。已经删除的文件无法找回。`;
+      case "zh-Hant":
+        return `船員留下的證據、暫存資料夾和草稿，從每項任務關閉時算起。選擇更長的時間會把它們移到「保留的工作檔案」資料夾，與任務的記錄分開。已經刪除的檔案無法找回。`;
+      case "en-XA":
+        return `[Å çŕéŵɱáţé'š éṽîðéñçé, ţéɱþöŕáŕý ƒöļðéŕ áñð šçŕáţçĥ, çöûñţéð ƒŕöɱ éáçĥ ţášķ'š çļöšé. Å ļöñĝéŕ ţîɱé ɱöṽéš ţĥéɱ îñţö á Ķéþţ ŵöŕķîñĝ ƒîļéš ƒöļðéŕ, áþáŕţ ƒŕöɱ ţĥé ţášķ'š ŕéçöŕð. Ƒîļéš áļŕéáðý ðéļéţéð çáññöţ çöɱé ƀáçķ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮A crewmate's evidence, temporary folder and scratch, counted from each task's close. A longer time moves them into a Kept working files folder, apart from the task's record. Files already deleted cannot come back.‬`;
+    }
+    return `A crewmate's evidence, temporary folder and scratch, counted from each task's close. A longer time moves them into a Kept working files folder, apart from the task's record. Files already deleted cannot come back.`;
+  }
+  function settingsGeneralKeptFilesForever() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `حتى أزيلها`;
+      case "de":
+        return `Bis ich sie entferne`;
+      case "es":
+        return `Hasta que los elimine`;
+      case "fr":
+        return `Jusqu’à ce que je les retire`;
+      case "ja":
+        return `自分で削除するまで`;
+      case "ko":
+        return `직접 지울 때까지`;
+      case "pt-BR":
+        return `Até eu removê-los`;
+      case "zh-Hans":
+        return `直到我移除`;
+      case "zh-Hant":
+        return `直到我移除`;
+      case "en-XA":
+        return `[Ûñţîļ Î ŕéɱöṽé ţĥéɱ ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Until I remove them‬`;
+    }
+    return `Until I remove them`;
+  }
+  function settingsGeneralKeptFilesHeld(input2) {
+    const count = formatNumber(input2.count);
+    const size = input2.size;
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `محتفظ به الآن: ${size} من ${count} مهمة.`;
+          case "one":
+            return `محتفظ به الآن: ${size} من مهمة واحدة.`;
+          case "two":
+            return `محتفظ به الآن: ${size} من مهمتين.`;
+          case "few":
+            return `محتفظ به الآن: ${size} من ${count} مهام.`;
+          case "many":
+            return `محتفظ به الآن: ${size} من ${count} مهمةً.`;
+          default:
+            return `محتفظ به الآن: ${size} من ${count} مهمة.`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Jetzt behalten: ${size} aus ${count} Aufgabe.`;
+          default:
+            return `Jetzt behalten: ${size} aus ${count} Aufgaben.`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Conservados ahora: ${size} de ${count} tarea.`;
+          case "many":
+            return `Conservados ahora: ${size} de ${count} de tareas.`;
+          default:
+            return `Conservados ahora: ${size} de ${count} tareas.`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Gardés maintenant : ${size} de ${count} tâche.`;
+          case "many":
+            return `Gardés maintenant : ${size} de ${count} tâches.`;
+          default:
+            return `Gardés maintenant : ${size} de ${count} tâches.`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `残しているファイル：${count}件のタスクから${size}。`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `지금 보관 중: 작업 ${count}개에서 ${size}.`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Mantidos agora: ${size} de ${count} tarefa.`;
+          case "many":
+            return `Mantidos agora: ${size} de ${count} tarefas.`;
+          default:
+            return `Mantidos agora: ${size} de ${count} tarefas.`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `目前保留：${count} 个任务的 ${size}。`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `目前保留：${count} 項任務的 ${size}。`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[Ķéþţ ñöŵ: ${size} ƒŕöɱ ${count} ţášķ. ~~~~~~~~]`;
+          default:
+            return `[Ķéþţ ñöŵ: ${size} ƒŕöɱ ${count} ţášķš. ~~~~~~~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `‮Kept now: ‬${size}‮ from ‬${count}‮ task.‬`;
+          default:
+            return `‮Kept now: ‬${size}‮ from ‬${count}‮ tasks.‬`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `Kept now: ${size} from ${count} task.`;
+      default:
+        return `Kept now: ${size} from ${count} tasks.`;
+    }
+  }
+  function settingsGeneralKeptFilesKeep() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الاحتفاظ بها`;
+      case "de":
+        return `Behalten`;
+      case "es":
+        return `Conservarlos`;
+      case "fr":
+        return `Les garder`;
+      case "ja":
+        return `残す`;
+      case "ko":
+        return `보관하기`;
+      case "pt-BR":
+        return `Mantê-los`;
+      case "zh-Hans":
+        return `保留它们`;
+      case "zh-Hant":
+        return `保留它們`;
+      case "en-XA":
+        return `[Ķééþ ţĥéɱ ~~~]`;
+      case "ar-XB":
+        return `‮Keep them‬`;
+    }
+    return `Keep them`;
+  }
+  function settingsGeneralKeptFilesLength() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `مدة الاحتفاظ بملفات العمل`;
+      case "de":
+        return `Wie lange Arbeitsdateien behalten werden`;
+      case "es":
+        return `Cuánto tiempo conservar los archivos de trabajo`;
+      case "fr":
+        return `Durée de conservation des fichiers de travail`;
+      case "ja":
+        return `作業ファイルを残す期間`;
+      case "ko":
+        return `작업 파일을 보관할 기간`;
+      case "pt-BR":
+        return `Por quanto tempo manter os arquivos de trabalho`;
+      case "zh-Hans":
+        return `工作文件保留多久`;
+      case "zh-Hant":
+        return `工作檔案保留多久`;
+      case "en-XA":
+        return `[Ĥöŵ ļöñĝ ţö ķééþ ŵöŕķîñĝ ƒîļéš ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮How long to keep working files‬`;
+    }
+    return `How long to keep working files`;
+  }
+  function settingsGeneralKeptFilesOpen() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `فتح المجلد`;
+      case "de":
+        return `Ordner öffnen`;
+      case "es":
+        return `Abrir carpeta`;
+      case "fr":
+        return `Ouvrir le dossier`;
+      case "ja":
+        return `フォルダを開く`;
+      case "ko":
+        return `폴더 열기`;
+      case "pt-BR":
+        return `Abrir pasta`;
+      case "zh-Hans":
+        return `打开文件夹`;
+      case "zh-Hant":
+        return `打開資料夾`;
+      case "en-XA":
+        return `[Öþéñ ƒöļðéŕ ~~~~]`;
+      case "ar-XB":
+        return `‮Open folder‬`;
+    }
+    return `Open folder`;
+  }
+  function settingsGeneralKeptFilesRemove() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إزالة`;
+      case "de":
+        return `Entfernen`;
+      case "es":
+        return `Eliminar`;
+      case "fr":
+        return `Retirer`;
+      case "ja":
+        return `削除`;
+      case "ko":
+        return `지우기`;
+      case "pt-BR":
+        return `Remover`;
+      case "zh-Hans":
+        return `移除`;
+      case "zh-Hant":
+        return `移除`;
+      case "en-XA":
+        return `[Ŕéɱöṽé ~~]`;
+      case "ar-XB":
+        return `‮Remove‬`;
+    }
+    return `Remove`;
+  }
+  function settingsGeneralKeptFilesRemoveConfirm() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `حذف نهائي`;
+      case "de":
+        return `Endgültig löschen`;
+      case "es":
+        return `Eliminar para siempre`;
+      case "fr":
+        return `Supprimer définitivement`;
+      case "ja":
+        return `完全に削除`;
+      case "ko":
+        return `완전히 삭제`;
+      case "pt-BR":
+        return `Excluir para sempre`;
+      case "zh-Hans":
+        return `永久删除`;
+      case "zh-Hant":
+        return `永久刪除`;
+      case "en-XA":
+        return `[Ðéļéţé ƒöŕ ĝööð ~~~~~]`;
+      case "ar-XB":
+        return `‮Delete for good‬`;
+    }
+    return `Delete for good`;
+  }
+  function settingsGeneralKeptFilesRemoveQuestion() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `حذف كل ملفات العمل المحتفظ بها نهائيًا؟`;
+      case "de":
+        return `Alle behaltenen Arbeitsdateien endgültig löschen?`;
+      case "es":
+        return `¿Eliminar para siempre todos los archivos de trabajo conservados?`;
+      case "fr":
+        return `Supprimer définitivement tous les fichiers de travail gardés ?`;
+      case "ja":
+        return `残した作業ファイルをすべて完全に削除しますか？`;
+      case "ko":
+        return `보관한 작업 파일을 모두 완전히 삭제할까요?`;
+      case "pt-BR":
+        return `Excluir para sempre todos os arquivos de trabalho mantidos?`;
+      case "zh-Hans":
+        return `永久删除所有保留的工作文件？`;
+      case "zh-Hant":
+        return `永久刪除所有保留的工作檔案？`;
+      case "en-XA":
+        return `[Ðéļéţé éṽéŕý ķéþţ ŵöŕķîñĝ ƒîļé ƒöŕ ĝööð? ~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Delete every kept working file for good?‬`;
+    }
+    return `Delete every kept working file for good?`;
+  }
+  function settingsGeneralKeptFilesShorterConfirm() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `حذف وحفظ`;
+      case "de":
+        return `Löschen und sichern`;
+      case "es":
+        return `Eliminar y guardar`;
+      case "fr":
+        return `Supprimer et enregistrer`;
+      case "ja":
+        return `削除して保存`;
+      case "ko":
+        return `삭제하고 저장`;
+      case "pt-BR":
+        return `Excluir e salvar`;
+      case "zh-Hans":
+        return `删除并保存`;
+      case "zh-Hant":
+        return `刪除並儲存`;
+      case "en-XA":
+        return `[Ðéļéţé áñð šáṽé ~~~~~]`;
+      case "ar-XB":
+        return `‮Delete and save‬`;
+    }
+    return `Delete and save`;
+  }
+  function settingsGeneralKeptFilesShorterQuestion(input2) {
+    const count = formatNumber(input2.count);
+    const length = input2.length;
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `${length} يحذف الآن نهائيًا الملفات المحتفظ بها لـ ${count} مهمة.`;
+          case "one":
+            return `${length} يحذف الآن نهائيًا الملفات المحتفظ بها لمهمة واحدة.`;
+          case "two":
+            return `${length} يحذف الآن نهائيًا الملفات المحتفظ بها لمهمتين.`;
+          case "few":
+            return `${length} يحذف الآن نهائيًا الملفات المحتفظ بها لـ ${count} مهام.`;
+          case "many":
+            return `${length} يحذف الآن نهائيًا الملفات المحتفظ بها لـ ${count} مهمةً.`;
+          default:
+            return `${length} يحذف الآن نهائيًا الملفات المحتفظ بها لـ ${count} مهمة.`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${length} löscht jetzt die behaltenen Dateien von ${count} Aufgabe, endgültig.`;
+          default:
+            return `${length} löscht jetzt die behaltenen Dateien von ${count} Aufgaben, endgültig.`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${length} elimina ahora, para siempre, los archivos conservados de ${count} tarea.`;
+          case "many":
+            return `${length} elimina ahora, para siempre, los archivos conservados de ${count} de tareas.`;
+          default:
+            return `${length} elimina ahora, para siempre, los archivos conservados de ${count} tareas.`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${length} supprime maintenant, définitivement, les fichiers gardés de ${count} tâche.`;
+          case "many":
+            return `${length} supprime maintenant, définitivement, les fichiers gardés de ${count} tâches.`;
+          default:
+            return `${length} supprime maintenant, définitivement, les fichiers gardés de ${count} tâches.`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `「${length}」にすると、${count}件のタスクの残したファイルを今すぐ完全に削除します。`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${length}(으)로 바꾸면 작업 ${count}개의 보관 파일을 지금 완전히 삭제해요.`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${length} exclui agora, para sempre, os arquivos mantidos de ${count} tarefa.`;
+          case "many":
+            return `${length} exclui agora, para sempre, os arquivos mantidos de ${count} tarefas.`;
+          default:
+            return `${length} exclui agora, para sempre, os arquivos mantidos de ${count} tarefas.`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `改为“${length}”会立即永久删除 ${count} 个任务保留的文件。`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `改為「${length}」會立即永久刪除 ${count} 項任務保留的檔案。`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[${length} ðéļéţéš ţĥé ķéþţ ƒîļéš öƒ ${count} ţášķ ñöŵ, ƒöŕ ĝööð. ~~~~~~~~~~~~~~~~]`;
+          default:
+            return `[${length} ðéļéţéš ţĥé ķéþţ ƒîļéš öƒ ${count} ţášķš ñöŵ, ƒöŕ ĝööð. ~~~~~~~~~~~~~~~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `${length}‮ deletes the kept files of ‬${count}‮ task now, for good.‬`;
+          default:
+            return `${length}‮ deletes the kept files of ‬${count}‮ tasks now, for good.‬`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `${length} deletes the kept files of ${count} task now, for good.`;
+      default:
+        return `${length} deletes the kept files of ${count} tasks now, for good.`;
+    }
+  }
+  function settingsGeneralKeptFilesWeek() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أسبوع`;
+      case "de":
+        return `Eine Woche`;
+      case "es":
+        return `Una semana`;
+      case "fr":
+        return `Une semaine`;
+      case "ja":
+        return `1週間`;
+      case "ko":
+        return `1주`;
+      case "pt-BR":
+        return `Uma semana`;
+      case "zh-Hans":
+        return `一周`;
+      case "zh-Hant":
+        return `一週`;
+      case "en-XA":
+        return `[Å ŵééķ ~~]`;
+      case "ar-XB":
+        return `‮A week‬`;
+    }
+    return `A week`;
+  }
+  function settingsGeneralKeptFilesYear() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `سنة`;
+      case "de":
+        return `Ein Jahr`;
+      case "es":
+        return `Un año`;
+      case "fr":
+        return `Un an`;
+      case "ja":
+        return `1年`;
+      case "ko":
+        return `1년`;
+      case "pt-BR":
+        return `Um ano`;
+      case "zh-Hans":
+        return `一年`;
+      case "zh-Hant":
+        return `一年`;
+      case "en-XA":
+        return `[Å ýéáŕ ~~]`;
+      case "ar-XB":
+        return `‮A year‬`;
+    }
+    return `A year`;
+  }
   function settingsGeneralModelAccountDescription(input2) {
     const provider = input2.provider;
     switch (currentLanguage()) {
@@ -96688,56 +97257,56 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function settingsGeneralPurgeDescription() {
     switch (currentLanguage()) {
       case "ar":
-        return `يزيل كل مهمة مع نسخة العمل الخاصة بها وملاحظاتها وبطاقاتها. تبقى مشاريعك وتسجيلات دخولك وإعداداتك.`;
+        return `يزيل كل مهمة مع نسخة العمل الخاصة بها وملاحظاتها وبطاقاتها وملفات العمل المحتفظ بها. تبقى مشاريعك وتسجيلات دخولك وإعداداتك.`;
       case "de":
-        return `Entfernt jede Aufgabe samt Arbeitskopie, Notizen und Karten. Deine Projekte, Anmeldungen und Einstellungen bleiben.`;
+        return `Entfernt jede Aufgabe samt Arbeitskopie, Notizen, Karten und behaltenen Arbeitsdateien. Deine Projekte, Anmeldungen und Einstellungen bleiben.`;
       case "es":
-        return `Elimina todas las tareas, con su copia de trabajo, sus notas y sus tarjetas. Tus proyectos, inicios de sesión y configuración se conservan.`;
+        return `Elimina todas las tareas, con su copia de trabajo, sus notas, sus tarjetas y sus archivos de trabajo conservados. Tus proyectos, inicios de sesión y configuración se conservan.`;
       case "fr":
-        return `Efface toutes les tâches, avec leur copie de travail, leurs notes et leurs cartes. Vos projets, connexions et réglages restent.`;
+        return `Efface toutes les tâches, avec leur copie de travail, leurs notes, leurs cartes et leurs fichiers de travail gardés. Vos projets, connexions et réglages restent.`;
       case "ja":
-        return `すべてのタスクを、その作業コピー、メモ、カードとともに削除します。プロジェクト、サインイン、設定は残ります。`;
+        return `すべてのタスクを、その作業コピー、メモ、カード、残した作業ファイルとともに削除します。プロジェクト、サインイン、設定は残ります。`;
       case "ko":
-        return `모든 작업을 작업 사본, 메모, 카드와 함께 지워요.프로젝트, 로그인, 설정은 그대로 남아요.`;
+        return `모든 작업을 작업 사본, 메모, 카드, 보관한 작업 파일과 함께 지워요. 프로젝트, 로그인, 설정은 그대로 남아요.`;
       case "pt-BR":
-        return `Remove todas as tarefas, com a cópia de trabalho, as notas e os cartões de cada uma. Seus projetos, logins e ajustes ficam.`;
+        return `Remove todas as tarefas, com a cópia de trabalho, as notas, os cartões e os arquivos de trabalho mantidos de cada uma. Seus projetos, logins e ajustes ficam.`;
       case "zh-Hans":
-        return `移除每个任务及其工作副本、笔记和卡片。你的项目、登录和设置会保留。`;
+        return `移除每个任务及其工作副本、笔记、卡片和保留的工作文件。你的项目、登录和设置会保留。`;
       case "zh-Hant":
-        return `移除每一項任務，連同它的工作副本、筆記和卡片。你的專案、登入和設定會保留。`;
+        return `移除每一項任務，連同它的工作副本、筆記、卡片和保留的工作檔案。你的專案、登入和設定會保留。`;
       case "en-XA":
-        return `[Ŕéɱöṽéš éṽéŕý ţášķ, ŵîţĥ îţš ŵöŕķîñĝ çöþý, îţš ñöţéš áñð îţš çáŕðš. Ýöûŕ þŕöĵéçţš, šîĝñ-îñš áñð šéţţîñĝš šţáý. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Ŕéɱöṽéš éṽéŕý ţášķ, ŵîţĥ îţš ŵöŕķîñĝ çöþý, îţš ñöţéš, îţš çáŕðš áñð îţš ķéþţ ŵöŕķîñĝ ƒîļéš. Ýöûŕ þŕöĵéçţš, šîĝñ-îñš áñð šéţţîñĝš šţáý. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Removes every task, with its working copy, its notes and its cards. Your projects, sign-ins and settings stay.‬`;
+        return `‮Removes every task, with its working copy, its notes, its cards and its kept working files. Your projects, sign-ins and settings stay.‬`;
     }
-    return `Removes every task, with its working copy, its notes and its cards. Your projects, sign-ins and settings stay.`;
+    return `Removes every task, with its working copy, its notes, its cards and its kept working files. Your projects, sign-ins and settings stay.`;
   }
   function settingsGeneralPurgeDescriptionKnowledge() {
     switch (currentLanguage()) {
       case "ar":
-        return `يزيل كل مهمة مع نسخة العمل الخاصة بها وملاحظاتها وبطاقاتها، وكل المعرفة التي دوّنها الطاقم. تبقى مشاريعك وتسجيلات دخولك وإعداداتك.`;
+        return `يزيل كل مهمة مع نسخة العمل الخاصة بها وملاحظاتها وبطاقاتها وملفات العمل المحتفظ بها، وكل المعرفة التي دوّنها الطاقم. تبقى مشاريعك وتسجيلات دخولك وإعداداتك.`;
       case "de":
-        return `Entfernt jede Aufgabe samt Arbeitskopie, Notizen und Karten sowie das gesamte Wissen, das die Crew festgehalten hat. Deine Projekte, Anmeldungen und Einstellungen bleiben.`;
+        return `Entfernt jede Aufgabe samt Arbeitskopie, Notizen, Karten und behaltenen Arbeitsdateien sowie das gesamte Wissen, das die Crew festgehalten hat. Deine Projekte, Anmeldungen und Einstellungen bleiben.`;
       case "es":
-        return `Elimina todas las tareas, con su copia de trabajo, sus notas y sus tarjetas, y todo el conocimiento que registró la tripulación. Tus proyectos, inicios de sesión y configuración se conservan.`;
+        return `Elimina todas las tareas, con su copia de trabajo, sus notas, sus tarjetas y sus archivos de trabajo conservados, y todo el conocimiento que registró la tripulación. Tus proyectos, inicios de sesión y configuración se conservan.`;
       case "fr":
-        return `Efface toutes les tâches, avec leur copie de travail, leurs notes et leurs cartes, ainsi que toutes les connaissances enregistrées par l’équipage. Vos projets, connexions et réglages restent.`;
+        return `Efface toutes les tâches, avec leur copie de travail, leurs notes, leurs cartes et leurs fichiers de travail gardés, ainsi que toutes les connaissances enregistrées par l’équipage. Vos projets, connexions et réglages restent.`;
       case "ja":
-        return `すべてのタスクを、その作業コピー、メモ、カードとともに削除し、乗組員が記録したナレッジもすべて削除します。プロジェクト、サインイン、設定は残ります。`;
+        return `すべてのタスクを、その作業コピー、メモ、カード、残した作業ファイルとともに削除し、乗組員が記録したナレッジもすべて削除します。プロジェクト、サインイン、設定は残ります。`;
       case "ko":
-        return `모든 작업을 작업 사본, 메모, 카드와 함께 지우고, 선원들이 기록한 지식도 모두 지워요.프로젝트, 로그인, 설정은 그대로 남아요.`;
+        return `모든 작업을 작업 사본, 메모, 카드, 보관한 작업 파일과 함께 지우고, 선원들이 기록한 지식도 모두 지워요. 프로젝트, 로그인, 설정은 그대로 남아요.`;
       case "pt-BR":
-        return `Remove todas as tarefas, com a cópia de trabalho, as notas e os cartões de cada uma, e todo o conhecimento que a tripulação registrou. Seus projetos, logins e ajustes ficam.`;
+        return `Remove todas as tarefas, com a cópia de trabalho, as notas, os cartões e os arquivos de trabalho mantidos de cada uma, e todo o conhecimento que a tripulação registrou. Seus projetos, logins e ajustes ficam.`;
       case "zh-Hans":
-        return `移除每个任务及其工作副本、笔记和卡片，以及船员们记录的所有知识。你的项目、登录和设置会保留。`;
+        return `移除每个任务及其工作副本、笔记、卡片和保留的工作文件，以及船员们记录的所有知识。你的项目、登录和设置会保留。`;
       case "zh-Hant":
-        return `移除每一項任務，連同它的工作副本、筆記和卡片，以及船員記錄的所有知識。你的專案、登入和設定會保留。`;
+        return `移除每一項任務，連同它的工作副本、筆記、卡片和保留的工作檔案，以及船員記錄的所有知識。你的專案、登入和設定會保留。`;
       case "en-XA":
-        return `[Ŕéɱöṽéš éṽéŕý ţášķ, ŵîţĥ îţš ŵöŕķîñĝ çöþý, îţš ñöţéš áñð îţš çáŕðš, áñð áļļ ţĥé ķñöŵļéðĝé ţĥé çŕéŵ ŕéçöŕðéð. Ýöûŕ þŕöĵéçţš, šîĝñ-îñš áñð šéţţîñĝš šţáý. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Ŕéɱöṽéš éṽéŕý ţášķ, ŵîţĥ îţš ŵöŕķîñĝ çöþý, îţš ñöţéš, îţš çáŕðš áñð îţš ķéþţ ŵöŕķîñĝ ƒîļéš, áñð áļļ ţĥé ķñöŵļéðĝé ţĥé çŕéŵ ŕéçöŕðéð. Ýöûŕ þŕöĵéçţš, šîĝñ-îñš áñð šéţţîñĝš šţáý. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Removes every task, with its working copy, its notes and its cards, and all the knowledge the crew recorded. Your projects, sign-ins and settings stay.‬`;
+        return `‮Removes every task, with its working copy, its notes, its cards and its kept working files, and all the knowledge the crew recorded. Your projects, sign-ins and settings stay.‬`;
     }
-    return `Removes every task, with its working copy, its notes and its cards, and all the knowledge the crew recorded. Your projects, sign-ins and settings stay.`;
+    return `Removes every task, with its working copy, its notes, its cards and its kept working files, and all the knowledge the crew recorded. Your projects, sign-ins and settings stay.`;
   }
   function settingsGeneralPurging() {
     switch (currentLanguage()) {
@@ -96982,6 +97551,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Projects in your own folders keep every file and commit. To clear tasks only, use Purge task data.‬`;
     }
     return `Projects in your own folders keep every file and commit. To clear tasks only, use Purge task data.`;
+  }
+  function settingsGeneralResetKeptFiles(input2) {
+    const size = input2.size;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تُحذف أيضًا ملفات العمل المحتفظ بها للمهام المغلقة، ${size}.`;
+      case "de":
+        return `Behaltene Arbeitsdateien abgeschlossener Aufgaben, ${size}, werden ebenfalls gelöscht.`;
+      case "es":
+        return `También se eliminan los archivos de trabajo conservados de tareas cerradas, ${size}.`;
+      case "fr":
+        return `Les fichiers de travail gardés des tâches closes, ${size}, partent aussi.`;
+      case "ja":
+        return `終了したタスクの残した作業ファイル（${size}）も削除されます。`;
+      case "ko":
+        return `끝난 작업의 보관한 작업 파일(${size})도 함께 삭제돼요.`;
+      case "pt-BR":
+        return `Os arquivos de trabalho mantidos de tarefas fechadas, ${size}, também são excluídos.`;
+      case "zh-Hans":
+        return `已关闭任务保留的工作文件（${size}）也会删除。`;
+      case "zh-Hant":
+        return `已關閉任務保留的工作檔案（${size}）也會刪除。`;
+      case "en-XA":
+        return `[Ķéþţ ŵöŕķîñĝ ƒîļéš öƒ çļöšéð ţášķš, ${size}, ĝö ţöö. ~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Kept working files of closed tasks, ‬${size}‮, go too.‬`;
+    }
+    return `Kept working files of closed tasks, ${size}, go too.`;
   }
   function settingsGeneralResetOpenTasks(input2) {
     const count = formatNumber(input2.count);
@@ -132121,6 +132718,503 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `the waits`;
   }
+  function taskKeptAboutClosed(input2) {
+    const closed = input2.closed;
+    switch (currentLanguage()) {
+      case "ar":
+        return `أُغلقت المهمة في ${closed}.`;
+      case "de":
+        return `Die Aufgabe wurde am ${closed} abgeschlossen.`;
+      case "es":
+        return `La tarea se cerró el ${closed}.`;
+      case "fr":
+        return `La tâche a été close le ${closed}.`;
+      case "ja":
+        return `タスクは${closed}に終了しました。`;
+      case "ko":
+        return `작업은 ${closed}에 끝났어요.`;
+      case "pt-BR":
+        return `A tarefa foi fechada em ${closed}.`;
+      case "zh-Hans":
+        return `任务于 ${closed} 关闭。`;
+      case "zh-Hant":
+        return `任務於 ${closed} 關閉。`;
+      case "en-XA":
+        return `[Ţĥé ţášķ çļöšéð öñ ${closed}. ~~~~~~~]`;
+      case "ar-XB":
+        return `‮The task closed on ‬${closed}‮.‬`;
+    }
+    return `The task closed on ${closed}.`;
+  }
+  function taskKeptAboutForever() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يحتفظ Infinitary بهذه الملفات حتى تزيلها من الإعدادات، عام، الاحتفاظ بملفات عمل المهمة المغلقة.`;
+      case "de":
+        return `Infinitary behält diese Dateien, bis du sie unter Einstellungen, Allgemein, Arbeitsdateien abgeschlossener Aufgaben behalten entfernst.`;
+      case "es":
+        return `Infinitary conserva estos archivos hasta que los elimines en Configuración, General, Conservar los archivos de trabajo de una tarea cerrada.`;
+      case "fr":
+        return `Infinitary garde ces fichiers jusqu’à ce que vous les retiriez dans Réglages, Général, Garder les fichiers de travail d’une tâche close.`;
+      case "ja":
+        return `Infinitary はこれらのファイルを、設定の一般にある「終了したタスクの作業ファイルを残す期間」で削除するまで残します。`;
+      case "ko":
+        return `Infinitary는 설정, 일반, 끝난 작업의 작업 파일 보관에서 직접 지울 때까지 이 파일을 보관해요.`;
+      case "pt-BR":
+        return `O Infinitary mantém estes arquivos até você removê-los em Ajustes, Geral, Manter os arquivos de trabalho de uma tarefa fechada.`;
+      case "zh-Hans":
+        return `Infinitary 会保留这些文件，直到你在“设置”>“通用”>“保留已关闭任务的工作文件”中移除。`;
+      case "zh-Hant":
+        return `Infinitary 會保留這些檔案，直到你在「設定」>「一般」>「保留已關閉任務的工作檔案」中移除。`;
+      case "en-XA":
+        return `[Îñƒîñîţáŕý ķééþš ţĥéšé ƒîļéš ûñţîļ ýöû ŕéɱöṽé ţĥéɱ îñ Šéţţîñĝš, Ĝéñéŕáļ, Ķééþ á çļöšéð ţášķ'š ŵöŕķîñĝ ƒîļéš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Infinitary keeps these files until you remove them in Settings, General, Keep a closed task's working files.‬`;
+    }
+    return `Infinitary keeps these files until you remove them in Settings, General, Keep a closed task's working files.`;
+  }
+  function taskKeptAboutRecord() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `ليست سجل المهمة. تبقى تقاريرها وبطاقاتها ومحادثتها في Infinitary.`;
+      case "de":
+        return `Sie sind nicht der Verlauf der Aufgabe. Ihre Berichte, Karten und Gespräche bleiben in Infinitary.`;
+      case "es":
+        return `No son el registro de la tarea. Sus informes, tarjetas y conversación siguen en Infinitary.`;
+      case "fr":
+        return `Ils ne sont pas la fiche de la tâche. Ses rapports, cartes et conversations restent dans Infinitary.`;
+      case "ja":
+        return `これはタスクの記録ではありません。レポート、カード、会話は Infinitary に残ります。`;
+      case "ko":
+        return `작업 기록이 아니에요. 보고서, 카드, 대화는 Infinitary에 남아 있어요.`;
+      case "pt-BR":
+        return `Eles não são o registro da tarefa. Os relatórios, cartões e a conversa dela ficam no Infinitary.`;
+      case "zh-Hans":
+        return `它们不是任务的记录。任务的报告、卡片和对话保留在 Infinitary 中。`;
+      case "zh-Hant":
+        return `它們不是任務的紀錄。任務的報告、卡片和對話保留在 Infinitary 中。`;
+      case "en-XA":
+        return `[Ţĥéý áŕé ñöţ ţĥé ţášķ'š ŕéçöŕð. Îţš ŕéþöŕţš, çáŕðš áñð çöñṽéŕšáţîöñ šţáý îñ Îñƒîñîţáŕý. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮They are not the task's record. Its reports, cards and conversation stay in Infinitary.‬`;
+    }
+    return `They are not the task's record. Its reports, cards and conversation stay in Infinitary.`;
+  }
+  function taskKeptAboutUntil(input2) {
+    const until = input2.until;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يحتفظ Infinitary بهذه الملفات حتى ${until}، ثم يحذفها. يمكنك تغيير ذلك من الإعدادات، عام، الاحتفاظ بملفات عمل المهمة المغلقة.`;
+      case "de":
+        return `Infinitary behält diese Dateien bis ${until} und löscht sie dann. Du änderst das unter Einstellungen, Allgemein, Arbeitsdateien abgeschlossener Aufgaben behalten.`;
+      case "es":
+        return `Infinitary conserva estos archivos hasta el ${until} y luego los elimina. Puedes cambiarlo en Configuración, General, Conservar los archivos de trabajo de una tarea cerrada.`;
+      case "fr":
+        return `Infinitary garde ces fichiers jusqu’au ${until}, puis les supprime. Vous pouvez le changer dans Réglages, Général, Garder les fichiers de travail d’une tâche close.`;
+      case "ja":
+        return `Infinitary はこれらのファイルを${until}まで残し、その後削除します。設定の一般にある「終了したタスクの作業ファイルを残す期間」で変更できます。`;
+      case "ko":
+        return `Infinitary는 이 파일을 ${until}까지 보관한 뒤 지워요. 설정, 일반, 끝난 작업의 작업 파일 보관에서 바꿀 수 있어요.`;
+      case "pt-BR":
+        return `O Infinitary mantém estes arquivos até ${until} e depois os exclui. Mude isso em Ajustes, Geral, Manter os arquivos de trabalho de uma tarefa fechada.`;
+      case "zh-Hans":
+        return `Infinitary 会保留这些文件至 ${until}，然后删除。可在“设置”>“通用”>“保留已关闭任务的工作文件”中更改。`;
+      case "zh-Hant":
+        return `Infinitary 會保留這些檔案至 ${until}，然後刪除。可在「設定」>「一般」>「保留已關閉任務的工作檔案」中變更。`;
+      case "en-XA":
+        return `[Îñƒîñîţáŕý ķééþš ţĥéšé ƒîļéš ûñţîļ ${until}, ţĥéñ ðéļéţéš ţĥéɱ. Çĥáñĝé ţĥîš îñ Šéţţîñĝš, Ĝéñéŕáļ, Ķééþ á çļöšéð ţášķ'š ŵöŕķîñĝ ƒîļéš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Infinitary keeps these files until ‬${until}‮, then deletes them. Change this in Settings, General, Keep a closed task's working files.‬`;
+    }
+    return `Infinitary keeps these files until ${until}, then deletes them. Change this in Settings, General, Keep a closed task's working files.`;
+  }
+  function taskKeptAboutWhat() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `هذه ملفات عمل تركها أحد أفراد الطاقم: أدلته ومجلده المؤقت ومسوداته.`;
+      case "de":
+        return `Das sind Arbeitsdateien, die ein Crewmitglied hinterlassen hat: seine Belege, sein temporärer Ordner und seine Entwürfe.`;
+      case "es":
+        return `Estos son archivos de trabajo que dejó un tripulante: sus pruebas, su carpeta temporal y sus borradores.`;
+      case "fr":
+        return `Ce sont des fichiers de travail laissés par un équipier : ses preuves, son dossier temporaire et ses brouillons.`;
+      case "ja":
+        return `これは乗組員が残した作業ファイルです：証拠、一時フォルダ、下書き。`;
+      case "ko":
+        return `선원이 남긴 작업 파일이에요: 증거, 임시 폴더, 초안.`;
+      case "pt-BR":
+        return `Estes são arquivos de trabalho que um tripulante deixou: suas evidências, pasta temporária e rascunhos.`;
+      case "zh-Hans":
+        return `这些是船员留下的工作文件：它的证据、临时文件夹和草稿。`;
+      case "zh-Hant":
+        return `這些是船員留下的工作檔案：它的證據、暫存資料夾和草稿。`;
+      case "en-XA":
+        return `[Ţĥéšé áŕé ŵöŕķîñĝ ƒîļéš á çŕéŵɱáţé ļéƒţ: îţš éṽîðéñçé, ţéɱþöŕáŕý ƒöļðéŕ áñð šçŕáţçĥ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮These are working files a crewmate left: its evidence, temporary folder and scratch.‬`;
+    }
+    return `These are working files a crewmate left: its evidence, temporary folder and scratch.`;
+  }
+  function taskKeptLeftovers(input2) {
+    const until = input2.until;
+    const what = input2.what;
+    switch (currentLanguage()) {
+      case "ar":
+        return `احتُفظ بالملفات المتبقية جانبًا حتى ${until}: ${what}`;
+      case "de":
+        return `übrig gebliebene Dateien bis ${until} getrennt behalten: ${what}`;
+      case "es":
+        return `archivos sobrantes conservados aparte hasta el ${until}: ${what}`;
+      case "fr":
+        return `fichiers restants gardés à part jusqu’au ${until} : ${what}`;
+      case "ja":
+        return `残りのファイルを${until}まで別に残しました：${what}`;
+      case "ko":
+        return `남은 파일을 ${until}까지 따로 보관함: ${what}`;
+      case "pt-BR":
+        return `arquivos restantes mantidos à parte até ${until}: ${what}`;
+      case "zh-Hans":
+        return `剩余文件已另外保留至 ${until}：${what}`;
+      case "zh-Hant":
+        return `剩餘檔案已另外保留至 ${until}：${what}`;
+      case "en-XA":
+        return `[ļéƒţöṽéŕ ƒîļéš ķéþţ áþáŕţ ûñţîļ ${until}: ${what} ~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮leftover files kept apart until ‬${until}‮: ‬${what}`;
+    }
+    return `leftover files kept apart until ${until}: ${what}`;
+  }
+  function taskKeptLeftoversForever(input2) {
+    const what = input2.what;
+    switch (currentLanguage()) {
+      case "ar":
+        return `احتُفظ بالملفات المتبقية جانبًا حتى تزيلها: ${what}`;
+      case "de":
+        return `übrig gebliebene Dateien getrennt behalten, bis du sie entfernst: ${what}`;
+      case "es":
+        return `archivos sobrantes conservados aparte hasta que los elimines: ${what}`;
+      case "fr":
+        return `fichiers restants gardés à part jusqu’à ce que vous les retiriez : ${what}`;
+      case "ja":
+        return `残りのファイルを削除するまで別に残しました：${what}`;
+      case "ko":
+        return `남은 파일을 직접 지울 때까지 따로 보관함: ${what}`;
+      case "pt-BR":
+        return `arquivos restantes mantidos à parte até você removê-los: ${what}`;
+      case "zh-Hans":
+        return `剩余文件已另外保留，直到你移除：${what}`;
+      case "zh-Hant":
+        return `剩餘檔案已另外保留，直到你移除：${what}`;
+      case "en-XA":
+        return `[ļéƒţöṽéŕ ƒîļéš ķéþţ áþáŕţ ûñţîļ ýöû ŕéɱöṽé ţĥéɱ: ${what} ~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮leftover files kept apart until you remove them: ‬${what}`;
+    }
+    return `leftover files kept apart until you remove them: ${what}`;
+  }
+  function taskKeptRemoved(input2) {
+    const size = input2.size;
+    switch (currentLanguage()) {
+      case "ar":
+        return `أُزيلت ملفات العمل المحتفظ بها، ${size}`;
+      case "de":
+        return `behaltene Arbeitsdateien entfernt, ${size}`;
+      case "es":
+        return `archivos de trabajo conservados eliminados, ${size}`;
+      case "fr":
+        return `fichiers de travail gardés supprimés, ${size}`;
+      case "ja":
+        return `残した作業ファイルを削除しました、${size}`;
+      case "ko":
+        return `보관한 작업 파일 삭제함, ${size}`;
+      case "pt-BR":
+        return `arquivos de trabalho mantidos removidos, ${size}`;
+      case "zh-Hans":
+        return `已移除保留的工作文件，${size}`;
+      case "zh-Hant":
+        return `已移除保留的工作檔案，${size}`;
+      case "en-XA":
+        return `[ķéþţ ŵöŕķîñĝ ƒîļéš ŕéɱöṽéð, ${size} ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮kept working files removed, ‬${size}`;
+    }
+    return `kept working files removed, ${size}`;
+  }
+  function taskKeptTemp(input2) {
+    const size = input2.size;
+    const until = input2.until;
+    switch (currentLanguage()) {
+      case "ar":
+        return `احتُفظ بالملفات المؤقتة جانبًا حتى ${until}، ${size}`;
+      case "de":
+        return `temporäre Dateien bis ${until} getrennt behalten, ${size}`;
+      case "es":
+        return `archivos temporales conservados aparte hasta el ${until}, ${size}`;
+      case "fr":
+        return `fichiers temporaires gardés à part jusqu’au ${until}, ${size}`;
+      case "ja":
+        return `一時ファイルを${until}まで別に残しました、${size}`;
+      case "ko":
+        return `임시 파일을 ${until}까지 따로 보관함, ${size}`;
+      case "pt-BR":
+        return `arquivos temporários mantidos à parte até ${until}, ${size}`;
+      case "zh-Hans":
+        return `临时文件已另外保留至 ${until}，${size}`;
+      case "zh-Hant":
+        return `暫存檔案已另外保留至 ${until}，${size}`;
+      case "en-XA":
+        return `[ţéɱþöŕáŕý ƒîļéš ķéþţ áþáŕţ ûñţîļ ${until}, ${size} ~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮temporary files kept apart until ‬${until}‮, ‬${size}`;
+    }
+    return `temporary files kept apart until ${until}, ${size}`;
+  }
+  function taskKeptTempForever(input2) {
+    const size = input2.size;
+    switch (currentLanguage()) {
+      case "ar":
+        return `احتُفظ بالملفات المؤقتة جانبًا حتى تزيلها، ${size}`;
+      case "de":
+        return `temporäre Dateien getrennt behalten, bis du sie entfernst, ${size}`;
+      case "es":
+        return `archivos temporales conservados aparte hasta que los elimines, ${size}`;
+      case "fr":
+        return `fichiers temporaires gardés à part jusqu’à ce que vous les retiriez, ${size}`;
+      case "ja":
+        return `一時ファイルを削除するまで別に残しました、${size}`;
+      case "ko":
+        return `임시 파일을 직접 지울 때까지 따로 보관함, ${size}`;
+      case "pt-BR":
+        return `arquivos temporários mantidos à parte até você removê-los, ${size}`;
+      case "zh-Hans":
+        return `临时文件已另外保留，直到你移除，${size}`;
+      case "zh-Hant":
+        return `暫存檔案已另外保留，直到你移除，${size}`;
+      case "en-XA":
+        return `[ţéɱþöŕáŕý ƒîļéš ķéþţ áþáŕţ ûñţîļ ýöû ŕéɱöṽé ţĥéɱ, ${size} ~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮temporary files kept apart until you remove them, ‬${size}`;
+    }
+    return `temporary files kept apart until you remove them, ${size}`;
+  }
+  function taskLeftoversEvidence(input2) {
+    const size = input2.size;
+    switch (currentLanguage()) {
+      case "ar":
+        return `مجلد الأدلة، ${size}`;
+      case "de":
+        return `der Belegordner, ${size}`;
+      case "es":
+        return `la carpeta de pruebas, ${size}`;
+      case "fr":
+        return `le dossier des preuves, ${size}`;
+      case "ja":
+        return `証拠フォルダ、${size}`;
+      case "ko":
+        return `증거 폴더, ${size}`;
+      case "pt-BR":
+        return `a pasta de evidências, ${size}`;
+      case "zh-Hans":
+        return `证据文件夹，${size}`;
+      case "zh-Hant":
+        return `證據資料夾，${size}`;
+      case "en-XA":
+        return `[ţĥé éṽîðéñçé ƒöļðéŕ, ${size} ~~~~~~~]`;
+      case "ar-XB":
+        return `‮the evidence folder, ‬${size}`;
+    }
+    return `the evidence folder, ${size}`;
+  }
+  function taskLeftoversEvidenceAnd(input2) {
+    const count = formatNumber(input2.count);
+    const size = input2.size;
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `مجلد الأدلة و${count} شيء آخر تركه فرد الطاقم، ${size}`;
+          case "one":
+            return `مجلد الأدلة وشيء آخر تركه فرد الطاقم، ${size}`;
+          case "two":
+            return `مجلد الأدلة وشيئان آخران تركهما فرد الطاقم، ${size}`;
+          case "few":
+            return `مجلد الأدلة و${count} أشياء أخرى تركها فرد الطاقم، ${size}`;
+          case "many":
+            return `مجلد الأدلة و${count} شيئًا آخر تركه فرد الطاقم، ${size}`;
+          default:
+            return `مجلد الأدلة و${count} شيء آخر تركه فرد الطاقم، ${size}`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `der Belegordner und ${count} weiteres Element, das sein Crewmitglied hinterlassen hat, ${size}`;
+          default:
+            return `der Belegordner und ${count} weitere Elemente, die sein Crewmitglied hinterlassen hat, ${size}`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `la carpeta de pruebas y ${count} cosa más que dejó su tripulante, ${size}`;
+          case "many":
+            return `la carpeta de pruebas y ${count} de cosas más que dejó su tripulante, ${size}`;
+          default:
+            return `la carpeta de pruebas y ${count} cosas más que dejó su tripulante, ${size}`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `le dossier des preuves et ${count} autre élément laissé par son équipier, ${size}`;
+          case "many":
+            return `le dossier des preuves et ${count} autres éléments laissés par son équipier, ${size}`;
+          default:
+            return `le dossier des preuves et ${count} autres éléments laissés par son équipier, ${size}`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `証拠フォルダと、乗組員が残したほかの${count}件、${size}`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `증거 폴더와 선원이 남긴 다른 항목 ${count}개, ${size}`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `a pasta de evidências e ${count} outra coisa que o tripulante deixou, ${size}`;
+          case "many":
+            return `a pasta de evidências e ${count} outras coisas que o tripulante deixou, ${size}`;
+          default:
+            return `a pasta de evidências e ${count} outras coisas que o tripulante deixou, ${size}`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `证据文件夹和船员留下的其他 ${count} 项，${size}`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `證據資料夾和船員留下的其他 ${count} 項，${size}`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[ţĥé éṽîðéñçé ƒöļðéŕ áñð ${count} öţĥéŕ ţĥîñĝ îţš çŕéŵɱáţé ļéƒţ, ${size} ~~~~~~~~~~~~~~~~~~~]`;
+          default:
+            return `[ţĥé éṽîðéñçé ƒöļðéŕ áñð ${count} öţĥéŕ ţĥîñĝš îţš çŕéŵɱáţé ļéƒţ, ${size} ~~~~~~~~~~~~~~~~~~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `‮the evidence folder and ‬${count}‮ other thing its crewmate left, ‬${size}`;
+          default:
+            return `‮the evidence folder and ‬${count}‮ other things its crewmate left, ‬${size}`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `the evidence folder and ${count} other thing its crewmate left, ${size}`;
+      default:
+        return `the evidence folder and ${count} other things its crewmate left, ${size}`;
+    }
+  }
+  function taskLeftoversOthers(input2) {
+    const count = formatNumber(input2.count);
+    const size = input2.size;
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `${count} شيء تركه فرد الطاقم، ${size}`;
+          case "one":
+            return `شيء واحد تركه فرد الطاقم، ${size}`;
+          case "two":
+            return `شيئان تركهما فرد الطاقم، ${size}`;
+          case "few":
+            return `${count} أشياء تركها فرد الطاقم، ${size}`;
+          case "many":
+            return `${count} شيئًا تركه فرد الطاقم، ${size}`;
+          default:
+            return `${count} شيء تركه فرد الطاقم، ${size}`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} Element, das sein Crewmitglied hinterlassen hat, ${size}`;
+          default:
+            return `${count} Elemente, die sein Crewmitglied hinterlassen hat, ${size}`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} cosa que dejó su tripulante, ${size}`;
+          case "many":
+            return `${count} de cosas que dejó su tripulante, ${size}`;
+          default:
+            return `${count} cosas que dejó su tripulante, ${size}`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} élément laissé par son équipier, ${size}`;
+          case "many":
+            return `${count} éléments laissés par son équipier, ${size}`;
+          default:
+            return `${count} éléments laissés par son équipier, ${size}`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `乗組員が残した${count}件、${size}`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `선원이 남긴 항목 ${count}개, ${size}`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} coisa que o tripulante deixou, ${size}`;
+          case "many":
+            return `${count} coisas que o tripulante deixou, ${size}`;
+          default:
+            return `${count} coisas que o tripulante deixou, ${size}`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `船员留下的 ${count} 项，${size}`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `船員留下的 ${count} 項，${size}`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[${count} ţĥîñĝ îţš çŕéŵɱáţé ļéƒţ, ${size} ~~~~~~~~~]`;
+          default:
+            return `[${count} ţĥîñĝš îţš çŕéŵɱáţé ļéƒţ, ${size} ~~~~~~~~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `${count}‮ thing its crewmate left, ‬${size}`;
+          default:
+            return `${count}‮ things its crewmate left, ‬${size}`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `${count} thing its crewmate left, ${size}`;
+      default:
+        return `${count} things its crewmate left, ${size}`;
+    }
+  }
   function taskMoveWithFirstmate() {
     switch (currentLanguage()) {
       case "ar":
@@ -142785,6 +143879,22 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsGeneralFirstMateModel,
     settingsGeneralFirstMateModelAccount,
     settingsGeneralHeading,
+    settingsGeneralKeptFiles,
+    settingsGeneralKeptFiles30Days,
+    settingsGeneralKeptFiles90Days,
+    settingsGeneralKeptFilesDescription,
+    settingsGeneralKeptFilesForever,
+    settingsGeneralKeptFilesHeld,
+    settingsGeneralKeptFilesKeep,
+    settingsGeneralKeptFilesLength,
+    settingsGeneralKeptFilesOpen,
+    settingsGeneralKeptFilesRemove,
+    settingsGeneralKeptFilesRemoveConfirm,
+    settingsGeneralKeptFilesRemoveQuestion,
+    settingsGeneralKeptFilesShorterConfirm,
+    settingsGeneralKeptFilesShorterQuestion,
+    settingsGeneralKeptFilesWeek,
+    settingsGeneralKeptFilesYear,
     settingsGeneralModelAccountDescription,
     settingsGeneralModelAuto,
     settingsGeneralModelByName,
@@ -142807,6 +143917,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsGeneralResetDescriptionBoth,
     settingsGeneralResetKeep,
     settingsGeneralResetKeeps,
+    settingsGeneralResetKeptFiles,
     settingsGeneralResetOpenTasks,
     settingsGeneralResetQuestion,
     settingsGeneralResetQuestionBoth,
@@ -144034,6 +145145,19 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     taskHoldRetired,
     taskHoldStory,
     taskHoldWaits,
+    taskKeptAboutClosed,
+    taskKeptAboutForever,
+    taskKeptAboutRecord,
+    taskKeptAboutUntil,
+    taskKeptAboutWhat,
+    taskKeptLeftovers,
+    taskKeptLeftoversForever,
+    taskKeptRemoved,
+    taskKeptTemp,
+    taskKeptTempForever,
+    taskLeftoversEvidence,
+    taskLeftoversEvidenceAnd,
+    taskLeftoversOthers,
     taskMoveWithFirstmate,
     taskNoteReworkHeld,
     taskNoteSameFiles,
@@ -147314,6 +148438,22 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsGeneralFirstMateModel": [],
     "settingsGeneralFirstMateModelAccount": [],
     "settingsGeneralHeading": [],
+    "settingsGeneralKeptFiles": [],
+    "settingsGeneralKeptFiles30Days": [],
+    "settingsGeneralKeptFiles90Days": [],
+    "settingsGeneralKeptFilesDescription": [],
+    "settingsGeneralKeptFilesForever": [],
+    "settingsGeneralKeptFilesHeld": ["count", "size"],
+    "settingsGeneralKeptFilesKeep": [],
+    "settingsGeneralKeptFilesLength": [],
+    "settingsGeneralKeptFilesOpen": [],
+    "settingsGeneralKeptFilesRemove": [],
+    "settingsGeneralKeptFilesRemoveConfirm": [],
+    "settingsGeneralKeptFilesRemoveQuestion": [],
+    "settingsGeneralKeptFilesShorterConfirm": [],
+    "settingsGeneralKeptFilesShorterQuestion": ["count", "length"],
+    "settingsGeneralKeptFilesWeek": [],
+    "settingsGeneralKeptFilesYear": [],
     "settingsGeneralModelAccountDescription": ["provider"],
     "settingsGeneralModelAuto": [],
     "settingsGeneralModelByName": [],
@@ -147336,6 +148476,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsGeneralResetDescriptionBoth": ["home"],
     "settingsGeneralResetKeep": [],
     "settingsGeneralResetKeeps": [],
+    "settingsGeneralResetKeptFiles": ["size"],
     "settingsGeneralResetOpenTasks": ["count"],
     "settingsGeneralResetQuestion": [],
     "settingsGeneralResetQuestionBoth": ["home"],
@@ -148563,6 +149704,19 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "taskHoldRetired": [],
     "taskHoldStory": [],
     "taskHoldWaits": [],
+    "taskKeptAboutClosed": ["closed"],
+    "taskKeptAboutForever": [],
+    "taskKeptAboutRecord": [],
+    "taskKeptAboutUntil": ["until"],
+    "taskKeptAboutWhat": [],
+    "taskKeptLeftovers": ["until", "what"],
+    "taskKeptLeftoversForever": ["what"],
+    "taskKeptRemoved": ["size"],
+    "taskKeptTemp": ["size", "until"],
+    "taskKeptTempForever": ["size"],
+    "taskLeftoversEvidence": ["size"],
+    "taskLeftoversEvidenceAnd": ["count", "size"],
+    "taskLeftoversOthers": ["count", "size"],
     "taskMoveWithFirstmate": [],
     "taskNoteReworkHeld": ["title"],
     "taskNoteSameFiles": ["head", "reviewed"],

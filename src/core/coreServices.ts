@@ -88,6 +88,7 @@ import type { ActivityStore } from "./storage/activityStore";
 import type { AppDatabase } from "./storage/db";
 import type { SettingsStore } from "./storage/settingsStore";
 import type { CrewLiveText } from "./tasks/crewTranscript";
+import type { KeptFilesControl } from "./tasks/homeTaskFiles";
 import type { KeptRunning } from "./tasks/keptRunning";
 import type { LeftoverPrograms } from "./tasks/leftoverPrograms";
 import type { TaskProtocol } from "./tasks/taskProtocol";
@@ -247,6 +248,8 @@ export type CoreServices = {
   secretBrings: SecretBrings;
   /** Words from outside in saved conversations: their sweep and the captain's delete. */
   savedOutsideData: SavedOutsideData;
+  /** Keep a closed task's working files: its length, the kept folder and Remove (docs/task-retention.md). */
+  keptFiles: KeptFilesControl;
   /**
    * Pairing (docs/devices.md): the one writer over userData/devices, and the
    * connection's pairing seam. Nothing is on disk until the first link.

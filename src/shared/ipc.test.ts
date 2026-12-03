@@ -329,6 +329,7 @@ describe("ipc contract", () => {
       "inf:app:choose-file",
       "inf:app:choose-folder",
       "inf:app:open-external",
+      "inf:app:open-kept-files",
       "inf:app:open-runbook-folder",
       "inf:app:quit",
       // Reset Infinitary quits this program and starts it again (docs/reset.md).
@@ -693,6 +694,9 @@ describe("ipc contract", () => {
       "inf:repos:remove",
       "inf:repos:setup",
       "inf:retention:delete-outside",
+      "inf:retention:kept-files:get",
+      "inf:retention:kept-files:remove",
+      "inf:retention:kept-files:set",
       "inf:retention:purge",
       "inf:retention:scope",
       ...pairedSecretsChannels,

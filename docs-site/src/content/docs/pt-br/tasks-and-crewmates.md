@@ -1,12 +1,13 @@
 ---
-source: e53ac83aa8a666fb
+source: 1697944468ddfaa0
 title: Tarefas e tripulantes
 description: O que é uma tarefa, como ela vai do backlog até concluída, onde acompanhá-la e como orientar o tripulante que a faz.
 ---
 
 Uma tarefa é um trabalho que seu imediato está acompanhando, com uma chave como `WEB-12`.
 Um tripulante é o ajudante de IA que faz o trabalho de uma tarefa, na própria cópia de trabalho do seu projeto.
-Toda tarefa guarda um registro do que você pediu, do que mudou, das evidências e do que você decidiu.
+Toda tarefa guarda um registro do que você pediu, do que mudou e do que você decidiu.
+As evidências e outros arquivos de trabalho de um tripulante ficam uma semana depois que a tarefa fecha, ou mais se você escolher isso nos [Ajustes](/pt-br/settings/#general).
 
 ## Onde a tarefa está {#where-a-task-stands}
 

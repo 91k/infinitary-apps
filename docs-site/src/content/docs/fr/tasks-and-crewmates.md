@@ -1,12 +1,13 @@
 ---
-source: e53ac83aa8a666fb
+source: 1697944468ddfaa0
 title: Tâches et équipiers
 description: Ce qu’est une tâche, comment elle passe de la réserve à terminée, où la suivre et comment orienter l’équipier qui s’en charge.
 ---
 
 Une tâche est un travail que suit votre second, avec une clé comme `WEB-12`.
 Un équipier est l’assistant d’IA qui fait le travail d’une tâche, dans sa propre copie de travail de votre projet.
-Chaque tâche garde une fiche de ce que vous avez demandé, de ce qui a changé, des éléments et de ce que vous avez décidé.
+Chaque tâche garde une fiche de ce que vous avez demandé, de ce qui a changé et de ce que vous avez décidé.
+Les preuves et autres fichiers de travail d’un équipier restent une semaine après la clôture de la tâche, ou plus longtemps si vous le choisissez dans les [Réglages](/fr/settings/#general).
 
 ## Où en est une tâche {#where-a-task-stands}
 

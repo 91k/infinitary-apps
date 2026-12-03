@@ -86,6 +86,7 @@ export const PANEL_CHANGES = {
   contribution: ["consent", "Contribution is the captain's consent to share"],
   "sharing-ask": ["consent", "The sharing ask is the captain's own answer"],
   purge: ["destructive", "Erases this conversation"],
+  "kept-files": ["destructive", "A shorter time deletes kept working files at once"],
   "panels-switch": ["consent", "The panels switch is the captain's consent to run panels at all"],
   dictation: true,
   "firstmate-model": true,

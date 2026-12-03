@@ -9,14 +9,14 @@ The up and down arrows move between them, and Escape or **Back** leaves Settings
 
 You can also ask your first mate to change a setting for you, such as "switch to the light theme" or "turn on ambient music".
 
-<img class="picture-dark" src="/pictures/settings-dark.webp" alt="Settings open on General: the twelve sections down the left, from General to Devices, and the Start at login, Show in dock, notification, Dictation, Your panels, Purge task data and Reset Infinitary rows." width="1040" height="661" />
-<img class="picture-light" src="/pictures/settings-light.webp" alt="Settings open on General: the twelve sections down the left, from General to Devices, and the Start at login, Show in dock, notification, Dictation, Your panels, Purge task data and Reset Infinitary rows." width="1040" height="661" />
+<img class="picture-dark" src="/pictures/settings-dark.webp" alt="Settings open on General: the sections down the left, from General to Devices with Observe below them, and the Start at login, Show in dock, notification, Dictation, Your panels, Keep a closed task's working files, Purge task data and Reset Infinitary rows." width="1100" height="764" />
+<img class="picture-light" src="/pictures/settings-light.webp" alt="Settings open on General: the sections down the left, from General to Devices with Observe below them, and the Start at login, Show in dock, notification, Dictation, Your panels, Keep a closed task's working files, Purge task data and Reset Infinitary rows." width="1100" height="764" />
 
 ## The sections
 
 | Section | What it holds | More |
 | --- | --- | --- |
-| **General** | Start at login, notifications, dictation, your panels, Sharing, and the version you run | [Below](#general) |
+| **General** | Start at login, notifications, dictation, your panels, how long a closed task's working files stay, Sharing, and the version you run | [Below](#general) |
 | **Appearance** | Size, cards, theme, fonts, language and ambient music | [Below](#appearance) |
 | **Panels** | Where each panel sits on the sides of the window, and which ones show | [Panels](/panels/#arrange-your-panels) |
 | **Keyboard** | Your set of keys, keys for each command, and **Show key hint when input is out of focus** | [Keyboard](/keyboard/) |
@@ -41,7 +41,13 @@ See [Your other computers](/your-other-computers/).
   Off leaves the key and the microphone to other apps.
   See [The first mate](/the-first-mate/#talk-instead-of-typing).
 - **Your panels** takes down every panel your first mate built for you, and the ones you added, until you turn it back on.
-- **Purge task data** removes every task, with its working copy, its notes and its cards, and the knowledge your crew recorded.
+- **Keep a closed task's working files** sets how long a crewmate's evidence, temporary folder and scratch stay after its task closes: **A week**, **30 days**, **90 days**, **A year** or **Until I remove them**.
+  A longer time moves them into a Kept working files folder, apart from the task's record, and deletes them when the time ends.
+  **Open folder** shows them, and **Remove** deletes them all after one question; a shorter time says how many tasks' files it deletes and asks first.
+  On a computer that runs work, a task's temporary folder still goes at its close, and its other files wait on that computer instead of moving.
+  Some files go by their own rule whatever you choose: files from Google after 30 days, a task's working copy at its close, and files Infinitary builds for itself.
+  Others are beyond Infinitary's reach: the AI programs' own files, scratch they leave in your computer's temporary folder, what AI providers keep, logs on your project's host, and your backups.
+- **Purge task data** removes every task, with its working copy, its notes, its cards and its kept working files, and the knowledge your crew recorded.
   Your projects, sign-ins and settings stay.
   Press **Purge**, then **Confirm purge**.
 - **Reset Infinitary** takes Infinitary on this computer back to how it was just installed.

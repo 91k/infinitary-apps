@@ -89,6 +89,7 @@ import type {
 } from "./integrations";
 import type { AppInfo, InvokeResponse, RecordedKey } from "./ipc";
 import type { JoinAtAnswer, JoinAtOptions, SetUpHere, SetUpReads } from "./joinByAddress";
+import type { KeptFilesLength, KeptFilesView } from "./keptFiles";
 import type { KeptJobsView, KeptJobView, KeptRemoveResult } from "./keptJobs";
 import type { MainCommandId, PanelCommand, PanelCommandId, ShellCommandId } from "./keyboard";
 import type { KeymapSnapshot, SavedKeymap } from "./keymap";
@@ -1114,6 +1115,12 @@ export type FirstmateApi = {
     scope: () => Promise<{ knowledge: boolean; kept?: KeptOutsideData[] }>;
     /** Replace the Google content every saved conversation holds with a note (INF-952). */
     deleteOutside: () => Promise<OutsideDataDeleted>;
+    /** Keep a closed task's working files: its length and what is kept (docs/task-retention.md). */
+    keptFiles: () => Promise<KeptFilesView>;
+    setKeptFiles: (length: KeptFilesLength) => Promise<KeptFilesView>;
+    removeKeptFiles: () => Promise<KeptFilesView>;
+    /** Shows the Kept working files folder; only a window on the first mate's computer can. */
+    openKeptFiles: () => Promise<{ ok: true }>;
   };
   knowledge: {
     /**

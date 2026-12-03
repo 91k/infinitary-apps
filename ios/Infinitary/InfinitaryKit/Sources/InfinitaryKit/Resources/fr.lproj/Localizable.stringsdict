@@ -3027,6 +3027,42 @@
       <string>%1$ld ordinateurs</string>
     </dict>
   </dict>
+  <key>settingsGeneralKeptFilesHeld</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Gardés maintenant : %2$@ de %1$ld tâche.</string>
+      <key>many</key>
+      <string>Gardés maintenant : %2$@ de %1$ld tâches.</string>
+      <key>other</key>
+      <string>Gardés maintenant : %2$@ de %1$ld tâches.</string>
+    </dict>
+  </dict>
+  <key>settingsGeneralKeptFilesShorterQuestion</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%2$@ supprime maintenant, définitivement, les fichiers gardés de %1$ld tâche.</string>
+      <key>many</key>
+      <string>%2$@ supprime maintenant, définitivement, les fichiers gardés de %1$ld tâches.</string>
+      <key>other</key>
+      <string>%2$@ supprime maintenant, définitivement, les fichiers gardés de %1$ld tâches.</string>
+    </dict>
+  </dict>
   <key>settingsGeneralResetOpenTasks</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -3475,6 +3511,42 @@
       <string>%1$ld projets de plus</string>
       <key>other</key>
       <string>%1$ld projets de plus</string>
+    </dict>
+  </dict>
+  <key>taskLeftoversEvidenceAnd</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>le dossier des preuves et %1$ld autre élément laissé par son équipier, %2$@</string>
+      <key>many</key>
+      <string>le dossier des preuves et %1$ld autres éléments laissés par son équipier, %2$@</string>
+      <key>other</key>
+      <string>le dossier des preuves et %1$ld autres éléments laissés par son équipier, %2$@</string>
+    </dict>
+  </dict>
+  <key>taskLeftoversOthers</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld élément laissé par son équipier, %2$@</string>
+      <key>many</key>
+      <string>%1$ld éléments laissés par son équipier, %2$@</string>
+      <key>other</key>
+      <string>%1$ld éléments laissés par son équipier, %2$@</string>
     </dict>
   </dict>
   <key>uiCardStackNew</key>

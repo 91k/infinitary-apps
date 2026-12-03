@@ -1,5 +1,7 @@
 import { join } from "node:path";
-import { APP_KEPT_PARTS, removedWords, removeTaskLeftovers } from "./taskLeftovers";
+import type { KeptWorkingFiles } from "./keptWorkingFiles";
+import { keptLeftoversNote } from "./keptWorkingFiles";
+import { APP_KEPT_PARTS, leftoverNames, removedWords, removeTaskLeftovers } from "./taskLeftovers";
 
 export { APP_KEPT_PARTS } from "./taskLeftovers";
 
@@ -45,6 +47,13 @@ export type ClosedTaskFilesOptions = {
     inReach: (deviceId: string) => boolean;
     remove: (record: TaskRetentionFields) => Promise<{ removedFiles: string[]; bytes: number }>;
   };
+  /**
+   * The person's Keep a closed task's working files (docs/task-retention.md,
+   * "Keeping working files longer"): longer than a week, a local task's
+   * leftovers move apart at this moment instead of going, and a task on
+   * another computer gets no cleanup order before the chosen time ends.
+   */
+  keep?: Pick<KeptWorkingFiles, "keptUntil" | "holdsElsewhere" | "keepApart">;
 };
 
 function closedTaskFilesDue(record: TaskRetentionFields, held: Set<string>, now: number): boolean {
@@ -72,6 +81,12 @@ export class ClosedTaskFiles {
    * pass its contact starts (INF-4685).
    */
   private readonly waiting = new Map<string, Set<string>>();
+  /**
+   * Tasks on another computer whose cleanup order waits for the chosen
+   * keeping time to end, by their close: read again once that time ends
+   * under the length chosen then, so a shorter choice frees them at once.
+   */
+  private readonly heldThere = new Map<string, number>();
 
   constructor(private readonly options: ClosedTaskFilesOptions) {}
 
@@ -149,8 +164,12 @@ export class ClosedTaskFiles {
       now - CLOSED_TASK_FILES_KEPT_MS,
     );
     const back = [...this.waiting].filter(([deviceId]) => this.options.placed?.inReach(deviceId));
+    const freed = [...this.heldThere]
+      .filter(([, closedAt]) => !this.options.keep?.holdsElsewhere(closedAt))
+      .map(([id]) => id);
+    for (const id of freed) this.heldThere.delete(id);
     const left = tasks.retentionFields([
-      ...new Set([...this.held, ...this.retry, ...back.flatMap(([, ids]) => [...ids])]),
+      ...new Set([...this.held, ...this.retry, ...back.flatMap(([, ids]) => [...ids]), ...freed]),
     ]);
     // Only once read: a pass that failed before reads its window again.
     this.lastPassAt = now;
@@ -165,6 +184,14 @@ export class ClosedTaskFiles {
       const key = `${record.id}@${record.closedAt}`;
       if (this.cleared.has(key)) continue;
       const placed = this.options.placed;
+      if (
+        record.deviceId &&
+        record.closedAt !== null &&
+        this.options.keep?.holdsElsewhere(record.closedAt)
+      ) {
+        this.heldThere.set(record.id, record.closedAt);
+        continue;
+      }
       if (record.deviceId && placed && !placed.inReach(record.deviceId)) {
         this.wait(record.deviceId, record.id);
         continue;
@@ -179,7 +206,7 @@ export class ClosedTaskFiles {
             closedAt: record.closedAt,
           });
         }
-        await this.remove(record.id);
+        await this.remove(record);
         this.cleared.add(key);
         this.retry.delete(record.id);
       } catch (caught) {
@@ -199,17 +226,41 @@ export class ClosedTaskFiles {
    * rename apiece into one folder in the trash, notes what went, and
    * deletes it in the background; the next boot's trash sweep finishes a
    * delete a quit cut short. A link is moved or removed as a link, never
-   * followed, and a task folder that is itself a link is left alone.
+   * followed, and a task folder that is itself a link is left alone. While
+   * the person keeps working files longer and the time has not ended, the
+   * parts move apart into the Kept working files folder instead.
    */
-  private async remove(taskId: string): Promise<void> {
-    const { removedFiles, bytes } = await removeTaskLeftovers(
-      join(this.options.paths.crewmatesDir, taskId),
-      this.options.paths.worktreeTrashDir,
-      taskId,
-      APP_KEPT_PARTS,
-      this.options.deleteInBackground,
-    );
-    this.noteRemoved(taskId, removedFiles, bytes);
+  private async remove(record: TaskRetentionFields): Promise<void> {
+    const folder = join(this.options.paths.crewmatesDir, record.id);
+    const until =
+      record.closedAt === null ? null : (this.options.keep?.keptUntil(record.closedAt) ?? null);
+    if (until === null || record.closedAt === null || !this.options.keep) {
+      const { removedFiles, bytes } = await removeTaskLeftovers(
+        folder,
+        this.options.paths.worktreeTrashDir,
+        record.id,
+        APP_KEPT_PARTS,
+        this.options.deleteInBackground,
+      );
+      this.noteRemoved(record.id, removedFiles, bytes);
+      return;
+    }
+    const names = await leftoverNames(folder, APP_KEPT_PARTS);
+    if (names.length === 0) return;
+    const kept = await this.options.keep.keepApart(record.id, record.closedAt, folder, names);
+    if (kept.keptFiles.length > 0) {
+      const line = keptLeftoversNote(until, kept.keptFiles, kept.bytes);
+      this.options.tasks.note(record.id, line.text, {
+        news: false,
+        data: {
+          said: line.said,
+          keptFiles: kept.keptFiles,
+          bytes: kept.bytes,
+          keptUntil: Number.isFinite(until) ? until : null,
+        },
+      });
+    }
+    this.noteRemoved(record.id, kept.removedFiles, kept.removedBytes);
   }
 
   private noteRemoved(

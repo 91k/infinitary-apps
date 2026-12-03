@@ -851,6 +851,8 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
       services.activity.clear();
       services.knowledge?.purge();
       await services.personal.purge();
+      // The captain's purge answer on INF-8658: kept working files go with the tasks.
+      await services.keptFiles.removeAll();
       return { purgedTasks };
     },
 
@@ -863,6 +865,12 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
     // on this computer, and every other word stays (docs/task-retention.md,
     // "Words from outside").
     "inf:retention:delete-outside": () => services.savedOutsideData.deleteNow(),
+
+    // Keep a closed task's working files (docs/task-retention.md, "Keeping
+    // working files longer"): the row's view, its length and Remove.
+    "inf:retention:kept-files:get": () => services.keptFiles.view(),
+    "inf:retention:kept-files:set": (length) => services.keptFiles.setLength(length),
+    "inf:retention:kept-files:remove": () => services.keptFiles.removeAll(),
 
     // The Knowledge browser (docs/knowledge.md, "The browser") is available
     // in every build. Isolated callers without a service refuse each read

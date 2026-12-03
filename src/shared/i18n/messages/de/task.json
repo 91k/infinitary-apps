@@ -29,6 +29,27 @@
   "taskHoldRetired": "ein Halt, den es nicht mehr gibt",
   "taskHoldStory": "die gespeicherte Geschichte",
   "taskHoldWaits": "das Warten auf andere Arbeit",
+  "taskKeptAboutClosed": "Die Aufgabe wurde am {closed} abgeschlossen.",
+  "taskKeptAboutForever": "Infinitary behält diese Dateien, bis du sie unter Einstellungen, Allgemein, Arbeitsdateien abgeschlossener Aufgaben behalten entfernst.",
+  "taskKeptAboutRecord": "Sie sind nicht der Verlauf der Aufgabe. Ihre Berichte, Karten und Gespräche bleiben in Infinitary.",
+  "taskKeptAboutUntil": "Infinitary behält diese Dateien bis {until} und löscht sie dann. Du änderst das unter Einstellungen, Allgemein, Arbeitsdateien abgeschlossener Aufgaben behalten.",
+  "taskKeptAboutWhat": "Das sind Arbeitsdateien, die ein Crewmitglied hinterlassen hat: seine Belege, sein temporärer Ordner und seine Entwürfe.",
+  "taskKeptLeftovers": "übrig gebliebene Dateien bis {until} getrennt behalten: {what}",
+  "taskKeptLeftoversForever": "übrig gebliebene Dateien getrennt behalten, bis du sie entfernst: {what}",
+  "taskKeptRemoved": "behaltene Arbeitsdateien entfernt, {size}",
+  "taskKeptTemp": "temporäre Dateien bis {until} getrennt behalten, {size}",
+  "taskKeptTempForever": "temporäre Dateien getrennt behalten, bis du sie entfernst, {size}",
+  "taskLeftoversEvidence": "der Belegordner, {size}",
+  "taskLeftoversEvidenceAnd": {
+    "plural": "count",
+    "one": "der Belegordner und {count} weiteres Element, das sein Crewmitglied hinterlassen hat, {size}",
+    "other": "der Belegordner und {count} weitere Elemente, die sein Crewmitglied hinterlassen hat, {size}"
+  },
+  "taskLeftoversOthers": {
+    "plural": "count",
+    "one": "{count} Element, das sein Crewmitglied hinterlassen hat, {size}",
+    "other": "{count} Elemente, die sein Crewmitglied hinterlassen hat, {size}"
+  },
   "taskMoveWithFirstmate": "Sie liegt bei deinem ersten Offizier.",
   "taskNoteReworkHeld": "Die Karte zum Zusammenführen „{title}“ zurückgehalten, bis die Überprüfungen ihrer neuen Version fertig sind.",
   "taskNoteSameFiles": "{head} hat dieselben Dateien wie {reviewed}, daher gelten das Review und der Nachweis dort auch hierfür.",

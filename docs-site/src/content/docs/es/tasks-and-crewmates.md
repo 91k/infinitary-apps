@@ -1,12 +1,13 @@
 ---
-source: e53ac83aa8a666fb
+source: 1697944468ddfaa0
 title: Tareas y tripulantes
 description: Qué es una tarea, cómo pasa de pendiente a terminada, dónde seguirla y cómo orientar al tripulante que la hace.
 ---
 
 Una tarea es una pieza de trabajo que sigue tu primer oficial, con una clave como `WEB-12`.
 Un tripulante es el ayudante de IA que hace el trabajo de una tarea, en su propia copia de trabajo de tu proyecto.
-Cada tarea guarda un registro de lo que pediste, lo que cambió, las pruebas y lo que decidiste.
+Cada tarea guarda un registro de lo que pediste, lo que cambió y lo que decidiste.
+Las pruebas y otros archivos de trabajo de un tripulante se conservan una semana después de que la tarea se cierra, o más si así lo eliges en [Configuración](/es/settings/#general).
 
 ## En qué punto está una tarea {#where-a-task-stands}
 

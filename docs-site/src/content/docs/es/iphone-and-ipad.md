@@ -1,5 +1,5 @@
 ---
-source: d99dd9896f4175d6
+source: 59da2bc0d6f69c98
 title: iPhone y iPad
 description: Consigue Infinitary para iPhone y iPad en el App Store, y luego únete a tu computadora para leer tarjetas y enviar mensajes.
 ---
@@ -102,6 +102,8 @@ También vuelve cuando la ventana se ensancha lo suficiente.
 
 El cuadro de mensaje está al pie de **Inicio**.
 Escribe, o usa el dictado de tu propio teclado, y adjunta fotos de tu biblioteca.
+Un mensaje lleva fotos de hasta 25 MB en total; desde una computadora con una versión anterior de Infinitary, lleva cuatro.
+En el registro de una tarea, el cuadro al pie de su pestaña **Tripulante** también lleva fotos y las envía aunque no escribas nada.
 Tus últimos mensajes y las respuestas de tu primer oficial se muestran encima del cuadro.
 
 ## Infinitary en tu pantalla de inicio {#infinitary-on-your-home-screen}

@@ -1,5 +1,5 @@
 ---
-source: d99dd9896f4175d6
+source: 59da2bc0d6f69c98
 title: iPhone 和 iPad
 description: 在 App Store 取得 iPhone 和 iPad 版 Infinitary，然後加入你的電腦來讀卡片、傳訊息。
 ---
@@ -102,6 +102,8 @@ iPhone 或 iPad 上的設定 → 外觀 → **主題** 只屬於這台裝置。
 
 訊息框位於 **首頁** 的底部。
 可以打字，或用鍵盤本身的聽寫功能，也可以從相片圖庫附加照片。
+一則訊息可以附加合計最多 25 MB 的照片；電腦上的 Infinitary 版本較舊時，最多附加四張。
+在任務的紀錄裡，它 **船員** 分頁底部的方塊也能附加照片，不輸入文字也能傳送。
 你最近的訊息和大副的回覆會顯示在訊息框上方。
 
 ## 主畫面上的 Infinitary {#infinitary-on-your-home-screen}

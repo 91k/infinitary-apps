@@ -40,6 +40,8 @@ public enum PhoneContract {
     public static let automationSeveralTimes = "automation-several-times"
     public static let sentPictures = "sent-pictures"
     public static let sentFiles = "sent-files"
+    public static let pictureSets = "message-picture-sets"
+    public static let crewmateTabFiles = "crewmate-tab-files"
     public static let planStepsInBody = "plan-steps-in-body"
     public static let takeBackWindowMs: Double = 60000
     public static let cards = "inf:cards:list"
@@ -162,6 +164,7 @@ public enum PhoneRequest: String, Sendable {
 
 public enum PhoneLimits {
     public static let images = 4
+    public static let messagePictures = 26214400
     public static let imageBase64 = 7500000
     public static let text = 20000
     public static let steer = 4000

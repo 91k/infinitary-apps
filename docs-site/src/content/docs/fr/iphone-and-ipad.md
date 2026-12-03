@@ -1,5 +1,5 @@
 ---
-source: d99dd9896f4175d6
+source: 59da2bc0d6f69c98
 title: iPhone et iPad
 description: Téléchargez Infinitary pour iPhone et iPad dans l’App Store, puis rejoignez votre ordinateur pour lire les cartes et envoyer des messages.
 ---
@@ -102,6 +102,8 @@ Elle revient aussi quand la fenêtre s’élargit suffisamment.
 
 La zone de message se trouve au bas de **Accueil**.
 Tapez, ou utilisez la dictée de votre clavier, et joignez des photos de votre photothèque.
+Un message prend des photos jusqu’à 25 Mo au total ; depuis un ordinateur doté d’une version plus ancienne d’Infinitary, il en prend quatre.
+Dans la fiche d’une tâche, la zone au pied de son onglet **Équipier** prend aussi des photos, et les envoie même sans rien taper.
 Vos derniers messages et les réponses de votre second s’affichent au-dessus de la zone.
 
 ## Infinitary sur votre écran d’accueil {#infinitary-on-your-home-screen}

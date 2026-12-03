@@ -101,6 +101,8 @@ It also returns when the window widens enough.
 
 The message box sits at the foot of **Home**.
 Type, or use your keyboard's own dictation, and attach photos from your library.
+A message takes photos up to 25 MB together; from a computer with an older version of Infinitary, it takes four.
+In a task's record, the box at the foot of its **Crewmate** tab takes photos too, and sends them even with nothing typed.
 Your last messages and your first mate's replies show above the box.
 
 ## Infinitary on your Home Screen

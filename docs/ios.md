@@ -744,6 +744,8 @@ Its component owns messages and photos; the shared shell places it at the foot o
 A send carries the visible entry’s `visibleCardId`, `pastCardId` or `taskId` through the published conversation request as a hint, never as the message’s topic.
 The native multiline field uses the keyboard’s own dictation; Infinitary adds no speech model or microphone permission.
 Photos uses the system library picker, converts selected images to orientation-correct JPEG thumbnails up to 2,048 pixels, and bounds each attachment and turn by the published limits.
+A computer whose welcome lists `message-picture-sets` takes a whole set per message, so the message box, a card's field and a task's steer box let the picker hand over any number and keep each photo that still fits 25 MB together (`PhoneLimits.messagePictures`), saying so in the Mac's words when one does not; a computer without it takes four, as before (`PhonePictureBudget` in the kit, `addPickedPhotos`; `docs/composer.md`, "Paste and limits").
+A chip keeps a small copy of its photo, so a whole set waiting in a box holds little memory.
 Selected photos appear as removable chips; a send clears the box and its photos at the tap, and a refusal puts them back in front of anything typed since.
 The newest message may be taken back for its first minute by the Mac's rules (`docs/composer.md`, "Taking back"; INF-6763's plan), once the computer lists `take-back-message` and while changes are on (`ReadOnlySession.canTakeBack`, `PhoneTakeBack` in the kit).
 While it may, a revert icon (`arrow.uturn.backward`, no words of its own; the captain's words on the plan: "don't make the button literally "take back". use a "revert" icon or something like that") stands just left of its bubble in a 44-point touch area, labeled Revert your last message, and a long press on the bubble offers Revert your last message and Edit your last message; both leave when the minute ends, and never stand on a card round or the older round.
@@ -818,6 +820,7 @@ Drop task asks once in the Mac's words before it drops, naming the tasks still w
 Show the card asks the Mac to show it again, then takes the captain to Home with that card.
 The Crewmate tab reads the redacted session and live words from their Mac owners and ends with the Mac's status line: Working with how long the turn has run and Stop, Paused while the captain holds its browser, Waiting on you or Idle.
 The message box sits under that line; a closed task shows its session as it ran, with no message box.
+With a computer whose welcome lists `crewmate-tab-files`, the box starts with Photos, as Home's message box does: the chosen photos wait as chips above it, go with the line in `inf:task:steer`'s third value, may go with no words, and come back in front of any added since when the computer refuses the line (`docs/task-card-tabs.md`, "Typing").
 As on the Mac, the tab opens at its end and follows it while the captain reads there, keeping the newest line in sight as the keyboard shortens it, and stays where the captain scrolled otherwise.
 `PhoneRecord` in the shared package ports the record's rules, its words come from their Mac owners through the generated `PhoneRecordWords`, and `PhoneRecordRulesTests` replays the Mac record's own readings, recorded by `scripts/generate-phone-scene.ts`.
 The open record refreshes once a second, as the desktop transcript does, and no hidden record polls.
@@ -1494,7 +1497,7 @@ An affected request still runs a tool test whose own code changed: every pass of
 Because xcodebuild runs no test a `-skip-testing` names, that pass stops skipping the whole tool class the test is in, so the class's other tests run with it.
 This proof-only selection writes no whole-gate timing sample; an ordinary gate still runs every selected product journey and native test.
 Selected parts, starvation, grading and proof-only selection use the normal or placed runner route; the fixed virtual-Mac switch refuses those options rather than silently dropping them.
-A part that chooses a library photo (`talk` and `rest`) starts its tests only after the simulator's Photos says it has opened its shared-with-you library, because Photos hands over no chosen photo before then.
+A part that chooses a library photo (`talk-tasks`, `cards-carried`, `talk-compose` and `rest`, marked `photos` in `scripts/phone-test-plan.ts`) starts its tests only after the simulator's Photos says it has opened its shared-with-you library, because Photos hands over no chosen photo before then.
 With simulators booting side by side that took up to six minutes after boot, and the gate waits for it once per device, from the device's start beside its first part: the wait reads what Photos logged since boot, so a library Photos opened during boot counts, and it fails if Photos has not opened it twenty minutes after boot, or fifteen on a graded run.
 Photos can also fail to open that library, as with error 46110, or wait on a call that the simulator's background-task scheduler never takes up, and then its message never comes.
 The wait reads both in Photos' own log and tells them from a slow start.

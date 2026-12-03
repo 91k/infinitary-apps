@@ -199,19 +199,7 @@ extension PhoneCardPane {
                 PhoneQueuedNotes(notes: notes, disabled: host.changing, onEdit: editNote,
                                  onRemove: { note in notes.removeAll { PhoneCardNotes.same($0, note) } }, failures: noteFailures)
             }
-            if !photos.isEmpty {
-                ScrollView(.horizontal) {
-                    HStack {
-                        ForEach(photos) { photo in
-                            Button { photos.removeAll { $0.id == photo.id } } label: {
-                                Image(uiImage: photo.image).resizable().scaledToFill()
-                                    .frame(width: 44, height: 44).clipped()
-                                    .overlay(alignment: .topTrailing) { Image(systemName: "xmark.circle.fill").foregroundStyle(PhoneTheme.text, PhoneTheme.surface) }
-                            }.accessibilityLabel(PhoneMessages.phoneCommonRemovePhoto()).accessibilityIdentifier("reply-photo-chip")
-                        }
-                    }
-                }
-            }
+            if !photos.isEmpty { PhonePhotoChips(photos: $photos, identifier: "reply-photo-chip") }
             HStack(alignment: .bottom, spacing: 0) {
                 // INF-3296's phone piece: Point at, at the field's leading edge as on the Mac; while it is on, a tap on a
                 // part of the body opens its note. Words selected in the body offer Annotate in their menu either way.
@@ -244,7 +232,8 @@ extension PhoneCardPane {
                 } label: {
                     Label(PhoneMessages.phoneCardsAddPhotos(), systemImage: "photo").labelStyle(.iconOnly).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                 }
-                .disabled(photos.count >= PhoneLimits.images || host.changing).accessibilityIdentifier("reply-photos")
+                .disabled(!PhonePictureBudget.hasRoom(held: photos.map(\.data.count), sets: session.homeTakesPictureSets) || host.changing)
+                .accessibilityIdentifier("reply-photos")
                 TextField(PhoneCardWords.replyHint, text: $reply, axis: .vertical).lineLimit(messageContext.pencilRoom ? 4...5 : 1...5)
                     .padding(.vertical, PhoneTheme.space2).frame(minHeight: 44)
                     .focused($replyFocus, equals: side).accessibilityIdentifier("card-reply")

@@ -691,14 +691,20 @@ describe("declaration-aware phone selection", () => {
       line.startsWith("enum PhonePhotoOutcome"),
     )!;
     expect(live([{ path, old: outcome, next: `${outcome} ` }])).toEqual(
-      named("testCardChoiceCarries", "testComposeAndSend", "testCharacterAndPastChoices"),
+      named(
+        "testTasksAndSteer",
+        "testCardChoiceCarries",
+        "testComposeAndSend",
+        "testCharacterAndPastChoices",
+      ),
     );
     const picker = files[path]!.split("\n").find((line) =>
       line.includes("func pickPhoneJourneyPhoto("),
     )!;
-    // Rest calls recoverPhonePhoto directly; only composing and a card's field (INF-5608) call the picker helper.
+    // Rest calls recoverPhonePhoto directly; only composing, a card's field (INF-5608) and the Crewmate tab's steer
+    // box (the plan to hand a whole set of pictures to a running task, part 4) call the picker helper.
     expect(live([{ path, old: picker, next: `${picker} ` }])).toEqual(
-      named("testCardChoiceCarries", "testComposeAndSend"),
+      named("testTasksAndSteer", "testCardChoiceCarries", "testComposeAndSend"),
     );
     // A declaration every journey test reaches selects every part that runs UI test code; the weak-link part
     // runs only its app-hosted class (INF-2989).

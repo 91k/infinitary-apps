@@ -69,6 +69,7 @@ struct MessageComposer: View {
     }
 
     typealias Photo = PhonePhoto
+    private var photoSizes: [Int] { photos.map(\.data.count) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: PhoneTheme.space2) {
@@ -92,27 +93,17 @@ struct MessageComposer: View {
             // AnyLayout moves the same controls; neither rotation nor a tab creates a second draft.
             draftLayout {
                 if !photos.isEmpty {
-                    ScrollView(.horizontal) {
-                        HStack {
-                            ForEach(photos) { photo in
-                                Button { photos.removeAll { $0.id == photo.id } } label: {
-                                    Image(uiImage: photo.image).resizable().scaledToFill()
-                                        .frame(width: 44, height: 44).clipped()
-                                        .overlay(alignment: .topTrailing) { Image(systemName: "xmark.circle.fill").foregroundStyle(PhoneTheme.text, PhoneTheme.surface) }
-                                }.accessibilityLabel(PhoneMessages.phoneCommonRemovePhoto()).accessibilityIdentifier("photo-chip")
-                            }
-                        }
-                    }.frame(maxWidth: compact ? 96 : .infinity)
+                    PhonePhotoChips(photos: $photos, identifier: "photo-chip").frame(maxWidth: compact ? 96 : .infinity)
                 }
                 // INF-1517, the captain's pick from ChatGPT's input: 48 points tall, the photo glyph 16 points in,
                 // the words 52 points in, and send a 32-point circle 8 points from the end, each in a 44-point touch area.
                 HStack(alignment: .bottom, spacing: 0) {
-                    PhotosPicker(selection: $selection, maxSelectionCount: max(1, PhoneLimits.images - photos.count), matching: .images) {
+                    PhotosPicker(selection: $selection, maxSelectionCount: PhonePictureBudget.selectionLimit(held: photoSizes, sets: session.homeTakesPictureSets), matching: .images) {
                         // The glyph is about 22 points wide, centered in its 44: 5 + 11 puts it 16 in. The inset stays
                         // inside the button, so its frame starts where the box does, on the reading column.
                         Label(PhoneMessages.phoneComposerPhotos(), systemImage: "photo").labelStyle(.iconOnly).frame(width: 44, height: 48)
                             .padding(.leading, 5).contentShape(Rectangle())
-                    }.disabled(loading || photos.count >= PhoneLimits.images || session.messagesWhileReading)
+                    }.disabled(loading || !PhonePictureBudget.hasRoom(held: photoSizes, sets: session.homeTakesPictureSets) || session.messagesWhileReading)
                         // The box's text color overrides the system's disabled look, so between versions the
                         // photo glyph dims itself: only words can go until Infinitary is updated.
                         .opacity(session.messagesWhileReading ? 0.35 : 1)
@@ -420,10 +411,10 @@ struct MessageComposer: View {
         let intent = PhoneIntent.Kind.send(text: words.trimmingCharacters(in: .whitespacesAndNewlines), before: PhoneTurnMark(session.lastTurn))
         Task {
             do {
-                let box = $text, shelf = $photos
+                let box = $text, shelf = $photos, sets = session.homeTakesPictureSets
                 let restore: @MainActor () -> Void = { @MainActor in
                     box.wrappedValue = box.wrappedValue.isEmpty ? words : words + "\n" + box.wrappedValue
-                    shelf.wrappedValue = Array((pictures + shelf.wrappedValue).prefix(PhoneLimits.images))
+                    shelf.wrappedValue = PhonePictureBudget.kept(pictures + shelf.wrappedValue, sets: sets) { $0.data.count }
                 }
                 if let replaces { try await session.replace(replaces, with: intent, args: args, restore: restore) }
                 else { try await session.change(intent, .converse, args: args, restore: restore) }
@@ -436,16 +427,8 @@ struct MessageComposer: View {
         guard !selection.isEmpty else { return }
         loading = true; problem = nil
         defer { loading = false; selection = [] }
-        for item in selection {
-            do {
-                guard photos.count < PhoneLimits.images, let bytes = try await item.loadTransferable(type: Data.self) else {
-                    throw PhoneError.refused(PhoneMessages.phoneComposerPhotoFailed())
-                }
-                try Task.checkCancellation()
-                photos.append(try PhonePhoto(bytes: bytes))
-            } catch is CancellationError { return }
-            catch { problem = error.localizedDescription }
-        }
+        if let words = await addPickedPhotos(selection, to: $photos, sets: session.homeTakesPictureSets,
+                                             failed: PhoneMessages.phoneComposerPhotoFailed()) { problem = words }
     }
 }
 
@@ -595,6 +578,10 @@ struct PhonePhoto: Identifiable {
               ((data.count + 2) / 3) * 4 <= PhoneLimits.imageBase64 else {
             throw PhoneError.refused(PhoneMessages.phoneComposerPhotoTooLarge())
         }
-        self.data = data; self.image = image
+        // A whole set holds many photos at once, so a chip keeps a small copy rather than the full decoded picture.
+        let side = 132.0, scale = side / max(1, min(image.size.width, image.size.height))
+        let size = CGSize(width: image.size.width * min(1, scale), height: image.size.height * min(1, scale))
+        self.data = data
+        self.image = UIGraphicsImageRenderer(size: size).image { _ in image.draw(in: CGRect(origin: .zero, size: size)) }
     }
 }

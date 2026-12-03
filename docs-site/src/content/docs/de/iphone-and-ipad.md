@@ -1,5 +1,5 @@
 ---
-source: d99dd9896f4175d6
+source: 59da2bc0d6f69c98
 title: iPhone und iPad
 description: Hol dir Infinitary für iPhone und iPad im App Store und verbinde dich dann mit deinem Computer, um Karten zu lesen und Nachrichten zu senden.
 ---
@@ -102,6 +102,8 @@ Sie kehrt auch zurück, wenn das Fenster breit genug wird.
 
 Das Nachrichtenfeld sitzt am Fuß von **Übersicht**.
 Tipp, oder nutz das Diktieren deiner Tastatur, und hänge Fotos aus deiner Mediathek an.
+Eine Nachricht nimmt Fotos bis zu 25 MB zusammen; von einem Computer mit einer älteren Version von Infinitary nimmt sie vier.
+Im Protokoll einer Aufgabe nimmt auch das Feld am Fuß ihres Tabs **Crewmitglied** Fotos und sendet sie auch ohne Text.
 Deine letzten Nachrichten und die Antworten deines ersten Offiziers erscheinen über dem Feld.
 
 ## Infinitary auf deinem Home-Bildschirm {#infinitary-on-your-home-screen}

@@ -1,5 +1,5 @@
 ---
-source: d99dd9896f4175d6
+source: 59da2bc0d6f69c98
 title: iPhone 和 iPad
 description: 在 App Store 获取 iPhone 和 iPad 版 Infinitary，然后连接你的电脑，阅读卡片并发送消息。
 ---
@@ -102,6 +102,8 @@ iPhone 或 iPad 上的设置 → 外观 → “**主题**”只属于这台设�
 
 消息框位于 **主页** 的底部。
 你可以输入文字，或使用键盘自带的听写，并从你的照片库添加照片。
+一条消息可以附带总计不超过 25 MB 的照片；电脑上的 Infinitary 版本较旧时，最多附带四张。
+在任务的记录里，它的 **船员** 标签页底部的输入框也能添加照片，不输入文字也能发送。
 你最近的消息和大副的回复显示在消息框上方。
 
 ## 主屏幕上的 Infinitary {#infinitary-on-your-home-screen}

@@ -954,12 +954,20 @@ struct PhoneCardPane: View {
             if let request = host.expansion { CardDiagramCover(host: host, request: request, session: session) }
         }
         .photosPicker(isPresented: $libraryOpen, selection: $photoSelection,
-                      maxSelectionCount: max(1, PhoneLimits.images - photos.count), matching: .images)
+                      maxSelectionCount: PhonePictureBudget.selectionLimit(held: photos.map(\.data.count), sets: session.homeTakesPictureSets),
+                      matching: .images)
         .task(id: photoSelection) { await loadPhotos() }
         .fullScreenCover(isPresented: $cameraOpen) {
             PhoneCamera { image in
-                do { photos.append(try PhonePhoto(bytes: image.jpegData(compressionQuality: 0.95) ?? Data())) }
-                catch { problem = error.localizedDescription }
+                do {
+                    let photo = try PhonePhoto(bytes: image.jpegData(compressionQuality: 0.95) ?? Data())
+                    let sets = session.homeTakesPictureSets
+                    guard PhonePictureBudget.takes(photo.data.count, held: photos.map(\.data.count), sets: sets) else {
+                        problem = phonePicturesBudgetWords(sets: sets, failed: PhoneMessages.phoneCardsPhotoNotAdded())
+                        return
+                    }
+                    photos.append(photo)
+                } catch { problem = error.localizedDescription }
             }.ignoresSafeArea()
         }
     }

@@ -1,5 +1,5 @@
 ---
-source: d99dd9896f4175d6
+source: 59da2bc0d6f69c98
 title: iPhone과 iPad
 description: App Store에서 iPhone과 iPad용 Infinitary를 받고, 컴퓨터에 연결해 카드를 읽고 메시지를 보내세요.
 ---
@@ -102,6 +102,8 @@ iPhone이나 iPad의 설정 → 모양 → **테마**는 그 기기만의 설정
 
 메시지 상자는 **홈** 아래쪽에 있어요.
 입력하거나 키보드의 받아쓰기를 쓰고, 사진 보관함에서 사진을 첨부하세요.
+메시지 하나에 사진을 합쳐서 25MB까지 첨부할 수 있어요. 이전 버전의 Infinitary를 쓰는 컴퓨터에는 4장까지예요.
+작업 기록의 **선원** 탭 아래쪽 상자에도 사진을 첨부할 수 있고, 아무것도 입력하지 않아도 보낼 수 있어요.
 최근 메시지와 일등항해사의 답장이 상자 위에 보여요.
 
 ## 홈 화면의 Infinitary {#infinitary-on-your-home-screen}

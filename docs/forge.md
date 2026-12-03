@@ -865,7 +865,7 @@ For a numbered GitHub request, the provider scopes Actions runs by the requestâ€
 When GitHub links several requests to a run, its source repository and branch must identify exactly one of them.
 Even a single link does not count when the run names a different source repository or branch.
 When GitHub omits the links, a run can count only when its source repository and branch match and the request is the only known request from that source branch at the commit being read.
-An ambiguous attribution keeps the reading incomplete.
+An ambiguous attribution keeps the reading incomplete, and so does a refused read of the source branch's requests, which still keeps the runs their links already match.
 GitHub's list of a version's runs can lag behind the checks those runs already posted, for many minutes after they finish, and GitHub can leave the request links of a run and its checks empty, such as a fork's.
 So for an Actions check that names no request and whose run the list leaves out, the provider reads the run its details page names, keeps it only when it holds that check's suite, and applies the same rules; a refused read leaves that check out and the reading incomplete, and keeps every other fact (`GitHubChecks.readUnlistedRuns`).
 A batch's pull request also keeps the runs its own push started (`push`), because the app itself pushed that branch: a project that checks every pushed branch starts no other run for a batch ("Batches of your own").

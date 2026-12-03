@@ -129,7 +129,7 @@ export class GitHubChecks {
         ({ runs: unlisted, problem } = await this.readUnlistedRuns(runs.items, listed));
       const ownership = await this.scopeWorkflows(change, head, [...listed, ...unlisted]);
       scoped = ownership.runs;
-      if (ownership.ambiguous) problem ??= unattributed;
+      if (ownership.ambiguous) problem ??= ownership.problem ?? unattributed;
     } catch (caught) {
       problem = this.refusal(caught);
     }
@@ -244,7 +244,9 @@ export class GitHubChecks {
             )) as SuiteRunJson;
             return run.check_suite_id === suite ? [run] : [];
           } catch (caught) {
-            problem ??= this.refusal(caught);
+            // Classified before the first refusal is kept: a later failure that throws must still throw.
+            const refused = this.refusal(caught);
+            problem ??= refused;
             return [];
           }
         }),
@@ -262,9 +264,15 @@ export class GitHubChecks {
    * the app itself pushed, so the run its push started counts as much as its
    * request's (docs/forge.md, "Batches of your own"). A branch's own checks,
    * read with no number, keep every run at its version. GitHub can omit the PR
-   * links even for same-repository Actions runs.
+   * links even for same-repository Actions runs. A refused read of the
+   * requests an unlinked run needs leaves those runs unattributed and keeps
+   * the runs already matched by their links.
    */
-  private async scopeWorkflows(change: ForgeChange, head: string, runs: SuiteRunJson[]) {
+  private async scopeWorkflows(
+    change: ForgeChange,
+    head: string,
+    runs: SuiteRunJson[],
+  ): Promise<{ runs: SuiteRunJson[]; ambiguous: boolean; problem?: string }> {
     if (change.number === undefined) return { runs, ambiguous: false };
     const { source } = this.options;
     const sameSource = (repo: string | undefined) => repo?.toLowerCase() === source.toLowerCase();
@@ -320,9 +328,14 @@ export class GitHubChecks {
     }
     if (unlinked.length) {
       const branch = encodeURIComponent(`${owner}:${change.branch}`);
-      const requests = (await this.options.read(
-        `${this.options.repoPath}/pulls?head=${branch}&state=all&per_page=100`,
-      )) as BranchRequest[];
+      let requests: BranchRequest[];
+      try {
+        requests = (await this.options.read(
+          `${this.options.repoPath}/pulls?head=${branch}&state=all&per_page=100`,
+        )) as BranchRequest[];
+      } catch (caught) {
+        return { runs: matched, ambiguous: true, problem: this.refusal(caught) };
+      }
       // Include closed requests at this commit: a source branch can target two bases.
       const candidates = requests.filter(
         (pull) =>

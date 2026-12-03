@@ -32,15 +32,26 @@ const NOTHING: ReportSortFacts = {
 const facts = (over: Partial<ReportSortFacts> = {}): ReportSortFacts => ({ ...NOTHING, ...over });
 
 describe("sortReport", () => {
-  it("INF-1879: a saved answer stays the captain’s turn without a live card, regardless of elapsed idle or finished reports", () => {
+  // INF-1879 keeps a saved answer the captain's turn while idle; INF-8358's
+  // chosen fix lets its first mate read the report that saved it.
+  it("a saved answer wakes its first mate on the report and stays the captain’s turn while idle, without a live card (INF-1879, INF-8358)", () => {
     const waiting = facts({
       answerReady: true,
       finished: true,
       finishedNoCard: true,
       captainGateOwed: true,
     });
-    expect(sortReport(waiting)).toMatchObject({ rule: "captain-card", wake: false });
+    expect(sortReport(waiting)).toMatchObject({
+      rule: "answer-up",
+      verdict: "captain",
+      wake: true,
+    });
     expect(idleTurn(waiting)).toBe("captain");
+    // A decision card beside it keeps the captain's turn, with no wake.
+    expect(sortReport({ ...waiting, decisionCardOpen: true })).toMatchObject({
+      rule: "captain-card",
+      wake: false,
+    });
     expect(sortReport({ ...waiting, threadAwaitingAuthor: true }).rule).toBe("thread-unanswered");
   });
   it.each([false, true])(
@@ -57,7 +68,7 @@ describe("sortReport", () => {
   it.each([
     ["threadAwaitingAuthor", "thread-unanswered"],
     ["decisionCardOpen", "captain-card"],
-    ["finishedCardUp", "captain-card"],
+    ["finishedCardUp", "answer-up"],
     ["jobsRunning", "still-moving"],
     ["deliverable", "still-moving"],
     ["pendingSettle", "still-moving"],
@@ -90,12 +101,15 @@ describe("sortReport", () => {
     "accountHeld",
     "outOfReach",
   ] as const)("recovery respects %s", (witness) => {
+    // A finished answer still up wakes the first mate on its own row (INF-8358).
     expect(sortReport(facts({ recovery: true, [witness]: true }))).toMatchObject({
-      wake: false,
+      wake: witness === "finishedCardUp",
       rule:
-        witness === "decisionCardOpen" || witness === "finishedCardUp"
-          ? "captain-card"
-          : "still-moving",
+        witness === "finishedCardUp"
+          ? "answer-up"
+          : witness === "decisionCardOpen"
+            ? "captain-card"
+            : "still-moving",
     });
   });
   it("INF-1554 F3: an unowned typed stall still wakes recovery", () => {
@@ -222,10 +236,23 @@ describe("sortReport", () => {
       wake: false,
     },
     {
-      // INF-731: finished means the captain closed its card, so while one of
-      // its own is up his close is the next move, and the report wakes no one.
-      name: "1'''. it declared its work finished with its own card still up: the captain's turn",
+      // INF-731 holds the close until the captain reads the note; INF-8358's
+      // chosen fix wakes the first mate to read what it found.
+      name: "1f. it declared its work finished with its own card still up: wake, so the first mate reads what it found",
       facts: facts({ finished: true, finishedCardUp: true, workObservable: true }),
+      rule: "answer-up",
+      verdict: "captain",
+      wake: true,
+    },
+    {
+      // A decision card of the task beside it keeps row 1 (INF-8358).
+      name: "1'''. it declared its work finished beside an open decision card: the captain's turn",
+      facts: facts({
+        finished: true,
+        finishedCardUp: true,
+        decisionCardOpen: true,
+        workObservable: true,
+      }),
       rule: "captain-card",
       verdict: "routine",
       wake: false,
@@ -847,7 +874,8 @@ describe("idleTurn: the same witnesses, read the same way, for an idle crewmate"
     const shared: Array<[Partial<Witnesses>, ReportSortRule, IdleTurn]> = [
       [{ threadAwaitingAuthor: true }, "thread-unanswered", "thread"],
       [{ decisionCardOpen: true }, "captain-card", "captain"],
-      [{ finishedCardUp: true }, "captain-card", "captain"],
+      // The report wakes the first mate once; idle, it stays the captain's turn.
+      [{ finishedCardUp: true }, "answer-up", "captain"],
       [{ timedWait: true }, "still-moving", "moving"],
       [{ checksWatched: true }, "still-moving", "moving"],
       [{ accountHeld: true }, "still-moving", "moving"],

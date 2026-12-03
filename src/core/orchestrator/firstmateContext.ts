@@ -331,7 +331,16 @@ export class FirstmateContext {
       : "no task";
     const mark = this.readerMark(card);
     const label = card.actions.find((entry) => entry.id === action)?.label ?? action;
-    const what = action === "close" ? "dismissed" : `chose "${mark(label)}"`;
+    // A captain's "close" is only ever a live note's own button (INF-2794):
+    // Done on a saved answer, which closes its task answered, or Got it on
+    // any other note. Putting a card aside resolves nothing (INF-8358).
+    // i18n-exempt: the first mate's context line, never shown to a person
+    const what =
+      action === "close"
+        ? card.answering === true && task?.closedReason === "answered"
+          ? "marked the answer Done"
+          : "read the note (Got it)"
+        : `chose "${mark(label)}"`;
     // A choice the captain's own command made says so, as a panel's click names its panel.
     const from = through ? `${FROM_THE_COMMAND}, ` : "";
     const line = `- card ${card.id} (${cardPresentation(card)}) "${mark(card.title)}" ${about}: ${what}, ${from}${ageText(now - resolvedAt)}`;

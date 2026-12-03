@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { cardWord } from "@shared/cards";
 import {
   type AskedResponsePolicy,
   type CrewResponse,
@@ -548,7 +549,7 @@ export class ReportIntake {
       );
     } else if (declaration?.finished && this.host.cards.answerNoteForTask(task.id)) {
       receipt.push(
-        "Your saved answer still waits for the captain's Done on its note or record. This report does not close it or wake the first mate; putting it away is not an acknowledgement.",
+        "Your saved answer still waits for the captain's Done on its note or record. This report does not close it, and the first mate reads a finish once, not after every reply; putting it away is not an acknowledgement.",
       );
     } else if (
       declaration?.finished &&
@@ -559,11 +560,14 @@ export class ReportIntake {
       // INF-1879: an open card, including one put away, still owns its explicit ending.
       // Its reviewer's question card (INF-5004) keeps the task open, while
       // who reads the report is the review's to route, so it promises none.
-      const reviewers = this.host.cards
-        .openCardsFor(task.id)
-        .some((card) => Boolean(card.taskId) && card.taskId !== task.id);
+      const open = this.host.cards.openCardsFor(task.id);
+      const reviewers = open.some((card) => Boolean(card.taskId) && card.taskId !== task.id);
+      // An open decision keeps the report on the captain's turn with no
+      // wake (row 1), so only a note promises the first mate's one read.
+      const decision = open.some((card) => cardWord(card) === "decision");
+      // i18n-exempt: a receipt served to the crewmate's model, never shown to a person
       receipt.push(
-        `${reviewers ? "A card about your task is still open, so finished does not close your task while it is up." : "A card of yours is still open, so finished does not wake the first mate while it is up."} ${ORDINARY_NOTE_READ_ACK} When the captain reads your note, the first mate is woken to close your task and no new turn starts for you. A decision waits for its choice; Done receipts a marked answer note or its record.`,
+        `${reviewers ? "A card about your task is still open, so finished does not close your task while it is up." : decision ? "A card of yours is still open, so finished does not close your task while it is up." : "A card of yours is still open, so finished does not close your task while it is up; the first mate reads a finish once, not after every reply."} ${ORDINARY_NOTE_READ_ACK} When the captain reads your note, the first mate is woken to close your task and no new turn starts for you. A decision waits for its choice; Done receipts a marked answer note or its record.`,
       );
     } else if (declaration?.finished) {
       receipt.push("The first mate hears it when this turn ends and closes your task.");

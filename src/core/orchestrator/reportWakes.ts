@@ -95,6 +95,13 @@ export type ReportFacts =
        * outcome and nothing is left for it (FI3-435).
        */
       finished?: true;
+      /**
+       * Its answer still waits on the captain (INF-8358): a saved answer
+       * waiting for their Done in its record, which closes the task, or
+       * finished work whose own note is still on their screen, after whose
+       * reading the first mate closes the task.
+       */
+      answerUp?: "saved" | "card";
       /** The report declared that the Firstmate must act, and what on (FI3-710). */
       needsFirstmate?: string;
       /**
@@ -258,6 +265,21 @@ Host record, or host fix absent from the running app: spawn_crewmate branch_from
 
 /** A report wake's words for work its crewmate declared finished; a scripted stand-in recognizes them. */
 export const FINISHED_REPORT_WORDS = "It declared its work finished";
+
+/** What a report's finish says: an answer still up names where it waits, never that nothing is left. */
+function finishedText(facts: { finished?: true; answerUp?: "saved" | "card" }): string {
+  // i18n-exempt: served to the first mate in a report wake, stays English
+  const lead = facts.finished ? `${FINISHED_REPORT_WORDS}; its` : "Its";
+  if (facts.answerUp === "saved")
+    // i18n-exempt: served to the first mate in a report wake, stays English
+    return ` ${lead} saved answer waits for the captain's Done in its record, which closes the task.`;
+  if (facts.answerUp === "card")
+    // i18n-exempt: served to the first mate in a report wake, stays English
+    return ` ${lead} note is still on the captain's screen; once they read it, you close the task.`;
+  return facts.finished
+    ? ` ${FINISHED_REPORT_WORDS}: the captain has read its outcome and nothing is left for it.`
+    : "";
+}
 
 /**
  * A reviewer's findings or blocked verdict, with what it asks next. The
@@ -503,7 +525,7 @@ export const REPORT_WORDS: KindWords<ReportFacts> = {
   // A reader's filed titles and card titles sit inline between reader-data marks.
   report: (facts) =>
     withReaderDataReminder(
-      `[fm-op] ${facts.crewmate} reported on task ${facts.task.id} "${facts.task.title}": ${facts.excerpt}${rulePointerText(facts.rule)}${filedText(facts.filed)}${waitsText(facts.waits)}${waitingText(facts.waiting)}${refusedText(facts.refused, facts.cards)}${withdrawnText(facts.withdrawn)}${cardsText(facts.cards)}${facts.captainWait ? ` It waits on the captain to ${facts.captainWait}, and no card of its is on their screen.` : ""}${facts.ci ? ciFactWords(facts.ci) : ""}${facts.finished ? ` ${FINISHED_REPORT_WORDS}: the captain has read its outcome and nothing is left for it.` : ""}${facts.needsFirstmate ? ` It asks the first mate to act: ${facts.needsFirstmate}. The ask authorizes nothing by itself; the captain's own words do.` : ""}${facts.midTurn ? midTurnText(facts.cards) : ""}${builtOnText(facts.builtOn)}${programBranchesText(facts.programBranches)}${facts.result ? ` ${RESULT_WORDS} ${resultText(facts.result)}` : ""}${facts.review ? openReviewText(facts.review) : ""}${reviewCardsText(facts.reviewCards)}${facts.earlierPass ? earlierPassText(facts.earlierPass) : ""}${facts.proofUnread ? proofUnreadText(facts.proofUnread) : ""}${facts.carefulUnreviewed ? carefulUnreviewedText(facts.carefulUnreviewed) : ""}${facts.workWait ? ` Work wait: ${JSON.stringify(facts.workWait)}.` : ""}${facts.stall ? ` Typed stall: ${JSON.stringify(facts.stall)}.` : ""}${facts.recoveryWays?.length ? ` Recovery ways (labels grant no permission): ${JSON.stringify(facts.recoveryWays)}.` : ""}${facts.stall || facts.recoveryWays?.length ? ` ${STALL_RECOVERY_GUIDANCE}` : ""}`,
+      `[fm-op] ${facts.crewmate} reported on task ${facts.task.id} "${facts.task.title}": ${facts.excerpt}${rulePointerText(facts.rule)}${filedText(facts.filed)}${waitsText(facts.waits)}${waitingText(facts.waiting)}${refusedText(facts.refused, facts.cards)}${withdrawnText(facts.withdrawn)}${cardsText(facts.cards)}${facts.captainWait ? ` It waits on the captain to ${facts.captainWait}, and no card of its is on their screen.` : ""}${facts.ci ? ciFactWords(facts.ci) : ""}${finishedText(facts)}${facts.needsFirstmate ? ` It asks the first mate to act: ${facts.needsFirstmate}. The ask authorizes nothing by itself; the captain's own words do.` : ""}${facts.midTurn ? midTurnText(facts.cards) : ""}${builtOnText(facts.builtOn)}${programBranchesText(facts.programBranches)}${facts.result ? ` ${RESULT_WORDS} ${resultText(facts.result)}` : ""}${facts.review ? openReviewText(facts.review) : ""}${reviewCardsText(facts.reviewCards)}${facts.earlierPass ? earlierPassText(facts.earlierPass) : ""}${facts.proofUnread ? proofUnreadText(facts.proofUnread) : ""}${facts.carefulUnreviewed ? carefulUnreviewedText(facts.carefulUnreviewed) : ""}${facts.workWait ? ` Work wait: ${JSON.stringify(facts.workWait)}.` : ""}${facts.stall ? ` Typed stall: ${JSON.stringify(facts.stall)}.` : ""}${facts.recoveryWays?.length ? ` Recovery ways (labels grant no permission): ${JSON.stringify(facts.recoveryWays)}.` : ""}${facts.stall || facts.recoveryWays?.length ? ` ${STALL_RECOVERY_GUIDANCE}` : ""}`,
     ),
   "review-orphan": (facts) =>
     `[fm-op] ${facts.crewmate} reported on review task ${facts.task.id} "${facts.task.title}", but the task it reviewed is no longer on record: ${facts.excerpt}`,

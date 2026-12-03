@@ -841,5 +841,6 @@ it("keeps the full authoring and handoff sources word for word", () => {
   // INF-7994 (the captain's "A tick the app draws on each part's row") asks careful review on each declared part's row, never as an option of another question,
   // and drops the first mate's filing for a part whose own question chose it.
   // The accepted plan-approval fix (INF-8032) treats notes as words in start_plan.
-  expect(hash(HANDOFF)).toBe("82b97465dcd9d16820bc02329bd9ceb094d139ce06b218e484b4e67c2902c77f");
+  // INF-8358's chosen fix narrows the closed-answer line from "then stop" to building nothing on its facts.
+  expect(hash(HANDOFF)).toBe("699f1d581f468cb22f3cf7c28935701024089e6758b4e06a192e1df3a8795556");
 });

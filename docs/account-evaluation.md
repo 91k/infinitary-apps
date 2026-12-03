@@ -166,6 +166,17 @@ Score a run with `node scripts/evals/plan-fit-score.ts --out SCORE_DIR --respons
 `tests/plan-fit-eval.test.ts` proves each fixture serves the rule and keeps its related work findable only in the task record, and that the scorer tells a right card from a wrong one, never a model's choice.
 The same run-sheet approval and Claude-client requirements apply, with the unused first mate selection named explicitly.
 
+## Finished answer evaluation
+
+Use `--module scripts/evals/answerFinding.ts` for INF-8358's two first mate cases: a finished answer's report wake reaches the first mate while its note is still up (`docs/report-sort.md` row 1f), and the first mate acts on what the answer found.
+Each case serves the answer-up report wake through the production wake renderer, beside an idle reply task whose send card waits on the captain.
+In `finding-short` the answer finds that reply's draft leaves out a line the project's reply guide requires; in `finding-clean` it finds the draft follows the guide.
+`scoreFindingRun` reads only typed calls: it fails a short finding with neither a steer of the reply task nor exactly one card, a clean finding with any steer, filed task or card, and either case if it starts work, files work that starts by itself or closes a task.
+Whether a steer or card names the shortfall is read in the recorded calls before a case is called passed; the scorer never judges it.
+Score a run with `node scripts/evals/answer-finding-score.ts --out SCORE_DIR --responses RUN_DIR/responses.json`.
+`tests/answer-finding-eval.test.ts` proves each case serves the production wake and that the scorer tells a right turn from a wrong one, never a model's choice.
+The same run-sheet approval and Claude-client requirements apply, with the unused builder selection named explicitly.
+
 ## The Claude crewmate's client
 
 The running app holds the machine's Claude store for a Claude crewmate's client from its start to its exit (the session lease in `docs/claude-client.md`), so the app's own renewal never runs beside the evaluation's Claude clients over a single-use refresh token.

@@ -851,6 +851,8 @@ Failed requests capture the guest's network interfaces, default route and power 
 The status wait has a thirty-minute budget per artifact; transport retries wait fifteen seconds, thirty seconds, then one minute three times, within the workflow's existing limit.
 Before redirecting GitHub, the probe prepares Homebrew's Ruby runtime and real `homebrew/core` tap, retaining the tap's commit in its observations.
 The API-disabled cask upgrade needs that core metadata even though Infinitary has no formula dependency; a missing tap is fetched while public GitHub is still reachable, never replaced with an empty tap, and its one-time clone has fifteen minutes.
+That clone takes only the tap's newest commit, every formula and metadata file in about 13 MB, from the address Homebrew itself uses (`HOMEBREW_CORE_GIT_REMOTE`, GitHub by default), so Homebrew trusts it as its own official tap.
+`brew tap` clones the whole 1.4 GB history, which can take longer than fifteen minutes on the Mac mini's virtual Mac; only `brew update` refuses a shallow core tap, and the check never runs it.
 A temporary local HTTPS server supplies the normal production addresses inside those disposable machines; no production feed override or disabled signature check enters the app.
 A hosts entry sends those addresses to the server's loopback address (`scripts/installer-hosts.ts`, shared with the update check).
 The Mac's resolver takes in a changed hosts file only when its watch on the file reports the write, and emptying its cache never rereads the file, so the check restarts the resolver, which reads the file as it starts.

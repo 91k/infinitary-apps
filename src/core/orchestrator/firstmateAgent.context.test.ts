@@ -454,6 +454,42 @@ describe("INF-1712: a context carries what changed, and a fold reads open work b
     expect(JSON.stringify(fourth)).not.toContain("Always squash-merge.");
   });
 
+  // INF-8684's fix 2, the captain's pick "Send only the changed open_asks rows
+  // on each wake, as crew and cards already are": an open message that did not
+  // change is not sent again, and one that ended goes as its id, removed.
+  it("sends an open message once, then only when it changes or ends", async () => {
+    const fixture = setup({
+      seedTasks: [{ id: "t1", title: "Steady the meter", status: "running" }],
+    });
+    const { tasks } = fixture;
+    for (const id of ["ask-0", "ask-1", "ask-2"]) {
+      tasks.capture.openAsk({ id, text: `Keep the meter steady (${id})` });
+      tasks.capture.attachAsk(id, "t1", "tool:steer_crewmate");
+      tasks.capture.closeAsk(id, "closed");
+    }
+    const asksOf = (context: Record<string, unknown>) => context.open_asks as unknown;
+    const first = await turn(fixture, "what is open?");
+    expect(first.delivery).toBe(DELIVERY_COMPLETE);
+    expect(asksOf(first)).toEqual(
+      expect.arrayContaining(
+        ["ask-0", "ask-1", "ask-2"].map((id) =>
+          expect.objectContaining({ ask_id: id, state: "working" }),
+        ),
+      ),
+    );
+    expect(String(first.open_asks_note)).toContain("open_work reads every one");
+
+    const second = await turn(fixture, "and now?");
+    expect(second.delivery).toBe(DELIVERY_CHANGES);
+    expect(JSON.stringify(asksOf(second) ?? {})).not.toMatch(/ask-[012]/);
+    expect(second).not.toHaveProperty("open_asks_note");
+
+    tasks.capture.markAnswered("ask-1", null);
+    const third = await turn(fixture, "anything new?");
+    expect((asksOf(third) as { removed?: string[] }).removed).toContain("ask-1");
+    expect(JSON.stringify(asksOf(third))).not.toMatch(/ask-[02]/);
+  });
+
   it("re-serves everything after a fold, with the recovery, until an input carrying it is read", async () => {
     const fixture = setup({
       seedTasks: [{ id: "t1", title: "Steady the meter", status: "running" }],
@@ -637,7 +673,7 @@ describe("INF-1712: a context carries what changed, and a fold reads open work b
     const current = overview.asks[count];
     expect(current).toMatchObject({ state: IN_TURN, words: "what is open?" });
     expect(
-      (decodeContext(agent.buildContextBlock()).open_asks as { asks: unknown[] }).asks,
+      decodeContext(agent.buildContextBlock()).open_asks as unknown as unknown[],
     ).toContainEqual(expect.objectContaining({ ask_id: current.ask_id, state: IN_TURN }));
     expect(overview.asks[0].ask_id).toBe("ask-0");
     expect(overview.asks[0].words).toMatch(/^Message 0: keep the meter steady/);

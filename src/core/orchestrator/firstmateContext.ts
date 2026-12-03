@@ -663,6 +663,7 @@ export class FirstmateContext {
       ? this.options.tasks.capture.taskForCard(introductionId)
       : undefined;
     const computerVersions = this.options.computerVersions?.();
+    const openAsks = this.openAskRows();
     const whole = (value: unknown): ContextSection => ({ kind: "whole", value });
     const rows = (entries: { id: string; value: unknown }[]): ContextSection => ({
       kind: "rows",
@@ -722,7 +723,11 @@ export class FirstmateContext {
       // whole in each new conversation and after each fold, then as it changes.
       firstmate_tasks: rows(this.firstmateTaskRows()),
       open_cards: rows(this.openCardRows()),
-      open_asks: whole(this.renderOpenAsks().open_asks),
+      // By ask id, so a wake sends only the messages that changed (INF-8684's
+      // fix 2); the note goes once with the rows and again only as the count past
+      // the listed few moves.
+      open_asks_note: whole(openAsks.note),
+      open_asks: rows(openAsks.rows),
       introduction: whole(
         introduction && introductionId
           ? {
@@ -896,10 +901,13 @@ export class FirstmateContext {
    * The captain's messages that have not ended on an answer they accepted
    * (INF-1610, docs/task-capture.md "How a message ends"), newest first and
    * bounded (`OPEN_ASKS_LISTED`): so "what is still open?" needs no
-   * crewmate. A message the notice answered stays listed while its notice
+   * crewmate, one row per message by its id. A message the notice answered stays listed while its notice
    * is up. Answered ones are read through the tasks tool.
    */
-  private renderOpenAsks(): { open_asks?: Record<string, unknown> } {
+  private openAskRows(): {
+    note?: string;
+    rows: { id: string; value: Record<string, unknown> }[];
+  } {
     const ending = this.options.supervisor.askEnding;
     const shown = new Set(this.options.supervisor.cards.snapshot().map((card) => card.id));
     const rows: { at: number; row: Record<string, unknown> }[] = [];
@@ -953,16 +961,21 @@ export class FirstmateContext {
       }
     } catch (caught) {
       console.warn("[firstmate] the open messages could not be read:", caught);
-      return {};
+      return { rows: [] };
     }
-    if (rows.length === 0) return {};
+    if (rows.length === 0) return { rows: [] };
     rows.sort((a, b) => b.at - a.at);
+    // The three readings above are taken apart, and a delivered row id must
+    // name one row, so the first reading of each message stands.
+    const unique = new Map<string, Record<string, unknown>>();
+    for (const { row } of rows)
+      if (!unique.has(String(row.ask_id))) unique.set(String(row.ask_id), row);
+    const listed = [...unique].slice(0, OPEN_ASKS_LISTED);
+    const more = unique.size - listed.length;
     return {
-      open_asks: {
-        note: "The captain's messages not yet answered on a card they accepted, one per row, newest first, by when each was sent; their words are in your conversation. Each ends on its own accepted answering card; two messages about one task can end on the same card. open_work reads every one, with its words.",
-        asks: rows.slice(0, OPEN_ASKS_LISTED).map((entry) => entry.row),
-        ...(rows.length > OPEN_ASKS_LISTED ? { more: rows.length - OPEN_ASKS_LISTED } : {}),
-      },
+      // i18n-exempt: the first mate's context note, served only to its model
+      note: `open_asks lists the captain's messages not yet answered on a card they accepted, one per row by ask_id, at most the newest ${OPEN_ASKS_LISTED}, by when each was sent; their words are in your conversation. A row leaves when its message ends or newer ones push it past the listed few. Each ends on its own accepted answering card; two messages about one task can end on the same card. open_work reads every one, with its words.${more > 0 ? ` ${more} more, older, are not listed.` : ""}`,
+      rows: listed.map(([id, value]) => ({ id, value })),
     };
   }
 

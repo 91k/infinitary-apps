@@ -1090,10 +1090,10 @@ describe("FirstmateAgent answer delivery", () => {
     await finish(f, "Started the panels.");
     const task = f.tasks.list().find((row) => row.title === "Build personal panels in isolation");
     const open = () =>
-      decodeContext(f.agent.buildContextBlock()).open_asks as
-        | { asks: Record<string, unknown>[] }
+      decodeContext(f.agent.buildContextBlock()).open_asks as unknown as
+        | Record<string, unknown>[]
         | undefined;
-    expect(open()?.asks).toEqual([
+    expect(open()).toEqual([
       expect.objectContaining({
         ask_id: f.tasks.capture.listAsks()[0]?.id,
         state: "working",

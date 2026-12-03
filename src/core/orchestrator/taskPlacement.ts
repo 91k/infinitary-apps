@@ -199,7 +199,7 @@ export class TaskPlacement {
       publish?.(undefined);
       return undefined;
     }
-    const pool = machine ? await this.options.machines?.served(machine) : undefined;
+    const pool = machine ? await this.options.machines?.served(machine, false, taskId) : undefined;
     if (machine && !pool) {
       publish?.(undefined);
       return undefined;
@@ -247,9 +247,12 @@ export class TaskPlacement {
     provider: string | undefined,
     selectedAccount?: string,
     model?: { provider: string; id: string },
+    taskId?: string,
   ): Promise<SessionBinding> {
     if (!provider) return this.options.bind(undefined, undefined);
-    const pool = selectedAccount ? undefined : await this.options.machines?.served(machine);
+    const pool = selectedAccount
+      ? undefined
+      : await this.options.machines?.served(machine, false, taskId);
     const there =
       selectedAccount ??
       (model?.provider === provider ? pool?.modelAccounts?.get(offeringKey(model)) : undefined) ??

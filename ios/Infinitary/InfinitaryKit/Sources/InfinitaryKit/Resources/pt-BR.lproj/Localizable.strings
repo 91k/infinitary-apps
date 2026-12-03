@@ -579,10 +579,13 @@
 "cardClaudeBypassTitle" = "Uma política do Claude Code desativa o bypass de permissões";
 "cardClaudeBypassWays" = "Para continuar com o Claude, peça ao administrador da política que permita o bypass de permissões, ou pelo menos %1$@ para seu imediato. Se não, escolha em Ajustes um modelo que não seja o Claude para seu imediato e a tripulação.";
 "cardClaudeOwnFolderBody" = "Cada conta do Claude agora tem sua própria pasta do Claude Code, então várias podem ficar conectadas ao mesmo tempo. %1$@ ainda usa o login do Claude do seu Terminal.";
+"cardClaudeOwnFolderBodyThere" = "Cada conta do Claude agora tem a própria pasta do Claude Code, então várias podem ficar conectadas ao mesmo tempo. %1$@ %2$@ ainda usa o login do Claude que o Terminal desse computador usa.";
 "cardClaudeOwnFolderKeeps" = "Entre uma vez e %1$@ passa para a própria pasta. O login do Claude do seu Terminal continua como está.";
+"cardClaudeOwnFolderKeepsThere" = "Entre uma vez com um código colado e %1$@ passa para a própria pasta lá. O login do Terminal desse computador continua como está.";
 "cardClaudeOwnFolderMoved" = "Agora ela tem a própria pasta do Claude Code";
 "cardClaudeOwnFolderSignIn" = "Entrar";
 "cardClaudeOwnFolderTitle" = "Entre em %1$@ mais uma vez";
+"cardClaudeOwnFolderTitleThere" = "Entre em %1$@ %2$@ mais uma vez";
 "cardClaudeOwnFolderWho" = "Entre como %1$@ em %2$@, para que a conta mantenha o mesmo login.";
 "cardClaudeSwitchAcross" = "%1$@ tem outro tipo de plano, de trabalho ou pessoal. O Infinitary os mantém separados e só move trabalho entre eles quando você escolhe.";
 "cardClaudeSwitchBody" = "%1$@ esgotou a franquia, então este trabalho espera ela ser redefinida:";
@@ -592,6 +595,7 @@
 "cardClaudeSwitchRoom" = "%1$@ tem franquia agora. Cada conversa continua lá.";
 "cardClaudeSwitchRoomStart" = "%1$@ tem franquia agora. Cada tarefa começa lá.";
 "cardClaudeSwitchStarting" = "Este trabalho ainda não começou. O projeto dele roda no mesmo tipo de plano que %1$@, que está sem espaço agora, então ele espera:";
+"cardClaudeSwitchThere" = "Este trabalho roda %2$@, e %1$@ também está conectada lá, então o trabalho fica nesse computador.";
 "cardClaudeSwitchTitle" = "Mover o trabalho do Claude em espera para %1$@?";
 "cardConsentChanges" = "Altera";
 "cardConsentChangesDetail" = "Estas configurações, cada uma só quando você clica ou pressiona uma tecla no painel. Ele nunca apaga nada.";

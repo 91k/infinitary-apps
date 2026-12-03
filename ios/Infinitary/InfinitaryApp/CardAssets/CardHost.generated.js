@@ -21089,6 +21089,35 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Each Claude account now keeps its own Claude Code folder, so several can be connected at once. ${account} still uses the Claude login your Terminal uses.`;
   }
+  function cardClaudeOwnFolderBodyThere(input2) {
+    const account = input2.account;
+    const where = input2.where;
+    switch (currentLanguage()) {
+      case "ar":
+        return `أصبح لكل حساب Claude الآن مجلد Claude Code خاص به، لذا يمكن ربط عدة حسابات في وقت واحد. لا يزال ${account} ${where} يستخدم تسجيل دخول Claude في طرفية ذلك الحاسوب.`;
+      case "de":
+        return `Jedes Claude-Konto hat jetzt seinen eigenen Claude-Code-Ordner, daher können mehrere gleichzeitig verbunden sein. ${account} ${where} nutzt noch die Claude-Anmeldung des Terminals dieses Computers.`;
+      case "es":
+        return `Cada cuenta de Claude tiene ahora su propia carpeta de Claude Code, así que puedes conectar varias a la vez. ${account} ${where} sigue usando el inicio de sesión de Claude que usa la Terminal de ese ordenador.`;
+      case "fr":
+        return `Chaque compte Claude a désormais son propre dossier Claude Code, ce qui permet d'en connecter plusieurs à la fois. ${account} ${where} utilise encore la connexion Claude du Terminal de cet ordinateur.`;
+      case "ja":
+        return `Claude アカウントごとに専用の Claude Code フォルダを持つようになり、複数のアカウントを同時に接続できます。${where} の ${account} はまだそのコンピュータの「ターミナル」の Claude ログインを使っています。`;
+      case "ko":
+        return `이제 Claude 계정마다 자체 Claude Code 폴더가 있어 여러 계정을 동시에 연결할 수 있습니다. ${where} ${account}은(는) 아직 그 컴퓨터의 터미널이 쓰는 Claude 로그인을 사용합니다.`;
+      case "pt-BR":
+        return `Cada conta do Claude agora tem a própria pasta do Claude Code, então várias podem ficar conectadas ao mesmo tempo. ${account} ${where} ainda usa o login do Claude que o Terminal desse computador usa.`;
+      case "zh-Hans":
+        return `现在每个 Claude 账户都有自己的 Claude Code 文件夹，因此可以同时连接多个账户。${where}的 ${account} 仍在使用那台电脑终端的 Claude 登录。`;
+      case "zh-Hant":
+        return `現在每個 Claude 帳號都有自己的 Claude Code 資料夾，因此可以同時連接多個帳號。${where}的 ${account} 仍在使用那台電腦終端機的 Claude 登入。`;
+      case "en-XA":
+        return `[Éáçĥ Çļáûðé áççöûñţ ñöŵ ķééþš îţš öŵñ Çļáûðé Çöðé ƒöļðéŕ, šö šéṽéŕáļ çáñ ƀé çöññéçţéð áţ öñçé. ${account} ${where} šţîļļ ûšéš ţĥé Çļáûðé ļöĝîñ ţĥáţ çöɱþûţéŕ'š Ţéŕɱîñáļ ûšéš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Each Claude account now keeps its own Claude Code folder, so several can be connected at once. ‬${account}‮ ‬${where}‮ still uses the Claude login that computer's Terminal uses.‬`;
+    }
+    return `Each Claude account now keeps its own Claude Code folder, so several can be connected at once. ${account} ${where} still uses the Claude login that computer's Terminal uses.`;
+  }
   function cardClaudeOwnFolderKeeps(input2) {
     const account = input2.account;
     switch (currentLanguage()) {
@@ -21116,6 +21145,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Sign in once and ‬${account}‮ moves into its own folder. Your Terminal's Claude login stays as it is.‬`;
     }
     return `Sign in once and ${account} moves into its own folder. Your Terminal's Claude login stays as it is.`;
+  }
+  function cardClaudeOwnFolderKeepsThere(input2) {
+    const account = input2.account;
+    switch (currentLanguage()) {
+      case "ar":
+        return `سجّل الدخول مرة واحدة برمز تلصقه فينتقل ${account} إلى مجلده الخاص هناك. يبقى تسجيل الدخول في طرفية ذلك الحاسوب كما هو.`;
+      case "de":
+        return `Melde dich einmal mit einem eingefügten Code an, dann zieht ${account} dort in seinen eigenen Ordner. Die Terminal-Anmeldung dieses Computers bleibt, wie sie ist.`;
+      case "es":
+        return `Inicia sesión una vez con un código pegado y ${account} pasará a su propia carpeta allí. El inicio de sesión de la Terminal de ese ordenador se queda como está.`;
+      case "fr":
+        return `Connectez-vous une fois avec un code collé et ${account} passe dans son propre dossier sur cet ordinateur. La connexion du Terminal de cet ordinateur reste telle quelle.`;
+      case "ja":
+        return `貼り付けたコードで一度サインインすると、${account} はそこで専用のフォルダに移ります。そのコンピュータの「ターミナル」のログインはそのまま残ります。`;
+      case "ko":
+        return `붙여 넣은 코드로 한 번 로그인하면 ${account}이(가) 그곳의 자체 폴더로 옮겨집니다. 그 컴퓨터의 터미널 로그인은 그대로 유지됩니다.`;
+      case "pt-BR":
+        return `Entre uma vez com um código colado e ${account} passa para a própria pasta lá. O login do Terminal desse computador continua como está.`;
+      case "zh-Hans":
+        return `用粘贴的代码登录一次，${account} 就会移入那里它自己的文件夹。那台电脑终端的登录保持不变。`;
+      case "zh-Hant":
+        return `用貼上的代碼登入一次，${account} 就會移入那裡它自己的資料夾。那台電腦終端機的登入保持不變。`;
+      case "en-XA":
+        return `[Šîĝñ îñ öñçé ŵîţĥ á þášţéð çöðé áñð ${account} ɱöṽéš îñţö îţš öŵñ ƒöļðéŕ ţĥéŕé. Ţĥáţ çöɱþûţéŕ'š Ţéŕɱîñáļ ļöĝîñ šţáýš áš îţ îš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Sign in once with a pasted code and ‬${account}‮ moves into its own folder there. That computer's Terminal login stays as it is.‬`;
+    }
+    return `Sign in once with a pasted code and ${account} moves into its own folder there. That computer's Terminal login stays as it is.`;
   }
   function cardClaudeOwnFolderMoved() {
     switch (currentLanguage()) {
@@ -21198,6 +21255,35 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Sign in to ‬${account}‮ once more‬`;
     }
     return `Sign in to ${account} once more`;
+  }
+  function cardClaudeOwnFolderTitleThere(input2) {
+    const account = input2.account;
+    const where = input2.where;
+    switch (currentLanguage()) {
+      case "ar":
+        return `سجّل الدخول إلى ${account} ${where} مرة أخرى`;
+      case "de":
+        return `Melde dich ${where} noch einmal bei ${account} an`;
+      case "es":
+        return `Vuelve a iniciar sesión en ${account} ${where}`;
+      case "fr":
+        return `Reconnectez-vous une fois à ${account} ${where}`;
+      case "ja":
+        return `${where} の ${account} にもう一度サインインしてください`;
+      case "ko":
+        return `${where} ${account}에 한 번 더 로그인하세요`;
+      case "pt-BR":
+        return `Entre em ${account} ${where} mais uma vez`;
+      case "zh-Hans":
+        return `再次登录${where}的 ${account}`;
+      case "zh-Hant":
+        return `再次登入${where}的 ${account}`;
+      case "en-XA":
+        return `[Šîĝñ îñ ţö ${account} ${where} öñçé ɱöŕé ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Sign in to ‬${account}‮ ‬${where}‮ once more‬`;
+    }
+    return `Sign in to ${account} ${where} once more`;
   }
   function cardClaudeOwnFolderWho(input2) {
     const account = input2.account;
@@ -21449,6 +21535,35 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮This work has not started yet. Its project runs on the same kind of plan as ‬${from}‮, which has no room now, so it waits:‬`;
     }
     return `This work has not started yet. Its project runs on the same kind of plan as ${from}, which has no room now, so it waits:`;
+  }
+  function cardClaudeSwitchThere(input2) {
+    const to = input2.to;
+    const where = input2.where;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يعمل هذا العمل ${where}، و${to} مسجّل الدخول هناك أيضًا، لذا يبقى العمل على ذلك الحاسوب.`;
+      case "de":
+        return `Diese Arbeit läuft ${where}, und ${to} ist dort ebenfalls angemeldet, daher bleibt die Arbeit auf diesem Computer.`;
+      case "es":
+        return `Este trabajo se ejecuta ${where} y ${to} también tiene la sesión iniciada allí, así que el trabajo se queda en ese ordenador.`;
+      case "fr":
+        return `Ce travail tourne ${where}, et ${to} y est aussi connecté, donc le travail reste sur cet ordinateur.`;
+      case "ja":
+        return `この作業は${where}実行されていて、${to} もそこでサインインしているため、作業はそのコンピュータに残ります。`;
+      case "ko":
+        return `이 작업은 ${where} 실행되고 ${to}도 그곳에 로그인되어 있으므로 작업은 그 컴퓨터에 남습니다.`;
+      case "pt-BR":
+        return `Este trabalho roda ${where}, e ${to} também está conectada lá, então o trabalho fica nesse computador.`;
+      case "zh-Hans":
+        return `这项工作${where}运行，${to} 也已在那里登录，因此工作留在那台电脑上。`;
+      case "zh-Hant":
+        return `這項工作${where}執行，${to} 也已在那裡登入，因此工作留在那台電腦上。`;
+      case "en-XA":
+        return `[Ţĥîš ŵöŕķ ŕûñš ${where}, áñð ${to} îš šîĝñéð îñ ţĥéŕé ţöö, šö ţĥé ŵöŕķ šţáýš öñ ţĥáţ çöɱþûţéŕ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This work runs ‬${where}‮, and ‬${to}‮ is signed in there too, so the work stays on that computer.‬`;
+    }
+    return `This work runs ${where}, and ${to} is signed in there too, so the work stays on that computer.`;
   }
   function cardClaudeSwitchTitle(input2) {
     const to = input2.to;
@@ -139957,10 +140072,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardClaudeBypassTitle,
     cardClaudeBypassWays,
     cardClaudeOwnFolderBody,
+    cardClaudeOwnFolderBodyThere,
     cardClaudeOwnFolderKeeps,
+    cardClaudeOwnFolderKeepsThere,
     cardClaudeOwnFolderMoved,
     cardClaudeOwnFolderSignIn,
     cardClaudeOwnFolderTitle,
+    cardClaudeOwnFolderTitleThere,
     cardClaudeOwnFolderWho,
     cardClaudeSwitchAcross,
     cardClaudeSwitchBody,
@@ -139970,6 +140088,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardClaudeSwitchRoom,
     cardClaudeSwitchRoomStart,
     cardClaudeSwitchStarting,
+    cardClaudeSwitchThere,
     cardClaudeSwitchTitle,
     cardConsentChanges,
     cardConsentChangesDetail,
@@ -144483,10 +144602,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardClaudeBypassTitle": [],
     "cardClaudeBypassWays": ["rule"],
     "cardClaudeOwnFolderBody": ["account"],
+    "cardClaudeOwnFolderBodyThere": ["account", "where"],
     "cardClaudeOwnFolderKeeps": ["account"],
+    "cardClaudeOwnFolderKeepsThere": ["account"],
     "cardClaudeOwnFolderMoved": [],
     "cardClaudeOwnFolderSignIn": [],
     "cardClaudeOwnFolderTitle": ["account"],
+    "cardClaudeOwnFolderTitleThere": ["account", "where"],
     "cardClaudeOwnFolderWho": ["account", "organization"],
     "cardClaudeSwitchAcross": ["to"],
     "cardClaudeSwitchBody": ["from"],
@@ -144496,6 +144618,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardClaudeSwitchRoom": ["to"],
     "cardClaudeSwitchRoomStart": ["to"],
     "cardClaudeSwitchStarting": ["from"],
+    "cardClaudeSwitchThere": ["to", "where"],
     "cardClaudeSwitchTitle": ["to"],
     "cardConsentChanges": [],
     "cardConsentChangesDetail": [],
@@ -160562,6 +160685,13 @@ ${startersHtml()}`;
      * (docs/claude-client.md). Absent for other accounts.
      */
     claudeLogin: _enum(["own-folder", "terminal"]).optional(),
+    /**
+     * Whether a Claude subscription's plan is a work seat (Team or Enterprise)
+     * or a personal plan, as the account's own client last said
+     * (docs/claude-client.md, "Work and personal plans"). Absent while it has
+     * not said, and for other accounts.
+     */
+    planSide: _enum(["work", "personal"]).optional(),
     /**
      * Where a Claude account's access comes from when it is not a
      * subscription sign-in: a token command set up for Claude Code by an

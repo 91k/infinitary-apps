@@ -47,7 +47,7 @@ For sign-in, `claudeAuth.ts` lets the client open the browser.
 The app does not open that page again on its own; the person can, and can paste a code the page shows or cancel.
 One Claude sign-in runs at a time.
 Connect never uses a login already there, on this computer or on a computer that runs work, where the code is pasted back: it signs in afresh into the account's own folder ("Each Claude account's own folder", below).
-A Claude account a computer that runs work connected before its accounts had folders keeps that computer's `~/.claude` until its row's Sign in, which shows only once Anthropic refused the saved sign-in: like Connect, it signs in from a pasted code into a new folder of its own and never uses that login once more (INF-2319).
+A Claude account a computer that runs work connected before its accounts had folders keeps that computer's `~/.claude` until its card's Sign in ("On a computer that runs work", below) or its row's, which shows only once Anthropic refused the saved sign-in: like Connect, it signs in from a pasted code into a new folder of its own and never uses that login once more (INF-2319).
 It counts only a new login: a different credential in the store, or, where the store cannot be read, a clean finish and the client's word that it is signed in.
 Both login paths bypass the credential cache when taking the before and after readings under the store lease, including after a status call, so writes within one modification-date tick neither hide a new login nor count a pre-existing credential as one.
 Those reads keep prompting disabled; ordinary health and allowance reads retain their modification-date cache.
@@ -86,6 +86,11 @@ The Terminal's login stays as it is; access set up for Claude Code has no sign-i
 
 A computer that runs work keeps its Claude accounts the same way, each in a folder of its own in that macOS user's home folder, signed in from a code pasted back at the home and signed out on Disconnect (`docs/helper.md`, "Its own sign-ins").
 A task placed there is ranked among that computer's own accounts alone: the pin, then the allowance band and spend priority of that computer's own reading (`docs/helper.md`, "Claude work, ranked within this computer's own accounts").
+Each account's row there names its plan side when the home lists `claude-plan-side-on-rows` (`rowsForHome`), and a task starting there keeps to its project's side: an account whose row names the other side is left out, with what it serves (`keptToSide`), and the side is read from the project's most recent other task, on this Mac or a computer that runs work (`projectSideAnywhere`).
+When only the other side's accounts are signed in there, no Claude model is offered there; a row that names no side, as an older computer's, stays.
+A reopened task keeps the account it ran on there.
+An account there that still uses that computer's Terminal login is asked about once on its own card (`ClaudeAccountCardsThere`, "Sign in to … on … once more"), whose Sign in starts that account's sign-in there, as its row's Sign in does; the card goes once the row reads its own folder.
+When an account there runs out and another account there has room, a switch card names the computer, lists the tasks waiting on it there and moves them to that other account there on the captain's click (`roomThere`, `TaskMoves.switchAccount`); the same side is offered first, and the card says when the move crosses sides.
 
 ### Moving work between Claude accounts
 

@@ -378,6 +378,7 @@ export class AccountVault {
           ...(status.identity?.label ? { identity: status.identity.label } : {}),
           ...(status.identity?.plan ? { plan: status.identity.plan } : {}),
           ...(status.claudeLogin ? { claudeLogin: status.claudeLogin } : {}),
+          ...(status.identity?.side ? { planSide: status.identity.side } : {}),
           ...(status.access ? { access: status.access } : {}),
           ...(status.gateway ? { gateway: status.gateway } : {}),
           ...(status.sentThrough ? { sentThrough: status.sentThrough } : {}),
@@ -923,10 +924,7 @@ export class AccountVault {
     return this.registry.accounts.find((entry) => entry.id === accountId)?.login;
   }
 
-  /**
-   * Where a Claude account's access comes from when it is not a
-   * subscription, as its backend last said (`CredentialHealth.access`).
-   */
+  /** Where an account's access comes from when not a subscription (`CredentialHealth.access`). */
   accessSync(accountId: string): ClaudeAccessSource | undefined {
     return this.lastStatus.get(accountId)?.access;
   }

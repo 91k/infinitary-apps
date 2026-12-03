@@ -92,3 +92,55 @@ export function waitingApart<T extends Pick<TaskRecord, "id" | "startedAt" | "de
       waitsApartOn(record.id, fromAccountId),
   );
 }
+
+type AnyTask = Pick<
+  TaskRecord,
+  "id" | "projectId" | "accountId" | "deviceId" | "createdAt" | "startedAt"
+>;
+
+/**
+ * The plan side a project's work keeps to wherever it runs
+ * (docs/claude-client.md, "Work and personal plans"): the side of the
+ * account its most recent other task ran on, here or on a computer that
+ * runs work, among those whose side `sideOf` knows. A task on a computer
+ * reads the account it last ran on there. Undefined when none is known, so
+ * a computer ranks its accounts as it would with no side. Each project's
+ * tasks are grouped once and kept until a task changes; the side is read live.
+ */
+export function projectSideAnywhere(
+  tasks: {
+    get(id: string): AnyTask | undefined;
+    list(): AnyTask[];
+    onChange(listener: () => void): () => void;
+  },
+  sideOf: (task: AnyTask) => PlanSide | undefined,
+): (taskId: string) => PlanSide | undefined {
+  let byProject: Map<string, AnyTask[]> | undefined;
+  tasks.onChange(() => {
+    byProject = undefined;
+  });
+  const grouped = () => {
+    if (byProject) return byProject;
+    const projects = new Map<string, AnyTask[]>();
+    for (const task of tasks.list()) {
+      if (!task.accountId && !task.deviceId) continue;
+      const rows = projects.get(task.projectId) ?? [];
+      rows.push(task);
+      projects.set(task.projectId, rows);
+    }
+    const at = (task: AnyTask) => task.startedAt ?? task.createdAt;
+    for (const rows of projects.values()) rows.sort((a, b) => at(b) - at(a));
+    byProject = projects;
+    return projects;
+  };
+  return (taskId) => {
+    const task = tasks.get(taskId);
+    if (!task) return undefined;
+    for (const other of grouped().get(task.projectId) ?? []) {
+      if (other.id === taskId) continue;
+      const side = sideOf(other);
+      if (side) return side;
+    }
+    return undefined;
+  };
+}

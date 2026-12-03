@@ -45,10 +45,12 @@ Under that computer in **Settings → Intelligence**, press **Claude** under **A
 Each account keeps its login in a folder of its own there, so the Claude sign-in a terminal there uses stays as it is.
 To add another Claude subscription there, press **Add another Claude account** and sign in the same way.
 Work that runs on that computer uses its own Claude accounts, the account set to **Prefer for crew work** first, then the one with the most allowance to spend.
+A work seat and a personal plan stay apart there too: a project's work starts on an account on the same side as the project's other work.
+When an account there runs out mid-task and another account there has allowance, your first mate offers on a card to move the waiting work to it, and the work stays on that computer.
 **Disconnect** signs that account's folder out there.
 
 A Claude account connected there before this keeps the terminal's sign-in, with **Claude sign-in on** and that computer's name under its name.
-To give it a folder of its own, **Disconnect** it and add it again.
+Your first mate asks once on a card to sign it in once more: press **Sign in**, open the link and paste the code, and the account moves into a folder of its own there.
 See [A computer that runs work](/your-other-computers/#a-computer-that-runs-work).
 
 Each Claude account must be your own subscription.

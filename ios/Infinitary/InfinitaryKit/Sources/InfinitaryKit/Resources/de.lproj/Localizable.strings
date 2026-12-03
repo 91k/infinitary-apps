@@ -579,10 +579,13 @@
 "cardClaudeBypassTitle" = "Eine Claude-Code-Richtlinie schaltet das Umgehen von Berechtigungen aus";
 "cardClaudeBypassWays" = "Um bei Claude zu bleiben, bitte den Administrator der Richtlinie, das Umgehen von Berechtigungen zu erlauben, oder zumindest %1$@ für deinen ersten Offizier. Andernfalls wähle in den Einstellungen für deinen ersten Offizier und die Crew ein Modell, das nicht Claude ist.";
 "cardClaudeOwnFolderBody" = "Jedes Claude-Konto hat jetzt seinen eigenen Claude-Code-Ordner, daher können mehrere gleichzeitig verbunden sein. %1$@ nutzt noch die Claude-Anmeldung deines Terminals.";
+"cardClaudeOwnFolderBodyThere" = "Jedes Claude-Konto hat jetzt seinen eigenen Claude-Code-Ordner, daher können mehrere gleichzeitig verbunden sein. %1$@ %2$@ nutzt noch die Claude-Anmeldung des Terminals dieses Computers.";
 "cardClaudeOwnFolderKeeps" = "Melde dich einmal an, dann zieht %1$@ in seinen eigenen Ordner. Die Claude-Anmeldung deines Terminals bleibt, wie sie ist.";
+"cardClaudeOwnFolderKeepsThere" = "Melde dich einmal mit einem eingefügten Code an, dann zieht %1$@ dort in seinen eigenen Ordner. Die Terminal-Anmeldung dieses Computers bleibt, wie sie ist.";
 "cardClaudeOwnFolderMoved" = "Es hat jetzt einen eigenen Claude-Code-Ordner";
 "cardClaudeOwnFolderSignIn" = "Anmelden";
 "cardClaudeOwnFolderTitle" = "Melde dich noch einmal bei %1$@ an";
+"cardClaudeOwnFolderTitleThere" = "Melde dich %2$@ noch einmal bei %1$@ an";
 "cardClaudeOwnFolderWho" = "Melde dich als %1$@ in %2$@ an, damit das Konto dieselbe Anmeldung behält.";
 "cardClaudeSwitchAcross" = "%1$@ hat eine andere Art von Tarif, beruflich oder privat. Infinitary hält diese getrennt und verschiebt Arbeit nur dann hinüber, wenn du es wählst.";
 "cardClaudeSwitchBody" = "Das Kontingent von %1$@ ist aufgebraucht, daher wartet diese Arbeit, bis es zurückgesetzt wird:";
@@ -592,6 +595,7 @@
 "cardClaudeSwitchRoom" = "%1$@ hat jetzt Kontingent. Jede Unterhaltung geht dort weiter.";
 "cardClaudeSwitchRoomStart" = "%1$@ hat jetzt Kontingent. Jede Aufgabe beginnt dort.";
 "cardClaudeSwitchStarting" = "Diese Arbeit hat noch nicht begonnen. Ihr Projekt läuft auf derselben Art von Tarif wie %1$@, die gerade keinen Platz hat, daher wartet sie:";
+"cardClaudeSwitchThere" = "Diese Arbeit läuft %2$@, und %1$@ ist dort ebenfalls angemeldet, daher bleibt die Arbeit auf diesem Computer.";
 "cardClaudeSwitchTitle" = "Wartende Claude-Arbeit zu %1$@ verschieben?";
 "cardConsentChanges" = "Ändert";
 "cardConsentChangesDetail" = "Diese Einstellungen, jede nur, wenn du im Panel klickst oder eine Taste drückst. Es löscht nie etwas.";

@@ -1,5 +1,5 @@
 ---
-source: 4b4693e0c19eb812
+source: c8615b721705dc39
 title: Abonnements et allocation
 description: Comment ajouter vos abonnements d’IA, voir ce qui reste de l’allocation de votre forfait, et ce que fait votre équipage quand elle est épuisée.
 ---
@@ -46,10 +46,12 @@ Sous cet ordinateur dans **Réglages → Intelligence**, appuyez sur **Claude** 
 Chaque compte garde sa connexion dans un dossier qui lui est propre sur cet ordinateur, si bien que la connexion Claude d’un terminal sur cet ordinateur reste telle quelle.
 Pour y ajouter un autre abonnement Claude, appuyez sur **Ajouter un autre compte Claude** et connectez-vous de la même façon.
 Le travail qui s’exécute sur cet ordinateur utilise ses propres comptes Claude : d’abord le compte réglé sur **Privilégier pour le travail de l’équipage**, puis celui qui a le plus d’allocation à dépenser.
+Un poste professionnel et un forfait personnel restent aussi séparés sur cet ordinateur : le travail d’un projet démarre sur un compte du même côté que le reste du travail du projet.
+Quand un compte de cet ordinateur épuise son allocation au milieu d’une tâche et qu’un autre compte de cet ordinateur a de l’allocation, votre second vous propose sur une carte d’y déplacer le travail en attente, et le travail reste sur cet ordinateur.
 **Déconnecter** déconnecte le dossier de ce compte sur cet ordinateur.
 
 Un compte Claude connecté sur cet ordinateur avant cela garde la connexion du terminal, avec **connexion Claude de** et le nom de cet ordinateur sous son nom.
-Pour lui donner un dossier qui lui est propre, choisissez **Déconnecter** puis ajoutez-le à nouveau.
+Votre second vous demande une fois sur une carte de le connecter à nouveau : appuyez sur **Se connecter**, ouvrez le lien et collez le code, et le compte passe dans un dossier qui lui est propre sur cet ordinateur.
 Voir [Un ordinateur qui exécute le travail](/fr/your-other-computers/#a-computer-that-runs-work).
 
 Chaque compte Claude doit être votre propre abonnement.

@@ -579,10 +579,13 @@
 "cardClaudeBypassTitle" = "Claude Code のポリシーが権限のバイパスをオフにしています";
 "cardClaudeBypassWays" = "Claude を使い続けるには、ポリシーの管理者に権限のバイパスを許可してもらうか、少なくとも一等航海士のために %1$@ を許可してもらってください。それが難しい場合は、設定で一等航海士と乗組員に Claude 以外のモデルを選んでください。";
 "cardClaudeOwnFolderBody" = "Claude アカウントごとに専用の Claude Code フォルダを持つようになり、複数のアカウントを同時に接続できます。%1$@ はまだ「ターミナル」の Claude ログインを使っています。";
+"cardClaudeOwnFolderBodyThere" = "Claude アカウントごとに専用の Claude Code フォルダを持つようになり、複数のアカウントを同時に接続できます。%2$@ の %1$@ はまだそのコンピュータの「ターミナル」の Claude ログインを使っています。";
 "cardClaudeOwnFolderKeeps" = "一度サインインすると、%1$@ は専用のフォルダに移ります。「ターミナル」の Claude ログインはそのまま残ります。";
+"cardClaudeOwnFolderKeepsThere" = "貼り付けたコードで一度サインインすると、%1$@ はそこで専用のフォルダに移ります。そのコンピュータの「ターミナル」のログインはそのまま残ります。";
 "cardClaudeOwnFolderMoved" = "専用の Claude Code フォルダができました";
 "cardClaudeOwnFolderSignIn" = "サインイン";
 "cardClaudeOwnFolderTitle" = "%1$@ にもう一度サインインしてください";
+"cardClaudeOwnFolderTitleThere" = "%2$@ の %1$@ にもう一度サインインしてください";
 "cardClaudeOwnFolderWho" = "同じログインのままにするため、%2$@ の %1$@ としてサインインしてください。";
 "cardClaudeSwitchAcross" = "%1$@ は仕事用と個人用の別の種類のプランです。Infinitary はこれらを分けているので、あなたが選んだときだけ作業を移します。";
 "cardClaudeSwitchBody" = "%1$@ の利用枠を使い切ったため、この作業はリセットを待っています：";
@@ -592,6 +595,7 @@
 "cardClaudeSwitchRoom" = "%1$@ には利用枠があります。それぞれの会話はそこで続きます。";
 "cardClaudeSwitchRoomStart" = "%1$@ には利用枠があります。それぞれのタスクはそこで始まります。";
 "cardClaudeSwitchStarting" = "この作業はまだ始まっていません。プロジェクトは %1$@ と同じ種類のプランで動いていて、今は空きがないため待っています：";
+"cardClaudeSwitchThere" = "この作業は%2$@実行されていて、%1$@ もそこでサインインしているため、作業はそのコンピュータに残ります。";
 "cardClaudeSwitchTitle" = "待機中の Claude の作業を %1$@ に移しますか？";
 "cardConsentChanges" = "変更";
 "cardConsentChangesDetail" = "これらの設定は、パネル内でクリックかキーを押したときだけ変更します。何かを削除することはありません。";

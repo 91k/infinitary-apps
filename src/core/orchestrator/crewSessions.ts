@@ -174,6 +174,7 @@ export class CrewSessions {
             crewmate.model?.provider ?? this.core.options.router?.servedProvider(task.id),
             accountId,
             crewmate.model ?? (servedModel ? parseOfferingKey(servedModel) : undefined),
+            task.id,
           );
     const factories =
       crewmate.machineId === LOCAL_MACHINE_ID

@@ -1,3 +1,4 @@
+import type { AccountView } from "@shared/accounts";
 import type { AuthPromptView } from "@shared/providers";
 import {
   ACCOUNT_LIST_ID_MAX,
@@ -58,6 +59,27 @@ type Running = {
 
 /** The home reads which login a Claude account uses (`claude-login-on-account-rows.md`). */
 const CLAUDE_LOGIN_ROWS = contractChange("claude-login-on-account-rows");
+/** The home reads which side a Claude account's plan is on (`claude-plan-side-on-rows.md`). */
+const CLAUDE_PLAN_SIDE_ROWS = contractChange("claude-plan-side-on-rows");
+
+/**
+ * This computer's account rows as its home reads them: which login a Claude
+ * account uses and which side its plan is on go only to a home that lists
+ * each change. That `claudeLogin` is there at all tells the home this
+ * computer keeps each Claude account in a folder of its own.
+ */
+export function rowsForHome(
+  views: readonly AccountView[],
+  homeChanges: readonly string[] | null | undefined,
+): AccountView[] {
+  const login = listsChange(homeChanges, CLAUDE_LOGIN_ROWS);
+  const side = listsChange(homeChanges, CLAUDE_PLAN_SIDE_ROWS);
+  return views.map(({ claudeLogin, planSide, ...view }) => ({
+    ...view,
+    ...(login && claudeLogin ? { claudeLogin } : {}),
+    ...(side && planSide ? { planSide } : {}),
+  }));
+}
 
 export type SignInHostOptions = {
   accounts: ComputerAccounts;
@@ -99,9 +121,7 @@ export class SignInHost {
       // Which login a Claude account uses (`AccountView.claudeLogin`) goes
       // only to a home that reads it; that it is there at all tells the
       // home this computer keeps each Claude account in a folder of its own.
-      accounts: listsChange(this.options.homeChanges?.(), CLAUDE_LOGIN_ROWS)
-        ? await accounts.vault.views()
-        : (await accounts.vault.views()).map(({ claudeLogin: _here, ...view }) => view),
+      accounts: rowsForHome(await accounts.vault.views(), this.options.homeChanges?.()),
       quota: accounts.allowance(),
       forges: forges.view(),
       // Always present, so a home can tell this computer from one too old to say.

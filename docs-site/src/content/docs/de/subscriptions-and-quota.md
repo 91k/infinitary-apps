@@ -1,5 +1,5 @@
 ---
-source: 4b4693e0c19eb812
+source: c8615b721705dc39
 title: Abos und Kontingent
 description: Wie du deine KI-Abos hinzufügst, das Kontingent deines Tarifs ablesen kannst und was deine Crew tut, wenn es aufgebraucht ist.
 ---
@@ -46,10 +46,12 @@ Drück unter diesem Computer in **Einstellungen → Intelligenz** unter **Konto 
 Jedes Konto bewahrt seine Anmeldung dort in einem eigenen Ordner auf, sodass die Claude-Anmeldung, die ein Terminal dort nutzt, bleibt, wie sie ist.
 Um dort ein weiteres Claude-Abo hinzuzufügen, drück **Weiteres Claude-Konto hinzufügen** und melde dich auf dieselbe Weise an.
 Arbeit, die auf diesem Computer läuft, nutzt dessen eigene Claude-Konten, zuerst das Konto, das auf **Für Crew-Arbeit bevorzugen** gesetzt ist, dann das mit dem meisten verbleibenden Kontingent.
+Ein beruflicher Platz und ein privater Tarif bleiben auch dort getrennt: Die Arbeit eines Projekts startet auf einem Konto derselben Seite wie die übrige Arbeit des Projekts.
+Wenn ein Konto dort mitten in einer Aufgabe sein Kontingent aufbraucht und ein anderes Konto dort Kontingent hat, bietet dir dein erster Offizier auf einer Karte an, die wartende Arbeit dorthin zu verschieben, und die Arbeit bleibt auf diesem Computer.
 **Trennen** meldet den Ordner dieses Kontos dort ab.
 
 Ein Claude-Konto, das dort schon vorher verbunden war, behält die Anmeldung des Terminals, mit **Claude-Anmeldung auf** und dem Namen dieses Computers unter seinem Namen.
-Um ihm einen eigenen Ordner zu geben, wähle **Trennen** und füge es neu hinzu.
+Dein erster Offizier fragt einmal auf einer Karte, es noch einmal anzumelden: Drück **Anmelden**, öffne den Link und füge den Code ein, und das Konto zieht dort in einen eigenen Ordner um.
 Siehe [Ein Computer, der Arbeit ausführt](/de/your-other-computers/#a-computer-that-runs-work).
 
 Jedes Claude-Konto muss dein eigenes Abo sein.

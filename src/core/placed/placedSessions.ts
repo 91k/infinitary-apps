@@ -230,7 +230,7 @@ export type PlacedSessionsOptions = {
    * the switch is on (`PersonalSync`); absent, none is sent.
    */
   personal?: HomePersonal;
-} & Pick<PlacedAccountsOptions, "signIns" | "saidSignIns" | "catalogModels">;
+} & Pick<PlacedAccountsOptions, "signIns" | "saidSignIns" | "catalogModels" | "projectSide">;
 
 const rosterSchema = workOrders["inf:session:roster"].response;
 
@@ -668,8 +668,8 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
     return this.accounts.signInsOf(machine);
   }
 
-  served(machine: string, fresh = false): Promise<ComputerPool> {
-    return this.accounts.served(machine, fresh);
+  served(machine: string, fresh = false, taskId?: string): Promise<ComputerPool> {
+    return this.accounts.served(machine, fresh, taskId);
   }
 
   refuseHeld(taskId: string, refused: boolean): void {

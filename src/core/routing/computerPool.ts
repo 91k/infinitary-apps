@@ -6,6 +6,7 @@ import { allowanceSpent, compareBandRank } from "@shared/quotaSignals";
 import { type ComputerSignIns, type DeviceSignIns, signInPlace } from "@shared/signIns";
 import { type QuotaCatalogModel, quotaEntryForPiProvider } from "../quota/auth";
 import { buildModelsCatalog, effectiveFromProvider } from "../quota/catalog";
+import type { PlanSide } from "./accountPolicy";
 import type { RoutingPool } from "./router";
 
 /**
@@ -148,6 +149,67 @@ export function keepsThere(
     (listed.length === 0 ||
       listed.some((each) => each.provider === model.provider && each.id === model.id))
   );
+}
+
+/**
+ * Where work waiting on a spent account on a computer could go there now
+ * (docs/claude-client.md, "Moving work between Claude accounts"): another
+ * account there of the same provider that serves and has allowance left,
+ * one on the same plan side first, each side ranked as a task there takes
+ * them (`rankedThere`). `across` says it is on the other side, work or
+ * personal, which only the captain's click crosses.
+ */
+export function roomThere(
+  signIns: ComputerSignIns | null | undefined,
+  fromId: string,
+  nowMs: number,
+): { account: AccountView; across: boolean } | undefined {
+  const from = signIns?.accounts.find((row) => row.id === fromId);
+  if (!signIns || !from) return undefined;
+  const quotaId = quotaEntryForPiProvider(from.providerId)?.quotaId;
+  const open = signIns.accounts.filter((account) => {
+    if (account.id === fromId || account.providerId !== from.providerId) return false;
+    if (!servesThere(account, nowMs)) return false;
+    const reading = signIns.quota?.providers.find(
+      (row) => row.accountId === account.id && row.provider === quotaId,
+    );
+    return !allowanceSpent(effectiveFromProvider(reading, nowMs));
+  });
+  const ranked = rankedThere(open, signIns.quota, nowMs);
+  const across = (account: AccountView) =>
+    from.planSide !== undefined &&
+    account.planSide !== undefined &&
+    account.planSide !== from.planSide;
+  const account = ranked.find((row) => !across(row)) ?? ranked[0];
+  return account ? { account, across: across(account) } : undefined;
+}
+
+/**
+ * A computer's sign-ins kept to one plan side, work or personal
+ * (docs/claude-client.md, "Work and personal plans"): a Claude account
+ * whose row names the other side is left out, with what it serves, so a
+ * project's work there never takes the other side's room by itself. When
+ * that leaves no Claude account there, the task routes as on a computer
+ * with none. A row that names no side, as an older computer's, stays.
+ */
+export function keptToSide(
+  signIns: ComputerSignIns | null,
+  side: PlanSide,
+): ComputerSignIns | null {
+  if (!signIns) return signIns;
+  const apart = new Set(
+    signIns.accounts
+      .filter((account) => account.planSide !== undefined && account.planSide !== side)
+      .map((account) => account.id),
+  );
+  if (apart.size === 0) return signIns;
+  return {
+    ...signIns,
+    accounts: signIns.accounts.filter((account) => !apart.has(account.id)),
+    ...(signIns.served
+      ? { served: signIns.served.filter((row) => !apart.has(row.accountId)) }
+      : {}),
+  };
 }
 
 /** Whether an account a computer listed serves nothing for a reason other than a cut-off. */

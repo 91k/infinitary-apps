@@ -65,6 +65,13 @@ export const accountViewSchema = z.object({
    */
   claudeLogin: z.enum(["own-folder", "terminal"]).optional(),
   /**
+   * Whether a Claude subscription's plan is a work seat (Team or Enterprise)
+   * or a personal plan, as the account's own client last said
+   * (docs/claude-client.md, "Work and personal plans"). Absent while it has
+   * not said, and for other accounts.
+   */
+  planSide: z.enum(["work", "personal"]).optional(),
+  /**
    * Where a Claude account's access comes from when it is not a
    * subscription sign-in: a token command set up for Claude Code by an
    * organization, or in the person's own Claude Code settings

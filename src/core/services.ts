@@ -17,6 +17,7 @@ import {
 } from "@shared/tasks";
 import type { WorkPosture } from "@shared/workPosture";
 import { startClaudeAccountCards } from "./accounts/claudeAccountCardsHost";
+import { ClaudeAccountCardsThere } from "./accounts/claudeAccountCardsThere";
 import { CredentialHealthService } from "./accounts/credentialHealthService";
 import { buildProviderViews } from "./accounts/providerViews";
 import { AntigravityHome } from "./antigravity/antigravityHome";
@@ -89,6 +90,7 @@ import { computerChooser } from "./placed/computerChoice";
 import { attachComputerNotices } from "./placed/computerNotices";
 import { startHomeFseventsd } from "./placed/homeFseventsd";
 import { startHomePlacedSessions } from "./placed/homePlacedSessions";
+import { accountKey, parseAccountKey } from "./placed/placedAccounts";
 import type { PlacedBrowsers } from "./placed/placedBrowsers";
 import { shellGroupsOf } from "./placed/shellGroups";
 import { startHomePlugins } from "./plugins/homePlugins";
@@ -105,6 +107,7 @@ import { modelChoiceOf } from "./routing/modelChoice";
 import { reconcileModelNews } from "./routing/modelNews";
 import { modelReasonOf } from "./routing/modelReason";
 import { PlacedWorkScores } from "./routing/placedWork";
+import { projectSideAnywhere } from "./routing/projectSide";
 import { servedSlots } from "./routing/router";
 import { Runbooks } from "./runbooks/runbooks";
 import type { SecretBroker } from "./secrets/brokers";
@@ -721,6 +724,15 @@ export async function createServices(
     broadcastEvent,
     now: ticker.now,
     homePersonalSet,
+    // A task starting on a computer keeps to its project's plan side, read
+    // from the account each of its other tasks last ran on, here or there.
+    projectSide: projectSideAnywhere(tasks, (task) => {
+      if (!task.deviceId) return task.accountId ? vault.planSideSync(task.accountId) : undefined;
+      const key = placed.accountOf(task.deviceId, task.id);
+      const accountId = key ? parseAccountKey(key)?.accountId : undefined;
+      return deviceSignIns.lastSaid(task.deviceId)?.accounts.find((row) => row.id === accountId)
+        ?.planSide;
+    }),
   });
   /**
    * A crewmate's account to its binding: the account's own Pi runtime, or
@@ -1412,6 +1424,29 @@ export async function createServices(
     cards: supervisor.cards.hostCards,
     ticker,
   });
+  // The same cards for each computer that runs work, from what it last said.
+  const claudeCardsThere = new ClaudeAccountCardsThere({
+    computers: () => deviceSignIns.view(),
+    waitingOn: (deviceId, accountId) => {
+      const key = accountKey(deviceId, accountId);
+      return tasks
+        .listActive()
+        .filter(
+          (record) => record.deviceId === deviceId && placed.accountOf(deviceId, record.id) === key,
+        )
+        .map((record) => record.title);
+    },
+    cards: supervisor.cards.hostCards,
+    now: ticker.now,
+  });
+  const syncCardsThere = () => {
+    try {
+      claudeCardsThere.sync();
+    } catch (error) {
+      console.warn("[claude-cards] could not sync a computer's:", error);
+    }
+  };
+  ticker.register("claude-account-cards-there", TICK_PERIOD_MS, syncCardsThere);
   const syncClaudeCards = claudeCards.sync;
   // A cut-off recorded or cleared is heard now, not at the next tick: a
   // held lane goes on the moment its account serves again, and so does a
@@ -1439,6 +1474,7 @@ export async function createServices(
     supervisor.reconcileCutOffs();
     deviceSetup.signInsChanged(deviceId);
     supervisor.placement.deviceSignInsChanged(deviceId);
+    syncCardsThere();
   });
   firstmate.pokeInbox();
   // Models a read brought in or took away, seeded and said once each (modelNews.ts).

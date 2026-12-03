@@ -33,6 +33,7 @@ import {
   queueStartedRefusal,
 } from "@shared/taskQueue";
 import { isUnstartedWork } from "@shared/tasks";
+import { parseAccountKey } from "../placed/placedAccounts";
 import { FIRSTMATE_RECIPIENT } from "../storage/inboxStore";
 import type { TaskRecord } from "../storage/taskRecords";
 import { FIRSTMATE_TASK_CLOSE_WORDS } from "../tasks/firstmateTasks";
@@ -288,12 +289,18 @@ export class HostOps {
         return {};
       }
       case "switch-claude-account": {
-        // The Claude switch card's Move: every idle task of this Mac still
-        // on the spent account reopens its conversation on the other one.
+        // The Claude switch card's Move: every idle task still on the spent
+        // account reopens its conversation on the other one. A computer's
+        // own account (`accountKey`) moves the tasks there bound to it.
         const [from, to] = effect.arg?.split(":") ?? [];
         if (!from || !to) return {};
+        const there = parseAccountKey(from);
         for (const record of this.core.options.tasks.listActive()) {
-          if (record.accountId !== from || record.deviceId) continue;
+          const on = there
+            ? record.deviceId === there.deviceId &&
+              this.core.options.machines?.accountOf(there.deviceId, record.id) === from
+            : record.accountId === from && !record.deviceId;
+          if (!on) continue;
           void this.core.moves
             .switchAccount(record.id, to)
             .then((answer) => {

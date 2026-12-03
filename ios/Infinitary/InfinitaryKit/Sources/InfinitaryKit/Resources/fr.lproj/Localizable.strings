@@ -579,10 +579,13 @@
 "cardClaudeBypassTitle" = "Une politique Claude Code désactive le contournement des autorisations";
 "cardClaudeBypassWays" = "Pour garder Claude, demandez à l’administrateur de la politique d’autoriser le contournement des autorisations, ou au moins %1$@ pour votre second. Sinon, choisissez dans les Réglages un modèle autre que Claude pour votre second et l’équipage.";
 "cardClaudeOwnFolderBody" = "Chaque compte Claude a désormais son propre dossier Claude Code, vous pouvez donc en connecter plusieurs à la fois. %1$@ utilise encore la connexion Claude de votre Terminal.";
+"cardClaudeOwnFolderBodyThere" = "Chaque compte Claude a désormais son propre dossier Claude Code, ce qui permet d'en connecter plusieurs à la fois. %1$@ %2$@ utilise encore la connexion Claude du Terminal de cet ordinateur.";
 "cardClaudeOwnFolderKeeps" = "Connectez-vous une fois et %1$@ passe dans son propre dossier. La connexion Claude de votre Terminal reste telle quelle.";
+"cardClaudeOwnFolderKeepsThere" = "Connectez-vous une fois avec un code collé et %1$@ passe dans son propre dossier sur cet ordinateur. La connexion du Terminal de cet ordinateur reste telle quelle.";
 "cardClaudeOwnFolderMoved" = "Il a maintenant son propre dossier Claude Code";
 "cardClaudeOwnFolderSignIn" = "Se connecter";
 "cardClaudeOwnFolderTitle" = "Connectez-vous encore une fois à %1$@";
+"cardClaudeOwnFolderTitleThere" = "Reconnectez-vous une fois à %1$@ %2$@";
 "cardClaudeOwnFolderWho" = "Connectez-vous en tant que %1$@ dans %2$@, pour que le compte garde la même connexion.";
 "cardClaudeSwitchAcross" = "%1$@ a un autre type de forfait, professionnel ou personnel. Infinitary les garde séparés et n'y déplace du travail que si vous le choisissez.";
 "cardClaudeSwitchBody" = "%1$@ a épuisé son allocation, ce travail attend donc sa réinitialisation :";
@@ -592,6 +595,7 @@
 "cardClaudeSwitchRoom" = "%1$@ a de l'allocation maintenant. Chaque conversation continue là-bas.";
 "cardClaudeSwitchRoomStart" = "%1$@ a de l'allocation maintenant. Chaque tâche commence là-bas.";
 "cardClaudeSwitchStarting" = "Ce travail n'a pas encore commencé. Son projet tourne sur le même type de forfait que %1$@, qui n'a plus de place pour l'instant, il attend donc :";
+"cardClaudeSwitchThere" = "Ce travail tourne %2$@, et %1$@ y est aussi connecté, donc le travail reste sur cet ordinateur.";
 "cardClaudeSwitchTitle" = "Déplacer le travail Claude en attente vers %1$@ ?";
 "cardConsentChanges" = "Modifie";
 "cardConsentChangesDetail" = "Ces réglages, chacun seulement quand vous cliquez ou appuyez sur une touche dans le panneau. Il ne supprime jamais rien.";

@@ -347,3 +347,51 @@ test("an older home keeps accounts, allowance, custom connections and forge mana
     mount.remove();
   }
 });
+
+// The Sign in on a card asking a Claude account on another computer to sign in
+// once more into its own folder (claude-own-folder there) starts that account's
+// sign-in on that computer, as the row's own Sign in does.
+test("a card's Sign in for an account on another computer starts its sign-in there", async () => {
+  const claude: DeviceSignIns = {
+    ...DEVICE,
+    signIns: {
+      providers: [],
+      accounts: [
+        {
+          id: "seat",
+          providerId: "anthropic-claude",
+          kind: "subscription_oauth",
+          label: "dev@example.com",
+          enabled: true,
+          connected: true,
+          pinned: false,
+          createdAt: 1,
+          claudeLogin: "terminal",
+        },
+      ],
+      quota: null,
+      forges: { signIns: [], hosts: [] },
+    },
+  };
+  const bridge = fakeBridge({
+    "inf:devices:shown": { shown: true },
+    "inf:devices:sign-ins": [claude],
+    "inf:devices:sign-in": () => ({ signInId: "claude-sign-in" }),
+  });
+  Object.defineProperty(window, "infinitary", { configurable: true, value: bridge.api });
+  const mount = document.createElement("div");
+  document.body.append(mount);
+  const root = createRoot(mount);
+  root.render(<DeviceSignInGroups providerName={() => "Claude"} renderRow={() => null} />);
+  try {
+    await shown('[data-device-sign-ins="work"]');
+    useShellStore.setState({ pendingRestoreAccountId: "seat@work" });
+    await expect
+      .poll(() => bridge.requests("inf:devices:sign-in"))
+      .toEqual([["work", "anthropic-claude", "oauth", "seat"]]);
+    expect(useShellStore.getState().pendingRestoreAccountId).toBeNull();
+  } finally {
+    root.unmount();
+    mount.remove();
+  }
+});

@@ -3,12 +3,14 @@ import type { CutOffClass } from "@shared/authFailure";
 import { catalogEntry } from "@shared/providers";
 import type { ComputerSignIns, signInPlace } from "@shared/signIns";
 import type { QuotaCatalogModel } from "../quota/auth";
+import type { PlanSide } from "../routing/accountPolicy";
 import {
   actualComputerPool,
   type ComputerPool,
   catalogWhereUnlisted,
   computerPool,
   heldThere,
+  keptToSide,
 } from "../routing/computerPool";
 import type { ModelSession } from "../session/session";
 import type { CrewMachines } from "./crewMachines";
@@ -43,6 +45,11 @@ export type PlacedAccountsOptions = {
   catalogModels?: () => readonly QuotaCatalogModel[];
   /** How the home's words place a computer (`PlacedSessions.placeOf`). */
   placeOf: (deviceId: string) => ReturnType<typeof signInPlace>;
+  /**
+   * The plan side a task's project keeps to (`projectSideAnywhere`), read
+   * when the task starts on a computer. Absent, no side is kept there.
+   */
+  projectSide?: (taskId: string) => PlanSide | undefined;
   now: () => number;
 };
 
@@ -65,7 +72,7 @@ export class PlacedAccounts
     return (await this.options.signIns?.(machine)) ?? null;
   }
 
-  async served(machine: string, fresh = false): Promise<ComputerPool> {
+  async served(machine: string, fresh = false, taskId?: string): Promise<ComputerPool> {
     // A fresh read is what that computer answers now, never what it said
     // before: one that did not answer confirms nothing.
     if (
@@ -76,7 +83,9 @@ export class PlacedAccounts
       throw new Error(
         `${this.options.placeOf(machine).who} did not say what it serves now, so nothing opened there is taken yet.`,
       );
-    const signIns = (await this.options.signIns?.(machine)) ?? null;
+    const side = taskId ? this.options.projectSide?.(taskId) : undefined;
+    const said = (await this.options.signIns?.(machine)) ?? null;
+    const signIns = side ? keptToSide(said, side) : said;
     const who = this.options.placeOf(machine).who;
     const models = this.options.catalogModels?.() ?? [];
     const now = this.options.now();

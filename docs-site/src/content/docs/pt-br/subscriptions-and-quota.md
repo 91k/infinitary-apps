@@ -1,5 +1,5 @@
 ---
-source: 4b4693e0c19eb812
+source: c8615b721705dc39
 title: Assinaturas e franquia
 description: Como adicionar suas assinaturas de IA, ver quanto ainda resta da franquia do seu plano e o que sua tripulação faz quando ela acaba.
 ---
@@ -46,10 +46,12 @@ Abaixo desse computador em **Ajustes → Inteligência**, aperte **Claude** em *
 Cada conta guarda o login dela em uma pasta própria ali, e assim o login do Claude que um terminal ali usa continua como está.
 Para adicionar outra assinatura do Claude ali, aperte **Adicionar outra conta do Claude** e faça login do mesmo jeito.
 O trabalho que roda nesse computador usa as contas do Claude dele: primeiro a conta marcada com **Preferir para o trabalho da tripulação**, depois a que tiver mais franquia para gastar.
+Uma vaga de trabalho e um plano pessoal também ficam separados ali: o trabalho de um projeto começa em uma conta do mesmo lado que o resto do trabalho do projeto.
+Quando uma conta dali esgota a franquia no meio de uma tarefa e outra conta dali tem franquia, seu imediato oferece em um cartão mover o trabalho em espera para ela, e o trabalho continua nesse computador.
 **Desconectar** faz logout da pasta dessa conta ali.
 
 Uma conta do Claude conectada ali antes disso mantém o login do terminal, com **login do Claude em** e o nome desse computador abaixo do nome.
-Para dar a ela uma pasta própria, use **Desconectar** e adicione-a de novo.
+Seu imediato pede uma vez em um cartão que você faça login nela de novo: aperte **Entrar**, abra o link e cole o código, e a conta passa para uma pasta própria ali.
 Veja [Um computador que roda trabalho](/pt-br/your-other-computers/#a-computer-that-runs-work).
 
 Cada conta do Claude precisa ser uma assinatura sua.

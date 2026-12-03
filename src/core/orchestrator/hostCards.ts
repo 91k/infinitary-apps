@@ -857,16 +857,25 @@ export function claudeOwnFolderCard(input: {
   label: string;
   /** The organization the login signs in under, when its client named one. */
   organization?: string;
+  /**
+   * Where a computer that runs work holds the account ("on Mac mini"), whose
+   * Terminal login it still uses; absent for this Mac's own.
+   */
+  where?: string;
 }): HostCard {
   const account = input.label;
   const organization = input.organization;
+  const where = input.where;
   return hostCard({
     id: claudeOwnFolderCardId(input.accountId),
-    title: m.cardClaudeOwnFolderTitle({ account }),
+    title:
+      where !== undefined
+        ? m.cardClaudeOwnFolderTitleThere({ account, where })
+        : m.cardClaudeOwnFolderTitle({ account }),
     meta: FIRSTMATE_CARD_META,
     body: [
-      `<p>${escapeHtml(m.cardClaudeOwnFolderBody({ account }))}</p>`,
-      `<p>${escapeHtml(m.cardClaudeOwnFolderKeeps({ account }))}</p>`,
+      `<p>${escapeHtml(where !== undefined ? m.cardClaudeOwnFolderBodyThere({ account, where }) : m.cardClaudeOwnFolderBody({ account }))}</p>`,
+      `<p>${escapeHtml(where !== undefined ? m.cardClaudeOwnFolderKeepsThere({ account }) : m.cardClaudeOwnFolderKeeps({ account }))}</p>`,
       ...(organization
         ? [`<p>${escapeHtml(m.cardClaudeOwnFolderWho({ account, organization }))}</p>`]
         : []),
@@ -908,6 +917,8 @@ export function claudeSwitchCard(input: {
   tasks: string[];
   starting?: string[];
   across: boolean;
+  /** Where a computer that runs work holds both accounts ("on Mac mini"); absent for this Mac's own. */
+  where?: string;
 }): HostCard {
   const from = input.from.label;
   const to = input.to.label;
@@ -924,6 +935,9 @@ export function claudeSwitchCard(input: {
         : []),
       ...(starting.length > 0
         ? [`<p>${escapeHtml(m.cardClaudeSwitchStarting({ from }))}</p>`, list(starting)]
+        : []),
+      ...(input.where !== undefined
+        ? [`<p>${escapeHtml(m.cardClaudeSwitchThere({ where: input.where, to }))}</p>`]
         : []),
       `<p>${escapeHtml(input.tasks.length > 0 ? m.cardClaudeSwitchRoom({ to }) : m.cardClaudeSwitchRoomStart({ to }))}</p>`,
       ...(input.across ? [`<p>${escapeHtml(m.cardClaudeSwitchAcross({ to }))}</p>`] : []),

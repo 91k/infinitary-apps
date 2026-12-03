@@ -579,10 +579,13 @@
 "cardClaudeBypassTitle" = "Una política de Claude Code desactiva la omisión de permisos";
 "cardClaudeBypassWays" = "Para seguir con Claude, pide al administrador de la política que permita la omisión de permisos, o al menos %1$@ para tu primer oficial. Si no, elige en Configuración un modelo que no sea Claude para tu primer oficial y la tripulación.";
 "cardClaudeOwnFolderBody" = "Cada cuenta de Claude tiene ahora su propia carpeta de Claude Code, así que puedes conectar varias a la vez. %1$@ todavía usa el inicio de sesión de Claude de tu Terminal.";
+"cardClaudeOwnFolderBodyThere" = "Cada cuenta de Claude tiene ahora su propia carpeta de Claude Code, así que puedes conectar varias a la vez. %1$@ %2$@ sigue usando el inicio de sesión de Claude que usa la Terminal de ese ordenador.";
 "cardClaudeOwnFolderKeeps" = "Inicia sesión una vez y %1$@ pasa a su propia carpeta. El inicio de sesión de Claude de tu Terminal queda como está.";
+"cardClaudeOwnFolderKeepsThere" = "Inicia sesión una vez con un código pegado y %1$@ pasará a su propia carpeta allí. El inicio de sesión de la Terminal de ese ordenador se queda como está.";
 "cardClaudeOwnFolderMoved" = "Ahora tiene su propia carpeta de Claude Code";
 "cardClaudeOwnFolderSignIn" = "Iniciar sesión";
 "cardClaudeOwnFolderTitle" = "Inicia sesión en %1$@ una vez más";
+"cardClaudeOwnFolderTitleThere" = "Vuelve a iniciar sesión en %1$@ %2$@";
 "cardClaudeOwnFolderWho" = "Inicia sesión como %1$@ en %2$@, para que la cuenta conserve el mismo inicio de sesión.";
 "cardClaudeSwitchAcross" = "%1$@ tiene otro tipo de plan, de trabajo o personal. Infinitary los mantiene separados, así que solo mueve trabajo entre ellos cuando tú lo eliges.";
 "cardClaudeSwitchBody" = "%1$@ agotó su asignación, así que este trabajo espera a que se restablezca:";
@@ -592,6 +595,7 @@
 "cardClaudeSwitchRoom" = "%1$@ tiene asignación ahora. Cada conversación continúa allí.";
 "cardClaudeSwitchRoomStart" = "%1$@ tiene asignación ahora. Cada tarea empieza allí.";
 "cardClaudeSwitchStarting" = "Este trabajo aún no ha empezado. Su proyecto usa el mismo tipo de plan que %1$@, que ahora no tiene espacio, así que espera:";
+"cardClaudeSwitchThere" = "Este trabajo se ejecuta %2$@ y %1$@ también tiene la sesión iniciada allí, así que el trabajo se queda en ese ordenador.";
 "cardClaudeSwitchTitle" = "¿Mover el trabajo de Claude en espera a %1$@?";
 "cardConsentChanges" = "Cambia";
 "cardConsentChangesDetail" = "Estos ajustes, cada uno solo cuando haces clic o pulsas una tecla en el panel. Nunca borra nada.";

@@ -468,9 +468,11 @@ export type CrewMachines = {
    * for each model and each provider (docs/helper.md, "Its own sign-ins").
    * Never this Mac's sign-ins. `fresh` asks the computer again first, so an
    * open is accepted on what it serves now, not a report a change outran,
-   * and throws when it did not answer.
+   * and throws when it did not answer. `taskId` names a task starting
+   * there, whose project keeps to one plan side: a Claude account there on
+   * the other side is left out (`keptToSide`).
    */
-  served(machine: string, fresh?: boolean): Promise<ComputerPool>;
+  served(machine: string, fresh?: boolean, taskId?: string): Promise<ComputerPool>;
   /**
    * Marks, or clears, that the conversation the task's computer holds was
    * refused words here (`TaskMoves.refuseOpened`), kept across a restart of

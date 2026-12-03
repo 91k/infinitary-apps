@@ -222,6 +222,7 @@ The third is the track, hidden from screen readers: a 1 px `--accent` line where
 Positions are percentages on logical sides, so a right-to-left language mirrors the chart.
 Under the rows a `--text-xs` `--fg-3` key (`.inf-gantt-key`) names only the marks the chart draws, each beside a small copy of its mark: "Waits for" by a dashed line, "Approved to merge" by the tick, "Only if you choose it" by a dashed bar, "Outside the plan" by the diamond.
 Under the key a `--text-xs` `--fg-3` line says every bar is drawn the same length.
+When every part and step starts as the captain approves, the bars would all start at one place, so the host draws no track, key or bar note: the rows sit in a plain list of two columns, the number and the words, `--space-2` apart with no rules between them, and an existing task already done gets no row of its own.
 Each line is a saved fact, so the Mac and the phone word it in their own language.
 Right after it, the plan's steps only the captain can do sit in their own `--line-1` / `--radius-m` panel (`.inf-plan-steps`) under "Steps only you can do" in `--warn`, each step's title and target in `--fg-1`, its consequence in `--fg-2`, and under it, when the step names one, its “Why only you” line in `--fg-2`.
 At the end of the body on a card whose button sends something where the project lives, the host draws what the click sends, once (`.inf-call`): a `--line-1` / `--radius-m` panel with the `h6` micro label naming where it goes, the call in `--font-mono`, and one `--text-sm` line in `--fg-3`.

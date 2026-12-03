@@ -173,6 +173,7 @@ A plan split into parts shows "When each part and step starts" as a chart after 
 In the chart, each part and step is a bar where it starts, such as when you approve the plan or once an earlier part merges, with a dashed line from each thing it waits for.
 Every bar is the same length: the app knows the order parts start in, not how long each takes.
 A key under the chart names each mark it draws, and a part's careful review tick sits in that part's row.
+When every part and step starts as soon as you approve the plan, the card lists them without the chart, each with its start, its condition and its careful review tick.
 A step's card comes only once the crew has finished the work the step needs.
 
 The offer and the step’s own card explain why the crew cannot do the step for you.

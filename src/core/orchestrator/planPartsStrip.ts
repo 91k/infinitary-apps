@@ -30,7 +30,9 @@ import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
  * one more wait, read in its `why` words. A step's card shows once every task it
  * waits on is done (`captainActionReady`). Each line is a saved fact
  * (`saidMark`), so the Mac and the phone word it in their own language. A
- * card that declares no parts gets no strip: the empty string.
+ * plan whose every part and step starts at the captain's approval gets its
+ * rows as a plain list instead of the chart (`rowList`). A card that declares
+ * no parts gets no strip: the empty string.
  *
  * On a card of two or more parts each part's row also carries its careful
  * review tick, one checkbox named `careful` whose value is the part's id, so
@@ -309,7 +311,8 @@ export function planPartsStrip(
 
   for (const part of parts) place(partKey(part.id));
   for (const step of steps.values()) place(stepKey(step.id));
-  const drawn = chart([...rows.values()]);
+  const placed = [...rows.values()];
+  const drawn = placed.some((row) => row.start > 0) ? chart(placed) : rowList(placed);
   const shown = ticks
     ? // i18n-exempt: element attributes; the words inside come from the catalog
       `${saidMark(said("planPartsCareful"), "span", `id="${CAREFUL_PROMPT_ID}" hidden`)}<div role="group" aria-labelledby="${CAREFUL_PROMPT_ID}">${drawn}</div>`
@@ -416,7 +419,7 @@ function chart(unsorted: ChartRow[]): string {
     const track = `<span class="inf-gantt" aria-hidden="true">${axis}${(tracks[at] ?? []).join("")}${bar}</span>`;
     if (row.id === undefined)
       return `<li data-inf-plan-outside><span class="inf-plan-part-n"></span><div class="inf-plan-part-out">${row.label}</div>${track}</li>`;
-    return `<li data-inf-plan-part="${escapeCardText(row.id)}"${row.step ? " data-inf-plan-step" : ""}><span class="inf-plan-part-n">${row.number}</span><div>${row.label}${row.lines}</div>${track}</li>`;
+    return rowItem(row, track);
   });
   // The key names only the marks this chart draws (INF-7986's plan: the
   // chart's legend words in every language), each beside a small copy of it.
@@ -435,6 +438,26 @@ function chart(unsorted: ChartRow[]): string {
     .join("");
   const legend = shown ? `<p class="inf-gantt-key">${shown}</p>` : "";
   return `<ol class="inf-gantt-rows">${items.join("")}</ol>${legend}${saidMark(said("planPartsBarsNote"), "p", 'class="inf-gantt-note"')}`;
+}
+
+/**
+ * The plan's parts and steps as a plain numbered list, for a plan whose every
+ * part and step starts when the captain approves it: there every bar would
+ * start at the same place, so the chart says nothing the rows' words do not.
+ * An outside wait's row goes with the chart: only a task already done clears
+ * that soon, and the waiting part's own words name it.
+ */
+function rowList(rows: ChartRow[]): string {
+  const items = rows
+    .filter((row) => row.id !== undefined)
+    .sort((a, b) => a.order - b.order)
+    .map((row) => rowItem(row, ""));
+  return `<ol>${items.join("")}</ol>`;
+}
+
+/** A part's or step's row: its number, its words, and the chart's track beside them when drawn. */
+function rowItem(row: ChartRow, track: string): string {
+  return `<li data-inf-plan-part="${escapeCardText(row.id ?? "")}"${row.step ? " data-inf-plan-step" : ""}><span class="inf-plan-part-n">${row.number}</span><div>${row.label}${row.lines}</div>${track}</li>`;
 }
 
 /**

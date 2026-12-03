@@ -153454,7 +153454,7 @@ a:hover {
      touch with no gap and every line's place is the row's own: --inf-gantt-y is the middle of a row's first line. */
   .inf-plan-parts { margin: var(--space-3) 0; padding: var(--space-2) var(--space-3); border: 1px solid var(--line-1); border-radius: var(--radius-m); }
   .inf-plan-parts-k { font-size: var(--text-xs); color: var(--fg-3); letter-spacing: var(--tracking-label); text-transform: uppercase; margin-bottom: var(--space-1); }
-  /* A list saved before the chart, on a past card, keeps its two columns. */
+  /* The plain list, drawn for a plan whose every part and step starts at approval and saved before the chart on a past card: two columns. */
   .inf-plan-parts ol:not(.inf-gantt-rows) { list-style: none; margin: 0; padding: 0; }
   .inf-plan-parts ol:not(.inf-gantt-rows) > li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-2); align-items: baseline; }
   .inf-plan-parts ol:not(.inf-gantt-rows) > li + li { margin-top: var(--space-2); }

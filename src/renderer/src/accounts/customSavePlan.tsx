@@ -80,8 +80,13 @@ export const asPrepared = (rows: FormModel[], view: CustomApiView): FormModel[] 
     if (!row.id.trim()) return row;
     const held = view.models.find((model) => model.id === row.id.trim());
     return held?.checked
-      ? { ...row, state: "ok", reasonsOnItsOwn: held.reasonsOnItsOwn }
-      : { ...row, state: undefined, reasonsOnItsOwn: undefined };
+      ? {
+          ...row,
+          state: "ok",
+          reasonsOnItsOwn: held.reasonsOnItsOwn,
+          checkedOnHome: held.checkedOnHome,
+        }
+      : { ...row, state: undefined, reasonsOnItsOwn: undefined, checkedOnHome: undefined };
   });
 
 /** After a failed Save, one press removes the lines whose check failed. */

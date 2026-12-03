@@ -95,7 +95,9 @@
 "accountsCustomApiCertificatesTitle" = "Certificats de l’organisation";
 "accountsCustomApiChangeFailed" = "Impossible de modifier cette connexion.";
 "accountsCustomApiCheckBeforeUse" = "Modifiez et enregistrez pour vérifier ces modèles avant de les utiliser.";
+"accountsCustomApiCheckDetail" = "Où elle a été vérifiée";
 "accountsCustomApiCheckModelFirst" = "Modifiez et enregistrez pour vérifier d’abord ce modèle.";
+"accountsCustomApiCheckedOnHome" = "Vérifiée sur %1$@";
 "accountsCustomApiCheckingModel" = "Vérification de %2$@ (%1$@ sur %3$@)…";
 "accountsCustomApiCheckingPending" = "Vérification…";
 "accountsCustomApiChooseCertificate" = "Choisir un fichier CA PEM local";

@@ -7,7 +7,7 @@ import { CUSTOM_EXCEPTION_WORDS } from "./customApiFailures";
 import "./customApi.css";
 import {
   type CustomApiFileView,
-  type CustomFileDefinition,
+  type CustomHomeConnection,
   customHomeDefinition,
 } from "@shared/customApiFile";
 import { HERE } from "@shared/deviceNames";
@@ -23,14 +23,15 @@ import {
   CustomApiForm,
   deviceCustomClient,
 } from "./CustomApiForm";
+import { CustomCheckedOnHome } from "./CustomCheckedOnHome";
 
 /**
  * What each of the first mate's computer's own connections says now, by its
  * account id there, as a computer that runs work follows it. Read only while
  * `active`, such as while a computer has a connection approved from one of them.
  */
-export function useHomeCustomDefinitions(active: boolean): Map<string, CustomFileDefinition> {
-  const [definitions, setDefinitions] = useState(new Map<string, CustomFileDefinition>());
+export function useHomeCustomDefinitions(active: boolean): Map<string, CustomHomeConnection> {
+  const [definitions, setDefinitions] = useState(new Map<string, CustomHomeConnection>());
   useEffect(() => {
     if (!active) return;
     let live = true;
@@ -41,7 +42,7 @@ export function useHomeCustomDefinitions(active: boolean): Map<string, CustomFil
       ])
         .then(([views, file]) => {
           if (!live) return;
-          const next = new Map<string, CustomFileDefinition>();
+          const next = new Map<string, CustomHomeConnection>();
           for (const view of views) {
             const definition = customHomeDefinition(view, file);
             if (view.accountId && definition) next.set(view.accountId, definition);
@@ -77,7 +78,7 @@ export function RemoteCustomConnection({
 }: {
   view: CustomApiView;
   /** What the first mate's computer's connection it was approved from says now. */
-  homeDefinition?: CustomFileDefinition;
+  homeDefinition?: CustomHomeConnection;
   /** Approved again there as a new connection, the same home connection already runs; this one only waits to be disconnected. */
   replaced?: boolean;
   client: CustomApiClient;
@@ -170,6 +171,7 @@ export function RemoteCustomConnection({
               reasonsOnItsOwn={model.reasonsOnItsOwn}
               checkedFind={model.checked && model.reasoningChoice === "find"}
             />
+            {model.checkedOnHome && <CustomCheckedOnHome home={home.this} />}
           </span>
           <span className="fm-custom-status">
             <StatusDot
@@ -250,7 +252,7 @@ export function CustomApiAccountsSection() {
   // One of these connections being used on a computer that runs work.
   const [using, setUsing] = useState<{
     view: CustomApiView;
-    definition: CustomFileDefinition;
+    definition: CustomHomeConnection;
     device: DeviceSignIns;
   }>();
   const computers = useDeviceSignIns();

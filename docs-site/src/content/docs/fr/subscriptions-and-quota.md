@@ -1,5 +1,5 @@
 ---
-source: 588b8582ddc0baec
+source: 996f9f592355964e
 title: Abonnements et allocation
 description: Comment ajouter vos abonnements d’IA, voir ce qui reste de l’allocation de votre forfait, et ce que fait votre équipage quand elle est épuisée.
 ---
@@ -185,7 +185,8 @@ Une connexion qui disparaît du fichier est mise en pause, jamais supprimée.
 ### Sur vos autres ordinateurs {#on-your-other-computers}
 
 Quand un autre ordinateur exécute du travail pour vous, la ligne d’une connexion personnalisée propose **Utiliser**, qui nomme cet ordinateur.
-Vous saisissez la clé propre à cet autre ordinateur, et il vérifie chaque modèle et garde lui-même la clé ; cet ordinateur-ci n’en garde aucune copie.
+Vous saisissez la clé propre à cet autre ordinateur, et il garde lui-même la clé ; cet ordinateur-ci n’en garde aucune copie.
+Avec cette clé, il vérifie le premier modèle que cet ordinateur-ci a déjà vérifié, puis reprend les vérifications de cet ordinateur-ci pour les autres modèles que nomme sa propre liste de modèles ; il vérifie lui-même tout autre modèle.
 Les changements apportés ensuite à la connexion la suivent là-bas.
 Voir [Vos autres ordinateurs](/fr/your-other-computers/).
 

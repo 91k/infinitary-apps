@@ -377,8 +377,18 @@ Stated compaction values replace Pi's own (20,000 tokens kept, 16,384 reserved),
 
 A connection on the first mate's computer, typed or from the connection file, can be used on each computer that runs work and lists the `custom-connection-from-home` change (`docs/contract.md`).
 Its row offers **Use** for each such computer in reach that does not already follow it; an older computer is not offered, and one that is asked anyway is refused with words that ask to update it there.
-Use opens the connection form for that computer with the name, address, protocol, headers and models fixed, as Approve does for the connection file; the person types that computer's key, secret header values and any size left out, and that computer checks each model and keeps the key, sent once in `inf:sign-ins:custom-connect` with the home connection's account id as `home`.
+Use opens the connection form for that computer with the name, address, protocol, headers and models fixed, as Approve does for the connection file; the person types that computer's key, secret header values and any size left out, and that computer keeps the key, sent once in `inf:sign-ins:custom-connect` with the home connection's account id as `home`.
 The first mate's computer keeps no copy.
+
+Each definition the home sends, in that order's `homeChecks` and in `inf:sign-ins:custom-definitions` below, says for each model line whether the home's own check counts for it, and whether that check found it reads pictures and reasons on its own (`homeCheck`, built by `customHomeDefinition`); never a key, a secret value or a fingerprint (`src/shared/contract-changes/custom-home-checks.md`).
+On Save there, from Use or from **Approve again**, that computer reads its model list with its own key, then checks the first model whose home check counts first, in full (`CustomApiAccountOwner.connect` and `check`).
+Once that check passes, each other model takes a proof bound to that computer's own fingerprint and marked as checked on the home (`customHomeProof`), when the home's check counts for it, its line there is the home's (no size typed differently there; the reasoning choice aside, since a connection from the home never looks for reasoning there) and that computer's list names it.
+A model the list does not name, a server with no model list, a differing line or a failed first check leaves that model to its own check there, as before.
+So does a model that computer's own check already failed on, in that Save or the one it retries.
+An **Edit** there, a new key or a Save with nothing changed among them, sends no home checks and checks every model there, as before; only Approve again of a connection the home's change holds takes them again.
+Such a model's folded detail reads **Checked on** and the first mate's computer's name, in that computer's row and in its form.
+A later change from the home checks a model there with that computer's own key, as below; a borrowed proof otherwise keeps counting, as any check does, until something it checked changes.
+An older computer drops `homeChecks` and checks each model itself.
 
 The connection saved there follows the home's by that account id.
 `DeviceSignIns.sendCustomDefinitions` (`src/core/devices/deviceSignIns.ts`) sends each computer in reach that takes the change the definitions of the home connections it follows, with secret headers by name only and never a key, in `inf:sign-ins:custom-definitions`: after any change to the home's models, whenever that computer's sign-ins change, and again after each contact, since it may have restarted.

@@ -255,7 +255,23 @@ export type CustomApiInput = z.infer<typeof customApiInputSchema>;
  * reads it from the address's DNS answers, and a same-address edit keeps the
  * class the connection was saved with.
  */
-export const customApiConnectInputSchema = customApiInputSchema.omit({ mode: true });
+export const customApiConnectInputSchema = customApiInputSchema.omit({ mode: true }).extend({
+  /**
+   * On a computer that runs work, Use or Approve again from one of the first
+   * mate's computer's connections: each model line whose check counts there,
+   * as that computer holds it, with what its check found. Never a key, a
+   * secret or a fingerprint. Once the first of them passes its own check
+   * here, each other one that this computer's model list names and whose
+   * line here is the same counts as checked on the home (docs/custom-api.md,
+   * "On other computers"). An older computer drops it and checks each model.
+   */
+  homeChecks: z
+    .array(
+      customModelInputSchema.extend({ readsPictures: z.boolean(), reasonsOnItsOwn: z.boolean() }),
+    )
+    .max(100)
+    .optional(),
+});
 export type CustomApiConnectInput = z.infer<typeof customApiConnectInputSchema>;
 /** One model from the server's own list; a limit it does not state stays absent. */
 export const customListedModelSchema = z.object({
@@ -346,6 +362,8 @@ export const customApiViewSchema = z.object({
       readsPictures: z.boolean().optional(),
       /** Its check saw it reason with no reasoning level sent. */
       reasonsOnItsOwn: z.boolean().optional(),
+      /** Its check that counts here is the first mate's computer's, taken on Use or Approve again. */
+      checkedOnHome: z.boolean().optional(),
       state: z.enum([
         "untested",
         "checking",
@@ -368,6 +386,17 @@ export const customApiViewSchema = z.object({
   ),
 });
 export type CustomApiView = z.infer<typeof customApiViewSchema>;
+/**
+ * What the first mate's computer's own check of a model line says, beside
+ * that line in each definition it sends: whether it counts for the line as
+ * it stands, and what it found.
+ */
+export const customHomeCheckSchema = z.object({
+  counts: z.boolean(),
+  readsPictures: z.boolean(),
+  reasonsOnItsOwn: z.boolean(),
+});
+export type CustomHomeCheck = z.infer<typeof customHomeCheckSchema>;
 export const customApiFailureSchema = z.object({
   category: customApiFailureCategorySchema,
   /** A base address to offer instead, when the one entered ends in an operation. */

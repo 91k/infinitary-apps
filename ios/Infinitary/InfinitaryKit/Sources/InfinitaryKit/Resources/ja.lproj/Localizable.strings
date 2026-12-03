@@ -95,7 +95,9 @@
 "accountsCustomApiCertificatesTitle" = "組織の証明書";
 "accountsCustomApiChangeFailed" = "この接続を変更できませんでした。";
 "accountsCustomApiCheckBeforeUse" = "使う前に、編集して保存し、これらのモデルをチェックしてください。";
+"accountsCustomApiCheckDetail" = "チェックした場所";
 "accountsCustomApiCheckModelFirst" = "先に編集して保存し、このモデルをチェックしてください。";
+"accountsCustomApiCheckedOnHome" = "%1$@ でチェック済み";
 "accountsCustomApiCheckingModel" = "%2$@ をチェック中（%1$@/%3$@）…";
 "accountsCustomApiCheckingPending" = "チェック中…";
 "accountsCustomApiChooseCertificate" = "ローカルの PEM CA ファイルを選択";

@@ -184,7 +184,8 @@ A connection that leaves the file is paused, never deleted.
 ### On your other computers
 
 When another computer runs work for you, a custom connection's row offers **Use**, naming that computer.
-You type that computer's own key, and it checks each model and keeps the key itself; this computer keeps no copy.
+You type that computer's own key, and it keeps the key itself; this computer keeps no copy.
+With that key it checks the first model this computer already checked, then reuses this computer's checks for the other models its own model list names; it checks any other model itself.
 Later changes to the connection follow it there.
 See [Your other computers](/your-other-computers/).
 

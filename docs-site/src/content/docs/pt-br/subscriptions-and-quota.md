@@ -1,5 +1,5 @@
 ---
-source: 588b8582ddc0baec
+source: 996f9f592355964e
 title: Assinaturas e franquia
 description: Como adicionar suas assinaturas de IA, ver quanto ainda resta da franquia do seu plano e o que sua tripulação faz quando ela acaba.
 ---
@@ -185,7 +185,8 @@ Uma conexão que sai do arquivo é pausada, nunca excluída.
 ### Nos seus outros computadores {#on-your-other-computers}
 
 Quando outro computador roda trabalho para você, a linha de uma conexão personalizada oferece **Usar**, com o nome desse computador.
-Você digita a chave própria desse computador, e ele verifica cada modelo e guarda a chave ele mesmo; este computador não guarda nenhuma cópia.
+Você digita a chave própria desse computador, e ele guarda a chave ele mesmo; este computador não guarda nenhuma cópia.
+Com essa chave ele verifica o primeiro modelo que este computador já verificou e depois reaproveita as verificações deste computador para os outros modelos que a própria lista de modelos dele nomeia; qualquer outro modelo ele verifica sozinho.
 Mudanças feitas depois na conexão também chegam lá.
 Veja [Seus outros computadores](/pt-br/your-other-computers/).
 

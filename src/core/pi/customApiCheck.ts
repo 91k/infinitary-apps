@@ -104,6 +104,12 @@ export type CustomModelProof = {
    * model reasons at its server's own default. Absent on older saved checks.
    */
   reasonsOnItsOwn?: boolean;
+  /**
+   * No check was sent from this computer: the first mate's computer's check
+   * of the same line stands in, bound to this computer's own fingerprint
+   * (`customHomeProof`). Absent on a check made here.
+   */
+  checkedOn?: "home";
 };
 
 /**
@@ -167,6 +173,28 @@ export function customModelProofMatches(
   } catch {
     return false;
   }
+}
+
+/**
+ * A proof for a model this computer did not check itself, on Use or Approve
+ * again from the first mate's computer's connection: that computer's check
+ * of the same line, with what it found, bound to this computer's own
+ * fingerprint, so any later change here makes it stop counting as a check
+ * made here would. The caller decides when the home's check may stand in.
+ */
+export function customHomeProof(
+  candidate: CustomConnectionCandidate,
+  found: { readsPictures: boolean; reasonsOnItsOwn: boolean },
+): CustomModelProof {
+  return {
+    profile: customApiProfile(candidate.protocol),
+    fingerprint: customModelFingerprint(candidate),
+    checkedAt: Date.now(),
+    // A line that sends no picture never reads one, whatever the home found.
+    readsPictures: !candidate.textOnly && found.readsPictures,
+    reasonsOnItsOwn: found.reasonsOnItsOwn,
+    checkedOn: "home",
+  };
 }
 
 /**

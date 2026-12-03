@@ -1,5 +1,5 @@
 ---
-source: 588b8582ddc0baec
+source: 996f9f592355964e
 title: Abos und Kontingent
 description: Wie du deine KI-Abos hinzufügst, das Kontingent deines Tarifs ablesen kannst und was deine Crew tut, wenn es aufgebraucht ist.
 ---
@@ -185,7 +185,8 @@ Mit **Nicht mehr lesen** folgt Infinitary der Datei nicht mehr, und die Verbindu
 ### Auf deinen anderen Computern {#on-your-other-computers}
 
 Wenn ein anderer Computer Arbeit für dich ausführt, bietet die Zeile einer eigenen Verbindung **Verwenden** an und nennt dabei den anderen Computer.
-Du gibst den eigenen Schlüssel des anderen Computers ein, und er prüft jedes Modell und bewahrt den Schlüssel selbst auf; dieser Computer behält keine Kopie.
+Du gibst den eigenen Schlüssel des anderen Computers ein, und er bewahrt den Schlüssel selbst auf; dieser Computer behält keine Kopie.
+Mit diesem Schlüssel prüft er das erste Modell, das dieser Computer schon geprüft hat, und übernimmt dann die Prüfungen dieses Computers für die anderen Modelle, die seine eigene Modellliste nennt; jedes andere Modell prüft er selbst.
 Spätere Änderungen an der Verbindung folgen ihr dorthin.
 Siehe [Deine anderen Computer](/de/your-other-computers/).
 

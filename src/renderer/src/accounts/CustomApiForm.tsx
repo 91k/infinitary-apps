@@ -30,11 +30,12 @@ import {
   placeCustomApiFailure,
 } from "./customApiFailures";
 import "./customApi.css";
-import type { CustomFileDefinition } from "@shared/customApiFile";
+import type { CustomFileDefinition, CustomHomeConnection } from "@shared/customApiFile";
 import { HERE } from "@shared/deviceNames";
 import { formatList } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import { FirstmateChoice } from "./CustomApiFirstmate";
+import { CustomCheckedOnHome } from "./CustomCheckedOnHome";
 import { CustomListedModels } from "./CustomModelPicker";
 import { CustomModelPrice, type PriceText, priceText, typedCost } from "./CustomModelPrice";
 import {
@@ -42,6 +43,12 @@ import {
   CustomReasoningPicker,
   canFindCustomReasoning,
 } from "./CustomReasoningStatus";
+import {
+  checkedFromSource,
+  fileModelFacts,
+  homeCheckedFirst,
+  homeChecks,
+} from "./customDefinedLines";
 import { asPrepared, RemoveFailing, useSavePlan } from "./customSavePlan";
 import { FormInput } from "./FormInput";
 
@@ -58,6 +65,8 @@ export type FormModel = {
    * Dropped once the line or the connection's checked settings change.
    */
   reasonsOnItsOwn?: boolean;
+  /** Its check that counts is the first mate's computer's; shown only while the line is Checked. */
+  checkedOnHome?: boolean;
   reasoningProfile?: string;
   reasoningChoice?: "find" | "own";
   statedReasoning?: CustomStatedReasoning;
@@ -202,7 +211,7 @@ export function CustomApiForm({
    * `place` names: its account id there and what it says now, locked as a
    * file's are, while that computer types its own key and secret values.
    */
-  fromHome?: { name: string; definition: CustomFileDefinition };
+  fromHome?: { name: string; definition: CustomHomeConnection };
   /** First setup asks which model Firstmate answers with once the connection is saved. */
   firstSetup?: boolean;
   onClose: () => void;
@@ -286,25 +295,6 @@ export function CustomApiForm({
       headersSummary.current;
     if (target) focusWithRing(target);
   }, [headers, id]);
-  const sourceCurrent = (original?.file ?? original?.home)?.state === "current";
-  const checkedFromSource = (
-    line: CustomFileDefinition["models"][number],
-  ): Pick<FormModel, "state" | "reasonsOnItsOwn"> => {
-    const saved = sourceCurrent
-      ? original?.models.find((model) => model.id === line.id && model.checked)
-      : undefined;
-    // The home keeps its checked model when it refuses a line's new profile or
-    // cache setting, and fills a size the line leaves out; only a line it took
-    // as it stands is the model that check was for.
-    const taken =
-      saved &&
-      saved.reasoningProfile === line.reasoningProfile &&
-      saved.cacheRetention === line.cacheRetention &&
-      JSON.stringify(saved.statedReasoning) === JSON.stringify(line.statedReasoning) &&
-      (!line.context || line.context === saved.context) &&
-      (!line.output || line.output === saved.output);
-    return taken ? { state: "ok", reasonsOnItsOwn: saved.reasonsOnItsOwn } : {};
-  };
   const [models, setModels] = useState<FormModel[]>(
     defined?.models.map((line) => ({
       reasoningProfile: line.reasoningProfile,
@@ -318,7 +308,7 @@ export function CustomApiForm({
       output: line.output,
       uiId: crypto.randomUUID(),
       // Status and tag together, from the check the home still holds for this line.
-      ...checkedFromSource(line),
+      ...checkedFromSource(original, line),
     })) ??
       original?.models.map(
         ({
@@ -327,6 +317,7 @@ export function CustomApiForm({
           output,
           checked,
           reasonsOnItsOwn,
+          checkedOnHome,
           reasoningProfile,
           reasoningChoice,
           statedReasoning,
@@ -345,7 +336,7 @@ export function CustomApiForm({
           context,
           output,
           uiId: crypto.randomUUID(),
-          ...(checked ? { state: "ok" as const, reasonsOnItsOwn } : {}),
+          ...(checked ? { state: "ok" as const, reasonsOnItsOwn, checkedOnHome } : {}),
         }),
       ) ??
       [],
@@ -622,7 +613,15 @@ export function CustomApiForm({
         ),
       ...(defined?.compaction ? { compaction: defined.compaction } : {}),
       ...(fromFile ? { file: fromFile.name } : {}),
-      ...(fromHome ? { home: fromHome.name } : {}),
+      ...(fromHome
+        ? {
+            home: fromHome.name,
+            // Use, or Approve again of one the home's change holds; an Edit there checks every model.
+            ...(!original || (original.home && original.home.state !== "current")
+              ? { homeChecks: homeChecks(fromHome.definition) }
+              : {}),
+          }
+        : {}),
       ...(draftId.current ? { sourceDraftId: draftId.current } : {}),
       ...(original?.accountId ? { replaceAccountId: original.accountId } : {}),
     };
@@ -846,6 +845,7 @@ export function CustomApiForm({
                   ...row,
                   state,
                   reasonsOnItsOwn: checked?.reasonsOnItsOwn,
+                  checkedOnHome: checked?.checkedOnHome,
                   ...(checked
                     ? {
                         statedReasoning: checked.statedReasoning,
@@ -858,7 +858,8 @@ export function CustomApiForm({
           setModels(current);
         };
         setModels(current);
-        const testable = current.filter((row) => row.id.trim());
+        const testable = homeCheckedFirst(current, fromHome?.definition);
+        let latest = view;
         let tested = false;
         for (const [index, row] of testable.entries()) {
           if (!row.context || !row.output) {
@@ -868,8 +869,9 @@ export function CustomApiForm({
           }
           tested = true;
           const modelId = row.id.trim();
-          // A check that still counts, such as one on a line this edit left alone, is not sent again.
-          const saved = view.models.find((model) => model.id === modelId);
+          // A check that still counts, such as one on a line this edit left alone
+          // or one the home's check stands in for, is not sent again.
+          const saved = latest.models.find((model) => model.id === modelId);
           if (saved?.checked) {
             mark(row.uiId, "ok", saved);
             continue;
@@ -883,6 +885,7 @@ export function CustomApiForm({
             }),
           );
           const checked = await api.check(view.draftId, modelId);
+          latest = checked;
           const after = checked.models.find((model) => model.id === modelId);
           if (after?.checked) {
             mark(row.uiId, "ok", after);
@@ -1643,6 +1646,9 @@ export function CustomApiForm({
                         {model.state === "ok" && (
                           <CustomReasoningDetail way={model.statedReasoning?.discovered} />
                         )}
+                        {model.state === "ok" && model.checkedOnHome && (
+                          <CustomCheckedOnHome home={home.this} />
+                        )}
                         {profileFailure && (
                           <p role="alert" className="fm-custom-hint">
                             {m.accountsCustomApiProfilesFailed()}
@@ -1746,16 +1752,6 @@ export function CustomApiForm({
       )}
     </section>
   );
-}
-
-/** What the file states for a model beyond the form's own fields. */
-function fileModelFacts(defined: CustomFileDefinition | undefined, modelId: string) {
-  const stated = defined?.models.find((model) => model.id === modelId);
-  return {
-    ...(stated?.input ? { input: stated.input } : {}),
-    ...(stated?.statedReasoning ? { statedReasoning: stated.statedReasoning } : {}),
-    ...(stated?.compaction ? { compaction: stated.compaction } : {}),
-  };
 }
 
 /** The same bounded, focus-contained aside at every entry point: first setup, Add and Edit. */

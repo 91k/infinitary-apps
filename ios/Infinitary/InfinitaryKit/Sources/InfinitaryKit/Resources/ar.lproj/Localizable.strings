@@ -95,7 +95,9 @@
 "accountsCustomApiCertificatesTitle" = "شهادات المؤسسة";
 "accountsCustomApiChangeFailed" = "تعذّر تغيير هذا الاتصال.";
 "accountsCustomApiCheckBeforeUse" = "عدّل واحفظ لفحص هذه النماذج قبل الاستخدام.";
+"accountsCustomApiCheckDetail" = "أين فُحص";
 "accountsCustomApiCheckModelFirst" = "عدّل واحفظ لفحص هذا النموذج أولًا.";
+"accountsCustomApiCheckedOnHome" = "فُحص على %1$@";
 "accountsCustomApiCheckingModel" = "جارٍ فحص %2$@ (%1$@ من %3$@)…";
 "accountsCustomApiCheckingPending" = "جارٍ الفحص…";
 "accountsCustomApiChooseCertificate" = "اختيار ملف PEM CA محلي";

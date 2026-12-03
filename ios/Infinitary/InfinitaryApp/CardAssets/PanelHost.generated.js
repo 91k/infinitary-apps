@@ -9423,6 +9423,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Edit and Save to check these models before use.`;
   }
+  function accountsCustomApiCheckDetail() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أين فُحص`;
+      case "de":
+        return `Wo es geprüft wurde`;
+      case "es":
+        return `Dónde se comprobó`;
+      case "fr":
+        return `Où elle a été vérifiée`;
+      case "ja":
+        return `チェックした場所`;
+      case "ko":
+        return `확인한 곳`;
+      case "pt-BR":
+        return `Onde foi verificada`;
+      case "zh-Hans":
+        return `检查位置`;
+      case "zh-Hant":
+        return `檢查位置`;
+      case "en-XA":
+        return `[Ŵĥéŕé îţš çĥéçķ ŵáš ɱáðé ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Where its check was made‬`;
+    }
+    return `Where its check was made`;
+  }
   function accountsCustomApiCheckModelFirst() {
     switch (currentLanguage()) {
       case "ar":
@@ -9449,6 +9476,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Edit and Save to check this model first.‬`;
     }
     return `Edit and Save to check this model first.`;
+  }
+  function accountsCustomApiCheckedOnHome(input2) {
+    const home = input2.home;
+    switch (currentLanguage()) {
+      case "ar":
+        return `فُحص على ${home}`;
+      case "de":
+        return `Geprüft auf ${home}`;
+      case "es":
+        return `Comprobada en ${home}`;
+      case "fr":
+        return `Vérifiée sur ${home}`;
+      case "ja":
+        return `${home} でチェック済み`;
+      case "ko":
+        return `${home}에서 확인됨`;
+      case "pt-BR":
+        return `Verificada em ${home}`;
+      case "zh-Hans":
+        return `已在 ${home} 上检查`;
+      case "zh-Hant":
+        return `已在 ${home} 上檢查`;
+      case "en-XA":
+        return `[Çĥéçķéð öñ ${home} ~~~~]`;
+      case "ar-XB":
+        return `‮Checked on ‬${home}`;
+    }
+    return `Checked on ${home}`;
   }
   function accountsCustomApiCheckingModel(input2) {
     const index = input2.index;
@@ -136838,7 +136893,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     accountsCustomApiCertificatesTitle,
     accountsCustomApiChangeFailed,
     accountsCustomApiCheckBeforeUse,
+    accountsCustomApiCheckDetail,
     accountsCustomApiCheckModelFirst,
+    accountsCustomApiCheckedOnHome,
     accountsCustomApiCheckingModel,
     accountsCustomApiCheckingPending,
     accountsCustomApiChooseCertificate,
@@ -141261,7 +141318,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "accountsCustomApiCertificatesTitle": [],
     "accountsCustomApiChangeFailed": [],
     "accountsCustomApiCheckBeforeUse": [],
+    "accountsCustomApiCheckDetail": [],
     "accountsCustomApiCheckModelFirst": [],
+    "accountsCustomApiCheckedOnHome": ["home"],
     "accountsCustomApiCheckingModel": ["index", "model", "total"],
     "accountsCustomApiCheckingPending": [],
     "accountsCustomApiChooseCertificate": [],
@@ -155483,7 +155542,20 @@ ${FRAME_KEYBOARD_SCRIPT}
      */
     home: string().min(1).max(256).optional()
   });
-  const customApiConnectInputSchema = customApiInputSchema.omit({ mode: true });
+  const customApiConnectInputSchema = customApiInputSchema.omit({ mode: true }).extend({
+    /**
+     * On a computer that runs work, Use or Approve again from one of the first
+     * mate's computer's connections: each model line whose check counts there,
+     * as that computer holds it, with what its check found. Never a key, a
+     * secret or a fingerprint. Once the first of them passes its own check
+     * here, each other one that this computer's model list names and whose
+     * line here is the same counts as checked on the home (docs/custom-api.md,
+     * "On other computers"). An older computer drops it and checks each model.
+     */
+    homeChecks: array(
+      customModelInputSchema.extend({ readsPictures: boolean(), reasonsOnItsOwn: boolean() })
+    ).max(100).optional()
+  });
   const customListedModelSchema = object({
     id: string().min(1).max(256),
     context: number().int().positive().optional(),
@@ -155540,6 +155612,8 @@ ${FRAME_KEYBOARD_SCRIPT}
         readsPictures: boolean().optional(),
         /** Its check saw it reason with no reasoning level sent. */
         reasonsOnItsOwn: boolean().optional(),
+        /** Its check that counts here is the first mate's computer's, taken on Use or Approve again. */
+        checkedOnHome: boolean().optional(),
         state: _enum([
           "untested",
           "checking",
@@ -155557,6 +155631,11 @@ ${FRAME_KEYBOARD_SCRIPT}
         reason: string().max(CUSTOM_API_REASON_MAX + 1).optional()
       })
     )
+  });
+  const customHomeCheckSchema = object({
+    counts: boolean(),
+    readsPictures: boolean(),
+    reasonsOnItsOwn: boolean()
   });
   const customApiFailureSchema = object({
     category: customApiFailureCategorySchema,
@@ -155635,9 +155714,12 @@ ${FRAME_KEYBOARD_SCRIPT}
     failure: _enum(["missing", "unreadable", "invalid"]).optional(),
     connections: array(customFileConnectionSchema)
   });
+  const customHomeConnectionSchema = customFileDefinitionSchema.extend({
+    models: array(customModelInputSchema.extend({ homeCheck: customHomeCheckSchema.optional() }))
+  });
   const customHomeDefinitionSchema = object({
     name: string().min(1).max(256),
-    definition: customFileDefinitionSchema
+    definition: customHomeConnectionSchema
   });
   const forgeSignInStateSchema = _enum(["ok", "needs_reauth", "unavailable", "unknown"]);
   const forgeServerViewSchema = object({

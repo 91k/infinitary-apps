@@ -14777,7 +14777,20 @@ ${events}` : prompt;
      */
     home: string().min(1).max(256).optional()
   });
-  const customApiConnectInputSchema = customApiInputSchema.omit({ mode: true });
+  const customApiConnectInputSchema = customApiInputSchema.omit({ mode: true }).extend({
+    /**
+     * On a computer that runs work, Use or Approve again from one of the first
+     * mate's computer's connections: each model line whose check counts there,
+     * as that computer holds it, with what its check found. Never a key, a
+     * secret or a fingerprint. Once the first of them passes its own check
+     * here, each other one that this computer's model list names and whose
+     * line here is the same counts as checked on the home (docs/custom-api.md,
+     * "On other computers"). An older computer drops it and checks each model.
+     */
+    homeChecks: array(
+      customModelInputSchema.extend({ readsPictures: boolean(), reasonsOnItsOwn: boolean() })
+    ).max(100).optional()
+  });
   const customListedModelSchema = object({
     id: string().min(1).max(256),
     context: number().int().positive().optional(),
@@ -14834,6 +14847,8 @@ ${events}` : prompt;
         readsPictures: boolean().optional(),
         /** Its check saw it reason with no reasoning level sent. */
         reasonsOnItsOwn: boolean().optional(),
+        /** Its check that counts here is the first mate's computer's, taken on Use or Approve again. */
+        checkedOnHome: boolean().optional(),
         state: _enum([
           "untested",
           "checking",
@@ -14851,6 +14866,11 @@ ${events}` : prompt;
         reason: string().max(CUSTOM_API_REASON_MAX + 1).optional()
       })
     )
+  });
+  const customHomeCheckSchema = object({
+    counts: boolean(),
+    readsPictures: boolean(),
+    reasonsOnItsOwn: boolean()
   });
   const customApiFailureSchema = object({
     category: customApiFailureCategorySchema,
@@ -17050,9 +17070,12 @@ ${events}` : prompt;
     failure: _enum(["missing", "unreadable", "invalid"]).optional(),
     connections: array(customFileConnectionSchema)
   });
+  const customHomeConnectionSchema = customFileDefinitionSchema.extend({
+    models: array(customModelInputSchema.extend({ homeCheck: customHomeCheckSchema.optional() }))
+  });
   const customHomeDefinitionSchema = object({
     name: string().min(1).max(256),
-    definition: customFileDefinitionSchema
+    definition: customHomeConnectionSchema
   });
   const forgeSignInStateSchema = _enum(["ok", "needs_reauth", "unavailable", "unknown"]);
   const forgeServerViewSchema = object({

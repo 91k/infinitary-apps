@@ -18,7 +18,7 @@ import {
   customExactProfile,
   withListedLimits,
 } from "@shared/customApi";
-import type { CustomFileDefinition } from "@shared/customApiFile";
+import type { CustomFileDefinition, CustomHomeConnection } from "@shared/customApiFile";
 import type { AccountRef } from "../accounts/accountBackend";
 import {
   approvedCustomApiCertificates,
@@ -28,6 +28,7 @@ import {
   type CustomConnectionCandidate,
   type CustomModelProof,
   checkCustomApiModel,
+  customHomeProof,
   customModelProofMatches,
   listCustomApiModels,
 } from "./customApiCheck";
@@ -87,7 +88,19 @@ type Draft = Stored & {
    * must not count again on its old proof.
    */
   setAside?: Pick<Stored, "credentialRevision" | "storageRevision" | "proofs">;
+  /**
+   * Use or Approve again from the first mate's computer's connection: the
+   * lines whose check counts there, by model, and the models this
+   * computer's own list named when this draft read it (`borrowHomeChecks`).
+   */
+  home?: {
+    checks: Map<string, HomeChecked>;
+    listed?: ReadonlySet<string>;
+    /** Models this computer's own check failed on, in this Save or the one it retries. */
+    refused: ReadonlySet<string>;
+  };
 };
+type HomeChecked = NonNullable<CustomApiConnectInput["homeChecks"]>[number];
 type Live = {
   stored: Stored;
   ref: AccountRef;
@@ -185,12 +198,15 @@ export class CustomApiAccountOwner {
     let draft: Draft;
     try {
       const { mode, exception } = await this.networkFor(input);
-      const { addressException, ...rest } = input;
-      const view = this.prepare({
-        ...rest,
-        mode,
-        ...(exception && addressException !== undefined ? { addressException } : {}),
-      });
+      const { addressException, homeChecks, ...rest } = input;
+      const view = this.prepare(
+        {
+          ...rest,
+          mode,
+          ...(exception && addressException !== undefined ? { addressException } : {}),
+        },
+        homeChecks,
+      );
       draft = this.requireDraft(view.draftId ?? "");
     } catch (error) {
       return { failure: failureOf(error, "address") };
@@ -200,6 +216,7 @@ export class CustomApiAccountOwner {
       if (this.drafts.get(draft.id) !== draft) throw new CustomApiError("cancelled");
       // Only a blank limit is filled, and a line with a blank limit holds no check that counts.
       draft.input.models = withListedLimits(draft.input.models, listed);
+      if (draft.home) draft.home.listed = new Set(listed.map((entry) => entry.id));
       return { view: this.viewStored(draft, false, undefined, draft), listed };
     } catch (error) {
       if (this.drafts.get(draft.id) !== draft) return { failure: failureOf(error, "list") };
@@ -259,7 +276,12 @@ export class CustomApiAccountOwner {
     }
   }
 
-  prepare(raw: CustomApiInput): CustomApiView {
+  /**
+   * `homeChecks`, only with `home`, are the first mate's computer's checks
+   * of its lines; `connect` reads the server's list after this, which alone
+   * lets one stand in here.
+   */
+  prepare(raw: CustomApiInput, homeChecks?: readonly HomeChecked[]): CustomApiView {
     const input = customApiInputSchema.parse(raw);
     input.baseUrl = normalizeCustomApiBase(input.baseUrl, input.mode).baseUrl;
     if (input.approvedDestination !== input.baseUrl) throw new CustomApiError("destination");
@@ -392,6 +414,19 @@ export class CustomApiAccountOwner {
       abort: new AbortController(),
       failures: new Map(),
       running: false,
+      // Only Use, or Approve again of a connection held since the home changed
+      // it: an Edit there, or its retry, checks every model as before.
+      ...(input.home && homeChecks?.length && (!original || held(original))
+        ? {
+            home: {
+              checks: new Map(homeChecks.map((line) => [line.id, line])),
+              refused: new Set([
+                ...(source?.failures.keys() ?? []),
+                ...(source?.home?.refused ?? []),
+              ]),
+            },
+          }
+        : {}),
     };
     // A Save that changes nothing on a connection whose every check counts
     // checks every model again: Save is how a person retries a check.
@@ -442,6 +477,7 @@ export class CustomApiAccountOwner {
         );
       }
       draft.proofs[modelId] = proof;
+      if (modelId === homeAnchor(draft)) this.borrowHomeChecks(draft, modelId);
     } catch (error) {
       if (draft.abort.signal.aborted) throw new CustomApiError("cancelled");
       const safe = error instanceof CustomApiError ? error : new CustomApiError("malformed");
@@ -451,6 +487,36 @@ export class CustomApiAccountOwner {
       draft.checking = undefined;
     }
     return this.viewStored(draft, false, undefined, draft);
+  }
+
+  /**
+   * Once the first model the first mate's computer checked passed its own
+   * check here, with this computer's key, every other model whose check
+   * counts there, whose line here is the one checked there and that this
+   * computer's list named takes that check, bound to this computer's
+   * fingerprint. Any other model is checked here as it would be without.
+   */
+  private borrowHomeChecks(draft: Draft, anchor: string): void {
+    const home = draft.home;
+    if (!home?.listed) return;
+    for (const model of draft.input.models) {
+      const checked = home.checks.get(model.id);
+      if (
+        model.id === anchor ||
+        !checked ||
+        !home.listed.has(model.id) ||
+        home.refused.has(model.id) ||
+        draft.failures.has(model.id) ||
+        sentLine(draft.input.protocol, checked) !== sentLine(draft.input.protocol, model) ||
+        this.proofMatches(draft, model.id)
+      )
+        continue;
+      try {
+        draft.proofs[model.id] = customHomeProof(this.candidate(draft, model.id), checked);
+      } catch {
+        /* A line whose candidate this computer refuses is checked here. */
+      }
+    }
   }
 
   async discover(draftId: string): Promise<CustomListedModel[]> {
@@ -647,7 +713,7 @@ export class CustomApiAccountOwner {
    */
   applyDefinition(
     accountId: string,
-    definition: CustomFileDefinition | undefined,
+    definition: CustomHomeConnection | undefined,
   ): { applied: boolean; recheck: string[] } {
     const live = this.live.get(accountId);
     if (!live || live.closed || !this.source(accountId)) return { applied: false, recheck: [] };
@@ -663,7 +729,9 @@ export class CustomApiAccountOwner {
     const catalog = this.catalog();
     const capabilities: Record<string, CustomCapabilities> = {};
     const models: CustomApiInput["models"] = [];
-    for (const stated of definition.models) {
+    // What the home's own check says counted only on Use or Approve again;
+    // a later change is checked here.
+    for (const { homeCheck: _, ...stated } of definition.models) {
       const saved = input.models.find((model) => model.id === stated.id);
       // A limit the file leaves out keeps the one the server's list gave on approval.
       const model = {
@@ -975,6 +1043,9 @@ export class CustomApiAccountOwner {
           checked,
           readsPictures: checked && stored.proofs[model.id]?.readsPictures === true,
           reasonsOnItsOwn: checked && stored.proofs[model.id]?.reasonsOnItsOwn === true,
+          ...(checked && stored.proofs[model.id]?.checkedOn === "home"
+            ? { checkedOnHome: true }
+            : {}),
           state:
             draft?.checking === model.id
               ? "checking"
@@ -1047,6 +1118,24 @@ function checkedLine(
     model.input ?? null,
     model.statedReasoning ?? null,
   ]);
+}
+/**
+ * What a line from the first mate's computer's connection sends in its check
+ * on a computer that runs work: its line as `checkedLine` reads it, but for
+ * the reasoning choice, since a connection from the home never looks for
+ * reasoning there, whatever choice the home saved.
+ */
+function sentLine(
+  protocol: CustomApiInput["protocol"],
+  model: CustomApiInput["models"][number],
+): string {
+  return checkedLine(protocol, { ...model, reasoningChoice: undefined });
+}
+/** The first model of a draft from the home's connection whose check counts there. */
+function homeAnchor(draft: Draft): string | undefined {
+  const home = draft.home;
+  if (!home || !draft.input.home) return undefined;
+  return draft.input.models.find((model) => home.checks.has(model.id))?.id;
 }
 /** The connection's name, compaction and every model line with its name and prices. */
 function namedLinesOf(input: CustomApiInput): string {

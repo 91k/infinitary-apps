@@ -95,7 +95,9 @@
 "accountsCustomApiCertificatesTitle" = "Zertifikate der Organisation";
 "accountsCustomApiChangeFailed" = "Diese Verbindung konnte nicht geändert werden.";
 "accountsCustomApiCheckBeforeUse" = "Bearbeite und speichere, um diese Modelle vor der Verwendung zu prüfen.";
+"accountsCustomApiCheckDetail" = "Wo es geprüft wurde";
 "accountsCustomApiCheckModelFirst" = "Bearbeite und speichere, um dieses Modell zuerst zu prüfen.";
+"accountsCustomApiCheckedOnHome" = "Geprüft auf %1$@";
 "accountsCustomApiCheckingModel" = "%2$@ wird geprüft (%1$@ von %3$@) …";
 "accountsCustomApiCheckingPending" = "Wird geprüft …";
 "accountsCustomApiChooseCertificate" = "Lokale PEM-CA-Datei wählen";

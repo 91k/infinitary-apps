@@ -875,6 +875,40 @@ describe("runbooks over existing prompt and skill doors", () => {
     books.set("batches", false);
     expect(books.crew(repairing).skills.map((skill) => skill.name)).not.toContain("batch-repair");
   });
+  // Intent: INF-8414's approved plan with the captain's words, "the fix should only apply to
+  // users who also do careful review on their batch repairs": the batch's run as a fix's
+  // delivery check reaches only a Careful task on batched pull requests, after the Careful
+  // section it overrides, and its review words reach only reviews, while the runbook is on.
+  it("serves the held batch's Careful fix section only to Careful batched crew, and its review section only to reviews", () => {
+    const { books, db } = fixture();
+    const careful = readFileSync(join(root, "batches/careful.md"), "utf8").trim();
+    const review = readFileSync(join(root, "batches/review.md"), "utf8").trim();
+    const repairing = { ...code, kind: "fix" as const, delivery: "queue-pr" as const };
+    const reviewing = { ...code, kind: "review" as const, care: "none" as const };
+    expect(books.crew({ ...repairing, care: "reviewed" }).text).not.toContain(careful);
+    expect(books.crew(reviewing).text).not.toContain(review);
+    books.set("batches", true);
+    for (const backend of ["pi", "claude"]) {
+      const sections = books.crewSections({ ...repairing, backend, care: "reviewed" });
+      expect(sections).toContain(careful);
+      const carefulCare = (
+        JSON.parse(readFileSync(join(root, "care/careful.json"), "utf8")) as string
+      ).trim();
+      expect(sections.indexOf(carefulCare)).toBeLessThan(sections.indexOf(careful));
+      expect(sections).not.toContain(review);
+      for (const care of ["quick", "standard"] as const)
+        expect(books.crewSections({ ...repairing, backend, care })).not.toContain(careful);
+      expect(
+        books.crewSections({ ...repairing, backend, care: "reviewed", delivery: "direct-pr" }),
+      ).not.toContain(careful);
+      expect(books.crewSections({ ...reviewing, backend })).toContain(review);
+      expect(books.crewSections({ ...reviewing, backend })).not.toContain(careful);
+    }
+    books.set("batches", false);
+    const off = new Runbooks(root, new SettingsStore(db));
+    expect(off.crew({ ...repairing, care: "reviewed" }).text).not.toContain(careful);
+    expect(off.crew(reviewing).text).not.toContain(review);
+  });
   // Intent: the team queue's removal renamed this runbook from `queue` to `batches`; a person
   // who turned Batched pull requests off keeps it off. The fixture is the setting an earlier
   // version saved; a lost carry would hand the repair skill back to a crew that had it withdrawn.

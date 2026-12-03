@@ -4,11 +4,16 @@ import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import type { BatchHostForge } from "../../../tests/helpers/batchHost";
 import { gitRepo } from "../../../tests/helpers/crewHarnessGit";
+import { noSurfaceProof } from "../../../tests/helpers/liveValidation";
 import { BRANCH, HEAD, home, REPO, STORY, TASK } from "../../../tests/helpers/ownBatchChangeHome";
 import { insertTask } from "../../../tests/helpers/prCiHarness";
+import { seedDelivery } from "../../../tests/helpers/taskDelivery";
+import type { ChangePresentation } from "../../shared/changePresentation";
 import { BATCH_WORDS } from "../batches/batches";
+import { BATCH_OPEN_WORDS } from "./changePublication";
 import { BATCH_DECLARATION_WORDS } from "./checkChangeTool";
 import { MERGE_CARD_WORDS } from "./mergeCardSteps";
+import { storyValidationOf } from "./reviewCarry";
 
 // Intent: the captain's approved plan for batches of their own, piece 1: a repair answers a
 // held batch by a typed declaration: send changes back, each with a reason, or declare its
@@ -62,6 +67,68 @@ describe("a repair's answer to its project's held batch", () => {
       "export02",
       "legend03",
     ]);
+  });
+
+  // Intent: INF-8414's approved plan, the captain's "avoid having a repair itself run the full
+  // check run": a Careful fix confirms its story on the batch route before its proof is
+  // accepted, so the batch's run with it starts beside the proof, and the same story's words
+  // prepared again once the proof is accepted start no second run.
+  it("starts the batch's run with a Careful fix confirmed before its proof is accepted, and no second run once it is", async () => {
+    // The task reads its version with git once it carries a live validation record.
+    const { dir } = gitRepo("meter");
+    const git = (...args: string[]) =>
+      execFileSync(
+        "git",
+        ["-C", dir, "-c", "user.name=Test", "-c", "user.email=test@localhost", ...args],
+        { encoding: "utf8" },
+      ).trim();
+    git("checkout", "-q", "-b", BRANCH);
+    writeFileSync(join(dir, "parser.ts"), "// read dates with a time zone\n");
+    git("add", "parser.ts");
+    git("commit", "-q", "-m", STORY.title);
+    const head = git("rev-parse", "HEAD");
+    const at = await held({ fixOnHeld: true, dir, head });
+    expect(await at.service.checkTool.checkForCrew(TASK, { batch: { fix: true, evidence } })).toBe(
+      BATCH_DECLARATION_WORDS.fix,
+    );
+    const awaiting = { ...noSurfaceProof(head), reviews: [] };
+    seedDelivery(at.tasks, TASK, { liveValidation: awaiting });
+    const tiered = (revision: number): ChangePresentation => ({
+      ...STORY,
+      head,
+      version: 2,
+      revision,
+      validationRows: [],
+      checked: [{ check: "Ran the parser's date tests", result: "They pass." }],
+      liveValidation: storyValidationOf(at.tasks.get(TASK)?.delivery, head, []),
+    });
+    const early = tiered(1);
+    expect(early.liveValidation).toBeDefined();
+    expect(early.liveValidation?.verdict).toBeUndefined();
+    at.prepare(early);
+
+    expect(await at.service.publication.open(TASK, { title: STORY.title, presentation: 1 })).toBe(
+      BATCH_OPEN_WORDS.confirmed(BRANCH),
+    );
+    await at.pass();
+    const run = at.open()?.trial;
+    expect(run).toMatchObject({ task: TASK, version: head });
+    expect(at.forge.batchHead).toBe(run?.head);
+
+    seedDelivery(at.tasks, TASK, { liveValidation: noSurfaceProof(head) });
+    const accepted = tiered(2);
+    expect(accepted.liveValidation?.verdict).toBe("no-surface");
+    at.tasks.delivery.updateChangePresentation(TASK, (current) =>
+      current
+        ? { ...current, revisions: [...current.revisions, accepted] }
+        : { revisions: [accepted], receipts: [] },
+    );
+    expect(await at.service.publication.open(TASK, { title: STORY.title, presentation: 2 })).toBe(
+      BATCH_OPEN_WORDS.confirmed(BRANCH),
+    );
+    await at.pass();
+    expect(at.open()?.trial).toEqual(run);
+    expect(at.forge.batchHead).toBe(run?.head);
   });
 
   it("refuses a declaration where no batch of the project is held", async () => {

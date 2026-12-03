@@ -31,6 +31,7 @@ const BODY = `
       <script>window.ranInViewer = true;</script>
       <rect id="piece" x="25" y="30" width="200" height="60" rx="8" fill="var(--bg-2)" stroke="var(--line-2)"/>
       <text id="label" x="125" y="66" text-anchor="middle" fill="var(--fg-1)" font-size="14">Frame</text>
+      <rect x="390" y="30" width="220" height="60" rx="8" fill="var(--bg-2)" stroke="var(--line-2)"/>
       <text id="command" x="400" y="66" fill="var(--fg-1)" font-size="14">git pull --ff-only</text>
       <svg id="inner" x="300" y="30" width="60" height="60" viewBox="0 0 60 60"><circle cx="30" cy="30" r="20" fill="var(--accent)"/></svg>
     </svg>
@@ -385,4 +386,16 @@ test("a drag that selects words in a diagram keeps them and opens nothing; a cli
     const clicks = await inFrame(() => (window as unknown as { clicks: unknown[] }).clicks, null);
     expect(clicks[0]).toEqual({ trusted: false, words: WORDS });
   }
+});
+
+/** Intent: the captain’s choice to repair a text drag that ends on the box past the last letter. */
+test("a mouse drag ending on the box past the label keeps its words and leaves the viewer shut", async () => {
+  const command = "git pull --ff-only";
+  const heard = await mounted(true);
+  await commands.dragAcrossWordsInFrame(FRAME, "#command", command, 12);
+  await settled(heard);
+  expect({
+    words: await inFrame(() => String(getSelection()), null),
+    opens: opened(heard).length,
+  }).toEqual({ words: command, opens: 0 });
 });

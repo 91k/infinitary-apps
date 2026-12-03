@@ -9,7 +9,7 @@ import type { TaskService } from "../../src/core/tasks/taskService.ts";
  * (docs/outside-intake.md, "When the work ends"). Each case is one step of a recorded scenario: a
  * disposable project named as the served rule names it, whose folder holds real commits and tags,
  * so a task read works out each merge's first tag with git as the app does. The first mate's wake
- * is the rule's own prompt, read from the page and delivered by the production Scheduler; a
+ * is the rule's own prompt, read from its file and delivered by the production Scheduler; a
  * sender's turn is its goal and the page's sections it works by, since this seat has no file reads.
  * GitHub answers from a stand-in of the releases and issues each step names, comparing a release
  * with a merge through the project folder's git, and records every write.
@@ -29,17 +29,11 @@ function section(heading: string): string {
   return lines.slice(start, end < 0 ? undefined : end).join("\n").trim();
 }
 
-/** The three intake rules' one prompt, as Settings, Automation saves it. */
-export const RULE_PROMPT = (() => {
-  const lines = PAGE.split("\n");
-  const start = lines.findIndex((line) => line === "> Outside intake round.");
-  if (start < 0) throw new Error("docs/outside-intake.md has no rule prompt");
-  const end = lines.findIndex((line, i) => i > start && !line.startsWith(">"));
-  return lines
-    .slice(start, end)
-    .map((line) => line.replace(/^> ?/, ""))
-    .join("\n");
-})();
+/** The intake rule's prompt as the app reads it from the rule's file (docs/project-files.md). */
+export const RULE_PROMPT = readFileSync(
+  new URL("../../.infinitary/rules/outside-intake.md", import.meta.url),
+  "utf8",
+).trim();
 
 /** What a sender works by: the intake direction and the page's ending, its own section included. */
 export const SENDER_METHOD = [section("The intake direction"), section("When the work ends")].join("\n\n");

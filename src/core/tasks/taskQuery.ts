@@ -15,6 +15,7 @@ import type { TaskSelection, TaskSelectionInput } from "../storage/taskSelection
 import { alreadyAllowed } from "./alreadyAllowed";
 import { firstTag } from "./firstTag";
 import { queueWaitOf } from "./queueWait";
+import type { ReportEntry } from "./reportEntry";
 import { TaskService } from "./taskService";
 import type { TaskTimeline } from "./taskTimeline";
 
@@ -195,7 +196,16 @@ export type TaskQueryRow = {
   outcome?: string;
   outcome_summary?: string;
   /** Complete report history, chronological, never treated as inferred approval. By-key only. */
-  reports?: { event_id: number; text: string }[];
+  reports?: {
+    event_id: number;
+    text: string;
+    /** What the report asked the first mate to do, whole even where its delivered copy was cut. */
+    needs_firstmate?: string;
+    /** What it said the captain still had to read or decide, whole. */
+    waiting_on_captain?: string;
+    /** What its check-back waited for, whole. */
+    check_back?: string;
+  }[];
   /** Durable expectations; ordinary reports do not clear them. By-key only. */
   response_requests?: import("@shared/crewResponses").ResponseRequest[];
   /** The exact pinned dispatch content, independent of later reports. By-key only. */
@@ -520,6 +530,19 @@ export function queryTasks(
   };
 }
 
+function reportRead(entry: ReportEntry): NonNullable<TaskQueryRow["reports"]>[number] {
+  const ask = entry.whole.needsFirstmate ?? entry.declared.needsFirstmate;
+  const reason = entry.whole.waitReason ?? entry.declared.waitingOnCaptain?.reason;
+  const waitingFor = entry.whole.waitingFor ?? entry.declared.checkBack?.waitingFor;
+  return {
+    event_id: entry.eventId,
+    text: entry.text,
+    ...(ask ? { needs_firstmate: ask } : {}),
+    ...(reason ? { waiting_on_captain: reason } : {}),
+    ...(waitingFor ? { check_back: waitingFor } : {}),
+  };
+}
+
 function toRow(
   tasks: TaskService,
   record: TaskRecord,
@@ -528,9 +551,7 @@ function toRow(
   cardBody?: (taskId: string) => string | undefined,
 ): TaskQueryRow {
   const history = cardBody ? tasks.timeline(record.id) : [];
-  const reports = cardBody
-    ? tasks.reportEntries(record.id).map((entry) => ({ event_id: entry.eventId, text: entry.text }))
-    : [];
+  const reports = cardBody ? tasks.reportEntries(record.id).map(reportRead) : [];
   const result = cardBody ? tasks.latestResult(record.id) : undefined;
   const briefed = history.filter((event) => event.kind === "briefed").at(-1);
   const brief = briefed ? tasks.servedBrief(briefed) : undefined;

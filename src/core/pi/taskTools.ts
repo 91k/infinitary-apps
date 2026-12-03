@@ -905,7 +905,7 @@ export const TASKS_QUERY_TOOL_NAME = "tasks";
 export const TASKS_QUERY_TOOL_DESCRIPTION = [
   "Beyond context: key/task_id, kind/status/title/project, parent/blockers/blocked tasks/children, ready/wait; no bodies.",
   "Filters: project/status/key/id/title/goal/parent.",
-  "Key reads: reports, cards, choices, brief, checks/reviews, sessions, earlier attempt. Timeline and exact sources only with field: timeline.",
+  "Key reads: reports with their whole asks, cards, choices, brief, checks/reviews, sessions, earlier attempt. Timeline and exact sources only with field: timeline.",
   "Resolution is facts; HANDOFF governs authorization.",
   "Paging names remaining fields/lengths; identical card bodies appear once.",
   "card alone reads one card.",

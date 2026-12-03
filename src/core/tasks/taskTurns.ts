@@ -15,6 +15,7 @@ import type { AppUpdateWait, TaskActivity, TaskRecord } from "../storage/taskRec
 import { conversationOf, type TaskSession } from "../storage/taskSessionStore";
 import { promptDigest } from "./crewTranscript";
 import { eventStartWait } from "./queueWait";
+import type { WholeAsks } from "./reportEntry";
 import type { RelayedWords } from "./taskOrigin";
 import type { TaskService } from "./taskService";
 import type { TaskWriter } from "./taskWriter";
@@ -52,6 +53,8 @@ export type ReportDeclaration = {
   wait?: { reason: string; cardId?: string };
   finished?: boolean;
   needsFirstmate?: string;
+  /** The whole words of each ask whose delivered copy here was cut, kept on the report's event. */
+  whole?: WholeAsks;
   /**
    * Where the captain typed the words this report passes on (INF-3202,
    * `captain_words_from`): a card of its own task by id, or `crewmate-tab`.
@@ -383,6 +386,7 @@ export class TaskTurns {
           ...(checkBack
             ? { checkBack: { until: checkBack.until, waitingFor: checkBack.waitingFor } }
             : {}),
+          ...(input.declared?.whole ? { whole: input.declared.whole } : {}),
           ...(input.declared?.captainWords ? { captainWords: input.declared.captainWords } : {}),
           ...(result ? { result } : {}),
           ...(input.declared?.responses?.length ? { responses: input.declared.responses } : {}),

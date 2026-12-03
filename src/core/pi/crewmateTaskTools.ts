@@ -6,6 +6,7 @@ import { KNOWLEDGE_TOOL, RECORD_KNOWLEDGE_TOOL } from "../knowledge/knowledgeToo
 import { ORDINARY_NOTE_READ_ACK } from "../prompts/cardContract";
 import { type CrewmateTool, callWithSignal, crewmateTool, stringEnum } from "../session/tools";
 import { keepHandoverFiles } from "../tasks/handoverFiles";
+import { DELIVERED_ASK_LIMIT } from "../tasks/reportEntry";
 import { cardPictureRoot } from "./cardImages";
 import { CLOSE_CARD_TOOL, EMIT_CARD_TOOL } from "./cardTool";
 import {
@@ -44,6 +45,7 @@ export const FILE_FOLLOWUP_TOOL_NAME = "file_followup";
 export const START_PROGRAM_TOOL_NAME = "start_program";
 export const NOTE_PROGRESS_TOOL_NAME = "note_progress";
 export const REPORT_TOOL_NAME = "report";
+const CUT_WORDS = `Up to ${DELIVERED_ASK_LIMIT} characters are delivered; a longer one arrives cut with its counts, and your report keeps it whole for a tasks key read of reports.`;
 export const REPLY_TOOL_NAME = "reply";
 
 /**
@@ -294,7 +296,7 @@ export const REPORT_TOOL = crewmateTool({
       Type.Object(
         {
           reason: Type.String({
-            description: "What the captain still has to read or decide, in a few plain words",
+            description: `What the captain still has to read or decide, in a few plain words. ${CUT_WORDS}`,
           }),
           card_id: Type.Optional(
             Type.String({
@@ -309,7 +311,10 @@ export const REPORT_TOOL = crewmateTool({
     ),
     check_back: Type.Optional(
       Type.Object(
-        { minutes: Type.Number(), waiting_for: Type.String() },
+        {
+          minutes: Type.Number(),
+          waiting_for: Type.String({ description: `What you wait for. ${CUT_WORDS}` }),
+        },
         {
           description:
             "Minutes until you look again, and what you wait for: a job of yours still running, or time alone. The app wakes you then; never start a background sleep to wait.",
@@ -342,8 +347,7 @@ export const REPORT_TOOL = crewmateTool({
     ),
     needs_firstmate: Type.Optional(
       Type.String({
-        description:
-          "Relay captain-approved builds by reply, merges, discards, stronger models or unrelated work, with exact words and final specification. For checks you cannot run or work on another computer, name the computer, need and destination. Wakes the first mate when sent, even with a card or wait; it authorizes nothing. Requested answers use responses, not progress or news.",
+        description: `Relay captain-approved builds by reply, merges, discards, stronger models or unrelated work, with exact words and final specification. For checks you cannot run or work on another computer, name the computer, need and destination. Wakes the first mate when sent, even with a card or wait; it authorizes nothing. Requested answers use responses, not progress or news. ${CUT_WORDS}`,
       }),
     ),
     captain_words_from: Type.Optional(

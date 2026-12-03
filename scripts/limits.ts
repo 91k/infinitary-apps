@@ -67,6 +67,13 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
       way: "a run on main fails and starts one trim task, holding nothing; raise the number in a change that says why",
     },
   },
+  // The captain's bound for a report's asks, "like 4000 chars", on INF-8592's audit card.
+  "src/core/tasks/reportEntry.ts": {
+    DELIVERED_ASK_LIMIT: {
+      rests: "consent",
+      way: "a longer ask is delivered cut with its counts and the read that returns it, and its report keeps it whole",
+    },
+  },
   "scripts/phone-deadlines.ts": {
     PHONE_COMMAND_BUDGET_MS: record(
       "the command is ended and its processes and simulator kept in hung-*.txt; the check fails naming it, retries nothing, and its failed job is requested again",

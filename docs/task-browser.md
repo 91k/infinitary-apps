@@ -358,7 +358,8 @@ The captain's own view shows the whole address.
 The captain opens a task's browser from the Browser line in its record's facts, under Progress: the site, who is driving or what stopped it, then `Open`.
 `Open` brings the task's browser view to the front of the stack in the record's place, a shell-held entry like the record (`TaskBrowserView`, `src/renderer/src/cards/`), one entry per task between the two.
 The view is the Browser tab of the task's card, whose tab strip shows Info and a Browser tab for each page (`docs/task-card-tabs.md`).
-Its top is the record's own (`RecordPaneChrome`): the status pill, the task's key, the size control and Hide in the card's corner, the title and the strip, so Hide stays where it is on every card; the browser's own row of Back, Forward, Reload, the status line, the control button and More sits under it.
+Its top is the record's own (`RecordPaneChrome`): the status pill, the task's key, the size control and Hide in the card's corner, the title and the strip, so Hide stays where it is on every card; the browser's own row of Back, Forward, Reload, the address field, Point at and More sits under it.
+The address field holds, in order, the control button, the address and what the crewmate just did ("Typing an address" below).
 A stopped browser has no row: the top names the task over the stopped panel.
 While it is shown the captain's words reach the first mate with the task as their hint, as a shown record's do; Hide or Esc puts it away and the browser keeps running.
 
@@ -370,6 +371,11 @@ Every command, page move and stop emits a `task_browser` event, which re-reads t
 
 Who is driving is read off the task's work posture, the same typed fact as the record's pill (`browserDriverOf`): the crewmate drives while its turn runs, and once the turn ends nobody does and the page stays as it was left.
 Back, Forward and Reload are shown and marked off while the captain watches, since navigation belongs to whoever has control and watching is not control ("Taking control" below): each stays a Tab stop whose label says who drives (`docs/keyboard.md`, "Facts shown on rest").
+
+The control button sits at the address field's start and carries the status dot: Take control while the captain watches, as the primary button while the crewmate waits for the captain's help, Return control while the captain holds the page, and Close page on a page the captain's own click opened.
+While the crewmate's current action finishes, that place shows the busy dot and `finishing the crewmate's current action…`, with no button.
+The button is a Tab stop of its own before the address, and its accessible name and label on rest say who holds the page, such as `You have control. Return control`; pressing it never focuses the address.
+After it the field draws the page's host in mono, the rest of its address quieter, so the host never gives way, then what the crewmate did last, or why it paused for the captain's help.
 
 The page reaches the view as pictures, never as itself.
 While a view watches (`inf:browser:watch`, a core request every view may ask), the host streams the hidden page's own pictures over the browser's protocol - one when watching starts and one each time the page changes - and sends each to that viewer alone on `inf:browser:frame`; the view draws the newest on a canvas, fitted to its width or at the page's own size.
@@ -471,7 +477,7 @@ A card from another task arrives in the stack as usual, and while a request stan
 ### Pointing at a page
 
 Feedback on a running build is about a place on its page, so the captain's Point at marks one there as it marks a picture (`docs/card-threads.md`, "Pointing at a place").
-Point at sits in the row before the control button, with the card's own key (`cards.point-at`), and is offered while a browser is open and a note has somewhere to leave from: a card docked beside the page or the Crewmate column, on a home that lists the `card-note-places` change.
+Point at sits in the row after the address field, which holds the control button at its start, with the card's own key (`cards.point-at`), and is offered while a browser is open and a note has somewhere to leave from: a card docked beside the page or the Crewmate column, on a home that lists the `card-note-places` change.
 It works while the captain watches and while the captain has control.
 
 Turning it on holds the newest picture of the page still (`useWatchedPage`'s `hold`, `usePagePointAt` in `src/renderer/src/cards/BrowserPointAt.tsx`): pictures that arrive meanwhile wait, and the newest is drawn when Point at ends.
@@ -541,7 +547,24 @@ While the captain holds it:
 - the captain's pointer, wheel and keys on the view's picture go to the page through `inf:browser:input`, a core request every view may ask, which the core answers only for the captain's own browser (`TaskBrowsers.captainInput`), as the browser protocol's own input at the page's own pixels; the editing keys of the window's own system (⌘ on a Mac, Ctrl on Linux, where Ctrl+Y redoes too) go as the page's editing commands whatever system the page runs on, paste with the words on the captain's own clipboard ("Paste" below), copy lands on the captain's own clipboard ("Copy" below), a pointer moved with a button held drags with that button, and Back, Forward and Reload move the captain's page;
 - nothing records any of it: no timeline line, no fact, no notice, no event, and nothing the IPC layer keeps;
 - what the page says - refused requests, errors, dialogs, popups and its moves - is kept for nobody, so the crewmate never hears of the captain's time;
-- the browser never stops for being unused, and its fact carries `control: "captain"`, which the record's Browser line reads as `you have control` and the view's row as `you have control · the crewmate cannot see this page`, tinted violet.
+- the browser never stops for being unused, and its fact carries `control: "captain"`, which the record's Browser line reads as `you have control`; the view's row is tinted violet, Return control's dot is violet, and the notice under the row starts `The crewmate cannot see this page.`;
+- the captain may type or paste an address in the address field and open it ("Typing an address" below).
+
+### Typing an address
+
+The address field (`TaskBrowserAddress`, `src/renderer/src/cards/`) is read-only while the captain watches, marked off with its reason as Back is, and a click selects the whole address for copying.
+While the captain holds the page, a click, Tab or Go to the browser's address (⌥⌘L on a Mac, `browser.address`) focuses it with the address selected, so typing or pasting replaces it. ⌘L stays Go to the main message, so a browser's ⌘L, ⌘V, Enter never sends a sign-in link to the first mate.
+Enter opens what the field holds; Escape puts the page's address back and hands the keys back to the page.
+The field offers no suggestions and no history, and nothing but the page's computer sees what is typed.
+
+Enter sends `{ kind: "open", url }` on `inf:browser:input`, answered only for the captain's own browser (`CaptainInput`, `src/core/browser/captainInput.ts`) and recorded nowhere, as every other input of the captain's is.
+For a page another computer runs, the home sends it on only to a computer with the change `browser-typed-address`, and otherwise answers that the computer needs an update.
+`captainAddress` (`src/core/browser/destinations.ts`) reads what was typed as a person's browser reads it: a name on this computer (`localhost:5173`, `127.0.0.1:8080/app`) gets http, a name with a dot or a listed private site's name gets https, and a public website written with http is tried over https.
+Words with a space, a single word that names nothing, and an address of another scheme (`javascript:`, `file:`) open nothing: the line under the row says to type a web address, and no search service sees them.
+What it reads is judged by the crew's own open check (`checkOpenable`) with the private sites list as it stands, so the captain's address reaches exactly what a crewmate's open reaches ("Where a page may go").
+A refusal is the line under the row in Infinitary's words, naming the host alone, never the rest of the address, which may carry a sign-in's code.
+An address on this computer joins the browser's `reached` origins, as a page's own move there would, so only a page at that origin reaches it; it never joins the origins a crewmate opened, which every later page reaches.
+The page then loads in the current page, and the field shows its address once the page moves.
 
 ### Paste
 

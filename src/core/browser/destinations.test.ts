@@ -1,6 +1,7 @@
 import { listsPrivateSite } from "@shared/privateSites";
 import { describe, expect, it } from "vitest";
 import {
+  captainAddress,
   checkOpenable,
   decidePageRequest,
   decideRequest,
@@ -221,5 +222,77 @@ describe("the task browser's destinations", () => {
     expect(
       decidePageRequest({ url: "http://example.com/", topLevel: true }, none, none),
     ).toMatchObject({ allowed: false, kind: "insecure" });
+  });
+});
+
+/**
+ * What the captain types in the task browser's address field while holding
+ * the page (docs/task-browser.md, "Typing an address"). The captain chose a
+ * browser's address bar, "words that are not an address: a line saying to
+ * type a web address" with no search, and "like Chrome" for plain http, which
+ * this part meets by trying a public http address over https.
+ */
+describe("the captain's typed address", () => {
+  const opened = (typed: string, listed?: (host: string) => boolean) => {
+    const read = captainAddress(typed, listed);
+    return read.ok ? read.url.href : read;
+  };
+
+  it("reads a name with a dot as a website over https, and this computer's pages over http", () => {
+    expect(opened("example.com")).toBe("https://example.com/");
+    expect(opened("  docs.example.com/start?tab=2#top ")).toBe(
+      "https://docs.example.com/start?tab=2#top",
+    );
+    expect(opened("localhost:5173/sign-in")).toBe("http://localhost:5173/sign-in");
+    expect(opened("127.0.0.1:8080")).toBe("http://127.0.0.1:8080/");
+    expect(opened("[::1]:3000/")).toBe("http://[::1]:3000/");
+    expect(captainAddress("localhost:5173")).toMatchObject({ origin: "http://localhost:5173" });
+  });
+
+  it("keeps a written https address and tries a public http one over https", () => {
+    expect(opened("https://mail.example.com/link?token=abc")).toBe(
+      "https://mail.example.com/link?token=abc",
+    );
+    expect(opened("http://example.com/verify")).toBe("https://example.com/verify");
+    expect(opened("HTTP://93.184.215.14/")).toBe("https://93.184.215.14/");
+    expect(opened("http://localhost:5173/")).toBe("http://localhost:5173/");
+  });
+
+  it("keeps plain http for a private site the captain listed", () => {
+    const listed = (host: string): boolean => listsPrivateSite([".corp.example", "intranet"], host);
+    expect(opened("http://wiki.corp.example/start", listed)).toBe("http://wiki.corp.example/start");
+    expect(opened("intranet/home", listed)).toBe("https://intranet/home");
+  });
+
+  it("answers words that are not an address with no search", () => {
+    for (const typed of [
+      "",
+      "   ",
+      "sign in link",
+      "example",
+      "mailto:someone@example.com",
+      "file:///etc/hosts",
+      "javascript:alert(1)",
+    ]) {
+      expect(captainAddress(typed), typed).toEqual({ ok: false, kind: "words" });
+    }
+  });
+
+  it("refuses a private network address or a listener by naming its host alone", () => {
+    expect(captainAddress("192.168.1.5/router")).toEqual({
+      ok: false,
+      kind: "private",
+      host: "192.168.1.5",
+    });
+    expect(captainAddress("https://169.254.169.254/latest")).toEqual({
+      ok: false,
+      kind: "private",
+      host: "169.254.169.254",
+    });
+    expect(captainAddress("http://0.0.0.0:8000/")).toEqual({
+      ok: false,
+      kind: "listener",
+      host: "0.0.0.0",
+    });
   });
 });

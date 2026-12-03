@@ -21,14 +21,13 @@ import {
   type TaskBrowserSize,
   type TaskBrowserStop,
 } from "@shared/taskBrowser";
-import {
-  FORM_RESEND,
-  type HostBrowserPage,
-  type HostBrowserViewport,
-  type HostFileChooser,
-  type HostLoadOutcome,
-  type HostPageEvents,
-  type HostPopup,
+import type {
+  HostBrowserPage,
+  HostBrowserViewport,
+  HostFileChooser,
+  HostLoadOutcome,
+  HostPageEvents,
+  HostPopup,
 } from "../host";
 import { hideKeys } from "../keyFormats";
 import {
@@ -49,6 +48,7 @@ import {
   siteOf,
   titleOf,
 } from "./browserRecord";
+import { CaptainInput } from "./captainInput";
 import { browserCommand } from "./commandWords";
 import { type ConnectionGuardHandle, startConnectionGuard } from "./connectionGuard";
 import { type BrowserAnswer, CrewmateCommands, refused } from "./crewmateCommands";
@@ -115,8 +115,9 @@ export type {
  * (`pageActions.ts`), the signed-in sites it allows and the kept profile
  * they live in (`savedSignInGrants.ts`), what a browser keeps to tell its crewmate
  * (`pageNotices.ts`), the files it writes (`evidenceFiles.ts`), a site's asks
- * of its pages (`siteAsks.ts`) and whether anything answers at its page's
- * loopback address (`pageOutages.ts`).
+ * of its pages (`siteAsks.ts`), whether anything answers at its page's
+ * loopback address (`pageOutages.ts`) and the captain's own input while
+ * holding the page (`captainInput.ts`).
  *
  * The captain reads each task's browser here too (docs/task-browser.md,
  * "The view"): its fact - the site, what the crewmate did last, or why it
@@ -156,12 +157,7 @@ const TASK_BROWSERS_MAX = 4;
 /** A browser no command touched for this long stops, and says so on its task's record. */
 export const TASK_BROWSER_IDLE_MS = 30 * 60 * 1000;
 
-/**
- * The captain's Reload on a page that answers a form (docs/task-browser.md,
- * "A final submission"): the browser never sends a form twice.
- */
-export const FORM_RESEND_CAPTAIN_WORDS =
-  "This page is the answer to a form that was sent, so reloading it would send the form again. The browser never sends a form twice: use the site's own links to see what became of it.";
+export { FORM_RESEND_CAPTAIN_WORDS } from "./captainInput";
 
 /** The page's place as the crewmate names it, from 1. */
 const PAGE_WORDS = ["", "first", "second"];
@@ -265,6 +261,7 @@ export class TaskBrowsers {
   private readonly grants: SavedSignInGrants;
   private readonly asks: SiteAsks;
   private readonly outages: PageOutages;
+  private readonly captain: CaptainInput;
   /** The private sites list as last read: what the guard and the policy check a name against. */
   private sites: readonly string[] = [];
   /**
@@ -319,6 +316,7 @@ export class TaskBrowsers {
     this.grants = grants;
     this.asks = new SiteAsks(core);
     this.outages = new PageOutages(core);
+    this.captain = new CaptainInput(core);
   }
 
   /**
@@ -749,37 +747,9 @@ export class TaskBrowsers {
     });
   }
 
-  /**
-   * The captain's own input while he has control: sent to the page as it
-   * came and recorded nowhere - no line, no fact, no notice. Refused in
-   * words while he does not hold it.
-   */
-  async captainInput(taskId: string, input: TaskBrowserInput): Promise<TaskBrowserInputResult> {
-    const browser = this.browsers.get(taskId);
-    if (browser?.control !== "captain") {
-      return { ok: false, text: "You do not have control of this browser." };
-    }
-    try {
-      if (input.kind === "page") {
-        const entry = browser.pages[input.page - 1];
-        if (!entry) return { ok: false, text: "That page is no longer open." };
-        this.select(taskId, browser, entry);
-        return { ok: true };
-      }
-      const page = browser.current.page;
-      if (input.kind === "go") {
-        const outcome = await (input.go === "reload" ? page.reload() : page.history(input.go));
-        if (!outcome.ok && outcome.code === FORM_RESEND) {
-          return { ok: false, text: FORM_RESEND_CAPTAIN_WORDS };
-        }
-      } else {
-        // A window on another computer gets back what the page copied here.
-        return { ok: true, ...(await page.input(input, { carry: browser.here === false })) };
-      }
-      return { ok: true };
-    } catch {
-      return { ok: false, text: "The page did not take that." };
-    }
+  /** The captain's own input while holding the page (`captainInput.ts`). */
+  captainInput(taskId: string, input: TaskBrowserInput): Promise<TaskBrowserInputResult> {
+    return this.captain.input(taskId, input);
   }
 
   /**

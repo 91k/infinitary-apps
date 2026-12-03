@@ -1110,6 +1110,48 @@ it("says to update an older home before sending further times, and sends one tim
   expect(invoke).toHaveBeenCalledExactlyOnceWith("inf:automation:preview", [several]);
 });
 
+// Review of the typed address (`browser-typed-address`): a home without the change refuses a
+// typed address as malformed, so a window controlling it answers with an update line and sends
+// nothing, while the task browser's other input still goes there.
+it("says to update an older home before a typed address goes there, and sends it to a home that has the change", async () => {
+  let changes: HomeLinkState["homeChanges"] = null;
+  const invoke = vi.fn(async () => ({ ok: true }));
+  const view = viewOf(
+    () => ({
+      contact: "in-reach",
+      access: "full",
+      homeVersion: PROTOCOL_VERSION,
+      homeChanges: changes,
+      name: null,
+      takesWork: null,
+      onHomeMac: null,
+      heardAt: null,
+      removed: false,
+    }),
+    invoke,
+  );
+  const typed = ["t-1", { kind: "open", url: "example.com" }] as const;
+  for (const older of [null, [], ["paired-project-edits"]]) {
+    changes = older;
+    const answer = await view.dispatch("inf:browser:input", [...typed] as never);
+    expect(answer).toMatchObject({ ok: false });
+    expect((answer as { text: string }).text).toMatch(
+      /^Update Infinitary on .+ before typing an address here\.$/,
+    );
+  }
+  expect(invoke).not.toHaveBeenCalled();
+  const key = [
+    "t-1",
+    { kind: "key", type: "down", key: "Enter", code: "Enter", keyCode: 13, modifiers: 0 },
+  ] as const;
+  await view.dispatch("inf:browser:input", [...key] as never);
+  expect(invoke).toHaveBeenCalledExactlyOnceWith("inf:browser:input", [...key]);
+  changes = ["browser-typed-address"];
+  invoke.mockClear();
+  expect(await view.dispatch("inf:browser:input", [...typed] as never)).toEqual({ ok: true });
+  expect(invoke).toHaveBeenCalledExactlyOnceWith("inf:browser:input", [...typed]);
+});
+
 // INF-6679: a project's Name and Tags box, changed on a computer that controls the first mate,
 // are answered there (docs/view.md, "Settings on a view"); a home without `paired-project-edits`
 // refuses both from a view, so the press says to update it instead of sending.

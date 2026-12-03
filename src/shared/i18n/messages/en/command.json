@@ -7,6 +7,8 @@
   "commandAmbientToggleWords": "music, lofi, sound, ambience, stop",
   "commandAutomationPauseAll": "Pause all automations",
   "commandAutomationPauseAllWords": "schedule, scheduled, recurring, stop",
+  "commandBrowserAddress": "Go to the browser's address",
+  "commandBrowserAddressWords": "address, url, link, open, browser",
   "commandBrowserCard": "Back to the card",
   "commandBrowserCardWords": "card, back, choices, browser",
   "commandBrowserControl": "Take or return browser control",

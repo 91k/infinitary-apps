@@ -109,6 +109,8 @@ export const REQUEST_COPY = {
   "inf:cards:reply": { fallback: "Could not send this reply. Please try again.", prefix: "" },
   // The Crewmate tab words a failure with no reason itself, in the window's language.
   "inf:task:steer": { fallback: "", prefix: "" },
+  // The task browser's address field words a failure with no reason itself.
+  "inf:browser:input": { fallback: "", prefix: "" },
   "inf:cards:save-file": { fallback: "Could not save this file. Please try again.", prefix: "" },
   "inf:cards:save-files": { fallback: "Could not save these files. Please try again.", prefix: "" },
   "inf:quota:refresh": {

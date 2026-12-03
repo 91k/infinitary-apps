@@ -117,6 +117,7 @@ Every reader takes the installed map ("The installed map"), never the catalog's 
 | `cards.sound`, Play or pause the card's sound | window, run by the shell page | none: chosen by name (sound, audio, listen and narration find it too); the shown card's sound strip ("Sound clips" in `docs/card-authoring.md`) |
 | `cards.show-info`, Show Info; `cards.show-cards`, Show Cards; `cards.show-activity`, Show Activity; `cards.show-crewmate`, Show Crewmate; `cards.show-browser`, Show Browser; `cards.next-tab`, Next tab; `cards.previous-tab`, Previous tab | window, run by the shell page | none: chosen by name (open and task record find Show Info too); on a card about a task, each Show command opens that task's tab in front of the card |
 | `browser.control`, Take or return browser control | window, run by the shell page | none: chosen by name; the shown browser uses the same control and shows an assigned key hint |
+| `browser.address`, Go to the browser's address | window, run by the shell page | ⌥⌘L: the shown browser's address field while you hold its page, with the address selected; ⌘L stays Go to the main message, so a browser's ⌘L, ⌘V, Enter never sends a link to the first mate (`docs/task-browser.md`, "Typing an address") |
 | `browser.page`, Go to the browser page | window, run by the shell page | none: chosen by name; from the request docked beside the page back to the page, which `focus.card-reply` (⇧⌘L) leaves for the request's field |
 | `browser.card`, Back to the card | window, run by the shell page | none: chosen by name; from a card docked beside a browser page to that card in front of the stack, with its choices |
 | `task.move-computer`, Move the task to another computer | window, run by the shell page | none: chosen by name (computer, Mac, machine, device and record find it too); presses the shown record's Move to a computer, which opens its picker |
@@ -300,6 +301,7 @@ The main process's own commands, the size keys, are never refused by the page.
   It does nothing while a recording runs, while Settings picks the dictation key, or while the main message is held: the first-launch gate is up, or the window has not yet read whether it is (`mainMessageRefusal`).
 - `focus.card-reply`, Go to the card's reply, focuses the shown card's one field (`docs/card-authoring.md`, "The card's one field"), its words and caret as they were; from Settings it goes home first and focuses the reply once that card finishes appearing.
   In the Browser tab it focuses a docked card's reply field or, with no card docked, opens the Crewmate column and focuses its message box.
+  `browser.address`, Go to the browser's address (⌥⌘L), focuses the shown browser's address field while you hold its page, and refuses in words otherwise; Escape there hands the keys back to the page.
   `browser.page`, Go to the browser page, takes focus back to the page while you hold control; a request card's open-browser click puts focus there by itself once the page is yours (`docs/task-browser.md`, "Asking for help").
   Command search also finds it by "anything to add" and "comment".
   It refuses when no card is shown, when the shown entry takes no reply (a card marked as taking none, such as the welcome, a task record, a past card) and while a recording runs.
@@ -506,12 +508,12 @@ The task record's body is a page of its own, which the window's label cannot rea
 - Settings -> Projects: the projects folder's path while it is cut; a custom API's model rows' dots in its form.
 - Settings -> Integrations: another computer's own GitHub row's status dot.
 - The task record: the ages of Now, Progress and each finished item, each named by the short age and the exact time, and the checks' words, named by their words, when they started and when they were last read; the crew summary, which takes neither pointer nor keyboard, names them for assistive technology alone.
-- The record's key and a past card's strip while they are cut, and a task browser's status line with the page's title and address.
+- The record's key and a past card's strip while they are cut.
 - The task record's body: every age, on an Activity or ask line, a closed task's line and a card's line, named by the short age and the exact time; an Activity line that opens is itself the stop, and its age's name reads in the line's.
 - A card's buttons on a computer that controls another (`docs/view.md`): while changes are off each is marked off with the reason as its description, and on rest too unless the notice under the top bar already shows that sentence whole; a button done only on the other computer says so on rest.
 - Settings -> Intelligence, a custom API connection: Resume while its models are unchecked, and a model's First mate choice while it cannot be used, each with why.
 - The models board: a new model's note, which its pill carries in a level, and a pill's ×, whose label says it removes the model from that level only.
-- A task's browser: Back, Forward and Reload while someone else drives, their labels saying who.
+- A task's browser: Back, Forward and Reload while someone else drives, their labels saying who; the address field while it is read-only, its label saying why; and the control button, its label saying who holds the page.
 - The picture viewer: Actual size on a picture shown at its own size.
 - A side panel's busy dot, while its work runs.
 - A collapsed panel's summary while any of its parts is left out, named by every part whole (`SaidParts.tsx`).

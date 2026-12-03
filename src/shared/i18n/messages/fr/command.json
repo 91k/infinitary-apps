@@ -7,6 +7,8 @@
   "commandAmbientToggleWords": "musique, lofi, son, ambiance, arrêter",
   "commandAutomationPauseAll": "Mettre en pause toutes les automatisations",
   "commandAutomationPauseAllWords": "planifier, planifié, récurrent, arrêter",
+  "commandBrowserAddress": "Aller à l’adresse du navigateur",
+  "commandBrowserAddressWords": "adresse, url, lien, ouvrir, navigateur",
   "commandBrowserCard": "Revenir à la carte",
   "commandBrowserCardWords": "carte, retour, choix, navigateur",
   "commandBrowserControl": "Prendre ou rendre le contrôle du navigateur",

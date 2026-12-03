@@ -1,5 +1,5 @@
 ---
-source: d48d479419254865
+source: f8bad10463af362b
 title: Le navigateur de l’équipage
 description: Un équipier peut ouvrir des sites web dans son propre navigateur pour sa tâche. Regardez-le, prenez le contrôle quand une page a besoin de vous, et décidez lesquelles de vos connexions les tâches suivantes peuvent utiliser.
 ---
@@ -9,8 +9,8 @@ Il ouvre des sites web et des pages que sert votre projet, les lit, y clique et 
 Vous pouvez le regarder travailler, prendre le contrôle quand une page a besoin d’une personne, et le lui rendre.
 Un achat, une réservation ou toute autre chose qui vous engage reste toujours à faire par vous.
 
-<img class="picture-dark" src="/pictures/browser-dark.webp" alt="La carte d’une tâche sur son onglet Navigateur pendant que vous avez le contrôle : la rangée au-dessus d’une page inventée de club de jardinage indique que vous avez la main et que l’équipier ne voit pas la page, avec Désigner et Rendre le contrôle, et la carte de décision de l’équipier à côté vous demande de vous connecter à la page du club." width="1272" height="636" />
-<img class="picture-light" src="/pictures/browser-light.webp" alt="La carte d’une tâche sur son onglet Navigateur pendant que vous avez le contrôle : la rangée au-dessus d’une page inventée de club de jardinage indique que vous avez la main et que l’équipier ne voit pas la page, avec Désigner et Rendre le contrôle, et la carte de décision de l’équipier à côté vous demande de vous connecter à la page du club." width="1272" height="636" />
+<img class="picture-dark" src="/pictures/browser-dark.webp" alt="La carte d’une tâche sur son onglet Navigateur pendant que vous avez le contrôle : Rendre le contrôle se trouve au début de la barre d’adresse, au-dessus d’une page de club inventée, la ligne en dessous indique que l’équipier ne voit pas la page, et la carte de décision de l’équipier à côté vous demande de vous connecter à la page du club." width="1272" height="636" />
+<img class="picture-light" src="/pictures/browser-light.webp" alt="La carte d’une tâche sur son onglet Navigateur pendant que vous avez le contrôle : Rendre le contrôle se trouve au début de la barre d’adresse, au-dessus d’une page de club inventée, la ligne en dessous indique que l’équipier ne voit pas la page, et la carte de décision de l’équipier à côté vous demande de vous connecter à la page du club." width="1272" height="636" />
 
 ## Le navigateur propre à une tâche {#a-tasks-own-browser}
 
@@ -38,7 +38,8 @@ Ouvrez la carte de la tâche et choisissez son onglet **Navigateur**, qui indiqu
 Depuis une carte sur la tâche, **Afficher Navigateur** dans la recherche de commandes l’ouvre aussi.
 La carte d’un équipier peut aussi porter un bouton, comme « Essayer » ou « Voir la réservation », qui ouvre le navigateur à côté de cette carte.
 
-La rangée au-dessus de la page propose **Précédent**, **Suivant** et **Actualiser**, qui pilote, **Désigner**, **Prendre le contrôle** et **Plus**.
+La rangée au-dessus de la page propose **Précédent**, **Suivant** et **Actualiser**, le champ d’adresse, **Désigner** et **Plus**.
+Le champ d’adresse commence par **Prendre le contrôle**, dont le point dit qui pilote, puis affiche l’adresse de la page et ce que l’équipier vient de faire.
 Pendant que vous regardez, la page est une image de ce que voit l’équipier, et vos clics ne l’atteignent pas.
 **Plus** contient **Ajuster** ou **Taille réelle**, **Arrêter le navigateur**, **Copier l’adresse de la page** et **Signaler un problème**, qui commence un message à votre second que vous terminez.
 
@@ -53,7 +54,7 @@ Un navigateur arrêté dit pourquoi il s’est arrêté.
 
 1. Appuyez sur **Prendre le contrôle** dans la rangée au-dessus de la page.
    L’équipier termine d’abord son action en cours, et la rangée indique « fin de l’action en cours de l’équipier… ».
-2. La rangée indique « vous avez la main · l’équipier ne voit pas cette page ».
+2. La rangée devient violette, son bouton indique **Rendre le contrôle**, et la ligne en dessous dit que l’équipier ne voit pas cette page.
    Vos clics, défilements, saisies et collages atteignent désormais la page.
 3. Appuyez sur **Rendre le contrôle** pour le lui rendre.
    Avant que vous n’appuyiez, la vue vous le rappelle : « Rendre le contrôle permet à l’équipier de lire et d’utiliser ce navigateur, y compris les pages connectées. »
@@ -64,6 +65,7 @@ Rien d’autre ne fait changer le contrôle de main : ni un clic sur la page, n
 Pendant que vous avez le contrôle :
 
 - rien de ce que vous faites sur la page n’est enregistré, et l’équipier n’apprend jamais ce que la page a dit pendant votre temps ;
+- vous pouvez saisir ou coller une adresse web dans le champ d’adresse, où un clic ou ⌥⌘L (Ctrl+Alt+L sous Linux et Windows) vous place, puis appuyer sur Entrée pour l’ouvrir ; rien n’enregistre ce que vous y saisissez, si bien qu’un lien de connexion reçu par e-mail n’a jamais à passer par une carte ;
 - une page qui demande votre caméra, votre micro, votre presse-papiers ou vos notifications vous le demande sur une ligne au-dessus de la page, avec **Autoriser une fois** et **Pas maintenant**, et Rendre le contrôle reprend ce que vous avez autorisé ;
 - une page qui demande un fichier ouvre pour vous le sélecteur de fichiers d’Infinitary.
 

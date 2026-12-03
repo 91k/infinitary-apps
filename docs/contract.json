@@ -70491,6 +70491,24 @@
                   "kind",
                   "page"
                 ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "open"
+                  },
+                  "url": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 8388608
+                  }
+                },
+                "required": [
+                  "kind",
+                  "url"
+                ]
               }
             ]
           }
@@ -143080,6 +143098,24 @@
                       "required": [
                         "kind",
                         "page"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "open"
+                        },
+                        "url": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 8388608
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "url"
                       ]
                     }
                   ]

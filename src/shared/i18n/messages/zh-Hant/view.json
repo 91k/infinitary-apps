@@ -1,4 +1,5 @@
 {
+  "viewBrowserAddressUpdateThere": "請先更新 {mac} 上的 Infinitary，才能在這裡輸入位址。",
   "viewFromHomeOnly": "這只在 {mac} 的設定裡。請在那裡的這張卡片上選擇。",
   "viewFromHomeOnlyThere": "這只在大副的電腦的設定裡。請在那裡的這張卡片上選擇。",
   "viewGoogleUpdateThere": "請先更新 {mac} 上的 Infinitary，才能從這裡登入 Google。",

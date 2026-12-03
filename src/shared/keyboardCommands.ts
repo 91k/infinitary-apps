@@ -822,6 +822,22 @@ export const KEYBOARD_COMMANDS = {
       return searchWords(m.commandBrowserControlWords());
     },
   },
+  // The shown browser's address field while the captain holds its page
+  // (docs/task-browser.md, "Typing an address"): ⌘L stays the way to the
+  // main message, so a browser's ⌘L, ⌘V, Enter never sends a link there.
+  "browser.address": {
+    get label() {
+      return m.commandBrowserAddress();
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "navigate",
+    keys: [{ key: "l", meta: true, alt: true }],
+    get searchWords() {
+      return searchWords(m.commandBrowserAddressWords());
+    },
+  },
   // From the request docked beside a browser's page back to the page
   // (docs/task-browser.md, "Asking for help"); ⇧⌘L goes the other way, to
   // the request's field. Chosen by name.

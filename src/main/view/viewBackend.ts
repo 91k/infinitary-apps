@@ -313,6 +313,8 @@ export type ViewBackendOptions = {
 const WORK_SETUP = contractChange("work-setup");
 /** Newer saved work and a copy that was gone, in a work report (`work-setup-newer-work.md`). */
 const WORK_SETUP_NEWER = contractChange("work-setup-newer-work");
+/** An address the captain typed in a task's browser (`browser-typed-address.md`). */
+const TYPED_ADDRESS = contractChange("browser-typed-address");
 
 /** A work report as a home reads it: one from before hears neither newer saved work nor a copy that was gone. */
 function toldHome(
@@ -738,6 +740,16 @@ export class ViewBackend {
       !listsChange(this.link.state().homeChanges, AUTOMATION_SEVERAL_TIMES)
     )
       throw new Error(m.settingsAutomationUpdateHomeForTimes());
+    // An older home's request schema has no typed address, and would refuse it as malformed.
+    if (
+      channel === "inf:browser:input" &&
+      (rawArgs[1] as { kind?: unknown } | undefined)?.kind === "open" &&
+      !listsChange(this.link.state().homeChanges, TYPED_ADDRESS)
+    )
+      return {
+        ok: false,
+        text: m.viewBrowserAddressUpdateThere({ mac: this.homeName() }),
+      } as InvokeResponse<C>;
     if (noteWordsUnheard(channel, rawArgs, this.link.state().homeChanges))
       throw new Error(
         `Update Infinitary on ${HOME.the} before words go with this button. Send them with Chat first.`,

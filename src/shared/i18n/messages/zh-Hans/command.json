@@ -7,6 +7,8 @@
   "commandAmbientToggleWords": "音乐, lofi, 声音, 背景音, 停止",
   "commandAutomationPauseAll": "暂停所有自动化",
   "commandAutomationPauseAllWords": "计划, 定时, 重复, 停止",
+  "commandBrowserAddress": "前往浏览器地址栏",
+  "commandBrowserAddressWords": "地址, 网址, url, 链接, 打开, 浏览器",
   "commandBrowserCard": "返回卡片",
   "commandBrowserCardWords": "卡片, 返回, 选项, 浏览器",
   "commandBrowserControl": "接管或交还浏览器控制权",

@@ -12,6 +12,7 @@ import {
 } from "../../src/core/orchestrator/captainWakes";
 import { CARD_SIZES } from "../../src/renderer/src/cards/cardGeometry";
 import { MAXIMIZE_LABEL } from "../../src/renderer/src/design/cards/cardSizeWords";
+import * as m from "../../src/shared/i18n/messages.generated";
 import {
   BROWSER_DOOR_LABEL,
   DRIVER_WORDS,
@@ -270,9 +271,12 @@ test("a crewmate asks the captain to sign in, and he takes its browser, signs in
         await showCard(page, MOCK_HANDOFF_CARD_TITLE);
         await cardRegion.getByRole("button", { name: MOCK_HANDOFF_ACTION }).click();
         await expect(view(page, task.id)).toHaveAttribute("data-browser-state", "captain");
-        await expect(view(page, task.id).locator("[data-browser-status]")).toContainText(
-          VIEW_DRIVER_WORDS.captain,
-        );
+        // The control button at the address's start names who holds the page.
+        await expect(
+          view(page, task.id)
+            .locator("[data-browser-status]")
+            .getByRole("button", { name: RETURN_CONTROL_LABEL }),
+        ).toHaveAccessibleName(new RegExp(`^${VIEW_DRIVER_WORDS.captain}\\. `, "i"));
         // The captain's ask: the page a hand-over opens holds the keys with no click first.
         await expect(view(page, task.id).locator("[data-browser-page]")).toBeFocused();
         // The click answers nothing: the request docks beside the page, its
@@ -344,6 +348,7 @@ test("a crewmate asks the captain to sign in, and he takes its browser, signs in
       await expect(view(page, task.id)).toHaveAttribute("data-browser-state", "captain");
       const sharing = view(page, task.id).locator("[data-browser-sharing]");
       await expect(sharing).toContainText(RETURN_CONTROL_NOTICE);
+      await expect(sharing).toContainText(m.cardBrowserCrewmateCannotSee());
       await expect(view(page, task.id).locator("[data-browser-request]")).toContainText(
         MOCK_HANDOFF_CARD_TITLE,
       );
@@ -464,7 +469,9 @@ test("a crewmate asks the captain to sign in, and he takes its browser, signs in
       await expect.poll(async () => (await savedCard())?.status ?? "gone").not.toBe("ready");
       const status = view(page, task.id).locator("[data-browser-status]");
       await expect(status).toHaveAttribute("data-browser-driver", "crewmate", { timeout: 30_000 });
-      await expect(status).toContainText(VIEW_DRIVER_WORDS.crewmate);
+      await expect(status.getByRole("button", { name: TAKE_CONTROL_LABEL })).toHaveAccessibleName(
+        new RegExp(`^${VIEW_DRIVER_WORDS.crewmate}\\. `, "i"),
+      );
       await expect(view(page, task.id).locator("[data-browser-did]")).toHaveText(
         `· ${FRESH_LOOK_WORDS}`,
       );
@@ -924,5 +931,118 @@ test("a sign-in that returns to a program on this computer reaches it on the fir
   } finally {
     await closeSite(account);
     await closeSite(program);
+  }
+});
+
+// The captain's approved address bar (docs/task-browser.md, "Typing an
+// address"): a sign-in link from an email reaches the page by the captain
+// typing or pasting it, never through a reply, and "words that are not an
+// address" get a line saying to type a web address.
+test("the captain types an address by keys while holding a task's browser, and it opens with nothing kept", async () => {
+  test.setTimeout(180_000);
+  const { page, app } = launched;
+  const serve = (html: string) =>
+    createServer((request, response) => {
+      if (request.url === "/ready") {
+        response.writeHead(200, { "content-type": "text/plain" });
+        response.end("no");
+        return;
+      }
+      response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      response.end(html);
+    });
+  const account = serve(ACCOUNT_PAGE);
+  const link = serve(
+    "<!doctype html><title>Signed in</title><body><p id='state'>Opened from the link</p></body>",
+  );
+  for (const site of [account, link])
+    await new Promise<void>((resolve) => site.listen(0, "127.0.0.1", resolve));
+  const accountUrl = `http://127.0.0.1:${(account.address() as AddressInfo).port}/`;
+  // No scheme, as a person types it: the field reads this computer's page as http.
+  const typed = `127.0.0.1:${(link.address() as AddressInfo).port}/verify?code=address-bar-code`;
+  const title = `${TASK_BROWSER_TAKE_MARKER}${accountUrl} open`;
+  const detail = async (): Promise<TaskDetail> =>
+    page.evaluate(async (wanted) => {
+      const row = (await window.infinitary.tasks.board()).tasks.find(
+        (task) => task.title === wanted,
+      );
+      return (row ? await window.infinitary.tasks.detail(row.id) : null) as TaskDetail;
+    }, title);
+  const crewmateCalls = () =>
+    (launched.mockProvider?.requestBodies() ?? []).filter((body) => isTaskRequest(body, title));
+  try {
+    await stopTaskBrowsers(page);
+    await promptInput(page).fill(`${SPAWN_PROMPT_MARKER} ${title}`);
+    await promptInput(page).press("Enter");
+    await expect
+      .poll(async () => (await detail().catch(() => null))?.browser, { timeout: 60_000 })
+      .toMatchObject({ state: "open" });
+    const task = await detail();
+    await expandDock(page, "now");
+    await pressRow(page, task.key);
+    await expectRecordBody(page);
+    await taskFact(recordCard(page), "browser").locator("[data-browser-open]").click();
+    const chrome = view(page, task.id).locator("[data-browser-chrome]");
+    const field = chrome.getByRole("textbox", { name: m.cardBrowserAddress() });
+
+    await test.step("while the crewmate drives, the address is read-only and the key goes nowhere", async () => {
+      await expect(view(page, task.id)).toHaveAttribute("data-browser-state", "watching", {
+        timeout: 30_000,
+      });
+      await expect(field).toHaveAttribute("readonly", "");
+      await pressWindowKey(app, "l", ["alt", "meta"]);
+      await expect(field).not.toBeFocused();
+    });
+
+    await test.step("the captain takes control and the key selects the whole address", async () => {
+      await chrome.getByRole("button", { name: TAKE_CONTROL_LABEL }).click();
+      await expect(view(page, task.id)).toHaveAttribute("data-browser-state", "captain", {
+        timeout: 30_000,
+      });
+      // The crewmate's turn ends on the refusal its next command met, so it asks nothing after.
+      await expect
+        .poll(async () => (await detail()).outcome ?? "", { timeout: 60_000 })
+        .toContain(MOCK_TAKE_REFUSED_REPORT);
+      await pressWindowKey(app, "l", ["alt", "meta"]);
+      await expect(field).toBeFocused();
+      await expect(field).toHaveValue(accountUrl);
+      expect(
+        await field.evaluate((input: HTMLInputElement) => [
+          input.selectionStart,
+          input.selectionEnd,
+        ]),
+      ).toEqual([0, accountUrl.length]);
+    });
+
+    await test.step("words that are not an address get the line saying to type one", async () => {
+      await typeInto(field, "my sign in link");
+      await page.keyboard.press("Enter");
+      await expect(view(page, task.id).locator('[data-browser-notice="address"]')).toHaveText(
+        m.cardBrowserAddressWords(),
+      );
+      await expect(field).toBeFocused();
+    });
+
+    const calls = crewmateCalls().length;
+    await test.step("the link the captain types opens, the page takes the keys again, and nothing keeps it", async () => {
+      await pressWindowKey(app, "l", ["alt", "meta"]);
+      await typeInto(field, typed);
+      await page.keyboard.press("Enter");
+      await expect
+        .poll(() => pageSays(app, `http://${typed}`, "state").catch(() => null), {
+          timeout: 30_000,
+        })
+        .toBe("Opened from the link");
+      await expect(view(page, task.id).locator('[data-browser-notice="address"]')).toHaveCount(0);
+      await expect(view(page, task.id).locator("[data-browser-page]")).toBeFocused();
+      await expect(field).toHaveValue(`http://${typed}`);
+      // The crewmate hears nothing while the captain holds the page, and the task's record keeps no address.
+      expect(crewmateCalls()).toHaveLength(calls);
+      expect(JSON.stringify((await detail()).events)).not.toContain("address-bar-code");
+    });
+  } finally {
+    await stopTaskBrowsers(page);
+    await closeSite(account);
+    await closeSite(link);
   }
 });

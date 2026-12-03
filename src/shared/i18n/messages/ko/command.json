@@ -7,6 +7,8 @@
   "commandAmbientToggleWords": "음악, lofi, 사운드, 배경음, 정지",
   "commandAutomationPauseAll": "모든 자동화 일시 정지",
   "commandAutomationPauseAllWords": "예약, 예약됨, 반복, 중지",
+  "commandBrowserAddress": "브라우저 주소로 이동",
+  "commandBrowserAddressWords": "주소, url, 링크, 열기, 브라우저",
   "commandBrowserCard": "카드로 돌아가기",
   "commandBrowserCardWords": "카드, 돌아가기, 선택지, 브라우저",
   "commandBrowserControl": "브라우저 제어 가져오기 또는 돌려주기",

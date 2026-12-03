@@ -100,6 +100,8 @@ export type WindowFacts = {
   browserReply?: boolean;
   /** The shown browser's page takes the captain's keys. */
   browserPage?: boolean;
+  /** The shown browser's address field takes what the captain types. */
+  browserAddress?: boolean;
   /** Whether the shown browser view docks a card with Back to the card. */
   browserCard?: boolean;
   /** The find field is open on the shown card (docs/keyboard.md, "Finding in the shown card"). */
@@ -418,6 +420,12 @@ const REFUSALS: Readonly<
     s.recording
       ? m.refuseARecordingIsRunning()
       : facts.browserPage
+        ? null
+        : m.refuseShowABrowserPageYouControlFirst(),
+  "browser.address": (s, facts) =>
+    s.recording
+      ? m.refuseARecordingIsRunning()
+      : facts.browserAddress
         ? null
         : m.refuseShowABrowserPageYouControlFirst(),
   "browser.card": (s, facts) =>

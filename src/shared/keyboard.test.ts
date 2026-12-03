@@ -203,6 +203,8 @@ describe("the command catalog", () => {
       "cards.show-activity",
       "cards.show-crewmate",
       "browser.control",
+      // The captain's approved address bar: the shown browser's address field.
+      "browser.address",
       "browser.page",
       "browser.card", // INF-4578's direction A, piece 3: chosen by name.
       "task.move-computer",
@@ -311,7 +313,8 @@ describe("commandFor: the way back to the main message, anywhere in the window",
     expect(commandFor(press("l", { ctrl: true }), {})).toBeUndefined();
     // Shift makes it another command: the shown card's reply.
     expect(commandFor(press("L", { meta: true, shift: true }), {})).not.toBe("focus.main-message");
-    expect(commandFor(press("l", { meta: true, alt: true }), {})).toBeUndefined();
+    // The captain's pick for the task browser's address field: ⌥⌘L, so ⌘L stays here.
+    expect(commandFor(press("l", { meta: true, alt: true }), {})).toBe("browser.address");
     expect(commandFor(press("l", { meta: true, composing: true }), {})).toBeUndefined();
   });
 

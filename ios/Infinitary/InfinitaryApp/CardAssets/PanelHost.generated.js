@@ -19593,6 +19593,170 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Actual size`;
   }
+  function cardBrowserAddress() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `العنوان`;
+      case "de":
+        return `Adresse`;
+      case "es":
+        return `Dirección`;
+      case "fr":
+        return `Adresse`;
+      case "ja":
+        return `アドレス`;
+      case "ko":
+        return `주소`;
+      case "pt-BR":
+        return `Endereço`;
+      case "zh-Hans":
+        return `地址`;
+      case "zh-Hant":
+        return `網址`;
+      case "en-XA":
+        return `[Åððŕéšš ~~~]`;
+      case "ar-XB":
+        return `‮Address‬`;
+    }
+    return `Address`;
+  }
+  function cardBrowserAddressFailed() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر فتح هذا العنوان. حاول مرة أخرى.`;
+      case "de":
+        return `Diese Adresse konnte nicht geöffnet werden. Bitte versuche es noch einmal.`;
+      case "es":
+        return `No se pudo abrir esta dirección. Inténtalo de nuevo.`;
+      case "fr":
+        return `Impossible d’ouvrir cette adresse. Veuillez réessayer.`;
+      case "ja":
+        return `このアドレスを開けませんでした。もう一度お試しください。`;
+      case "ko":
+        return `이 주소를 열 수 없어요. 다시 시도해 주세요.`;
+      case "pt-BR":
+        return `Não foi possível abrir este endereço. Tente novamente.`;
+      case "zh-Hans":
+        return `无法打开这个地址。请再试一次。`;
+      case "zh-Hant":
+        return `無法開啟這個位址。請再試一次。`;
+      case "en-XA":
+        return `[Çöûļð ñöţ öþéñ ţĥîš áððŕéšš. Þļéášé ţŕý áĝáîñ. ~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Could not open this address. Please try again.‬`;
+    }
+    return `Could not open this address. Please try again.`;
+  }
+  function cardBrowserAddressListener(input2) {
+    const site = input2.site;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يفتح Infinitary ‏${site}: فهو المكان الذي يستمع فيه الخادم. اكتب localhost ورقم المنفذ بدلًا منه.`;
+      case "de":
+        return `Infinitary hat ${site} nicht geöffnet: Dort wartet ein Server auf Verbindungen. Gib stattdessen localhost und seinen Port ein.`;
+      case "es":
+        return `Infinitary no abrió ${site}: ahí escucha un servidor. Escribe localhost y su puerto en su lugar.`;
+      case "fr":
+        return `Infinitary n’a pas ouvert ${site} : c’est là qu’un serveur écoute. Saisissez plutôt localhost et son port.`;
+      case "ja":
+        return `Infinitary は ${site} を開きませんでした。ここはサーバーが待ち受けるアドレスです。代わりに localhost とポート番号を入力してください。`;
+      case "ko":
+        return `Infinitary가 ${site}을(를) 열지 않았어요. 서버가 연결을 기다리는 주소예요. 대신 localhost와 포트를 입력하세요.`;
+      case "pt-BR":
+        return `O Infinitary não abriu ${site}: é ali que um servidor escuta. Digite localhost e a porta no lugar.`;
+      case "zh-Hans":
+        return `Infinitary 没有打开 ${site}：这是服务器监听的地址。请改为输入 localhost 和端口。`;
+      case "zh-Hant":
+        return `Infinitary 沒有開啟 ${site}：這是伺服器監聽的位址。請改為輸入 localhost 和連接埠。`;
+      case "en-XA":
+        return `[Îñƒîñîţáŕý ðîð ñöţ öþéñ ${site}: ţĥáţ îš ŵĥéŕé á šéŕṽéŕ ļîšţéñš. Ţýþé ļöçáļĥöšţ áñð îţš þöŕţ îñšţéáð. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Infinitary did not open ‬${site}‮: that is where a server listens. Type localhost and its port instead.‬`;
+    }
+    return `Infinitary did not open ${site}: that is where a server listens. Type localhost and its port instead.`;
+  }
+  function cardBrowserAddressPrivate(input2) {
+    const site = input2.site;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يفتح Infinitary ‏${site}، وهو عنوان على شبكة خاصة. لا يصل متصفح المهمة إلى موقع خاص إلا باسمه، بعد أن تسمح بهذا الاسم في الإعدادات.`;
+      case "de":
+        return `Infinitary hat ${site} nicht geöffnet, eine Adresse in einem privaten Netzwerk. Ein Aufgabenbrowser erreicht eine private Seite nur über ihren Namen, wenn du diesen Namen in den Einstellungen erlaubst.`;
+      case "es":
+        return `Infinitary no abrió ${site}, una dirección de una red privada. Un navegador de tarea llega a un sitio privado solo por su nombre, cuando permites ese nombre en Ajustes.`;
+      case "fr":
+        return `Infinitary n’a pas ouvert ${site}, une adresse sur un réseau privé. Un navigateur de tâche n’atteint un site privé que par son nom, une fois que vous autorisez ce nom dans les Réglages.`;
+      case "ja":
+        return `Infinitary はプライベートネットワーク上のアドレス ${site} を開きませんでした。タスクのブラウザーは、プライベートなサイトに名前でだけ届きます。その名前を設定で許可してください。`;
+      case "ko":
+        return `Infinitary가 사설 네트워크의 주소 ${site}을(를) 열지 않았어요. 작업 브라우저는 사설 사이트에 이름으로만 닿아요. 설정에서 그 이름을 허용하면 돼요.`;
+      case "pt-BR":
+        return `O Infinitary não abriu ${site}, um endereço em uma rede privada. Um navegador de tarefa só chega a um site privado pelo nome, depois que você permite esse nome nos Ajustes.`;
+      case "zh-Hans":
+        return `Infinitary 没有打开私有网络上的地址 ${site}。任务浏览器只能通过名称访问私有站点，需在设置中允许该名称。`;
+      case "zh-Hant":
+        return `Infinitary 沒有開啟私人網路上的位址 ${site}。任務瀏覽器只能透過名稱連到私人網站，需在設定中允許該名稱。`;
+      case "en-XA":
+        return `[Îñƒîñîţáŕý ðîð ñöţ öþéñ ${site}, áñ áððŕéšš öñ á þŕîṽáţé ñéţŵöŕķ. Å ţášķ ƀŕöŵšéŕ ŕéáçĥéš á þŕîṽáţé šîţé öñļý ƀý îţš ñáɱé, öñçé ýöû áļļöŵ ţĥáţ ñáɱé îñ Šéţţîñĝš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Infinitary did not open ‬${site}‮, an address on a private network. A task browser reaches a private site only by its name, once you allow that name in Settings.‬`;
+    }
+    return `Infinitary did not open ${site}, an address on a private network. A task browser reaches a private site only by its name, once you allow that name in Settings.`;
+  }
+  function cardBrowserAddressUpdate() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يحتاج Infinitary على الكمبيوتر الذي يعمل عليه هذا المتصفح إلى تحديث قبل أن تتمكن من كتابة عنوان هنا.`;
+      case "de":
+        return `Infinitary auf dem Computer, auf dem dieser Browser läuft, braucht ein Update, bevor du hier eine Adresse eingeben kannst.`;
+      case "es":
+        return `Infinitary en la computadora donde se ejecuta este navegador necesita una actualización antes de que puedas escribir una dirección aquí.`;
+      case "fr":
+        return `Infinitary sur l'ordinateur où tourne ce navigateur doit être mis à jour avant que vous puissiez saisir une adresse ici.`;
+      case "ja":
+        return `ここにアドレスを入力するには、このブラウザが動いているコンピュータの Infinitary をアップデートする必要があります。`;
+      case "ko":
+        return `여기에 주소를 입력하려면 이 브라우저가 실행 중인 컴퓨터의 Infinitary를 업데이트해야 해요.`;
+      case "pt-BR":
+        return `O Infinitary no computador em que este navegador roda precisa de uma atualização antes que você possa digitar um endereço aqui.`;
+      case "zh-Hans":
+        return `运行这个浏览器的电脑上的 Infinitary 需要更新，你才能在这里输入地址。`;
+      case "zh-Hant":
+        return `執行這個瀏覽器的電腦上的 Infinitary 需要更新，你才能在這裡輸入位址。`;
+      case "en-XA":
+        return `[Îñƒîñîţáŕý öñ ţĥé çöɱþûţéŕ ţĥîš ƀŕöŵšéŕ ŕûñš öñ ñééðš áñ ûþðáţé ƀéƒöŕé ýöû çáñ ţýþé áñ áððŕéšš ĥéŕé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Infinitary on the computer this browser runs on needs an update before you can type an address here.‬`;
+    }
+    return `Infinitary on the computer this browser runs on needs an update before you can type an address here.`;
+  }
+  function cardBrowserAddressWords() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `اكتب عنوان ويب، مثل example.com أو localhost:5173.`;
+      case "de":
+        return `Gib eine Webadresse ein, etwa example.com oder localhost:5173.`;
+      case "es":
+        return `Escribe una dirección web, como example.com o localhost:5173.`;
+      case "fr":
+        return `Saisissez une adresse web, comme example.com ou localhost:5173.`;
+      case "ja":
+        return `example.com や localhost:5173 のようなウェブアドレスを入力してください。`;
+      case "ko":
+        return `example.com이나 localhost:5173 같은 웹 주소를 입력하세요.`;
+      case "pt-BR":
+        return `Digite um endereço da web, como example.com ou localhost:5173.`;
+      case "zh-Hans":
+        return `请输入网址，例如 example.com 或 localhost:5173。`;
+      case "zh-Hant":
+        return `請輸入網址，例如 example.com 或 localhost:5173。`;
+      case "en-XA":
+        return `[Ţýþé á ŵéƀ áððŕéšš, šûçĥ áš éẋáɱþļé.çöɱ öŕ ļöçáļĥöšţ:5173. ~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Type a web address, such as example.com or localhost:5173.‬`;
+    }
+    return `Type a web address, such as example.com or localhost:5173.`;
+  }
   function cardBrowserBack() {
     switch (currentLanguage()) {
       case "ar":
@@ -19759,6 +19923,35 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Infinitary blocked ${site}, an address on a private network. A task browser reaches a private site only by its name, once you allow that name in Settings.`;
   }
+  function cardBrowserControlName(input2) {
+    const action = input2.action;
+    const holder = input2.holder;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${holder}. ${action}`;
+      case "de":
+        return `${holder}. ${action}`;
+      case "es":
+        return `${holder}. ${action}`;
+      case "fr":
+        return `${holder}. ${action}`;
+      case "ja":
+        return `${holder}。${action}`;
+      case "ko":
+        return `${holder}. ${action}`;
+      case "pt-BR":
+        return `${holder}. ${action}`;
+      case "zh-Hans":
+        return `${holder}。${action}`;
+      case "zh-Hant":
+        return `${holder}。${action}`;
+      case "en-XA":
+        return `[${holder}. ${action} ~]`;
+      case "ar-XB":
+        return `${holder}‮. ‬${action}`;
+    }
+    return `${holder}. ${action}`;
+  }
   function cardBrowserCopyAddress() {
     switch (currentLanguage()) {
       case "ar":
@@ -19785,6 +19978,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Copy page address‬`;
     }
     return `Copy page address`;
+  }
+  function cardBrowserCrewmateCannotSee() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يرى فرد الطاقم هذه الصفحة.`;
+      case "de":
+        return `Das Crewmitglied sieht diese Seite nicht.`;
+      case "es":
+        return `El tripulante no ve esta página.`;
+      case "fr":
+        return `L’équipier ne voit pas cette page.`;
+      case "ja":
+        return `乗組員にはこのページが見えません。`;
+      case "ko":
+        return `선원은 이 페이지를 볼 수 없어요.`;
+      case "pt-BR":
+        return `O tripulante não vê esta página.`;
+      case "zh-Hans":
+        return `船员看不到此网页。`;
+      case "zh-Hant":
+        return `船員看不到這個網頁。`;
+      case "en-XA":
+        return `[Ţĥé çŕéŵɱáţé çáññöţ šéé ţĥîš þáĝé. ~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The crewmate cannot see this page.‬`;
+    }
+    return `The crewmate cannot see this page.`;
   }
   function cardBrowserFit() {
     switch (currentLanguage()) {
@@ -30689,6 +30909,60 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮schedule, scheduled, recurring, stop‬`;
     }
     return `schedule, scheduled, recurring, stop`;
+  }
+  function commandBrowserAddress() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الانتقال إلى عنوان المتصفح`;
+      case "de":
+        return `Zur Adresse des Browsers`;
+      case "es":
+        return `Ir a la dirección del navegador`;
+      case "fr":
+        return `Aller à l’adresse du navigateur`;
+      case "ja":
+        return `ブラウザのアドレスへ移動`;
+      case "ko":
+        return `브라우저 주소로 이동`;
+      case "pt-BR":
+        return `Ir para o endereço do navegador`;
+      case "zh-Hans":
+        return `前往浏览器地址栏`;
+      case "zh-Hant":
+        return `前往瀏覽器網址列`;
+      case "en-XA":
+        return `[Ĝö ţö ţĥé ƀŕöŵšéŕ'š áððŕéšš ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Go to the browser's address‬`;
+    }
+    return `Go to the browser's address`;
+  }
+  function commandBrowserAddressWords() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `عنوان, رابط, فتح, متصفح, url`;
+      case "de":
+        return `adresse, url, link, öffnen, browser`;
+      case "es":
+        return `dirección, url, enlace, abrir, navegador`;
+      case "fr":
+        return `adresse, url, lien, ouvrir, navigateur`;
+      case "ja":
+        return `アドレス, url, リンク, 開く, ブラウザ`;
+      case "ko":
+        return `주소, url, 링크, 열기, 브라우저`;
+      case "pt-BR":
+        return `endereço, url, link, abrir, navegador`;
+      case "zh-Hans":
+        return `地址, 网址, url, 链接, 打开, 浏览器`;
+      case "zh-Hant":
+        return `網址, 位址, url, 連結, 開啟, 瀏覽器`;
+      case "en-XA":
+        return `[áððŕéšš, ûŕļ, ļîñķ, öþéñ, ƀŕöŵšéŕ ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮address, url, link, open, browser‬`;
+    }
+    return `address, url, link, open, browser`;
   }
   function commandBrowserCard() {
     switch (currentLanguage()) {
@@ -138843,6 +139117,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Infinitary took more than five minutes to close, so the update stopped and nothing was installed.`;
   }
+  function viewBrowserAddressUpdateThere(input2) {
+    const mac = input2.mac;
+    switch (currentLanguage()) {
+      case "ar":
+        return `حدّث Infinitary على ${mac} قبل كتابة عنوان هنا.`;
+      case "de":
+        return `Aktualisiere Infinitary auf ${mac}, bevor du hier eine Adresse eingibst.`;
+      case "es":
+        return `Actualiza Infinitary en ${mac} antes de escribir una dirección aquí.`;
+      case "fr":
+        return `Mettez Infinitary à jour sur ${mac} avant de saisir une adresse ici.`;
+      case "ja":
+        return `ここにアドレスを入力するには、${mac} の Infinitary をアップデートしてください。`;
+      case "ko":
+        return `여기에 주소를 입력하려면 ${mac}의 Infinitary를 업데이트하세요.`;
+      case "pt-BR":
+        return `Atualize o Infinitary em ${mac} antes de digitar um endereço aqui.`;
+      case "zh-Hans":
+        return `请先更新 ${mac} 上的 Infinitary，才能在这里输入地址。`;
+      case "zh-Hant":
+        return `請先更新 ${mac} 上的 Infinitary，才能在這裡輸入位址。`;
+      case "en-XA":
+        return `[Ûþðáţé Îñƒîñîţáŕý öñ ${mac} ƀéƒöŕé ţýþîñĝ áñ áððŕéšš ĥéŕé. ~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Update Infinitary on ‬${mac}‮ before typing an address here.‬`;
+    }
+    return `Update Infinitary on ${mac} before typing an address here.`;
+  }
   function viewFromHomeOnly(input2) {
     const mac = input2.mac;
     switch (currentLanguage()) {
@@ -141295,13 +141597,21 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardBodyRetry,
     cardBodyStopped,
     cardBrowserActualSize,
+    cardBrowserAddress,
+    cardBrowserAddressFailed,
+    cardBrowserAddressListener,
+    cardBrowserAddressPrivate,
+    cardBrowserAddressUpdate,
+    cardBrowserAddressWords,
     cardBrowserBack,
     cardBrowserBackToCard,
     cardBrowserBlockedInsecure,
     cardBrowserBlockedLocal,
     cardBrowserBlockedLocalHeld,
     cardBrowserBlockedPrivate,
+    cardBrowserControlName,
     cardBrowserCopyAddress,
+    cardBrowserCrewmateCannotSee,
     cardBrowserFit,
     cardBrowserForward,
     cardBrowserHandFailed,
@@ -141639,6 +141949,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     commandAmbientToggleWords,
     commandAutomationPauseAll,
     commandAutomationPauseAllWords,
+    commandBrowserAddress,
+    commandBrowserAddressWords,
     commandBrowserCard,
     commandBrowserCardWords,
     commandBrowserControl,
@@ -145343,6 +145655,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     updateWindowsInstallFailed,
     updateWindowsNoCopy,
     updateWindowsShutdownTimeout,
+    viewBrowserAddressUpdateThere,
     viewFromHomeOnly,
     viewFromHomeOnlyThere,
     viewGoogleUpdateThere,
@@ -145854,13 +146167,21 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardBodyRetry": [],
     "cardBodyStopped": [],
     "cardBrowserActualSize": [],
+    "cardBrowserAddress": [],
+    "cardBrowserAddressFailed": [],
+    "cardBrowserAddressListener": ["site"],
+    "cardBrowserAddressPrivate": ["site"],
+    "cardBrowserAddressUpdate": [],
+    "cardBrowserAddressWords": [],
     "cardBrowserBack": [],
     "cardBrowserBackToCard": [],
     "cardBrowserBlockedInsecure": ["site"],
     "cardBrowserBlockedLocal": ["site"],
     "cardBrowserBlockedLocalHeld": ["site"],
     "cardBrowserBlockedPrivate": ["site"],
+    "cardBrowserControlName": ["action", "holder"],
     "cardBrowserCopyAddress": [],
+    "cardBrowserCrewmateCannotSee": [],
     "cardBrowserFit": [],
     "cardBrowserForward": [],
     "cardBrowserHandFailed": ["place"],
@@ -146198,6 +146519,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "commandAmbientToggleWords": [],
     "commandAutomationPauseAll": [],
     "commandAutomationPauseAllWords": [],
+    "commandBrowserAddress": [],
+    "commandBrowserAddressWords": [],
     "commandBrowserCard": [],
     "commandBrowserCardWords": [],
     "commandBrowserControl": [],
@@ -149902,6 +150225,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "updateWindowsInstallFailed": [],
     "updateWindowsNoCopy": ["page"],
     "updateWindowsShutdownTimeout": [],
+    "viewBrowserAddressUpdateThere": ["mac"],
     "viewFromHomeOnly": ["mac"],
     "viewFromHomeOnlyThere": [],
     "viewGoogleUpdateThere": ["mac"],
@@ -150695,6 +151019,22 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       keys: [],
       get searchWords() {
         return searchWords(commandBrowserControlWords());
+      }
+    },
+    // The shown browser's address field while the captain holds its page
+    // (docs/task-browser.md, "Typing an address"): ⌘L stays the way to the
+    // main message, so a browser's ⌘L, ⌘V, Enter never sends a link there.
+    "browser.address": {
+      get label() {
+        return commandBrowserAddress();
+      },
+      scope: "window",
+      runs: "shell",
+      repeat: false,
+      risk: "navigate",
+      keys: [{ key: "l", meta: true, alt: true }],
+      get searchWords() {
+        return searchWords(commandBrowserAddressWords());
       }
     },
     // From the request docked beside a browser's page back to the page
@@ -163904,7 +164244,12 @@ ${FRAME_KEYBOARD_SCRIPT}
     }),
     object({ kind: literal("go"), go: _enum(["back", "forward", "reload"]) }),
     /** The captain's pick in the page selector: the page his input and the crewmate's next look go to. */
-    object({ kind: literal("page"), page: number().int().min(1).max(TASK_BROWSER_PAGES_MAX) })
+    object({ kind: literal("page"), page: number().int().min(1).max(TASK_BROWSER_PAGES_MAX) }),
+    /**
+     * What the captain typed or pasted in the address field, as typed: the
+     * page's computer reads it. Like a paste, it fits one connection frame.
+     */
+    object({ kind: literal("open"), url: string().min(1).max(TASK_BROWSER_PASTE_MAX) })
   ]);
   const taskBrowserHandleSchema = object({
     session: string().min(1).max(64),

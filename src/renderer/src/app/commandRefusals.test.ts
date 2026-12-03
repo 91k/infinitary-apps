@@ -200,6 +200,16 @@ describe("why a window command cannot run now", () => {
     expect(commandRefusal("browser.page", HOME, { ...CLEAR, browserPage: true })).toBeNull();
   });
 
+  // The captain's approved address bar (docs/task-browser.md, "Typing an
+  // address"): its key reaches the field only while a page the captain holds
+  // is shown, and says so otherwise; the address while watching is read-only.
+  it("refuses Go to the browser's address while no page the captain holds is shown", () => {
+    expect(commandRefusal("browser.address", HOME, { ...CLEAR, browserControl: true })).toBe(
+      m.refuseShowABrowserPageYouControlFirst(),
+    );
+    expect(commandRefusal("browser.address", HOME, { ...CLEAR, browserAddress: true })).toBeNull();
+  });
+
   // INF-4578's direction A, piece 3: Back to the card says what to show
   // first while no card is docked beside a browser's page.
   it("refuses Back to the card with its own line while no card is docked beside a page", () => {

@@ -190,6 +190,59 @@ describe('taking control and handing it back (docs/task-browser.md, "Taking cont
     expect(page.opened.allow(hidden)).toBe(false);
   });
 
+  // The captain's approved address bar (docs/task-browser.md, "Typing an
+  // address"): while holding the page they type or paste an address and Enter
+  // opens it, kept nowhere, with the crewmate's own rules.
+  it("opens the address the captain types while holding the page and keeps none of it", async () => {
+    const { browsers, page, notes, handle } = await opened();
+    const callback = "localhost:1455/auth/callback?code=secret-sign-in-code";
+    expect(await browsers.captainInput("t1", { kind: "open", url: callback })).toEqual({
+      ok: false,
+      text: "You do not have control of this browser.",
+    });
+    expect(page.effects.filter((effect) => effect.startsWith("load"))).toEqual([
+      "load http://localhost:5173/",
+    ]);
+    expect(await browsers.takeControl("t1", handle)).toEqual({ ok: true });
+    const noted = notes.length;
+    expect(await browsers.captainInput("t1", { kind: "open", url: callback })).toEqual({
+      ok: true,
+    });
+    expect(page.effects.at(-1)).toBe(
+      "load http://localhost:1455/auth/callback?code=secret-sign-in-code",
+    );
+    // The program it opened is reached as a page's own move: its page loads its parts,
+    // and a website's hidden request to it stays refused.
+    page.current = `http://${callback}`;
+    const part = { url: "http://localhost:1455/app.js", topLevel: false, page: page.current };
+    expect(page.opened.allow(part)).toBe(true);
+    const hidden = {
+      url: "http://localhost:1455/token",
+      topLevel: false,
+      page: "https://auth.example.com/authorize",
+    };
+    expect(page.opened.allow(hidden)).toBe(false);
+    // A public website's plain http is tried over https.
+    expect(
+      await browsers.captainInput("t1", { kind: "open", url: "http://example.com/verify" }),
+    ).toEqual({
+      ok: true,
+    });
+    expect(page.effects.at(-1)).toBe("load https://example.com/verify");
+    const loads = page.effects.length;
+    expect(await browsers.captainInput("t1", { kind: "open", url: "sign in link" })).toEqual({
+      ok: false,
+      text: "Type a web address, such as example.com or localhost:5173.",
+    });
+    expect(await browsers.captainInput("t1", { kind: "open", url: "10.0.0.2/admin" })).toEqual({
+      ok: false,
+      text: "Infinitary did not open 10.0.0.2, an address on a private network. A task browser reaches a private site only by its name, once you allow that name in Settings.",
+    });
+    expect(page.effects).toHaveLength(loads);
+    // Nothing of what the captain typed reaches the task's record.
+    expect(notes).toHaveLength(noted);
+  });
+
   it("returns once a load he started finishes, forgets every ref and wakes the crewmate once", async () => {
     const { browsers, browser, page, notes, returned, handle } = await opened();
     expect(await browsers.takeControl("t1", handle)).toEqual({ ok: true });

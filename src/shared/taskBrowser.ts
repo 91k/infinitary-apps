@@ -342,7 +342,8 @@ export type TaskBrowserFrame = z.infer<typeof taskBrowserFrameSchema>;
  * (docs/task-browser.md, "Taking control"): a pointer at a point of the
  * page, a wheel, a key - the window's editing keys as their commands, paste
  * with the words on the captain's own clipboard - Back, Forward and
- * Reload, or a page of the selector. Points are the page's own pixels, at
+ * Reload, a page of the selector, or an address he typed in the view's
+ * address field (docs/task-browser.md, "Typing an address"). Points are the page's own pixels, at
  * whatever size it has now. Nothing records any of it.
  */
 const pagePoint = {
@@ -387,6 +388,11 @@ export const taskBrowserInputSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("go"), go: z.enum(["back", "forward", "reload"]) }),
   /** The captain's pick in the page selector: the page his input and the crewmate's next look go to. */
   z.object({ kind: z.literal("page"), page: z.number().int().min(1).max(TASK_BROWSER_PAGES_MAX) }),
+  /**
+   * What the captain typed or pasted in the address field, as typed: the
+   * page's computer reads it. Like a paste, it fits one connection frame.
+   */
+  z.object({ kind: z.literal("open"), url: z.string().min(1).max(TASK_BROWSER_PASTE_MAX) }),
 ]);
 export type TaskBrowserInput = z.infer<typeof taskBrowserInputSchema>;
 
@@ -577,7 +583,9 @@ export const VIEW_DRIVER_WORDS: Record<TaskBrowserDriver, string> = {
     return m.taskBrowserDriverWaiting();
   },
   taking: "finishing the crewmate's current action…",
-  captain: "you have control · the crewmate cannot see this page",
+  get captain() {
+    return m.taskBrowserDriverCaptain();
+  },
 };
 
 export const TAKE_CONTROL_LABEL = "Take control";
@@ -732,6 +740,22 @@ export function blockedWords(
     case "insecure":
       return m.cardBrowserBlockedInsecure({ site });
   }
+}
+
+/**
+ * The line under the view's row when an address the captain typed did not
+ * open (docs/task-browser.md, "Typing an address"): words that are not a web
+ * address, or the host alone of one the browser does not open, never the rest
+ * of the address, which may carry a sign-in's code.
+ */
+export function addressRefusalWords(refusal: {
+  kind: "words" | "private" | "listener";
+  host?: string | undefined;
+}): string {
+  if (refusal.kind === "words" || !refusal.host) return m.cardBrowserAddressWords();
+  return refusal.kind === "private"
+    ? m.cardBrowserAddressPrivate({ site: refusal.host })
+    : m.cardBrowserAddressListener({ site: refusal.host });
 }
 
 /**

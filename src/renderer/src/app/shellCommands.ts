@@ -199,6 +199,10 @@ const chatOpens = (entryId: string) => shownPart(entryId, "[data-card-chat-opens
 const browserPage = (entryId: string) =>
   shownPart(entryId, '[data-browser-page][data-browser-input="captain"]');
 
+/** The shown browser's address field, while the captain holds its page and may type there. */
+const browserAddress = (entryId: string) =>
+  shownPart(entryId, "[data-browser-address] input:not([readonly])");
+
 /** Back to the card docked beside the shown browser's page, where its choices are. */
 const browserCardBack = (entryId: string) =>
   shownPart(entryId, "[data-browser-request] button[data-browser-card-back]");
@@ -451,6 +455,13 @@ const SHELL_COMMANDS: Readonly<Record<ShellCommandId, (via: CommandVia) => void>
   "cards.show-crewmate": () => toTab("cards.show-crewmate"),
   "browser.control": () => toShownPart(browserControlButton, (button) => button.click()),
   "browser.page": () => toShownPart(browserPage, (page) => focusWithRing(page)),
+  // Focus selects the whole address, so typing or pasting replaces it.
+  // Pressed again in the field, the key selects the whole address once more, as a browser's does.
+  "browser.address": () =>
+    toShownPart(browserAddress, (field) => {
+      field.focus();
+      if (field instanceof HTMLInputElement) field.select();
+    }),
   "browser.card": () => toShownPart(browserCardBack, (button) => button.click()),
   // The click itself: the picker opens with focus on its first computer.
   "task.move-computer": () => toShownPart(moveComputerButton, (button) => button.click()),
@@ -651,6 +662,10 @@ function windowFacts(s: ShellState): WindowFacts {
     browserPage: (() => {
       const id = shownEntry(useShellStore.getState())?.id;
       return !!id && browserPage(id) !== null;
+    })(),
+    browserAddress: (() => {
+      const id = shownEntry(useShellStore.getState())?.id;
+      return !!id && browserAddress(id) !== null;
     })(),
     browserCard: (() => {
       const id = shownEntry(useShellStore.getState())?.id;

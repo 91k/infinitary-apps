@@ -312,7 +312,11 @@ test("a bare key works outside typing and cannot borrow a field, another frame o
       await keepsLetter(crewComposer(crewmateView(page, task.id)));
       await runFromSearch(app, page, "cards.show-browser");
       const browser = browserView(page, task.id);
-      await browser.getByRole("button", { name: TAKE_CONTROL_LABEL, exact: true }).click();
+      // The control button at the address's start, whose name also says who holds the page.
+      await browser
+        .locator("[data-browser-control-button]")
+        .getByRole("button", { name: TAKE_CONTROL_LABEL })
+        .click();
       await expect(browser).toHaveAttribute("data-browser-state", "captain");
       await clickOnPage(app, page, task.id, url, "note");
       await pressWindowKey(app, "s");

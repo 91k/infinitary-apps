@@ -7,6 +7,8 @@
   "commandAmbientToggleWords": "音楽, lofi, サウンド, 環境音, 停止",
   "commandAutomationPauseAll": "すべての自動化を一時停止",
   "commandAutomationPauseAllWords": "スケジュール, 予定, 定期, 停止",
+  "commandBrowserAddress": "ブラウザのアドレスへ移動",
+  "commandBrowserAddressWords": "アドレス, url, リンク, 開く, ブラウザ",
   "commandBrowserCard": "カードに戻る",
   "commandBrowserCardWords": "カード, 戻る, 選択肢, ブラウザ",
   "commandBrowserControl": "ブラウザの操作を引き継ぐ/戻す",

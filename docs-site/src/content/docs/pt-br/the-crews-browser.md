@@ -1,5 +1,5 @@
 ---
-source: d48d479419254865
+source: f8bad10463af362b
 title: O navegador da tripulação
 description: Um tripulante pode abrir sites em um navegador próprio para a tarefa dele. Acompanhe o trabalho, assuma o controle quando uma página precisar de você e decida quais dos seus logins as próximas tarefas podem usar.
 ---
@@ -9,8 +9,8 @@ Ele abre sites e páginas servidas pelo seu projeto, lê o que há nelas, clica 
 Você pode acompanhar o trabalho, assumir o controle quando uma página precisar de uma pessoa e depois devolvê-lo.
 Uma compra, uma reserva ou qualquer outra coisa que comprometa você é sempre decisão sua.
 
-<img class="picture-dark" src="/pictures/browser-dark.webp" alt="O cartão de uma tarefa na aba Navegador enquanto você tem o controle: a linha acima da página de um clube de jardinagem inventado diz que você tem o controle e que o tripulante não vê a página, com Apontar para e Devolver o controle, e o cartão de decisão do tripulante ao lado pede que você faça login na página do clube." width="1272" height="636" />
-<img class="picture-light" src="/pictures/browser-light.webp" alt="O cartão de uma tarefa na aba Navegador enquanto você tem o controle: a linha acima da página de um clube de jardinagem inventado diz que você tem o controle e que o tripulante não vê a página, com Apontar para e Devolver o controle, e o cartão de decisão do tripulante ao lado pede que você faça login na página do clube." width="1272" height="636" />
+<img class="picture-dark" src="/pictures/browser-dark.webp" alt="O cartão de uma tarefa na aba Navegador enquanto você tem o controle: Devolver o controle fica no início da barra de endereço acima da página de um clube inventado, a linha abaixo diz que o tripulante não vê a página, e o cartão de decisão do tripulante ao lado pede que você faça login na página do clube." width="1272" height="636" />
+<img class="picture-light" src="/pictures/browser-light.webp" alt="O cartão de uma tarefa na aba Navegador enquanto você tem o controle: Devolver o controle fica no início da barra de endereço acima da página de um clube inventado, a linha abaixo diz que o tripulante não vê a página, e o cartão de decisão do tripulante ao lado pede que você faça login na página do clube." width="1272" height="636" />
 
 ## O navegador próprio de uma tarefa {#a-tasks-own-browser}
 
@@ -38,7 +38,8 @@ Abra o cartão da tarefa e escolha a aba **Navegador**, que mostra **Navegador**
 A partir de um cartão sobre a tarefa, **Mostrar Navegador** na busca de comandos também o abre.
 O cartão de um tripulante também pode trazer um botão, como “Experimentar” ou “Ver reserva”, que abre o navegador ao lado desse cartão.
 
-A linha acima da página tem **Voltar**, **Avançar** e **Recarregar**, quem está conduzindo, **Apontar para**, **Assumir o controle** e **Mais**.
+A linha acima da página tem **Voltar**, **Avançar** e **Recarregar**, o campo de endereço, **Apontar para** e **Mais**.
+O campo de endereço começa com **Assumir o controle**, cujo ponto diz quem está conduzindo, e depois mostra o endereço da página e o que o tripulante acabou de fazer.
 Enquanto você acompanha, a página é uma imagem do que o tripulante vê, e seus cliques não chegam a ela.
 **Mais** reúne **Ajustar** ou **Tamanho real**, **Parar o navegador**, **Copiar o endereço da página** e **Relatar um problema**, que começa uma mensagem ao seu imediato para você terminar.
 
@@ -53,7 +54,7 @@ Um navegador parado diz por que parou.
 
 1. Aperte **Assumir o controle** na linha acima da página.
    O tripulante termina primeiro a ação em andamento, e a linha mostra “terminando a ação atual do tripulante…”.
-2. A linha mostra “você tem o controle · o tripulante não vê esta página”.
+2. A linha fica violeta, o botão passa a **Devolver o controle**, e a linha abaixo dela diz que o tripulante não vê esta página.
    Seus cliques, rolagem, digitação e o que você cola agora chegam à página.
 3. Aperte **Devolver o controle** para devolvê-lo.
    Antes de você apertar, a visualização lembra: “Devolver o controle permite que o tripulante leia e use este navegador, incluindo páginas com login feito.”
@@ -64,6 +65,7 @@ Nada mais muda o controle de mãos: nem um clique na página, nem um login, nem 
 Enquanto você tem o controle:
 
 - nada do que você faz na página é registrado, e o tripulante nunca fica sabendo o que a página mostrou durante o seu tempo;
+- você pode digitar ou colar um endereço da web no campo de endereço, aonde um clique ou ⌥⌘L (Ctrl+Alt+L no Linux e no Windows) leva você, e apertar Enter para abri-lo; nada registra o que você digita ali, então um link de login do seu e-mail nunca precisa passar por um cartão;
 - uma página que pede sua câmera, seu microfone, sua área de transferência ou notificações pergunta a você em uma linha acima da página, com **Permitir uma vez** e **Agora não**, e Devolver o controle retira o que você permitiu;
 - uma página que pede um arquivo abre para você o seletor de arquivos do próprio Infinitary.
 

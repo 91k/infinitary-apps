@@ -266,8 +266,10 @@ test("a sign-in kept in this computer's profile signs in a later task on the cap
       await shoot(view(page, a.id), "view-return-rule-dark.png");
       await ask.check();
       expect(savedSignInFiles()).toEqual([]);
+      // The control button at the address's start, whose name also says who holds the page.
       await view(page, a.id)
-        .getByRole("button", { name: RETURN_CONTROL_LABEL, exact: true })
+        .locator("[data-browser-control-button]")
+        .getByRole("button", { name: RETURN_CONTROL_LABEL })
         .click();
       await expect
         .poll(async () => (await detailTitled(first))?.outcome ?? "", { timeout: 60_000 })

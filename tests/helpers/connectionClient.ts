@@ -1,3 +1,4 @@
+import { changeLists } from "@core/connection/contractChanges";
 import { FramePartsReader } from "@core/connection/frameParts";
 import {
   type DeviceKey,
@@ -12,6 +13,7 @@ import {
   type ConnectionCursor,
   type HomeFrame,
   homeFrameSchema,
+  listedChanges,
   REPLACED_PUSH_CHANNEL,
 } from "@shared/connection";
 import type { DeviceGrant, DeviceRole } from "@shared/devices";
@@ -153,8 +155,8 @@ export async function connectClient(
     if (text === undefined) return;
     const frame = homeFrameSchema.parse(JSON.parse(text));
     if (frame.t === "welcome") {
-      welcome = frame;
-      welcomed(frame);
+      welcome = listedChanges(frame);
+      welcomed(welcome);
     } else if (frame.t === "push") {
       // Kept as the wire spelled it; checked against the contract by its own name.
       const channel = frame.channel as PushChannel;
@@ -200,7 +202,7 @@ export async function connectClient(
       JSON.stringify({
         t: "hello",
         protocolVersion: options.protocolVersion ?? PROTOCOL_VERSION,
-        ...(options.changes ? { changes: options.changes } : {}),
+        ...(options.changes ? { changes: [], ...changeLists(options.changes) } : {}),
         ...(options.appVersion ? { appVersion: options.appVersion } : {}),
         ...(options.nameOnly ? { nameOnly: true } : {}),
         ...(options.as ? { as: options.as } : {}),

@@ -119,6 +119,17 @@ A feature names its change once with `contractChange`, which refuses a name no f
 A side that listed nothing, such as one built before changes had names, has no change, so it gets no feature that waits for one.
 The published file does not list the names, since no client written against it needs them.
 
+## Two lists of names
+
+Every build from before `later-changes` refuses a hello or welcome whose `changes` holds more than 256 names (`CHANGES_LIMIT`, `src/shared/connection.ts`), so that list never grows past the 256 major 16 held when the folder reached it.
+Those names are fixed in `CHANGES_LISTED_FIRST` (`src/core/connection/changesListedFirst.ts`), and `changeLists` writes them in `changes` and every other name in `laterChanges`, which has no count of its own: the frame's size bounds it, so a build that reads it never refuses a frame for how many names it lists.
+An older build can know no name outside the fixed list, since a minor file is never removed, and it drops `laterChanges` unread, as a hello and a welcome read unknown fields loosely.
+A reader takes both lists as one where it parses the frame (`listedChanges`; the phone's `PhoneChangeNames`), so `listsChange` and every feature that waits for a name read `changes` alone.
+`listedChanges` sorts the joined names by name, the order a build lists its own (`contractChangeFiles`), so a computer's names read back exactly as it listed them.
+A minor change still adds only its file: its name is not in the fixed list, so it goes in `laterChanges` by itself.
+A phone lists its own few names in `changes`, and the link between copies of the record (`copyLinkFrameSchema`, `src/shared/standbyPeers.ts`) carries only its own two names in `changes`; neither comes near 256.
+A major empties `CHANGES_LISTED_FIRST` with the folder, so every name after a major goes in `laterChanges`.
+
 ## Features that wait for a number
 
 A feature written before changes had names waits for the first version that had it, as a typed `*_SINCE` number beside its check, and a version that does not read as `major.minor.patch` has none of them.

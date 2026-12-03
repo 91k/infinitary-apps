@@ -160484,7 +160484,9 @@ ${startersHtml()}`;
     seq: number().int().nonnegative()
   });
   const spellingsSchema = array(string().min(1).max(32)).max(16).optional();
-  const changesSchema = array(string().min(1).max(64)).max(256).optional();
+  const CHANGES_LIMIT = 256;
+  const changesSchema = array(string().min(1).max(64)).max(CHANGES_LIMIT).optional();
+  const laterChangesSchema = array(string().min(1).max(64)).optional();
   const requestIdSchema = union([number().int().nonnegative(), string().min(1).max(64)]);
   const invokeFrameSchema = object({
     t: literal("invoke"),
@@ -160586,7 +160588,8 @@ ${startersHtml()}`;
         system: deviceSystemSchema.optional(),
         chip: deviceChipSchema.optional(),
         spellings: spellingsSchema,
-        changes: changesSchema
+        changes: changesSchema,
+        laterChanges: laterChangesSchema
       }),
       invokeFrameSchema,
       object({ t: literal("leave") }),
@@ -160673,7 +160676,8 @@ ${startersHtml()}`;
        */
       startedByCommand: literal(true).optional(),
       spellings: spellingsSchema,
-      changes: changesSchema
+      changes: changesSchema,
+      laterChanges: laterChangesSchema
     }),
     object({
       t: literal("push"),

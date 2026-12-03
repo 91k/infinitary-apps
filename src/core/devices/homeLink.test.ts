@@ -12,6 +12,7 @@ import { claimedPort } from "../../../tests/helpers/claimedPort";
 import { connectClient } from "../../../tests/helpers/connectionClient";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { seededRandom } from "../../../tests/helpers/seededRandom";
+import { CHANGES_LISTED_FIRST } from "../connection/changesListedFirst";
 import {
   type HomeConnection,
   startConnection,
@@ -1505,8 +1506,13 @@ describe("a home and a computer that list their contract changes", () => {
     await mini.until(() => mini.link.state().contact === "in-reach");
     const [hello] = mini.wire.sent;
     const [welcome] = mini.wire.heard;
-    expect(hello?.changes ?? []).toEqual(CONTRACT_CHANGES.names);
-    expect(welcome?.changes ?? []).toEqual(CONTRACT_CHANGES.names);
+    // The names every older build reads stay within its 256; the rest ride the second list.
+    const first = CONTRACT_CHANGES.names.filter((name) => CHANGES_LISTED_FIRST.includes(name));
+    const later = CONTRACT_CHANGES.names.filter((name) => !CHANGES_LISTED_FIRST.includes(name));
+    expect(later).toContain("later-changes");
+    expect(first.length).toBeLessThanOrEqual(256);
+    for (const frame of [hello, welcome])
+      expect(frame).toMatchObject({ changes: first, laterChanges: later });
     expect(mini.link.state().homeChanges).toEqual(CONTRACT_CHANGES.names);
     await expect.poll(() => heard.at(-1)?.changes ?? []).toEqual(CONTRACT_CHANGES.names);
   });
@@ -1519,6 +1525,11 @@ describe("a home and a computer that list their contract changes", () => {
     const mini = follow(grant, { changes: ["plan-label-limits"] });
     mini.link.start();
     await mini.until(() => mini.link.state().contact === "in-reach");
+    // A name added after the 256 every older build reads rides the second list both ways.
+    for (const frame of [mini.wire.sent[0], mini.wire.heard[0]]) {
+      expect(frame).toMatchObject({ laterChanges: ["plan-label-limits"] });
+      expect(frame).not.toHaveProperty("changes");
+    }
     expect(listsChange(mini.link.state().homeChanges, limits)).toBe(true);
     await expect.poll(() => listsChange(heard.at(-1)?.changes, limits)).toBe(true);
     mini.link.close();

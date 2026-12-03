@@ -641,6 +641,10 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
     PASTE_FILE_MAX_BYTES: physical("refused in a notice beside the field; held files stay"),
   },
   "src/shared/connection.ts": {
+    // Every build from before the second list refuses a hello or welcome listing more (docs/contract.md, "Two lists of names").
+    CHANGES_LIMIT: outside(
+      "an older build reads only these 256; every name added since goes in laterChanges, which has no count",
+    ),
     PAIR_BODY_MAX_BYTES: physical("answered 413; the app's own pairing body never comes close"),
     CONNECTION_MAX_FRAME_BYTES: physical(
       "the home refuses a longer order in words naming its size; a lane delivery goes in parts",

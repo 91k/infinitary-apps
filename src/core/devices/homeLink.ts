@@ -17,6 +17,7 @@ import {
   type HomeFrame,
   homeFrameSchema,
   invokeArgs,
+  listedChanges,
   REPLACED_PUSH_CHANNEL,
 } from "@shared/connection";
 import { type ContractAccess, FOLDED_INTO_16_SINCE, speaksSince } from "@shared/contractFeatures";
@@ -40,7 +41,12 @@ import {
 } from "@shared/standby";
 import type { SystemPackageKind } from "@shared/workUpdate";
 import type { WebSocket } from "ws";
-import { CONTRACT_CHANGES, contractChange, listsChange } from "../connection/contractChanges";
+import {
+  CONTRACT_CHANGES,
+  changeLists,
+  contractChange,
+  listsChange,
+} from "../connection/contractChanges";
 import { FramePartsReader } from "../connection/frameParts";
 import { type LocalDoorRun, localDoorRunOf } from "../connection/localDoor";
 import {
@@ -636,7 +642,7 @@ export class HomeLink {
               : {}),
             ...(this.options.system ?? thisDeviceSystem()),
             spellings: SPELLINGS,
-            ...(changes.length ? { changes } : {}),
+            ...changeLists(changes),
           }),
         );
       });
@@ -1207,7 +1213,8 @@ function sameNames(listed: readonly string[], held: readonly string[] | null): r
 function parseFrame(text: string): HomeFrame | undefined {
   try {
     const parsed = homeFrameSchema.safeParse(JSON.parse(text));
-    return parsed.success ? parsed.data : undefined;
+    if (!parsed.success) return undefined;
+    return parsed.data.t === "welcome" ? listedChanges(parsed.data) : parsed.data;
   } catch {
     return undefined;
   }

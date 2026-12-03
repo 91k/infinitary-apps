@@ -1432,37 +1432,38 @@ public struct PhoneNotice: Equatable, Sendable {
                     mac.addresses = refreshed; onMacChanged?(mac)
                 }
             }
+            let homeChanges = PhoneChangeNames.listed(inWelcome: frame)
             // A major folds every earlier change name in, so a home from sceneObservationsSince on has them without naming them.
             let homeMajor = ((frame["protocolVersion"] as? String)?.split(separator: ".").first).flatMap { Int($0) } ?? 0
             sharedCardSeen = homeMajor >= PhoneContract.cardCurrentUpdateSeenSince
-                || (frame["changes"] as? [String] ?? []).contains(PhoneContract.cardCurrentUpdateSeen)
+                || homeChanges.contains(PhoneContract.cardCurrentUpdateSeen)
             sceneObservations = homeMajor >= PhoneContract.sceneObservationsSince
-                || (frame["changes"] as? [String] ?? []).contains(PhoneContract.sceneObservations)
+                || homeChanges.contains(PhoneContract.sceneObservations)
             // Major 16 folded the names below in and kept views: a home from it on has them, and one on major 15 lists them.
             let folded = homeMajor >= PhoneContract.foldedInto16Since
-            cardNotes = folded || (frame["changes"] as? [String] ?? []).contains(PhoneContract.cardAnnotations)
+            cardNotes = folded || homeChanges.contains(PhoneContract.cardAnnotations)
             homeTakesUsage = homeMajor >= PhoneContract.phoneDiagnosticsSince
-                || (frame["changes"] as? [String] ?? []).contains(PhoneDiagnosticEvent.change)
-            homeTakesSignInReturn = folded || (frame["changes"] as? [String] ?? []).contains(PhoneGoogleWords.signInReturn)
-            homeLeavesClosed = folded || (frame["changes"] as? [String] ?? []).contains(PhoneContract.boardWithoutClosed)
-            homeReadsSkips = (frame["changes"] as? [String] ?? []).contains(PhoneContract.cardAnswerSkipped)
-            homeKeepsDrafts = (frame["changes"] as? [String] ?? []).contains(PhoneContract.cardDrafts)
-            homeTakesChoiceAttachments = (frame["changes"] as? [String] ?? []).contains(PhoneContract.choiceAttachments)
-            homeHearsShown = (frame["changes"] as? [String] ?? []).contains(PhoneContract.catchUpShown)
-            homeTakesBack = (frame["changes"] as? [String] ?? []).contains(PhoneContract.takeBackMessage)
-            homeGroupsCrew = (frame["changes"] as? [String] ?? []).contains(PhoneContract.crewGrouping)
+                || homeChanges.contains(PhoneDiagnosticEvent.change)
+            homeTakesSignInReturn = folded || homeChanges.contains(PhoneGoogleWords.signInReturn)
+            homeLeavesClosed = folded || homeChanges.contains(PhoneContract.boardWithoutClosed)
+            homeReadsSkips = homeChanges.contains(PhoneContract.cardAnswerSkipped)
+            homeKeepsDrafts = homeChanges.contains(PhoneContract.cardDrafts)
+            homeTakesChoiceAttachments = homeChanges.contains(PhoneContract.choiceAttachments)
+            homeHearsShown = homeChanges.contains(PhoneContract.catchUpShown)
+            homeTakesBack = homeChanges.contains(PhoneContract.takeBackMessage)
+            homeGroupsCrew = homeChanges.contains(PhoneContract.crewGrouping)
             if !homeGroupsCrew { crewGrouping = "computer" }
-            homeWorksOutOwnThemes = (frame["changes"] as? [String] ?? []).contains(PhoneContract.ownThemesWorked)
-            homeTakesPushes = (frame["changes"] as? [String] ?? []).contains(PhoneContract.phonePush)
-            homeTakesWithdrawals = (frame["changes"] as? [String] ?? []).contains(PhoneContract.phonePushWithdraw)
-            servesPanels = folded || (frame["changes"] as? [String] ?? []).contains(PhonePanelRequest.change)
-            servesAppPanels = servesPanels && (frame["changes"] as? [String] ?? []).contains(PhonePanelRequest.appPanelsChange)
+            homeWorksOutOwnThemes = homeChanges.contains(PhoneContract.ownThemesWorked)
+            homeTakesPushes = homeChanges.contains(PhoneContract.phonePush)
+            homeTakesWithdrawals = homeChanges.contains(PhoneContract.phonePushWithdraw)
+            servesPanels = folded || homeChanges.contains(PhonePanelRequest.change)
+            servesAppPanels = servesPanels && homeChanges.contains(PhonePanelRequest.appPanelsChange)
             if catchUp == "reload" { onPanelResync?(); for page in readPages.values { page.resync() } }
             homeUpdates = PhoneHomeUpdate.supported(homeVersion: frame["protocolVersion"] as? String,
-                                                    changes: frame["changes"] as? [String] ?? [])
+                                                    changes: homeChanges)
             if !homeUpdates { homeUpdate = nil }
             homeHearsWhileReading = folded
-                || (frame["changes"] as? [String] ?? []).contains(PhoneContract.messagesWhileReading)
+                || homeChanges.contains(PhoneContract.messagesWhileReading)
             closedRowsWanted = false
             if !sceneObservations { computers = [] }
             sceneGeneration += 1

@@ -363,6 +363,26 @@
       <string>Новый пакет · %1$ld изменения</string>
     </dict>
   </dict>
+  <key>batchesPanelStopSays</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Его пул-реквест закроется, а %1$ld изменение вернётся в очередь и будет на паузе, пока вы его не запустите.</string>
+      <key>few</key>
+      <string>Его пул-реквест закроется, а %1$ld изменения вернутся в очередь и будут на паузе, пока вы их не запустите.</string>
+      <key>many</key>
+      <string>Его пул-реквест закроется, а %1$ld изменений вернутся в очередь и будут на паузе, пока вы их не запустите.</string>
+      <key>other</key>
+      <string>Его пул-реквест закроется, а %1$ld изменения вернутся в очередь и будут на паузе, пока вы их не запустите.</string>
+    </dict>
+  </dict>
   <key>batchesPanelWaiting</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

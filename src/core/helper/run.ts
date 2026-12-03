@@ -77,6 +77,7 @@ import type { FreeBytes } from "../homeMove/space";
 import type { HostChildSpawner, HostKeychain } from "../host";
 import { hostEnv } from "../hostEnv";
 import type { MediaProbe, TypefaceProbe } from "../pi/cardImages";
+import { diskPausesAt } from "../placed/diskPauses";
 import type { DiskDiscovery } from "../placed/diskVolumes";
 import { readAutoRestart, withAutomatic } from "../placed/fseventsdAutoRestart";
 import { fseventsdFixture, fseventsdSampler, readFseventsd } from "../placed/fseventsdReading";
@@ -502,6 +503,7 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
           ),
     processes: readProcesses,
     disk: {
+      pauses: diskPausesAt(dataDir),
       discovery: options.diskDiscovery,
       roots: [
         { path: dirname(dataDir), location: { kind: "app-data" } },
@@ -734,6 +736,7 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     conversationsHeld?.host.stopping();
     link.close();
     clearInterval(alive);
+    resources.dispose();
     takeOver?.dispose();
     loadLine.dispose();
     peers.stop();

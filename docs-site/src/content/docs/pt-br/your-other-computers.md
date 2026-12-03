@@ -1,5 +1,5 @@
 ---
-source: 46dae1844cac70a2
+source: 522dd558cf5c2308
 title: Seus outros computadores
 description: Adicione seus outros computadores para controlar seu imediato de qualquer um deles, deixar que eles rodem o trabalho dos seus projetos e manter uma cópia que possa assumir.
 ---
@@ -114,7 +114,10 @@ Se o computador não puder manter sua própria cópia, atualizar o pacote do Ubu
 
 A Atividade avisa uma vez quando o disco pode ficar cheio em até duas horas ou tem menos de 20 GiB livres, mesmo quando a tripulação não está trabalhando.
 Seu imediato avisa o tripulante cuja tarefa está gravando o arquivo ou consulta você se a tripulação não puder agir.
-Um aviso não interrompe o trabalho nem impede o início de novas tarefas.
+Um aviso não impede que novas tarefas sejam iniciadas.
+Se o espaço livre em um Mac cair abaixo de 10 GiB, o Infinitary pode pausar um programa de uma tarefa cujo arquivo continua crescendo e ocuparia todo o disco em 30 minutos.
+A atividade e o registro da tarefa mostram qual programa foi pausado. As outras tarefas continuam, e nada é pausado quando o pouco espaço livre permanece estável.
+O tripulante pode encerrar ou retomar o programa. O Infinitary nunca o retoma automaticamente.
 
 ## Mover uma tarefa para outro computador {#move-a-task-to-another-computer}
 

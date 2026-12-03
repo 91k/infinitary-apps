@@ -1454,6 +1454,7 @@
 "feedDiscarded" = "Verworfen";
 "feedDiskFilling" = "Datenträger füllt sich · %1$@";
 "feedDiskLow" = "Wenig freier Speicherplatz · %1$@";
+"feedDiskWriterPaused" = "%1$@ pausiert: wenig Speicherplatz";
 "feedDropped" = "Aufgegeben: %1$@";
 "feedFailed" = "Fehlgeschlagen: %1$@";
 "feedFinished" = "Abgeschlossen";

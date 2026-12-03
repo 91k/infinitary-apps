@@ -16560,6 +16560,13 @@ ${events}` : prompt;
       growthBytesPerMinute: growth
     })
   ]);
+  const diskPauseSchema = object({
+    id: uuid(),
+    taskId,
+    program,
+    at: number().int().nonnegative(),
+    file: diskGrowthSchema.options[0].pick({ path: true, root: true }).optional()
+  });
   const location = discriminatedUnion("kind", [
     object({ kind: _enum(["app-data", "helper-data", "work-area", "task-area"]) }),
     object({ kind: literal("task-root"), taskId, root })
@@ -16567,7 +16574,8 @@ ${events}` : prompt;
   const diskReceiptSchema = object({
     epoch: uuid(),
     through: number().int().positive(),
-    volumes: array(number().int().positive())
+    volumes: array(number().int().positive()),
+    pauses: array(uuid()).max(32).optional()
   });
   const volume = object({
     id: number().int().positive(),
@@ -16583,7 +16591,8 @@ ${events}` : prompt;
   const diskResourcesSchema = object({
     /** The platform could not read one or more of the known work locations. */
     incomplete: boolean(),
-    volumes: array(volume)
+    volumes: array(volume),
+    paused: array(diskPauseSchema).max(32).optional()
   });
   const diskObservationSchema = object({
     epoch: uuid(),

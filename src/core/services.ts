@@ -1,15 +1,12 @@
 import { join } from "node:path";
 import { emptyTranscript } from "@shared/crewTranscript";
-import { deviceRunsWork } from "@shared/devices";
 import { settingFrom } from "@shared/envSettings";
 import { installSshHostName, type KnownForgeHost } from "@shared/forge";
 import { saidLine } from "@shared/i18n/said";
 import { speakChoice } from "@shared/i18n/start";
 import { parseOfferingKey } from "@shared/modelSlots";
 import { desktopConventions } from "@shared/platform";
-import { FSEVENTSD_RESTART_ORDER, fseventsdRestartResultSchema } from "@shared/resources";
 import { BATCHED_PULL_REQUESTS_OFFER } from "@shared/runbooks";
-import { runsForAnotherFirstmate } from "@shared/sshConnection";
 import type { TaskBrowserFact } from "@shared/taskBrowser";
 import type { TaskRunsOn } from "@shared/taskPolicies";
 import {
@@ -23,8 +20,6 @@ import { startClaudeAccountCards } from "./accounts/claudeAccountCardsHost";
 import { CredentialHealthService } from "./accounts/credentialHealthService";
 import { buildProviderViews } from "./accounts/providerViews";
 import { AntigravityHome } from "./antigravity/antigravityHome";
-import { askedFromAView, askingView } from "./askedFromAView";
-import { askedFromTheCommand } from "./askedFromTheCommand";
 import { initAttachmentsDir } from "./attachments";
 import { recoverAtBoot } from "./bootRecovery";
 import { openTaskChannel, startTaskBrowsers } from "./browser/homeTaskBrowsers";
@@ -58,8 +53,9 @@ import { startHomeNotifier } from "./homeNotifier";
 import { startHomeProjects } from "./homeProjects";
 import type { HostCapabilities } from "./host";
 import { captureLoginPath } from "./hostEnv";
-import { FIRSTMATE_READER, type IntegrationKeys, SavedOutsideData } from "./integrations";
+import type { IntegrationKeys } from "./integrations";
 import { startHomeIntegrations } from "./integrations/homeIntegrations";
+import { startHomeSavedOutsideData } from "./integrations/homeSavedOutsideData";
 import { type JobExit, JobManager, jobExitWake } from "./jobs/jobManager";
 import { startHomeKnowledge } from "./knowledge/homeKnowledge";
 import { CATALOG_REFRESH_EVERY_MS, createAccountStore } from "./models/accountStore";
@@ -67,7 +63,6 @@ import { isObserveEnabled } from "./observe/gate";
 import { ObserveService } from "./observe/observeService";
 import { createCrewmateTranscriptResolver } from "./observe/transcriptSource";
 import { CardDrafts } from "./orchestrator/cardDrafts";
-import { reachedByCaptainKey } from "./orchestrator/computerFacts";
 import type { CrewSupervisor } from "./orchestrator/crewSupervisor";
 import type { FirstmateAgent } from "./orchestrator/firstmateAgent";
 import { Flagship } from "./orchestrator/flagship";
@@ -92,10 +87,9 @@ import { readKeptValidationEvidence } from "./pi/validationEvidence";
 import { AutomaticPlacement } from "./placed/automaticPlacement";
 import { computerChooser } from "./placed/computerChoice";
 import { attachComputerNotices } from "./placed/computerNotices";
-import { FseventsdCards } from "./placed/fseventsdCards";
-import { requestFseventsdRestart } from "./placed/fseventsdRestart";
+import { startHomeFseventsd } from "./placed/homeFseventsd";
+import { startHomePlacedSessions } from "./placed/homePlacedSessions";
 import type { PlacedBrowsers } from "./placed/placedBrowsers";
-import { PlacedSessions } from "./placed/placedSessions";
 import { shellGroupsOf } from "./placed/shellGroups";
 import { startHomePlugins } from "./plugins/homePlugins";
 import { createMediatedFetch } from "./plugins/mediatedFetch";
@@ -704,60 +698,23 @@ export async function createServices(
   let browsersThere: PlacedBrowsers | undefined;
   // The home's personal set, kept on each computer that runs work (docs/personal-resources.md).
   const homePersonalSet = homePersonalSetOver(settings, { now: ticker.now });
-  const placed = new PlacedSessions({
+  const placed = startHomePlacedSessions({
     tasks,
     paths,
-    beforeKept: beforeAct,
-    devices: workDevices,
-    onThisMac: (deviceId) => devices.onThisMac(deviceId),
-    reachedByCaptainKey: (deviceId) =>
-      devices
-        .list()
-        .some(
-          (device) =>
-            device.id === deviceId &&
-            reachedByCaptainKey(device, (address) => devices.ownKeyPlacedIn(address)),
-        ),
+    beforeAct,
+    homeDevices,
     browsers: () => browsersThere,
-    profiles: {
-      pi: sessionFactories.pi.controlProfile,
-      ...(sessionFactories.claude ? { claude: sessionFactories.claude.controlProfile } : {}),
-    },
-    deviceName: (deviceId) => devices.list().find((device) => device.id === deviceId)?.name,
-    computers: () =>
-      devices
-        .list()
-        .filter((device) => deviceRunsWork(device.kind))
-        .map((device) => device.id),
-    devicePlace: (deviceId) => devices.placeOf(deviceId),
-    projectName: (repoId) => repos.get(repoId)?.name,
-    // A placed task's branch and kept work come into its project's own
-    // repository here, or this Mac's local workspace for a task with none.
-    homeRepo: async (repoId) =>
-      repoId ? repos.get(repoId)?.path : await workspace.ensureDefaultRepo(),
-    refreshDefaultBranch: (repoDir) => workspace.dispatchBase(repoDir),
-    // A branch never comes into a missing folder: the refusal names it and
-    // the repair that brings it back (INF-572). Late-bound: the crew is set up below.
+    sessionFactories,
+    repos,
+    workspace,
+    // The crew is not built yet; its repair path is needed only when a branch is refused.
     folderMissing: (repoId, taskId): string =>
       supervisor.inPlaceWork.folderMissing(repoId, "branch-home", tasks.get(taskId)),
-    projectOrigin: (repoId) => repos.get(repoId)?.origin,
-    projects: () => repos.list().map((repo) => repo.id),
-    // A task there is routed among that computer's own sign-ins, with the
-    // models they say they serve, as this Mac's catalog describes them.
-    signIns: (deviceId) => deviceSignIns.signInsOf(deviceId),
-    // A cut-off that computer names on a task's account there holds the
-    // task, as one on this Mac's own holds a task here.
-    saidSignIns: (deviceId) => deviceSignIns.lastSaid(deviceId),
-    refreshSignIns: (deviceId) => deviceSignIns.refresh(deviceId),
-    catalogModels: quotaCatalogModels,
-    runsForAnotherFirstmate: (deviceId) => runsForAnotherFirstmate(sshConnections.state(deviceId)),
-    reachOf,
-    updatingOf: homeDevices.updatingOf,
-    // Late-bound: the board's presentation refresh is set up with the crew below.
-    reachMoved: () => scheduleWorkPresentation(),
-    broadcastEvent: (event) => broadcastEvent(event),
+    quotaCatalogModels,
+    scheduleWorkPresentation: () => scheduleWorkPresentation(),
+    broadcastEvent,
     now: ticker.now,
-    personal: homePersonalSet,
+    homePersonalSet,
   });
   /**
    * A crewmate's account to its binding: the account's own Pi runtime, or
@@ -1366,42 +1323,13 @@ export async function createServices(
     firstmate.notifyOp(wake, "agent");
   });
   homeDevices.cardAdds.attach((wake) => firstmate.notifyOp(wake, "agent"));
-  const fileEvents = new FseventsdCards({
-    homeName: sourceComputer,
-    raise: (card, options) => supervisor.cards.hostCards.raiseHostCard(card, options),
-    chosen: (id) => supervisor.cards.chosenAction(id),
-    pending: (id) => settings.fseventsdRestartPending(id),
-    keepPending: (id, incident) => settings.setFseventsdRestartPending(id, incident),
-    withdraw: (id) => supervisor.cards.hostCards.withdrawHostCard(id, "fseventsd-reading-ended"),
-    inFrontOf: (computerId) => {
-      if (
-        askedFromTheCommand() ||
-        (computerId === null && standIns.isolatedResources && !standIns.fseventsdFixture)
-      )
-        return false;
-      const view = askingView();
-      const device = view
-        ? homeDevices.pairing.list().find((entry) => entry.id === view)
-        : undefined;
-      if (computerId === null)
-        return !askedFromAView() || (device?.system === "macos" && device.onThisMac === true);
-      return device?.system === "macos" && view === computerId;
-    },
-    restart: async (computerId, { pid, started }) => {
-      if (computerId === null) {
-        if (standIns.isolatedResources && !standIns.fseventsdFixture) return "failed";
-        return requestFseventsdRestart(
-          { pid, started },
-          standIns.fseventsdFixture,
-          standIns.fseventsdFixturePrompt,
-        );
-      }
-      const raw = await workDevices.ask(computerId, FSEVENTSD_RESTART_ORDER, [{ pid, started }]);
-      return fseventsdRestartResultSchema.parse(raw);
-    },
+  const fileEvents = startHomeFseventsd({
+    sourceComputer,
+    supervisor,
+    settings,
+    standIns,
+    homeDevices,
   });
-  fileEvents.restore(supervisor.cards.values());
-  supervisor.hostOps.setFseventsd(fileEvents);
   attachComputerNotices(homeDevices, {
     tasks,
     moves: supervisor.moves,
@@ -1424,43 +1352,21 @@ export async function createServices(
   });
   holdSeat = (accountId) => firstmate.holdSeatFor(accountId);
   if (!options.paused) scheduler.start(ticker);
-  // Words from outside go once past their days, or now on the captain's delete or Google's removal
-  // (docs/task-retention.md, "Words from outside"); a conversation is rewritten only between turns.
-  const savedOutsideData = new SavedOutsideData({
+  const savedOutsideData = startHomeSavedOutsideData({
     paths,
-    reads: outsideReads,
-    panels: panelOutside,
-    task: (id) => tasks.get(id),
-    tasks: () => tasks.list(),
-    kept: () => integrations.kept(),
-    legacy: () => integrations.legacyCalls(),
-    claudeConfigDirs: claudeLoginFolders,
-    firstmateClaudeSessions: () => {
-      const current = settings.getFirstmateClaudeSession();
-      return current ? [current] : [];
-    },
-    conversations: {
-      busy: (reader) =>
-        reader === FIRSTMATE_READER
-          ? firstmate.conversationBusy()
-          : supervisor.sessions.conversationBusy(reader),
-      release: (reader) =>
-        reader === FIRSTMATE_READER
-          ? firstmate.releaseConversation()
-          : supervisor.sessions.releaseConversation(reader),
-      held: (reader) =>
-        reader === FIRSTMATE_READER
-          ? firstmate.conversationHeld()
-          : supervisor.sessions.conversationHeld(reader),
-    },
-    // A crewmate on a computer that runs work: replaced there, by that computer.
-    placed: (record, due, files) => placed.deleteOutside(record, due, files),
-    runs: { rewrite: (scrub) => scheduleStore.rewriteRuns(scrub) },
-    inbox: { rewrite: (scrub) => inbox.rewritePending(scrub) },
-    now: ticker.now,
-    log: (line) => console.warn(`[infinitary] ${line}`),
+    outsideReads,
+    panelOutside,
+    tasks,
+    integrations,
+    claudeLoginFolders,
+    settings,
+    firstmate,
+    supervisor,
+    placed,
+    scheduleStore,
+    inbox,
+    ticker,
   });
-  ticker.register("outside-data", TICK_PERIOD_MS, () => savedOutsideData.sweep());
   if (!options.paused) ticker.start();
   // R2 wakes: a job exit reaches its owner - the agent through the durable
   // inbox, a crewmate as its next turn. Jobs interrupted by the last quit

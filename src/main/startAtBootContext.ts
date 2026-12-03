@@ -74,7 +74,7 @@ export async function answerBootCommand(
     env,
   });
   if (asked.help) {
-    const answer = helpWords(asked.help, launcher);
+    const answer = helpWords(asked.help, launcher, hostPlatform());
     const text = `${answer.lines.join("\n")}\n`;
     return answer.code === 0
       ? { code: 0, out: text, error: "" }

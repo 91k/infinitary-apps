@@ -772,7 +772,7 @@ describe("the words of the command", () => {
 
   it("help run prints run's usage and the ways to start it as this app starts itself", () => {
     const mac = { executable: "/Applications/Infinitary.app/Contents/MacOS/Infinitary", args: [] };
-    const help = helpWords(["run"], mac);
+    const help = helpWords(["run"], mac, "darwin");
     expect(help.code).toBe(0);
     expect(help.lines.slice(0, RUN_WORDS.usage.length)).toEqual([...RUN_WORDS.usage]);
     expect(help.lines).toContain(`    ${mac.executable} run`);
@@ -780,9 +780,24 @@ describe("the words of the command", () => {
 
     // A run from a checkout starts Electron with its folder: each its own word, quoted where it has a space.
     const checkout = { executable: "/repo x/Electron", args: ["/repo x"] };
-    const words = helpWords(["run"], checkout).lines;
+    const words = helpWords(["run"], checkout, "linux").lines;
     expect(words).toContain("    '/repo x/Electron' '/repo x' run");
-    expect(helpWords([], mac).code).toBe(0);
-    expect(helpWords(["nope"], mac).code).toBe(2);
+    expect(helpWords([], mac, "darwin").code).toBe(0);
+    expect(helpWords(["nope"], mac, "darwin").code).toBe(2);
+  });
+
+  it("help run on Windows prints lines PowerShell runs, for a per-user install's path", () => {
+    // INF-8511: PowerShell refused the POSIX-quoted path followed by a bare word.
+    const perUser = {
+      executable: "C:\\Users\\person\\AppData\\Local\\Programs\\Infinitary\\Infinitary.exe",
+      args: [],
+    };
+    const help = helpWords(["run"], perUser, "win32").lines;
+    expect(help).toContain(
+      "    & 'C:\\Users\\person\\AppData\\Local\\Programs\\Infinitary\\Infinitary.exe' run",
+    );
+    expect(help).toContain(
+      "    & 'C:\\Users\\person\\AppData\\Local\\Programs\\Infinitary\\Infinitary.exe' start-at-boot",
+    );
   });
 });

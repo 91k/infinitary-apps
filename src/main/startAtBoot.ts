@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, rmSync, symlinkSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { writePrivate } from "@core/devices/identity";
+import { powerShellWord } from "@core/devices/joinCommand";
 import {
   bootPlist,
   bootUnit,
@@ -549,9 +550,13 @@ export function helpCommand(argv: readonly string[], defaultApp: boolean): strin
 export function helpWords(
   words: readonly string[],
   launcher: Launcher,
+  platform: string,
 ): { code: number; lines: string[] } {
   const own = [launcher.executable, ...launcher.args];
-  const app = own.map(shellWord).join(" ");
+  // On Windows the lines are for PowerShell, which reads a quoted first word
+  // as a string, not a program, so the line calls it with `&`.
+  const app =
+    platform === "win32" ? `& ${own.map(powerShellWord).join(" ")}` : own.map(shellWord).join(" ");
   if (words.length === 1 && words[0] === "run")
     return {
       code: 0,

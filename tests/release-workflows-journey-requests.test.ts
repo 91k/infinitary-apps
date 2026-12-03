@@ -517,7 +517,11 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
     const steps = (journeys.jobs["choose-journeys"]?.steps ?? []).filter((step) =>
       step.uses?.startsWith("actions/github-script@"),
     );
-    expect(steps.map((step) => step.id)).toEqual(["timing-run", "linux-timing-runs"]);
+    expect(steps.map((step) => step.id)).toEqual([
+      "timing-run",
+      "hosted-timing-run",
+      "linux-timing-runs",
+    ]);
     for (const step of steps) {
       expect(Number(step.with?.retries), step.id).toBeGreaterThan(0);
       const exempt = String(step.with?.["retry-exempt-status-codes"] ?? "")
@@ -700,5 +704,140 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
       include: { files: string }[];
     };
     expect(linux.include.map((group) => group.files)).toEqual([inputs.files]);
+  });
+  /**
+   * INF-8593's fix 3, the captain's pick: "Cut journey requests into parts by
+   * measured time on GitHub's machines, splitting the serial part, instead of
+   * the PC's five places." The chooser's own steps against GitHub's record of
+   * a passing batch that ran every journey on hosted Ubuntu: where the parts
+   * run hosted, the batch's readings place the request named in
+   * hosted-request.json; where a runner variable sends them to the PC, the
+   * chooser reads no batch and keeps the PC's placement.
+   */
+  it("places a hosted request's parts by the newest passing batch's hosted times", async () => {
+    const journeys = loadYamlFile(".github/workflows/journeys.yml") as {
+      jobs: Record<string, { steps: Step[] }>;
+    };
+    const steps = journeys.jobs["choose-journeys"]?.steps ?? [];
+    const recorded = JSON.parse(read("tests/fixtures/journey-timing/hosted-batch-run.json")) as {
+      runs: { id: number; run_attempt: number }[];
+      artifacts: { id: number; name: string; expired: boolean }[];
+      jobs: unknown[];
+      reports: Record<string, unknown>;
+    };
+    const named = (
+      JSON.parse(read("tests/fixtures/journey-timing/hosted-request.json")) as { files: string[] }
+    ).files;
+    const inputs = { files: named.join(" "), platforms: "linux", mac_all: false, hosted: false };
+    const passing = recorded.runs.find((run) => run.id === 47123185073);
+    const github = {
+      rest: {
+        actions: {
+          listWorkflowRuns: async (parameters: Record<string, unknown>) => {
+            expect(parameters).toMatchObject({ workflow_id: "batch-pull-request.yml" });
+            return { data: { total_count: recorded.runs.length, workflow_runs: recorded.runs } };
+          },
+          listWorkflowRunArtifacts: async ({ run_id }: Record<string, unknown>) => {
+            expect(run_id).toBe(passing?.id);
+            return recorded.artifacts;
+          },
+          listJobsForWorkflowRunAttempt: async (parameters: Record<string, unknown>) => {
+            expect(parameters).toMatchObject({ run_id: passing?.id, attempt_number: 1 });
+            return recorded.jobs;
+          },
+        },
+      },
+      paginate: async (
+        method: (parameters: Record<string, unknown>) => Promise<unknown>,
+        parameters: Record<string, unknown>,
+      ) => method(parameters),
+    };
+    const context = { repo: { owner: "infinitary-labs", repo: "infinitary-apps" } };
+    const summary = { addRaw: () => summary, write: async () => undefined };
+
+    const choose = async (vars: Record<string, string>) => {
+      const temp = scratchDir("hosted-chooser-");
+      const done: Record<string, { outcome: string; outputs: Record<string, string> }> = {};
+      const first = steps.findIndex((step) => step.id === "hosted-timing-run");
+      const last = steps.findIndex((step) => step.id === "select");
+      for (const step of steps.slice(first, last + 1)) {
+        // That step always makes its folder and jobs file; with no passing main run both are empty.
+        if (step.id === "linux-timing-runs") {
+          mkdirSync(join(temp, "linux-journey-times"));
+          writeFileSync(join(temp, "linux-journey-jobs.json"), "[]");
+          continue;
+        }
+        if (step.if !== undefined && workflowValue(step.if, { inputs, vars, steps: done }) !== true)
+          continue;
+        const outputs: Record<string, string> = {};
+        if (step.id === "hosted-timing-run") {
+          await githubScript(String(step.with?.script), [
+            "core",
+            "github",
+            "context",
+            "process",
+            "require",
+          ])(
+            {
+              setOutput: (name: string, value: unknown) => (outputs[name] = String(value)),
+              summary,
+            },
+            github,
+            context,
+            { env: { RUNNER_TEMP: temp } },
+            createRequire(import.meta.url),
+          );
+        } else if (step.uses?.startsWith("actions/download-artifact@")) {
+          const into = workflowString(String(step.with?.path), { runner: { temp } });
+          const pattern = new RegExp(`^${String(step.with?.pattern).replaceAll("*", ".*")}$`);
+          const matched = recorded.artifacts.filter((artifact) => pattern.test(artifact.name));
+          expect(matched).toHaveLength(9);
+          for (const artifact of matched) {
+            const folder = downloadArtifactFolder(step, into, artifact.name, matched.length);
+            mkdirSync(folder, { recursive: true });
+            writeFileSync(
+              join(folder, "journey-timing.json"),
+              JSON.stringify(recorded.reports[artifact.name]),
+            );
+          }
+        } else if (step.id === "select") {
+          const env = Object.fromEntries(
+            Object.entries(step.env ?? {}).map(([name, value]) => [
+              name,
+              workflowString(value, { inputs }),
+            ]),
+          );
+          const githubOutput = join(temp, "github-output");
+          writeFileSync(githubOutput, "");
+          const result = spawnSync(
+            "bash",
+            ["--noprofile", "--norc", "-e", "-c", String(step.run)],
+            {
+              cwd: root,
+              env: { ...hostEnv(), ...env, RUNNER_TEMP: temp, GITHUB_OUTPUT: githubOutput },
+              encoding: "utf8",
+            },
+          );
+          expect(result.status, result.stderr).toBe(0);
+        }
+        if (step.id) done[step.id] = { outcome: "success", outputs };
+      }
+      return JSON.parse(readFileSync(join(temp, "placement.json"), "utf8")) as {
+        linux: { lane: string; files: string }[];
+        timingSource: string;
+      };
+    };
+
+    const hosted = await choose({});
+    const pc = await choose({ LINUX_RUNNER: "shell-pc-linux" });
+    expect(hosted.timingSource).toBe("hosted");
+    expect(pc.timingSource).toBe("conservative");
+    const files = (placement: typeof hosted) =>
+      placement.linux.flatMap((part) => part.files.split(" ")).toSorted();
+    expect(files(hosted)).toEqual(named.toSorted());
+    expect(files(pc)).toEqual(named.toSorted());
+    const serial = (placement: typeof hosted) =>
+      placement.linux.filter((part) => part.lane === "desktop").length;
+    expect(serial(hosted)).toBeGreaterThan(serial(pc));
   });
 });

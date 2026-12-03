@@ -33,7 +33,7 @@ A prefix the person set for their own client stays theirs, so a command left run
 ## Notes
 
 `claudeEnvFor` unconditionally sets `CLAUDE_CODE_ENTRYPOINT=infinitary`, replacing absent, empty and inherited labels with the app's own identity without mutating the supplied environment.
-The shared environment reaches first mate, crewmate and decision-question sessions, model catalog reads, version checks and direct client runs, including sign-in and the one idle status request after rejection.
+The shared environment reaches first mate, crewmate and decision-question sessions, model catalog reads, version checks and direct client runs, including sign-in and the one idle renewal after rejection.
 Both home and helper conversations use that same session factory.
 This applies the custom-entrypoint workaround discussed in [Claude Code issue 97074](https://github.com/anthropics/claude-code/issues/97074#issuecomment-6426128541); community reports of lower allowance consumption are not an Anthropic guarantee or a measured saving for Infinitary.
 Only new processes receive the identity; running processes and saved conversations are not rewritten, and the person's Claude settings, sign-in and Infinitary's usage calculations stay unchanged.
@@ -157,7 +157,7 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
     Connect asks the client before it treats a lookup miss as a sign-out, on the store lease it already holds, and reads the store again after the wait.
     The row's Sign in over a store that holds or may hold a login runs the client's login without that question, since Anthropic already refused the login there.
     Live sessions renew their own access tokens, and an unreadable store is degraded, never a sign-out.
-    With no live session, an Anthropic rejection asks the client once through `auth status --json`, then rereads; no changed credential means stale, not a claimed recovery.
+    With no live session, an Anthropic rejection asks the idle client its own usage read once, then rereads; no changed credential means stale, not a claimed recovery.
 - **A crewmate's tools come from one spec (primitives P7, contract v4.12).**
   Every app-owned crewmate tool - `emit_card`, `close_card`, `file_followup`, `note_progress`, `report`, `reply`, `tasks`, `lint_panel`, `place_panel`, `capture_panel`, `open_change`, `check_change`, `read_workflow`, `download_artifact`, `github_read` and `github_write` - is ONE entry (name, description, typebox parameters, run) in `CREWMATE_TOOLS` (`src/core/pi/crewmateTaskTools.ts`; the entry type and the rest of the runtime-neutral spec are `src/core/session/tools.ts`).
   The crewmate preset (`crewmateSessionSpec`) binds the entries to the crewmate's callbacks, and each session generates its own tools from the bound list: Pi's with `piToolsOf` (`src/core/pi/toolSpec.ts`), Claude's tool server with `claudeToolServer` (`src/core/claude/claudeTaskTools.ts`), which turns the same JSON Schema into zod and REFUSES a parameter kind it cannot carry rather than serving a looser schema.

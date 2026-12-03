@@ -754,7 +754,7 @@ Two things kept turning that into a repeat ask on a Mac whose Claude login lives
   Claude Code's account config lookup gives `<config_home>/.config.json` legacy precedence, then uses `(CLAUDE_CONFIG_DIR || HOME)/.claude.json` - not `~/.claude/.claude.json`.
   Without the cache every quota tick - five minutes, plus window focus, resume and startup - spent its own VALUE read, so a grant that did not stick bought exactly one measurement and the meter failed again inside the same launch.
   The credential is never persisted, logged, or sent across the preload boundary.
-  Health shares the same reader and cache; the one idle status request bypasses the cache before and after running so a rewrite inside the modification date’s resolution remains observable.
+  Health shares the same reader and cache; the one idle renewal bypasses the cache before and after running so a rewrite inside the modification date’s resolution remains observable.
   A user-initiated read (Retry, or the reading asked for once a sign-in ends) bypasses it too - "look again" is what the click means.
 - **A suppressed dialog is not an absent session.**
   Background reads pass `interactive: false`, so macOS refuses an item Infinitary has not been granted access to with the same status an SSH session gets.

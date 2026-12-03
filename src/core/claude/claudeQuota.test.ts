@@ -923,9 +923,8 @@ describe("the remembered credential", () => {
       keychain,
       available: () => true,
       configDir: () => dir,
-      run: async () => {
+      usageRead: async () => {
         stored = credentialJson("after", 9e15);
-        return { code: 0, stdout: JSON.stringify({ loggedIn: true }), stderr: "" };
       },
     });
     const result = await backend.renew(

@@ -14,11 +14,11 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
     A 401 - and only a 401, never a 403, which is also how a WAF refuses - makes `fetchOneAccount` (`src/core/quota/fetchQuota.ts`) ask `AccountBackend.renew` (`vendor_rejected`), then retry once after an observed credential change.
     A Claude rejection the renewal did not fix is then held until a release fact ("A rejected sign-in is held" below).
     Claude sessions renew their own sign-in; health reads the modification-date-cached store without a client status poll or an advance renewal.
-    Only after a rejection, with no live session and the store slot free, `ClaudeAuthBackend.renew` asks `auth status --json` once and rereads the store (`docs/claude-renew-probe.md`).
+    Only after a rejection, with no live session and the store slot free, `ClaudeAuthBackend.renew` starts the installed client idle in the account's folder, asks its own usage read once (the client refreshes its saved sign-in before sending it; no model turn), closes it and rereads the store; only a changed saved sign-in counts as renewal (`docs/claude-renew-probe.md`).
     It runs no fallback command and never speaks Anthropic OAuth.
     Pi accounts keep their existing proactive health policy and resolve-is-renewal: `getAuth` already refreshed.
   - **One session count and one store slot.**
-    `src/core/claude/claudeStoreLease.ts` counts live clients and owns the slot shared by login, logout, catalog reads and the one idle status request.
+    `src/core/claude/claudeStoreLease.ts` counts live clients and owns the slot shared by login, logout, catalog reads and the one idle renewal.
     Claim and check happen in the same tick, so a background request cannot race a live session over its single-use refresh token.
     A session waits for an occupied slot before attaching; a background request defers immediately while a session or slot is active, without a renewal queue or thirty-second wait.
     User-initiated login and logout still serialize through the slot, with the seat detached by their existing owner.
@@ -81,7 +81,7 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
   A token command set up for Claude Code comes first: while one is set, health is that access, the allowance is not measured and the store is not read for it (`docs/claude-client.md`, "Access a company set up").
   File credentials and the account config are cached by modification date; a Keychain value is cached only when the item reports its modification date, and is invalidated by a changed item or config.
   Access expiry alone does not discard a cached value, and concurrent equivalent reads share their work.
-  Retry and the read around the idle status request bypass the value cache; an explicit permission request never joins a silent read.
+  Retry and the reads around the idle renewal bypass the value cache; an explicit permission request never joins a silent read.
   An unreadable result stays stale or degraded, never signed out, and never replaces the last known account label.
 - A read through Apple's tool that fails or runs out of time is `keychain_read_incomplete`: retryable on the next refresh, never held until Retry, and its words never mention Always Allow.
   Every silent operation keeps the existing five-second read allowance, including its metadata, access-rule and value work in the child.

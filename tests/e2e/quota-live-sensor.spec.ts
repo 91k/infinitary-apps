@@ -681,9 +681,10 @@ test.describe("the real quota sensor, end to end", () => {
     seedAccounts(userDataDir);
     const binDir = join(userDataDir, "bin");
     const client = writeMockClaudeClient(binDir);
-    // INF-2320: the idle rejection asks status once, not a command ladder.
-    // The stand-in writes its own store on that request, as the installed
-    // client may; the request log proves health did not ask it beforehand.
+    // INF-2320 and plan INF-8652 piece 2: the idle rejection asks the client's
+    // own usage read once, not a command ladder. The stand-in renews its own
+    // store before answering it, as the installed client does; the request
+    // log proves health did not ask it beforehand.
     const requests = join(userDataDir, "refresh-requests.jsonl");
     writeRenewingClaudeClient(binDir, client, requests);
     app = await launchApp({
@@ -729,7 +730,7 @@ test.describe("the real quota sensor, end to end", () => {
       expect(stub.seen).toContain("expired-token");
       expect(stub.seen).toContain("renewed-token");
       await expect(row.getByText(EMPTY_QUOTA_TEXT.signInAgain)).toHaveCount(0);
-      expect(clientRequests()).toEqual([["auth", "status", "--json"]]);
+      expect(clientRequests()).toEqual([["get_usage"]]);
     } finally {
       // Keep the reason even when the visible allowance never arrives.
       await test.info().attach("idle-refresh-receipt", {

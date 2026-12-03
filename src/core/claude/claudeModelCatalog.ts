@@ -1,18 +1,8 @@
-import { spawn } from "node:child_process";
-import {
-  type ModelInfo,
-  type Options,
-  type Query,
-  type SDKUserMessage,
-  type SpawnedProcess,
-  type SpawnOptions,
-  query as sdkQuery,
-} from "@anthropic-ai/claude-agent-sdk";
-import { CLAUDE_CLIENT_MISSING_TEXT } from "@shared/claudeClient";
+import type { Query } from "@anthropic-ai/claude-agent-sdk";
 import { modelLine } from "@shared/modelListing";
-import { atUtilityQos } from "../utilityQos";
 import type { ClaudeAccessSettings } from "./claudeAccess";
-import { claudeEnvFor, compareVersions, resolveClaudeExecutable } from "./claudeCli";
+import { compareVersions } from "./claudeCli";
+import { type IdleClaudeQueryFactory, withIdleClaudeQuery } from "./claudeIdleQuery";
 import { CLAUDE_MODELS } from "./claudeModels";
 
 /**
@@ -30,12 +20,8 @@ import { CLAUDE_MODELS } from "./claudeModels";
  * family's newest generation missing from the list fails, and older
  * generations the client re-lists are digest only.
  *
- * Reading the catalog costs nothing: the session is opened with an input
- * stream that never yields, so no turn is ever started, and it is closed as
- * soon as the list is in hand. It runs under the production credential
- * boundary - the installed executable (or INFINITARY_CLAUDE_CLI), the
- * account's own folder named in CLAUDE_CONFIG_DIR (or, with none given, the
- * machine's default login with it unset), and no ambient key.
+ * Reading the catalog costs nothing: it is one idle session of the client
+ * (`claudeIdleQuery.ts`), closed as soon as the list is in hand.
  */
 
 /** The part of the client's `ModelInfo` this guard reads. */
@@ -50,10 +36,7 @@ export type ClaudeModelRow = {
 
 export type ClaudeCatalogQuery = Pick<Query, "supportedModels" | "close">;
 
-export type ClaudeCatalogQueryFactory = (params: {
-  prompt: AsyncIterable<SDKUserMessage>;
-  options: Options;
-}) => ClaudeCatalogQuery;
+export type ClaudeCatalogQueryFactory = IdleClaudeQueryFactory<ClaudeCatalogQuery>;
 
 /** Long enough for a cold start of a 300MB single-file client. */
 export const CATALOG_TIMEOUT_MS = 90_000;
@@ -184,25 +167,6 @@ export function claudeServedModels(
 }
 
 /**
- * An input stream that never yields a message, and ends the moment it is
- * released. It is what keeps this read free: a session opened over it can
- * answer control requests but has nothing to answer, so no turn starts and
- * no tokens are spent.
- */
-function idleInput(): AsyncIterable<SDKUserMessage> & { end: () => void } {
-  let finish: (() => void) | undefined;
-  return {
-    end: () => finish?.(),
-    [Symbol.asyncIterator]: () => ({
-      next: () =>
-        new Promise<IteratorResult<SDKUserMessage>>((resolve) => {
-          finish = () => resolve({ value: undefined as never, done: true });
-        }),
-    }),
-  };
-}
-
-/**
  * The models the connected subscription can actually run, as the client
  * itself reports them. Everything is released before this returns - the
  * session is closed on every path, including the timeout.
@@ -220,61 +184,13 @@ export async function readClaudeModelCatalog(
     settings?: ClaudeAccessSettings;
   } = {},
 ): Promise<ClaudeModelRow[]> {
-  const executable = resolveClaudeExecutable();
-  const factory: ClaudeCatalogQueryFactory = options.factory ?? sdkQuery;
-  if (!options.factory && !executable) {
-    throw new Error(CLAUDE_CLIENT_MISSING_TEXT);
-  }
-  const input = idleInput();
-  const query = factory({
-    prompt: input,
-    options: {
-      cwd: options.cwd ?? process.cwd(),
-      // The account's own login, or the machine's default, and nothing
-      // ambient - the same boundary a crewmate session runs under (claudeCli.ts).
-      env: claudeEnvFor(undefined, options.configDir),
-      // The user's own machine-wide Claude configuration is theirs: the
-      // catalog under test is the one a crewmate run would see.
-      settingSources: [],
-      ...(options.settings && Object.keys(options.settings).length > 0
-        ? { settings: options.settings }
-        : {}),
-      // Only the app's own tool servers, here none: the person's
-      // connectors, plugins and project `.mcp.json` never mount.
-      strictMcpConfig: true,
-      ...(executable ? { pathToClaudeCodeExecutable: executable } : {}),
-      ...(options.utilityQos ? { spawnClaudeCodeProcess: spawnAtUtilityQos } : {}),
+  return withIdleClaudeQuery(
+    {
+      ...options,
+      timeoutMs: options.timeoutMs ?? CATALOG_TIMEOUT_MS,
+      // i18n-exempt: a failed read falls back to the shipped list and is only logged.
+      timeoutText: "Claude did not list its models in time.",
     },
-  });
-  let timer: NodeJS.Timeout | undefined;
-  try {
-    return await Promise.race([
-      query.supportedModels(),
-      new Promise<ModelInfo[]>((_resolve, reject) => {
-        timer = setTimeout(
-          () => reject(new Error("Claude did not list its models in time.")),
-          options.timeoutMs ?? CATALOG_TIMEOUT_MS,
-        );
-      }),
-    ]);
-  } finally {
-    if (timer) clearTimeout(timer);
-    input.end();
-    query.close();
-  }
-}
-
-/**
- * The SDK's spawn, at utility QoS (`atUtilityQos`, the same treatment git
- * and pnpm get): a background catalog read must never compete with the
- * character's frame. stderr is not read, so it is not piped.
- */
-function spawnAtUtilityQos(options: SpawnOptions): SpawnedProcess {
-  const command = atUtilityQos(options.command, options.args);
-  return spawn(command.file, command.args, {
-    ...(options.cwd ? { cwd: options.cwd } : {}),
-    env: options.env,
-    signal: options.signal,
-    stdio: ["pipe", "pipe", "ignore"],
-  });
+    (query) => query.supportedModels(),
+  );
 }

@@ -47,8 +47,11 @@ function fixture(renew = true) {
     readStore: (_dir, options) => readClaudeStore(dir, { ...options, env: { HOME: dir } }),
     run: async (args) => {
       events.push(`client: ${args.join(" ")}`);
-      if (renew && args.join(" ") === "auth status --json") save("fresh");
       return { code: 0, stdout: JSON.stringify({ loggedIn: true }), stderr: "" };
+    },
+    usageRead: async (configDir) => {
+      events.push(`client usage read in ${configDir === dir ? "the account's folder" : configDir}`);
+      if (renew) save("fresh");
     },
   });
   let accepted = "saved";
@@ -158,7 +161,11 @@ describe("session-owned Claude renewal", () => {
     const row = await f.read();
     evidence("idle rejection", f.events, row);
     expect(row).toMatchObject({ status: "ok", reason: "renewal_succeeded" });
-    expect(f.events).toEqual(["allowance: 401", "client: auth status --json", "allowance: 200"]);
+    expect(f.events).toEqual([
+      "allowance: 401",
+      "client usage read in the account's folder",
+      "allowance: 200",
+    ]);
   });
 
   it("keeps an unchanged rejected credential stale after that one question", async () => {
@@ -167,7 +174,7 @@ describe("session-owned Claude renewal", () => {
     const row = await f.read();
     evidence("unchanged rejected credential", f.events, row);
     expect(row).toMatchObject({ status: "unavailable", reason: "renewal_unchanged" });
-    expect(f.events).toEqual(["allowance: 401", "client: auth status --json"]);
+    expect(f.events).toEqual(["allowance: 401", "client usage read in the account's folder"]);
   });
 
   it("rereads a live session's rewritten store without starting a second refresher", async () => {

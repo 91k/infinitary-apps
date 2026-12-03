@@ -46,6 +46,7 @@ import {
 } from "./claudeQuota";
 import { runExclusiveStoreTask, tryExclusiveStoreTask } from "./claudeStoreLease";
 import { OWN_FOLDER_PREFIX } from "./claudeTranscript";
+import { askClaudeUsage } from "./claudeUsageRead";
 
 /**
  * The Claude account backend (account-broker phase 7). Each Claude account
@@ -237,6 +238,12 @@ export type ClaudeAuthBackendOptions = {
    * developer's own Claude settings.
    */
   access?: () => Promise<ClaudeAccessRead>;
+  /**
+   * The idle renewal step in an account's folder (`askClaudeUsage`).
+   * Injectable for tests; a test that injects `available` and not this gets
+   * a step that fails, so no unit test spawns the developer's real client.
+   */
+  usageRead?: (configDir: string) => Promise<void>;
 };
 
 export class ClaudeAuthBackend implements AccountBackend {
@@ -248,6 +255,7 @@ export class ClaudeAuthBackend implements AccountBackend {
   private readonly configDir: () => string;
   private readonly pasteCode: boolean;
   private readonly readAccess: () => Promise<ClaudeAccessRead>;
+  private readonly usageRead: (configDir: string) => Promise<void>;
 
   constructor(options: ClaudeAuthBackendOptions = {}) {
     const keychain = options.keychain ?? absentKeychain;
@@ -270,6 +278,13 @@ export class ClaudeAuthBackend implements AccountBackend {
     this.readAccess =
       options.access ??
       (options.readStore || options.available ? async () => ({}) : () => readClaudeAccess());
+    this.usageRead =
+      options.usageRead ??
+      (options.available
+        ? async () => {
+            throw new Error("A test that stands in for the client names its usage read.");
+          }
+        : (configDir) => askClaudeUsage({ configDir, utilityQos: true }));
   }
 
   /**
@@ -766,9 +781,14 @@ export class ClaudeAuthBackend implements AccountBackend {
   }
 
   /**
-   * Sessions own renewal. After a vendor rejection only, ask the idle client
-   * once and observe its store; no proactive refresh, command ladder or wait.
-   * This keeps AccountBackend.renew as the one recovery seam for every provider.
+   * Sessions own renewal. After a vendor rejection only, and only while no
+   * session is live on the account and its store slot is free, ask the idle
+   * client its own usage read once (`askClaudeUsage`): the client refreshes
+   * its saved sign-in before sending it. No proactive refresh, command ladder
+   * or wait. The outcome is judged only by whether the saved sign-in changed,
+   * read after the step on every path: a client that renewed and then failed
+   * or ran out of time still renewed. This keeps AccountBackend.renew as the
+   * one recovery seam for every provider.
    */
   async renew(account: AccountRef, reason: RenewReason): Promise<RenewalOutcome> {
     if (reason !== "vendor_rejected") return { outcome: "unsupported" };
@@ -782,18 +802,16 @@ export class ClaudeAuthBackend implements AccountBackend {
       if (before.state !== "present") {
         return { outcome: before.state === "absent" ? "no_credential" : "unreadable" };
       }
-      let code: number | null;
-      try {
-        ({ code } = await this.run([...CLAUDE_AUTH_STATUS_ARGS], dir));
-      } catch {
-        return { outcome: "failed" };
-      }
+      const answered = await this.usageRead(dir).then(
+        () => true,
+        () => false,
+      );
       const after = await this.readStore(dir, options);
       if (after.state !== "present") return { outcome: "unreadable" };
       if (credentialMarker(after.auth) !== credentialMarker(before.auth)) {
         return { outcome: "renewed" };
       }
-      return { outcome: code === 0 ? "unchanged" : "failed" };
+      return { outcome: answered ? "unchanged" : "failed" };
     });
     return claimed.ran
       ? claimed.value

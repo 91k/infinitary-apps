@@ -408,9 +408,12 @@ describe("FirstmateAgent answer delivery", () => {
     expect(f.session.prompts).toHaveLength(2);
   });
 
-  // The refusal above sends the first mate to the crewmate's card,
-  // shown before the message; its line in that card's thread is its answer.
-  it("ends a message the first mate answered in the thread of a crewmate's card already up, with no retry and no notice", async () => {
+  // INF-8644: the captain asked from the main input, the first mate's card
+  // was refused because the crewmate's note on related work was up, and it
+  // wrote a line in that note's thread naming no message. The line brought
+  // nothing forward and notified nobody, so it is a comment, not the answer:
+  // the message keeps its one retry and then its notice.
+  it("keeps the retry and the notice for a message sent from the main input when the only answer is a comment on a crewmate's card (INF-8644)", async () => {
     const f = setup({
       silent: true,
       seedTasks: [{ id: "t58", title: "Check if PR 58 merged", status: "idle" }],
@@ -419,6 +422,12 @@ describe("FirstmateAgent answer delivery", () => {
     vi.advanceTimersByTime(1_000);
     await f.agent.converse("is PR 58 merged?");
     const tools = toolsOf(f.specs);
+    const comment = {
+      id: "card-t58-1",
+      title: "PR 58 is merged",
+      body: "<p>Already shown.</p>",
+      reply: "Yes, PR 58 merged this morning.",
+    };
     await expect(
       tools.get("emit_card")?.execute("c1", {
         title: "PR 58 is merged",
@@ -426,24 +435,53 @@ describe("FirstmateAgent answer delivery", () => {
         related: ["t58"],
       }),
     ).rejects.toThrow(/emit_card with id card-t58-1/);
-    const written = await tools.get("emit_card")?.execute("c2", {
-      id: "card-t58-1",
-      title: "PR 58 is merged",
-      body: "<p>Already shown.</p>",
-      reply: "Yes, PR 58 merged this morning.",
-    });
+    const written = await tools.get("emit_card")?.execute("c2", comment);
     expect(written?.content[0]?.text).toContain('Wrote on the thread of card "PR 58 is merged"');
+    expect(written?.content[0]?.text).toContain("a comment; it ends no question");
     await finish(f, "Answered on its card.");
-    await tick();
+    await drained(f.session, 2);
 
-    const ask = f.tasks.capture.listAsks()[0];
-    expect(ask).toMatchObject({ delivery: "covered", answerCardId: "card-t58-1" });
-    expect(ask?.answeredAt).not.toBeNull();
-    expect(retries(f)).toEqual([]);
-    expect(noticeOf(f)).toBeUndefined();
+    expect(states(f)).toEqual(["retrying"]);
+    expect(f.tasks.capture.listAsks()[0]?.answeredAt).toBeNull();
+    expect(retries(f)).toHaveLength(1);
     expect(f.supervisor.cards.thread("card-t58-1").messages.map((line) => line.who)).toContain(
       "firstmate",
     );
+
+    // The retry writes the same comment: the notice goes up for the captain.
+    await toolsOf(f.specs).get("emit_card")?.execute("c3", comment);
+    await finish(f, "Answered on its card again.");
+    await vi.waitFor(() => expect(noticeOf(f)).toBeDefined());
+    expect(states(f)).toEqual(["unresolved"]);
+  });
+
+  // A question the captain typed in someone else's card's thread is read
+  // there: the first mate's line in that thread answers it, named or not.
+  it("ends a message typed under someone else's card with the first mate's line in that thread", async () => {
+    const f = setup({
+      silent: true,
+      seedCards: [
+        {
+          ...crewCard("card-host-1", "", "Sign-in renewed", "Renewed."),
+          taskId: undefined,
+          author: "host",
+          meta: "app",
+        },
+      ],
+    });
+    vi.advanceTimersByTime(1_000);
+    f.supervisor.cardActions.replyToCard("card-host-1", "which sign-in was it?");
+    await drained(f.session, 1);
+    const written = await toolsOf(f.specs)
+      .get("emit_card")
+      ?.execute("c1", { id: "card-host-1", reply: "The Claude sign-in on this Mac." });
+    expect(written?.content[0]?.text).toContain('Wrote on the thread of card "Sign-in renewed"');
+    await finish(f, "");
+    await tick();
+
+    expect(states(f)).toEqual(["covered"]);
+    expect(retries(f)).toEqual([]);
+    expect(noticeOf(f)).toBeUndefined();
   });
 
   it("sends the message again on Ask again as a fresh linked turn with the same hint, and Leave it runs nothing", async () => {

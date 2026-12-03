@@ -261,8 +261,12 @@ export class FirstmateAgent {
    * the turn has read, or for the messages the action named with `ask_id`
    * (INF-6115, INF-6769): a card shown for one message is shown for it alone.
    */
-  private noteDelivery(entry: DeliveryNote): void {
-    this.delivery.note(entry, this.asks.credited(this.turn.read));
+  private noteDelivery(entry: DeliveryNote, under?: string): void {
+    const credited = this.asks.credited(this.turn.read);
+    this.delivery.note(
+      entry,
+      under === undefined ? credited : this.delivery.typedUnder(under, credited),
+    );
     // The same typed facts choose the reply line (./replyLine).
     if (!this.running || entry.outcome !== "action") return;
     this.turn.replyFacts.acted = true;
@@ -1002,7 +1006,7 @@ export class FirstmateAgent {
       decisions: this.decisions,
       delivery: this.delivery,
       appDispatch: () => this.appDispatch,
-      noteDelivery: (entry) => this.noteDelivery(entry),
+      noteDelivery: (entry, under) => this.noteDelivery(entry, under),
       replyEmote: (emote) => this.replyEmote(emote),
       sessionFile: () => this.sessionFile(),
     };

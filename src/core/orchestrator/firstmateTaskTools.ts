@@ -26,8 +26,11 @@ export type FirstmateTaskToolsHost = {
   readonly options: FirstmateAgentOptions;
   readonly turn: FirstmateTurn;
   readonly asks: AskCapture;
-  /** Save one action that took effect for the messages the turn has read. */
-  noteDelivery(entry: DeliveryNote): void;
+  /**
+   * Save one action that took effect for the messages the turn has read;
+   * with `under`, only for those typed under that card.
+   */
+  noteDelivery(entry: DeliveryNote, under?: string): void;
 };
 
 /**

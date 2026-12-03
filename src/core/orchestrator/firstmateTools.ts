@@ -367,17 +367,26 @@ export function buildFirstmateTools(host: FirstmateToolHost) {
   // card's thread is the first mate's words in its replies, which answer
   // the messages it read; a revision shows the card again. A closed card's
   // dated clarification keeps the card's kind.
-  const noteTyped = (mutation: CardMutation): void => {
+  // A line alone on someone else's card that ends no captain question is a
+  // comment: it neither brings the card forward nor notifies anyone, so it
+  // answers only the messages typed under that card, whose thread the
+  // captain reads. A message sent from the main input keeps its retry and
+  // notice (INF-8644).
+  const noteTyped = (mutation: CardMutation, others: boolean): void => {
     if (mutation.effect === "refused") {
       host.noteDelivery({ outcome: "refused", tool: "emit_card", reason: "card-refused" });
     } else if (mutation.effect !== "unchanged") {
       const inThread = mutation.effect === "reply-only" && !mutation.clarification;
-      host.noteDelivery({
-        outcome: "action",
-        kind: inThread ? "reply" : "card",
-        tool: "emit_card",
-        ref: mutation.cardId,
-      });
+      const comment = inThread && others && mutation.answered === undefined;
+      host.noteDelivery(
+        {
+          outcome: "action",
+          kind: inThread ? "reply" : "card",
+          tool: "emit_card",
+          ref: mutation.cardId,
+        },
+        comment ? mutation.cardId : undefined,
+      );
     }
   };
   const emitCard = createEmitCardTool(
@@ -387,7 +396,7 @@ export function buildFirstmateTools(host: FirstmateToolHost) {
       // author, task and answerer, files nothing and answers its typed result.
       const contribution = supervisor.contributeAsFirstmate(card);
       if (contribution) {
-        noteTyped(contribution);
+        noteTyped(contribution, true);
         return contribution;
       }
       const written: OwnCardWrite = {};
@@ -471,15 +480,16 @@ export function buildFirstmateTools(host: FirstmateToolHost) {
       onReplyAlone: (reply) => {
         const target = supervisor.cards.targetOf({ actor: "firstmate" }, reply.cardId);
         const cardId = target.kind === "new" ? resolveFirstmateCardId(reply.cardId) : target.id;
+        const others = target.kind !== "new" && target.kind !== "own";
         if (reply.signsOff) {
           const { signsOff: _signsOff, ...line } = reply;
           const signed = supervisor.cards.threads.signOffFromFirstmate({ ...line, cardId });
-          if (signed.mutation) noteTyped(signed.mutation);
+          if (signed.mutation) noteTyped(signed.mutation, others);
           else host.noteDelivery({ outcome: "refused", tool: "emit_card", reason: "card-refused" });
           return signed.text;
         }
         const mutation = supervisor.cards.replyAs({ actor: "firstmate" }, { ...reply, cardId });
-        noteTyped(mutation);
+        noteTyped(mutation, others);
         return mutation;
       },
     },

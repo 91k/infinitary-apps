@@ -190,10 +190,19 @@ export class AnswerDeliveryCheck {
    * retry and notice.
    */
   creditReply(cardId: string, read: readonly string[]): void {
-    const askIds = [...new Set(read)].filter(
+    this.save(this.typedUnder(cardId, read), {
+      outcome: "action",
+      kind: "reply",
+      tool: "reply",
+      ref: cardId,
+    });
+  }
+
+  /** The messages of `read` the captain typed under a card. */
+  typedUnder(cardId: string, read: readonly string[]): string[] {
+    return [...new Set(read)].filter(
       (id) => this.host.tasks.capture.getAsk(id)?.typedUnder?.cardId === cardId,
     );
-    this.save(askIds, { outcome: "action", kind: "reply", tool: "reply", ref: cardId });
   }
 
   private save(askIds: readonly string[], entry: DeliveryNote): void {

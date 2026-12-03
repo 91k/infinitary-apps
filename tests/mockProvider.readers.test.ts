@@ -13,6 +13,7 @@ import { BROWSER_COMMAND } from "../src/core/browser/commandWords";
 import { DELIVERY_COMPLETE } from "../src/core/orchestrator/contextDelivery";
 import { renderWake } from "../src/core/orchestrator/wakes";
 import { backgroundJobReceipt } from "../src/core/pi/bashWords";
+import { type CrewDelegate, createCrewTools } from "../src/core/pi/crewTools";
 import { CLAUDE_SEAT_TOOL_PREFIX } from "../src/core/storage/sessionReader";
 import {
   browser,
@@ -35,6 +36,7 @@ import {
   providerMessages,
   servedInstructions,
   sinceLastUser,
+  spawnedTaskOf,
 } from "./e2e/providerRequest";
 
 /** A chat-completions tool loop's two legs, as Pi sends them. */
@@ -250,6 +252,40 @@ describe("a task's id, read the way a first mate finds it", () => {
       calls: [...steer("missing")],
     });
     expect(lookUpTask("Fix the gauge", [read, "Steered."], (id) => [...steer(id)])).toBeUndefined();
+  });
+});
+
+describe("a started task's id, read off spawn_crewmate's own answer", () => {
+  // Scenarios link, steer and file behind the task a spawn names, so this
+  // reads the tool's real answer, where the record's key and title follow the id.
+  const answer = async (crewmate: "starting" | "queued") => {
+    const delegate = {
+      commission: async () => ({
+        taskId: "7c3e9a1f",
+        crewmate,
+        key: "INF-8592",
+        title: "Ship the gauge",
+      }),
+    } as unknown as CrewDelegate;
+    const spawn = createCrewTools(delegate).find((tool) => tool.name === "spawn_crewmate");
+    const result = await spawn?.run({
+      title: "Ship the gauge",
+      goal: "Ship the gauge.",
+      user_words: "ship the gauge",
+    });
+    return result?.text;
+  };
+
+  it("from a recorded task's answer", async () => {
+    expect(spawnedTaskOf(await answer("starting"))).toBe("7c3e9a1f");
+  });
+
+  it("from a queued task's answer", async () => {
+    expect(spawnedTaskOf(await answer("queued"))).toBe("7c3e9a1f");
+  });
+
+  it("reads nothing of another tool's answer", () => {
+    expect(spawnedTaskOf('Planned INF-8593 "Ship the gauge" (task_id 7c3e9a20)')).toBeUndefined();
   });
 });
 

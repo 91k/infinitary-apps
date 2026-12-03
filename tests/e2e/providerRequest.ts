@@ -476,10 +476,12 @@ export function onlyCheckNotices(words: string): boolean {
 
 /**
  * The task a spawn_crewmate answer names (`crewTools.ts`): it is recorded
- * and starting, or queued behind a wait. Undefined for any other answer.
+ * and starting, or queued behind a wait. The id comes first, followed by
+ * the record's key and title after a comma when it has them, otherwise by
+ * the semicolon. Undefined for any other answer.
  */
 export function spawnedTaskOf(result: string | undefined): string | undefined {
-  return result?.match(/^(?:Recorded|Queued) task ([\w-]+);/)?.[1];
+  return result?.match(/^(?:Recorded|Queued) task ([\w-]+)[,;]/)?.[1];
 }
 
 /** The instructions a request carries (system or developer), whichever dialect. */

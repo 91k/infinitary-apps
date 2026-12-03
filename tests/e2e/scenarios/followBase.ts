@@ -2,7 +2,7 @@ import { DELIVERY_WORDS } from "../../../src/core/orchestrator/deliveryWakes";
 import { GUIDANCE_MARK_WORDS } from "../../../src/core/orchestrator/wakes";
 import type { ScriptedCall } from "../../helpers/scriptedCalls";
 import { type Scenario, type ScenarioAnswer, SPAWN_PROMPT_MARKER } from "../mockProvider";
-import { contextRepos, providerMessages, sinceLastUser } from "../providerRequest";
+import { contextRepos, providerMessages, sinceLastUser, spawnedTaskOf } from "../providerRequest";
 import { MOCK_GITHUB_STORY, preparedRevision, prepareMockStory } from "./changeStory";
 import { mergeShellCall, mergeShellTurn } from "./mergeShell";
 
@@ -284,7 +284,7 @@ function firstmateMove(body: string, user: string, results: string[]): ScenarioA
         },
       ],
     };
-  const first = /(?:Recorded|Queued) task (\S+);/.exec(results[0] ?? "")?.[1] ?? "missing";
+  const first = spawnedTaskOf(results[0]) ?? "missing";
   const second = /Planned (\S+) /.exec(results[1] ?? "")?.[1] ?? "missing";
   const filings = [
     { ...intent("second"), blocked_by: [first] },

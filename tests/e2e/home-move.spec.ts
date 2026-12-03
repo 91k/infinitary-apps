@@ -780,11 +780,10 @@ test("Secrets go along: one confirmation on the old home at Move now, and the ne
     standbyLock: { custody: lock, authentication },
     // The first mate starts there with Secrets custody of its own and the lock Mac mini made.
     startHome: async () => {
-      const made = lock.slots.get("root");
-      if (!made) return false;
+      if (!lock.slots.has("root")) return false;
       mini = launchSecrets({
         userDataDir: dirname(dataDir),
-        standbyLock: made,
+        standbyLock: lock.slots,
         env: {
           INFINITARY_DEVICE_NAME: "Mac mini",
           INFINITARY_CONNECTION_LOOPBACK_PORT: String(miniPort),

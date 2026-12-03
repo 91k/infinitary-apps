@@ -10,29 +10,34 @@ A new bug's or idea's first reply is a plain reply like any other, so it goes ou
 A pull request's review starts on its own once every check passed on it, or, for one labeled `edits checks`, once its runs wait for the maintainer's approval, and only the maintainer's click merges it.
 Every bug is reproduced before it is fixed, and an idea whose case is a number is built on only once the crew reproduced its author's measurement.
 Every task intake files or starts is the crew's own step, so it reports to the first mate and raises no outcome card; only a write or row waiting for the maintainer's tick, and a review's check-file and merge cards, reach the maintainer.
-An issue the crew promised work on hears how that work ended from a thank-you send task that drafts from the task record alone, one for each release, never from a round or from a crewmate that reads the issue ("When the work ends").
+An issue the crew promised work on hears how that work ended from a thank-you send task that drafts from the task record alone, one for each published release, filed by a rule of its own and never by a round or a crewmate that reads the issue ("When the work ends").
+No thank-you waits for the maintainer's click: one that fails a check waits for the next release's thank-you send task, and one whose issue someone wrote on after the crew's last reply goes out from the next round, which reads that comment first and puts it on its card only when anything about it is odd ("A comment after the crew's last reply").
 
 ## The rule
 
-One rule, Outside intake, on project Infinitary starts the rounds; a maintainer turns it on or off in Settings, Automation (`docs/automation.md`).
-A rule that is on is the maintainer's standing yes to start one read-only round at its time, to start the send task a round files, to start a thank-you send task once a tag holds work an issue waits on, and to start a review of each pull request the round files one for ("The review"); it allows no reply, check start or merge.
+Two rules on project Infinitary, Outside intake and Outside intake thank-yous, start the intake tasks; a maintainer turns each on or off in Settings, Automation (`docs/automation.md`).
+Outside intake, while it is on, is the maintainer's standing yes to start one read-only round at its time, to start the send task a round files, and to start a review of each pull request the round files one for ("The review").
+Outside intake thank-yous, while it is on, is the maintainer's standing yes to start one thank-you send task for each release of the project's repository that GitHub tells it was published.
+Neither allows a reply, check start or merge.
 A reply or run approval goes out with no click only on the intake direction ("The intake direction"), and every merge only on the maintainer's click.
 
 | Rule | Runs |
 | --- | --- |
 | Outside intake | Every day at 8:00 AM, 10:30 AM, 1:00 PM, 3:30 PM, 6:00 PM and 8:30 PM, Pacific time (`America/Los_Angeles`) |
 
-The rule shares one prompt and one page of notes across its six times (`docs/automation.md`, "A rule"):
+| Outside intake thank-yous | When GitHub's "A release is published" (`release_published`) tells a release of the project's own repository, looking every five minutes (`docs/integrations.md`, "GitHub's events") |
+
+Outside intake shares one prompt and one page of notes across its six times (`docs/automation.md`, "A rule"):
 
 > Outside intake round.
 > If a task titled "Outside intake round" on Infinitary is still open, start nothing and say so in one line: its card still waits.
 > Otherwise start one answer task on Infinitary titled "Outside intake round", as an unsafe data reader, whose brief is: read docs/outside-intake.md in your working copy and run one round by its method.
 > Before you start it, search the tasks on Infinitary, open and closed, for side-effect tasks whose goal names an issue of this project; read each open one by key, taking a closed one's closing reason from the search, and read by key each task an open one's `waits` names, and each such task's basis that is not itself a wait, with tag set to the waiting task's own moment_tag.
-> End the brief with "Issues that already have a waiting task:" and, for each such issue, one line with its address, the waiting task's key and, when it closed, its closing reason; for an open one, then one line for each task you read for it: its key, state, closing reason, typed result, and, once its change merged, its first_tag or that no tag holds it yet; or write none.
+> End the brief with "Issues that already have a waiting task:" and, for each such issue, one line with its address, the waiting task's key and, when it closed, its closing reason; for an open one, then one line for each task you read for it: its key, state, closing reason, typed result, and, once its change merged, its merge_commit and its first_tag or that no tag holds it yet; or write none.
 > Put nothing else from those tasks in the brief: no title, goal or report.
 > Then add one more line, "Previous round started:", followed by when the newest earlier task titled "Outside intake round" on Infinitary started, in UTC, or "none today" when none started earlier this day, Pacific time.
 > Never read an issue, a pull request or a comment yourself, and put none of their words in the brief.
-> Declare every task you file or start for intake an internal step (internal_step true): each review, send task, thank-you send task and issue's waiting task below, so its report comes to you and it raises no outcome card; close each as answered once it reports.
+> Declare every task you file or start for intake an internal step (internal_step true): each review, send task and issue's waiting task below, so its report comes to you and it raises no outcome card; close each as answered once it reports, after dropping each waiting task its report asks you to drop.
 > Never start as filed a review the round files for an accepted pull request.
 > Search the open and active tasks on Infinitary, every task not yet closed, for a review task you started that names the same pull request number, never counting a follow-up a round filed; if one exists, start nothing new.
 > Otherwise start a fresh task on Infinitary with spawn_crewmate, titled "Review outside pull request #N" with that number, whose goal names the number and says it reviews the pull request by docs/outside-intake.md, "The review", with no read-only constraint and shape.intelligence high.
@@ -41,19 +46,24 @@ The rule shares one prompt and one page of notes across its six times (`docs/aut
 > Instead file with create_task a task on Infinitary titled "Send outside intake drafts", marked side_effect, never as an unsafe data reader, with a read-only constraint, whose goal names that follow-up's key and says it sends that follow-up's drafts by docs/outside-intake.md, "The send task"; start it at once, or once an earlier task with that title on Infinitary closes, and drop the follow-up with replaced_by naming it; a task titled "Send outside intake thank-yous" counts as such an earlier task.
 > Every other follow-up waits in the backlog for the captain.
 > When the captain files a Build row from a round, file that issue's waiting task as the Outside work items runbook says, on request so nothing starts it by itself, its goal naming the address the app's notice gives and saying it replies and closes as docs/outside-intake.md, "When the work ends", says; never start it for a thank-you.
-> Search the open tasks on Infinitary whose goal names docs/outside-intake.md, "When the work ends", for those waiting tasks that have not started, whose goal does not say the maintainer stopped their work, and that no open task titled "Send outside intake thank-yous" names; their queue line is no guide, since it can read a tag wait.
-> Read by key each task its `waits` names, with tag set to the waiting task's own moment_tag: its merged work is each merged wait and each merged part under a done wait, and it is ready when no wait is still open or dropped, its merged work holds at least one merge, and each piece of that merged work has a first_tag.
-> Take the latest of a ready one's first tags as its candidate, then read each piece of its merged work again by key with tag set to `^`, the candidate's name with every regular-expression character escaped, and `$`: the candidate holds all of its work only when every piece then has that first_tag, since tags on separate histories can each hold part of the work.
-> When it does not, read each piece again with tag set to `^(?!(?:`, the names rejected so far, escaped and joined by `|`, then `)$)[\s\S]*?(?:`, its moment_tag and `)`, and take the latest of those first tags as the next candidate; stop at a candidate holding all of its work, or leave the ready one for a later wake once a piece has no first_tag.
-> Group the ready ones by that tag; you read no release yourself, since the thank-you send task checks that tag's release before it sends anything.
-> For each such tag, file with create_task a task on Infinitary titled "Send outside intake thank-yous", marked side_effect, never as an unsafe data reader, with a read-only constraint, whose goal names that tag and each of its waiting tasks' keys and says it thanks their issues by docs/outside-intake.md, "The thank-you send task"; start it at once, or once an earlier task titled "Send outside intake drafts" or "Send outside intake thank-yous" on Infinitary closes.
 
-The first mate's wake carries only these words, so a stranger's text never reaches it.
+Outside intake thank-yous has a prompt and notes of its own, and its wake lists each release GitHub told in `{{events}}`:
+
+> Outside intake thank-yous.
+> Each release below was published in this project's repository: {{events}}
+> Take them oldest first, and for each one read only its tag from the event; read no first_tag, no release, issue, pull request or comment yourself, and put none of their words in a brief.
+> Search the open tasks on Infinitary whose goal names docs/outside-intake.md, "When the work ends", for those waiting tasks that have not started, whose goal does not say the maintainer stopped their work, whose moment_tag, a regular expression, matches the release's tag, and that no open task titled "Send outside intake thank-yous" names.
+> Read each by key: its merged work is each merged wait and each merged part under a done wait, and it is ready when no wait is still open or dropped and its merged work holds at least one merge.
+> When none is ready, file nothing for that release and say so in one line.
+> Otherwise file with create_task a task on Infinitary titled "Send outside intake thank-yous", marked side_effect, never as an unsafe data reader, with a read-only constraint, declared an internal step (internal_step true), whose goal names the release's tag and each ready waiting task's key and says it thanks their issues by docs/outside-intake.md, "The thank-you send task"; start it at once, or once no task titled "Send outside intake drafts" or "Send outside intake thank-yous" on Infinitary is open.
+> Once it reports, first drop each waiting task its report asks you to drop, with replaced_by naming the task that thanked it, then close it as answered.
+
+The first mate's wake carries only these words, and a thank-yous wake adds each release's typed facts from the event, its tag, name, pre-release flag, time and page, which the maintainer's own release wrote, so a stranger's text never reaches it.
 The issue addresses it hands a round are its own: each came from the app's notice of a filed Build row, which names the address the app read open, through the waiting task's goal the first mate wrote from it (`docs/agents-reach.md`, "A reader's Build rows").
-The facts it lists for each address are the task record's own: states, closing reasons, typed results and first tags, never a title or a report's words.
+The facts it lists for each address are the task record's own: states, closing reasons, typed results, merge commits and first tags, never a title or a report's words.
 The round's crewmate is an unsafe data reader (`docs/agents-reach.md`, "An unsafe data reader"): it has no shell and no browser, reads only this project, the integration reads the captain set to Always allow, and public web pages (a new address waits for the captain's click once it holds something of theirs; `docs/agents-reach.md`, "Web pages"), and every GitHub write it makes waits on the app's approval card (`docs/forge.md`, "A reader's writes").
 Its words reach the first mate marked as data.
-The reader writes no file, so it writes no rule notes: it reads the rule's notes in its brief as data (`docs/automation.md`, "A rule's notes"), and the send tasks filed from its report and the thank-you send tasks filed at a later wake of the same rule, which serve that rule, rewrite them; what a later round needs to know also lives on GitHub as labels and replies.
+The reader writes no file, so it writes no rule notes: it reads the rule's notes in its brief as data (`docs/automation.md`, "A rule's notes"), and the send tasks filed from its report, which serve that rule, rewrite them, as each thank-you send task rewrites the notes of Outside intake thank-yous; what a later round needs to know also lives on GitHub as labels and replies.
 
 Every task the first mate files or starts for intake, a review, a send task, a thank-you send task or an issue's waiting task, is declared an internal step (`shape.internal_step`, `docs/task-graph.md`), since the maintainer asked for none of their results.
 Its crewmate reports to the first mate, which closes it as answered, and it raises no outcome card and never waits for the maintainer's Done, so one send task never holds up the next.
@@ -86,7 +96,7 @@ Plan steps for ideas have no standing answer: each Build row of the kind plan fi
 
 A round lists an item only when something changed since the crew last answered it, so the same waiting pile never comes back round after round.
 It reads `/repos/{owner}/{repo}/issues?state=open&sort=created&direction=asc&per_page=100&page=1`, which lists pull requests too, then page 2 and on until a page holds fewer than 100 items.
-It also reads the newest page of closed items, `/repos/{owner}/{repo}/issues?state=closed&sort=updated&direction=desc&per_page=100`, for a closed item its author wrote on after the crew closed it.
+It also reads the newest page of closed items, `/repos/{owner}/{repo}/issues?state=closed&sort=updated&direction=desc&per_page=100`, for a closed item its author or another account that cannot write commented on after the crew closed it.
 A listing read names its `fields`: `number`, `created_at`, `updated_at`, `comments`, `user.login`, `labels.name` and `pull_request.url`, so a page of 100 items fits a reader's answer and carries none of their words.
 The round writes each page's path itself, on this project's own `/repos` path, and never follows the next-page path GitHub gives, which names the repository by its number and so is not one of this project's own paths a reader may read.
 
@@ -112,7 +122,7 @@ An item is listed when one of these holds:
 - it is an open issue the crew promised work on, labeled `accepted` or answered with a first reply that carries no mark, that has no waiting task, open or closed ("When the work ends");
 - it is an outside pull request labeled `accepted` whose newest version has runs waiting for approval, or on which every check passed and the crew's review has not yet published its story comment there ("The review");
 - it is an outside pull request labeled `accepted` and not `edits checks` whose newest version waits on `main`, once `main` passes ("Once main passes");
-- it is a closed item whose newest crew reply carried a mark that closes it, and whose author commented after that reply.
+- it is a closed item whose newest crew reply carried a mark that closes it, and that its author or any other account that cannot write commented on after that reply.
 
 A version the crew pushed itself, the `to` of a crew-update mark ("Carrying it to the merge"), is not the author's push.
 Comments from the crew and from GitHub's bot account never move the clock: the check-file flag, the agreement and Careful review checks and the timer's reminder all leave it where it was.
@@ -169,12 +179,12 @@ The round's brief carries one list, and nothing else from the task record: **Iss
 For each issue of this project that a side-effect task's goal names, it gives the address and that waiting task's key, the task that keeps the issue's waits until its work ends (`docs/task-graph.md`, "A side-effect task").
 A waiting task that already closed, such as one that sent a partial result and left the issue open on purpose, shows with its closing reason and nothing under it, so the round knows the crew already answered the issue's work.
 Under an open one come the tasks the waiting task waits on and the step each was built on: the reproduce step or evaluation the issue's Build row filed, and the fix or build on it.
-Each has its key, state, closing reason (such as `merged`, `superseded` or `answered`), typed result, and, once its change merged, the first tag holding it, or that no tag holds it yet.
+Each has its key, state, closing reason (such as `merged`, `superseded` or `answered`), typed result, and, once its change merged, its merge commit and the first tag holding it, or that no tag holds it yet.
 The record keeps no link from a task to an issue, so the waiting task is the only way a round learns of an issue's work (`docs/agents-reach.md`, "A reader's Build rows").
 
 A round reads no other part of the record; this list is how it knows what an issue is owed.
 An issue on the list gets no Build row unless its report asks for something its tasks do not cover.
-It gets no reply about how its work ended: the thank-you send task, or for stopped work its waiting task, sends that ("When the work ends").
+It gets no reply about how its work ended: the thank-you send task, or for stopped work its waiting task, sends that ("When the work ends"), except when someone wrote on it after the crew's last reply and a published release already holds its work, when the round drafts the thank-you itself ("A comment after the crew's last reply").
 It gets a reply only when a result on its list gives it something new to say, such as a finished reproduce step the crew has not yet answered ("After the reproduce step"); otherwise the round leaves it for the next one.
 
 ## What a round answers
@@ -203,7 +213,7 @@ A reply to an issue that gets a Build row in the same round goes in the send tas
 So when the maintainer picks Don't file, the reporter has already had the first reply, and then hears the `declined` reply ("After the click").
 A public issue that reports a security problem gets only a reply pointing to the private address in `CONTRIBUTING.md`, repeating no detail of it, with the `answered` mark.
 A reply never promises a date, a merge or a release.
-The thank-you send task writes an issue's `released` reply, and its waiting task a `declined` reply for stopped work, with the same crewmate line and mark ("When the work ends").
+The thank-you send task writes an issue's `released` reply, or the round drafts it for the send task when someone wrote on the issue after the crew's last reply, and its waiting task a `declined` reply for stopped work, with the same crewmate line and mark ("When the work ends").
 
 ## Reproduce first
 
@@ -421,6 +431,9 @@ It checks each draft:
   A claim of what GitHub shows of the item, such as runs waiting for approval on its newest version, passes when the send task's own read shows the same.
   The review reads the change again before any merge card ("The review"), and an `accepted` reply promises no merge.
 - **A reply**: it opens with the crewmate line and ends with a mark this method names, or is a first reply this method sends with no mark; a reply naming a release of this project that GitHub marks a pre-release carries the alpha sentence ("The thank-you send task"); it links only to this project's own pages on GitHub and its docs site, mentions no account but the item's author, and holds no image, no HTML but the mark's comment, no secret and no promise of a date, merge or release.
+- **A thank-you**, which the round drafts only after a comment that came after the crew's last reply ("A comment after the crew's last reply"): the send task reads the waiting task its entry names, whose goal must name the item's address and "When the work ends", and it passes only while that task is open, has not started, its goal does not say the maintainer stopped the work, and no open thank-you send task names it.
+  It reads that waiting task's waits and checks the release and the reply's words exactly as the thank-you send task does ("The thank-you send task"): the template word for word with its bracketed parts by their rules, and at most one paragraph after its sentences and before the mark, whose claims pass the checks above as any reply's do.
+  Once it reaches GitHub, its report asks the first mate, with `needs_firstmate`, to drop that waiting task with `replaced_by` naming the send task.
 - **A run approval**: the run is waiting for approval on the newest version of a pull request from another copy of the project, labeled `accepted` and neither `edits checks` nor `waiting on author`; its file list, read whole, changes no check file (`docs/public-ci.md`, "Outside contributors"); GitHub ran its author's approval-gated checks here before, so `/repos/{owner}/{repo}/actions/runs?actor={login}&event=pull_request&status=completed` lists a run of theirs whose `conclusion` is `success`, `failure` or `skipped`.
   Only a run on `pull_request` waits for approval, so only such a run shows that a maintainer let the author's checks run here once; the author's runs on `pull_request_target`, `issue_comment`, `issues` and `workflow_run`, such as the contributor agreement check and the triage mark, need no approval and complete for every author.
   A waiting run reads `action_required` until it is approved, and any conclusion but those three leaves the run for the maintainer's tick; GitHub's `author_association` is no stand-in, since it reads `FIRST_TIME_CONTRIBUTOR` until a change of theirs merges, even after a run was approved.
@@ -463,9 +476,9 @@ Its wait on that step moves to the fix, or the plan's build pieces, once their b
 When the step ends with nothing built on it, the first mate hears once that nothing merged; it drops the waiting task only when the step did not reproduce, since the maintainer's ask, close or keep then has its own reply or silence ("After the reproduce step"); a reproduced bug whose fix never starts, and a plan never built, are stopped work (below).
 
 - **The work shipped.**
-  Once every wait that ships a change merged, and at least one merge shipped, a merged wait or a merged part under a done wait, and once a tag holds all of its work, the next rule's wake, which finds waiting tasks by their goal and never by their queue line, files one thank-you send task for that tag, the first one a read limited to its exact name shows holding every merge, trying the latest of the merges' first tags and then later tags in turn, naming it and every other ready waiting task whose work it first holds ("The rule").
-  The wake reads no release, since the first mate has no read of GitHub of its own; the thank-you send task checks that the tag its goal names has a published release and sends nothing while it has none, even when another published release holds the same work, and a later wake files the waiting task again.
-  A release usually readies every issue it ships at once, so there is one thank-you send task for each tag, never a reader, a follow-up and a send task for each issue.
+  Once every wait that ships a change merged, and at least one merge shipped, a merged wait or a merged part under a done wait, the waiting task is ready, and the next published release whose tag its `moment_tag` matches files one thank-you send task naming it and every other ready waiting task no open thank-you send task names ("The rule").
+  The rule's wake reads no tag and no release, since the first mate has no read of GitHub of its own; the thank-you send task checks that the release its goal names is published and which published release first holds each issue's work, and a waiting task that no published release holds all of yet stays for the next release's task.
+  A release usually readies every issue it ships at once, so there is one thank-you send task for each release, never a reader, a follow-up and a send task for each issue.
 - **The work stopped.**
   Work stopped when a wait was dropped, its change closed without merging, or its step ended with nothing built on it, such as an idea whose plan is never built or a reproduced bug whose fix never starts.
   A dropped wait never clears, so the waiting task does not start, and the first mate hears that its wait can never end (`docs/task-graph.md`, "A side-effect task"); a change closed without merging, or a step that ended with nothing built on it, clears its wait, and when no wait merged the waiting task stays unstarted and the first mate hears once that nothing merged.
@@ -477,20 +490,25 @@ When the step ends with nothing built on it, the first mate hears once that noth
 ### The thank-you send task
 
 The thank-you send task is a send task for the intake direction's words ("The intake direction"): it drafts each thank-you and sends it itself.
-It is not an unsafe data reader, and it never reads an issue's body, title or comments, a fix's or step's report, or a draft anyone else wrote, so no words from an issue reach a thank-you.
-Its goal names one tag, the first holding its waiting tasks' work, and those waiting tasks by key, and it reads the record with `tasks`, by key:
+It is not an unsafe data reader, and it never reads the words of an issue, a pull request or a comment, a fix's or step's report, or a draft anyone else wrote, so no stranger's words reach a thank-you.
+Its goal names one release's tag and the waiting tasks the rule found ready for it by key, and it reads the record with `tasks`, by key:
 
-1. The waiting task, for the issue's address in its goal, which the first mate wrote from the app's notice, and its `waits`, every task it waits on, closed ones too.
+1. The waiting task, for the item's address in its goal, which the first mate wrote from the app's notice, and its `waits`, every task it waits on, closed ones too.
 2. Each wait, and each merged part under a done wait: its state, closing reason, `merge_commit`, and `first_tag` only as a hint of which release to check first, since the project folder's tags can lag or name a tag never published (`docs/task-record.md`, "First tag of merged work").
 3. A reproduce step's typed result, for whether it reproduced and its version, and nothing else from it.
 
-Through `github_read` it reads only the issue's state, labels and author, and the project's published releases.
+Through `github_read` it reads only the item's state, state reason, labels, author and, for a pull request, `pull_request.merged_at`; the authors and times of the item's comments; the permission of each account that commented, except bot accounts (`/repos/{owner}/{repo}/collaborators/{login}/permission`); and the project's published releases.
+Each read names those facts in `fields`, such as `user.login`, `user.type` and `created_at` for comments, so no words reach it (`docs/forge.md`, "The gateway").
 It leaves every waiting task for a later task, naming each in its report and posting nothing, while no published release is made from the tag its goal names, even when another published release holds the same work.
 It leaves a waiting task for a later task, naming it in its report, when a wait is still open, was dropped, or closed with no merge while no other wait or part under a done wait merged, or when no published release holds all of the merged work yet.
-It drafts nothing for an issue that is closed as not planned or already carries `released` or `declined`, and asks the first mate to drop that waiting task.
+It drafts nothing for an issue that is closed as not planned or already carries `released` or `declined`, or a pull request that closed without merging, and asks the first mate to drop that waiting task.
 It drafts nothing either for a waiting task whose goal says the maintainer stopped the work, or that has started, since its stopped reply is its own; it names that task in its report.
+It drafts nothing for a waiting task its goal names that is no longer open, since a send task already thanked its item, and just before each send it reads the waiting task and the item's labels again, sending nothing once the task closed or the item carries `released`.
+It drafts nothing for an item someone wrote on after the crew's last reply: the newest comment by an account that cannot write is newer than the newest comment by an account that can write, whether it came before or after the release, each judged by its account's permission alone; a bot account's comment (`user.type` `Bot`) counts on neither side, as it never moves the round's clock ("What a round lists").
+It names that waiting task in its report, which stays open, and the next round reads the comment and drafts the thank-you ("A comment after the crew's last reply").
 
-For every other issue it drafts the reply word for word, each part in brackets only where its rule says:
+For every other item it drafts the reply word for word, each part in brackets only where its rule says, and adds nothing, whatever its goal or the record says about the work's scope.
+For an issue:
 
 > _Written by an Infinitary crewmate, an AI agent working for this project's maintainer._
 >
@@ -498,7 +516,15 @@ For every other issue it drafts the reply word for word, each part in brackets o
 >
 > `<!-- infinitary-triage v1 disposition=released -->`
 
-- **author** is the issue's author's login, the only account the reply mentions.
+For a merged pull request from outside the maintainers:
+
+> _Written by an Infinitary crewmate, an AI agent working for this project's maintainer._
+>
+> Thank you, @author, for this pull request. It shipped in [release](release page).[ That is an alpha release; an alpha release is usually promoted to stable within a day.]
+>
+> `<!-- infinitary-triage v1 disposition=released -->`
+
+- **author** is the item's author's login, the only account the reply mentions.
 - **release** is, once the tag its goal names has a published release, the earliest published release holding all of the work, usually that one, with its release page from GitHub; a waiting task no published release holds yet is left for a later task.
   It passes only when the release is published, not a draft, holds every merged wait's and part's `merge_commit`, and the release published before it lacks at least one of them (`/repos/{owner}/{repo}/compare/{tag}...{merge_commit}` answers `behind` or `identical` when the release holds the commit).
 - The alpha sentence is there when GitHub marks the release a pre-release.
@@ -506,11 +532,26 @@ For every other issue it drafts the reply word for word, each part in brackets o
   The thank-you send task reads which release was tested from the step's version alone, which names what the step tried: a published release it names counts, unless the version says the step only read that release's source at its tag, or names it only inside a describe string of a later commit, such as `v1.2.0-14-gabc1234` for a commit on `main`.
   When the version names no release that counts, the sentence is left out rather than carrying the step's words.
 
-The mark closes the issue as completed if it is still open, so the reporter is thanked and the issue closed once, whether or not a change closed it before.
-Before it sends a reply, it checks the reply's own words against the template: the reply opens with the crewmate line, ends with the `released` mark, and carries the alpha sentence when GitHub marks its release a pre-release, and leaves it out otherwise.
-A reply missing any of them fails, whatever wrote it.
-It sends each reply that passes with `github_write`, naming the intake direction by its `d:` id as `allowance`, and each that fails a check, or that it cannot tell, with no allowance, so it waits on its approval card for the maintainer's tick with the reason named.
-Its report names each waiting task whose issue's thank-you reached GitHub, and asks the first mate, with `needs_firstmate`, to drop each with `replaced_by` naming the thank-you send task; a waiting task whose thank-you stayed unticked or that GitHub refused stays open for the next thank-you send task.
+The mark closes the issue as completed if it is still open, so the reporter is thanked and the issue closed once, whether or not a change closed it before; on a merged pull request it only sets the `released` label.
+Before it sends a reply, it checks the reply's own words against its template: the reply is the template word for word with only the bracketed parts its rules allow, opens with the crewmate line, ends with the `released` mark, and carries the alpha sentence when GitHub marks its release a pre-release, and leaves it out otherwise.
+A reply that fails, whatever wrote it, is not sent.
+It sends each reply that passes every check with `github_write`, naming the intake direction by its `d:` id as `allowance`, one at a time.
+A reply that fails a check, or that it cannot tell, is not sent and raises no card: its report names the waiting task and the reason, and the waiting task stays open for the next release's thank-you send task, so no thank-you task stays open on a click and none holds up the next.
+Its report names each waiting task whose item's thank-you reached GitHub, and asks the first mate, with `needs_firstmate`, to drop each with `replaced_by` naming the thank-you send task; a waiting task whose thank-you GitHub refused stays open for the next release's thank-you send task.
+
+### A comment after the crew's last reply
+
+The thank-you send task leaves an item an account that cannot write commented on after the crew's last reply, and the next round lists it, since that comment moved its clock ("What a round lists").
+The round reads the comment as it reads any.
+When the item has an open waiting task, at least one task on its list merged a change with a merge commit, no task on its list that ships a change is still open, and the rule's notes do not name a round thank-you for it that a send task left unsent, the round reads the project's published releases and finds the earliest one holding every such merge commit, by the same compare the thank-you send task makes.
+While none holds it, or the notes name such a thank-you, the round answers the comment like any other, and the thank-you send task thanks the item once a release holds its work and no one wrote after the crew's answer.
+Once one holds it, the round drafts one reply: the template thank-you of "The thank-you send task", word for word with its bracketed parts by the same rules, and, when the comment needs an answer, one paragraph answering it after the template's sentences and before the mark.
+It goes in the send task's follow-up when it plainly follows this method, and on the round's card when anything about it is odd ("What is odd"), such as a comment saying the shipped work did not fix the problem.
+Its entry names the release by its tag, the waiting task and each task on its list by key, and marks it a thank-you.
+So one crew reply answers the comment and thanks its author, and the item still hears one thank-you.
+
+A send task checks such a draft as the thank-you send task checks its own ("A thank-you" in "The send task"), and sends it on the intake direction with no click when it passes.
+One that fails, or that it cannot tell, is not sent and raises no card: the send task names it in its report and writes it into the Outside intake rule's notes, so the next round answers the comment as a plain reply, and the next release's thank-you send task thanks the item once no one wrote after that answer.
 
 A round handles one ending itself:
 
